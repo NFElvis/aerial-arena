@@ -1,0 +1,114 @@
+import {Euler,Quaternion,Vector3,PerspectiveCamera} from 'three'
+import {position,ahead,clamp,orientation,type Plane} from './core.ts'
+import {fleet} from './fleet.ts'
+import {ground} from './terrain.ts'
+import {pace,buffet} from './ride.ts'
+
+// A high cliff behind a wing can be hundreds of metres above the aircraft.
+// Retract along the intended camera arm instead of lifting the lens over it.
+export function clearBoom(cam:PerspectiveCamera,a:Plane,pad:number){
+  const p=cam.position
+  if(a.map!=='pillars'){
+    p.y=Math.max(p.y,ground(p.x,p.z,a.map)+pad)
+    return
+  }
+  const dx=p.x-a.x,dy=p.y-a.y,dz=p.z-a.z
+  const length=Math.hypot(dx,dy,dz),steps=Math.min(120,Math.ceil(length/2.5))
+  const blocked=(t:number)=>a.y+dy*t<ground(a.x+dx*t,a.z+dz*t,a.map)+pad
+  for(let i=1;i<=steps;i++){
+    if(!blocked(i/steps))continue
+    let lo=(i-1)/steps,hi=i/steps
+    for(let j=0;j<6;j++){
+      const t=.5*(lo+hi)
+      if(blocked(t))hi=t
+      else lo=t
+    }
+    const f=Math.max(0,lo-.75/length)
+    p.set(a.x+dx*f,a.y+dy*f,a.z+dz*f)
+    break
+  }
+}
+
+// Orbit the existing chase pose around the aircraft. At zero offset this
+// gives exactly the same lens, bank and framing, including during zoom.
+export type ViewAngles=[number,number]&{relative?:Quaternion}
+export function glanceFrom(cam:PerspectiveCamera,a:Plane,angles:ViewAngles,first:boolean){
+  if(first){
+    cam.quaternion.multiply(new Quaternion().setFromEuler(new Euler(-angles[1],angles[0],0,'YXZ')))
+    return
+  }
+  const frame=orientation(a,a.horizon)
+  const delta=frame.clone().multiply(angles.relative??
+    new Quaternion().setFromEuler(new Euler(-angles[1],angles[0],0,'YXZ'))).multiply(frame.invert())
+  const p=position(a)
+  cam.position.sub(p).applyQuaternion(delta).add(p)
+  clearBoom(cam,a,3.4)
+  cam.quaternion.premultiply(delta)
+}
+export function centerLook(angles:[number,number],dt:number):[number,number]{
+  const r=Math.hypot(...angles)
+  if(r<.0005)return [0,0]
+  // Rate limit large returns and ease out the last few degrees.
+  const f=Math.max(Math.exp(-dt*16),1-10*dt/r)
+  return [angles[0]*f,angles[1]*f]
+}
+
+// The nose stays on the camera's vertical centreline. The mount translates
+// across the flight path, but never steers the viewing direction sideways.
+export function chase(cam:PerspectiveCamera,a:Plane,t:number,narrow:number,steady:boolean,first:boolean,cockpit=false,intensity=1,inside=0){
+  const p=position(a),dir=ahead(a)
+  const span=(1-.51*a.zoom)*Math.min(1,cam.aspect)
+  const gain=steady?0:clamp(intensity,0,1.35)
+  const fast=pace(a.speed),precision=1-a.zoom*.93
+  const low=1-clamp((a.y-ground(a.x,a.z,a.map)-12)/131,0,1)
+  const base=cockpit?66:56
+  // Progressive widening with a short extra impulse when boost spools up.
+  // Zoom nearly removes it. The telephoto view should not breathe on thrust.
+  const field=13.25*(fast-pace(185))+a.camThrust*4.82+1.57*a.camImpulse+
+    1.48*a.load+.97*fast*low+1.85*(a.surge-a.camThrust)
+  const lens=base+gain*precision*(cockpit?.55:1)*clamp(field,-5.8,18.3)
+  cam.fov=lens*(1-a.zoom*.524)
+  const scale=Math.tan(cam.fov*Math.PI/360)/Math.tan(lens*Math.PI/360)
+  const bank=steady?a.horizon:cockpit?a.bank+a.spin:a.manual?a.bank:a.horizon+a.cameraBank*span*.62*gain
+  const rotation=new Quaternion().setFromEuler(new Euler(a.pitch,a.yaw,bank,'YXZ'))
+  const right=new Vector3(1,0,0).applyQuaternion(rotation)
+  const up=new Vector3(0,1,0).applyQuaternion(rotation)
+  const look=new Vector3(0,0,-1).applyQuaternion(rotation)
+  const shock=Math.max(0,1-a.hitAge*3.1)*(a.impact===2?1.35:.52)
+  const pulse=(Math.sin(t*127)+Math.sin(t*87+.3)*.48)*((a.flash>0?.0018:0)+shock*.011)
+  const jitter=buffet(t,a.load,a.speed,a.surge,inside,low)
+  const vibration=gain*scale*precision*(pulse+jitter*(first?.00152:.00235))
+  cam.up.copy(up)
+  if(first){
+    cam.position.copy(p).addScaledVector(dir,6).addScaledVector(up,1.1)
+    cam.lookAt(cam.position.clone().add(dir).addScaledVector(up,vibration))
+    return
+  }
+  const dolly=gain*precision*(a.cameraPush*1.68+a.camImpulse*.58)
+  const distance=(27.1+dolly)*fleet[a.jet].distance
+  const tilt=Math.tan(lens*Math.PI/360)
+  const travel=gain*scale*precision
+  const heave=(a.camLift*(a.manual?.48:1)-.38*a.camImpulse-.36*low*fast+.108*jitter)*travel
+  const height=distance*(.28+.18*(tilt-.52))+heave
+  const offset=(a.manual?.28:1)*a.camSlide*travel
+  cam.position.copy(p).addScaledVector(look,-distance*narrow/scale)
+    .addScaledVector(up,height*narrow).addScaledVector(right,offset)
+  clearBoom(cam,a,3.4)
+  const ray=look.clone().addScaledVector(up,-.181*scale*tilt+vibration)
+  cam.lookAt(cam.position.clone().add(ray))
+}
+
+// A nearby observation point outside the flow, above the wing. Use a
+// transported horizon to keep the view continuous in steep climbs.
+export function escort(cam:PerspectiveCamera,a:Plane,t:number,narrow:number,steady:boolean){
+  const q=orientation(a,a.horizon+(steady?0:a.cameraBank*.82))
+  const scale=fleet[a.jet].distance*narrow
+  const offset=steady?0:Math.sin(t*.396-.88)
+  const drift=steady?0:Math.sin(.663*t)
+  cam.fov=43
+  cam.position.set(17.45+offset*3.57,6.93+drift*2.05,12.7-offset*6.21)
+    .multiplyScalar(scale).applyQuaternion(q).add(position(a))
+  clearBoom(cam,a,4)
+  cam.up.set(0,1,0).applyQuaternion(q)
+  cam.lookAt(position(a).addScaledVector(ahead(a),.42))
+}

@@ -1,0 +1,351 @@
+import * as T from 'three'
+import {guns,missiles} from './catalog.ts'
+import {position,orientation,clamp,HZ,type Match} from './core.ts'
+import {gameProp,storeSize} from './airframe.ts'
+import {outlet} from './projectiles.ts'
+
+const rng=(n:number)=>{const x=Math.sin(n*162.757+1.74)*7441.392;return x-Math.floor(x)}
+const V=T.Vector3
+const cap=1300
+// Two batched particle draws, reconstructed from game time so rewinding also
+// rewinds smoke, flashes and embers. No GPU simulation or persistent particles.
+class Layer {
+  xyz=new Float32Array(cap*3)
+  rgba=new Float32Array(cap*4)
+  diam=new Float32Array(cap)
+  geom=new T.BufferGeometry()
+  mat:T.ShaderMaterial
+  used=0
+  constructor(scene:T.Scene,add:boolean){
+    const g=this.geom
+    for(const [k,a,n] of [['position',this.xyz,3],['colour',this.rgba,4],['diameter',this.diam,1]] as const)
+      g.setAttribute(k,new T.BufferAttribute(a,n).setUsage(T.DynamicDrawUsage))
+    const mat=this.mat=new T.ShaderMaterial({
+      transparent:true,depthWrite:false,blending:add?T.AdditiveBlending:T.NormalBlending,
+      uniforms:{px:{value:1}},defines:add?{BLOOM:1}:{},
+      vertexShader:`
+        attribute vec4 colour;
+        attribute float diameter;
+        uniform float px;
+        varying vec4 tint;
+        varying float phase;
+        void main(){
+          vec4 q=modelViewMatrix*vec4(position,1.);
+          gl_Position=projectionMatrix*q;
+          float depth=projectionMatrix[3][3]>.5?1.:max(1.,-q.z);
+          gl_PointSize=clamp(diameter*px/depth,1.5,318.);
+          tint=colour; phase=diameter;
+        }`,
+      fragmentShader:`
+        varying vec4 tint; varying float phase;
+        float rand(vec2 p){return fract(sin(dot(p,vec2(14.21,47.33)))*746.251);}
+        float n(vec2 p){
+          vec2 i=floor(p),f=fract(p);
+          f=f*f*(3.-2.*f);
+          return mix(mix(rand(i),rand(i+vec2(1,0)),f.x),mix(rand(i+vec2(0,1)),rand(i+vec2(1,1)),f.x),f.y);
+        }
+        void main(){
+          vec2 d=gl_PointCoord*2.-1.;float r=dot(d,d);if(r>1.)discard;
+          #ifdef BLOOM
+            float fall=pow(1.-sqrt(r),2.85);
+            if(phase>14.){
+              vec2 q=d*4.+phase*.31;
+              float turbulence=.26+n(q)*.59+n(q*2.25)*.42+n(q*6.)*.31;
+              fall*=max(.0,turbulence-.26)*.89;
+            }
+            gl_FragColor=vec4(tint.rgb+vec3(.34,.32,.25)*pow(fall,5.),tint.a*fall);
+          #else
+            vec2 p=d*3.+phase*.16;
+            float q=n(p)*.45+n(p*2.2)*.24+n(p*4.4)*.13+n(p*11.)*.08;
+            float opacity=1.-smoothstep(.03,.98,r+.75*(.46-q));
+            gl_FragColor=vec4(tint.rgb*(.67+q*.7-d.y*.15),opacity*tint.a);
+          #endif
+        }`
+    })
+    const points=new T.Points(g,mat);points.frustumCulled=false;points.renderOrder=add?6:5
+    scene.add(points)
+  }
+  add(p:T.Vector3,size:number,r:number,g:number,b:number,a:number){
+    if(this.used>=cap||a<=.001)return
+    const i=this.used++
+    this.xyz[i*3]=p.x;this.xyz[i*3+1]=p.y;this.xyz[i*3+2]=p.z
+    this.diam[i]=size
+    this.rgba[i*4]=r;this.rgba[i*4+1]=g;this.rgba[i*4+2]=b;this.rgba[i*4+3]=a
+  }
+  flush(px:number){
+    this.mat.uniforms.px.value=px
+    for(const a of Object.values(this.geom.attributes))a.needsUpdate=true
+    this.geom.setDrawRange(0,this.used);this.used=0
+  }
+}
+
+// A translucent strip connects adjacent samples of one recorded path.
+// The centre follows the simulation, and only the edges disperse with age.
+class VapourPath extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial>{
+  private across=new V()
+  constructor(){
+    const g=new T.BufferGeometry()
+    const n=4*60*6
+    g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*3),3).setUsage(T.DynamicDrawUsage))
+    g.setAttribute('color',new T.BufferAttribute(new Float32Array(n*4),4).setUsage(T.DynamicDrawUsage))
+    const idx=[]
+    for(let i=0;i<n;i+=6)idx.push(i,i+1,i+3,i+1,i+4,i+3,i+1,i+2,i+4,i+2,i+5,i+4)
+    g.setIndex(idx)
+    super(g,new T.MeshBasicMaterial({vertexColors:true,transparent:true,side:T.DoubleSide,depthWrite:false,toneMapped:false}))
+    this.frustumCulled=false;this.renderOrder=3
+  }
+  draw(s:Match,history:Match[],camera:T.Camera){
+    const {position,color}=this.geometry.attributes
+    const direction=new V(),p=new V()
+    const ends=new Map<number,PathEnd>()
+    let count=0
+    for(let k=0;k<=58;k++){
+      const frame=k?history[s.tick-k]:s
+      if(!frame)break
+      for(const item of frame.projectiles){
+        if(item.kind!=='chaser'||frame.tick-item.born<2)continue
+        const next=ends.get(item.id)
+        if(next&&next.tick===frame.tick+1){
+          p.set(item.x,item.y,item.z)
+          direction.subVectors(next.p,p)
+          this.across.subVectors(p,camera.position).cross(direction).normalize()
+          for(const end of [next.p,p]){
+            const age=(k-(end===p?0:1))/58
+            const width=clamp(end.distanceTo(camera.position)*.0012,.5,4.2)+age*3.6
+            const strength=(1-age)**1.45*(.43+.09*rng(frame.tick+item.id))*Math.min(1,(frame.tick-item.born-1)/6)
+            const i=count*6+(end===p?3:0)
+            for(let j=-1;j<=1;j++){
+              const span=width*j
+              position.setXYZ(i+j+1,end.x+this.across.x*span,end.y+this.across.y*span,end.z+this.across.z*span)
+              color.setXYZW(i+j+1,.93,.935,.97,j?0:strength)
+            }
+          }
+          count++
+        }
+        if(next){next.p.set(item.x,item.y,item.z);next.tick=frame.tick}
+        else ends.set(item.id,{tick:frame.tick,p:new V(item.x,item.y,item.z)})
+      }
+    }
+    this.geometry.setDrawRange(0,count*12)
+    this.visible=count>0
+    if(count){position.needsUpdate=true;color.needsUpdate=true}
+  }
+}
+type PathEnd={p:T.Vector3,tick:number}
+
+export class Effects {
+  vapour=new VapourPath()
+  fog:Layer;light:Layer
+  streaks=Array.from({length:4},()=>{
+    const m=gameProp().clone()
+    m.material=(m.material as T.MeshStandardMaterial).clone()
+    return m
+  })
+  chips=new T.InstancedMesh(new T.BoxGeometry(1,1,1),
+    new T.MeshStandardMaterial({color:0x7c8692,metalness:.55,roughness:.47}),56)
+  traces=new T.InstancedMesh(new T.CylinderGeometry(1,1,1,6).rotateX(Math.PI/2),
+    new T.MeshBasicMaterial({transparent:true,opacity:.95,depthWrite:false,blending:T.AdditiveBlending}),96)
+  constructor(scene:T.Scene){
+    this.traces.frustumCulled=false
+    this.chips.frustumCulled=false
+    scene.add(...this.streaks,this.traces,this.vapour,this.chips)
+    this.fog=new Layer(scene,false);this.light=new Layer(scene,true)
+  }
+  draw(s:Match,history:Match[],camera:T.PerspectiveCamera|T.OrthographicCamera,height:number,end:number){
+    const {fog,light}=this
+    const px=.5*height*camera.projectionMatrix.elements[5]
+    const top=camera instanceof T.OrthographicCamera
+    this.vapour.visible=!top
+    if(!top)this.vapour.draw(s,history,camera)
+    const p=new V(),temp=new V()
+    for(const m of this.streaks)m.visible=false
+    // Only game coordinates and saved history feed the effects. Do not
+    // reconstruct a path by connecting the two avatars when rendering.
+    const traces=this.traces,transform=new T.Object3D()
+    traces.count=0;this.chips.count=0
+    const trace=(owner:number,start:T.Vector3,finish:T.Vector3)=>{
+      const length=start.distanceTo(finish)
+      if(length<.01||traces.count>=96||top)return
+      const spec=guns[s.p[owner].gun]
+      const w=clamp(.034+camera.position.distanceTo(finish)*.00072,.04,.94)*(spec.damage>5?1.4:1)
+      transform.position.copy(start).lerp(finish,.5)
+      transform.lookAt(finish)
+      transform.scale.set(w,w,length)
+      transform.updateMatrix()
+      traces.setMatrixAt(traces.count,transform.matrix)
+      traces.setColorAt(traces.count++,new T.Color(owner===1?0xff7447:spec.tint).multiplyScalar(1.8))
+    }
+    const unit=new V()
+    for(const item of s.projectiles){
+      const age=s.tick-item.born
+      p.set(item.x,item.y,item.z)
+      unit.set(item.dx,item.dy,item.dz)
+      if(item.kind==='bolt'){
+        const prev=history[s.tick-1]?.projectiles.find(o=>o.id===item.id)
+        if(prev){
+          temp.set(prev.x,prev.y,prev.z)
+          trace(item.owner,temp.lerp(p,.27),p)
+          const c=new T.Color(guns[s.p[item.owner].gun].tint)
+          if(!top)light.add(p,clamp(camera.position.distanceTo(p)*.011,.58,12),c.r,c.g,c.b,.94)
+        }
+        continue
+      }
+      const m=this.streaks[item.owner*2+item.lane%2]
+      const tint=new T.Color(missiles[s.p[item.owner].missile].tint)
+      m.visible=true;m.position.copy(p);m.scale.copy(storeSize(s.p[item.owner].missile))
+      m.lookAt(temp.copy(p).sub(unit))
+      ;(m.material as T.MeshStandardMaterial).color.setHex(0xffffff).lerp(tint,.18)
+      const bright=clamp((age-2)/6,0,1)
+      temp.copy(p).addScaledVector(unit,-1.47*m.scale.z)
+      const size=top?clamp(14/px,4,100):clamp(temp.distanceTo(camera.position)*.022,3.7,68)
+      light.add(temp,size*1.2,tint.r,tint.g,tint.b,1.36*bright)
+      light.add(temp,size*.39,1,.92,.7,1.95*bright)
+    }
+    // When a piece ends, keep its final segment and place the flash on the
+    // actual contact point, including a wing tip, water or a wall.
+    for(let k=0;k<=58;k++){
+      const frame=k?history[s.tick-k]:s
+      if(!frame)continue
+      if(k>0)for(const item of frame.projectiles){
+        if(item.kind!=='chaser'||frame.tick-item.born<4)continue
+        const r=k/58,seed=item.id+frame.tick
+        p.set(item.x+r*(rng(seed)-.5)*3,item.y+r*(rng(seed+54)-.4)*3,item.z)
+        const radius=top?clamp(3/px,1.3,12):clamp(p.distanceTo(camera.position)*.007,1.5,13)
+        fog.add(p,(.86+1.38*r)*radius+9*r,.8,.82,.83,(top?.59:.29)*(1-r)*Math.min(1,(frame.tick-item.born-3)/8))
+        if(k<6)light.add(p,1.92*radius,1,.63,.24,.42*(1-k/6))
+      }
+      // Sample the same hit event on each replay frame. No debris is kept
+      // after a seek, and a narrow miss never spawns a broken panel.
+      if(!top&&k/HZ+end<.96)for(const hit of frame.contacts){
+        if(!hit.side||hit.splash)continue
+        const victim=frame.p[1-hit.owner],old=history[frame.tick-1]?.p[1-hit.owner]
+        const part=hit.side<0?'port':'starboard'
+        const detached=hit.surface==='wing'&&victim[part]>=.6&&(old?.[part]??0)<.6
+        const age=k/HZ+end,motion=(1-Math.exp(-age*3.6))/3.6
+        const count=hit.kind==='chaser'?7:detached?4:1,pose=orientation(victim)
+        for(let j=0;j<count&&this.chips.count<56;j++){
+          const seed=hit.id+j*63,large=detached&&!j
+          const radius=(large?1.28:.13+.25*rng(seed)) * Math.min(1,(.96-age)*4)
+          temp.set(hit.side*(5+16*rng(seed+1)),rng(seed+2)*21-6,3+9*rng(seed+3)).applyQuaternion(pose)
+          transform.position.set(hit.x+(temp.x+victim.vx)*motion,hit.y+(temp.y+victim.vy)*motion-age*age*17,
+            hit.z+(temp.z+victim.vz)*motion)
+          transform.scale.set(radius*1.45,radius*.084,radius*.53)
+          transform.rotation.set(age*14+seed,age*7,age*(7+9*rng(seed+4)))
+          transform.quaternion.premultiply(pose)
+          transform.updateMatrix()
+          this.chips.setMatrixAt(this.chips.count++,transform.matrix)
+        }
+      }
+      if(k>28)continue
+      for(const hit of frame.contacts){
+        const heavy=hit.kind==='chaser',water=hit.surface==='water'
+        const u=(k+end*HZ)/(heavy?28:13)
+        if(u>=1)continue
+        p.set(hit.x,hit.y,hit.z)
+        if(!k&&!heavy)trace(hit.owner,temp.set(hit.fromX,hit.fromY,hit.fromZ),p)
+        const size=hit.splash?3.5:heavy?2.7:1
+        if(hit.splash&&u<.7)for(let j=0;j<20;j++){
+          const seed=hit.id+13*j
+          const phi=j*Math.PI/10+rng(seed)*.24
+          temp.set(Math.sin(phi),rng(seed+27)-.5,Math.cos(phi))
+            .multiplyScalar((3+u*30)*(.7+.58*rng(seed+12))).add(p)
+          fog.add(temp,4+u*8,.77,.68,.56,(.71-u)*.4)
+          light.add(temp,2+rng(seed+32)*4,1,.52,.21,(.76-u)*.64)
+        }
+        const count=heavy?25:10
+        const near=top?0:clamp(1-camera.position.distanceTo(p)/92,0,1)
+        const flashSize=Math.max(size*(5.6-2.4*near),top?10/px:camera.position.distanceTo(p)*.028)
+        if(!water&&u<.48)light.add(p,flashSize*(1+u),1,.69,.36,(1-u*2)*(2.52-1.02*near))
+        for(let j=0;j<count;j++){
+          const seed=hit.id+j*13
+          temp.set(rng(seed)-.5,water?rng(seed+6)+.15:rng(seed+6)-.32,rng(seed+8)-.5)
+            .multiplyScalar((.12+u)*size*(7+16*rng(seed+9))).add(p)
+          temp.y-=u*u*5
+          if(water)fog.add(temp,(2+u*5)*size,.82,.93,.99,.85*(1-u))
+          else{
+            light.add(temp,(.41+rng(seed)*1.03)*size*(1-near*.67),1,.39+.41*rng(seed+4),.1,(1.15-.24*near)*(1-u))
+            if(j%3===0)fog.add(temp,(2+u*9)*size,.24,.25,.25,(1-u)*.64)
+          }
+        }
+      }
+    }
+    this.chips.instanceMatrix.needsUpdate=true
+    traces.instanceMatrix.needsUpdate=true
+    if(traces.instanceColor)traces.instanceColor.needsUpdate=true
+    for(const id of [0,1] as const){
+      if(s.free&&id===1)continue
+      const a=s.p[id],origin=position(a),dist=top?0:camera.position.distanceTo(origin),mult=clamp(dist*.0023,1,4)
+      const past=(k:number)=>(history[s.tick-k]??s).p[id]
+      const q=orientation(a)
+      if(a.flash&&a.life>0&&!end){
+        const c=new T.Color(guns[a.gun].tint)
+        for(const lane of a.gun==='pod'?[-1,-2]:[-1]){
+          p.copy(outlet(a,lane))
+          light.add(p,a.gun==='heavy'?8.1:a.gun==='pod'?4.2:5.3,c.r,c.g,c.b,.98)
+        }
+      }
+      if(a.drain>24){
+        const f=1-(a.drain-24)/48
+        for(let j=0;j<40;j++){
+          const theta=j*Math.PI/20,r=(3+f*14)*mult
+          p.set(Math.cos(theta)*r,Math.sin(theta)*r*.61,f*12).applyQuaternion(q).add(origin)
+          light.add(p,2.75*mult,.38,.25,1,(1-f)*.72)
+        }
+      }
+      if(a.flareAge<2.15){
+        for(let j=0;j<14;j++)for(let k=0;k<=6;k++){
+          const age=a.flareAge-k*.031-rng(j)*.26
+          if(age<0||age>1.85)continue
+          const old=past(Math.max(0,Math.round((a.flareAge-rng(j)*.26)*HZ)))
+          const side=j%2?1:-1
+          p.set(side*(4+age*(38+53*rng(j+15))),age*(27*rng(j+4)-12)-31*age*age,8+age*68)
+            .applyQuaternion(orientation(old)).add(position(old))
+          const f=(1-age/1.85)*(1-k/8)
+          const limit=Math.min(1,Math.max(.035,p.distanceTo(camera.position)*.0105))
+          light.add(p,(k?3.4:8.5)*mult*limit,1,.55,.17,f*1.34)
+          if(!k)light.add(p,2.7*mult*limit,1,1,.76,1.74*f)
+          fog.add(p,(k+1)*1.48*limit,.98,.93,.87,.26*f)
+        }
+      }
+      // The smoke thins as it diffuses and persists briefly behind the jet.
+      if(a.life<71||a.engine>.13||a.wing>.36||a.tail>.31){
+        for(let j=1;j<=125;j++){
+          const b=past(j),wing=Math.max(b.port,b.starboard),f=j/125,hot=b.life<34
+          const intensity=hot?1:clamp(Math.max(b.engine-.1,wing-.31,b.tail-.29,(72-b.life)/80)*2,0,1)
+          if(!intensity)continue
+          const onWing=wing>Math.max(.31,b.engine,b.tail)
+          const side=b.port>b.starboard?-1:1
+          p.set(onWing?side*4.1:b.tail>b.engine?0:1.16,b.tail>b.engine&&!onWing?1.2:0,onWing?2:6.15)
+            .applyQuaternion(orientation(b)).add(position(b))
+          p.y+=f*10;p.x+=f*(rng(s.tick-j)-.5)*16
+          fog.add(p,(2.6+16*f)*(hot?1.53:1.14),hot?.096:.29,hot?.091:.31,hot?.087:.35,(1-f)*(hot?.59:.32*intensity))
+          if(hot&&j<6)light.add(p,3.65,1,.33,.04,.52)
+        }
+      }
+      if(a.life<=0&&end>0){
+        const u=end
+        for(let j=0;j<78;j++){
+          const h=Math.max(0,u-rng(j+135)*.26)
+          if(!h)continue
+          const f=1-Math.exp(-h*3)
+          p.set((rng(j)-.5)*43,rng(j+50)*28-9,(rng(j+11)-.5)*38).multiplyScalar(f).add(origin)
+          p.y+=h*h*7
+          const r=(6+rng(j+15)*21)*(.67+f)
+          fog.add(p,r,.106,.098,.094,Math.min(.87,h*3))
+          if(h<.79){
+            const a=1-h/.79
+            light.add(p,r*1.12,1,.12+.37*a,.024,(.42+.47*rng(j+35))*a)
+          }
+        }
+        light.add(origin,90,1,.63,.26,Math.max(0,3.6-u*9))
+        for(let j=0;j<160;j++){
+          const v=(17+rng(j+190)*67)*u
+          p.set(rng(j)-.5,rng(j+45)-.35,rng(j+324)-.5).normalize().multiplyScalar(v).add(origin)
+          p.y-=21*u*u
+          light.add(p,.72+rng(j+3)*1.2,1,.39,.031,1.65-u)
+        }
+      }
+    }
+    fog.flush(px);light.flush(px)
+  }
+}

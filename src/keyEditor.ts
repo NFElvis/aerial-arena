@@ -1,0 +1,140 @@
+import {actions,defaults,groups,ids,isPower,keyName,rebind,type Binding,type Keymap} from './bindings.ts'
+
+const byId=(id:string)=>document.getElementById(id)!
+const button=(id:string)=>byId(id) as HTMLButtonElement
+
+export function keyEditor(onApply:(map:Keymap)=>void,back:()=>void){
+  let draft:Keymap,tab=0
+  let capture:Binding|undefined,proposal:Keymap|undefined
+  const tabs=byId('bindGroups'),list=byId('bindList'),note=byId('bindStatus')
+  const swap=button('swapKeys'),cancel=button('cancelBind')
+  const tip='选择一项，再按新键。Esc 取消录入，保存后生效。'
+
+  function render(message=tip){
+    note.textContent=message
+    note.classList.toggle('listening',!!capture||!!proposal)
+    swap.hidden=!proposal
+    cancel.hidden=!proposal&&!capture
+    button('saveKeys').disabled=!!proposal||!!capture
+    for(const [i,b] of Array.from(tabs.children).entries())b.setAttribute('aria-pressed',String(i===tab))
+    list.replaceChildren()
+    for(const id of ids){
+      const [name,base,group]=actions[id]
+      if(group!==tab)continue
+      const b=document.createElement('button')
+      const caption=document.createElement('span'),key=document.createElement('kbd')
+      b.dataset.action=id
+      b.setAttribute('aria-pressed',String(capture===id))
+      b.classList.toggle('custom',draft[id]!==base)
+      b.title='默认按键 '+keyName(base)
+      caption.textContent=name
+      key.textContent=capture===id?'请按键…':keyName(draft[id])
+      b.setAttribute('aria-label',name+' '+key.textContent)
+      b.append(caption,key)
+      b.onclick=()=>{
+        capture=id;proposal=undefined
+        const devices=isPower(id)?'按下键盘键、点击鼠标或滚动滚轮':group<2&&id!=='lock'?'按键或点击鼠标键':'按下键盘按键'
+        render('「'+name+'」'+devices+'，Esc 取消')
+        list.querySelector<HTMLButtonElement>('[data-action='+id+']')?.focus({preventScroll:true})
+      }
+      list.append(b)
+    }
+    byId('bindHelp').textContent=[
+      '拉起朝座舱顶，俯冲朝机腹。想反转俯仰，点「拉起」后按当前俯冲键，选择交换。',
+      '可绑定左键、中键、右键或鼠标侧键。锁定鼠标需要键盘按键。',
+      '通用功能在驾驶和观战中均可用。Esc 始终可暂停和释放鼠标。',
+      '观战与驾驶允许使用相同键位。回放中可以逐帧查看。'
+    ][tab]
+  }
+  function clear(){capture=undefined;proposal=undefined}
+  function abort(){clear();render()}
+  function accept(code:string){
+    if(!capture)return
+    const id=capture
+    const result=rebind(draft,id,code)
+    if(!result.map){render(result.error);return}
+    clear()
+    if(result.swap){
+      proposal=result.map
+      render(keyName(code)+' 已用于「'+actions[result.swap][0]+'」，与「'+actions[id][0]+'」交换？')
+      return
+    }
+    draft=result.map
+    render('「'+actions[id][0]+'」已设为 '+keyName(draft[id])+'，保存后生效')
+    list.querySelector<HTMLButtonElement>('[data-action='+id+']')?.focus({preventScroll:true})
+  }
+  for(const [i,title] of groups.entries()){
+    const b=document.createElement('button')
+    b.textContent=title
+    b.onclick=()=>{tab=i;abort()}
+    tabs.append(b)
+  }
+  swap.onclick=()=>{
+    if(!proposal)return
+    draft=proposal;clear();render('已交换两个键位，保存后生效')
+  }
+  cancel.onclick=abort
+  button('resetKeys').onclick=()=>{draft=defaults();clear();render('所有分组已恢复默认，保存后生效')}
+  button('saveKeys').onclick=()=>onApply(draft)
+  button('backKeys').onclick=back
+  const area=byId('bindings')
+  area.addEventListener('contextmenu',e=>e.preventDefault())
+  area.addEventListener('auxclick',e=>e.preventDefault())
+  area.addEventListener('pointerdown',e=>{
+    if(!capture||e.pointerType!=='mouse')return
+    const button=(e.target as Element).closest('button')
+    if(button&&button.dataset.action!==capture)return
+    e.preventDefault()
+    accept('Mouse'+e.button)
+  })
+  area.addEventListener('wheel',e=>{
+    if(!capture||!e.deltaY)return
+    e.preventDefault()
+    accept(e.deltaY<0?'WheelUp':'WheelDown')
+  },{passive:false})
+  return {
+    open(map:Keymap){
+      draft={...map};tab=0;abort()
+    },
+    key(e:KeyboardEvent){
+      if(!capture&&!proposal)return false
+      if(e.code==='Escape'){abort();return true}
+      if(!capture)return false
+      if(!e.repeat)accept(e.code)
+      return true
+    }
+  }
+}
+
+export function updateGuide(map:Keymap,k:Keymap){
+  const guide=byId('guideKeys')
+  guide.replaceChildren()
+  for(const el of document.querySelectorAll<HTMLElement>('[data-bind]'))el.textContent=k[el.dataset.bind as Binding]
+  const custom=ids.filter(id=>map[id]!==actions[id][1]).length
+  byId('keySummary').textContent=custom?'自定义 · '+custom+' 项':'默认键位'
+  byId('lockMouse').querySelector('kbd')!.textContent=k.lock
+  byId('lockMouse').setAttribute('aria-keyshortcuts',k.lock)
+  byId('mapBtn').title='俯视 / 返回之前的视角 ('+k.map+')'
+  byId('full').title='全屏 ('+k.full+')'
+  byId('previewKit').title='直接观看这套配置的对战，随时按 '+k.take+' 接管'
+  for(const el of document.querySelectorAll<HTMLElement>('.sound'))el.title='切换声音 ('+k.audio+')'
+  const items=[
+    ['俯冲 / 拉起',k.dive+' / '+k.pull],['左右滚转',k.bankLeft+' / '+k.bankRight],
+    ['左右偏航',k.yawLeft+' / '+k.yawRight],['一键翻滚',k.flipLeft+' / '+k.flipRight],
+    ['增加 / 减少油门',k.powerUp+' / '+k.powerDown],['加力 / 回正',k.boost+' / '+k.level],
+    ['机炮 / 装填',k.fire+' / '+k.reload],['锁定后发射导弹',k.missile],
+    ['放大 / 跟随',k.zoom+' / '+k.follow],['释放诱饵',k.flare],
+    ['环视 / 切镜头',k.look+' / '+k.camera],['座舱 / 追尾',k.cockpit],
+    ['专家操控 / 锁鼠',k.expert+' / '+k.lock],['暂停菜单','Esc / '+k.pause],
+    ['看向机身 / 拍照',k.rear+' / '+k.photo],['全屏 / 隐藏界面',k.full+' / '+k.hide],
+    ['切换声音',k.audio],['回看 10 秒',k.recent],
+    ['观战换机 / 接管',k.focus+' / '+k.take],['观战镜头 / 俯视',k.watchCamera+' / '+k.map],
+    ['回放播放 / 暂停',k.play],['回放逐帧',k.back+' / '+k.next],
+    ['俯视自动 / 广域','滚轮'],['俯视切换战机','点击飞机或信息框']
+  ]
+  for(const [title,value] of items){
+    const row=document.createElement('div'),keys=document.createElement('span')
+    keys.textContent=value
+    row.append(title,keys);guide.append(row)
+  }
+}

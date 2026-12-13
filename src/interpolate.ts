@@ -1,0 +1,43 @@
+import {angle,clone,orientation,type Match} from './core.ts'
+import {mountRest,type Mount} from './ride.ts'
+import {Euler,Vector3} from 'three'
+
+import {socket} from './stage.ts'
+import {outlet} from './projectiles.ts'
+
+const mountKeys=Object.keys(mountRest) as (keyof Mount)[]
+
+// Only interpolate the graphics. Hits, decisions, timers and replay branching
+// always read one whole simulation frame and are independent of refresh rate.
+export function interpolate(prev:Match|undefined,now:Match,f:number):Match{
+  if(!prev||prev.tick+1!==now.tick||now.winner!==null||f>=1||f<0)return now
+  const s=clone(now)
+  for(const i of [0,1] as const){
+    const a=prev.p[i],b=s.p[i]
+    if(Math.abs(a.y-b.y)>60||a.manual!==b.manual)continue
+    for(const k of ['x','y','z','speed','zoom','surge','pitch','lookY','turn','lift','load',...mountKeys,'rollInput','rudder','vx','vy','vz'] as const)
+      b[k]=a[k]+(b[k]-a[k])*f
+    for(const k of ['yaw','bank','spin','lookX','horizon'] as const)b[k]=a[k]+angle(b[k]-a[k])*f
+    // Do not interpolate an Euler pole crossing through a backwards pose.
+    const current=now.p[i]
+    if(Math.abs(angle(current.yaw-a.yaw))>Math.PI/2||a.spin&&!current.spin&&current.bodyTicks){
+      const pose=orientation(a).slerp(orientation(current),f)
+      const e=new Euler().setFromQuaternion(pose,'YXZ')
+      b.yaw=e.y;b.bank=e.z;b.pitch=e.x;b.spin=0
+      const sky=orientation(a,a.horizon).slerp(orientation(current,current.horizon),f)
+      const up=new Vector3(0,1,0).applyQuaternion(sky).applyQuaternion(orientation(b,0).invert())
+      b.horizon=Math.atan2(-up.x,up.y)
+    }
+  }
+  for(const item of s.projectiles){
+    const prior=prev.projectiles.find(p=>p.id===item.id)
+    if(prior){
+      for(const k of ['x','y','z'] as const)item[k]=prior[k]+(item[k]-prior[k])*f
+    }else{
+      const a=s.p[item.owner]
+      const origin=item.kind==='bolt'?outlet(a,item.lane):socket(a,item.lane)
+      item.x=origin.x;item.y=origin.y;item.z=origin.z
+    }
+  }
+  return s
+}

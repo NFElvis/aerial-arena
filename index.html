@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#061627">
+<title>苍穹竞技场 · AERIAL ARENA</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23ff612d' d='M20 1 39 34 20 24 1 34Z'/%3E%3C/svg%3E">
+<style>/*STYLES*/</style>
+</head>
+<body>
+<svg aria-hidden="true" height="0" width="0" style="position:absolute">
+<defs>
+<symbol id="mark" viewBox="0 0 64 44"><path fill="currentColor" stroke="none" d="M32 0 63 38 47 34 32 15 17 34 1 38ZM32 22 48 42 32 35 16 42Z"/><path fill="#ff6026" stroke="none" d="M32 22 48 42 32 35 16 42Z"/></symbol>
+<symbol id="jet" viewBox="0 0 24 24"><path d="M12 2q1.5 0 1.5 4v3l8 6v1.5l-8-2.2v4l2.5 2.4V22l-4-1-4 1v-1.3l2.5-2.4v-4l-8 2.2V15l8-6V6Q10.5 2 12 2Z"/></symbol>
+<symbol id="duel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/><circle cx="12" cy="12" r="1"/></symbol>
+<symbol id="watch" viewBox="0 0 24 24"><path d="M1.5 12s3.2-7 10.5-7 10.5 7 10.5 7-3.2 7-10.5 7S1.5 12 1.5 12Z"/><circle cx="12" cy="12" r="3.5"/></symbol>
+<symbol id="code" viewBox="0 0 24 24"><path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></symbol>
+<symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3ZM16 8q4 4 0 8M19 4q7 8 0 16"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3ZM16 9l6 6m-6 0 6-6"/></symbol>
+<symbol id="settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.25"/><path d="m9 5 1-3h4l1 3 2 1 3-.3 2 3.6-2.3 2.2v2l2.1 2-2 3.4-3-.5-2 1.2L14 22h-4l-.9-2.6L7 18l-3 .6-2-3.4L4.2 13v-2L2 8.8l2-3.4 3 .6Z"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/></symbol>
+<symbol id="keys" viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M5 9h.2m3.3 0h.2m3.3 0h.2m3.3 0h.2M19 9h.2M5 12h.2m3.3 0h.2m3.3 0h.2m3.3 0h.2M19 12h.2M8 15h8"/></symbol>
+<symbol id="again" viewBox="0 0 24 24"><path d="M3 4v6h6M3.2 10a9 9 0 1 1 1 7"/><path d="M11 8v5l4 2"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="go" viewBox="0 0 24 24"><path d="m4 5 6 7-6 7m9-14 6 7-6 7" stroke-width="2.7"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M20 10q0 4-8 12-8-8-8-12a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+</defs>
+</svg>
+<main id="lobby">
+<header>
+<div class="brand"><svg><use href="#mark"/></svg><strong>AERIAL <span>ARENA</span></strong></div>
+<nav>
+<button id="guide"><svg><use href="#keys"/></svg><span>操作指南</span></button>
+<i></i>
+<button class="sound" aria-label="切换声音" title="切换声音 (M)"><svg><use href="#sound"/></svg></button>
+<button id="settingsButton" aria-label="设置" title="设置"><svg><use href="#settings"/></svg></button>
+<button id="full" aria-label="全屏" title="全屏 (F)"><svg><use href="#expand"/></svg></button>
+</nav>
+</header>
+<section class="menu">
+<div class="brow"><em></em> FLIGHT  &nbsp; / &nbsp;  06</div>
+<h1>苍穹竞技场</h1>
+<div class="actions">
+<div class="choose"><span>对手</span><button id="prev" aria-label="上一个对手"><svg class="flip"><use href="#arrow"/></svg></button><button id="pilotName">雏燕 · 新手</button><button id="next" aria-label="下一个对手"><svg><use href="#arrow"/></svg></button></div>
+<button class="entry primary" id="duelBtn"><svg><use href="#duel"/></svg><b>开始对战</b><small>1 V 1</small><svg><use href="#go"/></svg></button>
+<button class="entry" id="fleetBtn" aria-label="战机库"><svg><use href="#jet"/></svg><b>战机库</b><small id="fleetPick"></small><svg><use href="#arrow"/></svg></button>
+<button class="entry" id="hangarBtn" aria-label="地图与挂载"><svg><use href="#pin"/></svg><b>地图与挂载</b><small id="hangarMap"></small><svg><use href="#arrow"/></svg></button>
+<div class="freePair"><button class="entry" id="freeBtn"><svg><use href="#jet"/></svg><b>自由飞行</b></button>
+<button id="tourBtn" title="观看 30 秒低空试飞，可随时接管"><svg><use href="#go"/></svg>低空试飞</button></div>
+<button class="entry" id="watchBtn"><svg><use href="#watch"/></svg><b>AI 观战</b><svg><use href="#arrow"/></svg></button>
+<button class="entry" id="editorBtn"><svg><use href="#code"/></svg><b>Bot 工坊</b><svg><use href="#arrow"/></svg></button>
+</div>
+</section>
+<footer><button class="place" id="footerKit" title="地图与挂载"><svg><use href="#jet"/></svg><b id="activePlane">A-01 隼影</b><i></i><span id="activeKit"></span></button>
+<button class="subtle" id="last" hidden><svg><use href="#again"/></svg>上局回放</button>
+<div class="ver">ALPHA &nbsp; / &nbsp; 0.14.0</div></footer>
+</main>
+<section id="play" hidden>
+<canvas id="world"></canvas>
+<canvas id="hud" tabindex="-1" aria-label="飞行画面"></canvas>
+<nav class="tools">
+<button id="lockMouse" hidden aria-keyshortcuts="L" title="锁定鼠标 (L)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10" width="15" height="11" rx="2"/><path class="lockBow" d="M7 10V7a5 5 0 0 1 10 0v3"/><path d="M12 14v3"/></svg><span id="lockText" aria-live="polite">锁定鼠标</span><kbd>L</kbd></button>
+<button id="mapRange" title="自动取景或广域俯视，也可用滚轮" hidden>自动</button>
+<button id="mapBtn" title="俯视 / 返回之前的视角 (2)" aria-label="切换俯视" hidden><svg viewBox="0 0 24 24"><path d="m2 6 6-3 8 3 6-3v15l-6 3-8-3-6 3ZM8 3v15m8-12v15"/></svg>俯视</button>
+<button title="切换声音 (M)" class="sound" aria-label="切换声音"><svg><use href="#sound"/></svg></button>
+<button title="对局菜单 (Esc)" aria-label="对局菜单" id="pauseButton"><svg><use href="#pause"/></svg></button>
+</nav>
+<div id="bar" hidden>
+<div id="chapters" hidden></div>
+<div id="comparison" hidden><span id="compareStatus"></span><button id="turnClip">机动</button><button id="slightClip">微调</button><button id="straightClip">直飞</button><button id="firstPulseClip" title="直飞途中较早释放一次诱饵">诱饵 A</button><button id="secondPulseClip" title="直飞途中较晚释放一次诱饵">诱饵 B</button><button id="inspectClip">看离机</button></div>
+<div id="scrub" hidden><span id="elapsed"></span><input type="range" min="0" max="1" value="0" aria-label="回放进度" id="slider"><span id="duration"></span></div>
+<div class="flex">
+<button id="toggle">暂停</button><button id="slow">1×</button><button id="cam">视角 · 追尾</button><button id="escortBtn" hidden>切到伴飞</button><button id="focus">切换战机</button><button id="take" class="orange">接管战机</button><button id="backLive" hidden>返回现场</button>
+</div>
+</div>
+<div id="touch" hidden><div id="pad"><span></span></div><button id="tb">加速</button><button id="ta">跟随</button><button id="td">诱饵</button><button id="tm">导弹</button><button id="tf">机炮</button></div>
+</section>
+<div id="overlay" hidden>
+<article id="panel" role="dialog" aria-modal="true">
+<button id="closeBtn" title="关闭" aria-label="关闭"><svg><use href="#close"/></svg></button>
+<section id="hangar" hidden>
+<div class="hangarNav"><button id="jetsPage">战机库</button><button id="armsPage">地图与挂载</button><button id="chartPage">五机对比</button></div>
+<div id="allJets" hidden>
+<div class="tableScroll"><div class="tableInner"><canvas id="fleetPoster" role="img" aria-label="五架战机的模型、速度上限、首秒转向、滚转速度与连续加力对比"></canvas>
+<div id="posterPicks"></div></div></div>
+<div class="chartTools"><span id="chartHelp"></span><a id="saveChart" download="苍穹竞技场-五机对比.jpg">保存对比图</a><button id="returnJets">返回机库</button></div>
+</div>
+<div class="arenaGrid" id="mapChoices" role="group" aria-label="选择地图"></div>
+<div class="areaCaption"><span id="mapNote"></span><div class="tourPair"><button id="previewZone"><svg><use href="#go"/></svg>低空试飞</button><button id="previewSkim" title="沿海面或河床做超低空通场，可随时接管"><svg><use href="#go"/></svg>超低空</button><button id="previewCloud"><svg><use href="#go"/></svg>穿云试飞</button><button id="previewSpeed" title="加力直飞、拉起、反向和滚转，可随时接管"><svg><use href="#go"/></svg>高速试飞</button></div></div>
+<div class="armoryHead"><div class="pairTabs"><button class="blue" id="armBlue">蓝方 · 玩家</button><button class="red" id="armRed">红方 · 对手</button></div>
+<div class="pairSettings" id="jetPair"><button id="matchJet">同步到红方</button><button id="randomJet">随机战机</button></div>
+<div class="pairSettings" id="gearPair"><label><input id="mirrorKit" type="checkbox"> 双方同装</label><button id="randomKit">随机搭配</button></div></div>
+<div id="planeLab">
+<div class="studio">
+<div class="turntable">
+<div class="orbitRing"></div>
+<canvas id="modelViewer" aria-label="战机模型，拖动或用方向键旋转，滚轮缩放" tabindex="0"></canvas>
+<div id="planeFallback" hidden></div>
+<span id="albumId"></span>
+<div class="motionTools">
+  <span id="moveReadout" hidden></span>
+  <select id="moveKind" aria-label="选择舵面动作" hidden>
+    <option value="auto">循环演示</option><option value="pull">拉起</option><option value="push">俯冲</option>
+    <option value="left">左滚</option><option value="right">右滚</option><option value="port">左偏航</option>
+    <option value="starboard">右偏航</option><option value="neutral">中立</option>
+  </select>
+  <button id="holdMotion" hidden>暂停</button>
+  <button id="poseControls" aria-pressed="false">舵面演示</button>
+  <button id="saveModel">保存机照</button>
+</div>
+<div class="angleTools"><button id="poseDetail">近看</button><button id="poseBelly">机腹</button><button id="poseTop">俯视</button><button id="poseRear">机尾</button><button id="poseHome">复位</button></div>
+<small id="orbitHelp">拖动旋转　滚轮缩放</small></div>
+<aside id="jetInfo" aria-live="polite">
+<div class="planeTitle"><h2 id="jetTitle"></h2><b id="jetRole"></b></div>
+<div id="jetDesign"></div>
+<p id="jetNote"></p>
+<div id="jetStats"></div>
+<small>首秒转向从 666 km/h 平飞开始测量</small>
+</aside></div>
+<div id="jetChoices" role="group" aria-label="选择机型"></div>
+</div>
+<div id="pods">
+<div class="category"><b>主武器</b><span data-bind="fire"></span><em id="gunNote"></em></div>
+<div class="kitGrid gunGrid" id="gunChoices" role="group" aria-label="选择主武器"></div>
+<div class="category"><b>导弹</b><span data-bind="missile"></span><em id="missileNote"></em></div>
+<div class="kitGrid" id="missileChoices" role="group" aria-label="选择导弹"></div>
+</div>
+<div class="kitActions"><button id="defaultKit">恢复初始配置</button><button id="testJet"><svg><use href="#go"/></svg>试飞这架</button><span id="kitSummary"></span><button id="previewKit" title="直接观看这套配置的对战，随时按 T 接管"><svg><use href="#watch"/></svg>挂载试战</button><button id="confirmKit" class="orange">确认配置<svg><use href="#arrow"/></svg></button></div>
+</section>
+<section id="help">
+<label>PILOT &nbsp; / &nbsp; 01</label><h2>操作指南</h2>
+<p>在「战机库」选择机型，拖动可旋转模型。「试飞这架」会进入当前地图，按 <b data-bind="take"></b> 可接手。蓝红双方可以各选一架，点「同步到红方」可让对方使用相同机型。</p>
+<p>在「地图与挂载」选择空域、主武器和导弹。蓝方是默认玩家席位，取消「双方同装」可分别搭配。「低空试飞」和「穿云试飞」各 30 秒，可按 <b data-bind="take"></b> 接管，自由飞行没有对手，导弹仅在对战中可用。</p>
+<p>右上角显示「已锁定」后可连续转向。按 Esc 释放并暂停。未锁定时按 <b data-bind="lock"></b> 或点击「锁定鼠标」。从链接直达时，首次点击画面只锁定鼠标。</p>
+<p>移动鼠标控制空心圆，机头十字会追上它。按住 <b data-bind="dive"></b> 向机腹压杆，<b data-bind="pull"></b> 向座舱顶拉起。倒飞时拉起会向地面转。按住 <b data-bind="look"></b>、俯仰或偏航键时可移动鼠标环视。单独滚转仍可用鼠标指向。</p>
+<div class="guide" id="guideKeys"></div>
+<p>设置里可开启机炮预瞄框。进入射程后，绿框预估对手位置，白色十字指示机头。导弹目标框变金后按 <b data-bind="missile"></b>。每局 2 次诱饵，间隔 6 秒。按 <b data-bind="flare"></b> 短时干扰，之后仍可能被追上。天衡不受诱饵影响，发射后要把目标保持在蓝框内。离框满半秒，续引中断，本枚将直飞。<br>损伤会影响机动和动力。击毁对手获胜，超时按剩余机况判定。自由飞行触地后会重新升空。</p>
+<button class="orange wide done">知道了</button>
+</section>
+<section id="settings" hidden><label>OPTIONS</label><h2>飞行设置</h2>
+<button class="wide" id="keySettings" aria-label="键位映射"><svg><use href="#keys"/></svg>键位映射<span id="keySummary"></span><svg><use href="#arrow"/></svg></button>
+<p class="row">渲染质量<select aria-label="渲染质量" id="quality"><option value="0">流畅</option><option value="1">均衡</option><option value="2">精细</option></select></p>
+<p class="row">鼠标灵敏度<input aria-label="鼠标灵敏度" id="sens" type="range" min="0.5" max="2" step="0.1" value="1"></p>
+<p class="row"><span>机炮提前量预瞄框<small>射程内显示绿色方框，虚线连接敌机。双岚显示两个点。仅作提示，仍需手动对准。</small></span><input type="checkbox" aria-label="机炮提前量预瞄框" id="gunAssist"></p>
+<p class="row"><span>低空辅助<small>接近地面时辅助拉起，键盘接管或专家操控时暂停。桥体和楼群需自行避让。</small></span><input type="checkbox" aria-label="低空辅助" id="lowAssist"></p>
+<p class="row">默认专家操控<input type="checkbox" aria-label="默认专家操控" id="expert"></p>
+<p class="row"><span>自适应画质<small>持续掉帧时降低三维场景分辨率，流畅后逐步恢复。仪表始终保持清晰。</small></span><input type="checkbox" aria-label="自适应画质" id="adaptive"></p>
+<p class="row"><span>近地动感<small>高速时，视野边缘有掠过的细小水汽和轻微的近景拖影。流畅画质、暂停、拍照或减少镜头晃动时关闭。</small></span><input type="checkbox" aria-label="近地动感" id="groundMotion"></p>
+<p class="row"><span>镜头动感　<output id="rideValue">100%</output><small>调整追尾惯性、加速视野和气流颠簸。放大瞄准时自动减弱。</small></span><input aria-label="镜头动感" id="ride" type="range" min="0" max="1.35" step="0.05" value="1"></p>
+<p class="row">减少镜头晃动<input type="checkbox" aria-label="减少镜头晃动" id="stable"></p>
+<p class="row"><span>凝结云与翼尖涡流<small>随速度、机动和湿度变化。流畅画质使用简化翼雾。</small></span><input type="checkbox" aria-label="凝结云与翼尖涡流" id="condensation"></p>
+<p class="row"><span>引擎热浪与空气扰动<small>让喷口与高速翼流后方的景物轻微扭动。流畅画质或开启「减少镜头晃动」时暂停。</small></span><input type="checkbox" aria-label="引擎热浪与空气扰动" id="heatHaze"></p>
+<p class="row">显示帧率<input type="checkbox" aria-label="显示帧率" id="fps"></p>
+<p class="row">声音<input type="checkbox" aria-label="声音" id="audio"></p>
+<button class="orange wide done">完成</button></section>
+<section id="bindings" hidden>
+<label>CONTROLS &nbsp; / &nbsp; 02</label><h2>键位映射</h2>
+<div id="bindGroups" role="group" aria-label="操作分组"></div>
+<p id="bindHelp"></p>
+<div id="bindList"></div>
+<div id="bindFoot">
+<div id="bindPrompt"><span id="bindStatus" role="status"></span>
+<button id="swapKeys" hidden>交换键位</button><button id="cancelBind" hidden>取消</button></div>
+<div class="flex"><button id="resetKeys">恢复默认</button><button id="backKeys">返回</button><button id="saveKeys" class="orange">保存键位</button></div>
+</div></section>
+<section id="match" hidden><label>SPECTATOR &nbsp; / &nbsp; 1 V 1</label><h2>AI 观战</h2>
+<p>选择两位飞行员。对局中可以更换镜头、调整播放速度或随时接管一方。</p>
+<button class="matchKit wide" id="watchKit"><svg><use href="#pin"/></svg><span id="kitMatchName"></span><svg><use href="#arrow"/></svg></button>
+<p class="row"><b class="blue">蓝方 · 01</b><select aria-label="蓝方" id="blue"></select></p>
+<p class="row"><b class="red">红方 · 02</b><select aria-label="红方" id="red"></select></p>
+<p class="row"><b>开场视角</b><select aria-label="开场视角" id="watchCam"><option value="0">追尾</option><option value="2">俯视 · 双机同框</option><option value="1">电影</option><option value="7">伴飞</option><option value="6">座舱</option></select></p>
+<button id="watchStart" class="orange wide">开始观战</button>
+<button id="compare" class="wide">对照回放 · 机动、直飞与诱饵</button>
+<small class="info">固定使用云岬群岛与初始挂载，按 <b data-bind="take"></b> 接管。</small></section>
+<section id="workshop" hidden>
+<label>BOT &nbsp; / &nbsp; JAVASCRIPT</label><h2>Bot 工坊</h2>
+<div class="tabs"><button id="slotA">程序 A</button><button id="slotB">程序 B</button><button id="example">载入示例</button></div>
+<div class="grid">
+<textarea spellcheck="false" aria-label="Bot 代码" id="source"></textarea>
+<aside><h3>编写自动驾驶程序</h3><p>粘贴完整的 JavaScript 函数。每秒调用 10 次，输入是当前对局状态，返回本次操作。</p>
+<p><code>view.self / other</code> 双方状态<br><code>target.right / up</code> 相对角度（弧度）<br><code>target.range</code> 两机距离<br><code>time</code> 已过秒数<br><code>clearance</code> 当前离地高度<br><code>obstacleAhead</code> 前方障碍或 null</p>
+<p><code>view.self.jet / view.other.jet</code> 双方机型<br><code>right / up / thrust / roll</code> 取 −1 到 1<br><code>boost / fire</code> 取 true 或 false<br><code>missile / flare / reload</code> 导弹、诱饵、装填<br><code>locked / incoming / inRange</code> 锁定、来袭、准星提示<br><code>linked / self.channel</code> 续引状态与剩余帧数<br><code>self.heat / self.charge</code> 热量 / 蓄能帧数<br><code>incomingRange</code> 最近来袭距离或 null</p>
+<p>按“我来挑战”或“A 对战 B”会先检验并保存。本浏览器保存各自的程序，未保存的草稿在刷新后丢失。</p>
+</aside></div>
+<div id="status" aria-live="polite"></div>
+<div class="flex"><button id="testBtn">检验并保存</button><button id="testFly">我来挑战</button><button id="testPair" class="orange">A 对战 B</button></div>
+</section>
+<section id="paused" hidden><label>FLIGHT &nbsp; / &nbsp; PAUSED</label><h2>已暂停</h2>
+<button class="wide orange" id="resume">继续飞行</button>
+<button class="wide" id="photoBtn">拍摄当前画面</button>
+<button class="wide" id="instant">回看 10 秒　<span data-bind="recent"></span></button>
+<button class="wide" id="topReview" hidden>暂停俯视　<span data-bind="map"></span></button>
+<button class="wide replayBtn">观看回放</button><button class="wide retry">重新开始</button>
+<button class="wide" id="helpIn">操作指南</button><button class="wide" id="settingsIn">飞行设置</button><button class="wide quit">返回大厅</button></section>
+<section id="photo" hidden>
+<label>PHOTO &nbsp; / &nbsp; <span id="photoZone">云岬群岛</span></label>
+<img id="still" alt="飞行照片">
+<div class="flex"><button id="overlayImage">隐藏仪表</button><button class="done">返回</button><a class="orange" id="saveImage" download="云岬群岛.jpg">保存照片</a></div>
+</section>
+<section id="finish" hidden><label>MATCH &nbsp; / &nbsp; RESULT</label><h2 id="outcome"></h2><p id="summary"></p>
+<div id="stats"></div>
+<button class="wide orange retry">再来一局</button><button class="wide replayBtn">观看回放</button><button class="wide quit">返回大厅</button></section>
+<section id="error" hidden><label>FLIGHT &nbsp; / &nbsp; NOTICE</label><h2>暂时无法起飞</h2><p id="errorText"></p><button class="wide quit">返回大厅</button></section>
+</article>
+</div>
+<div id="loading" hidden><div class="loadmark"><svg><use href="#mark"/></svg><span id="loadingName">正在进入云岬群岛</span></div></div>
+<div id="notice" hidden role="status"></div>
+<script>/*SCRIPT*/</script>
+</body></html>

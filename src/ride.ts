@@ -1,0 +1,54 @@
+import type {Plane} from './core.ts'
+import {fleet} from './fleet.ts'
+
+// Only the visual mount reads these springs. Store both position and rate in
+// each fixed-step frame, so seeking, slow motion and takeover are repeatable.
+export const mountRest={
+  cameraBank:0,bankRate:0,cameraPush:0,pushRate:0,
+  camLift:0,liftRate:0,camSlide:0,slideRate:0,camImpulse:0,camThrust:0,flowDistance:0
+}
+export type Mount=typeof mountRest
+const clamp=(x:number,m=1)=>Math.max(-m,Math.min(x,m))
+function spring(p:number,v:number,target:number,w:number,damping:number){
+  // Backward Euler, w is the natural frequency times the fixed time step.
+  return (v+w*w*(target-p))/(1+2*damping*w+w*w)
+}
+
+export function moveMount(a:Plane,side:number,vertical:number,previousSpeed:number,dt:number){
+  const spec=fleet[a.jet],weight=clamp((a.speed-115)/194)
+  const response=dt*(8.9+5.1*(spec.response-1))*(1-.11*weight)
+  const bank=a.manual?0:Math.sin(a.bank-a.horizon)*(.405+.057*weight)
+  a.bankRate=clamp(spring(a.cameraBank,a.bankRate,bank,response,.81),.027)
+  a.cameraBank+=a.bankRate
+  // Velocity can lag the fuselage when the pilot reverses, including in
+  // keyboard loops. Project onto the continuous horizon, never world up.
+  const lateral=clamp(-side*(6.6+5.8*weight),2.07)
+  const heave=clamp(-vertical*(4.6+3.4*weight),1.53)
+  a.slideRate=spring(a.camSlide,a.slideRate,lateral,response*1.28,.72)
+  a.liftRate=spring(a.camLift,a.liftRate,heave,response*1.31,.76)
+  a.camSlide+=a.slideRate
+  a.camLift+=a.liftRate
+  // Separate the onset of acceleration from continuous high speed. On
+  // reaching the speed cap the initial camera kick settles, even on boost.
+  a.flowDistance+=a.speed*dt
+  const force=clamp((a.speed-previousSpeed)/(86*dt))
+  a.camImpulse+=(force-a.camImpulse)*(1-Math.exp(-dt*8.7))
+  a.camThrust+=(a.surge-a.camThrust)*(1-Math.exp(-dt*5.4))
+  const target=.89*clamp((a.speed-185)/152)+.38*a.camThrust+.55*a.camImpulse+.21*a.load
+  a.pushRate=spring(a.cameraPush,a.pushRate,target,response*.92,.723)
+  a.cameraPush+=a.pushRate
+}
+
+export function pace(speed:number){
+  const u=Math.max(0,Math.min(1,(speed-121)/252))
+  return u*u*(3-2*u)
+}
+
+// Three non-harmonic frequencies sampled at render time. Inputs are read
+// from the current frame, not the mouse cursor or a random number generator.
+export function buffet(t:number,load:number,speed:number,boost:number,inside:number,low:number){
+  const fast=pace(speed),hard=Math.max(0,load-.56)
+  const chop=(.28*boost+.59*hard*hard+.21*inside+.17*low)*fast
+  const ripple=.49*Math.sin(t*44.1)+.31*Math.sin(t*62.8+.82)+.2*Math.sin(t*93.71+1.63)
+  return ripple*chop
+}

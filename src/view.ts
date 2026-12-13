@@ -1,0 +1,200 @@
+import {Radiance} from './radiance.ts'
+import * as T from 'three'
+import {Jet,haloMap} from './jet.ts'
+import {FrameBudget} from './budget.ts'
+import {createWorld} from './world.ts'
+import {ahead,position,orientation,HZ,type Match,type Slot} from './core.ts'
+import {overview,placeOverhead,type Overhead} from './overhead.ts'
+import {Rush} from './rush.ts'
+import {chase,escort,clearBoom,glanceFrom,type ViewAngles} from './chase.ts'
+import {steeringCue,type SkyCursor} from './steering.ts'
+import {Effects} from './effects.ts'
+import {ground} from './terrain.ts'
+import {Atmosphere} from './atmosphere.ts'
+import {Weather} from './weather.ts'
+import {WingCloud} from './wingCloud.ts'
+import {Wake} from './airflow.ts'
+import {type Airframe} from './fleet.ts'
+import {Cockpit} from './cockpit.ts'
+const Y=new T.Vector3(0,1,0)
+const V=T.Vector3
+export const views=['追尾','电影','俯视','机首','左翼下','右翼下','座舱','伴飞']
+export class View{
+  private light=new Radiance()
+  scene=new T.Scene()
+  fx=new Effects(this.scene)
+  rush=new Rush()
+  weather=new Weather()
+  air=new Atmosphere(this.weather)
+  heatHaze=true
+  condensation=true
+  ride=1
+  private wingClouds=[new WingCloud(this.weather),new WingCloud(this.weather)]
+  budget=new FrameBudget()
+  private mistColor=new T.Color()
+  goal:{x:number,y:number,back:boolean}|null=null
+  glance=false
+  camera=new T.PerspectiveCamera(57,1,.35,48000)
+  overheadCam=new T.OrthographicCamera(-1,1,1,-1,1,48000)
+  map:Overhead|null=null
+  wideMap=false
+  cockpit?:Cockpit
+  renderer:T.WebGLRenderer
+  jets:Jet[]=[]
+  models=[new Map<Airframe,Jet>(),new Map<Airframe,Jet>()]
+  glow=haloMap()
+  wakes:Wake[]=[]
+  world:ReturnType<typeof createWorld>
+  relief?:Float32Array
+  width=1;height=1;quality=1
+  constructor(canvas:HTMLCanvasElement,onEnvironmentReady?:()=>void){
+    this.renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
+    this.renderer.setClearColor(0x6199bd)
+    this.renderer.shadowMap.enabled=true
+    this.renderer.shadowMap.type=T.PCFShadowMap
+    this.renderer.toneMapping=T.ACESFilmicToneMapping
+    this.renderer.toneMappingExposure=.96
+    this.renderer.info.autoReset=false
+    this.world=createWorld(this.scene,this.weather,this.renderer,this.light,onEnvironmentReady)
+    this.scene.add(this.rush,this.camera,...this.wingClouds)
+    for(let i=0;i<2;i++){
+      for(let j=0;j<2;j++){
+        const wake=new Wake();this.scene.add(wake);this.wakes.push(wake)
+      }
+    }
+  }
+  resize(quality:number){
+    this.quality=quality
+    this.budget.reset()
+    this.rescale()
+  }
+  rescale(scale=this.budget.scale){
+    const quality=this.quality
+    const w=this.width=innerWidth,h=this.height=innerHeight
+    this.renderer.setPixelRatio(scale*Math.min(devicePixelRatio,[.8,1.25,2][quality],Math.sqrt([1050000,2240000,4250000][quality]/(w*h))))
+    this.renderer.setSize(w,h,false)
+    this.air.resize(this.renderer,quality,scale)
+    this.camera.aspect=w/h;this.camera.updateProjectionMatrix()
+  }
+  project(p:T.Vector3){
+    const cam=this.map?this.overheadCam:this.camera
+    const n=p.applyMatrix4(cam.matrixWorldInverse)
+    const back=n.z>=0
+    if(back)n.z=-Math.max(1,n.z)
+    n.applyMatrix4(cam.projectionMatrix)
+    return {x:(n.x+1)*.5*this.width,y:(1-n.y)*.5*this.height,back}
+  }
+  draw(s:Match,history:Match[],id:Slot,mode:number,orbit:number,steady:boolean,freeLook:ViewAngles=[0,0],outro=0,live?:SkyCursor,inMotion=false,renderTick=s.tick){
+    const a=s.p[id],t=renderTick/HZ
+    // A seek can jump directly into a different cloud bank. Camera,
+    // lighting and trails must all use the weather at the requested time.
+    this.weather.update(a.map,t)
+    const airAtFocus=this.weather.sample(a)
+    const cam=this.camera,p=position(a),dir=ahead(a)
+    const narrow=Math.max(1,1.34/cam.aspect)
+    const end=s.winner!==null&&s.p.some(u=>!u.life)?Math.max(.01,outro):0
+    const first=mode===3||mode===6
+    const inside=mode===6&&!orbit&&!end
+    if(inside&&!this.cockpit){
+      this.cockpit=new Cockpit()
+      cam.add(this.cockpit)
+    }
+    if(this.cockpit){
+      this.cockpit.visible=inside
+      if(inside)this.cockpit.update(a,freeLook,steady)
+    }
+    const glance=!!(freeLook.relative||freeLook[0]||freeLook[1])
+    this.glance=!!orbit||glance
+    this.goal=null
+    this.map=mode===2&&!orbit&&!end?overview(s,history,this.width,this.height,this.wideMap):null
+    cam.up.copy(Y)
+    if(end){
+      const lost=s.p[0].life<=0?s.p[0]:s.p[1],center=position(lost)
+      cam.fov=45
+      const distance=81+end*25
+      cam.position.copy(center).add(new V(Math.sin(end*.44+.27)*distance,15+9*end,Math.cos(end*.44+.27)*distance))
+      cam.position.y=Math.max(ground(cam.position.x,cam.position.z,a.map)+8,cam.position.y)
+      cam.lookAt(center.add(new V(0,6+end*3,0)))
+    }else if((mode===4||mode===5)&&!orbit&&!glance){
+      const q=orientation(a),side=mode===4?-1:1
+      const pod=new V(14.3*side,-4.3,7.55).applyQuaternion(q)
+      cam.fov=54
+      cam.position.copy(p).addScaledVector(pod,narrow)
+      clearBoom(cam,a,2)
+      cam.up.copy(Y).applyQuaternion(q)
+      cam.lookAt(p.clone().add(new V(3.2*side,-.18,-.95).applyQuaternion(q)))
+    }else if(this.map){
+      placeOverhead(this.overheadCam,this.map,s)
+    }else if(mode===7&&!orbit&&!glance){
+      escort(cam,a,t,narrow,steady)
+    }else if(mode===1||orbit){
+      const side=Math.sin(t*.26)*1.3+.12
+      const d=orbit||side+1.53
+      cam.fov=48
+      const elev=Math.atan((6.5+3.9*Math.sin(t*.47))/23)
+      const offset=new V(Math.sin(d)*Math.cos(elev),Math.sin(elev),Math.cos(d)*Math.cos(elev))
+        .multiplyScalar(25).applyQuaternion(orientation(a,0))
+      cam.position.copy(p).addScaledVector(offset,narrow)
+      clearBoom(cam,a,5)
+      cam.lookAt(p.clone().addScaledVector(dir,1.9))
+    }else{
+      chase(cam,a,t,narrow,steady,first,inside,this.ride,airAtFocus.inside)
+      if(glance)glanceFrom(cam,a,freeLook,first)
+    }
+    if(!this.map){cam.updateProjectionMatrix();cam.updateMatrixWorld()}
+    const lens=this.map?this.overheadCam:cam
+    if((live?live.active:a.mouseAim)&&!this.glance&&!end&&(mode===0||first)){
+      const nose=this.project(p.clone().addScaledVector(dir,2000))
+      this.goal=steeringCue(a,this.width,this.height,mode,steady,nose,live)
+    }
+    this.renderer.info.reset()
+    this.relief=this.world(t,lens,this.quality,s,!!this.map,id,airAtFocus)
+    this.rush.update(a,inMotion&&!steady&&!end&&!glance&&!orbit&&this.quality>0&&a.zoom<.08&&(mode===0||first),airAtFocus.inside)
+    let volume=false
+    for(const j of [0,1] as const){
+      const cloud=this.wingClouds[j]
+      cloud.visible=false
+      if(s.free&&j===1){
+        this.wakes[2].visible=this.wakes[3].visible=false
+        if(this.jets[j])this.jets[j].visible=false
+        continue
+      }
+      const unit=s.p[j]
+      if(this.jets[j]?.model!==unit.jet){
+        if(this.jets[j])this.scene.remove(this.jets[j])
+        const variants=this.models[j]
+        if(!variants.has(unit.jet))variants.set(unit.jet,new Jet(j,this.glow,unit.jet,this.light))
+        this.jets[j]=variants.get(unit.jet)!
+        this.scene.add(this.jets[j])
+      }
+      const jet=this.jets[j]
+      const visible=!(unit.life<=0&&end>.14)
+      const local=j===id?airAtFocus:this.weather.sample(unit),sky=this.weather.uniforms
+      this.mistColor.copy(sky.cloudTop.value).lerp(sky.cloudShade.value,.13+.53*local.shade)
+      jet.visible=visible&&!(first&&j===id&&!orbit&&!end)
+      if(jet.visible){
+        const distance=Math.hypot(cam.position.x-unit.x,cam.position.y-unit.y,cam.position.z-unit.z)
+        jet.detail(this.map?Infinity:this.height*9*cam.projectionMatrix.elements[5]/Math.max(1,distance))
+        const showMist=this.condensation&&!this.map&&!end
+        const blend=cloud.prepare(unit,t,cam,this.weather,this.air.depth,this.quality,this.budget.scale,showMist,local)
+        volume=volume||cloud.visible
+        jet.update(unit,t,local.humidity,this.mistColor,showMist?1-blend:0)
+      }
+      if(!this.map)for(const p of jet.plumes)p.material.uniforms.heat.value*=1-.13*local.inside
+      // World-scale aircraft and tracks agree at any viewing distance.
+      jet.scale.setScalar(this.map?.scale??1)
+      if(this.map)jet.position.y+=this.map.lift
+      for(let i=0;i<2;i++){
+        const wake=this.wakes[j*2+i],sign=i===0?1:-1
+        wake.visible=this.condensation&&jet.visible&&!end&&!this.map
+        if(wake.visible)wake.trace(history,s,j,sign,cam,this.weather,renderTick)
+      }
+    }
+    this.fx.draw(s,history,lens,this.renderer.domElement.height,end)
+    if(this.map)this.renderer.render(this.scene,lens)
+    else{
+      const flow=inMotion&&!steady&&!end&&!this.glance&&a.zoom<.02&&(mode===0||first)&&this.quality>0
+      this.air.draw(this.renderer,this.scene,cam,this.jets,s,t,this.heatHaze&&this.quality>0&&!steady,flow?a:undefined,volume,this.wakes,id)
+    }
+  }
+}
