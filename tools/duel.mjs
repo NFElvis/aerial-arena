@@ -1,0 +1,40 @@
+import {readFile} from 'node:fs/promises'
+import {bot,sense,step,create,HZ,BRAIN} from '../src/core.ts'
+import {jetIds} from '../src/fleet.ts'
+import {compile} from '../src/brain.ts'
+import {arenaIds,gunIds,missileIds,fromLink} from '../src/catalog.ts'
+const [a='examples/pilot.js',b='hunter',count='12',...flags]=process.argv.slice(2)
+const settings=new URLSearchParams()
+const supported={map:arenaIds,jet:jetIds,red_jet:jetIds,gun:gunIds,missile:missileIds,red_gun:gunIds,red_missile:missileIds}
+for(const flag of flags){
+  const [key,value]=flag.replace(/^--/,'').split('=')
+  if(!Object.hasOwn(supported,key)||!supported[key].includes(value))throw Error('地图、机型或挂载选项无效 '+flag)
+  settings.set(key,value)
+}
+const setup=fromLink(settings)
+const wins=[0,0,0],n=Number(count)
+if(!Number.isInteger(n)||n<1||n>10000) throw Error('对局数应在 1 到 10000 之间')
+async function load(name){
+  if(['rookie','hunter','ace'].includes(name))
+    return ()=>({tick:v=>bot(v,name),dispose(){}})
+  const src=await readFile(name,'utf8')
+  return ()=>compile(src)
+}
+const players=await Promise.all([a,b].map(load))
+let total=0
+for(let j=0;j<n;j++){
+ // Alternate starting positions, keeping each kit attached to its program.
+ const config=j%2?{map:setup.map,blue:setup.red,red:setup.blue}:setup
+ const s=create(false,Math.floor(j/2),config),p=await Promise.all(players.map(f=>f()))
+ if(j%2)p.reverse()
+ try{
+   let actions
+   while(s.winner===null){
+     if(s.tick%BRAIN===0)actions=p.map((brain,i)=>brain.tick(sense(s,i)))
+     step(s,actions)
+   }
+ }finally{p.forEach(x=>x.dispose())}
+ total+=s.tick
+ wins[s.winner===2?2:(s.winner^(j%2))]++
+}
+console.log(JSON.stringify({players:[a,b],setup:flags.length?setup:undefined,rounds:n,wins:wins.slice(0,2),draws:wins[2],meanTimeSeconds:+(total/HZ/n).toFixed(2)},null,2))

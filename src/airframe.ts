@@ -1,0 +1,159 @@
+import * as T from 'three'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import type {Missile} from './catalog.ts'
+import {anchors,podMount} from './stage.ts'
+import {fleet,type Airframe} from './fleet.ts'
+import {sectionAt,wings} from './planform.ts'
+
+// A single painted prop is shared by the wing instances and the departure effect.
+let prop:T.Mesh|undefined
+export function gameProp(){
+  if(prop)return prop
+  const parts:T.BufferGeometry[]=[]
+  function add(shape:T.BufferGeometry,color:number){
+    const g=shape.index?shape.toNonIndexed():shape
+    g.deleteAttribute('uv')
+    const c=new T.Color(color),colors=[]
+    for(let i=0;i<g.attributes.position.count;i++)colors.push(c.r,c.g,c.b)
+    g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+    parts.push(g)
+  }
+  const segment=(front:number,back:number,z:number,l:number,col:number)=>
+    add(new T.CylinderGeometry(front,back,l,12,1,true).rotateX(-Math.PI/2).translate(0,0,z),col)
+  segment(.01,.137,-1.38,.48,0x536272)
+  segment(.137,.137,.06,2.4,0xe3e7dc)
+  segment(.139,.139,-.97,.14,0xe88029)
+  segment(.14,.14,.53,.064,0x353e49)
+  segment(.14,.102,1.37,.22,0x495363)
+  add(new T.CircleGeometry(.105,12).translate(0,0,1.48),0x171e25)
+  for(const rot of [0,Math.PI/2]){
+    add(new T.BoxGeometry(.66,.029,.39).translate(0,0,1.02).rotateZ(rot),0x738497)
+    add(new T.BoxGeometry(.46,.016,.21).translate(0,0,-.63).rotateZ(rot),0xb3bbc2)
+  }
+  prop=new T.Mesh(mergeGeometries(parts),new T.MeshStandardMaterial({vertexColors:true,metalness:.34,roughness:.34}))
+  return prop
+}
+const shapes:Record<Missile,[number,number]>={
+  standard:[1,1],relay:[1.08,1.09],swift:[.86,.76],horizon:[.95,1.35],
+  twin:[.85,.85],nova:[1.39,.94],comet:[1.36,1.22],pulse:[1.16,.87]
+}
+export function storeSize(id:Missile){
+  const [width,length]=shapes[id]
+  return new T.Vector3(width,width,length)
+}
+export function gunPods(id:Airframe){
+  const group=new T.Group()
+  const parts:T.BufferGeometry[]=[]
+  function add(g:T.BufferGeometry,color:number){
+    const mesh=g.index?g.toNonIndexed():g
+    mesh.deleteAttribute('uv')
+    const tint=new T.Color(color),size=mesh.attributes.position.count
+    const values=new T.BufferAttribute(new Float32Array(size*3),3)
+    for(let j=0;j<size;j++)values.setXYZ(j,tint.r,tint.g,tint.b)
+    mesh.setAttribute('color',values)
+    parts.push(mesh)
+  }
+  add(new T.SphereGeometry(1,24,20).scale(.315,.32,1.87).translate(0,0,.24),0x687784)
+  add(new T.BoxGeometry(.21,.35,1.4).translate(0,.25,.18),0x394753)
+  for(const [z,r,w,c] of [[-.6,.291,.06,0x343f47],[-.53,.293,.05,0xb88242],[.8,.312,.046,0x3e4951],[1.12,.287,.065,0x50585f],[-1.52,.165,.33,0x373f44]]){
+    add(new T.CylinderGeometry(r,r,w,24).rotateX(Math.PI/2).translate(0,0,z),c)
+  }
+  add(new T.CircleGeometry(.133,20).rotateY(Math.PI).translate(0,0,-1.7),0x151a1e)
+  const geometry=mergeGeometries(parts),mat=new T.MeshStandardMaterial({vertexColors:true,metalness:.48,roughness:.51})
+  for(const lane of [-1,-2]){
+    const mesh=new T.Mesh(geometry,mat)
+    mesh.position.copy(podMount(id,lane));mesh.receiveShadow=mesh.castShadow=true
+    group.add(mesh)
+  }
+  group.visible=false
+  return group
+}
+export function wingRow(id:Airframe='falcon'){
+  const racks=anchors(id)
+  const icon=gameProp()
+  const mesh=new T.InstancedMesh(icon.geometry,icon.material,racks.length)
+  const m=new T.Matrix4()
+  for(let i=0;i<racks.length;i++){
+    const r=racks[i]
+    mesh.setMatrixAt(racks.length-1-i,m.makeTranslation(r.x,r.y,r.z))
+  }
+  mesh.computeBoundingSphere()
+  return mesh
+}
+export function tailBadge(team:number,side:number,fin:[number,number,number][],id:Airframe){
+  const c=document.createElement('canvas');c.width=256;c.height=192
+  const g=c.getContext('2d')!
+  g.fillStyle='#2c3335';g.fillRect(9,13,196,3)
+  g.fillStyle=team?'#933a2f':'#334e61'
+  for(let i=0;i<3;i++){
+    g.beginPath();g.moveTo(26+i*25,28);g.lineTo(44+i*25,28)
+    g.lineTo(27+i*25,62);g.lineTo(9+i*25,62);g.fill()
+  }
+  g.fillStyle=id==='volt'?'#ebead9':'#212a30'
+  g.font='900 65px Arial';g.fillText(fleet[id].code,6,132)
+  g.fillRect(10,146,195,3);g.font='bold 19px monospace'
+  g.fillText(team?'04  /  917':'07  /  264',9,174)
+  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+  const material=new T.MeshStandardMaterial({map,transparent:true,opacity:.74,depthWrite:false,side:T.DoubleSide,roughness:.73})
+  const geom=new T.BufferGeometry(),pts:number[]=[],uv:number[]=[],faces:number[]=[]
+  const [a,b,d,e]=fin.map(p=>new T.Vector3(...p))
+  for(let i=0;i<=6;i++)for(let j=0;j<=8;j++){
+    const h=.326+.538*i/6,t=.074+.632*j/8
+    const p=a.clone().lerp(e,t).lerp(b.clone().lerp(d,t),h)
+    pts.push(side*(p.x-.048+(.107-h*.051)+.008),p.y,p.z);uv.push(side<0?j/8:1-j/8,i/6)
+    const k=i*9+j
+    if(i&&j)faces.push(k-10,k-9,k-1,k-1,k-9,k)
+  }
+  geom.setAttribute('position',new T.Float32BufferAttribute(pts,3))
+  geom.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  geom.setIndex(faces);geom.computeVertexNormals()
+  return new T.Mesh(geom,material)
+}
+
+// Translucent wing vapour grows under load. Noise scrolls in local space,
+// avoiding the billboard look when the pilot rolls or orbits the aircraft.
+export function condensation(side:number,id:Airframe='falcon'){
+  const g=new T.BufferGeometry()
+  const points:number[]=[],uv:number[]=[],idx:number[]=[]
+  for(let i=0;i<=12;i++)for(let j=0;j<=12;j++){
+    const x=i/12,y=j/12
+    const reach=wings[id].at(-1)![0]
+    const [u,l,r,h]=sectionAt(id,1.61+x*(reach-1.74))
+    const loft=(.27+.47*Math.sin(y*Math.PI))*(1.-.42*x)
+    points.push(side*(u+y*.21),h+loft+y*.27,l-.26+y*(r-l+1.92))
+    uv.push(x,y)
+    const p=i*13+j
+    if(i*j)idx.push(p,p-1,p-14,p,p-14,p-13)
+  }
+  g.setAttribute('position',new T.Float32BufferAttribute(points,3));g.setIndex(idx)
+  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  const material=new T.ShaderMaterial({
+    uniforms:{time:{value:0},intensity:{value:0},tint:{value:new T.Color(0xe0f1ff)}},transparent:true,side:T.DoubleSide,depthWrite:false,
+    vertexShader:`varying vec2 v;uniform float time,intensity;
+      void main(){
+        v=uv;
+        vec3 p=position;
+        p.y+=intensity*(.31+.16*sin(uv.x*16.+uv.y*3.-time*7.))*sin(uv.y*3.14159);
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+      }`,
+    fragmentShader:`
+      uniform float time,intensity;
+      uniform vec3 tint;
+      varying vec2 v;
+      float hash(vec2 p){return fract(sin(dot(p,vec2(76.99,52.7)))*332.5);}
+      float mist(vec2 v){
+        vec2 i=floor(v),f=fract(v);f=f*f*(3.-2.*f);
+        return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.)),f.x),f.y);
+      }
+      void main(){
+        vec2 p=vec2(v.x*8.+.37*sin(v.y*8.+time*4.),v.y*3.-time*4.8);
+        float d=.62*mist(p)+.26*mist(p*2.6)+.12*mist(p*7.4);
+        float e=smoothstep(0.,.21,v.x)*(1.-smoothstep(.55,1.,v.x));
+        float f=smoothstep(.02,.26,v.y)*(1.-smoothstep(.27,1.,v.y));
+        float alpha=smoothstep(.21,.87,d+f*e*.46+.18*intensity-.39)*e*f;
+        gl_FragColor=vec4(tint,intensity*alpha*.75);
+      }`
+  })
+  material.forceSinglePass=true
+  return new T.Mesh(g,material)
+}

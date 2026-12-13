@@ -1,0 +1,43 @@
+# Local installs and caches (including optional sound checks)
+node_modules/
+.cache/
+.npm/
+*.tsbuildinfo
+
+# Rebuild with npm run build. Historical ZIPs and single-file editions
+# belong to this workstation and are intentionally kept out of Git.
+/dist/
+/versions/
+/coverage/
+/.nyc_output/
+/test-results/
+/playwright-report/
+/tmp/
+*.log
+*.log.*
+*.tmp
+*.bak
+*.swp
+*~
+
+# Credentials and machine-specific settings
+.env
+.env.*
+!.env.example
+!.env.*.example
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+*.local
+/.local/
+
+# IDE and operating system state
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.suo
+*.user

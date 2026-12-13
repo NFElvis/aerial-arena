@@ -1,0 +1,130 @@
+import {Euler,Quaternion} from 'three'
+import {angle,clamp,EDGE,CEILING,orientation,type Action,type Plane} from './core.ts'
+import {pointerBank,SkyCursor} from './steering.ts'
+import {centerLook,type ViewAngles} from './chase.ts'
+import type {Binding} from './bindings.ts'
+
+type Pair=[number,number]
+const directionKeys:Binding[]=['pull','dive','yawLeft','yawRight']
+
+// Human controls only. The sky target, viewing angles and stored throttle
+// have independent lifetimes. Pilots running in the VM keep their old API.
+export class FlightControls {
+  keys=new Set<Binding>()
+  cursor=new SkyCursor()
+  direct:Pair=[0,0]
+  look:Pair=[0,0]
+  private anchor?:Quaternion
+  private relative?:Quaternion
+  following=false
+  lever=0
+  private taps=0
+
+  clear(){
+    this.keys.clear()
+    this.resetAim()
+    this.resetLook()
+    this.taps=0
+    this.following=false
+  }
+  resetAim(){
+    this.cursor.reset()
+    this.direct=[0,0]
+  }
+  resetLook(){
+    this.anchor=this.relative=undefined
+    this.look=[0,0]
+  }
+  viewAngles(a:Plane):ViewAngles{
+    if(this.anchor){
+      const drag=new Quaternion().setFromEuler(new Euler(-this.look[1],this.look[0],0,'YXZ'))
+      this.relative=orientation(a,a.horizon).invert().multiply(this.anchor).multiply(drag)
+    }
+    return this.relative?Object.assign([...this.look] as Pair,{relative:this.relative}):this.look
+  }
+  private axis(pos:Binding,neg:Binding){
+    return Number(this.keys.has(pos))-Number(this.keys.has(neg))
+  }
+  override(expert:boolean){
+    return !expert&&directionKeys.some(k=>this.keys.has(k))
+  }
+  looking(expert:boolean){
+    return this.keys.has('look')||this.override(expert)
+  }
+  down(code:Binding,expert:boolean){
+    if(this.keys.has(code))return
+    this.keys.add(code)
+    if(this.override(expert))this.resetAim()
+    // Include taps shorter than one simulation step without relying on OS repeat.
+    if(code==='powerUp')this.taps|=1
+    if(code==='powerDown')this.taps|=2
+  }
+  wheel(deltaY:number){
+    if(deltaY)this.lever=clamp(this.lever-Math.sign(deltaY)*.1)
+  }
+  throttle(){
+    const up=this.keys.has('powerUp')||!!(this.taps&1)
+    const down=this.keys.has('powerDown')||!!(this.taps&2)
+    this.taps=0
+    // One percentage point per 60 Hz tick. Shift never writes to this lever.
+    if(up!==down)this.lever=clamp(this.lever+(up ? .02 : -.02))
+    return this.lever
+  }
+  pointer(a:Plane,dx:number,dy:number,height:number,sens:number,bank:number,expert:boolean,chase=true,width=height*16/9){
+    if(!dx&&!dy)return
+    if(this.looking(expert)){
+      // A rightward drag looks right. Wrap at the rear instead of hitting
+      // a hard stop. Keep the vertical axis just short of the poles.
+      const scale=3.95*sens/Math.max(440,height)
+      if(chase){
+        // Hold the observed direction in the sky, even while the pilot is
+        // pulling up. With no mouse movement the normal chase view remains.
+        if(!this.anchor){
+          this.anchor=orientation(a,a.horizon)
+          if(this.relative)this.anchor.multiply(this.relative)
+          this.look=[0,0]
+        }
+        this.look[0]=angle(this.look[0]-dx*scale)
+        this.look[1]=clamp(this.look[1]+dy*scale,-1.555,1.555)
+        this.viewAngles(a)
+      }else{
+        this.look[0]=angle(this.look[0]-dx*scale)
+        this.look[1]=clamp(this.look[1]+dy*scale,-1.49,1.49)
+      }
+      return
+    }
+    if(this.keys.has('level')||(this.keys.has('follow')&&this.following))return
+    if(expert){
+      this.direct[0]=clamp(this.direct[0]+dx*.018*sens)
+      this.direct[1]=clamp(this.direct[1]-dy*.018*sens)
+    }else this.cursor.move(a,dx,dy,height,sens,chase?pointerBank(a,0,false):bank,width,!chase)
+  }
+  center(dt:number,expert:boolean){
+    if(this.looking(expert))return
+    this.anchor=undefined
+    if(this.relative){
+      const home=new Quaternion(),r=this.relative.angleTo(home)
+      if(r<.0005){this.resetLook();return}
+      this.relative.slerp(home,Math.min(1-Math.exp(-dt*16),10*dt/r))
+    }
+    if(this.look[0]||this.look[1])this.look=centerLook(this.look,dt)
+  }
+  steer(a:Plane,expert:boolean,stick:Pair,follow?:Action):Action{
+    const rudder=this.axis('yawRight','yawLeft')
+    const vertical=this.axis('pull','dive')
+    const bankKey=this.axis('bankRight','bankLeft')
+    const level=this.keys.has('level')
+    const keyboard=this.override(expert)
+    this.following=!!follow&&!keyboard&&!level
+    if(this.following||expert||level||keyboard||stick[0]||stick[1]||Math.hypot(a.x,a.z)>EDGE||a.y>CEILING)this.cursor.reset()
+    let guide:Action
+    if(this.following)guide=follow!
+    else if(expert){
+      guide={right:bankKey+stick[0]+this.direct[0],up:vertical+stick[1]+this.direct[1]}
+      this.direct[0]*=.89;this.direct[1]*=.89
+    }else if(this.cursor.active)guide=this.cursor.guide(a)
+    else guide={right:stick[0],up:vertical+stick[1]}
+    return {...guide,bankKey,rudder:this.following?0:rudder,bodyAxes:keyboard,level,manual:expert&&!this.following,lever:this.throttle(),
+      boost:this.keys.has('boost')}
+  }
+}
