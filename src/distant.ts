@@ -1,7 +1,8 @@
 import * as T from 'three'
 import type {Airframe} from './fleet.ts'
-import {fins,tails,wings,ravenForeplane} from './planform.ts'
+import {fins,tails,ravenForeplane} from './planform.ts'
 import type {Pt} from './sculpt.ts'
+import {exterior,leadingSetback,skinRows} from './outerShape.ts'
 
 // A small solid proxy for sub-pixel details. Reuse the hull stations passed
 // into the detailed builder, including the nacelles and the twin booms.
@@ -33,17 +34,19 @@ export class DistantHull {
   }
   build(id:Airframe,color:string){
     for(const s of [-1,1]){
-      const rows=wings[id]
+      const rows=skinRows[id]
       for(let i=1;i<rows.length;i++){
         const [x,a,b,y]=rows[i-1],[u,c,d,h]=rows[i]
-        this.face([[s*x,y,a],[s*u,h,c],[s*u,h,d],[s*x,y,b]],1.06)
+        this.face([[s*x,y,a+leadingSetback(id,x,0)],[s*u,h,c+leadingSetback(id,u,0)],
+          [s*u,h,d],[s*x,y,b]],1.06)
       }
       if(id!=='wisp'||s===1)this.face(fins[id].map(([x,y,z])=>[s*x,y,z]),.83)
       if(id!=='volt')this.face(tails[id].map(([x,z])=>[s*x,id==='falcon'?-.1:.3,z]),.97)
       if(id==='raven')this.face(ravenForeplane.map(([x,z])=>[s*x,.34,z]),.97)
     }
-    const z=id==='volt'?-5.45:id==='wisp'?-3.66:-4.27,y=id==='orca'?1.2:.81
-    this.sections([[z-2,.17,.09,y],[z,.72,.81,y],[z+1.82,.49,.24,y]],0,.24)
+    const [z,w,l,h,y]=exterior[id].glass
+    this.sections([[z-2.57*l,w*.045,.029,y-.13],[z-1.53*l,w*.823,.701*h,y-.097],
+      [z+.21*l,w,h,y+.03],[z+1.89*l,w*.744,h*.563,y+.131],[z+2.68*l,w*.05,.032,y+.134]],0,.24)
     const g=new T.BufferGeometry()
     g.setAttribute('position',new T.Float32BufferAttribute(this.vertices,3))
     g.setAttribute('color',new T.Float32BufferAttribute(this.colors,3))

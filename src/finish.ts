@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {type Airframe} from './fleet.ts'
-import {noses,ends,sectionAt,wings,tails,ravenForeplane} from './planform.ts'
+import {sectionAt,wings,tails,ravenForeplane} from './planform.ts'
+import {exterior,leadingSetback,skinRows} from './outerShape.ts'
 import {inletPatch} from './sculpt.ts'
 import {panels,ridge} from './hulls.ts'
 import {hinge,finPatch} from './surfaces.ts'
@@ -24,7 +25,7 @@ function enamel(team:number,id:Airframe){
   // another full-size physical surface for the second livery.
   const g=canvas(),relief=surfaces.has(id)?undefined:canvas()
   const channels=relief?[g,relief]:[g]
-  const half=wings[id].at(-1)![0],width=2*half+.72,start=noses[id]-.32,length=ends[id]-start+.4
+  const half=wings[id].at(-1)![0],width=2*half+.72,start=exterior[id].nose-.32,length=exterior[id].tail-start+.4
   const sx=1024/width,sy=1280/length,X=(x:number)=>512+x*sx,Z=(z:number)=>(z-start)*sy
   let seed=id.charCodeAt(0)*8197+id.length*333
   const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223|0)>>>0)/4294967296
@@ -107,7 +108,7 @@ function enamel(team:number,id:Airframe){
   }
   const ribs=ridge(id)
   const lip={falcon:6.05,wisp:5.09,volt:7.095,orca:6.09,raven:5.89}[id]
-  const nose=noses[id]+(id==='volt'?3.46:2.37)
+  const nose=exterior[id].cap
   const snout:PT[]=[[X(-1.38),Z(nose+.07)],[X(-.713),Z(nose-.024)],[X(-.358),Z(nose+.037)],
     [X(-.263),Z(nose-.056)],[X(.263),Z(nose-.056)],[X(.358),Z(nose+.037)],
     [X(.713),Z(nose-.024)],[X(1.38),Z(nose+.07)]]
@@ -120,18 +121,20 @@ function enamel(team:number,id:Airframe){
     // Hand-placed values keep the five finishes readable from behind,
     // where the tail and the centre of the wing dominate the frame.
     const masks:Record<Airframe,PT[]>={
-      falcon:[[0,-5.63],[.64,-4.82],[.91,-2.54],[1.57,-1.65],[2.6,-.66],[2.21,.16],[2.39,1.16],[1.74,2.43],[1.61,4.21],[.73,4.94],[0,4.96]],
-      wisp:[[0,-5.68],[.51,-4.8],[.77,-1.97],[1.5,-.92],[1.63,.83],[.91,2.78],[.47,4.83],[0,4.97]],
-      volt:[[0,-8.03],[.83,-5.26],[.941,-3.16],[2.55,1.1],[2.14,3.89],[1.92,5.89],[.53,6.64],[0,6.31]],
-      orca:[[0,-4.86],[1.1,-3.88],[2.83,-1.14],[2.34,.22],[2.96,.86],[2.81,2.35],[1.59,3.49],[.83,3.7],[.65,4.39],[0,4.65]],
-      raven:[[0,-6.46],[.54,-5.5],[1.22,-2.16],[1.99,-.63],[2.75,.12],[2.41,1.23],[1.12,3.2],[.48,5.61],[0,5.41]]
+      falcon:[[0,-6.76],[.53,-5.37],[.86,-2.73],[1.57,-1.65],[2.6,-.66],[2.21,.16],[2.39,1.16],[1.74,2.43],[1.61,4.21],[.73,4.94],[0,4.96]],
+      wisp:[[0,-6.71],[.447,-5.21],[.688,-2.164],[1.328,-.807],[1.41,.816],[.91,2.78],[.47,4.83],[0,4.97]],
+      volt:[[0,-8.23],[.723,-5.76],[.864,-3.436],[2.112,1.2],[2.051,3.89],[1.92,5.89],[.53,6.64],[0,6.31]],
+      orca:[[0,-5.009],[.99,-3.694],[2.375,-1.14],[2.103,.22],[2.427,.86],[2.311,2.35],[1.59,3.49],[.83,3.7],[.65,4.39],[0,4.65]],
+      raven:[[0,-7.916],[.487,-6.098],[.949,-2.524],[1.75,-.673],[2.533,.316],[2.41,1.23],[1.12,3.2],[.48,5.61],[0,5.41]]
     }
     wash(line(masks[id]),shadow,id==='falcon'?.48:id==='raven'?.63:.45,id==='volt'?7:38)
-    if(id==='orca')wash(line([[2.7,-2.44],[3.53,-1.63],[3.35,1.42],[3.7,2.87],[3.09,7.51],[2.68,7.26],[2.47,1.9]]),primer,.39,18)
-    if(id==='raven')wash(line([[.82,-6.73],[1.55,-4.91],[1.26,-3.84],[2.49,-1.57],[2.79,-.74],[2.38,-.95],[1.17,-2.68],[.86,-4.27]]),primer,.6,6)
+    if(id==='orca')wash(line([[2.847,-2.442],[3.36,-1.63],[3.32,1.42],[3.413,2.87],[3.09,7.51],[2.68,7.26],[2.448,1.9]]),primer,.451,13)
+    if(id==='volt')wash(line([[1.351,-3.36],[1.782,-2.792],[2.263,-.74],[2.533,1.75],[2.497,3.91],
+      [2.352,5.479],[2.092,5.46],[2.118,2.687],[2.054,1.271],[1.693,-1.448]]),primer,.325,7)
+    if(id==='raven')wash(line([[.654,-7.813],[1.164,-5.581],[1.073,-3.771],[1.928,-1.452],[2.405,-.307],[1.99,-.661],[.981,-2.796],[.765,-4.823]]),primer,.6,6)
     const W=(f:number,t:number):PT=>{
       const x=f*half,[,a,b]=sectionAt(id,x)
-      return [U(x),Z(a+(b-a)*t)]
+      return [U(x),Z(a+(b-a)*t+leadingSetback(id,x,t))]
     }
     const stations=[.23,.37,.47,.615,.79,.93,1]
     const sweep=stations.map(p=>W(p,.064))
@@ -233,7 +236,11 @@ function enamel(team:number,id:Airframe){
     }
     shadeAt(fin,id==='wisp'?3.67:4.63,.59,2.55,'#0c192469')
     if(id!=='wisp')shadeAt(boom*.491,3.66,.348,2.71,'#2b272647')
-    shadeAt(id==='orca'?.702:.526,id==='volt'?-5.63:-4.15,.336,2.18,'#111a225c')
+    const [glassZ,glassW,glassL]=exterior[id].glass
+    shadeAt(glassW*.954,glassZ,.316,glassL*2.46,'#111a225c')
+    if(id==='raven')shadeAt(.366,2.76,.507,3.597,'#16202e81')
+    if(id==='orca')shadeAt(2.245,1.37,.38,2.721,'#171c1b76')
+    if(id==='volt')shadeAt(2.073,.672,.357,3.878,'#1018216e')
     const shade=g.createLinearGradient(512,0,U(3.5),0)
     for(const [p,a] of [[0,.03],[.21,.09],[.29,.21],[.36,.06],[.57,.04],[.64,.28],[.8,.05],[1,0]])
       shade.addColorStop(p,'rgba(9,22,31,'+a+')')
@@ -357,12 +364,12 @@ function enamel(team:number,id:Airframe){
     g.fillRect(x,y,.65+wide*2,4+rnd()*18)
   }
   for(const side of [-1,1]){
-    const stations=wings[id]
+    const stations=skinRows[id]
     for(let i=1;i<stations.length;i++){
       const from=stations[i-1],to=stations[i]
       for(const ctx of channels){
-        ctx.beginPath();ctx.moveTo(X(side*from[0]),Z(from[1]+.047))
-        ctx.lineTo(X(side*to[0]),Z(to[1]+.047))
+        ctx.beginPath();ctx.moveTo(X(side*from[0]),Z(from[1]+leadingSetback(id,from[0],0)+.047))
+        ctx.lineTo(X(side*to[0]),Z(to[1]+leadingSetback(id,to[0],0)+.047))
         ctx.lineWidth=4;ctx.strokeStyle=ctx===g?'#bac4c650':'#8657d8';ctx.stroke()
       }
     }

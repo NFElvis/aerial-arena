@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Vector3} from 'three'
 import {jetIds} from '../src/fleet.ts'
-import {noses,ends} from '../src/planform.ts'
+import {exterior} from '../src/outerShape.ts'
 import {fuselage} from '../src/hulls.ts'
 
 // Inspect the actual skin, before it is batched with wing and fin panels.
@@ -45,7 +45,7 @@ test('五款连续外壳的两端闭合，镜像一致，无漏边、反向面�
     for(const point of points){
       const [x,y,z]=point.split(',').map(Number)
       assert.ok(points.has([-x,y,z].join(',')),id+' asymmetric '+point)
-      assert.ok(z>=noses[id]-.001&&z<=ends[id]+.001,id+' outside silhouette')
+      assert.ok(z>=exterior[id].nose-.001&&z<=exterior[id].tail+.001,id+' outside silhouette')
     }
   }
 })
@@ -55,7 +55,7 @@ test('机盖和标识依据同一曲面定位，远景只取简化断面',()=>{
   for(const id of jetIds){
     const {parts,profiles,top,cheek}=capture(id)
     assert.ok(profiles.length>=6&&profiles.length<=14)
-    assert.equal(profiles[0][0],noses[id])
+    assert.equal(profiles[0][0],exterior[id].nose)
     assert.ok(profiles.every(([z,w,h],i)=>w>0&&h>0&&(!i||z>profiles[i-1][0])))
     assert.ok(parts[0].index.count/3<4600)
     const profile=[]

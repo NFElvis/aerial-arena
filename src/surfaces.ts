@@ -3,7 +3,8 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {angle,clamp,type Plane} from './core.ts'
 import type {Airframe} from './fleet.ts'
 import type {Builder,Pt} from './sculpt.ts'
-import {wings,sectionAt,tails,ravenForeplane,fins} from './planform.ts'
+import {leadingSetback,skinRows} from './outerShape.ts'
+import {sectionAt,tails,ravenForeplane,fins} from './planform.ts'
 
 type Kind='inner'|'aileron'|'stabilator'|'canard'|'rudder'
 type Point=(span:number,chord:number,face:number)=>Pt
@@ -71,13 +72,13 @@ const finUV=(h:number,u:number):[number,number]=>[
   (finPatch.left+u*finPatch.width)/1024,1-(finPatch.top+(1-h)*finPatch.height)/1280]
 export const hinge=.742
 export function wingSkin(id:Airframe,side:number,b:Builder){
-  const stations=wings[id],root=stations[0][0],tip=stations.at(-1)![0]
+  const stations=skinRows[id],root=stations[0][0],tip=stations.at(-1)![0]
   const [start,split,end]=boundaries[id]
   const foil:Point=(x,u,face)=>{
     const [,l,r,h]=sectionAt(id,x)
     const thick=(1-.804*(x-root)/(tip-root))*(id==='orca'?.356:id==='falcon'?.338:.292)
     const arc=profile(u)
-    return [side*x,h+thick*(.089*arc+.911*face*arc),lerp(l,r,u)]
+    return [side*x,h+thick*(.089*arc+.911*face*arc),lerp(l,r,u)+leadingSetback(id,x,u)]
   }
   const xs=[...new Set([...stations.map(v=>v[0]),root+(start-root)*.5,start,(start+split)/2,
     split,(split+end)/2,end,tip*.958,tip*.976,tip*.993])].sort((x,y)=>x-y)
