@@ -1,5 +1,6 @@
 import * as T from 'three'
 import type {Airframe} from './fleet.ts'
+import {exterior} from './outerShape.ts'
 import type {Surface} from './surfaces.ts'
 export {wingSkin} from './surfaces.ts'
 
@@ -40,10 +41,7 @@ function tube(points:Pt[],radius:number){
 }
 export function canopy(id:Airframe,b:Builder,top:(x:number,z:number)=>number){
   const {add,black,edge,titanium,glass,coal,trim,silver,accent}=b
-  const [z,w,l,h]={
-    falcon:[-4.486,.588,.848,.732],orca:[-4.536,.765,.972,.852],
-    volt:[-5.794,.552,.93,.641],raven:[-4.536,.61,.883,.727],wisp:[-3.95,.526,.757,.649]
-  }[id]
+  const [z,w,l,h]=exterior[id].glass
   const y=top(0,z)-.052
   const local=(x:number,v:number,q:number):Pt=>[x*w,y+v*h,z+q*l]
   // The glass follows a changing sill height: at the front the rake flows
@@ -134,9 +132,9 @@ export const inletPatch={left:774,top:16,width:234,height:208}
 export function inlet(id:Airframe,side:number,b:Builder){
   const {add,surface,edge,black,coal,titanium,silver,lower,paint}=b
   const [x,z,w,h,y,sweep]={
-    falcon:[1.578,-3.806,.657,.564,-.392,.486],wisp:[1.282,-2.813,.501,.441,-.299,.45],
-    volt:[1.589,-4.287,.625,.49,-.361,.53],orca:[1.879,-3.433,.746,.644,-.455,.351],
-    raven:[1.653,-3.288,.609,.528,-.381,.49]
+    falcon:[1.54,-3.79,.624,.524,-.402,.433],wisp:[1.177,-2.191,.418,.417,-.328,.393],
+    volt:[1.507,-4.019,.578,.398,-.464,.494],orca:[1.805,-3.243,.718,.604,-.479,.33],
+    raven:[1.423,-2.402,.521,.491,-.381,.437]
   }[id]
   const at=(u:number,v:number,d:number):Pt=>[side*(x+u*w+.035*d),y+h*v,z+u*w*sweep-v*h*.367+d]
   const corners={
