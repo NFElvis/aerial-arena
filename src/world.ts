@@ -542,8 +542,10 @@ export function createWorld(scene:T.Scene,weather:Weather,renderer:T.WebGLRender
   const shore=shoreline(coast,stones())
   const transition=new T.Vector2()
   const land=new T.ShaderMaterial({uniforms:{...uniforms,transition:{value:transition},grove:{value:shore.map}},vertexShader:landVS,fragmentShader:terrainFS})
-  const flat=new T.PlaneGeometry(84000,84000).rotateX(-Math.PI/2)
-  const valleyFlat=rockFloor()
+  // At 430 m and above the waves fade out, but the depth buffer still
+  // has to separate thin ice, quays and shores from the water. Reuse the
+  // valley grid here: a single 84 km quad can occlude whole rafts per frame.
+  const flat=rockFloor()
   const sea=new T.ShaderMaterial({uniforms,vertexShader:seaVertex,fragmentShader:waterFS,side:T.DoubleSide})
   const wash=new T.ShaderMaterial({uniforms,vertexShader:seaVertex,fragmentShader:washFS,side:T.DoubleSide})
   const river=new T.ShaderMaterial({uniforms,vertexShader:seaVertex,fragmentShader:common+creekPaint,side:T.DoubleSide})
@@ -649,7 +651,7 @@ export function createWorld(scene:T.Scene,weather:Weather,renderer:T.WebGLRender
     sky.visible=!top
     const swell=top||current==='canyon'||current==='pillars'?0:1-T.MathUtils.smoothstep(cam.position.y,130,430)
     uniforms.seaScale.value=swell*(current==='city'?.5:current==='fjord'?.65:1)
-    water.geometry=swell?grids[quality]:(current==='canyon'||current==='pillars'?valleyFlat:flat)
+    water.geometry=swell?grids[quality]:flat
     water.position.set(cam.position.x,0,cam.position.z)
     water.scale.setScalar(cam instanceof T.OrthographicCamera?Math.max(1,Math.max(cam.right,cam.top)/39000):1)
     if(coast.visible){
