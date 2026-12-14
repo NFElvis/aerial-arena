@@ -507,10 +507,13 @@ function updateChapter(){
 }
 function syncBar(){
   dirty=true
+  // Keep the input surface hit-testable; suppress its composited pixels in clean view.
+  canvas.classList.toggle('clean-frame',clean)
   show('lockMouse',mouse.state!=='off'&&!clean)
   canvas.style.cursor=''
   wakeControls()
   const watch=watching()
+  $('play').classList.toggle('cockpit-review',watch&&camera===6)
   show('mapBtn',watch)
   show('topReview',!watch)
   show('mapRange',watch&&camera===2)

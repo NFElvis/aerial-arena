@@ -5,11 +5,14 @@ import {peakSteps} from './pillars.ts'
 import * as T from 'three'
 import {seaVertex,seaGrid,chopField,CoastReflection,channel} from './littoral.ts'
 import {scenery} from './scenery.ts'
+import {realismRock,rockFloor} from './realismRock.ts'
+import {settlement} from './realismSettlement.ts'
 import {arenaIds,type Arena} from './catalog.ts'
 import {climate,atmosphere,waterPaint,landscapePaint} from './palettes.ts'
 import {landscapes,hill,noise,crossing} from './terrain.ts'
 import {landmarks} from './landmarks.ts'
 import {shoreline} from './coast.ts'
+import {waterUniforms,waterline,waterShadows,waterLand,waterStoneNormal,waterStone,waterBed,waterSurf} from './realismWater.ts'
 import type {Match} from './core.ts'
 import {skyTexture} from './sky.ts'
 import {jetIds} from './fleet.ts'
@@ -50,6 +53,7 @@ const common=climate+cloudField+`
 uniform sampler2D noiseTex;
 uniform float overhead;
 uniform sampler2D shelf;
+uniform sampler2D swFacies;
 uniform vec3 sun;
 varying vec3 v;
 uniform vec4 fly0,fly1;
@@ -73,11 +77,7 @@ float footprint(vec4 jet,vec4 basis){
 vec3 shadows(){
  float f=max(footprint(fly0,axis0),footprint(fly1,axis1));
  float dh=bridge.y-v.y;
- if(biome==COAST&&dh>0.&&abs(v.z-bridge.x)<400.){
-  vec2 q=v.xz+sun.xz*dh/sun.y;
-  float dist=max(abs(q.y-bridge.x)-24.,max(bridge.z-q.x,q.x-bridge.w));
-  f=max(f,1.-smoothstep(-4.,7.,dist));
- }
+ ${waterShadows}
  return mix(vec3(1.),vec3(.31,.46,.60),f);
 }
 vec3 haze(vec3 color,vec3 d){
@@ -174,13 +174,10 @@ void main(){
  vec3 relief=texture2D(shelf,v.xz/24000.+.5).rgb;
  float vis=relief.g;
  col*=vec3(.24,.37,.53)*(.67+.46*norm.y)+vec3(2.55,2.05,1.39)*sunlit*(.09+.91*vis);
- if(biome==COAST){
-   float swash=.50+.23*sin(tm*1.52+8.*grain.r);
-   col*=.58+.42*smoothstep(swash,3.5+1.9*b.r,v.y);
-   float foam=1.-smoothstep(swash,swash+.76,v.y);
-   col=mix(col,vec3(.46,.65,.67),foam*(.12+grain.r)*(.4+.6*vis));
+ ${waterLand}
+ else {
+   ${landscapePaint}
  }
- ${landscapePaint}
  float recess=1.-smoothstep(.07,.34,fine);
  col*=(1.-relief.b*.51)*(1.-recess*.17*reach);
  col+=vec3(.024,.042,.054)*(1.-vis)*(.29+.71*norm.y);
@@ -189,10 +186,12 @@ void main(){
  #include <colorspace_fragment>
 }`
 const stoneVS=`
+uniform int biome;
 varying vec3 v,n,tint;
 void main(){
  v=(instanceMatrix*vec4(position,1.)).xyz;
  n=normalize(mat3(instanceMatrix)*normal);
+ ${waterStoneNormal}
  tint=instanceColor*(.58+.55*smoothstep(-.4,.7,position.y));
  gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);
 }`
@@ -215,6 +214,7 @@ void main(){
    col*=.59+.41*smoothstep(.45,3.,v.y);
    col=mix(col,vec3(.43,.64,.66),.54*(1.-smoothstep(.06,.98,v.y))*grains.r);
  }
+ ${waterStone}
  gl_FragColor=vec4(haze(col,v-cameraPosition),1.);
  #include <colorspace_fragment>
 }`
@@ -304,6 +304,7 @@ void main(){
    float caustic=1.-smoothstep(.018,.13,abs(swell.z+cap.z*.54-crossSea.z));
    color*=1.+shoal*(.56*(bed-.48)+.18*caustic*shade);
  }
+ ${waterBed}
  vec3 refl=reflect(look,N);
  float x=atan(refl.x,-refl.z)*.15915494+.542;
  float y=.454+asin(clamp(refl.y,0.,1.))*.346;
@@ -353,10 +354,12 @@ void main(){
  float plume=smoothstep(.85,1.,depth)*smoothstep(.28,.63,streak)*(.58+.27*wave);
  float lace=smoothstep(.23,.66,streak+.43*br.y+.21*cap.z);
  float ribbons=smoothstep(.78,1.,depth)*smoothstep(.31,.76,wave*.45+lace)*lace;
- color=mix(color,vec3(.72,.87,.92),min(.85,surf*.42+.41*plume+.69*white+.39*ribbons));
+ float swSpray=(biome==COAST||biome==CALDERA)? .34*white : surf*.42+.41*plume+.69*white+.39*ribbons;
+ color=mix(color,vec3(.72,.87,.92),min(.85,swSpray));
  color+=vec3(.009,.032,.042)*(swell.z+.42*cap.z)*(1.-fres);
  color*=mix(vec3(.34,.55,.74),vec3(1.),shade)*(.79+.28*smoothstep(.19,.72,f));
  ${waterPaint}
+ ${waterSurf}
  vec3 distant=haze(color*shadows(),d);
  if(overhead<.5) distant=mix(distant,horizonColor(look),smoothstep(9200.,23500.,length(d)));
  gl_FragColor=vec4(distant,1.);
@@ -530,7 +533,7 @@ export function createWorld(scene:T.Scene,weather:Weather,renderer:T.WebGLRender
     tex.colorSpace=T.SRGBColorSpace
     return tex
   })
-  const uniforms={...mirror.uniforms,seaScale:{value:0},chop:{value:chopField()},
+  const uniforms={...waterUniforms(renderer,onEnvironmentReady),...mirror.uniforms,seaScale:{value:0},chop:{value:chopField()},
     cliffTex:{value:tiles[2]},groundTex:{value:tiles[3]},...weather.uniforms,biome,sun:{value:SUN},sky:{value:env},tm:clock,overhead:{value:0},noiseTex:{value:texture},shelf:{value:shelf},
     profiles:{value:shadowAtlas()},modelCount:{value:jetIds.length},axis0:{value:axes[0]},axis1:{value:axes[1]},
     fly0:{value:planes[0]},fly1:{value:planes[1]},bridge:{value:new T.Vector4(crossing.z,crossing.deck,crossing.left,crossing.right)}}
@@ -540,6 +543,7 @@ export function createWorld(scene:T.Scene,weather:Weather,renderer:T.WebGLRender
   const transition=new T.Vector2()
   const land=new T.ShaderMaterial({uniforms:{...uniforms,transition:{value:transition},grove:{value:shore.map}},vertexShader:landVS,fragmentShader:terrainFS})
   const flat=new T.PlaneGeometry(84000,84000).rotateX(-Math.PI/2)
+  const valleyFlat=rockFloor()
   const sea=new T.ShaderMaterial({uniforms,vertexShader:seaVertex,fragmentShader:waterFS,side:T.DoubleSide})
   const wash=new T.ShaderMaterial({uniforms,vertexShader:seaVertex,fragmentShader:washFS,side:T.DoubleSide})
   const river=new T.ShaderMaterial({uniforms,vertexShader:seaVertex,fragmentShader:common+creekPaint,side:T.DoubleSide})
@@ -569,6 +573,7 @@ export function createWorld(scene:T.Scene,weather:Weather,renderer:T.WebGLRender
     hills.clear()
     const bases:T.PlaneGeometry[]=[]
     bake(islands)
+    if(map==='coast'||map==='caldera')waterline(depth,relief,size)
     uniforms.cliffTex.value=tiles[map==='canyon'?0:2]
     uniforms.groundTex.value=tiles[map==='canyon'?1:3]
     water.material=map==='pillars'?river:map==='canyon'?wash:sea
@@ -599,7 +604,10 @@ export function createWorld(scene:T.Scene,weather:Weather,renderer:T.WebGLRender
     }
     mirror.change(map,bases)
     const id=biome.value=arenaIds.indexOf(map)
-    features=scenery(map,scene,clock,uniforms.overhead,cloudTex,stones,forest)
+    features=realismRock(map,scene,common,land,water.material,onEnvironmentReady)??(
+      map==='city'||map==='fjord'
+        ?settlement(map,scene,uniforms,renderer.capabilities.getMaxAnisotropy(),onEnvironmentReady)
+        :scenery(map,scene,clock,uniforms.overhead,cloudTex,stones,forest))
     coast.visible=map==='coast'
     light.color.setHex([0xffe5cc,0xffc48c,0xffdeda,0xffaa81,0xffa06b,0xffe3b4][id])
     fill.color.setHex([0xe6f3ff,0xffddc7,0x98d8ff,0x7f9eff,0xffb5aa,0xcce4ed][id])
@@ -641,7 +649,7 @@ export function createWorld(scene:T.Scene,weather:Weather,renderer:T.WebGLRender
     sky.visible=!top
     const swell=top||current==='canyon'||current==='pillars'?0:1-T.MathUtils.smoothstep(cam.position.y,130,430)
     uniforms.seaScale.value=swell*(current==='city'?.5:current==='fjord'?.65:1)
-    water.geometry=swell?grids[quality]:flat
+    water.geometry=swell?grids[quality]:(current==='canyon'||current==='pillars'?valleyFlat:flat)
     water.position.set(cam.position.x,0,cam.position.z)
     water.scale.setScalar(cam instanceof T.OrthographicCamera?Math.max(1,Math.max(cam.right,cam.top)/39000):1)
     if(coast.visible){

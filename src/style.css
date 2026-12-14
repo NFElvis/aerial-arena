@@ -98,6 +98,7 @@ code{font:13px var(--mono);color:#9adfff}
 @keyframes pulse{from{opacity:.25}to{opacity:1}}
 #hud{touch-action:none;cursor:none;outline:none}
 #hud.unlocked{cursor:default}
+#hud.clean-frame{opacity:0}
 #lockMouse{gap:7px;padding:0 12px;background:#10304be6;color:#ffe1aa;border:1px solid #ffd69d54;font-size:13px}
 #lockMouse:enabled:hover{background:#1b4966}
 #lockMouse svg{width:17px;height:17px}
@@ -196,6 +197,14 @@ code{font:13px var(--mono);color:#9adfff}
 #bar:has(#chapters:not([hidden])){bottom:1.6vh;padding:6px 8px}
 #bar:has(#chapters:not([hidden])) #scrub{padding:4px 9px 6px}
 #bar:has(#chapters:not([hidden])) .flex button{padding-block:6px}
+/* Keep the replay buttons accessible without laying them over the seat's
+   central instruments. This only changes wide cockpit playback layout. */
+@media(min-width:900px) and (min-aspect-ratio:4/3){
+  #play.cockpit-review #bar{left:auto;right:1.4vw;bottom:1.6vh;transform:none;width:min(28vw,342px);box-sizing:border-box}
+  #play.cockpit-review #bar .flex{flex-wrap:wrap;justify-content:center}
+  #play.cockpit-review #bar button{padding-inline:8px}
+  #play.cockpit-review #chapters{flex-wrap:wrap;justify-content:center}
+}
 @media(max-width:520px){#chapters span{display:none}#chapters button{font-size:12px;padding-inline:4px}}
 @media(max-height:470px){#tourBtn{font-size:11px}#chapters button{padding-block:3px}#bar:has(#chapters:not([hidden])) .flex button{padding-block:3px}}
 @media(max-width:760px){#bar:has(#comparison:not([hidden])) .flex button{padding:5px 7px}}

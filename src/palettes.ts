@@ -1,3 +1,5 @@
+import {fjordRock,fjordWater} from './realismFjord.ts'
+import {cityFoothills,cityWater} from './realismCity.ts'
 // These snippets share the procedural detail textures of the original coast.
 // Lighting and terrain profiles are selected together with the simulation map.
 export const climate=`
@@ -7,8 +9,8 @@ const int COAST=0,CANYON=1,FJORD=2,CITY=3,CALDERA=4,PILLARS=5;
 vec3 horizonColor(vec3 ray) {
  float beam=pow(max(dot(ray,normalize(vec3(.55,.08,-.79))),0.),6.);
  if(biome==CANYON)return mix(vec3(.74,.39,.19),vec3(1.12,.81,.43),beam);
- if(biome==FJORD)return mix(vec3(.124,.28,.46),vec3(.79,.55,.51),beam);
- if(biome==CITY)return mix(vec3(.099,.107,.229),vec3(.878,.298,.182),beam*.8);
+ if(biome==FJORD)return mix(vec3(.176,.294,.413),vec3(.69,.525,.465),beam);
+ if(biome==CITY)return mix(vec3(.139,.16,.245),vec3(.877,.34,.159),beam*.85);
  if(biome==CALDERA)return mix(vec3(.39,.18,.166),vec3(1.,.337,.078),beam);
  if(biome==PILLARS)return mix(vec3(.36,.526,.57),vec3(1.02,.84,.566),beam);
  return mix(vec3(.377,.556,.725),vec3(.97,.702,.444),beam*.81);
@@ -24,18 +26,18 @@ export const atmosphere=`
     col=mix(vec3(.57,.263,.112),vec3(.034,.14,.23),high)*.68+col*vec3(1.33,.847,.46);
     col+=vec3(.69,.235,.037)*pow(clamp(lum,0.,1.),4.);
   }else if(biome==FJORD){
-    col=col*vec3(.087,.174,.29)+mix(vec3(.118,.13,.27),vec3(.003,.019,.069),high);
+    col=col*vec3(.122,.195,.255)+mix(vec3(.14,.169,.232),vec3(.009,.028,.062),high);
     float x=d.x-.43*d.z;
     float arc=.32+.134*sin(x*4.+tm*.103)+.05*sin(11.*x+.6*sin(tm*.21))+.017*sin(x*41.-tm*.21);
     float streak=.38+.19*sin(x*53.+tm*.62)+.17*sin(x*81.+tm*.4)+.22*sin(x*148.+tm*.19);
     float a=d.y-arc;
     float ribbon=smoothstep(-.04,.018,a)*(1.-smoothstep(.012,.34,a))*
        (.27+.78*streak)*smoothstep(.05,.35,d.y);
-    col+=mix(vec3(.019,.635,.41),vec3(.236,.148,.48),smoothstep(.02,.25,a))*ribbon;
-    col+=vec3(.05,.184,.18)*exp(-abs(a+.062)*18.)*(.34+streak*.26);
+    col+=mix(vec3(.042,.295,.221),vec3(.128,.103,.242),smoothstep(.02,.25,a))*ribbon;
+    col+=vec3(.026,.091,.081)*exp(-abs(a+.062)*18.)*(.34+streak*.26);
   }else if(biome==CITY){
-    col=mix(vec3(.092,.09,.239),vec3(.002,.012,.058),high)+col*vec3(.131,.075,.18);
-    col+=vec3(.87,.219,.184)*pow(max(lum,0.),3.)*(1.-high);
+    col=mix(vec3(.122,.135,.222),vec3(.005,.022,.069),high)+col*vec3(.135,.127,.167);
+    col+=vec3(.75,.238,.117)*pow(max(lum,0.),2.6)*(1.-high);
   }else if(biome==CALDERA){
     col=vec3(.055,.013,.024)+col*vec3(.64,.194,.108)+vec3(.035,.021,.05)*high;
     col+=vec3(1.05,.246,.028)*pow(max(lum,0.),3.)*(1.-high*.72);
@@ -77,16 +79,9 @@ export const landscapePaint=`
     col*=vec3(.36,.35,.44)*(.70+.30*norm.y)+vec3(1.93,1.53,1.13)*sunlit*(.10+.90*vis);
     col*=.77+.40*smoothstep(.24,.70,fleck)+.12*(chips.g-.5);
   }else if(biome==FJORD){
-    float ice=smoothstep(.33,.69,norm.y+.31*r-.15+(v.y-470.)*.00049+.29*(grain.r-.5));
-    float blueIce=smoothstep(.28,.8,grit.r);
-    vec3 granite=mix(vec3(.014,.022,.039),vec3(.146,.182,.215),r)*(.41+strata);
-    col=mix(mix(granite,rock*vec3(.63,.8,1.02),.73),mix(vec3(.52,.71,.92),vec3(.966,1.,1.),blueIce),ice);
-    col*=vec3(.247,.429,.651)*(.61+norm.y*.55)+vec3(1.42,1.04,.99)*sunlit*(.16+.84*vis);
-    col*=.61+.77*grain.r+.13*chips.r;
-    col*=mix(.52+.53*smoothstep(.003,.058,crack)+.61*(grit.g-.45)+.45*(canopy-.47),1.,ice*.87);
+    ${fjordRock}
   }else if(biome==CITY){
-    col=mix(vec3(.012,.019,.044),vec3(.081,.122,.181),r*.78);
-    col*=.46+.91*sunlit*vis+.29*grain.r;
+    ${cityFoothills}
   }else if(biome==CALDERA){
     float ash=(.42+.51*strata+.36*grain.r+.22*c.g)*(.65+.41*smoothstep(.002,.074,crack)+.97*(grit.g-.46));
     col=mix(vec3(.013,.01,.016),vec3(.136,.087,.084),r);
@@ -112,19 +107,9 @@ export const landscapePaint=`
 `
 export const waterPaint=`
  if(biome==FJORD){
-   color=color*vec3(.27,.59,.89)+vec3(.005,.026,.06);
-   float floe=texture2D(noiseTex,v.xz*.0026+br*.12).r+.24*f;
-   float pack=smoothstep(.654,.71,floe)*smoothstep(.55,.96,depth);
-   color=mix(color,vec3(.386,.71,.84)*(.39+.49*f+.29*shade),pack);
-   color+=vec3(.018,.125,.088)*pow(max(0.,sin(refl.x*5.+.13*tm)),4.)*fres;
+   ${fjordWater}
  }else if(biome==CITY){
-   color=color*vec3(.089,.081,.191)+vec3(.003,.008,.031);
-   float waterfront=1.-smoothstep(0.,1750.,abs(v.x));
-   float north=1.-smoothstep(2100.,3650.,abs(v.z));
-   float glow=texture2D(noiseTex,vec2(v.z*.0035+.12*ripple.x+.15*br.x,v.x*.00031+.082*br.y)).r;
-   vec3 window=mix(vec3(.032,.195,.419),vec3(.586,.132,.047),smoothstep(.36,.69,pattern));
-   color+=window*waterfront*north*smoothstep(.44,.81,glow)*(.06+.66*fres+.51*f);
-   color+=vec3(.073,.025,.046)*glare;
+   ${cityWater}
  }else if(biome==CALDERA){
    color*=vec3(.43,.208,.225);
    color+=vec3(.112,.02,.007)*fres+vec3(.115,.026,.005)*shade*glare;

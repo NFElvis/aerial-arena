@@ -1,4 +1,4 @@
-import { readFile,writeFile,mkdir } from 'node:fs/promises'
+import { readFile,writeFile,mkdir,readdir } from 'node:fs/promises'
 import { build } from 'esbuild'
 import sharp from 'sharp'
 import {arenaIds} from '../src/catalog.ts'
@@ -26,7 +26,31 @@ const terrain=await Promise.all([0,1,2,3].map(async i=>{
   const tile=atlas.clone().extract({left:(i%2)*w+6,top:(i>>1)*h+6,width:w-12,height:h-12})
   return 'data:image/webp;base64,'+(await tile.resize(640,640).webp({quality:89,effort:5}).toBuffer()).toString('base64')
 }))
-const js=await bundle('src/main.ts',{TERRAIN_SOURCE:JSON.stringify(terrain),CARD_PHOTOS:JSON.stringify(cards),SKY_SOURCE:JSON.stringify(sky),WORKER_CODE:JSON.stringify(worker),EXAMPLE:JSON.stringify(example),RIVAL:JSON.stringify(rival)})
+// Compact, source-controlled realism tiles. No runtime fetch, data server or CDN.
+// Stable keys are shared by the independently authored map style modules.
+const realismRoot='assets/realism'
+async function dir(path){
+  try{return await readdir(path,{withFileTypes:true})}
+  catch(error){if(error.code==='ENOENT')return [];throw error}
+}
+const realism={}
+let realismBytes=0
+for(const group of (await dir(realismRoot)).filter(d=>d.isDirectory()).sort((a,b)=>a.name.localeCompare(b.name,'en'))){
+  if(!/^[a-z0-9-]+$/.test(group.name))throw new Error('Invalid realism group: '+group.name)
+  const folder=realismRoot+'/'+group.name
+  for(const item of (await dir(folder)).filter(x=>x.isFile()&&x.name.endsWith('.webp')).sort((a,b)=>a.name.localeCompare(b.name,'en'))){
+    const key=group.name+'/'+item.name.slice(0,-5)
+    if(!/^[a-z0-9-]+\/[a-z0-9_-]+$/.test(key))throw new Error('Invalid realism tile: '+key)
+    const bytes=await readFile(folder+'/'+item.name)
+    const {format,width,height}=await sharp(bytes).metadata()
+    if(format!=='webp'||!width||!height||width>2048||height>2048||bytes.length>768*1024)
+      throw new Error('Realism tile exceeds 2K/768 KiB or is not WebP: '+key)
+    realismBytes+=bytes.length
+    realism[key]='data:image/webp;base64,'+bytes.toString('base64')
+  }
+}
+if(realismBytes>5*1024*1024)throw new Error('Embedded realism texture budget exceeds 5 MiB; resize or prune unused variants')
+const js=await bundle('src/main.ts',{REALISM_MAP_TILES:JSON.stringify(realism),TERRAIN_SOURCE:JSON.stringify(terrain),CARD_PHOTOS:JSON.stringify(cards),SKY_SOURCE:JSON.stringify(sky),WORKER_CODE:JSON.stringify(worker),EXAMPLE:JSON.stringify(example),RIVAL:JSON.stringify(rival)})
 const html=shell.replace('/*STYLES*/',()=>css.replace('COVER_SOURCE',cover)).replace('/*SCRIPT*/',()=>js.replace(/<\/script/gi,'<\\/script'))+'\n<!--\n'+licenses.join('\n')+'\n-->'
 await mkdir('dist',{recursive:true})
 await writeFile('dist/index.html',html)
