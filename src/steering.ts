@@ -59,7 +59,7 @@ export class SkyCursor {
     const x=angle(a.yaw-this.yaw),y=this.pitch-a.pitch
     // Dampen the last few degrees using the motion already in the aircraft.
     const spec=fleet[a.jet]
-    const damping=(6.78-clamp((a.speed-185)/135,0,1)*.64)/spec.response
+    const damping=(6.4-clamp((a.speed-185)/135,0,1))/spec.response
     const command=(d:number,velocity:number,gain:number)=>{
       if(Math.abs(d)<.00032&&Math.abs(velocity)<.004)return 0
       const offset=d-velocity*STEP*damping
@@ -68,6 +68,6 @@ export class SkyCursor {
       if(effort<.64)return offset*gain
       return Math.sign(offset)*(.64+.36*Math.tanh((effort-.64)/.36))
     }
-    return {right:command(x,(a.turn+.35*a.rudder)*spec.yaw,9.8),up:command(y,a.lift*.93*spec.pitch,10.4),cursorX:x,cursorY:y}
+    return {right:command(x,(a.turn+.35*a.rudder)*spec.yaw,15.2),up:command(y,a.lift*.93*spec.pitch,16.1),cursorX:x,cursorY:y}
   }
 }

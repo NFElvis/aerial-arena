@@ -1,4 +1,5 @@
 import {fleet,jetName,type Airframe} from './fleet.ts'
+import {EASE_LIMIT,liftLimit,lowSpeed} from './flight.ts'
 import {iconPaths} from './planform.ts'
 import {arenas,guns,missiles,channelWidth,rangeStatus,LINK_TICKS,CHARGE_TICKS} from './catalog.ts'
 import {ahead,clamp,orientation,position,relative,inZone,openView,toDeg,HZ,LIMIT,EDGE,CEILING,type Match,type Slot} from './core.ts'
@@ -32,7 +33,7 @@ export class Hud {
     const d=Math.min(window.devicePixelRatio,1.5),c=this.ctx.canvas
     c.width=innerWidth*d;c.height=innerHeight*d;this.ctx.setTransform(d,0,0,d,0,0)
   }
-  draw(s:Match,view:View,id:Slot,camera:number,names:string[],watch:boolean,replay:boolean,hidden:boolean,history:Match[],follow:boolean,fps:number,touch:boolean,control='',preview=s.p[id].gunAssist){
+  draw(s:Match,view:View,id:Slot,camera:number,names:string[],watch:boolean,replay:boolean,hidden:boolean,history:Match[],follow:boolean,fps:number,touch:boolean,control='',preview=s.p[id].gunAssist,flightPath=false,easing=false){
     const g=this.ctx,w=view.width,h=view.height,mid=w/2,small=w<820||h<500,tiny=w<540
     g.clearRect(0,0,w,h)
     if(hidden)return
@@ -96,6 +97,7 @@ export class Hud {
     const masked=!s.free&&camera!==2&&!openView(a,b)
     const cue=preview&&!s.free&&!masked?leadCue(a,b,view,camera,watch):undefined
     const clearance=a.y-ground(a.x,a.z,a.map)
+    const slow=lowSpeed(a)
     if(!s.free){
       for(let i=0;i<=1;i++){
         const c=i?red:blue,side=i?1:-1,tx=mid+side*(tiny?40:63)
@@ -161,8 +163,14 @@ export class Hud {
         }
         const xx=mid+sign*room
         const value=sign<0?a.speed*3.6:a.y
+        const ink=sign<0&&slow?warm:ice
+        if(sign<0&&!watch&&!a.lowAssist){
+          const warn=a.sustained>.36&&a.load>.72&&(a.speedRate< -3||a.speed<145)
+          const tip=easing?'缓转 ≤ '+Math.round(EASE_LIMIT*100)+'%':!warn?'':touch?'减小转向':(small?'':'急转耗速 · ')+this.keys.ease+' 缓转'
+          if(tip)text(tip,xx,iy+(small?19:75),12,easing?blue:warm)
+        }
         if(small){
-          text((sign<0?'速度 ':'高度 ')+Math.round(value),xx,iy,12)
+          text((sign<0?'速度 ':'高度 ')+Math.round(value),xx,iy,12,ink)
           if(sign<0)text(power,xx,iy-20,12,a.boosting?warm:ice)
           continue
         }
@@ -178,12 +186,23 @@ export class Hud {
         box(xx-30,iy-13,60,26,'#03283c83')
         line(xx+sign*30,iy-13,xx-sign*30,iy-13,ice,1)
         line(xx+sign*30,iy+13,xx-sign*30,iy+13,ice,1)
-        text(''+Math.round(value),xx,iy+1,18,ice,'center',true)
+        text(''+Math.round(value),xx,iy+1,18,ink,'center',true)
         text(sign<0?'km/h':'m',xx,iy+27,13,ice,'center',true)
         if(sign<0){
           text(power,xx,iy-31,12,a.boosting?warm:ice)
           box(xx-30,iy-22,60,2,'#062031a8')
           box(xx-30,iy-22,30+30*a.lever,2,a.boosting?warm:blue)
+          // The arrow shows half a second of speed change on the tape.
+          // Keep it outside the scale so it cannot cover the steering cue.
+          const trend=clamp(-a.speedRate*3.6*.5*1.3,-55,55)
+          if(Math.abs(trend)>6){
+            const end=iy+trend,tail=end-Math.sign(trend)*5
+            const c=slow?warm:trend<0?blue:ice
+            line(xx-39,iy,xx-39,end,c,2)
+            line(xx-43,tail,xx-39,end,c,2);line(xx-35,tail,xx-39,end,c,2)
+          }
+          const limit=iy+(value-liftLimit(a)*3.6)*1.3
+          if(Math.abs(limit-iy)<61)line(xx+30,limit,xx+43,limit,warm,3)
         }
         else if(clearance<280)text('离地 '+Math.max(0,Math.round(clearance))+' m',xx,iy-29,12,clearance<35?warm:ice)
       }
@@ -194,6 +213,17 @@ export class Hud {
       line(x-25,y,x-5,y,'#08223b85',3.15);line(x+5,y,x+25,y,'#08223b85',3.15)
       circle(x,y,8,col,1.45);circle(x,y,1.45,col,1,col)
       line(x-25,y,x-5,y,col,1.65);line(x+5,y,x+25,y,col,1.65);line(x,y+5,x,y+15,col,1.6)
+      }
+      if(flightPath&&noseVisible&&(a.vx||a.vy||a.vz)){
+        const v=position(a).set(a.vx,a.vy,a.vz).normalize()
+        const p=view.project(position(a).addScaledVector(v,2000))
+        // Merge with the cross when the velocity and nose agree.
+        if(!p.back&&p.x>20&&p.x<w-20&&p.y>compass+18&&p.y<h-66&&Math.hypot(p.x-x,p.y-y)>18){
+          const c='#78fff2'
+          circle(p.x,p.y,6,c,1.7)
+          line(p.x-15,p.y,p.x-6,p.y,c,1.7);line(p.x+6,p.y,p.x+15,p.y,c,1.7)
+          line(p.x,p.y-6,p.x,p.y-12,c,1.7)
+        }
       }
       if(!view.glance&&!watch&&!a.manual&&!touch&&!follow&&!control){
         const dest=view.goal??{x,y,back:false}
@@ -243,7 +273,7 @@ export class Hud {
           g.beginPath();g.arc(0,0,size+7,-Math.PI/2,-Math.PI/2+tau*a.lock/m.lock);g.stroke()
         }
         g.restore()
-        const label=j!==id&&relay&&sight?signal:locked&&j!==id&&camera!==2&&camera!==1?'已锁定':name
+        const label=j!==id&&relay&&sight?signal:locked&&j!==id&&camera!==2&&camera!==1?'目标已锁定':name
         const labelY=y-size-20,rangeY=y+size+21
         // Avoid drawing labels on top of either sight, especially when
         // the current and preview markers move through one another.
@@ -277,7 +307,12 @@ export class Hud {
     else if(Math.hypot(a.x,a.z)>EDGE||a.y>CEILING)alarm='空域边界  ·  自动返航'
     else if(a.lowAssist)alarm='低空辅助  ·  拉起'
     else if(clearance<22+Math.max(0,-a.vy)*.96)alarm='高度过低'
-    else if(a.speed<108)alarm='速度过低'
+    else if(a.touchAge<1.15)alarm='双机擦碰  ·  减速'
+    else if(slow){
+      if(a.stall>.32)alarm=a.mouseAim&&!watch?'失速  ·  下移指向圈，加油门':'失速  ·  松杆加油门'
+      else if(a.speedRate>3)alarm='低速  ·  正在恢复'
+      else alarm=a.load>.55?'低速  ·  放缓转弯':'低速  ·  加油门'
+    }
     else if(a.drain)alarm='脉冲命中  ·  加力暂停'
     else if(a.overheat)alarm='流光过热  ·  冷却中'
     else if(a.hitAge<.83){

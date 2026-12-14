@@ -1,4 +1,5 @@
-import {create,angle,step,toDeg,HZ} from '../src/core.ts'
+import {create,angle,step,toDeg,HZ,skyDist} from '../src/core.ts'
+import {jetIds} from '../src/fleet.ts'
 import {chase} from '../src/chase.ts'
 import {SkyCursor} from '../src/steering.ts'
 import {PerspectiveCamera} from 'three'
@@ -44,4 +45,25 @@ if(import.meta.main){
   }
   console.table(metrics)
   console.log('Diagonal 1 vs. 40 events in degrees',groupError(340,-320))
+  // Compare the same attitude, throttle and altitude without ground assist.
+  console.table(jetIds.flatMap(jet=>[false,true].map(manual=>{
+    const s=create(true,0,{map:'coast',blue:{jet}}),a=s.p[0]
+    Object.assign(a,{y:1400,speed:90,pitch:Math.PI/4,throttle:-1,lever:-1})
+    let low=a.speed
+    for(let i=0;i<8*HZ;i++){
+      step(s,[{manual,thrust:-1,lowAssist:false},{}])
+      low=Math.min(low,a.speed)
+    }
+    return {jet,manual,minKmh:Math.round(low*3.6),endKmh:Math.round(a.speed*3.6),
+      pitchDeg:+(a.pitch*toDeg).toFixed(1),altitudeM:Math.round(a.y)}
+  })))
+  const pass=create(false,0,{map:'coast'})
+  Object.assign(pass.p[0],{x:0,y:1700,z:185,yaw:0})
+  Object.assign(pass.p[1],{x:0,y:1700,z:-185,yaw:Math.PI})
+  let nearest=Infinity
+  for(let i=0;i<2*HZ;i++){
+    step(pass,[{},{}])
+    nearest=Math.min(nearest,skyDist(...pass.p))
+  }
+  console.log('Closest centre distance in metres (sampled at 60 Hz)',nearest.toFixed(3))
 }

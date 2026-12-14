@@ -1,6 +1,19 @@
 import {HZ,skyDist,type Match,type Slot} from './core.ts'
 
 export type SceneMark={label:string,at:number,focus?:Slot}
+// Use the last of equally costly mistakes. Branch from a stored frame,
+// leaving five seconds to change the outcome, or ten for a quiet finish.
+export function practicePoint(frames:Match[],from:number,pilot:Slot){
+  const end=frames.length-1
+  let best=0,at=end-10*HZ
+  for(let i=from+1;i<=end;i++){
+    const drop=frames[i-1].p[pilot].life-frames[i].p[pilot].life
+    if(drop>0&&drop>=best){best=drop;at=i-5*HZ}
+  }
+  if(at<=from)at=end-10*HZ
+  return at>from?at:undefined
+}
+
 export function highlights(frames:Match[],from:number){
   // Record whole simulation frames only, so taking over at a highlight
   // starts in the same state as stepping forward from the previous frame.

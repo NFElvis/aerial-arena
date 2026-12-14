@@ -56,7 +56,7 @@
 </section>
 <footer><button class="place" id="footerKit" title="地图与挂载"><svg><use href="#jet"/></svg><b id="activePlane">A-01 隼影</b><i></i><span id="activeKit"></span></button>
 <button class="subtle" id="last" hidden><svg><use href="#again"/></svg>上局回放</button>
-<div class="ver">ALPHA &nbsp; / &nbsp; 0.14.0</div></footer>
+<div class="ver">ALPHA &nbsp; / &nbsp; 0.15.1</div></footer>
 </main>
 <section id="play" hidden>
 <canvas id="world"></canvas>
@@ -134,8 +134,9 @@
 <label>PILOT &nbsp; / &nbsp; 01</label><h2>操作指南</h2>
 <p>在「战机库」选择机型，拖动可旋转模型。「试飞这架」会进入当前地图，按 <b data-bind="take"></b> 可接手。蓝红双方可以各选一架，点「同步到红方」可让对方使用相同机型。</p>
 <p>在「地图与挂载」选择空域、主武器和导弹。蓝方是默认玩家席位，取消「双方同装」可分别搭配。「低空试飞」和「穿云试飞」各 30 秒，可按 <b data-bind="take"></b> 接管，自由飞行没有对手，导弹仅在对战中可用。</p>
-<p>右上角显示「已锁定」后可连续转向。按 Esc 释放并暂停。未锁定时按 <b data-bind="lock"></b> 或点击「锁定鼠标」。从链接直达时，首次点击画面只锁定鼠标。</p>
+<p>右上角显示「鼠标已锁定」后可连续转向。按 Esc 释放并暂停。未锁定时按 <b data-bind="lock"></b> 或点击「锁定鼠标」。从链接直达时，首次点击画面只锁定鼠标。</p>
 <p>移动鼠标控制空心圆，机头十字会追上它。按住 <b data-bind="dive"></b> 向机腹压杆，<b data-bind="pull"></b> 向座舱顶拉起。倒飞时拉起会向地面转。按住 <b data-bind="look"></b>、俯仰或偏航键时可移动鼠标环视。单独滚转仍可用鼠标指向。</p>
+<p>入弯时可以快速转向。持续急转会掉速，按住 <b data-bind="ease"></b> 缓转，或用滚轮上推补油。缓转只限制大幅转向，不改变油门和鼠标目标。失速时松开拉起键、加油门，等飞机恢复速度再拉平。「航迹指示」可显示实际飞行方向。</p>
 <div class="guide" id="guideKeys"></div>
 <p>设置里可开启机炮预瞄框。进入射程后，绿框预估对手位置，白色十字指示机头。导弹目标框变金后按 <b data-bind="missile"></b>。每局 2 次诱饵，间隔 6 秒。按 <b data-bind="flare"></b> 短时干扰，之后仍可能被追上。天衡不受诱饵影响，发射后要把目标保持在蓝框内。离框满半秒，续引中断，本枚将直飞。<br>损伤会影响机动和动力。击毁对手获胜，超时按剩余机况判定。自由飞行触地后会重新升空。</p>
 <button class="orange wide done">知道了</button>
@@ -146,6 +147,7 @@
 <p class="row">鼠标灵敏度<input aria-label="鼠标灵敏度" id="sens" type="range" min="0.5" max="2" step="0.1" value="1"></p>
 <p class="row"><span>机炮提前量预瞄框<small>射程内显示绿色方框，虚线连接敌机。双岚显示两个点。仅作提示，仍需手动对准。</small></span><input type="checkbox" aria-label="机炮提前量预瞄框" id="gunAssist"></p>
 <p class="row"><span>低空辅助<small>接近地面时辅助拉起，键盘接管或专家操控时暂停。桥体和楼群需自行避让。</small></span><input type="checkbox" aria-label="低空辅助" id="lowAssist"></p>
+<p class="row"><span>航迹指示<small>青色带翼圆圈指向实际飞行方向。转弯或失速时，观察它与机头十字的偏差。</small></span><input type="checkbox" aria-label="航迹指示" id="flightPath"></p>
 <p class="row">默认专家操控<input type="checkbox" aria-label="默认专家操控" id="expert"></p>
 <p class="row"><span>自适应画质<small>持续掉帧时降低三维场景分辨率，流畅后逐步恢复。仪表始终保持清晰。</small></span><input type="checkbox" aria-label="自适应画质" id="adaptive"></p>
 <p class="row"><span>近地动感<small>高速时，视野边缘有掠过的细小水汽和轻微的近景拖影。流畅画质、暂停、拍照或减少镜头晃动时关闭。</small></span><input type="checkbox" aria-label="近地动感" id="groundMotion"></p>
@@ -183,7 +185,7 @@
 <aside><h3>编写自动驾驶程序</h3><p>粘贴完整的 JavaScript 函数。每秒调用 10 次，输入是当前对局状态，返回本次操作。</p>
 <p><code>view.self / other</code> 双方状态<br><code>target.right / up</code> 相对角度（弧度）<br><code>target.range</code> 两机距离<br><code>time</code> 已过秒数<br><code>clearance</code> 当前离地高度<br><code>obstacleAhead</code> 前方障碍或 null</p>
 <p><code>view.self.jet / view.other.jet</code> 双方机型<br><code>right / up / thrust / roll</code> 取 −1 到 1<br><code>boost / fire</code> 取 true 或 false<br><code>missile / flare / reload</code> 导弹、诱饵、装填<br><code>locked / incoming / inRange</code> 锁定、来袭、准星提示<br><code>linked / self.channel</code> 续引状态与剩余帧数<br><code>self.heat / self.charge</code> 热量 / 蓄能帧数<br><code>incomingRange</code> 最近来袭距离或 null</p>
-<p>按“我来挑战”或“A 对战 B”会先检验并保存。本浏览器保存各自的程序，未保存的草稿在刷新后丢失。</p>
+<p>「我来挑战」和「A 对战 B」会先试飞前 2 秒，通过后保存到本浏览器。刷新会丢失未保存的草稿。</p>
 </aside></div>
 <div id="status" aria-live="polite"></div>
 <div class="flex"><button id="testBtn">检验并保存</button><button id="testFly">我来挑战</button><button id="testPair" class="orange">A 对战 B</button></div>
@@ -202,8 +204,10 @@
 </section>
 <section id="finish" hidden><label>MATCH &nbsp; / &nbsp; RESULT</label><h2 id="outcome"></h2><p id="summary"></p>
 <div id="stats"></div>
-<button class="wide orange retry">再来一局</button><button class="wide replayBtn">观看回放</button><button class="wide quit">返回大厅</button></section>
-<section id="error" hidden><label>FLIGHT &nbsp; / &nbsp; NOTICE</label><h2>暂时无法起飞</h2><p id="errorText"></p><button class="wide quit">返回大厅</button></section>
+<button class="wide orange" id="practice" hidden>重飞我的战机</button>
+<div class="flex choices"><button class="retry">同开局重试</button><button id="otherSeed">换个开局</button></div>
+<div class="flex choices"><button class="replayBtn">观看回放</button><button id="original" hidden>回看原局</button><button class="quit">返回大厅</button></div></section>
+<section id="error" hidden><label>FLIGHT &nbsp; / &nbsp; NOTICE</label><h2>飞行中断</h2><p id="errorText"></p><button class="wide quit">返回大厅</button></section>
 </article>
 </div>
 <div id="loading" hidden><div class="loadmark"><svg><use href="#mark"/></svg><span id="loadingName">正在进入云岬群岛</span></div></div>

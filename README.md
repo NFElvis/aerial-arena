@@ -2,7 +2,9 @@
 
 原创的浏览器 3D 飞行对战游戏。可以用键鼠驾驶、观看电脑对决，也可以编写 JavaScript 飞行程序，在回放中接管战机。
 
-**当前版本 0.14.0** · 5 架战机 · 6 张地图 · 3 档电脑飞行员 · 本机运行 · 可构建成单个离线网页
+**当前版本 0.15.1** · 5 架战机 · 6 张地图 · 3 档电脑飞行员 · 本机运行 · 可构建成单个离线网页
+
+打开[隼影自由飞行](http://127.0.0.1:4179/?fly=free&map=coast&jet=falcon)，保持半油门向一侧急转。看到「急转耗速」时，按住 **T 缓转**，观察左侧速度表。松开 T 即可恢复全幅转向。观战和回放时 T 仍用于接管。[操作练习](docs/PLAYING.md#practice) · [转向实测与限制](docs/reports/flight-v15-1.md) · [上版的低速恢复与重飞](docs/reports/flight-v15.md)
 
 [开发交接](HANDOFF.md) · [完整玩法与按键](docs/PLAYING.md) · [Bot 自动驾驶程序接口](BOT.md) · [实机照片与测试报告](docs/reports/README.md)
 
@@ -69,6 +71,7 @@ npm run dev
 | --- | --- |
 | [src/main.ts](src/main.ts) · [index.html](index.html) · [样式](src/style.css) | 大厅、设置、开局、地址参数、对局时钟、暂停和接管 |
 | [src/core.ts](src/core.ts) · [机型](src/fleet.ts) · [配置](src/catalog.ts) | 每秒 60 步的固定模拟、内置飞行员、状态与结束条件 |
+| [src/flight.ts](src/flight.ts) · [src/separation.ts](src/separation.ts) | 速度与转向、持续转弯的额外阻力、低速升力、下沉、速度预警和双机接触后的分离 |
 | [输入](src/controls.ts) · [鼠标指向](src/steering.ts) · [按键](src/bindings.ts) · [锁鼠](src/mouseLock.ts) | 将键鼠操作转换成飞行输入，处理控制权切换和自由观察 |
 | [地形](src/terrain.ts) · [地图](src/regions.ts) · [峰林](src/pillars.ts) · [碰撞](src/projectiles.ts) | 共用的地形高度、场景障碍和接触判定 |
 | [视图](src/view.ts) · [世界](src/world.ts) · [战机](src/jet.ts) · [环境光](src/radiance.ts) | Three.js（三维渲染库）绘制环境和机体，按当前视点更新光照 |
@@ -81,7 +84,7 @@ npm run dev
 
 ## 验证与排错
 
-在项目根目录运行。0.14.0 的自动化测试基线为 169 项。
+在项目根目录运行。0.15.1 有 187 项自动化测试。用 `node tools/turns.mjs` 比较五架飞机的首秒转角、峰值、整圈用时和长时间转弯后的速度。
 
 ```sh
 npm run check
