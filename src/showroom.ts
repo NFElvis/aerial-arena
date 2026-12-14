@@ -2,7 +2,7 @@ import * as T from 'three'
 import {Jet,haloMap} from './jet.ts'
 import {clamp} from './core.ts'
 import {fleet,type Airframe} from './fleet.ts'
-import {noses,ends} from './planform.ts'
+import {exterior} from './outerShape.ts'
 import {capacity,type Kit} from './catalog.ts'
 import {skyTexture} from './sky.ts'
 
@@ -137,9 +137,9 @@ export class Showroom {
     const jet=this.variant(id,false)
     try{
       jet.animate({gun:'classic',rockets:8,missile:'standard',lift:0,turn:0,load:0,throttle:-.45,surge:0,engine:0},0)
-      const span=Math.max(ends[id]-noses[id],fleet[id].tip*2+1)
+      const span=Math.max(exterior[id].tail-exterior[id].nose,fleet[id].tip*2+1)
       const width=span*.526
-      const center=new T.Vector3(0,.35,(noses[id]+ends[id])/2)
+      const center=new T.Vector3(0,.35,(exterior[id].nose+exterior[id].tail)/2)
       cam.left=-width;cam.right=width;cam.top=width*354/344;cam.bottom=-cam.top
       cam.position.setFromSphericalCoords(46,.68,-2.6).add(center)
       cam.lookAt(center);cam.updateProjectionMatrix()
@@ -218,9 +218,9 @@ export class Showroom {
     this.previous=ms;this.needsFrame=false
     const cam=this.eye,jet=this.jet,id=jet.model
     const yaw=this.yaw+(this.spin?Math.sin(this.time*.42)*.24:0),pitch=this.pitch
-    const aspect=w/h,span=Math.max(ends[id]-noses[id],fleet[id].tip*2+1)
+    const aspect=w/h,span=Math.max(exterior[id].tail-exterior[id].nose,fleet[id].tip*2+1)
     const view=span*.536*Math.max(1/aspect,.356+.642*Math.abs(Math.sin(pitch)))/this.zoom
-    const center=this.target.set(0,this.detail?.52:.65,this.detail?noses[id]*.415:this.inspection?.12:(noses[id]+ends[id])/2)
+    const center=this.target.set(0,this.detail?.52:.65,this.detail?exterior[id].glass[0]+.26:this.inspection?.12:(exterior[id].nose+exterior[id].tail)/2)
     cam.left=-view*aspect;cam.right=-cam.left;cam.top=view;cam.bottom=-view
     cam.position.setFromSphericalCoords(46,Math.PI/2-pitch,yaw).add(center)
     cam.lookAt(center);cam.updateProjectionMatrix()

@@ -15,7 +15,7 @@ export const fleet={
   },
   volt:{
     code:'V-28',name:'逐电',role:'高速型',design:'双发 · 三角翼',color:'#ffc657',
-    note:'加力爆发强，直线冲刺最快。高速压弯半径较大，低速转向偏重。',
+    note:'加力爆发强，高速拉起有余量。连续大力压弯会掉速，低速转向偏重。',
     top:383,power:1.34,thrust:1.31,drain:29,charge:8,yaw:1.027,pitch:1.015,roll:.94,response:.88,grip:.87,drag:.84,low:0,voice:1.12,
     distance:1.08,tip:6.93,trailZ:5.16
   },

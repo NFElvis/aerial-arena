@@ -19,6 +19,12 @@ import {Cockpit} from './cockpit.ts'
 const Y=new T.Vector3(0,1,0)
 const V=T.Vector3
 export const views=['追尾','电影','俯视','机首','左翼下','右翼下','座舱','伴飞']
+// Use more of the depth buffer for distant terrain as the aircraft climbs.
+// Keep the original near clip for the dashboard and a retracted camera.
+export function flightNear(y:number,inside:boolean,boom:number){
+  if(inside)return .35
+  return .35+Math.min(3.65,Math.max(0,(y-380)*.00175),Math.max(0,(boom-12)*.45))
+}
 export class View{
   private light=new Radiance()
   scene=new T.Scene()
@@ -84,7 +90,7 @@ export class View{
     n.applyMatrix4(cam.projectionMatrix)
     return {x:(n.x+1)*.5*this.width,y:(1-n.y)*.5*this.height,back}
   }
-  draw(s:Match,history:Match[],id:Slot,mode:number,orbit:number,steady:boolean,freeLook:ViewAngles=[0,0],outro=0,live?:SkyCursor,inMotion=false,renderTick=s.tick){
+  draw(s:Match,history:Match[],id:Slot,mode:number,orbit:number,steady:boolean,freeLook:ViewAngles=[0,0],outro=0,live?:SkyCursor,inMotion=false,renderTick=s.tick,handling=false){
     const a=s.p[id],t=renderTick/HZ
     // A seek can jump directly into a different cloud bank. Camera,
     // lighting and trails must all use the weather at the requested time.
@@ -101,7 +107,7 @@ export class View{
     }
     if(this.cockpit){
       this.cockpit.visible=inside
-      if(inside)this.cockpit.update(a,freeLook,steady)
+      if(inside)this.cockpit.update(a,freeLook,steady,airAtFocus,t,this.condensation)
     }
     const glance=!!(freeLook.relative||freeLook[0]||freeLook[1])
     this.glance=!!orbit||glance
@@ -138,10 +144,14 @@ export class View{
       clearBoom(cam,a,5)
       cam.lookAt(p.clone().addScaledVector(dir,1.9))
     }else{
-      chase(cam,a,t,narrow,steady,first,inside,this.ride,airAtFocus.inside)
+      chase(cam,a,t,narrow,steady,first,inside,this.ride,airAtFocus.inside,handling?this.height:0)
       if(glance)glanceFrom(cam,a,freeLook,first)
     }
-    if(!this.map){cam.updateProjectionMatrix();cam.updateMatrixWorld()}
+    if(!this.map){
+      cam.near=flightNear(cam.position.y,inside,first?Infinity:cam.position.distanceTo(p))
+      cam.updateProjectionMatrix()
+      cam.updateMatrixWorld()
+    }
     const lens=this.map?this.overheadCam:cam
     if((live?live.active:a.mouseAim)&&!this.glance&&!end&&(mode===0||first)){
       const nose=this.project(p.clone().addScaledVector(dir,2000))

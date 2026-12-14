@@ -18,7 +18,7 @@ export const guns={
   pod:{name:'双岚',tag:'机炮吊舱',note:'两翼各一条弹道，双点预瞄。占两个挂点，滚转更慢。',clip:112,reload:166,beat:5,damage:2,range:1100,tint:0xffd6ab,tone:126}
 }
 export const missiles={
-  standard:{name:'青隼',tag:'红外',note:'发射后自主追逐，受诱饵短暂干扰。',damage:28,lock:48,range:3050,flight:138,cycle:278,cost:1,tint:0xff9d46},
+  standard:{name:'青隼',tag:'红外',note:'离架后自主追逐，拟真局有一段追冲。诱饵能打断追冲。',damage:28,lock:48,range:3050,flight:138,cycle:278,cost:1,tint:0xff9d46},
   relay:{name:'天衡',tag:'雷达续引',note:'目标离开蓝框满半秒后直飞。忽略诱饵。',damage:34,lock:66,range:3640,flight:185,cycle:338,cost:1,tint:0x68c7ff},
   swift:{name:'雨燕',tag:'格斗',note:'捕获框更宽，短时强跟随。航程短、单次损伤低。',damage:17,lock:27,range:2180,flight:116,cycle:182,cost:1,tint:0x69edbf},
   horizon:{name:'长空',tag:'远距',note:'仅在 1.5 至 4.8 公里内锁定。近身后需换用机炮。',damage:29,lock:80,range:4800,flight:228,cycle:379,cost:1,tint:0xb2bcff},
@@ -47,8 +47,9 @@ export type Arena=keyof typeof arenas
 export type Gun=keyof typeof guns
 export type Missile=keyof typeof missiles
 export type Kit={jet:Airframe,gun:Gun,missile:Missile}
-export type Setup={map:Arena,blue:Kit,red:Kit}
-export type Selection={map?:Arena,blue?:Partial<Kit>,red?:Partial<Kit>}
+// Absence retains the flight rules of the original clips and program fixtures.
+export type Setup={map:Arena,blue:Kit,red:Kit,physics?:'realistic'}
+export type Selection={map?:Arena,blue?:Partial<Kit>,red?:Partial<Kit>,physics?:'realistic'}
 export const arenaIds=Object.keys(arenas) as Arena[]
 export const gunIds=Object.keys(guns) as Gun[]
 export const missileIds=Object.keys(missiles) as Missile[]
@@ -62,10 +63,13 @@ export function configure(raw?:Selection|null):Setup{
     gun:member(gunIds,input?.gun,base?.gun),missile:member(missileIds,input?.missile,base?.missile)
   })
   const blue=kit(raw?.blue)
-  return {map,blue,red:kit(raw?.red,blue)}
+  const setup:Setup={map,blue,red:kit(raw?.red,blue)}
+  if(raw?.physics==='realistic')setup.physics='realistic'
+  return setup
 }
 export function fromLink(q:URLSearchParams):Setup{
   const kit=(prefix:string):Kit=>({jet:q.get(prefix+'jet') as Airframe,gun:q.get(prefix+'gun') as Gun,missile:q.get(prefix+'missile') as Missile})
-  return configure({map:q.get('map') as Arena,blue:kit(''),red:kit('red_')})
+  return configure({map:q.get('map') as Arena,blue:kit(''),red:kit('red_'),
+    physics:q.get('physics')==='realistic'?'realistic':undefined})
 }
 export const kitName=(kit:Kit)=>guns[kit.gun].name+' · '+missiles[kit.missile].name

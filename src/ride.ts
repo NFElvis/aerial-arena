@@ -17,12 +17,20 @@ function spring(p:number,v:number,target:number,w:number,damping:number){
 export function moveMount(a:Plane,side:number,vertical:number,previousSpeed:number,dt:number){
   const spec=fleet[a.jet],weight=clamp((a.speed-115)/194)
   const response=dt*(8.9+5.1*(spec.response-1))*(1-.11*weight)
-  const bank=a.manual?0:Math.sin(a.bank-a.horizon)*(.405+.057*weight)
-  a.bankRate=clamp(spring(a.cameraBank,a.bankRate,bank,response,.81),.027)
+  // Keep the horizon quiet for small corrections. A shorter, well-damped
+  // spring follows the real wing back through level on a reversal. Never
+  // anticipate a turn from the cursor or rotate a full turn with the jet.
+  const tilt=Math.sin(a.bank-a.horizon)
+  const follow=a.realistic?(.55+.24*Math.abs(tilt))*(1-a.axialRoll):1
+  const bank=a.manual?0:tilt*(.405+.057*weight)*follow
+  const returning=a.realistic&&Math.abs(bank)<Math.abs(a.cameraBank)
+  const rate=response*(a.realistic?(returning?1.96:1.42):1)
+  a.bankRate=clamp(spring(a.cameraBank,a.bankRate,bank,rate,a.realistic?.88:.81),.027)
   a.cameraBank+=a.bankRate
   // Velocity can lag the fuselage when the pilot reverses, including in
   // keyboard loops. Project onto the continuous horizon, never world up.
-  const lateral=clamp(-side*(6.6+5.8*weight+1.2*Math.max(0,weight)**3),2.07)
+  const sway=a.realistic?.32+.54*Math.abs(tilt):1
+  const lateral=clamp(-side*(6.6+5.8*weight+1.2*Math.max(0,weight)**3)*sway,2.07)
   const heave=clamp(-vertical*(4.6+3.4*weight),1.53)
   a.slideRate=spring(a.camSlide,a.slideRate,lateral,response*1.28,.72)
   a.liftRate=spring(a.camLift,a.liftRate,heave,response*1.31,.76)

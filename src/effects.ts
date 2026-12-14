@@ -3,6 +3,17 @@ import {guns,missiles} from './catalog.ts'
 import {position,orientation,clamp,HZ,type Match} from './core.ts'
 import {gameProp,storeSize} from './airframe.ts'
 import {outlet} from './projectiles.ts'
+import {components,type Component} from './damage.ts'
+
+// Local anchors for the game model. Pale, short wisps along panels and
+// dark exhaust have different lifetimes. Budget is shared between sites.
+const vents:Record<Component,{at:[number,number,number],start:number,frames:number}>={
+  port:{at:[-4.15,.15,2.22],start:.26,frames:45},
+  starboard:{at:[4.15,.15,2.22],start:.26,frames:45},
+  tail:{at:[0,1.02,5.85],start:.32,frames:38},
+  hull:{at:[0,1.13,.58],start:.37,frames:42},
+  engine:{at:[0,.16,6.43],start:.12,frames:120}
+}
 
 const rng=(n:number)=>{const x=Math.sin(n*162.757+1.74)*7441.392;return x-Math.floor(x)}
 const V=T.Vector3
@@ -308,7 +319,43 @@ export class Effects {
         }
       }
       // The smoke thins as it diffuses and persists briefly behind the jet.
-      if(a.life<71||a.engine>.13||a.wing>.36||a.tail>.31){
+      if(a.realistic&&a.life<100){
+        // Read each site's historical wear. Never backfill a new trail into
+        // earlier frames, or stack missing frames on a stationary exhaust.
+        let budget=0
+        for(const id of components)if(a[id]>vents[id].start)budget+=vents[id].frames
+        const stride=budget>145?2:1
+        const previous=new V()
+        for(const site of components){
+          const {at,start,frames}=vents[site],exhaust=site==='engine'
+          if(a[site]<=start)continue
+          const seed=site==='port'?17:site==='starboard'?41:73
+          for(let j=0;j<frames;j+=stride){
+            const b=j?history[s.tick-j]?.p[id]:a
+            if(!b||b[site]<=start)break
+            const intensity=(b[site]-start)/(1-start),f=j/frames
+            const smoke=exhaust||site==='hull'
+            const wind=rng(s.tick-j+seed)
+            p.set(...at).applyQuaternion(orientation(b)).add(position(b))
+            p.x+=f*(wind-.5)*(exhaust?14:5)
+            p.y+=f*(exhaust?10:2)+(rng(s.tick-j+11)-.5)*f*3
+            const size=(exhaust?2.55+18*f:1.27+6*f)*(.9+.2*wind)
+            const opacity=(1-f)*intensity*(smoke?.32:.19)
+            // At speed a frame can span several sprite widths. Fill only
+            // the near part of that gap, reusing the existing sprite batch.
+            const gap=j?previous.distanceTo(p):0
+            if(gap>stride*14)break
+            const count=top||j>17||dist>550?1:clamp(Math.ceil(gap/(.53*size)),1,8)
+            for(let i=count-1;i>=0;i--){
+              temp.copy(p).lerp(previous,i/count)
+              if(smoke)fog.add(temp,size,.135,.144,.16,opacity)
+              else fog.add(temp,size,.56,.62,.67,opacity)
+            }
+            previous.copy(p)
+            if(exhaust&&intensity>.82&&j<3)light.add(p,1.94,1,.33,.04,(1-j/3)*(.28+.23*wind))
+          }
+        }
+      }else if(!a.realistic&&(a.life<71||a.engine>.13||a.wing>.36||a.tail>.31)){
         for(let j=1;j<=125;j++){
           const b=past(j),wing=Math.max(b.port,b.starboard),f=j/125,hot=b.life<34
           const intensity=hot?1:clamp(Math.max(b.engine-.1,wing-.31,b.tail-.29,(72-b.life)/80)*2,0,1)

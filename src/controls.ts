@@ -1,5 +1,5 @@
 import {Euler,Quaternion} from 'three'
-import {angle,clamp,EDGE,CEILING,orientation,type Action,type Plane} from './core.ts'
+import {angle,clamp,orientation,type Action,type Plane} from './core.ts'
 import {pointerBank,SkyCursor} from './steering.ts'
 import {centerLook,type ViewAngles} from './chase.ts'
 import type {Binding} from './bindings.ts'
@@ -118,7 +118,7 @@ export class FlightControls {
     const level=this.keys.has('level')
     const keyboard=this.override(expert)
     this.following=!!follow&&!keyboard&&!level
-    const returning=Math.hypot(a.x,a.z)>EDGE||a.y>CEILING
+    const returning=a.returnTurn||a.returnDive
     if(this.following||level||keyboard||returning)this.resetAim()
     else if(expert||stick[0]||stick[1])this.cursor.reset()
     let guide:Action
@@ -129,7 +129,16 @@ export class FlightControls {
     }else if(this.cursor.active)guide=this.cursor.guide(a)
     else guide={right:stick[0],up:vertical+stick[1]}
     const manual=expert&&!this.following
-    const yaw=this.following?0:rudder
+    let yaw=this.following?0:rudder
+    // Classic flight applies yaw directly. Split only a player's pointer
+    // command here so that the original authored tours retain their timing.
+    if(!a.realistic&&this.cursor.active&&!this.following&&!bankKey&&guide.cursorX!==undefined){
+      const t=clamp((Math.abs(guide.cursorX)-.017)/.38,0,1)
+      const bank=t*t*(3-2*t)
+      const effort=guide.right??0
+      yaw=clamp(effort*1.31/.88,-.72,.72)*(1-bank)
+      guide.right=effort*bank
+    }
     const demand=Math.hypot(manual?0:guide.right??0,guide.up??0,.65*yaw)
     const scale=this.keys.has('ease')&&!level&&demand>EASE_LIMIT?EASE_LIMIT/demand:1
     // Limit the pull at the input layer. Do not shorten a mouse destination,

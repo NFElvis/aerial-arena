@@ -3,12 +3,13 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {angle,clamp,type Plane} from './core.ts'
 import type {Airframe} from './fleet.ts'
 import type {Builder,Pt} from './sculpt.ts'
-import {wings,sectionAt,tails,ravenForeplane,fins} from './planform.ts'
+import {leadingSetback,skinRows} from './outerShape.ts'
+import {sectionAt,tails,ravenForeplane,fins} from './planform.ts'
 
 type Kind='inner'|'aileron'|'stabilator'|'canard'|'rudder'
 type Point=(span:number,chord:number,face:number)=>Pt
 export type Surface={kind:Kind,side:number,pivot:T.Vector3,axis:T.Vector3,geometry:T.BufferGeometry}
-export type Deflection=Pick<Plane,'lift'|'turn'>&Partial<Pick<Plane,'rollInput'|'bank'|'manual'|'rudder'|'rollDir'|'rollTimer'|'spin'|'bodyTicks'|'rollHold'>>
+export type Deflection=Pick<Plane,'lift'|'turn'>&Partial<Pick<Plane,'load'|'rollInput'|'bank'|'manual'|'rudder'|'rollDir'|'rollTimer'|'spin'|'bodyTicks'|'rollHold'|'realistic'|'surfaceRoll'|'surfacePitch'|'surfaceYaw'>>
 const lerp=T.MathUtils.lerp
 const horizontalCuts=[0,.012,.059,.142,.29,.435,.58,.73,.91,.982,1]
 const vector=(a:Pt)=>new T.Vector3(...a)
@@ -71,13 +72,13 @@ const finUV=(h:number,u:number):[number,number]=>[
   (finPatch.left+u*finPatch.width)/1024,1-(finPatch.top+(1-h)*finPatch.height)/1280]
 export const hinge=.742
 export function wingSkin(id:Airframe,side:number,b:Builder){
-  const stations=wings[id],root=stations[0][0],tip=stations.at(-1)![0]
+  const stations=skinRows[id],root=stations[0][0],tip=stations.at(-1)![0]
   const [start,split,end]=boundaries[id]
   const foil:Point=(x,u,face)=>{
     const [,l,r,h]=sectionAt(id,x)
     const thick=(1-.804*(x-root)/(tip-root))*(id==='orca'?.356:id==='falcon'?.338:.292)
     const arc=profile(u)
-    return [side*x,h+thick*(.089*arc+.911*face*arc),lerp(l,r,u)]
+    return [side*x,h+thick*(.089*arc+.911*face*arc),lerp(l,r,u)+leadingSetback(id,x,u)]
   }
   const xs=[...new Set([...stations.map(v=>v[0]),root+(start-root)*.5,start,(start+split)/2,
     split,(split+end)/2,end,tip*.958,tip*.976,tip*.993])].sort((x,y)=>x-y)
@@ -178,6 +179,7 @@ export function empennage(id:Airframe,side:number,b:Builder){
 }
 
 export function rollDemand(a:Deflection){
+  if(a.realistic)return a.surfaceRoll??a.rollInput??0
   if(a.manual)return a.turn
   if(a.bodyTicks||a.rollHold)return a.rollInput??0
   if(a.rollTimer)return (a.rollDir??0)*Math.sin((a.spin??0)*.5)**2
@@ -213,8 +215,11 @@ export class ControlRig extends T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>{
     this.geometry.computeBoundingSphere();this.geometry.boundingSphere!.radius+=1.6
   }
   pose(a:Deflection,speed:number,wear:T.Vector4,t:number){
-    const roll=rollDemand(a),pitch=a.lift,yaw=clamp((a.rudder??0)+(a.manual||a.bodyTicks?0:.14*a.turn))
-    const gain=clamp(1.16-speed*.00067,.83,1.07)
+    // Actual surface demands reverse to brake a turn before the bank has
+    // settled. The classic and static hangar poses only carry stick input.
+    const roll=rollDemand(a),pitch=a.realistic?a.surfacePitch??a.lift:a.lift
+    const yaw=a.realistic?a.surfaceYaw??a.rudder??0:clamp((a.rudder??0)+(a.manual||a.bodyTicks?0:.14*a.turn))
+    const gain=a.realistic?1:clamp(1.16-speed*.00067,.83,1.07)
     const {position,normal}=this.geometry.attributes
     let dirty=false
     const delta=this.delta,q=this.q,v=this.vec
@@ -232,7 +237,9 @@ export class ControlRig extends T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>{
         case 'canard':r=.322*pitch+.071*side*roll;break
         case 'rudder':r=.442*yaw;break
       }
-      r=clamp(gain*r,-.49,.49)*(1-.53*damage)+damage*(.24+.052*Math.sin(t*32+side))
+      const flutter=a.realistic?.012+.07*(a.load??0):.052
+      r=clamp(gain*r,-.49,.49)*(1-.53*damage)+damage*(.24+flutter*Math.sin(t*32+side))
+      if(a.realistic&&damage>=1&&(j.kind==='aileron'||j.kind==='inner'))r=.24
       if(r===j.angle)continue
       dirty=true;j.angle=r
       q.setFromAxisAngle(j.axis,r)

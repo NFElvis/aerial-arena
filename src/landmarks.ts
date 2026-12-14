@@ -1,3 +1,4 @@
+import {waterBeacon} from './realismWater.ts'
 import * as T from 'three'
 import {beacon,crossing} from './terrain.ts'
 import {haloMap} from './jet.ts'
@@ -102,7 +103,7 @@ export function landmarks(scene:T.Object3D){
   tower.position.set(beacon.x,beacon.y,beacon.z)
   const ring=(lo:number,h:number,base:number,tip:number,color:number)=>{
     const g=new T.CylinderGeometry(tip,base,h,24)
-    const p=new T.Mesh(g,new T.MeshPhongMaterial({color}))
+    const p=new T.Mesh(g,waterBeacon(color,lo+h*.5))
     p.position.y=lo+h*.5;tower.add(p)
   }
   ring(-14,16,14,12,stone)

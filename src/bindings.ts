@@ -14,7 +14,7 @@ export const actions={
   reload:['装填机炮','KeyB',1],follow:['辅助跟随','KeyR',1],
   look:['自由观察','KeyC',1],camera:['切换驾驶镜头','Digit3',1],
   lock:['锁定鼠标','KeyL',1],
-  cockpit:['座舱 / 追尾','Digit1',2],map:['俯视 / 返回','Digit2',2],
+  cockpit:['座舱 / 追尾','Digit1',2],map:['双机全局视图','Digit2',3],
   rear:['看向机身','KeyV',2],recent:['回看 10 秒','KeyJ',2],
   hide:['隐藏界面','KeyH',2],photo:['拍摄画面','KeyK',2],
   audio:['切换声音','KeyM',2],full:['全屏','KeyF',2],

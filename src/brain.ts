@@ -3,6 +3,8 @@ import {newQuickJSWASMModuleFromVariant} from 'quickjs-emscripten-core'
 import type {Action,Observation} from './core.ts'
 
 const engine=()=>newQuickJSWASMModuleFromVariant((variant as any).default || variant)
+const axes=['right','up','thrust','roll','bankKey','rudder']
+const commands=[...axes,'bodyAxes','boost','fire','manual','level','lowAssist','missile','flare','reload']
 let modulePromise:ReturnType<typeof engine>|undefined
 export async function compile(source:string) {
   if(source.length>32768) throw new Error('代码最多 32768 个字符')
@@ -35,9 +37,9 @@ export async function compile(source:string) {
       if(!raw || raw.length>1024||!raw.startsWith('{'))throw Error('pilot 应返回一个操作对象')
       const out=JSON.parse(raw)
       const clean:Record<string,number|boolean>={}
-    for (const k of ['right','up','thrust','roll','boost','fire','manual','level','lowAssist','missile','flare','reload']){
+      for(const k of commands){
         if (!(k in out)) continue
-        if (['right','up','thrust','roll'].includes(k)? !Number.isFinite(out[k]):typeof out[k]!=='boolean')
+        if(axes.includes(k)? !Number.isFinite(out[k]):typeof out[k]!=='boolean')
           throw Error(k+' 的类型不正确')
         clean[k]=out[k]
       }

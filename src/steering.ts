@@ -1,6 +1,7 @@
 import {angle,clamp,STEP,type Plane,type Action} from './core.ts'
 
 import {fleet} from './fleet.ts'
+import {aimRequest} from './aero.ts'
 
 // A steering cue represents remaining turn, not a 3D point behind the lens.
 // Use the same two axes and units for mouse input and the line on the HUD.
@@ -57,6 +58,7 @@ export class SkyCursor {
   guide(a:Plane):Action{
     if(!this.active)return {}
     const x=angle(a.yaw-this.yaw),y=this.pitch-a.pitch
+    if(a.realistic)return aimRequest(a,x,y,true)
     // Dampen the last few degrees using the motion already in the aircraft.
     const spec=fleet[a.jet]
     const damping=(6.4-clamp((a.speed-185)/135,0,1))/spec.response

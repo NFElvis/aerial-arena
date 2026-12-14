@@ -1,10 +1,11 @@
 import {jetIds,fleet,type Airframe} from './fleet.ts'
 import {iconPaths} from './planform.ts'
-import {readout,maxima} from './ratings.ts'
+import {readout,ratingLimits} from './ratings.ts'
 
 // Render all five aircraft with the same camera angle and lights. The saved
 // chart and the clickable comparison in the hangar use the very same canvas.
-export function lineup(out:HTMLCanvasElement,render?:(id:Airframe)=>HTMLCanvasElement|undefined){
+export function lineup(out:HTMLCanvasElement,render?:(id:Airframe)=>HTMLCanvasElement|undefined,realistic=false){
+  const maxima=ratingLimits(realistic)
   const W=out.width=1800,H=out.height=968
   const g=out.getContext('2d')!
   const sans='"Microsoft YaHei UI","PingFang SC",Arial,sans-serif'
@@ -19,8 +20,8 @@ export function lineup(out:HTMLCanvasElement,render?:(id:Airframe)=>HTMLCanvasEl
   const white='#f2f8ff',hint='#a8c2d8'
   g.fillStyle='#ff7841';g.fillRect(47,43,6,45)
   type('苍穹竞技场',74,84,47,white,900)
-  type('战机性能对比',360,83,30,hint)
-  type('AERIAL ARENA    /    14',1754,81,24,'#adc5d9',700,'right',mono)
+  type('战机性能对比 · '+(realistic?'拟真飞行':'经典飞行'),360,83,30,hint)
+  type('AERIAL ARENA    /    16',1754,81,24,'#adc5d9',700,'right',mono)
   for(const [i,id] of jetIds.entries()){
     const spec=fleet[id],color=spec.color
     const x=44+345*i,cx=x+166
@@ -51,7 +52,7 @@ export function lineup(out:HTMLCanvasElement,render?:(id:Airframe)=>HTMLCanvasEl
     type(spec.role,x+310,527,26,color,700,'right')
     type(spec.design,x+23,569,22,hint,500)
     g.fillStyle='#ffffff21';g.fillRect(x+22,594,288,1)
-    for(const [j,row] of readout(id).entries()){
+    for(const [j,row] of readout(id,realistic).entries()){
       const y=638+j*64
       type(row.label,x+22,y,22,'#bfd4e6',500)
       type(row.value+' '+row.unit,x+309,y,24,white,700,'right',mono)
@@ -60,6 +61,6 @@ export function lineup(out:HTMLCanvasElement,render?:(id:Airframe)=>HTMLCanvasEl
     }
     g.restore()
   }
-  type('采用初始挂载，首秒转向从 666 km/h 平飞起算，滚转速度取专家操控最大值。各机型单独缩放。',46,929,21,hint,500)
+  type('初始挂载，666 km/h 平飞。分别测量首秒机头转角和专家操控滚转速度。各机型单独缩放。',46,929,21,hint,500)
   type('游戏内测试数据',1752,929,21,hint,600,'right')
 }
