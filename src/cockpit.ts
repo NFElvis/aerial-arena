@@ -3,6 +3,7 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {toDeg,type Plane} from './core.ts'
 import {ground} from './terrain.ts'
+import {glazing,makeCanopyGlass,canopyInteriorGeometry} from './realismGlass.ts'
 
 type P=[number,number,number]
 const V=T.Vector3
@@ -10,16 +11,23 @@ const V=T.Vector3
 // instrument stack are geometry, so looking sideways reveals their depth.
 export class Cockpit extends T.Group{
   display:T.CanvasTexture
+  private glass=makeCanopyGlass()
+  private shell=new T.MeshStandardMaterial({color:0x22282d,roughness:.73,metalness:.25})
+  private trim=new T.MeshStandardMaterial({color:0x404b54,roughness:.48,metalness:.61})
+  private airframe?:Plane['jet']
   constructor(){
     super()
-    const shell=new T.MeshStandardMaterial({color:0x19232c,roughness:.61,metalness:.52})
+    const shell=this.shell
     const carbon=new T.MeshStandardMaterial({color:0x101419,roughness:.9,metalness:.16})
-    const rim=new T.MeshStandardMaterial({color:0x405060,roughness:.42,metalness:.76})
+    const rim=this.trim
     const nickel=new T.MeshStandardMaterial({color:0x88909b,roughness:.42,metalness:.88})
     const amber=new T.MeshBasicMaterial({color:0xff9c46})
     const led=new T.MeshBasicMaterial({color:0x7ce4d3})
-    const glass=new T.MeshBasicMaterial({color:0x167881,transparent:true,opacity:.077,depthWrite:false,side:T.DoubleSide})
-    const pane=new T.MeshBasicMaterial({color:0xbffcf8,transparent:true,opacity:.37,depthWrite:false})
+    const combiner=new T.MeshBasicMaterial({color:0x46878b,transparent:true,opacity:.042,depthWrite:false})
+    const pane=new T.MeshBasicMaterial({color:0xc4d8d6,transparent:true,opacity:.16,depthWrite:false})
+    const canopyBow:P[]=[[.62,-.44,-.88],[.665,-.22,-.87],[.685,.052,-.82],[.627,.298,-.78],[.484,.463,-.736],[.22,.545,-.70],[0,.558,-.70]]
+    const window=new T.Mesh(canopyInteriorGeometry(canopyBow),this.glass)
+    this.add(window)
     const parts=new Map<T.Material,T.BufferGeometry[]>()
     const add=(mat:T.Material,g:T.BufferGeometry)=>{
       if(!parts.has(mat))parts.set(mat,[])
@@ -49,12 +57,12 @@ export class Cockpit extends T.Group{
     for(let i=-16;i<=16;i++)block(shell,[.0101*i,-.315,-.923],.005,.021,.013)
     const shield:P[]=[[-.193,-.294,-1.14],[-.193,.11,-1.22],[-.142,.156,-1.23],[.142,.156,-1.23],[.193,.11,-1.22],[.193,-.294,-1.14]]
     const wind=new T.BufferGeometry().setFromPoints(shield.map(p=>new V(...p)))
-    wind.setIndex([0,1,2,0,2,3,0,3,4,0,4,5])
-    this.add(new T.Mesh(wind,glass))
+    wind.setIndex([0,2,1,0,3,2,0,4,3,0,5,4])
+    this.add(new T.Mesh(wind,combiner))
     for(let i=0;i<5;i++)pipe(pane,[shield[i],shield[i+1]],.0019,false)
     for(const side of [-1,1]){
       const f=(p:P):P=>[p[0]*side,p[1],p[2]]
-      const arch=([[.62,-.44,-.88],[.665,-.22,-.87],[.685,.052,-.82],[.627,.298,-.78],[.484,.463,-.736],[.22,.545,-.70],[0,.558,-.70]] as P[]).map(f)
+      const arch=canopyBow.map(f)
       pipe(carbon,arch,.042)
       pipe(rim,arch.map(([x,y,z])=>[x-side*.035,y-.01,z+.019] as P),.0086)
       pipe(shell,arch.map(([x,y,z])=>[x+side*.027,y,z+.037] as P),.016)
@@ -108,7 +116,18 @@ export class Cockpit extends T.Group{
     }
     for(const [m,pieces] of parts)this.add(new T.Mesh(mergeGeometries(pieces),m))
   }
-  update(a:Plane,angles:[number,number],stable:boolean){
+  update(a:Plane,angles:[number,number],stable:boolean,air:{inside:number;shade:number;humidity:number},time:number,moisture:boolean){
+    const finish=glazing(air,moisture), uniforms=this.glass.uniforms
+    uniforms.wet.value=finish.wet;uniforms.shade.value=finish.shade
+    uniforms.time.value=time;uniforms.look.value.set(...angles)
+    if(this.airframe!==a.jet){
+      this.airframe=a.jet
+      const finishes={
+        falcon:[0x22282d,0x404b54],wisp:[0x272d2c,0x5b625b],volt:[0x292624,0x564f48],
+        orca:[0x30322b,0x5e6657],raven:[0x262931,0x535464]
+      }
+      this.shell.color.setHex(finishes[a.jet][0]);this.trim.color.setHex(finishes[a.jet][1])
+    }
     this.rotation.set(angles[1],-angles[0],0,'XYZ')
     this.position.set(stable?0:-.013*a.turn,stable?0:.009*a.lift,stable?0:-.024*a.surge)
     const g=(this.display.image as HTMLCanvasElement).getContext('2d')!

@@ -55,7 +55,7 @@ export function centerLook(angles:[number,number],dt:number):[number,number]{
 
 // The nose stays on the camera's vertical centreline. The mount translates
 // across the flight path, but never steers the viewing direction sideways.
-export function chase(cam:PerspectiveCamera,a:Plane,t:number,narrow:number,steady:boolean,first:boolean,cockpit=false,intensity=1,inside=0){
+export function chase(cam:PerspectiveCamera,a:Plane,t:number,narrow:number,steady:boolean,first:boolean,cockpit=false,intensity=1,inside=0,reviewHeight=0){
   const p=position(a),dir=ahead(a)
   const span=(1-.51*a.zoom)*Math.min(1,cam.aspect)
   const gain=steady?0:clamp(intensity,0,1.35)
@@ -76,7 +76,13 @@ export function chase(cam:PerspectiveCamera,a:Plane,t:number,narrow:number,stead
   const look=new Vector3(0,0,-1).applyQuaternion(rotation)
   const shock=Math.max(0,1-a.hitAge*3.1)*(a.impact===2?1.35:.52)
   const pulse=(Math.sin(t*127)+Math.sin(t*87+.3)*.48)*((a.flash>0?.0018:0)+shock*.011)
-  const jitter=buffet(t,a.load,a.speed,a.surge,inside,low)
+  const separated=a.realistic?clamp((Math.abs(a.alpha)-.2)*8,0,1):0
+  // An impaired airframe shudders under load. It settles when unloaded,
+  // and steady mode and zoom attenuate it like the rest of the mount.
+  const tremor=a.realistic?Math.max(a.port,a.starboard,a.tail,a.hull)*a.load*
+    (.32*Math.sin(t*48)+.24*Math.sin(t*76.4+1.2)):0
+  const jitter=buffet(t,a.load,a.speed,a.surge,inside,low)+tremor+
+    separated*(.31*Math.sin(t*57.23)+.23*Math.sin(t*83.75+.6))
   const vibration=gain*scale*precision*(pulse+jitter*(first?.00152:.00235))
   cam.up.copy(up)
   if(first){
@@ -85,11 +91,15 @@ export function chase(cam:PerspectiveCamera,a:Plane,t:number,narrow:number,stead
     return
   }
   const dolly=gain*precision*(a.cameraPush*1.68+a.camImpulse*.58)
-  const distance=(27.1+dolly)*fleet[a.jet].distance
+  const steep=a.realistic||reviewHeight?Math.sin(a.bank+a.spin-a.horizon)**2*gain*precision*(1-a.axialRoll):0
+  // Reserve the lower strip of the comparison replay for the scrubber.
+  // Keep identical framing on either side of a swap, without steering the lens.
+  const room=reviewHeight?clamp(720/reviewHeight,.68,1.75):0
+  const distance=(27.1+dolly+steep*1.85+5.3*room)*fleet[a.jet].distance
   const tilt=Math.tan(lens*Math.PI/360)
   const travel=gain*scale*precision
   const heave=(a.camLift*(a.manual?.48:1)-.38*a.camImpulse-.36*low*fast+.108*jitter)*travel
-  const height=distance*(.28+.18*(tilt-.52))+heave
+  const height=distance*(.28+.18*(tilt-.52)-.028*steep*(1-Math.min(1,room))-.10*room)+heave
   const offset=(a.manual?.28:1)*a.camSlide*travel
   cam.position.copy(p).addScaledVector(look,-distance*narrow/scale)
     .addScaledVector(up,height*narrow).addScaledVector(right,offset)

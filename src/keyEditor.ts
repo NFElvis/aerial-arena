@@ -114,7 +114,7 @@ export function updateGuide(map:Keymap,k:Keymap){
   byId('keySummary').textContent=custom?'自定义 · '+custom+' 项':'默认键位'
   byId('lockMouse').querySelector('kbd')!.textContent=k.lock
   byId('lockMouse').setAttribute('aria-keyshortcuts',k.lock)
-  byId('mapBtn').title='俯视 / 返回之前的视角 ('+k.map+')'
+  byId('mapBtn').title='双机全局视图 / 返回 ('+k.map+')'
   byId('full').title='全屏 ('+k.full+')'
   byId('previewKit').title='直接观看这套配置的对战，随时按 '+k.take+' 接管'
   for(const el of document.querySelectorAll<HTMLElement>('.sound'))el.title='切换声音 ('+k.audio+')'
@@ -129,9 +129,8 @@ export function updateGuide(map:Keymap,k:Keymap){
     ['专家操控 / 锁鼠',k.expert+' / '+k.lock],['暂停菜单','Esc / '+k.pause],
     ['看向机身 / 拍照',k.rear+' / '+k.photo],['全屏 / 隐藏界面',k.full+' / '+k.hide],
     ['切换声音',k.audio],['回看 10 秒',k.recent],
-    ['观战换机 / 接管',k.focus+' / '+k.take],['观战镜头 / 俯视',k.watchCamera+' / '+k.map],
-    ['回放播放 / 暂停',k.play],['回放逐帧',k.back+' / '+k.next],
-    ['俯视自动 / 广域','滚轮'],['俯视切换战机','点击飞机或信息框']
+    ['观战换机 / 接管',k.focus+' / '+k.take],['观战镜头 / 双机全局',k.watchCamera+' / '+k.map],
+    ['回放播放 / 暂停',k.play],['回放逐帧',k.back+' / '+k.next]
   ]
   for(const [title,value] of items){
     const row=document.createElement('div'),keys=document.createElement('span')

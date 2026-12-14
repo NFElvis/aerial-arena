@@ -104,14 +104,21 @@ export function shoreline(scene:T.Object3D,granite:T.Material){
   // camera should wash it out at the same rate as the hillside behind it.
   for(const material of [crown,foliage]){
     material.onBeforeCompile=shader=>{
-      shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
-        #include <map_fragment>
-        #ifdef USE_FOG
-          float distant=smoothstep(440.,3850.,vFogDepth);
-          vec3 reflected=vec3(.102,.157,.139)*(.84+.16*diffuseColor.g);
-          diffuseColor.rgb=mix(diffuseColor.rgb,reflected,distant*.66);
-          diffuseColor.rgb+=vec3(.054,.078,.096)*distant;
-        #endif`)
+      // Haze belongs after instance colour. Applying it before the tint
+      // made distant crowns black against a sunlit, fogged island.
+      shader.vertexShader='varying vec2 swTree;\n'+shader.vertexShader
+        .replace('#include <begin_vertex>',`#include <begin_vertex>
+          vec3 swView=instanceMatrix[3].xyz-cameraPosition;
+          swTree=vec2(position.y,dot(swView,vec3(.55,.31,-.79))/max(1.,length(swView)));`)
+      shader.fragmentShader='varying vec2 swTree;\n'+shader.fragmentShader
+        .replace('#include <color_fragment>',`#include <color_fragment>
+          #ifdef USE_FOG
+            float swAir=smoothstep(330.,2570.,vFogDepth);
+            float swSun=pow(clamp(swTree.y,0.,1.),6.);
+            vec3 swVeil=mix(vec3(.119,.177,.191),vec3(.425,.339,.252),swSun);
+            diffuseColor.rgb*=.81+.39*smoothstep(.06,.90,swTree.x);
+            diffuseColor.rgb=mix(diffuseColor.rgb,swVeil,swAir*(.62+.20*swSun));
+          #endif`)
     }
   }
   const stone=relief(),field=shadowField()

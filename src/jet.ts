@@ -8,7 +8,7 @@ import {anchors,racks} from './stage.ts'
 import {fleet,type Airframe} from './fleet.ts'
 import {fins,sectionAt} from './planform.ts'
 import {makeVariant} from './variants.ts'
-import {canopy,inlet,wingSkin,loft,placards,type Builder} from './sculpt.ts'
+import {loft,type Builder} from './sculpt.ts'
 import {ControlRig,empennage,type Surface,type Deflection} from './surfaces.ts'
 import {DistantHull} from './distant.ts'
 import {finish} from './finish.ts'
@@ -35,6 +35,7 @@ export class Jet extends T.Group {
   private distant:T.Mesh
   readonly controls:ControlRig
   private wear=new T.Vector4(0,0,0,0)
+  private shellDamage={value:0}
   hotRing:T.MeshBasicMaterial
   hotCenter:T.MeshBasicMaterial
   readonly model:Airframe
@@ -50,17 +51,18 @@ export class Jet extends T.Group {
     const pieces=new Map<T.Material,T.BufferGeometry[]>()
     const mat=(color:number,metalness=.56,roughness=.37)=>new T.MeshStandardMaterial({color,roughness,metalness,side:T.DoubleSide})
     const atlas=finish(team,id)
-    const paint=mat(0xffffff,.7,1),lower=mat(0xd3dcdf,.56,1)
+    const paint=mat(0xffffff,.85,.969),lower=mat(0xd0d5d4,.71,.99)
     const fittings=mat(0xffffff,1,1)
     fittings.vertexColors=true
     for(const m of [paint,lower]){
-      m.map=atlas.map;m.bumpMap=m.roughnessMap=m.metalnessMap=atlas.surface;m.bumpScale=.0165
-      m.envMapIntensity=.90
+      m.map=atlas.map;m.bumpMap=m.roughnessMap=m.metalnessMap=atlas.surface;m.bumpScale=.0096
+      m.envMapIntensity=.87
     }
-    const silver=mat(0xa4a9ab,.76,.328), edge=mat(0x566169,.48,.52), black=mat(0x222a32,.23,.61),titanium=mat(0x6c7073,.83,.344)
+    const silver=mat(0xacaea6,.7,.42), edge=mat(0x50585d,.45,.58), black=mat(0x20252b,.18,.67),titanium=mat(0x63605d,.65,.473)
     // The mesh is merged in aircraft space, so the stain stays on the
     // corresponding panel during a roll and disappears on replay rewind.
-    const accent=mat(team?0x973944:0xb55e37,.16,.61)
+    const stripe={falcon:0x586066,wisp:0x558386,volt:0x9b8353,orca:0x687065,raven:0x595869}
+    const accent=mat(team?0x865453:stripe[id],.23,.58)
     const wear=this.wear
     for(const material of [paint,lower,fittings]){
       material.customProgramCacheKey=()=>material===fittings?'hardware':'enamel'
@@ -76,44 +78,58 @@ export class Jet extends T.Group {
         }
         Object.assign(shader.uniforms,light.uniforms)
         shader.uniforms.wear={value:wear}
+        shader.uniforms.shellDamage=this.shellDamage
         shader.fragmentShader=reflectionInputs+shader.fragmentShader.replace('#include <opaque_fragment>',enamelLight)
         shader.vertexShader=shader.vertexShader.replace('#include <common>',
           '#include <common>\nvarying vec3 panelPoint;').replace('#include <begin_vertex>',
           '#include <begin_vertex>\npanelPoint=position;')
         shader.fragmentShader=shader.fragmentShader.replace('#include <common>',
-          '#include <common>\nvarying vec3 panelPoint; uniform vec4 wear;').replace('#include <color_fragment>',`
+          '#include <common>\nvarying vec3 panelPoint; uniform vec4 wear; uniform float shellDamage;').replace('#include <color_fragment>',`
           #include <color_fragment>
-          if(dot(wear,vec4(1.))>0.){
+          if(dot(wear,vec4(1.))+shellDamage>0.){
             vec3 q=panelPoint;
             float fin=max(smoothstep(4.3,6.7,q.z)*smoothstep(1.7,3.2,abs(q.x)),
               smoothstep(.78,1.72,q.y)*smoothstep(1.,3.,q.z));
             float wing=smoothstep(1.85,3.55,abs(q.x));
-            float severity=mix(mix(wear.z,q.x<0.?wear.x:wear.y,wing),wear.w,fin);
+            float centre=mix(shellDamage,wear.z,smoothstep(1.45,3.7,q.z));
+            float severity=mix(mix(centre,q.x<0.?wear.x:wear.y,wing),wear.w,fin);
             vec3 px=floor(q*vec3(26.,22.,9.));
             float grit=fract(sin(dot(px,vec3(29.41,17.19,7.35)))*2013.71);
             float stain=.12*sin(q.x*7.+q.z*3.)+.15*cos(11.*q.y+q.x*4.)+.19*grit;
             float heat=smoothstep(.18,.92,severity+stain)*min(1.,severity*5.);
             diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.022,.018,.016)+.019*grit,heat*.93);
             diffuseColor.rgb+=vec3(.08,.08,.073)*heat*smoothstep(.97,1.,grit);
+            // Torn paint follows a fixed model-space seam. The broken edge
+            // stays registered to the affected panel when scrubbing time.
+            float broken=smoothstep(.48,.93,severity);
+            float seam=abs(q.x*.86+q.z*.53+q.y*.33+.16*sin(q.z*11.)+.13*grit);
+            float edge=abs(fract(seam*.57)-.5);
+            float chip=broken*(1.-smoothstep(.017,.069,edge));
+            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.43,.43,.39)*(.34+.6*grit),chip);
           }`)
       }
     }
     const coal=mat(0x101624,.35,.62)
-    if(id!=='falcon'){
-      accent.color.set(team?'#bb454b':spec.color)
-      accent.color.lerp(new T.Color(0x69706b),.72)
-    }
-    const trim=mat(0xa7acaa,.17,.54)
-    const glass=new T.MeshPhysicalMaterial({color:id==='volt'?0x725136:0x314748,metalness:.085,roughness:.125,
-      clearcoat:.94,clearcoatRoughness:.092,transparent:true,opacity:.52,depthWrite:false,envMapIntensity:1.13})
+    const trim=mat(0xa4a49b,.26,.57)
+    const film={falcon:0x79502a,wisp:0x244c4e,volt:0x4c3933,orca:0x414339,raven:0x443a4b}
+    const glass=new T.MeshPhysicalMaterial({color:film[id],metalness:.24,roughness:.128,
+      clearcoat:.94,clearcoatRoughness:.094,transparent:true,opacity:.66,depthWrite:false,envMapIntensity:.87})
     glass.onBeforeCompile=shader=>{
       Object.assign(shader.uniforms,light.uniforms)
-      shader.fragmentShader=reflectionInputs+shader.fragmentShader.replace('#include <opaque_fragment>',canopyLight)
+      shader.fragmentShader=reflectionInputs+shader.fragmentShader.replace('#include <opaque_fragment>',canopyLight.replace(
+        '#include <opaque_fragment>',`
+          outgoingLight=outgoingLight*.68+diffuseColor.rgb*(.26+edge*.35);
+          diffuseColor.a=min(.985,diffuseColor.a+.175);
+          #include <opaque_fragment>`))
     }
     const core=this.hotCenter=new T.MeshBasicMaterial({color:0xff6822,side:T.DoubleSide})
     const ring=this.hotRing=new T.MeshBasicMaterial({color:0x941c08,side:T.DoubleSide})
     core.vertexColors=ring.vertexColors=true
     let nozzleTransform:T.Matrix4|undefined
+    // Rounded rectangular lips on the low-backed hulls; the transform is
+    // confined to the visible metal and glow geometry, not the scene graph.
+    const tailShape={falcon:[.62,5.45],wisp:[1,2],volt:[.868,2.73],orca:[1,2],raven:[.916,3.12]}[id]
+    let tailX=0
     function project(g:T.BufferGeometry){
       if(g.hasAttribute('uv'))return
       const p=g.attributes.position,uv=new T.BufferAttribute(new Float32Array(2*p.count),2)
@@ -122,7 +138,20 @@ export class Jet extends T.Group {
       g.setAttribute('uv',uv)
     }
     function add(geom:T.BufferGeometry,m:T.Material){
-      if(nozzleTransform)geom.applyMatrix4(nozzleTransform)
+      if(nozzleTransform){
+        const [,power]=tailShape
+        if(power>2){
+          const pos=geom.attributes.position
+          for(let i=0;i<pos.count;i++){
+            const x=pos.getX(i)-tailX,y=pos.getY(i)-.04
+            const d=Math.pow(Math.abs(x)**power+Math.abs(y)**power,1/power)
+            const t=d>1e-7?Math.hypot(x,y)/d:1
+            pos.setXY(i,tailX+x*t,.04+y*t)
+          }
+          if(geom.index)geom.computeVertexNormals()
+        }
+        geom.applyMatrix4(nozzleTransform)
+      }
       const n=geom.attributes.position.count
       if(!geom.index)geom.setIndex(new T.Uint16BufferAttribute(Array.from({length:n},(_,i)=>i),1))
       if(!geom.attributes.normal)geom.computeVertexNormals()
@@ -147,21 +176,18 @@ export class Jet extends T.Group {
       g.setIndex(indices);add(g,m)
     }
     // Cross sections are [z, radius X, radius Y, center Y].
-    const cone=mat(id==='volt'?0x31383d:0x57636b,.065,.728)
-    const jet=this
     function shell(sections:number[][],m:T.Material,x=0,n=32) {
-      const body=m===paint||m===edge||m===cone
-      if((m===paint||m===cone)&&sections.length>=3||m===titanium&&sections.length>4)
-        proxy.sections(sections,x,m===cone?.56:m===paint?1:.28,nozzleTransform)
+      const body=m===paint||m===edge
+      if(m===paint&&sections.length>=3||m===titanium&&sections.length>4)
+        proxy.sections(sections,x,m===paint?1:.28,nozzleTransform)
       if(body&&sections.length>=3&&!nozzleTransform)sections=loft(sections)
-      if(m===paint&&!x&&sections[0][0]<-5)jet.airframe.add(placards(id,team,sections))
       const vs:number[]=[],ix:number[]=[]
       for(let k=0;k<sections.length;k++){
         const [z,w,h,y]=sections[k]
         for(let j=0;j<n;j++){
           const t=j/n*TAU
-          const s=Math.sin(t),c=Math.cos(t),corner=body&&!x&&w>1?Math.min(.18,(w-1)*.16):0
-          vs.push(x+w*s*(1+corner*c*c),y+h*c*(1+corner*s*s),z)
+          const s=Math.sin(t),c=Math.cos(t)
+          vs.push(x+w*s,y+h*c,z)
           if(k>0){
             const a=(k-1)*n+j,b=(k-1)*n+(j+1)%n
             ix.push(a,a+n,b,b,a+n,b+n)
@@ -183,16 +209,18 @@ export class Jet extends T.Group {
       }
       g.setIndex(ix);g.computeVertexNormals();add(g,m)
     }
-    const bronze=mat(0x675e57,.8,.437),oxide=mat(0x48505a,.74,.438),burnt=mat(0x373537,.63,.56)
+    const bronze=mat(0x574f47,.62,.542),oxide=mat(0x474849,.63,.552),burnt=mat(0x373335,.57,.61)
     const nozzle=(x:number,y:number,z:number,k:number)=>{
-      nozzleTransform=new T.Matrix4().makeScale(k,k,k).setPosition(x*(1-k),y-.04*k,z-7.27*k)
+      tailX=x
+      const scaleY=k*tailShape[0]
+      nozzleTransform=new T.Matrix4().makeScale(k,scaleY,k).setPosition(x*(1-k),y-.04*scaleY,z-7.27*k)
       shell([[5.8,.9,.9,.04],[6.16,.93,.93,.04],[6.38,.88,.88,.04],[7.27,.76,.76,.04],[7.28,.675,.675,.04],[6.97,.61,.61,.04]],titanium,x)
       shell([[5.92,.944,.944,.04],[6.03,.957,.957,.04],[6.08,.95,.95,.04]],oxide,x,28)
       shell([[6.1,.948,.948,.04],[6.125,.948,.948,.04]],silver,x)
       for(let j=0;j<24;j++){
         const pt=(t:number,r:number,z:number):Pt=>[x+Math.cos(t)*r,.04+Math.sin(t)*r,z]
         const t=j/24*TAU,t1=t+.247
-        const petal=j%3===1?bronze:j%3?oxide:titanium
+        const petal=j%3===1?bronze:j%3?oxide:j%4?burnt:titanium
         surface([pt(t,.942,6.18),pt(t1,.942,6.18),pt(t1,.89,6.59),pt(t,.89,6.59)],oxide)
         surface([pt(t,.89,6.59),pt(t1,.89,6.59),pt(t1,.774,7.3),pt(t,.774,7.3)],petal)
         // Overlapping nozzle leaves, narrow fastener straps and uneven
@@ -221,7 +249,7 @@ export class Jet extends T.Group {
       const flame=exhaust()
       flame.position.set(x,y,z-.05*k);flame.scale.set(k,k,k);this.plumes.push(flame);this.add(flame)
     }
-    const build:Builder={cone,paint,lower,silver,edge,black,titanium,coal,accent,trim,glass,add,shell,surface,nozzle,
+    const build:Builder={outline:rows=>proxy.sections(rows,0,1),paint,lower,silver,edge,black,titanium,coal,accent,trim,glass,add,shell,surface,nozzle,
       flap:part=>{project(part.geometry);controls.push(part)}}
     for(const r of anchors(id)){
       const h=id==='falcon'?-r.y-.04:sectionAt(id,Math.abs(r.x))[3]-r.y-.08
@@ -240,44 +268,11 @@ export class Jet extends T.Group {
       const lamp=new T.Sprite(new T.SpriteMaterial({map:glow,color:s>0?0x40ffec:0xff4422,blending:T.AdditiveBlending,depthWrite:false}))
       lamp.position.set(x,level+.14,z-.22);this.lamps.push(lamp);this.add(lamp)
     }
-    if(id==='falcon'){
-      shell([[-10,.012,.012,-.18],[-9.4,.23,.20,-.12],[-8.4,.48,.38,-.09],[-7.5,.69,.54,-.03]],cone)
-      shell([[-7.519,.693,.543,-.03],[-7.483,.7,.55,-.03]],black)
-      shell([[-7.5,.69,.54,-.03],[-6.2,.89,.7,0],[-4.6,1.07,.81,.03],[-3.5,1.38,.9,.03],[-1.7,2.16,.95,0],[1,2.54,.91,0],[3.8,2.37,.83,-.01],[5.15,1.99,.63,0],[6.45,.59,.36,.01],[7.56,.08,.12,.04],[7.72,.005,.01,.05]],paint)
-      canopy(id,build)
-      shell([[-1.8,.63,.44,.88],[-.6,.62,.36,.89],[1,.55,.22,.88],[4.5,.23,.17,.75],[6.55,.09,.09,.29]],paint)
-      for(const s of [-1,1]){
-        wingSkin(id,s,build)
-        inlet(id,s,build)
-        const x=s*1.35
-        // Recessed cooling grilles along each shoulder.
-        for(let j=0;j<7;j++){
-          const z=1.12+j*.155
-          const y=.955+(z-1.12)*.022
-          const vent=(dz:number,h:number):Pt[]=>[
-            [x-.229,y+h-.017,z+dz],[x,y+h+.009,z+dz],[x+.229,y+h-.017,z+dz]]
-          const lip=vent(-.054,.016),slit=vent(-.011,.012),end=vent(.042,.011)
-          for(const i of [0,1]){
-            surface([lip[i],lip[i+1],slit[i+1],slit[i]],titanium)
-            surface([slit[i],slit[i+1],end[i+1],end[i]],black)
-          }
-        }
-        for(const z of [3.31,4.18,4.91])
-          shell([[z,.996,.987,.02],[z+.038,.996,.989,.02]],edge,x)
-        shell([[-3.55,.03,.04,-.17],[-3.17,.61,.56,-.12],[-2.6,.91,.74,-.08],[-.6,1.14,.9,-.05],[1.55,1.11,.97,0],[4.68,1.04,.98,.02],[5.66,.92,.89,.04],[6.1,.85,.85,.04]],paint,x)
-        nozzle(x,.04,7.27,1)
-      }
-    }else{
-      makeVariant(id,build)
-    }
+    this.airframe.add(makeVariant(id,team,build))
     for(const s of [-1,1]){
       empennage(id,s,build)
       this.airframe.add(tailBadge(team,s,fins[id],id))
     }
-    const top=id==='orca'?1.591:id==='wisp'?1.219:id==='falcon'?1.094:1.211
-    const blade=new T.BoxGeometry(.044,.378,.221).rotateX(.314).translate(0,top+.091,.23)
-    add(blade,titanium)
-    add(new T.SphereGeometry(1,16,10).scale(.12,.119,.413).translate(0,top-.057,.168),edge)
     for(const [m,parts] of pieces){
       const mesh=new T.Mesh(mergeGeometries(parts),m)
       if(m instanceof T.MeshStandardMaterial){
@@ -302,6 +297,7 @@ export class Jet extends T.Group {
   update(a:Plane,t:number,humidity=.65,light?:T.Color,sheetWeight=1){
     this.position.set(a.x,a.y,a.z);this.rotation.set(a.pitch,a.yaw,a.bank+a.spin,'YXZ')
     this.wear.set(a.port,a.starboard,a.engine,a.tail)
+    this.shellDamage.value=a.realistic?a.hull:a.engine
     this.animate(a,t,humidity,a.speed,light,sheetWeight)
   }
   animate(a:Pick<Plane,'gun'|'rockets'|'missile'|'lift'|'turn'|'load'|'throttle'|'surge'|'engine'>&Deflection,t:number,humidity=.65,speed=220,light?:T.Color,sheetWeight=1){

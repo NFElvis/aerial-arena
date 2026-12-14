@@ -1,8 +1,9 @@
 import {fleet,jetName,type Airframe} from './fleet.ts'
 import {EASE_LIMIT,liftLimit,lowSpeed} from './flight.ts'
 import {iconPaths} from './planform.ts'
+import {damageFocus,partName,statusLine,worstPart} from './damage.ts'
 import {arenas,guns,missiles,channelWidth,rangeStatus,LINK_TICKS,CHARGE_TICKS} from './catalog.ts'
-import {ahead,clamp,orientation,position,relative,inZone,openView,toDeg,HZ,LIMIT,EDGE,CEILING,type Match,type Slot} from './core.ts'
+import {ahead,clamp,orientation,position,relative,inZone,openView,recoveryMargin,toDeg,HZ,LIMIT,EDGE,CEILING,type Match,type Slot} from './core.ts'
 import {ground,obstructionAhead} from './terrain.ts'
 import {type View,views} from './view.ts'
 import {mapRadius,ValleyChart} from './contours.ts'
@@ -33,7 +34,7 @@ export class Hud {
     const d=Math.min(window.devicePixelRatio,1.5),c=this.ctx.canvas
     c.width=innerWidth*d;c.height=innerHeight*d;this.ctx.setTransform(d,0,0,d,0,0)
   }
-  draw(s:Match,view:View,id:Slot,camera:number,names:string[],watch:boolean,replay:boolean,hidden:boolean,history:Match[],follow:boolean,fps:number,touch:boolean,control='',preview=s.p[id].gunAssist,flightPath=false,easing=false){
+  draw(s:Match,view:View,id:Slot,camera:number,names:string[],watch:boolean,replay:boolean,hidden:boolean,history:Match[],follow:boolean,fps:number,touch:boolean,control='',preview=s.p[id].gunAssist,flightPath=false,easing=false,handling=false){
     const g=this.ctx,w=view.width,h=view.height,mid=w/2,small=w<820||h<500,tiny=w<540
     g.clearRect(0,0,w,h)
     if(hidden)return
@@ -104,21 +105,33 @@ export class Hud {
         const align=i?'left':'right',dmg=100-s.p[i].life
         text(names[i],tx+side*10,Y,small?13:16,ice,align)
         line(tx,Y-8,tx,Y+8,c,3)
-        if(w>720)text(dmg?('损伤 '+dmg+'%'):'完好',tx+side*100,Y,12,dmg>=60?red:dmg?warm:c,align)
+        if(w>720)text('机况 '+(100-dmg)+'%',tx+side*100,Y,12,dmg>=60?red:dmg?warm:c,align)
       }
       text(clock(LIMIT-s.tick+59),mid,Y-1,small?16:21,'#fff','center',true)
-    }else text((names[id]==='低空试飞'?'低空试飞':'自由飞行')+'   /   '+clock(s.tick),mid,Y,16,ice)
+    }else if(watch&&!replay)text('自由飞行   /   '+clock(s.tick),mid,Y,16,ice)
     const tag=replay?'回放':watch?'观战':control||(a.manual?'专家操控':follow?'辅助跟随':'鼠标指向')
     const power='油门 '+Math.round(50+50*a.lever)+'%'
     if(w>620){
-      text(tag,24,Y-8,small?12:16,control?blue:ice,'left')
-      text(jetName(a.jet)+'  ·  '+arenas[a.map].name+' / '+views[camera]+(watch&&!s.free?' · '+names[id]:''),24,Y+13,12,ice,'left')
-      if(fps)text(fps+' FPS',24,Y+34,13,blue,'left',true)
+      const mode=watch||control||a.manual||follow?tag:s.free?'自由飞行':jetName(a.jet)
+      text(mode+(handling?(a.realistic?'  /  拟真':'  /  经典'):''),24,Y-7,small?12:15,control?blue:ice,'left')
+      if(watch||control||a.manual||follow||s.free||camera!==0){
+        const detail=watch&&!s.free?names[id]+' · '+jetName(a.jet):s.free?jetName(a.jet)+' · '+arenas[a.map].name:views[camera]
+        text(detail,24,Y+13,12,ice,'left')
+      }
+      if(handling){
+        const cue=t<1?'平飞':t<1.5?'鼠标向右':t<5?'反向左拉':t<7?'微调':t<11.5?'右翻滚':
+          t<12.5?'拉起':t<16?'回正':t<17.5?'鼠标向右':'鼠标下压'
+        const deg=Math.round(-a.bank*toDeg)
+        const course=Math.round(Math.atan2(a.vx,-a.vz)*toDeg+360)%360
+        const bank=deg===0?'平翼':(deg>0?'右倾 ':'左倾 ')+Math.abs(deg)+'°'
+        text(cue+'   /   '+bank+'   /   航迹 '+String(course).padStart(3,'0')+'°',24,Y+35,13,blue,'left')
+      }
+      if(fps)text(fps+' FPS',24,Y+(handling?55:34),13,blue,'left',true)
     }
     const sight=camera===0||camera===3||camera===6
     const aimP=view.glance||!sight?{x:mid,y:h*.41,back:true}:view.project(position(a).addScaledVector(ahead(a),2000))
     if(sight){
-      const compass=Y+(small?29:49),heading=(-a.yaw*toDeg+360)%360
+      const compass=Y+(s.free?(small?9:13):small?29:49),heading=(-a.yaw*toDeg+360)%360
       const n=small?6:10
       for(let i=Math.floor(heading/5)-n;i<Math.floor(heading/5)+n+1;i++){
         const x=mid+(5*i-heading)*(small?2.5:3.65)
@@ -128,7 +141,7 @@ export class Hud {
         if(i%3===0)text(String(val).padStart(3,'0'),x,compass-9,11,ice,'center',true)
       }
       box(mid-25,compass-14,50,23)
-      text(Math.round(heading).toString().padStart(3,'0')+'°',mid,compass-2,14,ice,'center',true)
+      text(String(Math.round(heading)%360).padStart(3,'0')+'°',mid,compass-2,14,ice,'center',true)
       const x=aimP.x,y=aimP.y
       const u=Math.min(312*ui,w*.326)
       // Keep a clear horizontal lane through the nose. Anchor the tapes to
@@ -164,10 +177,21 @@ export class Hud {
         const xx=mid+sign*room
         const value=sign<0?a.speed*3.6:a.y
         const ink=sign<0&&slow?warm:ice
+        if(a.realistic&&sign<0&&(Math.abs(a.normalG-1)>.95||a.sustained>.06||Math.abs(a.alpha)>.18)){
+          const yy=iy+(small?23:59)
+          const stressed=a.sustained>.45||Math.abs(a.normalG)>7
+          const gValue=Math.round(a.normalG*10)/10
+          const gText=(gValue>=0?'+':'')+gValue.toFixed(1)+' G'
+          text(small||Math.abs(a.alpha)<.18?gText:gText+'   迎角 '+(Math.round(a.alpha*toDeg*10)/10).toFixed(1)+'°',xx,yy,12,stressed?warm:ice)
+          if(a.sustained>.015){
+            box(xx-37,yy+10,74,2,'#00172da1')
+            box(xx-37,yy+10,74*a.sustained,2,stressed?warm:blue)
+          }
+        }
         if(sign<0&&!watch&&!a.lowAssist){
           const warn=a.sustained>.36&&a.load>.72&&(a.speedRate< -3||a.speed<145)
           const tip=easing?'缓转 ≤ '+Math.round(EASE_LIMIT*100)+'%':!warn?'':touch?'减小转向':(small?'':'急转耗速 · ')+this.keys.ease+' 缓转'
-          if(tip)text(tip,xx,iy+(small?19:75),12,easing?blue:warm)
+          if(tip)text(tip,xx,iy+(small?(a.realistic?46:19):a.realistic?86:75),12,easing?blue:warm)
         }
         if(small){
           text((sign<0?'速度 ':'高度 ')+Math.round(value),xx,iy,12,ink)
@@ -225,7 +249,7 @@ export class Hud {
           line(p.x,p.y-6,p.x,p.y-12,c,1.7)
         }
       }
-      if(!view.glance&&!watch&&!a.manual&&!touch&&!follow&&!control){
+      if(!view.glance&&!a.manual&&((!watch&&!touch&&!follow&&!control)||(replay&&a.mouseAim&&view.goal))){
         const dest=view.goal??{x,y,back:false}
         const mx=dest.x,my=dest.y
         const range=Math.hypot(mx-x,my-y)
@@ -303,20 +327,27 @@ export class Hud {
     if(incoming&&b.missile==='relay')alarm=b.channel?'天衡来袭  ·  续引中':'天衡来袭  ·  已断开'
     else if(incoming)alarm=missiles[b.missile].name+'来袭'+(a.flareAge<decoySpan?'  ·  干扰中':!watch&&a.flares>0&&!a.flareCD?'   ·   '+(touch?'诱饵':this.keys.flare+' 诱饵'):'')
     else if(hazard)alarm='前方  ·  '+hazard.name
+    else if(a.realistic&&a.vy< -45&&clearance<recoveryMargin(a)-a.vy*.78)alarm='下降过快  ·  拉起余量不足'
     else if(a.evadeAge<1.14)alarm=['来袭结束','机动摆脱','干扰后脱险','撞击地形'][a.evadeKind]
-    else if(Math.hypot(a.x,a.z)>EDGE||a.y>CEILING)alarm='空域边界  ·  自动返航'
+    else if(a.returnTurn)alarm=a.returnTurn>0?'越界  ·  自动右转回场':'越界  ·  自动左转回场'
+    else if(a.returnDive)alarm='超高  ·  自动压低航迹'
+    else if(Math.hypot(a.x,a.z)>EDGE||a.y>CEILING)alarm='已交还操控  ·  请继续回场'
     else if(a.lowAssist)alarm='低空辅助  ·  拉起'
     else if(clearance<22+Math.max(0,-a.vy)*.96)alarm='高度过低'
     else if(a.touchAge<1.15)alarm='双机擦碰  ·  减速'
     else if(slow){
       if(a.stall>.32)alarm=a.mouseAim&&!watch?'失速  ·  下移指向圈，加油门':'失速  ·  松杆加油门'
+      else if(a.realistic&&Math.abs(a.alpha)>.25)alarm='迎角过大  ·  放松操纵'
       else if(a.speedRate>3)alarm='低速  ·  正在恢复'
       else alarm=a.load>.55?'低速  ·  放缓转弯':'低速  ·  加油门'
     }
+    else if(a.y+3*a.vy>CEILING)alarm='接近高度上限  ·  '+CEILING+' m'
+    else if(Math.hypot(a.x+4*a.vx,a.z+4*a.vz)>EDGE)alarm='接近空域边界  ·  请转向'
     else if(a.drain)alarm='脉冲命中  ·  加力暂停'
     else if(a.overheat)alarm='流光过热  ·  冷却中'
-    else if(a.hitAge<.83){
-      if(a[a.hitPart]>=.13)alarm={tail:'尾翼受损',engine:'机身受损',port:'左翼受损',starboard:'右翼受损'}[a.hitPart]
+    else if(a.hitAge<(a.realistic?1.55:.83)){
+      if(a.realistic&&a[a.hitPart]>=.22&&a.hitAge<1.15)alarm=statusLine(a,a.hitPart)
+      else if(!a.realistic&&a[a.hitPart]>=.13)alarm=(a.hitPart==='engine'?'机身':partName[a.hitPart])+'受损'
     }
     if(alarm){
       const ay=h*(small?.28:.246)
@@ -375,10 +406,12 @@ export class Hud {
         }
         const spacing=small?21:27
         const cooldown=(n:number)=>n?(n/HZ).toFixed(1)+'s':''
-        const washY=base-spacing*(s.free?1:3)-(s.free?33:69)
+        const showAmmo=!s.free||a.heat>0||a.reload>0||a.ammo<gun.clip
+        const boost=(!s.free||a.boosting||a.boost<99.9)&&!(a.realistic&&a.engine>=1)
+        const washY=base-spacing*(s.free?Number(showAmmo&&boost):3)-21
         const backing=g.createLinearGradient(x-23,0,right+26,0)
         backing.addColorStop(0,'#07132400');backing.addColorStop(.2,'#07132469');backing.addColorStop(.9,'#07132466');backing.addColorStop(1,'#07132400')
-        g.fillStyle=backing;g.fillRect(x-23,washY,width+49,base-washY+18)
+        if(showAmmo||boost){g.fillStyle=backing;g.fillRect(x-23,washY,width+49,base-washY+18)}
         if(!s.free){
           const pulse=a.flareAge<decoySpan
           metric('诱饵',(pulse?'释放中':!a.flares?'用尽':cooldown(a.flareCD))+'  × '+a.flares,base,pulse?warm:a.flares?ice:red)
@@ -387,41 +420,63 @@ export class Hud {
           metric(m.name+(small?'':'导弹'),(status?status+'  ':'')+'× '+(a.rockets/m.cost)+(m.cost>1?'组':''),base-spacing,relay?channelColor:locked?warm:a.rockets?ice:red)
         }
         const row=s.free?base:base-2*spacing
-        metric(gun.name+(mod?' · '+mod:preview?' · 预瞄':' · 手动'),a.reload?'装填 '+cooldown(a.reload):mod&&width<193?String(a.ammo):a.ammo+' / '+gun.clip,row,a.overheat||a.heat>=75||a.reload||a.ammo<gun.clip*.2?warm:cue?'#87ffda':ice)
-        const yy=row-spacing
+        if(showAmmo)metric(gun.name+(mod?' · '+mod:preview?' · 预瞄':' · 手动'),a.reload?'装填 '+cooldown(a.reload):mod&&width<193?String(a.ammo):a.ammo+' / '+gun.clip,row,a.overheat||a.heat>=75||a.reload||a.ammo<gun.clip*.2?warm:cue?'#87ffda':ice)
+        const yy=showAmmo?row-spacing:base
         if(h>=470){
-          metric(a.drain?'加力暂停':a.boosting?'加力中':'加力',Math.round(a.boost)+'%',yy,a.boosting?warm:blue)
-          box(x,yy+11,width,2.5);box(x,yy+11,width*a.boost/100,2.5,blue)
-          if(!s.free){
-            const dmg=100-a.life
-            const colour=(d:number)=>d>.58?red:d>.15?warm:'#e6f7fe'
-            const jx=right-20,jy=yy-38
+          if(boost){
+            metric(a.drain?'加力暂停':a.boosting?'加力中':'加力',Math.round(a.boost)+'%',yy,a.boosting?warm:blue)
+            box(x,yy+11,width,2.5);box(x,yy+11,width*a.boost/100,2.5,blue)
+          }
+          if(a.life<100&&a.life>0){
+            const dmg=100-a.life,parts=a.realistic?damageFocus(a):[]
+            const colour=(d:number)=>d>=.6?red:d>0?warm:'#b6d8e6'
+            const rows=parts.slice(0,small?1:2)
+            const jx=right-22,jy=yy-(boost?44:0)-rows.length*20
+            box(x-10,jy-24,width+20,48+rows.length*20,'#061b2acd')
+            box(x-10,jy-24,2,48+rows.length*20,colour(Math.max(dmg/100,...rows.map(p=>a[p]))))
+            rows.forEach((key,i)=>{
+              text(statusLine(a,key),x,jy+27+i*20,width<183?11:13,colour(a[key]),'left')
+            })
             g.save();g.translate(jx,jy)
             const [wing,fin,body]=statusIcon(a.jet)
-            g.scale(2,2)
+            g.scale(1.82,1.82)
             for(const side of [-1,1]){
               g.save();g.beginPath();g.rect(side<0?-14:0,-16,14,32);g.clip()
               g.fillStyle=colour(side<0?a.port:a.starboard);g.fill(wing)
               g.restore()
             }
-            for(const [path,level] of [[fin,a.tail],[body,a.engine]] as const){
+            for(const [path,level] of [[fin,a.tail],[body,a.realistic?a.hull:a.engine]] as const){
               g.fillStyle=colour(level)
               g.fill(path)
             }
+            if(a.realistic){
+              g.beginPath();g.rect(-4,2.7,8,12);g.clip()
+              g.fillStyle=colour(a.engine);g.fill(body)
+            }
             g.restore()
-            text(dmg?'损伤  '+dmg+'%':'机体完好',x,jy,14,colour(dmg/100),'left')
+            text('机况  '+a.life+'%',x,jy-3,14,colour(dmg/100),'left')
+            box(x,jy+10,width-55,2,'#587380')
+            box(x,jy+10,(width-55)*a.life/100,2,colour(dmg/100))
           }
         }
       }
     }else if(!s.free){
       text(gun.name+(mod?' '+mod+' ':preview?'预瞄 ':' ')+a.ammo+'    '+m.name+(relay?' '+signal:'')+' '+(a.rockets/m.cost)+(m.cost>1?'组':'')+'    诱饵 '+a.flares,mid,small?51:74,12,ice)
     }
-    if(!watch&&camera!==6&&!touch&&!small&&w>910){
+    if(a.realistic&&a.life<100&&a.life>0&&(tiny||touch||small&&watch||h<470)){
+      const lineY=tiny?h*.245:Math.min(h*.32,143),right=w-14
+      box(right-162,lineY-12,162,24,'#061b2ad9')
+      text(statusLine(a,worstPart(a)),right-81,lineY,11,warm)
+    }
+    if(t<10&&!watch&&camera!==6&&!touch&&!small&&w>910){
       const k=this.keys
       const hint=s.free?
         k.dive+'  俯冲    '+k.pull+'  拉起    '+k.bankLeft+' / '+k.bankRight+'  滚转    '+k.yawLeft+' / '+k.yawRight+'  偏航    '+k.powerUp+' / '+k.powerDown+'  油门    '+k.look+'  环视    Esc  暂停':
         k.fire+'  机炮     '+k.zoom+'  放大     '+k.missile+'  导弹     '+k.flare+'  诱饵     '+k.follow+'  跟随     Esc  暂停'
+      g.save()
+      g.globalAlpha=clamp(10-t,0,1)
       text(hint,mid,h-31,13,'#f4fcff')
+      g.restore()
     }
     g.shadowBlur=0;g.shadowOffsetY=0
   }

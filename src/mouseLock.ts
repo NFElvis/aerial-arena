@@ -5,6 +5,7 @@ export type LockState='off'|'ready'|'pending'|'locked'|'failed'|'unsupported'
 export class FlightMouse {
   state:LockState='off'
   hint=''
+  private missedFocus=false
   private canvas:HTMLCanvasElement
   private changed:(state:LockState)=>void
   private lost:()=>void
@@ -30,9 +31,10 @@ export class FlightMouse {
     doc.addEventListener('pointerlockerror',()=>{if(this.state==='pending')this.failed()})
   }
   get locked(){return this.canvas.ownerDocument.pointerLockElement===this.canvas}
+  get captureOnClick(){return this.state==='ready'||this.state==='pending'||this.state==='failed'&&this.missedFocus}
   private set(value:LockState){
     clearTimeout(this.timer)
-    if(value!=='failed')this.hint=''
+    if(value!=='failed'){this.hint='';this.missedFocus=false}
     this.state=value
     this.changed(value)
   }
@@ -41,7 +43,8 @@ export class FlightMouse {
     if(this.locked){this.set('locked');return}
     const message=cause instanceof Error?cause.message:''
     const reason=cause instanceof Error?cause.name:''
-    this.hint=reason==='WrongDocumentError'||!this.canvas.ownerDocument.hasFocus()||/focus/i.test(message)?
+    this.missedFocus=reason==='WrongDocumentError'||!this.canvas.ownerDocument.hasFocus()||/focus/i.test(message)
+    this.hint=this.missedFocus?
       '未锁定 · 请点回游戏窗口再按 '+this.shortcut()+'，内嵌页面可改用独立浏览器':
       /gesture|activation|recently/i.test(message)?'请稍后点击右上角「重试锁定」':
       /sandbox|frame|policy/i.test(message)?'当前页面限制锁定，请用独立浏览器窗口打开游戏':

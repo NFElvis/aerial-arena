@@ -1,0 +1,261 @@
+[
+  {
+    "path": "assets/realism/rock/aerial_rocks_04.webp",
+    "bytes": 88660,
+    "sha256": "08bd2802141b9295268f42276f1b8828091c39a6ab387dac6324535101d8b0a0",
+    "id": "aerial_rocks_04",
+    "title": "Aerial Rocks 04",
+    "authors": {
+      "Rob Tuytel": "All"
+    },
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/aerial_rocks_04",
+    "licenseSource": "https://polyhaven.com/license",
+    "type": "Diffuse",
+    "sourceURL": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/aerial_rocks_04/aerial_rocks_04_diff_1k.jpg",
+    "transform": "Lanczos3 1024² → 512²; WebP quality 83; no other changes",
+    "sourceSHA256": "5ac472016a6740bd3c62b1d719bf128e0659022fb35853f4e847737522337ffa"
+  },
+  {
+    "path": "assets/realism/rock/aerial_rocks_04_nor.webp",
+    "bytes": 119684,
+    "sha256": "124b292f9b928895783adab129f4262fe60da4baaab73eae5fdd5ac336b7abbc",
+    "id": "aerial_rocks_04",
+    "title": "Aerial Rocks 04",
+    "authors": {
+      "Rob Tuytel": "All"
+    },
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/aerial_rocks_04",
+    "licenseSource": "https://polyhaven.com/license",
+    "type": "nor_gl",
+    "sourceURL": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/aerial_rocks_04/aerial_rocks_04_nor_gl_1k.jpg",
+    "transform": "Lanczos3 1024² → 512²; WebP quality 87; no other changes",
+    "sourceSHA256": "b4fe185783020d81b595397ef3b920475268a4873dc8b6efdd58f4312e07140b"
+  },
+  {
+    "path": "assets/realism/rock/cliff_side.webp",
+    "bytes": 48668,
+    "sha256": "750613b82bc2484c2b5c40e96f0672908b9d83951f49f493cfe8fdb1aeffd059",
+    "id": "cliff_side",
+    "title": "Cliff Side",
+    "authors": {
+      "James Ray Cock": "Photography",
+      "Jenelle van Heerden": "Processing",
+      "Dario Barresi": "Photography"
+    },
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/cliff_side",
+    "licenseSource": "https://polyhaven.com/license",
+    "type": "Diffuse",
+    "sourceURL": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cliff_side/cliff_side_diff_1k.jpg",
+    "transform": "Lanczos3 1024² → 512²; WebP quality 83; no other changes",
+    "sourceSHA256": "5c6858541108fc34e5726ecf4d8d942d6301155c489e7341619260f2909570c5"
+  },
+  {
+    "path": "assets/realism/rock/cliff_side_nor.webp",
+    "bytes": 86786,
+    "sha256": "5375be2fba5d3aeb168b1aee0083d072fd4b4f6e7abddc2a2945ae9b43ab145f",
+    "id": "cliff_side",
+    "title": "Cliff Side",
+    "authors": {
+      "James Ray Cock": "Photography",
+      "Jenelle van Heerden": "Processing",
+      "Dario Barresi": "Photography"
+    },
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/cliff_side",
+    "licenseSource": "https://polyhaven.com/license",
+    "type": "nor_gl",
+    "sourceURL": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cliff_side/cliff_side_nor_gl_1k.jpg",
+    "transform": "Lanczos3 1024² → 512²; WebP quality 87; no other changes",
+    "sourceSHA256": "28583860810a7d6d8ffddeaaff463408fc580338fd5a92c67b058207e75375a3"
+  },
+  {
+    "path": "assets/realism/rock/dry_ground_rocks.webp",
+    "bytes": 93602,
+    "sha256": "ab66f3886660177c84da2ab8722e68420c74e2ec2d87cf8fa782a66f222fe0ec",
+    "id": "dry_ground_rocks",
+    "title": "Dry Ground Rocks",
+    "authors": {
+      "Rob Tuytel": "All"
+    },
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/dry_ground_rocks",
+    "licenseSource": "https://polyhaven.com/license",
+    "type": "Diffuse",
+    "sourceURL": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dry_ground_rocks/dry_ground_rocks_diff_1k.jpg",
+    "transform": "Lanczos3 1024² → 512²; WebP quality 83; no other changes",
+    "sourceSHA256": "491ac5be54859171730c620ad768a615f600b81ce00d83bbeab8a7aed7b199d8"
+  },
+  {
+    "path": "assets/realism/rock/dry_ground_rocks_nor.webp",
+    "bytes": 110418,
+    "sha256": "b26cab219a04ed6da86260a40fc0ce62dfb067b8add325957626c56a3439fc34",
+    "id": "dry_ground_rocks",
+    "title": "Dry Ground Rocks",
+    "authors": {
+      "Rob Tuytel": "All"
+    },
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/dry_ground_rocks",
+    "licenseSource": "https://polyhaven.com/license",
+    "type": "nor_gl",
+    "sourceURL": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dry_ground_rocks/dry_ground_rocks_nor_gl_1k.jpg",
+    "transform": "Lanczos3 1024² → 512²; WebP quality 87; no other changes",
+    "sourceSHA256": "0bba49a710d0d1f7497ac7c72db2f0ed622ed07397539ce2d5ba756bf5fb3051"
+  },
+  {
+    "path": "assets/realism/rock/rock_face.webp",
+    "bytes": 26558,
+    "sha256": "b7d348d350d23a00aa62ce7d1caa86aead741e2503cee616378f6ba133d85935",
+    "id": "rock_face",
+    "title": "Rock Face",
+    "authors": {
+      "Greg Zaal": "Photography",
+      "Dario Barresi": "Processing"
+    },
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/rock_face",
+    "licenseSource": "https://polyhaven.com/license",
+    "type": "Diffuse",
+    "sourceURL": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face/rock_face_diff_1k.jpg",
+    "transform": "Lanczos3 1024² → 512²; WebP quality 83; no other changes",
+    "sourceSHA256": "cce4b50517161264bdef196f5e247e328ca3739083cd6044ad3cc54d88cb82e2"
+  },
+  {
+    "path": "assets/realism/rock/rock_face_03.webp",
+    "bytes": 51620,
+    "sha256": "286fb3d098b8e04e9319a1551c5f4758c414c76df24c66e14398d489a06e3693",
+    "id": "rock_face_03",
+    "title": "Rock Face 03",
+    "authors": {
+      "Dario Barresi": "Photography",
+      "Rico Cilliers": "Processing"
+    },
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/rock_face_03",
+    "licenseSource": "https://polyhaven.com/license",
+    "type": "Diffuse",
+    "sourceURL": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face_03/rock_face_03_diff_1k.jpg",
+    "transform": "Lanczos3 1024² → 512²; WebP quality 83; no other changes",
+    "sourceSHA256": "ea48e0e47ad42c8bd312476178b1248ec66f0eb19156a26a1c222f2a40caaf2d"
+  },
+  {
+    "path": "assets/realism/rock/rock_face_03_nor.webp",
+    "bytes": 91250,
+    "sha256": "92e1f005b76565c4c8153a9a6471a4c3b0dbab413787aada110631137300aacb",
+    "id": "rock_face_03",
+    "title": "Rock Face 03",
+    "authors": {
+      "Dario Barresi": "Photography",
+      "Rico Cilliers": "Processing"
+    },
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/rock_face_03",
+    "licenseSource": "https://polyhaven.com/license",
+    "type": "nor_gl",
+    "sourceURL": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face_03/rock_face_03_nor_gl_1k.jpg",
+    "transform": "Lanczos3 1024² → 512²; WebP quality 87; no other changes",
+    "sourceSHA256": "c6423169583f31715cf0636954bad524e806848a5f2861fcea6794275f726ff0"
+  },
+  {
+    "path": "assets/realism/rock/rock_face_nor.webp",
+    "bytes": 97990,
+    "sha256": "f2d20533856e0d30885be174a60716ce06ae42f63915b8fd125bb47225e6e83c",
+    "id": "rock_face",
+    "title": "Rock Face",
+    "authors": {
+      "Greg Zaal": "Photography",
+      "Dario Barresi": "Processing"
+    },
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/rock_face",
+    "licenseSource": "https://polyhaven.com/license",
+    "type": "nor_gl",
+    "sourceURL": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face/rock_face_nor_gl_1k.jpg",
+    "transform": "Lanczos3 1024² → 512²; WebP quality 87; no other changes",
+    "sourceSHA256": "e2682e1286c8b6aca7e01ba7b8fe1726cb6606042b9ee70d097aa67470d410ef"
+  },
+  {
+    "path": "assets/realism/settlement/concrete_tile_facade.webp",
+    "bytes": 11516,
+    "sha256": "cfa335515a5d93f868ec019bef3b0032136a8d630d7c6e2599914b6fbe528d65",
+    "id": "concrete_tile_facade",
+    "title": "Concrete Tile Facade",
+    "authors": {
+      "Charlotte Baglioni": "All"
+    },
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/concrete_tile_facade",
+    "licenseSource": "https://polyhaven.com/license",
+    "type": "Diffuse",
+    "sourceURL": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_tile_facade/concrete_tile_facade_diff_1k.jpg",
+    "transform": "Lanczos3 1024² → 512²; WebP quality 83; no other changes",
+    "sourceSHA256": "5ee9dbcaf3351b3d8193a5bd9e024adb484a078a60acf90eb240f7aaae1b53cd"
+  },
+  {
+    "path": "assets/realism/settlement/marble_cliff_05.webp",
+    "bytes": 73134,
+    "sha256": "d7415aa0c7425dced1182569248667ff0669414578fbd5553d49ca3a2b05647b",
+    "id": "marble_cliff_05",
+    "title": "Marble Cliff 05",
+    "authors": {
+      "Amal Kumar": "All"
+    },
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/marble_cliff_05",
+    "licenseSource": "https://polyhaven.com/license",
+    "type": "Diffuse",
+    "sourceURL": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/marble_cliff_05/marble_cliff_05_diff_1k.jpg",
+    "transform": "Lanczos3 1024² → 512²; WebP quality 83; no other changes",
+    "sourceSHA256": "06d39eeb7243e5dd1aa8a5e2f4acb6e62fc3457ceb066bfa73743c977336baa4"
+  },
+  {
+    "path": "assets/realism/settlement/snow_02.webp",
+    "bytes": 14888,
+    "sha256": "5f3629d1f7d02b86205878006edce952c4ffc62c7531f4b1ebc3d4fe481a5bcb",
+    "id": "snow_02",
+    "title": "Snow 02",
+    "authors": {
+      "Rob Tuytel": "All"
+    },
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/snow_02",
+    "licenseSource": "https://polyhaven.com/license",
+    "type": "Diffuse",
+    "sourceURL": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/snow_02/snow_02_diff_1k.jpg",
+    "transform": "Lanczos3 1024² → 512²; WebP quality 83; no other changes",
+    "sourceSHA256": "523a4e69c90b96d787dd69b897f29a2b3761a017024405c60aa630d1e8e9009a"
+  },
+  {
+    "path": "assets/realism/water/island-facies.webp",
+    "bytes": 222756,
+    "sha256": "4268fcf54e60cd58d3e8b3ce3edeef5d2cc70248744da672c4445cf06475055f",
+    "id": "island-facies",
+    "title": "Island surface masks (R: jointed plates, G: exposed rock, B: shore gravel)",
+    "authors": {
+      "Amal Kumar": "Rocky Terrain 03",
+      "Rob Tuytel": "Aerial Rocks 02, Coast Sand Rocks 02"
+    },
+    "license": "CC0-1.0",
+    "source": [
+      "https://polyhaven.com/a/rocky_terrain_03",
+      "https://polyhaven.com/a/aerial_rocks_02",
+      "https://polyhaven.com/a/coast_sand_rocks_02"
+    ],
+    "licenseSource": "https://polyhaven.com/license",
+    "type": "Packed linear masks (Diffuse 1K JPG, 3 sources)",
+    "sourceURL": [
+      "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocky_terrain_03/rocky_terrain_03_diff_1k.jpg",
+      "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/aerial_rocks_02/aerial_rocks_02_diff_1k.jpg",
+      "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/coast_sand_rocks_02/coast_sand_rocks_02_diff_1k.jpg"
+    ],
+    "transform": "tools/pack-water.mjs: Sharp 0.35.6/libvips 8.18.8 Lanczos3 1024² → 640²; extract red from each diffuse; map 0.8th→99.2nd percentile to 12…243 and clamp; combine in source order as linear masks R/G/B; WebP Q86, smart chroma, effort 5. Not an unmodified albedo, elevation scan or a normal map.",
+    "sourceSHA256": [
+      "b709a65f0881010ab8e4bef10a86948534bcf59b0d84eda3cc46950a6f4f8365",
+      "708373b2af7fd07ac8de1500556006aaf904c41a99985a849cacc78874f38eac",
+      "78eae8ce6209f79417a15ba863fe828f983c22f7e63a9ee3ef504a0062a05ea9"
+    ]
+  }
+]

@@ -2,15 +2,19 @@
 
 原创的浏览器 3D 飞行对战游戏。可以用键鼠驾驶、观看电脑对决，也可以编写 JavaScript 飞行程序，在回放中接管战机。
 
-**当前版本 0.15.1** · 5 架战机 · 6 张地图 · 3 档电脑飞行员 · 本机运行 · 可构建成单个离线网页
+**当前版本 0.19.0** · 5 架战机 · 6 张地图 · 低、中、高三档对手 · 单文件离线运行
 
-打开[隼影自由飞行](http://127.0.0.1:4179/?fly=free&map=coast&jet=falcon)，保持半油门向一侧急转。看到「急转耗速」时，按住 **T 缓转**，观察左侧速度表。松开 T 即可恢复全幅转向。观战和回放时 T 仍用于接管。[操作练习](docs/PLAYING.md#practice) · [转向实测与限制](docs/reports/flight-v15-1.md) · [上版的低速恢复与重飞](docs/reports/flight-v15.md)
+**换电脑继续开发**　[接手清单与当前进展](HANDOFF.md) · [首次启动](#install) · [给新会话的交接语](HANDOFF.md#可直接交给新电脑上的-gpt)
+
+[直接驾驶隼影](http://127.0.0.1:4179/?fly=free&map=coast&jet=falcon) · [带左翼损伤接管](http://127.0.0.1:4179/?tour=coast&route=leftWing&physics=realistic&frame=325) · [本轮操控、镜头与损伤实测](docs/reports/flight-v19.md)
+
+大厅选难度即可出战，正常开局统一使用同一套飞行规则。自由飞行适合练习，战机与地图里可以换机、换空域和挂载。想看两架飞机交手或编写自己的飞行程序，请进「AI 观战」。对战中按 J 回看最近十秒，观战和回放按 T 接管。
 
 [完整玩法与按键](docs/PLAYING.md) · [Bot 自动驾驶程序接口](BOT.md) · [实机照片与测试报告](docs/reports/README.md)
 
 **制作规划**　[六页图文版](docs/editions/PLAN-2026-12-14.pdf) · [设计讨论纪要](docs/DECISIONS.md) · [下一轮计划](docs/PLAN.md) · [实测与验收清单](docs/PLAYTESTS.md) · [开发交接](HANDOFF.md)
 
-![隼影在天柱峰林的河谷中转弯，游戏实机画面](docs/media/valley-v14.jpg)
+![隼影在天柱峰林的河谷中转弯，0.16.1 游戏实机画面](docs/media/pillars-v161.jpg)
 
 <a id="install"></a>
 ## 在新电脑上启动
@@ -21,11 +25,11 @@
 
 1. 登录有权访问这个私有仓库的 GitHub 账号。用 GitHub Desktop 克隆仓库，或在 PowerShell 执行下面的克隆命令。
 2. 进入 `aerial-arena`，双击本地的 [启动苍穹竞技场.cmd](启动苍穹竞技场.cmd)。全新克隆时脚本会联网安装依赖并打包，然后在默认浏览器打开[游戏大厅](http://127.0.0.1:4179/)。
-3. 能看到战机和地图选择界面后，可打开 [30 秒峰林试飞](http://127.0.0.1:4179/?tour=pillars&jet=falcon&view=chase&quality=2)，按 **T** 接管。再次双击脚本会检查并复用已有服务。
+3. 看到大厅后，可点「自由飞行」或直接进入[隼影练习](http://127.0.0.1:4179/?fly=free&jet=falcon)。再次双击脚本会检查并复用已有服务。
 
 ### 使用命令行开发
 
-从存放项目的父目录开始。已经克隆过的项目直接进入仓库根目录，跳过第一行。
+从存放项目的父目录开始。已经克隆过的项目先在仓库根目录检查 `git status -sb`，确认分支与本地改动，按[交接说明](HANDOFF.md#接手后的前五分钟)同步。已有副本无需重复克隆。
 
 ```sh
 git clone https://github.com/NFElvis/aerial-arena.git
@@ -39,7 +43,7 @@ npm run dev
 - **修改源码后**，在另一个终端执行 `npm run build`，然后刷新游戏页面。服务每次都读取最新文件，当前没有自动构建或热更新。
 - **停止前台服务**，在运行 `npm run dev` 或 `npm start` 的终端按 Ctrl+C。Windows 双击启动器使用后台服务，关闭浏览器后仍会保留。
 - **离线游玩**，构建后双击 `dist/index.html`，也可以只把这个文件复制到其他电脑。根目录 [index.html](index.html) 是构建模板。仓库不提交生成的 `dist/`。
-- 浏览器保存的自编程序和偏好只在原浏览器及对应地址生效。换电脑前请自行留存工坊里未写入文件的代码。回放只保存在本次页面内存中。
+- 浏览器保存的自编程序和偏好只在原浏览器及对应地址生效。如需带走自编程序，请按[交接说明](HANDOFF.md#新电脑先看这里)在「AI 观战 → 自定义程序」里分别复制程序 A、B。回放只保存在本次页面内存中。
 
 ## 快速体验
 
@@ -49,7 +53,7 @@ npm run dev
 | --- | --- |
 | [自由飞行](http://127.0.0.1:4179/?fly=free&map=coast&jet=falcon) | 鼠标指向、油门保持、机身俯仰、环视 |
 | [天柱峰林对局](http://127.0.0.1:4179/?fly=duel&map=pillars&jet=falcon&red_jet=volt) | 弯谷、山体遮挡、地形小地图 |
-| [电脑对决](http://127.0.0.1:4179/?watch=duel&map=pillars&jet=falcon&red_jet=volt) | 按 2 俯视、Tab 换观察对象、T 接管 |
+| [电脑对决](http://127.0.0.1:4179/?watch=duel&map=pillars&jet=falcon&red_jet=volt&physics=realistic) | 按 2 看双机全局、Tab 换观察对象、T 接管 |
 | [机库近景](http://127.0.0.1:4179/?hangar=jets&jet=falcon&pose=detail) | 拖动旋转，滚轮缩放，查看座舱和蒙皮 |
 | [高速伴飞慢放](http://127.0.0.1:4179/?tour=coast&route=speed&jet=volt&view=escort&quality=2&rate=0.25) | 机翼凝结、加力和镜头运动 |
 
@@ -73,7 +77,9 @@ npm run dev
 | --- | --- |
 | [src/main.ts](src/main.ts) · [index.html](index.html) · [样式](src/style.css) | 大厅、设置、开局、地址参数、对局时钟、暂停和接管 |
 | [src/core.ts](src/core.ts) · [机型](src/fleet.ts) · [配置](src/catalog.ts) | 每秒 60 步的固定模拟、内置飞行员、状态与结束条件 |
-| [src/flight.ts](src/flight.ts) · [src/separation.ts](src/separation.ts) | 速度与转向、持续转弯的额外阻力、低速升力、下沉、速度预警和双机接触后的分离 |
+| [src/aero.ts](src/aero.ts) · [src/flight.ts](src/flight.ts) · [src/separation.ts](src/separation.ts) | 拟真飞行的气动力、过载与辅助操控，经典转向、速度预警和双机接触后的分离 |
+| [刚体运动](src/rigidBody.ts) · [机体参数](src/airdata.ts) · [部件损伤](src/damage.ts) | 三轴运动、操纵力矩、部件耐久与性能变化 |
+| [试飞对照页](src/flightLab.ts) · [记录](docs/reports/flight-v18.json) · [试飞脚本](tools/flight-compare.mjs) | 0.18.0 存档。当前鼠标测试使用 [pointer-run.mjs](tools/pointer-run.mjs)，构建和游玩无需外部仓库 |
 | [输入](src/controls.ts) · [鼠标指向](src/steering.ts) · [按键](src/bindings.ts) · [锁鼠](src/mouseLock.ts) | 将键鼠操作转换成飞行输入，处理控制权切换和自由观察 |
 | [地形](src/terrain.ts) · [地图](src/regions.ts) · [峰林](src/pillars.ts) · [碰撞](src/projectiles.ts) | 共用的地形高度、场景障碍和接触判定 |
 | [视图](src/view.ts) · [世界](src/world.ts) · [战机](src/jet.ts) · [环境光](src/radiance.ts) | Three.js（三维渲染库）绘制环境和机体，按当前视点更新光照 |
@@ -86,13 +92,13 @@ npm run dev
 
 ## 验证与排错
 
-在项目根目录运行。0.15.1 有 187 项自动化测试。用 `node tools/turns.mjs` 比较五架飞机的首秒转角、峰值、整圈用时和长时间转弯后的速度。
+在项目根目录运行。0.19.0 有 257 项自动化测试。用 `node tools/pointer-run.mjs --full` 复查五机的 1,280 组鼠标输入。用 `node tools/encounters.mjs --standard` 统计 120 场隼影对局，加 `--holdout` 复查另 60 场。用 `node tools/flight-lab.mjs --axes` 复查滚转和右转下压。旧版 `node tools/turns.mjs` 仍测经典规则。
 
 ```sh
 npm run check
 npm test
 npm run build
-npm run duel -- examples/pilot.js examples/rival.js 2 --map=pillars
+npm run duel -- examples/pilot.js examples/rival.js 2 --map=pillars --physics=realistic
 ```
 
 最后一行在命令行跑两局并交换双方位置，输出胜负与时长。`node tools/valley.mjs` 可复现[群岛和峰林的 60 场对比](docs/reports/flight-v14.md)。

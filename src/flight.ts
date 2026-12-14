@@ -1,4 +1,5 @@
 import {fleet} from './fleet.ts'
+import {stallSpeed} from './aero.ts'
 import type {Plane} from './core.ts'
 
 const unit=(v:number)=>Math.max(0,Math.min(1,v))
@@ -44,6 +45,7 @@ export function turnDrag(a:Plane,weight:number){
 // Fictional flight envelope in m/s. A sustained pull needs more airspeed
 // than unloaded flight. Smooth both ends so the onset is reversible.
 export function liftLimit(a:Plane,load=a.load){
+  if(a.realistic)return stallSpeed(a)*Math.sqrt(Math.max(1,Math.abs(a.normalG)))
   return 112-fleet[a.jet].low+15*unit(load)**2+6*a.wing
 }
 export function liftLoss(a:Plane){
@@ -54,6 +56,7 @@ export function liftLoss(a:Plane){
 // Give the pilot a warning before control starts to fade. Do not predict
 // from an instantaneous mouse movement or the requested throttle setting.
 export function lowSpeed(a:Plane){
+  if(a.realistic)return a.stalled||a.speed<stallSpeed(a)*1.23||Math.abs(a.alpha)>.25&&a.speedRate<0
   return a.speed-liftLimit(a)<Math.max(0,Math.min(21,-a.speedRate*.72))
 }
 

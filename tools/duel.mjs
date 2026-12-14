@@ -5,12 +5,13 @@ import {compile} from '../src/brain.ts'
 import {arenaIds,gunIds,missileIds,fromLink} from '../src/catalog.ts'
 const [a='examples/pilot.js',b='hunter',count='12',...flags]=process.argv.slice(2)
 const settings=new URLSearchParams()
-const supported={map:arenaIds,jet:jetIds,red_jet:jetIds,gun:gunIds,missile:missileIds,red_gun:gunIds,red_missile:missileIds}
+const supported={map:arenaIds,jet:jetIds,red_jet:jetIds,gun:gunIds,missile:missileIds,red_gun:gunIds,red_missile:missileIds,physics:['realistic','classic']}
 for(const flag of flags){
   const [key,value]=flag.replace(/^--/,'').split('=')
   if(!Object.hasOwn(supported,key)||!supported[key].includes(value))throw Error('地图、机型或挂载选项无效 '+flag)
   settings.set(key,value)
 }
+if(!settings.has('physics'))settings.set('physics','realistic')
 const setup=fromLink(settings)
 const wins=[0,0,0],n=Number(count)
 if(!Number.isInteger(n)||n<1||n>10000) throw Error('对局数应在 1 到 10000 之间')
@@ -24,7 +25,7 @@ const players=await Promise.all([a,b].map(load))
 let total=0
 for(let j=0;j<n;j++){
  // Alternate starting positions, keeping each kit attached to its program.
- const config=j%2?{map:setup.map,blue:setup.red,red:setup.blue}:setup
+ const config=j%2?{...setup,blue:setup.red,red:setup.blue}:setup
  const s=create(false,Math.floor(j/2),config),p=await Promise.all(players.map(f=>f()))
  if(j%2)p.reverse()
  try{
@@ -37,4 +38,4 @@ for(let j=0;j<n;j++){
  total+=s.tick
  wins[s.winner===2?2:(s.winner^(j%2))]++
 }
-console.log(JSON.stringify({players:[a,b],setup:flags.length?setup:undefined,rounds:n,wins:wins.slice(0,2),draws:wins[2],meanTimeSeconds:+(total/HZ/n).toFixed(2)},null,2))
+console.log(JSON.stringify({players:[a,b],physics:setup.physics??'classic',setup,rounds:n,wins:wins.slice(0,2),draws:wins[2],meanTimeSeconds:+(total/HZ/n).toFixed(2)},null,2))

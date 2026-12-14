@@ -24,27 +24,17 @@ nav button:hover,#closeBtn:hover{background:#e2f0ff26}
 nav svg{height:21px;width:21px}
 nav i,.place i{height:17px;width:1px;background:#d3ecff5c;margin:0 10px}
 .menu{position:absolute;left:var(--margin);top:50%;transform:translateY(-48%);display:flex;flex-direction:column;align-items:flex-start;--size:min(27vw,41vh);--h:clamp(45px,6.8vh,76px)}
-.brow,label,.ver{font:bold 12px var(--mono);letter-spacing:.22em;color:#bbd5e7}
-.brow{display:flex;align-items:center;gap:13px;color:white;font-size:clamp(11px,1.32vh,16px)}
-.brow em{display:block;background:var(--fire);width:32px;height:4px;box-shadow:7px 0 0 -1px #063963,13px 0 0 -1px var(--fire);transform:skewX(-30deg);margin-right:10px}
+label,.ver{font:bold 12px var(--mono);letter-spacing:.22em;color:#bbd5e7}
 h1{font-size:clamp(42px,min(5.14vw,8.8vh),110px);white-space:nowrap;letter-spacing:.035em;margin:.18em 0 .54em -.013em;line-height:1.23;transform:skew(-10deg);font-weight:1000;-webkit-text-stroke:.025em #fafcff;text-shadow:0 .07em .19em #00223c7d}
 .actions{width:clamp(258px,var(--size),456px);display:grid;gap:clamp(6px,1vh,13px)}
 .choose,.entry{display:flex;align-items:center}
-.choose{justify-content:flex-end;gap:1px;height:calc(var(--h)*.65);font-size:clamp(14px,1.78vh,20px);margin-bottom:2px}
-.choose span{margin-right:auto;color:#d7eaff;font-weight:500;letter-spacing:.12em;padding-left:1px}
-.choose button{min-width:30px;min-height:30px;font-size:.94em;font-weight:650}
-#pilotName{width:8em}
-.choose button:hover{color:#ffa577}
-.choose svg{height:1.07em}
-.flip{transform:scaleX(-1)}
+.choose{gap:4px;height:clamp(33px,5vh,48px);margin-bottom:5px;font-size:clamp(14px,1.8vh,19px)}
+.choose span{margin-right:auto;color:#e1f1ff;letter-spacing:.12em;font-weight:600;text-shadow:0 1px 5px #03172c}
+.choose button{height:100%;width:20%;min-height:26px;color:#c7ddef;font-weight:600;border:1px solid #c5edff42;background:#102f4dc9;border-radius:3px}
+.choose button:hover{background:#205375}
+.choose button[aria-pressed=true]{color:white;border-color:#83e5ff;background:#155475e8;box-shadow:inset 0 -2px #88ecff}
 .entry{height:var(--h);padding:0 7.3%;justify-content:flex-start;font-size:clamp(16px,2.14vh,25px);gap:1.1em;background:linear-gradient(108deg,#163958c9,#17395296);border:1px solid #c5edff3d;backdrop-filter:blur(10px);border-radius:4px;text-shadow:1px 1px 4px #0a2440a1}
 .entry b{font-weight:600;letter-spacing:.115em}
-.freePair{display:grid;grid-template-columns:1fr 37%;gap:3px}
-#freeBtn{padding:0 11.7%;border-radius:4px 1px 1px 4px}
-#freeBtn:hover{transform:none}
-#tourBtn{background:#103552bf;border:1px solid #c5edff3d;border-radius:1px 4px 4px 1px;color:#bde8ff;font-weight:600;font-size:clamp(12px,1.85vh,17px);gap:.38em;backdrop-filter:blur(10px)}
-#tourBtn svg{color:#ff9552;width:1.2em}
-#tourBtn:hover{background:#205d83cc;color:white}
 .entry svg:first-child{color:#ecf8ff}
 .entry svg:last-child{margin-left:auto;height:1em;width:1em;opacity:.78}
 .entry small{font:700 .74em var(--mono);letter-spacing:.03em;opacity:.91}
@@ -56,7 +46,7 @@ h1{font-size:clamp(42px,min(5.14vw,8.8vh),110px);white-space:nowrap;letter-spaci
 .orange:hover,.entry.primary:hover,#panel .orange:hover,#bar .orange:hover{background:linear-gradient(105deg,#ff6729,#ff9242)}
 footer{bottom:4.5vh;border-top:var(--line);padding-top:2.2vh;gap:20px;letter-spacing:.07em;font-size:clamp(12px,1.6vh,17px);text-shadow:0 1px 5px #05233f}
 .place{gap:.6em;font-weight:bold}.place span{font-weight:500}.place svg{width:1.22em}
-.ver{margin-left:auto;letter-spacing:.12em;color:#e5f2ff;font-size:.94em}
+.ver{margin-left:auto;letter-spacing:.08em;color:#e5f2ff;font-size:.94em;white-space:nowrap;text-decoration:none;padding:6px 0}
 .subtle:hover{color:#ffab80}
 #overlay,#loading{display:grid;place-items:center;background:#03112488;backdrop-filter:blur(12px);z-index:5}
 #panel{width:min(490px,92vw);max-height:92vh;overflow:auto;position:relative;background:linear-gradient(145deg,#142f4bee,#061a30fa);border:1px solid #c7eaff3d;border-radius:9px;box-shadow:0 25px 85px #040f23a3;padding:34px 36px}
@@ -98,6 +88,7 @@ code{font:13px var(--mono);color:#9adfff}
 @keyframes pulse{from{opacity:.25}to{opacity:1}}
 #hud{touch-action:none;cursor:none;outline:none}
 #hud.unlocked{cursor:default}
+#hud.clean-frame{opacity:0}
 #lockMouse{gap:7px;padding:0 12px;background:#10304be6;color:#ffe1aa;border:1px solid #ffd69d54;font-size:13px}
 #lockMouse:enabled:hover{background:#1b4966}
 #lockMouse svg{width:17px;height:17px}
@@ -131,8 +122,8 @@ code{font:13px var(--mono);color:#9adfff}
 #touch button{border:1px solid white;border-radius:100%;padding:14px;font-size:14px;background:#0b3359a1}
 #touch #tf{right:0;background:#ff642ac9;width:80px;height:80px;font-weight:bold}
 #ta{right:100px}#tb{right:79px;bottom:74px}
-@media(max-height:630px){.menu{--h:7.5vh}.brow{display:none}.choose{height:26px}h1{font-size:7.5vh;margin:0 0 2vh}.entry{font-size:clamp(13px,3vh,17px)}header{top:2.5vh}footer{bottom:3vh}#panel{padding:22px 26px}#bar button{font-size:12px;padding:8px 10px}}
-@media(max-width:760px){.brand svg{width:34px}.brand{gap:8px}.brand strong{font-size:14px}nav button{padding:5px;min-width:30px;height:32px}nav i,#guide span,.brow{display:none}nav svg{width:18px}.ver{font-size:10px}#bar{padding:6px}#bar button{font-size:12px;padding:8px 7px}.grid,.guide{grid-template-columns:1fr}#panel{padding:23px}#panel h2{font-size:24px}.flex button{padding:10px 12px;font-size:13px}#last{font-size:0}#last svg{width:21px;height:21px}}
+@media(max-height:630px){.menu{--h:7.5vh}.choose{height:26px}h1{font-size:7.5vh;margin:0 0 2vh}.entry{font-size:clamp(13px,3vh,17px)}header{top:2.5vh}footer{bottom:3vh}#panel{padding:22px 26px}#bar button{font-size:12px;padding:8px 10px}}
+@media(max-width:760px){.brand svg{width:34px}.brand{gap:8px}.brand strong{font-size:14px}nav button{padding:5px;min-width:30px;height:32px}nav i,#guide span{display:none}nav svg{width:18px}.ver{font-size:10px}#bar{padding:6px}#bar button{font-size:12px;padding:8px 7px}.grid,.guide{grid-template-columns:1fr}#panel{padding:23px}#panel h2{font-size:24px}.flex button{padding:10px 12px;font-size:13px}#last{font-size:0}#last svg{width:21px;height:21px}}
 @media(max-aspect-ratio:1/1){#lobby{background-position:67% 0;background-size:auto 65%;background-color:#041527}#lobby:before{background:linear-gradient(0deg,#041527 35%,transparent 68%,#07142850)}.menu{top:auto;bottom:13vh;transform:none;--h:min(6.2vh,58px);left:8vw}.actions{width:min(84vw,400px)}h1{font-size:min(10vw,7vh);margin:0 0 .26em}.entry{font-size:16px}.choose{font-size:14px}#bar .flex{flex-wrap:wrap;justify-content:center}#bar{width:90vw}.place{gap:4px}footer{gap:5px}#notice{width:80vw}}
 @media(max-height:450px){.menu{--h:8.5vh}.entry{font-size:12px}.actions{gap:4px;width:226px}.choose{font-size:12px}.brand svg{height:21px}.brand strong{font-size:13px}footer{border:0;padding-top:0}.tools{top:1vh}.ver{font-size:10px}}
 #settings .row small{display:block;color:#a6c0d8;font-size:12px;line-height:1.4;font-weight:400;margin-top:4px}
@@ -196,15 +187,20 @@ code{font:13px var(--mono);color:#9adfff}
 #bar:has(#chapters:not([hidden])){bottom:1.6vh;padding:6px 8px}
 #bar:has(#chapters:not([hidden])) #scrub{padding:4px 9px 6px}
 #bar:has(#chapters:not([hidden])) .flex button{padding-block:6px}
+/* Keep the replay buttons accessible without laying them over the seat's
+   central instruments. This only changes wide cockpit playback layout. */
+@media(min-width:900px) and (min-aspect-ratio:4/3){
+  #play.cockpit-review #bar{left:auto;right:1.4vw;bottom:1.6vh;transform:none;width:min(28vw,342px);box-sizing:border-box}
+  #play.cockpit-review #bar .flex{flex-wrap:wrap;justify-content:center}
+  #play.cockpit-review #bar button{padding-inline:8px}
+  #play.cockpit-review #chapters{flex-wrap:wrap;justify-content:center}
+}
 @media(max-width:520px){#chapters span{display:none}#chapters button{font-size:12px;padding-inline:4px}}
-@media(max-height:470px){#tourBtn{font-size:11px}#chapters button{padding-block:3px}#bar:has(#chapters:not([hidden])) .flex button{padding-block:3px}}
+@media(max-height:470px){#chapters button{padding-block:3px}#bar:has(#chapters:not([hidden])) .flex button{padding-block:3px}}
 @media(max-width:760px){#bar:has(#comparison:not([hidden])) .flex button{padding:5px 7px}}
 @media(max-width:500px){#bar .flex{flex-wrap:wrap;justify-content:center}#bar{width:97vw}#bar .flex button{padding:5px 6px}}
 @media(max-width:500px) and (max-height:430px){#chapters{display:none}#bar #scrub{padding:1px 4px}#bar .flex button{padding:3px 5px;font-size:11px}}
 
-#hangarBtn{gap:.76em}
-#hangarMap{margin-left:auto;color:#b2e0ff;font-family:inherit;font-size:.74em}
-#hangarBtn svg:last-child{margin-left:0}
 #footerKit{cursor:pointer}
 #footerKit:hover{color:#b7e6ff}
 #panel:has(#hangar:not([hidden])){width:min(982px,96vw);padding:25px 31px 23px;background:linear-gradient(146deg,#142e49fa,#071729fa 68%);max-height:95vh}
@@ -229,9 +225,6 @@ code{font:13px var(--mono);color:#9adfff}
 .areaCaption,.armoryHead,.category,.kitActions,.pairTabs,.pairSettings,.pairSettings label{display:flex;align-items:center;gap:12px}
 .areaCaption,.armoryHead,.kitActions{justify-content:space-between}
 .areaCaption{font-size:13px;margin:10px 0 14px;color:#b8ccdc}
-.tourPair{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px 14px}
-.tourPair button{white-space:nowrap}
-.areaCaption button{font-weight:700;color:#ffb285;gap:6px}
 .armoryHead{border-top:var(--line);padding-top:14px}
 .pairTabs{gap:4px}
 .pairTabs button{border-radius:4px;background:#b9dfff0b;padding:8px 14px;font-size:14px;border:1px solid transparent;font-weight:bold}
@@ -295,7 +288,7 @@ code{font:13px var(--mono);color:#9adfff}
 .hangarNav button{font-size:clamp(15px,2.8vh,21px);color:#99b3cc;letter-spacing:.055em;font-weight:700;position:relative;padding-bottom:7px}
 .hangarNav button[aria-pressed=true]{color:white}
 .hangarNav button[aria-pressed=true]:after{content:'';position:absolute;height:3px;bottom:-2px;left:1px;right:2px;border-radius:1px;background:var(--fire)}
-#hangar:not(.showJets) :is(#planeLab,#jetPair,#testJet),
+#hangar:not(.showJets) :is(#planeLab,#jetPair,#manualJet),
 #hangar.showJets :is(#mapChoices,.areaCaption,#gearPair,#pods){display:none}
 #hangar.showJets .armoryHead{border:0;padding-top:0;margin-bottom:13px}
 #hangar.showJets .hangarNav{display:inline-flex;margin:0 0 14px}
@@ -356,9 +349,10 @@ code{font:13px var(--mono);color:#9adfff}
 #jetChoices b{font-weight:800;font-size:18px;display:block;margin:2px 0}
 #jetChoices span{color:#b2cbdf;font-size:12px}
 #jetPair button:first-child{border:0;padding-left:0}
-#testJet{padding:10px 13px;color:#ffd4aa;background:#f57c2714;font-weight:700;font-size:14px;border:1px solid #ffa86075;border-radius:4px}
+#manualJet{padding:10px 13px;color:#ffd4aa;background:#f57c2714;font-weight:700;font-size:14px;border:1px solid #ffa86075;border-radius:4px}
+#manualJet{color:#b1f0ff;background:#163c59;border-color:#70c6e077}
+#hangar.showJets #manualJet{order:1}
 #hangar.showJets .kitActions{margin-top:15px;padding-top:14px}
-#hangar.showJets #testJet{order:1}
 #hangar.showJets #previewKit{order:2}
 #hangar.showJets #confirmKit{order:3}
 #hangar.showJets #kitSummary{margin:0 auto 0 12px}
@@ -393,8 +387,8 @@ code{font:13px var(--mono);color:#9adfff}
  #jetChoices small{font-size:10px}
  #jetChoices b{font-size:14px}
  #jetChoices span{display:none}
- #hangar.showJets .kitActions{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding-top:8px;margin-top:9px}
- #hangar.showJets #defaultKit{grid-column:1/4;font-size:11px;margin:0 auto 3px 0}
+ #hangar.showJets .kitActions{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding-top:8px;margin-top:9px}
+ #hangar.showJets #defaultKit{grid-column:1/-1;font-size:11px;margin:0 auto 3px 0}
  #hangar.showJets .kitActions button{font-size:12px;padding:9px 4px}
  #hangar.showJets .kitActions svg{display:none}
  #orbitHelp{font-size:10px;left:10px;bottom:10px}
@@ -412,7 +406,7 @@ code{font:13px var(--mono);color:#9adfff}
  .turntable{min-height:240px}
  #hangar.showJets .kitActions{margin-top:10px;padding-top:9px}
 }
-@media(min-aspect-ratio:1/1) and (max-height:690px){.menu{--h:6.6vh}.actions{gap:4px}h1{font-size:min(5vw,7.3vh);margin-bottom:.2em}.choose{height:23px}}
+@media(min-aspect-ratio:1/1) and (max-height:690px){.menu{--h:6.6vh}.actions{gap:4px}h1{font-size:min(5vw,7.3vh);margin-bottom:.2em}.choose{height:28px}}
 @media(max-width:500px){#lobby footer .place i,#activeKit{display:none}.menu{--h:min(5.65vh,52px)}}
 #hangar.showChart > :not(.hangarNav,#allJets){display:none}
 #panel:has(#hangar.showChart:not([hidden])){width:min(1170px,142vh,96vw);padding:19px 25px}

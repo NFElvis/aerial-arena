@@ -2,7 +2,7 @@ import {fleet,jetIds,jetName,type Airframe} from './fleet.ts'
 import {iconPaths} from './planform.ts'
 import {lineup} from './lineup.ts'
 import {Showroom,motions,type Motion} from './showroom.ts'
-import {readout,maxima} from './ratings.ts'
+import {readout,ratingLimits} from './ratings.ts'
 import {capacity,arenas,arenaIds,guns,gunIds,missiles,missileIds,kitName,configure,fromLink,type Setup,type Arena} from './catalog.ts'
 
 declare const CARD_PHOTOS:Partial<Record<Arena,string>>
@@ -16,8 +16,9 @@ const pressed=(el:HTMLElement,value:boolean)=>el.setAttribute('aria-pressed',Str
 
 // Keep edits local until the player confirms. Back and Escape leave the
 // active selection intact, and replaying a previous match cannot overwrite it.
-export function hangar(saved:string,save:(config:Setup)=>void,preview:(config:Setup,trial:boolean,route?:'cloud'|'skim'|'speed')=>void){
+export function hangar(saved:string,save:(config:Setup)=>void,preview:(config:Setup,trial:boolean)=>void){
   let active=configure()
+  const realistic=true
   try{active=configure(JSON.parse(saved))}catch{ /* use the starter equipment */ }
   let draft=configure(active),side:typeof keys[number]='blue'
   let jets=false,studio:Showroom|undefined,unavailable=false
@@ -26,7 +27,6 @@ export function hangar(saved:string,save:(config:Setup)=>void,preview:(config:Se
     const map=arenas[active.map].name
     node('hangarMap').textContent=map
     node('activeKit').textContent=kitName(active.blue)
-    node('activePlane').textContent=jetName(active.blue.jet)
     node('fleetPick').textContent=jetName(active.blue.jet)
     node('kitMatchName').textContent=map+'　/　'+fleet[active.blue.jet].name+' vs '+fleet[active.red.jet].name
     node('kitMatchName').title='蓝方 '+jetName(active.blue.jet)+' '+kitName(active.blue)+'　红方 '+jetName(active.red.jet)+' '+kitName(active.red)
@@ -83,7 +83,9 @@ export function hangar(saved:string,save:(config:Setup)=>void,preview:(config:Se
     node('jetNote').textContent=spec.note
     node('albumId').textContent='0'+(jetIds.indexOf(id)+1)+'  /  0'+jetIds.length
     node('matchJet').textContent=side==='blue'?'同步到红方':'同步到蓝方'
-    node('jetStats').innerHTML=readout(id).map((info,i)=>
+    const maxima=ratingLimits(realistic)
+    node('jetTest').textContent='初始挂载，666 km/h 平飞测量'
+    node('jetStats').innerHTML=readout(id,realistic).map((info,i)=>
       '<div><span>'+info.label+'</span><i><em style="width:'+info.value/maxima[i]*100+'%"></em></i><b>'+info.value+' <small>'+info.unit+'</small></b></div>').join('')
     if(!unavailable){
       try{
@@ -116,7 +118,6 @@ export function hangar(saved:string,save:(config:Setup)=>void,preview:(config:Se
       const damage=spec.cost===2?spec.damage/2+'×2':id==='nova'?'26 / 44':spec.damage
       cards.get(id)!.querySelector('span')!.textContent='伤害 '+damage+'　'+amount+(spec.cost>1?' 组':' 枚')
     }
-    button('previewSkim').hidden=draft.map!=='canyon'&&draft.map!=='coast'
     node('mapNote').textContent=arenas[draft.map].note
     node('gunNote').textContent=g.note+'　/　装填 '+seconds(g.reload)
     node('missileNote').textContent=m.note+(kit.missile==='horizon'?'':'　'+m.range/1000+' 公里')+'　/　锁定 '+seconds(m.lock)+'　冷却 '+seconds(m.cycle)
@@ -134,7 +135,7 @@ export function hangar(saved:string,save:(config:Setup)=>void,preview:(config:Se
     if(download)URL.revokeObjectURL(download)
     saveChart.removeAttribute('href')
     saveChart.textContent='生成中…'
-    lineup(poster)
+    lineup(poster,undefined,realistic)
     // Paint the controls and silhouettes first. Never block navigation on
     // the other four models or encode a partial picture for download.
     for(const id of jetIds){
@@ -144,8 +145,8 @@ export function hangar(saved:string,save:(config:Setup)=>void,preview:(config:Se
       if(!studio||unavailable)break
       try{
         tiles.set(id,studio.portrait(id))
-        lineup(poster,key=>tiles.get(key))
-      }catch{lineup(poster);break}
+        lineup(poster,key=>tiles.get(key),realistic)
+      }catch{lineup(poster,undefined,realistic);break}
     }
     if(current!==revision)return
     posterReady=true
@@ -214,7 +215,7 @@ export function hangar(saved:string,save:(config:Setup)=>void,preview:(config:Se
   button('poseHome').onclick=()=>{motion(false);studio?.pose('reset')}
   button('poseTop').onclick=()=>studio?.pose('top')
   button('poseRear').onclick=()=>studio?.pose('rear')
-  button('testJet').onclick=()=>{
+  button('manualJet').onclick=()=>{
     const trial=configure(draft)
     if(side==='red')trial.blue={...draft.red}
     preview(trial,false)
@@ -242,10 +243,6 @@ export function hangar(saved:string,save:(config:Setup)=>void,preview:(config:Se
   button('confirmKit').onclick=()=>{
     active=configure(draft);summary();save(configure(active))
   }
-  button('previewZone').onclick=()=>preview(configure(draft),false)
-  button('previewSkim').onclick=()=>preview(configure(draft),false,'skim')
-  button('previewSpeed').onclick=()=>preview(configure(draft),false,'speed')
-  button('previewCloud').onclick=()=>preview(configure(draft),false,'cloud')
   button('previewKit').onclick=()=>preview(configure(draft),true)
   summary()
   return {

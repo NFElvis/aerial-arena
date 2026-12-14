@@ -1,6 +1,9 @@
-import {create,clone,step,HZ,clamp,type Match,type Plane} from './core.ts'
+import {create,clone,step,HZ,clamp,angle,EDGE,CEILING,type Match,type Plane} from './core.ts'
 import {configure,type Selection,type Arena} from './catalog.ts'
 import {SkyCursor} from './steering.ts'
+import {FlightControls} from './controls.ts'
+import {trimStart} from './aero.ts'
+import {applyWear,durability,type Component} from './damage.ts'
 
 // A virtual pilot uses the same direction cursor and control limits as the player.
 // The spline is a series of aim points. It never moves the airframe directly.
@@ -43,13 +46,29 @@ export const routeNames:Record<Arena,string[]>={
   fjord:['雪线','山口','掠冰','翻滚'],city:['进港','沿江','夜航','跃升'],
   pillars:['入谷','石门','绕峰','出峡'],caldera:['环礁','黑沙','火山','翻滚']
 }
-const routeTitles={tour:'低空试飞',skim:'超低空',cloud:'穿云试飞',speed:'高速试飞'}
+const faultTitles={intact:'隼影 · 完好对照',leftWing:'隼影 · 左翼失效',rightWing:'隼影 · 右翼失效',
+  powerLoss:'隼影 · 动力失效',tailLoss:'隼影 · 尾翼重损',hullLoss:'隼影 · 机身重损'}
+const faults:Record<keyof typeof faultTitles,Component|null>={
+  intact:null,leftWing:'port',rightWing:'starboard',powerLoss:'engine',tailLoss:'tail',hullLoss:'hull'
+}
+const routeTitles={...faultTitles,tour:'低空试飞',skim:'超低空',cloud:'穿云试飞',speed:'高速试飞',handling:'操控对照',
+  survey:'高空俯冲',edge:'高速回场',loop:'垂直回环'}
 export type FlightRoute=keyof typeof routeTitles
 export function flightRoute(input?:string|null):FlightRoute{
-  return input==='speed'||input==='cloud'||input==='skim'?input:'tour'
+  return input&&Object.hasOwn(routeTitles,input)?input as FlightRoute:'tour'
 }
 function itinerary(frames:Match[],route:FlightRoute,chapters:number[]){
-  const [keys,labels]=route==='speed'
+  const [keys,labels]=Object.hasOwn(faults,route)
+    ?[['start','boost','bank','pull'],['平飞','加力','滚转','拉起']]
+    :route==='edge'
+    ?[['out','auto','release','inside'],['冲出','返航','交还','回场']]
+    :route==='loop'
+    ?[['pull','top','down','level'],['拉起','倒飞','下冲','改平']]
+    :route==='survey'
+    ?[['high','drop','recover'],['高空','俯冲','改平']]
+    :route==='handling'
+    ?[['reverse','fine','roll','level','dive'],['反向','微调','翻滚','拉起','右转下压']]
+    :route==='speed'
     ?[['run','pull','reverse','roll','climb'],['冲刺','拉起','反向','翻滚','跃升']]
     :route==='cloud'
       ?[['boost','cloud','climb','turn'],['加力','穿云','出云','急转']]
@@ -172,7 +191,111 @@ export function speedTour(options?:Selection){
   return itinerary(frames,'speed',[0,4*HZ,7*HZ,12*HZ,16*HZ])
 }
 
+// The same physical inputs drive both takes. Never interpolate between models
+// or replace the pose to hit a cinematic mark. Each frame can be taken over.
+export function handlingTour(options:Selection){
+  const s=create(true,92,{...options,map:'coast'}),a=s.p[0],c=new FlightControls()
+  const frames=[clone(s)]
+  for(let i=0;i<23*HZ;i++){
+    const t=i-HZ
+    let dx=0,dy=0
+    if(t>=0&&t<9)dx=60
+    if(t>=30&&t<39)dx=-90
+    if(i===5*HZ){dx=12;dy=-10}
+    if(i===6*HZ){dx=-12;dy=10}
+    // Give the slowest heavy airframe time to finish the full roll before
+    // the keyboard takes over. Then reproduce a right sweep followed by down.
+    if(i===11.5*HZ)c.down('pull',false)
+    if(i===11.5*HZ+26)c.keys.delete('pull')
+    if(i===12.5*HZ)c.down('level',false)
+    if(i===16*HZ)c.keys.delete('level')
+    if(i>=16*HZ&&i<16*HZ+9)dx=250/9
+    if(i>=17.5*HZ&&i<17.5*HZ+9)dy=450/9
+    c.pointer(a,dx,dy,720,1,0,false,true,1280)
+    step(s,[{...c.steer(a,false,[0,0]),roll:i===7*HZ?1:0},{}])
+    frames.push(clone(s))
+  }
+  const clip=itinerary(frames,'handling',[0,5*HZ,7*HZ,11.5*HZ,16*HZ])
+  clip.title=options.physics==='realistic'?'拟真飞行':'经典飞行'
+  return clip
+}
+
+// Reproducible steep view over the central channel on all six courses.
+// Set only the initial descent. Every sample thereafter is playable.
+function surveyTour(config:Selection){
+  const s=create(true,92,config),a=s.p[0],slope=-.94
+  Object.assign(a,{x:0,y:3550,z:2320,speed:244,throttle:0})
+  if(a.realistic)trimStart(a)
+  a.pitch+=slope
+  a.vy=a.speed*Math.sin(slope)
+  a.vz=-a.speed*Math.cos(slope)
+  const frames=[clone(s)]
+  for(let tick=0;tick<11*HZ;tick++){
+    step(s,[{level:tick>=5*HZ,lever:0},{}])
+    frames.push(clone(s))
+  }
+  return itinerary(frames,'survey',[0,2*HZ,5*HZ])
+}
+
+// These two manoeuvres start over the same open channel at full throttle.
+// Detect chapters from observed events so the player can take over exactly
+// at hand-back even when a different airframe changes the timing.
+function manoeuvre(route:'loop'|'edge',config:Selection){
+  const s=create(true,92,{...config,map:'coast'}),a=s.p[0],loop=route==='loop'
+  Object.assign(a,{z:loop?1370:-6600,y:loop?820:3430,speed:loop?250:380,throttle:1,lever:1})
+  if(a.realistic)trimStart(a)
+  else a.vz=-a.speed
+  if(!loop){
+    a.pitch+=.38
+    a.vy=a.speed*Math.sin(.38)
+    a.vz=-a.speed*Math.cos(.38)
+  }
+  const frames=[clone(s)],marks=[0]
+  let arc=0
+  for(let tick=0;tick<36*HZ;tick++){
+    const prev=Math.atan2(a.vy,-a.vz)
+    const pull=loop&&marks.length<4
+    step(s,[{lever:1,bodyAxes:pull,up:pull?1:0,level:marks.length===4},{}])
+    frames.push(clone(s))
+    if(loop){
+      arc+=angle(Math.atan2(a.vy,-a.vz)-prev)
+      if(pull&&arc>=[0,Math.PI,1.5*Math.PI,2*Math.PI][marks.length])marks.push(s.tick)
+    }else{
+      const returning=a.returnTurn||a.returnDive
+      if(marks.length===1&&returning||marks.length===2&&!returning||
+        marks.length===3&&Math.hypot(a.x,a.z)<=EDGE&&a.y<=CEILING)marks.push(s.tick)
+    }
+    if(marks.length===4&&s.tick>=marks[3]+2*HZ)break
+  }
+  return itinerary(frames,route,marks)
+}
+
+// A clean and five fault-injected A-01s run the exact same controls. Start
+// with a single worn component, then use the normal simulation from tick 0.
+// On takeover no script can impose another failure or repair the airframe.
+function componentTour(route:keyof typeof faults){
+  const s=create(true,92,{physics:'realistic',map:'coast',blue:{jet:'falcon'}})
+  const a=s.p[0],part=faults[route]
+  a.y=1520
+  a.throttle=a.lever=1
+  trimStart(a)
+  if(part)applyWear(a,{[part]:durability[part]})
+  const frames=[clone(s)]
+  for(let i=0;i<12*HZ;i++){
+    const t=i/HZ
+    step(s,[{lever:1,boost:t>=2&&t<5,bankKey:t>=5&&t<5.5?1:0,
+      level:t>=6&&t<8,bodyAxes:t>=8&&t<9,up:t>=8&&t<9?1:0},{}])
+    frames.push(clone(s))
+  }
+  return itinerary(frames,route,[0,2*HZ,5*HZ,8*HZ])
+}
+
 export function flyTour(route:FlightRoute,config:Selection){
+  if(Object.hasOwn(faults,route))return componentTour(route as keyof typeof faults)
+  if(route==='loop'||route==='edge')return manoeuvre(route,config)
+  if(route==='survey')return surveyTour(config)
+  if(route==='handling')return handlingTour(config)
+  config={...config,physics:undefined}
   if(route==='speed')return speedTour(config)
   if(route==='cloud')return cloudTour(config)
   return coastTour(config,route==='skim')

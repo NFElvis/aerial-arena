@@ -1,5 +1,9 @@
 # 苍穹竞技场 · 实测与验收清单
 
+2026-12-15 更新　[0.19.0 实测](reports/flight-v19.md)记录了鼠标控制、镜头、受损反馈和大厅调整。执行 `node --test tests/falcon.test.mjs tests/steering.test.mjs`，再用 `node tools/pointer-run.mjs --full` 检查五机。手动复测先在前台窗口确认锁定，再做连续反打、横拉后下压和斜下甩鼠标。受损试飞应逐帧回退检查烟迹、偏滚与提示。驾驶中数字 2 无操作，在双机观战中可切换全局视图。
+
+[0.18.0 实测](reports/flight-v18.md)记录了标准机、外部参考与五区损伤。用 `node --test tests/rigid-body.test.mjs tests/condition.test.mjs tests/airspace.test.mjs` 检查守恒、操控与损坏。重放本页的旧用例请明确指定 `physics=classic`，对照两套规则时仅更改 `physics`。
+
 [制作规划书](PLAN.md) · [启动与构建](../README.md#install) · [操控约定](../HANDOFF.md#controls) · [历次报告](reports/README.md)
 
 **适用基线**　0.15.1，提交 `077f87f`。本页区分此前审阅时的观察与未来应完成的验证。表格里的试判、目标和待测项均未在游戏中生效。每轮只挑与改动有关的用例，并补一项自己发现的反例。

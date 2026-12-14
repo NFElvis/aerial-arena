@@ -82,7 +82,10 @@ export function sweepHull(from:Vector3,to:Vector3,before:Pose,after:Pose,model:A
     const t=enter(p,d,box,r)
     if(t<time){time=t;hit=box[6]}
   }
-  return {hit,time,side:hit&&p.x+d.x*time<0?-1:1}
+  // Subdivide the existing body at the local point of contact. This does
+  // not change the outer shape, time of contact or points awarded.
+  const powerBay=hit==='body'&&p.z+d.z*time>ends[model]*.35
+  return {hit,time,side:hit&&p.x+d.x*time<0?-1:1,powerBay}
 }
 function surfaceAt(p:Vector3,map:Arena):Contact['surface']|undefined{
   const h=ground(p.x,p.z,map)
@@ -113,6 +116,18 @@ const chaseStyle={
   standard:[25.2,.0117],swift:[24,.014],twin:[23.7,.0113],
   comet:[22.8,.0108],pulse:[24.5,.013],
   relay:[25.4,.013],horizon:[27,.0098],nova:[23.5,.009]
+}
+// A one-use arcade dash. During the wind-up the piece drifts out beside
+// the avatar. It can spend one curved dash, then coasts on the base move.
+// The entire animation is a function of the replay tick and a spent flag.
+// No player input, screen information, hit lottery or enlarged colliders.
+const dash={
+  standard:1,swift:1.24,twin:.89,comet:.69,pulse:1.04,
+  relay:1.13,horizon:.65,nova:.75
+}
+function ramp(t:number){
+  const x=Math.min(1,Math.max(0,t))
+  return x*x*(3-2*x)
 }
 export function outlet(a:Plane,lane=-1){
   if(a.gun==='pod')return podMount(a.jet,lane).add(new V(0,0,-1.7)).applyQuaternion(frameOf(a)).add(point(a))
@@ -151,11 +166,12 @@ function nextPoint(s:Match,item:Piece,from:Vector3){
   const age=s.tick-item.born
   const a=s.p[item.owner],b=s.p[1-item.owner]
   const [pace,swing]=chaseStyle[a.missile]
+  const arcade=a.realistic
   item.remaining--
   // Used for the end-of-round description only. Steering and changing
   // direction do not cancel or skip a collision.
   if(Math.abs(b.lift)+Math.abs(b.rudder)+(b.manual?0:Math.abs(b.turn))>.001)item.steered=true
-  const ease=Math.min(1,Math.max(0,(age-16)/20))
+  const ease=arcade?ramp((age-16)/10):Math.min(1,Math.max(0,(age-16)/20))
   if(ease>0&&(a.missile!=='relay'||a.channel>0)){
     const next=point(b).sub(from).normalize()
     // A short-lived game effect. Only the event log remembers an old
@@ -165,13 +181,18 @@ function nextPoint(s:Match,item:Piece,from:Vector3){
       item.lured=true
       next.set(item.lane%2?1:-1,.74,0).applyQuaternion(frameOf(b))
     }
+    const bonus=arcade&&!item.lured?dash[a.missile]*(1-ramp((age-34)/25)):0
     const turn=new V().crossVectors(dir,next)
     if(turn.lengthSq()>1e-12){
-      dir.applyAxisAngle(turn.normalize(),Math.min(dir.angleTo(next),ease*swing*(a.missile==='swift'&&age<73?1.28:1)*(pulse?1.25:1)))
+      const arc=ease*swing*(a.missile==='swift'&&age<73?1.28:1)*(pulse?1.25:1)
+      const recovery=arcade?1-(a.missile==='horizon'?.26:a.missile==='relay'?.38:.52)*ramp((age-54)/30):1
+      dir.applyAxisAngle(turn.normalize(),Math.min(dir.angleTo(next),arc*(recovery+.72*bonus)))
       item.dx=dir.x;item.dy=dir.y;item.dz=dir.z
     }
   }
-  const speed=item.pace+(pace-item.pace)*Math.min(1,age/22)
+  const motion=arcade?.23*ramp(age/16)+.77*ramp((age-16)/16)+.17*ramp((age-24)/10)*(1-ramp((age-64)/16))
+    :Math.min(1,age/22)
+  const speed=item.pace+(pace-item.pace)*motion
   return from.clone().addScaledVector(dir,speed)
 }
 
@@ -187,7 +208,7 @@ function finishChain(a:Plane,order:number,hit:boolean){
     a.chainPending=a.chainPending.slice(1)
   }
 }
-const emptyLoss=()=>({gun:0,heavy:0,port:0,starboard:0,body:0,tail:0})
+const emptyLoss=()=>({gun:0,heavy:0,port:0,starboard:0,body:0,tail:0,engine:0})
 export type Loss=ReturnType<typeof emptyLoss>
 export function advancePieces(s:Match,before:Pose[]){
   const losses:[Loss,Loss]=[emptyLoss(),emptyLoss()]
@@ -240,7 +261,8 @@ export function advancePieces(s:Match,before:Pose[]){
       const m=missiles[a.missile]
       const points=bolt?item.power:splash?NOVA_SPLASH:m.damage/m.cost
       const part=hull!.hit!
-      const group=part==='wing'?(hull!.side<0?'port':'starboard'):part
+      const group=part==='wing'?(hull!.side<0?'port':'starboard'):
+        part==='body'&&b.realistic&&!splash&&hull!.powerBay?'engine':part
       losses[j][group]+=points
       if(bolt){
         a.tagged=true;a.hits++;losses[j].gun+=points

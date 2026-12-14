@@ -83,16 +83,19 @@ export function wingRow(id:Airframe='falcon'){
 export function tailBadge(team:number,side:number,fin:[number,number,number][],id:Airframe){
   const c=document.createElement('canvas');c.width=256;c.height=192
   const g=c.getContext('2d')!
-  g.fillStyle='#2c3335';g.fillRect(9,13,196,3)
-  g.fillStyle=team?'#933a2f':'#334e61'
-  for(let i=0;i<3;i++){
-    g.beginPath();g.moveTo(26+i*25,28);g.lineTo(44+i*25,28)
-    g.lineTo(27+i*25,62);g.lineTo(9+i*25,62);g.fill()
-  }
-  g.fillStyle=id==='volt'?'#ebead9':'#212a30'
-  g.font='900 65px Arial';g.fillText(fleet[id].code,6,132)
-  g.fillRect(10,146,195,3);g.font='bold 19px monospace'
-  g.fillText(team?'04  /  917':'07  /  264',9,174)
+  // A low-visibility squadron mark and serial printed on the fixed fin.
+  // Dark finishes use stencil grey instead of disappearing into the paint.
+  const ink=id==='volt'||id==='raven'?'#c1c2b8':'#22292c'
+  g.fillStyle=team?'#995341':ink
+  g.beginPath()
+  g.moveTo(17,32);g.lineTo(118,14);g.lineTo(83,35);g.lineTo(52,37)
+  g.lineTo(66,29);g.lineTo(32,38);g.closePath();g.fill()
+  g.beginPath();g.moveTo(82,41);g.lineTo(39,56);g.lineTo(59,39);g.closePath();g.fill()
+  g.fillStyle=ink
+  g.font='bold 61px Arial';g.fillText(fleet[id].code,15,120)
+  g.fillRect(18,131,166,2);g.font='bold 18px monospace'
+  g.fillText(team?'04  /  917':'07  /  264',18,159)
+  g.fillStyle=team?'#a55243':'#50646f';g.fillRect(198,42,7,74);g.fillRect(213,63,7,53)
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
   const material=new T.MeshStandardMaterial({map,transparent:true,opacity:.74,depthWrite:false,side:T.DoubleSide,roughness:.73})
   const geom=new T.BufferGeometry(),pts:number[]=[],uv:number[]=[],faces:number[]=[]
