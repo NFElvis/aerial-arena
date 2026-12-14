@@ -6,7 +6,9 @@
 
 打开[隼影自由飞行](http://127.0.0.1:4179/?fly=free&map=coast&jet=falcon)，保持半油门向一侧急转。看到「急转耗速」时，按住 **T 缓转**，观察左侧速度表。松开 T 即可恢复全幅转向。观战和回放时 T 仍用于接管。[操作练习](docs/PLAYING.md#practice) · [转向实测与限制](docs/reports/flight-v15-1.md) · [上版的低速恢复与重飞](docs/reports/flight-v15.md)
 
-[开发交接](HANDOFF.md) · [完整玩法与按键](docs/PLAYING.md) · [Bot 自动驾驶程序接口](BOT.md) · [实机照片与测试报告](docs/reports/README.md)
+[完整玩法与按键](docs/PLAYING.md) · [Bot 自动驾驶程序接口](BOT.md) · [实机照片与测试报告](docs/reports/README.md)
+
+**制作规划**　[六页图文版](docs/editions/PLAN-2026-12-14.pdf) · [设计讨论纪要](docs/DECISIONS.md) · [下一轮计划](docs/PLAN.md) · [实测与验收清单](docs/PLAYTESTS.md) · [开发交接](HANDOFF.md)
 
 ![隼影在天柱峰林的河谷中转弯，游戏实机画面](docs/media/valley-v14.jpg)
 
