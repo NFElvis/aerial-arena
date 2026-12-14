@@ -1,13 +1,15 @@
-// 示例 B 在僵持时改变高度，展示如何用比赛时钟控制节奏。
+// 示例 B 在长时间盘旋时短暂拉平，给飞机留出恢复速度的时间。
 function pilot(view) {
   const { time, self, other, target, clearance, terrainAhead } = view
   const change = time > 5 && time % 6 < 2.1 &&
     self.hitAge > 2 && other.hitAge > 2
-  const low = clearance < 210 || self.y - terrainAhead < 260
-  const wave = Math.sin(time * 0.8) - self.pitch * 0.4
+  // 高速下降时，把下一秒可能损失的高度计入余量。
+  const sinking = Math.max(0, -self.vy)
+  const low = clearance < 230 + sinking || self.y - terrainAhead < 280 + sinking
+  const limit = self.sustained > 0.4 || self.speed < 150 ? 0.78 : 1
   return {
-    right: target.right * (change ? 0.17 : 2.2),
-    up: low ? 1 : change ? wave : target.up * 2.7,
+    right: change ? 0 : Math.max(-limit, Math.min(limit, target.right * 2.2)),
+    up: low ? 1 : change ? -self.pitch * 0.8 : target.up * 2.7,
     thrust: self.speed < 160 ? 0.4 : -0.1,
     boost: change && self.speed < 215,
     roll: self.hitAge < 0.2 ? 1 : 0,

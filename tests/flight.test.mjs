@@ -6,6 +6,7 @@ import {PerspectiveCamera,Vector3} from 'three'
 import {clone,create,step,skyDist,HZ,sense,MAX_DECOYS,MAX_ROCKETS,FLIGHT_TICKS,LOCK_TICKS,inZone,orientation,angle,position} from '../src/core.ts'
 import {racks,socket} from '../src/stage.ts'
 import {SkyCursor} from '../src/steering.ts'
+import {EASE_LIMIT} from '../src/flight.ts'
 import {interpolate} from '../src/interpolate.ts'
 
 function piecePoint(s){
@@ -180,8 +181,13 @@ test('对照回放使用真实比赛开局，共享来袭，首帧和接管后�
   const a=c.turn.at(-1).p[0],b=c.straight.at(-1).p[0]
   assert.deepEqual([a.life,a.flares,a.dodges],[100,MAX_DECOYS,1])
   assert.deepEqual([b.life,b.flares,b.dodges],[72,MAX_DECOYS,0])
-  const restart=clone(start)
-  for(let i=0;i<FLIGHT_TICKS;i++)step(restart,[{right:-1},{}])
+  const restart=clone(start),repeat=clone(start)
+  for(let i=0;i<FLIGHT_TICKS;i++){
+    const input={right:-EASE_LIMIT}
+    step(restart,[input,{}])
+    step(repeat,[input,{}])
+  }
+  assert.deepEqual(restart,repeat)
   assert.equal(restart.p[0].dodges,1)
   assert.deepEqual(c,comparison())
 })

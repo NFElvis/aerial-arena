@@ -6,7 +6,7 @@ export const actions={
   bankLeft:['左滚转','KeyA',0],bankRight:['右滚转','KeyD',0],
   yawLeft:['左偏航','KeyQ',0],yawRight:['右偏航','KeyE',0],
   powerUp:['增加油门','WheelUp',0],powerDown:['减少油门','WheelDown',0],
-  boost:['加力','ShiftLeft',0],level:['回正','KeyZ',0],
+  boost:['加力','ShiftLeft',0],level:['回正','KeyZ',0],ease:['缓转（按住）','KeyT',0],
   flipLeft:['一键左翻滚','ArrowLeft',0],flipRight:['一键右翻滚','ArrowRight',0],
   expert:['切换专家操控','KeyX',0],
   fire:['机炮','Mouse0',1],zoom:['放大','Mouse2',1],
@@ -64,6 +64,14 @@ export function fromSaved(raw:string):Keymap{
   try{
     const data=JSON.parse(raw)
     for(const id of ids)if(Object.hasOwn(data,id))base[id]=data[id]
+    // Older pilots may already use T for another flight control. Preserve
+    // all their bindings, assigning the new action to a free key instead.
+    if(!Object.hasOwn(data,'ease')&&conflict(base,'ease')){
+      for(const key of 'YZABCDEFGHIJKLMNOPQRSTUVWX0123456789'){
+        base.ease=(key>='A'?'Key':'Digit')+key
+        if(!conflict(base,'ease'))break
+      }
+    }
     // Migrate just the 0.7 W/S pair once. Keep all other user key choices.
     if(!data.layoutVersion&&data.pull==='KeyW'&&data.dive==='KeyS'){
       base.pull='KeyS';base.dive='KeyW'

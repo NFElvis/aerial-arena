@@ -22,7 +22,7 @@ export function moveMount(a:Plane,side:number,vertical:number,previousSpeed:numb
   a.cameraBank+=a.bankRate
   // Velocity can lag the fuselage when the pilot reverses, including in
   // keyboard loops. Project onto the continuous horizon, never world up.
-  const lateral=clamp(-side*(6.6+5.8*weight),2.07)
+  const lateral=clamp(-side*(6.6+5.8*weight+1.2*Math.max(0,weight)**3),2.07)
   const heave=clamp(-vertical*(4.6+3.4*weight),1.53)
   a.slideRate=spring(a.camSlide,a.slideRate,lateral,response*1.28,.72)
   a.liftRate=spring(a.camLift,a.liftRate,heave,response*1.31,.76)

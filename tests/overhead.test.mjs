@@ -8,7 +8,9 @@ import {coastTour} from '../src/tour.ts'
 import {arenaIds} from '../src/catalog.ts'
 import {landscapes,hill} from '../src/terrain.ts'
 
-const frames=exhibition(1237)
+// Use a full-length match to exercise all 9,001 frames even after a flight
+// model change. The old 1237 recording now ends before the time limit.
+const frames=exhibition(0)
 const displays=[[320,568],[375,820],[393,820],[844,390],[640,360],[1280,720],[1366,768],
   [1920,1080],[2560,1080],[3440,1440],[3840,2160],[960,540],[600,1050],[667,375],[800,600],[1024,700]]
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,`${a} vs ${b}`)

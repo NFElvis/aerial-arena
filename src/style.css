@@ -71,6 +71,8 @@ h2{font-weight:800;letter-spacing:.05em;font-size:30px;margin:.34em 0 .54em}
 p{font-size:14px;line-height:1.78;color:#c6d6e6;margin:12px 0}
 .wide,.flex button,.tabs button{font-weight:600;background:#abcdef13;border:var(--line);border-radius:4px;padding:12px 23px;font-size:15px}
 .wide{margin-top:10px;width:100%}
+#finish .choices{margin-top:10px}
+#finish .choices button{padding-inline:10px;flex:1;white-space:nowrap}
 .wide:hover,.flex button:hover,.tabs button:hover,.tabs .active{background:#aacfff33}
 .row,.guide>div{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:var(--line);padding:10px 0}
 .row{font-size:16px;padding:10px 0 14px;color:white;margin:6px 0}

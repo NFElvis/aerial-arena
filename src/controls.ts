@@ -3,6 +3,7 @@ import {angle,clamp,EDGE,CEILING,orientation,type Action,type Plane} from './cor
 import {pointerBank,SkyCursor} from './steering.ts'
 import {centerLook,type ViewAngles} from './chase.ts'
 import type {Binding} from './bindings.ts'
+import {EASE_LIMIT} from './flight.ts'
 
 type Pair=[number,number]
 const directionKeys:Binding[]=['pull','dive','yawLeft','yawRight']
@@ -95,8 +96,9 @@ export class FlightControls {
     }
     if(this.keys.has('level')||(this.keys.has('follow')&&this.following))return
     if(expert){
-      this.direct[0]=clamp(this.direct[0]+dx*.018*sens)
-      this.direct[1]=clamp(this.direct[1]-dy*.018*sens)
+      const scale=16.2*sens/Math.max(440,height)*(1-.58*a.zoom)
+      this.direct[0]=clamp(this.direct[0]+dx*scale)
+      this.direct[1]=clamp(this.direct[1]-dy*scale)
     }else this.cursor.move(a,dx,dy,height,sens,chase?pointerBank(a,0,false):bank,width,!chase)
   }
   center(dt:number,expert:boolean){
@@ -116,7 +118,9 @@ export class FlightControls {
     const level=this.keys.has('level')
     const keyboard=this.override(expert)
     this.following=!!follow&&!keyboard&&!level
-    if(this.following||expert||level||keyboard||stick[0]||stick[1]||Math.hypot(a.x,a.z)>EDGE||a.y>CEILING)this.cursor.reset()
+    const returning=Math.hypot(a.x,a.z)>EDGE||a.y>CEILING
+    if(this.following||level||keyboard||returning)this.resetAim()
+    else if(expert||stick[0]||stick[1])this.cursor.reset()
     let guide:Action
     if(this.following)guide=follow!
     else if(expert){
@@ -124,7 +128,14 @@ export class FlightControls {
       this.direct[0]*=.89;this.direct[1]*=.89
     }else if(this.cursor.active)guide=this.cursor.guide(a)
     else guide={right:stick[0],up:vertical+stick[1]}
-    return {...guide,bankKey,rudder:this.following?0:rudder,bodyAxes:keyboard,level,manual:expert&&!this.following,lever:this.throttle(),
+    const manual=expert&&!this.following
+    const yaw=this.following?0:rudder
+    const demand=Math.hypot(manual?0:guide.right??0,guide.up??0,.65*yaw)
+    const scale=this.keys.has('ease')&&!level&&demand>EASE_LIMIT?EASE_LIMIT/demand:1
+    // Limit the pull at the input layer. Do not shorten a mouse destination,
+    // reduce expert roll authority, or alter throttle and ground recovery.
+    if(scale<1)guide={...guide,right:manual?guide.right:(guide.right??0)*scale,up:(guide.up??0)*scale}
+    return {...guide,bankKey,rudder:yaw*scale,bodyAxes:keyboard,level,manual,lever:this.throttle(),
       boost:this.keys.has('boost')}
   }
 }

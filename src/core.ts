@@ -5,6 +5,8 @@ import {racks} from './stage.ts'
 import {advancePieces,capturePose,spawnPiece,type Contact,type Piece,type Loss} from './projectiles.ts'
 import {ground,obstacle,obstructionAhead} from './terrain.ts'
 import {fleet,rollTicks,response,type Airframe} from './fleet.ts'
+import {MIN_SPEED,climbRatio,hardPull,liftLoss,loadScale,pathPitch,settleNose,turnDrag,turningPower} from './flight.ts'
+import {separate} from './separation.ts'
 import {roof} from './regions.ts'
 import {arenas,capacity,channelWidth,minimumRange,rangeStatus,LINK_TICKS,CHARGE_TICKS,HEAT_PAUSE,configure,guns,missiles,type Gun,type Missile,type Arena,type Setup,type Selection,type Kit} from './catalog.ts'
 export const HZ=60, STEP=1/HZ, BRAIN=6, LIMIT=HZ*150, EDGE=7000, CEILING=3650
@@ -22,6 +24,7 @@ export type Plane=Mount&{
   diverted:boolean,flares:number,flareAge:number,flareCD:number,
   exitFrame:number,evadeKind:number,dodges:number,nearest:number,waveHits:number,missedBy:number,
   style:number,gunAssist:boolean,load:number,rollInput:number,rollHold:number,
+  stall:number,speedRate:number,touchAge:number,sustained:number,
   lowAssist:boolean,lever:number,rudder:number,bodyTicks:number,horizon:number,
   engine:number,wing:number,port:number,starboard:number,tail:number,hitPart:'port'|'starboard'|'engine'|'tail',impact:number,tagged:boolean,scoreAge:number,evadeAge:number,scoreKind:number,
   vx:number,vy:number,vz:number,zoom:number,throttle:number,lookX:number,lookY:number,mouseAim:boolean, surge:number
@@ -36,13 +39,14 @@ type Location=Pick<Plane,'x'|'y'|'z'>
 export const skyDist=(a:Location,b:Location)=>Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)
 export const position=(a:Plane)=>new Vector3(a.x,a.y,a.z)
 export const orientation=(a:Plane,roll=a.bank+a.spin)=>new Quaternion().setFromEuler(new Euler(a.pitch,a.yaw,roll,'YXZ'))
-export const ahead=(a:Plane)=>new Vector3(-Math.sin(a.yaw)*Math.cos(a.pitch),Math.sin(a.pitch),-Math.cos(a.yaw)*Math.cos(a.pitch))
+const direction=(yaw:number,pitch:number)=>new Vector3(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch))
+export const ahead=(a:Plane)=>direction(a.yaw,a.pitch)
 function spawn(x:number,y:number,z:number,yaw:number,map:Arena,kit:Kit):Plane {
   return {heat:0,overheat:0,charge:CHARGE_TICKS,chain:0,chainPending:'',channel:0,splashAge:20,map,jet:kit.jet,gun:kit.gun,missile:kit.missile,burst:0,drain:0,x,y,z,yaw,pitch:0,bank:0,spin:0,speed:185,turn:0,lift:0,boost:100,
     life:100,cd:0,ammo:guns[kit.gun].clip,reload:0,rockets:capacity(kit.gun),rocketHits:0,recycle:0,flight:0,lock:0,
     diverted:false,flares:MAX_DECOYS,flareAge:20,flareCD:0,
     exitFrame:0,evadeKind:0,dodges:0,nearest:-1,waveHits:0,missedBy:0,
-    style:0,gunAssist:false,load:0,rollInput:0,rollHold:0,...mountRest,
+    style:0,gunAssist:false,load:0,rollInput:0,rollHold:0,stall:0,speedRate:0,touchAge:20,sustained:0,...mountRest,
     lowAssist:false,
     lever:0,rudder:0,bodyTicks:0,horizon:0,
     engine:0,wing:0,port:0,starboard:0,tail:0,hitPart:'engine',impact:0,tagged:false,scoreAge:20,evadeAge:20,scoreKind:0,
@@ -231,7 +235,12 @@ function fly(a:Plane,c:Action,free:boolean) {
   const border=xz>EDGE, top=a.y>CEILING
   const clearance=a.y-ground(a.x,a.z,a.map)
   const level=!!c.level||border||top
-  a.manual=!!c.manual&&!level
+  const manual=!!c.manual&&!level
+  // The turn channel is roll rate in expert mode and yaw demand in assist.
+  // Carry the attitude across a handoff, never reinterpret the old input.
+  const rollEffort=a.manual?a.turn:a.rollInput
+  if(a.manual!==manual)a.turn=0
+  a.manual=manual
   if(border)right=clamp(angle(a.yaw-Math.atan2(a.x,a.z))*2)
   else if(c.level)right=0
   if(level)up=clamp(-a.pitch*3+(top?-.85:0))
@@ -242,18 +251,26 @@ function fly(a:Plane,c:Action,free:boolean) {
   const drive=thrust*44*spec.thrust+(185-22*a.engine-a.speed)*.34
   const accel=drive+(88*spec.power*(1-.32*a.engine)-drive)*a.surge
   const weight=clamp((a.speed-115)/194,0,1)
-  const induced=(15+8*weight)*a.load*a.load*spec.drag
+  const induced=turnDrag(a,weight)
   const storeDrag=(a.gun==='pod'?3.6:0)+(a.missile==='comet'?a.rockets*.58:0)
-  const drag=induced+storeDrag+3.6*a.rollInput*a.rollInput+3.4*a.wing+1.9*a.tail
-  a.speed=clamp(a.speed+(accel-46*Math.sin(a.pitch)-drag)*STEP,72,spec.top-a.engine*32)
-  const authority=clamp((a.speed-40+spec.low)/105,.32,1)*clamp(1.05-(a.speed-178)*.0026,.6,1.1)*(1-a.wing*.13)
-  const stall=clamp((112-spec.low-a.speed)/44,0,1)
+  const drag=induced+storeDrag+3.6*rollEffort**2+3.4*a.wing+1.9*a.tail
+  const net=accel-46*climbRatio(a)-drag
+  // Ease into the numerical lower bound while lift gives way to descent.
+  const braking=net<0?clamp((a.speed-MIN_SPEED)/30,0,1):1
+  a.speed=clamp(a.speed+net*braking*STEP,MIN_SPEED,spec.top-a.engine*32)
+  a.speedRate+=((a.speed-oldSpeed)/STEP-a.speedRate)*.12
+  a.stall=liftLoss(a)
   const blend=response(a.jet,a.speed,a.mouseAim)
+  function steer(current:number,target:number){
+    const hard=clamp((Math.abs(target)-.55)/.45,0,1)
+    const rate=blend+hard*(current*target<0?.265:.075)*spec.response
+    return current+(target-current)*rate
+  }
   // Direct keyboard yaw is independent of automatic bank-to-turn steering.
   // Keep a short response time, including when releasing or switching sides.
   a.rudder+=((level?0:num(c.rudder))-a.rudder)*.215*spec.response
   if(Math.abs(a.rudder)<.0001)a.rudder=0
-  const yawStep=a.rudder*authority*.88*spec.yaw*STEP*(1-.28*a.tail)
+  const rudderYaw=a.rudder*.88*spec.yaw*STEP*(1-.28*a.tail)
   // Manual pitch acts about the current wing axis, including after an
   // assisted roll. Keep its release inertial in that frame as well.
   const bankKey=num(c.bankKey)
@@ -270,15 +287,16 @@ function fly(a:Plane,c:Action,free:boolean) {
   }
   const rollResponse=spec.roll*(a.gun==='pod'?.84:1)
   const rollSpeed=2.92*rollResponse*a.rollInput*(1-.17*a.wing)
-  const elevator=authority*spec.pitch*(1-.2*a.tail)
+  const elevator=spec.pitch*(1-.2*a.tail)
   a.bodyTicks=direct?23:level||a.mouseAim||right||up||c.roll?0:Math.max(0,a.bodyTicks-1)
   if (a.bodyTicks>0) {
     const previousUp=new Vector3(0,1,0).applyQuaternion(orientation(a,a.horizon))
     a.turn+=((a.manual?right:0)-a.turn)*blend
-    a.lift+=(up-a.lift)*blend
+    a.lift=steer(a.lift,up)
+    const authority=turningPower(a,0)
     const q=orientation(a)
     const roll=a.manual?a.turn*2.85*rollResponse*(1-.17*a.wing):rollSpeed
-    q.multiply(new Quaternion().setFromEuler(new Euler(a.lift*elevator*1.42*STEP,-yawStep,-roll*STEP,'YXZ')))
+    q.multiply(new Quaternion().setFromEuler(new Euler(a.lift*elevator*authority*1.42*STEP,-rudderYaw*authority,-roll*STEP,'YXZ')))
     const e=new Euler().setFromQuaternion(q,'YXZ')
     a.bank=e.z;a.pitch=e.x;a.yaw=e.y;a.rollTimer=0;a.spin=0
     // The Euler heading flips at a vertical nose. Transport the camera up
@@ -292,8 +310,8 @@ function fly(a:Plane,c:Action,free:boolean) {
       a.lowAssist=floor>up+.025&&floor>-.2
       up=Math.max(up,floor)
     }
-    a.turn+=(right-a.turn)*blend
-    a.lift+=(up-a.lift)*blend
+    a.turn=steer(a.turn,right)
+    a.lift=steer(a.lift,up)
     if(a.rollHold&&!level){
       a.bank=angle(a.bank-rollSpeed*STEP)
       a.rollTimer=0
@@ -306,9 +324,10 @@ function fly(a:Plane,c:Action,free:boolean) {
     // Let the bank settle into the corner. Preserve enough authority to
     // fine-tune the cursor and to recover immediately from a reversal.
     const carry=clamp(-Math.sign(a.turn)*Math.sin(a.bank),-.75,1)
-    const bend=1-.32*Math.abs(a.turn)*(1-carry)
-    a.yaw=angle(a.yaw-a.turn*authority*1.31*bend*spec.yaw*STEP-yawStep)
-    a.pitch=clamp(a.pitch+(a.lift*elevator*1.12-stall*.37)*STEP,-1.535,1.535)
+    const bend=1-.25*Math.abs(a.turn)*(1-carry)
+    const authority=turningPower(a,a.turn)
+    a.yaw=angle(a.yaw-(a.turn*1.31*bend*spec.yaw*STEP+rudderYaw)*authority)
+    a.pitch=clamp(a.pitch+a.lift*elevator*authority*1.275*STEP,-1.535,1.535)
     const span=rollTicks(a.jet)
     if(Math.abs(num(c.roll))>.4&&a.rollTimer===0&&!level){a.rollDir=Math.sign(num(c.roll));a.rollTimer=span+26}
     if(level)a.rollTimer=0
@@ -316,6 +335,7 @@ function fly(a:Plane,c:Action,free:boolean) {
     a.spin=a.rollTimer>0?-a.rollDir*2*Math.PI*f*f*(3-2*f):0
     if(a.rollTimer>0)a.rollTimer--
   }
+  settleNose(a,STEP)
   if(!a.bodyTicks||Math.abs(a.pitch)<1.24&&Math.abs(a.horizon)<.75){
     a.horizon-=clamp(a.horizon*.092,-.045,.045)
     if(Math.abs(a.horizon)<.00001)a.horizon=0
@@ -324,11 +344,18 @@ function fly(a:Plane,c:Action,free:boolean) {
     a.lookX=angle(a.lookX+angle(a.yaw-oldYaw))
     a.lookY-=a.pitch-oldPitch
   }
-  const load=clamp(Math.hypot(a.turn,a.lift)*(.71+a.speed*.00175),0,1.27)
+  // A stalled wing cannot sustain full turn load, even with the stick held.
+  // Unloading progressively relieves induced drag and allows recovery.
+  const demand=Math.hypot(a.bodyTicks?0:a.turn,a.lift,.65*a.rudder)
+  const load=Math.min(1.27,demand*loadScale(a.speed))*(1-.56*a.stall)
   a.load+=(load-a.load)*(load>a.load?.12:.062)
+  // A filtered record of hard turns, with a time constant of 1.84 s at 60 Hz.
+  const hard=hardPull(a)
+  a.sustained+=(hard-a.sustained)*.009
   // Preserve momentum for a few frames. The nose can lead the direction of travel.
-  const dir=ahead(a)
-  const blendVelocity=a.vx||a.vy||a.vz?clamp(.165-.000255*a.speed,.085,.15)*spec.grip:1
+  const dir=direction(a.yaw,pathPitch(a))
+  const grip=clamp(.165-.000255*a.speed,.085,.15)+.025*hard*(1-weight)
+  const blendVelocity=a.vx||a.vy||a.vz?grip*spec.grip:1
   a.vx+=(dir.x*a.speed-a.vx)*blendVelocity
   a.vy+=(dir.y*a.speed-a.vy)*blendVelocity
   a.vz+=(dir.z*a.speed-a.vz)*blendVelocity
@@ -339,6 +366,10 @@ function fly(a:Plane,c:Action,free:boolean) {
   const motion=new Vector3(a.vx,a.vy,a.vz).multiplyScalar(1/a.speed).applyQuaternion(orientation(a,a.horizon).invert())
   moveMount(a,motion.x,motion.y,oldSpeed,STEP)
   a.x+=a.vx*STEP;a.y+=a.vy*STEP;a.z+=a.vz*STEP
+  checkGround(a,free,c.lever!==undefined)
+  expire(a)
+}
+function checkGround(a:Plane,free:boolean,keepLever=false){
   if(a.y<ground(a.x,a.z,a.map)+5||obstacle(a.x,a.y,a.z,a.map)||(a.map==='pillars'&&touchesRock(a))){
     a.crashed=true;a.life=0
     if(free){
@@ -350,11 +381,10 @@ function fly(a:Plane,c:Action,free:boolean) {
         }
       }
       const fresh=spawn(a.x,floor+420,a.z,a.yaw,a.map,a)
-      if(c.lever!==undefined){fresh.lever=a.lever;fresh.throttle=a.throttle}
+      if(keepLever){fresh.lever=a.lever;fresh.throttle=a.throttle}
       Object.assign(a,fresh)
     }
   }
-  expire(a)
 }
 // The flight counter is a lifetime ceiling only. Only contacts award damage.
 export const CLIP=guns.classic.clip, MAX_ROCKETS=racks.length, MAX_DECOYS=2
@@ -365,6 +395,7 @@ function expire(a:Plane) {
   if(a.drain>0)a.drain--
   a.cd=Math.max(0,a.cd-1);a.flash=Math.max(0,a.flash-1)
   a.splashAge+=STEP
+  a.touchAge+=STEP
   if(a.overheat)a.overheat--
   a.heat=Math.max(0,a.heat-(a.overheat?1.55:.83))
   a.charge=Math.min(CHARGE_TICKS,a.charge+1)
@@ -451,7 +482,10 @@ export function step(s:Match,inputs:[Action,Action]){
   const [a,b]=s.p
   const before=s.projectiles.length?s.p.map(capturePose):[]
   fly(a,inputs[0],s.free)
-  if(!s.free)fly(b,inputs[1],false)
+  if(!s.free){
+    fly(b,inputs[1],false)
+    if(separate(a,b)){checkGround(a,false);checkGround(b,false)}
+  }
   deploy(a,inputs[0]);if(!s.free)deploy(b,inputs[1])
   if(!s.free)for(const i of [0,1]){
     const p=s.p[i]
