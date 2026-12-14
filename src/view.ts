@@ -101,7 +101,7 @@ export class View{
     }
     if(this.cockpit){
       this.cockpit.visible=inside
-      if(inside)this.cockpit.update(a,freeLook,steady)
+      if(inside)this.cockpit.update(a,freeLook,steady,airAtFocus,t,this.condensation)
     }
     const glance=!!(freeLook.relative||freeLook[0]||freeLook[1])
     this.glance=!!orbit||glance

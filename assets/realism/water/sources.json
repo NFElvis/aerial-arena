@@ -1,0 +1,90 @@
+{
+  "textures": [
+    {
+      "id": "island-facies",
+      "display": "Island surface masks (R: jointed plates, G: exposed rock, B: shore gravel)",
+      "authors": {
+        "Amal Kumar": "Rocky Terrain 03",
+        "Rob Tuytel": "Aerial Rocks 02, Coast Sand Rocks 02"
+      },
+      "source": [
+        "https://polyhaven.com/a/rocky_terrain_03",
+        "https://polyhaven.com/a/aerial_rocks_02",
+        "https://polyhaven.com/a/coast_sand_rocks_02"
+      ],
+      "license": "CC0-1.0",
+      "licenseSource": "https://polyhaven.com/license",
+      "files": [
+        {
+          "type": "Packed linear masks (Diffuse 1K JPG, 3 sources)",
+          "sourceURL": [
+            "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocky_terrain_03/rocky_terrain_03_diff_1k.jpg",
+            "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/aerial_rocks_02/aerial_rocks_02_diff_1k.jpg",
+            "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/coast_sand_rocks_02/coast_sand_rocks_02_diff_1k.jpg"
+          ],
+          "sha256": [
+            "b709a65f0881010ab8e4bef10a86948534bcf59b0d84eda3cc46950a6f4f8365",
+            "708373b2af7fd07ac8de1500556006aaf904c41a99985a849cacc78874f38eac",
+            "78eae8ce6209f79417a15ba863fe828f983c22f7e63a9ee3ef504a0062a05ea9"
+          ],
+          "inputBytes": [
+            957745,
+            785923,
+            839184
+          ],
+          "output": "assets/realism/water/island-facies.webp",
+          "outputBytes": 222756,
+          "outputSha256": "4268fcf54e60cd58d3e8b3ce3edeef5d2cc70248744da672c4445cf06475055f",
+          "transform": "tools/pack-water.mjs: Sharp 0.35.6/libvips 8.18.8 Lanczos3 1024² → 640²; extract red from each diffuse; map 0.8th→99.2nd percentile to 12…243 and clamp; combine in source order as linear masks R/G/B; WebP Q86, smart chroma, effort 5. Not an unmodified albedo, elevation scan or a normal map."
+        }
+      ],
+      "inputs": [
+        {
+          "id": "rocky_terrain_03",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocky_terrain_03/rocky_terrain_03_diff_1k.jpg",
+          "md5": "09fc27f99a2ff9438b82d8f347dc0306",
+          "sha256": "b709a65f0881010ab8e4bef10a86948534bcf59b0d84eda3cc46950a6f4f8365",
+          "authors": {
+            "Amal Kumar": "All"
+          },
+          "channel": "R",
+          "lo": 27,
+          "hi": 141,
+          "inputBytes": 957745,
+          "source": "https://polyhaven.com/a/rocky_terrain_03",
+          "file": "rocky_terrain_03_diff_1k.jpg"
+        },
+        {
+          "id": "aerial_rocks_02",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/aerial_rocks_02/aerial_rocks_02_diff_1k.jpg",
+          "md5": "b5795e9b9e43d718ace73448c97d57ab",
+          "sha256": "708373b2af7fd07ac8de1500556006aaf904c41a99985a849cacc78874f38eac",
+          "authors": {
+            "Rob Tuytel": "All"
+          },
+          "channel": "G",
+          "lo": 45,
+          "hi": 188,
+          "inputBytes": 785923,
+          "source": "https://polyhaven.com/a/aerial_rocks_02",
+          "file": "aerial_rocks_02_diff_1k.jpg"
+        },
+        {
+          "id": "coast_sand_rocks_02",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/coast_sand_rocks_02/coast_sand_rocks_02_diff_1k.jpg",
+          "md5": "6fa7bee516a8c01a383a782d802b6a3b",
+          "sha256": "78eae8ce6209f79417a15ba863fe828f983c22f7e63a9ee3ef504a0062a05ea9",
+          "authors": {
+            "Rob Tuytel": "All"
+          },
+          "channel": "B",
+          "lo": 44,
+          "hi": 133,
+          "inputBytes": 839184,
+          "source": "https://polyhaven.com/a/coast_sand_rocks_02",
+          "file": "coast_sand_rocks_02_diff_1k.jpg"
+        }
+      ]
+    }
+  ]
+}
