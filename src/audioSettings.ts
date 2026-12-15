@@ -1,7 +1,11 @@
 import {isLocal,tracks,parseMix,type LocalId,type Selection,type Track} from './score.ts'
 import {MusicLibrary,formats,limits,type LocalSong} from './localMusic.ts'
 import type {MusicStatus} from './music.ts'
+import type {AlertStatus} from './cockpitAudio.ts'
+import type {AlertCue,VoiceLanguage} from './cockpitAlerts.ts'
 import type {Sound} from './sound.ts'
+
+const samples:Record<AlertCue,string>={'pull-up':'拉起','over-g':'过载',locked:'被锁定',incoming:'导弹来袭'}
 
 export function mountAudioSettings(sound:Sound){
   const byId=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
@@ -19,6 +23,14 @@ export function mountAudioSettings(sound:Sound){
     <section id="mixPanel" hidden aria-label="声音与配乐">
       <p class="row"><span>音效音量 <output id="sfxValue" for="sfxVolume"></output></span>
         <input id="sfxVolume" type="range" aria-label="音效音量" min="0" max="100" step="1"></p>
+      <div class="row" id="cockpitOptions">
+        <span>告警语音</span>
+        <select id="alertLanguage" aria-label="告警语音" aria-describedby="alertHint">
+          <option value="zh">中文</option><option value="en">English</option><option value="off">关闭</option>
+        </select>
+        <div id="alertSamples" role="group" aria-label="试听座舱告警"></div>
+        <p id="alertHint" role="status"></p>
+      </div>
       <p class="row chooseMusic"><span>飞行配乐</span>
         <select id="music" aria-label="飞行配乐" aria-describedby="scoreHint"><option value="off">关闭</option>
           <optgroup id="originalSongs" label="原创配乐"></optgroup><optgroup id="mySongs" label="我的曲库" hidden></optgroup></select>
@@ -44,14 +56,25 @@ export function mountAudioSettings(sound:Sound){
   powerSwitch.setAttribute('aria-label','声音总开关')
   panel.prepend(master)
   const preview=byId<HTMLButtonElement>('musicPreview'),hint=byId('scoreHint')
+  const language=byId<HTMLSelectElement>('alertLanguage'),alertHint=byId('alertHint')
+  const sampleButtons=(Object.keys(samples) as AlertCue[]).map(cue=>{
+    const key=document.createElement('button')
+    key.type='button';key.dataset.alert=cue
+    key.setAttribute('aria-label','试听'+samples[cue])
+    key.innerHTML='<svg aria-hidden="true"><use href="#go"/></svg>'+samples[cue]
+    key.onclick=()=>{if(alertState===cue)stopPreview();else sound.previewAlert(cue)}
+    byId('alertSamples').append(key)
+    return {cue,key}
+  })
   const select=byId<HTMLSelectElement>('music'),sfx=byId<HTMLInputElement>('sfxVolume')
   const bgm=byId<HTMLInputElement>('musicVolume'),files=byId<HTMLInputElement>('musicFiles')
   const add=byId<HTMLButtonElement>('addMusic'),remove=byId<HTMLButtonElement>('removeMusic')
   const cancel=byId<HTMLButtonElement>('cancelRemove'),mine=byId('mySongs'),status=byId('libraryStatus')
   for(const key of Object.keys(tracks) as Track[])byId('originalSongs').append(new Option(tracks[key].name,key))
-  sfx.value=String(mix.sfx);bgm.value=String(mix.music)
+  sfx.value=String(mix.sfx);bgm.value=String(mix.music);language.value=mix.voice
   let on=powerSwitch.checked,persisted=true,loaded=false,busy=false,notice=''
   let state:MusicStatus='idle',pending:LocalId|undefined
+  let alertState:AlertStatus='idle'
   const playing=()=>state==='loading'||state==='preview'
   const current=()=>isLocal(mix.track)?library.songs.get(mix.track):undefined
   function refresh(){
@@ -62,6 +85,18 @@ export function mountAudioSettings(sound:Sound){
     byId('sfxValue').textContent=mix.sfx+'%'
     byId('musicValue').textContent=mix.music+'%'
     sfx.setAttribute('aria-valuetext',mix.sfx+'%');bgm.setAttribute('aria-valuetext',mix.music+'%')
+    for(const {cue,key} of sampleButtons){
+      const active=alertState===cue
+      key.disabled=!on||!mix.sfx||busy
+      key.setAttribute('aria-pressed',String(active))
+      key.querySelector('use')!.setAttribute('href',active?'#pause':'#go')
+    }
+    const instruction=!on?'打开声音总开关后可试听。':!mix.sfx?'调高音效音量后可试听。':
+      alertState==='unavailable'?'声音不可用，请检查浏览器的声音权限。':
+      alertState==='fallback'?'语音暂不可用，已保留电子提示音。':
+      alertState!=='idle'?'正在试听：'+samples[alertState]+(mix.voice==='off'?'（仅提示音）':''):
+      mix.voice==='off'?'语音已关闭，仍保留电子提示音。':'点按试听。仅驾驶时播报，音量跟随音效。'
+    if(alertHint.textContent!==instruction)alertHint.textContent=instruction
     preview.disabled=!on||!name||!mix.music||busy
     preview.title=playing()?'停止试听':'试听 16 秒'
     preview.setAttribute('aria-pressed',String(playing()))
@@ -70,7 +105,7 @@ export function mountAudioSettings(sound:Sound){
     const text=(!on?'声音已关闭，仍可调整偏好。':!name?'选择曲目后，在飞行、观战和回放时播放。':
       !mix.music?'调高配乐音量即可试听。':state==='loading'?(song?'正在读取音频…':'正在合成配乐…'):
       state==='unavailable'?'当前无法播放，请检查浏览器的声音权限或换一首重试。':
-      state==='preview'?style+' · 正在试听 16 秒片段':style+' · 来袭和受损时配乐自动减弱。')+
+      state==='preview'?style+' · 正在试听 16 秒片段':style+' · 告警和受损时配乐自动减弱。')+
       (persisted?'':' 设置仅本次有效。')
     if(hint.textContent!==text)hint.textContent=text
     select.disabled=busy;add.disabled=busy;remove.disabled=busy
@@ -109,8 +144,9 @@ export function mountAudioSettings(sound:Sound){
     options();sound.configure(mix,current());refresh()
   }
   sound.musicStatus=status=>{state=status;refresh()}
+  sound.alertStatus=status=>{alertState=status;refresh()}
   function stopPreview(){
-    if(playing())sound.stopPreview()
+    if(playing()||Object.hasOwn(samples,alertState))sound.stopPreview()
     if(pending){pending=undefined;refresh()}
   }
   function power(enabled:boolean){
@@ -124,6 +160,11 @@ export function mountAudioSettings(sound:Sound){
     stopPreview();state='idle';notice='';mix.track=select.value as Selection
     save()
     if(resume&&!preview.disabled)sound.preview()
+  }
+  language.onchange=()=>{
+    alertState='idle'
+    mix.voice=language.value as VoiceLanguage
+    save()
   }
   sfx.oninput=bgm.oninput=()=>{mix.sfx=Number(sfx.value);mix.music=Number(bgm.value);save()}
   preview.onclick=()=>{if(playing())stopPreview();else sound.preview()}

@@ -17,6 +17,7 @@ import {highlights,practicePoint,type SceneMark} from './chapters.ts'
 import {View,views} from './view.ts'
 import {Hud,clock} from './hud.ts'
 import {Sound} from './sound.ts'
+import {cockpitIndicators} from './cockpitAlerts.ts'
 import {mountAudioSettings} from './audioSettings.ts'
 import {mountScoreGuide} from './scoreGuide.ts'
 import {Program} from './runtime.ts'
@@ -747,10 +748,11 @@ function draw(){
   const renderTick=rendered===s?s.tick:s.tick-1+fraction
   view.draw(rendered,run.frames,focus,camera,orbit,input('stable').checked,controls.viewAngles(rendered.p[focus]),replay?.53:outro,driving()?dest:undefined,
     !paused&&!loading&&!modal&&input('groundMotion').checked,renderTick,tour?.route==='handling'&&!clean)
+  const indicators=driving()&&focus===livePlayer?cockpitIndicators(rendered,focus):undefined
   hud.draw(rendered,view,focus,camera,names(),watching(),replay,clean,run.frames,autoFollow,input('fps').checked?fps:0,touch&&!watching(),controlLabel(),showCue(),input('flightPath').checked,
-    keyset.has('ease')&&!keyset.has('level'),tour?.route==='handling')
+    keyset.has('ease')&&!keyset.has('level'),tour?.route==='handling',indicators)
   if(bench)stats.textContent='绘制 '+fps+' FPS · 屏幕回调 '+refreshRate+' Hz · 主线程 '+(performance.now()-startFrame).toFixed(1)+' ms · '+view.renderer.info.render.calls+' 调用 · '+view.renderer.info.render.triangles+' 面 · 3D '+Math.round(view.budget.scale*100)+'% · 游戏 '+(s.tick/HZ).toFixed(2)+' s · 空场 '+idleRate+' FPS'
-  if(!modal&&!paused&&input('audio').checked)sound.step(s,focus,camera===6&&!orbit)
+  if(!modal&&!paused&&!document.hidden&&input('audio').checked)sound.step(s,focus,camera===6&&!orbit,indicators)
 }
 const bench=location.search.includes('bench=1')
 const fixedResolution=bench&&new URLSearchParams(location.search).get('fixed')==='1'

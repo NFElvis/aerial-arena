@@ -1,3 +1,4 @@
+import type {VoiceLanguage} from './cockpitAlerts.ts'
 // Original scores. All times in the arrangements are eighth notes; tracks
 // are rendered on demand, independently of the simulation and replay clock.
 export const tracks={
@@ -9,8 +10,8 @@ export type Track=keyof typeof tracks
 export type LocalId=`local:${string}`
 export const isLocal=(id:unknown):id is LocalId=>typeof id==='string'&&/^local:[0-9a-f]{24}$/.test(id)
 export type Selection=Track|LocalId|'off'
-export type AudioMix={track:Selection,sfx:number,music:number}
-export const defaultMix:AudioMix={track:'off',sfx:85,music:42}
+export type AudioMix={track:Selection,sfx:number,music:number,voice:VoiceLanguage}
+export const defaultMix:AudioMix={track:'off',sfx:85,music:42,voice:'zh'}
 export function parseMix(raw:string|null):AudioMix{
   let value:Partial<AudioMix>|undefined
   try{ value=JSON.parse(raw??'null') }catch{}
@@ -18,6 +19,7 @@ export function parseMix(raw:string|null):AudioMix{
     Math.round(Math.min(100,Math.max(0,v))):base
   return {
     track:typeof value?.track==='string'&&(Object.hasOwn(tracks,value.track)||isLocal(value.track))?value.track:'off',
+    voice:value?.voice==='en'||value?.voice==='off'?value.voice:defaultMix.voice,
     sfx:volume(value?.sfx,defaultMix.sfx),music:volume(value?.music,defaultMix.music)
   }
 }

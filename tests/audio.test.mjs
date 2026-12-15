@@ -15,8 +15,10 @@ test('配乐默认关闭；畸形记录、旧条目和超范围音量不会破�
   }
   const id='local:35e23bd8e8715a219d54f58a'
   assert.equal(isLocal(id),true)
-  assert.deepEqual(parseMix(JSON.stringify({track:id,sfx:-22,music:110})),{track:id,sfx:0,music:100})
-  assert.deepEqual(parseMix('{"track":"pulse","sfx":0,"music":54.6}'),{track:'pulse',sfx:0,music:55})
+  assert.deepEqual(parseMix(JSON.stringify({track:id,sfx:-22,music:110})),{track:id,sfx:0,music:100,voice:'zh'})
+  assert.deepEqual(parseMix('{"track":"pulse","sfx":0,"music":54.6}'),{track:'pulse',sfx:0,music:55,voice:'zh'})
+  for(const voice of ['zh','en','off'])assert.equal(parseMix(JSON.stringify({voice})).voice,voice)
+  for(const voice of [false,'__proto__','English',0,null])assert.equal(parseMix(JSON.stringify({voice})).voice,'zh')
   assert.deepEqual(parseMix('{"sfx":"70","music":null}'),defaultMix)
   assert.equal(defaultMix.track,'off')
 })
