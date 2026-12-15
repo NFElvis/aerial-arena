@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {WindowStart} from '../src/mouseLock.ts'
+import {FlightMouse,WindowStart} from '../src/mouseLock.ts'
 import {markerLabel} from '../src/hud.ts'
 import {create,step,HZ} from '../src/core.ts'
 import {FlightControls} from '../src/controls.ts'
@@ -39,6 +39,30 @@ test('从暂停和下方接管按钮纵向回中，最后一段也不能误触�
     for(let i=24;i>=0;i--)assert.equal(h.steer(640,360+sign*i*10,0,-sign*10,1280,720),false)
     assert.ok(h.steer(640,351,0,-9,1280,720))
   }
+})
+test('窗口激活只消耗首次定位点击，锁鼠待定、失败、重试都不再阻断绑定输入',()=>{
+  const start=new WindowStart(),doc=new EventTarget()
+  doc.hasFocus=()=>true
+  let attempts=0
+  const mouse=new FlightMouse({ownerDocument:doc,focus(){},requestPointerLock(){attempts++}},()=>{},()=>{})
+  try{
+    mouse.enter(false)
+    start.reset()
+    assert.ok(start.activate(mouse))
+    assert.equal(mouse.state,'pending')
+    assert.equal(start.activate(mouse),false)
+    doc.dispatchEvent(new Event('pointerlockerror'))
+    assert.equal(mouse.state,'failed')
+    assert.equal(start.activate(mouse),false)
+    mouse.request()
+    assert.equal(start.activate(mouse),false)
+    assert.equal(attempts,2)
+    mouse.enter(false)
+    start.reset()
+    assert.ok(start.steer(650,360,10,0,1280,720))
+    assert.equal(start.activate(mouse),false)
+    assert.equal(attempts,2)
+  }finally{mouse.leave()}
 })
 test('目标文字近仪表时移向内侧，正常位置仍沿用原来的上下排版',()=>{
   const tapes=[{x:238,y:360},{x:1042,y:360}]

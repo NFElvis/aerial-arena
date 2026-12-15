@@ -1,0 +1,135 @@
+// Compare real pointer travel, key transitions and the rendered sight on
+// this checkout or a trusted extracted release. No rendering or audio.
+import {resolve} from 'node:path'
+import {pathToFileURL} from 'node:url'
+import {PerspectiveCamera,Quaternion} from 'three'
+
+const root=import.meta.main&&process.argv.find(a=>a.startsWith('--root='))?.slice(7)
+const load=file=>import(root?pathToFileURL(resolve(root,file)).href:new URL('../'+file,import.meta.url).href)
+const [core,flight,input,view,steering,tracking,power]=await Promise.all(
+  ['src/core.ts','src/aero.ts','src/controls.ts','src/chase.ts','src/steering.ts','tools/tracking.mjs','tools/full-power.mjs'].map(load))
+const {create,step,toDeg,HZ,angle}=core
+const round=x=>+x.toFixed(3)
+const speeds=[135,185,250,320]
+
+function rig(speed,height,lever){
+  const state=create(true,0,{physics:'realistic',map:'coast',blue:{jet:'falcon'}})
+  const a=state.p[0],c=new input.FlightControls()
+  a.speed=speed
+  a.y=height
+  flight.trimStart(a)
+  c.lever=a.lever=a.throttle=lever
+  const move=(x,y=0)=>c.pointer(a,x,y,720,1,0,false,true,1280)
+  const tick=()=>step(state,[c.steer(a,false,[0,0]),{}])
+  const gap=()=>{
+    const p=steering.steeringCue(a,1280,720,0,false,{x:0,y:0},c.cursor)
+    return Math.hypot(p.x,p.y)
+  }
+  return {a,c,tick,move,gap}
+}
+
+// Total variation counts every change of roll, including travel across
+// inverted. It can exceed 360 degrees without a complete revolution.
+function observe(r,dx,dy,steps,seconds){
+  const {a,move,tick,gap}=r,sign=Math.sign(dx)
+  let turn=0,path=0,wrong=0,travel=0,late=0,last=0,best=Infinity,rebound=0,protection=false
+  for(let i=0;i<seconds*HZ;i++){
+    const before=a.bank,yaw=a.yaw
+    if(i<steps)move(dx/steps,dy/steps)
+    tick()
+    if(a.respawned||a.lowAssist||a.returnTurn||a.returnDive)protection=true
+    const delta=angle(yaw-a.yaw)*sign*toDeg
+    if(delta>.001&&!turn)turn=i+1
+    path+=delta
+    wrong=Math.max(wrong,-path)
+    const roll=Math.abs(angle(a.bank-before))*toDeg
+    travel+=roll
+    if(i>=3*HZ)late+=roll
+    if(i<steps-1)continue
+    const distance=gap()
+    best=Math.min(best,distance)
+    rebound=Math.max(rebound,distance-best)
+    if(distance>4)last=i+1
+  }
+  return {turn:turn||null,wrong:round(wrong),travel:round(travel),late:round(late),rebound:round(rebound),
+    settle:last===seconds*HZ?null:round(last/HZ),protection}
+}
+
+export function returnToMouse(speed,x,key,frames,dx,dy=0,delay=0){
+  const r=rig(speed,1720,speed>185?1:0)
+  r.move(x)
+  for(let i=0;i<24;i++)r.tick()
+  r.c.down(key,false)
+  for(let i=0;i<frames;i++)r.tick()
+  r.c.keys.delete(key)
+  for(let i=0;i<delay;i++)r.tick()
+  return observe(r,dx,dy,1,4)
+}
+
+export function reverseAfterDrop(speed,gap,dx,dy,back,by,lag,steps=9){
+  const r=rig(speed,2450,1)
+  for(let i=0;i<lag+gap;i++){
+    r.move(i<steps?dx/steps:0,i>=lag&&i<lag+steps?dy/steps:0)
+    r.tick()
+  }
+  return observe(r,back,by,steps,5)
+}
+
+// Count the first display frame with an eligible cue. This is a controller
+// and camera measurement, independent of GPU latency or display scan-out.
+export function viewReturn(key,dx,dy,hz){
+  const {a,c,tick,move}=rig(185,1650,0),camera=new PerspectiveCamera(56,16/9)
+  move(245)
+  for(let i=0;i<24;i++)tick()
+  c.down(key,false)
+  for(let i=0;i<21;i++){
+    if(i===8)move(dx,dy)
+    tick()
+    c.viewAngles(a)
+  }
+  c.keys.delete(key)
+  const start=(c.viewAngles(a).relative?.angleTo(new Quaternion())??0)*toDeg
+  move(-110)
+  let frame=null
+  for(let i=0;i<2*hz;i++){
+    c.center(1/hz,false)
+    for(let j=Math.floor(i*HZ/hz);j<Math.floor((i+1)*HZ/hz);j++)tick()
+    const look=c.viewAngles(a)
+    if(!(look.relative||look[0]||look[1])||view.sightReturning?.(look,camera))frame??=i+1
+    if(!(look.relative||look[0]||look[1]))return {hz,start:round(start),frame,sight:round(frame/hz),center:round((i+1)/hz)}
+  }
+  throw Error('Camera did not return')
+}
+
+function summarize(rows){
+  const count=p=>rows.filter(p).length
+  const summary={n:rows.length,assisted:count(r=>r.protection),over360:count(r=>r.travel>360),miss:count(r=>r.settle===null)}
+  for(const key of ['turn','wrong','travel','late','rebound','settle']){
+    const values=rows.map(r=>r[key]).filter(v=>v!==null).sort((a,b)=>a-b)
+    summary[key]={mean:round(values.reduce((a,b)=>a+b,0)/values.length),p95:values[Math.ceil(values.length*.95)-1],max:values.at(-1)}
+  }
+  return summary
+}
+
+if(import.meta.main){
+  const keys=[],turns=[],camera=[],corners=[]
+  const combinations=[
+    [250,320,-260,300],[250,320,-400,0],[245,200,-300,210],[250,320,-220,140],[250,320,-300,0],[380,320,-540,270],
+    [250,320,-260,-300],[250,320,-400,-500],[245,200,-300,-210],[250,320,-220,-140],[250,320,-300,-70],[380,320,-540,-270]
+  ]
+  for(const v of speeds){
+    for(const x of [0,80,260,-260])for(const k of ['pull','dive','yawRight','yawLeft'])
+      for(const n of [6,18,36,54])for(const dx of [25,90,-120,230])keys.push(returnToMouse(v,x,k,n,dx))
+    for(const lag of [13,22,42,70])for(const gap of [9,12,18,22,30,38,46,58,68,90])
+      for(const pair of combinations)turns.push(reverseAfterDrop(v,gap,...pair,lag))
+    for(const x of [90,135,180,245,325,400,520,600])for(const y of [140,178,210,235,275,330,420])
+      for(const lag of [10,14,18,25,34,44,55,66,72,82,96])corners.push(tracking.corner(x,y,v,lag))
+  }
+  for(const hz of [30,60,144])for(const [key,x,y] of [['pull',30,0],['pull',180,60],['dive',520,0],['yawRight',360,-45]])
+    camera.push(viewReturn(key,x,y,hz))
+  const slowest5=power.repeat(1152,160,72).five
+  console.log(JSON.stringify({keys:summarize(keys),turns:summarize(turns),camera,slowest5,
+    corners:{n:corners.length,miss:corners.filter(r=>r.settle4px===null).length,
+      retreat5:corners.filter(r=>r.retreatPx>5).length,maxRetreat:Math.max(...corners.map(r=>r.retreatPx)),
+      sample:tracking.corner(250,210,135,44)}}))
+}

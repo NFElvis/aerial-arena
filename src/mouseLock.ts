@@ -75,6 +75,14 @@ export class WindowStart{
   waiting=false
   reset(){this.waiting=true}
   accept(){this.waiting=false}
+  // A positioning click belongs to the window only until the first
+  // deliberate steering input. Lock requests can outlive that gesture.
+  activate(mouse:FlightMouse){
+    if(!this.waiting||mouse.locked)return false
+    this.accept()
+    if(mouse.captureOnClick)mouse.request()
+    return true
+  }
   steer(x:number,y:number,dx:number,dy:number,w:number,h:number){
     if(!this.waiting)return true
     const px=x-w/2-dx,py=y-h/2-dy
