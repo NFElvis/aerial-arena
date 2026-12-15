@@ -154,6 +154,14 @@ test('隼影先横拉再下压，隔一帧操作的峰值侧倾连续，轻推�
   }
 })
 
+test('第二笔下压后横向已经对准，松鼠标数秒不会补滚半圈',()=>{
+  for(const v of [135,185,250,320])for(const lag of [48,60,66,72,76,82]){
+    const r=corner(250,320,v,lag)
+    assert.deepEqual(corner(-250,320,v,lag),{...r,dx:-250})
+    assert.ok(r.late<4&&r.retreatPx<2&&r.settle4px!==null,JSON.stringify(r))
+  }
+})
+
 test('隼影单次斜拉和连续画八字沿用 0.22.2 的跟随节奏和侧倾幅度',()=>{
   // Reference values from 30495f8. Allow one tick of settling time.
   for(const sign of [-1,1]){
