@@ -60,6 +60,23 @@ export function lowSpeed(a:Plane){
   return a.speed-liftLimit(a)<Math.max(0,Math.min(21,-a.speedRate*.72))
 }
 
+// A single explanation by the speed tape. Keep the centre free for
+// urgent warnings and don't leave a permanent damage message in the sky.
+export function handlingHint(a:Plane){
+  if(!a.realistic||a.jet!=='falcon'||a.lowAssist||a.returnTurn||a.returnDive||lowSpeed(a))return ''
+  const rolling=Math.abs(a.rollInput)>.48||Math.abs(a.rollVelocity)>.92
+  const pulling=a.load>.46
+  if((rolling||pulling)&&Math.max(a.port,a.starboard)>=.42){
+    if(Math.abs(a.port-a.starboard)<.12)return '双翼受损 · 滚转变慢'
+    return (a.port>a.starboard?'左翼':'右翼')+'受损 · 滚转变慢'
+  }
+  if(a.tail>.43&&(Math.abs(a.rudder)>.46||Math.abs(a.lift)>.48))return '尾翼受损 · 操纵变慢'
+  if(a.engine>.5&&a.throttle>.7&&a.speedRate< -2.5&&a.speed<180)return '动力受损 · 推力不足'
+  if(a.lowEnergy&&Math.abs(a.alpha)>.16&&a.speedRate<0)return '低速 · 放缓转向'
+  if(a.speed>260&&a.load>.8&&a.sustained>.13&&Math.abs(Math.sin(a.bank))>.62)return '高速 · 转弯半径大'
+  return ''
+}
+
 // In normal flight use the commanded slope. As the wings lose lift,
 // transfer gravity to the actual path so a sinking plane can regain speed
 // even while its nose still points up.

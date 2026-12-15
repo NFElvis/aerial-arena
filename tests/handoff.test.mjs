@@ -7,9 +7,103 @@ import {fitReturningCue} from '../src/steering.ts'
 import {sightReturning,centerFraction} from '../src/chase.ts'
 import {corner,series} from '../tools/tracking.mjs'
 import {repeat} from '../tools/full-power.mjs'
-import {returnToMouse,reverseAfterDrop,viewReturn} from '../tools/handoff-review.mjs'
+import {returnToMouse,reverseAfterDrop,viewReturn,mountReview,mountReturn} from '../tools/handoff-review.mjs'
+import {mountRest} from '../src/ride.ts'
+import {handlingHint} from '../src/flight.ts'
+import {flyTour,flightRoute,handoffCue} from '../src/tour.ts'
 
 const free=()=>create(true,0,{physics:'realistic',blue:{jet:'falcon'}})
+
+test('键鼠试飞是连续满油门飞行，从倒飞、松键和新指向各自接管都能延续姿态',()=>{
+  const {frames,keys,chapters}=flyTour(flightRoute('handoff'),{})
+  assert.deepEqual(keys,['turn','cross','keys','quick'])
+  assert.equal(chapters.length,4)
+  assert.equal(frames.length,17*HZ+1)
+  const plane=i=>frames[i].p[0]
+  assert.ok(frames.every(({p:[a],free,tick},i)=>tick===i&&free&&a.realistic&&a.jet==='falcon'&&a.lever===1&&
+    !a.respawned&&!a.lowAssist&&!a.returnTurn&&!a.returnDive&&a.y>1000&&a.life===100))
+  assert.match(handoffCue(502),/W 下压/)
+  assert.match(handoffCue(503),/松开 W/)
+  assert.match(handoffCue(673),/S 拉起/)
+  assert.ok(plane(281).bank>2.6&&plane(289).bank< -2.6)
+  assert.ok(plane(820).speed>240&&plane(820).bank< -1.4&&plane(860).bank>.2)
+  assert.ok(Math.abs(plane(1020).pitch)<.04)
+  for(const start of [286,502,508,673,680,870]){
+    const f=clone(frames[start]),a=f.p[0],c=new FlightControls()
+    c.cursor.resume(a);c.resumePower(a)
+    assert.equal(c.cursor.active,![502,673].includes(start))
+    if(!c.cursor.active)c.pointer(a,65,0,720,1,0,false)
+    for(let i=1;i<=31;i++){
+      const before=a.bank
+      step(f,[c.steer(a,false,[0,0]),{}])
+      assert.ok(a.mouseAim&&a.lever===1&&Math.abs(angle(a.bank-before))<.069)
+      if(start===502||start===673)continue
+      const original=plane(start+i)
+      for(const k of ['x','y','z','yaw','bank','pitch','cameraBank','camLift','camSlide','camForce'])
+        assert.ok(Math.abs(a[k]-original[k])<1e-7,[start,i,k,a[k],original[k]].join(' '))
+    }
+  }
+})
+
+test('反打回到平翼时镜头不往原弯内回摆，机翼带载的倾角和镜像仍保留',()=>{
+  const r=mountReview()
+  assert.equal(r.n,126)
+  assert.ok(r.level>=70&&r.seam>20&&r.n===r.level+r.seam)
+  assert.ok(r.maxLevel<.5&&r.maxRetreat<.1&&r.maxStep<.78,JSON.stringify(r))
+  for(const speed of [135,185,260,320]){
+    assert.deepEqual(mountReturn(speed,-360,220,-.65),mountReturn(speed,360,220,.65))
+    assert.ok(mountReturn(speed).peak>6)
+  }
+})
+
+test('镜头受力与运动解耦，双向细调只在键盘推杆后的反向大幅修正借用脚舵',()=>{
+  const s=free(),a=s.p[0],c=new FlightControls()
+  c.pointer(a,-260,0,720,1,0,false)
+  for(let i=0;i<24;i++)step(s,[c.steer(a,false,[0,0]),{}])
+  assert.equal(a.pedal,0)
+  c.down('dive',false)
+  for(let i=0;i<46;i++)step(s,[c.steer(a,false,[0,0]),{}])
+  c.keys.clear()
+  c.pointer(a,143,0,720,1,0,false)
+  const fresh=clone(s),b=fresh.p[0]
+  Object.assign(b,mountRest)
+  let max=0
+  for(let i=0;i<153;i++){
+    const action=c.steer(a,false,[0,0])
+    step(s,[action,{}]);step(fresh,[action,{}])
+    max=Math.max(max,a.pedal)
+    assert.deepEqual({...a,...mountRest},{...b,...mountRest})
+  }
+  assert.ok(max>.05&&max<=1&&a.pedal===0)
+})
+
+test('低速带坡度下压后松键，完好和单翼受损均能收住，损伤仍有操控代价',()=>{
+  for(const v of [116,135])for(const side of [-1,1]){
+    const run=w=>returnToMouse(v,-side*260,'dive',54,side*90,0,0,2370,
+      {wing:w*.5,port:side===1?w:0,starboard:side===-1?w:0})
+    const normal=run(0),broken=run(1)
+    for(const r of [normal,broken])assert.ok(r.turn<=3&&r.rebound<26&&r.settle!==null&&r.wrong<2&&!r.protection,JSON.stringify(r))
+    assert.ok(broken.settle>normal.settle+.3)
+  }
+})
+
+test('速度带只在相应操控受限时提示原因，滚转、低速和高速均让位于安全接管',()=>{
+  const a=free().p[0]
+  Object.assign(a,{port:.78,wing:.39})
+  assert.equal(handlingHint(a),'')
+  a.rollInput=.78
+  assert.match(handlingHint(a),/左翼/)
+  Object.assign(a,{port:0,wing:0,tail:.85,rollInput:0,rudder:.6})
+  assert.match(handlingHint(a),/尾翼/)
+  Object.assign(a,{tail:0,speed:290,load:.91,bank:1.23,sustained:.21})
+  assert.match(handlingHint(a),/高速/)
+  Object.assign(a,{speed:124,alpha:.21,speedRate:-7,lowEnergy:true})
+  assert.match(handlingHint(a),/低速/)
+  a.lowAssist=true
+  assert.equal(handlingHint(a),'')
+  a.lowAssist=false;a.returnTurn=-1
+  assert.equal(handlingHint(a),'')
+})
 
 test('横拉后中等下压不在接近目标时弹开，紧接深拉也会及时收杆',()=>{
   for(const sign of [-1,1])for(const speed of [135,185,250,320]){

@@ -1,5 +1,5 @@
 import {fleet,jetName,type Airframe} from './fleet.ts'
-import {EASE_LIMIT,liftLimit,lowSpeed} from './flight.ts'
+import {EASE_LIMIT,handlingHint,liftLimit,lowSpeed} from './flight.ts'
 import {iconPaths} from './planform.ts'
 import {damageFocus,partName,statusLine,worstPart} from './damage.ts'
 import {arenas,guns,missiles,channelWidth,rangeStatus,LINK_TICKS,CHARGE_TICKS} from './catalog.ts'
@@ -200,7 +200,8 @@ export class Hud {
         }
         if(sign<0&&!watch&&!a.lowAssist&&!a.returnTurn&&!a.returnDive){
           const warn=a.sustained>.36&&a.load>.72&&(a.speedRate< -3||a.speed<145)
-          const tip=easing?'缓转 ≤ '+Math.round(EASE_LIMIT*100)+'%':!warn?'':touch?'减小转向':(small?'':'急转耗速 · ')+this.keys.ease+' 缓转'
+          const advice=!warn?'':touch?'减小转向':(small?'':'急转耗速 · ')+this.keys.ease+' 缓转'
+          const tip=easing?'缓转 ≤ '+Math.round(EASE_LIMIT*100)+'%':handlingHint(a)||advice
           if(tip)text(tip,xx,iy+(small?(a.realistic?46:19):a.realistic?86:75),12,easing?blue:warm)
         }
         if(small){
