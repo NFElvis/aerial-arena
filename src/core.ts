@@ -28,12 +28,12 @@ export type Plane=Mount&AeroState&{
   exitFrame:number,evadeKind:number,dodges:number,nearest:number,waveHits:number,missedBy:number,
   style:number,gunAssist:boolean,load:number,rollInput:number,rollHold:number,
   stall:number,speedRate:number,touchAge:number,sustained:number,
-  lowAssist:boolean,lever:number,rudder:number,bodyTicks:number,horizon:number,returnTurn:number,returnDive:boolean,
+  lowAssist:boolean,lever:number,savedLever:number|null,rudder:number,bodyTicks:number,horizon:number,returnTurn:number,returnDive:boolean,
   engine:number,wing:number,port:number,starboard:number,tail:number,hull:number,hitPart:Component,impact:number,tagged:boolean,scoreAge:number,evadeAge:number,scoreKind:number,
   vx:number,vy:number,vz:number,zoom:number,throttle:number,lookX:number,lookY:number,mouseAim:boolean, surge:number
 }
 export type Match={tick:number,projectiles:Piece[],contacts:Contact[],p:[Plane,Plane],free:boolean,seed:number,winner:Slot|2|null,reason:string}
-export type Action={right?:number,up?:number,thrust?:number,lever?:number,boost?:boolean,fire?:boolean,
+export type Action={right?:number,up?:number,thrust?:number,lever?:number,savedLever?:number,boost?:boolean,fire?:boolean,
   roll?:number,manual?:boolean,level?:boolean,missile?:boolean,flare?:boolean,reload?:boolean,
   lowAssist?:boolean,gunAssist?:boolean,cursorX?:number,cursorY?:number,cursorLimit?:number,
   zoom?:boolean,bankKey?:number,rudder?:number,bodyAxes?:boolean}
@@ -52,7 +52,7 @@ function spawn(x:number,y:number,z:number,yaw:number,map:Arena,kit:Kit):Plane {
     exitFrame:0,evadeKind:0,dodges:0,nearest:-1,waveHits:0,missedBy:0,
     style:0,gunAssist:false,load:0,rollInput:0,rollHold:0,stall:0,speedRate:0,touchAge:20,sustained:0,...mountRest,...aeroRest,
     lowAssist:false,returnTurn:0,returnDive:false,
-    lever:0,rudder:0,bodyTicks:0,horizon:0,
+    lever:0,savedLever:null,rudder:0,bodyTicks:0,horizon:0,
     engine:0,wing:0,port:0,starboard:0,tail:0,hull:0,hitPart:'engine',impact:0,tagged:false,scoreAge:20,evadeAge:20,scoreKind:0,
     vx:0,vy:0,vz:0,throttle:0,zoom:0,lookX:0,lookY:0,mouseAim:false,surge:0,flash:0,shots:0,hits:0,hitAge:20,boosting:false,
     rollTimer:0,rollDir:0,manual:false,crashed:false,respawned:false}
@@ -357,6 +357,9 @@ function fly(a:Plane,c:Action,free:boolean) {
   // down according to the airframe. AI and authored flights use thrust.
   a.throttle+=(num(c.lever??c.thrust)-a.throttle)*.066*spec.response
   a.lever=c.lever===undefined?a.throttle:num(c.lever)
+  // A temporary power request must not replace the wheel setting in a
+  // snapshot. On takeover the new pilot may have no boost button held.
+  a.savedLever=c.savedLever===undefined?null:num(c.savedLever)
   a.gunAssist=c.gunAssist===true
   // Last frame's lookY already subtracts the aircraft's own pitch change.
   const drop=a.mouseAim&&c.cursorY!==undefined?a.lookY-c.cursorY:0
@@ -537,7 +540,7 @@ function checkGround(a:Plane,free:boolean,keepLever=false){
       fresh.respawned=true
       fresh.zoom=a.zoom
       if(a.realistic)trimStart(fresh)
-      if(keepLever){fresh.lever=a.lever;fresh.throttle=a.throttle}
+      if(keepLever){fresh.lever=a.lever;fresh.savedLever=a.savedLever;fresh.throttle=a.throttle}
       Object.assign(a,fresh)
     }
   }

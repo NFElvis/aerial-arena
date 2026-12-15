@@ -1,13 +1,19 @@
 import {Euler,Quaternion} from 'three'
-import {angle,clamp,orientation,type Action,type Plane} from './core.ts'
+import {angle,assist,clamp,openView,orientation,relative,type Action,type Plane} from './core.ts'
 import {pointerBank,SkyCursor} from './steering.ts'
 import {centerLook,type ViewAngles} from './chase.ts'
-import type {PadInput} from './gamepad.ts'
+import {applyTriggers,type PadInput} from './gamepad.ts'
 import type {Binding} from './bindings.ts'
 import {EASE_LIMIT} from './flight.ts'
 
 type Pair=[number,number]
 const directionKeys:Binding[]=['pull','dive','yawLeft','yawRight']
+
+// Both the follow button and the target camera require line of sight.
+// Steering reads a simulation step, the camera reads its interpolated pair.
+export function followVisible(a:Plane,b:Plane){
+  return b.life>0&&openView(a,b)?assist(relative(a,b)):undefined
+}
 
 // Human controls only. The sky target, viewing angles and stored throttle
 // have independent lifetimes. Pilots running in the VM keep their old API.
@@ -63,6 +69,9 @@ export class FlightControls {
   }
   wheel(deltaY:number){
     if(deltaY)this.lever=clamp(this.lever-Math.sign(deltaY)*.1)
+  }
+  resumePower(a:Plane){
+    this.lever=a.savedLever??a.lever
   }
   throttle(){
     const up=this.keys.has('powerUp')||!!(this.taps&1)
@@ -153,11 +162,12 @@ export class FlightControls {
     // reduce expert roll authority, or alter throttle and ground recovery.
     if(scale<1)guide={...guide,right:manual?guide.right:(guide.right??0)*scale,up:(guide.up??0)*scale}
     if(scale<1&&a.realistic&&guide.cursorX!==undefined)guide.cursorLimit=EASE_LIMIT
-    // Keep the selected lever separate from temporary full power. Engine
-    // response is asymptotic, so use the point that rounds to 100% on a
-    // 0..100 scale. Only live human inputs use this gate.
-    const selected=this.throttle(),full=this.keys.has('boost')
-    return {...guide,bankKey,rudder:yaw*scale,bodyAxes:keyboard,level,manual,
-      lever:full?1:selected,boost:full&&a.throttle>=.99}
+    // A shoulder button alone behaves like Q/E, even while banked. Do
+    // not take away assisted steering when the left stick is also in use.
+    const pedalsOnly=!!pad?.yaw&&!pad.right&&!pad.up
+    const action:Action={...guide,bankKey,rudder:yaw*scale,bodyAxes:keyboard||(!expert&&pedalsOnly),level,manual,
+      lever:this.throttle(),boost:false}
+    applyTriggers(action,this.keys.has('boost')?1:pad?.power??0,a.throttle)
+    return action
   }
 }

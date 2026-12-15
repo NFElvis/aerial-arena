@@ -107,7 +107,7 @@ export class Hud {
     const {alert,incoming,clearance,hazard,steep,low,stressed}=indicators??cockpitIndicators(s,id)
     const valley=a.map==='pillars'
     const edge=boundaryState(a)
-    const masked=!s.free&&camera!==2&&!openView(a,b)
+    const masked=!s.free&&camera!==2&&!(view.rivalVisible??openView(a,b))
     const cue=preview&&!s.free&&!masked?leadCue(a,b,view,camera,watch):undefined
     const slow=lowSpeed(a)
     if(!s.free){
@@ -121,7 +121,9 @@ export class Hud {
       text(clock(LIMIT-s.tick+59),mid,Y-1,small?16:21,'#fff','center',true)
     }else if(watch&&!replay)text('自由飞行   /   '+clock(s.tick),mid,Y,16,ice)
     const tag=replay?'回放':watch?'观战':control||(a.manual?'专家操控':follow?'辅助跟随':'鼠标指向')
-    const power='油门 '+Math.round(50+50*a.lever)+'%'
+    const temporary=a.savedLever!=null
+    const displayed=temporary?a.throttle:a.lever
+    const power='油门 '+Math.round(50+50*displayed)+'%'
     if(w>620){
       const mode=watch||control||a.manual||follow?tag:s.free?'自由飞行':jetName(a.jet)
       text(mode+(handling?(a.realistic?'  /  拟真':'  /  经典'):''),24,Y-7,small?12:15,control?blue:ice,'left')
@@ -215,7 +217,10 @@ export class Hud {
         if(sign<0){
           text(power,xx,iy-31,12,a.boosting?warm:ice)
           box(xx-30,iy-22,60,2,'#062031a8')
-          box(xx-30,iy-22,30+30*a.lever,2,a.boosting?warm:blue)
+          box(xx-30,iy-22,30+30*displayed,2,a.boosting?warm:blue)
+          if(a.savedLever!=null&&Math.abs(a.savedLever-a.lever)>.001){
+            text('预设 '+Math.round(50+50*a.savedLever)+'%',xx,iy-49,11,blue)
+          }
           // The arrow shows half a second of speed change on the tape.
           // Keep it outside the scale so it cannot cover the steering cue.
           const trend=clamp(-a.speedRate*3.6*.5*1.3,-55,55)
@@ -242,11 +247,16 @@ export class Hud {
         const v=position(a).set(a.vx,a.vy,a.vz).normalize()
         const p=view.project(position(a).addScaledVector(v,2000))
         // Merge with the cross when the velocity and nose agree.
-        if(!p.back&&p.x>20&&p.x<w-20&&p.y>compass+18&&p.y<h-66&&Math.hypot(p.x-x,p.y-y)>18){
+        const gap=Math.hypot(p.x-x,p.y-y)
+        const pedal=a.realistic&&Math.abs(a.pedal)>.08
+        if(!p.back&&p.x>20&&p.x<w-20&&p.y>compass+18&&p.y<h-66&&(gap>18||pedal&&gap>10)){
           const c='#78fff2'
-          circle(p.x,p.y,6,c,1.7)
-          line(p.x-15,p.y,p.x-6,p.y,c,1.7);line(p.x+6,p.y,p.x+15,p.y,c,1.7)
-          line(p.x,p.y-6,p.x,p.y-12,c,1.7)
+          if(gap<=18)circle(p.x,p.y,3,'#123340',1.4,c)
+          else{
+            circle(p.x,p.y,6,c,1.7)
+            line(p.x-15,p.y,p.x-6,p.y,c,1.7);line(p.x+6,p.y,p.x+15,p.y,c,1.7)
+            line(p.x,p.y-6,p.x,p.y-12,c,1.7)
+          }
         }
       }
       if(!view.glance&&!a.manual&&!a.returnTurn&&!a.returnDive&&((!watch&&!touch&&!follow&&!control)||(replay&&a.mouseAim&&view.goal))){
@@ -522,10 +532,10 @@ export class Hud {
     if(t<10&&!watch&&camera!==6&&!touch&&!small&&w>910){
       const k=this.keys
       const hint=gamepad?
-        '左摇杆  '+(a.manual?'滚转':'转向')+'与俯仰    LB / RB  偏航    LT / RT  减速与加速    '+k.level+'  回正    Esc  暂停':
+        '左摇杆  '+(a.manual?'滚转':'转向')+'与俯仰    LB / RB  偏航    LT / RT  调速    '+(s.free?'':'长按 Y  观察    ')+k.level+'  回正    Esc  暂停':
         s.free?
         k.dive+'  俯冲    '+k.pull+'  拉起    '+k.bankLeft+' / '+k.bankRight+'  滚转    '+k.yawLeft+' / '+k.yawRight+'  偏航    '+k.powerUp+' / '+k.powerDown+'  油门    '+k.look+'  环视    Esc  暂停':
-        k.fire+'  机炮     '+k.zoom+'  放大     '+k.missile+'  导弹     '+k.flare+'  诱饵     '+k.follow+'  跟随     Esc  暂停'
+        k.fire+'  机炮     '+k.zoom+'  放大     '+k.missile+'  导弹     '+k.flare+'  诱饵     '+k.follow+'  跟随     '+k.targetView+'  观察     Esc  暂停'
       g.save()
       g.globalAlpha=clamp(10-t,0,1)
       text(hint,mid,h-31,13,'#f4fcff')

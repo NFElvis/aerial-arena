@@ -1,5 +1,5 @@
 import {Matrix4,Quaternion,Vector3,type PerspectiveCamera} from 'three'
-import {clamp,position,type Plane} from './core.ts'
+import {clamp,openView,position,type Plane} from './core.ts'
 import {clearBoom} from './chase.ts'
 import {fleet} from './fleet.ts'
 
@@ -37,6 +37,7 @@ export class TargetView {
   private blend=0
   private rotation=new Quaternion()
   private up=sky.clone()
+  private framing=new Vector3()
 
   reset(){
     this.active=false
@@ -46,11 +47,10 @@ export class TargetView {
 
   // Start from the regular chase pose on each draw. Interpolate the camera
   // orientation and its LOCAL offset, never the absolute position in space.
-  apply(cam:PerspectiveCamera,a:Plane,b:Plane,time:number,held:boolean){
+  apply(cam:PerspectiveCamera,a:Plane,b:Plane,time:number,held:boolean,visible=held&&openView(a,b)){
+    held=held&&visible
     if(!held&&!this.active)return
-    const own=position(a),toward=position(b).sub(own)
-    const range=toward.length()
-    if(range<.01){this.reset();return}
+    const own=position(a)
     if(!this.active){
       this.rotation.copy(cam.quaternion)
       this.last=time
@@ -62,7 +62,25 @@ export class TargetView {
     const mix=this.blend**2*(3-2*this.blend)
     const chase=cam.quaternion.clone()
     const offset=cam.position.clone().sub(own).applyQuaternion(chase.clone().invert())
-    const forward=toward.multiplyScalar(1/range)
+    // Losing sight uses only our own chase pose and the last visible
+    // framing. Never update the orbit from a hidden opponent's position.
+    let goal=chase
+    if(held){
+      const toward=position(b).sub(own)
+      if(toward.lengthSq()<.0001){this.reset();return}
+      goal=this.frame(cam,a,toward,dt)
+    }
+    this.rotation.rotateTowards(goal,dt*10)
+    if(!held&&!mix&&this.rotation.angleTo(chase)<1e-6){this.reset();return}
+    cam.quaternion.copy(this.rotation)
+    offset.lerp(this.framing,mix)
+    cam.position.copy(own).add(offset.applyQuaternion(cam.quaternion))
+    cam.up.copy(sky).applyQuaternion(cam.quaternion)
+    clearBoom(cam,a,3.4)
+  }
+
+  private frame(cam:PerspectiveCamera,a:Plane,toward:Vector3,dt:number){
+    const range=toward.length(),forward=toward.multiplyScalar(1/range)
     // Transport up through vertical passes instead of flipping a world-up
     // lookAt at the pole. Gently level the horizon away from the pole.
     this.up.projectOnPlane(forward)
@@ -83,13 +101,7 @@ export class TargetView {
     const distance=halfHeight/Math.tan(cam.fov*Math.PI/360)
     const h=Math.min(range*.3,halfHeight*.45)
     const ray=forward.multiplyScalar(Math.sqrt(1-(h/range)**2)).addScaledVector(this.up,-h/range)
-    const goal=held?new Quaternion().setFromRotationMatrix(new Matrix4().lookAt(origin,ray,this.up)):chase
-    this.rotation.rotateTowards(goal,dt*10)
-    if(!held&&!mix&&this.rotation.angleTo(chase)<1e-6){this.reset();return}
-    cam.quaternion.copy(this.rotation)
-    offset.lerp(new Vector3(0,h,distance),mix)
-    cam.position.copy(own).add(offset.applyQuaternion(cam.quaternion))
-    cam.up.copy(sky).applyQuaternion(cam.quaternion)
-    clearBoom(cam,a,3.4)
+    this.framing.set(0,h,distance)
+    return new Quaternion().setFromRotationMatrix(new Matrix4().lookAt(origin,ray,this.up))
   }
 }

@@ -3,7 +3,7 @@ import * as T from 'three'
 import {Jet,haloMap} from './jet.ts'
 import {FrameBudget} from './budget.ts'
 import {createWorld} from './world.ts'
-import {ahead,position,orientation,HZ,type Match,type Slot} from './core.ts'
+import {ahead,position,orientation,openView,HZ,type Match,type Slot} from './core.ts'
 import {overview,placeOverhead,type Overhead} from './overhead.ts'
 import {Rush} from './rush.ts'
 import {TargetView} from './targetView.ts'
@@ -43,6 +43,7 @@ export class View{
   private mistColor=new T.Color()
   goal:{x:number,y:number,back:boolean}|null=null
   glance=false
+  rivalVisible?:boolean
   targetView=new TargetView()
   camera=new T.PerspectiveCamera(57,1,.35,48000)
   overheadCam=new T.OrthographicCamera(-1,1,1,-1,1,48000)
@@ -109,7 +110,8 @@ export class View{
       held=false
       this.targetView.reset()
     }
-    const tracking=held||this.targetView.active
+    this.rivalVisible=held?openView(a,s.p[1-id]):undefined
+    const tracking=!!this.rivalVisible||this.targetView.active
     if(tracking)mode=0
     const first=mode===3||mode===6
     const inside=mode===6&&!orbit&&!end
@@ -158,7 +160,7 @@ export class View{
       cam.lookAt(p.clone().addScaledVector(dir,1.9))
     }else{
       chase(cam,a,t,narrow,steady,first,inside,this.ride,airAtFocus.inside,handling?this.height:0)
-      if(tracking)this.targetView.apply(cam,a,s.p[1-id],t,held)
+      if(tracking)this.targetView.apply(cam,a,s.p[1-id],t,held,this.rivalVisible)
       else if(glance)glanceFrom(cam,a,freeLook,first)
     }
     if(!this.map){
