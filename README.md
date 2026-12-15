@@ -2,7 +2,15 @@
 
 原创的浏览器 3D 飞行对战游戏。可以用键鼠驾驶、观看电脑对决，也可以编写 JavaScript 飞行程序，在回放中接管战机。
 
-**当前版本 0.22.2** · 5 架战机 · 6 张地图 · 低、中、高三档对手 · 单文件离线运行
+**当前版本 0.22.5** · 5 架战机 · 6 张地图 · 低、中、高三档对手 · 单文件离线运行
+
+[隼影边界试飞，按 T 接管](http://127.0.0.1:4179/?silent=1&tour=coast&route=boundary&physics=realistic&frame=360) · [俯视看越界](http://127.0.0.1:4179/?silent=1&tour=coast&route=boundary&physics=realistic&view=top&frame=765) · [边界实测](docs/reports/flight-v22-5.md)
+
+靠近场地外沿，会看到沿真实边界延伸的金色虚线。按当前速度和航向直飞，预计 10 秒内越界就显示距离和时间，剩 4 秒时转为橙红色。小地图上浅红色一侧为界外，青色箭头指向场内。
+
+同一开局试飞　[低 · 雏燕](http://127.0.0.1:4179/?fly=duel&level=rookie&map=coast&physics=realistic&seed=1237) · [中 · 游隼](http://127.0.0.1:4179/?fly=duel&level=hunter&map=coast&physics=realistic&seed=1237) · [高 · 夜枭](http://127.0.0.1:4179/?fly=duel&level=ace&map=coast&physics=realistic&seed=1237)
+
+新版电脑驾驶仅用于双方都是默认挂载的拟真隼影。[霜脊峡湾逆转回放](http://127.0.0.1:4179/?watch=duel&blue=ace&red=hunter&seed=2&map=fjord&physics=realistic&view=top&frame=2040&silent=1) · [三档对战实测](docs/reports/flight-v22-3.md)
 
 [分项音量](http://127.0.0.1:4179/?settings=voice) · [飞行音效与静音实测](docs/reports/flight-v22-2.md)
 
@@ -16,11 +24,11 @@
 
 [直接驾驶隼影](http://127.0.0.1:4179/?fly=free&map=coast&jet=falcon&physics=realistic) · [连续转向和倒飞](http://127.0.0.1:4179/?tour=coast&route=bank&physics=realistic&rate=0.5) · [17 秒鼠标试飞](http://127.0.0.1:4179/?tour=coast&route=tracking&physics=realistic) · [带左翼损伤接管](http://127.0.0.1:4179/?tour=coast&route=leftWing&physics=realistic&frame=325) · [连续转向与素材审核](docs/reports/flight-v21.md)
 
-[座舱告警](http://127.0.0.1:4179/?settings=voice)支持中文、英语、俄语和仅提示音。八类共 24 条短句随离线网页提供，每种语言的八句来自同一套录音。自动语音只在驾驶时启用。
+[座舱告警设置](http://127.0.0.1:4179/?settings=voice)中可选择「标准座舱」（中文、英语、俄语）或「优香 2.0」（中文、英语、日语）。两包各 24 条，分别记忆语言，都有仅提示音选项。打开设置和切换语音包时不会自动试听。自动语音只在驾驶时启用。详见[语音包验收](docs/reports/flight-v22-4.md)。
 
 [静音试玩](http://127.0.0.1:4179/?silent=1) · [本地曲库](http://127.0.0.1:4179/?settings=music) · [红方接管练习入口](http://127.0.0.1:4179/?watch=duel&map=coast&physics=realistic&seed=1237&frame=646&silent=1) · [隼影速度实测与独立试玩](docs/reports/flight-v21-1.md)
 
-本机曲库可选 10 首精选，支持试听、顺序连播和单曲循环。首次使用时手动开启「飞行和回放时播放音乐」。精选由本机服务按需读取，不占手动导入名额。普通离线文件和源码不含个人曲库。本机配置了精选后，构建完执行 `node tools/personal-copy.mjs` 可单独生成仅在本机使用的 `dist/personal.html`。
+本机曲库支持试听、顺序连播和单曲循环。首次使用时手动开启「飞行和回放时播放音乐」。精选由本机服务按需读取，曲目数量取决于本机清单，不占手动导入名额。普通离线文件和源码不含个人曲库。本机配置了精选后，构建完执行 `node tools/personal-copy.mjs` 可单独生成仅在本机使用的 `dist/personal.html`。
 
 大厅选难度即可出战，正常开局统一使用同一套飞行规则。自由飞行适合练习，战机与地图里可以换机、换空域和挂载。想看两架飞机交手或编写自己的飞行程序，请进「AI 观战」。对战中按 J 回看最近十秒，观战和回放按 T 接管。
 
@@ -92,7 +100,7 @@ npm run dev
 | 入口 | 负责的内容 |
 | --- | --- |
 | [src/main.ts](src/main.ts) · [index.html](index.html) · [样式](src/style.css) | 大厅、设置、开局、地址参数、对局时钟、暂停和接管 |
-| [src/core.ts](src/core.ts) · [机型](src/fleet.ts) · [配置](src/catalog.ts) | 每秒 60 步的固定模拟、内置飞行员、状态与结束条件 |
+| [src/core.ts](src/core.ts) · [隼影驾驶](src/falconPilot.ts) · [机型](src/fleet.ts) · [配置](src/catalog.ts) | 每秒 60 步的固定模拟、内置飞行员、状态与结束条件 |
 | [src/aero.ts](src/aero.ts) · [src/flight.ts](src/flight.ts) · [src/separation.ts](src/separation.ts) | 拟真飞行的气动力、过载与辅助操控，经典转向、速度预警和双机接触后的分离 |
 | [刚体运动](src/rigidBody.ts) · [机体参数](src/airdata.ts) · [部件损伤](src/damage.ts) | 三轴运动、操纵力矩、部件耐久与性能变化 |
 | [试飞对照页](src/flightLab.ts) · [记录](docs/reports/flight-v18.json) · [试飞脚本](tools/flight-compare.mjs) | 0.18.0 存档。当前鼠标测试使用 [pointer-run.mjs](tools/pointer-run.mjs)，构建和游玩无需外部仓库 |
@@ -100,6 +108,7 @@ npm run dev
 | [地形](src/terrain.ts) · [地图](src/regions.ts) · [峰林](src/pillars.ts) · [碰撞](src/projectiles.ts) | 共用的地形高度、场景障碍和接触判定 |
 | [视图](src/view.ts) · [世界](src/world.ts) · [战机](src/jet.ts) · [环境光](src/radiance.ts) | Three.js（三维渲染库）绘制环境和机体，按当前视点更新光照 |
 | [镜头](src/chase.ts) · [俯视](src/overhead.ts) · [仪表](src/hud.ts) · [提示](src/warning.ts) | 视角与二维信息层 |
+| [边界预报](src/boundary.ts) · [飞行标线](src/boundaryFence.ts) · [俯视标注](src/mapHud.ts) | 估算沿当前航迹越界的距离和时间，在飞行画面与地图上标出同一条圆弧 |
 | [音效](src/sound.ts) · [分项音量](src/mixer.ts) · [短音](src/impactAudio.ts) · [后台准备](src/effectWorker.ts) · [曲库播放](src/localPlayback.ts) | 飞行与回放中的声场、独立配乐和声音设置 |
 | [涂装](src/livery.ts) · [场景动态](src/landscapeMotion.ts) · [引擎声](src/engineAudio.ts) | 机型标志、地图中的运动细节和飞行音效 |
 | [试飞](src/tour.ts) · [预演](src/exhibition.ts) · [插值](src/interpolate.ts) | 可复现航线、指定时刻的对局和流畅回放 |

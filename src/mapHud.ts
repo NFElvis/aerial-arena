@@ -2,6 +2,7 @@ import {fleet} from './fleet.ts'
 import {skyDist,type Match,type Slot,HZ} from './core.ts'
 import {arenas,kitName} from './catalog.ts'
 import {mapTrail,type Overhead} from './overhead.ts'
+import {boundaryLabel,boundaryState,drawPerimeter} from './boundary.ts'
 
 const colors=['#66e6ff','#ff8266']
 const ink='#031423'
@@ -29,6 +30,9 @@ export function drawMap(g:CanvasRenderingContext2D,s:Match,history:Match[],map:O
     g.strokeStyle=outline;g.lineWidth=1;g.stroke()
   }
   const ids:Slot[]=s.free?[0]:focus===0?[1,0]:[0,1]
+  const edge=boundaryState(s.p[focus]),edgeColor=edge.urgent?'#ff925d':'#ffd276'
+  const center=map.project({x:0,z:0})
+  drawPerimeter(g,center.x,center.y,1/map.mpp,Math.max(w,h),edgeColor)
   // Render each past path under both labels. Short segments fade with age.
   for(const k of ids){
     const route=mapTrail(s,history,k,map),c=colors[k],p=points[k]
@@ -79,6 +83,14 @@ export function drawMap(g:CanvasRenderingContext2D,s:Match,history:Match[],map:O
     text(speed+(compact?' / ':' km/h   ')+height+' m',x+margin,y+(compact?24:30),compact?10:12,white,'left',true)
   }
   const tiny=w<530
+  const notice=boundaryLabel(edge)
+  if(notice){
+    const x=tiny?12:22,y=y0+(tiny?37:fps?58:39)
+    const label=s.free?notice:(focus?'红方  ':'蓝方  ')+notice
+    g.font='bold 12px "Microsoft YaHei UI", sans-serif'
+    panel(x,y-12,Math.ceil(g.measureText(label).width)+20,24,edgeColor)
+    text(label,x+10,y,12,edgeColor)
+  }
   if(!tiny){
     text((replay?'回放':'观战')+'  /  '+arenas[s.p[0].map].name,22,y0-9,15)
     text('俯视  /  '+(map.wide?'广域':'自动取景'),22,y0+12,12)

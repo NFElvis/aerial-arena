@@ -12,6 +12,7 @@ node_modules/
 /vws/
 # Player-provided soundtrack files are for local playback on this machine.
 /music/
+/music.7z
 /coverage/
 /.nyc_output/
 /test-results/

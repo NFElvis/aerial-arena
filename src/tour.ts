@@ -3,6 +3,7 @@ import {configure,type Selection,type Arena} from './catalog.ts'
 import {SkyCursor} from './steering.ts'
 import {FlightControls} from './controls.ts'
 import {trimStart} from './aero.ts'
+import {boundaryState} from './boundary.ts'
 import {applyWear,durability,type Component} from './damage.ts'
 
 // A virtual pilot uses the same direction cursor and control limits as the player.
@@ -52,7 +53,7 @@ const faults:Record<keyof typeof faultTitles,Component|null>={
   intact:null,leftWing:'port',rightWing:'starboard',powerLoss:'engine',tailLoss:'tail',hullLoss:'hull'
 }
 const routeTitles={...faultTitles,tour:'低空试飞',skim:'超低空',cloud:'穿云试飞',speed:'高速试飞',handling:'操控对照',
-  tracking:'隼影 · 鼠标试飞',power:'隼影 · 满油门试飞',ridge:'隼影 · 雪峰试飞',bank:'隼影 · 连续转向',survey:'高空俯冲',edge:'高速回场',loop:'垂直回环'}
+  tracking:'隼影 · 鼠标试飞',power:'隼影 · 满油门试飞',ridge:'隼影 · 雪峰试飞',bank:'隼影 · 连续转向',survey:'高空俯冲',edge:'高速回场',boundary:'隼影 · 空域边界',loop:'垂直回环'}
 export type FlightRoute=keyof typeof routeTitles
 export function flightRoute(input?:string|null):FlightRoute{
   return input&&Object.hasOwn(routeTitles,input)?input as FlightRoute:'tour'
@@ -60,6 +61,8 @@ export function flightRoute(input?:string|null):FlightRoute{
 function itinerary(frames:Match[],route:FlightRoute,chapters:number[]){
   const [keys,labels]=Object.hasOwn(faults,route)
     ?[['start','boost','bank','pull'],['平飞','加力','滚转','拉起']]
+    :route==='boundary'
+    ?[['notice','turn','outside','inside'],['预警','转向提示','越界','回场']]
     :route==='edge'
     ?[['out','auto','release','inside'],['冲出','返航','交还','回场']]
     :route==='loop'
@@ -343,6 +346,22 @@ function surveyTour(config:Selection){
   return itinerary(frames,'survey',[0,2*HZ,5*HZ])
 }
 
+// Oblique approach in level flight, with only the normal return assist.
+function boundaryTour(){
+  const s=create(true,92,{physics:'realistic',map:'coast',blue:{jet:'falcon'}}),a=s.p[0]
+  Object.assign(a,{x:1600,z:-3150,y:1300,yaw:.36,speed:1000/3.6,throttle:1,lever:1})
+  trimStart(a)
+  const frames=[clone(s)],marks:number[]=[]
+  for(let tick=0;tick<36*HZ;tick++){
+    step(s,[{lever:1},{}])
+    frames.push(clone(s))
+    const b=boundaryState(a)
+    if([b.approaching,b.urgent,b.outside,!b.outside][marks.length])marks.push(s.tick)
+    if(marks.length===4&&s.tick>=marks[3]+2*HZ)break
+  }
+  return itinerary(frames,'boundary',marks)
+}
+
 // These two manoeuvres start over the same open channel at full throttle.
 // Detect chapters from observed events so the player can take over exactly
 // at hand-back even when a different airframe changes the timing.
@@ -397,6 +416,7 @@ function componentTour(route:keyof typeof faults){
 }
 
 export function flyTour(route:FlightRoute,config:Selection){
+  if(route==='boundary')return boundaryTour()
   if(route==='ridge')return ridgeTour()
   if(route==='power')return powerTour()
   if(route==='tracking'||route==='bank')return trackingTour(route)

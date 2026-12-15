@@ -11,7 +11,7 @@ import {FlightMouse,WindowStart,type LockState} from './mouseLock.ts'
 import {flyTour,flightRoute,trackingCue,powerCue,type FlightRoute} from './tour.ts'
 import {rangeStatus,capacity,arenas,arenaIds,fromLink,missiles,configure,kitName,type Setup} from './catalog.ts'
 import {hangar} from './hangar.ts'
-import {clipPosition,duelOpening,exhibition,exhibitionPilots} from './exhibition.ts'
+import {clipPosition,difficulties,duelOpening,exhibition,exhibitionPilots,playerOpening} from './exhibition.ts'
 import {pickOverhead} from './overhead.ts'
 import {highlights,practicePoint,type SceneMark} from './chapters.ts'
 import {View,views} from './view.ts'
@@ -19,7 +19,8 @@ import {Hud,clock} from './hud.ts'
 import {Sound} from './sound.ts'
 import {mixDefaults,type Group} from './mixer.ts'
 import {librarySettings} from './librarySettings.ts'
-import {cockpitIndicators,alertLabels as sampleLabels,type AlertCue,type VoiceLanguage} from './cockpitAlerts.ts'
+import {cockpitIndicators,alertLabels as sampleLabels,type AlertCue} from './cockpitAlerts.ts'
+import {packIds,savedPack,savedVoice,voiceNames,voicePacks} from './voicePacks.ts'
 import type {AlertStatus} from './cockpitAudio.ts'
 import {Program} from './runtime.ts'
 
@@ -58,7 +59,7 @@ let beforeReplay:ReturnType<typeof replayOrigin>|undefined
 let dirty=true
 const brains:(Program|undefined)[]=[]
 const actions:[Action,Action]=[{},{}]
-const players:Pilot[]=['rookie','hunter','ace']
+const players=difficulties
 const titles=['低 · 雏燕','中 · 游隼','高 · 夜枭']
 const label=(p:Choice)=>p==='customB'?'程序 B':p==='custom'?'程序 A':calls[p]
 const names=()=>tour?[tour.title,'']:demo?['蓝方','夜枭']:run.pilots.map(label)
@@ -110,10 +111,21 @@ function resize(){
   dirty=true
 }
 const library=librarySettings(sound,read,save)
+const packSelect=$<HTMLSelectElement>('alertPack')
 const language=$<HTMLSelectElement>('alertLanguage')
-const savedVoice=read('voice','zh')
-language.value=savedVoice==='en'||savedVoice==='ru'||savedVoice==='off'?savedVoice:'zh'
-sound.setVoice(language.value as VoiceLanguage)
+let voicePack=savedPack(read('voicePack','standard'))
+const rememberedVoices=new Map(packIds.map(id=>[id,savedVoice(id,read(voicePacks[id].key,''))]))
+for(const id of packIds)packSelect.add(new Option(voicePacks[id].name,id))
+function applyVoicePack(){
+  packSelect.value=voicePack
+  const voice=rememberedVoices.get(voicePack)!
+  language.replaceChildren()
+  for(const id of [...voicePacks[voicePack].ids,'off'] as const)
+    language.add(new Option(voiceNames[id],id))
+  language.value=voice
+  sound.setVoice(voice)
+}
+applyVoicePack()
 let sample:AlertStatus='idle'
 const alertSamples=(Object.keys(sampleLabels) as AlertCue[]).map(cue=>{
   const button=document.createElement('button')
@@ -163,10 +175,19 @@ for(const group of Object.keys(mixDefaults) as Group[]){
     if(!save(key,slider.value))write('alertHint','设置仅在本页生效。')
   }
 }
-language.onchange=()=>{
-  sound.setVoice(language.value as VoiceLanguage)
+packSelect.onchange=()=>{
+  sound.stopPreview()
+  voicePack=savedPack(packSelect.value)
+  applyVoicePack()
   sample='idle';showSamples()
-  if(!save('voice',language.value))write('alertHint','设置仅在本页生效。')
+  if(!save('voicePack',voicePack))write('alertHint','设置仅在本页生效。')
+}
+language.onchange=()=>{
+  const voice=savedVoice(voicePack,language.value)
+  rememberedVoices.set(voicePack,voice)
+  sound.setVoice(voice)
+  sample='idle';showSamples()
+  if(!save(voicePacks[voicePack].key,voice))write('alertHint','设置仅在本页生效。')
 }
 function showSound(){
   const on=input('audio').checked
@@ -848,8 +869,10 @@ function draw(){
     tour?.route==='power'?powerCue(s.tick):tracking?trackingCue(s.tick,tour?.route==='bank'):''
   const handling=tracking||tour?.route==='handling'
   const indicators=driving()&&focus===livePlayer?cockpitIndicators(rendered,focus):undefined
-  view.draw(rendered,run.frames,focus,camera,orbit,input('stable').checked,controls.viewAngles(rendered.p[focus]),replay?.53:outro,driving()?dest:undefined,
-    !paused&&!loading&&!modal&&input('groundMotion').checked,renderTick,handling&&!clean)
+  // Do not flash an AI's internal steering cue on and off in a replay.
+  const recordedCursor=run.free||demo||run.pilots[focus]==='user'&&s.tick>=(run.takenAt??0)
+  view.draw(rendered,run.frames,focus,camera,orbit,input('stable').checked,controls.viewAngles(rendered.p[focus]),replay?.53:outro,driving()?dest:recordedCursor?undefined:null,
+    !paused&&!loading&&!modal&&input('groundMotion').checked,renderTick,handling&&!clean,!clean)
   hud.draw(rendered,view,focus,camera,names(),watching(),replay,clean,run.frames,autoFollow,input('fps').checked?fps:0,touch&&!watching(),controlLabel(),showCue(),tracking||input('flightPath').checked,
     keyset.has('ease')&&!keyset.has('level'),handling,gesture,indicators)
   if(bench)stats.textContent='绘制 '+fps+' FPS · 屏幕回调 '+refreshRate+' Hz · 主线程 '+(performance.now()-startFrame).toFixed(1)+' ms · '+view.renderer.info.render.calls+' 调用 · '+view.renderer.info.render.triangles+' 面 · 3D '+Math.round(view.budget.scale*100)+'% · 游戏 '+(s.tick/HZ).toFixed(2)+' s · 空场 '+idleRate+' FPS'
@@ -1173,7 +1196,12 @@ if(sharedTour||['duel','compare'].includes(link.get('watch')??'')||['free','duel
   }
   else if(link.get('watch')==='compare')void start(['user','ace'],false,6,undefined,'compare',link)
   else if(sharedTour)void start(['user','rookie'],true,92,undefined,flightRoute(link.get('route')),link)
-  else void start(['user',players[level]],link.get('fly')==='free',1237,undefined,undefined,link)
+  else if(link.get('fly')==='duel'){
+    const {seed,opponent}=playerOpening(link)
+    pick(players.indexOf(opponent))
+    void start(['user',opponent],false,seed,undefined,undefined,link)
+  }
+  else void start(['user',players[level]],true,1237,undefined,undefined,link)
 }else if(['jets','chart','arms'].includes(link.get('hangar')??''))openHangar(link.get('hangar')!=='arms',link)
 else if(link.get('settings')==='keys')editKeys()
 else if(link.get('settings')==='voice')dialog('settings')

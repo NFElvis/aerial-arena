@@ -16,6 +16,7 @@ import {WingCloud} from './wingCloud.ts'
 import {Wake} from './airflow.ts'
 import {type Airframe} from './fleet.ts'
 import {Cockpit} from './cockpit.ts'
+import {BoundaryFence} from './boundaryFence.ts'
 const Y=new T.Vector3(0,1,0)
 const V=T.Vector3
 export const views=['追尾','电影','俯视','机首','左翼下','右翼下','座舱','伴飞']
@@ -30,6 +31,7 @@ export class View{
   scene=new T.Scene()
   fx=new Effects(this.scene)
   rush=new Rush()
+  private boundary=new BoundaryFence()
   weather=new Weather()
   air=new Atmosphere(this.weather)
   heatHaze=true
@@ -62,7 +64,7 @@ export class View{
     this.renderer.toneMappingExposure=.96
     this.renderer.info.autoReset=false
     this.world=createWorld(this.scene,this.weather,this.renderer,this.light,onEnvironmentReady)
-    this.scene.add(this.rush,this.camera,...this.wingClouds)
+    this.scene.add(this.rush,this.camera,this.boundary,...this.wingClouds)
     for(let i=0;i<2;i++){
       for(let j=0;j<2;j++){
         const wake=new Wake();this.scene.add(wake);this.wakes.push(wake)
@@ -90,7 +92,7 @@ export class View{
     n.applyMatrix4(cam.projectionMatrix)
     return {x:(n.x+1)*.5*this.width,y:(1-n.y)*.5*this.height,back}
   }
-  draw(s:Match,history:Match[],id:Slot,mode:number,orbit:number,steady:boolean,freeLook:ViewAngles=[0,0],outro=0,live?:SkyCursor,inMotion=false,renderTick=s.tick,handling=false){
+  draw(s:Match,history:Match[],id:Slot,mode:number,orbit:number,steady:boolean,freeLook:ViewAngles=[0,0],outro=0,live?:SkyCursor|null,inMotion=false,renderTick=s.tick,handling=false,showGuides=false){
     const a=s.p[id],t=renderTick/HZ
     // A seek can jump directly into a different cloud bank. Camera,
     // lighting and trails must all use the weather at the requested time.
@@ -113,6 +115,7 @@ export class View{
     this.glance=!!orbit||glance
     this.goal=null
     this.map=mode===2&&!orbit&&!end?overview(s,history,this.width,this.height,this.wideMap):null
+    this.boundary.update(a,showGuides&&!this.map&&!end)
     cam.up.copy(Y)
     if(end){
       const lost=s.p[0].life<=0?s.p[0]:s.p[1],center=position(lost)
@@ -153,14 +156,14 @@ export class View{
       cam.updateMatrixWorld()
     }
     const lens=this.map?this.overheadCam:cam
-    if((live?live.active:a.mouseAim)&&!this.glance&&!end&&(mode===0||first)){
+    if(live!==null&&(live?live.active:a.mouseAim)&&!this.glance&&!end&&(mode===0||first)){
       const nose=this.project(p.clone().addScaledVector(dir,2000))
       this.goal=steeringCue(a,this.width,this.height,mode,steady,nose,live)
     }
     this.renderer.info.reset()
     this.relief=this.world(t,lens,this.quality,s,!!this.map,id,airAtFocus)
     this.rush.update(a,inMotion&&!steady&&!end&&!glance&&!orbit&&this.quality>0&&a.zoom<.08&&(mode===0||first),airAtFocus.inside)
-    let volume=false
+    let overlay=this.boundary.visible
     for(const j of [0,1] as const){
       const cloud=this.wingClouds[j]
       cloud.visible=false
@@ -187,7 +190,7 @@ export class View{
         jet.detail(this.map?Infinity:this.height*9*cam.projectionMatrix.elements[5]/Math.max(1,distance))
         const showMist=this.condensation&&!this.map&&!end
         const blend=cloud.prepare(unit,t,cam,this.weather,this.air.depth,this.quality,this.budget.scale,showMist,local)
-        volume=volume||cloud.visible
+        overlay=overlay||cloud.visible
         jet.update(unit,t,local.humidity,this.mistColor,showMist?1-blend:0)
       }
       if(!this.map)for(const p of jet.plumes)p.material.uniforms.heat.value*=1-.13*local.inside
@@ -204,7 +207,7 @@ export class View{
     if(this.map)this.renderer.render(this.scene,lens)
     else{
       const flow=inMotion&&!steady&&!end&&!this.glance&&a.zoom<.02&&(mode===0||first)&&this.quality>0
-      this.air.draw(this.renderer,this.scene,cam,this.jets,s,t,this.heatHaze&&this.quality>0&&!steady,flow?a:undefined,volume,this.wakes,id)
+      this.air.draw(this.renderer,this.scene,cam,this.jets,s,t,this.heatHaze&&this.quality>0&&!steady,flow?a:undefined,overlay,this.wakes,id)
     }
   }
 }
