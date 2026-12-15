@@ -1,7 +1,8 @@
 import {fleet} from './fleet.ts'
 import {noiseStream} from './audioDsp.ts'
 import {engineBed,motorMix,windBed} from './engineAudio.ts'
-import {guns,missiles} from './catalog.ts'
+import {missiles,type Gun} from './catalog.ts'
+import {effectRate,impactSample} from './impactAudio.ts'
 import {clamp,type Match,type Slot} from './core.ts'
 import {crossing} from './terrain.ts'
 import {CockpitAudio,type AlertStatus} from './cockpitAudio.ts'
@@ -57,6 +58,7 @@ export class Sound{
   private idleTimer=0
   private random=noiseStream(799)
   private tones=new Map<AudioScheduledSourceNode,GainNode>()
+  private impacts=new Map<string,AudioBuffer>()
   private tail?:Layer
   private passing?:{jet:AudioBufferSourceNode,whine:OscillatorNode,pan:StereoPannerNode,level:GainNode,eq:BiquadFilterNode}
   private lastTouch=20
@@ -169,7 +171,7 @@ export class Sound{
     eq.type='lowpass';eq.Q.value=.38
     jet.connect(eq).connect(pan).connect(level).connect(sfx);jet.start(0,1.705)
     const whine=c.createOscillator(),tint=c.createGain()
-    whine.type='triangle';tint.gain.value=.115
+    whine.type='triangle';tint.gain.value=.05
     whine.connect(tint).connect(pan);whine.start()
     this.passing={jet,pan,level,eq,whine}
     const noise=this.buffer=c.createBuffer(2,3*32000,32000)
@@ -184,7 +186,7 @@ export class Sound{
       src.connect(eq).connect(stereo).connect(volume).connect(sfx)
       return {eq,volume,stereo}
     }
-    this.air=layer(.91);this.pass=layer(1.45);this.strain=layer(1.4);this.tail=layer(.52)
+    this.air=layer(.81);this.pass=layer(.94);this.strain=layer(1.15);this.tail=layer(.52)
     const tone=c.createOscillator(),amp=c.createGain()
     tone.setPeriodicWave(c.createPeriodicWave(new Float32Array(5),new Float32Array([0,1,.32,.114,.059])))
     tone.frequency.value=345;amp.gain.value=0
@@ -225,6 +227,24 @@ export class Sound{
     src.connect(filter).connect(amp)
     src.start(t,(this.random()+1)*.5*(this.buffer.duration-length))
     this.playOnce(src,amp,pan,true,t+length)
+  }
+  private impact(kind:Gun,shot:number){
+    const c=this.ctx
+    if(!c||c.state!=='running')return
+    const take=shot%4,key=kind+take
+    let buffer=this.impacts.get(key)
+    if(!buffer){
+      const sample=impactSample(kind,take)
+      buffer=c.createBuffer(1,sample.length,effectRate)
+      buffer.copyToChannel(sample,0)
+      this.impacts.set(key,buffer)
+    }
+    const src=c.createBufferSource(),amp=c.createGain()
+    src.buffer=buffer
+    src.connect(amp)
+    const t=c.currentTime
+    src.start(t)
+    this.playOnce(src,amp,kind==='pod'?(take%2?.32:-.32):0,true,t+buffer.duration+.006)
   }
   explosion(){
     this.burst(3900,90,.58,1.54);this.tone(98,27,.159,.92,0,0,.194)
@@ -269,7 +289,7 @@ export class Sound{
     this.library.flight(!!quiet||a.hitAge<.55||a.touchAge<.42||a.stall>.44||s.winner!==null)
     const building=live?.alert.stage==='building'
     const m=motorMix(a,inside),wobble=Math.sin(s.tick*.81)*a.engine
-    this.events!.gain.setTargetAtTime(inside?.58:.91,t,.03)
+    this.events!.gain.setTargetAtTime((inside?.56:.87)*(quiet?.62:1),t,.034)
     const alive=a.life>0
     const frame=s.tick/60
     const pressure=1+.046*Math.sin(frame*9.2)+.032*Math.sin(frame*15.1)
@@ -280,15 +300,15 @@ export class Sound{
     this.breeze!.gain.setTargetAtTime(m.wind*(alive?(quiet?.7:1):.14),t,.114)
     this.wind!.frequency.setTargetAtTime(m.rush,t,.105)
     this.turbine!.tone.frequency.setTargetAtTime(m.pitch+wobble*54,t,.271)
-    this.turbine!.volume.gain.setTargetAtTime(alive?m.whistle*pressure:0,t,.15)
+    this.turbine!.volume.gain.setTargetAtTime(alive?m.whistle*pressure*(quiet?.43:1):0,t,.15)
     this.tail!.eq.frequency.setTargetAtTime(m.burner,t,.15)
-    this.tail!.volume.gain.setTargetAtTime(alive?m.heat*pressure:0,t,.059)
+    this.tail!.volume.gain.setTargetAtTime(alive?m.heat*pressure*(quiet?.65:1):0,t,.059)
     this.strain!.eq.frequency.setTargetAtTime(149+68*a.load+48*a.wing,t,.064)
-    this.strain!.volume.gain.setTargetAtTime((alive?m.strain:0)*(1+.31*Math.sin(42*frame)+.18*Math.sin(62*frame)),t,.026)
+    this.strain!.volume.gain.setTargetAtTime((alive?m.strain:0)*(quiet?.55:1)*(1+.21*Math.sin(42*frame)+.11*Math.sin(62*frame)),t,.044)
     this.strain!.stereo.pan.setTargetAtTime(m.buffetPan,t,.05)
     const pass=passMix(s,id)
     this.pass!.eq.frequency.setTargetAtTime(pass.frequency,t,.014)
-    this.pass!.volume.gain.setTargetAtTime(pass.volume*(inside?.49:1),t,pass.volume?.009:.048)
+    this.pass!.volume.gain.setTargetAtTime(pass.volume*(inside?.38:.75),t,pass.volume?.013:.056)
     this.pass!.stereo.pan.setTargetAtTime(pass.pan,t,.014)
     const mix=airMix(s,id)
     this.air!.eq.frequency.setTargetAtTime(mix.frequency,t,.064)
@@ -317,17 +337,11 @@ export class Sound{
       if(!this.channel&&a.channel)this.tone(613,922,.033,.14)
       if(this.channel&&!a.channel&&a.flight)this.tone(610,218,.046,.32)
       if(a.overheat&&!this.overheat){
-        this.tone(188,66,.085,.21);this.burst(5120,730,.17,.78)
+        this.tone(188,66,.056,.21);this.burst(2820,630,.123,.67)
       }
       if(a.drain&&!this.drain)this.tone(540,71,.053,.67)
-      if(a.shots>this.shots){
-        const pitch=guns[a.gun].tone
-        this.tone(pitch,41,a.gun==='stream'?.064:.11,a.gun==='heavy'?.22:.1)
-        this.burst(pitch*20,150,a.gun==='stream'?.13:.21,a.gun==='heavy'?.26:.135)
-        this.burst(5900,970,a.gun==='pod'?.16:.066,.042)
-        if(a.gun==='heavy'||a.gun==='pod')this.burst(520,77,.27,.35)
-      }
-      if(a.hits>this.hits)this.burst(3900,1370,.082,.13)
+      if(a.shots>this.shots)this.impact(a.gun,a.shots)
+      if(a.hits>this.hits)this.burst(2850,780,.079,.14)
       if(a.rocketHits>this.heavyHits){
         this.tone(268,59,.092,.45);this.burst(2130,112,.29,.74)
         if(a.splashAge<.42){this.tone(89,28,.119,.63);this.burst(3700,90,.31,.93)}
@@ -338,18 +352,18 @@ export class Sound{
       if(a.life<this.lastLife&&!a.crashed){
         if(a.impact===2)this.tone(66,29,.125,.55)
         const side=a.hitPart==='port'?-.69:a.hitPart==='starboard'?.69:0
-        this.burst(6840,605,.185,.101,side)
-        this.tone(110,37,.045,.21,side);this.burst(1850,273,a.impact===2?.4:.145,a.impact===2?.74:.16,side)
-        this.tone(624,382,.031,.134,side,.01)
+        this.burst(3280,445,.142,.12,side)
+        this.burst(1450,175,a.impact===2?.33:.152,a.impact===2?.74:.23,side)
+        this.burst(550,130,.142,.22,side,.031)
       }
       if(a.rockets<this.rockets){
         const m=missiles[a.missile]
-        this.burst(6400,170,.27,m.flight/116);this.tone(152,47,.061,.411)
+        this.burst(3400,170,.21,m.flight/116);this.tone(152,47,.041,.411)
         if(m.cost===2)this.tone(171,460,.041,.72)
         if(a.missile==='pulse')this.tone(1400,270,.037,.62)
       }
-      if(a.flares<this.flares)this.burst(7000,1520,.145,.45)
-      if(a.lock===missiles[a.missile].lock&&this.lock<missiles[a.missile].lock)this.tone(855,1380,.058,.16,0,0,.061)
+      if(a.flares<this.flares)this.burst(3570,920,.112,.45)
+      if(a.lock===missiles[a.missile].lock&&this.lock<missiles[a.missile].lock)this.tone(680,958,.038,.13,0,0,.047)
       // The cockpit owns all spoken alerts and their matching beeps.
       // Only a brief early indication precedes the confirmed states.
       if(building&&!this.building&&!callout&&t-this.lastWarn>.55){

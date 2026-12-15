@@ -2,11 +2,12 @@ import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {readFile} from 'node:fs/promises'
 import test from 'node:test'
+import {alertLabels} from '../src/cockpitAlerts.ts'
 
-test('中英文座舱语音是八个不同的本地 MP3，符合单文件音频预算',async()=>{
+test('中英俄座舱语音使用 24 个不同的本地 MP3，符合单文件音频预算',async()=>{
   const fingerprints=new Set()
   let bytes=0
-  for(const language of ['zh','en'])for(const cue of ['pull-up','over-g','locked','incoming']){
+  for(const language of ['zh','en','ru'])for(const cue of Object.keys(alertLabels)){
     const relative='../assets/cockpit-voice/'+language+'/'+cue+'.mp3'
     const clip=await readFile(new URL(relative,import.meta.url))
     assert(clip.length>=512&&clip.length<=24*1024,relative)
@@ -15,6 +16,6 @@ test('中英文座舱语音是八个不同的本地 MP3，符合单文件音频�
     fingerprints.add(createHash('sha256').update(clip).digest('hex'))
     bytes+=clip.length
   }
-  assert.equal(fingerprints.size,8)
-  assert(bytes<=128*1024)
+  assert.equal(fingerprints.size,24)
+  assert(bytes<=224*1024)
 })

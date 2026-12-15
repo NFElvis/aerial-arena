@@ -1,4 +1,23 @@
-# 座舱语音 · 普通话与美式英语
+# 座舱语音 · 中文、英语和俄语
+
+0.22.0 使用 24 个独立短句，共 187,291 字节。每种语言八类，原有中英文的被锁定、来袭、拉起、过载均保留。新增的 16 句取自玩家提供的本地 `vws/`，没有改动原件。下表中的名称省略了 `vws_` 前缀和 `.wav` 后缀。
+
+| 游戏提示 | 中文 xiao906 | 英语 betty | 俄语 rita |
+| --- | --- | --- | --- |
+| 高度过低 | low_consumables | altitude | altitude |
+| 迎角过大 | critical_angle | critical_angle | critical_angle |
+| 危险接近 | dangerous_close | dangerous_close | dangerous_close |
+| 动力失效 | engine_failure | engine_failure | engine_failure |
+| 拉起 | 原有 | 原有 | pull_up |
+| 过载 | 原有 | 原有 | over_g |
+| 被锁定 | 原有 | 原有 | attack_air |
+| 导弹来袭 | 原有 | 原有 | missile |
+
+按实际台词选取。中文 `low_consumables` 读“高度过低”，`critical_altitude` 读“决断高度”。俄语 `lock` 读“允许发射”，`lock_cockpit` 是关闭座舱盖的提醒。俄语被锁定时采用空中雷达威胁提示，来袭用“导弹”短句，配合画面和电子音区分状态。这两句属于相应情境下的提示，和中文并非逐字对应。
+
+新语音为单声道、22050 赫兹。源文件虽带 WAV 后缀，文件内容为 Ogg 格式。可选的 [导入脚本](../../tools/prepare-vws.py) 用 Python 的 `numpy` 和 `soundfile` 0.14 完成滤波、保留起音、去尾静音和响度匹配。正常构建不需要 Python。游戏通过浏览器离线解码，运行 `node tools/voice-audit.mjs` 可以验证实际调用与文件逐个对应。原始文件留在本机。
+
+## 0.21.0 原有八条短句的制作记录
 
 为《苍穹竞技场》离线制作的八条合成女声。一个文件只含一句话，提示音、重复间隔和播报优先级由游戏控制。两种语言均随单文件版本内嵌，不需要联网、安装语音包或调用操作系统朗读。录音与下列制作记录来自美术分支提交 `61828bf`，0.21.0 播报时降低引擎和风声。
 

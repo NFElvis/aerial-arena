@@ -8,19 +8,22 @@ type Callout={
   level:GainNode,nodes:Set<AudioScheduledSourceNode>
 }
 
-// An original short signature before each line: two rising sweeps, a low
-// droop, a spaced high pair, or a quick three-note trill. Keep their tails
-// out of the first syllable. The same signatures work with speech disabled.
+// Brief warning pulses fade out before the first syllable. The same
+// electronic alerts work when spoken prompts are disabled.
 type Note=[delay:number,start:number,end:number,length:number]
 const chimes:Record<AlertCue,Note[]>={
   'pull-up':[[0,535,860,.078],[.094,740,1180,.088]],
   'over-g':[[0,565,305,.158]],
   locked:[[0,1150,1150,.052],[.114,1150,1150,.052]],
-  incoming:[[0,855,815,.058],[.064,1255,1215,.058],[.128,855,815,.058]]
+  incoming:[[0,855,815,.058],[.064,1255,1215,.058],[.128,855,815,.058]],
+  altitude:[[0,465,375,.104]],
+  angle:[[0,448,612,.139]],
+  traffic:[[0,760,665,.074],[.09,760,665,.074]],
+  engine:[[0,394,205,.17]]
 }
 
 // One cancellable signal bus per utterance. No browser speech service or
-// network access: the build provides eight tiny recordings within the page.
+// network access. Recordings are embedded within the page.
 export class CockpitAudio {
   private ctx:BaseAudioContext
   private output:AudioNode
@@ -89,8 +92,8 @@ export class CockpitAudio {
       osc.frequency.setValueAtTime(start,at)
       osc.frequency.exponentialRampToValueAtTime(end,at+length)
       amp.gain.setValueAtTime(0,at)
-      amp.gain.linearRampToValueAtTime(.083,at+.005)
-      amp.gain.linearRampToValueAtTime(.061,at+length*.62)
+      amp.gain.linearRampToValueAtTime(.056,at+.009)
+      amp.gain.linearRampToValueAtTime(.043,at+length*.62)
       amp.gain.linearRampToValueAtTime(0,at+length)
       osc.connect(amp).connect(call.level)
       this.track(call,osc)

@@ -2,13 +2,15 @@
 
 原创的浏览器 3D 飞行对战游戏。可以用键鼠驾驶、观看电脑对决，也可以编写 JavaScript 飞行程序，在回放中接管战机。
 
-**当前版本 0.21.1** · 5 架战机 · 6 张地图 · 低、中、高三档对手 · 单文件离线运行
+**当前版本 0.22.0** · 5 架战机 · 6 张地图 · 低、中、高三档对手 · 单文件离线运行
+
+[满油门试飞](http://127.0.0.1:4179/?tour=coast&route=power&silent=1) · [1000 公里/小时接管](http://127.0.0.1:4179/?tour=coast&route=power&frame=0&silent=1) · [实测与独立试玩](docs/reports/flight-v22.md)
 
 **换电脑继续开发**　[接手清单与当前进展](HANDOFF.md) · [首次启动](#install) · [给新会话的交接语](HANDOFF.md#可直接交给新电脑上的-gpt)
 
 [直接驾驶隼影](http://127.0.0.1:4179/?fly=free&map=coast&jet=falcon&physics=realistic) · [连续转向和倒飞](http://127.0.0.1:4179/?tour=coast&route=bank&physics=realistic&rate=0.5) · [17 秒鼠标试飞](http://127.0.0.1:4179/?tour=coast&route=tracking&physics=realistic) · [带左翼损伤接管](http://127.0.0.1:4179/?tour=coast&route=leftWing&physics=realistic&frame=325) · [连续转向与素材审核](docs/reports/flight-v21.md)
 
-[座舱告警](http://127.0.0.1:4179/?settings=voice)支持中文、英语和仅提示音。八条短句随离线网页提供。自动语音只在驾驶时启用。
+[座舱告警](http://127.0.0.1:4179/?settings=voice)支持中文、英语、俄语和仅提示音。八类共 24 条短句随离线网页提供。自动语音只在驾驶时启用。
 
 [静音试玩](http://127.0.0.1:4179/?silent=1) · [本地曲库](http://127.0.0.1:4179/?settings=music) · [红方接管练习入口](http://127.0.0.1:4179/?watch=duel&map=coast&physics=realistic&seed=1237&frame=646&silent=1) · [隼影速度实测与独立试玩](docs/reports/flight-v21-1.md)
 

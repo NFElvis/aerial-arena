@@ -1,10 +1,10 @@
 # 苍穹竞技场 · 开发交接
 
-**2026-12-15 · 0.21.1**　[私有仓库 NFElvis/aerial-arena](https://github.com/NFElvis/aerial-arena) · `main` · [启动方法](README.md#install) · [本版实测](docs/reports/flight-v21-1.md)
+**2026-12-15 · 0.22.0**　[私有仓库 NFElvis/aerial-arena](https://github.com/NFElvis/aerial-arena) · `main` · [启动方法](README.md#install) · [本版实测](docs/reports/flight-v22.md)
 
 ## 新电脑先看这里
 
-本次交接版本为 [v0.21.1](https://github.com/NFElvis/aerial-arena/tree/v0.21.1)。`main` 在 0.19.0 的 `3915821` 之后一次收录了 0.20.0、0.21.0 和 0.21.1 的开发成果。日常开发跟随 `main`，复现本次验收时使用标签 `v0.21.1`。同步前先确认工作区状态，保留本机未提交内容。
+本机已开发 0.22.0。开发起点是 [v0.21.1](https://github.com/NFElvis/aerial-arena/tree/v0.21.1) 的 `bd1ae2a`。换机时先确认 0.22.0 是否已同步，保留本机未提交内容。`vws/` 是原始语音包，构建只需 `assets/cockpit-voice/` 中的 24 个成品，无需原始语音包和转换工具。
 
 已从美术分支 `dot/art-audio-2026-12-15` 的 `d025252` 和 `61828bf` 选取美术、飞行音效、座舱语音和本地曲库，未接入三首程序生成配乐。构建所需素材都在主分支内，无需再合并美术分支。用户喜欢飞机和游戏，希望制作方能独立发现问题、给出证据、质疑方案并承担取舍。沟通用简体中文，先讲玩家能感受到什么。
 
@@ -15,7 +15,7 @@
 | 游戏目标 | 浏览器里直接飞、看两名程序飞行员对战、回放中按 T 接管。新手能上手，高手能靠练习拉开差距。先做好单场 1 对 1 |
 | 样机 | 用 A-01 隼影校准，其他四架只做兼容检查。保留姿态变化、惯性、过载和部件损伤，暂缓燃油和重心模拟 |
 | 正常入口 | 大厅仅对战、自由飞行、AI 观战、战机与地图。低、中、高三档对手。程序 A/B 在「AI 观战 → 自定义程序」。双机观战或回放才用 2 看全局 |
-| 最新实测 | 298 项测试与 12 项静音检查通过。隼影标准右转接下拉的最大倾角约 174°，停手回弹 0.74 像素。五机 1,280 组测试的最大最终俯仰误差 0.008°。540 场统计与 0.20.0 逐场一致 |
+| 最新实测 | 309 项测试与 29 项静音检查通过。1000 公里/小时满油门转 90° 需 4.58 秒，八字平均误差 11.94 像素。540 场双隼影程序对战有 5 场末段无伤害同向整圈，另测单方固定满油门的 120 场有 3 场 |
 | 仍待验证 | 自动化浏览器能操作窗口内鼠标，未能取得系统鼠标锁定。需前台实飞确认反打和长距离追踪。新设备的持续帧率也要重新测 |
 | 尚未实装 | 联机、云存档、选择性加时、完整视野限制、整翼断离。方案文档中的数值需要结合代码核对 |
 
@@ -74,7 +74,8 @@ npm.cmd run duel -- examples/pilot.js examples/rival.js 2 --map=pillars --physic
 - P1-A 至 P1-C 已完成大气、云层、尾焰、热浪、地形、海面和近地场景的前几轮调整。见 [穿云](docs/reports/flight-v10.md) 与 [掠海](docs/reports/flight-v11.md)。
 - P1-D 与 P1-E 涵盖 [机体与舵面](docs/reports/flight-v12.md)、[镜头、凝结和速度感](docs/reports/flight-v13.md)。
 - **P1-F1、P1-F2 已完成**。新增机体环境光、舱盖反射、近地表面细节与「天柱峰林」。主峰实际遮挡视线并参与碰撞，电脑飞行员会评估绕行路线，贴壁镜头会收近。
-- 0.21.1 增加本地曲库与可选的 1921 年历史录音。处理未锁鼠回中、仪表文字避让和暂停重飞。速度分档和对局分布分别由 `tools/handling-speeds.mjs` 与 `tools/speeds.mjs` 生成，见[本版实测](docs/reports/flight-v21-1.md)。
+- 0.22.0 以玩家满油门为主要条件。[满油门起点](http://127.0.0.1:4179/?tour=coast&route=power&frame=0&silent=1)按 T 接管。鼠标跟踪历史、松手收稳和连续反打保存在飞机快照中。用 `tools/full-power.mjs` 和 `tools/duel-study.mjs` 分开测真人输入序列与程序对战，见[本版实测](docs/reports/flight-v22.md)。新音效在 `src/impactAudio.ts` 和 `src/engineAudio.ts`，语音清单和来源在 [assets/cockpit-voice/README.md](assets/cockpit-voice/README.md)。
+- 0.21.1 增加本地曲库与可选的 1921 年历史录音。处理未锁鼠回中、仪表文字避让和暂停重飞。速度分档和对局分布分别由 `tools/handling-speeds.mjs` 与 `tools/speeds.mjs` 生成，见[历史实测](docs/reports/flight-v21-1.md)。
 - 0.21.0 允许隼影在已有侧倾时接下拉继续滚转，允许穿越倒飞。见[连续转向试飞](http://127.0.0.1:4179/?tour=coast&route=bank&physics=realistic&rate=0.5)。`cursorArc` 与 `cursorDrop` 保存在对局帧中，`SkyCursor.resume` 从剩余误差恢复白圈。手动滚转与指向辅助可使用更大滚转速度，自动翻滚、程序常规操纵及地形余量沿用原速。图像和声音只读显示状态。座舱语音从 `src/cockpitAlerts.ts` 和 `src/cockpitAudio.ts` 进入，设置在 `src/main.ts`。
 - 0.20.0 用机头指向和实际航迹分别决定纠偏与滚转。见 `src/aero.ts` 的 `cursorBank` 与 `cursorDemand`。用 [17 秒试飞](http://127.0.0.1:4179/?tour=coast&route=tracking&physics=realistic) 和 `node tools/tracking.mjs` 对照。双机对局的 `postBreakArc` 随快照保留，网址支持 `seed` 和 `swap`。详见[对照与局限](docs/reports/flight-v20.md)。
 - 0.19.0 整理大厅和飞行仪表，改善小幅偏航、横拉抬头、斜下转向、镜头回正和受损侧偏滚。[数据与限制](docs/reports/flight-v19.md)。
@@ -126,7 +127,7 @@ npm.cmd run duel -- examples/pilot.js examples/rival.js 2 --map=pillars --physic
 
 ## 已知问题和复测入口
 
-1. **单场节奏。** 在 540 场同条件对照中，最后一分钟机况不变且双方各自同向净转至少一圈的场次从 47 降到 16，但有 11 场是新增的。优先看[峰林开局 206 换边](http://127.0.0.1:4179/?watch=duel&map=pillars&physics=realistic&jet=falcon&red_jet=falcon&seed=206&swap=1&view=top&at=85)。该局最后 131.43 秒双方机况无变化。对照[峰林开局 10 的末段反超](http://127.0.0.1:4179/?watch=duel&map=pillars&physics=realistic&jet=falcon&red_jet=falcon&seed=10&view=top&frame=8640)。
+1. **单场节奏。** 双隼影常规控油 540 场对照中，最后一分钟机况不变且双方各自同向净转至少一圈的场次从 16 降到 5。优先看[暮湾新城开局 4 换边](http://127.0.0.1:4179/?silent=1&watch=duel&map=city&physics=realistic&jet=falcon&red_jet=falcon&seed=4&swap=1&view=top&at=90)。另 120 场蓝方固定满油门的测试中仍有 23 场末段无伤害。后者是测试脚本强制油门的结果，常规观战网址不会强制油门。
 2. **锁鼠仍需独立浏览器确认。** 内置浏览器已验证接管，但曾显示未锁定。建议在 Chrome 或 Edge 验证大幅横拖、Esc 退出、重新锁定与失焦恢复。
 3. **性能数据受设备限制。** 原开发机 1280 × 720、固定 100% 渲染比例下，峰林精细画质试飞的短测均值为 128.75 帧/秒。换电脑先在同机建立基线。用 [带统计的峰林航线](http://127.0.0.1:4179/?tour=pillars&route=tour&jet=falcon&at=11&view=chase&quality=2&bench=1&fixed=1&clean=0)，记录画幅、画质、渲染比例和取样区间。`fixed=1` 停用动态分辨率，`bench=1` 显示统计。
 4. **画面近似。** 当前机身反射用 96 个方向的地形轮廓与云量近似，近处其他飞机和树木不逐一进入反射。林木只作视觉细节。旧五张地图已共享光照更新，差异化布局仍有提升空间。
@@ -158,4 +159,4 @@ node tools/encounters.mjs --review
 
 ## 可直接交给新电脑上的 GPT
 
-> 请接手我的私有仓库 https://github.com/NFElvis/aerial-arena 的 main 分支。上次交接标签是 v0.21.1，请先核对 main 是否已有更新。先检查本机有没有已有副本，有就保留改动再同步，没有就克隆。读 AGENTS.md、HANDOFF.md、docs/DECISIONS.md、docs/PLAN.md 和最新实测报告。自行检查环境、安装依赖、运行测试和构建，启动游戏并给我能打开的地址。声音用静音测试页验证，不在我的设备上播放或录音。以游戏制作人和玩家的视角复核隼影的鼠标手感、镜头、受损后接管及单局节奏。区分已经实测的表现与待验证的判断，主动提出最值得做的改动，用简体中文讲给我听。
+> 请接手我的私有仓库 https://github.com/NFElvis/aerial-arena 的 main 分支。上次同步标签为 v0.21.1，本机随后开发了 0.22.0，请先核对 main 和本机版本。先检查本机有没有已有副本，有就保留改动再同步，没有就克隆。读 AGENTS.md、HANDOFF.md、docs/DECISIONS.md、docs/PLAN.md 和最新实测报告。自行检查环境、安装依赖、运行测试和构建，启动游戏并给我能打开的地址。声音用静音测试页验证，不在我的设备上播放或录音。以游戏制作人和玩家的视角复核隼影的鼠标手感、镜头、受损后接管及单局节奏。区分已经实测的表现与待验证的判断，主动提出最值得做的改动，用简体中文讲给我听。

@@ -1,6 +1,8 @@
 # 苍穹竞技场 · 实测与验收清单
 
-**静音验收**　用 `node tools/voice-audit.mjs` 生成 `.cache/voice-audit.html`。这个独立测试页无需打开实际游戏，不连接扬声器或麦克风。打开后应显示「12 项检查通过」。自动化浏览器不能打开本地文件时可加 `--serve`，从 `http://127.0.0.1:4180/` 读取一次后测试服务自动退出。游戏本身仍用 4179，浏览器实测加 `silent=1`。
+**静音验收**　用 `node tools/voice-audit.mjs` 生成 `.cache/voice-audit.html`。这个独立测试页无需打开实际游戏，不连接扬声器或麦克风。打开后应显示「29 项检查通过」。自动化浏览器不能打开本地文件时可加 `--serve`，从 `http://127.0.0.1:4180/` 读取一次后测试服务自动退出。游戏本身仍用 4179，浏览器实测加 `silent=1`。
+
+**0.22.0**　[满油门对照](reports/flight-v22.md)用 `node tools/full-power.mjs` 检查八档初速。运行 `node tools/duel-study.mjs` 及加 `--full` 的同一命令，比对同一批 120 场。加 `--review` 扩至 540 场。用 `node --test tests/full-power.test.mjs` 检查四次反打、追踪、急停、片尾接管和镜头。[回放片尾](http://127.0.0.1:4179/?silent=1&tour=coast&route=power&frame=1002)按 T，放手直飞 15 秒，检查无低空保护和自动回场。自动回场期间不显示手动缓转建议。[静音设置](http://127.0.0.1:4179/?silent=1&settings=voice)应说明无法试听。正常入口仍可单独选择三种语言。
 
 **0.21.1**　运行 `node tools/handling-speeds.mjs --json`、`node tools/speeds.mjs --json`。复核[曲库、速度和玩家反馈](reports/flight-v21-1.md)。窗口模式从左侧按钮开局，鼠标回中后应保持 000°，再次右拉才开始转向。接管练习验证暂停菜单、同一席位重飞与原局前后对照。
 

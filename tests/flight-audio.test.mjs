@@ -6,6 +6,34 @@ import {airMix} from '../src/sound.ts'
 import {engineBed,motorMix,windBed} from '../src/engineAudio.ts'
 import {warning} from '../src/warning.ts'
 import {missiles} from '../src/catalog.ts'
+import {gunIds} from '../src/catalog.ts'
+import {effectRate,impactSample} from '../src/impactAudio.ts'
+
+test('五种短促音效各有四个不同版本，不削顶，首尾淡出，同一版本可重建',()=>{
+  for(const id of gunIds){
+    const seen=new Set()
+    for(let i=0;i<4;i++){
+      const wave=impactSample(id,i)
+      assert.deepEqual(wave,impactSample(id,i))
+      assert.ok(wave.length>=.1*effectRate&&wave.length<=.35*effectRate)
+      assert.ok(Math.abs(wave[0])<.0001&&Math.abs(wave.at(-1))<.0001)
+      const peak=Math.max(...wave.map(Math.abs))
+      assert.ok(peak>.09&&peak<.33)
+      seen.add(peak)
+    }
+    assert.equal(seen.size,4)
+  }
+})
+
+test('满油门和加力的持续尖啸有限制，座舱内高频进一步降低',()=>{
+  const {p:[plane]}=create(true,0,{physics:'realistic'})
+  for(const speed of [185,278,320])for(const surge of [0,1]){
+    const a={...plane,speed,throttle:1,surge}
+    const outside=motorMix(a,false),inside=motorMix(a,true)
+    assert.ok(outside.whistle<.01&&outside.rush<1900)
+    assert.ok(inside.whistle<outside.whistle*.5&&inside.rush<outside.rush*.5)
+  }
+})
 
 test('提示按当前座位和回放帧分级，短暂掠过、结束和自由练习不会误报',()=>{
   const s=create(false,1237,{physics:'realistic'}),[,b]=s.p
