@@ -6,6 +6,7 @@ import {createWorld} from './world.ts'
 import {ahead,position,orientation,HZ,type Match,type Slot} from './core.ts'
 import {overview,placeOverhead,type Overhead} from './overhead.ts'
 import {Rush} from './rush.ts'
+import {TargetView} from './targetView.ts'
 import {chase,escort,clearBoom,glanceFrom,type ViewAngles} from './chase.ts'
 import {steeringCue,type SkyCursor} from './steering.ts'
 import {Effects} from './effects.ts'
@@ -40,6 +41,7 @@ export class View{
   private mistColor=new T.Color()
   goal:{x:number,y:number,back:boolean}|null=null
   glance=false
+  targetView=new TargetView()
   camera=new T.PerspectiveCamera(57,1,.35,48000)
   overheadCam=new T.OrthographicCamera(-1,1,1,-1,1,48000)
   map:Overhead|null=null
@@ -90,7 +92,7 @@ export class View{
     n.applyMatrix4(cam.projectionMatrix)
     return {x:(n.x+1)*.5*this.width,y:(1-n.y)*.5*this.height,back}
   }
-  draw(s:Match,history:Match[],id:Slot,mode:number,orbit:number,steady:boolean,freeLook:ViewAngles=[0,0],outro=0,live?:SkyCursor,inMotion=false,renderTick=s.tick,handling=false){
+  draw(s:Match,history:Match[],id:Slot,mode:number,orbit:number,steady:boolean,freeLook:ViewAngles=[0,0],outro=0,live?:SkyCursor,inMotion=false,renderTick=s.tick,handling=false,held=false){
     const a=s.p[id],t=renderTick/HZ
     // A seek can jump directly into a different cloud bank. Camera,
     // lighting and trails must all use the weather at the requested time.
@@ -99,6 +101,14 @@ export class View{
     const cam=this.camera,p=position(a),dir=ahead(a)
     const narrow=Math.max(1,1.34/cam.aspect)
     const end=s.winner!==null&&s.p.some(u=>!u.life)?Math.max(.01,outro):0
+    // A target view is a temporary external camera. The selected mode
+    // survives release, and no change enters the simulation or replay.
+    if(!live||s.free||end||orbit||!s.p[1-id].life){
+      held=false
+      this.targetView.reset()
+    }
+    const tracking=held||this.targetView.active
+    if(tracking)mode=0
     const first=mode===3||mode===6
     const inside=mode===6&&!orbit&&!end
     if(inside&&!this.cockpit){
@@ -109,7 +119,7 @@ export class View{
       this.cockpit.visible=inside
       if(inside)this.cockpit.update(a,freeLook,steady,airAtFocus,t,this.condensation)
     }
-    const glance=!!(freeLook.relative||freeLook[0]||freeLook[1])
+    const glance=tracking||!!(freeLook.relative||freeLook[0]||freeLook[1])
     this.glance=!!orbit||glance
     this.goal=null
     this.map=mode===2&&!orbit&&!end?overview(s,history,this.width,this.height,this.wideMap):null
@@ -145,7 +155,8 @@ export class View{
       cam.lookAt(p.clone().addScaledVector(dir,1.9))
     }else{
       chase(cam,a,t,narrow,steady,first,inside,this.ride,airAtFocus.inside,handling?this.height:0)
-      if(glance)glanceFrom(cam,a,freeLook,first)
+      if(tracking)this.targetView.apply(cam,a,s.p[1-id],t,held)
+      else if(glance)glanceFrom(cam,a,freeLook,first)
     }
     if(!this.map){
       cam.near=flightNear(cam.position.y,inside,first?Infinity:cam.position.distanceTo(p))
