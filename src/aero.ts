@@ -24,10 +24,12 @@ export const aeroRest={
   // only new curvature until both histories naturally expire together.
   postBreakArc:null as number|null,
   surfaceRoll:0,surfacePitch:0,surfaceYaw:0,lowEnergy:false,pedal:0,directAge:1,
-  cursorArc:0,cursorDrop:0,cursorVX:0,cursorVY:0,cursorRun:0,cursorIdle:0,cursorBrake:0
+  cursorArc:0,cursorDrop:0,cursorSweep:0,cursorPass:0,
+  cursorVX:0,cursorVY:0,cursorRun:0,cursorIdle:0,cursorBrake:0
 }
 export type AeroState=typeof aeroRest
-type Request={right:number,up:number,direct:boolean,level:boolean,bank:number,rudder:number,flip:number,cursorLimit?:number,drop:number,sweep:number}
+type Request={right:number,up:number,direct:boolean,level:boolean,bank:number,rudder:number,flip:number,
+  cursorLimit?:number,skyTarget:boolean,drop:number,sweep:number}
 const liftSlope=4.85,liftAtZero=.12,critical=16*rad
 const incidenceGain=6.7,yawDamping=6.2,rudderRate=.48,sideSlope=1.9
 function controlTravel(a:Plane){
@@ -101,6 +103,54 @@ export function loadEnvelope(a:Plane){
   }
 }
 
+// Follow the pilot's path underneath the nose. Positive x is on the side
+// of the lowered wing and positive dx is an inward movement of the mouse.
+// A stationary ring drifting across the nose cannot start a pass.
+function lowerSweep(a:Plane,c:Request,normal:number){
+  const sign=-Math.sign(a.bank),flat=Math.max(.24,Math.cos(a.pitch))
+  const x=sign*a.lookX*flat,depth=-a.lookY,dx=-sign*c.sweep*flat
+  const projected=Math.abs(a.bank)+sign*.22*a.rollVelocity
+  // Keep a separate deep downstroke in charge. Count angular travel, not
+  // events, and require both ends of the stroke to be below the nose.
+  const banked=sign!==0&&projected>.28&&a.cursorDrop<.2
+  const previous=Math.max(0,sign*a.cursorSweep)
+  let distance=previous
+  // Start well below centre. Once a sweep is under way the nose may catch
+  // up before a slow drag gets to the other side. Keep the same release
+  // margin as the pass itself, even if the mouse reports less frequently.
+  const margin=previous>.007 ? .012 : .055
+  const inward=banked&&dx>1e-6&&Math.min(depth,depth-c.drop)>margin&&
+    (previous>0||x+dx>-.012)&&Math.abs(c.drop)<.75*dx+.001
+  if(inward)distance=Math.min(.5,distance+dx)
+  else if(!banked||depth<.012||dx<-.008)distance=0
+  else if(a.cursorIdle>.035||Math.abs(c.drop)>Math.abs(dx)+.004)distance*=.56
+  a.cursorSweep=distance<1e-5?0:sign*distance
+
+  // Remember the side only after the pilot crosses. The bank sign changes
+  // at inverted, handing the rest of the turn back to ordinary tracking.
+  // Allow the nose to catch the ring a little ahead of the wing. Ignore
+  // roundoff in a stationary target, but a real drag back cancels the pass.
+  const finishing=projected>2.14&&depth>-.02&&Math.abs(c.drop)<.01
+  const returning=dx < -1e-6&&x>-.01
+  const continuing=sign!==0&&sign===a.cursorPass&&!returning&&(depth>.012||finishing)
+  const crossed=inward&&distance>=.031&&x<-.011
+  a.cursorPass=continuing||crossed?sign:0
+  if(a.cursorPass){
+    a.cursorDrop=a.cursorArc=0
+    const angle=Math.PI/2+Math.atan2(Math.max(.01,depth),Math.min(-.018,x))
+    return {target:sign*angle,arc:1}
+  }
+  // Approaching six o'clock can maintain the bank, never command a flip.
+  // Give an ongoing sweep a short lead. A single correction gets none.
+  const lead=inward?3*Math.min(dx,previous):0
+  if(distance+lead>.009&&depth>.02){
+    const center=smooth((.96-x/depth)/.43)
+    const arc=smooth((distance+lead-.009)/.017)*center
+    if(arc)return {target:normal+(sign*(2.27+.3*center)-normal)*arc,arc}
+  }
+  return null
+}
+
 // A downward drag while already banked can carry a turn through inverted.
 // Snapshots retain downward travel and the mean signed bank during that travel.
 function cursorBank(a:Plane,side:number,cosPath:number,c:Request){
@@ -114,13 +164,24 @@ function cursorBank(a:Plane,side:number,cosPath:number,c:Request){
   const nominal=Math.atan2(Math.abs(side),1)-smooth((horizontal-.055)/.2)*tilt
   const reach=Math.hypot(horizontal,vertical)
   const room=Math.asin(.041/Math.max(.041,reach))
-  const diagonal=smooth((horizontal/Math.max(.001,down)-.38)/.52)
+  const ratio=horizontal/Math.max(.001,down)
+  const diagonal=smooth((ratio-.38)/.52)
   const lead=falcon?1-.82*smooth((down-.075)/.085):1
   const hold=(Math.PI/2-tilt-room*lead)*smooth((reach-.063)/.104)*diagonal*smooth((horizontal-.038)/.065)
   const fine=falcon?.48+.52*smooth((reach-.07)/.115):1
-  const nominalBank=Math.max(nominal,hold)
+  // On a single steep diagonal the lateral error can shrink before the
+  // descent has developed. Keep both axes involved through that interval.
+  // Fade out at a straight push, a shallow turn or a separate downstroke.
+  const steep=c.skyTarget&&falcon
+    ? .9*smooth((down-.08)/.1)*smooth((ratio-.25)/.21)*(1-smooth((ratio-.6)/.55))*(1-smooth(a.cursorDrop/.04))
+    : 0
+  const rollIn=smooth((horizontal-.05)/.115)*steep
+  const nominalBank=rollIn?Math.max(nominal,hold,(Math.PI/2-tilt)*rollIn):Math.max(nominal,hold)
   const normalBank=(ceiling:number)=>Math.sign(side)*Math.min(ceiling,nominalBank)*smooth((horizontal-.12*down)/.084)*fine
-  if(!falcon)return {target:normalBank(1.93),arc:0}
+  const base=normalBank(falcon?2.38:1.93)
+  const pass=c.skyTarget&&lowerSweep(a,c,base)
+  if(pass)return {...pass,down}
+  if(!falcon)return {target:base,arc:0,down}
 
   // A second downward stroke can be slightly off-axis. Its effect should
   // depend on its direction, not how many samples a mouse reported.
@@ -161,7 +222,7 @@ function cursorBank(a:Plane,side:number,cosPath:number,c:Request){
     a.cursorArc*=1-.16*smooth((a.cursorIdle-1.28)/.4)*(1-smooth(Math.abs(a.lookX)/.07))
   const dir=Math.sign(a.cursorArc)
   const mix=Math.abs(a.cursorArc)*smooth((a.cursorDrop+preview-.29)/.17)
-  if(!mix)return {target:normal,arc:0}
+  if(!mix)return {target:normal,arc:0,down,rollIn}
   const across=dir*heading*Math.max(.24,cosPath)
   const lateral=.32*across+.68*dir*a.lookX*Math.max(.24,Math.cos(a.pitch))
   // After crossing inverted, describe the goal on the side the wing
@@ -170,7 +231,7 @@ function cursorBank(a:Plane,side:number,cosPath:number,c:Request){
   const reversed=dir*a.lookX<-.06&&dir*normal<0
   const crossed=lateral<0&&(wing*dir<0||reversed)
   const arc=dir*(Math.PI/2+Math.atan2(down,lateral)-(crossed?2*Math.PI:0))
-  return {target:normal+(arc-normal)*mix,arc:mix}
+  return {target:normal+(arc-normal)*mix,arc:mix,down}
 }
 
 // Estimate only sustained motion of the pointer on the sky. Zero deltas
@@ -198,7 +259,7 @@ function trackPointer(a:Plane,c:Request|null,dt:number){
 // aerodynamic model for the remaining effort. No pose or velocity edits.
 function cursorDemand(a:Plane,side:number,bank:number,upright:number,cosPath:number,
                       limit:number,negative:number,c:Request){
-  const {target,arc}=cursorBank(a,side,cosPath,c)
+  const {target,arc,down,rollIn=0}=cursorBank(a,side,cosPath,c)
   const authority=c.cursorLimit??1
   const v=Math.max(55,a.speed),pressure=pressurePerMass(a,v)
   const speed=Math.hypot(a.cursorVX,a.cursorVY)
@@ -220,7 +281,11 @@ function cursorDemand(a:Plane,side:number,bank:number,upright:number,cosPath:num
 
   // Let the limiting axis pace the other one. Keep some movement when
   // momentum briefly opposes the command. A centred axis needs no budget.
-  const high=base+(limit-base)*authority,low=base+(negative-base)*authority
+  // Pushing hard while the wing is rotating under the ring would reverse
+  // the pitch response halfway through the turn. Leave room for the roll.
+  const unloadPush=rollIn*smooth((upright-.22)/.6)
+  const minG=a.cursorPass?-1:negative*(1-unloadPush)
+  const high=base+(limit-base)*authority,low=base+(minG-base)*authority
   const pitchLimit=pitchRate+ratePerG*((pitchError>0?high:low)-neutral)
   const yawAuthority=rudderRate*controlTravel(a)
   const yawLimit=yawRate+Math.sign(yawError)*yawAuthority*authority
@@ -264,7 +329,7 @@ function cursorDemand(a:Plane,side:number,bank:number,upright:number,cosPath:num
   const crossing=Math.max(0,Math.sign(side)*a.rollVelocity*upright)
   const nextBank=opposing-.055*counter*crossing*(1-.66*above)
   return {
-    goal:target*(1-brake),arc,counter:counter*(1-handoff),handoff,pedal:crossed,
+    goal:target*(1-brake),arc,down,counter:counter*(1-handoff),handoff,pedal:crossed,
     normal:clip(normal+(unload-normal)*reversal*(1-.09*counter),low,high),
     rudder:rudder*(1+(x*rudder>0?.6*crossed:0))*(1-reversal*smooth((nextBank-.09)/.55)*(1-.38*counter))
   }
@@ -310,6 +375,7 @@ function instructor(a:Plane,c:Request,dt:number){
   a.bodyTicks=c.direct?12:a.mouseAim||c.level?0:Math.max(0,a.bodyTicks-1)
   const hands=bankControl||a.rollHold>0||a.bodyTicks>0||a.rollRemaining>0
   const pointing=a.mouseAim&&!hands&&!a.lowAssist&&!c.level
+  if(!pointing||!c.skyTarget)a.cursorPass=a.cursorSweep=0
   trackPointer(a,pointing?c:null,dt)
   const cursor=pointing?
     cursorDemand(a,side,bank,upright,cosPath,limit,negative,c):null
@@ -331,15 +397,25 @@ function instructor(a:Plane,c:Request,dt:number){
   // A deliberate downstroke can carry the wing across inverted. Include
   // roll already in progress when choosing which way around to go.
   const rollingThrough=cursor&&cursor.arc>.17&&Math.abs(a.bank-.15*a.rollVelocity)>1.1
-  const bankError=Math.abs(a.bank)<2.2&&!rollingThrough?-bankGoal-a.bank:wrap(-bankGoal-a.bank)
+  // A low sweep already describes the destination on the far side of
+  // inverted. Wrapping that angle now would discard the chosen direction.
+  const unwrapped=a.cursorPass!==0||Math.abs(a.bank)<2.2&&!rollingThrough
+  const bankError=unwrapped?-bankGoal-a.bank:wrap(-bankGoal-a.bank)
   let rollRate=hands?(a.manual?c.right:c.bank)*maxRoll:clip(-bankError*6.8,-maxRoll,maxRoll)
-  if(cursor&&a.jet==='falcon'&&rollRate*a.bank>0){
+  if(cursor&&rollRate*a.bank>0){
     // A loaded wing rolling out of a dive can consume all yaw authority.
     // Keep some bank while incidence and sideslip unwind, so the cross
     // does not drift away again just before capture.
     const coupled=smooth((Math.abs(a.alpha)-.04)/.085)*smooth((Math.abs(a.bank)-.3)/.58)
     const slip=smooth(Math.sign(a.bank)*a.beta/.045)
-    rollRate*=1-.9*coupled*smooth(a.cursorDrop/.08)*slip
+    // The same load can develop without a second stroke. Use the remaining
+    // descent of the flight path so recovery begins even with a still mouse.
+    const descending=c.skyTarget?smooth((cursor.down-.07)/.04)*smooth((Math.abs(a.bank)-1.3)/.4):0
+    // At high speed a small incidence can still carry substantial load.
+    // A separate downstroke already has its own roll-out schedule above.
+    const load=smooth((a.normalG-2.1)/3.6)*(1-smooth(a.cursorDrop/.05))
+    const loaded=Math.max(smooth((a.alpha-.04)/.085),load)*descending
+    rollRate*=1-.9*Math.max(coupled*smooth(a.cursorDrop/.08),loaded)*slip
     // Request more of the existing actuator travel when reversing.
     // The extra effort vanishes at the requested rate. The actual
     // moment, inertia and damage limits still apply in integrate().
