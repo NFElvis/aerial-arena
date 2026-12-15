@@ -183,10 +183,25 @@ export function bot(o:Observation,skill:Pilot):Action{
   // Near the boundary an inward leg is still safe. Requiring free room
   // on all sides strands both pilots in a common circle against the rim.
   const lane=o.edge>1550||o.edge>0&&a.x*a.vx+a.z*a.vz<-.48*EDGE*a.speed
-  const stretch=a.realistic&&!novice&&!o.incoming&&lane&&
+  // In a wide stalemate only one pilot opens the circle. The style
+  // belongs to the saved aircraft and survives swaps and replay forks.
+  const canBreak=a.realistic&&!novice&&!o.incoming&&lane
+  const sameWay=Math.sign(a.turnArc)*o.other.turnArc
+  const lull=Math.min(a.hitAge,o.other.hitAge)
+  const split=a.jet==='falcon'&&a.style<o.other.style&&t>22&&lull>14&&
+    r.range<3150&&sameWay>2.3&&Math.abs(r.right)>.38
+  // If neither arc unwinds, the other pilot reverses until the two
+  // paths separate. A fresh hit, a warning or the arena edge ends it.
+  const cut=canBreak&&a.jet==='falcon'&&a.style>o.other.style&&t>24&&lull>17&&
+    r.range<3000&&sameWay>2.4&&Math.abs(a.turnArc)>2.4&&Math.abs(r.right)>.7
+  const stretch=canBreak&&
     Math.abs(a.postBreakArc??a.turnArc)>arc&&a.straightTime<breakDuration(a)&&
-    r.range<(sprint?1930:1610)&&Math.abs(r.right)>.56&&o.other.hitAge>2.2&&a.hitAge>1.2
-  if(stretch){
+    (split||r.range<(sprint?1930:1610)&&Math.abs(r.right)>.56&&o.other.hitAge>2.2&&a.hitAge>1.2)
+  if(cut){
+    right=-Math.sign(a.turnArc)
+    up=clamp(((a.y<1550?.24:-.16)-a.pitch)*1.4,-.55,.72)
+    boost=a.speed<175
+  }else if(stretch){
     const rise=a.y<1250||a.y<1880&&a.style>.49||a.y-o.terrainAhead<880
     const target=rise?(.34+.32*a.style)*(1-.65*a.engine-.26*a.hull):-.26-.21*a.style
     right=0
@@ -241,7 +256,7 @@ export function bot(o:Observation,skill:Pilot):Action{
   const recover=a.realistic&&room>580&&(a.speed<132||worn&&a.lowEnergy)
   if(recover){
     right=0;up=clamp((-.22-a.pitch)*1.65,-.75,.58);boost=true
-  }else if(a.realistic&&!stretch&&o.clearance>=320&&a.y-o.terrainAhead>=245&&!o.obstacleAhead&&a.y<=2400&&Math.abs(a.pitch)<=1.05){
+  }else if(a.realistic&&!cut&&!stretch&&o.clearance>=320&&a.y-o.terrainAhead>=245&&!o.obstacleAhead&&a.y<=2400&&Math.abs(a.pitch)<=1.05){
     const corrected=aimRequest(a,right/2.7,up/3.1)
     right=corrected.right
     up=corrected.up

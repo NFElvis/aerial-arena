@@ -6,7 +6,8 @@ import {ground,obstructionAhead,crossing} from '../src/terrain.ts'
 import {cockpitIndicators,AlertCadence} from '../src/cockpitAlerts.ts'
 import {CockpitAudio} from '../src/cockpitAudio.ts'
 
-const dark={'pull-up':false,'over-g':false,locked:false,incoming:false,near:false}
+const dark={'pull-up':false,'over-g':false,locked:false,incoming:false,near:false,
+  altitude:false,angle:false,engine:false,traffic:false}
 const floor={...dark,'pull-up':true},strain={...dark,'over-g':true}
 const locked={...dark,locked:true},incoming={...dark,incoming:true}
 
@@ -110,7 +111,7 @@ test('一次持续锁定只报一次，短暂闪断不重报；过载滤掉单�
 function transport(t){
   const old=Object.getOwnPropertyDescriptor(globalThis,'COCKPIT_VOICE')
   const data=lang=>Object.fromEntries(Object.keys(dark).map(cue=>[cue,'data:audio/mpeg;base64,'+btoa(lang+cue)]))
-  Object.defineProperty(globalThis,'COCKPIT_VOICE',{configurable:true,value:{zh:data('zh'),en:data('en')}})
+  Object.defineProperty(globalThis,'COCKPIT_VOICE',{configurable:true,value:{zh:data('zh'),en:data('en'),ru:data('ru')}})
   t.after(()=>{if(old)Object.defineProperty(globalThis,'COCKPIT_VOICE',old);else delete globalThis.COCKPIT_VOICE})
   const notes=[],lines=[],jobs=[],states=[]
   const param={setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}}
@@ -195,7 +196,7 @@ test('仅预热选中语言，不自动播放；首次解码赶不上告警时�
   player.prepare('off')
   assert.equal(jobs.length,0)
   player.prepare('en');player.prepare('en')
-  assert.equal(jobs.length,4)
+  assert.equal(jobs.length,8)
   assert.ok(jobs.every(job=>job.name.startsWith('en')))
   assert.equal(player.playing,false);assert.equal(notes.length,0)
   player.flight(floor,'en')
@@ -206,5 +207,39 @@ test('仅预热选中语言，不自动播放；首次解码赶不上告警时�
   assert.equal(player.playing,false)
   player.flight(locked,'en');await flush()
   assert.equal(lines[0].buffer.name,'enlocked')
-  assert.equal(jobs.length,4)
+  assert.equal(jobs.length,8)
+})
+
+test('新增语音区分贴地平飞、危险接近、持续大迎角和动力失效，每次失效只报一次',()=>{
+  const s=create(false,0,{physics:'realistic',map:'coast'}),[a,b]=s.p
+  const c=new AlertCadence(),read=()=>cockpitIndicators(s,0)
+  Object.assign(a,{x:0,y:70,z:0,vx:0,vy:0,vz:-190,engine:.92})
+  Object.assign(b,{x:0,y:70,z:-210,vx:0,vy:0,vz:-210})
+  assert.equal(c.next(read(),0),undefined)
+  a.vy=-8
+  assert.equal(c.next(read(),.05),undefined)
+  assert.equal(c.next(read(),.25).cue,'altitude')
+  b.vz=180
+  assert.equal(c.next(read(),.26,'altitude').cue,'traffic')
+  s.free=true;a.vy=0;a.alpha=.27
+  assert.equal(c.next(read(),.3),undefined)
+  assert.equal(c.next(read(),.48).cue,'angle')
+  a.engine=1
+  assert.equal(c.next(read(),.5,'angle').cue,'engine')
+  a.alpha=0
+  assert.equal(c.next(read(),50),undefined)
+  a.engine=0;c.next(read(),51);a.engine=1
+  assert.equal(c.next(read(),52).cue,'engine')
+})
+
+test('俄语可单独解码，紧急拉起抢占长句，切换语言不串音',async t=>{
+  const {ctx,player,jobs,lines}=transport(t)
+  player.preview('angle','ru')
+  jobs[0].deliver();await flush()
+  assert.equal(lines[0].buffer.name,'ruangle')
+  ctx.currentTime=.4
+  player.flight(floor,'ru')
+  jobs[1].deliver();await flush()
+  assert.equal(lines[1].buffer.name,'rupull-up')
+  assert.ok(lines[0].stopAt<lines[1].at)
 })

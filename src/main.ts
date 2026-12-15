@@ -8,7 +8,7 @@ import {bindingFor,fromSaved,saveBindings,legends,type Binding} from './bindings
 import {keyEditor,updateGuide} from './keyEditor.ts'
 import {pointerBank} from './steering.ts'
 import {FlightMouse,WindowStart,type LockState} from './mouseLock.ts'
-import {flyTour,flightRoute,trackingCue,type FlightRoute} from './tour.ts'
+import {flyTour,flightRoute,trackingCue,powerCue,type FlightRoute} from './tour.ts'
 import {rangeStatus,capacity,arenas,arenaIds,fromLink,missiles,configure,kitName,type Setup} from './catalog.ts'
 import {hangar} from './hangar.ts'
 import {clipPosition,duelOpening,exhibition,exhibitionPilots} from './exhibition.ts'
@@ -18,7 +18,7 @@ import {View,views} from './view.ts'
 import {Hud,clock} from './hud.ts'
 import {Sound} from './sound.ts'
 import {librarySettings} from './librarySettings.ts'
-import {cockpitIndicators,type AlertCue,type VoiceLanguage} from './cockpitAlerts.ts'
+import {cockpitIndicators,alertLabels as sampleLabels,type AlertCue,type VoiceLanguage} from './cockpitAlerts.ts'
 import type {AlertStatus} from './cockpitAudio.ts'
 import {Program} from './runtime.ts'
 
@@ -111,10 +111,9 @@ function resize(){
 const library=librarySettings(sound,read,save)
 const language=$<HTMLSelectElement>('alertLanguage')
 const savedVoice=read('voice','zh')
-language.value=savedVoice==='en'||savedVoice==='off'?savedVoice:'zh'
+language.value=savedVoice==='en'||savedVoice==='ru'||savedVoice==='off'?savedVoice:'zh'
 sound.setVoice(language.value as VoiceLanguage)
 let sample:AlertStatus='idle'
-const sampleLabels:Record<AlertCue,string>={'pull-up':'拉起','over-g':'过载',locked:'被锁定',incoming:'导弹来袭'}
 const alertSamples=(Object.keys(sampleLabels) as AlertCue[]).map(cue=>{
   const button=document.createElement('button')
   button.type='button'
@@ -135,7 +134,8 @@ function showSamples(){
     button.setAttribute('aria-pressed',String(cue===sample))
     button.querySelector('path')!.setAttribute('d',sample===cue?'M1 1h10v10H1z':'M2 0l10 6L2 12z')
   }
-  write('alertHint',!on?'打开声音总开关后可试听。':
+  write('alertHint',silentVisit?'本页为静音试玩，无法试听。普通入口保留你的声音设置。':
+    !on?'打开声音总开关后可试听。':
     sample==='unavailable'?'浏览器暂时无法播放声音。':sample==='fallback'?'语音加载失败，已保留电子提示音。':
     sample!=='idle'?'正在试听「'+sampleLabels[sample]+'」，再点一次停止。':
     language.value==='off'?'仅保留电子提示音。点上方按钮试听。':'点击试听。驾驶时自动播报，观战和回放时不播报。')
@@ -820,13 +820,13 @@ function draw(){
   const fraction=accumulator/STEP
   const rendered=paused||modal||loading?s:interpolate(run.frames[s.tick-1],s,fraction)
   const renderTick=rendered===s?s.tick:s.tick-1+fraction
-  const tracking=tour?.route==='tracking'||tour?.route==='bank'
+  const tracking=tour?.route==='tracking'||tour?.route==='bank'||tour?.route==='power'
   const handling=tracking||tour?.route==='handling'
   const indicators=driving()&&focus===livePlayer?cockpitIndicators(rendered,focus):undefined
   view.draw(rendered,run.frames,focus,camera,orbit,input('stable').checked,controls.viewAngles(rendered.p[focus]),replay?.53:outro,driving()?dest:undefined,
     !paused&&!loading&&!modal&&input('groundMotion').checked,renderTick,handling&&!clean)
   hud.draw(rendered,view,focus,camera,names(),watching(),replay,clean,run.frames,autoFollow,input('fps').checked?fps:0,touch&&!watching(),controlLabel(),showCue(),tracking||input('flightPath').checked,
-    keyset.has('ease')&&!keyset.has('level'),handling,tracking?trackingCue(s.tick,tour?.route==='bank'):'',indicators)
+    keyset.has('ease')&&!keyset.has('level'),handling,tour?.route==='power'?powerCue(s.tick):tracking?trackingCue(s.tick,tour?.route==='bank'):'',indicators)
   if(bench)stats.textContent='绘制 '+fps+' FPS · 屏幕回调 '+refreshRate+' Hz · 主线程 '+(performance.now()-startFrame).toFixed(1)+' ms · '+view.renderer.info.render.calls+' 调用 · '+view.renderer.info.render.triangles+' 面 · 3D '+Math.round(view.budget.scale*100)+'% · 游戏 '+(s.tick/HZ).toFixed(2)+' s · 空场 '+idleRate+' FPS'
   if(!modal&&!paused&&!document.hidden&&input('audio').checked)sound.step(s,focus,camera===6&&!orbit,indicators)
 }

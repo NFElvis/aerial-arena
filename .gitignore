@@ -8,6 +8,8 @@ node_modules/
 # belong to this workstation and are intentionally kept out of Git.
 /dist/
 /versions/
+# Original local voice pack. Only selected, processed speech goes in assets.
+/vws/
 /coverage/
 /.nyc_output/
 /test-results/

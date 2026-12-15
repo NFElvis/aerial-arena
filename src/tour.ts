@@ -52,7 +52,7 @@ const faults:Record<keyof typeof faultTitles,Component|null>={
   intact:null,leftWing:'port',rightWing:'starboard',powerLoss:'engine',tailLoss:'tail',hullLoss:'hull'
 }
 const routeTitles={...faultTitles,tour:'低空试飞',skim:'超低空',cloud:'穿云试飞',speed:'高速试飞',handling:'操控对照',
-  tracking:'隼影 · 鼠标试飞',bank:'隼影 · 连续转向',survey:'高空俯冲',edge:'高速回场',loop:'垂直回环'}
+  tracking:'隼影 · 鼠标试飞',power:'隼影 · 满油门试飞',bank:'隼影 · 连续转向',survey:'高空俯冲',edge:'高速回场',loop:'垂直回环'}
 export type FlightRoute=keyof typeof routeTitles
 export function flightRoute(input?:string|null):FlightRoute{
   return input&&Object.hasOwn(routeTitles,input)?input as FlightRoute:'tour'
@@ -66,6 +66,8 @@ function itinerary(frames:Match[],route:FlightRoute,chapters:number[]){
     ?[['pull','top','down','level'],['拉起','倒飞','下冲','改平']]
     :route==='survey'
     ?[['high','drop','recover'],['高空','俯冲','改平']]
+    :route==='power'
+    ?[['eight','reverse','pull','stop'],['高速跟踪','连续反打','大坡度转弯','松手收稳']]
     :route==='tracking'
     ?[['sweep','diagonal','reverse','fine'],['横拉','斜下拉','连续反打','微调']]
     :route==='bank'
@@ -212,6 +214,45 @@ export function trackingCue(tick:number,bank=false){
   const [,x,y]=drag
   return y>0?(x?'右下斜拉':'向下拉'):y<0?'向上拉':x>0?'向右拉':'向左拉'
 }
+const weave=4*HZ,reverse=weave+30,pull=reverse+5*72+60,release=pull+12
+export function powerCue(tick:number){
+  if(tick<=weave)return '满油门 · 画八字'
+  if(tick>pull&&tick<=release)return '向右大拉'
+  if(tick>reverse&&tick<=reverse+5*72){
+    const n=tick-reverse-1
+    if(n%72<9)return Math.floor(n/72)%2?'向左反打':'向右拉'
+  }
+  return '鼠标静止'
+}
+// One short flight through the same controls as the full-power benchmarks.
+// Only the initial trim is authored. Every frame can become live practice.
+function powerTour(){
+  const s=create(true,92,{map:'coast',physics:'realistic',blue:{jet:'falcon'}})
+  const a=s.p[0],controls=new FlightControls()
+  // Approach the bridge from farther out. Finishing above the channel
+  // leaves a clear, hands-off run after takeover at the very last frame.
+  a.z=4070
+  a.speed=1000/3.6
+  controls.lever=a.throttle=a.lever=1
+  trimStart(a)
+  const frames=[clone(s)]
+  let x=0,y=0
+  while(s.tick<release+5*HZ){
+    const i=s.tick,leg=i-reverse
+    let dx=0,dy=0
+    if(i<weave){
+      const phase=2*Math.PI*(i+1)/weave
+      const nx=80*Math.sin(phase),ny=30*Math.sin(2*phase)
+      dx=nx-x;dy=ny-y;x=nx;y=ny
+    }else if(leg>=0&&leg<5*72&&leg%72<9){
+      dx=(leg<9?160:Math.floor(leg/72)%2?-320:320)/9
+    }else if(i>=pull&&i<release)dx=48
+    controls.pointer(a,dx,dy,720,1,0,false,true,1280)
+    step(s,[controls.steer(a,false,[0,0]),{}])
+    frames.push(clone(s))
+  }
+  return itinerary(frames,'power',[0,reverse,pull,release+2*HZ])
+}
 function trackingTour(route:'tracking'|'bank'){
   const s=create(true,92,{map:'coast',physics:'realistic',blue:{jet:'falcon'}})
   const bank=route==='bank'
@@ -330,6 +371,7 @@ function componentTour(route:keyof typeof faults){
 }
 
 export function flyTour(route:FlightRoute,config:Selection){
+  if(route==='power')return powerTour()
   if(route==='tracking'||route==='bank')return trackingTour(route)
   if(Object.hasOwn(faults,route))return componentTour(route as keyof typeof faults)
   if(route==='loop'||route==='edge')return manoeuvre(route,config)

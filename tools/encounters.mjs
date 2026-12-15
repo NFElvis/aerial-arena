@@ -12,7 +12,6 @@ export function round(map,jet,red,seed,swap,observe){
   let courseA=0,courseB=0,turnA=0,turnB=0
   let actions,near=0,skip=0,longest=0,last=0,leader=0,lateSwing=false
   while(game.winner===null){
-    observe?.(game)
     if(game.tick%BRAIN===0){
       actions=[bot(sense(game,0),swap?'ace':'hunter'),bot(sense(game,1),swap?'hunter':'ace')]
       if(game.tick>15*HZ&&skyDist(a,b)<1900&&game.p.every(p=>Math.abs(p.bank)>.82&&Math.abs(p.vy)<65)){
@@ -21,6 +20,7 @@ export function round(map,jet,red,seed,swap,observe){
         longest=Math.max(longest,near)
       }else if(++skip>=HZ/BRAIN)near=0
     }
+    observe?.(game,actions)
     const before=a.life+b.life
     step(game,actions)
     // Net horizontal turn deliberately cancels reversals. Count it only

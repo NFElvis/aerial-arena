@@ -4,13 +4,24 @@ import {mkdir,readFile,writeFile} from 'node:fs/promises'
 import {createServer} from 'node:http'
 import {build} from 'esbuild'
 import {configure} from '../src/catalog.ts'
+import {create} from '../src/core.ts'
 import {flyTour} from '../src/tour.ts'
 import {exhibition} from '../src/exhibition.ts'
 import {cockpitIndicators} from '../src/cockpitAlerts.ts'
 import {readVoices} from './voice-assets.mjs'
 
 const setup=configure({map:'coast',physics:'realistic',blue:{jet:'falcon'}})
+function reading(self,other){
+  const s=create(!other,0,setup)
+  Object.assign(s.p[0],self)
+  if(other)Object.assign(s.p[1],other)
+  return cockpitIndicators(s,0)
+}
 const inputs={
+  angle:reading({alpha:.27}),
+  altitude:reading({y:72,vy:-7}),
+  engine:cockpitIndicators(flyTour('powerLoss',setup).frames[150],0),
+  traffic:reading({x:0,z:0},{x:0,z:-185,y:820}),
   'pull-up':cockpitIndicators(flyTour('skim',setup).frames[235],0),
   'over-g':cockpitIndicators(flyTour('bank',setup).frames[102],0),
   locked:cockpitIndicators(exhibition(1237,setup,['ace','hunter'])[680],0),

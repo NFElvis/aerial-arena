@@ -22,9 +22,18 @@ function bedLoop(rate:number,seconds:number,fadeTime:number,process:()=>number){
 }
 export function windBed(rate:number,channel:number){
   const random=noiseStream(11285+channel*879)
-  const samples=bedLoop(rate,3,.064,random)
+  let body=0,air=0,gust=0
+  const filter=(hz:number)=>1-Math.exp(-2*Math.PI*hz/rate)
+  const f=filter(420),h=filter(3800),g=filter(5)
+  const samples=bedLoop(rate,3,.064,()=>{
+    const n=random()
+    body+=f*(n-body)
+    air+=h*(n-air)
+    gust+=g*(random()-gust)
+    return (.61*air+.94*body+.17*n)*(1+3.6*gust)
+  })
   // Equal-power summing can otherwise exceed the nominal source range.
-  for(let i=0;i<samples.length;i++)samples[i]/=1+.212*samples[i]**2
+  for(let i=0;i<samples.length;i++)samples[i]/=1+.265*samples[i]**2
   return samples
 }
 // Keep the low core near the center. Independent upper bands, shaft beats
@@ -46,10 +55,10 @@ export function engineBed(rate:number,channel:number){
     const speed=(1+gust*.52+f*.16)/(rate*2*Math.PI)
     slow+=speed*393;fast+=speed*(933+channel*3.6)
     shaft+=speed*(2280+channel*6.8);whine+=speed*(4090+channel*11.3)
-    const rotor=sin(shaft+.056*sin(slow))*.038+sin(whine+.096*sin(fast))*.019
+    const rotor=sin(shaft+.056*sin(slow))*.025+sin(whine+.096*sin(fast))*.009
     const throb=sin(slow)*.044+sin(fast+gust*.64)*.029
     const lower=(mid(n)-base(n))*.46
-    const x=(deep*3.32+lower+hiss*.273+rotor+throb)*(1+gust*5+f*3.6)
+    const x=(deep*3.49+lower+hiss*.166+rotor+throb)*(1+gust*4.3+f*3.1)
     return .91*x/Math.sqrt(1+x*x)
   })
 }
@@ -63,14 +72,14 @@ export function motorMix(a:Plane,inside:boolean){
   // structure-borne vibration. Speed and power are independent controls.
   return {
     rate:(.73+speed*.123+strength*.53-.108*a.engine)*(.59+.41*character),
-    roar:(inside?.194:.273)*(.8+.955*strength)*(1-.27*a.engine),
-    lowpass:(inside?532:1630)*(1+.51*strength),
-    wind:(.024+speed*.107+a.load*.028)*(inside?.62:1),
-    rush:(505+speed*1710+a.surge*373)*(inside?.55:1),
-    strain:strain*(inside?1:.86),
-    whistle:(.009+.011*power+.006*a.surge)*(inside?.47:1)*(1-.53*a.engine),
-    pitch:(328+power*184+speed*67+a.surge*132)*character*(1-.24*a.engine),
-    heat:(.015*strength+.158*a.surge)*(inside?.55:1)*(1-.64*a.engine),
+    roar:(inside?.174:.239)*(.8+.955*strength)*(1-.27*a.engine),
+    lowpass:(inside?495:1350)*(1+.44*strength),
+    wind:(.018+speed**1.43*.112+a.load*.018)*(inside?.51:1),
+    rush:(435+speed*1180+a.surge*262)*(inside?.49:1),
+    strain:strain*(inside?.76:.68),
+    whistle:(.003+.004*power+.002*a.surge)*(inside?.4:1)*(1-.53*a.engine),
+    pitch:(248+power*155+speed*48+a.surge*98)*character*(1-.24*a.engine),
+    heat:(.012*strength+.126*a.surge)*(inside?.55:1)*(1-.64*a.engine),
     burner:(490+strength*573)*character*(inside?.62:1),
     // Shift loaded airflow towards the affected wing without pushing the
     // aircraft or altering its control state.

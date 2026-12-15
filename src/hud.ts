@@ -205,7 +205,7 @@ export class Hud {
             box(xx-37,yy+10,74*a.sustained,2,stressed?warm:blue)
           }
         }
-        if(sign<0&&!watch&&!a.lowAssist){
+        if(sign<0&&!watch&&!a.lowAssist&&!a.returnTurn&&!a.returnDive){
           const warn=a.sustained>.36&&a.load>.72&&(a.speedRate< -3||a.speed<145)
           const tip=easing?'缓转 ≤ '+Math.round(EASE_LIMIT*100)+'%':!warn?'':touch?'减小转向':(small?'':'急转耗速 · ')+this.keys.ease+' 缓转'
           if(tip)text(tip,xx,iy+(small?(a.realistic?46:19):a.realistic?86:75),12,easing?blue:warm)

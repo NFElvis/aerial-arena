@@ -64,7 +64,11 @@ export function chase(cam:PerspectiveCamera,a:Plane,t:number,narrow:number,stead
   const base=cockpit?66:56
   // Progressive widening with a short extra impulse when boost spools up.
   // Zoom nearly removes it. The telephoto view should not breathe on thrust.
+  // Extend the periphery through the Falcon's normal full-throttle range.
+  // Let boost take over at top speed. No additional camera shake or lag.
+  const rush=a.realistic?pace(a.speed+34)*(1-.82*a.camThrust)*precision:0
   const field=13.25*(fast-pace(185))+a.camThrust*4.82+1.57*a.camImpulse+
+    (2.85+1.65*low)*rush+
     1.48*a.load+.97*fast*low+1.85*(a.surge-a.camThrust)
   const lens=base+gain*precision*(cockpit?.55:1)*clamp(field,-5.8,18.3)
   cam.fov=lens*(1-a.zoom*.524)
@@ -90,7 +94,7 @@ export function chase(cam:PerspectiveCamera,a:Plane,t:number,narrow:number,stead
     cam.lookAt(cam.position.clone().add(dir).addScaledVector(up,vibration))
     return
   }
-  const dolly=gain*precision*(a.cameraPush*1.68+a.camImpulse*.58)
+  const dolly=gain*precision*(a.cameraPush*1.68+a.camImpulse*.58+.76*rush)
   const steep=a.realistic||reviewHeight?Math.sin(a.bank+a.spin-a.horizon)**2*gain*precision*(1-a.axialRoll):0
   // Reserve the lower strip of the comparison replay for the scrubber.
   // Keep identical framing on either side of a swap, without steering the lens.
