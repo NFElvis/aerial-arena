@@ -2,6 +2,7 @@ import {mountRest,moveMount,type Mount} from './ride.ts'
 import {applyWear,type Component} from './damage.ts'
 import {aeroRest,advanceFlight,aimRequest,maxRollRate,trimStart,type AeroState} from './aero.ts'
 import {valleyPilot} from './valley.ts'
+import {falconFlight,standardPair} from './falconPilot.ts'
 import {Quaternion,Vector3,Euler} from 'three'
 import {racks} from './stage.ts'
 import {advancePieces,capturePose,spawnPiece,type Contact,type Piece,type Loss} from './projectiles.ts'
@@ -126,6 +127,25 @@ function finishBreak(s:Match){
 export function bot(o:Observation,skill:Pilot):Action{
   const {self:a,time:t,target:r}=o
   const novice=skill==='rookie'
+  const gesture=(a.style+.37*(capacity(o.other.gun)-o.other.rockets-1))%1
+  const dance=!novice&&o.incoming&&gesture<(skill==='ace'?(a.flares?.47:.68):.22)
+  const flight=standardPair(o)&&(skill==='ace'||skill==='hunter'||skill==='rookie')
+    ?falconFlight(o,skill,dance,gesture):legacyFlight(o,skill,dance,gesture)
+  const lure=o.other.missile!=='relay'
+  const canFire=!a.overheat&&(a.gun!=='heavy'||novice||a.charge>=CHARGE_TICKS)
+  if(novice)return {...flight,
+    fire:canFire&&Math.sin(t*1.83+.4)>.18&&r.range<920&&Math.abs(r.right)<.18&&Math.abs(r.up)<.18,
+    missile:t>11&&a.rockets>capacity(a.gun)/2&&Math.sin(t*1.2)>.26,
+    flare:lure&&o.incoming&&gesture>.83&&a.flares===MAX_DECOYS}
+  return {...flight,
+    fire:canFire&&r.range<guns[a.gun].range+10&&Math.abs(r.right)<.123&&Math.abs(r.up)<.13,
+    missile:skill==='ace'||(t>5&&Math.sin(t*1.53)>.12),
+    flare:lure&&!dance&&o.incoming&&o.incomingRange!==null&&o.incomingRange<(skill==='ace'?860:1560)&&
+      (skill==='ace'||Math.cos(t*.91)>.4)}
+}
+function legacyFlight(o:Observation,skill:Pilot,dance:boolean,gesture:number):Action{
+  const {self:a,time:t,target:r}=o
+  const novice=skill==='rookie'
   const phase=t+o.other.x*.00012+a.z*.0005+6.22*a.style
   const rhythm=t+a.z*.0003+a.x*.0004+o.other.x*.00015+9.4*a.style
   let right=clamp(r.right*2.7),up=clamp(r.up*3.1),boost=false
@@ -208,10 +228,6 @@ export function bot(o:Observation,skill:Pilot):Action{
     up=clamp((target-a.pitch)*1.65,-.68,.8)
     boost=a.speed<(sprint?310:245)
   }
-  // Each character plays an occasional dodge gesture. The choice is fixed
-  // for this warning and repeated from a saved frame without fresh randomness.
-  const gesture=(a.style+.37*(capacity(o.other.gun)-o.other.rockets-1))%1
-  const dance=!novice&&o.incoming&&gesture<(skill==='ace'?(a.flares?.47:.68):.22)
   if(dance){
     right=(gesture<.27||gesture>.74?-1:1)*(skill==='ace'?1:.73)
     up=clamp((skill==='ace'?.74*Math.sin(phase*1.48):.33)-a.pitch*1.18)
@@ -240,12 +256,7 @@ export function bot(o:Observation,skill:Pilot):Action{
     }
     if(a.speed<125&&a.pitch>.26&&gap>reserve+200)up=Math.min(up,-.34)
   }else if(a.y>2500&&(a.map==='coast'||a.y-o.terrainAhead>420))up=-.65
-  const lure=o.other.missile!=='relay'
-  const canFire=!a.overheat&&(a.gun!=='heavy'||novice||a.charge>=CHARGE_TICKS)
-  if(novice)return {right,up,thrust:r.range>1240?.32:Math.abs(r.right)>.9?-.3:0,
-    fire:canFire&&Math.sin(t*1.83+.4)>.18&&r.range<920&&Math.abs(r.right)<.18&&Math.abs(r.up)<.18,
-    missile:t>11&&a.rockets>capacity(a.gun)/2&&Math.sin(t*1.2)>.26,
-    flare:lure&&o.incoming&&gesture>.83&&a.flares===MAX_DECOYS}
+  if(novice)return {right,up,thrust:r.range>1240?.32:Math.abs(r.right)>.9?-.3:0}
   // At the lower roll rate, a pilot that only reacts to nose error keeps
   // reversing too late. Use the cursor's path damping on clear-air turns.
   // Leave terrain guidance in control near ridges, the ceiling and steep dives.
@@ -270,10 +281,6 @@ export function bot(o:Observation,skill:Pilot):Action{
   const climbOut=worn&&room<440&&a.speed<177
   const roomToRoll=!a.realistic||!recover&&a.map!=='pillars'&&room>540+3*Math.max(0,-a.vy)
   return {right,up,boost:boost||climbOut,thrust:stretch||recover||climbOut?1:r.range>1450?.16:a.speed<159?.62:-.21,
-    fire:canFire&&r.range<guns[a.gun].range+10&&Math.abs(r.right)<.123&&Math.abs(r.up)<.13,
-    missile:skill==='ace'||(t>5&&Math.sin(t*1.53)>.12),
-    flare:lure&&!dance&&o.incoming&&o.incomingRange!==null&&o.incomingRange<(skill==='ace'?860:1560)&&
-      (skill==='ace'||Math.cos(t*.91)>.4),
     roll:roomToRoll&&a.hitAge<.09&&a.life>10&&Math.sin(t*2)>.1?(Math.sin(t*3)>0?1:-1):0}
 }
 const num=(v:unknown)=>typeof v==='number'&&Number.isFinite(v)?clamp(v):0

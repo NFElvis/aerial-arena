@@ -1,6 +1,12 @@
 # 苍穹竞技场 · 实测与验收清单
 
-**静音验收**　用 `node tools/voice-audit.mjs` 生成 `.cache/voice-audit.html`。这个独立测试页无需打开实际游戏，不连接扬声器或麦克风。打开后应显示「32 项检查通过」。自动化浏览器不能打开本地文件时可加 `--serve`，从 `http://127.0.0.1:4180/` 读取一次后测试服务自动退出。游戏本身仍用 4179，浏览器实测加 `silent=1`。
+**静音验收**　用 `node tools/voice-audit.mjs` 生成 `.cache/voice-audit.html`。这个独立测试页无需打开实际游戏，不连接扬声器或麦克风。打开后应显示「58 项检查通过」。自动化浏览器不能打开本地文件时可加 `--serve`，从 `http://127.0.0.1:4180/` 读取一次后测试服务自动退出。游戏本身仍用 4179，浏览器实测加 `silent=1`。
+
+**0.22.5**　[边界预警与接管](reports/flight-v22-5.md)。运行 `node --test tests/boundary.test.mjs tests/airspace.test.mjs`。打开[斜向试飞](http://127.0.0.1:4179/?silent=1&tour=coast&route=boundary&physics=realistic&frame=360)，依次检查「预警」「转向提示」「越界」「回场」。按 H 隐藏与恢复，按 T 接管并转回。用[峡湾双机回放](http://127.0.0.1:4179/?watch=duel&map=fjord&physics=realistic&seed=7&frame=7573&silent=1)按 Tab 换机，按 2 切换全局，核对读数跟随当前关注的飞机。
+
+**0.22.4**　[双语音包验收](reports/flight-v22-4.md)。运行 `node --test tests/cockpit-alerts.test.mjs tests/cockpit-voice-assets.test.mjs`。在[静音设置页](http://127.0.0.1:4179/?settings=voice&silent=1)选择优香日语，刷新并换回标准座舱。检查两套语言选择互不覆盖，恢复测试前的选择。
+
+**0.22.3**　[三档 AI 对照](reports/flight-v22-3.md)。运行 `node --test tests/falcon-pilots.test.mjs tests/duel-tempo.test.mjs` 核对默认配置、低速、分道、变向、近期转弯记录与接管。用 `node tools/pilot-review.mjs --pairs=hr,ar,ah,rr,hh,aa` 复测 270 场。打开[静音回放](http://127.0.0.1:4179/?watch=duel&blue=ace&red=hunter&seed=2&map=fjord&physics=realistic&view=top&frame=2040&silent=1)，第 34 秒蓝方夜枭机况 68%，红方游隼 28%，确认能换到红方并接管。
 
 **0.22.2**　[音效与配乐实测](reports/flight-v22-2.md)。用 `node --test tests/flight-audio.test.mjs tests/library.test.mjs` 检查音效轮换、引擎循环、音乐音量与播放状态。静音验收时核对 70 段短音、配乐通道误差、三项归零和恢复。打开[静音飞行设置](http://127.0.0.1:4179/?silent=1&settings=voice)展开「分项音量」，调其中一项，刷新确认保存并恢复原值。试听按钮应一直禁用。
 

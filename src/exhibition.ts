@@ -3,14 +3,24 @@ import {BRAIN,bot,clamp,clone,create,HZ,sense,step,type Action} from './core.ts'
 import type {Setup} from './catalog.ts'
 
 export const exhibitionPilots=['hunter','ace'] as const
+export const difficulties=['rookie','hunter','ace'] as const
+type Difficulty=typeof difficulties[number]
+const level=(value:string|null,fallback:Difficulty):Difficulty=>difficulties.find(p=>p===value)??fallback
+function openingSeed(query:URLSearchParams){
+  const value=query.get('seed')??''
+  return /^\d+$/.test(value)&&Number.isSafeInteger(Number(value))?Number(value):1237
+}
+export function playerOpening(query:URLSearchParams){
+  return {seed:openingSeed(query),opponent:level(query.get('level'),'rookie')}
+}
 
 // A shared opening must use the same seats for live play, precomputed
 // frames and the opponent left in the match after a takeover.
 export function duelOpening(query:URLSearchParams){
-  const value=query.get('seed')??''
-  const seed=/^\d+$/.test(value)&&Number.isSafeInteger(Number(value))?Number(value):1237
-  const pilots=query.get('swap')==='1'?['ace','hunter'] as const:exhibitionPilots
-  return {seed,pilots}
+  const blue=level(query.get('blue'),exhibitionPilots[0])
+  const red=level(query.get('red'),exhibitionPilots[1])
+  const pilots=query.get('swap')==='1'?[red,blue] as const:[blue,red] as const
+  return {seed:openingSeed(query),pilots}
 }
 
 // Only precompute when a sharing link asks to start at a specific moment.

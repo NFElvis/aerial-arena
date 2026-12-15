@@ -367,7 +367,7 @@ export class Atmosphere {
     }
     return count
   }
-  draw(renderer:T.WebGLRenderer,scene:T.Scene,lens:T.PerspectiveCamera,jets:Jet[],s:Match,t:number,shimmer:boolean,motion?:Match['p'][0],mist=false,wakes?:Wake[],focus:Slot=0){
+  draw(renderer:T.WebGLRenderer,scene:T.Scene,lens:T.PerspectiveCamera,jets:Jet[],s:Match,t:number,shimmer:boolean,motion?:Match['p'][0],overlay=false,wakes?:Wake[],focus:Slot=0){
     const u=this.u
     u.clock.value=t
     u.travel.value.set(0,0,0)
@@ -414,7 +414,7 @@ export class Atmosphere {
     renderer.render(this.quad,this.camera)
     renderer.setRenderTarget(null)
     // Reuse this depth-preserving pass for the sorted ash and fine bridge stays.
-    const front=mist||foreground.length>0||scene.userData?.scenicOverlay===true
+    const front=overlay||foreground.length>0||scene.userData?.scenicOverlay===true
     this.mix.depthTest=this.mix.depthWrite=front
     this.quad.material=this.mix
     renderer.render(this.quad,this.camera)

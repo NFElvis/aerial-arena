@@ -44,7 +44,7 @@
 <h1>苍穹竞技场</h1>
 <div class="actions">
 <div class="choose" role="group" aria-label="对手难度"><span>对手难度</span>
-<button id="rookie" aria-pressed="true">低</button><button id="hunter" aria-pressed="false">中</button><button id="ace" aria-pressed="false">高</button></div>
+<button id="rookie" title="雏燕 · 转向较缓，适合练习" aria-pressed="true">低</button><button id="hunter" title="游隼 · 主动控速，连续追赶" aria-pressed="false">中</button><button id="ace" title="夜枭 · 反应快，擅长跟随变向" aria-pressed="false">高</button></div>
 <button class="entry primary" id="duelBtn"><svg><use href="#duel"/></svg><b>开始对战</b><small>1 V 1</small><svg><use href="#go"/></svg></button>
 <button class="entry" id="freeBtn"><svg><use href="#jet"/></svg><b>自由飞行</b><svg><use href="#go"/></svg></button>
 <button class="entry" id="watchBtn"><svg><use href="#watch"/></svg><b>AI 观战</b><svg><use href="#arrow"/></svg></button>
@@ -53,7 +53,7 @@
 </section>
 <footer><button class="place" id="footerKit" title="地图与挂载"><svg><use href="#pin"/></svg><b id="hangarMap"></b><i></i><span id="activeKit"></span></button>
 <button class="subtle" id="last" hidden><svg><use href="#again"/></svg>上局回放</button>
-<span class="ver">0.22.2</span></footer>
+<span class="ver">0.22.5</span></footer>
 </main>
 <section id="play" hidden>
 <canvas id="world"></canvas>
@@ -150,9 +150,8 @@
 <p class="row"><span>锁鼠原始输入<small>锁定时优先直接读取鼠标位移，减少系统加速的影响。下次锁定时生效，不支持时自动使用常规输入。</small></span><input type="checkbox" aria-label="锁鼠原始输入" id="rawMouse"></p>
 <div id="voiceOptions">
 <div class="row"><span>声音总开关</span><input type="checkbox" aria-label="声音" id="audio"></div>
-<div class="row"><span>座舱告警</span><select id="alertLanguage" aria-label="告警语音" aria-describedby="alertHint">
-<option value="zh">中文</option><option value="en">英语</option><option value="ru">俄语</option><option value="off">仅提示音</option>
-</select></div>
+<div class="row"><label for="alertPack">座舱语音包</label><select id="alertPack" aria-label="座舱语音包"></select></div>
+<div class="row"><label for="alertLanguage">告警语言</label><select id="alertLanguage" aria-label="告警语音" aria-describedby="alertHint"></select></div>
 <div id="alertSamples" role="group" aria-label="试听座舱告警"></div>
 <p id="alertHint" role="status"></p>
 <details id="mixOptions">

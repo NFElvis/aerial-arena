@@ -41,7 +41,7 @@ export class ValleyChart{
     g.shadowColor='transparent'
     g.translate(x,y)
     g.beginPath();g.arc(0,0,r-1,0,Math.PI*2);g.clip()
-    g.rotate(-a.yaw)
+    g.rotate(a.yaw)
     const scale=r/mapRadius
     g.scale(scale,scale)
     const span=cell*width

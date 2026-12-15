@@ -5,9 +5,10 @@ import {gunIds,guns} from '../src/catalog.ts'
 import {Sound} from '../src/sound.ts'
 import {outputGraph,type Group} from '../src/mixer.ts'
 import {alertLabels as labels,type AlertCue,type CockpitIndicators,type VoiceLanguage} from '../src/cockpitAlerts.ts'
+import {packIds,voicePacks,voiceNames,type SpokenVoice} from '../src/voicePacks.ts'
 
 declare const AUDIT_INPUTS:Record<AlertCue,CockpitIndicators>
-declare const COCKPIT_VOICE:Record<'zh'|'en'|'ru',Record<AlertCue,string>>
+declare const COCKPIT_VOICE:Record<SpokenVoice,Record<AlertCue,string>>
 const list=document.querySelector('pre')!,result=document.querySelector('strong')!
 const log=(message:string)=>list.textContent+=message+'\n'
 function peak(samples:Float32Array){
@@ -48,7 +49,7 @@ async function render(cue:AlertCue,language:VoiceLanguage,mode='pilot'){
   let error=0
   for(let i=0;i<reference.length;i++)error=Math.max(error,Math.abs(wave[start+i]-reference[i]))
   if(!(error<.001&&peak(reference)>.05))throw Error(language+' '+cue+' 语音不符 '+error)
-  log(({zh:'中文',en:'英语',ru:'俄语'})[language]+'　'+labels[cue]+'　'+Math.round(reference.length/hz*1000)+' 毫秒　峰值 '+max.toFixed(3))
+  log(voiceNames[language]+'　'+labels[cue]+'　'+Math.round(reference.length/hz*1000)+' 毫秒　峰值 '+max.toFixed(3))
 }
 // Exercise the actual flight mixer entirely in a private offline graph.
 // At suspended checkpoints expose the active state to event scheduling.
@@ -171,11 +172,19 @@ async function sliders(){
   log('飞行、动作、告警独立调节、归零静音和恢复均通过')
 }
 async function check(){
-  for(const language of ['zh','en','ru'] as const)for(const cue of Object.keys(labels) as AlertCue[])
-    await render(cue,language)
+  let spoken=0
+  for(const id of packIds){
+    log('—— '+voicePacks[id].name+' ——')
+    for(const language of voicePacks[id].ids)for(const cue of Object.keys(labels) as AlertCue[]){
+      await render(cue,language)
+      spoken++
+    }
+  }
   await render('incoming','off')
   await render('incoming','zh','pause')
   await render('locked','en','watch')
+  await render('locked','yuuka-ja','pause')
+  await render('incoming','yuuka-zh','watch')
   log('仅提示音、暂停、观战静默均通过')
   await renderEffects()
   await isolation()
@@ -187,6 +196,6 @@ async function check(){
   const level=peak(file.getChannelData(0))
   if(Math.abs(file.duration-archive.duration)>.25||!(level>.01&&level<1.2))throw Error('历史录音校验失败')
   log('内置历史录音　'+file.duration.toFixed(2)+' 秒　峰值 '+level.toFixed(3))
-  result.textContent='32 项检查通过'
+  result.textContent=(spoken+10)+' 项检查通过'
 }
 void check().catch(error=>{result.textContent='检查失败 '+String(error)})
