@@ -132,7 +132,8 @@ code{font:13px var(--mono);color:#9adfff}
 #settings .row:has(:checked) small{color:#91e3ff}
 #voiceOptions{margin:13px 0 6px;background:#091d31a6;border:var(--line);border-radius:6px;padding:5px 14px 10px}
 #voiceOptions .row{padding:6px 0;margin:0;border:none;font-size:15px}
-#voiceOptions select{min-width:110px}
+#panel #voiceOptions label{color:inherit;font:inherit;letter-spacing:normal}
+#voiceOptions select{width:130px;max-width:57%}
 #alertSamples{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}
 #alertSamples button{display:flex;align-items:center;justify-content:center;gap:4px;border:var(--line);border-radius:4px;background:#8dd6ff12;padding:9px 0;color:#d9efff;font-size:13px;white-space:nowrap}
 #alertSamples svg{width:11px;height:11px;fill:currentColor;stroke:none}

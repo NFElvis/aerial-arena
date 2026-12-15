@@ -5,7 +5,7 @@ import {ground,obstructionAhead} from './terrain.ts'
 export const alertLabels={'pull-up':'拉起','over-g':'过载',locked:'被锁定',incoming:'导弹来袭',
   altitude:'高度过低',angle:'迎角过大',traffic:'危险接近',engine:'动力失效'}
 export type AlertCue=keyof typeof alertLabels
-export type VoiceLanguage='zh'|'en'|'ru'|'off'
+export type {VoiceLanguage} from './voicePacks.ts'
 
 // Read one presentation snapshot for both instruments and sound. These are
 // the HUD's existing indications, not inputs to either pilot or the replay.

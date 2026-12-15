@@ -3,11 +3,12 @@ import {EASE_LIMIT,liftLimit,lowSpeed} from './flight.ts'
 import {iconPaths} from './planform.ts'
 import {damageFocus,partName,statusLine,worstPart} from './damage.ts'
 import {arenas,guns,missiles,channelWidth,rangeStatus,LINK_TICKS,CHARGE_TICKS} from './catalog.ts'
-import {ahead,clamp,orientation,position,relative,inZone,openView,toDeg,HZ,LIMIT,EDGE,CEILING,type Match,type Slot} from './core.ts'
+import {ahead,clamp,orientation,position,relative,inZone,openView,toDeg,HZ,LIMIT,CEILING,type Match,type Slot} from './core.ts'
 import {cockpitIndicators,type CockpitIndicators} from './cockpitAlerts.ts'
 import {type View,views} from './view.ts'
 import {mapRadius,ValleyChart} from './contours.ts'
 import {drawMap} from './mapHud.ts'
+import {boundaryLabel,boundaryState,drawBoundaryChart} from './boundary.ts'
 import {drawLead,leadCue} from './lead.ts'
 import {decoySpan} from './projectiles.ts'
 import type {Keymap} from './bindings.ts'
@@ -105,6 +106,7 @@ export class Hud {
       a.gun==='burst'?'连中 '+a.chain+'/3':a.gun==='pod'?'双侧':''
     const {alert,incoming,clearance,hazard,steep,low,stressed}=indicators??cockpitIndicators(s,id)
     const valley=a.map==='pillars'
+    const edge=boundaryState(a)
     const masked=!s.free&&camera!==2&&!openView(a,b)
     const cue=preview&&!s.free&&!masked?leadCue(a,b,view,camera,watch):undefined
     const slow=lowSpeed(a)
@@ -141,7 +143,8 @@ export class Hud {
     const tapes:Instrument[]=[]
     const aimP=view.glance||!sight?{x:mid,y:h*.41,back:true}:view.project(position(a).addScaledVector(ahead(a),2000))
     if(sight){
-      const compass=Y+(s.free?(small?9:13):small?29:49),heading=(-a.yaw*toDeg+360)%360
+      const extraRow=(tiny||touch)&&small&&h>=600
+      const compass=Y+(s.free?(small?9:13):extraRow?61:small?29:49),heading=(-a.yaw*toDeg+360)%360
       const n=small?6:10
       for(let i=Math.floor(heading/5)-n;i<Math.floor(heading/5)+n+1;i++){
         const x=mid+(5*i-heading)*(small?2.5:3.65)
@@ -347,9 +350,10 @@ export class Hud {
     else if(hazard)alarm='前方  ·  '+hazard.name
     else if(steep)alarm='下降过快  ·  拉起余量不足'
     else if(a.evadeAge<1.14)alarm=['来袭结束','机动摆脱','干扰后脱险','撞击地形'][a.evadeKind]
-    else if(a.returnTurn)alarm=a.returnTurn>0?'越界  ·  自动右转回场':'越界  ·  自动左转回场'
+    else if(a.returnTurn)alarm=(edge.outside?'越界  ·  ':a.returnDive?'超高  ·  ':'')+(a.returnTurn>0?'自动右转回场':'自动左转回场')
     else if(a.returnDive)alarm='超高  ·  自动压低航迹'
-    else if(Math.hypot(a.x,a.z)>EDGE||a.y>CEILING)alarm='已交还操控  ·  请继续回场'
+    else if(edge.outside&&!edge.inbound)alarm='已越界  ·  请回场'
+    else if(edge.outside||a.y>CEILING)alarm='已交还操控  ·  请继续回场'
     else if(a.lowAssist)alarm='低空辅助  ·  拉起'
     else if(low)alarm='高度过低'
     else if(a.touchAge<1.15)alarm='双机擦碰  ·  减速'
@@ -360,7 +364,7 @@ export class Hud {
       else alarm=a.load>.55?'低速  ·  放缓转弯':'低速  ·  加油门'
     }
     else if(a.y+3*a.vy>CEILING)alarm='接近高度上限  ·  '+CEILING+' m'
-    else if(Math.hypot(a.x+4*a.vx,a.z+4*a.vz)>EDGE)alarm='接近空域边界  ·  请转向'
+    else if(edge.urgent)alarm='即将越界  ·  '+(edge.turn>0?'建议右转':edge.turn<0?'建议左转':'请转向')
     else if(a.drain)alarm='脉冲命中  ·  加力暂停'
     else if(a.overheat)alarm='流光过热  ·  冷却中'
     else if(a.hitAge<(a.realistic?1.55:.83)){
@@ -405,9 +409,24 @@ export class Hud {
       line(mid-edge-16,ay,mid-edge,ay,warm);line(mid+edge,ay,mid+edge+16,ay,warm)
       g.globalAlpha=1
     }
+    const radius=small?44:68*ui,cx=radius+w*.04,cy=h-radius-h*.058
+    const edgeColor=edge.urgent?'#ff925d':'#ffd276',notice=boundaryLabel(edge)
+    if(notice){
+      // Reserve a fixed slot above the chart or below the view name.
+      // A short cockpit window needs the full height for its speed tape.
+      const centered=tiny||touch&&w<620,upper=touch||h<620||w<1100&&h<760
+      const top=Y+(handling?fps?80:60:fps?58:small?52:72)
+      const y=centered?h*.19:upper?top:cy-radius-34
+      const size=small?12:14
+      g.font='bold '+size+'px "Microsoft YaHei UI",sans-serif'
+      const width=Math.ceil(g.measureText(notice).width)+24,left=centered?mid-width*.5:w*.04
+      box(left,y-14,width,28,'#081b2adb')
+      box(left,y-14,3,28,edgeColor)
+      text(notice,left+width*.5,y,size,edgeColor)
+    }
     if(!tiny&&!touch){
-      const radius=small?44:68*ui,cx=radius+w*.04,cy=h-radius-h*.058
-      if(!s.free||valley){
+      const range=valley?mapRadius:3300
+      if(!s.free||valley||edge.clearance<range||edge.approaching){
         circle(cx,cy,radius,'#a8e5ffad',1.6,valley?'#021a2dea':'#031d32a0')
         if(valley&&view.relief){
           this.valley??=new ValleyChart()
@@ -420,9 +439,10 @@ export class Hud {
           const x=Math.cos(i*tau/24),y=Math.sin(i*tau/24)
           line(cx+x*radius,cy+y*radius,cx+x*(radius-4),cy+y*(radius-4),'#a5eaffae')
         }
-        const rr=radius*clamp(valley?Math.hypot(b.x-a.x,b.z-a.z)/mapRadius:r.range/3300,.12,.93)
+        if(edge.clearance<range||edge.approaching)drawBoundaryChart(g,a,edge,cx,cy,radius,range,edgeColor)
+        const rr=radius*clamp(Math.hypot(b.x-a.x,b.z-a.z)/range,.12,.93)
         g.save();g.translate(cx,cy)
-        g.rotate(-a.yaw);text('N',0,-radius-10,11);g.restore()
+        g.rotate(a.yaw);text('N',0,-radius-10,11);g.restore()
         text('▲',cx,cy,14,id===0?blue:red)
         if(!s.free){
           const x=cx+Math.sin(r.right)*rr,y=cy-Math.cos(r.right)*rr

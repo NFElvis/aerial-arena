@@ -111,7 +111,8 @@ test('一次持续锁定只报一次，短暂闪断不重报；过载滤掉单�
 function transport(t){
   const old=Object.getOwnPropertyDescriptor(globalThis,'COCKPIT_VOICE')
   const data=lang=>Object.fromEntries(Object.keys(dark).map(cue=>[cue,'data:audio/mpeg;base64,'+btoa(lang+cue)]))
-  Object.defineProperty(globalThis,'COCKPIT_VOICE',{configurable:true,value:{zh:data('zh'),en:data('en'),ru:data('ru')}})
+  const voices=['zh','en','ru','yuuka-zh','yuuka-en','yuuka-ja']
+  Object.defineProperty(globalThis,'COCKPIT_VOICE',{configurable:true,value:Object.fromEntries(voices.map(id=>[id,data(id)]))})
   t.after(()=>{if(old)Object.defineProperty(globalThis,'COCKPIT_VOICE',old);else delete globalThis.COCKPIT_VOICE})
   const notes=[],lines=[],jobs=[],states=[]
   const param={setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}}
@@ -130,6 +131,29 @@ function transport(t){
   return {player:new CockpitAudio(ctx,{},state=>states.push(state)),ctx,notes,lines,jobs,states}
 }
 const flush=()=>new Promise(resolve=>setImmediate(resolve))
+
+test('同语言切换语音包后播放各自录音，迟到的旧包和取消的日语不能串音',async t=>{
+  const {player,lines,jobs,ctx}=transport(t)
+  player.preview('engine','zh')
+  player.stop()
+  player.preview('engine','yuuka-zh')
+  jobs[1].deliver();await flush()
+  jobs[0].deliver();await flush()
+  assert.deepEqual(lines.map(x=>x.buffer.name),['yuuka-zhengine'])
+  ctx.currentTime=.32
+  player.preview('engine','yuuka-ja')
+  player.stop()
+  jobs[2].deliver();await flush()
+  assert.ok(lines[0].stopAt<.36)
+  assert.equal(lines.length,1)
+  player.flight(floor,'yuuka-en')
+  jobs[3].deliver();await flush()
+  assert.equal(lines[1].buffer.name,'yuuka-enpull-up')
+  player.stop()
+  player.preview('engine','zh');await flush()
+  assert.equal(lines[2].buffer.name,'zhengine')
+  assert.equal(jobs.length,4)
+})
 
 test('提示音期间条件解除，应取消已排定但还没开口的语音',async t=>{
   const {player,ctx,lines,jobs}=transport(t)

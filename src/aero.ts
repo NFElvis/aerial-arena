@@ -19,7 +19,7 @@ function smooth(x:number){
 // momentum, stall latch, roll request and load history needed at takeover.
 export const aeroRest={
   realistic:false,alpha:0,beta:0,normalG:1,rollVelocity:0,pitchVelocity:0,yawVelocity:0,
-  stalled:false,rollRemaining:0,axialRoll:0,turnArc:0,straightTime:0,
+  stalled:false,rollRemaining:0,axialRoll:0,turnArc:0,straightTime:0,recentTurn:0,
   // Null follows the public turn history. After a completed break, count
   // only new curvature until both histories naturally expire together.
   postBreakArc:null as number|null,
@@ -412,6 +412,10 @@ export function advanceFlight(a:Plane,c:Request,dt:number){
   // never a control override. An axial roll contributes no turn.
   const horizontal=Math.hypot(velocity.x,velocity.z)
   const change=Math.atan2(a.vx*velocity.z-a.vz*velocity.x,a.vx*velocity.x+a.vz*velocity.z)
+  // A bounded total arc can stay pegged for many seconds. Keep a
+  // decaying signed history as a separate observation for replayable
+  // pilot decisions. It never feeds back into the airframe itself.
+  a.recentTurn=horizontal<.5*a.speed?0:a.recentTurn*Math.exp(-dt/10)+change
   if(horizontal<.5*a.speed){
     a.turnArc=a.straightTime=0
     a.postBreakArc=null
