@@ -50,7 +50,22 @@ for(const group of (await dir(realismRoot)).filter(d=>d.isDirectory()).sort((a,b
   }
 }
 if(realismBytes>5*1024*1024)throw new Error('Embedded realism texture budget exceeds 5 MiB; resize or prune unused variants')
-const js=await bundle('src/main.ts',{SCORE_WORKER:JSON.stringify(await bundle('src/scoreWorker.ts')),REALISM_MAP_TILES:JSON.stringify(realism),TERRAIN_SOURCE:JSON.stringify(terrain),CARD_PHOTOS:JSON.stringify(cards),SKY_SOURCE:JSON.stringify(sky),WORKER_CODE:JSON.stringify(worker),EXAMPLE:JSON.stringify(example),RIVAL:JSON.stringify(rival)})
+// Embed pre-rendered speech just like the other offline media. The player
+// does not need a system voice, CDN connection or speech-synthesis permission.
+const cockpitVoice={}
+let voiceBytes=0
+for(const locale of ['en','zh']){
+  cockpitVoice[locale]={}
+  for(const alert of ['pull-up','over-g','locked','incoming']){
+    const path='assets/cockpit-voice/'+locale+'/'+alert+'.mp3'
+    const bytes=await readFile(path)
+    if(bytes.length<512||bytes.length>24*1024)throw new Error('Cockpit voice clip outside 512 B–24 KiB: '+path)
+    voiceBytes+=bytes.length
+    cockpitVoice[locale][alert]='data:audio/mpeg;base64,'+bytes.toString('base64')
+  }
+}
+if(voiceBytes>128*1024)throw new Error('Cockpit voice exceeds the 128 KiB offline budget')
+const js=await bundle('src/main.ts',{COCKPIT_VOICE:JSON.stringify(cockpitVoice),SCORE_WORKER:JSON.stringify(await bundle('src/scoreWorker.ts')),REALISM_MAP_TILES:JSON.stringify(realism),TERRAIN_SOURCE:JSON.stringify(terrain),CARD_PHOTOS:JSON.stringify(cards),SKY_SOURCE:JSON.stringify(sky),WORKER_CODE:JSON.stringify(worker),EXAMPLE:JSON.stringify(example),RIVAL:JSON.stringify(rival)})
 // The optional read-only flight recorder ships with the offline page. It
 // uses saved numeric samples and never needs the external engine or its code.
 const [records,labStyle]=await Promise.all([text('docs/reports/flight-v18.json'),text('src/flightLab.css')])

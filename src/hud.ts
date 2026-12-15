@@ -3,8 +3,8 @@ import {EASE_LIMIT,liftLimit,lowSpeed} from './flight.ts'
 import {iconPaths} from './planform.ts'
 import {damageFocus,partName,statusLine,worstPart} from './damage.ts'
 import {arenas,guns,missiles,channelWidth,rangeStatus,LINK_TICKS,CHARGE_TICKS} from './catalog.ts'
-import {ahead,clamp,orientation,position,relative,inZone,openView,recoveryMargin,toDeg,HZ,LIMIT,EDGE,CEILING,type Match,type Slot} from './core.ts'
-import {ground,obstructionAhead} from './terrain.ts'
+import {ahead,clamp,orientation,position,relative,inZone,openView,toDeg,HZ,LIMIT,EDGE,CEILING,type Match,type Slot} from './core.ts'
+import {cockpitIndicators,type CockpitIndicators} from './cockpitAlerts.ts'
 import {type View,views} from './view.ts'
 import {mapRadius,ValleyChart} from './contours.ts'
 import {drawMap} from './mapHud.ts'
@@ -34,7 +34,7 @@ export class Hud {
     const d=Math.min(window.devicePixelRatio,1.5),c=this.ctx.canvas
     c.width=innerWidth*d;c.height=innerHeight*d;this.ctx.setTransform(d,0,0,d,0,0)
   }
-  draw(s:Match,view:View,id:Slot,camera:number,names:string[],watch:boolean,replay:boolean,hidden:boolean,history:Match[],follow:boolean,fps:number,touch:boolean,control='',preview=s.p[id].gunAssist,flightPath=false,easing=false,handling=false){
+  draw(s:Match,view:View,id:Slot,camera:number,names:string[],watch:boolean,replay:boolean,hidden:boolean,history:Match[],follow:boolean,fps:number,touch:boolean,control='',preview=s.p[id].gunAssist,flightPath=false,easing=false,handling=false,indicators?:CockpitIndicators){
     const g=this.ctx,w=view.width,h=view.height,mid=w/2,small=w<820||h<500,tiny=w<540
     g.clearRect(0,0,w,h)
     if(hidden)return
@@ -93,11 +93,10 @@ export class Hud {
     const mod=a.gun==='stream'?(a.overheat?'过热 '+(a.overheat/HZ).toFixed(1)+'s':'热量 '+Math.round(a.heat)+'%'):
       a.gun==='heavy'?(a.charge===CHARGE_TICKS?'蓄满':'蓄能 '+Math.round(a.charge/CHARGE_TICKS*100)+'%'):
       a.gun==='burst'?'连中 '+a.chain+'/3':a.gun==='pod'?'双侧':''
-    const incoming=b.flight>0&&!b.diverted&&!s.free
+    const {incoming,clearance,hazard,steep,low,stressed}=indicators??cockpitIndicators(s,id)
     const valley=a.map==='pillars'
     const masked=!s.free&&camera!==2&&!openView(a,b)
     const cue=preview&&!s.free&&!masked?leadCue(a,b,view,camera,watch):undefined
-    const clearance=a.y-ground(a.x,a.z,a.map)
     const slow=lowSpeed(a)
     if(!s.free){
       for(let i=0;i<=1;i++){
@@ -179,7 +178,6 @@ export class Hud {
         const ink=sign<0&&slow?warm:ice
         if(a.realistic&&sign<0&&(Math.abs(a.normalG-1)>.95||a.sustained>.06||Math.abs(a.alpha)>.18)){
           const yy=iy+(small?23:59)
-          const stressed=a.sustained>.45||Math.abs(a.normalG)>7
           const gValue=Math.round(a.normalG*10)/10
           const gText=(gValue>=0?'+':'')+gValue.toFixed(1)+' G'
           text(small||Math.abs(a.alpha)<.18?gText:gText+'   迎角 '+(Math.round(a.alpha*toDeg*10)/10).toFixed(1)+'°',xx,yy,12,stressed?warm:ice)
@@ -323,17 +321,16 @@ export class Hud {
     }
     if(cue)drawLead(g,cue,small)
     let alarm=''
-    const hazard=obstructionAhead(a)
     if(incoming&&b.missile==='relay')alarm=b.channel?'天衡来袭  ·  续引中':'天衡来袭  ·  已断开'
     else if(incoming)alarm=missiles[b.missile].name+'来袭'+(a.flareAge<decoySpan?'  ·  干扰中':!watch&&a.flares>0&&!a.flareCD?'   ·   '+(touch?'诱饵':this.keys.flare+' 诱饵'):'')
     else if(hazard)alarm='前方  ·  '+hazard.name
-    else if(a.realistic&&a.vy< -45&&clearance<recoveryMargin(a)-a.vy*.78)alarm='下降过快  ·  拉起余量不足'
+    else if(steep)alarm='下降过快  ·  拉起余量不足'
     else if(a.evadeAge<1.14)alarm=['来袭结束','机动摆脱','干扰后脱险','撞击地形'][a.evadeKind]
     else if(a.returnTurn)alarm=a.returnTurn>0?'越界  ·  自动右转回场':'越界  ·  自动左转回场'
     else if(a.returnDive)alarm='超高  ·  自动压低航迹'
     else if(Math.hypot(a.x,a.z)>EDGE||a.y>CEILING)alarm='已交还操控  ·  请继续回场'
     else if(a.lowAssist)alarm='低空辅助  ·  拉起'
-    else if(clearance<22+Math.max(0,-a.vy)*.96)alarm='高度过低'
+    else if(low)alarm='高度过低'
     else if(a.touchAge<1.15)alarm='双机擦碰  ·  减速'
     else if(slow){
       if(a.stall>.32)alarm=a.mouseAim&&!watch?'失速  ·  下移指向圈，加油门':'失速  ·  松杆加油门'

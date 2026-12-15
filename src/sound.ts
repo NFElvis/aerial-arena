@@ -1,4 +1,6 @@
 import {Music,type MusicStatus} from './music.ts'
+import {CockpitAudio,type AlertStatus} from './cockpitAudio.ts'
+import type {AlertCue,CockpitIndicators} from './cockpitAlerts.ts'
 import type {LocalSong} from './localMusic.ts'
 import {defaultMix,type AudioMix} from './score.ts'
 import {fleet} from './fleet.ts'
@@ -56,7 +58,9 @@ export class Sound{
   private idleTimer=0
   private sfx?:GainNode
   private music?:Music
+  private cockpit?:CockpitAudio
   musicStatus:(state:MusicStatus)=>void=()=>{}
+  alertStatus:(state:AlertStatus)=>void=()=>{}
   private random=noiseStream(799)
   private tones=new Map<AudioScheduledSourceNode,GainNode>()
   private tail?:Layer
@@ -79,8 +83,6 @@ export class Sound{
   buffer?:AudioBuffer
   rockets=0
   lock=0
-  lastWarn=-1
-  incoming=false
   flares=0
   shots=0
   hits=0
@@ -93,6 +95,7 @@ export class Sound{
   lastId:Slot=0
   lastTick=-1
   configure(mix:AudioMix,local?:LocalSong){
+    if(!mix.sfx||mix.voice!==this.mix.voice)this.cockpit?.stop()
     this.mix={...mix};this.local=local
     this.music?.configure(mix.track,mix.music,local)
     this.effectVolume()
@@ -107,18 +110,26 @@ export class Sound{
   }
   preview(){
     if(!this.enabled||!this.mix.music||this.mix.track==='off')return
+    this.cockpit?.stop()
     this.kick(false)
     if(!this.music){this.musicStatus('unavailable');return}
     this.music.preview()
   }
-  stopPreview(){this.music?.stop()}
+  previewAlert(cue:AlertCue){
+    if(!this.enabled||!this.mix.sfx)return
+    this.music?.stop()
+    this.kick(false)
+    if(!this.cockpit){this.alertStatus('unavailable');return}
+    this.cockpit.preview(cue,this.mix.voice)
+  }
+  stopPreview(){this.music?.stop();this.cockpit?.stop()}
   private rest(){
     const c=this.ctx
     if(!c||typeof window.setTimeout!=='function')return
     if(this.idleTimer)window.clearTimeout(this.idleTimer)
     this.idleTimer=window.setTimeout(()=>{
       this.idleTimer=0
-      if(this.lastTick<0&&!this.music?.playing&&c.state==='running')void c.suspend().catch(()=>{})
+      if(this.lastTick<0&&!this.music?.playing&&!this.cockpit?.playing&&c.state==='running')void c.suspend().catch(()=>{})
     },1700)
   }
   private wake(){
@@ -126,6 +137,7 @@ export class Sound{
     const c=this.ctx
     if(c&&c.state!=='running')void c.resume().catch(()=>{
       if(this.music?.playing){this.mute();this.musicStatus('unavailable')}
+      else if(this.cockpit?.playing){this.mute();this.alertStatus('unavailable')}
     })
   }
   kick(flight=true){
@@ -145,10 +157,15 @@ export class Sound{
         this.musicStatus(status)
       })
       this.music.configure(this.mix.track,this.mix.music,this.local)
+      this.cockpit=new CockpitAudio(c,sfx,status=>{
+        if(this.lastTick<0&&(status==='idle'||status==='fallback'))this.rest()
+        this.alertStatus(status)
+      })
       this.events=c.createGain();this.events.connect(sfx)
     }
     this.wake()
     // A menu audition need not synthesize or run continuous flight beds.
+    if(flight&&this.mix.sfx)this.cockpit?.prepare(this.mix.voice)
     if(flight&&!this.engine)this.buildBeds(this.ctx,this.sfx!)
     if(this.lastTick<0)this.rest()
   }
@@ -232,7 +249,7 @@ export class Sound{
     this.burst(1530,93,.32,1.33,.34,.154)
   }
   private hush(t:number){
-    this.incoming=false;this.lastWarn=-1
+    this.cockpit?.stop()
     // Pause, seek and global mute also fade scheduled warnings, not just
     // the continuous beds. A new result chime can still play after pause.
     for(const [src,gain] of this.tones){
@@ -252,7 +269,7 @@ export class Sound{
       this.passing!.level,this.air!.volume,this.pass!.volume,this.tail!.volume])
       fader.gain.setTargetAtTime(0,t,.015)
   }
-  step(s:Match,id:Slot,inside=false){
+  step(s:Match,id:Slot,inside=false,indicators?:CockpitIndicators){
     const c=this.ctx
     if(!c||!this.enabled)return
     if(this.lastTick<0)this.wake()
@@ -260,7 +277,9 @@ export class Sound{
     const t=c.currentTime,a=s.p[id],b=s.p[1-id]
     if(id!==this.lastId||s.tick<this.lastTick)this.hush(t)
     const threat=!s.free&&b.flight>0&&!b.diverted
-    const duck=this.mix.sfx>0&&(threat||a.hitAge<.55||a.touchAge<.42||a.stall>.44||s.winner!==null)
+    const piloting=this.mix.sfx>0&&a.life>0&&s.winner===null
+    const callout=this.cockpit?.flight(piloting?indicators:undefined,this.mix.voice)
+    const duck=this.mix.sfx>0&&(callout||threat||a.hitAge<.55||a.touchAge<.42||a.stall>.44||s.winner!==null)
     this.music?.flight(duck)
     const m=motorMix(a,inside),wobble=Math.sin(s.tick*.81)*a.engine
     this.events!.gain.setTargetAtTime(inside?.58:.91,t,.03)
@@ -268,10 +287,10 @@ export class Sound{
     const frame=s.tick/60
     const pressure=1+.046*Math.sin(frame*9.2)+.032*Math.sin(frame*15.1)
     const sputter=a.engine*(.1*Math.sin(frame*25)+.06*Math.sin(frame*56))
-    this.master!.gain.setTargetAtTime(alive?m.roar*(1+sputter)*(threat?.694:1):0,t,alive?.116:.28)
+    this.master!.gain.setTargetAtTime(alive?m.roar*(1+sputter)*((threat||callout) ? .694 : 1):0,t,alive?.116:.28)
     this.engine!.playbackRate.setTargetAtTime(m.rate,t,.22)
     this.exhaust!.frequency.setTargetAtTime(m.lowpass,t,.098)
-    this.breeze!.gain.setTargetAtTime(m.wind*(alive?(threat?.7:1):.14),t,.114)
+    this.breeze!.gain.setTargetAtTime(m.wind*(alive?((threat||callout) ? .7 : 1):.14),t,.114)
     this.wind!.frequency.setTargetAtTime(m.rush,t,.105)
     this.turbine!.tone.frequency.setTargetAtTime(m.pitch+wobble*54,t,.271)
     this.turbine!.volume.gain.setTargetAtTime(alive?m.whistle*pressure:0,t,.15)
@@ -344,10 +363,6 @@ export class Sound{
       }
       if(a.flares<this.flares)this.burst(7000,1520,.145,.45)
       if(a.lock===missiles[a.missile].lock&&this.lock<missiles[a.missile].lock)this.tone(855,1380,.058,.16,0,0,.061)
-      if(threat&&(t-this.lastWarn>.26||!this.incoming)){
-        this.tone(814,801,.069,.137,0,0,.058);this.tone(1095,1060,.052,.107,0,.097,.052);this.lastWarn=t
-      }
-      this.incoming=threat
     }
     this.lastTouch=a.touchAge;this.lastAltitude=a.y;this.lastBoost=a.boosting;this.lastStall=a.stall
     this.channel=a.channel;this.overheat=a.overheat;this.drain=a.drain
