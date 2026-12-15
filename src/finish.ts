@@ -16,15 +16,18 @@ export function finish(team:number,id:Airframe){
   if(!cache.has(key))cache.set(key,enamel(team,id))
   return cache.get(key)!
 }
-function enamel(team:number,id:Airframe){
+// Each cached parked model owns (and releases) its high-resolution pair.
+export function enamel(team:number,id:Airframe,scale=1){
   const canvas=()=>{
     const c=document.createElement('canvas')
-    c.width=1024;c.height=1280
-    return c.getContext('2d')!
+    c.width=1024*scale;c.height=1280*scale
+    const ctx=c.getContext('2d')!
+    ctx.scale(scale,scale)
+    return ctx
   }
   // Team colour changes the paint only. Do not draw, allocate or upload
   // another full-size physical surface for the second livery.
-  const g=canvas(),relief=surfaces.has(id)?undefined:canvas()
+  const g=canvas(),relief=scale===1&&surfaces.has(id)?undefined:canvas()
   const channels=relief?[g,relief]:[g]
   const {half,width,start,length}=paintExtent(id)
   const sx=1024/width,sy=1280/length,X=(x:number)=>512+x*sx,Z=(z:number)=>(z-start)*sy
@@ -442,11 +445,11 @@ function enamel(team:number,id:Airframe){
   // additional sampler or work in the flight loop.
   weather(g,relief,rnd)
   const texture=(ctx:CanvasRenderingContext2D)=>{
-    const tex=new T.CanvasTexture(ctx.canvas);tex.anisotropy=4
+    const tex=new T.CanvasTexture(ctx.canvas);tex.anisotropy=scale*4
     return tex
   }
-  if(relief)surfaces.set(id,texture(relief))
-  const map=texture(g),surface=surfaces.get(id)!
+  const map=texture(g),surface=relief?texture(relief):surfaces.get(id)!
+  if(scale===1&&relief)surfaces.set(id,surface)
   map.colorSpace=T.SRGBColorSpace
   return {map,surface,start,width,length,base}
 }

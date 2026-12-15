@@ -22,9 +22,19 @@ test('白圈和对手标记扫过两侧时，油门、速度、高度、过载�
         fillText(text,x,y){
           if(/^(油门 100%|(?:速度 )?666|(?:高度 )?820|\+8\.0 G)/.test(text))labels.push({text,x,y})
         },
-        arc(x,y,r){if(r===15)rings.push({x,y})},
+        // The four steering arcs share a translated origin and scale with the viewport.
+        translate(x,y){this.origin={x,y}},
+        arc(x,y,r,start,end){
+          if(x===0&&y===0&&start===.16&&end===Math.PI/2-.16)rings.push(this.origin)
+        },
         clip(rule){if(rule==='evenodd')clips.push(rule)},
-        stroke(){if(this.strokeStyle==='#def7ffe6')ticks.push(1)}
+        beginPath(){this.points=[]},
+        moveTo(x,y){this.points.push([x,y])},
+        lineTo(x,y){this.points.push([x,y])},
+        stroke(){
+          if(this.strokeStyle==='#e0e5ef'&&this.lineWidth===1&&this.points?.length>=4)
+            ticks.push(this.points)
+        }
       },{get:(o,k)=>o[k]??(()=>{})})
       const hud=new Hud({getContext:()=>ctx},legends(defaults()))
       const middle={x:width/2,y:(camera===0?.41:.5)*height,back:false}
@@ -32,15 +42,17 @@ test('白圈和对手标记扫过两侧时，油门、速度、高度、过载�
         labels.length=rings.length=clips.length=ticks.length=0
         const v={width,height,goal,glance:false,project:p=>p.z===s.p[1].z?other:middle}
         hud.draw(s,v,0,camera,['你','对手'],false,false,false,[],false,0,false)
-        return {labels:[...labels],ticks:ticks.length}
+        return {labels:[...labels],ticks:[...ticks]}
       }
       const fixed=draw(null,middle)
       assert.equal(fixed.labels.length,4)
+      if(width>=740)assert.ok(fixed.ticks.length>=2)
       for(const {x,y} of fixed.labels)for(const dx of [-60,0,55]){
         const p={x:x+dx,y,back:false}
         assert.deepEqual(draw(p,middle),fixed)
         assert.deepEqual(rings[0],{x:p.x,y:p.y})
-        assert.equal(clips.length,1)
+        // The target label's own leader is clipped separately.
+        assert.equal(clips.length,free?1:2)
         if(!free)assert.deepEqual(draw(null,p),fixed)
       }
     }

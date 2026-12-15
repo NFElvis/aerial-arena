@@ -1,6 +1,7 @@
 import {Euler,Quaternion,Vector3,PerspectiveCamera} from 'three'
 import {position,ahead,clamp,orientation,type Plane} from './core.ts'
 import {fleet} from './fleet.ts'
+import {exterior} from './outerShape.ts'
 import {ground} from './terrain.ts'
 import {pace,buffet} from './ride.ts'
 
@@ -90,7 +91,8 @@ export function chase(cam:PerspectiveCamera,a:Plane,t:number,narrow:number,stead
   const vibration=gain*scale*precision*(pulse+jitter*(first?.00152:.00235))
   cam.up.copy(up)
   if(first){
-    cam.position.copy(p).addScaledVector(dir,6).addScaledVector(up,1.1)
+    const [z,,length,rise,base]=exterior[a.jet].glass
+    cam.position.copy(p).addScaledVector(dir,cockpit?-z-length*.2:6).addScaledVector(up,cockpit?base+.72*rise:1.1)
     cam.lookAt(cam.position.clone().add(dir).addScaledVector(up,vibration))
     return
   }

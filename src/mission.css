@@ -1,0 +1,239 @@
+/* Full-frame menus share the hangar baseline and focus colour. */
+#overlay{--gutter:clamp(32px,4.65vw,156px);--mast:clamp(72px,12.8vh,134px);
+  --foot:clamp(76px,13vh,140px);--ink:#f5f8fa;--dim:#c4cfd4}
+#closeBtn span,#sortieArt{display:none}
+#overlay:is(.sortie,.inflight){display:block;background:transparent;backdrop-filter:none}
+#overlay:is(.sortie,.inflight) #panel{position:relative;width:100%;height:100%;max-height:none;background:none;
+  border:0;box-shadow:none;border-radius:0;padding:0;color:var(--ink);font:500 clamp(14px,min(1.18vw,2vh),22px)/1.45 var(--sans)}
+#overlay.sortie #sortieArt{display:block;position:absolute;inset:0;overflow:hidden;background:#131f29;pointer-events:none}
+#sortieArt img{position:absolute;width:100%;height:100%;object-fit:cover;object-position:50% 47%;opacity:0;transition:opacity .32s ease}
+#sortieArt img.active{opacity:1}
+#sortieArt:after{content:"";position:absolute;inset:0;
+  background:linear-gradient(90deg,#040b13f5,#060e17e3 18%,#0713227a 36%,#12203212 62%,transparent),
+  linear-gradient(0deg,#050c15fa 0%,#06101edb 14%,#0714234f 42%,#11202f16 68%,#06101ba1)}
+#overlay.sortie #closeBtn{top:calc(var(--mast) * .5);transform:translateY(-50%);left:var(--gutter);right:auto;
+  min-width:0;font-size:1em;padding:0 .15em;color:#e1e8eb;font-weight:500}
+#overlay.sortie #closeBtn:hover{color:var(--hot);background:none}
+#overlay.sortie #closeBtn>svg{display:none}
+#overlay.sortie #closeBtn span{display:flex;gap:.54em;align-items:center}
+#overlay.sortie #closeBtn span svg{width:.97em;transform:rotate(180deg)}
+#panel .mission{display:grid;grid-template-rows:var(--mast) 1fr var(--foot);min-height:100%;padding:0 var(--gutter);
+  text-shadow:0 1px 12px #010710a3}
+.screenHead,.missionFoot{display:flex;align-items:center;justify-content:space-between;gap:1em}
+.screenHead{border-bottom:var(--hair)}
+#panel .screenHead h2{margin:0 0 0 4.2em;font-size:1.42em;position:relative}
+#panel .screenHead h2:before{position:absolute;left:-1.1em;background:#d2e0e55c;width:1px}
+.screenHead>span{font:600 1.04em var(--digits);letter-spacing:.1em;white-space:pre}
+.screenHead i{font-style:normal;font-weight:400;color:#c7d0d6}
+.missionBody{display:grid;grid-template-columns:minmax(310px,29%) minmax(0,1fr);column-gap:clamp(48px,7vw,174px);align-items:center;padding:3.3vh 0}
+#panel .missionRail>h3{margin:0 0 min(2vh,1.4em);font-size:1.12em;font-weight:550;color:var(--ink);letter-spacing:.09em}
+.missionScene{align-self:end;display:grid;gap:1.65em;min-width:0}
+.sceneTag{font:550 .96em/1.5 var(--digits);letter-spacing:.07em;display:flex;align-items:center;gap:.62em;color:#ffd4b7}
+.sceneTag small{font-size:1em}
+.sceneTag small:before{content:"/";color:#ccdae29c;margin-right:.8em}
+.sceneTag svg{width:1.08em;height:1.08em}
+.sceneTag:before{content:"";display:inline-block;width:2.45em;height:2px;background:var(--hot);margin-right:.25em}
+.sceneName{display:grid;justify-items:start;gap:.32em;justify-content:start;text-align:left;text-shadow:inherit;width:fit-content}
+.sceneName>span:last-child{display:flex;align-items:center;gap:.82em}
+#panel #mapName,.sceneName b{color:#fff;font-weight:600;letter-spacing:.055em;line-height:1.24;font-size:clamp(38px,min(4.28vw,7.4vh),88px);margin:.22em 0}
+#panel #mapName{margin:.2em 0 .29em}
+.sceneName b{margin:0;font-size:clamp(36px,min(3.65vw,6.3vh),76px)}
+.sceneName:hover b,.sceneName:hover svg{color:#ffb48b}
+.sceneName .arrowIcon{height:1.9em;width:1.9em;color:#ffb88d;transition:transform .18s}
+.sceneName:hover .arrowIcon{transform:translateX(4px)}
+.missionFoot{border-top:var(--hair)}
+#panel .missionFoot button{font-weight:550;font-size:1em;min-height:42px;letter-spacing:.05em}
+#panel .missionFoot .orange{padding:0 1.57em;gap:1.23em;background:var(--primary);min-height:clamp(44px,6.25vh,68px);font-size:1.1em;
+  color:#151e22;letter-spacing:.075em;font-weight:700}
+#panel .missionFoot .orange:hover{background:#ffa16f}
+#panel .missionFoot .orange:focus-visible{outline-color:#ffd5bd}
+#panel .missionFoot .orange kbd{border-color:#262b2c80;letter-spacing:.04em}
+#panel .missionFoot .orange:has(kbd) svg{display:none}
+.missionFoot button:not(.orange):hover{color:#ffab80}
+.navHint{color:var(--dim);display:flex;align-items:center;gap:.52em;font-size:.95em}
+#panel .navHint kbd{font-size:1em;min-width:2em;text-align:center;border-color:#c0d0dc63}
+/* Each choice is a single keyboard stop, including its thumbnail. */
+#mapChoices{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(4px,1vh,13px)}
+#panel #mapChoices button,#panel .rivals button{position:relative;text-align:left;justify-content:start;border-radius:0;
+  padding:0 .95em;isolation:isolate;letter-spacing:.045em}
+#panel #mapChoices button{height:clamp(50px,9.5vh,117px);display:grid;grid-template-columns:auto 1.36em minmax(0,1fr) 1.19em;gap:1em}
+.missionRail button:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#d4ecff19,#e3efff06);
+  z-index:-1;border-left:3px solid transparent;opacity:0;transition:opacity .16s}
+.missionRail button:hover:before{opacity:1}
+.missionRail button[aria-pressed=true]:before{opacity:1;border-color:var(--hot);
+  background:linear-gradient(92deg,#ee763e4d,#cc6e3c1a)}
+.mapPicture{width:clamp(68px,6.5vw,144px);height:75%;background-size:cover;background-position:center;box-shadow:0 2px 15px #080f1655}
+.mapIndex{font:500 .91em var(--digits);color:#a5b5c0;letter-spacing:.08em}
+.mapNames{display:grid;gap:.14em;line-height:1.4;text-shadow:0 1px 6px #0009}
+.mapNames b{font-weight:600;font-size:1.18em}
+.mapNames small{color:#bdcbd2;font-size:.84em}
+#mapChoices button svg{opacity:0;width:1.19em;stroke-width:2.4}
+#mapChoices button[aria-pressed=true] :is(.mapIndex,svg){opacity:1;color:#ffab76}
+.mapDescription{display:flex;gap:2em;align-items:center;justify-content:space-between}
+#panel #mapNote{margin:0;max-width:34em;color:#e2eaee;line-height:1.75;font-size:1.04em;text-wrap:pretty}
+.zoneChart{flex:none;position:relative;width:clamp(120px,min(14vw,25vh),290px);aspect-ratio:1;
+  border-radius:100%;border:1px solid #e2faff69;background:#0816259c;
+  box-shadow:0 0 0 6px #101e2733,0 0 0 7px #e1f4f53d;margin:0 9px .7em 0}
+.zoneChart:before,.zoneChart:after{position:absolute;content:"";border-radius:100%;inset:23%;border:1px solid #d4e2ff33}
+.zoneChart:after{content:"N";inset:auto 0 100%;border:0;transform:translateY(-9px);text-align:center;font:600 12px var(--digits)}
+#zonePrint{position:absolute;inset:0;background-size:cover;border-radius:100%;overflow:hidden}
+.zoneChart i{position:absolute;inset:-6%;background:linear-gradient(#dee8ff39 0 0) center/1px 100% no-repeat,linear-gradient(#dee8ff39 0 0) center/100% 1px no-repeat}
+.zoneChart i:before{content:"";position:absolute;inset:5%;border-radius:100%;
+  background:repeating-conic-gradient(#f1f6ff8c 0deg 1deg,transparent 1deg 10deg);
+  mask:radial-gradient(closest-side,transparent 94%,black 95% 99%,transparent 100%)}
+.zoneChart i:after{content:"";position:absolute;width:8px;height:8px;top:50%;left:50%;translate:-50% -50%;
+  border:1.5px solid #ffb68f;transform:rotate(45deg);background:#613420ba}
+/* Difficulty and spectator setups share the selected airspace and wing pair. */
+.rivals,.pilotSelectors{display:grid;gap:1.2vh}
+#panel .rivals button{display:grid;grid-template-columns:3.5em 1fr auto;height:clamp(78px,14vh,160px);gap:1.08em;white-space:normal}
+.rivals b{font-weight:600;font-size:1.32em;letter-spacing:.07em}
+.rivals em{font-size:.94em;font-style:normal;margin-left:.8em;color:#c9d3db}
+.rivals small{display:block;margin-top:.34em;font-size:.87em;color:var(--dim);line-height:1.6;text-wrap:pretty}
+.wingBadge{width:100%;height:auto;fill:currentColor;stroke:none;color:#bdcdd3}
+.wingBadge .cut{fill:#121c24}
+.rivals i{display:flex;gap:3px;align-items:end;transform:skewX(-17deg)}
+.rivals u{width:4px;height:10px;background:#b5cad534}
+.rivals u:nth-child(2){height:15px}
+.rivals u:nth-child(3){height:20px}
+.rivals .lit{background:currentColor}
+.rivals button[aria-pressed=true] :is(em,i,.wingBadge){color:#ffab75}
+.formations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.9em}
+.own{--team:#adc5fc}
+.other{--team:#ffa18b}
+#panel .sortiePlane{display:flex;padding:.85em .42em;justify-content:start;gap:.95em;text-align:left;min-height:6.2em;min-width:0;
+  border-radius:0;border-top:1px solid #dbeaef63;background:linear-gradient(180deg,#15273666,#07131b40)}
+.sortiePlane:hover{color:#fff;background:#cde4fc1c!important}
+.miniJet{width:min(6.5vw,4.9em);display:flex;align-items:center;color:var(--team)}
+.planView{width:100%;height:100%;stroke-width:.2;stroke-linecap:round;stroke-linejoin:round;min-width:0;fill:none}
+.planView .canopy{fill:#09141f;stroke:currentColor;stroke-width:.12}
+.planeText{display:grid;gap:.1em;text-shadow:0 1px 6px #0105189e}
+.planeText>span{font-size:.87em;color:var(--team)}
+.planeText b{font:550 1.26em/1.45 var(--digits);word-spacing:.25em}
+.planeText small{display:block;color:#d5dde3;font:400 .68em/1.55 var(--sans);letter-spacing:.07em}
+.sortiePlane .arrowIcon{margin-left:auto;width:1em;margin-right:.32em;flex:none}
+.sortiePlane:hover .arrowIcon{color:var(--hot)}
+.pilotSelectors fieldset{min-width:0;padding:0;border:0;margin:0 0 .8em}
+.pilotSelectors legend{padding:0 0 .56em;color:var(--team);font-size:.94em;letter-spacing:.085em}
+.pilotSelectors fieldset>div{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+#panel .pilotSelectors label{display:grid;position:relative;place-items:center;align-content:center;gap:.1em;
+  height:clamp(91px,14vh,166px);cursor:pointer;background:linear-gradient(180deg,#7189a022,#879eaf0a);
+  font-size:1em;color:#d2dce4;border-bottom:2px solid #e2eafd30;transition:background .15s,color .15s}
+.pilotSelectors input{position:absolute;inset:0;width:100%;height:100%;cursor:pointer;opacity:0;margin:0}
+.pilotSelectors .wingBadge{width:2.75em;color:inherit;margin-bottom:.18em}
+.pilotSelectors em{font-weight:550;font-style:normal;letter-spacing:.12em}
+.pilotSelectors b{font:500 .82em var(--sans);color:#b4c4d1}
+#panel .pilotSelectors label:hover{background:#d7e9ff25;color:white}
+#panel .pilotSelectors label:has(:checked){color:var(--team);border-color:var(--team);
+  background:linear-gradient(180deg,#16222da1,color-mix(in srgb,var(--team) 25%,#0c1621a6))}
+.pilotSelectors :checked~em{color:white;font-weight:650}
+.pilotSelectors :checked~b{color:var(--team)}
+.pilotSelectors label:has(:focus-visible){outline:2px solid white;outline-offset:2px}
+.pilotSelectors label:has(:checked):after{content:"";position:absolute;top:.6em;right:.58em;
+  width:.28em;height:.57em;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(42deg);pointer-events:none}
+#panel .pilotSelectors p{font-size:.94em;margin:0;color:var(--dim)}
+@media(max-width:1030px){
+  #overlay{--gutter:3.7vw}
+  .missionBody{grid-template-columns:minmax(263px,33%) minmax(0,1fr);column-gap:4.5vw}
+  #panel #mapChoices button{gap:.78em}
+  .formations{gap:1.2em}
+  #panel .sortiePlane{gap:.5em}
+  .miniJet{width:4.5vw}
+  .sortiePlane .arrowIcon{margin-right:0}
+  #panel .rivals button{grid-template-columns:2.7em 1fr auto;gap:.75em}
+  .mapDescription{gap:1.5em}
+}
+@media(max-width:875px){
+  .zoneChart{display:none}
+  .sortiePlane .arrowIcon{display:none}
+  .planeText b{font-size:1.1em}
+  .formations{gap:.7em}
+  .mapPicture{width:60px}
+}
+@media(max-height:570px){
+  #overlay{--mast:clamp(46px,12vh,62px);--foot:clamp(53px,14vh,74px)}
+  .missionBody{padding:1.7vh 0}
+  #mapChoices{gap:.55vh}
+  #panel #mapChoices button{height:clamp(35px,10.7vh,60px)}
+  .mapPicture{width:61px}
+  .mapNames{display:flex;align-items:center;gap:.7em}
+  .mapNames b{font-size:1em}
+  .mapNames small{font-size:.78em}
+  #panel .rivals button{height:clamp(58px,17vh,95px)}
+  .rivals small{font-size:.82em;line-height:1.31;margin-top:.12em}
+  #panel .missionFoot .orange{min-height:39px}
+  .missionScene{gap:.65em}
+  .zoneChart{width:min(23vh,130px)}
+  .pilotSelectors fieldset{margin:0}
+  .pilotSelectors legend{padding-bottom:.24em}
+  #panel .pilotSelectors label{height:clamp(50px,15vh,81px);font-size:.92em}
+  .pilotSelectors .wingBadge{width:1.91em;margin:0}
+  .pilotSelectors b{display:none}
+}
+@media(max-width:700px) and (orientation:portrait), (max-width:479px){
+  #overlay{--gutter:5vw;--mast:clamp(51px,8.8vh,75px);--foot:clamp(58px,9.5vh,86px)}
+  #sortieArt:after{background:linear-gradient(180deg,#040f1add,#0d172227 19%,#081420be 36%,#08131df2 58%,#060d15)}
+  #panel .screenHead h2{font-size:1.23em;margin-left:4.56em}
+  .missionBody{display:flex;flex-direction:column;gap:1vh;align-items:stretch;justify-content:end;padding:1.5vh 0}
+  #mapChoices{grid-template-columns:repeat(2,minmax(0,1fr));gap:.55em;order:1}
+  #panel #mapChoices button{display:grid;grid-template-columns:auto minmax(0,1fr);height:clamp(55px,9.5vh,96px);padding:0 .45em;gap:.52em;background:#0d1923aa}
+  .mapPicture{width:clamp(42px,13vw,78px);height:70%}
+  .mapIndex,#mapChoices button svg,.navHint,.missionFoot kbd{display:none}
+  .mapNames{display:grid;gap:.16em}
+  .mapNames b{font-size:1em}
+  .mapNames small{font-size:.78em}
+  .missionScene{align-self:stretch;gap:1.2vh;order:-1;flex:0}
+  .sceneTag{font-size:.82em}
+  #panel #mapName,.sceneName b{font-size:clamp(26px,7.7vw,42px)}
+  #panel #mapNote{font-size:.89em;line-height:1.58}
+  .mapDescription{padding-bottom:1.8vh}
+  .formations{margin:.34em 0}
+  #panel .sortiePlane{min-height:4.85em;gap:.35em;background:#0a18236e;padding:.44em .25em}
+  .miniJet{width:10vw}
+  .planeText>span,.planeText small{font-size:11px}
+  .planeText b{font-size:clamp(13px,3.7vw,18px)}
+  #panel .missionRail>h3{margin:.6vh 0 1vh;font-size:1em}
+  .rivals{gap:.5vh}
+  #panel .rivals button{min-height:56px;height:clamp(56px,9vh,96px);grid-template-columns:2.4em 1fr auto;gap:.68em}
+  .rivals b{font-size:1.08em}
+  .rivals small{font-size:.84em;line-height:1.4;margin-top:.1em}
+  #panel .missionFoot button{font-size:.96em}
+  #panel .missionFoot .orange{font-size:1.04em;padding:0 1.3em;margin-left:auto}
+  #panel .pilotSelectors{gap:.58em}
+  .pilotSelectors fieldset{margin:0}
+  .pilotSelectors legend{padding-bottom:.38em}
+  #panel .pilotSelectors label{height:clamp(53px,8.7vh,80px);grid-template-columns:auto auto;justify-content:center;gap:0 .55em}
+  .pilotSelectors .wingBadge{grid-row:1/3;width:2.08em;margin:0}
+  .pilotSelectors label:has(:checked):after{top:.39em;right:.44em;font-size:.74em}
+}
+@media(orientation:landscape) and (min-width:480px) and (max-width:980px) and (max-height:570px){
+  #panel #mapChoices button{gap:.57em;padding:0 .58em}
+  .mapPicture{width:54px}
+  .mapNames{gap:.48em}
+}
+@media(orientation:landscape) and (min-width:480px) and (max-width:790px){
+  .missionBody{grid-template-columns:233px minmax(0,1fr);gap:3.3vw}
+  #panel #mapChoices button{gap:.52em}
+  .mapNames small,.miniJet{display:none}
+  #panel .rivals button{padding:0 .6em;gap:.54em}
+  .rivals i{display:none}
+}
+@media(orientation:landscape) and (min-width:480px) and (max-width:660px){
+  #overlay{--mast:clamp(39px,12vh,58px);--foot:clamp(46px,14vh,65px);--gutter:3.3vw}
+  #overlay.sortie #panel{font-size:13px}
+  .missionBody{grid-template-columns:42% minmax(0,1fr)}
+  #panel #mapName,.sceneName b{font-size:clamp(23px,5.4vw,34px)}
+  .sceneTag{font-size:.9em}
+  .sceneTag:before{width:1.5em}
+  .formations{gap:.5em}
+  #panel .sortiePlane{min-height:4.8em;padding:.3em}
+  .planeText b{font-size:1.07em;word-spacing:0}
+  .planeText small{font-size:11px}
+  #panel .rivals button{grid-template-columns:2.3em 1fr;min-height:52px;height:17vh}
+  #panel .missionFoot .orange{padding-inline:1.02em;min-height:36px}
+  #panel .missionFoot kbd{display:none}
+  .mapPicture{width:43px}
+  #panel #mapNote{font-size:.96em}
+}
+@media(prefers-reduced-motion:reduce){
+  #sortieArt img{transition:none}
+}

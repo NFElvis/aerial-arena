@@ -68,8 +68,14 @@ export function makeCanopyGlass(){
         float r=hash(id);
         float fleck=(1.-smoothstep(.045,.32,length(f*vec2(1.85,.62))))*step(.53,r);
         float deposits=wet*edge*(.078+.108*fleck);
-        vec3 color=mix(vec3(.08,.26,.32),vec3(.66,.76,.77),clamp(wet*.70+reflection*5.,0.,.83));
-        gl_FragColor=vec4(color,.004+reflection+deposits);
+        // Faint return from the sill near the edge of the canopy.
+        // The central line of sight always remains clear.
+        vec2 q=vec2(abs(uv.x+.12*look.x),uv.y+.05*look.y);
+        float rail=abs(q.y-.63+.72*(q.x-.55)*(q.x-.55)+.22*(q.x-.55));
+        float bounce=(1.-smoothstep(.003,.027,rail))*smoothstep(.47,.88,q.x)*.077;
+        float glare=reflection+bounce*(1.-shade);
+        vec3 color=mix(vec3(.104,.121,.157),vec3(.82,.83,.87),clamp(wet*.70+glare*7.,0.,.83));
+        gl_FragColor=vec4(color,.005+glare+deposits);
         #include <colorspace_fragment>
       }`
   })

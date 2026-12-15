@@ -1,0 +1,37 @@
+import type {Plane} from './core.ts'
+import {arenas} from './catalog.ts'
+import {jetName} from './fleet.ts'
+import {components,damageFocus,partName,remaining,statusLine} from './damage.ts'
+import {conditionInk,diagramSvg} from './airframeDiagram.ts'
+
+const get=(id:string)=>document.getElementById(id)!
+export function inspection(a:Plane,time:string,mode:string){
+  get('pauseZone').textContent=arenas[a.map].name+'　/　'+mode
+  get('pauseTime').textContent=time
+  get('inspectName').textContent=jetName(a.jet)
+  get('inspectLife').textContent=Math.round(a.life)+'%'
+  get('inspectLife').style.color=conditionInk(1-a.life/100)
+  const parts=components.filter(id=>a.realistic||id!=='hull')
+  const stats=parts.map(id=>{
+    const name=id==='engine'&&!a.realistic?'机身与动力':partName[id]
+    return '<div><span>'+name+'</span><b style="color:'+conditionInk(a[id])+'">'+remaining(a,id)+'%</b></div>'
+  })
+  get('inspectParts').innerHTML='<div class="airframePlot">'+diagramSvg(a.jet,a)+'</div><div class="partStats">'+stats.join('')+'</div>'
+  const faults=a.realistic?damageFocus(a).map(id=>statusLine(a,id)):[]
+  get('inspectFaults').textContent=faults.join('\n')
+  const speed=Math.round(a.speed*3.6),height=Math.round(a.y),thrust=Math.round(50+50*a.lever)
+  const stat=(label:string,value:number,unit:string)=>'<span>'+label+'<b>'+value+' <small>'+unit+'</small></b></span>'
+  get('inspectData').innerHTML=stat('速度',speed,'km/h')+stat('高度',height,'m')+stat('油门',thrust,'%')
+}
+
+// Keep native Tab and Enter behaviour, including on remapped keyboards.
+export function pauseArrow(e:KeyboardEvent){
+  if(e.altKey||e.metaKey||e.ctrlKey||!['ArrowUp','ArrowDown','Home','End'].includes(e.code))return false
+  const items=Array.from(get('paused').querySelectorAll<HTMLButtonElement>('button:not([hidden]):enabled'))
+  const index=items.findIndex(b=>b===document.activeElement)
+  const next=e.code==='Home'?0:e.code==='End'?items.length-1:
+    index<0?0:(index+(e.code==='ArrowUp'?-1:1)+items.length)%items.length
+  e.preventDefault()
+  items[next]?.focus()
+  return true
+}

@@ -1,50 +1,83 @@
 import type {Plane} from './core.ts'
+import {buildings,districts} from './regions.ts'
+import {crossing} from './terrain.ts'
 
-// Use a small window into the same height field used for distant shadows.
-// Move the window infrequently. Only pan and rotate the cached image for
-// normal motion, including when the user looks to the side.
-export const mapRadius=1800
-const width=160
-export class ValleyChart{
+// The terrain, track lines and symbols all use the same horizontal scale.
+// +Z is south in the game, just as +Y goes down in the chart image.
+export const chartRange=(map:Plane['map'])=>map==='pillars'?1800:3300
+export function chartOffset(dx:number,dz:number,yaw:number){
+  const c=Math.cos(yaw),s=Math.sin(yaw)
+  return {x:dx*c-dz*s,y:dx*s+dz*c}
+}
+
+const width=256
+export class TerrainChart{
   private ctx:CanvasRenderingContext2D
   private tile:ImageData
   private x=Infinity
   private z=Infinity
   private band=-Infinity
-  constructor(){
-    const c=document.createElement('canvas')
+  private map?:Plane['map']
+  private field?:Float32Array
+  constructor(c=document.createElement('canvas')){
     c.width=c.height=width
     this.ctx=c.getContext('2d')!
     this.tile=this.ctx.createImageData(width,width)
   }
-  draw(g:CanvasRenderingContext2D,a:Plane,x:number,y:number,r:number,relief:Float32Array){
-    const n=Math.sqrt(relief.length),cell=24000/n
-    if(Math.abs(a.x-this.x)>680||Math.abs(a.z-this.z)>680||Math.abs(this.band-a.y)>50){
-      this.x=Math.round(a.x/cell)*cell
-      this.z=Math.round(a.z/cell)*cell
-      this.band=Math.round(a.y/80)*80
-      const x0=(n-width)/2+Math.round(this.x/cell),z0=(n-width)/2+Math.round(this.z/cell)
-      const data=this.tile.data
-      for(let j=0;j<width;j++)for(let i=0;i<width;i++){
-        const idx=(z0+j)*n+x0+i,k=(j*width+i)*4,h=relief[idx]
-        if(h<12){data[k+3]=0;continue}
-        const edge=h>this.band-40,bright=edge&&(relief[idx-n]<this.band-40||relief[idx-1]<this.band-40)
-        const level=Math.min(1,h*.0011)
-        data[k]=edge?bright?255:213:62+52*level
-        data[k+1]=edge?bright?207:129:125+91*level
-        data[k+2]=edge?bright?118:67:141+82*level
-        data[k+3]=edge?bright?248:196:42+99*level
-      }
-      this.ctx.putImageData(this.tile,0,0)
+  // Cache one local cutout of the terrain renderer's 24 km shadow grid.
+  // A little hysteresis avoids repainting when hovering at a band boundary.
+  private update(a:Plane,field:Float32Array,cell:number){
+    this.field=field;this.map=a.map
+    this.x=Math.round(a.x/cell)*cell
+    this.z=Math.round(a.z/cell)*cell
+    this.band=Math.round(a.y/80)*80
+    const n=Math.sqrt(field.length),threshold=this.band-40
+    const left=(n-width)/2+Math.round(this.x/cell),top=(n-width)/2+Math.round(this.z/cell)
+    const data=this.tile.data
+    for(let j=0;j<width;j++)for(let i=0;i<width;i++){
+      const x=left+i,z=top+j,k=(j*width+i)*4,index=z*n+x,h=field[index]
+      if(x<0||x>=n||z<0||z>=n||h<1){data[k+3]=0;continue}
+      const north=z>0?field[index-n]:0,west=x>0?field[index-1]:0
+      const high=h>=threshold,edge=high&&(north<threshold||west<threshold)
+      const line=north<1||west<1||Math.floor(h/215)>Math.floor(Math.min(north,west)/215)
+      const level=Math.min(1,h/1250)
+      data[k]=high?edge?255:239:line?209:101+52*level
+      data[k+1]=high?edge?219:155:line?220:118+57*level
+      data[k+2]=high?edge?150:69:line?241:149+54*level
+      data[k+3]=high?edge?247:182:line?173:73+87*level
     }
+    const g=this.ctx
+    g.putImageData(this.tile,0,0)
+    if(a.map!=='city'&&a.map!=='coast')return
+    const half=cell*width/2
     g.save()
-    g.shadowColor='transparent'
+    g.setTransform(1/cell,0,0,1/cell,(half-this.x)/cell,(half-this.z)/cell)
+    if(a.map==='city'){
+      g.fillStyle='#b0c1e348'
+      for(const b of districts)g.fillRect(b.x-b.w/2,b.z-b.d/2,b.w,b.d)
+      for(const b of buildings){
+        if(Math.abs(b.x-this.x)>half+b.w||Math.abs(b.z-this.z)>half+b.d)continue
+        g.fillStyle=b.h>=threshold?'#ffb766db':'#dce4fb96'
+        g.fillRect(b.x-b.w/2,b.z-b.d/2,b.w,b.d)
+      }
+    }else{
+      g.fillStyle=crossing.deck>=threshold?'#ffb766':'#fff9ef'
+      g.fillRect(crossing.left,crossing.z-26,crossing.right-crossing.left,52)
+      g.fillStyle=crossing.top>=threshold?'#ffb766':'#fff9ef'
+      for(const x of crossing.towers)g.fillRect(x-42,crossing.z-63,84,126)
+    }
+    g.restore()
+  }
+  draw(g:CanvasRenderingContext2D,a:Plane,x:number,y:number,r:number,relief:Float32Array){
+    const cell=24000/Math.sqrt(relief.length),range=chartRange(a.map)
+    if(this.map!==a.map||this.field!==relief||Math.abs(a.x-this.x)>680||Math.abs(a.z-this.z)>680||
+       Math.abs(this.band-a.y)>56)this.update(a,relief,cell)
+    g.save()
     g.translate(x,y)
     g.beginPath();g.arc(0,0,r-1,0,Math.PI*2);g.clip()
     g.rotate(a.yaw)
-    const scale=r/mapRadius
+    const scale=r/range,span=cell*width
     g.scale(scale,scale)
-    const span=cell*width
     g.drawImage(this.ctx.canvas,this.x-a.x-.5*span,this.z-a.z-.5*span,span,span)
     g.restore()
   }

@@ -203,7 +203,7 @@ function unwrap(id:Airframe,rows:number[][],stride:number,p:number[],indices:num
 
 export function fuselage(id:Airframe,b:Builder){
   const stations=shapes[id]
-  const dense=loft(stations)
+  const dense=loft(stations,b.display?2:1)
   const rings=dense.map(row=>section(row,id==='wisp'))
   const end=rings[0].length-1,stride=2*end
   const p:number[]=[],indices:number[]=[]
@@ -226,6 +226,22 @@ export function fuselage(id:Airframe,b:Builder){
     }
   }
   b.add(unwrap(id,dense,stride,p,indices),b.paint)
+  if(b.display){
+    // A recessed join around the nose cap, with raised fasteners along
+    // the two shoulders. Follow each variant's actual section.
+    const cap=exterior[id].cap
+    const k=dense.findIndex(row=>row[0]>=cap)
+    const rim=rings[k]
+    const points=[...rim,...rim.slice(1,-1).reverse().map(([x,y])=>[-x,y])]
+      .map(([x,y])=>new T.Vector3(x*1.003,y*1.003,dense[k][0]))
+    b.add(new T.TubeGeometry(new T.CatmullRomCurve3(points,true),112,.009,6,true),b.edge)
+    for(const side of [-1,1])for(const [i,row] of dense.entries()){
+      const z=row[0]
+      if(z<cap+.08||z>cap+2.8||i%2)continue
+      const [x,y]=rings[i][11]
+      b.add(new T.SphereGeometry(.014,8,5).translate(side*x,y,z),b.titanium)
+    }
+  }
   // Stitch the upper and lower contours locally. A planar triangulation
   // would bridge the centre notch and overlap the glowing rings behind it.
   for(const i of [0,rings.length-1]){
