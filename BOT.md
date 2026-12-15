@@ -1,12 +1,29 @@
 # 苍穹竞技场 · 编写飞行程序
 
-**0.19.0**　大厅新局统一采用拟真飞行。批量对局默认采用同一套规则。对照时在命令末尾明确加上 `--physics=realistic` 或 `--physics=classic`。同一场双方的飞行规则相同。自编程序每秒决策 10 次，游戏每秒推进 60 步，拟真模式每步更新两次机体运动。旧程序可以继续使用，原有转向时机和地形预判需要复测。
+**0.23.0**　现有程序若直接使用对手坐标、转弯记录或内部状态，请先检查下面的变化。大厅新局统一采用拟真飞行。批量对局默认采用同一套规则。对照时在命令末尾明确加上 `--physics=realistic` 或 `--physics=classic`。同一场双方的飞行规则相同。自编程序每秒决策 10 次，游戏每秒推进 60 步，拟真模式每步更新两次机体运动。
 
 查看 `view.self.realistic` 判断当前规则。拟真模式中 `normalG` 是机体法向过载，平飞约为 1。`alpha` 是迎角，`beta` 是侧滑角，均为弧度。`stalled` 是失速标记，`sustained` 是持续负荷的积累程度。恢复回放会保留这些数值，自编程序的局内变量仍会重新初始化。
 
+<a id="visibility"></a>
+## 先看能否看到对手
+
+同一张地图上，玩家、内置飞行员和自编程序共用 8 公里范围与地形遮挡。视野与玩家镜头朝向、缩放、画质和是否绘制画面无关。按 2 的全局观战可以看见两架飞机。接管和程序对战只使用所在席位的信息。
+
+| 状态 | 如何读本次输入 |
+| --- | --- |
+| `view.visible` 为 `true` | `view.target` 给出当下的相对方向和距离。`view.other` 包含本次可见的运动状态，`view.lastSeen` 是 `null` |
+| `view.visible` 为 `false` 且 `view.lastSeen` 有值 | `view.lastSeen` 包含上次看到的 `x,y,z,vx,vy,vz`，`age` 为之后经过的秒数。`target` 从本机当前位置指向那一个固定地点 |
+| 都看不到 | `view.lastSeen` 是 `null`。为兼容旧程序，`target` 暂时返回 `{right: 0, up: 0, range: 14000}`。这是无有效位置的占位值 |
+
+对手机型、所选配置和公开机况保留在 `other` 的 `map,jet,gun,missile,realistic,life,hitAge`。失去视野后，`x,y,z,vx,vy,vz,speed,yaw,pitch,bank,channel,rockets` 立即变为 `null`，最后记录最多保留 4 秒。代码应明确判断 `visible`，避免把空坐标当作零。自己的状态见 `self`。
+
+程序不能直接读取对手的键鼠输入、飞行风格、部件内部状态或其私有的转弯历史。`observed.arc` 和 `observed.recent` 由双方可见的飞行轨迹计算，单位为弧度，分别表示累计转角和近期转角。丢失视野时两项均为 0。短暂遮挡后只继承已观察到的衰减值，遮挡期间的运动不计入。
+
+例子见 [程序 A](examples/pilot.js) 和 [程序 B](examples/rival.js)。一个会参考最后位置，另一个会继续爬升。已有的个人代码不会自动改写，载入示例前请保留自己的草稿。
+
 ## 可直接复制给写代码的 AI
 
-> 为网页游戏《苍穹竞技场》编写一个 JavaScript 自动驾驶程序。请只输出一份可直接粘贴的代码，提供同步函数 pilot(view)，每秒调用 10 次。用 view.time 做计时。view.map 是地图，view.self.jet 和 view.other.jet 分别是己方和对方机型，view.loadout 给出己方机型、主武器、导弹、满弹量和每次导弹动作消耗的枚数。程序可以定义局内变量，不能依赖网页、外部文件、库、网络、异步调用或模块导入。游戏提供 view.self 和 view.other 表示两架飞机，以及 view.target.right 和 view.target.up 两个相对角度，单位弧度，正值表示向右或向上。view.target.range 是两机距离，view.clearance 是离地高度，view.terrainAhead 是前方地形高度。返回包含 right、up、thrust、roll 的数值以及 boost、fire、missile、flare、reload 五个布尔值的普通对象。数值取 −1 到 1，正值向右、向上或加速。boost 短时加速。游戏提供 view.inRange、view.locked、view.incoming 三个布尔提示，分别表示准星提示、锁定完成、来袭。view.incomingRange 是最近来袭弹体与己方之间的距离，没有时为 null。fire、missile、flare、reload 分别对应游戏中的机炮、导弹、诱饵和机炮装填键。请注释你的设计，写出与已有示例风格不同的飞行员。不要改写传入的状态，不要使用无界循环。
+> 为网页游戏《苍穹竞技场》编写一个 JavaScript 自动驾驶程序。请只输出一份可直接粘贴的代码，提供同步函数 pilot(view)，每秒调用 10 次。用 view.time 做计时。view.map 是地图，view.self.jet 和 view.other.jet 分别是己方和对方机型，view.loadout 给出己方机型、主武器、导弹、满弹量和每次导弹动作消耗的枚数。程序可以定义局内变量，不能依赖网页、外部文件、库、网络、异步调用或模块导入。先检查 view.visible。可见时 view.target.right 和 view.target.up 是相对角度，单位为弧度，正值向右或向上。view.target.range 是两机距离。不可见时 view.other 的运动字段为 null，view.lastSeen 在 4 秒内保留最后记录，此时 target 指向那个固定地点。没有记录就独立飞行，不使用 target 的占位值。view.clearance 是离地高度，view.terrainAhead 是前方地形高度。返回包含 right、up、thrust、roll 的数值以及 boost、fire、missile、flare、reload 五个布尔值的普通对象。数值取 −1 到 1，正值向右、向上或加速。boost 短时加速。游戏提供 view.inRange、view.locked、view.incoming 三个布尔提示，分别表示准星提示、锁定完成、来袭。view.incomingRange 是最近来袭弹体与己方之间的距离，没有时为 null。fire、missile、flare、reload 分别对应游戏中的机炮、导弹、诱饵和机炮装填键。请注释你的设计，写出与已有示例风格不同的飞行员。不要改写传入的状态，不要使用无界循环。
 
 把生成的代码粘贴到「AI 观战」里的「自定义程序」。从「程序 A」和「程序 B」中任选一个栏位，点「检验并保存」，再点「我来挑战」或「A 对战 B」。可用「载入示例」恢复当前栏位的示例草稿，检验通过后才替换保存的版本。
 
@@ -74,9 +91,9 @@
 
 ## 地图与挂载
 
-天柱峰林使用 `view.map === "pillars"`。`view.clearance` 是机身中心离地高度。倾斜时翼尖、机头或机尾可能先碰到岩壁。`view.obstacleAhead` 在前方 1.8 秒内预计遇到石峰时给出名称和估计时间。弯道会改变预测，`view.terrainAhead` 还包括前方两侧采样。对手被山体挡住时，观察数据中的 `view.other` 仍按原协议提供。
+天柱峰林使用 `view.map === "pillars"`。`view.clearance` 是机身中心离地高度。倾斜时翼尖、机头或机尾可能先碰到岩壁。`view.obstacleAhead` 在前方 1.8 秒内预计遇到石峰时给出名称和估计时间。弯道会改变预测，`view.terrainAhead` 还包括前方两侧采样。对手被山体挡住时按[视野规则](#visibility)处理。
 
-旧程序可直接运行。地图和装备在开局前选择，程序只读取配置。每场程序都能通过 `view.loadout` 确认自己的装备，用 `view.other.gun` 和 `view.other.missile` 查看对方装备。
+旧程序请先按[视野变化](#visibility)检查对手字段。地图和装备在开局前选择，程序只读取配置。每场程序都能通过 `view.loadout` 确认自己的装备，用 `view.other.gun` 和 `view.other.missile` 查看对方装备。
 
 | 字段 | 对应内容 |
 | --- | --- |
@@ -122,21 +139,23 @@ node tools/duel.mjs examples/pilot.js examples/rival.js 4 --map=city --jet=wisp 
 | `incoming` | 是否有尚未解除的来袭提示 |
 | `incomingRange` | 最近来袭弹体到己方的距离，单位米。没有来袭时是 `null` |
 | `evasion` | 旧程序兼容字段，固定返回 0。已取消角度摆脱条 |
-| `self`、`other` | 自己和对方的状态，字段见下表 |
+| `self`、`other` | 完整本机状态和对手的公开状态。对手仅提供[可见字段](#visibility) |
+| `visible`、`lastSeen` | 此时是否可见、最后观测或 `null`。丢失后最多记录 4 秒 |
+| `observed.arc`、`observed.recent` | 根据看得到的运动估算的累计转角与近期转角 |
 | `target.right`、`target.up` | 目标相对机头的水平和竖直角度，正数向右和向上，单位为弧度。π 弧度等于 180° |
-| `target.range` | 两机距离，单位米 |
+| `target.range` | 可见时为两机距离，短暂失去视线时为本机到最后位置的距离，单位米 |
 | `clearance` | 当前离地高度，单位米 |
 | `obstacleAhead` | 前方石峰、大楼、桥体或灯塔的接触预估，返回 `{name, seconds}` 或 `null` |
 | `terrainAhead` | 前方采样得到的最高海拔，单位米。云岬群岛取正前方两点，其他地图还会检查前方两侧，暮湾新城包含楼顶高度 |
 | `edge` | 距离圆形空域边缘的余量，负数表示越界 |
 
-| 飞机字段 | 含义 |
+| 本机字段 `self` | 含义 |
 | --- | --- |
 | `jet` | 当前机型标识，见上方机型表 |
 | `x`、`y`、`z` | 世界坐标，单位米。y 向上，水平初始航向 0 指向负 z，正 x 为右 |
 | `yaw`、`pitch`、`bank`、`spin` | 航向偏转、俯仰、机身倾斜、辅助翻滚附加角，单位弧度。向右转时 yaw 减小 |
 | `speed` | 米每秒，乘 3.6 可换算为仪表上的千米每小时 |
-| `vx`、`vy`、`vz` | 三个坐标方向的速度，单位米每秒。开局第 0 步为 0 |
+| `vx`、`vy`、`vz` | 三个坐标方向的速度，单位米每秒。拟真开局已有初速度 |
 | `lever` | 仪表油门，−1、0、1 分别表示 0%、50%、100%。玩家席位显示已选择的档位，程序席位显示当前油门 |
 | `throttle` | 平滑过渡中的动力输入，−1 到 1。玩家调节油门后，这个值会逐渐跟上 `lever` |
 | `life`、`boost` | 剩余机况和加力储量，范围 0 到 100 |

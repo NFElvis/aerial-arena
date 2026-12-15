@@ -1,5 +1,12 @@
 # 苍穹竞技场 · 实测与验收清单
 
+**0.23.0 隼影**　[试飞记录与限制](reports/flight-v23.md) · [17 秒实飞](http://127.0.0.1:4179/?silent=1&tour=coast&route=handoff) · [W 松键](http://127.0.0.1:4179/?silent=1&tour=coast&route=handoff&frame=502)
+
+1. 运行 `node --test tests/handoff.test.mjs tests/tracking.test.mjs tests/sight.test.mjs tests/realistic.test.mjs`。再用 `node tools/handoff-review.mjs` 复测固定动作，`node tools/handoff-review.mjs --stress` 复测两组随机动作。报告分别记录 4 像素内收稳、向错误方向偏转和机翼累计转动量。
+2. 试飞中按 T，分别在第 289、502、508、673 帧接手。确认白圈在按住 W/S 时退场，松开后重新出现，A/D 只滚转，C 保留旧指向。W/S/Q/E 接管后要忘掉旧目标。油门保持 100%。在窗口内移到中心后首次正常左键要生效。独立前台窗口另测 L、Esc、失焦和重新锁定。
+3. 天柱峰林回放取 `seed=0`、`physics=realistic`。第 0 帧看不到对手，第 1849 帧显示最后位置。按 2 看全局，Tab 换机，T 接管后只能使用当前席位的视野。960×540 和 1280×720 检查下侧机翼不再被回放栏盖住。
+4. 在 1280×720、1280×800 和手机尺寸检查「AI 观战 → 自定义程序」。首次打开可直接看到底部三个按钮。检查程序 A、B 与字段速查，切换前后编辑内容保持，避免覆盖已有代码。
+
 **静音验收**　用 `node tools/voice-audit.mjs` 生成 `.cache/voice-audit.html`。这个独立测试页无需打开实际游戏，不连接扬声器或麦克风。打开后应显示「58 项检查通过」。自动化浏览器不能打开本地文件时可加 `--serve`，从 `http://127.0.0.1:4180/` 读取一次后测试服务自动退出。游戏本身仍用 4179，浏览器实测加 `silent=1`。
 
 **0.22.5**　[边界预警与接管](reports/flight-v22-5.md)。运行 `node --test tests/boundary.test.mjs tests/airspace.test.mjs`。打开[斜向试飞](http://127.0.0.1:4179/?silent=1&tour=coast&route=boundary&physics=realistic&frame=360)，依次检查「预警」「转向提示」「越界」「回场」。按 H 隐藏与恢复，按 T 接管并转回。用[峡湾双机回放](http://127.0.0.1:4179/?watch=duel&map=fjord&physics=realistic&seed=7&frame=7573&silent=1)按 Tab 换机，按 2 切换全局，核对读数跟随当前关注的飞机。
