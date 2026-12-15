@@ -15,6 +15,7 @@ import {clipPosition,difficulties,duelOpening,exhibition,exhibitionPilots,player
 import {pickOverhead} from './overhead.ts'
 import {highlights,practicePoint,type SceneMark} from './chapters.ts'
 import {View,views} from './view.ts'
+import {ViewHold} from './targetView.ts'
 import {Hud,clock} from './hud.ts'
 import {Sound} from './sound.ts'
 import {mixDefaults,type Group} from './mixer.ts'
@@ -242,7 +243,10 @@ for(const id of ['blue','red']){
   players.forEach((p,i)=>el.add(new Option(titles[i],p)))
   el.value=id==='blue'?'hunter':'ace'
 }
+const targetHold=new ViewHold()
 function release(){
+  targetHold.reset()
+  view?.targetView.reset()
   roll=0;shoot=track=autoFollow=decoy=refill=tap=launchTap=false;stick=[0,0]
   pressed.clear()
   controls.clear();mouse.leave()
@@ -847,6 +851,21 @@ function checkInputs(){
   return false
 }
 let frames=0,base=0,fps=0
+function targetHeld(){
+  if(!driving()||state.free||keyset.has('look')||keyset.has('rear')){
+    targetHold.reset()
+    return false
+  }
+  // Standalone builds support the north button too. Respect the selected
+  // input device in builds with a controller preference.
+  const mode=$<HTMLSelectElement>('controlMode')?.value
+  let pad
+  if(!mode||mode.startsWith('pad')){
+    try{pad=navigator.getGamepads?.().find(p=>p?.connected&&p.mapping==='standard')}
+    catch{/* The Gamepad API can be disabled by the embedding page. */}
+  }
+  return targetHold.held(pad,performance.now())||keyset.has('targetView')
+}
 function draw(){
   const s=replay?run.frames[at]:state
   if(replay){
@@ -869,10 +888,12 @@ function draw(){
     tour?.route==='power'?powerCue(s.tick):tracking?trackingCue(s.tick,tour?.route==='bank'):''
   const handling=tracking||tour?.route==='handling'
   const indicators=driving()&&focus===livePlayer?cockpitIndicators(rendered,focus):undefined
+  const wasTracking=view.targetView.active
   // Do not flash an AI's internal steering cue on and off in a replay.
   const recordedCursor=run.free||demo||run.pilots[focus]==='user'&&s.tick>=(run.takenAt??0)
   view.draw(rendered,run.frames,focus,camera,orbit,input('stable').checked,controls.viewAngles(rendered.p[focus]),replay?.53:outro,driving()?dest:recordedCursor?undefined:null,
-    !paused&&!loading&&!modal&&input('groundMotion').checked,renderTick,handling&&!clean,!clean)
+    !paused&&!loading&&!modal&&input('groundMotion').checked,renderTick,handling&&!clean,!clean,targetHeld())
+  if(wasTracking!==view.targetView.active)show('windowStart',windowStart.waiting&&!view.targetView.active)
   hud.draw(rendered,view,focus,camera,names(),watching(),replay,clean,run.frames,autoFollow,input('fps').checked?fps:0,touch&&!watching(),controlLabel(),showCue(),tracking||input('flightPath').checked,
     keyset.has('ease')&&!keyset.has('level'),handling,gesture,indicators)
   if(bench)stats.textContent='绘制 '+fps+' FPS · 屏幕回调 '+refreshRate+' Hz · 主线程 '+(performance.now()-startFrame).toFixed(1)+' ms · '+view.renderer.info.render.calls+' 调用 · '+view.renderer.info.render.triangles+' 面 · 3D '+Math.round(view.budget.scale*100)+'% · 游戏 '+(s.tick/HZ).toFixed(2)+' s · 空场 '+idleRate+' FPS'
@@ -987,6 +1008,7 @@ const windowStart=new WindowStart()
 const mouse=new FlightMouse(canvas,updateMouse,pausePilot,()=>labels.lock,()=>input('rawMouse').checked)
 function controlLabel(){
   if(watching())return ''
+  if(view.targetView.active)return '目标视角'
   if(controls.override(manual))return '键盘接管 · 环视'
   if(keyset.has('look'))return '自由视角'
   return ''
@@ -1007,7 +1029,7 @@ function updateMouse(status:LockState){
   const locked=status==='locked'
   if(locked||!visible)windowStart.accept()
   else if(status==='ready'||status==='unsupported'||status==='pending')windowStart.reset()
-  show('windowStart',windowStart.waiting)
+  show('windowStart',windowStart.waiting&&!view?.targetView.active)
   canvas.classList.toggle('unlocked',status!=='off'&&!locked)
   button.disabled=locked||status==='pending'||status==='unsupported'
   button.dataset.state=status
@@ -1049,7 +1071,7 @@ canvas.onmousemove=e=>{
   if(!dx&&!dy)return
   if(!locked&&windowStart.waiting){
     const steer=windowStart.steer(e.clientX,e.clientY,dx,dy,innerWidth,innerHeight)
-    show('windowStart',windowStart.waiting)
+    show('windowStart',windowStart.waiting&&!view?.targetView.active)
     if(!steer)return
   }
   const a=state.p[focus]

@@ -148,9 +148,11 @@ test('驾驶和观战的 T 分开处理，升级保留玩家占用的键位，�
   assert.equal(bindingFor(keys,'KeyT',true),'take')
   const legacy={...keys,pull:'KeyT',dive:'KeyY'}
   delete legacy.ease
+  delete legacy.targetView
   const upgraded=fromSaved(JSON.stringify(legacy))
   for(const key in legacy)assert.equal(upgraded[key],legacy[key])
   assert.equal(bindingFor(upgraded,upgraded.ease,false),'ease')
+  assert.equal(bindingFor(upgraded,upgraded.targetView,false),'targetView')
   const edited=rebind(keys,'ease','KeyU').map
   assert.equal(bindingFor(fromSaved(saveBindings(edited)),'KeyU',false),'ease')
   assert.equal(bindingFor(edited,'KeyT',true),'take')
