@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>五机飞行包线 · 苍穹竞技场</title>
+<style>/* STYLE */</style>
+<body>
+<header><div class="frame mast">
+  <div class="brand"><svg viewBox="0 0 44 30" width="39" aria-hidden="true"><path d="M1 28 19 2h7L8 28zm12 0L29 5l14 23H32l-4-8-6 8Z" fill="#fa7046"/></svg> 苍穹竞技场 <i></i> FLIGHT LAB</div>
+  <span id="build"></span>
+</div></header>
+<main class="frame">
+  <div class="lead">
+    <div><h1>五机飞行包线</h1><p>点选机型突出显示。切换高度并沿曲线移动，比较转弯、保速和操作响应。</p></div>
+    <div><div class="eyebrow">测试高度 · m</div><div id="alt" class="group"></div></div>
+  </div>
+  <div class="panel">
+    <div id="models" aria-label="选择一架飞机突出显示"></div>
+    <div class="chartHead">
+      <div id="views" class="group"></div>
+      <button id="reset">显示全部机型</button>
+    </div>
+    <div class="plot">
+      <div><div class="hint" id="hint"></div><svg role="img" id="chart"></svg>
+        <div class="scrub"><span id="speed0"></span><input id="speed" type="range" aria-label="查看速度"><span id="speed1"></span></div>
+      </div>
+      <div class="side">
+        <div class="eyebrow" id="sideTitle"></div>
+        <div id="at"></div><div id="read"></div>
+        <div id="explain"></div>
+      </div>
+    </div>
+  </div>
+  <section>
+    <div class="row"><div><div class="eyebrow">01 &nbsp; / &nbsp; PERFORMANCE</div><h2>外形给人的印象，数据支持吗？</h2></div>
+    <button id="load">与旧版 JSON 对照</button><input hidden type="file" id="file" accept=".json"></div>
+    <div id="comparison" role="status"></div>
+    <div class="scroll"><table><thead><tr><th>机型与设计</th><th>1 g 失速参考<small>km/h</small></th><th>平飞极速估计<small>km/h</small></th><th>瞬时峰值<small>°/s · 速度</small></th><th>持续峰值估计<small>°/s · 速度</small></th><th>持续实飞复核<small>°/s · 速度</small></th><th>滚到 90°<small>666 km/h · 秒</small></th></tr></thead><tbody id="stats"></tbody></table></div>
+    <p class="foot">转率后的数字是该点速度（km/h）。持续实飞从估计值最高的点开始试，保留首个通过复核的点。标有 † 的机型在估计峰值处未通过，已移至其他候选点。</p>
+    <div id="interpret"></div>
+  </section>
+  <section>
+    <div class="row"><div><div class="eyebrow">02 &nbsp; / &nbsp; HANDLING</div><h2>同样的鼠标动作，出弯还剩多快？</h2></div><label>初速 <select id="start"></select> km/h</label></div>
+    <div class="scroll"><table><thead><tr><th>机型</th><th>航迹转过 90°<small>秒 · 越小越快</small></th><th>出弯速度<small>km/h</small></th><th>速度变化<small>km/h</small></th><th>高度变化<small>m</small></th><th>3 秒满油门<small>直飞增速 · km/h</small></th><th>3 秒开加力<small>直飞增速 · km/h</small></th></tr></thead><tbody id="turns"></tbody></table></div>
+    <p class="foot">普通模式每帧向右移动 60 px，按水平速度方向累计转过 90° 计时。直飞加速另起一局，起始油门已满。初速可高于平飞极速。</p>
+    <h3>同一初速下的专家操作</h3>
+    <div class="scroll"><table><thead><tr><th>机型</th><th>右滚 90°<small>秒</small></th><th>右 45° → 左 45°<small>反打时间 · 秒</small></th><th>反打帧数<small>60 Hz</small></th><th>急拉时的失速帧数<small>2 秒共 120 帧</small></th></tr></thead><tbody id="expert"></tbody></table></div>
+    <p class="foot">另起三次试飞。分别记录平飞右滚、右滚首次越过 45° 后立即左滚、平飞满杆拉起 2 秒。末列为游戏失速标记亮起的帧数，标记有回滞，不能当作现实失速速度或发生概率。</p>
+  </section>
+  <section><div class="eyebrow">03 &nbsp; / &nbsp; VALIDATION</div><h2>哪些点真的飞过？</h2>
+    <div id="audit"></div>
+    <details><summary>查看本高度全部稳盘记录，含未通过的点</summary>
+      <div class="scroll"><table><thead><tr><th>机型 / 项目</th><th>速度 km/h</th><th>估计 °/s</th><th>实飞 °/s</th><th>差值 °/s</th><th>高度偏差 m</th><th>速度偏差 km/h</th><th>失速帧</th><th>复核</th></tr></thead><tbody id="runs"></tbody></table></div>
+    </details>
+    <details><summary>测量方法与适用范围</summary><article>
+      <p>仅限本游戏的拟真模式、默认配置和无损机体。所有测试都用同一套飞行核心。图中常规包线以满油门、不加力为上限。机库图片按展示框缩放，不代表机身相对尺寸。</p>
+      <p><b>台架估计</b>　每隔 10 km/h 取一个速度点，用游戏配平状态和短时间步读出升力、推力和阻力共同造成的速度变化，换算为水平协调转弯能力。瞬时包线取无连续过载历史、达到临界迎角或载荷限制时的上界。持续包线让载荷历史稳定并求解能保持速度的最大转率，有多余推力时收油门。未包含滚入时间，临界处可能受控制能力限制。空白表示低于失速参考或无持续解。</p>
+      <p><b>实飞复核</b>　从估算的稳定转弯姿态出发，之后仅给游戏普通专家模式输入。持续 12 秒，后 8 秒均值与预测相差不超过 0.1°/s，全程高度偏差不超过 2 m、速度偏差不超过 2 km/h，无失速标记才计入。每机每高度另验 666、900、1,000 km/h。峰值候选最多试 15 个，不能据此断言全局最优。</p>
+      <p><b>直飞与操控</b>　失速参考取自游戏的 1 g 函数。平飞极速为水平加速度趋零的速度，另飞 12 秒检查漂移。滚转按手动右滚首次越过 90° 计时，鼠标测试用 1280 × 720 逻辑视口、60 Hz。试验不允许地形或边界接管。</p>
+      <p id="hash"></p></article></details>
+  </section>
+  <footer>苍穹竞技场 &nbsp; / &nbsp; 游戏内测量 · 仅供版本比较 &nbsp; / &nbsp; 60 Hz</footer>
+</main>
+<script id="data" type="application/json">/* MEASUREMENTS */</script>
+<script id="photos" type="application/json">/* PORTRAITS */</script>
+<script>/* SCRIPT */</script>
+</body></html>
