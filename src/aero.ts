@@ -23,7 +23,7 @@ export const aeroRest={
   // Null follows the public turn history. After a completed break, count
   // only new curvature until both histories naturally expire together.
   postBreakArc:null as number|null,
-  surfaceRoll:0,surfacePitch:0,surfaceYaw:0,lowEnergy:false,
+  surfaceRoll:0,surfacePitch:0,surfaceYaw:0,lowEnergy:false,pedal:0,
   cursorArc:0,cursorDrop:0,cursorVX:0,cursorVY:0,cursorRun:0,cursorIdle:0,cursorBrake:0
 }
 export type AeroState=typeof aeroRest
@@ -141,6 +141,11 @@ function cursorBank(a:Plane,side:number,cosPath:number,c:Request){
   // A sustained fast pull gets up to four ticks of lead. A single sample
   // and small corrections get none. Only the bank changes, never the aim.
   const preview=4*clip(drop-.025,0,.04)*smooth(past/.08)
+  // Once the pointer has stopped and lateral aim is caught up, unwind a
+  // partial roll instead of waiting for a long dive to reach its pitch.
+  // Fade the signed memory itself so a new input cannot revive an old roll.
+  if(a.cursorDrop>.29&&a.cursorIdle>1.42)
+    a.cursorArc*=1-.16*smooth((a.cursorIdle-1.42)/.4)*(1-smooth(Math.abs(a.lookX)/.07))
   const dir=Math.sign(a.cursorArc)
   const mix=Math.abs(a.cursorArc)*smooth((a.cursorDrop+preview-.29)/.17)
   if(!mix)return {target:normal,arc:0}
@@ -156,7 +161,8 @@ function cursorBank(a:Plane,side:number,cosPath:number,c:Request){
 function trackPointer(a:Plane,c:Request|null,dt:number){
   const d=c?Math.hypot(c.sweep,c.drop):0
   a.cursorBrake=d<.00001&&c?Math.max(0,a.cursorBrake-dt):0
-  a.cursorIdle=d<.00001?Math.min(.05,a.cursorIdle+dt):0
+  const idleCap=c&&a.jet==='falcon'?2:.05
+  a.cursorIdle=d<.00001?Math.min(idleCap,a.cursorIdle+dt):0
   if(a.cursorRun>.12&&a.cursorIdle>.024&&a.cursorIdle<.04)a.cursorBrake=.1
   if(!c||a.jet!=='falcon'||d>.026||a.cursorIdle>.04){
     a.cursorVX=a.cursorVY=a.cursorRun=0
@@ -298,7 +304,15 @@ function instructor(a:Plane,c:Request,dt:number){
   // Actuator dynamics and the inertia tensor already limit angular response.
   // Only digital rudder input needs the extra ramp.
   if(cursor)a.rudder=clip(cursor.rudder+c.rudder)
-  else a.rudder+=(c.rudder-a.rudder)*(1-Math.exp(-dt*11*s.response))
+  else {
+    const rate=a.jet==='falcon'&&(c.rudder||Math.abs(a.pedal)>.001)?16:11*s.response
+    a.rudder+=(c.rudder-a.rudder)*(1-Math.exp(-dt*rate))
+  }
+  // Explicit pedal input only. The mouse instructor supplies its own trim.
+  if(a.jet==='falcon'){
+    a.pedal+=(c.rudder-a.pedal)*(1-Math.exp(-dt*16))
+    if(Math.abs(a.pedal)<1e-6)a.pedal=0
+  }
   a.rollInput=clip(rollRate/maxRoll)
   a.turn=a.manual?a.rollInput:c.right
   a.lift=clip((command-base)/(command>base?limit:Math.abs(negative)))
@@ -343,7 +357,10 @@ function integrate(a:Plane,q:Quaternion,velocity:Vector3,command:ReturnType<type
   const finIncidence=-cruise*Math.sin(a.bank)
   const pitchTrim=trim*clip(g*liftDir.y/Math.max(1,pressure)-liftAtZero-liftSlope*wingIncidence,-.42,.42)
   const yawTrim=trim*clip(g*sideDir.y/Math.max(1,pressure)+sideSlope*finIncidence,-.22,.22)
-  const normal=(lift+pitchTrim)*pressure,lateral=(-sideSlope*sb+yawTrim)*pressure
+  // A commanded pedal also bends the path while sideslip builds. Limit the
+  // contribution at speed, and keep the same response for every pilot.
+  const pedal=(.058-.034*smooth((v-190)/125))*a.pedal*(1-.6*a.tail)
+  const normal=(lift+pitchTrim)*pressure,lateral=(-sideSlope*sb+yawTrim+pedal)*pressure
   const power=clip((a.throttle+1)*.5,0,1)
   const thrust=(bodySpec.thrust*power**2.46+bodySpec.boostThrust*a.surge)*
     density**.74*thrustFraction(a.engine)/bodySpec.mass
@@ -354,7 +371,7 @@ function integrate(a:Plane,q:Quaternion,velocity:Vector3,command:ReturnType<type
     ?(.055+.04*a.sustained)*smooth((v-182)/84)*smooth((Math.abs(normal)/g-3)/4)
     :bodySpec.pullDrag*smooth((Math.abs(normal)/g-4.5)/4.5)
   const brake=(a.returnTurn||a.returnDive)?.14*smooth((v-164)/112):0
-  const resistance=pressure*(drag+stores+pullDrag+brake+.002*a.rollInput**2+.065*(pitchTrim**2+yawTrim**2)+.11*smooth((v/spec.top-.96)/.29))
+  const resistance=pressure*(drag+stores+pullDrag+brake+.002*a.rollInput**2+pedal*pedal+.065*(pitchTrim**2+yawTrim**2)+.11*smooth((v/spec.top-.96)/.29))
 
   // Track commanded incidence with a damped angular response. The feed-forward
   // terms follow the rotating velocity vector even at large bank angles.
