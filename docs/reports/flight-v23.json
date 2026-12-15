@@ -1,0 +1,1427 @@
+{
+  "measuredOn": "2026-12-15",
+  "node": "v24.22.2",
+  "npm": "11.19.1",
+  "flightHz": 60,
+  "inputCanvas": [
+    1280,
+    720
+  ],
+  "comparison": "固定输入和随机组合都在 Node.js 里复用网页的操控代码。时间不包含渲染和显示器延迟。",
+  "fixed": {
+    "0.22.6": {
+      "commit": "3cf8cc2da4c20ded58be721c550a211776c549ca",
+      "keys": {
+        "n": 1024,
+        "assisted": 0,
+        "over360": 0,
+        "miss": 0,
+        "turn": {
+          "mean": 1.869,
+          "p95": 5,
+          "max": 23
+        },
+        "wrong": {
+          "mean": 0.214,
+          "p95": 0.931,
+          "max": 7.622
+        },
+        "travel": {
+          "mean": 115.573,
+          "p95": 237.365,
+          "max": 255.705
+        },
+        "late": {
+          "mean": 0.023,
+          "p95": 0.094,
+          "max": 0.689
+        },
+        "rebound": {
+          "mean": 2.105,
+          "p95": 10.994,
+          "max": 75.912
+        },
+        "settle": {
+          "mean": 0.719,
+          "p95": 1.383,
+          "max": 1.85
+        }
+      },
+      "turns": {
+        "n": 1920,
+        "assisted": 0,
+        "over360": 125,
+        "miss": 227,
+        "turn": {
+          "mean": 4.976,
+          "p95": 13,
+          "max": 25
+        },
+        "wrong": {
+          "mean": 0.318,
+          "p95": 0.94,
+          "max": 2.029
+        },
+        "travel": {
+          "mean": 229.462,
+          "p95": 404.95,
+          "max": 799.24
+        },
+        "late": {
+          "mean": 32.251,
+          "p95": 145.348,
+          "max": 295.717
+        },
+        "rebound": {
+          "mean": 3.399,
+          "p95": 17.365,
+          "max": 85.685
+        },
+        "settle": {
+          "mean": 2.469,
+          "p95": 4.6,
+          "max": 4.983
+        }
+      },
+      "camera": [
+        {
+          "hz": 30,
+          "start": 4.912,
+          "frame": 11,
+          "sight": 0.367,
+          "center": 0.367
+        },
+        {
+          "hz": 30,
+          "start": 54.139,
+          "frame": 16,
+          "sight": 0.533,
+          "center": 0.533
+        },
+        {
+          "hz": 30,
+          "start": 171.349,
+          "frame": 22,
+          "sight": 0.733,
+          "center": 0.733
+        },
+        {
+          "hz": 30,
+          "start": 115.483,
+          "frame": 19,
+          "sight": 0.633,
+          "center": 0.633
+        },
+        {
+          "hz": 60,
+          "start": 4.912,
+          "frame": 21,
+          "sight": 0.35,
+          "center": 0.35
+        },
+        {
+          "hz": 60,
+          "start": 54.139,
+          "frame": 30,
+          "sight": 0.5,
+          "center": 0.5
+        },
+        {
+          "hz": 60,
+          "start": 171.349,
+          "frame": 42,
+          "sight": 0.7,
+          "center": 0.7
+        },
+        {
+          "hz": 60,
+          "start": 115.483,
+          "frame": 37,
+          "sight": 0.617,
+          "center": 0.617
+        },
+        {
+          "hz": 144,
+          "start": 4.912,
+          "frame": 48,
+          "sight": 0.333,
+          "center": 0.333
+        },
+        {
+          "hz": 144,
+          "start": 54.139,
+          "frame": 70,
+          "sight": 0.486,
+          "center": 0.486
+        },
+        {
+          "hz": 144,
+          "start": 171.349,
+          "frame": 100,
+          "sight": 0.694,
+          "center": 0.694
+        },
+        {
+          "hz": 144,
+          "start": 115.483,
+          "frame": 86,
+          "sight": 0.597,
+          "center": 0.597
+        }
+      ],
+      "mount": {
+        "n": 126,
+        "level": 87,
+        "seam": 39,
+        "maxLevel": 3.41,
+        "maxRetreat": 1.181,
+        "maxStep": 0.521,
+        "sample": [
+          {
+            "level": 2.717,
+            "retreat": 0.906,
+            "peak": 12.001,
+            "stepMax": 0.472,
+            "seam": false
+          },
+          {
+            "level": 3.428,
+            "retreat": 0.53,
+            "peak": 12.856,
+            "stepMax": 0.521,
+            "seam": false
+          }
+        ]
+      },
+      "damage": {
+        "intact": {
+          "n": 1280,
+          "assisted": 0,
+          "over360": 0,
+          "miss": 0,
+          "turn": {
+            "mean": 1.948,
+            "p95": 5,
+            "max": 23
+          },
+          "wrong": {
+            "mean": 0.265,
+            "p95": 1.213,
+            "max": 8.209
+          },
+          "travel": {
+            "mean": 114.14,
+            "p95": 232.641,
+            "max": 256.148
+          },
+          "late": {
+            "mean": 0.06,
+            "p95": 0.231,
+            "max": 6.841
+          },
+          "rebound": {
+            "mean": 2.633,
+            "p95": 13.363,
+            "max": 81.985
+          },
+          "settle": {
+            "mean": 0.75,
+            "p95": 1.45,
+            "max": 2.033
+          }
+        },
+        "wing": {
+          "n": 1280,
+          "assisted": 0,
+          "over360": 0,
+          "miss": 0,
+          "turn": {
+            "mean": 1.992,
+            "p95": 5,
+            "max": 30
+          },
+          "wrong": {
+            "mean": 0.211,
+            "p95": 0.905,
+            "max": 8.02
+          },
+          "travel": {
+            "mean": 113.869,
+            "p95": 230.651,
+            "max": 260.395
+          },
+          "late": {
+            "mean": 0.292,
+            "p95": 0.982,
+            "max": 51.332
+          },
+          "rebound": {
+            "mean": 2.142,
+            "p95": 10.474,
+            "max": 82.609
+          },
+          "settle": {
+            "mean": 0.823,
+            "p95": 1.65,
+            "max": 2.4
+          }
+        },
+        "lost": {
+          "n": 1280,
+          "assisted": 0,
+          "over360": 0,
+          "miss": 0,
+          "turn": {
+            "mean": 2.046,
+            "p95": 5,
+            "max": 39
+          },
+          "wrong": {
+            "mean": 0.184,
+            "p95": 0.738,
+            "max": 8.017
+          },
+          "travel": {
+            "mean": 114.71,
+            "p95": 226.874,
+            "max": 266.949
+          },
+          "late": {
+            "mean": 1.477,
+            "p95": 5.095,
+            "max": 77.882
+          },
+          "rebound": {
+            "mean": 1.819,
+            "p95": 6.992,
+            "max": 84.58
+          },
+          "settle": {
+            "mean": 0.919,
+            "p95": 1.9,
+            "max": 2.85
+          }
+        },
+        "tail": {
+          "n": 1280,
+          "assisted": 0,
+          "over360": 0,
+          "miss": 0,
+          "turn": {
+            "mean": 2.522,
+            "p95": 8,
+            "max": 26
+          },
+          "wrong": {
+            "mean": 0.21,
+            "p95": 1.085,
+            "max": 5.96
+          },
+          "travel": {
+            "mean": 114.916,
+            "p95": 228.962,
+            "max": 248.043
+          },
+          "late": {
+            "mean": 0.054,
+            "p95": 0.192,
+            "max": 3.405
+          },
+          "rebound": {
+            "mean": 3.566,
+            "p95": 10.298,
+            "max": 58.879
+          },
+          "settle": {
+            "mean": 1.141,
+            "p95": 1.917,
+            "max": 2.467
+          }
+        }
+      },
+      "slowest5": [
+        0.233,
+        0.617,
+        0.65,
+        0.667
+      ],
+      "corners": {
+        "n": 2464,
+        "miss": 15,
+        "retreat5": 70,
+        "maxRetreat": 35.696,
+        "sample": {
+          "speed": 135,
+          "dx": 250,
+          "dy": 210,
+          "lag": 44,
+          "entry": 83.959,
+          "peak": 123.772,
+          "down1": 15.736,
+          "inverted": 0,
+          "travel": 167.673,
+          "late": 0.07,
+          "retreatPx": 35.933,
+          "settle4px": 1.75
+        }
+      }
+    },
+    "0.23.0": {
+      "commit": "7c3a306c6b958d1b7184f02b4f8ccd1ccddbd38d",
+      "keys": {
+        "n": 1024,
+        "assisted": 0,
+        "over360": 0,
+        "miss": 0,
+        "turn": {
+          "mean": 1.578,
+          "p95": 4,
+          "max": 6
+        },
+        "wrong": {
+          "mean": 0.093,
+          "p95": 0.496,
+          "max": 1.687
+        },
+        "travel": {
+          "mean": 113.487,
+          "p95": 233.275,
+          "max": 249.084
+        },
+        "late": {
+          "mean": 0.023,
+          "p95": 0.097,
+          "max": 0.752
+        },
+        "rebound": {
+          "mean": 0.77,
+          "p95": 2.473,
+          "max": 19.913
+        },
+        "settle": {
+          "mean": 0.745,
+          "p95": 1.383,
+          "max": 1.75
+        }
+      },
+      "turns": {
+        "n": 1920,
+        "assisted": 0,
+        "over360": 0,
+        "miss": 0,
+        "turn": {
+          "mean": 4.293,
+          "p95": 9,
+          "max": 12
+        },
+        "wrong": {
+          "mean": 0.408,
+          "p95": 1.135,
+          "max": 2.211
+        },
+        "travel": {
+          "mean": 244.687,
+          "p95": 310.665,
+          "max": 346.102
+        },
+        "late": {
+          "mean": 3.926,
+          "p95": 24.177,
+          "max": 88.016
+        },
+        "rebound": {
+          "mean": 0.824,
+          "p95": 2.759,
+          "max": 16.357
+        },
+        "settle": {
+          "mean": 1.787,
+          "p95": 3.1,
+          "max": 4.1
+        }
+      },
+      "camera": [
+        {
+          "hz": 30,
+          "start": 4.912,
+          "frame": 1,
+          "sight": 0.033,
+          "center": 0.267
+        },
+        {
+          "hz": 30,
+          "start": 54.139,
+          "frame": 3,
+          "sight": 0.1,
+          "center": 0.4
+        },
+        {
+          "hz": 30,
+          "start": 171.349,
+          "frame": 8,
+          "sight": 0.267,
+          "center": 0.567
+        },
+        {
+          "hz": 30,
+          "start": 115.483,
+          "frame": 6,
+          "sight": 0.2,
+          "center": 0.467
+        },
+        {
+          "hz": 60,
+          "start": 4.912,
+          "frame": 1,
+          "sight": 0.017,
+          "center": 0.25
+        },
+        {
+          "hz": 60,
+          "start": 54.139,
+          "frame": 5,
+          "sight": 0.083,
+          "center": 0.383
+        },
+        {
+          "hz": 60,
+          "start": 171.349,
+          "frame": 16,
+          "sight": 0.267,
+          "center": 0.567
+        },
+        {
+          "hz": 60,
+          "start": 115.483,
+          "frame": 11,
+          "sight": 0.183,
+          "center": 0.467
+        },
+        {
+          "hz": 144,
+          "start": 4.912,
+          "frame": 1,
+          "sight": 0.007,
+          "center": 0.25
+        },
+        {
+          "hz": 144,
+          "start": 54.139,
+          "frame": 12,
+          "sight": 0.083,
+          "center": 0.375
+        },
+        {
+          "hz": 144,
+          "start": 171.349,
+          "frame": 38,
+          "sight": 0.264,
+          "center": 0.556
+        },
+        {
+          "hz": 144,
+          "start": 115.483,
+          "frame": 26,
+          "sight": 0.181,
+          "center": 0.465
+        }
+      ],
+      "mount": {
+        "n": 126,
+        "level": 81,
+        "seam": 45,
+        "maxLevel": 0.386,
+        "maxRetreat": 0.026,
+        "maxStep": 0.696,
+        "sample": [
+          {
+            "level": 0.25,
+            "retreat": 0,
+            "peak": 10.68,
+            "stepMax": 0.418,
+            "seam": false
+          },
+          {
+            "level": 0.355,
+            "retreat": 0,
+            "peak": 11.799,
+            "stepMax": 0.536,
+            "seam": false
+          }
+        ]
+      },
+      "damage": {
+        "intact": {
+          "n": 1280,
+          "assisted": 0,
+          "over360": 0,
+          "miss": 0,
+          "turn": {
+            "mean": 1.641,
+            "p95": 4,
+            "max": 10
+          },
+          "wrong": {
+            "mean": 0.116,
+            "p95": 0.62,
+            "max": 2.305
+          },
+          "travel": {
+            "mean": 112.335,
+            "p95": 223.834,
+            "max": 248.951
+          },
+          "late": {
+            "mean": 0.065,
+            "p95": 0.232,
+            "max": 10.553
+          },
+          "rebound": {
+            "mean": 1.065,
+            "p95": 3.856,
+            "max": 25.433
+          },
+          "settle": {
+            "mean": 0.777,
+            "p95": 1.45,
+            "max": 2.133
+          }
+        },
+        "wing": {
+          "n": 1280,
+          "assisted": 0,
+          "over360": 0,
+          "miss": 0,
+          "turn": {
+            "mean": 1.67,
+            "p95": 4,
+            "max": 13
+          },
+          "wrong": {
+            "mean": 0.086,
+            "p95": 0.482,
+            "max": 1.491
+          },
+          "travel": {
+            "mean": 112.094,
+            "p95": 220.218,
+            "max": 255.041
+          },
+          "late": {
+            "mean": 0.36,
+            "p95": 0.984,
+            "max": 55.866
+          },
+          "rebound": {
+            "mean": 0.824,
+            "p95": 3.786,
+            "max": 18.293
+          },
+          "settle": {
+            "mean": 0.85,
+            "p95": 1.667,
+            "max": 2.483
+          }
+        },
+        "lost": {
+          "n": 1280,
+          "assisted": 0,
+          "over360": 0,
+          "miss": 0,
+          "turn": {
+            "mean": 1.727,
+            "p95": 4,
+            "max": 18
+          },
+          "wrong": {
+            "mean": 0.081,
+            "p95": 0.499,
+            "max": 1.426
+          },
+          "travel": {
+            "mean": 112.881,
+            "p95": 219.861,
+            "max": 263.753
+          },
+          "late": {
+            "mean": 1.615,
+            "p95": 5.124,
+            "max": 78.139
+          },
+          "rebound": {
+            "mean": 0.791,
+            "p95": 3.572,
+            "max": 24.014
+          },
+          "settle": {
+            "mean": 0.946,
+            "p95": 1.9,
+            "max": 2.9
+          }
+        },
+        "tail": {
+          "n": 1280,
+          "assisted": 0,
+          "over360": 0,
+          "miss": 0,
+          "turn": {
+            "mean": 2.234,
+            "p95": 7,
+            "max": 16
+          },
+          "wrong": {
+            "mean": 0.128,
+            "p95": 0.79,
+            "max": 2.107
+          },
+          "travel": {
+            "mean": 113.221,
+            "p95": 223.227,
+            "max": 244.234
+          },
+          "late": {
+            "mean": 0.059,
+            "p95": 0.193,
+            "max": 6.61
+          },
+          "rebound": {
+            "mean": 2.678,
+            "p95": 7.362,
+            "max": 16.636
+          },
+          "settle": {
+            "mean": 1.113,
+            "p95": 1.9,
+            "max": 2.583
+          }
+        }
+      },
+      "slowest5": [
+        0.233,
+        0.567,
+        0.583,
+        0.6
+      ],
+      "corners": {
+        "n": 2464,
+        "miss": 0,
+        "retreat5": 5,
+        "maxRetreat": 6.321,
+        "sample": {
+          "speed": 135,
+          "dx": 250,
+          "dy": 210,
+          "lag": 44,
+          "entry": 83.959,
+          "peak": 124.636,
+          "down1": 20.673,
+          "inverted": 0,
+          "travel": 169.442,
+          "late": 0.009,
+          "retreatPx": 0.029,
+          "settle4px": 1.117
+        }
+      }
+    }
+  },
+  "random": {
+    "0.22.6": [
+      {
+        "seed": 7853,
+        "n": 2304,
+        "assisted": 2,
+        "allMisses": 198,
+        "unassisted": {
+          "n": 2302,
+          "assisted": 0,
+          "over360": 114,
+          "miss": 196,
+          "turn": {
+            "mean": 5.323,
+            "p95": 13,
+            "max": 286
+          },
+          "wrong": {
+            "mean": 0.662,
+            "p95": 2.497,
+            "max": 35.392
+          },
+          "travel": {
+            "mean": 218.744,
+            "p95": 349.818,
+            "max": 859.454
+          },
+          "late": {
+            "mean": 31.472,
+            "p95": 149.11,
+            "max": 341.376
+          },
+          "rebound": {
+            "mean": 2.4,
+            "p95": 11.039,
+            "max": 103.309
+          },
+          "settle": {
+            "mean": 2.361,
+            "p95": 4.4,
+            "max": 4.983
+          }
+        },
+        "over20": 57,
+        "worstRebound": [
+          145,
+          59,
+          281,
+          341,
+          -634,
+          184,
+          46,
+          14
+        ],
+        "mostRoll": [
+          218,
+          91,
+          487,
+          371,
+          -648,
+          191,
+          72,
+          17
+        ]
+      },
+      {
+        "seed": 154679,
+        "n": 4096,
+        "assisted": 0,
+        "allMisses": 314,
+        "unassisted": {
+          "n": 4096,
+          "assisted": 0,
+          "over360": 253,
+          "miss": 314,
+          "turn": {
+            "mean": 5.576,
+            "p95": 13,
+            "max": 282
+          },
+          "wrong": {
+            "mean": 0.71,
+            "p95": 2.472,
+            "max": 29.197
+          },
+          "travel": {
+            "mean": 225.987,
+            "p95": 554.24,
+            "max": 868.185
+          },
+          "late": {
+            "mean": 33.356,
+            "p95": 155.455,
+            "max": 349.352
+          },
+          "rebound": {
+            "mean": 2.768,
+            "p95": 13.074,
+            "max": 104.944
+          },
+          "settle": {
+            "mean": 2.365,
+            "p95": 4.433,
+            "max": 4.983
+          }
+        },
+        "over20": 133,
+        "worstRebound": [
+          137,
+          70,
+          134,
+          368,
+          -621,
+          241,
+          39,
+          6
+        ],
+        "mostRoll": [
+          249,
+          92,
+          300,
+          375,
+          -605,
+          81,
+          80,
+          8
+        ]
+      }
+    ],
+    "0.23.0": [
+      {
+        "seed": 7853,
+        "n": 2304,
+        "assisted": 2,
+        "allMisses": 2,
+        "unassisted": {
+          "n": 2302,
+          "assisted": 0,
+          "over360": 0,
+          "miss": 0,
+          "turn": {
+            "mean": 5.069,
+            "p95": 12,
+            "max": 209
+          },
+          "wrong": {
+            "mean": 0.678,
+            "p95": 2.564,
+            "max": 35.455
+          },
+          "travel": {
+            "mean": 218.873,
+            "p95": 291.773,
+            "max": 341.862
+          },
+          "late": {
+            "mean": 15.4,
+            "p95": 80.277,
+            "max": 133.299
+          },
+          "rebound": {
+            "mean": 1.004,
+            "p95": 4.575,
+            "max": 31.595
+          },
+          "settle": {
+            "mean": 2.092,
+            "p95": 3.533,
+            "max": 4.6
+          }
+        },
+        "over20": 5,
+        "worstRebound": [
+          218,
+          71,
+          421,
+          322,
+          -224,
+          -345,
+          26,
+          5
+        ],
+        "mostRoll": [
+          203,
+          96,
+          309,
+          218,
+          -286,
+          314,
+          21,
+          14
+        ]
+      },
+      {
+        "seed": 154679,
+        "n": 4096,
+        "assisted": 0,
+        "allMisses": 0,
+        "unassisted": {
+          "n": 4096,
+          "assisted": 0,
+          "over360": 0,
+          "miss": 0,
+          "turn": {
+            "mean": 5.156,
+            "p95": 12,
+            "max": 140
+          },
+          "wrong": {
+            "mean": 0.722,
+            "p95": 2.669,
+            "max": 29.186
+          },
+          "travel": {
+            "mean": 218.146,
+            "p95": 288.279,
+            "max": 353.748
+          },
+          "late": {
+            "mean": 15.502,
+            "p95": 79.673,
+            "max": 135.661
+          },
+          "rebound": {
+            "mean": 0.998,
+            "p95": 4.259,
+            "max": 34.199
+          },
+          "settle": {
+            "mean": 2.077,
+            "p95": 3.45,
+            "max": 4.483
+          }
+        },
+        "over20": 16,
+        "worstRebound": [
+          143,
+          24,
+          405,
+          362,
+          -264,
+          -318,
+          37,
+          15
+        ],
+        "mostRoll": [
+          165,
+          29,
+          221,
+          221,
+          -101,
+          117,
+          46,
+          7
+        ]
+      }
+    ]
+  },
+  "duels": {
+    "0.22.6": {
+      "total": {
+        "n": 270,
+        "sec": 75.5,
+        "time": 27,
+        "quiet": 4,
+        "lull45": 60,
+        "orbit": 1,
+        "under30": 14,
+        "crash": [
+          0,
+          0
+        ],
+        "touch": 0,
+        "draws": 3
+      },
+      "maps": {
+        "coast": {
+          "n": 45,
+          "sec": 74.9,
+          "time": 4,
+          "quiet": 0,
+          "lull45": 9,
+          "orbit": 0,
+          "under30": 4,
+          "crash": [
+            0,
+            0
+          ],
+          "touch": 0,
+          "draws": 1
+        },
+        "canyon": {
+          "n": 45,
+          "sec": 63.2,
+          "time": 2,
+          "quiet": 0,
+          "lull45": 4,
+          "orbit": 0,
+          "under30": 2,
+          "crash": [
+            0,
+            0
+          ],
+          "touch": 0,
+          "draws": 0
+        },
+        "fjord": {
+          "n": 45,
+          "sec": 69.9,
+          "time": 7,
+          "quiet": 3,
+          "lull45": 11,
+          "orbit": 1,
+          "under30": 1,
+          "crash": [
+            0,
+            0
+          ],
+          "touch": 0,
+          "draws": 0
+        },
+        "city": {
+          "n": 45,
+          "sec": 66.4,
+          "time": 3,
+          "quiet": 1,
+          "lull45": 6,
+          "orbit": 0,
+          "under30": 3,
+          "crash": [
+            0,
+            0
+          ],
+          "touch": 0,
+          "draws": 1
+        },
+        "caldera": {
+          "n": 45,
+          "sec": 79.7,
+          "time": 6,
+          "quiet": 0,
+          "lull45": 12,
+          "orbit": 0,
+          "under30": 4,
+          "crash": [
+            0,
+            0
+          ],
+          "touch": 0,
+          "draws": 0
+        },
+        "pillars": {
+          "n": 45,
+          "sec": 98.8,
+          "time": 5,
+          "quiet": 0,
+          "lull45": 18,
+          "orbit": 0,
+          "under30": 0,
+          "crash": [
+            0,
+            0
+          ],
+          "touch": 0,
+          "draws": 1
+        }
+      },
+      "opponents": {
+        "hr": {
+          "win": 51,
+          "loss": 9,
+          "draw": 0
+        },
+        "ar": {
+          "win": 51,
+          "loss": 9,
+          "draw": 0
+        },
+        "ah": {
+          "win": 40,
+          "loss": 20,
+          "draw": 0
+        },
+        "rr": {
+          "win": 13,
+          "loss": 15,
+          "draw": 2
+        },
+        "hh": {
+          "win": 12,
+          "loss": 17,
+          "draw": 1
+        },
+        "aa": {
+          "win": 14,
+          "loss": 16,
+          "draw": 0
+        }
+      }
+    },
+    "0.23.0": {
+      "total": {
+        "n": 270,
+        "sec": 70.6,
+        "time": 20,
+        "quiet": 3,
+        "lull45": 47,
+        "orbit": 0,
+        "under30": 17,
+        "crash": [
+          0,
+          0
+        ],
+        "touch": 0,
+        "draws": 4
+      },
+      "maps": {
+        "coast": {
+          "n": 45,
+          "sec": 76.3,
+          "time": 3,
+          "quiet": 1,
+          "lull45": 10,
+          "orbit": 0,
+          "under30": 4,
+          "crash": [
+            0,
+            0
+          ],
+          "touch": 0,
+          "draws": 2
+        },
+        "canyon": {
+          "n": 45,
+          "sec": 63.8,
+          "time": 2,
+          "quiet": 0,
+          "lull45": 4,
+          "orbit": 0,
+          "under30": 2,
+          "crash": [
+            0,
+            0
+          ],
+          "touch": 0,
+          "draws": 0
+        },
+        "fjord": {
+          "n": 45,
+          "sec": 64,
+          "time": 3,
+          "quiet": 1,
+          "lull45": 7,
+          "orbit": 0,
+          "under30": 1,
+          "crash": [
+            0,
+            0
+          ],
+          "touch": 0,
+          "draws": 0
+        },
+        "city": {
+          "n": 45,
+          "sec": 68.7,
+          "time": 5,
+          "quiet": 1,
+          "lull45": 7,
+          "orbit": 0,
+          "under30": 3,
+          "crash": [
+            0,
+            0
+          ],
+          "touch": 0,
+          "draws": 1
+        },
+        "caldera": {
+          "n": 45,
+          "sec": 78.7,
+          "time": 5,
+          "quiet": 0,
+          "lull45": 11,
+          "orbit": 0,
+          "under30": 4,
+          "crash": [
+            0,
+            0
+          ],
+          "touch": 0,
+          "draws": 1
+        },
+        "pillars": {
+          "n": 45,
+          "sec": 72,
+          "time": 2,
+          "quiet": 0,
+          "lull45": 8,
+          "orbit": 0,
+          "under30": 3,
+          "crash": [
+            0,
+            0
+          ],
+          "touch": 0,
+          "draws": 0
+        }
+      },
+      "opponents": {
+        "hr": {
+          "win": 50,
+          "loss": 9,
+          "draw": 1
+        },
+        "ar": {
+          "win": 53,
+          "loss": 7,
+          "draw": 0
+        },
+        "ah": {
+          "win": 43,
+          "loss": 17,
+          "draw": 0
+        },
+        "rr": {
+          "win": 13,
+          "loss": 15,
+          "draw": 2
+        },
+        "hh": {
+          "win": 17,
+          "loss": 12,
+          "draw": 1
+        },
+        "aa": {
+          "win": 12,
+          "loss": 18,
+          "draw": 0
+        }
+      }
+    },
+    "winChanges": 30,
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  "extensions": {
+    "0.22.6": {
+      "total": {
+        "n": 90,
+        "sec": 98.5,
+        "time": 9,
+        "quiet": 0,
+        "lull45": 38,
+        "orbit": 0,
+        "under30": 0,
+        "crash": [
+          0,
+          0
+        ],
+        "touch": 0,
+        "draws": 1
+      },
+      "maps": {
+        "pillars": {
+          "n": 90,
+          "sec": 98.5,
+          "time": 9,
+          "quiet": 0,
+          "lull45": 38,
+          "orbit": 0,
+          "under30": 0,
+          "crash": [
+            0,
+            0
+          ],
+          "touch": 0,
+          "draws": 1
+        }
+      },
+      "opponents": {
+        "hr": {
+          "win": 18,
+          "loss": 2,
+          "draw": 0
+        },
+        "ar": {
+          "win": 18,
+          "loss": 2,
+          "draw": 0
+        },
+        "ah": {
+          "win": 11,
+          "loss": 9,
+          "draw": 0
+        },
+        "rr": {
+          "win": 3,
+          "loss": 6,
+          "draw": 1
+        },
+        "hh": {
+          "win": 2,
+          "loss": 8,
+          "draw": 0
+        },
+        "aa": {
+          "win": 3,
+          "loss": 7,
+          "draw": 0
+        }
+      }
+    },
+    "0.23.0": {
+      "total": {
+        "n": 90,
+        "sec": 70.4,
+        "time": 5,
+        "quiet": 1,
+        "lull45": 11,
+        "orbit": 1,
+        "under30": 3,
+        "crash": [
+          0,
+          0
+        ],
+        "touch": 0,
+        "draws": 1
+      },
+      "maps": {
+        "pillars": {
+          "n": 90,
+          "sec": 70.4,
+          "time": 5,
+          "quiet": 1,
+          "lull45": 11,
+          "orbit": 1,
+          "under30": 3,
+          "crash": [
+            0,
+            0
+          ],
+          "touch": 0,
+          "draws": 1
+        }
+      },
+      "opponents": {
+        "hr": {
+          "win": 16,
+          "loss": 4,
+          "draw": 0
+        },
+        "ar": {
+          "win": 19,
+          "loss": 1,
+          "draw": 0
+        },
+        "ah": {
+          "win": 15,
+          "loss": 5,
+          "draw": 0
+        },
+        "rr": {
+          "win": 8,
+          "loss": 2,
+          "draw": 0
+        },
+        "hh": {
+          "win": 3,
+          "loss": 6,
+          "draw": 1
+        },
+        "aa": {
+          "win": 3,
+          "loss": 7,
+          "draw": 0
+        }
+      }
+    },
+    "seeds": [
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14
+    ]
+  },
+  "offline": {
+    "sha256": "9f2d2d3ce12fda1554bc4351702ac18e8e52c736e1350e8fe8a41f05be8a1a8e",
+    "bytes": 10509207
+  }
+}
