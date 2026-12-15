@@ -155,7 +155,36 @@ function summarize(rows){
   return summary
 }
 
+// Use different input lengths and pauses, including an oblique third
+// stroke. A single seed reproduces the exact same mouse events on both
+// checkouts. Count active terrain intervention separately from misses.
+export function stress(seed,n){
+  let state=seed
+  function pick(lo,hi){
+    state=(Math.imul(1664525,state)+1013904223)>>>0
+    return lo+Math.floor((hi+1-lo)*(state/4294967296))
+  }
+  const results=[]
+  for(let i=0;i<n;i++){
+    const steps=pick(3,18)
+    const args=[pick(120,334),pick(steps,102),pick(90,560),pick(145,410),
+      -pick(85,650),pick(-510,315),pick(steps,103),steps]
+    results.push({args,...reverseAfterDrop(...args)})
+  }
+  const free=results.filter(r=>!r.protection)
+  const worst=key=>free.reduce((a,b)=>a[key]>=b[key]?a:b).args
+  return {seed,n,assisted:n-free.length,allMisses:results.filter(r=>r.settle===null).length,
+    unassisted:summarize(free),over20:free.filter(r=>r.rebound>20).length,
+    worstRebound:worst('rebound'),mostRoll:worst('travel')}
+}
+
 if(import.meta.main){
+  if(process.argv.includes('--stress')){
+    console.log(JSON.stringify([stress(7853,2304),stress(154679,4096)]))
+  }else main()
+}
+
+function main(){
   const keys=[],turns=[],camera=[],corners=[]
   const combinations=[
     [250,320,-260,300],[250,320,-400,0],[245,200,-300,210],[250,320,-220,140],[250,320,-300,0],[380,320,-540,270],

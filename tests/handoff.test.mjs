@@ -132,6 +132,21 @@ test('倒飞接反打转过接缝后不重复追上一圈，朝上和继续下�
   }
 })
 
+test('第二次斜下反打能脱离原来的坡度限制，低速中途加深也不会先弹开',()=>{
+  const cases=[
+    [202,58,513,155,-399,298,48,6],[188,22,313,161,-547,277,14,4],
+    [188,70,467,162,-458,282,17,3],[174,24,90,384,-296,268,48,17],
+    [166,27,221,163,-523,298,8,6],[170,9,185,150,-445,279,29,6],
+    [151,24,316,177,-236,285,73,17],[143,64,166,196,-243,287,51,15],
+    [129,16,127,259,-360,299,77,13],[120,44,95,272,-95,77,55,11]
+  ]
+  for(const [v,gap,x,y,back,by,lag,samples] of cases){
+    const r=reverseAfterDrop(v,gap,x,y,back,by,lag,samples)
+    assert.deepEqual(reverseAfterDrop(v,gap,-x,y,-back,by,lag,samples),r)
+    assert.ok(!r.protection&&r.settle!==null&&r.settle<4.8&&r.rebound<8&&r.travel<345,JSON.stringify(r))
+  }
+})
+
 test('高速横向反打保留航迹惯性，机头反转五度和上下偏移同时受限',()=>{
   for(const direction of [-1,1]){
     const r=repeat(1152,160,72,direction)
