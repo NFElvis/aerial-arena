@@ -118,7 +118,9 @@ export class SkyCursor {
   guide(a:Plane):Action{
     if(!this.active)return {}
     const x=angle(a.yaw-this.yaw),y=this.pitch-a.pitch
-    if(a.realistic)return aimRequest(a,x,y,true)
+    // Only a destination held on the sky describes a mouse path. A held
+    // body-relative offset can change on every step as the aircraft rolls.
+    if(a.realistic)return {...aimRequest(a,x,y,true),skyTarget:true}
     // Dampen the last few degrees using the motion already in the aircraft.
     const spec=fleet[a.jet]
     const damping=(6.4-clamp((a.speed-185)/135,0,1))/spec.response

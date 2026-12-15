@@ -36,7 +36,7 @@ export type Plane=Mount&AeroState&{
 export type Match={tick:number,projectiles:Piece[],contacts:Contact[],p:[Plane,Plane],sight:Sighting|null,free:boolean,seed:number,winner:Slot|2|null,reason:string}
 export type Action={right?:number,up?:number,thrust?:number,lever?:number,savedLever?:number,boost?:boolean,fire?:boolean,
   roll?:number,manual?:boolean,level?:boolean,missile?:boolean,flare?:boolean,reload?:boolean,
-  lowAssist?:boolean,gunAssist?:boolean,cursorX?:number,cursorY?:number,cursorLimit?:number,
+  lowAssist?:boolean,gunAssist?:boolean,cursorX?:number,cursorY?:number,cursorLimit?:number,skyTarget?:boolean,
   zoom?:boolean,bankKey?:number,rudder?:number,bodyAxes?:boolean}
 export type Pilot='rookie'|'hunter'|'ace'|'custom'|'user'
 export const calls:Record<Pilot,string>={rookie:'雏燕',hunter:'游隼',ace:'夜枭',custom:'自编程序',user:'你'}
@@ -431,7 +431,7 @@ function fly(a:Plane,c:Action,free:boolean) {
       up=Math.max(up,protect)
     }
     advanceFlight(a,{right,up,direct,level,bank:num(c.bankKey),rudder:level?0:num(c.rudder),flip:num(c.roll),
-      cursorLimit:c.cursorLimit,drop,sweep},STEP)
+      cursorLimit:c.cursorLimit,skyTarget:!!c.skyTarget,drop,sweep},STEP)
   }else{
     const drive=thrust*44*spec.thrust+(185-22*a.engine-a.speed)*.34
     const accel=drive+(88*spec.power*(1-.32*a.engine)-drive)*a.surge

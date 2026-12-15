@@ -140,7 +140,7 @@ export class Hud {
           t<12.5?'拉起':t<16?'回正':t<17.5?'鼠标向右':'鼠标下压'
         const deg=Math.round(-a.bank*toDeg)
         const course=Math.round(Math.atan2(a.vx,-a.vz)*toDeg+360)%360
-        const bank=deg===0?'平翼':(deg>0?'右倾 ':'左倾 ')+Math.abs(deg)+'°'
+        const bank=deg===0?'平翼':Math.abs(deg)===180?'倒飞 180°':(deg>0?'右倾 ':'左倾 ')+Math.abs(deg)+'°'
         text((gesture||cue)+'   /   '+bank+'   /   航迹 '+String(course).padStart(3,'0')+'°',24,Y+35,13,blue,'left')
       }
       if(fps)text(fps+' FPS',24,Y+(handling?55:34),13,blue,'left',true)

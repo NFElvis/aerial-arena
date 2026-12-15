@@ -110,7 +110,8 @@ export function falconFlight(o:VisibleObservation,skill:Level,dance:boolean,gest
   const track=steer(o,skill,alignment)
   let {right,up}=track
   const focus=p.focus+(skill==='rookie'&&t>22&&lull>12?.14:0)
-  // The fine corrections use the same virtual cursor as a human player.
+  // Fine corrections hold a relative error between decisions. They share
+  // the cursor controller but carry no path across a fixed point in the sky.
   // Stop them whenever another route or a terrain correction has priority.
   const settled=skill==='ace'||skill==='hunter'&&abs<.26||alignment>-.3||lull>11&&t>23
   const fine=settled&&!escape&&!widen&&!reverse&&!recover&&!dance&&
