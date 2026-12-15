@@ -99,7 +99,6 @@ export class Sound{
   lastLife=100
   lastEvade=20
   heavyHits=0
-  channel=0
   overheat=0
   drain=0
   lastId:Slot=0
@@ -380,8 +379,6 @@ export class Sound{
         this.emit('shock',take,0,1.12,.9)
         this.emit('shell',take,.26,.8,.76,.024)
       }
-      if(!this.channel&&a.channel)this.tone(613,740,.024,.11)
-      if(this.channel&&!a.channel&&a.flight)this.tone(610,421,.025,.14)
       if(a.overheat&&!this.overheat){
         this.emit('latch',take)
         this.emit('vent',take,0,.77,1,.03)
@@ -421,7 +418,7 @@ export class Sound{
     }
     this.building=building;this.lastLoad=a.load
     this.lastTouch=a.touchAge;this.lastAltitude=a.y;this.lastBoost=a.boosting;this.lastStall=a.stall
-    this.channel=a.channel;this.overheat=a.overheat;this.drain=a.drain
+    this.overheat=a.overheat;this.drain=a.drain
     this.rockets=a.rockets;this.flares=a.flares;this.lock=a.lock
     this.lastEvade=a.evadeAge;this.heavyHits=a.rocketHits
     this.lastId=id;this.lastTick=s.tick;this.lastLife=a.life

@@ -1,7 +1,7 @@
 import {fleet,jetName} from './fleet.ts'
 import {handlingHint,lowSpeed} from './flight.ts'
 import {partName,statusLine} from './damage.ts'
-import {arenas,missiles,channelWidth,LINK_TICKS} from './catalog.ts'
+import {arenas,missiles} from './catalog.ts'
 import {closingTime,finalClock,rivalReadout} from './duelHud.ts'
 import {boundaryLabel,boundaryState} from './boundary.ts'
 import {Radar} from './radar.ts'
@@ -96,9 +96,6 @@ export class Hud {
     const last=masked?lastContact(s,id):null
     const r=relative(a,masked?last??a:b),aim=!masked&&inZone(a,b)
     const locked=!masked&&a.lock===m.lock
-    const relay=a.missile==='relay'&&a.flight>0
-    const signal=a.channel===LINK_TICKS?'续引中':a.channel?'返回蓝框':'失联直飞'
-    const channelColor=!a.channel?red:a.channel<LINK_TICKS?warm:'#a1bdff'
     const {alert,incoming,clearance,hazard,steep,low,stressed}=indicators??cockpitIndicators(s,id)
     const edge=boundaryState(a)
     const cue=preview&&!s.free&&!masked?leadCue(a,b,view,camera,watch):undefined
@@ -165,23 +162,6 @@ export class Hud {
         else attitude(g,a,view,layout,x,y)
       }
       const target=s.free||masked?null:view.project(position(b))
-      if(!view.glance&&!s.free&&!masked&&a.missile==='relay'&&(a.channel>0||a.lock>0)){
-        // Draw the actual game focus boundary at the marked avatar's depth.
-        // Remain registered during zoom, banking and offset chase cameras.
-        const basis=orientation(a),rad=channelWidth('relay'),center=position(a)
-        const radius=Math.max(40,r.range)
-        const p=center.clone()
-        g.save();g.beginPath();g.rect(0,Y+(small?45:69),w,h);g.clip();g.beginPath()
-        for(let k=0;k<=80;k++){
-          const t=k*tau/80
-          p.set(Math.cos(t)*Math.sin(rad),Math.sin(t)*Math.sin(rad),-Math.cos(rad))
-          const v=view.project(p.applyQuaternion(basis).multiplyScalar(radius).add(center))
-          if(!k||v.back||camera===0&&Math.abs(v.x-mid)<w*.102&&v.y>h*.565)g.moveTo(v.x,v.y)
-          else g.lineTo(v.x,v.y)
-        }
-        g.lineWidth=relay?1.85:1.2;g.setLineDash(relay?[14,6]:[4,10])
-        g.strokeStyle=relay?'#94bcffed':'#a4c3ffa8';g.stroke();g.restore()
-      }
       const crowded=[view.goal,target,cue?.mark]
       for(const sign of [-1,1]){
         const warn=a.sustained>.36&&a.load>.72&&(a.speedRate< -3||a.speed<145)
@@ -239,7 +219,7 @@ export class Hud {
       let x=p.x,y=p.y
       const area=bounds(x)
       const visible=!p.back&&x>42&&x<w-42&&y>area.top&&y<area.bottom
-      const col=j!==id&&relay&&sight?channelColor:j!==id&&locked&&camera!==2&&camera!==1?warm:j===0?blue:red
+      const col=j!==id&&locked&&camera!==2&&camera!==1?warm:j===0?blue:red
       const name=names[j]+(small?'':' · '+fleet[unit.jet].name),dist=r.range<1000?Math.round(r.range)+' m':(r.range/1000).toFixed(2)+' km'
       if(!visible&&j!==id){
         let dx=x-mid,dy=y-h*.5
@@ -260,16 +240,12 @@ export class Hud {
           g.rotate(Math.PI/2);g.beginPath();g.moveTo(-size,-size*.49);g.lineTo(-size,-size);g.lineTo(-size*.49,-size)
           stroke(g,col,2,1.5)
         }
-        if(j!==id&&relay&&sight&&a.channel>0){
-          g.fillStyle='#0f192abf';g.fillRect(-size,-size-8,size*2,4)
-          g.fillStyle=channelColor;g.fillRect(-size,-size-8,size*2*a.channel/LINK_TICKS,4)
-        }
         if(j!==id&&a.lock>0&&camera!==2&&camera!==1){
           g.lineWidth=locked?2.25:2;g.strokeStyle=locked?warm:'#ffffffe6'
           g.beginPath();g.arc(0,0,size+7,-Math.PI/2,-Math.PI/2+tau*a.lock/m.lock);g.stroke()
         }
         g.restore()
-        const title=j!==id&&relay&&sight?signal:locked&&j!==id&&camera!==2&&camera!==1?'目标已锁定':name
+        const title=locked&&j!==id&&camera!==2&&camera!==1?'目标已锁定':name
         const labels=callout(x,y,size,layout,tapes,[aimP,view.goal,cue?.mark],area.bottom,warning,seat,top)
         const font=layout.dense?12:layout.compact?13:Math.round(14*ui)
         if(labels){
@@ -285,8 +261,7 @@ export class Hud {
       }
     }
     let alarm=''
-    if(incoming&&b.missile==='relay')alarm=b.channel?'天衡来袭  ·  续引中':'天衡来袭  ·  已断开'
-    else if(incoming)alarm=missiles[b.missile].name+'来袭'+(a.flareAge<decoySpan?'  ·  干扰中':!watch&&a.flares>0&&!a.flareCD?'   ·   '+(touch?'诱饵':this.keys.flare+' 诱饵'):'')
+    if(incoming)alarm=missiles[b.missile].name+'来袭'+(a.flareAge<decoySpan?'  ·  干扰中':!watch&&a.flares>0&&!a.flareCD?'   ·   '+(touch?'诱饵':this.keys.flare+' 诱饵'):'')
     else if(hazard)alarm='前方  ·  '+hazard.name
     else if(steep)alarm='下降过快  ·  拉起余量不足'
     else if(a.evadeAge<1.14)alarm=['来袭结束','机动摆脱','干扰后脱险','撞击地形'][a.evadeKind]

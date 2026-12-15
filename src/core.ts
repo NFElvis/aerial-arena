@@ -12,7 +12,7 @@ import {fleet,rollTicks,response,type Airframe} from './fleet.ts'
 import {MIN_SPEED,climbRatio,hardPull,liftLoss,loadScale,pathPitch,settleNose,turnDrag,turningPower} from './flight.ts'
 import {separate} from './separation.ts'
 import {roof} from './regions.ts'
-import {arenas,capacity,channelWidth,minimumRange,rangeStatus,LINK_TICKS,CHARGE_TICKS,HEAT_PAUSE,configure,guns,missiles,type Gun,type Missile,type Arena,type Setup,type Selection,type Kit} from './catalog.ts'
+import {arenas,capacity,seekerCone,minimumRange,rangeStatus,CHARGE_TICKS,HEAT_PAUSE,configure,guns,missiles,type Gun,type Missile,type Arena,type Setup,type Selection,type Kit} from './catalog.ts'
 export const HZ=60, STEP=1/HZ, BRAIN=6, LIMIT=HZ*150, EDGE=7000, CEILING=3650
 export const clamp=(v:number,min=-1,max=1)=>Math.max(min,Math.min(max,v))
 export const angle=(v:number)=>Math.atan2(Math.sin(v),Math.cos(v))
@@ -20,7 +20,7 @@ export const toDeg=180/Math.PI
 export type Slot=0|1
 export type Plane=Mount&AeroState&{
   map:Arena,jet:Airframe,gun:Gun,missile:Missile,burst:number,drain:number,
-  heat:number,overheat:number,charge:number,chain:number,chainPending:string,channel:number,splashAge:number,
+  heat:number,overheat:number,charge:number,chain:number,chainPending:string,splashAge:number,
   x:number,y:number,z:number,yaw:number,pitch:number,bank:number,spin:number,
   speed:number,turn:number,lift:number,boost:number,life:number,cd:number,flash:number,shots:number,hits:number,hitAge:number,boosting:boolean,
   rollTimer:number,rollDir:number,manual:boolean,crashed:boolean,respawned:boolean,clouded:boolean,
@@ -47,7 +47,7 @@ export const orientation=(a:Plane,roll=a.bank+a.spin)=>new Quaternion().setFromE
 const direction=(yaw:number,pitch:number)=>new Vector3(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch))
 export const ahead=(a:Plane)=>direction(a.yaw,a.pitch)
 function spawn(x:number,y:number,z:number,yaw:number,map:Arena,kit:Kit):Plane {
-  return {heat:0,overheat:0,charge:CHARGE_TICKS,chain:0,chainPending:'',channel:0,splashAge:20,map,jet:kit.jet,gun:kit.gun,missile:kit.missile,burst:0,drain:0,x,y,z,yaw,pitch:0,bank:0,spin:0,speed:185,turn:0,lift:0,boost:100,
+  return {heat:0,overheat:0,charge:CHARGE_TICKS,chain:0,chainPending:'',splashAge:20,map,jet:kit.jet,gun:kit.gun,missile:kit.missile,burst:0,drain:0,x,y,z,yaw,pitch:0,bank:0,spin:0,speed:185,turn:0,lift:0,boost:100,
     life:100,cd:0,ammo:guns[kit.gun].clip,reload:0,rockets:capacity(kit.gun),rocketHits:0,recycle:0,flight:0,lock:0,
     diverted:false,flares:MAX_DECOYS,flareAge:20,flareCD:0,
     exitFrame:0,evadeKind:0,dodges:0,nearest:-1,waveHits:0,missedBy:0,
@@ -109,7 +109,6 @@ export function sense(s:Match,i:Slot) {
     }
   }
   return {map:a.map,loadout:{jet:a.jet,gun:a.gun,missile:a.missile,clip:gun.clip,rounds:m.cost,capacity:capacity(a.gun),minRange:minimumRange(a.missile),maxRange:m.range},
-    linked:a.missile==='relay'&&a.flight>0&&a.channel>0,
     time:s.tick/HZ,incoming:!s.free&&!b.diverted&&b.flight>0,locked:rival.visible&&a.lock>=m.lock,
     incomingRange:b.nearest<0?null:b.nearest,evasion:0,inRange:rival.visible&&inZone(a,b),self:{...a},...rival,target:rel,
     clearance:a.y-ground(a.x,a.z,a.map),edge:EDGE-Math.hypot(a.x,a.z),obstacleAhead:obstructionAhead(a),
@@ -140,16 +139,15 @@ export function bot(o:Observation,skill:Pilot):Action{
   const dance=!novice&&o.incoming&&gesture<(skill==='ace'?(a.flares?.47:.68):.22)
   const flight=standardPair(o)&&(skill==='ace'||skill==='hunter'||skill==='rookie')
     ?falconFlight(o,skill,dance,gesture):legacyFlight(o,skill,dance,gesture)
-  const lure=o.other.missile!=='relay'
   const canFire=!a.overheat&&(a.gun!=='heavy'||novice||a.charge>=CHARGE_TICKS)
   if(novice)return {...flight,
     fire:canFire&&Math.sin(t*1.83+.4)>.18&&r.range<920&&Math.abs(r.right)<.18&&Math.abs(r.up)<.18,
     missile:t>11&&a.rockets>capacity(a.gun)/2&&Math.sin(t*1.2)>.26,
-    flare:lure&&o.incoming&&gesture>.83&&a.flares===MAX_DECOYS}
+    flare:o.incoming&&gesture>.83&&a.flares===MAX_DECOYS}
   return {...flight,
     fire:canFire&&r.range<guns[a.gun].range+10&&Math.abs(r.right)<.123&&Math.abs(r.up)<.13,
     missile:skill==='ace'||(t>5&&Math.sin(t*1.53)>.12),
-    flare:lure&&!dance&&o.incoming&&o.incomingRange!==null&&o.incomingRange<(skill==='ace'?860:1560)&&
+    flare:!dance&&o.incoming&&o.incomingRange!==null&&o.incomingRange<(skill==='ace'?860:1560)&&
       (skill==='ace'||Math.cos(t*.91)>.4)}
 }
 // Lost sight: keep flying to the last known area, then rejoin the
@@ -621,8 +619,7 @@ function deploy(a:Plane,c:Action){
   }
 }
 function inFocus(a:Plane,b:Plane,r=relative(a,b)){
-  if(a.missile==='relay')return ahead(a).dot(position(b).sub(position(a)))>Math.cos(channelWidth(a.missile))*r.range&&openView(a,b)
-  return Math.hypot(r.right*Math.cos(a.pitch),r.up)<channelWidth(a.missile)&&openView(a,b)
+  return Math.hypot(r.right*Math.cos(a.pitch),r.up)<seekerCone(a.missile)&&openView(a,b)
 }
 function fire(s:Match,i:Slot,c:Action) {
   const a=s.p[i],b=s.p[1-i],free=s.free
@@ -649,7 +646,6 @@ function fire(s:Match,i:Slot,c:Action) {
       if(c.missile&&a.lock===m.lock){
         for(let lane=0;lane<m.cost;lane++)spawnPiece(s,i,MAX_ROCKETS-a.rockets+lane)
         a.waveHits=a.missedBy=0;a.exitFrame=0
-        a.channel=a.missile==='relay'?LINK_TICKS:0
         a.rockets-=m.cost;a.flight=m.flight;a.recycle=m.cycle;a.diverted=false;a.lock=0
       }
     }else a.lock=0
@@ -688,10 +684,6 @@ export function step(s:Match,inputs:[Action,Action]){
     recordSight(s)
   }
   deploy(a,inputs[0]);if(!s.free)deploy(b,inputs[1])
-  if(!s.free)for(const i of [0,1]){
-    const p=s.p[i]
-    if(p.flight&&p.channel>0)p.channel=inFocus(p,s.p[1-i])?LINK_TICKS:p.channel-1
-  }
   const losses=advancePieces(s,before)
   fire(s,0,inputs[0])
   if(s.free)return

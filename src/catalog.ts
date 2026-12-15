@@ -19,7 +19,6 @@ export const guns={
 }
 export const missiles={
   standard:{name:'青隼',tag:'红外',note:'离架后自主追逐，拟真局有一段追冲。诱饵能打断追冲。',damage:28,lock:48,range:3050,flight:138,cycle:278,cost:1,tint:0xff9d46},
-  relay:{name:'天衡',tag:'雷达续引',note:'目标离开蓝框满半秒后直飞。忽略诱饵。',damage:34,lock:66,range:3640,flight:185,cycle:338,cost:1,tint:0x68c7ff},
   swift:{name:'雨燕',tag:'格斗',note:'捕获框更宽，短时强跟随。航程短、单次损伤低。',damage:17,lock:27,range:2180,flight:116,cycle:182,cost:1,tint:0x69edbf},
   horizon:{name:'长空',tag:'远距',note:'仅在 1.5 至 4.8 公里内锁定。近身后需换用机炮。',damage:29,lock:80,range:4800,flight:228,cycle:379,cost:1,tint:0xb2bcff},
   nova:{name:'震星',tag:'近炸',note:'擦身触发范围伤害 26 点，直接接触 44 点。冷却较长。',damage:44,lock:64,range:2560,flight:129,cycle:392,cost:1,tint:0xffbf76},
@@ -27,7 +26,6 @@ export const missiles={
   comet:{name:'彗星',tag:'重型',note:'单次直接命中最强。携带时增加阻力，逐枚减轻。',damage:51,lock:85,range:3400,flight:184,cycle:408,cost:1,tint:0xff7951},
   pulse:{name:'极电',tag:'脉冲',note:'命中削减 40 点加力，短暂阻止加力启动。',damage:21,lock:51,range:2850,flight:143,cycle:256,cost:1,tint:0xca9bff}
 }
-export const LINK_TICKS=30
 export const minimumRange=(id:Missile)=>id==='horizon'?1500:0
 // Avoid losing a boundary frame to numerical noise after both avatars move.
 export function rangeStatus(id:Missile,d:number){
@@ -37,7 +35,7 @@ export function rangeStatus(id:Missile,d:number){
   }
   return d>=missiles[id].range?1:0
 }
-export const channelWidth=(id:Missile)=>id==='swift'?.57:.358
+export const seekerCone=(id:Missile)=>id==='swift'?.57:.358
 export const capacity=(gun:Gun)=>gun==='pod'?6:8
 export const NOVA_SPLASH=26
 export const TWIN_BONUS=90
@@ -53,14 +51,20 @@ export type Selection={map?:Arena,blue?:Partial<Kit>,red?:Partial<Kit>,physics?:
 export const arenaIds=Object.keys(arenas) as Arena[]
 export const gunIds=Object.keys(guns) as Gun[]
 export const missileIds=Object.keys(missiles) as Missile[]
+export const legacyMissileMap:Record<string,Missile>={relay:'standard'}
 function member<T extends string>(ids:T[],value:unknown,fallback=ids[0]):T{
   return ids.includes(value as T)?value as T:fallback
+}
+function pickMissile(value:unknown,fallback:Missile=missileIds[0]):Missile{
+  if(missileIds.includes(value as Missile))return value as Missile
+  if(typeof value==='string'&&Object.hasOwn(legacyMissileMap,value))return legacyMissileMap[value]
+  return fallback
 }
 export function configure(raw?:Selection|null):Setup{
   const map=member(arenaIds,raw?.map)
   const kit=(input?:Partial<Kit>,base?:Kit):Kit=>({
     jet:member(jetIds,input?.jet,base?.jet),
-    gun:member(gunIds,input?.gun,base?.gun),missile:member(missileIds,input?.missile,base?.missile)
+    gun:member(gunIds,input?.gun,base?.gun),missile:pickMissile(input?.missile,base?.missile)
   })
   const blue=kit(raw?.blue)
   const setup:Setup={map,blue,red:kit(raw?.red,blue)}

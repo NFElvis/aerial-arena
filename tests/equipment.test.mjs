@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Vector3} from 'three'
 import {create,step,clone,sense,position,HZ} from '../src/core.ts'
-import {missiles,capacity,CHARGE_TICKS,LINK_TICKS,HEAT_PAUSE,NOVA_SPLASH,TWIN_BONUS,fromLink} from '../src/catalog.ts'
+import {missiles,capacity,CHARGE_TICKS,HEAT_PAUSE,NOVA_SPLASH,TWIN_BONUS,configure,fromLink} from '../src/catalog.ts'
 import {jetIds} from '../src/fleet.ts'
 import {socket,podMount} from '../src/stage.ts'
 import {outlet} from '../src/projectiles.ts'
@@ -133,39 +133,17 @@ test('吊舱影响滚转和速度，彗星随剩余挂载减轻阻力',()=>{
   assert.equal(fly('classic','comet',0).speed,normal.speed)
 })
 
-test('天衡的宽限可以恢复，失联后本枚不再追逐，回放接管继承状态',()=>{
-  const s=active('relay',3200),[a,b]=s.p
-  assert.ok(sense(s,0).linked)
-  assert.equal(LINK_TICKS,HZ/2)
-  b.x=2100;run(s,LINK_TICKS-1)
-  assert.equal(a.channel,1)
-  b.x=0;run(s,1)
-  assert.equal(a.channel,LINK_TICKS)
-  b.x=2300;run(s,LINK_TICKS)
-  assert.equal(a.channel,0)
-  assert.equal(sense(s,0).linked,false)
-  assert.ok(a.flight>0)
-  b.x=0
-  const part=clone(s)
-  const direction=f=>f.projectiles.map(p=>[p.dx,p.dy,p.dz])
-  const before=direction(s)
-  run(s,15);run(part,15)
-  assert.deepEqual(s,part)
-  assert.deepEqual(before,direction(s))
-  assert.equal(a.channel,0)
-})
-
-test('天衡不响应诱饵，普通挂载仍响应，双方机器人读到同一剩余时间',()=>{
-  for(const id of ['relay','standard']){
-    const s=active(id,2050)
-    run(s,35)
-    const unchanged=clone(s)
-    run(s,7,{},{flare:true});run(unchanged,7)
-    assert.equal(s.p[1].flares,1)
-    assert.equal(sense(s,0).self.channel,sense(s,1).other.channel)
-    if(id==='relay')assert.deepEqual(s.projectiles,unchanged.projectiles)
-    else assert.ok(s.projectiles[0].lured)
-  }
+test('旧存档和旧链接中的天衡确定映射为青隼，普通挂载仍响应诱饵',()=>{
+  assert.equal(configure({blue:{missile:'relay'}}).blue.missile,'standard')
+  assert.equal(configure({blue:{missile:'swift'},red:{missile:'relay'}}).red.missile,'standard')
+  const linked=fromLink(new URLSearchParams('jet=orca&gun=pod&missile=relay&red_jet=falcon&red_gun=classic&red_missile=swift'))
+  assert.equal(linked.blue.missile,'standard')
+  assert.equal(linked.red.missile,'swift')
+  const s=active('standard',2050)
+  run(s,35)
+  run(s,7,{},{flare:true})
+  assert.equal(s.p[1].flares,1)
+  assert.ok(s.projectiles[0].lured)
 })
 
 test('长空在独立的距离区间内可选，最大距离仍小于开局距离',()=>{
@@ -269,19 +247,19 @@ test('发动机双声道不完全相同，无削波，座舱外部声压低，�
   for(const name of ['rate','wind','rush','roar','spool'])assert.ok(fast[name]>outside[name])
 })
 
-test('固定分享的续引、近炸、过热片段不随重新播放改变',()=>{
+test('固定分享的旧链接映射与近炸、过热片段不随重新播放改变',()=>{
   for(const [spec,tick] of [['jet=orca&gun=pod&missile=relay',590],['jet=falcon&gun=stream&missile=nova',1081]]){
     const cfg=fromLink(new URLSearchParams(spec+'&red_jet=falcon&red_gun=classic&red_missile=swift'))
-    const frame=exhibition(1237,cfg)[tick]
+    const frames=exhibition(1237,cfg)
+    const frame=frames[Math.min(tick,frames.length-1)]
     const a=frame.p[0]
     assert.ok(position(a).length()>0)
     if(tick===590){
-      assert.equal(a.channel,LINK_TICKS)
-      assert.equal(a.rockets,5)
+      assert.equal(a.missile,'standard')
     }else{
       assert.ok(a.overheat>0)
       assert.ok(a.splashAge<.1)
     }
-    assert.deepEqual(frame,exhibition(1237,cfg)[tick])
+    assert.deepEqual(frame,exhibition(1237,cfg)[Math.min(tick,frames.length-1)])
   }
 })

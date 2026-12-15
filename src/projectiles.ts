@@ -115,7 +115,7 @@ export const decoySpan=.25
 const chaseStyle={
   standard:[25.2,.0117],swift:[24,.014],twin:[23.7,.0113],
   comet:[22.8,.0108],pulse:[24.5,.013],
-  relay:[25.4,.013],horizon:[27,.0098],nova:[23.5,.009]
+  horizon:[27,.0098],nova:[23.5,.009]
 }
 // A one-use arcade dash. During the wind-up the piece drifts out beside
 // the avatar. It can spend one curved dash, then coasts on the base move.
@@ -123,7 +123,7 @@ const chaseStyle={
 // No player input, screen information, hit lottery or enlarged colliders.
 const dash={
   standard:1,swift:1.24,twin:.89,comet:.69,pulse:1.04,
-  relay:1.13,horizon:.65,nova:.75
+  horizon:.65,nova:.75
 }
 function ramp(t:number){
   const x=Math.min(1,Math.max(0,t))
@@ -172,11 +172,11 @@ function nextPoint(s:Match,item:Piece,from:Vector3){
   // direction do not cancel or skip a collision.
   if(Math.abs(b.lift)+Math.abs(b.rudder)+(b.manual?0:Math.abs(b.turn))>.001)item.steered=true
   const ease=arcade?ramp((age-16)/10):Math.min(1,Math.max(0,(age-16)/20))
-  if(ease>0&&(a.missile!=='relay'||a.channel>0)){
+  if(ease>0){
     const next=point(b).sub(from).normalize()
     // A short-lived game effect. Only the event log remembers an old
     // pulse. Steering always resumes when the visible pulse fades.
-    const pulse=a.missile!=='relay'&&b.flareAge<decoySpan
+    const pulse=b.flareAge<decoySpan
     if(pulse){
       item.lured=true
       next.set(item.lane%2?1:-1,.74,0).applyQuaternion(frameOf(b))
@@ -185,7 +185,7 @@ function nextPoint(s:Match,item:Piece,from:Vector3){
     const turn=new V().crossVectors(dir,next)
     if(turn.lengthSq()>1e-12){
       const arc=ease*swing*(a.missile==='swift'&&age<73?1.28:1)*(pulse?1.25:1)
-      const recovery=arcade?1-(a.missile==='horizon'?.26:a.missile==='relay'?.38:.52)*ramp((age-54)/30):1
+      const recovery=arcade?1-(a.missile==='horizon'?.26:.52)*ramp((age-54)/30):1
       dir.applyAxisAngle(turn.normalize(),Math.min(dir.angleTo(next),arc*(recovery+.72*bonus)))
       item.dx=dir.x;item.dy=dir.y;item.dz=dir.z
     }
@@ -281,7 +281,6 @@ export function advancePieces(s:Match,before:Pose[]){
   s.projectiles.length=kept
   for(const i of [0,1] as const){
     const a=s.p[i],b=s.p[1-i]
-    if(!a.flight)a.channel=0
     if(!previous[i]||a.flight||a.waveHits)continue
     a.diverted=true;a.exitFrame=s.tick
     b.evadeAge=0;b.evadeKind=a.missedBy

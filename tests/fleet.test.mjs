@@ -40,7 +40,7 @@ test('五架战机均可使用全部地图与装备，1200 种单方配置往返
     assert.equal(sense(s,1).other.jet,jet)
     combinations.add(JSON.stringify(setupOf(s)))
   }
-  assert.equal(combinations.size,1200)
+  assert.equal(combinations.size,jetIds.length*arenaIds.length*gunIds.length*missileIds.length)
 })
 
 test('机库数据对应实际飞行的极速、转向、专家滚转与加力时长',()=>{

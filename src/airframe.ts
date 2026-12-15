@@ -35,7 +35,7 @@ export function gameProp(){
   return prop
 }
 const shapes:Record<Missile,[number,number]>={
-  standard:[1,1],relay:[1.08,1.09],swift:[.86,.76],horizon:[.95,1.35],
+  standard:[1,1],swift:[.86,.76],horizon:[.95,1.35],
   twin:[.85,.85],nova:[1.39,.94],comet:[1.36,1.22],pulse:[1.16,.87]
 }
 export function storeSize(id:Missile){

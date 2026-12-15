@@ -1,6 +1,6 @@
 import {HZ,MAX_DECOYS,type Plane} from './core.ts'
 import {fleet,jetName} from './fleet.ts'
-import {capacity,guns,missiles,CHARGE_TICKS,LINK_TICKS,rangeStatus} from './catalog.ts'
+import {capacity,guns,missiles,CHARGE_TICKS,rangeStatus} from './catalog.ts'
 import {decoySpan} from './projectiles.ts'
 import {conditionInk,damageLevel,diagram} from './airframeDiagram.ts'
 import {damageFocus,partName,remaining,statusLine} from './damage.ts'
@@ -12,17 +12,16 @@ export function inventory(a:Plane,distance:number|null,preview:boolean){
   const mod=a.gun==='stream'?(a.overheat?'过热 '+seconds(a.overheat):'热量 '+Math.round(a.heat)+'%'):
     a.gun==='heavy'?(a.charge===CHARGE_TICKS?'蓄满':'蓄能 '+Math.round(a.charge/CHARGE_TICKS*100)+'%'):
     a.gun==='burst'?'连中 '+a.chain+'/3':a.gun==='pod'?'双侧':preview?'预瞄':''
-  const distanceBand=distance===null?0:rangeStatus(a.missile,distance),relay=a.missile==='relay'&&a.flight>0
+  const distanceBand=distance===null?0:rangeStatus(a.missile,distance)
   const locked=distance!==null&&a.lock===m.lock
-  const signal=a.channel===LINK_TICKS?'续引中':a.channel?'返回蓝框':'失联直飞'
-  const status=relay?signal:a.flight>0&&!a.diverted?'飞行中':a.recycle?seconds(a.recycle):
+  const status=a.flight>0&&!a.diverted?'飞行中':a.recycle?seconds(a.recycle):
     locked?'已锁定':!a.rockets?'用尽':distanceBand<0?'过近':distanceBand>0?'过远':''
   const pulse=a.flareAge<decoySpan
   return [
     {name:gun.name,kind:'机炮',value:a.ammo,full:gun.clip,status:a.reload?'装填 '+seconds(a.reload):mod,
       color:a.overheat||a.heat>=75||a.reload||a.ammo<gun.clip*.2?amber:white},
     {name:m.name,kind:m.cost>1?'双联':'导弹',value:a.rockets/m.cost,full:capacity(a.gun)/m.cost,status,
-      color:relay?(a.channel===LINK_TICKS?skyBlue:a.channel?amber:coral):locked?amber:a.rockets?white:coral},
+      color:locked?amber:a.rockets?white:coral},
     {name:'诱饵',kind:'',value:a.flares,full:MAX_DECOYS,status:pulse?'释放中':!a.flares?'用尽':seconds(a.flareCD),
       color:pulse?amber:a.flares?white:coral}
   ]

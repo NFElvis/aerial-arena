@@ -39,7 +39,7 @@ test('城区和峰林的高度缓存只跳过空白区域，包含楼顶、格�
   }
   assert.equal(skyline('coast'),undefined)
 })
-const keys=['x','y','z','vx','vy','vz','speed','bank','yaw','pitch','rockets','channel']
+const keys=['x','y','z','vx','vy','vz','speed','bank','yaw','pitch','rockets']
 const hidden=(s,seat)=>{
   const o=sense(s,seat)
   assert.equal(o.visible,false)

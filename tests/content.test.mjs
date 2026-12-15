@@ -45,7 +45,7 @@ test('六张地图、五种主武器、八种导弹可自由组合，阵营装�
     assert.equal(s.p[0].gunAssist,false)
     set.add(JSON.stringify(config))
   }
-  assert.equal(set.size,240)
+  assert.equal(set.size,arenaIds.length*gunIds.length*missileIds.length)
 })
 
 test('配置与链接校验非法值，默认红方跟随蓝方，但不共享可变对象',()=>{
