@@ -3,8 +3,8 @@ import {EASE_LIMIT,liftLimit,lowSpeed} from './flight.ts'
 import {iconPaths} from './planform.ts'
 import {damageFocus,partName,statusLine,worstPart} from './damage.ts'
 import {arenas,guns,missiles,channelWidth,rangeStatus,LINK_TICKS,CHARGE_TICKS} from './catalog.ts'
-import {ahead,clamp,orientation,position,relative,inZone,openView,recoveryMargin,toDeg,HZ,LIMIT,EDGE,CEILING,type Match,type Slot} from './core.ts'
-import {ground,obstructionAhead} from './terrain.ts'
+import {ahead,clamp,orientation,position,relative,inZone,openView,toDeg,HZ,LIMIT,EDGE,CEILING,type Match,type Slot} from './core.ts'
+import {cockpitIndicators,type CockpitIndicators} from './cockpitAlerts.ts'
 import {type View,views} from './view.ts'
 import {mapRadius,ValleyChart} from './contours.ts'
 import {drawMap} from './mapHud.ts'
@@ -17,6 +17,16 @@ export function clock(t:number){
 }
 const blue='#78e9ff',red='#ff805d',ice='#dcfbff',warm='#ffcf65',dark='#00172d99'
 const tau=2*Math.PI
+type Instrument={x:number,y:number}
+// Keep the box on the aircraft. When either text row crosses a tape,
+// group name and distance on the inboard side with one short leader.
+export function markerLabel(x:number,y:number,size:number,width:number,tapes:Instrument[]){
+  const dir=x<width/2?1:-1
+  const tape=tapes.find(p=>Math.abs(x-p.x)<128&&Math.abs(y-p.y)<size+116)
+  if(!tape)return
+  const anchor=dir*Math.max(dir*x+size+18,dir*tape.x+80)
+  return {x:anchor,y,dir}
+}
 const icons=new Map<Airframe,Path2D[]>()
 function statusIcon(id:Airframe){
   if(!icons.has(id)){
@@ -34,7 +44,7 @@ export class Hud {
     const d=Math.min(window.devicePixelRatio,1.5),c=this.ctx.canvas
     c.width=innerWidth*d;c.height=innerHeight*d;this.ctx.setTransform(d,0,0,d,0,0)
   }
-  draw(s:Match,view:View,id:Slot,camera:number,names:string[],watch:boolean,replay:boolean,hidden:boolean,history:Match[],follow:boolean,fps:number,touch:boolean,control='',preview=s.p[id].gunAssist,flightPath=false,easing=false,handling=false){
+  draw(s:Match,view:View,id:Slot,camera:number,names:string[],watch:boolean,replay:boolean,hidden:boolean,history:Match[],follow:boolean,fps:number,touch:boolean,control='',preview=s.p[id].gunAssist,flightPath=false,easing=false,handling=false,gesture='',indicators?:CockpitIndicators){
     const g=this.ctx,w=view.width,h=view.height,mid=w/2,small=w<820||h<500,tiny=w<540
     g.clearRect(0,0,w,h)
     if(hidden)return
@@ -93,11 +103,10 @@ export class Hud {
     const mod=a.gun==='stream'?(a.overheat?'过热 '+(a.overheat/HZ).toFixed(1)+'s':'热量 '+Math.round(a.heat)+'%'):
       a.gun==='heavy'?(a.charge===CHARGE_TICKS?'蓄满':'蓄能 '+Math.round(a.charge/CHARGE_TICKS*100)+'%'):
       a.gun==='burst'?'连中 '+a.chain+'/3':a.gun==='pod'?'双侧':''
-    const incoming=b.flight>0&&!b.diverted&&!s.free
+    const {alert,incoming,clearance,hazard,steep,low,stressed}=indicators??cockpitIndicators(s,id)
     const valley=a.map==='pillars'
     const masked=!s.free&&camera!==2&&!openView(a,b)
     const cue=preview&&!s.free&&!masked?leadCue(a,b,view,camera,watch):undefined
-    const clearance=a.y-ground(a.x,a.z,a.map)
     const slow=lowSpeed(a)
     if(!s.free){
       for(let i=0;i<=1;i++){
@@ -124,11 +133,12 @@ export class Hud {
         const deg=Math.round(-a.bank*toDeg)
         const course=Math.round(Math.atan2(a.vx,-a.vz)*toDeg+360)%360
         const bank=deg===0?'平翼':(deg>0?'右倾 ':'左倾 ')+Math.abs(deg)+'°'
-        text(cue+'   /   '+bank+'   /   航迹 '+String(course).padStart(3,'0')+'°',24,Y+35,13,blue,'left')
+        text((gesture||cue)+'   /   '+bank+'   /   航迹 '+String(course).padStart(3,'0')+'°',24,Y+35,13,blue,'left')
       }
       if(fps)text(fps+' FPS',24,Y+(handling?55:34),13,blue,'left',true)
     }
     const sight=camera===0||camera===3||camera===6
+    const tapes:Instrument[]=[]
     const aimP=view.glance||!sight?{x:mid,y:h*.41,back:true}:view.project(position(a).addScaledVector(ahead(a),2000))
     if(sight){
       const compass=Y+(s.free?(small?9:13):small?29:49),heading=(-a.yaw*toDeg+360)%360
@@ -174,12 +184,19 @@ export class Hud {
           const close=clamp((dx-u+82)/110,0,1)*clamp((mark===view.goal?(small?45:66)-dy:150-dy)/50,0,1)
           room=Math.max(room,Math.min(mid-57,u+close*Math.min(142,Math.max(0,dx-u+92))))
         }
+        if(!s.free&&!masked&&!target.back&&Math.abs(target.y-iy)<95){
+          const dx=sign*(target.x-mid)
+          const gap=clamp(10+2900/r.range,20,44)+53
+          if(Math.abs(dx-room)<gap){
+            room=dx+gap<=mid-56?dx+gap:Math.max(u,dx-gap)
+          }
+        }
         const xx=mid+sign*room
+        tapes.push({x:xx,y:iy})
         const value=sign<0?a.speed*3.6:a.y
         const ink=sign<0&&slow?warm:ice
         if(a.realistic&&sign<0&&(Math.abs(a.normalG-1)>.95||a.sustained>.06||Math.abs(a.alpha)>.18)){
           const yy=iy+(small?23:59)
-          const stressed=a.sustained>.45||Math.abs(a.normalG)>7
           const gValue=Math.round(a.normalG*10)/10
           const gText=(gValue>=0?'+':'')+gValue.toFixed(1)+' G'
           text(small||Math.abs(a.alpha)<.18?gText:gText+'   迎角 '+(Math.round(a.alpha*toDeg*10)/10).toFixed(1)+'°',xx,yy,12,stressed?warm:ice)
@@ -298,6 +315,16 @@ export class Hud {
         }
         g.restore()
         const label=j!==id&&relay&&sight?signal:locked&&j!==id&&camera!==2&&camera!==1?'目标已锁定':name
+        const beside=markerLabel(x,y,size,w,tapes)
+        if(beside){
+          const {x:tx,dir}=beside,align=dir>0?'left':'right'
+          const crowded=[aimP,view.goal,cue?.mark].some(p=>p&&!p.back&&Math.abs(p.x-tx-dir*48)<78&&Math.abs(p.y-y)<42)
+          const ty=crowded?(y<h*.5?y+64:y-64):y
+          line(x+dir*(size+6),y,tx-dir*6,ty,col,1.3)
+          text(label,tx,ty-11,14,col,align)
+          if(j!==id)text(dist,tx,ty+10,14,ice,align,true)
+          return
+        }
         const labelY=y-size-20,rangeY=y+size+21
         // Avoid drawing labels on top of either sight, especially when
         // the current and preview markers move through one another.
@@ -323,17 +350,16 @@ export class Hud {
     }
     if(cue)drawLead(g,cue,small)
     let alarm=''
-    const hazard=obstructionAhead(a)
     if(incoming&&b.missile==='relay')alarm=b.channel?'天衡来袭  ·  续引中':'天衡来袭  ·  已断开'
     else if(incoming)alarm=missiles[b.missile].name+'来袭'+(a.flareAge<decoySpan?'  ·  干扰中':!watch&&a.flares>0&&!a.flareCD?'   ·   '+(touch?'诱饵':this.keys.flare+' 诱饵'):'')
     else if(hazard)alarm='前方  ·  '+hazard.name
-    else if(a.realistic&&a.vy< -45&&clearance<recoveryMargin(a)-a.vy*.78)alarm='下降过快  ·  拉起余量不足'
+    else if(steep)alarm='下降过快  ·  拉起余量不足'
     else if(a.evadeAge<1.14)alarm=['来袭结束','机动摆脱','干扰后脱险','撞击地形'][a.evadeKind]
     else if(a.returnTurn)alarm=a.returnTurn>0?'越界  ·  自动右转回场':'越界  ·  自动左转回场'
     else if(a.returnDive)alarm='超高  ·  自动压低航迹'
     else if(Math.hypot(a.x,a.z)>EDGE||a.y>CEILING)alarm='已交还操控  ·  请继续回场'
     else if(a.lowAssist)alarm='低空辅助  ·  拉起'
-    else if(clearance<22+Math.max(0,-a.vy)*.96)alarm='高度过低'
+    else if(low)alarm='高度过低'
     else if(a.touchAge<1.15)alarm='双机擦碰  ·  减速'
     else if(slow){
       if(a.stall>.32)alarm=a.mouseAim&&!watch?'失速  ·  下移指向圈，加油门':'失速  ·  松杆加油门'
@@ -349,17 +375,30 @@ export class Hud {
       if(a.realistic&&a[a.hitPart]>=.22&&a.hitAge<1.15)alarm=statusLine(a,a.hitPart)
       else if(!a.realistic&&a[a.hitPart]>=.13)alarm=(a.hitPart==='engine'?'机身':partName[a.hitPart])+'受损'
     }
+    // Keep terrain and flight warnings legible while the other pilot's
+    // progress is building. Text also distinguishes the two amber states.
+    const preparing=!alarm&&(alert.stage==='building'||alert.stage==='locked')
+    if(preparing)alarm=alert.stage==='locked'?'本机已被锁定':'对方正在锁定本机'
     if(alarm){
       const ay=h*(small?.28:.246)
-      if(incoming){
-        const pulse=.42+Math.cos(t*18)*.2
-        box(mid-113,ay-15,226,31,'rgba(174,31,9,'+pulse+')')
-        line(mid-124,ay-7,mid-118,ay+6,red,3);line(mid+124,ay-7,mid+118,ay+6,red,3)
+      if(preparing){
+        const tint=alert.stage==='locked'?'#ff975a':warm
+        box(mid-94,ay-15,188,31,'#291905d9')
+        box(mid-94,ay+14,188,3,'#ffdc8c38')
+        box(mid-94,ay+14,188*alert.amount,3,tint)
+      }else if(incoming){
+        const pulse=.62+.18*alert.amount+.1*Math.cos(t*12)
+        box(mid-113,ay-15,226,31,'rgba(156,29,14,'+pulse+')')
+        const inset=118+(1-alert.amount)*Math.min(w*.052,54)
+        for(const side of [-1,1]){
+          const x=mid+side*inset
+          line(x+side*7,ay-8,x,ay,red,3);line(x,ay,x+side*7,ay+8,red,3)
+        }
         box(mid-113,ay+16,226,24,'#051625ae')
         text('来袭距离',mid-101,ay+28,12,ice,'left')
-        text(Math.max(0,Math.round(b.nearest))+' m',mid+101,ay+28,14,blue,'right',true)
+        text(b.nearest<0?'—':Math.round(b.nearest)+' m',mid+101,ay+28,14,ice,'right',true)
       }
-      text(alarm,mid,ay,small?13:16,incoming?'#fff':a.evadeAge<1.14?blue:warm)
+      text(alarm,mid,ay,small?13:16,incoming?'#fff':preparing?warm:a.evadeAge<1.14?blue:warm)
     }
     if(!s.free&&a.diverted&&a.recycle>0&&s.tick-a.exitFrame<HZ&&a.scoreAge>.55&&!tiny){
       text('未命中',mid,h*.755,15,ice)

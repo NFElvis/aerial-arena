@@ -8,10 +8,10 @@ export const sun=new T.Vector3(.55,.31,-.79).normalize()
 export const climateBands={
   coast:   {base:980, depth:1280,cover:.52,humidity:.81,wind:[7,2],  top:0xfff5e3,shade:0x5d7393},
   canyon:  {base:1290,depth:910, cover:.31,humidity:.25,wind:[13,-3],top:0xffd1a2,shade:0x98716b},
-  fjord:   {base:920, depth:1520,cover:.63,humidity:.9, wind:[-4,6], top:0xadd4fa,shade:0x405d85},
-  city:    {base:1120,depth:1050,cover:.43,humidity:.67,wind:[4,-5], top:0xc48d94,shade:0x3e426d},
-  caldera: {base:1040,depth:1410,cover:.48,humidity:.61,wind:[9,5],  top:0xf59b66,shade:0x704753},
-  pillars: {base:1120,depth:1180,cover:.45,humidity:.85,wind:[3,-2],top:0xfff4d7,shade:0x506e80}
+  fjord:   {base:920, depth:1520,cover:.63,humidity:.9, wind:[-4,6], top:0x8cc9e7,shade:0x273f72},
+  city:    {base:1120,depth:1050,cover:.43,humidity:.67,wind:[4,-5], top:0xc86a86,shade:0x333063},
+  caldera: {base:1040,depth:1410,cover:.48,humidity:.61,wind:[9,5],  top:0xf89052,shade:0x583950},
+  pillars: {base:1120,depth:1180,cover:.45,humidity:.85,wind:[3,-2],top:0xffefc3,shade:0x406d73}
 } satisfies Record<Arena,unknown>
 const span=24000,grid=256
 export const saturate=(v:number)=>Math.min(1,Math.max(0,v))

@@ -2,6 +2,7 @@ import { readFile,writeFile,mkdir,readdir } from 'node:fs/promises'
 import { build } from 'esbuild'
 import sharp from 'sharp'
 import {arenaIds} from '../src/catalog.ts'
+import {readVoices} from './voice-assets.mjs'
 const text=path=>readFile(path,'utf8')
 const image=async(path,quality)=>'data:image/webp;base64,'+(await sharp(path).webp({quality,effort:5}).toBuffer()).toString('base64')
 const bundle=async(entry,define={})=>(await build({
@@ -50,7 +51,9 @@ for(const group of (await dir(realismRoot)).filter(d=>d.isDirectory()).sort((a,b
   }
 }
 if(realismBytes>5*1024*1024)throw new Error('Embedded realism texture budget exceeds 5 MiB; resize or prune unused variants')
-const js=await bundle('src/main.ts',{REALISM_MAP_TILES:JSON.stringify(realism),TERRAIN_SOURCE:JSON.stringify(terrain),CARD_PHOTOS:JSON.stringify(cards),SKY_SOURCE:JSON.stringify(sky),WORKER_CODE:JSON.stringify(worker),EXAMPLE:JSON.stringify(example),RIVAL:JSON.stringify(rival)})
+// Keep the spoken warnings local to the same single-file game.
+const [cockpitVoice,archive]=await Promise.all([readVoices(),readFile('assets/archive-music/EDIS-SRP-0197-06.mp3')])
+const js=await bundle('src/main.ts',{EDIS_41877:JSON.stringify(archive.toString('base64')),COCKPIT_VOICE:JSON.stringify(cockpitVoice),REALISM_MAP_TILES:JSON.stringify(realism),TERRAIN_SOURCE:JSON.stringify(terrain),CARD_PHOTOS:JSON.stringify(cards),SKY_SOURCE:JSON.stringify(sky),WORKER_CODE:JSON.stringify(worker),EXAMPLE:JSON.stringify(example),RIVAL:JSON.stringify(rival)})
 // The optional read-only flight recorder ships with the offline page. It
 // uses saved numeric samples and never needs the external engine or its code.
 const [records,labStyle]=await Promise.all([text('docs/reports/flight-v18.json'),text('src/flightLab.css')])

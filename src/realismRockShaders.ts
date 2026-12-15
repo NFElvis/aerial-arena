@@ -54,8 +54,8 @@ vec3 valleyLight(vec3 base,vec3 N,vec3 shaped,vec3 field,float sky,float occlusi
   float lambert=max(0.,dot(shaped,sun));
   float sunlight=lambert*(.055+.945*vis);
   float shaded=occlusion*(1.-.54*field.b);
-  vec3 ambient=biome==CANYON?vec3(.445,.462,.593):vec3(.345,.505,.615);
-  vec3 direct=biome==CANYON?vec3(2.04,1.61,1.20):vec3(2.3,2.05,1.58);
+  vec3 ambient=biome==CANYON?vec3(.448,.451,.598):vec3(.293,.479,.581);
+  vec3 direct=biome==CANYON?vec3(2.24,1.63,1.08):vec3(2.59,2.28,1.49);
   vec3 bounce=biome==CANYON?vec3(.12,.053,.026):vec3(.029,.044,.03);
   vec3 illumination=ambient*indirect+direct*sunlight+bounce*(1.-max(0.,N.y));
   return base*illumination*shaded;
@@ -108,7 +108,13 @@ void main(){
     float vertical=reliefNoise(vec2((v.x+.54*v.z+8.*crack)/103.,v.y/1830.));
     float jointEdge=1.-smoothstep(.19,.33,vertical+.08*(.49-fleck));
     clay*=1.-.27*jointEdge;
-    clay=mix(clay,vec3(.495,.264,.146),pale*.46);
+    clay=mix(clay,vec3(.61,.344,.179),pale*.53);
+    // Ironstone and pale calcite lie in the same dipping beds as the
+    // outcrop. Break the deposit across gullies rather than drawing stripes.
+    float rust=smoothstep(.36,.71,layer+.22*(joint-.5));
+    float ridge=1.-smoothstep(.018,.069,abs(fract(dip/93.+.21*layer)-.42));
+    clay*=mix(vec3(.92,.92,1.),vec3(1.24,.884,.712),rust);
+    clay=mix(clay,vec3(.61,.354,.202),ridge*breccia*(1.-soil)*.57);
     clay*=1.-.33*oxide;
     clay*=fracture*(.79+.29*fleck+.18*seams);
     clay*=mix(vec3(1.),scree,.28+.24*reach);
@@ -136,11 +142,12 @@ void main(){
     rock*=.58+.42*fracture;
     rock*=1.-.46*recess;
     rock=mix(rock,rock*vec3(.42,.566,.67),wet);
-    vec3 fern=mix(vec3(.036,.077,.057),vec3(.132,.202,.067),
+    vec3 fern=mix(vec3(.017,.076,.049),vec3(.188,.267,.071),
                   smoothstep(.24,.76,broad+.47*(fleck-.48)));
     fern*=clamp(.32+.66*fracture,.31,1.82)*(.75+.55*spice);
     fern*=mix(vec3(1.),vec3(.65,.86,.58),pockets);
-    albedo=mix(rock,fern,moss);
+    float gardens=smoothstep(.16,.61,ledge+.39*(seams-.47)+.52*(pockets-.3));
+    albedo=mix(rock,fern,max(moss,gardens*.92));
     ao=.72+.25*smoothstep(.14,.59,flow)+.1*spice;
     bump*=.66+.19*reach;
   }
@@ -195,6 +202,17 @@ void main(){
   base*=clamp(.43+.42*fill+.38*fine+.31*dust+.12*gravel,.58,1.31);
   vec2 normal=texture2D(gritN,q/43.).rg*2.-1.;
   if(valleyDetail>.5)normal+=.34*(texture2D(gritN,rotated/8.21).rg*2.-1.)*nearGrit;
+  // Raked sand on exposed terraces. Fade unresolved ripples smoothly;
+  // leave the stony wash, runoff braids and baked shadows intact.
+  float rake=18.*fill+17.*fine+6.*gravel+1.92*dust;
+  float phase=dot(p,vec2(1.19,-.38))+rake;
+  float resolving=1.-smoothstep(.55,3.03,fwidth(phase));
+  float patches=smoothstep(.32,.66,.51*fill+.49*gravel+.32*(fine-.48));
+  float dunes=(1.-.92*bed)*(1.-.71*stones)*(1.-.61*fan)*patches;
+  float ripples=sin(phase)+.49*sin(phase*2.+.71);
+  normal+=vec2(.209,-.073)*ripples*dunes*resolving;
+  float duneFace=sin(.052*phase+8.62*grade+7.9*gravel);
+  base*=1.+.104*dunes*duneFace+.028*ripples*dunes*resolving;
   vec3 shaped=normalize(vec3(normal.x*.245,1.,normal.y*.245));
   float ao=(1.-.61*contactShadow(p))*(1.-.15*fan);
   vec3 col=valleyLight(base,vec3(0.,1.,0.),shaped,field,1.,ao);
@@ -243,7 +261,7 @@ void main(){
   float detail=clamp(grey(cover)*10.85,.25,2.25);
   float pebbles=clamp(grey(earth)*13.6,.56,1.75);
   float gravel=smoothstep(.26,.68,coarse+.26*(wet-.48)+.24*(pebbles-1.));
-  vec3 woodland=mix(vec3(.043,.091,.055),vec3(.15,.222,.067),openGround);
+  vec3 woodland=mix(vec3(.025,.087,.051),vec3(.18,.274,.066),openGround);
   woodland*=mix(.31+detail*.74,.18+.89*pebbles,.28)*(.53+.51*wet+.48*grain);
   vec3 gravelColor=mix(vec3(.149,.13,.086),vec3(.452,.402,.266),gravel)*pebbles;
   float bank=shore+24.*(coarse-.48)+7.*(grain-.48)+19.*(hills-.46);
@@ -263,14 +281,19 @@ void main(){
     vec3 viewRay=normalize(d);
     vec3 ray=reflect(viewRay,N);
     float fres=pow(1.-clamp(dot(-viewRay,N),0.,1.),3.);
-    vec3 bedTone=mix(gravelColor*vec3(.55,.85,.71),vec3(.012,.152,.139),fresnelDepth);
+    vec3 bedTone=mix(gravelColor*vec3(.55,.85,.71),vec3(.005,.197,.148),fresnelDepth);
     vec3 water=bedTone*mix(vec3(.45,.75,.77),vec3(.98,1.05,.86),field.g)*(.77+.55*flow);
     vec3 reflection=rockReflection(ray,wet);
     water=mix(water,reflection,.087+.45*fres);
     water*=.894+.224*ripples;
     water+=vec3(.83,.74,.57)*pow(max(dot(ray,sun),0.),190.)*field.g;
     float foam=(1.-smoothstep(.45,3.,abs(shore+2.4)))*smoothstep(.465,.76,run+.72*wave.y);
-    water=mix(water,vec3(.60,.78,.688),foam*.65);
+    // The riffles curl around submerged shoals on the outside of bends.
+    float eddy=sin(.44*off+.25*p.y+12.*flow+3.3*curl+1.52*tm);
+    float shoal=smoothstep(.46,.73,coarse+.31*(flow-.45))*(1.-smoothstep(12.,32.,-shore));
+    float riffle=shoal*smoothstep(.28,.93,eddy)*smoothstep(.47,.76,run+.29*wave.y);
+    water+=vec3(.019,.104,.063)*shoal;
+    water=mix(water,vec3(.61,.83,.74),min(.84,foam*.61+riffle*.49));
     water*=(1.-.26*contact)*(1.-.37*field.b);
     col=mix(col,water,1.-smoothstep(-.76,1.2,shore));
   }

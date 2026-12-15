@@ -1,4 +1,6 @@
 import * as T from 'three'
+import type {Weather} from './weather.ts'
+import {volcanicPlumes} from './landscapeMotion.ts'
 import {talus} from './talus.ts'
 import {groves} from './groves.ts'
 import {scatter} from './scatter.ts'
@@ -98,23 +100,12 @@ function skyline(group:T.Group,clock:Clock,overhead:Clock){
 
 // A single scene group per course. Remove its instances and buffers on a
 // switch, retaining the aircraft, renderer, sky and shared cloud texture.
-export function scenery(map:Arena,scene:T.Scene,clock:Clock,overhead:Clock,texture:T.Texture,stones:()=>T.ShaderMaterial,forest:()=>T.ShaderMaterial){
+export function scenery(map:Arena,scene:T.Scene,clock:Clock,overhead:Clock,texture:T.Texture,weather:Weather,stones:()=>T.ShaderMaterial,forest:()=>T.ShaderMaterial){
   const root=new T.Group()
   scene.add(root)
   if(map==='city')skyline(root,clock,overhead)
-  const smoke:T.Sprite[]=[]
+  const plumes=map==='caldera'?volcanicPlumes(root,texture,weather):undefined
   const trees=map==='pillars'?groves(root,forest()):undefined
-  if(map==='caldera'){
-    for(const island of landscapes[map].filter(i=>i[6]===3)){
-      for(let j=0;j<15;j++){
-        const mat=new T.SpriteMaterial({map:texture,transparent:true,depthWrite:false,color:j<3?0xff7c36:0x4b3840})
-        const s=new T.Sprite(mat)
-        s.position.set(island[0],island[4]*.84,island[1])
-        s.userData.x=island[0];s.userData.y=s.position.y
-        smoke.push(s);root.add(s)
-      }
-    }
-  }
   let select=map==='canyon'?talus(root,stones()):undefined
   if(map==='fjord'){
     const geom=new T.IcosahedronGeometry(1,0)
@@ -146,22 +137,13 @@ export function scenery(map:Arena,scene:T.Scene,clock:Clock,overhead:Clock,textu
         const range=quality===2?1950:quality?1320:710
         select(cam.position,frustum,top?Infinity:range*(map==='fjord'?2.2:1))
       }
-      for(let i=0;i<smoke.length;i++){
-        const s=smoke[i],f=(i%15/15+t*.053)%1
-        s.visible=!top
-        s.position.x=s.userData.x+f*f*670+53*Math.sin(i*4.12+t*.25)
-        s.position.y=s.userData.y+f*1310-125
-        s.scale.set(350+f*1480,370+f*750,1)
-        s.material.opacity=.71*(1-f)*Math.min(1,f*12)
-        s.material.color.setHex(f<.135?0xc86037:0x4d4146)
-      }
+      plumes?.(t,top,cam,quality,frustum)
     },
     dispose(){
       trees?.dispose()
       scene.remove(root)
       root.traverse(o=>{
         if(o instanceof T.InstancedMesh){o.geometry.dispose();o.dispose();o.material.dispose()}
-        if(o instanceof T.Sprite)o.material.dispose()
       })
     }
   }

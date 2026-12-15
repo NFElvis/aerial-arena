@@ -1,3 +1,5 @@
+import {bridgeStayOpacity,bridgeTraffic} from './landscapeMotion.ts'
+import type {Weather} from './weather.ts'
 import {waterBeacon} from './realismWater.ts'
 import * as T from 'three'
 import {beacon,crossing} from './terrain.ts'
@@ -9,7 +11,7 @@ const axis=new V(0,1,0)
 const oxide=0xb43722,red=0xe04927,dark=0x772b25,stone=0xb4aca0,slate=0x35414b
 // Sweep the two main cables and repeat steel sections with instancing. Even
 // at deck height all of the latticework uses one draw call for the span.
-export function landmarks(scene:T.Object3D){
+export function landmarks(scene:T.Object3D,weather:Weather){
   const metal=new T.MeshPhongMaterial({shininess:17,specular:0x262327})
   const map=haloMap()
   const part=new T.Object3D()
@@ -38,6 +40,7 @@ export function landmarks(scene:T.Object3D){
   }
   const {deck:y,z,left,right,top,towers}=crossing
   const span=new T.Group()
+  const suspenders:number[]=[]
   span.position.z=z
   const length=right-left,center=(left+right)/2
   box(center,y-1.2,0,length,2.4,32,slate)
@@ -65,7 +68,8 @@ export function landmarks(scene:T.Object3D){
         const end:Point=[x,h,17*s]
         beam(prev,end,2.8,2.85,red)
         if(i!==count&&h>y+2){
-          beam([x,y-2,15.85*s],end,.72,.72,oxide)
+          beam([x,y-2,15.85*s],end,.91,.91,oxide)
+          suspenders.push(x,y-2,15.85*s,...end)
           box(x,h,17*s,1.8,3.7,3.7,dark)
         }
         prev=end
@@ -99,6 +103,19 @@ export function landmarks(scene:T.Object3D){
     }
   }
   store(span)
+  // At low resolution the narrow rods otherwise strobe into disconnected
+  // dashes as the camera banks. A single translucent hairline batch fills
+  // the coverage gaps; the near view retains the shaded steel geometry.
+  const lines=new T.BufferGeometry()
+  lines.setAttribute('position',new T.Float32BufferAttribute(suspenders,3))
+  const stays=new T.LineSegments(lines,new T.LineBasicMaterial({
+    color:dark,transparent:true,depthWrite:false,opacity:.58
+  }))
+  // Draw after cloud reconstruction, which otherwise cannot distinguish
+  // the sky behind a sub-pixel strand from the sky in front of the bridge.
+  stays.layers.set(1)
+  span.add(stays)
+  const traffic=bridgeTraffic(span,metal)
   const tower=new T.Group()
   tower.position.set(beacon.x,beacon.y,beacon.z)
   const ring=(lo:number,h:number,base:number,tip:number,color:number)=>{
@@ -126,6 +143,9 @@ export function landmarks(scene:T.Object3D){
     const p=cam.position
     const above=cam instanceof T.OrthographicCamera
     span.visible=above||Math.abs(p.z-z)<10400
+    stays.material.opacity=above?0:bridgeStayOpacity(p,weather)
+    stays.visible=stays.material.opacity>.003
+    traffic(t,cam)
     tower.visible=above||p.distanceToSquared(tower.position)<35000000
     for(const lamp of lamps)lamp.material.opacity=.4+Math.pow(Math.max(0,Math.cos(t*4.7)),9)*.59
     const phi=1.7*t-2.4
@@ -133,5 +153,6 @@ export function landmarks(scene:T.Object3D){
     const gain=Math.max(0,Math.cos(phi-Math.atan2(p.z-beacon.z,p.x-beacon.x)))**12
     beamLight.material.opacity=.53+gain*.46
     beamLight.scale.setScalar(16+gain*44)
+    return stays.visible
   }
 }

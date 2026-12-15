@@ -111,9 +111,17 @@ export const canopyLight=`
   float edge=pow(1.-facing,3.);
   vec3 band=environmentBand(bounce,.028);
   float gleam=pow(max(0.,dot(bounce,lightVector)),840.);
-  vec3 film=mix(vec3(.115,.066,.021),vec3(.012,.043,.063),smoothstep(.14,.68,facing));
-  vec3 coat=mix(vec3(1.08,.88,.61),vec3(.74,.94,1.07),facing);
-  outgoingLight=outgoingLight*.73+film*.52+band*coat*(.127+.6*edge)+directTint*gleam*1.19;
-  diffuseColor.a=clamp(.235+.61*edge+dot(outgoingLight,vec3(.23,.38,.12)),.235,.96);
+  // A narrow reflected skyline crosses the curved dome, never a stripe
+  // fixed to the camera. Only the canopy pays for this fine horizon sample.
+  float ridge=texture2D(skyline,vec2(atan(bounce.x,-bounce.z)*.15915494,.5)).r*2.-1.;
+  float height=bounce.y-ridge;
+  float haze=1.-smoothstep(.012,.154,abs(height-.071));
+  float line=1.-smoothstep(.004,.032,abs(height-.013));
+  vec3 film=min(vec3(1.),diffuseColor.rgb*5.1+.17);
+  vec3 coat=mix(vec3(1.12,.76,.41),vec3(.72,.91,1.1),facing);
+  vec3 sheen=film*directTint*(.13*haze+.29*line);
+  outgoingLight=outgoingLight*.52+diffuseColor.rgb*(.21+edge*.42)
+    +band*coat*(.104+.68*edge)+sheen*skyStrength+directTint*gleam*1.61;
+  diffuseColor.a=clamp(.296+.69*edge+.12*haze+dot(outgoingLight,vec3(.26,.42,.13)),.31,.982);
   #include <opaque_fragment>
 `

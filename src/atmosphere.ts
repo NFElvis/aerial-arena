@@ -413,10 +413,12 @@ export class Atmosphere {
     this.quad.material=this.fog
     renderer.render(this.quad,this.camera)
     renderer.setRenderTarget(null)
-    this.mix.depthTest=this.mix.depthWrite=mist||foreground.length>0
+    // Reuse this depth-preserving pass for the sorted ash and fine bridge stays.
+    const front=mist||foreground.length>0||scene.userData?.scenicOverlay===true
+    this.mix.depthTest=this.mix.depthWrite=front
     this.quad.material=this.mix
     renderer.render(this.quad,this.camera)
-    if(mist||foreground.length){
+    if(front){
       const mask=lens.layers.mask,clear=renderer.autoClear
       try{
         renderer.autoClear=false

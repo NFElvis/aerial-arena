@@ -41,19 +41,22 @@ export function exhaust(){
         for(int i=0;i<16;i++){
           vec3 p=entry+d*(dl*(float(i)+.5));
           float z=p.z;
-          float u=z*(26.+boost*10.+4.*z)-.27*sin(16.*clock);
+          // Broad, staggered ribbons of light inside a tapered volume.
+          // Discrete bright dots turn into a necklace in the escort view.
+          float u=z*(24.+boost*6.+4.*z)-.19*sin(13.*clock);
           float wave=sin(z*29.-clock*22.+p.y*9.)+sin(z*45.-clock*27.+p.x*13.);
-          p.xy+=z*z*.047*vec2(sin(z*16.-clock*7.),cos(z*21.-clock*6.));
-          float radial=length(p.xy);
-          float radius=.485*(1.-.36*z)*(.98+.078*sin(u)+.047*wave);
-          float r=radial/max(.04,radius);
-          float core=exp(-r*r*3.35);
-          float halo=1.-smoothstep(.34,1.46,r);
-          float shock=pow(max(0.,1.-abs(sin(u*.5))-.88*r),2.);
-          float throat=exp(-z*8.9);
-          vec3 gas=mix(vec3(.112,.24,.73),vec3(1.,.44,.132),throat);
-          vec3 intensity=gas*(.19*halo+.76*core)+vec3(1.,.67,.47)*(shock*2.65+throat*core);
-          float fade=1.-smoothstep(.005,1.,z+.035*wave);
+          p.xy+=z*z*.042*vec2(sin(z*16.-clock*7.),cos(z*21.-clock*6.));
+          float radius=.47*(1.-.17*z-.38*z*z)*(.97+.064*sin(u)+.043*wave);
+          float r=length(p.xy)/max(.04,radius);
+          float core=exp(-r*r*3.82);
+          float halo=1.-smoothstep(.21,1.46,r);
+          float focus=smoothstep(-.88,.97,cos(u+3.16*r+.21*wave));
+          float throat=exp(-z*8.1);
+          vec3 gas=mix(vec3(.104,.218,.73),vec3(1.,.395,.115),throat);
+          vec3 glow=mix(vec3(.465,.608,1.),vec3(1.,.76,.49),throat);
+          vec3 intensity=gas*(.214*halo+.584*core)
+            +glow*core*(.34+.63*focus+throat*1.47);
+          float fade=1.-smoothstep(.048,1.,z+.03*wave);
           light+=intensity*fade*(1.+.135*wave)*dl;
         }
         float chord=length(d*vec3(1.,1.,1.6+boost*6.));

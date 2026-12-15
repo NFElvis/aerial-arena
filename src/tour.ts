@@ -52,7 +52,7 @@ const faults:Record<keyof typeof faultTitles,Component|null>={
   intact:null,leftWing:'port',rightWing:'starboard',powerLoss:'engine',tailLoss:'tail',hullLoss:'hull'
 }
 const routeTitles={...faultTitles,tour:'低空试飞',skim:'超低空',cloud:'穿云试飞',speed:'高速试飞',handling:'操控对照',
-  survey:'高空俯冲',edge:'高速回场',loop:'垂直回环'}
+  tracking:'隼影 · 鼠标试飞',bank:'隼影 · 连续转向',survey:'高空俯冲',edge:'高速回场',loop:'垂直回环'}
 export type FlightRoute=keyof typeof routeTitles
 export function flightRoute(input?:string|null):FlightRoute{
   return input&&Object.hasOwn(routeTitles,input)?input as FlightRoute:'tour'
@@ -66,6 +66,10 @@ function itinerary(frames:Match[],route:FlightRoute,chapters:number[]){
     ?[['pull','top','down','level'],['拉起','倒飞','下冲','改平']]
     :route==='survey'
     ?[['high','drop','recover'],['高空','俯冲','改平']]
+    :route==='tracking'
+    ?[['sweep','diagonal','reverse','fine'],['横拉','斜下拉','连续反打','微调']]
+    :route==='bank'
+    ?[['right','recover','left','cross'],['右转接下拉','拉平','左转接下拉','越过倒飞']]
     :route==='handling'
     ?[['reverse','fine','roll','level','dive'],['反向','微调','翻滚','拉起','右转下压']]
     :route==='speed'
@@ -191,6 +195,41 @@ export function speedTour(options?:Selection){
   return itinerary(frames,'speed',[0,4*HZ,7*HZ,12*HZ,16*HZ])
 }
 
+// Relative mouse travel in a 1280 × 720 window. Each gesture spans nine
+// simulation steps. The same timeline drives the replay and the input label.
+const drags=[
+  [30,250,0],[210,250,100],[375,0,-100],
+  [510,160,0],[552,-320,0],[594,320,0],[636,-320,0],[678,320,0],
+  [870,-40,0],[930,20,0]
+] as const
+const bankDrags=[
+  [30,250,0],[72,0,320],[240,0,-210],[318,0,-110],
+  [420,-250,0],[462,0,290],[471,145,0]
+] as const
+export function trackingCue(tick:number,bank=false){
+  const drag=(bank?bankDrags:drags).find(([start])=>tick>start&&tick<=start+9)
+  if(!drag)return tick<31?'平飞':'鼠标静止'
+  const [,x,y]=drag
+  return y>0?(x?'右下斜拉':'向下拉'):y<0?'向上拉':x>0?'向右拉':'向左拉'
+}
+function trackingTour(route:'tracking'|'bank'){
+  const s=create(true,92,{map:'coast',physics:'realistic',blue:{jet:'falcon'}})
+  const bank=route==='bank'
+  if(bank){
+    s.p[0].y=1550
+    trimStart(s.p[0])
+  }
+  const frames=[clone(s)],controls=new FlightControls()
+  while(s.tick<(bank?12:17)*HZ){
+    const a=s.p[0]
+    const drag=(bank?bankDrags:drags).find(([start])=>s.tick>=start&&s.tick<start+9)
+    if(drag)controls.pointer(a,drag[1]/9,drag[2]/9,720,1,0,false,true,1280)
+    step(s,[controls.steer(a,false,[0,0]),{}])
+    frames.push(clone(s))
+  }
+  return itinerary(frames,route,bank?[0,4*HZ,7*HZ,471]:[0,3*HZ,8*HZ,14*HZ])
+}
+
 // The same physical inputs drive both takes. Never interpolate between models
 // or replace the pose to hit a cinematic mark. Each frame can be taken over.
 export function handlingTour(options:Selection){
@@ -291,6 +330,7 @@ function componentTour(route:keyof typeof faults){
 }
 
 export function flyTour(route:FlightRoute,config:Selection){
+  if(route==='tracking'||route==='bank')return trackingTour(route)
   if(Object.hasOwn(faults,route))return componentTour(route as keyof typeof faults)
   if(route==='loop'||route==='edge')return manoeuvre(route,config)
   if(route==='survey')return surveyTour(config)

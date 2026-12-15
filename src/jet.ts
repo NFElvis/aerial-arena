@@ -2,7 +2,7 @@ import {Radiance,reflectionInputs,enamelLight,canopyLight} from './radiance.ts'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {type Plane,clamp} from './core.ts'
-import {condensation,tailBadge,wingRow,gunPods,storeSize} from './airframe.ts'
+import {condensation,tailBadges,wingRow,gunPods,storeSize} from './airframe.ts'
 import {missiles} from './catalog.ts'
 import {anchors,racks} from './stage.ts'
 import {fleet,type Airframe} from './fleet.ts'
@@ -12,6 +12,7 @@ import {loft,type Builder} from './sculpt.ts'
 import {ControlRig,empennage,type Surface,type Deflection} from './surfaces.ts'
 import {DistantHull} from './distant.ts'
 import {finish} from './finish.ts'
+import {livery} from './livery.ts'
 import {exhaust,vapour} from './airflow.ts'
 
 type Pt=[number,number,number]
@@ -49,7 +50,7 @@ export class Jet extends T.Group {
     this.airframe.add(this.stores,this.pods)
     const controls:Surface[]=[],proxy=new DistantHull()
     const pieces=new Map<T.Material,T.BufferGeometry[]>()
-    const mat=(color:number,metalness=.56,roughness=.37)=>new T.MeshStandardMaterial({color,roughness,metalness,side:T.DoubleSide})
+    const mat=(color:T.ColorRepresentation,metalness=.56,roughness=.37)=>new T.MeshStandardMaterial({color,roughness,metalness,side:T.DoubleSide})
     const atlas=finish(team,id)
     const paint=mat(0xffffff,.85,.969),lower=mat(0xd0d5d4,.71,.99)
     const fittings=mat(0xffffff,1,1)
@@ -61,8 +62,7 @@ export class Jet extends T.Group {
     const silver=mat(0xacaea6,.7,.42), edge=mat(0x50585d,.45,.58), black=mat(0x20252b,.18,.67),titanium=mat(0x63605d,.65,.473)
     // The mesh is merged in aircraft space, so the stain stays on the
     // corresponding panel during a roll and disappears on replay rewind.
-    const stripe={falcon:0x586066,wisp:0x558386,volt:0x9b8353,orca:0x687065,raven:0x595869}
-    const accent=mat(team?0x865453:stripe[id],.23,.58)
+    const accent=mat(livery(id,team).signal,.27,.47)
     const wear=this.wear
     for(const material of [paint,lower,fittings]){
       material.customProgramCacheKey=()=>material===fittings?'hardware':'enamel'
@@ -111,16 +111,12 @@ export class Jet extends T.Group {
     }
     const coal=mat(0x101624,.35,.62)
     const trim=mat(0xa4a49b,.26,.57)
-    const film={falcon:0x79502a,wisp:0x244c4e,volt:0x4c3933,orca:0x414339,raven:0x443a4b}
+    const film={falcon:0x8d521f,wisp:0x195158,volt:0x634328,orca:0x324b41,raven:0x453b61}
     const glass=new T.MeshPhysicalMaterial({color:film[id],metalness:.24,roughness:.128,
-      clearcoat:.94,clearcoatRoughness:.094,transparent:true,opacity:.66,depthWrite:false,envMapIntensity:.87})
+      clearcoat:.98,clearcoatRoughness:.068,transparent:true,opacity:.66,depthWrite:false,envMapIntensity:.87})
     glass.onBeforeCompile=shader=>{
       Object.assign(shader.uniforms,light.uniforms)
-      shader.fragmentShader=reflectionInputs+shader.fragmentShader.replace('#include <opaque_fragment>',canopyLight.replace(
-        '#include <opaque_fragment>',`
-          outgoingLight=outgoingLight*.68+diffuseColor.rgb*(.26+edge*.35);
-          diffuseColor.a=min(.985,diffuseColor.a+.175);
-          #include <opaque_fragment>`))
+      shader.fragmentShader=reflectionInputs+shader.fragmentShader.replace('#include <opaque_fragment>',canopyLight)
     }
     const core=this.hotCenter=new T.MeshBasicMaterial({color:0xff6822,side:T.DoubleSide})
     const ring=this.hotRing=new T.MeshBasicMaterial({color:0x941c08,side:T.DoubleSide})
@@ -201,26 +197,32 @@ export class Jet extends T.Group {
       const g=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(vs,3))
       if(m===core||m===ring){
         const emission:number[]=[]
+        // Concentric gradients with narrow, alternating vanes. The pattern
+        // is baked into the existing colour stream, not another alpha plane.
         for(const [,r] of sections)for(let j=0;j<n;j++){
-          const f=(m===core?1.04-5.9*r*r:1.15-.94*(r-.31)/.14)*(j%2?.84:1)
-          emission.push(f,f*f,.74*f*f)
+          const segment=m===core?.963+.037*Math.cos(7*j*TAU/n):j%2?.68:1
+          const f=(m===core?1.036-5.71*r*r:1.04-.85*(r-.31)/.14)*segment
+          const rim=m===ring&&r===.404?1.72:m===ring&&r===.368?.54:1
+          emission.push(f*rim,f*f*rim,.78*f*f*rim)
         }
         g.setAttribute('color',new T.Float32BufferAttribute(emission,3))
       }
       g.setIndex(ix);g.computeVertexNormals();add(g,m)
     }
-    const bronze=mat(0x574f47,.62,.542),oxide=mat(0x474849,.63,.552),burnt=mat(0x373335,.57,.61)
+    const bronze=mat(0x786452,.74,.411),oxide=mat(0x51545f,.71,.49),burnt=mat(0x383439,.56,.58)
+    const heatBlue=mat(0x495668,.74,.335),lipMetal=mat(0x898b8e,.79,.36)
     const nozzle=(x:number,y:number,z:number,k:number)=>{
       tailX=x
       const scaleY=k*tailShape[0]
       nozzleTransform=new T.Matrix4().makeScale(k,scaleY,k).setPosition(x*(1-k),y-.04*scaleY,z-7.27*k)
       shell([[5.8,.9,.9,.04],[6.16,.93,.93,.04],[6.38,.88,.88,.04],[7.27,.76,.76,.04],[7.28,.675,.675,.04],[6.97,.61,.61,.04]],titanium,x)
       shell([[5.92,.944,.944,.04],[6.03,.957,.957,.04],[6.08,.95,.95,.04]],oxide,x,28)
-      shell([[6.1,.948,.948,.04],[6.125,.948,.948,.04]],silver,x)
+      shell([[6.076,.951,.951,.04],[6.129,.956,.956,.04],[6.183,.948,.948,.04]],heatBlue,x)
+      shell([[6.1,.959,.959,.04],[6.121,.959,.959,.04]],silver,x)
       for(let j=0;j<24;j++){
         const pt=(t:number,r:number,z:number):Pt=>[x+Math.cos(t)*r,.04+Math.sin(t)*r,z]
         const t=j/24*TAU,t1=t+.247
-        const petal=j%3===1?bronze:j%3?oxide:j%4?burnt:titanium
+        const petal=j%5===1?bronze:j%3?oxide:j%4?burnt:titanium
         surface([pt(t,.942,6.18),pt(t1,.942,6.18),pt(t1,.89,6.59),pt(t,.89,6.59)],oxide)
         surface([pt(t,.89,6.59),pt(t1,.89,6.59),pt(t1,.774,7.3),pt(t,.774,7.3)],petal)
         // Overlapping nozzle leaves, narrow fastener straps and uneven
@@ -229,19 +231,23 @@ export class Jet extends T.Group {
         surface([pt(t+.016,.803,7.153),pt(t1-.016,.803,7.153),pt(t1-.041,.78,lip),pt(t+.041,.78,lip)],j%2?oxide:burnt)
         surface([pt(t,.897,6.57),pt(t+.018,.897,6.57),pt(t+.018,.781,7.293),pt(t,.781,7.293)],burnt)
         surface([pt(t+.047,.941,6.285),pt(t1-.047,.941,6.285),pt(t1-.047,.936,6.324),pt(t+.047,.936,6.324)],silver)
-        surface([pt(t+.04,.782,lip),pt(t1-.04,.782,lip),pt(t1-.04,.734,lip-.027),pt(t+.04,.734,lip-.027)],titanium)
-        surface([pt(t,.774,7.3),pt(t1,.774,7.3),pt(t1,.7,7.265),pt(t,.7,7.265)],titanium)
+        surface([pt(t+.04,.782,lip),pt(t1-.04,.782,lip),pt(t1-.04,.734,lip-.027),pt(t+.04,.734,lip-.027)],lipMetal)
+        surface([pt(t,.774,7.3),pt(t1,.774,7.3),pt(t1,.7,7.265),pt(t,.7,7.265)],j%2?oxide:titanium)
+        surface([pt(t+.04,.842,6.991),pt(t1-.04,.842,6.991),pt(t1-.03,.813,7.149),pt(t+.03,.813,7.149)],j%3?heatBlue:oxide)
+        surface([pt(t+.087,.872,6.786),pt(t1-.068,.872,6.786),pt(t1-.083,.858,6.893),pt(t+.103,.858,6.893)],j%2?lipMetal:titanium)
         surface([pt(t+.065,.953,6.203),pt(t1-.056,.953,6.203),pt(t1-.075,.858,6.87),pt(t+.086,.858,6.87)],j%2?titanium:bronze)
         surface([pt(t,.70,7.265),pt(t1,.70,7.265),pt(t1,.43,7.08),pt(t,.43,7.08)],coal)
       }
       // Recessed throat, with the afterglow deep inside the metal lip.
       shell([[7.095,.447,.447,.04],[6.86,.452,.452,.04],[6.61,.34,.34,.04]],coal,x)
-      shell([[6.88,.448,.448,.04],[6.83,.426,.426,.04],[6.58,.314,.314,.04]],ring,x)
+      shell([[6.88,.448,.448,.04],[6.83,.426,.426,.04],[6.79,.404,.404,.04],
+        [6.74,.393,.393,.04],[6.681,.368,.368,.04],[6.58,.314,.314,.04]],ring,x,40)
       shell([[6.59,.33,.33,.04],[6.52,.26,.26,.04],[6.49,.16,.16,.04],[6.47,.027,.027,.04]],core,x,28)
-      for(let j=0;j<18;j++){
+      for(let j=0;j<24;j++){
         const pt=(t:number,r:number,z:number):Pt=>[x+Math.cos(t)*r,.04+Math.sin(t)*r,z]
-        const t=j/18*TAU
-        surface([pt(t,.687,7.254),pt(t+.26,.687,7.254),pt(t+.28,.448,7.094),pt(t,.448,7.094)],j%3?burnt:oxide)
+        const t=j/24*TAU
+        surface([pt(t,.684,7.272),pt(t+.239,.684,7.272),pt(t+.251,.446,7.107),pt(t+.039,.446,7.107)],j%3?burnt:oxide)
+        surface([pt(t,.684,7.272),pt(t+.023,.684,7.272),pt(t+.058,.446,7.107),pt(t+.039,.446,7.107)],j%3?oxide:titanium)
       }
       nozzleTransform=undefined
       const light=new T.Sprite(new T.SpriteMaterial({map:glow,color:0xff6239,blending:T.AdditiveBlending,depthWrite:false}))
@@ -269,10 +275,8 @@ export class Jet extends T.Group {
       lamp.position.set(x,level+.14,z-.22);this.lamps.push(lamp);this.add(lamp)
     }
     this.airframe.add(makeVariant(id,team,build))
-    for(const s of [-1,1]){
-      empennage(id,s,build)
-      this.airframe.add(tailBadge(team,s,fins[id],id))
-    }
+    for(const s of [-1,1])empennage(id,s,build)
+    this.airframe.add(tailBadges(team,fins[id],id))
     for(const [m,parts] of pieces){
       const mesh=new T.Mesh(mergeGeometries(parts),m)
       if(m instanceof T.MeshStandardMaterial){
@@ -283,7 +287,7 @@ export class Jet extends T.Group {
     this.stores.receiveShadow=true
     this.controls=new ControlRig(id,controls,paint)
     this.airframe.add(this.controls)
-    this.distant=proxy.build(id,atlas.base)
+    this.distant=proxy.build(id,team)
     this.distant.visible=false
     this.add(this.distant)
   }

@@ -20,11 +20,16 @@ function smooth(x:number){
 export const aeroRest={
   realistic:false,alpha:0,beta:0,normalG:1,rollVelocity:0,pitchVelocity:0,yawVelocity:0,
   stalled:false,rollRemaining:0,axialRoll:0,turnArc:0,straightTime:0,
-  surfaceRoll:0,surfacePitch:0,surfaceYaw:0,lowEnergy:false
+  // Null follows the public turn history. After a completed break, count
+  // only new curvature until both histories naturally expire together.
+  postBreakArc:null as number|null,
+  surfaceRoll:0,surfacePitch:0,surfaceYaw:0,lowEnergy:false,
+  cursorArc:0,cursorDrop:0
 }
 export type AeroState=typeof aeroRest
-type Request={right:number,up:number,direct:boolean,level:boolean,bank:number,rudder:number,flip:number}
+type Request={right:number,up:number,direct:boolean,level:boolean,bank:number,rudder:number,flip:number,cursorLimit?:number,drop:number,sweep:number}
 const liftSlope=4.85,liftAtZero=.12,critical=16*rad
+const incidenceGain=6.7,yawDamping=6.2,rudderRate=.48,sideSlope=1.9
 function loading(a:Plane){
   const s=airframes[a.jet]
   return s.mass/(s.area*(1-.31*a.wing))
@@ -47,8 +52,9 @@ export function trimStart(a:Plane){
   a.vy=0
 }
 
-// A mouse command is an error in the sky. Lead the roll-out by the
-// current path curvature. Tiny displacements still get fine rudder authority.
+// The pointer sets a direction, not a stick deflection. Keep the bank
+// request until the velocity catches up. Only a virtual stick needs a lead
+// here: applying it twice used to drop lift while the nose was still short.
 export function aimRequest(a:Plane,x:number,y:number,pointer=false){
   const v=Math.max(40,a.speed)
   const course=Math.atan2(-a.vx,-a.vz)
@@ -59,7 +65,7 @@ export function aimRequest(a:Plane,x:number,y:number,pointer=false){
   const climb=(Math.cos(a.bank)*a.normalG-horizon)*g/v
   const vertical=a.pitch+y-slope-trimAngle(a,v)*Math.cos(a.bank)
   const lead=.23+.08*Math.abs(Math.sin(a.bank))
-  const error=lateral-turn*lead
+  const error=pointer?lateral:lateral-turn*lead
   // Request very little bank near the cursor. The pilot can feed in rudder
   // immediately, then use progressively more wing as the destination moves
   // farther across the screen. Program pilots already supply a limited stick.
@@ -73,8 +79,13 @@ export function aimRequest(a:Plane,x:number,y:number,pointer=false){
     cursorX:x,cursorY:y}
 }
 
-export function maxRollRate(a:Plane){
-  return 2.32*fleet[a.jet].roll**.66*(a.gun==='pod'?.86:1)*(1-.46*a.wing)
+export function maxRollRate(a:Plane,full=false){
+  // Full aileron travel is available to manual and sky-cursor controls.
+  // Automatic rolls, the stick and terrain planning share the same cruise
+  // rate. Changing a mouse response must not alter a scripted pilot's timing.
+  const extra=full&&a.jet==='falcon'?smooth((a.speed-110)/65)*(1-smooth((a.speed-220)/88)):0
+  const rate=2.32+.54*extra
+  return rate*fleet[a.jet].roll**.66*(a.gun==='pod'?.86:1)*(1-.46*a.wing)
 }
 
 export function loadEnvelope(a:Plane){
@@ -84,6 +95,112 @@ export function loadEnvelope(a:Plane){
     limit:(9.3+.8*(fleet[a.jet].pitch-1)+sprint)*(1-.17*a.sustained)*structure,
     negative:-3.75*(1-.12*a.sustained)*structure
   }
+}
+
+// The sky target is stable while the nose moves. Only *new* downward travel
+// during a bank commits the Falcon to following the turn through inverted.
+// A push from level flight or a single diagonal needs no extra half roll.
+function cursorBank(a:Plane,side:number,cosPath:number,c:Request){
+  const heading=wrap(Math.atan2(-a.vx,-a.vz)-a.yaw+a.lookX)
+  const horizontal=Math.abs(heading)*Math.max(.24,cosPath)
+  const slope=Math.asin(clip(a.vy/Math.max(55,a.speed)))
+  const vertical=a.pitch+a.lookY-slope-trimAngle(a,Math.max(55,a.speed))
+  const down=Math.max(0,-vertical)
+  const falcon=a.jet==='falcon'
+  if(falcon){
+    const wing=-a.bank
+    if(!a.cursorArc){
+      // A wing already coming home needs a larger bank than one rolling
+      // in. Do not start a fresh inversion during the last few degrees.
+      const turning=Math.abs(wing)>(wing*a.rollVelocity>0?.19:.56)
+      const drop=c.drop-1.35*Math.abs(c.sweep)
+      a.cursorDrop=turning?Math.max(0,.94*a.cursorDrop+drop):0
+      if(a.cursorDrop>.087&&a.lookY<-.105&&Math.abs(wing)<2.2&&heading*wing>-.03)
+        a.cursorArc=Math.sign(wing)
+    }
+    if(a.cursorArc){
+      a.cursorDrop=0
+      const dir=a.cursorArc,across=dir*heading*Math.max(.24,cosPath)
+      if(a.lookY>.045||down<.052&&a.lookY>-.012||across<-.12&&Math.abs(wing)<1.3){
+        a.cursorArc=0
+      }else{
+        // Keep the same side at the ±π seam. Across the bottom of the
+        // gesture a continued lateral drag can carry the wing past 180°.
+        const lateral=.32*across+.68*dir*a.lookX*Math.max(.24,Math.cos(a.pitch))
+        return dir*(Math.PI/2+Math.atan2(down,lateral))
+      }
+    }
+  }
+  const tilt=clip(Math.atan2(vertical,horizontal),falcon?-1.02:-.49,1.35)
+  const nominal=Math.atan2(Math.abs(side),1)-smooth((horizontal-.055)/.2)*tilt
+  const reach=Math.hypot(horizontal,vertical)
+  const room=Math.asin(.041/Math.max(.041,reach))
+  const diagonal=smooth((horizontal/Math.max(.001,down)-.38)/.52)
+  const lead=falcon?1-.82*smooth((down-.075)/.085):1
+  const hold=(Math.PI/2-tilt-room*lead)*smooth((reach-.063)/.104)*diagonal*smooth((horizontal-.038)/.065)
+  const fine=falcon?.48+.52*smooth((reach-.07)/.115):1
+  const bank=Math.min(falcon?2.38:1.93,Math.max(nominal,hold))
+  return Math.sign(side)*bank*smooth((horizontal-.12*down)/.084)*fine
+}
+
+// Rotate the nose error into body axes. With the right wing down, screen
+// right requires pitch and screen down requires yaw. Estimate the rates
+// already present from the path, incidence and roll, then ask the regular
+// aerodynamic model for the remaining effort. No pose or velocity edits.
+function cursorDemand(a:Plane,side:number,bank:number,upright:number,cosPath:number,
+                      limit:number,negative:number,c:Request){
+  const target=cursorBank(a,side,cosPath,c)
+  const authority=c.cursorLimit??1
+  const v=Math.max(55,a.speed),pressure=pressurePerMass(a,v)
+  const x=a.lookX*Math.max(.24,Math.cos(a.pitch)),y=a.lookY
+  const pitchError=x*bank+y*upright
+  const yawError=x*upright-y*bank
+  const base=cosPath*upright
+  const pitchRate=(a.normalG-base)*g/v+a.rollVelocity*a.beta
+  const yawRate=(-sideSlope*a.beta*pressure+bank*cosPath*g)/v+yawDamping*a.beta+a.rollVelocity*a.alpha
+  const ratePerG=incidenceGain*g/(pressure*liftSlope)
+  const neutral=(liftAtZero+liftSlope*a.alpha)*pressure/g
+
+  // Let the limiting axis pace the other one. Keep some movement when
+  // momentum briefly opposes the command. A centred axis needs no budget.
+  const high=base+(limit-base)*authority,low=base+(negative-base)*authority
+  const pitchLimit=pitchRate+ratePerG*((pitchError>0?high:low)-neutral)
+  const yawLimit=yawRate+Math.sign(yawError)*rudderRate*authority
+  const response=a.jet==='falcon'?1.14+.14*smooth((Math.hypot(x,y)-.035)/.10):1
+  const pitchGain=Math.abs(yawError)<1e-4?4.2*response:clip(yawLimit/yawError,.38,4.2*response)
+  const yawGain=Math.abs(pitchError)<1e-4?4.1*response:clip(pitchLimit/pitchError,.15,4.1*response)
+  const normal=neutral+(pitchGain*pitchError-pitchRate)/ratePerG
+  const rudder=clip((yawGain*yawError-yawRate)/rudderRate,-authority,authority)
+
+  // Unload on a reversal. As the wing comes back up, allow yaw to lead
+  // and cancel its vertical component, without snapping the flight path.
+  const opposing=-Math.sign(side)*bank
+  // If the pilot is sweeping back rapidly, start unloading the turn
+  // before the ring crosses the nose. Never extrapolate the sky target.
+  const brake=a.jet==='falcon'&&!a.cursorArc&&target*bank>0
+    ?smooth((-Math.sign(bank)*c.sweep-.023)/.092)*smooth((Math.abs(bank)-.22)/.44):0
+  const reversal=a.cursorArc?0:Math.max(brake,smooth((Math.abs(side)-.8)/2)*smooth(opposing*3))
+  const level=smooth((upright-.6)/.34)
+  const levelRate=clip((4.2*y+bank*a.yawVelocity)/Math.max(.45,upright),-.4,.4)
+  const support=clip(neutral+(levelRate-pitchRate)/ratePerG,-1,2.6)
+  const unload=Math.max(.45,base)*(1-level)+support*level
+  return {
+    goal:target*(1-brake),
+    normal:clip(normal+(unload-normal)*reversal,low,high),
+    rudder:rudder*(1-reversal*smooth((opposing-.09)/.55))
+  }
+}
+
+// Stick, boundary and terrain inputs retain a separate load demand. Ground
+// recovery has priority even if the stored sky target is below the terrain.
+function stickBank(side:number,vertical:number){
+  const down=smooth((.94-vertical)/2.25)
+  const lateralPriority=smooth((Math.abs(side)-1.45)/3.4)
+  const uprightBias=1-down*(1-lateralPriority)
+  const lowerWing=smooth((Math.abs(side)-3)/4)
+  const turnSupport=Math.max(.94,vertical)+down*1.1
+  const support=turnSupport+lowerWing*(Math.max(-2.5,vertical)-turnSupport)
+  return Math.atan2(side,support)*uprightBias
 }
 
 // Keep the vertical component of lift in a level turn. When reversing, first
@@ -97,22 +214,6 @@ function instructor(a:Plane,c:Request,dt:number){
   const {limit,negative}=loadEnvelope(a)
   const side=c.right*(limit-.1)*s.yaw
   const vertical=cosPath+c.up*(c.up>0?limit-1:1-negative)
-  // A down command must not flip the bank solution through the inverted
-  // quadrant. Finish the lateral arc, unload, then push as the wings level.
-  // Otherwise a push on a banked wing steers away from the lateral target
-  // and the same error keeps rolling the aircraft back into the turn.
-  const down=smooth((.94-vertical)/2.25)
-  const lateralPriority=smooth((Math.abs(side)-(a.mouseAim?1.95:1.45))/3.4)
-  const uprightBias=1-down*(1-lateralPriority)
-  const lowerWing=smooth((Math.abs(side)-3)/4)
-  const turnSupport=Math.max(.94,vertical)+down*1.1
-  const support=turnSupport+lowerWing*(Math.max(-2.5,vertical)-turnSupport)
-  // A momentary pitch correction during a level sweep must not tip the
-  // bank command through 90 degrees or force a second roll-in on exit.
-  const pushOver=a.mouseAim?smooth((-(a.pitch+a.lookY)-.035)/.17):1
-  const arc=Math.atan2(side,a.mouseAim?Math.max(.72,support):support)*uprightBias
-  const bankGoal=arc*pushOver+(1-pushOver)*Math.atan2(side,Math.max(1,vertical))
-  const maxRoll=maxRollRate(a)
   const bankControl=(!c.level&&c.bank!==0)||c.direct
   if(c.level||bankControl){a.rollRemaining=0;a.rollTimer=0}
   else if(Math.abs(c.flip)>.4&&a.rollTimer===0){
@@ -128,6 +229,11 @@ function instructor(a:Plane,c:Request,dt:number){
   a.rollHold=c.level?0:c.bank?10:a.mouseAim?0:Math.max(0,a.rollHold-1)
   a.bodyTicks=c.direct?12:a.mouseAim||c.level?0:Math.max(0,a.bodyTicks-1)
   const hands=bankControl||a.rollHold>0||a.bodyTicks>0||a.rollRemaining>0
+  const cursor=a.mouseAim&&!hands&&!a.lowAssist&&!c.level?
+    cursorDemand(a,side,bank,upright,cosPath,limit,negative,c):null
+  if(!cursor)a.cursorDrop=a.cursorArc=0
+  const maxRoll=maxRollRate(a,bankControl||!!cursor)
+  const bankGoal=cursor?.goal??stickBank(side,vertical)
   const rolling=!!(a.rollRemaining||a.rollHold||a.manual&&c.right)
   // While rolling a stationary sky cursor must not feed the rotated lift
   // estimate back as a pitch command. Retain the destination for roll-out.
@@ -140,38 +246,22 @@ function instructor(a:Plane,c:Request,dt:number){
   if(a.axialRoll<.0001)a.axialRoll=0
   // Cross the upright attitude on a reversal rather than taking a shortcut
   // through inverted flight. Preserve the short route out of a manual roll.
-  const bankError=Math.abs(a.bank)<2.2?-bankGoal-a.bank:wrap(-bankGoal-a.bank)
+  const bankError=!a.cursorArc&&Math.abs(a.bank)<2.2?-bankGoal-a.bank:wrap(-bankGoal-a.bank)
   let rollRate=hands?(a.manual?c.right:c.bank)*maxRoll:clip(-bankError*6.8,-maxRoll,maxRoll)
   if(a.rollRemaining)rollRate=a.rollDir*Math.min(maxRoll,a.rollRemaining*6.2)
   const base=cosPath*upright
   let command=base+pitch*(pitch>0?limit-base:base-negative)
-  if(!hands){
+  if(cursor)command=cursor.normal
+  else if(!hands){
     const same=Math.max(0,side*bank)
     const push=1-smooth(Math.abs(bank)/.53)
     command=vertical*upright*(vertical<0?push:1)+same
-    if(a.mouseAim&&same>0){
-      // During roll-in only the horizontal component helps a sideways request.
-      // Ease into the pull as the wing comes round. Retain vertical authority
-      // for diagonal inputs and full control for an intentional push-over.
-      const cross=smooth((Math.abs(side)-1.35)/2.95)*(1-smooth((a.lookY-.044)/.085))
-      const ready=smooth((Math.abs(bank)-.69)/.30)
-      // Slow roll-in needs some support before it reaches the target bank.
-      command-=cross*same*(1-ready)*Math.min(1,maxRoll/2.28)
-      // A rudder nudge on an inclined wing also tilts the nose downward.
-      command+=clip(-a.beta*bank*pressurePerMass(a,a.speed)*.32,0,1.7)*Math.max(0,upright)*(1-down)
-    }
-    // Keep the wings useful while rolling out, without adding a fictitious
-    // horizontal acceleration. Small yaw is for final nose corrections only.
     if(vertical>0&&upright>0&&same>0)command=Math.max(command,Math.min(1.4,vertical/upright))
   }
-  const fine=a.mouseAim&&!hands?clip(a.lookX*12-(10.1-.013*(a.speed-185))*a.beta,-.76,.76)*
-    (1-smooth((Math.abs(a.lookX)-.086)/.27))*(1-smooth((Math.abs(a.bank)-.31)/1.09)):0
-  // As the wings approach vertical a yaw input also moves the nose
-  // down the screen. Share the requested descent between the two axes
-  // while rolling, and fade it out before the aircraft reverses sides.
-  const dip=a.mouseAim&&!hands?
-    .76*bank*smooth((-a.lookY-.026)/.14)*smooth((Math.abs(bank)-.21)/.58)*smooth(side*bank/1.7):0
-  a.rudder+=(c.rudder+clip(fine+dip,-.8,.8)-a.rudder)*(1-Math.exp(-dt*11*s.response))
+  // Actuator dynamics and the inertia tensor already limit angular response.
+  // Only digital rudder input needs the extra ramp.
+  if(cursor)a.rudder=clip(cursor.rudder+c.rudder)
+  else a.rudder+=(c.rudder-a.rudder)*(1-Math.exp(-dt*11*s.response))
   a.rollInput=clip(rollRate/maxRoll)
   a.turn=a.manual?a.rollInput:c.right
   a.lift=clip((command-base)/(command>base?limit:Math.abs(negative)))
@@ -215,8 +305,8 @@ function integrate(a:Plane,q:Quaternion,velocity:Vector3,command:ReturnType<type
   const wingIncidence=cruise*Math.cos(a.bank)
   const finIncidence=-cruise*Math.sin(a.bank)
   const pitchTrim=trim*clip(g*liftDir.y/Math.max(1,pressure)-liftAtZero-liftSlope*wingIncidence,-.42,.42)
-  const yawTrim=trim*clip(g*sideDir.y/Math.max(1,pressure)+1.9*finIncidence,-.22,.22)
-  const normal=(lift+pitchTrim)*pressure,lateral=(-1.9*sb+yawTrim)*pressure
+  const yawTrim=trim*clip(g*sideDir.y/Math.max(1,pressure)+sideSlope*finIncidence,-.22,.22)
+  const normal=(lift+pitchTrim)*pressure,lateral=(-sideSlope*sb+yawTrim)*pressure
   const power=clip((a.throttle+1)*.5,0,1)
   const thrust=(bodySpec.thrust*power**2.46+bodySpec.boostThrust*a.surge)*
     density**.74*thrustFraction(a.engine)/bodySpec.mass
@@ -233,9 +323,9 @@ function integrate(a:Plane,q:Quaternion,velocity:Vector3,command:ReturnType<type
   const alongLift=normal+sa*thrust-g*liftDir.y
   const across=lateral+ca*sb*thrust-g*sideDir.y
   const targetPitch=clip(alongLift/Math.max(55,v*cb)+
-    6.7*spec.pitch*clip(incidence-alpha)+(1-trim)*a.rollVelocity*sb*ca,-.95,1.15)*authority*(1-.23*a.tail)
+    incidenceGain*spec.pitch*clip(incidence-alpha)+(1-trim)*a.rollVelocity*sb*ca,-.95,1.15)*authority*(1-.23*a.tail)
   const targetYaw=clip(across/Math.max(55,v)+(1-trim)*a.rollVelocity*sa+
-    6.2*(beta-trim*finIncidence)+.48*a.rudder,-1.65,1.65)*authority*(1-.25*a.tail)
+    yawDamping*(beta-trim*finIncidence)+rudderRate*a.rudder,-1.65,1.65)*authority*(1-.25*a.tail)
   // The instructor requests body rates. Only bounded moments and the
   // gyroscopic term can actually change them, also in direct control.
   const [mx,my,mz]=bodySpec.moments
@@ -286,12 +376,17 @@ export function advanceFlight(a:Plane,c:Request,dt:number){
   const change=Math.atan2(a.vx*velocity.z-a.vz*velocity.x,a.vx*velocity.x+a.vz*velocity.z)
   if(horizontal<.5*a.speed){
     a.turnArc=a.straightTime=0
+    a.postBreakArc=null
   }else if(Math.abs(change)>.12*dt){
     a.straightTime=0
     a.turnArc=clip(a.turnArc+change,-2*Math.PI,2*Math.PI)
+    if(a.postBreakArc!==null)a.postBreakArc=clip(a.postBreakArc+change,-2*Math.PI,2*Math.PI)
   }else if(a.turnArc!==0){
     a.straightTime+=dt
-    if(a.straightTime>5)a.turnArc=a.straightTime=0
+    if(a.straightTime>5){
+      a.turnArc=a.straightTime=0
+      a.postBreakArc=null
+    }
   }
   a.vx=velocity.x;a.vy=velocity.y;a.vz=velocity.z
   a.speedRate+=((a.speed-initial)/dt-a.speedRate)*.12

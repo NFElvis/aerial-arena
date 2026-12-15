@@ -7,16 +7,19 @@ import {FlightControls} from './controls.ts'
 import {bindingFor,fromSaved,saveBindings,legends,type Binding} from './bindings.ts'
 import {keyEditor,updateGuide} from './keyEditor.ts'
 import {pointerBank} from './steering.ts'
-import {FlightMouse,type LockState} from './mouseLock.ts'
-import {flyTour,flightRoute,type FlightRoute} from './tour.ts'
+import {FlightMouse,WindowStart,type LockState} from './mouseLock.ts'
+import {flyTour,flightRoute,trackingCue,type FlightRoute} from './tour.ts'
 import {rangeStatus,capacity,arenas,arenaIds,fromLink,missiles,configure,kitName,type Setup} from './catalog.ts'
 import {hangar} from './hangar.ts'
-import {clipPosition,exhibition,exhibitionPilots} from './exhibition.ts'
+import {clipPosition,duelOpening,exhibition,exhibitionPilots} from './exhibition.ts'
 import {pickOverhead} from './overhead.ts'
 import {highlights,practicePoint,type SceneMark} from './chapters.ts'
 import {View,views} from './view.ts'
 import {Hud,clock} from './hud.ts'
 import {Sound} from './sound.ts'
+import {librarySettings} from './librarySettings.ts'
+import {cockpitIndicators,type AlertCue,type VoiceLanguage} from './cockpitAlerts.ts'
+import type {AlertStatus} from './cockpitAudio.ts'
 import {Program} from './runtime.ts'
 
 declare const EXAMPLE:string
@@ -62,6 +65,7 @@ let level=0
 let cuePreview=false
 const showCue=()=>cuePreview||input('gunAssist').checked
 const buttons=['expert','gunAssist','lowAssist','flightPath','stable','heatHaze','condensation','groundMotion','adaptive','fps','audio']
+const silentVisit=new URLSearchParams(location.search).get('silent')==='1'
 const enabledByDefault=['audio','lowAssist','heatHaze','condensation','groundMotion','adaptive','flightPath']
 // A single set of flight rules for every new lobby session. Old links
 // and replays choose their own rules when they are explicitly opened.
@@ -69,6 +73,15 @@ function lobbySetup():Setup{
   return {...equipment.active(),physics:'realistic'}
 }
 for(const id of buttons)input(id).checked=read(id,enabledByDefault.includes(id)?'1':'0')==='1'
+// An explicitly silent visit never opens the audio device or changes the
+// normal game's saved master switch, even after a settings edit.
+if(silentVisit){
+  input('audio').checked=false
+  input('audio').disabled=true
+  for(const el of document.querySelectorAll<HTMLButtonElement>('.sound')){
+    el.disabled=true;el.title='静音试玩，正常入口沿用原有声音设置'
+  }
+}
 for(const id of ['quality','sens','ride'])input(id).value=read(id,'1')
 function refreshRide(){
   const gain=Number(input('ride').value)
@@ -95,14 +108,54 @@ function resize(){
   }
   dirty=true
 }
+const library=librarySettings(sound,read,save)
+const language=$<HTMLSelectElement>('alertLanguage')
+const savedVoice=read('voice','zh')
+language.value=savedVoice==='en'||savedVoice==='off'?savedVoice:'zh'
+sound.setVoice(language.value as VoiceLanguage)
+let sample:AlertStatus='idle'
+const sampleLabels:Record<AlertCue,string>={'pull-up':'拉起','over-g':'过载',locked:'被锁定',incoming:'导弹来袭'}
+const alertSamples=(Object.keys(sampleLabels) as AlertCue[]).map(cue=>{
+  const button=document.createElement('button')
+  button.type='button'
+  button.setAttribute('aria-label','试听'+sampleLabels[cue])
+  button.innerHTML='<svg viewBox="0 0 12 12" aria-hidden="true"><path/></svg>'+sampleLabels[cue]
+  button.onclick=()=>{
+    if(!input('audio').checked)return
+    if(sample===cue)sound.stopPreview()
+    else sound.previewAlert(cue)
+  }
+  $('alertSamples').append(button)
+  return {button,cue}
+})
+function showSamples(){
+  const on=input('audio').checked
+  for(const {button,cue} of alertSamples){
+    button.disabled=!on
+    button.setAttribute('aria-pressed',String(cue===sample))
+    button.querySelector('path')!.setAttribute('d',sample===cue?'M1 1h10v10H1z':'M2 0l10 6L2 12z')
+  }
+  write('alertHint',!on?'打开声音总开关后可试听。':
+    sample==='unavailable'?'浏览器暂时无法播放声音。':sample==='fallback'?'语音加载失败，已保留电子提示音。':
+    sample!=='idle'?'正在试听「'+sampleLabels[sample]+'」，再点一次停止。':
+    language.value==='off'?'仅保留电子提示音。点上方按钮试听。':'点击试听。驾驶时自动播报，观战和回放时不播报。')
+}
+sound.alertStatus=state=>{sample=state;showSamples()}
+language.onchange=()=>{
+  sound.setVoice(language.value as VoiceLanguage)
+  sample='idle';showSamples()
+  if(!save('voice',language.value))write('alertHint','设置仅在本页生效。')
+}
 function showSound(){
   const on=input('audio').checked
   document.querySelectorAll('.sound use').forEach(x=>x.setAttribute('href',on?'#sound':'#mute'))
   if(!on)sound.mute()
+  showSamples()
+  library.refresh()
 }
 function changeSettings(){
   dirty=true
-  for(const id of buttons)save(id,input(id).checked?'1':'0')
+  for(const id of buttons)if(!silentVisit||id!=='audio')save(id,input(id).checked?'1':'0')
   if(!previewQuality)save('quality',input('quality').value)
   save('sens',input('sens').value)
   save('ride',input('ride').value);refreshRide()
@@ -118,6 +171,7 @@ for(const id of [...buttons,'quality','sens','ride'])input(id).onchange=()=>{
   if(id==='audio'&&input('audio').checked)sound.kick()
 }
 const toggleAudio=()=>{
+  if(silentVisit)return
   input('audio').checked=!input('audio').checked;changeSettings()
   if(input('audio').checked){sound.kick();sound.tone(700,800,.04,.12)}
 }
@@ -152,6 +206,8 @@ function release(){
   $('pad').querySelector('span')!.style.transform=''
 }
 function dialog(id=''){
+  if(modal==='musicLibrary')library.close()
+  if(modal==='settings')sound.stopPreview()
   const returning=!id&&(modal==='paused'||modal==='photo')
   modal=id
   for (const section of document.querySelectorAll<HTMLElement>('#panel>section'))section.hidden=section.id!==id
@@ -159,6 +215,14 @@ function dialog(id=''){
   $('panel').scrollTop=0
   if(id){sound.mute();release();show('notice',false)}
   if(id==='hangar')equipment.resume()
+  if(id==='musicLibrary')void library.open()
+  if(id==='paused'){
+    const point=takeoverPoint()
+    show('pausePractice',point!==undefined)
+    if(point!==undefined)write('pausePractice','从 '+clock(point)+' 重飞我的战机')
+    show('pauseOriginal',!replay&&!!run.original)
+    write('restartMatch',point===undefined?'重新开始':run.free?'从头自由飞行':'从整局开头重试')
+  }
   ;(document.activeElement as HTMLElement)?.blur?.()
   if(returning&&driving()&&!touch)mouse.enter(true)
   lastTime=performance.now()
@@ -182,6 +246,7 @@ function openHangar(jets=false,query?:URLSearchParams){
 btn('fleetBtn',()=>openHangar(true))
 for(const id of ['footerKit','watchKit'])btn(id,()=>openHangar())
 function closeDialog(){
+  if(modal==='musicLibrary'){dialog('settings');return}
   if(modal==='bindings'){dialog('settings');return}
   if(modal==='workshop'){dialog('match');return}
   if(modal==='hangar'){dialog(hangarReturn);return}
@@ -194,6 +259,7 @@ btn('closeBtn',closeDialog);onClass('done',closeDialog)
 $('overlay').onclick=e=>{if(e.target===$('overlay')&&modal!=='finish'&&modal!=='error')closeDialog()}
 for (const id of ['helpIn','guide'])btn(id,()=>dialog('help'))
 for (const id of ['settingsIn','settingsButton'])btn(id,()=>dialog('settings'))
+btn('musicOpen',()=>dialog('musicLibrary'))
 const keyPanel=keyEditor(next=>{
   bindings=next;labels=legends(bindings);hud.keys=labels
   updateGuide(bindings,labels)
@@ -293,6 +359,14 @@ btn('overlayImage',()=>{photoInstruments=!photoInstruments;makePrint()})
 onClass('quit',home)
 onClass('retry',()=>start([...run.pilots],run.free,run.seed,undefined,demo?'compare':tour?.route??(fitting?'trial':undefined),undefined,setupOf(state)))
 btn('otherSeed',()=>start([...run.pilots],false,(run.seed+1+Math.floor(Math.random()*2999))%3000,undefined,undefined,undefined,setupOf(state)))
+function takeoverPoint(){
+  const point=run.takenAt
+  return !replay&&livePlayer!==null&&point!==undefined&&point>=run.from&&run.frames[point]?point:undefined
+}
+btn('pausePractice',()=>{
+  const point=takeoverPoint()
+  if(point!==undefined)void start([...run.pilots],run.free,run.seed,point)
+})
 btn('practice',()=>{
   if(livePlayer===null)return
   const branch=practicePoint(run.frames,run.from,livePlayer,run.takenAt)
@@ -415,7 +489,7 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
     tour=preview&&preview!=='compare'&&preview!=='trial'?flyTour(preview,config):undefined
     const clip=preview==='trial'||link?.get('watch')==='duel'&&(link.has('frame')||link.has('at'))
     if(clip){
-      const frames=exhibition(seed,config)
+      const frames=exhibition(seed,config,link?duelOpening(link).pilots:exhibitionPilots)
       state=clone(frames[frames.length-1])
       run={free:false,seed,pilots,source,frames,from:0}
     }else if(tour){
@@ -437,6 +511,7 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
     const keepView=branch!==undefined&&(camera===3||camera===6)
     focus=livePlayer??0;at=state.tick;camera=keepView?camera:0;speed=1;paused=replay=clean=openedLast=false
     manual=mySlot===focus?state.p[focus].manual:input('expert').checked
+    if(branch!==undefined&&livePlayer!==null&&!manual&&!touch)dest.resume(state.p[focus])
     game=true;accumulator=0;controls.lever=state.p[focus].lever
     view.wideMap=false;lastView=0
     if(demo){replay=openedLast=true;at=demo.from;speed=.5;livePlayer=null}
@@ -605,21 +680,25 @@ function replayOrigin(){
 }
 function openReplay(mode:'all'|'recent'|'original'='all'){
   const now=replay?at:state.tick
+  const compareAt=mode==='original'&&run.original?run.takenAt:undefined
   if(!replay)beforeReplay=replayOrigin()
   if(mode==='original'&&run.original){
     run=run.original
-    focus=run.pilots[1]==='user'?1:0
+    // Keep the pilot's seat across the fork, including the red aircraft.
+    if(livePlayer!==null)focus=livePlayer
   }
   if(mode==='all'||!replay){paused=false;speed=1}
   clean=false
   if(mode==='all'&&camera!==2)camera=0
-  at=mode==='recent'?Math.max(run.from,now-10*HZ):run.from
+  at=mode==='recent'?Math.max(run.from,now-10*HZ):
+    compareAt!==undefined?Math.max(run.from,compareAt-3*HZ):run.from
   outro=0;replay=true
   sound.mute();release();dialog();show('notice',false)
   buildChapters();syncBar();accumulator=0
 }
 onClass('replayBtn',()=>openReplay())
 btn('original',()=>openReplay('original'))
+btn('pauseOriginal',()=>openReplay('original'))
 btn('instant',()=>openReplay('recent'))
 btn('last',()=>{
   if(!last)return
@@ -649,12 +728,13 @@ btn('slow',()=>{speed=speed===1?2:speed===2?4:speed===4?.25:speed===.25?.5:1;syn
 input('slider').oninput=()=>{at=Number(input('slider').value);paused=true;sound.mute();syncBar()}
 function finish(){
   const w=state.winner,ns=names()
-  write('outcome',w===2?'平局':livePlayer===null?(w===0?'蓝方':'红方')+'获胜':w===livePlayer?'胜利':'落败')
+  const result=w===2?'平局':w===0?'蓝方获胜':'红方获胜'
+  const start=run.takenAt===undefined?undefined:run.frames[run.takenAt]
+  write('outcome',start?'接管练习结束':livePlayer===null||w===2?result:w===livePlayer?'胜利':'落败')
   const margin=Math.abs(state.p[0].life-state.p[1].life)
   const gap=state.reason==='时间结束'?'   /   机况相差 '+margin+' 个百分点':''
-  const start=run.takenAt===undefined?undefined:run.frames[run.takenAt]
-  const interval=start?'   /   接管练习 '+((state.tick-start.tick)/HZ).toFixed(1)+' 秒':''
-  write('summary',arenas[state.p[0].map].name+'   /   '+state.reason+'   /   '+clock(state.tick)+gap+interval)
+  const interval=start?result+'   /   你驾驶了 '+((state.tick-start.tick)/HZ).toFixed(1)+' 秒   /   ':''
+  write('summary',interval+arenas[state.p[0].map].name+'   /   '+state.reason+'   /   '+clock(state.tick)+gap)
   const point=livePlayer===null?undefined:practicePoint(run.frames,run.from,livePlayer,run.takenAt)
   show('practice',point!==undefined)
   if(point!==undefined)write('practice','从 '+clock(point)+' 重飞我的战机')
@@ -740,12 +820,15 @@ function draw(){
   const fraction=accumulator/STEP
   const rendered=paused||modal||loading?s:interpolate(run.frames[s.tick-1],s,fraction)
   const renderTick=rendered===s?s.tick:s.tick-1+fraction
+  const tracking=tour?.route==='tracking'||tour?.route==='bank'
+  const handling=tracking||tour?.route==='handling'
+  const indicators=driving()&&focus===livePlayer?cockpitIndicators(rendered,focus):undefined
   view.draw(rendered,run.frames,focus,camera,orbit,input('stable').checked,controls.viewAngles(rendered.p[focus]),replay?.53:outro,driving()?dest:undefined,
-    !paused&&!loading&&!modal&&input('groundMotion').checked,renderTick,tour?.route==='handling'&&!clean)
-  hud.draw(rendered,view,focus,camera,names(),watching(),replay,clean,run.frames,autoFollow,input('fps').checked?fps:0,touch&&!watching(),controlLabel(),showCue(),input('flightPath').checked,
-    keyset.has('ease')&&!keyset.has('level'),tour?.route==='handling')
+    !paused&&!loading&&!modal&&input('groundMotion').checked,renderTick,handling&&!clean)
+  hud.draw(rendered,view,focus,camera,names(),watching(),replay,clean,run.frames,autoFollow,input('fps').checked?fps:0,touch&&!watching(),controlLabel(),showCue(),tracking||input('flightPath').checked,
+    keyset.has('ease')&&!keyset.has('level'),handling,tracking?trackingCue(s.tick,tour?.route==='bank'):'',indicators)
   if(bench)stats.textContent='绘制 '+fps+' FPS · 屏幕回调 '+refreshRate+' Hz · 主线程 '+(performance.now()-startFrame).toFixed(1)+' ms · '+view.renderer.info.render.calls+' 调用 · '+view.renderer.info.render.triangles+' 面 · 3D '+Math.round(view.budget.scale*100)+'% · 游戏 '+(s.tick/HZ).toFixed(2)+' s · 空场 '+idleRate+' FPS'
-  if(!modal&&!paused&&input('audio').checked)sound.step(s,focus,camera===6&&!orbit)
+  if(!modal&&!paused&&!document.hidden&&input('audio').checked)sound.step(s,focus,camera===6&&!orbit,indicators)
 }
 const bench=location.search.includes('bench=1')
 const fixedResolution=bench&&new URLSearchParams(location.search).get('fixed')==='1'
@@ -849,6 +932,7 @@ for(const id of ['tf','ta','tb','tm','td']){
   $(id).onlostpointercapture=()=>handle(false)
 }
 const canvas=$<HTMLCanvasElement>('hud')
+const windowStart=new WindowStart()
 const mouse=new FlightMouse(canvas,updateMouse,pausePilot,()=>labels.lock)
 function controlLabel(){
   if(watching())return ''
@@ -861,8 +945,8 @@ function pausePilot(){
   if(driving())dialog('paused')
 }
 function pilotHint(normal:string){
-  if(mouse.state==='unsupported')return '浏览器不支持鼠标锁定，请在独立的 Chrome 或 Edge 窗口打开'
-  if(mouse.state==='failed')return mouse.hint
+  if(mouse.state==='unsupported')return '当前浏览器仅支持窗口内操控'
+  if(mouse.state==='failed')return '窗口内可操控  ·  按 '+labels.lock+' 尝试锁定鼠标'
   return mouse.locked?normal:'按 '+labels.lock+' 或点击画面锁定鼠标  ·  Esc 暂停'
 }
 function updateMouse(status:LockState){
@@ -870,14 +954,16 @@ function updateMouse(status:LockState){
   show('lockMouse',visible)
   const button=$<HTMLButtonElement>('lockMouse')
   const locked=status==='locked'
+  if(locked||!visible)windowStart.accept()
+  else if(status==='ready'||status==='unsupported'||status==='pending')windowStart.reset()
+  show('windowStart',windowStart.waiting)
   canvas.classList.toggle('unlocked',status!=='off'&&!locked)
   button.disabled=locked||status==='pending'||status==='unsupported'
   button.dataset.state=status
-  const text=locked?'鼠标已锁定':status==='pending'?'锁定中':status==='unsupported'?'无法锁定':
-    status==='failed'?'重试锁定':'锁定鼠标'
+  const text=locked?'鼠标已锁定':status==='pending'?'锁定鼠标中':status==='unsupported'?'窗口内操控':'锁定鼠标'
   write('lockText',text)
   button.title=locked?'鼠标已锁定，按 Esc 释放并暂停':status==='unsupported'?'请在独立浏览器窗口中打开':
-    mouse.hint?pilotHint(''):'锁定鼠标 ('+labels.lock+')'
+    mouse.hint||'锁定鼠标 ('+labels.lock+')'
   if(locked&&driving())say('鼠标已锁定 · 按 Esc 暂停并释放',1600)
   if((status==='failed'||status==='unsupported')&&driving())say(pilotHint(''),5200)
 }
@@ -904,6 +990,11 @@ canvas.onmousemove=e=>{
   }
   if(modal||!game||loading||watching()||outro||!e.movementX&&!e.movementY)return
   const dx=e.movementX,dy=e.movementY
+  if(!mouse.locked&&windowStart.waiting){
+    const steer=windowStart.steer(e.clientX,e.clientY,dx,dy,innerWidth,innerHeight)
+    show('windowStart',windowStart.waiting)
+    if(!steer)return
+  }
   const a=state.p[focus]
   const bank=pointerBank(a,camera,input('stable').checked)
   controls.pointer(a,dx,dy,innerHeight,Number(input('sens').value),bank,manual,camera===0,innerWidth)
@@ -962,7 +1053,11 @@ canvas.onmousedown=e=>{
   }
   if(!driving()||touch)return
   e.preventDefault()
-  if(e.button===0&&!mouse.locked&&mouse.captureOnClick){mouse.request();return}
+  if(e.button===0&&!mouse.locked&&(mouse.captureOnClick||windowStart.waiting)){
+    if(mouse.captureOnClick)mouse.request()
+    windowStart.accept();show('windowStart',false)
+    return
+  }
   const code='Mouse'+e.button,id=bindingFor(bindings,code,false)
   if(id)press(code,id)
 }
@@ -1017,6 +1112,7 @@ document.addEventListener('mouseleave',e=>{
   if(!touch&&!mouse.locked&&!e.relatedTarget&&mouse.state!=='pending'&&driving())pausePilot()
 })
 document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&(modal==='settings'||modal==='musicLibrary'))sound.stopPreview()
   if(document.hidden&&game&&!modal&&!loading)dialog('paused')
 })
 requestAnimationFrame(loop)
@@ -1037,9 +1133,14 @@ if(sharedTour||['duel','compare'].includes(link.get('watch')??'')||['free','duel
   }
   window.addEventListener('pointerdown',unlock)
   window.addEventListener('keydown',unlock)
-  if(link.get('watch')==='duel')void start([...exhibitionPilots],false,1237,undefined,undefined,link)
+  if(link.get('watch')==='duel'){
+    const opening=duelOpening(link)
+    void start([...opening.pilots],false,opening.seed,undefined,undefined,link)
+  }
   else if(link.get('watch')==='compare')void start(['user','ace'],false,6,undefined,'compare',link)
   else if(sharedTour)void start(['user','rookie'],true,92,undefined,flightRoute(link.get('route')),link)
   else void start(['user',players[level]],link.get('fly')==='free',1237,undefined,undefined,link)
 }else if(['jets','chart','arms'].includes(link.get('hangar')??''))openHangar(link.get('hangar')!=='arms',link)
 else if(link.get('settings')==='keys')editKeys()
+else if(link.get('settings')==='voice')dialog('settings')
+else if(link.get('settings')==='music')dialog('musicLibrary')
