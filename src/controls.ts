@@ -1,7 +1,7 @@
 import {Euler,Quaternion} from 'three'
 import {angle,assist,clamp,openView,orientation,relative,type Action,type Plane} from './core.ts'
 import {pointerBank,SkyCursor} from './steering.ts'
-import {centerLook,type ViewAngles} from './chase.ts'
+import {centerFraction,centerLook,type ViewAngles} from './chase.ts'
 import {applyTriggers,type PadInput} from './gamepad.ts'
 import type {Binding} from './bindings.ts'
 import {EASE_LIMIT} from './flight.ts'
@@ -24,12 +24,15 @@ export class FlightControls {
   look:Pair=[0,0]
   private anchor?:Quaternion
   private relative?:Quaternion
+  private returningView=false
+  private axisTaps=new Set<Binding>()
   following=false
   lever=0
   private taps=0
 
   clear(){
     this.keys.clear()
+    this.axisTaps.clear()
     this.resetAim()
     this.resetLook()
     this.taps=0
@@ -41,6 +44,7 @@ export class FlightControls {
   }
   resetLook(){
     this.anchor=this.relative=undefined
+    this.returningView=false
     this.look=[0,0]
   }
   viewAngles(a:Plane):ViewAngles{
@@ -48,10 +52,13 @@ export class FlightControls {
       const drag=new Quaternion().setFromEuler(new Euler(-this.look[1],this.look[0],0,'YXZ'))
       this.relative=orientation(a,a.horizon).invert().multiply(this.anchor).multiply(drag)
     }
-    return this.relative?Object.assign([...this.look] as Pair,{relative:this.relative}):this.look
+    if(!this.relative&&!this.returningView)return this.look
+    return Object.assign([...this.look] as Pair,{relative:this.relative,returning:this.returningView})
   }
   private axis(pos:Binding,neg:Binding){
-    return Number(this.keys.has(pos))-Number(this.keys.has(neg))
+    const held=this.keys.has(pos)||this.keys.has(neg)
+    const sample=held?this.keys:this.axisTaps
+    return Number(sample.has(pos))-Number(sample.has(neg))
   }
   override(expert:boolean){
     return !expert&&directionKeys.some(k=>this.keys.has(k))
@@ -62,6 +69,8 @@ export class FlightControls {
   down(code:Binding,expert:boolean){
     if(this.keys.has(code))return
     this.keys.add(code)
+    if(directionKeys.includes(code)||code==='bankLeft'||code==='bankRight')this.axisTaps.add(code)
+    if(this.looking(expert))this.returningView=false
     if(this.override(expert))this.resetAim()
     // Include taps shorter than one simulation step without relying on OS repeat.
     if(code==='powerUp')this.taps|=1
@@ -105,6 +114,9 @@ export class FlightControls {
       return
     }
     if(a.returnTurn||a.returnDive||this.keys.has('level')||(this.keys.has('follow')&&this.following))return
+    // A new mouse sample after a sub-tick key tap wins. A tap that has
+    // no later steering input still reaches one simulation step.
+    if(!expert&&this.axisTaps.size)for(const k of directionKeys)this.axisTaps.delete(k)
     if(expert){
       const scale=16.2*sens/Math.max(440,height)*(1-.58*a.zoom)
       this.direct[0]=clamp(this.direct[0]+dx*scale)
@@ -112,14 +124,17 @@ export class FlightControls {
     }else this.cursor.move(a,dx,dy,height,sens,chase?pointerBank(a,0,false):bank,width,!chase)
   }
   center(dt:number,expert:boolean){
-    if(this.looking(expert))return
+    if(this.looking(expert)){this.returningView=false;return}
     this.anchor=undefined
+    const steering=this.cursor.active&&!expert
     if(this.relative){
       const home=new Quaternion(),r=this.relative.angleTo(home)
-      if(r<.0005){this.resetLook();return}
-      this.relative.slerp(home,Math.min(1-Math.exp(-dt*16),10*dt/r))
+      const remaining=centerFraction(r,dt,steering)
+      if(!remaining){this.resetLook();return}
+      this.relative.slerp(home,1-remaining)
     }
-    if(this.look[0]||this.look[1])this.look=centerLook(this.look,dt)
+    if(this.look[0]||this.look[1])this.look=centerLook(this.look,dt,steering)
+    this.returningView=!!(this.relative||this.look[0]||this.look[1])
   }
   steer(a:Plane,expert:boolean,stick:Pair,follow?:Action,pad?:PadInput):Action{
     // Stick movement or yaw takes over steering. Triggers and face buttons
@@ -133,7 +148,8 @@ export class FlightControls {
     const vertical=this.axis('pull','dive')
     const bankKey=this.axis('bankRight','bankLeft')
     const level=this.keys.has('level')
-    const keyboard=this.override(expert)
+    const keyboard=this.override(expert)||(!expert&&this.axisTaps.size>0&&directionKeys.some(k=>this.axisTaps.has(k)))
+    this.axisTaps.clear()
     this.following=!!follow&&!keyboard&&!level&&!steering
     const returning=a.returnTurn||a.returnDive
     if(this.following||level||keyboard||returning)this.resetAim()

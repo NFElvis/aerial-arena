@@ -31,7 +31,7 @@ export function clearBoom(cam:PerspectiveCamera,a:Plane,pad:number){
 
 // Orbit the existing chase pose around the aircraft. At zero offset this
 // gives exactly the same lens, bank and framing, including during zoom.
-export type ViewAngles=[number,number]&{relative?:Quaternion}
+export type ViewAngles=[number,number]&{relative?:Quaternion,returning?:boolean}
 export function glanceFrom(cam:PerspectiveCamera,a:Plane,angles:ViewAngles,first:boolean){
   if(first){
     cam.quaternion.multiply(new Quaternion().setFromEuler(new Euler(-angles[1],angles[0],0,'YXZ')))
@@ -45,12 +45,26 @@ export function glanceFrom(cam:PerspectiveCamera,a:Plane,angles:ViewAngles,first
   clearBoom(cam,a,3.4)
   cam.quaternion.premultiply(delta)
 }
-export function centerLook(angles:[number,number],dt:number):[number,number]{
-  const r=Math.hypot(...angles)
-  if(r<.0005)return [0,0]
-  // Rate limit large returns and ease out the last few degrees.
-  const f=Math.max(Math.exp(-dt*16),1-10*dt/r)
-  return [angles[0]*f,angles[1]*f]
+// Integrate the constant-speed and damped parts of a return in the same
+// frame. The time to cross the join then does not depend on refresh rate.
+export function centerFraction(r:number,dt:number,steering=false){
+  if(r<.0005)return 0
+  const limit=steering?11.2:10,gain=steering?21:16
+  const knee=limit/gain,linear=Math.max(0,(r-knee)/limit)
+  const left=dt<=linear?r-limit*dt:Math.min(r,knee)*Math.exp(-gain*(dt-linear))
+  return left<.0005?0:left/r
+}
+export function centerLook(angles:[number,number],dt:number,steering=false):[number,number]{
+  const f=centerFraction(Math.hypot(...angles),dt,steering)
+  return f?[angles[0]*f,angles[1]*f]:[0,0]
+}
+
+// A held glance hides the aiming UI. On release, bring it back as soon as
+// the nose is well inside the lens, even while the last few degrees settle.
+export function sightReturning(angles:ViewAngles,cam:PerspectiveCamera){
+  if(!angles.returning)return false
+  const arc=angles.relative?2*Math.acos(Math.min(1,Math.abs(angles.relative.w))):Math.hypot(...angles)
+  return arc<cam.fov*Math.PI/180*.225*Math.min(1,cam.aspect)
 }
 
 // The nose stays on the camera's vertical centreline. The mount translates

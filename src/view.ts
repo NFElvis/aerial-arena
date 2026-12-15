@@ -7,8 +7,8 @@ import {ahead,position,orientation,openView,HZ,type Match,type Slot} from './cor
 import {overview,placeOverhead,type Overhead} from './overhead.ts'
 import {Rush} from './rush.ts'
 import {TargetView} from './targetView.ts'
-import {chase,escort,clearBoom,glanceFrom,type ViewAngles} from './chase.ts'
-import {steeringCue,type SkyCursor} from './steering.ts'
+import {chase,escort,clearBoom,glanceFrom,sightReturning,type ViewAngles} from './chase.ts'
+import {fitReturningCue,steeringCue,type SkyCursor} from './steering.ts'
 import {Effects} from './effects.ts'
 import {ground} from './terrain.ts'
 import {Atmosphere} from './atmosphere.ts'
@@ -161,7 +161,10 @@ export class View{
     }else{
       chase(cam,a,t,narrow,steady,first,inside,this.ride,airAtFocus.inside,handling?this.height:0)
       if(tracking)this.targetView.apply(cam,a,s.p[1-id],t,held,this.rivalVisible)
-      else if(glance)glanceFrom(cam,a,freeLook,first)
+      else if(glance){
+        glanceFrom(cam,a,freeLook,first)
+        if(!orbit&&live&&sightReturning(freeLook,cam))this.glance=false
+      }
     }
     if(!this.map){
       cam.near=flightNear(cam.position.y,inside,first?Infinity:cam.position.distanceTo(p))
@@ -172,6 +175,9 @@ export class View{
     if(live!==null&&(live?live.active:a.mouseAim)&&!this.glance&&!end&&(mode===0||first)){
       const nose=this.project(p.clone().addScaledVector(dir,2000))
       this.goal=steeringCue(a,this.width,this.height,mode,steady,nose,live)
+      // During the return the nose is away from centre. Trim only the
+      // projected line at the screen edge, preserving its true direction.
+      if(glance)fitReturningCue(this.goal,nose,this.width,this.height)
     }
     this.renderer.info.reset()
     this.relief=this.world(t,lens,this.quality,s,!!this.map,id,airAtFocus)

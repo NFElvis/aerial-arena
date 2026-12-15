@@ -1052,7 +1052,7 @@ const mouse=new FlightMouse(canvas,updateMouse,pausePilot,()=>labels.lock,()=>in
 function controlLabel(){
   if(watching())return ''
   if(view.targetView.active)return '目标视角'
-  if(controls.override(manual))return '键盘接管 · 环视'
+  if(controls.override(manual))return controls.look[0]||controls.look[1]?'键盘接管 · 环视':'键盘接管'
   if(keyset.has('look'))return '自由视角'
   if(padMode()){
     if(!flightPad.ready)return '请松开手柄按键并回中'
@@ -1069,7 +1069,7 @@ function pilotHint(normal:string){
   if(prefersPad())return '未检测到手柄，暂用键鼠  ·  连接后暂停再继续'
   if(mouse.state==='unsupported')return '当前浏览器仅支持窗口内操控'
   if(mouse.state==='failed')return '窗口内可操控  ·  按 '+labels.lock+' 尝试锁定鼠标'
-  return mouse.locked?normal:'按 '+labels.lock+' 或点击画面锁定鼠标  ·  Esc 暂停'
+  return mouse.locked?normal:'按 '+labels.lock+' 或点右上角锁定鼠标  ·  Esc 暂停'
 }
 function updateMouse(status:LockState){
   const visible=status!=='off'&&!clean
@@ -1077,7 +1077,7 @@ function updateMouse(status:LockState){
   const button=$<HTMLButtonElement>('lockMouse')
   const locked=status==='locked'
   if(locked||!visible)windowStart.accept()
-  else if(status==='ready'||status==='unsupported'||status==='pending')windowStart.reset()
+  else if(status==='ready'||status==='unsupported')windowStart.reset()
   show('windowStart',windowStart.waiting&&!view?.targetView.active)
   canvas.classList.toggle('unlocked',status!=='off'&&!locked)
   button.disabled=locked||status==='pending'||status==='unsupported'
@@ -1131,14 +1131,18 @@ canvas.onmousemove=e=>{
 function releaseKey(code:string){
   const command=pressed.get(code)
   if(!command)return
+  const looking=controls.looking(manual)
   pressed.delete(code)
   if(!Array.from(pressed.values()).includes(command))keyset.delete(command)
+  if(looking!==controls.looking(manual))mouse.motion.reset()
   if(command==='rear')dirty=true
 }
 function press(code:string,id:Binding){
   if(pressed.has(code))return
   pressed.set(code,id)
+  const looking=controls.looking(manual)
   controls.down(id,manual)
+  if(looking!==controls.looking(manual))mouse.motion.reset()
   if(id==='rear')dirty=true
   if(id==='pause'){dialog('paused');return}
   if(id==='photo'){photo();return}
@@ -1182,9 +1186,9 @@ canvas.onmousedown=e=>{
   }
   if(!driving()||touch)return
   e.preventDefault()
-  if(e.button===0&&!mouse.locked&&(mouse.captureOnClick||windowStart.waiting)){
-    if(mouse.captureOnClick)mouse.request()
-    windowStart.accept();show('windowStart',false)
+  if(e.button===0&&windowStart.activate(mouse)){
+    show('windowStart',false)
+    if(!mouse.locked)say('已启用窗口操控  ·  '+labels.lock+' 锁定鼠标',1650)
     return
   }
   const code='Mouse'+e.button,id=bindingFor(bindings,code,false)
