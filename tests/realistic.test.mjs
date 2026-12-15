@@ -6,8 +6,8 @@ import {trimStart,stallSpeed} from '../src/aero.ts'
 import {configure,fromLink} from '../src/catalog.ts'
 import {FlightControls} from '../src/controls.ts'
 import {fleet,jetIds} from '../src/fleet.ts'
-import {sectionAt} from '../src/planform.ts'
-import {chase} from '../src/chase.ts'
+import {sectionAt,wings} from '../src/planform.ts'
+import {chase,reviewBlend} from '../src/chase.ts'
 import {compile} from '../src/brain.ts'
 import {practicePoint} from '../src/chapters.ts'
 import {exhibition} from '../src/exhibition.ts'
@@ -148,6 +148,42 @@ test('1280 × 720 追尾对照试飞中，五架机两套规则的翼尖均在�
       }
     }
     assert.ok(bottom<600,jet+' '+mode+' '+bottom)
+  }
+})
+test('石峰回放两侧机翼留在底栏之上，接管只改变构图，镜头方向与实飞相同',()=>{
+  const frames=exhibition(0,configure({physics:'realistic',map:'pillars'}))
+  assert.ok(frames.length>1849)
+  assert.equal(reviewBlend(true,false),1)
+  assert.equal(reviewBlend(true,true),0)
+  assert.equal(reviewBlend(false,false),0)
+  for(const [width,h,top] of [[1280,720,604],[960,540,430]]){
+    const camera=()=>new PerspectiveCamera(56,width/h,.34,42000)
+    const cam=camera()
+    let lowest=0
+    for(const s of frames.slice(0,-1))for(const a of s.p){
+      chase(cam,a,s.tick/HZ,1,false,false,false,1,0,h,reviewBlend(true,false))
+      cam.updateProjectionMatrix();cam.updateMatrixWorld()
+      const q=orientation(a),p=position(a)
+      for(const [x,front,rear,y] of wings[a.jet])for(const side of [-1,1])for(const z of [front,rear]){
+        const tip=new Vector3(x*side,y,z).applyQuaternion(q).add(p).project(cam)
+        lowest=Math.max(lowest,h*(1-tip.y)/2)
+      }
+    }
+    assert.ok(lowest<top-8,lowest+' / '+top)
+    const a=frames[1849].p[0],reference=camera(),original=clone(frames[1849])
+    chase(reference,a,1849/HZ,1,false,false)
+    let previous=Infinity
+    for(let i=0;i<=21;i++){
+      const blend=reviewBlend(false,false,i/HZ)
+      chase(cam,a,1849/HZ,1,false,false,false,1,0,h,blend)
+      const gap=cam.position.distanceTo(reference.position)
+      assert.ok(cam.quaternion.angleTo(reference.quaternion)<1e-6)
+      assert.ok(gap<=previous+1e-7)
+      if(i===0)assert.ok(gap>2)
+      if(i===21)assert.equal(gap,0)
+      previous=gap
+    }
+    assert.deepEqual(frames[1849],original)
   }
 })
 test('自编程序与键盘可给出相同的机身输入，按相同的飞行规则推进',async()=>{

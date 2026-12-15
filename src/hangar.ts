@@ -93,6 +93,7 @@ export function hangar(saved:string,save:(config:Setup)=>void,preview:(config:Se
           // A first visit via the equipment tab can load the environment
           // after the comparison. Refresh its lighting without changing tabs.
           posterReady=false
+          partial.clear()
           if(node('allJets').offsetWidth)paintChart()
         })
         studio.show(kit,side==='red')
@@ -129,26 +130,33 @@ export function hangar(saved:string,save:(config:Setup)=>void,preview:(config:Se
   const poster=node('fleetPoster') as HTMLCanvasElement
   const saveChart=node('saveChart') as HTMLAnchorElement
   let posterReady=false,revision=0,download=''
+  // Keep unfinished portraits across a quick tab switch. The complete
+  // poster owns the pixels after the last tile, so free the extra canvases.
+  const partial=new Map<Airframe,HTMLCanvasElement>()
   async function paintChart(){
     const current=++revision
-    const tiles=new Map<Airframe,HTMLCanvasElement>()
-    if(download)URL.revokeObjectURL(download)
+    if(download){URL.revokeObjectURL(download);download=''}
     saveChart.removeAttribute('href')
-    saveChart.textContent='生成中…'
-    lineup(poster,undefined,realistic)
+    const progress=()=>{saveChart.textContent='准备机型 '+partial.size+' / '+jetIds.length}
+    progress()
+    lineup(poster,key=>partial.get(key),realistic)
     // Paint the controls and silhouettes first. Never block navigation on
     // the other four models or encode a partial picture for download.
     for(const id of jetIds){
+      if(partial.has(id))continue
       await new Promise<void>(done=>requestAnimationFrame(()=>done()))
       if(current!==revision||!node('allJets').offsetWidth)return
       if(!studio&&!unavailable)paintModel()
       if(!studio||unavailable)break
       try{
-        tiles.set(id,studio.portrait(id))
-        lineup(poster,key=>tiles.get(key),realistic)
+        partial.set(id,studio.portrait(id))
+        lineup(poster,key=>partial.get(key),realistic)
+        progress()
       }catch{lineup(poster,undefined,realistic);break}
     }
     if(current!==revision)return
+    partial.clear()
+    saveChart.textContent='正在生成图片'
     posterReady=true
     poster.toBlob(blob=>{
       if(current!==revision)return

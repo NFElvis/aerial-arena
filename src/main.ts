@@ -4,6 +4,7 @@ import {comparison,examples} from './compare.ts'
 import {interpolate} from './interpolate.ts'
 import {exampleFor} from './legacy.ts'
 import {FlightControls,followVisible} from './controls.ts'
+import {reviewBlend} from './chase.ts'
 import {inSight} from './sight.ts'
 import {FlightPad,standardPad} from './gamepad.ts'
 import {bindingFor,fromSaved,saveBindings,legends,type Binding} from './bindings.ts'
@@ -46,6 +47,7 @@ let modal='',game=false,loading=false,paused=false,replay=false,autoFollow=false
 let noticeJob=0,cycle=0
 let hideControls=0
 let camera=0,focus:Slot=0,speed=1,lastTime=0,accumulator=0,readyAt=-1,calculating=false
+let chaseEntry=-Infinity
 const flightPad=new FlightPad()
 const controls=new FlightControls(),keyset=controls.keys,dest=controls.cursor
 let shoot=false,track=false,decoy=false,refill=false,tap=false,launchTap=false
@@ -464,15 +466,23 @@ const sources:[string,string]=[exampleFor(0,read('code0',EXAMPLE),EXAMPLE),examp
 const drafts=[...sources]
 const editor=$<HTMLTextAreaElement>('source')
 const status=(s:string)=>write('status',s)
+function fieldGuide(active:boolean){
+  $('fieldsBtn').setAttribute('aria-pressed',String(active))
+  write('fieldsBtn',active?'编辑':'速查')
+  $('workshop').classList.toggle('fieldsOpen',active)
+}
+btn('fieldsBtn',()=>fieldGuide(!$('workshop').classList.contains('fieldsOpen')))
 function selectSlot(i:Slot){
   slot=i;editor.value=drafts[i]
+  fieldGuide(false)
   $('slotA').classList.toggle('active',i===0);$('slotB').classList.toggle('active',i===1)
+  $('slotA').setAttribute('aria-pressed',String(i===0));$('slotB').setAttribute('aria-pressed',String(i===1))
   status(drafts[i]===sources[i]?'':'草稿未保存')
 }
 btn('editorBtn',()=>{dialog('workshop');selectSlot(slot)})
 btn('slotA',()=>selectSlot(0));btn('slotB',()=>selectSlot(1))
 editor.oninput=()=>{drafts[slot]=editor.value;status('草稿未保存')}
-btn('example',()=>{editor.value=drafts[slot]=samples[slot];status('已载入示例，检验通过后可保存')})
+btn('example',()=>{fieldGuide(false);editor.value=drafts[slot]=samples[slot];status('已载入示例，检验通过后可保存')})
 let validating=false
 async function validate(pair=false){
   if(validating)return false
@@ -536,6 +546,7 @@ function fail(e:unknown){
 const frame=()=>new Promise<void>(r=>{requestAnimationFrame(()=>r());setTimeout(r,80)})
 async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*3000),branch?:number,preview?:'compare'|FlightRoute|'trial',link?:URLSearchParams,selected?:Setup){
   if(loading)return
+  chaseEntry=branch!==undefined&&watching()&&camera===0&&!clean?branch:-Infinity
   if(branch!==undefined)fitting=false
   beforeReplay=undefined
   outro=0;loading=true;stopWorkers()
@@ -933,7 +944,7 @@ function draw(){
   // Do not flash an AI's internal steering cue on and off in a replay.
   const recordedCursor=run.free||demo||run.pilots[focus]==='user'&&s.tick>=(run.takenAt??0)
   view.draw(rendered,run.frames,focus,camera,orbit,input('stable').checked,controls.viewAngles(rendered.p[focus]),replay?.53:outro,driving()?dest:recordedCursor?undefined:null,
-    !paused&&!loading&&!modal&&input('groundMotion').checked,renderTick,handling&&!clean,!clean,targetHeld())
+    !paused&&!loading&&!modal&&input('groundMotion').checked,renderTick,reviewBlend(watching(),clean,(renderTick-chaseEntry)/HZ),!clean,targetHeld())
   if(wasTracking!==view.targetView.active)show('windowStart',windowStart.waiting&&!view.targetView.active)
   hud.draw(rendered,view,focus,camera,names(),watching(),replay,clean,run.frames,autoFollow,input('fps').checked?fps:0,touch&&!watching(),controlLabel(),showCue(),tracking||input('flightPath').checked,
     keyset.has('ease')&&!keyset.has('level'),handling,gesture,indicators,padMode())

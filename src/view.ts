@@ -96,7 +96,7 @@ export class View{
     n.applyMatrix4(cam.projectionMatrix)
     return {x:(n.x+1)*.5*this.width,y:(1-n.y)*.5*this.height,back}
   }
-  draw(s:Match,history:Match[],id:Slot,mode:number,orbit:number,steady:boolean,freeLook:ViewAngles=[0,0],outro=0,live?:SkyCursor|null,inMotion=false,renderTick=s.tick,handling=false,showGuides=false,held=false){
+  draw(s:Match,history:Match[],id:Slot,mode:number,orbit:number,steady:boolean,freeLook:ViewAngles=[0,0],outro=0,live?:SkyCursor|null,inMotion=false,renderTick=s.tick,review=0,showGuides=false,held=false){
     const a=s.p[id],t=renderTick/HZ
     // A seek can jump directly into a different cloud bank. Camera,
     // lighting and trails must all use the weather at the requested time.
@@ -163,7 +163,7 @@ export class View{
       clearBoom(cam,a,5)
       cam.lookAt(p.clone().addScaledVector(dir,1.9))
     }else{
-      chase(cam,a,t,narrow,steady,first,inside,this.ride,airAtFocus.inside,handling?this.height:0)
+      chase(cam,a,t,narrow,steady,first,inside,this.ride,airAtFocus.inside,this.height,review)
       if(tracking)this.targetView.apply(cam,a,s.p[1-id],t,held,this.rivalVisible)
       else if(glance){
         glanceFrom(cam,a,freeLook,first)

@@ -84,7 +84,7 @@
 <div id="allJets" hidden>
 <div class="tableScroll"><div class="tableInner"><canvas id="fleetPoster" role="img" aria-label="五架战机的模型、速度上限、首秒转向、滚转速度与连续加力对比"></canvas>
 <div id="posterPicks"></div></div></div>
-<div class="chartTools"><span id="chartHelp"></span><a id="saveChart" download="苍穹竞技场-五机对比.jpg">保存对比图</a><button id="returnJets">返回机库</button></div>
+<div class="chartTools"><span id="chartHelp"></span><a id="saveChart" aria-live="polite" download="苍穹竞技场-五机对比.jpg">保存对比图</a><button id="returnJets">返回机库</button></div>
 </div>
 <div class="arenaGrid" id="mapChoices" role="group" aria-label="选择地图"></div>
 <div class="areaCaption"><span id="mapNote"></span></div>
@@ -243,16 +243,26 @@
 <button id="editorBtn" class="wide"><svg><use href="#code"/></svg>自定义程序</button></section>
 <section id="workshop" hidden>
 <label>BOT &nbsp; / &nbsp; JAVASCRIPT</label><h2>自定义程序</h2>
-<div class="tabs"><button id="slotA">程序 A</button><button id="slotB">程序 B</button><button id="example">载入示例</button></div>
+<div class="tabs"><button id="slotA">程序 A</button><button id="slotB">程序 B</button><button id="fieldsBtn" aria-controls="fields" aria-pressed="false">速查</button><button id="example">载入示例</button></div>
 <div class="grid">
-<textarea spellcheck="false" aria-label="Bot 代码" id="source"></textarea>
-<aside><h3>编写自动驾驶程序</h3><p>粘贴完整的 JavaScript 函数。每秒调用 10 次，输入是当前对局状态，返回本次操作。</p>
-<p><code>view.self / other</code> 双方状态<br><code>target.right / up</code> 相对角度（弧度）<br><code>target.range</code> 两机距离<br><code>time</code> 已过秒数<br><code>clearance</code> 当前离地高度<br><code>obstacleAhead</code> 前方障碍或 null</p>
-<p><code>view.self.jet / view.other.jet</code> 双方机型<br><code>right / up / thrust / roll</code> 取 −1 到 1<br><code>boost / fire</code> 取 true 或 false<br><code>missile / flare / reload</code> 导弹、诱饵、装填<br><code>locked / incoming / inRange</code> 锁定、来袭、准星提示<br><code>linked / self.channel</code> 续引状态与剩余帧数<br><code>self.heat / self.charge</code> 热量 / 蓄能帧数<br><code>incomingRange</code> 最近来袭距离或 null</p>
-<p>「我来挑战」和「A 对战 B」会先试飞前 2 秒，通过后保存到本浏览器。刷新会丢失未保存的草稿。</p>
+<textarea spellcheck="false" autocapitalize="off" autocomplete="off" wrap="soft" aria-label="Bot 代码" id="source"></textarea>
+<aside id="fields" aria-label="程序字段速查" tabindex="0">
+<h3>编写自动驾驶程序</h3>
+<p>粘贴完整的 JavaScript 函数。每秒调用 10 次，从 <code>view</code> 读取下列信息，返回本次操作。</p>
+<h4>视野和位置</h4>
+<p><code>visible</code> 能否看见对手<br><code>self / other</code> 本机与对手的公开信息<br><code>lastSeen</code> 上次所见，最多保留 4 秒<br><code>target.right / up</code> 相对角度（弧度）<br><code>target.range</code> 距离（米）</p>
+<p class="fieldNote">失去视野后，对手坐标为 <code>null</code>。有记录时 <code>target</code> 指向最后位置，记录消失后请自行飞行。</p>
+<h4>飞行和地形</h4>
+<p><code>self.jet / other.jet</code> 双方机型<br><code>self.y / self.z</code> 高度与纵向坐标（米）<br><code>self.speed / self.vy</code> 速度与升降率（米/秒）<br><code>self.pitch</code> 俯仰角（弧度）<br><code>self.stall / self.sustained</code> 失速程度与持续过载<br><code>clearance / terrainAhead</code> 离地高度与前方地面高度<br><code>obstacleAhead</code> 前方障碍或 null<br><code>time</code> 已过秒数</p>
+<h4>返回操作</h4>
+<p><code>right / up / thrust / roll</code> 取 −1 到 1<br><code>boost / fire</code> 取 true 或 false<br><code>missile / flare / reload</code> 导弹、诱饵、装填</p>
+<h4>对局状态</h4>
+<p><code>self.hitAge / other.hitAge</code> 距上次受损秒数<br><code>locked / incoming / inRange</code> 锁定、来袭、准星提示<br><code>linked / self.channel</code> 续引状态与剩余帧数<br><code>self.heat / self.charge</code> 热量与蓄能帧数<br><code>incomingRange</code> 最近来袭距离或 null</p>
 </aside></div>
+<div id="workActions">
 <div id="status" aria-live="polite"></div>
 <div class="flex"><button id="testBtn">检验并保存</button><button id="testFly">我来挑战</button><button id="testPair" class="orange">A 对战 B</button></div>
+</div>
 </section>
 <section id="paused" hidden><label>FLIGHT &nbsp; / &nbsp; PAUSED</label><h2>已暂停</h2>
 <button class="wide orange" id="resume">继续飞行</button>
