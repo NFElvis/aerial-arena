@@ -10,7 +10,7 @@ import {bindingFor,fromSaved,saveBindings,legends,type Binding} from './bindings
 import {keyEditor,updateGuide} from './keyEditor.ts'
 import {pointerBank} from './steering.ts'
 import {FlightMouse,WindowStart,type LockState} from './mouseLock.ts'
-import {flyTour,flightRoute,trackingCue,powerCue,type FlightRoute} from './tour.ts'
+import {flyTour,flightRoute,trackingCue,powerCue,handoffCue,type FlightRoute} from './tour.ts'
 import {rangeStatus,capacity,arenas,arenaIds,fromLink,missiles,configure,kitName,type Setup} from './catalog.ts'
 import {hangar} from './hangar.ts'
 import {clipPosition,difficulties,duelOpening,exhibition,exhibitionPilots,playerOpening} from './exhibition.ts'
@@ -924,9 +924,9 @@ function draw(){
   const fraction=accumulator/STEP
   const rendered=paused||modal||loading?s:interpolate(run.frames[s.tick-1],s,fraction)
   const renderTick=rendered===s?s.tick:s.tick-1+fraction
-  const tracking=tour?.route==='tracking'||tour?.route==='bank'||tour?.route==='power'||tour?.route==='ridge'
+  const tracking=tour?.route==='tracking'||tour?.route==='bank'||tour?.route==='power'||tour?.route==='ridge'||tour?.route==='handoff'
   const gesture=tour?.route==='ridge'?(s.tick<15*HZ?'快速上下拉':s.tick<16.25*HZ?'向下拉':'鼠标静止'):
-    tour?.route==='power'?powerCue(s.tick):tracking?trackingCue(s.tick,tour?.route==='bank'):''
+    tour?.route==='handoff'?handoffCue(s.tick):tour?.route==='power'?powerCue(s.tick):tracking?trackingCue(s.tick,tour?.route==='bank'):''
   const handling=tracking||tour?.route==='handling'
   const indicators=driving()&&focus===livePlayer?cockpitIndicators(rendered,focus):undefined
   const wasTracking=view.targetView.active

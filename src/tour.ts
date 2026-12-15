@@ -53,6 +53,7 @@ const faults:Record<keyof typeof faultTitles,Component|null>={
   intact:null,leftWing:'port',rightWing:'starboard',powerLoss:'engine',tailLoss:'tail',hullLoss:'hull'
 }
 const routeTitles={...faultTitles,tour:'低空试飞',skim:'超低空',cloud:'穿云试飞',speed:'高速试飞',handling:'操控对照',
+  handoff:'隼影 · 键鼠交接',
   tracking:'隼影 · 鼠标试飞',power:'隼影 · 满油门试飞',ridge:'隼影 · 雪峰试飞',bank:'隼影 · 连续转向',survey:'高空俯冲',edge:'高速回场',boundary:'隼影 · 空域边界',loop:'垂直回环'}
 export type FlightRoute=keyof typeof routeTitles
 export function flightRoute(input?:string|null):FlightRoute{
@@ -73,6 +74,8 @@ function itinerary(frames:Match[],route:FlightRoute,chapters:number[]){
     ?[['start','rise','pass','level'],['对准雪峰','低空辅助','越过山脊','收稳']]
     :route==='power'
     ?[['eight','reverse','pull','stop'],['高速跟踪','连续反打','大坡度转弯','松手收稳']]
+    :route==='handoff'
+    ?[['turn','cross','keys','quick'],['横拉下压','倒飞反打','键鼠交接','高速连打']]
     :route==='tracking'
     ?[['sweep','diagonal','reverse','fine'],['横拉','斜下拉','连续反打','微调']]
     :route==='bank'
@@ -229,6 +232,47 @@ export function powerCue(tick:number){
   }
   return '鼠标静止'
 }
+// Frame numbers are fixed simulation ticks. All chapters share one flight,
+// including the kinetic state at key release and the speed gained in a dive.
+type Gesture=[number,number,number,number,string,('dive'|'pull')?]
+const handoffInputs:Gesture[]=[
+  [30,9,250,0,'向右横拉'],[74,9,0,210,'横拉后下压'],
+  [198,9,-360,0,'向左横拉'],[240,9,0,300,'深压机头'],[273,9,510,-215,'右上反打'],
+  [436,9,-260,0,'向左横拉'],[460,42,0,0,'W 下压','dive'],[502,5,140,-40,'松开 W · 鼠标向右'],
+  [625,48,0,0,'S 拉起','pull'],[673,5,-110,-107,'松开 S · 鼠标向左'],
+  [775,9,240,0,'向右横拉'],[820,9,-425,0,'向左反打'],[860,9,350,0,'再向右反打']
+]
+export function handoffCue(tick:number){
+  for(let i=handoffInputs.length-1;i>=0;i--){
+    const [start,duration,,,label,key]=handoffInputs[i]
+    if(tick<=start)continue
+    if(tick<=start+duration)return label
+    if(!key&&tick<=start+46)return label+(label.startsWith('松开')?'':' · 鼠标已停')
+    return '鼠标静止'
+  }
+  return '平飞'
+}
+function handoffTour(){
+  const s=create(true,92,{map:'coast',physics:'realistic',blue:{jet:'falcon'}})
+  const a=s.p[0],c=new FlightControls()
+  a.y=2250;a.z=2375;a.speed=175
+  c.lever=a.throttle=a.lever=1
+  trimStart(a)
+  const frames=[clone(s)]
+  while(s.tick<17*HZ){
+    const action=handoffInputs.find(([start,duration])=>s.tick>=start&&s.tick<start+duration)
+    if(action){
+      const [,duration,dx,dy,,key]=action
+      if(key)c.down(key,false)
+      else c.pointer(a,dx/duration,dy/duration,720,1,0,false,true,1280)
+    }
+    step(s,[c.steer(a,false,[0,0]),{}])
+    if(action?.[5]&&s.tick===action[0]+action[1])c.keys.delete(action[5])
+    frames.push(clone(s))
+  }
+  return itinerary(frames,'handoff',[0,186,420,762])
+}
+
 // One short flight through the same controls as the full-power benchmarks.
 // Only the initial trim is authored. Every frame can become live practice.
 function powerTour(){
@@ -419,6 +463,7 @@ export function flyTour(route:FlightRoute,config:Selection){
   if(route==='boundary')return boundaryTour()
   if(route==='ridge')return ridgeTour()
   if(route==='power')return powerTour()
+  if(route==='handoff')return handoffTour()
   if(route==='tracking'||route==='bank')return trackingTour(route)
   if(Object.hasOwn(faults,route))return componentTour(route as keyof typeof faults)
   if(route==='loop'||route==='edge')return manoeuvre(route,config)

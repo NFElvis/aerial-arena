@@ -237,7 +237,13 @@ function cursorDemand(a:Plane,side:number,bank:number,upright:number,cosPath:num
   // normal mouse reversal assumes positive lift. Let the body-axis
   // controller track the new destination while that assumption recovers.
   const handoff=smooth((.92-a.directAge)/.25)
-  const reversal=(1-.8*handoff)*Math.max(brake,(1-arc)*smooth((Math.abs(side)-.8)/2)*smooth(opposing*3))
+  // After a banked push the nose may already be travelling toward the
+  // new ring while the path still lags behind. Ease the push sooner and
+  // share the correction with the pedals as the wing comes back through.
+  // Keep fine adjustments and an upward pull out of that extra unloading.
+  const crossed=handoff*smooth((-a.alpha-.012)/.12)*smooth((opposing-.05)/.34)*smooth((Math.abs(x)-.038)/.085)
+  const release=1-.8*handoff+crossed*(.28*smooth(1-y/.072)-.04)
+  const reversal=release*Math.max(brake,(1-arc)*smooth((Math.abs(side)-.8)/2)*smooth(opposing*3))
   // As we unbank, yaw can lift the nose above the requested line.
   // Reserve enough pitch control to hold height through the crossover.
   const above=a.jet==='falcon'?smooth(-y/.017):0
@@ -254,9 +260,9 @@ function cursorDemand(a:Plane,side:number,bank:number,upright:number,cosPath:num
   const crossing=Math.max(0,Math.sign(side)*a.rollVelocity*upright)
   const nextBank=opposing-.055*counter*crossing*(1-.66*above)
   return {
-    goal:target*(1-brake),arc,counter:counter*(1-handoff),handoff,
+    goal:target*(1-brake),arc,counter:counter*(1-handoff),handoff,pedal:crossed,
     normal:clip(normal+(unload-normal)*reversal*(1-.09*counter),low,high),
-    rudder:rudder*(1-reversal*smooth((nextBank-.09)/.55)*(1-.38*counter))
+    rudder:rudder*(1+(x*rudder>0?.6*crossed:0))*(1-reversal*smooth((nextBank-.09)/.55)*(1-.38*counter))
   }
 }
 
@@ -354,9 +360,11 @@ function instructor(a:Plane,c:Request,dt:number){
     const rate=a.jet==='falcon'&&(c.rudder||Math.abs(a.pedal)>.001)?16:11*s.response
     a.rudder+=(c.rudder-a.rudder)*(1-Math.exp(-dt*rate))
   }
-  // Explicit pedal input only. The mouse instructor supplies its own trim.
+  // Use the same pedal travel as a key press during a loaded handoff.
+  // Explicit input wins. Ordinary mouse steering still uses only trim.
   if(a.jet==='falcon'){
-    a.pedal+=(c.rudder-a.pedal)*(1-Math.exp(-dt*16))
+    const foot=c.rudder||(cursor&&a.rudder*a.lookX>0?cursor.pedal*a.rudder:0)
+    a.pedal+=(foot-a.pedal)*(1-Math.exp(-dt*16))
     if(Math.abs(a.pedal)<1e-6)a.pedal=0
   }
   a.rollInput=clip(rollRate/maxRoll)
