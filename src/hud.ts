@@ -3,7 +3,8 @@ import {EASE_LIMIT,liftLimit,lowSpeed} from './flight.ts'
 import {iconPaths} from './planform.ts'
 import {damageFocus,partName,statusLine,worstPart} from './damage.ts'
 import {arenas,guns,missiles,channelWidth,rangeStatus,LINK_TICKS,CHARGE_TICKS} from './catalog.ts'
-import {ahead,clamp,orientation,position,relative,inZone,openView,toDeg,HZ,LIMIT,CEILING,type Match,type Slot} from './core.ts'
+import {ahead,clamp,orientation,position,relative,inZone,toDeg,HZ,LIMIT,CEILING,type Match,type Slot} from './core.ts'
+import {inSight,lastContact,memorySeconds} from './sight.ts'
 import {cockpitIndicators,type CockpitIndicators} from './cockpitAlerts.ts'
 import {type View,views} from './view.ts'
 import {mapRadius,ValleyChart} from './contours.ts'
@@ -49,7 +50,7 @@ export class Hud {
     const g=this.ctx,w=view.width,h=view.height,mid=w/2,small=w<820||h<500,tiny=w<540
     g.clearRect(0,0,w,h)
     if(hidden)return
-    const a=s.p[id],b=s.p[1-id],t=s.tick/HZ,r=relative(a,b),aim=inZone(a,b)
+    const a=s.p[id],b=s.p[1-id],t=s.tick/HZ
     const ui=clamp(h/810,.75,1.35)
     function text(str:string,x:number,y:number,sz=14,c=ice,align:CanvasTextAlign='center',mono=false){
       g.fillStyle=c;g.font='bold '+sz+'px '+(mono?'Consolas,monospace':'"Microsoft YaHei UI",sans-serif')
@@ -97,7 +98,11 @@ export class Hud {
       g.shadowBlur=0;g.shadowOffsetY=0;return
     }
     const gun=guns[a.gun],m=missiles[a.missile]
-    const locked=a.lock===m.lock
+    const masked=!s.free&&camera!==2&&!(view.rivalVisible??inSight(a,b))
+    const last=masked?lastContact(s,id):null
+    const point=masked?last:b
+    const r=relative(a,point??a),aim=!masked&&inZone(a,b)
+    const locked=!masked&&a.lock===m.lock
     const relay=a.missile==='relay'&&a.flight>0
     const signal=a.channel===LINK_TICKS?'续引中':a.channel?'返回蓝框':'失联直飞'
     const channelColor=!a.channel?red:a.channel<LINK_TICKS?warm:'#89eaff'
@@ -107,7 +112,6 @@ export class Hud {
     const {alert,incoming,clearance,hazard,steep,low,stressed}=indicators??cockpitIndicators(s,id)
     const valley=a.map==='pillars'
     const edge=boundaryState(a)
-    const masked=!s.free&&camera!==2&&!(view.rivalVisible??openView(a,b))
     const cue=preview&&!s.free&&!masked?leadCue(a,b,view,camera,watch):undefined
     const slow=lowSpeed(a)
     if(!s.free){
@@ -162,7 +166,7 @@ export class Hud {
       // labels and the dotted pointer line yield space to the gauges.
       const offset=Math.min(312*ui,w*.326)
       const iy=(camera===0?.412:.5)*h+(small?Math.min(48,h*.13):70)
-      if(!view.glance&&!s.free&&a.missile==='relay'&&(a.channel>0||a.lock>0)){
+      if(!view.glance&&!s.free&&!masked&&a.missile==='relay'&&(a.channel>0||a.lock>0)){
         // Draw the actual game focus boundary at the marked avatar's depth.
         // Remain registered during zoom, banking and offset chase cameras.
         const basis=orientation(a),rad=channelWidth('relay'),center=position(a)
@@ -349,7 +353,7 @@ export class Hud {
     }
     if(!s.free){
       if(masked){
-        text(valley?'山体遮挡':'地形遮挡',mid,Y+(small?52:watch?80:69),small?12:14,'#ffd9a4')
+        text(last?'失去视野  ·  '+last.age.toFixed(1)+' 秒前':'未发现对手',mid,Y+(small?52:watch?80:69),small?12:14,'#ffd9a4')
       }else marker(1-id)
       if(camera===2)marker(id)
     }
@@ -450,13 +454,19 @@ export class Hud {
           line(cx+x*radius,cy+y*radius,cx+x*(radius-4),cy+y*(radius-4),'#a5eaffae')
         }
         if(edge.clearance<range||edge.approaching)drawBoundaryChart(g,a,edge,cx,cy,radius,range,edgeColor)
-        const rr=radius*clamp(Math.hypot(b.x-a.x,b.z-a.z)/range,.12,.93)
         g.save();g.translate(cx,cy)
         g.rotate(a.yaw);text('N',0,-radius-10,11);g.restore()
         text('▲',cx,cy,14,id===0?blue:red)
-        if(!s.free){
+        if(!s.free&&point){
+          const rr=radius*clamp(Math.hypot(point.x-a.x,point.z-a.z)/range,.12,.93)
           const x=cx+Math.sin(r.right)*rr,y=cy-Math.cos(r.right)*rr
-          circle(x,y,4.4,masked?'#ffddbc':'#fff',masked?1.7:1.1,masked?'#0b202c':id===0?red:blue)
+          if(last){
+            g.save()
+            g.globalAlpha=1-.8*last.age/memorySeconds
+            g.setLineDash([3,2])
+            circle(x,y,6,'#ffce89',1.8)
+            g.restore()
+          }else circle(x,y,4.4,'#fff',1.1,id===0?red:blue)
         }
       }
       if(!small||!watch){
@@ -476,7 +486,7 @@ export class Hud {
         if(!s.free){
           const pulse=a.flareAge<decoySpan
           metric('诱饵',(pulse?'释放中':!a.flares?'用尽':cooldown(a.flareCD))+'  × '+a.flares,base,pulse?warm:a.flares?ice:red)
-          const distance=rangeStatus(a.missile,r.range)
+          const distance=masked?0:rangeStatus(a.missile,r.range)
           const status=relay?signal:a.flight>0&&!a.diverted?'飞行中':a.recycle?cooldown(a.recycle):locked?'已锁定':!a.rockets?'':distance<0?'过近':distance>0?'过远':''
           metric(m.name+(small?'':'导弹'),(status?status+'  ':'')+'× '+(a.rockets/m.cost)+(m.cost>1?'组':''),base-spacing,relay?channelColor:locked?warm:a.rockets?ice:red)
         }

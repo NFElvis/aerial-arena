@@ -3,7 +3,8 @@ import * as T from 'three'
 import {Jet,haloMap} from './jet.ts'
 import {FrameBudget} from './budget.ts'
 import {createWorld} from './world.ts'
-import {ahead,position,orientation,openView,HZ,type Match,type Slot} from './core.ts'
+import {ahead,position,orientation,HZ,type Match,type Slot} from './core.ts'
+import {inSight} from './sight.ts'
 import {overview,placeOverhead,type Overhead} from './overhead.ts'
 import {Rush} from './rush.ts'
 import {TargetView} from './targetView.ts'
@@ -110,8 +111,11 @@ export class View{
       held=false
       this.targetView.reset()
     }
-    this.rivalVisible=held?openView(a,s.p[1-id]):undefined
-    const tracking=!!this.rivalVisible||this.targetView.active
+    const seat=!s.free&&!end&&(!!live||mode===0||mode===3||mode===6)
+    this.rivalVisible=!seat||inSight(a,s.p[1-id])
+    const tracking=held&&this.rivalVisible||this.targetView.active
+    // On reacquisition no part of a ribbon may retrace a hidden flight.
+    const rivalSince=!seat?0:this.rivalVisible?s.sight?.since??s.tick:Infinity
     if(tracking)mode=0
     const first=mode===3||mode===6
     const inside=mode===6&&!orbit&&!end
@@ -200,7 +204,7 @@ export class View{
         this.scene.add(this.jets[j])
       }
       const jet=this.jets[j]
-      const visible=!(unit.life<=0&&end>.14)
+      const visible=(j===id||this.rivalVisible)&&!(unit.life<=0&&end>.14)
       const local=j===id?airAtFocus:this.weather.sample(unit),sky=this.weather.uniforms
       this.mistColor.copy(sky.cloudTop.value).lerp(sky.cloudShade.value,.13+.53*local.shade)
       jet.visible=visible&&!(first&&j===id&&!orbit&&!end)
@@ -219,10 +223,10 @@ export class View{
       for(let i=0;i<2;i++){
         const wake=this.wakes[j*2+i],sign=i===0?1:-1
         wake.visible=this.condensation&&jet.visible&&!end&&!this.map
-        if(wake.visible)wake.trace(history,s,j,sign,cam,this.weather,renderTick)
+        if(wake.visible)wake.trace(history,s,j,sign,cam,this.weather,renderTick,j===id?0:rivalSince)
       }
     }
-    this.fx.draw(s,history,lens,this.renderer.domElement.height,end)
+    this.fx.draw(s,history,lens,this.renderer.domElement.height,end,id,rivalSince)
     if(this.map)this.renderer.render(this.scene,lens)
     else{
       const flow=inMotion&&!steady&&!end&&!this.glance&&a.zoom<.02&&(mode===0||first)&&this.quality>0

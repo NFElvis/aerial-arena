@@ -4,6 +4,7 @@ import {comparison,examples} from './compare.ts'
 import {interpolate} from './interpolate.ts'
 import {exampleFor} from './legacy.ts'
 import {FlightControls,followVisible} from './controls.ts'
+import {inSight} from './sight.ts'
 import {FlightPad,standardPad} from './gamepad.ts'
 import {bindingFor,fromSaved,saveBindings,legends,type Binding} from './bindings.ts'
 import {keyEditor,updateGuide} from './keyEditor.ts'
@@ -848,6 +849,7 @@ function requestLaunch(){
   const a=state.p[focus],b=state.p[1-focus]
   if(a.rockets===0)say('导弹已耗尽',680)
   else if(a.recycle>0)say('导弹装填中',550)
+  else if(!inSight(a,b))say('对手不在视野内',720)
   else if(a.lock===missiles[a.missile].lock)launchTap=true
   else if(rangeStatus(a.missile,relative(a,b).range)<0)say('长空 · 目标过近',720)
   else if(rangeStatus(a.missile,relative(a,b).range)>0)say('目标过远',720)
@@ -1051,6 +1053,7 @@ const windowStart=new WindowStart()
 const mouse=new FlightMouse(canvas,updateMouse,pausePilot,()=>labels.lock,()=>input('rawMouse').checked)
 function controlLabel(){
   if(watching())return ''
+  if(state.p[focus].returnTurn||state.p[focus].returnDive)return '自动回场'
   if(view.targetView.active)return '目标视角'
   if(controls.override(manual))return controls.look[0]||controls.look[1]?'键盘接管 · 环视':'键盘接管'
   if(keyset.has('look'))return '自由视角'

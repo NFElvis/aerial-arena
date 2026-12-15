@@ -4,6 +4,7 @@ import {missiles,type Gun} from './catalog.ts'
 import {effectRate,impactEvents,effectSample,type Texture} from './impactAudio.ts'
 import {mixDefaults,outputGraph,type Group} from './mixer.ts'
 import {clamp,type Match,type Slot} from './core.ts'
+import {inSight} from './sight.ts'
 import {crossing,ground} from './terrain.ts'
 import {CockpitAudio,type AlertStatus} from './cockpitAudio.ts'
 import {LibraryPlayer} from './localPlayback.ts'
@@ -19,7 +20,7 @@ export function airMix(s:Match,id:Slot){
   const range=Math.max(1,Math.hypot(dx,dy,dz))
   const vx=b.vx-a.vx,vy=b.vy-a.vy,vz=b.vz-a.vz
   const speed=Math.hypot(vx,vy,vz)
-  const near=s.free?0:clamp(1-range/470,0,1)**2*clamp(speed/330,0,1)
+  const near=s.free||range>=470||!inSight(a,b)?0:clamp(1-range/470,0,1)**2*clamp(speed/330,0,1)
   const side=clamp((dx*Math.cos(a.yaw)-dz*Math.sin(a.yaw))/range)
   const approach=clamp(-(vx*dx+vy*dy+vz*dz)/(range*390))
   const under=a.map==='coast'&&a.x>crossing.left&&a.x<crossing.right&&a.y<crossing.deck?

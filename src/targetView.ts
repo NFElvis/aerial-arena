@@ -1,5 +1,6 @@
 import {Matrix4,Quaternion,Vector3,type PerspectiveCamera} from 'three'
-import {clamp,openView,position,type Plane} from './core.ts'
+import {clamp,position,type Plane} from './core.ts'
+import {inSight} from './sight.ts'
 import {clearBoom} from './chase.ts'
 import {fleet} from './fleet.ts'
 
@@ -47,7 +48,7 @@ export class TargetView {
 
   // Start from the regular chase pose on each draw. Interpolate the camera
   // orientation and its LOCAL offset, never the absolute position in space.
-  apply(cam:PerspectiveCamera,a:Plane,b:Plane,time:number,held:boolean,visible=held&&openView(a,b)){
+  apply(cam:PerspectiveCamera,a:Plane,b:Plane,time:number,held:boolean,visible=held&&inSight(a,b)){
     held=held&&visible
     if(!held&&!this.active)return
     const own=position(a)
