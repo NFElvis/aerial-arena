@@ -8,7 +8,7 @@ export const fleet={
     distance:1,tip:6.48,trailZ:3.39
   },
   wisp:{
-    code:'F-12',name:'飞萤',role:'轻巧型',design:'单发 · 鸭翼',color:'#50e1d5',
+    code:'F-12',name:'飞萤',role:'轻巧型',design:'单发 · 鸭翼',color:'#9ebeff',
     note:'轻推鼠标就能切进弯道，低速下依然灵巧。急转会较快消耗速度。',
     top:286,power:.86,thrust:.86,drain:24,charge:10.5,yaw:1.062,pitch:1,roll:1.19,response:1.31,grip:1.25,drag:1.54,low:5,voice:1.26,
     distance:.91,tip:6.04,trailZ:3.38
@@ -20,7 +20,7 @@ export const fleet={
     distance:1.08,tip:6.93,trailZ:5.16
   },
   orca:{
-    code:'H-36',name:'苍鲸',role:'重型',design:'宽翼 · 双尾撑',color:'#a7d985',
+    code:'H-36',name:'苍鲸',role:'重型',design:'宽翼 · 双尾撑',color:'#c5ced9',
     note:'转向有分量，加力持续最久。宽翼滑行稳，连续盘旋不易掉速。',
     top:309,power:.79,thrust:.93,drain:15,charge:7.4,yaw:1.01,pitch:1.01,roll:.75,response:.74,grip:.75,drag:.54,low:8,voice:.74,
     distance:1.18,tip:8.68,trailZ:2.34

@@ -4,9 +4,9 @@ import {arenas,kitName} from './catalog.ts'
 import {mapTrail,type Overhead} from './overhead.ts'
 import {boundaryLabel,boundaryState,drawPerimeter} from './boundary.ts'
 
-const colors=['#66e6ff','#ff8266']
-const ink='#031423'
-const white='#eefaff'
+const colors=['#9ebdff','#ff8266']
+const ink='#101621'
+const white='#fafaff'
 const tau=Math.PI*2
 const distance=(meters:number)=>meters>=1000?(meters/1000).toFixed(meters%1000?2:0)+' km':Math.round(meters)+' m'
 export function drawMap(g:CanvasRenderingContext2D,s:Match,history:Match[],map:Overhead,focus:Slot,names:string[],replay:boolean,time:string,fps:number){
@@ -25,8 +25,8 @@ export function drawMap(g:CanvasRenderingContext2D,s:Match,history:Match[],map:O
   function dot(x:number,y:number,r:number,c:string){
     g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,tau);g.fill()
   }
-  function panel(x:number,y:number,b:number,d:number,outline='#d2edff4a'){
-    g.beginPath();g.roundRect(x,y,b,d,5);g.fillStyle='#051726d9';g.fill()
+  function panel(x:number,y:number,b:number,d:number,outline='#e2edff4a'){
+    g.beginPath();g.roundRect(x,y,b,d,5);g.fillStyle='#0e1524c9';g.fill()
     g.strokeStyle=outline;g.lineWidth=1;g.stroke()
   }
   const ids:Slot[]=s.free?[0]:focus===0?[1,0]:[0,1]
@@ -102,7 +102,7 @@ export function drawMap(g:CanvasRenderingContext2D,s:Match,history:Match[],map:O
     panel(left-box*.5,y0-15,box,30)
     text(time,left-box*.28,y0+1,compact?14:17,white,'center',true)
     line(left-box*.065,y0-7,left-box*.065,y0+7,'#f3fbff64',1)
-    if(!tiny)text('间距',left-1,y0+1,11,'#c2deef')
+    if(!tiny)text('间距',left-1,y0+1,11,'#d1dcef')
     text(d,left+box*.5-11,y0+1,compact?13:15,white,'right',true)
     if(map.crossing){
       const {alpha,delta}=map.crossing

@@ -2,8 +2,8 @@ import {jetIds,fleet,type Airframe} from './fleet.ts'
 import {iconPaths} from './planform.ts'
 import {readout,ratingLimits} from './ratings.ts'
 
-// Render all five aircraft with the same camera angle and lights. The saved
-// chart and the clickable comparison in the hangar use the very same canvas.
+// The printable comparison and the inline table use the same measurements.
+// Generate the photographic tiles only when the player requests a download.
 export function lineup(out:HTMLCanvasElement,render?:(id:Airframe)=>HTMLCanvasElement|undefined,realistic=false){
   const maxima=ratingLimits(realistic)
   const W=out.width=1800,H=out.height=968
@@ -15,7 +15,7 @@ export function lineup(out:HTMLCanvasElement,render?:(id:Airframe)=>HTMLCanvasEl
     g.fillText(value,x,y)
   }
   const bg=g.createLinearGradient(0,0,W,H)
-  bg.addColorStop(0,'#17354e');bg.addColorStop(.4,'#081d32');bg.addColorStop(1,'#071628')
+  bg.addColorStop(0,'#24303a');bg.addColorStop(.4,'#111b22');bg.addColorStop(1,'#091117')
   g.fillStyle=bg;g.fillRect(0,0,W,H)
   const white='#f2f8ff',hint='#a8c2d8'
   g.fillStyle='#ff7841';g.fillRect(47,43,6,45)
@@ -27,8 +27,8 @@ export function lineup(out:HTMLCanvasElement,render?:(id:Airframe)=>HTMLCanvasEl
     const x=44+345*i,cx=x+166
     g.save();g.beginPath();g.roundRect(x,126,332,747,9);g.clip()
     const fill=g.createLinearGradient(0,126,0,873)
-    fill.addColorStop(0,'#1e3a51');fill.addColorStop(.47,'#152c41')
-    fill.addColorStop(.61,'#10263c');fill.addColorStop(1,'#112940')
+    fill.addColorStop(0,'#2c3c48');fill.addColorStop(.47,'#22303a')
+    fill.addColorStop(.61,'#18252e');fill.addColorStop(1,'#17232c')
     g.fillStyle=fill;g.fillRect(x,126,332,747)
     g.fillStyle=color;g.fillRect(x,126,332,4)
     const halo=g.createRadialGradient(cx,319,0,cx,319,199)

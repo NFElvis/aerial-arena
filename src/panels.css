@@ -1,0 +1,106 @@
+/* Shared typography and controls for flight and lobby menus. */
+#overlay{background:#03090e77;backdrop-filter:blur(7px);font-family:var(--sans);--line:var(--hair)}
+#panel{width:min(498px,93vw);max-height:91vh;padding:clamp(22px,4.5vh,42px) clamp(23px,3vw,40px);
+  background:linear-gradient(130deg,#19242cf7,#0d151cfb);border:1px solid #dce9ef29;border-radius:5px;
+  box-shadow:0 26px 85px #02060a73;scrollbar-color:#58636c #101820;scrollbar-width:thin;overscroll-behavior:contain}
+#panel>section:not([hidden]){animation:enterPanel .19s ease-out}
+@keyframes enterPanel{from{opacity:.25;transform:translateY(6px)}}
+#panel h2{display:flex;align-items:center;gap:.62em;letter-spacing:.045em;font-size:clamp(23px,3.4vh,34px);line-height:1.34;font-weight:600;margin:0 30px 1.05em 0}
+#panel h2:before{content:"";width:3px;height:.88em;background:var(--hot)}
+#panel h3{font-size:15px;color:#ccd5dd;margin:1.55em 0 .6em;font-weight:500}
+#closeBtn{right:17px;top:clamp(14px,3.2vh,32px);z-index:1;color:#c1cbd4;filter:none}
+#panel :is(button,select,input,a,summary):focus-visible{outline:2px solid #ffb893;outline-offset:2px}
+#panel :is(button,select,input,textarea){border-radius:3px}
+#panel .wide{border-color:#deedf326;font-weight:550;min-height:45px;letter-spacing:.04em}
+#panel .wide:not(.orange){background:#d9ebfb08}
+#panel .wide:not(.orange):hover{background:#d7eeff17}
+#panel .orange{min-height:46px}
+#panel .row{margin:0;padding:13px 0;gap:18px;font-size:15px;color:#e2e8ed}
+#panel p,#panel .row small,#panel .row:has(:checked) small{color:#b9c6d0;letter-spacing:.015em}
+#panel .row small{font-size:13px;line-height:1.52;max-width:34em}
+#panel label{font-family:var(--sans);font-size:14px;font-weight:500;letter-spacing:.04em;color:var(--mist)}
+#panel :is(input,select,summary){cursor:pointer}
+#panel select{background-color:#222e37;border-color:#f3fbff26;padding:7px 12px;color:#f2f7fa;font-size:14px}
+#panel select:hover{border-color:#fff6}
+#panel input[type=checkbox]{
+  appearance:none;display:flex;align-items:center;flex:none;position:relative;width:36px;height:20px;padding:3px;margin:0;
+  background:#46515a;border-radius:16px;transition:background .16s}
+#panel input[type=checkbox]:before{content:"";height:14px;width:14px;background:#fff;border-radius:50%;transition:transform .16s}
+#panel input[type=checkbox]:checked{background:#ef783d}
+#panel input[type=checkbox]:checked:before{transform:translateX(16px)}
+#panel input:disabled{opacity:.53;cursor:default}
+#panel input[type=range]{max-width:40%;accent-color:var(--hot)}
+#panel #keySettings svg:first-child,#panel #musicOpen svg:first-child,#rideValue,#musicPreview,#musicLibrary #musicStatus,#panel #soundtrackPicks summary span{color:#ffb188}
+#panel #keySummary,#musicSummary,.musicTop span,#musicDuration{color:#bcc9d2}
+#panel:has(#settings:not([hidden])){width:min(590px,94vw)}
+.settingTabs{margin:0 0 1.05em}
+.settingTabs button{min-height:43px;font-size:15px}
+.settingTabs button:hover{background:#fff1}
+#settings .done{margin-top:22px}
+#panel :is(.musicFiles,#voiceOptions){background:#090f1663;border-color:#fff2;border-radius:3px}
+#panel :is(#bindGroups button,#bindList button,#bindList kbd,#bindStatus,#alertHint,#alertSamples button,#alertSamples button:disabled,#bindHelp,#soundtrackPicks a){color:#d6dfe5}
+#panel #bindGroups [aria-pressed=true]{color:#fff;border-color:var(--hot);background:#ffffff08}
+#panel #bindFoot{background:#111a21}
+#panel #bindList kbd{background:#070d12}
+#panel #bindList .custom kbd{color:#ffbf99;border-color:#ff93544a}
+#panel .guide{margin:.65em 0 1em}
+#panel .guide span,#panel #bindStatus.listening{color:#ffb788}
+#help details{border-top:var(--hair)}
+#help summary{cursor:pointer;padding:14px 0;font-weight:550;font-size:15px;letter-spacing:.04em}
+#help summary::marker{color:var(--hot)}
+#help details[open] summary{color:#ffb58c}
+#help details[open] p:first-of-type{margin-top:0}
+#panel #help p{font-size:15px;line-height:1.8}
+.instrumentKey{display:grid;gap:1em;margin:.35em 0 1.18em}
+.instrumentKey>div{display:grid;grid-template-columns:48px 1fr;align-items:center;gap:1.16em}
+.instrumentKey svg,.instrumentKey i{width:48px;height:48px}
+.instrumentKey>div>svg{stroke-width:1.8}
+.instrumentKey .courseMark{color:#bad3ff}
+.instrumentKey span{color:#ced6df;font-size:14px;line-height:1.6;letter-spacing:.015em}
+.instrumentKey strong{color:#fff;font-weight:600;margin-right:.75em}
+#panel #readInstruments p{font-size:14px}
+#loading{background:#0b131afa}
+
+
+
+/* Optional photo studio has no editable equipment. */
+#panel:has(#planeLab:not([hidden])){width:min(1020px,95vw);padding:clamp(16px,2.3vw,32px)}
+.turntable{position:relative;overflow:hidden;height:clamp(270px,58vh,700px);isolation:isolate;background:radial-gradient(ellipse at center,#51616e,#293845 58%,#18222b)}
+#modelViewer{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline-offset:-3px}
+#modelViewer:active{cursor:grabbing}
+.motionTools,.angleTools,#orbitHelp{position:absolute;display:flex;gap:7px;align-items:center;transition:opacity .2s,transform .2s}
+.motionTools{top:14px;right:14px;left:14px;justify-content:flex-end;flex-wrap:wrap}
+.angleTools{bottom:14px;right:14px}
+#orbitHelp{left:18px;bottom:21px;color:var(--mist);pointer-events:none}
+#panel .turntable :is(button,select){font-size:13px;border:var(--hair);background:#09111796;min-height:34px;padding:5px 11px;color:#e7edf2}
+#panel .turntable button:is(:hover,[aria-pressed=true]){color:#ffb991;border-color:#ffaf7d66}
+#modelViewer.moving~*{opacity:0;pointer-events:none;transform:translateY(4px)}
+#moveReadout{font-size:13px;margin-right:auto}
+@media(max-width:690px){
+  #panel{padding:20px}
+  #closeBtn{top:13px;right:9px}
+  #panel .row{font-size:14px}
+  #panel h2{font-size:23px;margin-bottom:.8em}
+  #orbitHelp{display:none}
+  #panel .turntable :is(button,select){font-size:12px;padding:5px 7px}
+  .angleTools{bottom:8px;right:6px;left:6px;justify-content:center;gap:4px}
+  .motionTools{gap:5px;top:8px;right:8px;left:8px}
+}
+@media(max-height:610px){
+  #panel{padding-block:18px}
+  #closeBtn{top:10px}
+  #panel h2{margin-bottom:.56em}
+  #panel .row{padding-block:8px}
+}
+@media(max-height:760px){
+  #panel:has(#settings:not([hidden])){padding-block:19px}
+  #panel #settings h2{margin-bottom:.55em}
+  #settings .settingTabs{margin-bottom:.5em}
+  #panel #settings .row{padding-block:7px}
+  #panel:has(#settings:not([hidden])) #closeBtn{top:13px}
+  #settings .done{margin-top:12px}
+}
+@media(prefers-reduced-motion:reduce){
+  #panel *,#panel *:before{transition:none!important;animation:none!important}
+  #panel #modelViewer~*{transition:opacity .18s!important;transform:none}
+}

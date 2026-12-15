@@ -1,0 +1,41 @@
+import type {Keymap} from './bindings.ts'
+import {clamp} from './core.ts'
+import {label,polygon,stroke,white,type Layout,type Context} from './hudCanvas.ts'
+
+// Leave the aircraft and both instruments clear. Prefer one concise row of
+// actual bound keys to a paragraph, including after the player remaps them.
+export function keyHints(g:Context,layout:Layout,time:number,free:boolean,k:Keymap){
+  const {w,h,unit,pad,width}=layout
+  const groups=free?[[k.dive,'俯冲'],[k.pull,'拉起'],[k.bankLeft+' / '+k.bankRight,'滚转'],
+    [k.powerUp+' / '+k.powerDown,'油门'],[k.look,'环视'],['Esc','暂停']]:
+    [[k.fire,'机炮'],[k.zoom,'放大'],[k.missile,'导弹'],[k.flare,'诱饵'],[k.follow,'跟随'],['Esc','暂停']]
+  const keyWidths=groups.map(([key])=>Math.max(24,Array.from(key).reduce((n,c)=>n+(c.charCodeAt(0)>127?13:7),12)))
+  const span=keyWidths.reduce((sum,n)=>sum+n+57,-20)
+  const u=Math.min(unit,(w-2*(pad+width+18))/span)
+  if(u<.78)return
+  g.save()
+  g.translate((w-span*u)*.5,h-Math.round(34*unit));g.scale(u,u)
+  g.globalAlpha=clamp(10-time,0,1)
+  let x=0
+  for(let i=0;i<groups.length;i++){
+    const [key,name]=groups[i],n=keyWidths[i]
+    g.fillStyle='#1018299e';g.fillRect(x,-11,n,22)
+    g.strokeStyle='#e5edffa6';g.lineWidth=1;g.strokeRect(x,-11,n,22)
+    label(g,key,x+n*.5,.5,12.5,white,'center',false,false)
+    label(g,name,x+n+8,.5,13.5,white,'left')
+    x+=n+57
+  }
+  g.restore()
+}
+
+export function alertCaption(g:Context,message:string,x:number,y:number,size:number,tint:string){
+  const n=Math.min(165,Array.from(message).reduce((n,c)=>n+size*(c.charCodeAt(0)>127?.5:.29),18))
+  const high=size*.98
+  g.save();g.translate(x,y)
+  polygon(g,[[-n,-high],[n,-high],[n-7,high],[-n+7,high]])
+  g.fillStyle='#0d1422b8';g.fill()
+  g.beginPath();g.moveTo(-n,-high);g.lineTo(-n+7,high);g.moveTo(n,-high);g.lineTo(n-7,high)
+  stroke(g,tint,2.6)
+  label(g,message,0,.5,size,tint,'center',false,false,2*n-22)
+  g.restore()
+}

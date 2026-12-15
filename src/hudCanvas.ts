@@ -1,0 +1,78 @@
+import {clamp} from './core.ts'
+
+export type Context=CanvasRenderingContext2D
+export const tau=Math.PI*2
+export const phosphor='#fffef8',white='#ffffff',pale='#e0e5ef',amber='#ffcb79',coral='#ff8269',skyBlue='#a9c7ff'
+export const backing='#08111c80'
+export const numbers='"Bahnschrift", "DIN Alternate", Arial, sans-serif'
+export const face='"Microsoft YaHei UI", "PingFang SC", Arial, sans-serif'
+
+// Compact layouts keep the instruments clear of controls. The scrubber is
+// measured when it changes size, never during a normal animation frame.
+export function hudLayout(w:number,h:number,watch=false,touch=false,bar=0){
+  const compact=w<1040||h<565,tiny=w<540
+  const unit=clamp(Math.min(w/1240,h/735),.88,1.52)
+  const docked=watch&&w<740
+  const pad=Math.round(clamp(w*(compact?.021:.031),10,82))
+  const reserve=touch?(h<530?130:w<510?180:211):docked?bar:0
+  const bottom=h-reserve-Math.max(10,Math.min(h*.042,38*unit))
+  const dense=tiny||w<740||touch&&h<550||h<430
+  const radius=Math.round(Math.min(dense?52:compact?66:95*unit,w*(tiny?.13:.081),h*(compact?.116:.123)))
+  const rx=pad+radius+(compact?7:9),ry=bottom-radius-(compact?8:13)
+  const tight=dense&&bottom<h*.49+176
+  const width=dense?Math.min(150,Math.floor(w*.411),tight?Math.max(122,w*.238):w>=740?w*.195:160):
+    compact?Math.min(186,Math.floor(w*.19)):Math.round(223*unit)
+  const right=w-pad
+  // When the replay bar or the touch pads raise the lower instruments
+  // into the flight director, reserve a horizontal lane between them.
+  const tapeLimit=tight?Math.max(62,w*.5-Math.max(rx+radius,pad+width)-40):w*.5-57
+  const tapeOffset=Math.min(322*unit,w*(tiny?.328:.267),tapeLimit)
+  const headingY=Math.round(clamp(h*.049,19,65))
+  return {w,h,unit,compact,dense,tiny,rx,ry,radius,right,width,pad,bottom,headingY,watch,touch,tapeLimit,tapeOffset}
+}
+export type Layout=ReturnType<typeof hudLayout>
+
+export function label(g:Context,value:string,x:number,y:number,size:number,color=white,
+                      align:CanvasTextAlign='center',mono=false,outline=true,maxWidth?:number){
+  g.font=(mono||size>=16?'600 ':'500 ')+Math.round(size*4)/4+'px '+(mono?numbers:face)
+  g.textAlign=align;g.textBaseline='middle'
+  if(outline){
+    g.lineJoin='round';g.lineWidth=Math.max(2,size*.138);g.strokeStyle='#080e1eba'
+    if(maxWidth)g.strokeText(value,x,y,maxWidth)
+    else g.strokeText(value,x,y)
+  }
+  g.fillStyle=color
+  if(maxWidth)g.fillText(value,x,y,maxWidth)
+  else g.fillText(value,x,y)
+}
+
+export function stroke(g:Context,ink:string,width=1,rim=0,path?:Path2D){
+  if(rim){
+    g.strokeStyle='#0a1224a8';g.lineWidth=width+rim
+    if(path)g.stroke(path)
+    else g.stroke()
+  }
+  g.strokeStyle=ink;g.lineWidth=width
+  if(path)g.stroke(path)
+  else g.stroke()
+}
+
+export function segment(g:CanvasPath,x:number,y:number,toX:number,toY:number){
+  g.moveTo(x,y);g.lineTo(toX,toY)
+}
+
+export function arc(g:Context,x:number,y:number,r:number,start:number,end:number,ink:string,width=1,fill=''){
+  g.beginPath();g.arc(x,y,r,start,end)
+  if(fill){g.fillStyle=fill;g.fill()}
+  stroke(g,ink,width)
+}
+
+export function polygon(g:Context,points:[number,number][]){
+  g.beginPath()
+  for(let j=0;j<points.length;j++){
+    const [x,y]=points[j]
+    if(j)g.lineTo(x,y)
+    else g.moveTo(x,y)
+  }
+  g.closePath()
+}

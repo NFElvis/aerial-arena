@@ -7,6 +7,7 @@ export {wingSkin} from './surfaces.ts'
 
 export type Pt=[number,number,number]
 export type Builder={
+  display?:boolean,parked?:boolean
   add:(geometry:T.BufferGeometry,m:T.Material)=>void
   surface:(points:Pt[],m:T.Material,uv?:[number,number][])=>void
   shell:(sections:number[][],m:T.Material,x?:number,n?:number)=>void
@@ -19,11 +20,11 @@ export type Builder={
 
 // Subdivide consecutive hull rings with constrained tangents. Hard junctions
 // (trim rings and the interior of an opening) keep their original profiles.
-export function loft(rows:number[][]){
+export function loft(rows:number[][],density=1){
   const out=[rows[0]]
   for(let i=1;i<rows.length;i++){
     const a=rows[i-1],b=rows[i],pre=rows[i-2]??a,post=rows[i+1]??b
-    const steps=Math.min(6,Math.ceil((b[0]-a[0])*2.2))
+    const steps=Math.min(6*density,Math.ceil((b[0]-a[0])*2.2*density))
     for(let j=1;j<steps;j++){
       const u=j/steps
       out.push(a.map((x,k)=>{
@@ -49,14 +50,14 @@ export function canopy(id:Airframe,b:Builder,top:(x:number,z:number)=>number){
   // out of the deck; at the back it lands exactly on the dorsal shoulder.
   const r=loft([[-2.57,.04,.008],[-2.3,.397,.131],[-1.94,.651,.422],[-1.53,.823,.701],
     [-.71,.962,.941],[.21,1,1.0],[1.1,.933,.897],[1.89,.744,.563],
-    [2.31,.52,.235],[2.58,.256,.055],[2.68,.03,.008]])
+    [2.31,.52,.235],[2.58,.256,.055],[2.68,.03,.008]],b.display?3:1)
   const arc=(k:number,t:number,s=1):Pt=>{
     const [q,ww,hh]=r[k]
     const rise=Math.cos(t),zz=z+q*l+.089*rise*Math.sin(-q)
     const sill=top(w*ww,z+q*l)+.017,cap=top(0,zz)+hh*h+.011
     return [w*s*ww*Math.sin(t),sill+(cap-sill)*rise*s,zz]
   }
-  const n=32,v:number[]=[],f:number[]=[]
+  const n=b.display?64:32,v:number[]=[],f:number[]=[]
   for(let i=0;i<r.length;i++)for(let j=0;j<=n;j++){
     v.push(...arc(i,(j/n-.5)*Math.PI))
     if(i&&j){
@@ -73,14 +74,20 @@ export function canopy(id:Airframe,b:Builder,top:(x:number,z:number)=>number){
     add(tube(sill.map(([x,a,q])=>[x,a+.031,q]),.016),black)
     for(let j=1;j<sill.length-1;j++){
       const [x,a,q]=sill[j]
-      add(new T.OctahedronGeometry(.012).translate(x+.039*side,a,q),silver)
+      const pin=b.display?new T.CylinderGeometry(.014,.014,.009,8).rotateZ(Math.PI/2):new T.OctahedronGeometry(.012)
+      add(pin.translate(x+.039*side,a,q),silver)
     }
   }
   for(const cut of [-1.53,1.89,2.31]){
     const k=r.findIndex(row=>row[0]===cut)
-    const band=Array.from({length:17},(_,j)=>arc(k,(j/16-.5)*Math.PI,1.009))
+    const count=b.display?42:16
+    const band=Array.from({length:count+1},(_,j)=>arc(k,(j/count-.5)*Math.PI,1.009))
     add(tube(band,cut===2.31?.041:cut<0?.024:.032),black)
     add(tube(band.map(([x,a,q])=>[x,a,q-.019]),.009),edge)
+    if(b.display){
+      add(tube(band.map(([x,a,q])=>[x,a,q+.022]),.008),titanium)
+      for(let j=2;j<count;j+=4)add(new T.SphereGeometry(.012,8,6).translate(...arc(k,(j/count-.5)*Math.PI,1.045)),silver)
+    }
   }
   // Recessed coaming, seat, headrest and a small helmet behind tinted glass.
   const suit=new T.MeshStandardMaterial({color:0x464934,roughness:.81,metalness:.035})
@@ -103,13 +110,18 @@ export function canopy(id:Airframe,b:Builder,top:(x:number,z:number)=>number){
     const a=bands[i-1],c=bands[i]
     b.surface([a[j],c[j],c[j+1],a[j+1]],i===2?black:edge)
   }
-  oval(0,.576,.356,.286,.286,.216,black)
-  oval(0,.693,.344,.302,.263,.207,helmet,18)
-  oval(0,.679,.231,.314,.148,.171,visor,16)
-  oval(0,.544,.169,.149,.111,.147,edge,10)
-  oval(0,.301,.346,.538,.226,.412,suit)
-  add(tube([local(0,.532,.055),local(.073,.446,-.046),local(.197,.334,-.071),local(.316,.22,-.04)],.032),black)
-  add(tube([local(-.26,.862,.315),local(-.172,.92,.317),local(.01,.964,.322),local(.196,.89,.32)],.014),edge)
+  if(!b.parked){
+    oval(0,.576,.356,.286,.286,.216,black)
+    oval(0,.693,.344,.302,.263,.207,helmet,18)
+    oval(0,.679,.231,.314,.148,.171,visor,16)
+    oval(0,.544,.169,.149,.111,.147,edge,10)
+    oval(0,.301,.346,.538,.226,.412,suit)
+    add(tube([local(0,.532,.055),local(.073,.446,-.046),local(.197,.334,-.071),local(.316,.22,-.04)],.032),black)
+    add(tube([local(-.26,.862,.315),local(-.172,.92,.317),local(.01,.964,.322),local(.196,.89,.32)],.014),edge)
+  }else{
+    for(let j=0;j<6;j++)oval(0,.26+j*.065,.498+.03*j,.39,.07,.145,suit,24)
+    oval(0,.721,.652,.305,.116,.103,black,24)
+  }
   for(const s of [-1,1]){
     const block=(x:number,v:number,q:number,dx:number,dy:number,dz:number,m:T.Material)=>
       add(new T.BoxGeometry(dx*w,dy*h,dz*l).translate(...local(s*x,v,q)),m)
@@ -118,10 +130,15 @@ export function canopy(id:Airframe,b:Builder,top:(x:number,z:number)=>number){
     block(.62,.176,.04,.127,.156,1.94,titanium)
     block(.614,.248,-.122,.127,.047,1.6,black)
     for(const v of [-.562,-.412,.208,.47])block(.62,.28,v,.103,.025,.081,v===-.412?accent:trim)
-    add(tube([local(s*.395,.32,.211),local(s*.474,.228,-.018),local(s*.266,.301,-.368)],.051),suit)
-    oval(s*.425,.321,.291,.164,.154,.245,suit,8)
-    oval(s*.276,.606,.385,.055,.122,.087,edge,8)
-    block(.276,.626,.372,.066,.053,.049,titanium)
+    if(b.parked){
+      for(let k=0;k<12;k++)block(.617,.271,-.768+.087*k,.076,.044,.036,k%4?edge:trim)
+      add(tube([local(s*.31,.745,.682),local(s*.34,.602,.432),local(s*.28,.481,.377)],.028),titanium)
+    }else{
+      add(tube([local(s*.395,.32,.211),local(s*.474,.228,-.018),local(s*.266,.301,-.368)],.051),suit)
+      oval(s*.425,.321,.291,.164,.154,.245,suit,8)
+      oval(s*.276,.606,.385,.055,.122,.087,edge,8)
+      block(.276,.626,.372,.066,.053,.049,titanium)
+    }
     add(tube([local(s*.43,.73,.779),local(s*.34,.844,.774),local(s*.291,.777,.774)],.022),trim)
   }
   for(let k=0;k<4;k++){
@@ -214,7 +231,7 @@ export function inlet(id:Airframe,side:number,b:Builder){
 
 // Wrap squadron stencils around the actual front hull rings, keeping them
 // separate from the plan-view pigment so they remain legible in profile.
-export function placards(id:Airframe,team:number,rows:Pt[][]){
+export function placards(id:Airframe,team:number,rows:Pt[][]|T.BufferGeometry){
   const c=document.createElement('canvas')
   c.width=640;c.height=192
   const g=c.getContext('2d')!
@@ -233,6 +250,7 @@ export function placards(id:Airframe,team:number,rows:Pt[][]){
   const tex=new T.CanvasTexture(c);tex.anisotropy=4;tex.colorSpace=T.SRGBColorSpace
   const paper=new T.MeshStandardMaterial({map:tex,side:T.DoubleSide,roughness:.69,transparent:true,opacity:.76,depthWrite:false})
   paper.forceSinglePass=true
+  if(rows instanceof T.BufferGeometry)return new T.Mesh(rows,paper)
   const p:number[]=[],uv:number[]=[],indices:number[]=[]
   const first=rows[0][0][2],last=rows.at(-1)![0][2]
   for(const side of [-1,1])for(const [i,row] of rows.entries()){
