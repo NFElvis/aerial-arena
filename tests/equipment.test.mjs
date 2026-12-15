@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Vector3} from 'three'
 import {create,step,clone,sense,position,HZ} from '../src/core.ts'
-import {missiles,capacity,CHARGE_TICKS,HEAT_PAUSE,NOVA_SPLASH,TWIN_BONUS,configure,fromLink} from '../src/catalog.ts'
+import {missiles,missileIds,archivedMissileIds,INCLUDE_ARCHIVED_MISSILES,capacity,CHARGE_TICKS,HEAT_PAUSE,NOVA_SPLASH,TWIN_BONUS,configure,fromLink} from '../src/catalog.ts'
 import {jetIds} from '../src/fleet.ts'
 import {socket,podMount} from '../src/stage.ts'
 import {outlet} from '../src/projectiles.ts'
@@ -80,8 +80,8 @@ test('棱镜连中三次回能，任一枚落空都会中断连击',()=>{
 
 test('五架机的双岚占外侧两站，双弹道与画面、插帧、余量一致',()=>{
   for(const jet of jetIds){
-    const s=game('twin','pod',950,jet),[a]=s.p
-    a.bank=.34;a.lock=missiles.twin.lock-1
+    const s=game('standard','pod',950,jet),[a]=s.p
+    a.bank=.34;a.lock=missiles.standard.lock-1
     const pods=gunPods(jet)
     assert.equal(sense(s,0).loadout.capacity,6)
     assert.equal(a.rockets,capacity(a.gun))
@@ -90,10 +90,10 @@ test('五架机的双岚占外侧两站，双弹道与画面、插帧、余量�
     assert.ok(pods.children[1].position.equals(podMount(jet,-2)))
     const prev=clone(s)
     step(s,[{fire:true,missile:true},{}])
-    assert.equal(a.rockets,4)
+    assert.equal(a.rockets,5)
     assert.equal(a.shots,2)
-    assert.deepEqual(s.projectiles.map(p=>p.lane),[-1,-2,2,3])
-    assert.equal(new Set(s.projectiles.map(p=>p.id)).size,4)
+    assert.deepEqual(s.projectiles.map(p=>p.lane),[-1,-2,2])
+    assert.equal(new Set(s.projectiles.map(p=>p.id)).size,3)
     for(const f of [s,interpolate(prev,s,.29)]){
       for(const p of f.projectiles){
         const port=p.lane<0?outlet(f.p[0],p.lane):socket(f.p[0],p.lane)
@@ -197,40 +197,42 @@ test('雨燕的捕获区域更宽，短时跟随和普通挂载的结果可不�
   assert.equal(run(active('swift',1700),155,{},{right:1}).p[0].rocketHits,0)
 })
 
-test('震星区分接触、擦身和落空，擦身只算一次，场景遮挡有效',()=>{
-  for(const [offset,damage] of [[0,44],[12,NOVA_SPLASH],[25,0]]){
-    const s=active('nova'),[a,b]=s.p
-    Object.assign(s.projectiles[0],{x:b.x+offset,y:b.y,z:b.z+1,pace:18,remaining:1})
-    step(s,[{},{}])
-    assert.equal(100-b.life,damage)
-    assert.equal(!!s.contacts[0]?.splash,offset===12)
-    run(s,20)
-    assert.equal(a.rocketHits,damage?1:0)
-    assert.equal(100-b.life,damage)
+test('归档弹种配置完整保留在开关后，关闭时默认列表仅暴露 4 种主力弹',()=>{
+  assert.equal(INCLUDE_ARCHIVED_MISSILES,false)
+  assert.deepEqual(missileIds,['standard','swift','horizon','comet'])
+  for(const id of archivedMissileIds){
+    assert.ok(missiles[id].damage>0)
+    assert.equal(configure({blue:{missile:id}}).blue.missile,'standard')
   }
-  const s=active('nova'),b=s.p[1]
-  Object.assign(b,{x:0,y:crossing.deck+8,z:crossing.z})
-  Object.assign(s.projectiles[0],{x:0,y:crossing.deck-6,z:crossing.z+2,pace:10,remaining:1})
+  // Archived mechanics remain intact when directly assigned on state (ready for one-line restore)
+  const s=game('standard','classic',1350),[a,b]=s.p
+  a.missile='nova';a.lock=missiles.nova.lock-1
+  step(s,[{missile:true},{}])
+  Object.assign(s.projectiles[0],{x:b.x+12,y:b.y,z:b.z+1,pace:18,remaining:1})
   step(s,[{},{}])
-  assert.equal(b.life,100)
-  assert.equal(s.p[0].rocketHits,0)
-})
+  assert.equal(100-b.life,NOVA_SPLASH)
+  assert.equal(!!s.contacts[0]?.splash,true)
 
-test('双星双中才缩短冷却，脉冲的加力封锁限时解除',()=>{
-  const s=active('twin',740),half=clone(s)
+  const twin=game('standard','classic',740)
+  twin.p[0].missile='twin';twin.p[0].lock=missiles.twin.lock-1
+  step(twin,[{missile:true},{}])
+  const half=clone(twin)
   half.projectiles[0].remaining=1
-  run(s,90);run(half,90)
-  assert.equal(s.p[0].rocketHits,2)
+  run(twin,90);run(half,90)
+  assert.equal(twin.p[0].rocketHits,2)
   assert.equal(half.p[0].rocketHits,1)
-  assert.equal(half.p[0].recycle-s.p[0].recycle,TWIN_BONUS)
-  const pulse=active('pulse',740),b=pulse.p[1]
-  for(let i=0;i<120&&!b.drain;i++)step(pulse,[{},{}])
-  assert.equal(b.drain,72)
+  assert.equal(half.p[0].recycle-twin.p[0].recycle,TWIN_BONUS)
+
+  const pulse=game('standard','classic',740),pb=pulse.p[1]
+  pulse.p[0].missile='pulse';pulse.p[0].lock=missiles.pulse.lock-1
+  step(pulse,[{missile:true},{}])
+  for(let i=0;i<120&&!pb.drain;i++)step(pulse,[{},{}])
+  assert.equal(pb.drain,72)
   run(pulse,72,{},{boost:true})
-  assert.equal(b.drain,0)
-  assert.equal(b.boosting,false)
+  assert.equal(pb.drain,0)
+  assert.equal(pb.boosting,false)
   run(pulse,1,{},{boost:true})
-  assert.ok(b.boosting)
+  assert.ok(pb.boosting)
 })
 
 test('曲面不超出相邻断面，五架战机左右主翼镜像且厚度向翼尖收薄',()=>{
@@ -272,19 +274,14 @@ test('发动机双声道不完全相同，无削波，座舱外部声压低，�
   for(const name of ['rate','wind','rush','roar','spool'])assert.ok(fast[name]>outside[name])
 })
 
-test('固定分享的旧链接映射与近炸、过热片段不随重新播放改变',()=>{
+test('固定分享的旧链接映射片段不随重新播放改变',()=>{
   for(const [spec,tick] of [['jet=orca&gun=pod&missile=relay',590],['jet=falcon&gun=stream&missile=nova',1081]]){
     const cfg=fromLink(new URLSearchParams(spec+'&red_jet=falcon&red_gun=classic&red_missile=swift'))
     const frames=exhibition(1237,cfg)
     const frame=frames[Math.min(tick,frames.length-1)]
     const a=frame.p[0]
     assert.ok(position(a).length()>0)
-    if(tick===590){
-      assert.equal(a.missile,'standard')
-    }else{
-      assert.ok(a.overheat>0)
-      assert.ok(a.splashAge<.1)
-    }
+    assert.equal(a.missile,'standard')
     assert.deepEqual(frame,exhibition(1237,cfg)[Math.min(tick,frames.length-1)])
   }
 })

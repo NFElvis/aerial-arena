@@ -17,13 +17,17 @@ export const guns={
   heavy:{name:'雷鸣',tag:'蓄能重炮',note:'停火自动蓄能，蓄满单发 8 点，连续射击时单发 4 点。',clip:24,reload:144,beat:16,damage:8,range:1390,tint:0xff9267,tone:94},
   pod:{name:'双岚',tag:'机炮吊舱',note:'两翼各一条弹道，双点预瞄。占两个挂点，滚转更慢。',clip:112,reload:166,beat:5,damage:2,range:1100,tint:0xffd6ab,tone:126}
 }
+// Set true to restore archived mid-range gimmick missiles (nova, twin, pulse).
+export const INCLUDE_ARCHIVED_MISSILES=false
+export const activeMissileIds=['standard','swift','horizon','comet'] as const
+export const archivedMissileIds=['nova','twin','pulse'] as const
 export const missiles={
-  standard:{name:'青隼',tag:'红外',note:'离架后自主追逐，拟真局有一段追冲。诱饵能打断追冲。',damage:28,lock:48,range:3050,flight:138,cycle:278,cost:1,tint:0xff9d46},
-  swift:{name:'雨燕',tag:'格斗',note:'捕获框更宽，短时强跟随。航程短、单次损伤低。',damage:17,lock:27,range:2180,flight:116,cycle:182,cost:1,tint:0x69edbf},
-  horizon:{name:'长空',tag:'远距',note:'仅在 1.5 至 4.8 公里内锁定。近身后需换用机炮。',damage:29,lock:80,range:4800,flight:228,cycle:379,cost:1,tint:0xb2bcff},
+  standard:{name:'青隼',tag:'通用红外',note:'中距均衡，尾后稳中，侧向晚急转或机动配合诱饵可躲。',damage:28,lock:48,range:3050,flight:138,cycle:278,cost:1,tint:0xff9d46},
+  swift:{name:'雨燕',tag:'近距格斗',note:'捕获框更宽、锁定快、短时强跟随。射程短、单次损伤低。',damage:17,lock:27,range:2180,flight:116,cycle:182,cost:1,tint:0x69edbf},
+  horizon:{name:'长空',tag:'远距截击',note:'仅在 1.5 至 4.8 公里内锁定，靠掉头拉开可逃脱。近身需换机炮。',damage:29,lock:80,range:4800,flight:228,cycle:379,cost:1,tint:0xb2bcff},
+  comet:{name:'彗星',tag:'重型破甲',note:'单次直接命中最强，锁定较慢。携带时增加阻力，逐枚减轻。',damage:51,lock:85,range:3400,flight:184,cycle:408,cost:1,tint:0xff7951},
   nova:{name:'震星',tag:'近炸',note:'擦身触发范围伤害 26 点，直接接触 44 点。冷却较长。',damage:44,lock:64,range:2560,flight:129,cycle:392,cost:1,tint:0xffbf76},
   twin:{name:'双星',tag:'双联',note:'两枚独立判定。同组两枚都命中，冷却缩短 1.5 秒。',damage:38,lock:42,range:2690,flight:137,cycle:313,cost:2,tint:0xff85a1},
-  comet:{name:'彗星',tag:'重型',note:'单次直接命中最强。携带时增加阻力，逐枚减轻。',damage:51,lock:85,range:3400,flight:184,cycle:408,cost:1,tint:0xff7951},
   pulse:{name:'极电',tag:'脉冲',note:'命中削减 40 点加力，短暂阻止加力启动。',damage:21,lock:51,range:2850,flight:143,cycle:256,cost:1,tint:0xca9bff}
 }
 export const minimumRange=(id:Missile)=>id==='horizon'?1500:0
@@ -50,8 +54,12 @@ export type Setup={map:Arena,blue:Kit,red:Kit,physics?:'realistic'}
 export type Selection={map?:Arena,blue?:Partial<Kit>,red?:Partial<Kit>,physics?:'realistic'}
 export const arenaIds=Object.keys(arenas) as Arena[]
 export const gunIds=Object.keys(guns) as Gun[]
-export const missileIds=Object.keys(missiles) as Missile[]
-export const legacyMissileMap:Record<string,Missile>={relay:'standard'}
+export const missileIds:Missile[]=INCLUDE_ARCHIVED_MISSILES
+  ?[...activeMissileIds,...archivedMissileIds]
+  :[...activeMissileIds]
+export const legacyMissileMap:Record<string,Missile>={
+  relay:'standard',nova:'standard',twin:'standard',pulse:'standard'
+}
 function member<T extends string>(ids:T[],value:unknown,fallback=ids[0]):T{
   return ids.includes(value as T)?value as T:fallback
 }

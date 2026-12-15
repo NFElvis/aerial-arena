@@ -89,8 +89,11 @@ test('无操作时飞过的弹体只显示来袭结束，最后一帧的诱饵�
   assert.equal(b.dodges,0)
 })
 
-test('双星两条路径独立，只有一枚接触时只算一次，另一枚失效不追加摆脱',()=>{
-  const s=serve(740,'twin')
+test('双星归档逻辑直接挂装时两条路径仍独立，只有一枚接触时只算一次',()=>{
+  const s=match(740,'standard')
+  s.p[0].missile='twin'
+  s.p[0].lock=missiles.twin.lock-1
+  step(s,[{missile:true},{}])
   assert.equal(s.projectiles.length,2)
   s.projectiles[0].remaining=1
   finish(s)
