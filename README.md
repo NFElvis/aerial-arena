@@ -2,11 +2,13 @@
 
 原创的浏览器 3D 飞行对战游戏。可以用键鼠驾驶、试用标准手柄、观看电脑对决，也可以编写 JavaScript 飞行程序，在回放中接管战机。
 
-**0.23.0 隼影试飞候选版** · 5 架战机 · 6 张地图 · 低、中、高三档对手 · 单文件离线运行
+**0.23.1 · 隼影下半圈转向** · 5 架战机 · 6 张地图 · 低、中、高三档对手 · 单文件离线运行
 
-[17 秒键鼠试飞](http://127.0.0.1:4179/?silent=1&tour=coast&route=handoff) · [从 W 松键处接管](http://127.0.0.1:4179/?silent=1&tour=coast&route=handoff&frame=502) · [隼影自由飞行](http://127.0.0.1:4179/?silent=1&fly=free&jet=falcon) · [本轮试飞报告](docs/reports/flight-v23.md)
+启动游戏后，可以[半速看五点转七点](http://127.0.0.1:4179/?silent=1&tour=coast&route=clock&part=clockwise&rate=0.5)，或从[第 430 帧接管](http://127.0.0.1:4179/?silent=1&tour=coast&route=clock&frame=430)。白圈从机头右下方扫到左下方时，留意机翼能否顺着右滚经过倒飞。反向动作从[七点转五点](http://127.0.0.1:4179/?silent=1&tour=coast&route=clock&part=counter)开始。
 
-试飞中看白色指向圈、机头十字和青色航迹标记。先向右横拉再下压，接着从倒飞反向拉回。键盘下压时白圈退场，松键后从当下机头重新指向。观战和回放按 T 接管，驾驶时按住 T 缓转。
+[18 秒完整试飞](http://127.0.0.1:4179/?silent=1&tour=coast&route=clock) · [本轮同帧对照和实测](docs/reports/flight-v23-1.md) · [17 秒键鼠交接](http://127.0.0.1:4179/?silent=1&tour=coast&route=handoff) · [从 W 松键处接管](http://127.0.0.1:4179/?silent=1&tour=coast&route=handoff&frame=502) · [隼影自由飞行](http://127.0.0.1:4179/?silent=1&fly=free&jet=falcon)
+
+键鼠交接试飞中看白色指向圈、机头十字和青色航迹标记。先向右横拉再下压，接着从倒飞反向拉回。键盘下压时白圈退场，松键后从当下机头重新指向。观战和回放按 T 接管，驾驶时按住 T 缓转。
 
 短按 Q / E 时，留意白色机头十字和青色航迹圈的先后变化。Shift 临时推满再加力，松开回到滚轮档位。双机对战按住 Y 看对手，按住 R 辅助转向。相距超过 8 公里或被地形挡住时两者都停止跟随。小地图用琥珀色虚线圈保留最后位置 4 秒。自编程序先看 [`view.visible`](BOT.md#visibility)。手柄在飞行设置里选用，实体设备体验待验证。
 
@@ -51,7 +53,7 @@
 
 ### Windows 快速启动
 
-1. 用 GitHub Desktop 克隆[公开仓库](https://github.com/NFElvis/aerial-arena)，或在 PowerShell 执行下面的克隆命令。克隆默认取得主分支，本地候选版可能只在开发机上。
+1. 用 GitHub Desktop 克隆[公开仓库](https://github.com/NFElvis/aerial-arena)，或在 PowerShell 执行下面的克隆命令。克隆默认取得 `main` 主分支。
 2. 进入 `aerial-arena`，双击本地的 [启动苍穹竞技场.cmd](启动苍穹竞技场.cmd)。全新克隆时脚本会联网安装依赖并打包，然后在默认浏览器打开[游戏大厅](http://127.0.0.1:4179/)。
 3. 看到大厅后，可点「自由飞行」或直接进入[隼影练习](http://127.0.0.1:4179/?fly=free&jet=falcon)。再次双击脚本会检查并复用已有服务。
 
