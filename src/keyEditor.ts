@@ -125,6 +125,7 @@ export function updateGuide(map:Keymap,k:Keymap){
     ['缓转（按住）',k.ease],
     ['机炮 / 装填',k.fire+' / '+k.reload],['锁定后发射导弹',k.missile],
     ['放大 / 跟随',k.zoom+' / '+k.follow],['释放诱饵',k.flare],
+    ['目标视角（按住）',k.targetView],
     ['环视 / 切镜头',k.look+' / '+k.camera],['座舱 / 追尾',k.cockpit],
     ['专家操控 / 锁鼠',k.expert+' / '+k.lock],['暂停菜单','Esc / '+k.pause],
     ['看向机身 / 拍照',k.rear+' / '+k.photo],['全屏 / 隐藏界面',k.full+' / '+k.hide],

@@ -1,0 +1,95 @@
+import {Matrix4,Quaternion,Vector3,type PerspectiveCamera} from 'three'
+import {clamp,position,type Plane} from './core.ts'
+import {clearBoom} from './chase.ts'
+import {fleet} from './fleet.ts'
+
+// Holding the standard north button changes the view only. Re-arm on
+// release so a paused or newly connected device cannot leave a stuck view.
+export class ViewHold {
+  private pad=-1
+  private since:number|null=null
+  private ready=false
+  reset(){
+    this.pad=-1
+    this.since=null
+    this.ready=false
+  }
+  held(pad:Gamepad|null|undefined,now:number){
+    if(!pad){this.reset();return false}
+    if(this.pad!==pad.index){this.reset();this.pad=pad.index}
+    if(!pad.buttons[3]?.pressed){
+      this.ready=true
+      this.since=null
+    }else if(this.ready)this.since??=now
+    return this.since!==null&&now-this.since>=220
+  }
+}
+
+const sky=new Vector3(0,1,0)
+const origin=new Vector3()
+
+// Render-only orbit. The input planes are the same interpolated pair
+// used for the two meshes. Reading the next physics tick here shakes the
+// aircraft in the frame, even when the camera distance is constant.
+export class TargetView {
+  active=false
+  private last=0
+  private blend=0
+  private rotation=new Quaternion()
+  private up=sky.clone()
+
+  reset(){
+    this.active=false
+    this.blend=0
+    this.up.copy(sky)
+  }
+
+  // Start from the regular chase pose on each draw. Interpolate the camera
+  // orientation and its LOCAL offset, never the absolute position in space.
+  apply(cam:PerspectiveCamera,a:Plane,b:Plane,time:number,held:boolean){
+    if(!held&&!this.active)return
+    const own=position(a),toward=position(b).sub(own)
+    const range=toward.length()
+    if(range<.01){this.reset();return}
+    if(!this.active){
+      this.rotation.copy(cam.quaternion)
+      this.last=time
+      this.active=true
+    }
+    const dt=clamp(time-this.last,0,.05)
+    this.last=time
+    this.blend=clamp(this.blend+(held?1:-1)*dt*6,0,1)
+    const mix=this.blend**2*(3-2*this.blend)
+    const chase=cam.quaternion.clone()
+    const offset=cam.position.clone().sub(own).applyQuaternion(chase.clone().invert())
+    const forward=toward.multiplyScalar(1/range)
+    // Transport up through vertical passes instead of flipping a world-up
+    // lookAt at the pole. Gently level the horizon away from the pole.
+    this.up.projectOnPlane(forward)
+    if(this.up.lengthSq()<1e-8){
+      if(Math.abs(forward.y)>.9)this.up.set(0,0,1)
+      else this.up.copy(sky)
+      this.up.projectOnPlane(forward)
+    }
+    this.up.normalize()
+    const right=forward.clone().cross(this.up)
+    const roll=Math.atan2(right.y,this.up.y)
+    this.up.applyAxisAngle(forward,clamp(roll,-dt,dt)*(1-forward.y**2))
+
+    // Keep our aircraft below centre and the other aircraft on centre.
+    // In camera space the vector between them then has vertical part h.
+    // Compensate for zoom and changes of lens so the wings stay in frame.
+    const halfHeight=18.5*fleet[a.jet].distance*Math.max(1,1.34/cam.aspect)
+    const distance=halfHeight/Math.tan(cam.fov*Math.PI/360)
+    const h=Math.min(range*.3,halfHeight*.45)
+    const ray=forward.multiplyScalar(Math.sqrt(1-(h/range)**2)).addScaledVector(this.up,-h/range)
+    const goal=held?new Quaternion().setFromRotationMatrix(new Matrix4().lookAt(origin,ray,this.up)):chase
+    this.rotation.rotateTowards(goal,dt*10)
+    if(!held&&!mix&&this.rotation.angleTo(chase)<1e-6){this.reset();return}
+    cam.quaternion.copy(this.rotation)
+    offset.lerp(new Vector3(0,h,distance),mix)
+    cam.position.copy(own).add(offset.applyQuaternion(cam.quaternion))
+    cam.up.copy(sky).applyQuaternion(cam.quaternion)
+    clearBoom(cam,a,3.4)
+  }
+}
