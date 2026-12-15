@@ -1,7 +1,7 @@
 // Run one flight model with either current or archived input policies.
 // Every pairing is flown from both seats. No renderer or audio required.
 import {pathToFileURL} from 'node:url'
-import {angle,bot,create,sense,step,BRAIN,HZ,LIMIT} from '../src/core.ts'
+import {angle,bot,create,sense,skyDist,step,BRAIN,HZ,LIMIT} from '../src/core.ts'
 import {arenaIds} from '../src/catalog.ts'
 
 const levels={r:'rookie',h:'hunter',a:'ace'}
@@ -28,10 +28,11 @@ export function review(map,seed,pair,swap,first=bot,second=bot,full=false){
         old[i]=c.right
         return c
       })
-      const near=obs[0].target.range<2200
+      // The referee can measure both paths even when neither pilot can.
+      const distance=skyDist(...s.p),near=distance<2200
       if(s.tick>=15*HZ){
         if(near)close++
-        if(obs[0].target.range>3500)far++
+        if(distance>3500)far++
         closest++
       }
       const pos=s.tick/BRAIN%(25/seconds),past=history[pos]

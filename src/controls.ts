@@ -1,5 +1,6 @@
 import {Euler,Quaternion} from 'three'
-import {angle,assist,clamp,openView,orientation,relative,type Action,type Plane} from './core.ts'
+import {angle,assist,clamp,orientation,relative,type Action,type Plane} from './core.ts'
+import {inSight} from './sight.ts'
 import {pointerBank,SkyCursor} from './steering.ts'
 import {centerFraction,centerLook,type ViewAngles} from './chase.ts'
 import {applyTriggers,type PadInput} from './gamepad.ts'
@@ -12,11 +13,11 @@ const directionKeys:Binding[]=['pull','dive','yawLeft','yawRight']
 // Both the follow button and the target camera require line of sight.
 // Steering reads a simulation step, the camera reads its interpolated pair.
 export function followVisible(a:Plane,b:Plane){
-  return b.life>0&&openView(a,b)?assist(relative(a,b)):undefined
+  return b.life>0&&inSight(a,b)?assist(relative(a,b)):undefined
 }
 
 // Human controls only. The sky target, viewing angles and stored throttle
-// have independent lifetimes. Pilots running in the VM keep their old API.
+// have independent lifetimes. Program inputs go straight to the simulation.
 export class FlightControls {
   keys=new Set<Binding>()
   cursor=new SkyCursor()

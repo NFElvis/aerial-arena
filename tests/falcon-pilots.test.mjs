@@ -95,13 +95,14 @@ test('操控只读当前快照，换位及回放中段重算与逐帧飞行完�
 })
 
 test('旧转弯记录饱和时仍能识别近期同向绕行，转向分开或重新交锋后停止反转',()=>{
-  const s=scene({turnArc:-6,recentTurn:2.7,style:.25},{x:880,z:-490,turnArc:6,recentTurn:2.2})
+  const s=scene({turnArc:-6,recentTurn:2.7,style:.25},{x:880,z:-490})
   s.tick=45*HZ
   const o=sense(s,0)
+  Object.assign(o.observed,{arc:6,recent:2.2})
   for(const level of difficulties){
     assert.ok(bot(o,level).right<-.8)
     const clear=structuredClone(o)
-    clear.other.recentTurn=-2
+    clear.observed.recent=-2
     assert.ok(bot(clear,level).right>0)
     const active=structuredClone(o)
     active.self.hitAge=1

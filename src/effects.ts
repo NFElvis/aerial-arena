@@ -162,7 +162,7 @@ export class Effects {
     scene.add(...this.streaks,this.traces,this.vapour,this.chips)
     this.fog=new Layer(scene,false);this.light=new Layer(scene,true)
   }
-  draw(s:Match,history:Match[],camera:T.PerspectiveCamera|T.OrthographicCamera,height:number,end:number){
+  draw(s:Match,history:Match[],camera:T.PerspectiveCamera|T.OrthographicCamera,height:number,end:number,focus=0,rivalSince=0){
     const {fog,light}=this
     const px=.5*height*camera.projectionMatrix.elements[5]
     const top=camera instanceof T.OrthographicCamera
@@ -284,7 +284,8 @@ export class Effects {
     traces.instanceMatrix.needsUpdate=true
     if(traces.instanceColor)traces.instanceColor.needsUpdate=true
     for(const id of [0,1] as const){
-      if(s.free&&id===1)continue
+      const since=id===focus?0:rivalSince
+      if(s.free&&id===1||s.tick<since)continue
       const a=s.p[id],origin=position(a),dist=top?0:camera.position.distanceTo(origin),mult=clamp(dist*.0023,1,4)
       const past=(k:number)=>(history[s.tick-k]??s).p[id]
       const q=orientation(a)
@@ -307,7 +308,9 @@ export class Effects {
         for(let j=0;j<14;j++)for(let k=0;k<=6;k++){
           const age=a.flareAge-k*.031-rng(j)*.26
           if(age<0||age>1.85)continue
-          const old=past(Math.max(0,Math.round((a.flareAge-rng(j)*.26)*HZ)))
+          const back=Math.max(0,Math.round((a.flareAge-rng(j)*.26)*HZ))
+          if(s.tick-back<since)continue
+          const old=past(back)
           const side=j%2?1:-1
           p.set(side*(4+age*(38+53*rng(j+15))),age*(27*rng(j+4)-12)-31*age*age,8+age*68)
             .applyQuaternion(orientation(old)).add(position(old))
@@ -332,7 +335,7 @@ export class Effects {
           const seed=site==='port'?17:site==='starboard'?41:73
           for(let j=0;j<frames;j+=stride){
             const b=j?history[s.tick-j]?.p[id]:a
-            if(!b||b[site]<=start)break
+            if(s.tick-j<since||!b||b[site]<=start)break
             const intensity=(b[site]-start)/(1-start),f=j/frames
             const smoke=exhaust||site==='hull'
             const wind=rng(s.tick-j+seed)
@@ -357,6 +360,7 @@ export class Effects {
         }
       }else if(!a.realistic&&(a.life<71||a.engine>.13||a.wing>.36||a.tail>.31)){
         for(let j=1;j<=125;j++){
+          if(s.tick-j<since)break
           const b=past(j),wing=Math.max(b.port,b.starboard),f=j/125,hot=b.life<34
           const intensity=hot?1:clamp(Math.max(b.engine-.1,wing-.31,b.tail-.29,(72-b.life)/80)*2,0,1)
           if(!intensity)continue

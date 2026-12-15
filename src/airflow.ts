@@ -117,7 +117,7 @@ export class Wake extends T.Mesh<T.BufferGeometry,T.ShaderMaterial>{
     m.forceSinglePass=true
     super(g,m);this.frustumCulled=false;this.renderOrder=-3
   }
-  trace(history:Match[],s:Match,id:Slot,side:number,cam:T.Camera,weather:Weather,renderTick=s.tick){
+  trace(history:Match[],s:Match,id:Slot,side:number,cam:T.Camera,weather:Weather,renderTick=s.tick,since=0){
     const a=s.p[id],design=fleet[a.jet],g=this.geometry
     const profile=climateBands[a.map],wind=profile.wind
     const near=Math.hypot(cam.position.x-a.x,cam.position.y-a.y,cam.position.z-a.z)<=90
@@ -135,10 +135,10 @@ export class Wake extends T.Mesh<T.BufferGeometry,T.ShaderMaterial>{
     tint.setHex(profile.top).lerp(weather.uniforms.cloudShade.value,.12).lerp(daylight,.25)
     for(let i=0;i<samples;i++){
       const tick=s.tick-i*period,old=i?history[tick]?.p[id]:a
-      if(!old||!old.life||old.jet!==a.jet)break
+      if(tick<since||!old||!old.life||old.jet!==a.jet)break
       if(previous&&Math.hypot(previous.x-old.x,previous.y-old.y,previous.z-old.z)>40)break
       previous=old
-      const prior=i&&sub?history[tick-1]?.p[id]:undefined
+      const prior=i&&sub&&tick>since?history[tick-1]?.p[id]:undefined
       const delta=prior&&prior.jet===old.jet&&Math.abs(prior.y-old.y)<60?sub:0
       const x=old.x+((prior?.x??old.x)-old.x)*delta
       const y=old.y+((prior?.y??old.y)-old.y)*delta
