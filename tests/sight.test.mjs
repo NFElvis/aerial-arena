@@ -1,12 +1,44 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {BRAIN,EDGE,HZ,bot,clone,create,relative,sense,step} from '../src/core.ts'
+import {BRAIN,EDGE,HZ,bot,clone,create,openView,relative,sense,step} from '../src/core.ts'
+import {aboveSkyline,ground,obstacle,skyline} from '../src/terrain.ts'
+import {buildings} from '../src/regions.ts'
 import {inSight,lastContact,memorySeconds,recordSight,sightRange} from '../src/sight.ts'
 import {followVisible} from '../src/controls.ts'
 import {defaults,legends} from '../src/bindings.ts'
 import {Hud} from '../src/hud.ts'
 
 const game=(map='coast')=>create(false,0,{map,physics:'realistic'})
+
+test('城区和峰林的高度缓存只跳过空白区域，包含楼顶、格子边界和场外的参考路线逐项一致',()=>{
+  function original(a,b){
+    const city=a.map==='city',low=!city||Math.min(a.y,b.y)<780
+    const n=low?Math.max(15,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/(city?30:15))):15
+    for(let j=1;j<n;j++){
+      const f=j/n,x=a.x+(b.x-a.x)*f,z=a.z+(b.z-a.z)*f,y=a.y+(b.y-a.y)*f
+      if(ground(x,z,a.map)>y||low&&obstacle(x,y,z,a.map))return false
+    }
+    return true
+  }
+  let seed=731
+  const sample=radius=>radius*((seed=Math.imul(1664525,seed)+1013904223>>>0)/2147483648-1)
+  for(const map of ['pillars','city']){
+    const cells=skyline(map)
+    assert.equal(skyline(map),cells)
+    for(let i=0;i<1300;i++){
+      const a={map,x:sample(3400),z:sample(5400),y:Math.abs(sample(2400))}
+      const b={map,x:i%7?sample(5100):128*(i%177-88),z:sample(8200),y:Math.abs(sample(2100))}
+      assert.equal(openView(a,b),original(a,b),map+' #'+i)
+    }
+    assert.equal(aboveSkyline(cells,12500,3500,0),false)
+  }
+  const city=skyline('city')
+  for(const b of buildings)for(const sign of [-1,1]){
+    const x=b.x+sign*(b.w/2+4.99),z=b.z+sign*(b.d/2+4.99)
+    assert.equal(aboveSkyline(city,x,b.h+4.99,z),false)
+  }
+  assert.equal(skyline('coast'),undefined)
+})
 const keys=['x','y','z','vx','vy','vz','speed','bank','yaw','pitch','rockets','channel']
 const hidden=(s,seat)=>{
   const o=sense(s,seat)

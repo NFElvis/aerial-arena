@@ -143,9 +143,13 @@ function cursorBank(a:Plane,side:number,cosPath:number,c:Request){
   if(drop)a.cursorArc+=(weight-a.cursorArc)*(drop/travel)
   else if(past<1e-6)a.cursorArc=0
   a.cursorDrop=travel<1e-6?0:Math.min(.6,travel)
-  // Keep the original bank demand except during a second downward stroke.
+  // A second vertical stroke limits bank during the transition. If the
+  // pilot then asks for a deep diagonal, let both axes contribute again.
+  // Keep a committed roll separate from this ordinary diagonal request.
   const wide=smooth((horizontal-.46)/.18)
-  const ceiling=2.38-(.96-.45*wide)*smooth((a.cursorDrop-.025)/.036)
+  const committed=Math.abs(a.cursorArc)*smooth((a.cursorDrop-.29)/.17)
+  const diagonalPull=smooth((down-.31)/.125)*smooth((horizontal-.11)/.21)*(1-committed)
+  const ceiling=2.38-(.96-Math.max(.45*wide,.63*diagonalPull))*smooth((a.cursorDrop-.025)/.036)
   const normal=normalBank(ceiling)
   // A sustained fast pull gets up to four ticks of lead. A single sample
   // and small corrections get none. Only the bank changes, never the aim.
@@ -342,6 +346,15 @@ function instructor(a:Plane,c:Request,dt:number){
     const gain=.85*cursor.counter*smooth(Math.abs(rollRate)/maxRoll)
     rollRate+=gain*(rollRate-a.rollVelocity)
     rollRate*=1-.54*cursor.handoff*smooth((Math.abs(a.alpha)-.03)/.15)
+  }
+  if(cursor&&a.jet==='falcon'&&rollRate*a.bank<=0){
+    // Rolling into a new bank while pushing the nose down can swing it
+    // away from the ring. Keep the wing quieter until incidence recovers.
+    const dip=smooth((-a.alpha-.03)/.12)*(1-cursor.arc)*smooth((-a.lookY-.015)/.08)
+    const limit=c.cursorLimit??1
+    rollRate*=1-.73*dip
+    cursor.normal+=.09*dip*(cosPath*upright-cursor.normal)
+    cursor.rudder=clip(cursor.rudder*(1+.38*dip),-limit,limit)
   }
   if(a.rollRemaining)rollRate=a.rollDir*Math.min(maxRoll,a.rollRemaining*6.2)
   const base=cosPath*upright
