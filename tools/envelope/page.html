@@ -43,11 +43,15 @@
     <div class="row"><div><div class="eyebrow">02 &nbsp; / &nbsp; HANDLING</div><h2>同样的鼠标动作，出弯还剩多快？</h2></div><label>初速 <select id="start"></select> km/h</label></div>
     <div class="scroll"><table><thead><tr><th>机型</th><th>航迹转过 90°<small>秒 · 越小越快</small></th><th>出弯速度<small>km/h</small></th><th>速度变化<small>km/h</small></th><th>高度变化<small>m</small></th><th>3 秒满油门<small>直飞增速 · km/h</small></th><th>3 秒开加力<small>直飞增速 · km/h</small></th></tr></thead><tbody id="turns"></tbody></table></div>
     <p class="foot">普通模式每帧向右移动 60 px，按水平速度方向累计转过 90° 计时。直飞加速另起一局，起始油门已满。初速可高于平飞极速。</p>
-    <h3>同一初速下的专家操作</h3>
-    <div class="scroll"><table><thead><tr><th>机型</th><th>右滚 90°<small>秒</small></th><th>右 45° → 左 45°<small>反打时间 · 秒</small></th><th>反打帧数<small>60 Hz</small></th><th>急拉时的失速帧数<small>2 秒共 120 帧</small></th></tr></thead><tbody id="expert"></tbody></table></div>
-    <p class="foot">另起三次试飞。分别记录平飞右滚、右滚首次越过 45° 后立即左滚、平飞满杆拉起 2 秒。末列为游戏失速标记亮起的帧数，标记有回滞，不能当作现实失速速度或发生概率。</p>
+    <h3>同一初速下的手动操作和鼠标反打</h3>
+    <div class="scroll"><table><thead><tr><th>机型</th><th>右滚 90°<small>秒</small></th><th>右 45° → 左 45°<small>反打时间 · 秒</small></th><th>手动反打<small>帧 · 60 Hz</small></th><th>鼠标反打<small>帧 · 60 Hz</small></th><th>急拉时的失速帧数<small>2 秒共 120 帧</small></th></tr></thead><tbody id="expert"></tbody></table></div>
+    <p class="foot">每项独立起飞。专家模式下右滚到 90° 或满杆拉起 2 秒。两种反打均从首次右倾 45° 时开始计时，直至左倾 45°。末列为游戏失速标记亮起的帧数，标记有回滞，不能当作现实失速速度或发生概率。</p>
   </section>
-  <section><div class="eyebrow">03 &nbsp; / &nbsp; VALIDATION</div><h2>哪些点真的飞过？</h2>
+  <section><div class="eyebrow">03 &nbsp; / &nbsp; CIRCUIT</div><h2>云岬群岛 · 13 环复飞</h2>
+    <div class="scroll"><table><thead><tr><th>机型</th><th>60% 油门 · 秒</th><th>满油门 · 秒</th><th>按住加力 · 秒</th></tr></thead><tbody id="laps"></tbody></table></div>
+    <p class="foot">统一以 756 km/h 进入起飞段，逐帧指向下一环。第 1 环起计，第 13 环冲线。固定航线，不随上方测试高度改变。加力组从起飞开始持续按住 Shift，按游戏规则进入加力，耗尽后仍保持满油门。</p>
+  </section>
+  <section><div class="eyebrow">04 &nbsp; / &nbsp; VALIDATION</div><h2>哪些点真的飞过？</h2>
     <div id="audit"></div>
     <details><summary>查看本高度全部稳盘记录，含未通过的点</summary>
       <div class="scroll"><table><thead><tr><th>机型 / 项目</th><th>速度 km/h</th><th>估计 °/s</th><th>实飞 °/s</th><th>差值 °/s</th><th>高度偏差 m</th><th>速度偏差 km/h</th><th>失速帧</th><th>复核</th></tr></thead><tbody id="runs"></tbody></table></div>

@@ -5,11 +5,14 @@ const light=['#ff9e63','#4cdfc2','#87b6ff','#b0d966','#d4a6ff']
 const jets=data.jets
 const views=[
   ['持续转弯','°/s','sustain',0,32,4,'同高度、同速度，能维持的水平转弯上限估计。越高越快。','载荷历史已稳定。速度超过平飞极速，持续转弯就没有可用解。'],
-  ['瞬时转弯','°/s','instant',0,40,5,'在已进入侧倾的理想状态下，短时间能达到的转率上界。','不计滚入时间和持续掉速。临界点可能触发失速提示，实际操控请看鼠标转弯。'],
-  ['平飞余量','m/s','ps',0,300,50,'平飞剩余比功率 Ps，曲线越高，平飞加速余量越大。','只画非负区间。Ps 是单位重量的剩余功率，不等于实飞的垂直爬升速度。'],
-  ['鼠标转弯','秒','time',3,7,.5,'从平飞起，普通模式让水平航迹转过 90° 的时间。越低越快。','含滚入与姿态调整时间。七档初速逐一实飞，折线只连接采样点。'],
-  ['出弯变化','km/h','exit',-240,120,60,'同一鼠标转弯中，出弯速度减去初速。负数表示掉速。','转弯时间、高度变化和阻力都会影响速度。完整读数见下方同输入试验。'],
-  ['手动滚转','秒','roll',.4,1.2,.1,'从平飞到第一次滚过 90°，越低表示完成得越快。','专家模式向右满杆。取机体侧倾角过 90° 的时刻，时间分辨率为 1/60 秒。']
+  ['瞬时转弯','°/s','instant',0,45,5,'在已进入侧倾的理想状态下，短时间能达到的转率上界。','不计滚入时间和持续掉速。临界点可能触发失速提示，实际操控请看鼠标转弯。'],
+  ['平飞余量','m/s','ps',0,350,50,'平飞剩余比功率 Ps，曲线越高，平飞加速余量越大。','只画非负区间。Ps 是单位重量的剩余功率，不等于实飞的垂直爬升速度。'],
+  ['鼠标转弯','秒','time',2.5,7,.5,'从平飞起，普通模式让水平航迹转过 90° 的时间。越低越快。','含滚入与姿态调整时间。七档初速逐一实飞，折线只连接采样点。'],
+  ['出弯变化','km/h','exit',-360,120,60,'同一鼠标转弯中，出弯速度减去初速。负数表示掉速。','转弯时间、高度变化和阻力都会影响速度。完整读数见下方同输入试验。'],
+  ['手动滚转','秒','roll',.3,1.2,.1,'从平飞到第一次滚过 90°，越低表示完成得越快。','专家模式向右满杆。取机体侧倾角过 90° 的时刻，时间分辨率为 1/60 秒。'],
+  ['连续压弯','km/h','double',-450,150,75,'持续同向压弯，航迹转过 180° 后的速度变化。','保持满油门，不开加力。高度变化与转弯时间见 handling.csv。'],
+  ['鼠标反打','帧','mouseReverse',30,100,10,'右倾 45° 后立即反拉到左倾 45°，帧数越少越快。','普通鼠标左右每帧移动 60 px。包含指向圈越过机头的时间。'],
+  ['手动反打','帧','reverseTicks',20,80,10,'右倾 45° 后立即反滚到左倾 45°，帧数越少越快。','专家模式，反向满杆。每秒 60 帧。']
 ]
 const fmt=(n,d=1)=>Number.isFinite(n)?n.toFixed(d):'—'
 const signed=(n,d=1)=>(n>0?'+':'')+fmt(n,d)
@@ -19,7 +22,7 @@ const name=i=>dot(i)+'<b>'+jets[i].name+'</b>'
 const rows=()=>jets.map(j=>data.rows.find(r=>r.jet===j.id&&r.height===height))
 const selected=i=>i===pick?' class="pick"':''
 let height=2250,view=0,pick=-1,speed=1000,start=1000,old=null
-el('build').textContent='v'+data.version+' / '+data.rev
+el('build').textContent=(data.set==='original'?'原版':'方案 '+data.set)+' · v'+data.version+' / '+data.rev
 el('hash').textContent='版本 '+data.version+' · '+data.rev+'　源文件摘要 '+data.fingerprint
 function group(id,values,change){
   el(id).replaceChildren(...values.map((s,i)=>{
@@ -57,7 +60,11 @@ function point(r,v){
   }
   const p=r.handling.find(p=>p.v===v)
   if(!p)return null
-  return view===3?p.mouse.seconds:view===4?p.mouse.exit-v:p.roll
+  const key=views[view][2]
+  if(key==='time')return p.mouse.seconds
+  if(key==='exit')return p.mouse.exit-v
+  if(key==='double')return p.double.exit-v
+  return p[key]
 }
 let axis=[]
 const nearest=v=>axis.reduce((best,x)=>Math.abs(x-v)<Math.abs(best-v)?x:best)
@@ -99,7 +106,7 @@ function plot(){
     const btn=document.createElement('button')
     if(i===pick)btn.className='focus'
     btn.onclick=()=>focusJet(i)
-    btn.innerHTML=dot(i)+j.name+'<b>'+(view===4?signed(points[i]):fmt(points[i],view===2?1:2))+'</b>'
+    btn.innerHTML=dot(i)+j.name+'<b>'+(unit==='km/h'?signed(points[i]):fmt(points[i],unit==='帧'?0:view===2?1:2))+'</b>'
     return btn
   }))
   el('explain').textContent=pick<0?explain:jets[pick].name+' · '+jets[pick].role+'　机库描述　'+jets[pick].note
@@ -166,13 +173,17 @@ function stats(){
 function handling(){
   el('expert').innerHTML=rows().map((a,i)=>{
     const p=a.handling.find(q=>q.v===start)
-    return '<tr'+selected(i)+'><td>'+name(i)+'</td><td>'+fmt(p.roll,2)+'</td><td>'+fmt(p.reverseTicks/60,2)+'</td><td>'+p.reverseTicks+'</td><td>'+p.stallTicks+'</td></tr>'
+    return '<tr'+selected(i)+'><td>'+name(i)+'</td><td>'+fmt(p.roll,2)+'</td><td>'+fmt(p.reverseTicks/60,2)+'</td><td>'+p.reverseTicks+'</td><td>'+p.mouseReverse+'</td><td>'+p.stallTicks+'</td></tr>'
   }).join('')
   el('turns').innerHTML=rows().map((a,i)=>{
     const p=a.handling.find(q=>q.v===start)
     return '<tr'+selected(i)+'><td>'+name(i)+'</td><td>'+fmt(p.mouse.seconds,2)+'</td><td>'+fmt(p.mouse.exit)+'</td><td>'+signed(p.mouse.exit-start)+'</td><td>'+signed(p.mouse.heightChange)+'</td><td>'+signed(p.full.gain)+'</td><td>'+signed(p.boost.gain)+'</td></tr>'
   }).join('')
 }
+el('laps').innerHTML=jets.map((j,i)=>{
+  const results=data.laps.filter(l=>l.jet===j.id)
+  return '<tr><td>'+name(i)+'</td>'+results.map(l=>'<td>'+fmt(l.splits.at(-1),2)+'</td>').join('')+'</tr>'
+}).join('')
 function audit(){
   const a=rows(),fixed=a.flatMap(t=>t.checks),runs=a.flatMap(t=>t.tries)
   el('audit').innerHTML=[
