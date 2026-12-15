@@ -1,6 +1,10 @@
 # 苍穹竞技场 · 实测与验收清单
 
-**静音验收**　用 `node tools/voice-audit.mjs` 生成 `.cache/voice-audit.html`。这个独立测试页无需打开实际游戏，不连接扬声器或麦克风。打开后应显示「29 项检查通过」。自动化浏览器不能打开本地文件时可加 `--serve`，从 `http://127.0.0.1:4180/` 读取一次后测试服务自动退出。游戏本身仍用 4179，浏览器实测加 `silent=1`。
+**静音验收**　用 `node tools/voice-audit.mjs` 生成 `.cache/voice-audit.html`。这个独立测试页无需打开实际游戏，不连接扬声器或麦克风。打开后应显示「32 项检查通过」。自动化浏览器不能打开本地文件时可加 `--serve`，从 `http://127.0.0.1:4180/` 读取一次后测试服务自动退出。游戏本身仍用 4179，浏览器实测加 `silent=1`。
+
+**0.22.2**　[音效与配乐实测](reports/flight-v22-2.md)。用 `node --test tests/flight-audio.test.mjs tests/library.test.mjs` 检查音效轮换、引擎循环、音乐音量与播放状态。静音验收时核对 70 段短音、配乐通道误差、三项归零和恢复。打开[静音飞行设置](http://127.0.0.1:4179/?silent=1&settings=voice)展开「分项音量」，调其中一项，刷新确认保存并恢复原值。试听按钮应一直禁用。
+
+**0.22.1**　[指向圈排查](reports/flight-v22-1.md)。运行 `node tools/cursor-check.mjs` 对照雪峰与群岛各 324 组上下拖动。用 `node --test tests/cursor-jumps.test.mjs` 检查锁鼠异常输入、重生帧、越顶指向和回放。打开[雪峰第 524 帧](http://127.0.0.1:4179/?silent=1&tour=fjord&route=ridge&frame=524)，在桌面宽屏上确认控制条没有挡住底部白圈。前台实机还需确认原始输入开启及关闭后连续快速上下拉的手感。
 
 **0.22.0**　[满油门对照](reports/flight-v22.md)用 `node tools/full-power.mjs` 检查八档初速。运行 `node tools/duel-study.mjs` 及加 `--full` 的同一命令，比对同一批 120 场。加 `--review` 扩至 540 场。用 `node --test tests/full-power.test.mjs` 检查四次反打、追踪、急停、片尾接管和镜头。[回放片尾](http://127.0.0.1:4179/?silent=1&tour=coast&route=power&frame=1002)按 T，放手直飞 15 秒，检查无低空保护和自动回场。自动回场期间不显示手动缓转建议。[静音设置](http://127.0.0.1:4179/?silent=1&settings=voice)应说明无法试听。正常入口仍可单独选择三种语言。
 

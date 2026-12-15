@@ -87,13 +87,14 @@ export class CockpitAudio {
     this.current=call
     call.level.connect(this.output)
     if(preview)this.notify(cue)
+    const intensity=language==='off'?.048:.031
     for(const [delay,start,end,length] of chimes[cue]){
       const osc=ctx.createOscillator(),amp=ctx.createGain(),at=t+delay
       osc.frequency.setValueAtTime(start,at)
       osc.frequency.exponentialRampToValueAtTime(end,at+length)
       amp.gain.setValueAtTime(0,at)
-      amp.gain.linearRampToValueAtTime(.056,at+.009)
-      amp.gain.linearRampToValueAtTime(.043,at+length*.62)
+      amp.gain.linearRampToValueAtTime(intensity,at+.013)
+      amp.gain.linearRampToValueAtTime(intensity*.72,at+length*.62)
       amp.gain.linearRampToValueAtTime(0,at+length)
       osc.connect(amp).connect(call.level)
       this.track(call,osc)

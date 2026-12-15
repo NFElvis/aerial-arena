@@ -21,7 +21,7 @@ export type Plane=Mount&AeroState&{
   heat:number,overheat:number,charge:number,chain:number,chainPending:string,channel:number,splashAge:number,
   x:number,y:number,z:number,yaw:number,pitch:number,bank:number,spin:number,
   speed:number,turn:number,lift:number,boost:number,life:number,cd:number,flash:number,shots:number,hits:number,hitAge:number,boosting:boolean,
-  rollTimer:number,rollDir:number,manual:boolean, crashed:boolean,
+  rollTimer:number,rollDir:number,manual:boolean, crashed:boolean,respawned:boolean,
   ammo:number,reload:number,rockets:number,rocketHits:number,recycle:number,flight:number,lock:number,
   diverted:boolean,flares:number,flareAge:number,flareCD:number,
   exitFrame:number,evadeKind:number,dodges:number,nearest:number,waveHits:number,missedBy:number,
@@ -54,7 +54,7 @@ function spawn(x:number,y:number,z:number,yaw:number,map:Arena,kit:Kit):Plane {
     lever:0,rudder:0,bodyTicks:0,horizon:0,
     engine:0,wing:0,port:0,starboard:0,tail:0,hull:0,hitPart:'engine',impact:0,tagged:false,scoreAge:20,evadeAge:20,scoreKind:0,
     vx:0,vy:0,vz:0,throttle:0,zoom:0,lookX:0,lookY:0,mouseAim:false,surge:0,flash:0,shots:0,hits:0,hitAge:20,boosting:false,
-    rollTimer:0,rollDir:0,manual:false,crashed:false}
+    rollTimer:0,rollDir:0,manual:false,crashed:false,respawned:false}
 }
 export function setupOf(s:Match):Setup{
   const kit=(a:Plane)=>({jet:a.jet,gun:a.gun,missile:a.missile})
@@ -287,14 +287,18 @@ function floorCommand(a:Plane,clearance:number){
   const margin=recoveryMargin(a)
   let effort=clamp((margin-clearance)/23-4.35*a.pitch-.26*a.lift)
   const horizontal=Math.hypot(a.vx,a.vz)
-  if(horizontal<20||a.y>1550)return effort
+  const ridge=a.realistic&&a.mouseAim&&a.map==='fjord'
+  if(horizontal<20||!ridge&&a.y>1550)return effort
   // Match the slope ahead, allowing for the time the nose and velocity
   // take to catch up. Do not release at the first sign of a climb.
   const wait=.25+clamp((a.speed-170)/600,0,.24)
-  for(const t of [.28,.54,.82,1.14,1.49,1.86]){
+  // Fjord ridges can climb hundreds of metres within the old 1.86 s
+  // lookahead. Extend only for terrain rising above the current altitude.
+  const samples=ridge?[.28,.54,.82,1.14,1.49,1.86,2.24,2.62,3,3.38,3.76]:[.28,.54,.82,1.14,1.49,1.86]
+  for(const t of samples){
     const x=a.x+a.vx*t,z=a.z+a.vz*t
     const height=Math.max(ground(x,z,a.map),a.map==='city'?roof(x,z,5):0)
-    if(!height)continue
+    if(!height||t>1.86&&height<=a.y)continue
     const rise=height+22-a.y
     const desired=Math.atan2(rise,horizontal*(rise>0?Math.max(.15,t-wait):t))
     effort=Math.max(effort,clamp((desired-a.pitch)*4.25-a.lift*.45))
@@ -338,6 +342,7 @@ function airspace(a:Plane){
   }
 }
 function fly(a:Plane,c:Action,free:boolean) {
+  a.respawned=false
   const spec=fleet[a.jet]
   let right=num(c.right),up=num(c.up)
   const oldYaw=a.yaw,oldPitch=a.pitch,oldSpeed=a.speed
@@ -515,13 +520,15 @@ function checkGround(a:Plane,free:boolean,keepLever=false){
     a.crashed=true;a.life=0
     if(free){
       let floor=Math.max(ground(a.x,a.z,a.map),a.map==='city'?roof(a.x,a.z,5):0)
-      if(a.map==='pillars'){
+      if(a.map==='pillars'||a.map==='fjord'){
         // Leave a few seconds of open flight after a practice reset.
         for(let r=20;r<=810;r+=20){
           floor=Math.max(floor,ground(a.x-Math.sin(a.yaw)*r,a.z-Math.cos(a.yaw)*r,a.map))
         }
       }
       const fresh=spawn(a.x,floor+420,a.z,a.yaw,a.map,a)
+      fresh.respawned=true
+      fresh.zoom=a.zoom
       if(a.realistic)trimStart(fresh)
       if(keepLever){fresh.lever=a.lever;fresh.throttle=a.throttle}
       Object.assign(a,fresh)

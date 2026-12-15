@@ -153,11 +153,10 @@ export class Hud {
       box(mid-25,compass-14,50,23)
       text(String(Math.round(heading)%360).padStart(3,'0')+'°',mid,compass-2,14,ice,'center',true)
       const x=aimP.x,y=aimP.y
-      const u=Math.min(312*ui,w*.326)
-      // Keep a clear horizontal lane through the nose. Anchor the tapes to
-      // the nominal sight height so camera vibration cannot shake the text.
+      // Instruments stay fixed in the selected view. Only the aircraft
+      // labels and the dotted pointer line yield space to the gauges.
+      const offset=Math.min(312*ui,w*.326)
       const iy=(camera===0?.412:.5)*h+(small?Math.min(48,h*.13):70)
-      const target=view.project(position(b))
       if(!view.glance&&!s.free&&a.missile==='relay'&&(a.channel>0||a.lock>0)){
         // Draw the actual game focus boundary at the marked avatar's depth.
         // Remain registered during zoom, banking and offset chase cameras.
@@ -175,23 +174,8 @@ export class Hud {
         g.lineWidth=relay?1.85:1.2;g.setLineDash(relay?[14,6]:[4,10])
         g.strokeStyle=relay?'#67d5ffdb':'#74e2ff99';g.stroke();g.restore()
       }
-      const crowded=[view.goal,s.free||masked?null:target,cue?.mark]
       for(const sign of [-1,1]){
-        let room=u
-        for(const mark of crowded){
-          if(!mark||mark.back)continue
-          const dx=sign*(mark.x-mid),dy=Math.abs(mark.y-iy)
-          const close=clamp((dx-u+82)/110,0,1)*clamp((mark===view.goal?(small?45:66)-dy:150-dy)/50,0,1)
-          room=Math.max(room,Math.min(mid-57,u+close*Math.min(142,Math.max(0,dx-u+92))))
-        }
-        if(!s.free&&!masked&&!target.back&&Math.abs(target.y-iy)<95){
-          const dx=sign*(target.x-mid)
-          const gap=clamp(10+2900/r.range,20,44)+53
-          if(Math.abs(dx-room)<gap){
-            room=dx+gap<=mid-56?dx+gap:Math.max(u,dx-gap)
-          }
-        }
-        const xx=mid+sign*room
+        const xx=mid+sign*offset
         tapes.push({x:xx,y:iy})
         const value=sign<0?a.speed*3.6:a.y
         const ink=sign<0&&slow?warm:ice
@@ -218,10 +202,6 @@ export class Hud {
         for(let i=-4;i<=5;i++){
           const yy=iy+(i+(value%10)*.1)*13
           if(Math.abs(yy-iy)<14)continue
-          if(view.goal&&sign*(view.goal.x-x)>room-32){
-            const pathY=y+(view.goal.y-y)*(xx-sign*32-x)/(view.goal.x-x)
-            if(Math.abs(yy-pathY)<12)continue
-          }
           line(xx-27*sign,yy,xx-sign*((i+Math.floor(value/10))%5?33:39),yy,'#def7ffe6',1.1)
         }
         box(xx-30,iy-13,60,26,'#03283c83')
@@ -266,13 +246,25 @@ export class Hud {
           line(p.x,p.y-6,p.x,p.y-12,c,1.7)
         }
       }
-      if(!view.glance&&!a.manual&&((!watch&&!touch&&!follow&&!control)||(replay&&a.mouseAim&&view.goal))){
+      if(!view.glance&&!a.manual&&!a.returnTurn&&!a.returnDive&&((!watch&&!touch&&!follow&&!control)||(replay&&a.mouseAim&&view.goal))){
         const dest=view.goal??{x,y,back:false}
         const mx=dest.x,my=dest.y
         const range=Math.hypot(mx-x,my-y)
         if(range>43&&noseVisible){
           const u=(mx-x)/range,v=(my-y)/range
-          g.setLineDash([3,6]);line(x+u*24,y+v*24,mx-u*19,my-v*19,'#e2f8ff9e',1.4);g.setLineDash([])
+          // Cut the leader behind both scales. The circle itself always
+          // appears at the true mouse destination, even over a number.
+          g.save()
+          g.beginPath();g.rect(0,0,w,h)
+          for(const tape of tapes){
+            const left=tape.x<mid
+            const top=small?(left?30:10):48
+            const bottom=small?(left?56:10):left?96:39
+            g.rect(tape.x-46,tape.y-top,92,top+bottom)
+          }
+          g.clip('evenodd')
+          g.setLineDash([3,6]);line(x+u*24,y+v*24,mx-u*19,my-v*19,'#e2f8ff9e',1.4)
+          g.restore()
         }
         circle(mx,my,range<9?19:15,'#132e476f',range<9?2:3.6)
         circle(mx,my,range<9?19:15,range<9?'#eeffff95':'#fff',range<9?1:2)

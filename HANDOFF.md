@@ -1,12 +1,12 @@
 # 苍穹竞技场 · 开发交接
 
-**2026-12-15 · 0.22.0**　[私有仓库 NFElvis/aerial-arena](https://github.com/NFElvis/aerial-arena) · `main` · [启动方法](README.md#install) · [本版实测](docs/reports/flight-v22.md)
+**2026-12-15 · 0.22.2**　[私有仓库 NFElvis/aerial-arena](https://github.com/NFElvis/aerial-arena) · `main` · [启动方法](README.md#install) · [本版实测](docs/reports/flight-v22-2.md)
 
 ## 新电脑先看这里
 
-本机已开发 0.22.0。开发起点是 [v0.21.1](https://github.com/NFElvis/aerial-arena/tree/v0.21.1) 的 `bd1ae2a`。换机时先确认 0.22.0 是否已同步，保留本机未提交内容。`vws/` 是原始语音包，构建只需 `assets/cockpit-voice/` 中的 24 个成品，无需原始语音包和转换工具。
+0.22.0 已同步到 [v0.22.0](https://github.com/NFElvis/aerial-arena/tree/v0.22.0) 的 `5c1ca15`。本机随后修订为 0.22.2。换机时先核对远程版本，保留本机未提交内容。`vws/` 是原始语音包，构建座舱语音只需 `assets/cockpit-voice/` 中的 24 个成品，无需原始语音包和转换工具。
 
-已从美术分支 `dot/art-audio-2026-12-15` 的 `d025252` 和 `61828bf` 选取美术、飞行音效、座舱语音和本地曲库，未接入三首程序生成配乐。构建所需素材都在主分支内，无需再合并美术分支。用户喜欢飞机和游戏，希望制作方能独立发现问题、给出证据、质疑方案并承担取舍。沟通用简体中文，先讲玩家能感受到什么。
+已从美术分支 `dot/art-audio-2026-12-15` 的 `d025252` 和 `61828bf` 选取美术、飞行音效、座舱语音和本地曲库，未接入三首程序生成配乐。后续本机版的引擎与座舱录音包含在本机源码快照中。0.22.2 构建还需 `assets/flight-audio/` 里的两份录音。用户喜欢飞机和游戏，希望制作方能独立发现问题、给出证据、质疑方案并承担取舍。沟通用简体中文，先讲玩家能感受到什么。
 
 **用户偏好静音验收。** 开发中不向用户扬声器播放测试声音，不采集系统音频，不改变用户音量。优先用 `node tools/voice-audit.mjs` 生成独立的 `.cache/voice-audit.html`，浏览器打开后只在内存中检测。实际试玩用 [静音入口](http://127.0.0.1:4179/?silent=1)，其他地址也加 silent=1。普通游戏页会随交互启用音效。
 
@@ -15,7 +15,7 @@
 | 游戏目标 | 浏览器里直接飞、看两名程序飞行员对战、回放中按 T 接管。新手能上手，高手能靠练习拉开差距。先做好单场 1 对 1 |
 | 样机 | 用 A-01 隼影校准，其他四架只做兼容检查。保留姿态变化、惯性、过载和部件损伤，暂缓燃油和重心模拟 |
 | 正常入口 | 大厅仅对战、自由飞行、AI 观战、战机与地图。低、中、高三档对手。程序 A/B 在「AI 观战 → 自定义程序」。双机观战或回放才用 2 看全局 |
-| 最新实测 | 309 项测试与 29 项静音检查通过。1000 公里/小时满油门转 90° 需 4.58 秒，八字平均误差 11.94 像素。540 场双隼影程序对战有 5 场末段无伤害同向整圈，另测单方固定满油门的 120 场有 3 场 |
+| 最新实测 | 323 项测试与 32 项静音检查通过。配乐独立于告警。霜脊峡湾 324 组快速上下拖动，扣除输入后单步超过 60 像素的跳圈从 150 次降到 0 次。24 个提示均已切到玩家提供的录音 |
 | 仍待验证 | 自动化浏览器能操作窗口内鼠标，未能取得系统鼠标锁定。需前台实飞确认反打和长距离追踪。新设备的持续帧率也要重新测 |
 | 尚未实装 | 联机、云存档、选择性加时、完整视野限制、整翼断离。方案文档中的数值需要结合代码核对 |
 
@@ -74,7 +74,11 @@ npm.cmd run duel -- examples/pilot.js examples/rival.js 2 --map=pillars --physic
 - P1-A 至 P1-C 已完成大气、云层、尾焰、热浪、地形、海面和近地场景的前几轮调整。见 [穿云](docs/reports/flight-v10.md) 与 [掠海](docs/reports/flight-v11.md)。
 - P1-D 与 P1-E 涵盖 [机体与舵面](docs/reports/flight-v12.md)、[镜头、凝结和速度感](docs/reports/flight-v13.md)。
 - **P1-F1、P1-F2 已完成**。新增机体环境光、舱盖反射、近地表面细节与「天柱峰林」。主峰实际遮挡视线并参与碰撞，电脑飞行员会评估绕行路线，贴壁镜头会收近。
-- 0.22.0 以玩家满油门为主要条件。[满油门起点](http://127.0.0.1:4179/?tour=coast&route=power&frame=0&silent=1)按 T 接管。鼠标跟踪历史、松手收稳和连续反打保存在飞机快照中。用 `tools/full-power.mjs` 和 `tools/duel-study.mjs` 分开测真人输入序列与程序对战，见[本版实测](docs/reports/flight-v22.md)。新音效在 `src/impactAudio.ts` 和 `src/engineAudio.ts`，语音清单和来源在 [assets/cockpit-voice/README.md](assets/cockpit-voice/README.md)。
+- 0.22.2 独立调节引擎与风声、动作与碰撞、座舱告警。`src/mixer.ts` 将配乐与音效分开，告警、受损、失速均不调低配乐。`src/effectWorker.ts` 在飞行加载时准备 70 段短音。参见[本次实测](docs/reports/flight-v22-2.md)和[录音来源](assets/flight-audio/README.md)。
+- 0.22.1 增加[雪峰接管](http://127.0.0.1:4179/?silent=1&tour=fjord&route=ridge&frame=0)。触地重生由 `respawned` 标记，重生时把当前白圈重新映射到新飞机，回放保存同一方向。详见[排查报告](docs/reports/flight-v22-1.md)。普通鼠标位移直接生效，只有锁定后出现的孤立极端值会等待后一个样本验证。锁鼠原始输入默认开启，可在飞行设置关闭。
+- 玩家要求油门、速度、高度、过载仪表的位置保持固定，白圈、对手与预瞄标记不挤动它们。优先让引导虚线在数字后方断开，在空白处安排对手机名。
+- 本机精选 10 首来自玩家提供的 `music/`。该批文件获准用于本机游戏播放。原件、`music/selection.json`、`dist/personal.html` 和带录音的本机专用存档留在本机，不随源码上传。普通源码与标准构建不依赖这些文件。服务启动时读取清单，现成的本机精选在 4179 上按需读取。仍须遵守静音验收偏好。
+- 0.22.0 以玩家满油门为主要条件。[满油门起点](http://127.0.0.1:4179/?tour=coast&route=power&frame=0&silent=1)按 T 接管。鼠标跟踪历史、松手收稳和连续反打保存在飞机快照中。用 `tools/full-power.mjs` 和 `tools/duel-study.mjs` 分开测鼠标输入序列与程序对战，见[历史实测](docs/reports/flight-v22.md)。新音效在 `src/impactAudio.ts` 和 `src/engineAudio.ts`，语音清单和来源在 [assets/cockpit-voice/README.md](assets/cockpit-voice/README.md)。
 - 0.21.1 增加本地曲库与可选的 1921 年历史录音。处理未锁鼠回中、仪表文字避让和暂停重飞。速度分档和对局分布分别由 `tools/handling-speeds.mjs` 与 `tools/speeds.mjs` 生成，见[历史实测](docs/reports/flight-v21-1.md)。
 - 0.21.0 允许隼影在已有侧倾时接下拉继续滚转，允许穿越倒飞。见[连续转向试飞](http://127.0.0.1:4179/?tour=coast&route=bank&physics=realistic&rate=0.5)。`cursorArc` 与 `cursorDrop` 保存在对局帧中，`SkyCursor.resume` 从剩余误差恢复白圈。手动滚转与指向辅助可使用更大滚转速度，自动翻滚、程序常规操纵及地形余量沿用原速。图像和声音只读显示状态。座舱语音从 `src/cockpitAlerts.ts` 和 `src/cockpitAudio.ts` 进入，设置在 `src/main.ts`。
 - 0.20.0 用机头指向和实际航迹分别决定纠偏与滚转。见 `src/aero.ts` 的 `cursorBank` 与 `cursorDemand`。用 [17 秒试飞](http://127.0.0.1:4179/?tour=coast&route=tracking&physics=realistic) 和 `node tools/tracking.mjs` 对照。双机对局的 `postBreakArc` 随快照保留，网址支持 `seed` 和 `swap`。详见[对照与局限](docs/reports/flight-v20.md)。
@@ -122,7 +126,7 @@ npm.cmd run duel -- examples/pilot.js examples/rival.js 2 --map=pillars --physic
 - 地图标识的顺序会影响 `world.ts` 的色调数组和 `palettes.ts` 的着色器编号。新增地图还要核对天气、试飞、缩略图、俯视上限和所有机型的净空。`tools/build.mjs` 按地图名读取预览图。
 - 峰林近景网格与碰撞共享三角形。`src/pillars.ts` 缓存峰体高度并按区域查找。`src/contours.ts` 的小地图复用较粗的高度数据，只作方向参考。山体挡住对手后，常规视角隐藏标记，程序仍可正常读取 `view.other`。
 - 构建把图像、示例、样式、脚本线程和运行环境全部写入 `dist/index.html`。新增资源时检查离线打开能否正常工作。`tools/serve.mjs` 只提供 `/` 和 `/index.html`，不会单独提供 `assets/` 路径。
-- `tools/soundcheck.mjs` 是可选的离线混音工具，额外依赖和安装命令在文件开头。它会重新写入 `docs/media/sound-v9.wav`，普通构建和测试不需要运行。
+- `tools/soundcheck.mjs` 是可选的离线混音工具，额外依赖和安装命令在文件开头。它从隼影时速 1000 公里的平飞开始，写出 `.cache/soundcheck.wav`，不接入播放设备，普通构建和测试不需要运行。
 - 新版本应同步检查 `package.json`、`package-lock.json` 和 `index.html` 页脚。自动化测试放 `tests/`，版本记录和实机媒体分别放 `docs/reports/`、`docs/media/`。
 
 ## 已知问题和复测入口
@@ -159,4 +163,4 @@ node tools/encounters.mjs --review
 
 ## 可直接交给新电脑上的 GPT
 
-> 请接手我的私有仓库 https://github.com/NFElvis/aerial-arena 的 main 分支。上次同步标签为 v0.21.1，本机随后开发了 0.22.0，请先核对 main 和本机版本。先检查本机有没有已有副本，有就保留改动再同步，没有就克隆。读 AGENTS.md、HANDOFF.md、docs/DECISIONS.md、docs/PLAN.md 和最新实测报告。自行检查环境、安装依赖、运行测试和构建，启动游戏并给我能打开的地址。声音用静音测试页验证，不在我的设备上播放或录音。以游戏制作人和玩家的视角复核隼影的鼠标手感、镜头、受损后接管及单局节奏。区分已经实测的表现与待验证的判断，主动提出最值得做的改动，用简体中文讲给我听。
+> 请接手我的私有仓库 https://github.com/NFElvis/aerial-arena 的 main 分支。上次同步标签为 v0.22.0，本机随后开发了 0.22.2，请先核对 main 和本机版本。先检查本机有没有已有副本，有就保留改动再同步，没有就克隆。读 AGENTS.md、HANDOFF.md、docs/DECISIONS.md、docs/PLAN.md 和最新实测报告。自行检查环境、安装依赖、运行测试和构建，启动游戏并给我能打开的地址。声音用静音测试页验证，不在我的设备上播放或录音。以游戏制作人和玩家的视角复核隼影的鼠标手感、镜头、受损后接管及单局节奏。区分已经实测的表现与待验证的判断，主动提出最值得做的改动，用简体中文讲给我听。

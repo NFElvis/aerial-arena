@@ -1,5 +1,6 @@
 import type {LocalSong} from './localMusic.ts'
-type Playable=Pick<LocalSong,'file'|'duration'>
+import {featuredURL,type Featured} from './featuredMusic.ts'
+type Playable=Pick<LocalSong,'file'|'duration'>|Featured
 
 // Stream a local Blob instead of decoding a several-minute file to a large
 // Float32 buffer. Keep the same element across seeks, behind the music bus.
@@ -11,20 +12,25 @@ export class LocalPlayback{
   private generation=0
   private timer=0
   private cue:number
+  private trim:number
   constructor(ctx:AudioContext,destination:AudioNode,song:Playable){
     this.source=ctx.createMediaElementSource(this.media)
     this.gate=ctx.createGain();this.gate.gain.value=0
     this.source.connect(this.gate).connect(destination)
     this.media.loop=true;this.media.preload='auto'
     this.cue=Math.max(0,Math.min(45,song.duration*.22,song.duration-16.5))
-    this.url=URL.createObjectURL(song.file);this.media.src=this.url
+    this.trim='trim' in song&&song.trim&&song.trim>0&&song.trim<=1?song.trim:1
+    this.url='key' in song?featuredURL(song.key):URL.createObjectURL(song.file)
+    this.media.src=this.url
   }
-  play(offset:number,preview:boolean,started:()=>void,ended:()=>void,failed:()=>void){
+  play(offset:number,preview:boolean,ended:()=>void,failed:()=>void,advance?:()=>void){
     const current=++this.generation
     window.clearTimeout(this.timer)
     const fail=()=>{if(current===this.generation)failed()}
     this.timer=window.setTimeout(fail,12000)
     this.media.onerror=fail
+    this.media.loop=!advance
+    this.media.onended=advance?()=>{if(current===this.generation)advance()}:null
     const amp=this.gate.gain,ctx=this.gate.context
     amp.cancelScheduledValues(ctx.currentTime);amp.setValueAtTime(0,ctx.currentTime)
     this.media.currentTime=preview?this.cue:offset
@@ -32,17 +38,16 @@ export class LocalPlayback{
       if(current!==this.generation)return
       window.clearTimeout(this.timer)
       const t=ctx.currentTime
-      amp.setValueAtTime(0,t);amp.linearRampToValueAtTime(1,t+(preview?.13:.49))
+      amp.setValueAtTime(0,t);amp.linearRampToValueAtTime(this.trim,t+(preview?.13:.49))
       if(preview){
-        amp.setValueAtTime(1,t+15.25);amp.linearRampToValueAtTime(0,t+16)
+        amp.setValueAtTime(this.trim,t+15.25);amp.linearRampToValueAtTime(0,t+16)
         this.timer=window.setTimeout(()=>{if(current===this.generation)ended()},16020)
       }
-      started()
     }).catch(fail)
   }
   stop(){
     ++this.generation
-    this.media.onerror=null;window.clearTimeout(this.timer)
+    this.media.onerror=this.media.onended=null;window.clearTimeout(this.timer)
     const amp=this.gate.gain,t=this.gate.context.currentTime,v=amp.value
     amp.cancelScheduledValues(t);amp.setValueAtTime(v,t);amp.linearRampToValueAtTime(0,t+.05)
     this.timer=window.setTimeout(()=>this.media.pause(),60)
@@ -51,9 +56,10 @@ export class LocalPlayback{
   dispose(){
     ++this.generation
     window.clearTimeout(this.timer)
-    this.media.onerror=null;this.media.pause()
+    this.media.onerror=this.media.onended=null;this.media.pause()
     this.media.removeAttribute('src');this.media.load()
-    this.source.disconnect();this.gate.disconnect();URL.revokeObjectURL(this.url)
+    this.source.disconnect();this.gate.disconnect()
+    if(this.url.startsWith('blob:'))URL.revokeObjectURL(this.url)
   }
 }
 
@@ -68,7 +74,7 @@ export class LibraryPlayer{
   private offset=0
   private volume=0
   private enabled=false
-  private ducked=false
+  private advance?:()=>void
   private state:PlaybackState='idle'
   changed:(status:PlaybackState)=>void=()=>{}
   get playing(){return this.state==='preview'||this.state==='flight'}
@@ -83,22 +89,19 @@ export class LibraryPlayer{
     this.state=status
     this.changed(status)
   }
-  private level(ducked:boolean){
-    this.ducked=ducked
-    if(this.gain&&this.ctx)this.gain.gain.setTargetAtTime(this.volume*(ducked?.28:1),this.ctx.currentTime,ducked?.04:.21)
-  }
-  configure(song:Playable|undefined,enabled:boolean,percent:number){
-    if(song!==this.selected){
+  configure(song:Playable|undefined,enabled:boolean,percent:number,advance?:()=>void){
+    if(song!==this.selected||advance!==this.advance){
       this.stop()
       this.stream?.dispose()
       this.stream=undefined
       this.selected=song
+      this.advance=advance
       this.offset=0
     }
     this.enabled=enabled
     this.volume=Number.isFinite(percent)?Math.min(100,Math.max(0,percent))/100:0
     if(!this.volume||!enabled&&this.state==='flight')this.stop()
-    this.level(this.ducked)
+    if(this.gain&&this.ctx)this.gain.gain.setTargetAtTime(this.volume,this.ctx.currentTime,.035)
   }
   private start(preview:boolean){
     if(!this.selected||!this.volume)return
@@ -111,18 +114,16 @@ export class LibraryPlayer{
     try{
       this.stream??=new LocalPlayback(this.ctx,this.gain,this.selected)
       this.set(preview?'preview':'flight')
-      this.stream.play(this.offset,preview,()=>{},()=>this.stop(),fail)
+      this.stream.play(this.offset,preview,()=>this.stop(),fail,preview?undefined:this.advance)
     }catch{fail()}
   }
   preview(){
     this.stop()
-    this.level(false)
     this.start(true)
   }
-  flight(quiet:boolean){
+  flight(){
     if(!this.enabled||!this.selected||!this.volume||this.state==='error')return
     if(this.previewing)this.stop()
-    if(quiet!==this.ducked)this.level(quiet)
     if(this.state==='idle')this.start(false)
   }
   stop(){

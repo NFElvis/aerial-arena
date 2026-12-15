@@ -94,7 +94,7 @@ export class FlightControls {
       }
       return
     }
-    if(this.keys.has('level')||(this.keys.has('follow')&&this.following))return
+    if(a.returnTurn||a.returnDive||this.keys.has('level')||(this.keys.has('follow')&&this.following))return
     if(expert){
       const scale=16.2*sens/Math.max(440,height)*(1-.58*a.zoom)
       this.direct[0]=clamp(this.direct[0]+dx*scale)

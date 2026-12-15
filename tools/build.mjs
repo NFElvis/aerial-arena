@@ -3,15 +3,17 @@ import { build } from 'esbuild'
 import sharp from 'sharp'
 import {arenaIds} from '../src/catalog.ts'
 import {readVoices} from './voice-assets.mjs'
+import {flightAssets} from './flight-assets.mjs'
 const text=path=>readFile(path,'utf8')
 const image=async(path,quality)=>'data:image/webp;base64,'+(await sharp(path).webp({quality,effort:5}).toBuffer()).toString('base64')
 const bundle=async(entry,define={})=>(await build({
   entryPoints:[entry],bundle:true,write:false,platform:'browser',format:'iife',target:['es2022'],minify:true,
   external:['fs','path','crypto','node:*','module'],define
 })).outputFiles[0].text
-const [shell,css,cover,sky,worker,example,rival,licenses]=await Promise.all([
+const [shell,css,cover,sky,worker,example,rival,licenses,effects]=await Promise.all([
   text('index.html'),text('src/style.css'),image('assets/cover.png',93),image('assets/sky.png',93),
-  bundle('src/worker.ts'),text('examples/pilot.js'),text('examples/rival.js'),Promise.all(['three','quickjs-emscripten-core','@jitl/quickjs-singlefile-cjs-release-sync'].map(p=>text('node_modules/'+p+'/LICENSE')))
+  bundle('src/worker.ts'),text('examples/pilot.js'),text('examples/rival.js'),Promise.all(['three','quickjs-emscripten-core','@jitl/quickjs-singlefile-cjs-release-sync'].map(p=>text('node_modules/'+p+'/LICENSE'))),
+  bundle('src/effectWorker.ts')
 ])
 const cards={}
 for(const map of arenaIds){
@@ -52,8 +54,8 @@ for(const group of (await dir(realismRoot)).filter(d=>d.isDirectory()).sort((a,b
 }
 if(realismBytes>5*1024*1024)throw new Error('Embedded realism texture budget exceeds 5 MiB; resize or prune unused variants')
 // Keep the spoken warnings local to the same single-file game.
-const [cockpitVoice,archive]=await Promise.all([readVoices(),readFile('assets/archive-music/EDIS-SRP-0197-06.mp3')])
-const js=await bundle('src/main.ts',{EDIS_41877:JSON.stringify(archive.toString('base64')),COCKPIT_VOICE:JSON.stringify(cockpitVoice),REALISM_MAP_TILES:JSON.stringify(realism),TERRAIN_SOURCE:JSON.stringify(terrain),CARD_PHOTOS:JSON.stringify(cards),SKY_SOURCE:JSON.stringify(sky),WORKER_CODE:JSON.stringify(worker),EXAMPLE:JSON.stringify(example),RIVAL:JSON.stringify(rival)})
+const [cockpitVoice,archive,air]=await Promise.all([readVoices(),readFile('assets/archive-music/EDIS-SRP-0197-06.mp3'),flightAssets()])
+const js=await bundle('src/main.ts',{JET_BEDS:JSON.stringify(air),EFFECT_WORKER:JSON.stringify(effects),EDIS_41877:JSON.stringify(archive.toString('base64')),COCKPIT_VOICE:JSON.stringify(cockpitVoice),REALISM_MAP_TILES:JSON.stringify(realism),TERRAIN_SOURCE:JSON.stringify(terrain),CARD_PHOTOS:JSON.stringify(cards),SKY_SOURCE:JSON.stringify(sky),WORKER_CODE:JSON.stringify(worker),EXAMPLE:JSON.stringify(example),RIVAL:JSON.stringify(rival)})
 // The optional read-only flight recorder ships with the offline page. It
 // uses saved numeric samples and never needs the external engine or its code.
 const [records,labStyle]=await Promise.all([text('docs/reports/flight-v18.json'),text('src/flightLab.css')])
