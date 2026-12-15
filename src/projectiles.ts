@@ -110,12 +110,14 @@ function sweepScene(from:Vector3,to:Vector3,map:Arena,stop:number){
 }
 
 // Relative game pacing per tick. A bolt never changes heading after creation.
+// For missiles, the first value is the rocket motor's own speed gain (m/tick)
+// added on top of the inherited carrier launch velocity along the rail.
 export const travel={classic:26,stream:24,burst:28,heavy:22,pod:26}
 export const decoySpan=.25
 const chaseStyle={
-  standard:[25.2,.0117],swift:[24,.014],twin:[23.7,.0113],
-  comet:[22.8,.0108],pulse:[24.5,.013],
-  horizon:[27,.0098],nova:[23.5,.009]
+  standard:[22.12,.0117],swift:[20.92,.014],twin:[20.62,.0113],
+  comet:[19.72,.0108],pulse:[21.42,.013],
+  horizon:[23.92,.0098],nova:[20.42,.009]
 }
 // A one-use arcade dash. During the wind-up the piece drifts out beside
 // the avatar. It can spend one curved dash, then coasts on the base move.
@@ -137,12 +139,13 @@ export function spawnPiece(s:Match,owner:Slot,lane:number){
   const a=s.p[owner],b=s.p[1-owner],bolt=lane<0
   const p=bolt?outlet(a,lane):socket(a,lane)
   const dir=new V(0,0,-1).applyQuaternion(frameOf(a))
+  const carrierPace=(a.vx||a.vy||a.vz)?Math.max(0,a.vx*dir.x+a.vy*dir.y+a.vz*dir.z)/60:a.speed/60
   const piece:Piece={
     id:s.tick*32+owner*16+lane+1,owner,kind:bolt?'bolt':'chaser',lane,born:s.tick,
     x:p.x,y:p.y,z:p.z,dx:dir.x,dy:dir.y,dz:dir.z,
     power:bolt?(a.gun==='heavy'&&a.charge<CHARGE_TICKS?4:guns[a.gun].damage):0,
     remaining:bolt?guns[a.gun].range:missiles[a.missile].flight,
-    pace:bolt?travel[a.gun]:a.speed/60+.69,lured:false,closest:50000,steered:false
+    pace:bolt?travel[a.gun]:carrierPace,lured:false,closest:50000,steered:false
   }
   if(bolt&&a.gun==='burst'){
     piece.order=a.shots
@@ -165,7 +168,7 @@ function nextPoint(s:Match,item:Piece,from:Vector3){
   }
   const age=s.tick-item.born
   const a=s.p[item.owner],b=s.p[1-item.owner]
-  const [pace,swing]=chaseStyle[a.missile]
+  const [deltaPace,swing]=chaseStyle[a.missile]
   const arcade=a.realistic
   item.remaining--
   // Used for the end-of-round description only. Steering and changing
@@ -192,7 +195,7 @@ function nextPoint(s:Match,item:Piece,from:Vector3){
   }
   const motion=arcade?.23*ramp(age/16)+.77*ramp((age-16)/16)+.17*ramp((age-24)/10)*(1-ramp((age-64)/16))
     :Math.min(1,age/22)
-  const speed=item.pace+(pace-item.pace)*motion
+  const speed=item.pace+deltaPace*motion
   return from.clone().addScaledVector(dir,speed)
 }
 

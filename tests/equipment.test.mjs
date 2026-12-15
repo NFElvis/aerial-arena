@@ -146,6 +146,31 @@ test('旧存档和旧链接中的天衡确定映射为青隼，普通挂载仍�
   assert.ok(s.projectiles[0].lured)
 })
 
+test('导弹初速继承载机前向速度并全程叠加自身加速，高速发射射程更远且完全确定',()=>{
+  const travel=(speed,physics)=>{
+    const s=create(false,17,{physics,blue:{missile:'standard'}})
+    Object.assign(s.p[0],{x:0,y:1620,z:2500,yaw:0,speed,vx:0,vy:0,vz:-speed,lock:missiles.standard.lock-1})
+    Object.assign(s.p[1],{x:0,y:1620,z:-400,yaw:0,speed:300,vx:0,vy:0,vz:-300})
+    step(s,[{missile:true},{}])
+    s.p[1].z=-4000
+    const startZ=s.projectiles[0].z
+    const launchPace=s.projectiles[0].pace
+    let lastZ=startZ
+    while(s.projectiles.length){
+      lastZ=s.projectiles[0].z
+      step(s,[{},{}])
+    }
+    assert.equal(s.p[0].rocketHits,0)
+    return {launchPace,distance:startZ-lastZ}
+  }
+  for(const physics of ['realistic',undefined]){
+    const slow=travel(130,physics),mid=travel(185,physics),fast=travel(320,physics)
+    assert.ok(slow.launchPace<mid.launchPace&&mid.launchPace<fast.launchPace)
+    assert.ok(slow.distance+100<mid.distance&&mid.distance+250<fast.distance)
+    assert.deepEqual(fast,travel(320,physics))
+  }
+})
+
 test('长空在独立的距离区间内可选，最大距离仍小于开局距离',()=>{
   for(const [d,expect] of [[1150,false],[1500,true],[3900,true],[4800,true],[4801,false]]){
     const s=game('horizon','classic',d)
