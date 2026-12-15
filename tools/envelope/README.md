@@ -1,6 +1,6 @@
 # 五机飞行包线
 
-在仓库根目录使用 Node 24 和已安装的项目依赖。数据只针对当前版本的游戏机型，飞行主循环、机库界面和存档均不变。
+在仓库根目录使用 Node 24 和已安装的项目依赖。工具只在进程内选择机体表，不改游戏存档。省略 `--fleet` 使用原版。
 
 ```sh
 node --test tests/envelope.test.mjs
@@ -11,6 +11,27 @@ node tools/envelope/run.mjs --out .cache/after
 
 双击新目录的 index.html。选一架机、切换高度、移动速度标记，点击「与旧版 JSON 对照」读入旧目录的 envelope.json。差值为新减旧，比较同高度下各自的峰值，峰值所在速度可以不同。文件只在本地浏览器处理。默认俯视图取自游戏的 iconPaths。可选参数 `--portraits portraits.json` 接受以机型 ID 为键、以游戏机库 Showroom.portrait 生成的透明 WebP 或 PNG 数据 URL 为值的对象。
 
+## 五机试案
+
+生成三套离线图表和入口页。游戏另用 `npm run build` 生成，双击 `.cache/fleet/index.html` 可进入盲飞，或在同一页展开六张指标对照图。
+
+```sh
+node tools/envelope/run.mjs --fleet original --out .cache/fleet/original
+node tools/envelope/run.mjs --fleet A --out .cache/fleet/A
+node tools/envelope/run.mjs --fleet B --out .cache/fleet/B
+node tools/envelope/compare.mjs
+```
+
+命令行的 `--fleet` 接受 `original`、`A`、`B`。每次执行只选一套。网页用 `?silent=1&fleet=B&blind=1`。参数表、实测和建议见[五机试飞报告](../../docs/reports/fleet-variants.md)。
+
+```sh
+node tools/envelope/duels.mjs --fleet original
+node tools/envelope/duels.mjs --fleet A
+node tools/envelope/duels.mjs --fleet B
+```
+
+每条命令通过 `tools/duel.mjs` 跑十组异机对位。默认双方均为游隼，每张地图用开局 0–11，每个开局交换一次位置，结果写入 `.cache/fleet/duels-组名.json`。数组依次为第一架胜、第二架胜、平局。可用 `--seeds 6 --skill ace --out .cache/other` 改用另一批设置并单独保存。
+
 ## 口径
 
 - 无损、默认配置、拟真规则。海岛自由飞行，高度 1,000、2,250、3,000 m。直飞和转弯使用满油门、不加力的推力上限。3 秒加速另做加力组。
@@ -18,7 +39,8 @@ node tools/envelope/run.mjs --out .cache/after
 - 通过 trimStart 的速度缩放得到不同参考升力对应的迎角，恢复原速，用 advanceFlight 在极短时间步内测出速度变化与支撑加速度。由水平协调转弯几何换算航迹转率。这里使用当前引擎配平曲线随动压变化的性质，换了配平模型应复核。平飞剩余比功率 Ps 来自速度乘切向加速度再除以重力加速度。
 - 持续转弯先对载荷历史的变化率找零点，再在载荷和升力上界内求不掉速的最大转率。先达到载荷或迎角上界时回收多余推力。二分法假定所测范围内可行载荷连续，极速为 500–1,800 km/h 内平飞余量由正转负的位置。持续解为空时图上留白。台架无法保证在低速区有足够操纵能力。
 - 使用 step 复核 12 秒。只在开始时设置姿态、角速度与连续载荷历史，后续用专家模式控制。稳盘测最后 8 秒水平速度方向变化，全程不得被地形或边界接管。采用下述筛选标准，转率偏差不超过 0.1°/s，速度偏差不超过 2 km/h，高度偏差不超过 2 m，全程无失速标记。这些阈值用于挑选稳定样本。按估计转率降序最多检查 15 个候选，选择第一个通过者，不保证它是全局最大值。另做 666、900、1,000 km/h 的固定点检查和极速附近的 12 秒直飞。
-- 实飞操控另起平飞。普通鼠标每帧横移 60 px，1280 × 720，测水平航迹累计转过 90°。手动滚转以右倾角首次越过 90° 计时，反打从首次右倾 45° 到反向左倾 45° 计时。另测手动满杆拉起 2 秒内失速标记帧数，标记有回滞。频率 60 Hz。
+- 实飞操控另起平飞。普通鼠标每帧横移 60 px，1280 × 720，从平飞开始分别测水平航迹累计转过 90° 和 180°，后者全程不松杆。手动滚转以右倾角首次越过 90° 计时，反打从首次右倾 45° 到反向左倾 45° 计时。手动组立即改为反向满杆，鼠标组立即改为每帧反向移动 60 px。另测手动满杆拉起 2 秒内失速标记帧数，标记有回滞。频率 60 Hz。
+- 云岬群岛 13 环沿用 `5c94de1` 的路线、安全高度、起飞和逐环指向法。程序按 60%、满油门、持续按 Shift 三种方式各飞一遍。穿环时间按相邻两帧的位置插值。漏环、重生、边界或低空接管会中止测量。
 - 对照时保持机型、版本、输入、默认配置和测量方法可追溯。不要把包线排序直接解释为比赛胜率或现实航空器性能。
 
 ## 产物
@@ -30,4 +52,5 @@ node tools/envelope/run.mjs --out .cache/after
 | summary.csv | 五机峰值、复核点和极速直飞偏差 |
 | curves.csv | 包线采样点，转率单位 °/s，速度 km/h，Ps 单位 m/s |
 | handling.csv | 同一操作下的实飞结果，含高度变化、反打与失速标记 |
+| circuit.csv | 每个机型、油门模式和环的累计秒数，reference / full / shift 对应 60% / 100% / 按住加力 |
 | checks.csv | 逐项稳盘复核，包括未通过的候选点 |

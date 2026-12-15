@@ -410,6 +410,22 @@
 <div class="flex"><button id="testBtn">检验并保存</button><button id="testFly">我来挑战</button><button id="testPair" class="orange">A 对战 B</button></div>
 </div>
 </section>
+<section id="blindGuess" hidden>
+<label id="blindSet"></label><h2>你飞的是哪一架？</h2>
+<p>五架共用同一外形。选一次就揭晓，没把握也可以继续飞。</p>
+<div id="blindChoices"></div>
+<button class="wide orange done">继续飞行</button>
+<button class="wide" id="blindRetry">同一架重新起飞</button>
+<button class="wide blindExit">退出盲飞</button>
+</section>
+<section id="blindResult" hidden>
+<label>五机盲飞　/　结果</label><h2 id="blindAnswer"></h2>
+<p id="blindScore"></p>
+<button class="wide orange" id="blindNext">再抽一架</button>
+<button class="wide blindExit">退出盲飞</button>
+<h4>本方案最近五次　·　猜测 → 实际</h4>
+<div id="blindHistory"></div><p id="blindSave"></p>
+</section>
 <section id="paused" hidden>
   <div class="pauseMenu">
     <div class="flightStamp"><span id="pauseZone"></span><time id="pauseTime"></time></div>

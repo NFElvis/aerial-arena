@@ -97,11 +97,14 @@ export function manualRoll(jet,y,v,sign=1){
   throw Error('Roll timed out')
 }
 // Change direction on the first tick past 45°. Count only the reverse leg.
-export function reverse(jet,y,v,sign=1){
-  const s=start(jet,y,v),a=s.p[0]
+export function reverse(jet,y,v,sign=1,mouse=false){
+  const s=start(jet,y,v),a=s.p[0],c=new FlightControls()
+  c.lever=1
   let switchAt=0
   for(let i=1;i<=4*HZ;i++){
-    step(s,[{manual:true,right:switchAt?-sign:sign,lever:1},{}])
+    const right=switchAt?-sign:sign
+    if(mouse)c.pointer(a,60*right,0,720,1,0,false,true,1280)
+    step(s,[mouse?c.steer(a,false,[0,0]):{manual:true,right,lever:1},{}])
     check(a)
     if(!switchAt&&-a.bank*sign>=Math.PI/4)switchAt=i
     if(switchAt&&a.bank*sign>=Math.PI/4)return i-switchAt
@@ -119,20 +122,22 @@ export function pull(jet,y,v){
   return stallTicks
 }
 
-export function mouse90(jet,y,v,sign=1){
+export function mouseTurn(jet,y,v,degrees,sign=1){
   const s=start(jet,y,v),a=s.p[0],c=new FlightControls()
   c.lever=1
   let arc=0
-  for(let i=1;i<=10*HZ;i++){
+  for(let i=1;i<=20*HZ;i++){
     const before=Math.atan2(a.vx,-a.vz)
     c.pointer(a,60*sign,0,720,1,0,false,true,1280)
     step(s,[c.steer(a,false,[0,0]),{}])
     check(a)
     arc+=sign*angle(Math.atan2(a.vx,-a.vz)-before)*toDeg
-    if(arc>=90)return {seconds:snap(i/HZ),exit:snap(a.speed*3.6),heightChange:snap(a.y-y)}
+    if(arc>=degrees)return {seconds:snap(i/HZ),exit:snap(a.speed*3.6),heightChange:snap(a.y-y)}
   }
   throw Error('Mouse turn timed out')
 }
+
+export const mouse90=(jet,y,v,sign=1)=>mouseTurn(jet,y,v,90,sign)
 
 export function sprint(jet,y,v,boost=false){
   const s=start(jet,y,v),a=s.p[0]
@@ -201,7 +206,8 @@ export function scan(jet,height){
   }
   const peak=key=>points.reduce((p,q)=>q[key]>p[key]?q:p)
   const handling=[450,550,666,800,900,1000,1100].map(v=>({
-    v,mouse:mouse90(jet,height,v),roll:manualRoll(jet,height,v).seconds,
+    v,mouse:mouse90(jet,height,v),double:mouseTurn(jet,height,v,180),
+    mouseReverse:reverse(jet,height,v,1,true),roll:manualRoll(jet,height,v).seconds,
     reverseTicks:reverse(jet,height,v),stallTicks:pull(jet,height,v),
     full:sprint(jet,height,v),boost:sprint(jet,height,v,true)
   }))
