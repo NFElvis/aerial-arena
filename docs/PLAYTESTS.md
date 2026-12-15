@@ -1,5 +1,11 @@
 # 苍穹竞技场 · 实测与验收清单
 
+**0.23.1 下半圈转向**　[旧版对照与数据](reports/flight-v23-1.md) · [半速看横移](http://127.0.0.1:4179/?silent=1&tour=coast&route=clock&part=clockwise&rate=0.5)
+
+1. 运行 `node --test tests/lower-turn.test.mjs`、`node tools/lower-turn.mjs` 和 `node tools/lower-turn.mjs --stress`。实测值与基线见[记录](reports/flight-v23-1.json)。分开记录直拉回弹、横扫中途的反向滚动、最后回正和地面保护。倾角从右 179° 换成左 179° 时，实际只滚了 2°。
+2. 同一条航线检查第 119 帧的机头与白圈、第 430 和 790 帧的横移起点、第 462 和 822 帧的倒飞方向。分别在横移前、横移完成后和越过倒飞时按 T，观察连续性。试一次只修正几像素，试一次通过机头上方反打，再试一次跨下方后马上往回拉。
+3. 复测 820 米起飞、满油门、放大视角和不同窗口。小幅指向无需翻转。接近地面时保留地面保护。窗口鼠标与前台锁定分开验收。确认 W/S、A/D、Q/E、Z 仍能接手，松键后不恢复上一次横扫。
+
 **0.23.0 隼影**　[试飞记录与限制](reports/flight-v23.md) · [17 秒实飞](http://127.0.0.1:4179/?silent=1&tour=coast&route=handoff) · [W 松键](http://127.0.0.1:4179/?silent=1&tour=coast&route=handoff&frame=502)
 
 1. 运行 `node --test tests/handoff.test.mjs tests/tracking.test.mjs tests/sight.test.mjs tests/realistic.test.mjs`。再用 `node tools/handoff-review.mjs` 复测固定动作，`node tools/handoff-review.mjs --stress` 复测两组随机动作。报告分别记录 4 像素内收稳、向错误方向偏转和机翼累计转动量。
