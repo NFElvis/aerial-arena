@@ -4,6 +4,7 @@ import type {Missile} from './catalog.ts'
 import {anchors,podMount} from './stage.ts'
 import {fleet,type Airframe} from './fleet.ts'
 import {sectionAt,wings} from './planform.ts'
+import {livery,insignia,serial} from './livery.ts'
 
 // A single painted prop is shared by the wing instances and the departure effect.
 let prop:T.Mesh|undefined
@@ -80,31 +81,30 @@ export function wingRow(id:Airframe='falcon'){
   mesh.computeBoundingSphere()
   return mesh
 }
-export function tailBadge(team:number,side:number,fin:[number,number,number][],id:Airframe){
+export function tailBadges(team:number,fin:[number,number,number][],id:Airframe){
   const c=document.createElement('canvas');c.width=256;c.height=192
   const g=c.getContext('2d')!
-  // A low-visibility squadron mark and serial printed on the fixed fin.
-  // Dark finishes use stencil grey instead of disappearing into the paint.
-  const ink=id==='volt'||id==='raven'?'#c1c2b8':'#22292c'
-  g.fillStyle=team?'#995341':ink
-  g.beginPath()
-  g.moveTo(17,32);g.lineTo(118,14);g.lineTo(83,35);g.lineTo(52,37)
-  g.lineTo(66,29);g.lineTo(32,38);g.closePath();g.fill()
-  g.beginPath();g.moveTo(82,41);g.lineTo(39,56);g.lineTo(59,39);g.closePath();g.fill()
-  g.fillStyle=ink
-  g.font='bold 61px Arial';g.fillText(fleet[id].code,15,120)
-  g.fillRect(18,131,166,2);g.font='bold 18px monospace'
-  g.fillText(team?'04  /  917':'07  /  264',18,159)
-  g.fillStyle=team?'#a55243':'#50646f';g.fillRect(198,42,7,74);g.fillRect(213,63,7,53)
+  // Common serial on nose and fin. Artwork sits on the fixed fin panel;
+  // lettering never reverses when seen from the other side.
+  const {ice,signal}=livery(id,team)
+  g.save();g.translate(62,36);g.scale(2.4,1.72)
+  insignia(g,id,ice,signal);g.restore()
+  g.fillStyle=ice
+  g.font='bold 72px Arial';g.fillText(fleet[id].code,13,128)
+  g.fillRect(17,139,176,3);g.font='bold 22px monospace'
+  g.fillText((team?'04':'07')+'  /  '+serial(id,team),18,170)
+  g.fillStyle=signal;g.fillRect(208,59,8,69);g.fillRect(222,79,8,49)
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
-  const material=new T.MeshStandardMaterial({map,transparent:true,opacity:.74,depthWrite:false,side:T.DoubleSide,roughness:.73})
+  const material=new T.MeshStandardMaterial({map,transparent:true,opacity:.92,depthWrite:false,side:T.DoubleSide,roughness:.73})
+  // Both sides share a single texture and batch. The opaque fin already
+  // hides the opposite badge; a second transparency pass is unnecessary.
+  material.forceSinglePass=true
   const geom=new T.BufferGeometry(),pts:number[]=[],uv:number[]=[],faces:number[]=[]
   const [a,b,d,e]=fin.map(p=>new T.Vector3(...p))
-  for(let i=0;i<=6;i++)for(let j=0;j<=8;j++){
-    const h=.326+.538*i/6,t=.074+.632*j/8
+  for(const side of [-1,1])for(let i=0;i<=6;i++)for(let j=0;j<=8;j++){
+    const k=pts.length/3,h=.326+.538*i/6,t=.074+.632*j/8
     const p=a.clone().lerp(e,t).lerp(b.clone().lerp(d,t),h)
     pts.push(side*(p.x-.048+(.107-h*.051)+.008),p.y,p.z);uv.push(side<0?j/8:1-j/8,i/6)
-    const k=i*9+j
     if(i&&j)faces.push(k-10,k-9,k-1,k-1,k-9,k)
   }
   geom.setAttribute('position',new T.Float32BufferAttribute(pts,3))

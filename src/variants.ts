@@ -1,7 +1,25 @@
 import * as T from 'three'
 import type {Airframe} from './fleet.ts'
-import {canopy,inlet,wingSkin,placards,type Builder,type Pt} from './sculpt.ts'
-import {fuselage,panels,ridge} from './hulls.ts'
+import {canopy,inlet,loft,wingSkin,placards,type Builder,type Pt} from './sculpt.ts'
+import {fuselage,panels,ridge,shoulders} from './hulls.ts'
+
+function fillet(id:Airframe,side:number,b:Builder,top:(x:number,z:number)=>number){
+  const vertices:number[]=[],faces:number[]=[]
+  const profile=[-1,-.86,-.48,0,.57,.905,1]
+  const rise=id==='volt'||id==='raven'?[0,.21,.81,1,.483,.12,0]:[0,.13,.742,1,.678,.091,0]
+  for(const [i,[z,c,w,h]] of loft(shoulders[id]).entries()){
+    for(const [j,f] of profile.entries()){
+      const x=c+f*w,n=profile.length,k=i*n+j
+      vertices.push(side*x,top(x,z)+rise[j]*h-.019,z)
+      if(!i||!j)continue
+      if(side===1)faces.push(k-n-1,k-1,k-n,k-n,k-1,k)
+      else faces.push(k-n-1,k-n,k-1,k-n,k,k-1)
+    }
+  }
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+  g.setIndex(faces);g.computeVertexNormals();b.add(g,b.paint)
+}
 
 // Exterior only. All five models share the original wing cut-outs, movable
 // surfaces, pivot axes, lights and plume origins used by the flight renderer.
@@ -14,12 +32,17 @@ export function makeVariant(id:Airframe,team:number,b:Builder){
   for(const side of [-1,1]){
     wingSkin(id,side,b)
     inlet(id,side,b)
+    fillet(id,side,b,body.top)
     if(id==='orca'){
       // Outboard fins continue aft of the main shell on individual booms.
       shell([[-2.455,.018,.026,.26],[-2.193,.249,.184,.3],[-1.443,.437,.382,.35],
         [.461,.605,.591,.359],[2.079,.588,.61,.351],[3.582,.514,.541,.354],[5.107,.454,.464,.372],
         [6.547,.372,.404,.332],[7.454,.293,.292,.268],[7.909,.141,.189,.247],[8.12,.008,.015,.215]],
         paint,side*2.91,20)
+      // A pair of coloured end collars makes the two long booms legible
+      // from behind. Their silhouette is still defined by the original loft.
+      shell([[7.208,.335,.339,.287],[7.296,.323,.329,.28]],edge,side*2.91,20)
+      shell([[7.309,.321,.327,.279],[7.398,.307,.314,.274]],b.accent,side*2.91,20)
     }
     if(id==='falcon')nozzle(side*1.35,.04,7.27,1)
     // Preserve the authored offsets, including the original addition order.

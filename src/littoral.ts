@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type {Arena} from './catalog.ts'
 import {buildings} from './regions.ts'
+import {districtLighting} from './realismCity.ts'
 import {sun} from './weather.ts'
 
 // Horizontal wave vectors in radians/metre, followed by angular speed and
@@ -129,22 +130,25 @@ export class CoastReflection {
     if(map==='city'){
       const box=new T.InstancedMesh(new T.BoxGeometry(),new T.ShaderMaterial({
         side:T.BackSide,
-        vertexShader:`varying vec3 p;varying float kind;
+        vertexShader:`varying vec3 p;flat varying vec3 tower;
         void main(){
-          p=(instanceMatrix*vec4(position,1.)).xyz;kind=instanceColor.r;
+          p=(instanceMatrix*vec4(position,1.)).xyz;tower=instanceColor;
           gl_Position=projectionMatrix*viewMatrix*vec4(p.x,-p.y,p.z,1.);
         }`,
-        fragmentShader:`varying vec3 p;varying float kind;
+        fragmentShader:districtLighting+`varying vec3 p;flat varying vec3 tower;
         void main(){
-          vec3 lights=mix(vec3(.1,.47,1.),vec3(.99,.38,.128),step(3.5,kind));
+          vec3 lights=mix(vec3(.13,.43,.84),vec3(1.11,.47,.14),step(.47,tower.y));
+          float roof=tower.z-p.y;
+          vec3 band=districtLight(p.x,tower.x,tower.z)*(1.-smoothstep(1.,13.,abs(roof-4.)));
+          if(tower.x==2.||tower.y<=.18)band=vec3(0.);
           float lit=smoothstep(.28,.79,fract(sin(dot(floor(p.xz*.124),vec2(7.1,22.5))+floor(p.y*.116))*55.2));
-          gl_FragColor=vec4(.021+lights*lit*.38,1.);
+          gl_FragColor=vec4(.021+lights*lit*.33+band*.83,1.);
         }`
       }),buildings.length)
       const matrix=new T.Matrix4(),tint=new T.Color()
       buildings.forEach((b,i)=>{
         box.setMatrixAt(i,matrix.makeScale(b.w,b.h,b.d).setPosition(b.x,b.h/2,b.z))
-        box.setColorAt(i,tint.setRGB(b.kind,0,0))
+        box.setColorAt(i,tint.setRGB(b.kind,((i+1)*.6180339887)%1,b.h))
       })
       this.city=box;box.frustumCulled=false;this.scene.add(box)
     }

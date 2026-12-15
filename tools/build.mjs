@@ -9,7 +9,7 @@ const bundle=async(entry,define={})=>(await build({
   external:['fs','path','crypto','node:*','module'],define
 })).outputFiles[0].text
 const [shell,css,cover,sky,worker,example,rival,licenses]=await Promise.all([
-  text('index.html'),text('src/style.css'),image('assets/cover.png',93),image('assets/sky.png',93),
+  text('index.html'),Promise.all([text('src/style.css'),text('src/audioSettings.css')]).then(parts=>parts.join('\n')),image('assets/cover.png',93),image('assets/sky.png',93),
   bundle('src/worker.ts'),text('examples/pilot.js'),text('examples/rival.js'),Promise.all(['three','quickjs-emscripten-core','@jitl/quickjs-singlefile-cjs-release-sync'].map(p=>text('node_modules/'+p+'/LICENSE')))
 ])
 const cards={}
@@ -50,7 +50,7 @@ for(const group of (await dir(realismRoot)).filter(d=>d.isDirectory()).sort((a,b
   }
 }
 if(realismBytes>5*1024*1024)throw new Error('Embedded realism texture budget exceeds 5 MiB; resize or prune unused variants')
-const js=await bundle('src/main.ts',{REALISM_MAP_TILES:JSON.stringify(realism),TERRAIN_SOURCE:JSON.stringify(terrain),CARD_PHOTOS:JSON.stringify(cards),SKY_SOURCE:JSON.stringify(sky),WORKER_CODE:JSON.stringify(worker),EXAMPLE:JSON.stringify(example),RIVAL:JSON.stringify(rival)})
+const js=await bundle('src/main.ts',{SCORE_WORKER:JSON.stringify(await bundle('src/scoreWorker.ts')),REALISM_MAP_TILES:JSON.stringify(realism),TERRAIN_SOURCE:JSON.stringify(terrain),CARD_PHOTOS:JSON.stringify(cards),SKY_SOURCE:JSON.stringify(sky),WORKER_CODE:JSON.stringify(worker),EXAMPLE:JSON.stringify(example),RIVAL:JSON.stringify(rival)})
 // The optional read-only flight recorder ships with the offline page. It
 // uses saved numeric samples and never needs the external engine or its code.
 const [records,labStyle]=await Promise.all([text('docs/reports/flight-v18.json'),text('src/flightLab.css')])

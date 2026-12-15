@@ -17,6 +17,8 @@ import {highlights,practicePoint,type SceneMark} from './chapters.ts'
 import {View,views} from './view.ts'
 import {Hud,clock} from './hud.ts'
 import {Sound} from './sound.ts'
+import {mountAudioSettings} from './audioSettings.ts'
+import {mountScoreGuide} from './scoreGuide.ts'
 import {Program} from './runtime.ts'
 
 declare const EXAMPLE:string
@@ -95,10 +97,12 @@ function resize(){
   }
   dirty=true
 }
+const audioPanel=mountAudioSettings(sound)
+mountScoreGuide()
 function showSound(){
   const on=input('audio').checked
   document.querySelectorAll('.sound use').forEach(x=>x.setAttribute('href',on?'#sound':'#mute'))
-  if(!on)sound.mute()
+  audioPanel.power(on)
 }
 function changeSettings(){
   dirty=true
@@ -152,6 +156,7 @@ function release(){
   $('pad').querySelector('span')!.style.transform=''
 }
 function dialog(id=''){
+  audioPanel.stopPreview()
   const returning=!id&&(modal==='paused'||modal==='photo')
   modal=id
   for (const section of document.querySelectorAll<HTMLElement>('#panel>section'))section.hidden=section.id!==id

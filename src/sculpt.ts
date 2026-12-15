@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type {Airframe} from './fleet.ts'
 import {exterior} from './outerShape.ts'
+import {serial} from './livery.ts'
 import type {Surface} from './surfaces.ts'
 export {wingSkin} from './surfaces.ts'
 
@@ -55,7 +56,7 @@ export function canopy(id:Airframe,b:Builder,top:(x:number,z:number)=>number){
     const sill=top(w*ww,z+q*l)+.017,cap=top(0,zz)+hh*h+.011
     return [w*s*ww*Math.sin(t),sill+(cap-sill)*rise*s,zz]
   }
-  const n=24,v:number[]=[],f:number[]=[]
+  const n=32,v:number[]=[],f:number[]=[]
   for(let i=0;i<r.length;i++)for(let j=0;j<=n;j++){
     v.push(...arc(i,(j/n-.5)*Math.PI))
     if(i&&j){
@@ -90,7 +91,18 @@ export function canopy(id:Airframe,b:Builder,top:(x:number,z:number)=>number){
   oval(0,.028,.06,.983,.228,2.1,coal)
   oval(0,.113,-1,.86,.314,.66,black)
   oval(0,.17,.79,.68,.42,.51,coal)
-  add(new T.BoxGeometry(.88*w,.62*h,.34*l).rotateX(.16).translate(...local(0,.532,.86)),black)
+  // Bevelled headrest over the padded seat. Its two bands and rear face
+  // are particularly visible through the dome in a banked chase view.
+  const headrest=(q:number,inset:number)=>[
+    local(-.41+inset,.32,q),local(-.411+inset,.711,q+.073),
+    local(-.292+inset,.824-inset,q+.094),local(.292-inset,.824-inset,q+.094),
+    local(.411-inset,.711,q+.073),local(.41-inset,.32,q)]
+  const bands=[headrest(.608,.041),headrest(.666,0),headrest(.916,0),headrest(.968,.052)]
+  b.surface(bands[0],black);b.surface(bands[3],coal)
+  for(let i=1;i<bands.length;i++)for(let j=0;j<5;j++){
+    const a=bands[i-1],c=bands[i]
+    b.surface([a[j],c[j],c[j+1],a[j+1]],i===2?black:edge)
+  }
   oval(0,.576,.356,.286,.286,.216,black)
   oval(0,.693,.344,.302,.263,.207,helmet,18)
   oval(0,.679,.231,.314,.148,.171,visor,16)
@@ -104,12 +116,18 @@ export function canopy(id:Airframe,b:Builder,top:(x:number,z:number)=>number){
     block(.48,.46,.827,.127,.76,.28,black);block(.46,.78,.829,.166,.042,.296,titanium)
     block(.418,.24,1.38,.11,.29,.94,edge);block(.465,.34,1.177,.088,.07,.3,accent)
     block(.62,.176,.04,.127,.156,1.94,titanium)
+    block(.614,.248,-.122,.127,.047,1.6,black)
+    for(const v of [-.562,-.412,.208,.47])block(.62,.28,v,.103,.025,.081,v===-.412?accent:trim)
+    add(tube([local(s*.395,.32,.211),local(s*.474,.228,-.018),local(s*.266,.301,-.368)],.051),suit)
     oval(s*.425,.321,.291,.164,.154,.245,suit,8)
     oval(s*.276,.606,.385,.055,.122,.087,edge,8)
     block(.276,.626,.372,.066,.053,.049,titanium)
     add(tube([local(s*.43,.73,.779),local(s*.34,.844,.774),local(s*.291,.777,.774)],.022),trim)
   }
-  for(let k=0;k<4;k++)add(new T.BoxGeometry(.65*w,.26*h,.091*l).translate(...local(0,.35,1.15+.181*k)),titanium)
+  for(let k=0;k<4;k++){
+    const q=1.15+.181*k
+    add(new T.BoxGeometry((.67-k*.046)*w,(.232-k*.018)*h,.092*l).rotateX(.16).translate(...local(0,.34-k*.019,q)),k===0?titanium:edge)
+  }
   add(new T.BoxGeometry(.485*w,.233*h,.045).rotateX(-.23).translate(...local(0,.445,-.765)),edge)
   // Glare shield, instrument combiner, a gasket and muted woven belts.
   b.surface([local(-.266,.401,-.871),local(.266,.401,-.871),local(.197,.738,-.736),local(-.197,.738,-.736)],glass)
@@ -172,8 +190,18 @@ export function inlet(id:Airframe,side:number,b:Builder){
   }
   const layers=[rim(1.031,.061),rim(1,-.017),rim(.967,-.032),rim(.938,-.011),rim(.873,.122),rim(.755,.352)]
   for(let i=1;i<layers.length;i++)band(layers[i-1],layers[i],[paint,silver,edge,titanium,black][i-1],.049,0)
-  surface(layers.at(-1)!,coal)
-  for(const u of [-.37,.34])surface([at(u,.698,.266),at(u,-.65,.253),at(u+.033,-.655,.33),at(u+.022,.698,.33)],black)
+  // Deepen the pocket rather than ending the rolled lip on a black card.
+  // The inner rim breaks the reflection at oblique views; the recessed
+  // graphite webs remain subdued at the normal game camera distance.
+  const inner=rim(.721,.462,.029),dark=rim(.622,.605,.066)
+  band(layers.at(-1)!,inner,edge)
+  band(inner,dark,coal)
+  surface(dark,coal)
+  for(const u of [-.36,0,.36]){
+    const a=at(u-.038,.619,.311),c=at(u,-.559,.346)
+    surface([a,c,at(u+.124,-.529,.548),at(u+.08,.603,.566)],black)
+    surface([a,c,at(u+.024,-.566,.333),at(u-.017,.638,.301)],edge)
+  }
   const shoulder=rim(1.071,.66,.018),back=rim(1.098,1.684,.115)
   band(layers[0],shoulder,paint,.049,.298);band(shoulder,back,lower,.298,.655)
   // The aft edge must tuck completely inside the adjacent hull. Without this
@@ -187,13 +215,13 @@ export function inlet(id:Airframe,side:number,b:Builder){
 // Wrap squadron stencils around the actual front hull rings, keeping them
 // separate from the plan-view pigment so they remain legible in profile.
 export function placards(id:Airframe,team:number,rows:Pt[][]){
-  const group=new T.Group(),c=document.createElement('canvas')
+  const c=document.createElement('canvas')
   c.width=640;c.height=192
   const g=c.getContext('2d')!
   const dark=id==='volt'||id==='raven'
   const ink=dark?'#c5c3b9':'#20272c'
   g.font='bold 56px Arial';g.fillStyle=ink
-  g.fillText((team?'82':'51')+['wisp','orca','volt','falcon','raven'].indexOf(id),24,114)
+  g.fillText(serial(id,team),24,114)
   g.fillRect(24,125,86,2);g.font='bold 12px monospace';g.fillText('FORWARD',24,144)
   // A compact maintenance chevron and small caution placard. Keep the
   // aft margin clear: it approaches the wing-root crease on shorter noses.
@@ -204,20 +232,18 @@ export function placards(id:Airframe,team:number,rows:Pt[][]){
   g.fillStyle='#cfad70';g.fillRect(466,73,46,7);g.fillRect(466,86,65,3);g.fillRect(466,94,50,3);g.fillRect(466,101,42,2)
   const tex=new T.CanvasTexture(c);tex.anisotropy=4;tex.colorSpace=T.SRGBColorSpace
   const paper=new T.MeshStandardMaterial({map:tex,side:T.DoubleSide,roughness:.69,transparent:true,opacity:.76,depthWrite:false})
-  for(const side of [-1,1]){
-    const p:number[]=[],uv:number[]=[],indices:number[]=[]
-    const first=rows[0][0][2],last=rows.at(-1)![0][2]
-    for(const [i,row] of rows.entries()){
-      for(const [j,[x,y,z]] of row.entries()){
-        const u=(z-first)/(last-first),n=row.length,k=i*n+j
-        p.push(side*x,y,z);uv.push(side<0?u:1-u,.5+(y-.226)/.648)
-        if(i*j)indices.push(k-n-1,k-1,k-n,k-n,k-1,k)
-      }
+  paper.forceSinglePass=true
+  const p:number[]=[],uv:number[]=[],indices:number[]=[]
+  const first=rows[0][0][2],last=rows.at(-1)![0][2]
+  for(const side of [-1,1])for(const [i,row] of rows.entries()){
+    for(const [j,[x,y,z]] of row.entries()){
+      const u=(z-first)/(last-first),n=row.length,k=p.length/3
+      p.push(side*x,y,z);uv.push(side<0?u:1-u,.5+(y-.226)/.648)
+      if(i*j)indices.push(k-n-1,k-1,k-n,k-n,k-1,k)
     }
-    const geo=new T.BufferGeometry()
-    geo.setAttribute('position',new T.Float32BufferAttribute(p,3))
-    geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(indices);geo.computeVertexNormals()
-    group.add(new T.Mesh(geo,paper))
   }
-  return group
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(p,3))
+  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(indices);geo.computeVertexNormals()
+  return new T.Mesh(geo,paper)
 }
