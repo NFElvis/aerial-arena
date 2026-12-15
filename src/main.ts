@@ -4,6 +4,7 @@ import {comparison,examples} from './compare.ts'
 import {interpolate} from './interpolate.ts'
 import {exampleFor} from './legacy.ts'
 import {FlightControls} from './controls.ts'
+import {applyTriggers,FlightPad,standardPad} from './gamepad.ts'
 import {bindingFor,fromSaved,saveBindings,legends,type Binding} from './bindings.ts'
 import {keyEditor,updateGuide} from './keyEditor.ts'
 import {pointerBank} from './steering.ts'
@@ -44,6 +45,7 @@ let modal='',game=false,loading=false,paused=false,replay=false,autoFollow=false
 let noticeJob=0,cycle=0
 let hideControls=0
 let camera=0,focus:Slot=0,speed=1,lastTime=0,accumulator=0,readyAt=-1,calculating=false
+const flightPad=new FlightPad()
 const controls=new FlightControls(),keyset=controls.keys,dest=controls.cursor
 let shoot=false,track=false,decoy=false,refill=false,tap=false,launchTap=false
 let outro=0,suspendOnStart=false
@@ -67,7 +69,31 @@ const names=()=>tour?[tour.title,'']:demo?['蓝方','夜枭']:run.pilots.map(lab
 let level=0
 let cuePreview=false
 const showCue=()=>cuePreview||input('gunAssist').checked
-const buttons=['expert','rawMouse','gunAssist','lowAssist','flightPath','stable','heatHaze','condensation','groundMotion','adaptive','fps','audio']
+const buttons=['padInvert','rawMouse','gunAssist','lowAssist','flightPath','stable','heatHaze','condensation','groundMotion','adaptive','fps','audio']
+const controlMode=$<HTMLSelectElement>('controlMode')
+const savedMode=read('controlMode','')
+controlMode.value=Array.from(controlMode.options).some(o=>o.value===savedMode)
+  ?savedMode:read('expert','0')==='1'?'mouse-expert':'mouse'
+const padMode=()=>controlMode.value.startsWith('pad')
+const expertMode=()=>controlMode.value.endsWith('-expert')
+function showPadStatus(){
+  write('padStatus',standardPad(navigator)?'已检测到标准手柄，可在右侧选择操控方式。':'未检测到标准手柄。连接后按一下任意键，再松开。')
+}
+controlMode.onchange=()=>{
+  save('controlMode',controlMode.value)
+  manual=expertMode()
+  flightPad.clear()
+  controls.resetAim()
+  showPadStatus()
+}
+window.addEventListener('gamepadconnected',showPadStatus)
+window.addEventListener('gamepaddisconnected',e=>{
+  if(flightPad.index===e.gamepad.index){
+    flightPad.clear()
+    if(padMode()&&driving())pausePilot()
+  }
+  showPadStatus()
+})
 const silentVisit=new URLSearchParams(location.search).get('silent')==='1'
 const enabledByDefault=['audio','rawMouse','lowAssist','heatHaze','condensation','groundMotion','adaptive','flightPath']
 // A single set of flight rules for every new lobby session. Old links
@@ -211,7 +237,6 @@ for(const id of [...buttons,'quality','sens','ride'])input(id).onchange=()=>{
   changeSettings()
   if(id==='quality'||id==='heatHaze'||id==='adaptive')resize()
   if(id==='gunAssist')cuePreview=false
-  if(id==='expert'){manual=input(id).checked;controls.resetAim()}
   if(id==='audio'&&input('audio').checked)sound.kick()
 }
 const toggleAudio=()=>{
@@ -249,7 +274,7 @@ function release(){
   view?.targetView.reset()
   roll=0;shoot=track=autoFollow=decoy=refill=tap=launchTap=false;stick=[0,0]
   pressed.clear()
-  controls.clear();mouse.leave()
+  flightPad.clear();controls.clear();mouse.leave()
   $('pad').querySelector('span')!.style.transform=''
 }
 function dialog(id=''){
@@ -261,6 +286,7 @@ function dialog(id=''){
   show('overlay',!!id);show('closeBtn',id!=='finish'&&id!=='error')
   $('panel').scrollTop=0
   if(id){sound.mute();release();show('notice',false)}
+  if(id==='settings')showPadStatus()
   if(id==='hangar')equipment.resume()
   if(id==='musicLibrary')void library.open()
   if(id==='paused'){
@@ -271,7 +297,7 @@ function dialog(id=''){
     write('restartMatch',point===undefined?'重新开始':run.free?'从头自由飞行':'从整局开头重试')
   }
   ;(document.activeElement as HTMLElement)?.blur?.()
-  if(returning&&driving()&&!touch)mouse.enter(true)
+  if(returning&&driving()&&!touch&&!padMode())mouse.enter(true)
   lastTime=performance.now()
 }
 let hangarReturn='',fitting=false
@@ -515,7 +541,7 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
   // A direct URL load has no such gesture. Leave L and the canvas available.
   if(!touch&&pilots.includes('user')&&!preview){
     show('play')
-    mouse.enter(!link)
+    if(!padMode())mouse.enter(!link)
   }
   try{
     await frame();await frame()
@@ -557,8 +583,8 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
     livePlayer=pilots[0]==='user'?0:pilots[1]==='user'?1:null
     const keepView=branch!==undefined&&(camera===3||camera===6)
     focus=livePlayer??0;at=state.tick;camera=keepView?camera:0;speed=1;paused=replay=clean=openedLast=false
-    manual=mySlot===focus?state.p[focus].manual:input('expert').checked
-    if(branch!==undefined&&livePlayer!==null&&!manual&&!touch)dest.resume(state.p[focus])
+    manual=mySlot===focus?state.p[focus].manual:expertMode()
+    if(branch!==undefined&&livePlayer!==null&&!manual&&!touch&&!padMode())dest.resume(state.p[focus])
     game=true;accumulator=0;controls.lever=state.p[focus].lever
     view.wideMap=false;lastView=0
     if(demo){replay=openedLast=true;at=demo.from;speed=.5;livePlayer=null}
@@ -766,8 +792,10 @@ function backLive(){
   sound.mute();release();syncBar()
   if(state.winner!==null)finish()
   else if(!watching()){
-    Object.assign(dest,origin.cursor)
-    if(!touch)mouse.enter(origin.captured)
+    if(!padMode()){
+      Object.assign(dest,origin.cursor)
+      if(!touch)mouse.enter(origin.captured)
+    }
   }
 }
 btn('backLive',backLive)
@@ -823,9 +851,13 @@ function requestDecoy(){
 function manualInput():Action{
   const self=state.p[focus]
   const follow=(track||keyset.has('follow'))&&!state.free?assist(relative(self,state.p[1-focus])):undefined
-  const guide=controls.steer(self,manual,stick,follow)
+  const controller=padMode()?flightPad.poll(navigator,input('padInvert').checked):undefined
+  if(controller?.missile)requestLaunch()
+  if(controller?.flare)requestDecoy()
+  const guide=controls.steer(self,manual,stick,follow,controller)
+  if(controller?.power&&!keyset.has('boost'))applyTriggers(guide,controller.power,self.throttle)
   autoFollow=controls.following
-  const a:Action={...guide,fire:shoot||tap||keyset.has('fire'),gunAssist:input('gunAssist').checked,
+  const a:Action={...guide,fire:shoot||tap||keyset.has('fire')||!!controller?.fire,gunAssist:input('gunAssist').checked,
     missile:launchTap,flare:decoy,reload:refill,roll,zoom:keyset.has('zoom'),lowAssist:input('lowAssist').checked}
   roll=0;decoy=refill=tap=launchTap=false
   return a
@@ -895,7 +927,7 @@ function draw(){
     !paused&&!loading&&!modal&&input('groundMotion').checked,renderTick,handling&&!clean,!clean,targetHeld())
   if(wasTracking!==view.targetView.active)show('windowStart',windowStart.waiting&&!view.targetView.active)
   hud.draw(rendered,view,focus,camera,names(),watching(),replay,clean,run.frames,autoFollow,input('fps').checked?fps:0,touch&&!watching(),controlLabel(),showCue(),tracking||input('flightPath').checked,
-    keyset.has('ease')&&!keyset.has('level'),handling,gesture,indicators)
+    keyset.has('ease')&&!keyset.has('level'),handling,gesture,indicators,padMode())
   if(bench)stats.textContent='绘制 '+fps+' FPS · 屏幕回调 '+refreshRate+' Hz · 主线程 '+(performance.now()-startFrame).toFixed(1)+' ms · '+view.renderer.info.render.calls+' 调用 · '+view.renderer.info.render.triangles+' 面 · 3D '+Math.round(view.budget.scale*100)+'% · 游戏 '+(s.tick/HZ).toFixed(2)+' s · 空场 '+idleRate+' FPS'
   if(!modal&&!paused&&!document.hidden&&input('audio').checked)sound.step(s,focus,camera===6&&!orbit,indicators)
 }
@@ -1011,6 +1043,11 @@ function controlLabel(){
   if(view.targetView.active)return '目标视角'
   if(controls.override(manual))return '键盘接管 · 环视'
   if(keyset.has('look'))return '自由视角'
+  if(padMode()){
+    if(flightPad.index<0)return '等待标准手柄'
+    if(!flightPad.ready)return '请松开手柄按键并回中'
+    return manual?'手柄 · 专家滚转':'手柄 · 辅助转向'
+  }
   return ''
 }
 function pausePilot(){
@@ -1018,6 +1055,7 @@ function pausePilot(){
   if(driving())dialog('paused')
 }
 function pilotHint(normal:string){
+  if(padMode())return '按一下手柄按键后松开，摇杆与扳机回中  ·  Esc 暂停'
   if(mouse.state==='unsupported')return '当前浏览器仅支持窗口内操控'
   if(mouse.state==='failed')return '窗口内可操控  ·  按 '+labels.lock+' 尝试锁定鼠标'
   return mouse.locked?normal:'按 '+labels.lock+' 或点击画面锁定鼠标  ·  Esc 暂停'
@@ -1065,6 +1103,7 @@ canvas.onmousemove=e=>{
     return
   }
   if(modal||!game||loading||watching()||outro)return
+  if(padMode()&&!controls.looking(manual))return
   const locked=mouse.locked
   if(locked!==(mouse.state==='locked'))return
   const {dx,dy}=locked?mouse.motion.read(e):{dx:e.movementX,dy:e.movementY}
@@ -1109,9 +1148,9 @@ function press(code:string,id:Binding){
     }
     return
   }
-  if(id==='expert'){manual=!manual;controls.resetAim();say(manual?'专家操控  ·  '+labels.level+' 回正':'鼠标指向')}
+  if(id==='expert'){manual=!manual;controls.resetAim();say(manual?'专家操控  ·  '+labels.level+' 回正':padMode()?'手柄 · 辅助转向':'鼠标指向')}
   if(id==='level'){manual=false;controls.resetAim()}
-  if(id==='lock')mouse.request()
+  if(id==='lock'&&!padMode())mouse.request()
   if(id==='fire')tap=true
   if(id==='flare')requestDecoy()
   if(id==='reload')refill=true
