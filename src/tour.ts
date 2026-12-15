@@ -52,7 +52,7 @@ const faults:Record<keyof typeof faultTitles,Component|null>={
   intact:null,leftWing:'port',rightWing:'starboard',powerLoss:'engine',tailLoss:'tail',hullLoss:'hull'
 }
 const routeTitles={...faultTitles,tour:'低空试飞',skim:'超低空',cloud:'穿云试飞',speed:'高速试飞',handling:'操控对照',
-  tracking:'隼影 · 鼠标试飞',power:'隼影 · 满油门试飞',bank:'隼影 · 连续转向',survey:'高空俯冲',edge:'高速回场',loop:'垂直回环'}
+  tracking:'隼影 · 鼠标试飞',power:'隼影 · 满油门试飞',ridge:'隼影 · 雪峰试飞',bank:'隼影 · 连续转向',survey:'高空俯冲',edge:'高速回场',loop:'垂直回环'}
 export type FlightRoute=keyof typeof routeTitles
 export function flightRoute(input?:string|null):FlightRoute{
   return input&&Object.hasOwn(routeTitles,input)?input as FlightRoute:'tour'
@@ -66,6 +66,8 @@ function itinerary(frames:Match[],route:FlightRoute,chapters:number[]){
     ?[['pull','top','down','level'],['拉起','倒飞','下冲','改平']]
     :route==='survey'
     ?[['high','drop','recover'],['高空','俯冲','改平']]
+    :route==='ridge'
+    ?[['start','rise','pass','level'],['对准雪峰','低空辅助','越过山脊','收稳']]
     :route==='power'
     ?[['eight','reverse','pull','stop'],['高速跟踪','连续反打','大坡度转弯','松手收稳']]
     :route==='tracking'
@@ -253,6 +255,30 @@ function powerTour(){
   }
   return itinerary(frames,'power',[0,reverse,pull,release+2*HZ])
 }
+// Reproduce a fast vertical drag facing the snow ridge. As with other
+// tours, switching to live input keeps the current plane and destination.
+function ridgeTour(){
+  const s=create(true,0,{map:'fjord',physics:'realistic',blue:{jet:'falcon'}})
+  const a=s.p[0],controls=new FlightControls()
+  a.yaw=-Math.PI/3
+  a.speed=1000/3.6
+  controls.lever=a.throttle=a.lever=1
+  trimStart(a)
+  const frames=[clone(s)]
+  let previous=0
+  while(s.tick<21*HZ){
+    let dy=0
+    if(s.tick<15*HZ){
+      const y=170*Math.sin(Math.PI*s.tick/5)
+      dy=y-previous
+      previous=y
+    }else if(s.tick<16.25*HZ)dy=7
+    controls.pointer(a,0,dy,720,1,0,false,true,1280)
+    step(s,[controls.steer(a,false,[0,0]),{}])
+    frames.push(clone(s))
+  }
+  return itinerary(frames,'ridge',[0,5*HZ,10*HZ,15*HZ])
+}
 function trackingTour(route:'tracking'|'bank'){
   const s=create(true,92,{map:'coast',physics:'realistic',blue:{jet:'falcon'}})
   const bank=route==='bank'
@@ -371,6 +397,7 @@ function componentTour(route:keyof typeof faults){
 }
 
 export function flyTour(route:FlightRoute,config:Selection){
+  if(route==='ridge')return ridgeTour()
   if(route==='power')return powerTour()
   if(route==='tracking'||route==='bank')return trackingTour(route)
   if(Object.hasOwn(faults,route))return componentTour(route as keyof typeof faults)

@@ -140,6 +140,15 @@ code{font:13px var(--mono);color:#9adfff}
 #alertSamples button[aria-pressed=true]{background:#ff713d2e;color:#ffb38a;border-color:#ff8848}
 #alertSamples button:disabled{opacity:.46}
 #alertHint{color:#a6c0d8;font-size:12px;line-height:1.45;margin:9px 0 0}
+#mixOptions{margin-top:10px;border-top:var(--line);padding:9px 0 1px}
+#mixOptions summary{cursor:pointer;font-size:14px;color:#e4f5ff}
+#mixOptions summary span{float:right;font-size:12px;color:#a6c0d8}
+#mixOptions[open] summary{margin-bottom:7px}
+#mixOptions .row{font-size:14px;gap:4px}
+#mixOptions input{width:47%;min-width:56px}
+#mixOptions output{color:#91e3ff;font:600 13px var(--mono);font-variant-numeric:tabular-nums}
+#mixOptions p{margin:6px 0 0;color:#a6c0d8;font-size:12px;line-height:1.55}
+#mixOptions a{color:#9ceaff}
 #musicOpen,.musicTop,.musicActions{display:flex;align-items:center;gap:10px}
 #musicOpen{padding:10px 12px;white-space:nowrap}
 #musicOpen svg:first-child{color:#91e3ff}
@@ -151,6 +160,15 @@ code{font:13px var(--mono);color:#9adfff}
 .musicTop{justify-content:space-between}
 .musicChoice{margin-top:16px}
 #musicChoice{width:100%;min-width:0;padding:9px}
+#pickInfo{margin:10px 0 0;padding:12px 15px;background:linear-gradient(120deg,#0b334c,#11253d);border:var(--line);border-left:3px solid #79e6fa;border-radius:5px}
+#pickInfo strong{display:block;font-size:19px;line-height:1.25;overflow-wrap:anywhere;margin:7px 0 4px}
+#pickInfo .musicTop span{font-size:12px;color:#bde8ff}
+#pickInfo #pickPosition{font-variant-numeric:tabular-nums}
+#pickInfo #pickSource{margin-right:auto}
+#pickInfo button{font-size:24px;width:34px;height:30px;border-radius:4px;border:var(--line);background:#79e6fa12}
+#pickInfo button:hover{background:#79e6fa36}
+#pickMode small{display:block;font-size:12px;color:#a9c5da;line-height:1.45;margin-top:3px}
+#musicLibrary #musicStatus{margin-bottom:12px}
 .musicActions{margin:10px 0;justify-content:flex-end;flex-wrap:wrap}
 .musicActions button{font-size:13px;border-radius:4px;padding:8px 14px;background:#87cfff15;border:var(--line)}
 .musicActions button:hover:not(:disabled){background:#8dd6ff2b}
@@ -228,6 +246,12 @@ code{font:13px var(--mono);color:#9adfff}
 #bar:has(#chapters:not([hidden])){bottom:1.6vh;padding:6px 8px}
 #bar:has(#chapters:not([hidden])) #scrub{padding:4px 9px 6px}
 #bar:has(#chapters:not([hidden])) .flex button{padding-block:6px}
+/* Leave the full vertical cursor path clear during the snow ridge replay. */
+@media(min-width:940px) and (min-aspect-ratio:1/1){
+  #play.ridge-review #bar{left:auto;right:1.4vw;transform:none;width:max-content;max-width:45vw}
+  #play.ridge-review #bar .flex{flex-wrap:wrap;justify-content:center}
+  #play.ridge-review #chapters{flex-wrap:wrap;justify-content:center}
+}
 /* Keep the replay buttons accessible without laying them over the seat's
    central instruments. This only changes wide cockpit playback layout. */
 @media(min-width:900px) and (min-aspect-ratio:4/3){

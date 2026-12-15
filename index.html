@@ -53,7 +53,7 @@
 </section>
 <footer><button class="place" id="footerKit" title="地图与挂载"><svg><use href="#pin"/></svg><b id="hangarMap"></b><i></i><span id="activeKit"></span></button>
 <button class="subtle" id="last" hidden><svg><use href="#again"/></svg>上局回放</button>
-<span class="ver">0.22.0</span></footer>
+<span class="ver">0.22.2</span></footer>
 </main>
 <section id="play" hidden>
 <canvas id="world"></canvas>
@@ -147,6 +147,7 @@
 <button class="wide" id="musicOpen"><svg><use href="#sound"/></svg>本地曲库<span id="musicSummary">未启用</span><svg><use href="#arrow"/></svg></button>
 <p class="row">渲染质量<select aria-label="渲染质量" id="quality"><option value="0">流畅</option><option value="1">均衡</option><option value="2">精细</option></select></p>
 <p class="row">鼠标灵敏度<input aria-label="鼠标灵敏度" id="sens" type="range" min="0.5" max="2" step="0.1" value="1"></p>
+<p class="row"><span>锁鼠原始输入<small>锁定时优先直接读取鼠标位移，减少系统加速的影响。下次锁定时生效，不支持时自动使用常规输入。</small></span><input type="checkbox" aria-label="锁鼠原始输入" id="rawMouse"></p>
 <div id="voiceOptions">
 <div class="row"><span>声音总开关</span><input type="checkbox" aria-label="声音" id="audio"></div>
 <div class="row"><span>座舱告警</span><select id="alertLanguage" aria-label="告警语音" aria-describedby="alertHint">
@@ -154,6 +155,14 @@
 </select></div>
 <div id="alertSamples" role="group" aria-label="试听座舱告警"></div>
 <p id="alertHint" role="status"></p>
+<details id="mixOptions">
+<summary>分项音量<span>飞行 · 动作 · 告警</span></summary>
+<div class="row"><span>引擎与风声 <output id="flightPercent"></output></span><input id="flightLevel" aria-label="引擎与风声" type="range" min="0" max="100"></div>
+<div class="row"><span>动作与碰撞 <output id="eventsPercent"></output></span><input id="eventsLevel" aria-label="动作与碰撞" type="range" min="0" max="100"></div>
+<div class="row"><span>座舱告警 <output id="alertsPercent"></output></span><input id="alertsLevel" aria-label="座舱告警音量" type="range" min="0" max="100"></div>
+<p>配乐音量在「本地曲库」里单独调节。</p>
+<p>引擎录音由 <a href="https://commons.wikimedia.org/wiki/File:WWS_SaabJ35DDrakenstartengineandtaxiing.ogg" target="_blank" rel="noopener noreferrer">Work With Sounds / Torsten Nilsson</a> 提供，按 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0 署名许可</a> 剪辑、滤波并循环。</p>
+</details>
 </div>
 <p class="row"><span>机炮提前量预瞄框<small>射程内显示绿色方框，虚线连接敌机。双岚显示两个点。仅作提示，仍需手动对准。</small></span><input type="checkbox" aria-label="机炮提前量预瞄框" id="gunAssist"></p>
 <p class="row"><span>低空辅助<small>接近地面时辅助拉起，键盘接管或专家操控时暂停。桥体和楼群需自行避让。</small></span><input type="checkbox" aria-label="低空辅助" id="lowAssist"></p>
@@ -169,24 +178,30 @@
 <button class="orange wide done">完成</button></section>
 <section id="musicLibrary" hidden>
 <label>LOCAL AUDIO</label><h2>本地曲库</h2>
-<div class="musicFiles">
-<div class="musicTop"><strong id="songCount">0 / 16 首</strong><span id="songSize">0 / 128 MB</span></div>
-<button class="orange wide" id="addMusic">＋ 导入本地音频</button>
-<input type="file" multiple id="musicFiles" hidden>
-<p>仅导入你有权播放的音频。支持 MP3、M4A、WAV、OGG 等，单首最多 32 MB、20 分钟。</p>
-<p id="musicStorage"></p>
-</div>
 <div class="musicChoice">
 <select aria-label="当前曲目" id="musicChoice"></select>
+<div id="pickInfo" hidden>
+<div class="musicTop"><span>本机精选</span><span id="pickPosition"></span></div>
+<strong id="pickTitle"></strong>
+<div class="musicTop"><span id="pickSource"></span><button id="prevPick" aria-label="上一首">‹</button><button id="nextPick" aria-label="下一首">›</button></div>
+</div>
 <p id="archiveNote">瓦格纳 · 美国交响乐团历史录音，离线可播。经典飞行游戏《Gunship》片头也使用了这首作品。</p>
 <div class="musicActions"><span id="musicDuration"></span>
 <button id="musicPreview">试听 16 秒</button><button id="musicRemove">移除</button></div>
 <div id="confirmMusic" hidden><p>只移除浏览器里的曲库副本，原文件会保留。</p>
 <div class="musicActions"><button id="cancelMusic">取消</button><button id="removeCopy">确认移除</button></div></div>
 </div>
-<div class="row"><span>飞行和回放时循环播放</span><input type="checkbox" id="flightMusic" aria-label="飞行和回放时循环播放"></div>
+<div class="row"><span>飞行和回放时播放音乐</span><input type="checkbox" id="flightMusic" aria-label="飞行和回放时播放音乐"></div>
+<div class="row" id="pickMode" hidden><span>精选顺序连播<small>关闭后循环当前一首。</small></span><input type="checkbox" id="musicSequence" aria-label="精选顺序连播"></div>
 <div class="row"><span>曲目音量　<output id="musicPercent"></output></span><input type="range" id="musicVolume" min="0" max="100" step="1" aria-label="曲目音量"></div>
 <p id="musicStatus" role="status"></p>
+<div class="musicFiles">
+<div class="musicTop"><strong id="songCount">手动导入 0 / 16 首</strong><span id="songSize">0 / 128 MB</span></div>
+<button class="wide" id="addMusic">＋ 导入本地音频</button>
+<input type="file" multiple id="musicFiles" hidden>
+<p>支持 MP3、M4A、WAV、OGG 等，单首最多 32 MB、20 分钟。精选曲目不占导入名额。</p>
+<p id="musicStorage"></p>
+</div>
 <details id="soundtrackPicks">
 <summary>空战游戏原声推荐<span>8 首 · 在线曲目页</span></summary>
 <p>点击后在新标签打开 Apple Music（苹果音乐）。游戏不自动联网或播放。已有本地音频可用上方按钮导入。</p>

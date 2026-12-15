@@ -2,7 +2,13 @@
 
 原创的浏览器 3D 飞行对战游戏。可以用键鼠驾驶、观看电脑对决，也可以编写 JavaScript 飞行程序，在回放中接管战机。
 
-**当前版本 0.22.0** · 5 架战机 · 6 张地图 · 低、中、高三档对手 · 单文件离线运行
+**当前版本 0.22.2** · 5 架战机 · 6 张地图 · 低、中、高三档对手 · 单文件离线运行
+
+[分项音量](http://127.0.0.1:4179/?settings=voice) · [飞行音效与静音实测](docs/reports/flight-v22-2.md)
+
+配乐不随告警、受损或失速自动变小。展开「飞行设置 → 分项音量」，可独立调节引擎与风声、动作与碰撞、座舱告警。引擎加入[喷气机实录](assets/flight-audio/README.md)，高速收油时风声仍跟着空速变化。
+
+[雪峰前快速上下拉鼠标，按 T 接管](http://127.0.0.1:4179/?silent=1&tour=fjord&route=ridge&frame=0) · [白圈排查和三语统一](docs/reports/flight-v22-1.md)
 
 [满油门试飞](http://127.0.0.1:4179/?tour=coast&route=power&silent=1) · [1000 公里/小时接管](http://127.0.0.1:4179/?tour=coast&route=power&frame=0&silent=1) · [实测与独立试玩](docs/reports/flight-v22.md)
 
@@ -10,9 +16,11 @@
 
 [直接驾驶隼影](http://127.0.0.1:4179/?fly=free&map=coast&jet=falcon&physics=realistic) · [连续转向和倒飞](http://127.0.0.1:4179/?tour=coast&route=bank&physics=realistic&rate=0.5) · [17 秒鼠标试飞](http://127.0.0.1:4179/?tour=coast&route=tracking&physics=realistic) · [带左翼损伤接管](http://127.0.0.1:4179/?tour=coast&route=leftWing&physics=realistic&frame=325) · [连续转向与素材审核](docs/reports/flight-v21.md)
 
-[座舱告警](http://127.0.0.1:4179/?settings=voice)支持中文、英语、俄语和仅提示音。八类共 24 条短句随离线网页提供。自动语音只在驾驶时启用。
+[座舱告警](http://127.0.0.1:4179/?settings=voice)支持中文、英语、俄语和仅提示音。八类共 24 条短句随离线网页提供，每种语言的八句来自同一套录音。自动语音只在驾驶时启用。
 
 [静音试玩](http://127.0.0.1:4179/?silent=1) · [本地曲库](http://127.0.0.1:4179/?settings=music) · [红方接管练习入口](http://127.0.0.1:4179/?watch=duel&map=coast&physics=realistic&seed=1237&frame=646&silent=1) · [隼影速度实测与独立试玩](docs/reports/flight-v21-1.md)
+
+本机曲库可选 10 首精选，支持试听、顺序连播和单曲循环。首次使用时手动开启「飞行和回放时播放音乐」。精选由本机服务按需读取，不占手动导入名额。普通离线文件和源码不含个人曲库。本机配置了精选后，构建完执行 `node tools/personal-copy.mjs` 可单独生成仅在本机使用的 `dist/personal.html`。
 
 大厅选难度即可出战，正常开局统一使用同一套飞行规则。自由飞行适合练习，战机与地图里可以换机、换空域和挂载。想看两架飞机交手或编写自己的飞行程序，请进「AI 观战」。对战中按 J 回看最近十秒，观战和回放按 T 接管。
 
@@ -91,7 +99,8 @@ npm run dev
 | [输入](src/controls.ts) · [鼠标指向](src/steering.ts) · [按键](src/bindings.ts) · [锁鼠](src/mouseLock.ts) | 将键鼠操作转换成飞行输入，处理控制权切换和自由观察 |
 | [地形](src/terrain.ts) · [地图](src/regions.ts) · [峰林](src/pillars.ts) · [碰撞](src/projectiles.ts) | 共用的地形高度、场景障碍和接触判定 |
 | [视图](src/view.ts) · [世界](src/world.ts) · [战机](src/jet.ts) · [环境光](src/radiance.ts) | Three.js（三维渲染库）绘制环境和机体，按当前视点更新光照 |
-| [镜头](src/chase.ts) · [俯视](src/overhead.ts) · [仪表](src/hud.ts) · [提示](src/warning.ts) · [音效](src/sound.ts) | 视角、二维信息层和浏览器合成声音 |
+| [镜头](src/chase.ts) · [俯视](src/overhead.ts) · [仪表](src/hud.ts) · [提示](src/warning.ts) | 视角与二维信息层 |
+| [音效](src/sound.ts) · [分项音量](src/mixer.ts) · [短音](src/impactAudio.ts) · [后台准备](src/effectWorker.ts) · [曲库播放](src/localPlayback.ts) | 飞行与回放中的声场、独立配乐和声音设置 |
 | [涂装](src/livery.ts) · [场景动态](src/landscapeMotion.ts) · [引擎声](src/engineAudio.ts) | 机型标志、地图中的运动细节和飞行音效 |
 | [试飞](src/tour.ts) · [预演](src/exhibition.ts) · [插值](src/interpolate.ts) | 可复现航线、指定时刻的对局和流畅回放 |
 | [程序入口](src/runtime.ts) · [后台线程](src/worker.ts) · [脚本环境](src/brain.ts) | 在独立线程中用 QuickJS（嵌入式脚本解释器）运行 `pilot(view)`，每秒决策 10 次 |

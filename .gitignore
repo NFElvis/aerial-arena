@@ -10,6 +10,8 @@ node_modules/
 /versions/
 # Original local voice pack. Only selected, processed speech goes in assets.
 /vws/
+# Player-provided soundtrack files are for local playback on this machine.
+/music/
 /coverage/
 /.nyc_output/
 /test-results/

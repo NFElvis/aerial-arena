@@ -1,5 +1,74 @@
 export type LockState='off'|'ready'|'pending'|'locked'|'failed'|'unsupported'
 
+type Motion=Pick<MouseEvent,'movementX'|'movementY'|'timeStamp'>
+
+// Locked coordinates stay fixed. Inspect the relative reports before
+// sensitivity and edge clipping, where an invalid jump loses information.
+export class LockedMotion{
+  private previous?:Motion
+  private before?:Motion
+  private batch?:PointerEvent
+  private candidate?:Motion
+  rejected=0
+  reset(){
+    this.before=this.previous=this.batch=this.candidate=undefined
+    this.rejected=0
+  }
+  // Only mousemove applies the motion. A matching pointer event can
+  // provide the individual samples making up that same movement.
+  collect(e:PointerEvent){
+    if(e.pointerType==='mouse')this.batch=e
+  }
+  read(e:Motion){
+    const batch=this.batch
+    this.batch=undefined
+    const parts=batch?.timeStamp===e.timeStamp?batch.getCoalescedEvents?.():undefined
+    let samples:Motion[]=[e]
+    if(parts&&parts.length>1){
+      let x=0,y=0
+      for(const p of parts){x+=p.movementX;y+=p.movementY}
+      // Some implementations supply positions but no relative samples.
+      if(x===e.movementX&&y===e.movementY)samples=parts
+    }
+    let dx=0,dy=0
+    for(let i=0;i<samples.length;i++){
+      const p=samples[i]
+      if(!Number.isFinite(p.movementX)||!Number.isFinite(p.movementY))continue
+      if(!p.movementX&&!p.movementY)continue
+      const distance=Math.hypot(p.movementX,p.movementY)
+      // Only a suspicious isolated report waits for evidence. Restore it
+      // in full when the next report confirms a fast sweep in the same
+      // direction, even if those reports came in separate browser events.
+      const suspect=this.candidate
+      this.candidate=undefined
+      if(suspect){
+        const dt=p.timeStamp-suspect.timeStamp
+        const length=Math.hypot(suspect.movementX,suspect.movementY)
+        const dot=p.movementX*suspect.movementX+p.movementY*suspect.movementY
+        if(dt>=0&&dt<26&&distance>length/9&&dot>.5*length*distance){
+          dx+=suspect.movementX;dy+=suspect.movementY
+          this.before=this.previous;this.previous=suspect
+        }else this.rejected++
+      }
+      const prev=this.previous,older=this.before
+      // Reject only an extreme isolated excursion in a continuous stream.
+      // Never cap a long drag, a fast run of samples, or input after a gap.
+      if(distance>144&&prev&&older){
+        const dt=p.timeStamp-prev.timeStamp,prior=prev.timeStamp-older.timeStamp
+        const nearby=Math.max(Math.hypot(prev.movementX,prev.movementY),
+          Math.hypot(older.movementX,older.movementY))
+        if(dt>=0&&dt<26&&prior>=0&&prior<26&&distance>Math.max(18*dt,nearby*9)){
+          this.candidate=p
+          continue
+        }
+      }
+      dx+=p.movementX;dy+=p.movementY
+      this.before=prev;this.previous=p
+    }
+    return {dx,dy}
+  }
+}
+
 // Menu buttons are often far from the centre. In a window, the pointer's
 // journey back to the flight area is positioning, not a turn request.
 export class WindowStart{
@@ -32,14 +101,18 @@ export class FlightMouse {
   private changed:(state:LockState)=>void
   private lost:()=>void
   private shortcut:()=>string
+  private preferRaw:()=>boolean
+  private awaitingPromise=false
+  readonly motion=new LockedMotion()
   private version=0
   private timer?:ReturnType<typeof setTimeout>
 
-  constructor(canvas:HTMLCanvasElement,changed:(state:LockState)=>void,lost:()=>void,shortcut=()=>'L'){
+  constructor(canvas:HTMLCanvasElement,changed:(state:LockState)=>void,lost:()=>void,shortcut=()=>'L',preferRaw=()=>true){
     this.canvas=canvas
     this.changed=changed
     this.lost=lost
     this.shortcut=shortcut
+    this.preferRaw=preferRaw
     const doc=canvas.ownerDocument
     doc.addEventListener('pointerlockchange',()=>{
       if(this.locked){
@@ -50,12 +123,18 @@ export class FlightMouse {
         this.lost()
       }
     })
-    doc.addEventListener('pointerlockerror',()=>{if(this.state==='pending')this.failed()})
+    // With a promise the rejection holds the reason. The matching error
+    // event can arrive before or after the retry, and has no request id.
+    doc.addEventListener('pointerlockerror',()=>{
+      if(this.state==='pending'&&!this.awaitingPromise)this.failed()
+    })
   }
   get locked(){return this.canvas.ownerDocument.pointerLockElement===this.canvas}
   get captureOnClick(){return this.state==='ready'||this.state==='pending'||this.state==='failed'&&this.missedFocus}
   private set(value:LockState){
     clearTimeout(this.timer)
+    this.awaitingPromise=false
+    if(value!==this.state)this.motion.reset()
     if(value!=='failed'){this.hint='';this.missedFocus=false}
     this.state=value
     this.changed(value)
@@ -84,10 +163,22 @@ export class FlightMouse {
     this.set('pending')
     const request=++this.version
     this.timer=setTimeout(()=>this.failed(),5000)
+    const attempt=(raw:boolean)=>{
+      const reject=(error:unknown)=>{
+        if(request!==this.version||this.state!=='pending')return
+        if(raw&&error instanceof Error&&(error.name==='NotSupportedError'||error.name==='TypeError')){
+          attempt(false)
+        }else this.failed(error)
+      }
+      try{
+        const promise=raw?this.canvas.requestPointerLock({unadjustedMovement:true}):this.canvas.requestPointerLock()
+        this.awaitingPromise=!!promise
+        promise?.catch(reject)
+      }catch(error){reject(error)}
+    }
     try{
       this.canvas.focus({preventScroll:true})
-      const promise=this.canvas.requestPointerLock()
-      promise?.catch(error=>{if(request===this.version)this.failed(error)})
+      attempt(this.preferRaw())
     }catch(error){this.failed(error)}
   }
   leave(){

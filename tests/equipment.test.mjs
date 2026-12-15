@@ -264,9 +264,9 @@ test('发动机双声道不完全相同，无削波，座舱外部声压低，�
   }
   const a=game().p[0]
   const inside=motorMix(a,true),outside=motorMix(a,false)
-  for(const name of ['lowpass','wind','roar','whistle'])assert.ok(inside[name]<outside[name])
+  for(const name of ['lowpass','wind','roar','turbine','turbineCutoff'])assert.ok(inside[name]<outside[name])
   const fast=motorMix({...a,speed:340,surge:1,throttle:1},false)
-  for(const name of ['rate','wind','rush','roar','pitch'])assert.ok(fast[name]>outside[name])
+  for(const name of ['rate','wind','rush','roar','spool'])assert.ok(fast[name]>outside[name])
 })
 
 test('固定分享的续引、近炸、过热片段不随重新播放改变',()=>{

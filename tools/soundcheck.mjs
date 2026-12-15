@@ -1,36 +1,38 @@
 // Optional local QA only. The game itself uses the browser's Web Audio API.
 // npm install --prefix .cache/soundcheck --no-save --ignore-scripts node-web-audio-api@2.3.0
 // node tools/soundcheck.mjs
-import {writeFile} from 'node:fs/promises'
+import {mkdir,writeFile} from 'node:fs/promises'
+import {flightAssets} from './flight-assets.mjs'
 import {OfflineAudioContext} from '../.cache/soundcheck/node_modules/node-web-audio-api/index.js'
 import {Sound} from '../src/sound.ts'
 import {create,step,HZ} from '../src/core.ts'
+import {trimStart} from '../src/aero.ts'
 import {fromLink} from '../src/catalog.ts'
 import {exhibition} from '../src/exhibition.ts'
 
+globalThis.JET_BEDS=await flightAssets()
 const rate=44100,seconds=12,length=seconds*rate
 const context=new OfflineAudioContext(2,length,rate)
 // While the offline clock is stopped at each frame, present it to the game
 // as an active playback device. No system audio or microphone is accessed.
-globalThis.AudioContext=class {
-  constructor(){
-    return new Proxy(context,{get(ctx,key){
-      if(key==='state')return 'running'
-      const prop=ctx[key]
-      return typeof prop==='function'?prop.bind(ctx):prop
-    }})
-  }
-}
-globalThis.window={AudioContext}
+const device=new Proxy(context,{get(ctx,key){
+  if(key==='state')return 'running'
+  const prop=Reflect.get(ctx,key,ctx)
+  return typeof prop==='function'?prop.bind(ctx):prop
+}})
+globalThis.window={}
 let seed=1985
 Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
 const audio=new Sound()
-audio.kick()
-const flight=create(true,1237)
+audio.connect(device,context.destination)
+const flight=create(true,1237,{physics:'realistic'})
+flight.p[0].speed=1000/3.6
+flight.p[0].lever=flight.p[0].throttle=1
+trimStart(flight.p[0])
 const frames=exhibition(1237,fromLink(new URLSearchParams('gun=stream&missile=nova&red_gun=classic&red_missile=swift')))
 const schedule=i=>{
   if(i<7*HZ){
-    step(flight,[{lever:1,boost:i>=1*HZ&&i<5.4*HZ,up:i>1.5*HZ&&i<2.3*HZ?.38:0},{}])
+    step(flight,[{lever:i<5.4*HZ?1:-1,boost:i>=1*HZ&&i<5.4*HZ,up:i>1.5*HZ&&i<2.3*HZ?.38:0},{}])
     audio.step(flight,0,i>=3*HZ&&i<5*HZ)
   }else if(i===7*HZ||i===Math.ceil(11.83*HZ))audio.mute()
   else if(i>7.2*HZ&&i<11.83*HZ)audio.step(frames[870+i-7*HZ],0,false)
@@ -63,5 +65,6 @@ for(let i=0;i<length;i++){
   if((i+1)%rate===0){rms.push(+Math.sqrt(energy/(rate*2)).toFixed(4));energy=0}
 }
 if(peak<.01||rms.some(x=>x===0))throw Error('Missing audio')
-await writeFile(new URL('../docs/media/sound-v9.wav',import.meta.url),wav)
+await mkdir(new URL('../.cache/',import.meta.url),{recursive:true})
+await writeFile(new URL('../.cache/soundcheck.wav',import.meta.url),wav)
 console.log({seconds,peak,rms})

@@ -2,6 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {audioFile,isLocal,limits,musicName} from '../src/localMusic.ts'
 import {LibraryPlayer} from '../src/localPlayback.ts'
+import {featuredTracks} from '../src/featuredMusic.ts'
+import {catalog,segment} from '../tools/local-selection.mjs'
 
 test('本地曲库校验文件头、大小、后缀和本地编号，不接受远程播放列表',async()=>{
   const file=(name,data)=>new File([data],name)
@@ -53,16 +55,53 @@ function rig(t){
   }}
 }
 const flush=()=>new Promise(resolve=>setImmediate(resolve))
-test('导入后不播放，循环须主动启用，暂停续播且座舱告警短暂降低曲目音量',async t=>{
+
+test('本机精选只返回展示信息，拒绝路径和外部链接，支持试听所需的片段读取',()=>{
+  const entry={key:'local-test',name:'测试',title:'Test',album:'示例',scene:'练习',duration:100}
+  const tracks=new Map([[entry.key,{entry,file:'private.mp3',mtime:1,sha256:'secret'}]])
+  assert.deepEqual(catalog(tracks),[entry])
+  assert.deepEqual(featuredTracks([entry,{...entry,key:'../../test'},{...entry,key:'https://example.com'},{...entry,duration:-10}]),
+    [{...entry,id:'pick:local-test',saved:true}])
+  assert.deepEqual(segment(undefined,80),{start:0,end:79})
+  assert.deepEqual(segment('bytes=12-24',80),{start:12,end:24})
+  assert.deepEqual(segment('bytes=12-',80),{start:12,end:79})
+  assert.deepEqual(segment('bytes=-5',80),{start:75,end:79})
+  for(const value of ['bytes=80-','bytes=-','bytes=9-3','bytes=4-9,50-70'])assert.equal(segment(value,80),undefined)
+})
+
+test('顺序播放只在飞行中一首结束后前进，试听、切换和暂停均不触发下一首',async t=>{
+  const {player,song,elements,pending,elapse}=rig(t)
+  let count=0
+  const next=()=>count++
+  player.configure(song,true,22,next)
+  player.preview()
+  assert.equal(elements[0].onended,null)
+  pending[0].resolve();await flush();elapse(16020)
+  assert.equal(count,0)
+  player.flight();pending[1].resolve();await flush()
+  assert.equal(elements[0].loop,false)
+  const stale=elements[0].onended
+  player.stop();stale()
+  assert.equal(count,0)
+  player.flight();pending[2].resolve();await flush()
+  elements[0].onended()
+  assert.equal(count,1)
+  player.configure(song,true,22)
+  player.flight()
+  assert.equal(elements.at(-1).loop,true)
+  assert.equal(elements.at(-1).onended,null)
+})
+test('导入后不播放，循环须主动启用，暂停续播且飞行时音乐音量仅受用户控制',async t=>{
   const {player,song,pending,levels,elements,elapse}=rig(t)
-  player.configure(song,false,40);player.flight(false)
+  player.configure(song,false,40);player.flight()
   assert.equal(pending.length,0)
-  player.configure(song,true,40);player.flight(false)
+  player.configure(song,true,40);player.flight()
   pending[0].resolve();await flush()
   assert.equal(elements[0].loop,true)
-  for(let i=0;i<100;i++)player.flight(true)
-  assert.ok(Math.abs(levels.at(-1)-.112)<1e-8)
-  player.flight(false)
+  const changes=levels.length
+  for(let i=0;i<100;i++)player.flight()
+  assert.equal(levels.length,changes)
+  player.flight()
   assert.equal(levels.at(-1),.4)
   assert.equal(pending.length,1)
   elements[0].currentTime=8
@@ -71,22 +110,22 @@ test('导入后不播放，循环须主动启用，暂停续播且座舱告警�
   player.preview();pending[1].resolve();await flush()
   assert.equal(pending[1].at,22)
   elapse(16020);assert.equal(player.playing,false)
-  player.flight(false)
+  player.flight()
   assert.equal(pending[2].at,8)
-  player.configure(song,true,0);player.flight(false)
+  player.configure(song,true,0);player.flight()
   assert.equal(player.playing,false)
   assert.equal(pending.length,3)
 })
 test('切换曲目和移除时旧回调失效，播放失败不逐帧重试',async t=>{
   const {player,song,pending,states,elements}=rig(t)
   player.configure(song,true,35);player.preview()
-  player.configure({...song},true,35);player.flight(false)
+  player.configure({...song},true,35);player.flight()
   assert.equal(elements[0].src,'')
   pending[0].reject();await flush()
   assert.equal(states.at(-1),'flight')
   pending[1].reject();await flush()
   assert.equal(states.at(-1),'error')
-  player.flight(false);player.flight(false)
+  player.flight();player.flight()
   assert.equal(pending.length,2)
   player.configure(undefined,false,0)
   assert.equal(elements[1].src,'')

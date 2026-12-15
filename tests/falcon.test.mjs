@@ -11,6 +11,42 @@ import {flick,horizon,twoMoves} from '../tools/pointer-run.mjs'
 
 const spawn=()=>create(true,0,{physics:'realistic',blue:{jet:'falcon'}})
 
+test('白圈和对手标记扫过两侧时，油门、速度、高度、过载和刻度固定，白圈保持真实位置',()=>{
+  for(const [width,height] of [[1280,720],[1920,1080],[800,480],[390,844]]){
+    for(const camera of [0,3,6])for(const free of [true,false]){
+      const s=create(free,0,{physics:'realistic',map:'coast'})
+      Object.assign(s.p[0],{lever:1,normalG:8,alpha:.21,sustained:.5})
+      const labels=[],rings=[],clips=[],ticks=[]
+      const gradient=()=>({addColorStop(){}})
+      const ctx=new Proxy({createLinearGradient:gradient,createRadialGradient:gradient,
+        fillText(text,x,y){
+          if(/^(油门 100%|(?:速度 )?666|(?:高度 )?820|\+8\.0 G)/.test(text))labels.push({text,x,y})
+        },
+        arc(x,y,r){if(r===15)rings.push({x,y})},
+        clip(rule){if(rule==='evenodd')clips.push(rule)},
+        stroke(){if(this.strokeStyle==='#def7ffe6')ticks.push(1)}
+      },{get:(o,k)=>o[k]??(()=>{})})
+      const hud=new Hud({getContext:()=>ctx},legends(defaults()))
+      const middle={x:width/2,y:(camera===0?.41:.5)*height,back:false}
+      function draw(goal,other){
+        labels.length=rings.length=clips.length=ticks.length=0
+        const v={width,height,goal,glance:false,project:p=>p.z===s.p[1].z?other:middle}
+        hud.draw(s,v,0,camera,['你','对手'],false,false,false,[],false,0,false)
+        return {labels:[...labels],ticks:ticks.length}
+      }
+      const fixed=draw(null,middle)
+      assert.equal(fixed.labels.length,4)
+      for(const {x,y} of fixed.labels)for(const dx of [-60,0,55]){
+        const p={x:x+dx,y,back:false}
+        assert.deepEqual(draw(p,middle),fixed)
+        assert.deepEqual(rings[0],{x:p.x,y:p.y})
+        assert.equal(clips.length,1)
+        if(!free)assert.deepEqual(draw(null,p),fixed)
+      }
+    }
+  }
+})
+
 test('隼影在三档速度微调少压翼，横向大幅甩鼠标仍能快速入弯，避免无意抬头',()=>{
   for(const v of [135,185,320])for(const direction of [-1,1]){
     const small=flick(direction*40,0,v),big=flick(direction*250,0,v)

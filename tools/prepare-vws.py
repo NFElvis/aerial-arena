@@ -9,7 +9,7 @@ import numpy as np
 import soundfile as sf
 
 
-def prepare(source, out):
+def phrase(source):
     pcm, rate = sf.read(source, always_2d=True)
     if rate != 44100:
         raise ValueError(f"Unexpected rate in {source}")
@@ -30,8 +30,20 @@ def prepare(source, out):
     # Use a soft peak limit and match the eight existing prompts by RMS.
     normalized = speech / np.sqrt(np.mean(speech ** 2))
     speech = .58 * np.tanh(normalized * .246)
+    return speech
+
+
+def prepare(folder, names, out):
+    # The warning prefix disambiguates the short "lock" and "launch"
+    # lines. Use the same speaker throughout, with a brief natural pause.
+    segments = []
+    for name in names.split():
+        if segments:
+            segments.append(np.zeros(1102))
+        segments.append(phrase(folder / f"vws_{name}.wav"))
+    speech = np.concatenate(segments)
     out.parent.mkdir(exist_ok=True, parents=True)
-    sf.write(out, speech, rate // 2, compression_level=.55)
+    sf.write(out, speech, 22050, compression_level=.55)
     decoded, hz = sf.read(out)
     peak = np.max(np.abs(decoded))
     rms = np.sqrt(np.mean(decoded ** 2))
@@ -42,12 +54,13 @@ def prepare(source, out):
 
 if __name__ == "__main__":
     for language, speaker in {"zh": "xiao906", "en": "betty", "ru": "rita"}.items():
+        # The Russian clip named "lock" actually says "launch authorized".
+        # In the Chinese pack "low_consumables" is spoken as "altitude low".
         mapping = {"altitude": "low_consumables" if language == "zh" else "altitude",
-                   "angle": "critical_angle", "engine": "engine_failure", "traffic": "dangerous_close"}
-        if language == "ru":
-            # The clip named "lock" actually says "launch authorized".
-            mapping.update({"locked": "attack_air", "incoming": "missile",
-                            "pull-up": "pull_up", "over-g": "over_g"})
+                   "angle": "critical_angle", "engine": "engine_failure", "traffic": "dangerous_close",
+                   "locked": "warning lock" if language == "en" else "attack_air",
+                   "incoming": "warning missile_launch" if language == "zh" else "missile",
+                   "pull-up": "pull_up", "over-g": "over_g"}
         for label, clip in mapping.items():
-            prepare(Path("vws") / speaker / f"vws_{clip}.wav",
+            prepare(Path("vws") / speaker, clip,
                     Path("assets/cockpit-voice") / language / f"{label}.mp3")

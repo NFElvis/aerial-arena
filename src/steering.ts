@@ -3,6 +3,19 @@ import {angle,clamp,STEP,type Plane,type Action} from './core.ts'
 import {fleet} from './fleet.ts'
 import {aimRequest} from './aero.ts'
 
+function smooth(x:number){
+  const t=clamp(x,0,1)
+  return t*t*(3-2*t)
+}
+// Re-express a direction about the same right axis in a tilted frame.
+// This keeps the angular coordinates away from their pole during loops.
+function tilted(x:number,y:number,tilt:number){
+  const right=Math.sin(x)*Math.cos(y),up=Math.sin(y),forward=Math.cos(x)*Math.cos(y)
+  const c=Math.cos(tilt),s=Math.sin(tilt)
+  const z=c*forward+s*up
+  return {x:Math.atan2(right,z),y:Math.atan2(c*up-s*forward,Math.hypot(right,z))}
+}
+
 // A steering cue represents remaining turn, not a 3D point behind the lens.
 // Use the same two axes and units for mouse input and the line on the HUD.
 // Ignore small cinematic banking. Follow the transported horizon in loops.
@@ -14,17 +27,33 @@ function frame(a:Plane,w:number,h:number,roll:number,first:boolean){
   // The inset is fixed in pixels. Normalize by the usable width so two
   // displays of the same aspect ratio have the same turn at the edge.
   const scale=Math.min(1.4,1.21*(w*.5)/Math.max(h,340))/right*(1-.58*a.zoom)
-  const flat=Math.max(.54,Math.cos(a.pitch))
+  // At normal attitudes retain the existing mouse scale exactly. At
+  // vertical, world heading can flip 180° in one tick. Use the same
+  // local frame for drawing and for the inverse mouse mapping.
+  const tilt=a.pitch*smooth((Math.abs(a.pitch)-.89)/.47)
+  const pitch=a.pitch-tilt
+  const flat=Math.max(.54,Math.cos(pitch))
   const c=Math.cos(roll),s=Math.sin(roll)
   function pixels(horizontal:number,vertical:number){
+    if(tilt){
+      const local=tilted(horizontal,a.pitch+vertical,tilt)
+      horizontal=local.x
+      vertical=local.y-pitch
+    }
     const u=horizontal*flat/scale,v=-vertical/scale
     return {x:clamp(u*c-v*s,-right,right),y:clamp(u*s+v*c,-top,bottom)}
   }
-  return {right,top,bottom,scale,flat,c,s,pixels}
+  function destination(x:number,y:number){
+    const u=clamp((x*c+y*s)*scale/flat,-2.89,2.89)
+    const guard=tilt*(1-smooth((Math.abs(a.pitch)-1.23)/.19))
+    const v=clamp(pitch-(y*c-x*s)*scale,-1.535-Math.min(guard,0),1.535-Math.max(guard,0))
+    return tilt?tilted(u,v,-tilt):{x:u,y:v}
+  }
+  return {right,top,bottom,pixels,destination}
 }
 
 export function pointerBank(a:Plane,mode:number,steady:boolean){
-  return mode===6&&!steady?a.bank+a.spin:Math.abs(a.horizon)<.05?0:a.horizon
+  return mode===6&&!steady?a.bank+a.spin:a.horizon*smooth((Math.abs(a.horizon)-.05)/.16)
 }
 
 export function steeringCue(a:Plane,w:number,h:number,mode:number,steady:boolean,nose:{x:number,y:number},live?:SkyCursor){
@@ -50,6 +79,20 @@ export class SkyCursor {
     this.yaw=angle(a.yaw-a.lookX)
     this.pitch=a.pitch+a.lookY
   }
+  // A practice collision replaces the aircraft between two ticks. Keep
+  // the player's latest on-screen offset, including this tick's movement.
+  // The old world target would point back into the terrain after respawn.
+  rebase(before:Plane,after:Plane,w:number,h:number,mode:number,steady:boolean){
+    if(!this.active)return
+    const offset=steeringCue(before,w,h,mode,steady,{x:0,y:0},this)
+    const dest=frame(after,w,h,pointerBank(after,mode,steady),mode!==0).destination(offset.x,offset.y)
+    this.yaw=angle(after.yaw-dest.x)
+    this.pitch=dest.y
+    // Preserve the rebased direction for immediate replay and takeover.
+    after.mouseAim=true
+    after.lookX=angle(after.yaw-this.yaw)
+    after.lookY=this.pitch-after.pitch
+  }
   move(a:Plane,dx:number,dy:number,height:number,sensitivity:number,bank=0,width=height*16/9,first=false){
     if(!dx&&!dy)return
     if(!this.active){this.yaw=a.yaw;this.pitch=a.pitch;this.active=true}
@@ -59,8 +102,9 @@ export class SkyCursor {
     // the cue back immediately, even after repeated outward mouse events.
     const x=clamp(offset.x+dx*sensitivity,-f.right,f.right)
     const y=clamp(offset.y+dy*sensitivity,-f.top,f.bottom)
-    this.yaw=angle(a.yaw-clamp((x*f.c+y*f.s)*f.scale/f.flat,-2.89,2.89))
-    this.pitch=clamp(a.pitch-(y*f.c-x*f.s)*f.scale,-1.535,1.535)
+    const dest=f.destination(x,y)
+    this.yaw=angle(a.yaw-dest.x)
+    this.pitch=dest.y
   }
   guide(a:Plane):Action{
     if(!this.active)return {}

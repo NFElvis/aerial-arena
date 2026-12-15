@@ -2,8 +2,6 @@
 export function noiseStream(seed:number){
   return ()=>(((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/2147483648)-1
 }
-export const sine=Float32Array.from({length:4096},(_,i)=>Math.sin(Math.PI*2*i/4096))
-export const sin=(cycles:number)=>sine[Math.floor(cycles*4096)&4095]
 
 // Fractionally shift the two samples either side of a circular join towards
 // their midpoint. Taper the shift back to zero over 2 ms per side. Unlike

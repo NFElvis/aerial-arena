@@ -3,6 +3,7 @@ import {archive} from '../src/archiveMusic.ts'
 import {create} from '../src/core.ts'
 import {gunIds,guns} from '../src/catalog.ts'
 import {Sound} from '../src/sound.ts'
+import {outputGraph,type Group} from '../src/mixer.ts'
 import {alertLabels as labels,type AlertCue,type CockpitIndicators,type VoiceLanguage} from '../src/cockpitAlerts.ts'
 
 declare const AUDIT_INPUTS:Record<AlertCue,CockpitIndicators>
@@ -50,24 +51,26 @@ async function render(cue:AlertCue,language:VoiceLanguage,mode='pilot'){
   log(({zh:'中文',en:'英语',ru:'俄语'})[language]+'　'+labels[cue]+'　'+Math.round(reference.length/hz*1000)+' 毫秒　峰值 '+max.toFixed(3))
 }
 // Exercise the actual flight mixer entirely in a private offline graph.
-// During suspended checkpoints expose the active state to event scheduling.
+// At suspended checkpoints expose the active state to event scheduling.
 // No call to kick(), media elements or the system playback device.
-async function renderEffects(){
-  const hz=48000,ctx=new OfflineAudioContext(3,4*hz,hz)
-  const mix=new Sound()
-  mix.ctx=new Proxy(ctx,{get(target,key){
+function offline(ctx:OfflineAudioContext){
+  return new Proxy(ctx,{get(target,key){
     if(key==='state')return target.state==='closed'?'closed':'running'
     const value=Reflect.get(target,key,target)
     return typeof value==='function'?value.bind(target):value
   }}) as unknown as AudioContext
+}
+async function renderEffects(){
+  const hz=48000,ctx=new OfflineAudioContext(3,4*hz,hz)
+  const mix=new Sound()
   const splitter=ctx.createChannelSplitter(2),out=ctx.createChannelMerger(3)
-  mix.bus=ctx.createDynamicsCompressor()
-  mix.bus.connect(splitter)
+  mix.connect(offline(ctx),splitter)
+  const count=await mix.warmEffects()
+  if(count!==70)throw Error('后台音效准备不完整 '+count)
+  log('后台已准备 '+count+' 段短音')
   splitter.connect(out,0,0);splitter.connect(out,1,1)
   out.connect(ctx.destination)
-  mix.events=ctx.createGain()
-  mix.events.connect(mix.bus)
-  mix.events.connect(out,0,2)
+  mix.events!.connect(out,0,2)
   const s=create(true,0,{physics:'realistic'}),a=s.p[0]
   a.throttle=1;a.speed=278
   mix.step(s,0)
@@ -78,6 +81,10 @@ async function renderEffects(){
     if(i===210)mix.mute()
     else{
       s.tick=i
+      if(i===8){a.boosting=true;a.surge=.81}
+      if(i===35){a.surge=.98;a.load=.86}
+      if(i===65){a.boosting=false;a.surge=.64}
+      if(i===90){a.load=.35;a.surge=0}
       if(i>=30&&i<180){
         a.gun=gunIds[Math.floor((i-30)/30)]
         if((i-30)%30%guns[a.gun].beat===0)a.shots++
@@ -99,6 +106,70 @@ async function renderEffects(){
     log('声道 '+(channel+1)+'　满油门、五种连射、受损、静音　峰值 '+high.toFixed(3))
   }
 }
+// Subtract two identical, simultaneous mixes. Only one has a constant
+// probe in its music input. A shared compressor would change this delta.
+async function isolation(){
+  const hz=48000,ctx=new OfflineAudioContext(2,2*hz,hz)
+  const out=ctx.createChannelMerger(2),withProbe=ctx.createGain(),plain=ctx.createGain()
+  withProbe.connect(out,0,0);plain.connect(out,0,1);out.connect(ctx.destination)
+  const a=outputGraph(ctx,withProbe),b=outputGraph(ctx,plain)
+  const probe=ctx.createConstantSource(),value=.025
+  probe.offset.value=value;probe.connect(a.music);probe.start()
+  const dry=ctx.createGain()
+  dry.connect(a.groups.alerts);dry.connect(b.groups.alerts)
+  const voice=new CockpitAudio(ctx,dry,()=>{})
+  await voice.prepare('zh')
+  voice.flight(AUDIT_INPUTS.incoming,'zh')
+  await Promise.resolve()
+  const data=await ctx.startRendering()
+  const x=data.getChannelData(0),y=data.getChannelData(1)
+  let error=0
+  for(let i=0;i<x.length;i++)error=Math.max(error,Math.abs(x[i]-y[i]-value))
+  if(!(peak(y.subarray(hz*.19))>.1&&error<.0001))throw Error('告警与配乐未隔离 '+error+' '+peak(y))
+  log('中文来袭告警与配乐通道独立　最大误差 '+error.toExponential(2))
+}
+async function sliders(){
+  const hz=48000,ctx=new OfflineAudioContext(3,3*hz,hz)
+  const out=ctx.createChannelMerger(3)
+  out.connect(ctx.destination)
+  const groups:Group[]=['flight','events','alerts']
+  const mixes=groups.map((active,i)=>{
+    const mix=new Sound(),dest=ctx.createGain()
+    for(const group of groups)mix.setMix(group,group===active?100:0)
+    dest.connect(out,0,i);mix.connect(offline(ctx),dest)
+    mix.setVoice('off')
+    return mix
+  })
+  const s=create(true,0,{physics:'realistic'})
+  mixes.forEach(mix=>mix.step(s,0))
+  const stops=[.45,.85,1.18,1.65,2.12,2.3].map(t=>ctx.suspend(t))
+  const wave=ctx.startRendering()
+  await stops[0]
+  s.tick++;s.p[0].life-=10;s.p[0].hitPart='starboard'
+  for(const mix of mixes)mix.step(s,0)
+  await ctx.resume();await stops[1]
+  s.tick++
+  for(const mix of mixes)mix.step(s,0,false,AUDIT_INPUTS.incoming)
+  await ctx.resume();await stops[2]
+  for(let i=0;i<3;i++)mixes[i].setMix(groups[i],0)
+  await ctx.resume();await stops[3]
+  s.tick++
+  for(const mix of mixes){mix.explosion();mix.step(s,0,false,AUDIT_INPUTS.incoming)}
+  await ctx.resume();await stops[4]
+  for(let i=0;i<3;i++)mixes[i].setMix(groups[i],100)
+  await ctx.resume();await stops[5]
+  s.tick++
+  for(const mix of mixes){mix.explosion();mix.step(s,0,false,AUDIT_INPUTS.incoming)}
+  await ctx.resume()
+  const data=await wave
+  const ranges=[[.17,.43],[.45,.76],[.86,1.13],[1.6,2.1],[2.31,2.7]]
+  for(let j=0;j<3;j++){
+    const track=data.getChannelData(j)
+    const levels=ranges.map(([start,end])=>peak(track.subarray(start*hz,end*hz)))
+    if(!(levels[j]>.015&&levels[3]<.0001&&levels[4]>.015&&levels.slice(0,j).every(x=>x<.0001)))throw Error('分项音量串音 '+groups[j]+' '+levels)
+  }
+  log('飞行、动作、告警独立调节、归零静音和恢复均通过')
+}
 async function check(){
   for(const language of ['zh','en','ru'] as const)for(const cue of Object.keys(labels) as AlertCue[])
     await render(cue,language)
@@ -107,6 +178,8 @@ async function check(){
   await render('locked','en','watch')
   log('仅提示音、暂停、观战静默均通过')
   await renderEffects()
+  await isolation()
+  await sliders()
   // Decode the public-domain archive directly into memory. No media
   // element, playback, recording device or live output is involved.
   const ctx=new OfflineAudioContext(1,1,24000)
@@ -114,6 +187,6 @@ async function check(){
   const level=peak(file.getChannelData(0))
   if(Math.abs(file.duration-archive.duration)>.25||!(level>.01&&level<1.2))throw Error('历史录音校验失败')
   log('内置历史录音　'+file.duration.toFixed(2)+' 秒　峰值 '+level.toFixed(3))
-  result.textContent='29 项检查通过'
+  result.textContent='32 项检查通过'
 }
 void check().catch(error=>{result.textContent='检查失败 '+String(error)})
