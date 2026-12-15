@@ -145,7 +145,11 @@ export class FlightControls {
     // reduce expert roll authority, or alter throttle and ground recovery.
     if(scale<1)guide={...guide,right:manual?guide.right:(guide.right??0)*scale,up:(guide.up??0)*scale}
     if(scale<1&&a.realistic&&guide.cursorX!==undefined)guide.cursorLimit=EASE_LIMIT
-    return {...guide,bankKey,rudder:yaw*scale,bodyAxes:keyboard,level,manual,lever:this.throttle(),
-      boost:this.keys.has('boost')}
+    // Keep the selected lever separate from temporary full power. Engine
+    // response is asymptotic, so use the point that rounds to 100% on a
+    // 0..100 scale. Only live human inputs use this gate.
+    const selected=this.throttle(),full=this.keys.has('boost')
+    return {...guide,bankKey,rudder:yaw*scale,bodyAxes:keyboard,level,manual,
+      lever:full?1:selected,boost:full&&a.throttle>=.99}
   }
 }
