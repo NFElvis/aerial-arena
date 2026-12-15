@@ -153,3 +153,15 @@ test('隼影先横拉再下压，隔一帧操作的峰值侧倾连续，轻推�
     }
   }
 })
+
+test('隼影单次斜拉和连续画八字沿用 0.22.2 的跟随节奏和侧倾幅度',()=>{
+  // Reference values from 30495f8. Allow one tick of settling time.
+  for(const sign of [-1,1]){
+    for(const [x,y,speed,seconds] of [[250,100,185,1.183],[320,210,320,2.183]]){
+      const r=sweep(sign*x,y,speed)
+      assert.ok(r.settle4px!==null&&Math.abs(r.settle4px-seconds)<1.1/HZ,JSON.stringify(r))
+    }
+  }
+  const eight=traceEight(160,50,7)
+  assert.ok(Math.abs(eight.bank-109.378)<.5&&Math.abs(eight.meanPx-16.838)<.2,JSON.stringify(eight))
+})

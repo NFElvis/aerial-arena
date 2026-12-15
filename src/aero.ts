@@ -118,17 +118,15 @@ function cursorBank(a:Plane,side:number,cosPath:number,c:Request){
   const lead=falcon?1-.82*smooth((down-.075)/.085):1
   const hold=(Math.PI/2-tilt-room*lead)*smooth((reach-.063)/.104)*diagonal*smooth((horizontal-.038)/.065)
   const fine=falcon?.48+.52*smooth((reach-.07)/.115):1
-  // A shallow push should not put the ordinary turn beyond knife-edge.
-  const ceiling=falcon?2.38-.96*smooth((down+.55*a.cursorDrop-.03)/.062):1.93
-  const bank=Math.min(ceiling,Math.max(nominal,hold))
-  const normal=Math.sign(side)*bank*smooth((horizontal-.12*down)/.084)*fine
-  if(!falcon)return {target:normal,arc:0}
+  const nominalBank=Math.max(nominal,hold)
+  const normalBank=(ceiling:number)=>Math.sign(side)*Math.min(ceiling,nominalBank)*smooth((horizontal-.12*down)/.084)*fine
+  if(!falcon)return {target:normalBank(1.93),arc:0}
 
   // A diagonal contributes only its excess downward travel. An almost
   // level wing contributes little, even when the entire drag arrives at once.
   const wing=-a.bank
-  const drop=Math.max(0,c.drop-1.35*Math.abs(c.sweep)-1e-8)
-  const weight=clip(wing/1.3)*smooth(Math.abs(wing)/.65)
+  const drop=smooth(Math.abs(wing)/.15)*Math.max(0,c.drop-4*Math.abs(c.sweep)-1e-8)
+  const weight=Math.sign(wing)*clip((Math.abs(wing)-.36)/.94,0,1)
   const holdDown=smooth((down-.018)/.033)*smooth((.045-a.lookY)/.055)
   // At 60 Hz forget old travel rapidly as the nose catches up. Average by
   // angular distance so a pause does not change which side the user chose.
@@ -137,9 +135,12 @@ function cursorBank(a:Plane,side:number,cosPath:number,c:Request){
   if(drop)a.cursorArc+=(weight-a.cursorArc)*(drop/travel)
   else if(past<1e-6)a.cursorArc=0
   a.cursorDrop=travel<1e-6?0:Math.min(.6,travel)
+  // Keep the original bank demand except during a second downward stroke.
+  const ceiling=2.38-.96*smooth((a.cursorDrop-.025)/.036)
+  const normal=normalBank(ceiling)
   // A sustained fast pull gets up to four ticks of lead. A single sample
   // and small corrections get none. Only the bank changes, never the aim.
-  const preview=4*clip(drop-.03,0,.04)*smooth(past/.08)
+  const preview=4*clip(drop-.025,0,.04)*smooth(past/.08)
   const dir=Math.sign(a.cursorArc)
   const mix=Math.abs(a.cursorArc)*smooth((a.cursorDrop+preview-.29)/.17)
   if(!mix)return {target:normal,arc:0}
