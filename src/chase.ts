@@ -67,9 +67,19 @@ export function sightReturning(angles:ViewAngles,cam:PerspectiveCamera){
   return arc<cam.fov*Math.PI/180*.225*Math.min(1,cam.aspect)
 }
 
+// Keep room for the controls throughout a replay. Hiding the bar on idle
+// must not move the camera. On takeover return the boom, not the controls,
+// to its flying position. A clean recording uses the original composition.
+export function reviewBlend(watching:boolean,clean:boolean,seconds=Infinity){
+  if(clean)return 0
+  if(watching)return 1
+  const u=clamp(seconds/.32,0,1)
+  return 1-u*u*(3-2*u)
+}
+
 // The nose stays on the camera's vertical centreline. The mount translates
 // across the flight path, but never steers the viewing direction sideways.
-export function chase(cam:PerspectiveCamera,a:Plane,t:number,narrow:number,steady:boolean,first:boolean,cockpit=false,intensity=1,inside=0,reviewHeight=0){
+export function chase(cam:PerspectiveCamera,a:Plane,t:number,narrow:number,steady:boolean,first:boolean,cockpit=false,intensity=1,inside=0,reviewHeight=0,review=1){
   const p=position(a),dir=ahead(a)
   const span=(1-.51*a.zoom)*Math.min(1,cam.aspect)
   const gain=steady?0:clamp(intensity,0,1.35)
@@ -110,9 +120,9 @@ export function chase(cam:PerspectiveCamera,a:Plane,t:number,narrow:number,stead
   }
   const dolly=gain*precision*(a.cameraPush*1.68+a.camImpulse*.58+.76*rush)
   const steep=a.realistic||reviewHeight?Math.sin(a.bank+a.spin-a.horizon)**2*gain*precision*(1-a.axialRoll):0
-  // Reserve the lower strip of the comparison replay for the scrubber.
+  // Reserve the lower strip of the spectator view for the scrubber.
   // Keep identical framing on either side of a swap, without steering the lens.
-  const room=reviewHeight?clamp(720/reviewHeight,.68,1.75):0
+  const room=reviewHeight?clamp(720/reviewHeight,.68,1.75)*review:0
   const distance=(27.1+dolly+steep*1.85+5.3*room)*fleet[a.jet].distance
   const tilt=Math.tan(lens*Math.PI/360)
   const travel=gain*scale*precision
