@@ -60,7 +60,11 @@ export const fjordRock=`
     float sideFacing=max(0.,dot(shaped,normalize(vec3(-.61,.39,.7))));
     vec3 ambient=vec3(.223,.308,.416)*(.70+.44*norm.y+.14*sideFacing+.16*runnel);
     vec3 evening=vec3(1.42,1.28,1.1)*sunlit*(.058+.94*vis);
+    // Blue crevasses and a diffuse polar fill on exposed snow.
+    ambient+=vec3(.006,.067,.071)*snow*max(0.,shaped.y);
     col*=ambient+evening;
+    col*=mix(vec3(.74,.925,1.09),vec3(1.),min(1.,.32+snow+.38*vis));
+    col+=vec3(.003,.033,.046)*mantle*(1.-snow)*gully;
     // The same water level as the sea grid: wet stone darkens below
     // the splash zone, with occasional narrow, broken deposits of frost.
     float tide=.84+.27*sin(1.01*tm+6.3*b.r)+.37*cleavage;
@@ -89,7 +93,9 @@ export const fjordWater=`
    color=mix(color,vec3(.386,.598,.714)*(.46+.5*f+.21*shade),iceFoot*.67);
    float brash=smoothstep(.68,.95,depth)*smoothstep(.61,.823,sediment+.33*(streak-.44));
    color=mix(color,vec3(.42,.62,.661),brash*(.27+.39*shade));
-   color+=vec3(.02,.055,.044)*pow(max(0.,sin(refl.x*5.+.13*tm)),4.)*fres;
+   if(overhead<.5&&refl.y>.04){
+     color+=aurora(refl,1.)*(.069+.61*fres)*(1.-blocked)*(.48+.83*sediment);
+   }
 `
 
 type Floe={x:number,z:number,major:number,minor:number,lift:number,rotation:number,tint:number,seed:number}

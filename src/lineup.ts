@@ -21,7 +21,7 @@ export function lineup(out:HTMLCanvasElement,render?:(id:Airframe)=>HTMLCanvasEl
   g.fillStyle='#ff7841';g.fillRect(47,43,6,45)
   type('苍穹竞技场',74,84,47,white,900)
   type('战机性能对比 · '+(realistic?'拟真飞行':'经典飞行'),360,83,30,hint)
-  type('AERIAL ARENA    /    16',1754,81,24,'#adc5d9',700,'right',mono)
+  type('AERIAL ARENA    /    FLEET '+String(jetIds.length).padStart(2,'0'),1754,81,24,'#adc5d9',700,'right',mono)
   for(const [i,id] of jetIds.entries()){
     const spec=fleet[id],color=spec.color
     const x=44+345*i,cx=x+166

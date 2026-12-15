@@ -9,6 +9,17 @@ export const quayMask=districts.map(b=>
   `all(lessThan(abs(v.xz-vec2(${b.x.toFixed(1)},${b.z.toFixed(1)})),vec2(${(b.w/2).toFixed(1)},${(b.d/2).toFixed(1)})))`
 ).join('||\n')
 
+// An amber waterfront to the west, a colder downtown to the east. The
+// reduced mirror pass uses the same circuit colours and height cut-offs.
+export const districtLighting=`
+vec3 districtLight(float x,float family,float height){
+  vec3 light=x<0.?vec3(1.57,.456,.063):vec3(.052,.966,1.64);
+  if(family==3.)light=vec3(.994,.134,.264);
+  if(family==6.)light=vec3(.485,.41,1.09);
+  return light*smoothstep(73.,184.,height);
+}
+`
+
 export const cityFoothills=`
     float cover=smoothstep(.32,.76,incline+.23*(grain.r-.48));
     col=mix(vec3(.035,.044,.061),vec3(.049,.086,.082),cover);
@@ -29,7 +40,8 @@ export const cityWater=`
    float lamps=abs(mod(v.z+22.+6.*ripple.x+2.8*br.y,44.)-22.);
    float reflectedLight=(1.-smoothstep(1.,5.+.074*edgeDist,lamps))*band;
    float rip=texture2D(noiseTex,vec2(v.z*.0035+.12*ripple.x+.03*br.x,v.x*.00074+.057*br.y)).r;
-   color+=vec3(.281,.113,.039)*reflectedLight*smoothstep(.31,.8,rip)*(.05+.58*fres);
+   vec3 promenade=mix(vec3(.463,.173,.056),vec3(.077,.205,.31),step(eastBank,westBank));
+   color+=promenade*reflectedLight*smoothstep(.31,.75,rip)*(.09+.79*fres);
    color*=.71+.29*smoothstep(0.,57.,edgeDist);
    color+=vec3(.146,.067,.023)*glare;
 `
@@ -85,7 +97,7 @@ vec3 air(vec3 rgb){
   float path=distanceToEye();
   vec3 look=normalize(p-cameraPosition);
   float beam=pow(max(0.,dot(look,normalize(vec3(.55,.08,-.79)))),6.);
-  vec3 haze=mix(vec3(.133,.156,.231),vec3(.728,.276,.134),beam);
+  vec3 haze=mix(vec3(.086,.117,.213),vec3(.608,.205,.113),beam);
   float fog=1.-exp(-pow(path*.000111,1.24));
   return mix(rgb,haze,fog);
 }
@@ -94,7 +106,7 @@ float stripe(float pos,float radius,float blur){
 }
 `
 
-const towerFS=commonFS+`
+const towerFS=commonFS+districtLighting+`
 // A coarse, world-anchored reflection proxy. Sampling two neighbouring
 // parcels gives the windows a skyline and a distinct open-water reflection
 // without rendering an additional scene per facade.
@@ -185,7 +197,7 @@ void main(){
     float mullion=1.-smoothstep(.17,1.24,width*.5-abs(side));
     float belt=stripe(mod(grid.y+2.,15.)-1.5,.655,.13+.44*filterWidth.y)*step(19.,floors);
     float lit=smoothstep(.69,.788,.383*row+.558*room+.136*blind);
-    vec3 glow=mix(vec3(.394,.512,.615),vec3(1.,.49,.172),smoothstep(.26,.694,seed*.58+.48*row));
+    vec3 glow=mix(vec3(.31,.578,.853),vec3(1.31,.582,.171),smoothstep(.26,.694,seed*.58+.48*row));
     float shade=1.-smoothstep(.54+.31*blind,.73+.24*blind,fract(grid.y));
     float coverage=mix(window.x*window.y*4.,opening,fade);
     // Subpixel windows converge to occupied suites, then to a floor
@@ -194,9 +206,9 @@ void main(){
     float suiteCover=1.-smoothstep(.45,1.32,max(fwidth(suite.x),fwidth(suite.y)));
     float suiteSeed=hash(floor(suite)+vec2(42.8,23.1)*seed);
     float suiteBand=stripe(fract(suite.y)-.5,.314,.081+.4*fwidth(suite.y));
-    float office=.014+.103*smoothstep(.43,.85,suiteSeed)*(.39+.61*suiteBand);
-    float resolved=mix(.032+.023*seed,office,suiteCover);
-    float lights=mix(resolved,lit*(.231+.417*blind)*(.67+.33*shade),fade);
+    float office=.007+.182*smoothstep(.49,.85,suiteSeed)*(.39+.61*suiteBand);
+    float resolved=mix(.034+.033*seed,office,suiteCover);
+    float lights=mix(resolved,lit*(.254+.696*blind)*(.67+.33*shade),fade);
     vec3 glazing=mirror*(.68+.31*glass)+glow*lights;
     glazing*=1.-.25*transom*fade;
     col=mix(solid,glazing,coverage);
@@ -229,7 +241,23 @@ void main(){
     float crown=1.-smoothstep(2.1,3.25,top);
     float louvre=step(.5,fract(p.y*2.))*fade;
     col=mix(col,solid*(.6+.29*louvre),crown);
-    if(height>185.&&family==1.)col+=vec3(.44,.163,.046)*stripe(top-3.2,.26,.56);
+    // Keep a few dark roofs between lit towers. Filter by metres covered
+    // per pixel so distant cornices do not alternate on and off in a bank.
+    vec2 footprint=max(vec2(.21),fwidth(vec2(side,p.y)));
+    if(height>73.&&family!=2.&&seed>.18){
+      vec3 circuit=districtLight(p.x,family,height);
+      float rim=stripe(top-3.62,1.13,.45+.54*footprint.y)*min(1.,2.4/footprint.y);
+      float pool=exp(-.118*abs(top-3.62));
+      float profile=rim+.17*pool;
+      if(family==4.||family==0.){
+        float distanceToEdge=width*.5-abs(side);
+        float blade=stripe(distanceToEdge-3.,.67,.35+.55*footprint.x)*min(1.,1.63/footprint.x);
+        profile+=smoothstep(height*.34,height*.91,p.y)*(.58*blade+.073*exp(-.13*distanceToEdge));
+      }else if(family==3.||family==6.){
+        profile+=.61*stripe(top-12.6,.67,.3+.54*footprint.y)*min(1.,1.4/footprint.y);
+      }
+      col+=circuit*profile*(.53+.47*seed);
+    }
   }
   gl_FragColor=vec4(air(col),1.);
   #include <colorspace_fragment>
