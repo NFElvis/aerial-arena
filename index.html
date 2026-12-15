@@ -167,7 +167,12 @@
 <p class="row"><span>机炮提前量预瞄框<small>射程内显示绿色方框，虚线连接敌机。双岚显示两个点。仅作提示，仍需手动对准。</small></span><input type="checkbox" aria-label="机炮提前量预瞄框" id="gunAssist"></p>
 <p class="row"><span>低空辅助<small>接近地面时辅助拉起，键盘接管或专家操控时暂停。桥体和楼群需自行避让。</small></span><input type="checkbox" aria-label="低空辅助" id="lowAssist"></p>
 <p class="row"><span>航迹指示<small>青色带翼圆圈指向实际飞行方向。转弯或失速时，观察它与机头十字的偏差。</small></span><input type="checkbox" aria-label="航迹指示" id="flightPath"></p>
-<p class="row">默认专家操控<input type="checkbox" aria-label="默认专家操控" id="expert"></p>
+<p class="row"><span>默认操控方式<small id="padStatus" role="status"></small></span>
+<select id="controlMode" aria-label="默认操控方式">
+<option value="mouse">键鼠普通</option><option value="mouse-expert">键鼠专家</option>
+<option value="pad">手柄普通</option><option value="pad-expert">手柄专家</option>
+</select></p>
+<p class="row"><span>反转手柄俯仰<small>默认前推俯冲，后拉抬头。普通模式辅助转向，专家模式横推滚转。LB / RB 偏航，LT / RT 减速与加速。</small></span><input type="checkbox" aria-label="反转手柄俯仰" id="padInvert"></p>
 <p class="row"><span>自适应画质<small>持续掉帧时降低三维场景分辨率，流畅后逐步恢复。仪表始终保持清晰。</small></span><input type="checkbox" aria-label="自适应画质" id="adaptive"></p>
 <p class="row"><span>近地动感<small>高速时，视野边缘有掠过的细小水汽和轻微的近景拖影。流畅画质、暂停、拍照或减少镜头晃动时关闭。</small></span><input type="checkbox" aria-label="近地动感" id="groundMotion"></p>
 <p class="row"><span>镜头动感　<output id="rideValue">100%</output><small>调整追尾惯性、加速视野和气流颠簸。放大瞄准时自动减弱。</small></span><input aria-label="镜头动感" id="ride" type="range" min="0" max="1.35" step="0.05" value="1"></p>

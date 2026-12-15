@@ -44,7 +44,7 @@ export class Hud {
     const d=Math.min(window.devicePixelRatio,1.5),c=this.ctx.canvas
     c.width=innerWidth*d;c.height=innerHeight*d;this.ctx.setTransform(d,0,0,d,0,0)
   }
-  draw(s:Match,view:View,id:Slot,camera:number,names:string[],watch:boolean,replay:boolean,hidden:boolean,history:Match[],follow:boolean,fps:number,touch:boolean,control='',preview=s.p[id].gunAssist,flightPath=false,easing=false,handling=false,gesture='',indicators?:CockpitIndicators){
+  draw(s:Match,view:View,id:Slot,camera:number,names:string[],watch:boolean,replay:boolean,hidden:boolean,history:Match[],follow:boolean,fps:number,touch:boolean,control='',preview=s.p[id].gunAssist,flightPath=false,easing=false,handling=false,gesture='',indicators?:CockpitIndicators,gamepad=false){
     const g=this.ctx,w=view.width,h=view.height,mid=w/2,small=w<820||h<500,tiny=w<540
     g.clearRect(0,0,w,h)
     if(hidden)return
@@ -501,7 +501,9 @@ export class Hud {
     }
     if(t<10&&!watch&&camera!==6&&!touch&&!small&&w>910){
       const k=this.keys
-      const hint=s.free?
+      const hint=gamepad?
+        '左摇杆  '+(a.manual?'滚转':'转向')+'与俯仰    LB / RB  偏航    LT / RT  减速与加速    '+k.level+'  回正    Esc  暂停':
+        s.free?
         k.dive+'  俯冲    '+k.pull+'  拉起    '+k.bankLeft+' / '+k.bankRight+'  滚转    '+k.yawLeft+' / '+k.yawRight+'  偏航    '+k.powerUp+' / '+k.powerDown+'  油门    '+k.look+'  环视    Esc  暂停':
         k.fire+'  机炮     '+k.zoom+'  放大     '+k.missile+'  导弹     '+k.flare+'  诱饵     '+k.follow+'  跟随     Esc  暂停'
       g.save()
