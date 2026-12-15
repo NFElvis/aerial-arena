@@ -140,3 +140,16 @@ test('鼠标试飞使用真实输入，章节、松手、接管快照和原始�
   assert.deepEqual(frame,saved)
   assert.notEqual(fork.p[0].pitch,clip.frames[270].p[0].pitch)
 })
+
+test('隼影先横拉再下压，隔一帧操作的峰值侧倾连续，轻推保持正飞',()=>{
+  for(const speed of [135,185,320])for(const [x,y] of [[117,78],[245,156],[250,320]]){
+    let previous
+    for(let lag=10;lag<=105;lag++){
+      const r=corner(x,y,speed,lag)
+      const why=JSON.stringify({speed,x,y,lag,previous,peak:r.peak})
+      if(y<200)assert.ok(r.peak<90,why)
+      if(previous!==undefined)assert.ok(Math.abs(r.peak-previous)<(y<200?5:15),why)
+      previous=r.peak
+    }
+  }
+})
