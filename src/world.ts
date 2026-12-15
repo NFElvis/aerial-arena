@@ -9,7 +9,7 @@ import {realismRock,rockFloor} from './realismRock.ts'
 import {settlement} from './realismSettlement.ts'
 import {quayMask} from './realismCity.ts'
 import {arenaIds,type Arena} from './catalog.ts'
-import {climate,atmosphere,waterPaint,landscapePaint} from './palettes.ts'
+import {climate,atmosphere,polarLights,waterPaint,landscapePaint} from './palettes.ts'
 import {landscapes,hill,noise,crossing} from './terrain.ts'
 import {landmarks} from './landmarks.ts'
 import {shoreline} from './coast.ts'
@@ -96,14 +96,40 @@ vec3 haze(vec3 color,vec3 d){
  color*=mix(vec3(1.),vec3(.46,.56,.70),shade*.88);
  fog=mix(horizonColor(normalize(d)),fog,.55)+cloudTop*(.13*glare);
  float veil=(1.-overhead)*lower*smoothstep(320.,4200.,l)*(.094+.097*a);
+ if(biome==CANYON&&overhead<.5){
+   // Fine airborne sand collects above the wash and drifts across the
+   // foot of the mesas. Thin, fast veils leave the near field clear.
+   vec2 dustUV=(v.xz-drift)*vec2(.000185,.00064);
+   float wind=texture2D(noiseTex,dustUV).r;
+   float billow=texture2D(noiseTex,dustUV*2.44+wind*.073).r;
+   float ridge=54.+145.*(wind-.42)+53.*(billow-.5);
+   float suspended=exp(-abs(v.y-ridge)*.011)*(1.-smoothstep(380.,1510.,height));
+   float dust=smoothstep(126.,1340.,l)*suspended*smoothstep(.28,.72,wind+.17*(billow-.48));
+   vec3 sand=mix(vec3(.537,.23,.1),vec3(1.21,.712,.283),.21+.66*pow(a,3.));
+   color=mix(color,sand,dust*(.17+.11*a));
+   path*=.91;
+ }
  if(biome==PILLARS&&overhead<.5){
-   float fogBank=texture2D(noiseTex,(v.xz-tm*vec2(5.,1.))*.00038).r;
-   float layerFog=exp(-abs(v.y-295.-315.*(fogBank-.48))*.0029);
-   float milk=1.-exp(-l*.000133*(.43+.34*lower+layerFog*(.64+.87*fogBank)));
-   fog=mix(vec3(.45,.634,.688),vec3(.91,.756,.53),pow(a,5.));
+   // Project points along the visible ray back to the same shadow field
+   // that lights the river. The shafts turn with the valley, not the HUD.
+   vec3 p=cameraPosition+.22*d,q=cameraPosition+.50*d,r=cameraPosition+.78*d;
+   vec2 plane=sun.xz/sun.y;
+   float shafts=.29*textureLod(shelf,(p.xz-plane*p.y)/24000.+.5,1.55).g+
+                .42*textureLod(shelf,(q.xz-plane*q.y)/24000.+.5,1.82).g+
+                .29*textureLod(shelf,(r.xz-plane*r.y)/24000.+.5,2.07).g;
+   vec2 bankUV=(v.xz-drift)*vec2(.00019,.00036);
+   float fogBank=texture2D(noiseTex,bankUV).r;
+   float folds=texture2D(noiseTex,bankUV*3.17+fogBank*.083).r;
+   float heightBand=247.+317.*(fogBank-.48)+115.*(folds-.5);
+   float layerFog=exp(-abs(v.y-heightBand)*.0061);
+   float scatter=smoothstep(130.,760.,l)*(.42+.27*lower+layerFog*(.65+1.7*fogBank));
+   float milk=1.-exp(-l*.000151*scatter);
+   fog=mix(vec3(.225,.481,.485),vec3(.98,.796,.436),pow(a,4.));
+   fog*=.83+.33*shafts;
    color=mix(color,fog,milk);
-   path*=.55;
-   veil*=.76;
+   color+=vec3(.13,.099,.046)*shafts*min(1.,milk*1.85)*(.1+.9*a*a);
+   path*=.494;
+   veil*=.54;
  }
  return mix(color,fog,1.-(1.-veil)*exp(-pow(path,1.38)));
 }
@@ -265,6 +291,7 @@ varying vec2 slope;
 uniform sampler2D sky,mirror,chop;
 uniform float mirrorWeight;
 uniform vec2 viewSize;
+${polarLights}
 void main(){
  #ifdef CITY_QUAYS
    if(${quayMask})discard;
@@ -371,6 +398,7 @@ void main(){
 }`
 const skyFS=climate+`
 uniform sampler2D sky,noiseTex;
+${polarLights}
 uniform vec3 sun;
 varying vec3 v;
 void main(){
@@ -408,28 +436,17 @@ void main(){
  float sat=dot(col,vec3(.2126,.7152,.0722));
  col=mix(col,vec3(sat),.095+.065*altitude);
  vec3 radiance=biome==COAST?vec3(1.,.81,.54):horizonColor(sun);
- col+=radiance*(.076*pow(beam,18.)+.15*pow(beam,208.)+.5*pow(beam,3700.));
+ // A defined solar limb inside a soft scattering lobe. The volume pass
+ // still occludes it: there is no screen-space sprite on top of clouds.
+ float disc=1.-smoothstep(.0058,.0081,length(d-sun));
+ float sunlight=biome==FJORD?.35:biome==CITY?.74:1.;
+ col+=sunlight*(radiance*(.057*pow(beam,18.)+.14*pow(beam,208.)+.36*pow(beam,3700.))
+     +vec3(1.32,1.07,.763)*disc);
  float hazeBand=1.-smoothstep(-.014,.117+altitude*.019,d.y);
  col=mix(col,horizonColor(d),hazeBand);
  gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>
 }`
-function smokeTexture(){
-  const size=384,canvas=document.createElement('canvas');canvas.width=canvas.height=size
-  const ctx=canvas.getContext('2d')!,img=ctx.createImageData(size,size)
-  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-    const u=x/size,v=y/size,z=(y*size+x)*4
-    let f=0
-    for(let i=1;i<=32;i*=2)f+=(noise(u*4*i+38,v*4*i+83)-.48)*.48/Math.pow(i,.7)
-    const r=Math.hypot(u-.5,v-.5)
-    const alpha=Math.min(1,Math.max(0,(.355-r+f*.65)*5))*Math.min(1,Math.max(0,(.5-r)*10))
-    img.data[z]=Math.min(255,262-95*v+f*80);img.data[z+1]=Math.min(255,268-85*v+f*65)
-    img.data[z+2]=Math.min(255,259-44*v+f*69);img.data[z+3]=alpha*172
-  }
-  ctx.putImageData(img,0,0)
-  const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace
-  return texture
-}
 // Heights on the same diagonal used by surfaceGrid. At the transition
 // boundary a fine triangle lies on the next coarser surface, even on a
 // shortened last row/column. Only the elevation has to change.
@@ -570,7 +587,7 @@ export function createWorld(scene:T.Scene,weather:Weather,renderer:T.WebGLRender
   light.shadow.bias=-.00034;light.shadow.normalBias=.037
   const fill=new T.HemisphereLight(0xe6f3ff,0x7a827d,.81)
   scene.add(light,light.target,fill)
-  const cloudTex=smokeTexture(),updateCoast=landmarks(coast),buoys=channel(coast)
+  const updateCoast=landmarks(coast,weather),buoys=channel(coast)
   let current:Arena|undefined,features:ReturnType<typeof scenery>
   function change(map:Arena){
     const islands=landscapes[map]
@@ -579,6 +596,10 @@ export function createWorld(scene:T.Scene,weather:Weather,renderer:T.WebGLRender
     terrain.length=0
     hills.clear()
     const bases:T.PlaneGeometry[]=[]
+    // The pillar mist samples broad shadow lobes. Other maps keep the
+    // original single-level data map, notably the coastal waterline.
+    shelf.generateMipmaps=map==='pillars'
+    shelf.minFilter=shelf.generateMipmaps?T.LinearMipmapLinearFilter:T.LinearFilter
     bake(islands)
     if(map==='coast'||map==='caldera')waterline(depth,relief,size)
     uniforms.cliffTex.value=tiles[map==='canyon'?0:2]
@@ -614,7 +635,7 @@ export function createWorld(scene:T.Scene,weather:Weather,renderer:T.WebGLRender
     features=realismRock(map,scene,common,land,water.material,onEnvironmentReady)??(
       map==='city'||map==='fjord'
         ?settlement(map,scene,uniforms,renderer.capabilities.getMaxAnisotropy(),onEnvironmentReady)
-        :scenery(map,scene,clock,uniforms.overhead,cloudTex,stones,forest))
+        :scenery(map,scene,clock,uniforms.overhead,texture,weather,stones,forest))
     coast.visible=map==='coast'
     light.color.setHex([0xffe5cc,0xffc48c,0xffdeda,0xffaa81,0xffa06b,0xffe3b4][id])
     fill.color.setHex([0xe6f3ff,0xffddc7,0x98d8ff,0x7f9eff,0xffb5aa,0xcce4ed][id])
@@ -659,8 +680,9 @@ export function createWorld(scene:T.Scene,weather:Weather,renderer:T.WebGLRender
     water.geometry=swell?grids[quality]:flat
     water.position.set(cam.position.x,0,cam.position.z)
     water.scale.setScalar(cam instanceof T.OrthographicCamera?Math.max(1,Math.max(cam.right,cam.top)/39000):1)
+    scene.userData.scenicOverlay=!top&&current==='caldera'
     if(coast.visible){
-      updateCoast(t,cam)
+      scene.userData.scenicOverlay=updateCoast(t,cam)
       buoys(t,cam,swell)
       shore.update(cam,quality,frustum)
     }

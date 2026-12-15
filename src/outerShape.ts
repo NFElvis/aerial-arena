@@ -16,6 +16,13 @@ export const exterior:Record<Airframe,Exterior>={
   raven:{nose:-12.31,tail:7.078,cap:-8.979,glass:[-6.014,.551,.77,.644,.824]}
 }
 
+// Identical projection for the painted top, separate fittings and the
+// upper half of the continuous hull. The bottom uses developed UVs.
+export function paintExtent(id:Airframe){
+  const half=wings[id].at(-1)![0],start=exterior[id].nose-.32
+  return {half,start,width:2*half+.72,length:exterior[id].tail-start+.4}
+}
+
 // Sample the bend at exactly the same span in the static mesh, trim line
 // and far silhouette. Copy the list; planform is shared with the simulation.
 const elbow=3.86

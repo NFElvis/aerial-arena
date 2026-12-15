@@ -1,5 +1,13 @@
 # 苍穹竞技场 · 实测与验收清单
 
+**静音验收**　用 `node tools/voice-audit.mjs` 生成 `.cache/voice-audit.html`。这个独立测试页无需打开实际游戏，不连接扬声器或麦克风。打开后应显示「12 项检查通过」。自动化浏览器不能打开本地文件时可加 `--serve`，从 `http://127.0.0.1:4180/` 读取一次后测试服务自动退出。游戏本身仍用 4179，浏览器实测加 `silent=1`。
+
+**0.21.1**　运行 `node tools/handling-speeds.mjs --json`、`node tools/speeds.mjs --json`。复核[曲库、速度和玩家反馈](reports/flight-v21-1.md)。窗口模式从左侧按钮开局，鼠标回中后应保持 000°，再次右拉才开始转向。接管练习验证暂停菜单、同一席位重飞与原局前后对照。
+
+**0.21.0**　先看[实测和素材审核](reports/flight-v21.md)。运行 `node tools/tracking.mjs`，复查三档速度下先横拉再下拉的表现。在[连续转向](http://127.0.0.1:4179/?tour=coast&route=bank&physics=realistic&rate=0.5)中检查机翼是否一直沿原方向滚过侧飞，左转一段还要越过倒飞。中途接管，检查白圈能否保留，按键能否打断。另测平飞直下压、慢拖、快回平才下压和低空保护。用[双机回放](http://127.0.0.1:4179/?watch=duel&map=coast&jet=falcon&red_jet=falcon&seed=1237&physics=realistic&frame=603)复查锁定、来袭、暂停停声、换机和倒回。
+
+**0.20.0**　先看[本轮实测](reports/flight-v20.md)。运行 `node --test tests/tracking.test.mjs tests/duel-tempo.test.mjs`，再看 [17 秒试飞](http://127.0.0.1:4179/?tour=coast&route=tracking&physics=realistic)。横拉停手后检查白圈与十字的间距有没有再次扩大。斜拉检查前 0.4 秒两个方向是否都响应。连续反打要检查每次反向和实际航迹变化。另在前台独立浏览器中验证锁鼠、大幅往返、切出恢复和低空连续追踪。对局比较使用 `node tools/encounters.mjs --review`，把近距压翼、末段机况、同向转圈和末段反超分开看。
+
 2026-12-15 更新　[0.19.0 实测](reports/flight-v19.md)记录了鼠标控制、镜头、受损反馈和大厅调整。执行 `node --test tests/falcon.test.mjs tests/steering.test.mjs`，再用 `node tools/pointer-run.mjs --full` 检查五机。手动复测先在前台窗口确认锁定，再做连续反打、横拉后下压和斜下甩鼠标。受损试飞应逐帧回退检查烟迹、偏滚与提示。驾驶中数字 2 无操作，在双机观战中可切换全局视图。
 
 [0.18.0 实测](reports/flight-v18.md)记录了标准机、外部参考与五区损伤。用 `node --test tests/rigid-body.test.mjs tests/condition.test.mjs tests/airspace.test.mjs` 检查守恒、操控与损坏。重放本页的旧用例请明确指定 `physics=classic`，对照两套规则时仅更改 `physics`。

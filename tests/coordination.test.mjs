@@ -13,7 +13,13 @@ test('先横移再下压，鼠标停止后五机都能稳定进入俯冲，左�
       const sample=JSON.stringify(d)
       // In 0.16.0 the reference case travelled 696° in five seconds,
       // including 268° after the third second, with no further input.
-      assert.ok(d.travel<220&&d.late<40&&d.peak<115,sample)
+      if(jet==='falcon'){
+        // A deliberate continuation can now pass 90°. Require a single
+        // controlled arc, no repeated rolls or further motion after capture.
+        assert.ok(d.travel<285&&d.late<6,sample)
+        if(x===250&&lag===42)assert.ok(d.peak>150,sample)
+        if(x===250&&lag===90)assert.ok(d.peak<30,sample)
+      }else assert.ok(d.travel<220&&d.late<40&&d.peak<115,sample)
       assert.ok(d.pitch< -10&&Math.abs(d.pitchError)<1&&Math.abs(d.yawError)<.5,sample)
     }
 })
@@ -52,7 +58,9 @@ test('按键拉起可以中断自动翻滚，倒飞时依然按机身方向，�
 test('机库与横向对比按模式测量滚转和首秒转向，切换不污染旧版读数',()=>{
   for(const jet of jetIds){
     const real=readout(jet,true)
-    const r=rollTrial(jet)
+    // The hangar measures full manual travel. A one-key automatic roll
+    // deliberately uses the steadier rate also used by the autopilot.
+    const r=rollTrial(jet,1,true)
     assert.equal(real[2].value,Math.round(r.peak))
     assert.ok(real[1].value<readout(jet)[1].value)
     assert.ok(real[2].value<=ratingLimits(true)[2])

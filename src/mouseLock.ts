@@ -1,5 +1,27 @@
 export type LockState='off'|'ready'|'pending'|'locked'|'failed'|'unsupported'
 
+// Menu buttons are often far from the centre. In a window, the pointer's
+// journey back to the flight area is positioning, not a turn request.
+export class WindowStart{
+  waiting=false
+  reset(){this.waiting=true}
+  accept(){this.waiting=false}
+  steer(x:number,y:number,dx:number,dy:number,w:number,h:number){
+    if(!this.waiting)return true
+    const px=x-w/2-dx,py=y-h/2-dy
+    const before=Math.hypot(px,py),after=Math.hypot(px+dx,py+dy)
+    const dot=px*dx+py*dy
+    // Discard every step towards the centre, including one large event.
+    // A gesture starting there should still be usable immediately.
+    if(before<2||before<=Math.min(80,w*.1,h*.11)&&dot>=0){
+      this.accept();return true
+    }
+    const crossed=dot<0&&dot+dx*dx+dy*dy>=0&&Math.abs(px*dy-py*dx)<=16*Math.hypot(dx,dy)
+    if(crossed||after<2)this.accept()
+    return false
+  }
+}
+
 // The DOM owns the lock. Never infer success just from calling requestPointerLock.
 // Older browsers only send events, newer ones may also return a promise.
 export class FlightMouse {
@@ -46,7 +68,7 @@ export class FlightMouse {
     this.missedFocus=reason==='WrongDocumentError'||!this.canvas.ownerDocument.hasFocus()||/focus/i.test(message)
     this.hint=this.missedFocus?
       '未锁定 · 请点回游戏窗口再按 '+this.shortcut()+'，内嵌页面可改用独立浏览器':
-      /gesture|activation|recently/i.test(message)?'请稍后点击右上角「重试锁定」':
+      /gesture|activation|recently/i.test(message)?'请稍后点击右上角「锁定鼠标」':
       /sandbox|frame|policy/i.test(message)?'当前页面限制锁定，请用独立浏览器窗口打开游戏':
       reason==='NotAllowedError'?'浏览器未允许锁定，按 '+this.shortcut()+' 重试或检查此网站的鼠标锁定权限':
       '未锁定鼠标 · 按 '+this.shortcut()+' 重试，或在独立浏览器窗口打开'

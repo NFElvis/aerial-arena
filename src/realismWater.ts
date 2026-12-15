@@ -184,7 +184,12 @@ export const waterLand=`
        float swVeins=1.-smoothstep(.19,.72,swBed.r+.27*swGravel+.31*(swMacro.r-.46));
        float swCrust=smoothstep(.41,.77,swBed.r+.24*swBlock+.18*(b.r-.5));
        float swPulse=.91+.09*sin(1.17*tm-48.*swRadius+7.*b.r+swPhase);
+       // Segments of cooler crust break apart as they reach a bend.
+       // Use downhill distance and the real local channel for advection.
+       float swTears=sin(86.*swRadius-1.94*tm+5.4*swGully+8.6*swRun+1.73*b.r);
+       float swSplitGlow=smoothstep(.37,.95,swTears)*smoothstep(.26,.57,swVeins);
        float swHeat=swFire*(1.-.77*swCrust)*swPulse*swFlow.w;
+       swHeat+=swFire*swSplitGlow*(.16+.28*swCrust);
        col*=1.-.39*swHalo;
        col+=vec3(.20,.023,.004)*swHalo*(.28+1.08*swVeins)*swFlow.w;
        col+=vec3(1.69,.172,.008)*swHeat+vec3(.87,.46,.078)*swHeat*swHeat*swVeins;
@@ -309,7 +314,16 @@ export const waterSurf=`
    if(biome==COAST){
      vec3 swReflection=mix(vec3(.012,.108,.155),vec3(.053,.299,.286),swCove);
      color=mix(color,swReflection,clamp(.14*blocked+.054*swCove+.056*wind,0.,.26));
+     // Sub-surface colour on broad windward faces. Let the precomputed
+     // shelf, not camera height, define where the lagoon turns turquoise.
+     float fetch=.56*swBroad+.44*wind;
+     float blueWater=swCove*(.32+.59*shade)+(.265+.155*shoal)*swFringe;
+     vec3 lagoon=vec3(.018,.144,.111)*blueWater+.061*vec3(.04,.47,.71)*fetch;
+     color+=lagoon*(1.-.76*fres)*(.37+.63*pattern);
      color+=vec3(.86,.72,.47)*swFlash*.24;
+     float gust=smoothstep(.54,.75,squall.x+.37*(pattern-.46));
+     float glint=smoothstep(.36,.57,ridge+.09*streak);
+     color+=vec3(.294,.423,.457)*gust*glint*(.42+.58*shade)*(1.-smoothstep(690.,2420.,dist));
      color+=vec3(.019,.035,.046)*(swell.z+.75*crossSea.z)*(.56+.44*swDetail);
      vec3 swSpindrift=vec3(.69,.824,.85)*mix(vec3(.42,.62,.74),vec3(1.),shade);
      color=mix(color,swSpindrift,clamp(swFoam*.84+swGale*.78,0.,.85));

@@ -1,6 +1,6 @@
 import * as T from 'three'
 import type {Airframe} from './fleet.ts'
-import {exterior} from './outerShape.ts'
+import {exterior,paintExtent} from './outerShape.ts'
 import {loft,type Builder,type Pt} from './sculpt.ts'
 
 // Artist's half-sections in local game coordinates. A single continuous skin
@@ -150,6 +150,57 @@ function section(row:number[],single:boolean):XY[]{
   return half
 }
 
+// The two free strips below the fin and cowl hold a continuous underside.
+// Use an authored hull station as the join, never cut through a triangle.
+export function keelSheets(id:Airframe){
+  const rows=shapes[id],join=rows.find(r=>r[0]>=-3.3)![0]
+  return [
+    {left:18,top:272,width:222,height:248,from:rows[0][0],to:join},
+    {left:784,top:272,width:222,height:248,from:join,to:rows.at(-1)![0]}
+  ]
+}
+
+// Keep the original hull and its averaged normals. Only the chine and one
+// joining ring need split UVs; atlas seams must not turn into lighting seams.
+function unwrap(id:Airframe,rows:number[][],stride:number,p:number[],indices:number[]){
+  const mesh=new T.BufferGeometry()
+  mesh.setAttribute('position',new T.Float32BufferAttribute(p,3));mesh.setIndex(indices)
+  mesh.computeVertexNormals()
+  const normal=Array.from(mesh.attributes.normal.array),uv:number[]=[]
+  const {width,length,start}=paintExtent(id)
+  for(let i=0;i<p.length;i+=3)uv.push(.5+p[i]/width,1-(p[i+2]-start-p[i+1]*.09)/length)
+  const sheets=keelSheets(id),join=sheets[0].to,chine=15,middle=stride/2
+  for(const [side,sheet] of sheets.entries()){
+    const copies=new Map<number,number>()
+    const develop=(k:number)=>{
+      const prior=copies.get(k)
+      if(prior!==undefined)return prior
+      const z=rows[Math.floor(k/stride)][0],j=k%stride
+      let n=k
+      if(j===chine||j===stride-chine||side&&z===join){
+        n=p.length/3
+        p.push(p[k*3],p[k*3+1],p[k*3+2])
+        normal.push(normal[k*3],normal[k*3+1],normal[k*3+2])
+      }
+      const u=.5+.5*(middle-j)/(middle-chine),v=(z-sheet.from)/(sheet.to-sheet.from)
+      uv[n*2]=(sheet.left+sheet.width*u)/1024
+      uv[n*2+1]=1-(sheet.top+sheet.height*v)/1280
+      copies.set(k,n)
+      return n
+    }
+    for(let i=1;i<rows.length;i++){
+      if(rows[i][0]<=sheet.from||rows[i][0]>sheet.to)continue
+      // Each ring contributes six element indices per panel in winding order.
+      for(let f=6*((i-1)*stride+chine);f<6*(i*stride-chine);f++)indices[f]=develop(indices[f])
+    }
+  }
+  mesh.setIndex(indices)
+  mesh.setAttribute('position',new T.Float32BufferAttribute(p,3))
+  mesh.setAttribute('normal',new T.Float32BufferAttribute(normal,3))
+  mesh.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  return mesh
+}
+
 export function fuselage(id:Airframe,b:Builder){
   const stations=shapes[id]
   const dense=loft(stations)
@@ -174,9 +225,7 @@ export function fuselage(id:Airframe,b:Builder){
       indices.push(a,a+stride,c,c,a+stride,c+stride)
     }
   }
-  const mesh=new T.BufferGeometry()
-  mesh.setAttribute('position',new T.Float32BufferAttribute(p,3));mesh.setIndex(indices)
-  mesh.computeVertexNormals();b.add(mesh,b.paint)
+  b.add(unwrap(id,dense,stride,p,indices),b.paint)
   // Stitch the upper and lower contours locally. A planar triangulation
   // would bridge the centre notch and overlap the glowing rings behind it.
   for(const i of [0,rings.length-1]){
@@ -221,6 +270,23 @@ export function fuselage(id:Airframe,b:Builder){
     cheek.push(rings[i].slice(9,19).map(([x,y])=>[x+.008,y+.002,z]))
   }
   return {top,cheek}
+}
+
+// Contoured fillets above the five pairs of shoulders. They grow out of
+// the sampled hull and disappear into it at both ends. The same stations
+// provide the corresponding flanking seam in the paint atlas.
+// [longitudinal station, lateral centre, half-width, relief]
+export const shoulders:Record<Airframe,number[][]>={
+  falcon:[[-4.31,1.41,.083,-.016],[-3.72,1.59,.216,.084],[-2.84,1.717,.298,.112],
+    [-1.68,1.872,.389,.105],[.159,1.983,.29,.067],[1.835,2.063,.12,-.024]],
+  wisp:[[-2.46,.864,.086,-.018],[-1.92,.914,.199,.11],[-1.31,1.044,.218,.126],
+    [-.114,1.113,.195,.081],[1.526,1.002,.159,.061],[2.517,.882,.087,-.016]],
+  volt:[[-5.21,1.08,.063,-.015],[-4.192,1.434,.217,.066],[-3.427,1.611,.267,.112],
+    [-1.41,1.772,.261,.128],[.679,1.856,.235,.074],[2.28,1.936,.088,-.016]],
+  orca:[[-3.481,1.359,.112,-.022],[-2.969,1.525,.341,.101],[-2.111,1.742,.413,.139],
+    [-.543,1.843,.438,.156],[1.432,2.015,.207,.092],[2.864,2.056,.169,-.018]],
+  raven:[[-2.17,1.185,.107,-.022],[-1.39,1.37,.226,.095],[-.688,1.564,.233,.122],
+    [.24,1.873,.296,.135],[1.109,1.954,.264,.071],[2.117,1.993,.146,-.03]]
 }
 
 // Shared painted and raised details. The ridge tucks under the canopy and

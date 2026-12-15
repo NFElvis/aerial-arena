@@ -1,0 +1,135 @@
+import type {LocalSong} from './localMusic.ts'
+type Playable=Pick<LocalSong,'file'|'duration'>
+
+// Stream a local Blob instead of decoding a several-minute file to a large
+// Float32 buffer. Keep the same element across seeks, behind the music bus.
+export class LocalPlayback{
+  private media=new Audio()
+  private source:MediaElementAudioSourceNode
+  private gate:GainNode
+  private url:string
+  private generation=0
+  private timer=0
+  private cue:number
+  constructor(ctx:AudioContext,destination:AudioNode,song:Playable){
+    this.source=ctx.createMediaElementSource(this.media)
+    this.gate=ctx.createGain();this.gate.gain.value=0
+    this.source.connect(this.gate).connect(destination)
+    this.media.loop=true;this.media.preload='auto'
+    this.cue=Math.max(0,Math.min(45,song.duration*.22,song.duration-16.5))
+    this.url=URL.createObjectURL(song.file);this.media.src=this.url
+  }
+  play(offset:number,preview:boolean,started:()=>void,ended:()=>void,failed:()=>void){
+    const current=++this.generation
+    window.clearTimeout(this.timer)
+    const fail=()=>{if(current===this.generation)failed()}
+    this.timer=window.setTimeout(fail,12000)
+    this.media.onerror=fail
+    const amp=this.gate.gain,ctx=this.gate.context
+    amp.cancelScheduledValues(ctx.currentTime);amp.setValueAtTime(0,ctx.currentTime)
+    this.media.currentTime=preview?this.cue:offset
+    this.media.play().then(()=>{
+      if(current!==this.generation)return
+      window.clearTimeout(this.timer)
+      const t=ctx.currentTime
+      amp.setValueAtTime(0,t);amp.linearRampToValueAtTime(1,t+(preview?.13:.49))
+      if(preview){
+        amp.setValueAtTime(1,t+15.25);amp.linearRampToValueAtTime(0,t+16)
+        this.timer=window.setTimeout(()=>{if(current===this.generation)ended()},16020)
+      }
+      started()
+    }).catch(fail)
+  }
+  stop(){
+    ++this.generation
+    this.media.onerror=null;window.clearTimeout(this.timer)
+    const amp=this.gate.gain,t=this.gate.context.currentTime,v=amp.value
+    amp.cancelScheduledValues(t);amp.setValueAtTime(v,t);amp.linearRampToValueAtTime(0,t+.05)
+    this.timer=window.setTimeout(()=>this.media.pause(),60)
+    return this.media.currentTime
+  }
+  dispose(){
+    ++this.generation
+    window.clearTimeout(this.timer)
+    this.media.onerror=null;this.media.pause()
+    this.media.removeAttribute('src');this.media.load()
+    this.source.disconnect();this.gate.disconnect();URL.revokeObjectURL(this.url)
+  }
+}
+
+type PlaybackState='idle'|'preview'|'flight'|'error'
+// One player, one selected browser-local file. The preview has its own
+// starting point and must never overwrite the position saved on pause.
+export class LibraryPlayer{
+  private ctx?:AudioContext
+  private gain?:GainNode
+  private stream?:LocalPlayback
+  private selected?:Playable
+  private offset=0
+  private volume=0
+  private enabled=false
+  private ducked=false
+  private state:PlaybackState='idle'
+  changed:(status:PlaybackState)=>void=()=>{}
+  get playing(){return this.state==='preview'||this.state==='flight'}
+  get previewing(){return this.state==='preview'}
+  connect(ctx:AudioContext,out:AudioNode){
+    this.ctx=ctx
+    this.gain=ctx.createGain()
+    this.gain.gain.value=this.volume
+    this.gain.connect(out)
+  }
+  private set(status:PlaybackState){
+    this.state=status
+    this.changed(status)
+  }
+  private level(ducked:boolean){
+    this.ducked=ducked
+    if(this.gain&&this.ctx)this.gain.gain.setTargetAtTime(this.volume*(ducked?.28:1),this.ctx.currentTime,ducked?.04:.21)
+  }
+  configure(song:Playable|undefined,enabled:boolean,percent:number){
+    if(song!==this.selected){
+      this.stop()
+      this.stream?.dispose()
+      this.stream=undefined
+      this.selected=song
+      this.offset=0
+    }
+    this.enabled=enabled
+    this.volume=Number.isFinite(percent)?Math.min(100,Math.max(0,percent))/100:0
+    if(!this.volume||!enabled&&this.state==='flight')this.stop()
+    this.level(this.ducked)
+  }
+  private start(preview:boolean){
+    if(!this.selected||!this.volume)return
+    if(!this.ctx||!this.gain){this.set('error');return}
+    const fail=()=>{
+      this.stream?.dispose()
+      this.stream=undefined
+      this.set('error')
+    }
+    try{
+      this.stream??=new LocalPlayback(this.ctx,this.gain,this.selected)
+      this.set(preview?'preview':'flight')
+      this.stream.play(this.offset,preview,()=>{},()=>this.stop(),fail)
+    }catch{fail()}
+  }
+  preview(){
+    this.stop()
+    this.level(false)
+    this.start(true)
+  }
+  flight(quiet:boolean){
+    if(!this.enabled||!this.selected||!this.volume||this.state==='error')return
+    if(this.previewing)this.stop()
+    if(quiet!==this.ducked)this.level(quiet)
+    if(this.state==='idle')this.start(false)
+  }
+  stop(){
+    if(this.playing){
+      const position=this.stream?.stop()??0
+      if(this.state==='flight')this.offset=position
+    }
+    if(this.state!=='idle')this.set('idle')
+  }
+}

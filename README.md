@@ -2,11 +2,15 @@
 
 原创的浏览器 3D 飞行对战游戏。可以用键鼠驾驶、观看电脑对决，也可以编写 JavaScript 飞行程序，在回放中接管战机。
 
-**当前版本 0.19.0** · 5 架战机 · 6 张地图 · 低、中、高三档对手 · 单文件离线运行
+**当前版本 0.21.1** · 5 架战机 · 6 张地图 · 低、中、高三档对手 · 单文件离线运行
 
 **换电脑继续开发**　[接手清单与当前进展](HANDOFF.md) · [首次启动](#install) · [给新会话的交接语](HANDOFF.md#可直接交给新电脑上的-gpt)
 
-[直接驾驶隼影](http://127.0.0.1:4179/?fly=free&map=coast&jet=falcon) · [带左翼损伤接管](http://127.0.0.1:4179/?tour=coast&route=leftWing&physics=realistic&frame=325) · [本轮操控、镜头与损伤实测](docs/reports/flight-v19.md)
+[直接驾驶隼影](http://127.0.0.1:4179/?fly=free&map=coast&jet=falcon&physics=realistic) · [连续转向和倒飞](http://127.0.0.1:4179/?tour=coast&route=bank&physics=realistic&rate=0.5) · [17 秒鼠标试飞](http://127.0.0.1:4179/?tour=coast&route=tracking&physics=realistic) · [带左翼损伤接管](http://127.0.0.1:4179/?tour=coast&route=leftWing&physics=realistic&frame=325) · [连续转向与素材审核](docs/reports/flight-v21.md)
+
+[座舱告警](http://127.0.0.1:4179/?settings=voice)支持中文、英语和仅提示音。八条短句随离线网页提供。自动语音只在驾驶时启用。
+
+[静音试玩](http://127.0.0.1:4179/?silent=1) · [本地曲库](http://127.0.0.1:4179/?settings=music) · [红方接管练习入口](http://127.0.0.1:4179/?watch=duel&map=coast&physics=realistic&seed=1237&frame=646&silent=1) · [隼影速度实测与独立试玩](docs/reports/flight-v21-1.md)
 
 大厅选难度即可出战，正常开局统一使用同一套飞行规则。自由飞行适合练习，战机与地图里可以换机、换空域和挂载。想看两架飞机交手或编写自己的飞行程序，请进「AI 观战」。对战中按 J 回看最近十秒，观战和回放按 T 接管。
 
@@ -52,6 +56,8 @@ npm run dev
 | 场景 | 可以检查什么 |
 | --- | --- |
 | [自由飞行](http://127.0.0.1:4179/?fly=free&map=coast&jet=falcon) | 鼠标指向、油门保持、机身俯仰、环视 |
+| [斜下拉半速回放](http://127.0.0.1:4179/?tour=coast&route=tracking&part=diagonal&rate=0.5&physics=realistic) | 比较机头十字、指向白圈与实际航迹，按 T 接管 |
+| [赤砂峡谷开局 1](http://127.0.0.1:4179/?watch=duel&map=canyon&physics=realistic&jet=falcon&red_jet=falcon&seed=1&swap=1&view=top&frame=4980) | 夜枭在蓝方，第 83 秒定格。按 Tab 换观察对象 |
 | [天柱峰林对局](http://127.0.0.1:4179/?fly=duel&map=pillars&jet=falcon&red_jet=volt) | 弯谷、山体遮挡、地形小地图 |
 | [电脑对决](http://127.0.0.1:4179/?watch=duel&map=pillars&jet=falcon&red_jet=volt&physics=realistic) | 按 2 看双机全局、Tab 换观察对象、T 接管 |
 | [机库近景](http://127.0.0.1:4179/?hangar=jets&jet=falcon&pose=detail) | 拖动旋转，滚轮缩放，查看座舱和蒙皮 |
@@ -83,7 +89,8 @@ npm run dev
 | [输入](src/controls.ts) · [鼠标指向](src/steering.ts) · [按键](src/bindings.ts) · [锁鼠](src/mouseLock.ts) | 将键鼠操作转换成飞行输入，处理控制权切换和自由观察 |
 | [地形](src/terrain.ts) · [地图](src/regions.ts) · [峰林](src/pillars.ts) · [碰撞](src/projectiles.ts) | 共用的地形高度、场景障碍和接触判定 |
 | [视图](src/view.ts) · [世界](src/world.ts) · [战机](src/jet.ts) · [环境光](src/radiance.ts) | Three.js（三维渲染库）绘制环境和机体，按当前视点更新光照 |
-| [镜头](src/chase.ts) · [俯视](src/overhead.ts) · [仪表](src/hud.ts) · [音效](src/sound.ts) | 视角、二维信息层和浏览器合成声音 |
+| [镜头](src/chase.ts) · [俯视](src/overhead.ts) · [仪表](src/hud.ts) · [提示](src/warning.ts) · [音效](src/sound.ts) | 视角、二维信息层和浏览器合成声音 |
+| [涂装](src/livery.ts) · [场景动态](src/landscapeMotion.ts) · [引擎声](src/engineAudio.ts) | 机型标志、地图中的运动细节和飞行音效 |
 | [试飞](src/tour.ts) · [预演](src/exhibition.ts) · [插值](src/interpolate.ts) | 可复现航线、指定时刻的对局和流畅回放 |
 | [程序入口](src/runtime.ts) · [后台线程](src/worker.ts) · [脚本环境](src/brain.ts) | 在独立线程中用 QuickJS（嵌入式脚本解释器）运行 `pilot(view)`，每秒决策 10 次 |
 | [tools/build.mjs](tools/build.mjs) · [tools/serve.mjs](tools/serve.mjs) | 用 esbuild 打包代码，用 sharp 压缩图片。把页面、脚本、示例和图片合并进 `dist/index.html`，服务仅监听本机 |
@@ -92,7 +99,7 @@ npm run dev
 
 ## 验证与排错
 
-在项目根目录运行。0.19.0 有 257 项自动化测试。用 `node tools/pointer-run.mjs --full` 复查五机的 1,280 组鼠标输入。用 `node tools/encounters.mjs --standard` 统计 120 场隼影对局，加 `--holdout` 复查另 60 场。用 `node tools/flight-lab.mjs --axes` 复查滚转和右转下压。旧版 `node tools/turns.mjs` 仍测经典规则。
+在项目根目录运行。用 `node tools/tracking.mjs` 查看横拉回弹、斜拉轨迹和连续反打。用 `node tools/pointer-run.mjs --full` 复查五机的 1,280 组鼠标输入。用 `node tools/encounters.mjs --review` 跑 540 场双隼影，附加 `--json` 输出逐局记录。旧的 `--standard` 和 `--standard --holdout` 仍分别跑 120、60 场。用 `node tools/flight-lab.mjs --axes` 复查滚转和右转下压。旧版 `node tools/turns.mjs` 仍测经典规则。
 
 ```sh
 npm run check

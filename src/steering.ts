@@ -43,6 +43,13 @@ export class SkyCursor {
   pitch=0
   active=false
   reset(){this.active=false}
+  // At takeover the frame contains the remaining error in sky coordinates.
+  // Preserve that destination so the first hands-off step continues the arc.
+  resume(a:Plane){
+    this.active=a.mouseAim
+    this.yaw=angle(a.yaw-a.lookX)
+    this.pitch=a.pitch+a.lookY
+  }
   move(a:Plane,dx:number,dy:number,height:number,sensitivity:number,bank=0,width=height*16/9,first=false){
     if(!dx&&!dy)return
     if(!this.active){this.yaw=a.yaw;this.pitch=a.pitch;this.active=true}

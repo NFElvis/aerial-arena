@@ -34,7 +34,8 @@ export type Plane=Mount&AeroState&{
 export type Match={tick:number,projectiles:Piece[],contacts:Contact[],p:[Plane,Plane],free:boolean,seed:number,winner:Slot|2|null,reason:string}
 export type Action={right?:number,up?:number,thrust?:number,lever?:number,boost?:boolean,fire?:boolean,
   roll?:number,manual?:boolean,level?:boolean,missile?:boolean,flare?:boolean,reload?:boolean,
-  lowAssist?:boolean,gunAssist?:boolean,cursorX?:number,cursorY?:number,zoom?:boolean,bankKey?:number,rudder?:number,bodyAxes?:boolean}
+  lowAssist?:boolean,gunAssist?:boolean,cursorX?:number,cursorY?:number,cursorLimit?:number,
+  zoom?:boolean,bankKey?:number,rudder?:number,bodyAxes?:boolean}
 export type Pilot='rookie'|'hunter'|'ace'|'custom'|'user'
 export const calls:Record<Pilot,string>={rookie:'雏燕',hunter:'游隼',ace:'夜枭',custom:'自编程序',user:'你'}
 type Location=Pick<Plane,'x'|'y'|'z'>
@@ -111,6 +112,17 @@ export function assist(r:ReturnType<typeof relative>):Action{
   // The virtual instructor leaves the most abrupt movements to the player.
   return {right:clamp(r.right*2.55,-.9,.9),up:clamp(r.up*2.8,-.9,.9)}
 }
+function breakDuration(a:Plane){return a.jet==='volt'?4.75:3.2+.93*a.style}
+
+// A straight leg can finish before turnArc decays. In quiet matches an old
+// circle then triggers another break almost immediately. Consume it once at
+// the decision boundary. This lives in the snapshot, never in a bot closure.
+function finishBreak(s:Match){
+  if(s.tick%BRAIN||s.tick<30*HZ||!s.p[0].realistic)return
+  if(s.p.some(p=>p.hitAge<30-1e-8))return
+  for(const a of s.p)if(a.straightTime>=breakDuration(a))a.postBreakArc=0
+}
+
 export function bot(o:Observation,skill:Pilot):Action{
   const {self:a,time:t,target:r}=o
   const novice=skill==='rookie'
@@ -172,7 +184,7 @@ export function bot(o:Observation,skill:Pilot):Action{
   // on all sides strands both pilots in a common circle against the rim.
   const lane=o.edge>1550||o.edge>0&&a.x*a.vx+a.z*a.vz<-.48*EDGE*a.speed
   const stretch=a.realistic&&!novice&&!o.incoming&&lane&&
-    Math.abs(a.turnArc)>arc&&a.straightTime<(sprint?4.75:3.2+.93*a.style)&&
+    Math.abs(a.postBreakArc??a.turnArc)>arc&&a.straightTime<breakDuration(a)&&
     r.range<(sprint?1930:1610)&&Math.abs(r.right)>.56&&o.other.hitAge>2.2&&a.hitAge>1.2
   if(stretch){
     const rise=a.y<1250||a.y<1880&&a.style>.49||a.y-o.terrainAhead<880
@@ -319,6 +331,9 @@ function fly(a:Plane,c:Action,free:boolean) {
   a.throttle+=(num(c.lever??c.thrust)-a.throttle)*.066*spec.response
   a.lever=c.lever===undefined?a.throttle:num(c.lever)
   a.gunAssist=c.gunAssist===true
+  // Last frame's lookY already subtracts the aircraft's own pitch change.
+  const drop=a.mouseAim&&c.cursorY!==undefined?a.lookY-c.cursorY:0
+  const sweep=a.mouseAim&&c.cursorX!==undefined?angle(c.cursorX-a.lookX):0
   a.mouseAim=c.cursorX!==undefined
   a.lookX=c.cursorX??0;a.lookY=c.cursorY??0
   a.zoom+=((c.zoom?1:0)-a.zoom)*.25
@@ -351,7 +366,8 @@ function fly(a:Plane,c:Action,free:boolean) {
       a.lowAssist=protect>up+.025&&protect>-.2
       up=Math.max(up,protect)
     }
-    advanceFlight(a,{right,up,direct,level,bank:num(c.bankKey),rudder:level?0:num(c.rudder),flip:num(c.roll)},STEP)
+    advanceFlight(a,{right,up,direct,level,bank:num(c.bankKey),rudder:level?0:num(c.rudder),flip:num(c.roll),
+      cursorLimit:c.cursorLimit,drop,sweep},STEP)
   }else{
     const drive=thrust*44*spec.thrust+(185-22*a.engine-a.speed)*.34
     const accel=drive+(88*spec.power*(1-.32*a.engine)-drive)*a.surge
@@ -611,6 +627,7 @@ export function step(s:Match,inputs:[Action,Action]){
   if(s.free)return
   fire(s,1,inputs[1])
   damage(a,b,losses[0]);damage(b,a,losses[1])
+  finishBreak(s)
   if(a.life<=0||b.life<=0||s.tick>=LIMIT){
     s.winner=a.life===b.life?2:a.life>b.life?0:1
     const lost=a.crashed?a:b.crashed?b:null

@@ -144,6 +144,7 @@ export class FlightControls {
     // Limit the pull at the input layer. Do not shorten a mouse destination,
     // reduce expert roll authority, or alter throttle and ground recovery.
     if(scale<1)guide={...guide,right:manual?guide.right:(guide.right??0)*scale,up:(guide.up??0)*scale}
+    if(scale<1&&a.realistic&&guide.cursorX!==undefined)guide.cursorLimit=EASE_LIMIT
     return {...guide,bankKey,rudder:yaw*scale,bodyAxes:keyboard,level,manual,lever:this.throttle(),
       boost:this.keys.has('boost')}
   }
