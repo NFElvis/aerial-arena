@@ -1,8 +1,9 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {PerspectiveCamera,Vector3} from 'three'
-import {clone,create,HZ,position,step} from '../src/core.ts'
+import {clone,create,HZ,openView,position,step} from '../src/core.ts'
 import {chase} from '../src/chase.ts'
+import {FlightControls,followVisible} from '../src/controls.ts'
 import {interpolate} from '../src/interpolate.ts'
 import {bindingFor,defaults,fromSaved,rebind,saveBindings} from '../src/bindings.ts'
 import {TargetView,ViewHold} from '../src/targetView.ts'
@@ -73,6 +74,49 @@ test('两机使用同一插值帧，翻滚变速时本机投影稳定、对手�
     }
   }
   assert.ok(peak<.1&&centre<.1,JSON.stringify({peak,centre}))
+})
+
+test('R 或触屏辅助跟随在遮挡时交还方向，同按 Y 也不读取山后位置',()=>{
+  const [a,b]=create(false,0,{physics:'realistic',map:'pillars'}).p
+  const input=new FlightControls()
+  input.down('targetView',false)
+  input.down('follow',false)
+  const steer=()=>input.steer(a,false,[0,0],followVisible(a,b))
+  const first=steer()
+  assert.equal(input.following,false)
+  assert.equal(first.right,0)
+  b.x+=400
+  assert.deepEqual(steer(),first)
+  b.y=3100
+  assert.ok(steer().right>0&&input.following)
+  b.life=0
+  assert.deepEqual(steer(),first)
+})
+
+test('山后按住 Y 无法跟踪，遮挡后两条不同的隐藏航迹产生同一组镜头',()=>{
+  const s=create(false,0,{physics:'realistic',map:'pillars'}),[a,b]=s.p
+  const view=new TargetView(),cam=camera()
+  assert.equal(openView(a,b),false)
+  for(let i=0;i<60;i++)draw(view,cam,s,i/HZ)
+  assert.equal(view.active,false)
+  function track(dx){
+    const scene=clone(s),v=new TargetView(),c=camera(),other=scene.p[1]
+    other.y=3100
+    assert.ok(openView(scene.p[0],other))
+    for(let i=0;i<60;i++)draw(v,c,scene,i/HZ)
+    assert.ok(v.active)
+    other.y=b.y
+    const frames=[]
+    for(let i=60;i<100;i++){
+      other.x=b.x+dx*(i-59)/40
+      assert.equal(openView(scene.p[0],other),false)
+      draw(v,c,scene,i/HZ)
+      frames.push([...c.position.toArray(),...c.quaternion.toArray()])
+    }
+    assert.equal(v.active,false)
+    return frames
+  }
+  assert.deepEqual(track(0),track(400))
 })
 
 test('越顶和近距离交错不翻镜，松开后回到原追尾机位',()=>{

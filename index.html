@@ -53,12 +53,12 @@
 </section>
 <footer><button class="place" id="footerKit" title="地图与挂载"><svg><use href="#pin"/></svg><b id="hangarMap"></b><i></i><span id="activeKit"></span></button>
 <button class="subtle" id="last" hidden><svg><use href="#again"/></svg>上局回放</button>
-<span class="ver">0.22.5</span></footer>
+<span class="ver">0.22.6</span></footer>
 </main>
 <section id="play" hidden>
 <canvas id="world"></canvas>
 <canvas id="hud" tabindex="-1" aria-label="飞行画面"></canvas>
-<div id="windowStart" hidden>移到画面中央或单击画面开始操控</div>
+<div id="windowStart" hidden>鼠标移到中央或单击画面，启用鼠标操控</div>
 <nav class="tools">
 <button id="lockMouse" hidden aria-keyshortcuts="L" title="锁定鼠标 (L)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10" width="15" height="11" rx="2"/><path class="lockBow" d="M7 10V7a5 5 0 0 1 10 0v3"/><path d="M12 14v3"/></svg><span id="lockText" aria-live="polite">锁定鼠标</span><kbd>L</kbd></button>
 <button id="mapRange" title="自动取景或广域俯视，也可用滚轮" hidden>自动</button>
@@ -135,7 +135,8 @@
 <p>在「战机与地图」里选飞机、空域和挂载。驾驶时，顶部标有「你」的一方就是你的战机。第一次玩可以先选「自由飞行」练习转弯，或在「AI 观战」中按 <b data-bind="take"></b> 接管。</p>
 <p>右上角显示「鼠标已锁定」后可连续转向。按 Esc 释放并暂停。未锁定时按 <b data-bind="lock"></b> 或点击「锁定鼠标」。从链接直达时，首次点击画面只锁定鼠标。</p>
 <p>移动鼠标控制空心圆，机头十字会追上它。按住 <b data-bind="dive"></b> 向机腹压杆，<b data-bind="pull"></b> 向座舱顶拉起。倒飞时拉起会向地面转。按住 <b data-bind="look"></b>、俯仰或偏航键时可移动鼠标环视。单独滚转仍可用鼠标指向。</p>
-<p>轻推鼠标时机头会小幅偏转，大幅横拉时飞机会压低一侧机翼再转弯。青色带翼圆圈显示实际飞行方向。急转时速度下方出现过载，机头与气流夹角过大时显示迎角。</p>
+<p>轻推鼠标可以微调机头，大幅横拉会先压翼再转弯。踩 <b data-bind="yawLeft"></b> / <b data-bind="yawRight"></b> 时机头先偏，实际航迹随后改变。青色小点和带翼圆圈都指向实际航迹，靠近机头时会与十字合并。</p>
+<p>对战时按住 <b data-bind="targetView"></b> 观察对手，按住 <b data-bind="follow"></b> 辅助转向。被地形遮挡时两者都会停止跟随。按住 <b data-bind="boost"></b> 临时推满油门，达到满油门后加力，松开回到预设档位。</p>
 <p>受损时，看机况图上变色的部位。单侧机翼受损后急转更容易偏滚，尾翼受损会让抬头和偏航变慢。动力失效后还能用应急推力，无法加力。</p>
 <p>持续急转会掉速，按住 <b data-bind="ease"></b> 缓转，或用滚轮上推补油。缓转只限制大幅转向，不改变油门和鼠标目标。过载条变长时，适当放松操纵让飞机恢复。失速时松开拉起键、加油门，等飞机恢复速度再拉平。</p>
 <div class="guide" id="guideKeys"></div>
@@ -171,7 +172,10 @@
 <option value="mouse">键鼠普通</option><option value="mouse-expert">键鼠专家</option>
 <option value="pad">手柄普通</option><option value="pad-expert">手柄专家</option>
 </select></p>
-<p class="row"><span>反转手柄俯仰<small>默认前推俯冲，后拉抬头。普通模式辅助转向，专家模式横推滚转。LB / RB 偏航，LT / RT 减速与加速。</small></span><input type="checkbox" aria-label="反转手柄俯仰" id="padInvert"></p>
+<div id="padOptions" hidden>
+<p class="row"><span>反转手柄俯仰<small>默认前推俯冲，后拉抬头。LB / RB 偏航，LT / RT 调速，长按 Y 看对手。</small></span><input type="checkbox" aria-label="反转手柄俯仰" id="padInvert"></p>
+<p class="row"><span>摇杆死区　<output id="deadValue">8%</output><small>放开摇杆后仍会转向时，适当调大。</small></span><input aria-label="摇杆死区" id="deadZone" type="range" min="2" max="30" step="1" value="8"></p>
+</div>
 <p class="row"><span>自适应画质<small>持续掉帧时降低三维场景分辨率，流畅后逐步恢复。仪表始终保持清晰。</small></span><input type="checkbox" aria-label="自适应画质" id="adaptive"></p>
 <p class="row"><span>近地动感<small>高速时，视野边缘有掠过的细小水汽和轻微的近景拖影。流畅画质、暂停、拍照或减少镜头晃动时关闭。</small></span><input type="checkbox" aria-label="近地动感" id="groundMotion"></p>
 <p class="row"><span>镜头动感　<output id="rideValue">100%</output><small>调整追尾惯性、加速视野和气流颠簸。放大瞄准时自动减弱。</small></span><input aria-label="镜头动感" id="ride" type="range" min="0" max="1.35" step="0.05" value="1"></p>

@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {applyTriggers,FlightPad} from '../src/gamepad.ts'
+import {FlightPad} from '../src/gamepad.ts'
 import {FlightControls} from '../src/controls.ts'
 import {create,step,toDeg} from '../src/core.ts'
 
@@ -50,6 +50,53 @@ test('手柄按钮区分按住和按下，暂停和断连后须先回中',()=>{
   assert.equal(read().missile,true)
 })
 
+test('对向按键相抵、双扳机同时压住或长按观察时，均不算已回中',()=>{
+  for(const buttons of [[6,7],[4,5],[3],[10],[11]]){
+    const {pad,reader,read}=setup()
+    reader.clear()
+    for(const i of buttons)Object.assign(pad.buttons[i],{value:1,pressed:true})
+    assert.equal(read(),undefined)
+    assert.equal(reader.ready,false)
+    for(const i of buttons){
+      Object.assign(pad.buttons[i],{value:0,pressed:false})
+      assert.equal(read(),undefined)
+    }
+    assert.equal(reader.ready,true)
+  }
+})
+
+test('手柄只能在进入或继续时选定，设备顺序变动或断开不能直接换人',()=>{
+  const {pad,reader}=setup()
+  const pads=[null,pad],source={getGamepads:()=>pads}
+  assert.equal(reader.connect({}),false)
+  assert.ok(reader.connect(source))
+  reader.poll(source,false)
+  pads[0]={...pad,index:0,axes:[1,1]}
+  pad.axes[0]=.14
+  assert.equal(reader.poll(source,false,.15),undefined)
+  assert.ok(reader.poll(source,false,.05).right<.1)
+  assert.equal(reader.current,pad)
+  pads[1]=null
+  assert.equal(reader.poll(source,false),undefined)
+  assert.equal(reader.index,-1)
+  assert.equal(reader.current,undefined)
+  assert.ok(reader.connect(source))
+  assert.equal(reader.index,0)
+  assert.equal(reader.poll(source,false),undefined)
+  assert.equal(reader.ready,false)
+})
+
+test('单按肩键和 Q/E 一致，带杆偏航仍保留普通转向辅助',()=>{
+  const {pad,read}=setup()
+  const c=new FlightControls(),keys=new FlightControls(),a=create(true,0,{physics:'realistic'}).p[0]
+  pad.buttons[5].pressed=true
+  keys.down('yawRight',false)
+  assert.deepEqual(c.steer(a,false,[0,0],undefined,read()),keys.steer(a,false,[0,0]))
+  pad.axes[0]=.7
+  const combined=c.steer(a,false,[0,0],undefined,read())
+  assert.ok(!combined.bodyAxes&&combined.right>0&&combined.rudder===1)
+})
+
 test('轻按扳机只调整临时油门，深按 RT 先推满后加力，松手恢复滚轮设定',()=>{
   const {pad,read}=setup()
   const controls=new FlightControls()
@@ -58,7 +105,7 @@ test('轻按扳机只调整临时油门，深按 RT 先推满后加力，松手�
   function tick(){
     const input=read()
     const action=controls.steer(a,false,[0,0],undefined,input)
-    if(input?.power)applyTriggers(action,input.power,a.throttle)
+    if(input?.power)assert.equal(action.savedLever,controls.lever)
     step(s,[action,{}])
     return action
   }
@@ -67,6 +114,9 @@ test('轻按扳机只调整临时油门，深按 RT 先推满后加力，松手�
   pad.buttons[6].value=0
   pad.buttons[7].value=.525
   assert.ok(Math.abs(tick().lever-.3)<1e-6)
+  const resumed=new FlightControls()
+  resumed.resumePower(a)
+  assert.equal(resumed.lever,-.4)
   pad.buttons[7].value=1
   const initial=tick()
   assert.equal(initial.lever,1)
@@ -77,6 +127,7 @@ test('轻按扳机只调整临时油门，深按 RT 先推满后加力，松手�
   const released=tick()
   assert.equal(released.lever,-.4)
   assert.equal(released.boost,false)
+  assert.equal(a.savedLever,null)
 })
 
 test('普通横推辅助转向，专家横推滚转；倒飞松杆不强制回正，回正键能接管',()=>{
