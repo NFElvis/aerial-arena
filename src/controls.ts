@@ -2,6 +2,7 @@ import {Euler,Quaternion} from 'three'
 import {angle,clamp,orientation,type Action,type Plane} from './core.ts'
 import {pointerBank,SkyCursor} from './steering.ts'
 import {centerLook,type ViewAngles} from './chase.ts'
+import type {PadInput} from './gamepad.ts'
 import type {Binding} from './bindings.ts'
 import {EASE_LIMIT} from './flight.ts'
 
@@ -111,13 +112,20 @@ export class FlightControls {
     }
     if(this.look[0]||this.look[1])this.look=centerLook(this.look,dt)
   }
-  steer(a:Plane,expert:boolean,stick:Pair,follow?:Action):Action{
-    const rudder=this.axis('yawRight','yawLeft')
+  steer(a:Plane,expert:boolean,stick:Pair,follow?:Action,pad?:PadInput):Action{
+    // Stick movement or yaw takes over steering. Triggers and face buttons
+    // alone leave the sky cursor and assisted follow untouched.
+    const steering=!!pad&&!!(pad.right||pad.up||pad.yaw)
+    if(steering){
+      this.resetAim()
+      stick=[pad.right,pad.up]
+    }
+    const rudder=clamp(this.axis('yawRight','yawLeft')+(pad?.yaw??0))
     const vertical=this.axis('pull','dive')
     const bankKey=this.axis('bankRight','bankLeft')
     const level=this.keys.has('level')
     const keyboard=this.override(expert)
-    this.following=!!follow&&!keyboard&&!level
+    this.following=!!follow&&!keyboard&&!level&&!steering
     const returning=a.returnTurn||a.returnDive
     if(this.following||level||keyboard||returning)this.resetAim()
     else if(expert||stick[0]||stick[1])this.cursor.reset()
