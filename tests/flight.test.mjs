@@ -166,7 +166,7 @@ test('对照回放使用真实比赛开局，共享来袭，首帧和接管后�
   assert.ok(Math.abs(brief.yaw)>.07&&brief.life===72&&brief.flares===MAX_DECOYS)
   for(const key of ['firstPulse','secondPulse']){
     const path=c[key],last=path.at(-1).p[0]
-    assert.ok(path.some(s=>s.projectiles.some(p=>p.lured)))
+    assert.equal(path.some(s=>s.projectiles.some(p=>p.lured)),key==='secondPulse')
     assert.equal(last.flares,MAX_DECOYS-1)
     assert.equal(last.dodges,0)
     assert.equal(last.life,key==='firstPulse'?72:100)

@@ -23,8 +23,8 @@ export const activeMissileIds=['standard','swift','horizon','comet'] as const
 export const archivedMissileIds=['nova','twin','pulse'] as const
 export const missiles={
   standard:{name:'青隼',tag:'通用红外',note:'中距均衡，尾后稳中，侧向晚急转或机动配合诱饵可躲。',damage:28,lock:48,range:3050,flight:138,cycle:278,cost:1,tint:0xff9d46},
-  swift:{name:'雨燕',tag:'近距格斗',note:'捕获框更宽、锁定快、短时强跟随。射程短、单次损伤低。',damage:17,lock:27,range:2180,flight:116,cycle:182,cost:1,tint:0x69edbf},
-  horizon:{name:'长空',tag:'远距截击',note:'仅在 1.5 至 4.8 公里内锁定，靠掉头拉开可逃脱。近身需换机炮。',damage:29,lock:80,range:4800,flight:228,cycle:379,cost:1,tint:0xb2bcff},
+  swift:{name:'雨燕',tag:'近距格斗',note:'捕获框更宽、锁定快、短时强跟随。射程短、单次损伤低。',damage:20,lock:26,range:1950,flight:98,cycle:190,cost:1,tint:0x69edbf},
+  horizon:{name:'长空',tag:'远距截击',note:'仅在 1.5 至 4.8 公里内锁定，靠掉头拉开可逃脱。近身需换机炮。',damage:34,lock:76,range:4800,flight:192,cycle:360,cost:1,tint:0xb2bcff},
   comet:{name:'彗星',tag:'重型破甲',note:'单次直接命中最强，锁定较慢。携带时增加阻力，逐枚减轻。',damage:51,lock:85,range:3400,flight:184,cycle:408,cost:1,tint:0xff7951},
   nova:{name:'震星',tag:'近炸',note:'擦身触发范围伤害 26 点，直接接触 44 点。冷却较长。',damage:44,lock:64,range:2560,flight:129,cycle:392,cost:1,tint:0xffbf76},
   twin:{name:'双星',tag:'双联',note:'两枚独立判定。同组两枚都命中，冷却缩短 1.5 秒。',damage:38,lock:42,range:2690,flight:137,cycle:313,cost:2,tint:0xff85a1},

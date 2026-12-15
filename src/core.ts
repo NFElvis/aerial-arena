@@ -3,6 +3,7 @@ import {applyWear,type Component} from './damage.ts'
 import {aeroRest,advanceFlight,aimRequest,maxRollRate,trimStart,type AeroState} from './aero.ts'
 import {valleyPilot} from './valley.ts'
 import {falconFlight,standardPair} from './falconPilot.ts'
+import {horizonSpacing,missileEvasion,missileLaunch,type EvasionPlan} from './missileAi.ts'
 import {cloneSight,observeRival,recordSight,type Sighting} from './sight.ts'
 import {Quaternion,Vector3,Euler} from 'three'
 import {racks} from './stage.ts'
@@ -132,27 +133,24 @@ function finishBreak(s:Match){
 }
 
 export function bot(o:Observation,skill:Pilot):Action{
-  if(!o.visible)return searchFlight(o)
+  const evade=missileEvasion(o,skill)
+  if(!o.visible)return searchFlight(o,evade.plan,evade.flare)
   const {self:a,time:t,target:r}=o
   const novice=skill==='rookie'
-  const gesture=(a.style+.37*(capacity(o.other.gun)-o.other.rockets-1))%1
-  const dance=!novice&&o.incoming&&gesture<(skill==='ace'?(a.flares?.47:.68):.22)
   const flight=standardPair(o)&&(skill==='ace'||skill==='hunter'||skill==='rookie')
-    ?falconFlight(o,skill,dance,gesture):legacyFlight(o,skill,dance,gesture)
+    ?falconFlight(o,skill,evade.plan):legacyFlight(o,skill,evade.plan)
   const canFire=!a.overheat&&(a.gun!=='heavy'||novice||a.charge>=CHARGE_TICKS)
+  const missile=missileLaunch(o,skill)
   if(novice)return {...flight,
     fire:canFire&&Math.sin(t*1.83+.4)>.18&&r.range<920&&Math.abs(r.right)<.18&&Math.abs(r.up)<.18,
-    missile:t>11&&a.rockets>capacity(a.gun)/2&&Math.sin(t*1.2)>.26,
-    flare:o.incoming&&gesture>.83&&a.flares===MAX_DECOYS}
+    missile,flare:evade.flare}
   return {...flight,
     fire:canFire&&r.range<guns[a.gun].range+10&&Math.abs(r.right)<.123&&Math.abs(r.up)<.13,
-    missile:skill==='ace'||(t>5&&Math.sin(t*1.53)>.12),
-    flare:!dance&&o.incoming&&o.incomingRange!==null&&o.incomingRange<(skill==='ace'?860:1560)&&
-      (skill==='ace'||Math.cos(t*.91)>.4)}
+    missile,flare:evade.flare}
 }
 // Lost sight: keep flying to the last known area, then rejoin the
 // centre of the arena. No live opponent fields enter this decision.
-function searchFlight(o:Observation):Action{
+function searchFlight(o:Observation,evade:EvasionPlan,flare:boolean):Action{
   const a=o.self,point=o.lastSeen
   // In the stone forest, search from a different side of the central
   // skyline depending on the pilot's own position and temperament.
@@ -167,15 +165,19 @@ function searchFlight(o:Observation):Action{
   if(a.realistic&&o.edge>1550&&Math.abs(a.recentTurn)>1.85&&a.recentTurn*right>0)right=0
   const height=clamp(dest.y+130,1150,1920)
   let up=clamp((height-a.y)*.0015-1.65*a.pitch,-.4,.56)
+  let boost=a.speed<145
+  if(evade.active){
+    right=evade.right;up=evade.up;boost=boost||evade.boost
+  }
   if(a.map==='pillars'){
     const route=valleyPilot(a,right,up)
     right=route.right;up=route.up
   }else if(o.obstacleAhead||Math.min(o.clearance,a.y-o.terrainAhead)<345+Math.max(0,-a.vy)*1.8){
     right*=.1;up=1
   }
-  return {right,up,thrust:clamp(.18+(204-a.speed)*.022+.37*a.load),boost:a.speed<145}
+  return {right,up,thrust:clamp(.18+(204-a.speed)*.022+.37*a.load),boost,flare}
 }
-function legacyFlight(o:VisibleObservation,skill:Pilot,dance:boolean,gesture:number):Action{
+function legacyFlight(o:VisibleObservation,skill:Pilot,evade:EvasionPlan):Action{
   const {self:a,time:t,target:r}=o
   const novice=skill==='rookie'
   const phase=t+o.other.x*.00012+a.z*.0005+6.22*a.style
@@ -260,9 +262,15 @@ function legacyFlight(o:VisibleObservation,skill:Pilot,dance:boolean,gesture:num
     up=clamp((target-a.pitch)*1.65,-.68,.8)
     boost=a.speed<(sprint?310:245)
   }
-  if(dance){
-    right=(gesture<.27||gesture>.74?-1:1)*(skill==='ace'?1:.73)
-    up=clamp((skill==='ace'?.74*Math.sin(phase*1.48):.33)-a.pitch*1.18)
+  const standoff=horizonSpacing(o,skill)
+  if(standoff.extend){
+    right=standoff.right;up=standoff.up;boost=boost||standoff.boost
+  }
+  if(a.missile==='horizon'&&a.lock>35&&r.range>1650&&a.speed<230&&o.edge>1400)boost=true
+  if(evade.active){
+    right=evade.right
+    up=evade.up
+    boost=boost||evade.boost
   }
   const margin=a.map==='coast'?285:234+Math.max(0,-a.vy)*(a.map==='fjord'?1.72:1.28)+Math.max(0,a.speed-175)*.79
   if(a.map==='pillars'){
@@ -288,7 +296,7 @@ function legacyFlight(o:VisibleObservation,skill:Pilot,dance:boolean,gesture:num
     }
     if(a.speed<125&&a.pitch>.26&&gap>reserve+200)up=Math.min(up,-.34)
   }else if(a.y>2500&&(a.map==='coast'||a.y-o.terrainAhead>420))up=-.65
-  if(novice)return {right,up,thrust:r.range>1240?.32:Math.abs(r.right)>.9?-.3:0}
+  if(novice)return {right,up,boost,thrust:boost?1:r.range>1240?.32:Math.abs(r.right)>.9?-.3:0}
   // At the lower roll rate, a pilot that only reacts to nose error keeps
   // reversing too late. Use the cursor's path damping on clear-air turns.
   // Leave terrain guidance in control near ridges, the ceiling and steep dives.
@@ -299,7 +307,7 @@ function legacyFlight(o:VisibleObservation,skill:Pilot,dance:boolean,gesture:num
   const recover=a.realistic&&room>580&&(a.speed<132||worn&&a.lowEnergy)
   if(recover){
     right=0;up=clamp((-.22-a.pitch)*1.65,-.75,.58);boost=true
-  }else if(a.realistic&&!cut&&!stretch&&o.clearance>=320&&a.y-o.terrainAhead>=245&&!o.obstacleAhead&&a.y<=2400&&Math.abs(a.pitch)<=1.05){
+  }else if(a.realistic&&!cut&&!stretch&&!standoff.extend&&!evade.active&&o.clearance>=320&&a.y-o.terrainAhead>=245&&!o.obstacleAhead&&a.y<=2400&&Math.abs(a.pitch)<=1.05){
     const corrected=aimRequest(a,right/2.7,up/3.1)
     right=corrected.right
     up=corrected.up
@@ -312,7 +320,7 @@ function legacyFlight(o:VisibleObservation,skill:Pilot,dance:boolean,gesture:num
   }
   const climbOut=worn&&room<440&&a.speed<177
   const roomToRoll=!a.realistic||!recover&&a.map!=='pillars'&&room>540+3*Math.max(0,-a.vy)
-  return {right,up,boost:boost||climbOut,thrust:stretch||recover||climbOut?1:r.range>1450?.16:a.speed<159?.62:-.21,
+  return {right,up,boost:boost||climbOut,thrust:stretch||standoff.extend||evade.active||recover||climbOut?1:r.range>1450?.16:a.speed<159?.62:-.21,
     roll:roomToRoll&&a.hitAge<.09&&a.life>10&&Math.sin(t*2)>.1?(Math.sin(t*3)>0?1:-1):0}
 }
 const num=(v:unknown)=>typeof v==='number'&&Number.isFinite(v)?clamp(v):0

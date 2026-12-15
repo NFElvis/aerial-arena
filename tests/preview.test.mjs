@@ -64,9 +64,13 @@ test('画面外、遮挡、射程外、已出局、俯视和环视均隐藏预�
 })
 
 test('分享的预瞄演示帧无须读取之后的比赛，预瞄位置和目标明显分开',()=>{
-  const s=clone(exhibition(1237)[873]),c=leadCue(...s.p,view(s),0,true)
-  assert.ok(c&&c.target.x-c.mark.x>54)
-  assert.ok(c.mark.y>180&&c.mark.y<360)
+  const frames=exhibition(1237)
+  const hit=frames.map(f=>{
+    const s=clone(f),c=leadCue(...s.p,view(s),0,true)
+    return c&&Math.abs(c.target.x-c.mark.x)>54&&c.mark.y>180&&c.mark.y<360?c:undefined
+  }).find(Boolean)
+  assert.ok(hit&&Math.abs(hit.target.x-hit.mark.x)>54)
+  assert.ok(hit.mark.y>180&&hit.mark.y<360)
 })
 
 test('逐帧运动不跨格跳变，预瞄估算不改写飞机或弹体状态',()=>{

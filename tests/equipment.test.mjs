@@ -133,17 +133,27 @@ test('吊舱影响滚转和速度，彗星随剩余挂载减轻阻力',()=>{
   assert.equal(fly('classic','comet',0).speed,normal.speed)
 })
 
-test('旧存档和旧链接中的天衡确定映射为青隼，普通挂载仍响应诱饵',()=>{
+test('旧存档和旧链接中的天衡确定映射为青隼，诱饵需配合机动才能打断追逐',()=>{
   assert.equal(configure({blue:{missile:'relay'}}).blue.missile,'standard')
   assert.equal(configure({blue:{missile:'swift'},red:{missile:'relay'}}).red.missile,'standard')
   const linked=fromLink(new URLSearchParams('jet=orca&gun=pod&missile=relay&red_jet=falcon&red_gun=classic&red_missile=swift'))
   assert.equal(linked.blue.missile,'standard')
   assert.equal(linked.red.missile,'swift')
-  const s=active('standard',2050)
-  run(s,35)
-  run(s,7,{},{flare:true})
-  assert.equal(s.p[1].flares,1)
-  assert.ok(s.projectiles[0].lured)
+  const straight=active('standard',1400)
+  run(straight,30)
+  run(straight,10,{},{flare:true})
+  assert.equal(straight.p[1].flares,1)
+  assert.equal(straight.projectiles[0].lured,false)
+  run(straight,110)
+  assert.equal(straight.p[0].rocketHits,1)
+
+  const turning=active('standard',1400)
+  run(turning,20,{},{right:1})
+  run(turning,10,{},{right:1,flare:true})
+  assert.equal(turning.p[1].flares,1)
+  assert.equal(turning.projectiles[0].lured,true)
+  run(turning,120,{},{right:1})
+  assert.equal(turning.p[0].rocketHits,0)
 })
 
 test('导弹初速继承载机前向速度并全程叠加自身加速，高速发射射程更远且完全确定',()=>{
@@ -171,7 +181,7 @@ test('导弹初速继承载机前向速度并全程叠加自身加速，高速�
   }
 })
 
-test('长空在独立的距离区间内可选，最大距离仍小于开局距离',()=>{
+test('长空在独立的距离区间内可选，最大距离仍小于开局距离，远距掉头加速拉开可逃脱',()=>{
   for(const [d,expect] of [[1150,false],[1500,true],[3900,true],[4800,true],[4801,false]]){
     const s=game('horizon','classic',d)
     run(s,90)
@@ -183,6 +193,16 @@ test('长空在独立的距离区间内可选，最大距离仍小于开局距�
   const start=create(false,1237,{blue:{missile:'horizon'}})
   run(start,60)
   assert.equal(start.p[0].lock,0)
+  // Realistic BVR escape: target turns cold and extends with boost at 3.8 km
+  const bvr=create(false,41,{physics:'realistic',blue:{missile:'horizon'}})
+  Object.assign(bvr.p[0],{x:0,y:1800,z:2000,yaw:0,speed:200,vx:0,vy:0,vz:-200,lock:missiles.horizon.lock-1})
+  Object.assign(bvr.p[1],{x:0,y:1800,z:-1800,yaw:Math.PI,speed:200,vx:0,vy:0,vz:200})
+  step(bvr,[{missile:true},{}])
+  for(let i=0;i<missiles.horizon.flight+5&&bvr.projectiles.length;i++){
+    const yawErr=Math.atan2(Math.sin(-bvr.p[1].yaw),Math.cos(-bvr.p[1].yaw))
+    step(bvr,[{},{right:Math.abs(yawErr)>.15?1:0,thrust:1,boost:Math.abs(yawErr)<.8}])
+  }
+  assert.equal(bvr.p[0].rocketHits,0)
 })
 
 test('雨燕的捕获区域更宽，短时跟随和普通挂载的结果可不同，仍会落空',()=>{

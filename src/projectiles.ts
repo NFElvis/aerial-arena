@@ -115,16 +115,16 @@ function sweepScene(from:Vector3,to:Vector3,map:Arena,stop:number){
 export const travel={classic:26,stream:24,burst:28,heavy:22,pod:26}
 export const decoySpan=.25
 const chaseStyle={
-  standard:[22.12,.0117],swift:[20.92,.014],twin:[20.62,.0113],
-  comet:[19.72,.0108],pulse:[21.42,.013],
-  horizon:[23.92,.0098],nova:[20.42,.009]
+  standard:[22.12,.0117],swift:[20.92,.0145],twin:[20.62,.0113],
+  comet:[19.72,.0102],pulse:[21.42,.013],
+  horizon:[23.2,.0098],nova:[20.42,.009]
 }
 // A one-use arcade dash. During the wind-up the piece drifts out beside
 // the avatar. It can spend one curved dash, then coasts on the base move.
 // The entire animation is a function of the replay tick and a spent flag.
 // No player input, screen information, hit lottery or enlarged colliders.
 const dash={
-  standard:1,swift:1.24,twin:.89,comet:.69,pulse:1.04,
+  standard:1,swift:1.28,twin:.89,comet:.64,pulse:1.04,
   horizon:.65,nova:.75
 }
 function ramp(t:number){
@@ -177,25 +177,38 @@ function nextPoint(s:Match,item:Piece,from:Vector3){
   const ease=arcade?ramp((age-16)/10):Math.min(1,Math.max(0,(age-16)/20))
   if(ease>0){
     const next=point(b).sub(from).normalize()
-    // A short-lived game effect. Only the event log remembers an old
-    // pulse. Steering always resumes when the visible pulse fades.
+    // Flares only break lock reliably when combined with an evasive maneuver.
+    // Flying straight while dropping flares causes only a brief seeker waver.
     const pulse=b.flareAge<decoySpan
+    let decoyPull=false
     if(pulse){
-      item.lured=true
-      next.set(item.lane%2?1:-1,.74,0).applyQuaternion(frameOf(b))
+      const evade=arcade
+        ?Math.min(1,Math.max(b.load,Math.abs(b.normalG-1)/2.8))
+        :Math.min(1,Math.max(b.load,Math.hypot(b.turn,b.lift)))
+      if(evade>=.45){
+        item.lured=true
+        decoyPull=true
+        const side=new V(item.lane%2?1:-1,.74,0).applyQuaternion(frameOf(b)).normalize()
+        const weight=Math.min(1,(evade-.3)/.55)
+        next.lerp(side,.35+.65*weight).normalize()
+      }else{
+        const waver=new V(item.lane%2?.025:-.025,-.012,0).applyQuaternion(frameOf(b))
+        next.add(waver).normalize()
+      }
     }
     const bonus=arcade&&!item.lured?dash[a.missile]*(1-ramp((age-34)/25)):0
     const turn=new V().crossVectors(dir,next)
     if(turn.lengthSq()>1e-12){
-      const arc=ease*swing*(a.missile==='swift'&&age<73?1.28:1)*(pulse?1.25:1)
-      const recovery=arcade?1-(a.missile==='horizon'?.26:.52)*ramp((age-54)/30):1
+      const arc=ease*swing*(a.missile==='swift'&&age<68?1.3:1)*(decoyPull?1.15:1)
+      const recovery=arcade?1-(a.missile==='horizon'?.34:.52)*ramp((age-54)/30):1
       dir.applyAxisAngle(turn.normalize(),Math.min(dir.angleTo(next),arc*(recovery+.72*bonus)))
       item.dx=dir.x;item.dy=dir.y;item.dz=dir.z
     }
   }
   const motion=arcade?.23*ramp(age/16)+.77*ramp((age-16)/16)+.17*ramp((age-24)/10)*(1-ramp((age-64)/16))
     :Math.min(1,age/22)
-  const speed=item.pace+deltaPace*motion
+  const coast=arcade&&a.missile==='horizon'?1-.3*ramp((age-92)/68):1
+  const speed=(item.pace+deltaPace*motion)*coast
   return from.clone().addScaledVector(dir,speed)
 }
 

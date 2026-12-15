@@ -141,12 +141,15 @@ test('拟真局的追逐有离架、追冲和收尾，轻推、持续大动作�
   const obj=s.projectiles[0]
   assert.equal(initial.dx,obj.dx);assert.equal(initial.dy,obj.dy);assert.equal(initial.dz,obj.dz)
   assert.ok(obj.z<initial.z)
-  const release=clone(s),evade=clone(start),pulse=clone(s)
-  for(const game of [release,evade,pulse]){
+  const release=clone(s),evade=clone(start),straightFlare=clone(s),pulse=clone(s)
+  for(const game of [release,evade,straightFlare,pulse]){
     const saved=clone(game)
     let touches=0
     for(let i=0;i<160&&game.projectiles.length;i++){
-      const inputs=[{},{right:game===evade?1:0,flare:game===pulse&&i===8}]
+      const inputs=[{},{
+        right:game===evade?1:game===pulse?.85:0,
+        flare:(game===straightFlare||game===pulse)&&i===16
+      }]
       step(game,inputs);step(saved,inputs)
       touches+=game.contacts.filter(e=>['body','wing','tail'].includes(e.surface)).length
     }
@@ -156,6 +159,8 @@ test('拟真局的追逐有离架、追冲和收尾，轻推、持续大动作�
   }
   assert.equal(release.p[0].rocketHits,1)
   assert.equal(evade.p[0].rocketHits,0)
+  assert.equal(straightFlare.p[1].flares,1)
+  assert.equal(straightFlare.p[0].rocketHits,1)
   assert.equal(pulse.p[1].flares,1)
   assert.equal(pulse.p[0].rocketHits,0)
 })

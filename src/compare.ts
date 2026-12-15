@@ -22,8 +22,8 @@ export function comparison(){
     let other=red
     for(let j=0;j<FLIGHT_TICKS+33&&s.winner===null;j++){
       if(s.tick%BRAIN===0)other=bot(sense(s,1),'ace')
-      if(j===41&&(example==='turn'||example==='slight'))
-        cursor.move(s.p[0],example==='turn'?1020:96,22,860,1)
+      if(j===41&&(example==='turn'||example==='slight'||example==='secondPulse'))
+        cursor.move(s.p[0],example==='turn'?1020:example==='secondPulse'?620:96,22,860,1)
       const blue=cursor.guide(s.p[0])
       if((example==='firstPulse'&&j===9)||(example==='secondPulse'&&j===48))blue.flare=true
       step(s,[blue,other])

@@ -1,6 +1,7 @@
 import {aimRequest,maxRollRate} from './aero.ts'
 import {EDGE,clamp,angle,relative,type Observation,type VisibleObservation,type Plane} from './core.ts'
 import {valleyPilot} from './valley.ts'
+import type {EvasionPlan} from './missileAi.ts'
 
 type Level='rookie'|'hunter'|'ace'
 const standard=(p:Pick<Plane,'realistic'|'jet'|'gun'|'missile'>)=>p.realistic&&p.jet==='falcon'&&p.gun==='classic'&&p.missile==='standard'
@@ -82,7 +83,7 @@ function changeCourse(o:VisibleObservation,alignment:number,lull:number){
 
 // Choose a route from current motion, not elapsed time modulo a pattern.
 // turnArc, straightTime and postBreakArc are recorded in the replay.
-export function falconFlight(o:VisibleObservation,skill:Level,dance:boolean,gesture:number){
+export function falconFlight(o:VisibleObservation,skill:Level,evade:EvasionPlan){
   const {self:a,other:b,time:t,target:r}=o,p=styles[skill]
   const abs=Math.abs(r.right),sink=Math.max(0,-a.vy)
   const gap=Math.min(o.clearance,a.y-o.terrainAhead)
@@ -114,7 +115,7 @@ export function falconFlight(o:VisibleObservation,skill:Level,dance:boolean,gest
   // the cursor controller but carry no path across a fixed point in the sky.
   // Stop them whenever another route or a terrain correction has priority.
   const settled=skill==='ace'||skill==='hunter'&&abs<.26||alignment>-.3||lull>11&&t>23
-  const fine=settled&&!escape&&!widen&&!reverse&&!recover&&!dance&&
+  const fine=settled&&!escape&&!widen&&!reverse&&!recover&&!evade.active&&
     clear&&a.y>=440&&a.y<2400&&o.edge>1050&&!o.obstacleAhead&&abs<focus&&Math.abs(track.y)<.42
   if(widen||reverse){
     right=widen?0:-Math.sign(unwind?a.recentTurn:a.turnArc)
@@ -122,9 +123,10 @@ export function falconFlight(o:VisibleObservation,skill:Level,dance:boolean,gest
     up=clamp(((rise?.29:-.24)-a.pitch)*1.5,-.48,.63)
     goal=lagging?Math.min(b.speed+15,266):215
   }
-  if(dance){
-    right=(gesture<.27||gesture>.74?-1:1)*(skill==='ace'?1:.73)
-    up=clamp((skill==='ace'?.74*Math.sin((t+b.x*.00012+a.z*.0005+6.22*a.style)*1.48):.33)-a.pitch*1.18)
+  if(evade.active){
+    right=evade.right
+    up=evade.up
+    goal=Math.max(goal,evade.cold?280:205)
   }
   if(recover){
     right*=.14;up=clamp((-.17-a.pitch)*1.48,-.66,.48)
@@ -157,7 +159,7 @@ export function falconFlight(o:VisibleObservation,skill:Level,dance:boolean,gest
   const thrust=clamp(.08+(goal-a.speed)*.027-.018*a.speedRate+.37*a.load+.38*a.engine)
   const chase=alignment>.6&&abs<.77&&goal>a.speed+(a.boosting?18:34)&&
     closing<(a.boosting?22:9)&&r.range>635&&clear
-  const boost=a.speed<149&&(recover||!clear)||widen&&a.speed<(lagging?238:195)||chase
+  const boost=a.speed<149&&(recover||!clear)||widen&&a.speed<(lagging?238:195)||chase||evade.boost
   if(fine&&!diverted)return {...aimRequest(a,track.x,track.y,true),cursorLimit:p.limit,thrust,boost}
   return {right,up,thrust,boost}
 }
