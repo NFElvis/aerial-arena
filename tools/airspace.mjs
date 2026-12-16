@@ -1,11 +1,12 @@
 import sharp from 'sharp'
 import {ground} from '../src/terrain.ts'
+import {EDGE} from '../src/core.ts'
 import {roof} from '../src/regions.ts'
 
 // Overviews for the map selector. Sample the same six elevation fields as
 // the simulation once, at build time. Only a small transparent print ships.
 export async function overviewPrint(map){
-  const n=288,step=11000/n
+  const n=320,step=2*EDGE/n
   const heights=new Float32Array(n*n)
   for(let z=0;z<n;z++)for(let x=0;x<n;x++){
     const dx=(x-n/2)*step,dz=(z-n/2)*step

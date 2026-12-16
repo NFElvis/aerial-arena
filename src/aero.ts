@@ -7,6 +7,7 @@ import {airframes,densityRatio,soundSpeed,surfaceMoment} from './airdata.ts'
 import {bendVelocity,exportPose,rotateBody} from './rigidBody.ts'
 import {thrustFraction,wingBias} from './damage.ts'
 import {moveFlaps} from './flaps.ts'
+import {hasPod} from './payload.ts'
 
 const g=9.80665,rad=Math.PI/180
 const clip=(v:number,lo=-1,hi=1)=>Math.max(lo,Math.min(hi,v))
@@ -97,7 +98,7 @@ export function maxRollRate(a:Plane,full=false){
   // rate. Changing a mouse response must not alter a scripted pilot's timing.
   const extra=full&&a.jet==='falcon'?smooth((a.speed-110)/65)*(1+.18*smooth((a.speed-205)/60)-.2*smooth((a.speed-300)/75)):0
   const rate=2.32+.54*extra
-  return rate*airframes[a.jet].roll**.66*(a.gun==='pod'?.86:1)*(1-.46*a.wing)
+  return rate*airframes[a.jet].roll**.66*((a.gun==='pod'||hasPod(a.pack))?.86:1)*(1-.46*a.wing)
 }
 
 export function loadEnvelope(a:Plane){
@@ -535,7 +536,7 @@ function integrate(a:Plane,q:Quaternion,velocity:Vector3,command:ReturnType<type
   const power=clip((a.throttle+1)*.5,0,1)
   const thrust=(bodySpec.thrust*power**2.46+bodySpec.boostThrust*a.surge)*
     density**.74*thrustFraction(a.engine)/bodySpec.mass
-  const stores=(a.gun==='pod'?.003:0)+(a.missile==='comet'?.00055*a.rockets:0)
+  const stores=((a.gun==='pod'||hasPod(a.pack))?.003:0)+(a.missile==='comet'?.00055*a.rockets:0)
   // The Falcon can spend airspeed on a hard turn even at full throttle.
   // Extra drag depends on actual load, never on the lever or cursor.
   const pullDrag=a.jet==='falcon'

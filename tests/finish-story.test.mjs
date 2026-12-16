@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {PerspectiveCamera,Quaternion,Scene,Vector3 as V} from 'three'
-import {create,orientation,position} from '../src/core.ts'
+import {create,orientation,position,clone,step,BRAIN} from '../src/core.ts'
+import {readFile} from 'node:fs/promises'
 import {configure} from '../src/catalog.ts'
 import {exhibition,crossingClip} from '../src/exhibition.ts'
 import {advanceEnding,endingPlan,endingShot} from '../src/duelEnd.ts'
@@ -12,15 +13,31 @@ import {Effects} from '../src/effects.ts'
 import {Wreckage} from '../src/wreckage.ts'
 import {fleet} from '../src/fleet.ts'
 
+// Preserve the six recorded camera scenarios independently of future steering.
+// Replay the final 39 decisions with the actual simulation and collision code.
+const endings=JSON.parse(await readFile(new URL('./fixtures/endings-v310.json',import.meta.url)))
+function recorded(clip){
+  const s=clone(clip.state),frames=[]
+  frames[s.tick]=clone(s)
+  for(const action of clip.inputs)for(let i=0;i<BRAIN&&s.winner===null;i++){
+    step(s,action)
+    frames[s.tick]=clone(s)
+  }
+  assert.equal(s.tick,clip.end)
+  assert.notEqual(s.winner,null)
+  return frames
+}
 function film(map,seed,blue='falcon',pilots){
   const setup=configure({map,physics:'realistic',blue:{jet:blue},red:{jet:'falcon'}})
-  const frames=exhibition(seed,setup,pilots),last=frames.at(-1)
+  const clip=endings[map+'-'+seed]
+  if(clip)assert.equal(clip.state.p[0].jet,blue)
+  const frames=clip?recorded(clip):exhibition(seed,setup,pilots),last=frames.at(-1)
   const plan=endingPlan(last,0,null,frames)
   return {frames,last,plan,path:plan.paths?.[plan.subject]}
 }
 
 test('相同的末帧机况按实际损伤选结局，贴身追击在接触后再切近景',()=>{
-  // Current pilot inputs, same three outcomes from two points of health.
+  // Recorded inputs, same three outcomes from two points of health.
   const spiral=film('fjord',3),burn=film('coast',0),glide=film('coast',1)
   for(const {frames,plan} of [spiral,burn,glide]){
     assert.equal(frames.at(-2).p[plan.subject].life,2)

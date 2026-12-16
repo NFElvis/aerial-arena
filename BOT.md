@@ -1,5 +1,34 @@
 # 苍穹竞技场 · 编写飞行程序
 
+## 0.31.1 指向与空域
+
+普通比赛的飞行程序可以返回 `pointer: {right, up}`。它表示飞行员希望把鼠标光标指到机头的哪个相对方向，两个分量都是弧度，正号向右或向上。只读取自己的姿态。程序仍须自己选方向，游戏不会替程序读取对手或预测未来。数值必须有限，每个分量限在 −1 至 1。不能与 `manual: true` 或 `bodyAxes: true` 同时返回。拟真局的指向覆盖当次的普通 `right` 和 `up`，保留油门等其他输入。旧脚本和历史经典局仍可直接给出轴值。
+
+每秒作出 10 次决定，每个决定保持 6 个模拟步。两份[示例 A](examples/pilot.js)与[示例 B](examples/rival.js)展示不同的驾驶习惯。新版会识别与上一版默认示例完全一致的代码，自编内容保留。打开编辑器不会自动改写存储。
+
+`view.edge` 仍是到圆形边界的最短水平余量（米），不代表沿当前航线实际还能飞多远。场地半径 8200 米，高度上限 4400 米，出生点未改。地形、过载、部件损伤、加力预算和视野约束对所有人相同。自动回场会暂时接管，进入安全航迹后交还。
+
+赛后可在机况图上选任意时刻回看。接管练习只统计接管后的变化，原局数据仍独立保留。内部飞行员的临时路线记录不会作为对手字段发送给程序。
+
+## 0.31.0 一架飞机，一份整备
+
+整备在开局前选定。命令行、观战、玩家和自编程序共用一份规则。默认是隼影、猎隼和均衡方案。蓝方的 `pack` 和红方的 `red_pack` 是各自的八格内容。命令行同名参数加 `--`。省略红方整备时沿用蓝方。可传 1 到 8 个字符，程序统一排序，不足补 `-`。用 `--------` 表示空载。
+
+| 代码 | 含义 |
+| --- | --- |
+| `M`、`S`、`L` | 青隼、雨燕、长空。各一格 |
+| `PP` | 一组双岚，两格，不可拆分 |
+| `F`、`B` | 诱饵储备和加力储备，分别最多两个 |
+| `-` | 空位。回放中消耗的格子也留空 |
+
+`view.loadout.pack` 是开局配置，`stock` 是现在的八格。读取 `remaining.standard`、`remaining.swift` 和 `remaining.horizon` 获取各组余量。`capacity` 是三组的初始总数，`view.self.rockets` 是剩余总数。只带辅助舱时两者均为零。此时不要把 `selected` 的默认值当作可用库存。
+
+`selected` 是当前编号，`queued` 是等待中的编号或 `null`。返回 `select` 选择组别，用完会跳过空组。正在进行的动作保留原编号，结束后切换。空组请求忽略。未指定则保留当前选择。
+
+`primary` 是原主武器，`gun` 是当前选中项，`pod` 表示是否携带双岚。返回 `pod: true` 选双岚，`pod: false` 回主武器，省略则保持。同一指令连续传入不会来回切换。`view.self.spareAmmo` 和 `spareReload` 是另一仓的余量和装填剩余帧数。`extraFlares` 和 `boostFactor` 分别是增加的储备次数和容量倍率。
+
+不允许程序直接写入库存、修改配置或突破上限。观察对象都是副本。检查视野后再读取对手状态。不可见时只保留对手开局的主武器和首选编号，不发送对手的八格库存。历史脚本可能没有八格字段。
+
 **0.30.3**　`view.closeTime` 表示双方连续可见且距离在 800 米内的时长，单位为秒，最多记录 60 秒。中途失去视野或离开该距离就归零。飞行员内部的临时机动状态不属于自编输入协议。新旧程序仍按原来的频率运行。
 
 **0.30.2**　拟真飞行中，`pilot(view)` 返回 `{flaps:true}` 要求放下机动襟翼。每次决策返回目标状态，传 `false` 或省略都会请求收回。用 `view.self.flaps` 看当前开关，用 `view.self.flapPosition` 看实际行程（0 到 1）。速度在 560 到 820 km/h 之间时逐渐限制展开，更快时保持待放。不要在每个决策步反转开关。真人、内置程序和自编程序共用收放速度和空气阻力。[实际飞行对照](docs/reports/flight-v30-2.md)
@@ -58,7 +87,9 @@
 
 重飞沿用原局的飞机状态及对局时钟，自编程序会重新初始化。依赖内部变量的程序可能与原局出现分歧。要做重复性比较，请从同一个开局完整运行，使用 `view.time` 计时，避免依赖系统时间或随机数。
 
-## 0.9.0 的挂载状态
+## 0.9.0 的挂载状态（历史记录）
+
+本节描述旧版固定整备。开发 0.31.1 请以本文开头的混合整备接口和[当前整备说明](docs/PLAYING.md#选择地图和整备)为准。
 
 原有 `pilot(view)` 调用方式和所有动作键保持不变。机器人、手动驾驶与接管回放共用一套游戏规则。以下字段可直接从每次收到的状态读取。游戏每秒推进 60 步，程序每秒决定 10 次操作。
 
@@ -71,7 +102,7 @@
 | `view.self.charge`、`view.self.chain` | 雷鸣蓄能步数，45 为满。棱镜当前连续命中数，三连中奖励后归零 |
 | `view.self.drain`、`view.self.splashAge` | 本机加力封锁剩余步数，上一次由本机造成近炸损伤后经过的秒数 |
 
-双岚两侧各一发，`shots` 和 `hits` 分开计数。双星两枚分开计数，双中缩短冷却。震星的近炸触发区也能产生一次命中。旧程序读取 `view.locked` 或 `view.incoming` 的逻辑仍然有效。完整数值见[挂载说明](docs/PLAYING.md#选地图与挂载)。
+双岚两侧各一发，`shots` 和 `hits` 分开计数。双星两枚分开计数，双中缩短冷却。震星的近炸触发区也能产生一次命中。旧程序读取 `view.locked` 或 `view.incoming` 的逻辑仍然有效。当前版本的选项已调整。
 
 ## 0.8.0 的变化
 
@@ -104,15 +135,15 @@
 | 字段 | 对应内容 |
 | --- | --- |
 | `view.map` | `coast` 云岬群岛、`canyon` 赤砂峡谷、`fjord` 霜脊峡湾、`city` 暮湾新城、`caldera` 熔火环礁、`pillars` 天柱峰林 |
-| `view.loadout.gun` | `classic` 猎隼、`stream` 流光、`burst` 棱镜、`heavy` 雷鸣、`pod` 双岚 |
-| `view.loadout.missile` | `standard` 青隼、`relay` 天衡、`swift` 雨燕、`horizon` 长空、`nova` 震星、`twin` 双星、`comet` 彗星、`pulse` 极电 |
-| `view.loadout.clip` | 当前机炮满弹量 |
-| `view.loadout.rounds` | 一次导弹动作消耗的枚数。双星是 2，其他为 1 |
+| `view.loadout.gun` | `classic` 猎隼、`stream` 流光、`heavy` 雷鸣、`laser` 星弦，临时选择双岚为 `pod` |
+| `view.loadout.missile` | `standard` 青隼、`swift` 雨燕、`horizon` 长空 |
+| `view.loadout.clip` | 当前弹仓容量 |
+| `view.loadout.rounds` | 当前组一次消耗的格数 |
 
 在本地批量对战时可用下面的命令。第一份程序驾驶飞萤，第二份驾驶逐电。每两局互换起始方位，机型与装备始终跟着各自的程序。未指定的红方选项沿用蓝方的值。
 
 ```powershell
-node tools/duel.mjs examples/pilot.js examples/rival.js 4 --map=city --jet=wisp --red_jet=volt --gun=burst --missile=twin --red_gun=stream --red_missile=pulse
+node tools/duel.mjs examples/pilot.js examples/rival.js 4 --map=city --jet=wisp --red_jet=volt --gun=laser --pack=PPMMSSSS --red_gun=stream --red_pack=MMSLFFBB
 ```
 
 ## 0.4.1 的变化
@@ -197,7 +228,8 @@ node tools/duel.mjs examples/pilot.js examples/rival.js 4 --map=city --jet=wisp 
 | `thrust` | −1 到 1，分别对应 0% 至 100% 油门。速度还取决于阻力和爬升等状态 |
 | `roll` | 辅助模式可用 −1 或 1 触发一次左或右翻滚，等待动作结束后才可再次触发 |
 | `boost`、`fire` | 布尔值，控制加力和机炮 |
-| `missile`、`flare`、`reload` | 布尔值，分别对应导弹、诱饵和机炮装填请求，在当前动作可用时生效 |
+| `missile`、`flare`、`reload` | 布尔值，对应游戏动作，只有可用时才生效 |
+| `select`、`pod` | 可选字符串和布尔值。指定挂载组编号和是否使用吊舱 |
 | `manual`、`level` | 布尔值，启用专家操控或辅助回正 |
 | `lowAssist` | 可选布尔值，设为 `false` 可取消低空辅助。专家操控下停用，主动请求回正时仍会尝试避开地形 |
 

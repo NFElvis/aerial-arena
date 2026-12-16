@@ -4,6 +4,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {type Plane,clamp} from './core.ts'
 import {condensation,tailBadges,wingRow,gunPods,storeSize} from './airframe.ts'
 import {missiles} from './catalog.ts'
+import {hasPod} from './payload.ts'
 import {anchors,racks} from './stage.ts'
 import {fleet,type Airframe} from './fleet.ts'
 import {fins,sectionAt} from './planform.ts'
@@ -48,12 +49,39 @@ export function outboardSkin(geometry:T.BufferGeometry,id:Airframe){
   return skin
 }
 
+// Reserve cases share a muted metal finish. Only the thin collar carries
+// the inventory colour, so a full set never turns into four coloured blobs.
+function reserveCases(){
+  const profile=[
+    [0,-.94],[.052,-.93],[.093,-.89],[.133,-.80],[.165,-.66],
+    [.178,-.53],[.171,-.52],[.18,-.501],[.18,-.38],[.18,-.29],
+    [.18,.32],[.172,.33],[.18,.346],[.18,.43],[.16,.59],
+    [.12,.76],[.088,.85],[.077,.86],[.07,.845],[0,.845]
+  ]
+  const body=new T.LatheGeometry(profile.map(([r,h])=>new T.Vector2(r,h)),16)
+  const colors=[]
+  const panel=new T.Color(0xadb6be),cap=new T.Color(0x586271),seam=new T.Color(0x26323e)
+  for(let i=0;i<body.attributes.position.count;i++){
+    const row=i%profile.length
+    const c=row===6||row===11||row>=18?seam:row===0||row>=16?cap:panel
+    colors.push(c.r,c.g,c.b)
+  }
+  body.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  const cases=new T.InstancedMesh(body.rotateX(Math.PI/2),
+    new T.MeshStandardMaterial({vertexColors:true,roughness:.52,metalness:.46}),4)
+  cases.castShadow=cases.receiveShadow=true
+  return cases
+}
+
 export class Jet extends T.Group {
   glows:T.Sprite[]=[]
   plumes:ReturnType<typeof exhaust>[]=[]
   lamps:T.Sprite[]=[]
   pods:T.Group
   stores:ReturnType<typeof wingRow>
+  private reserves=reserveCases()
+  private collars=new T.InstancedMesh(new T.CylinderGeometry(.182,.182,.099,16,1,true)
+    .translate(0,-.405,0).rotateX(Math.PI/2),new T.MeshStandardMaterial({roughness:.58,metalness:.24}),4)
   mist:ReturnType<typeof condensation>[]=[]
   private airframe=new T.Group()
   private partial=false
@@ -74,6 +102,9 @@ export class Jet extends T.Group {
     this.pods=gunPods(id)
     this.add(this.airframe)
     this.airframe.add(this.stores,this.pods)
+    this.reserves.count=this.collars.count=0
+    this.reserves.visible=this.collars.visible=false
+    this.airframe.add(this.reserves,this.collars)
     const controls:Surface[]=[],proxy=new DistantHull()
     const pieces=new Map<T.Material,T.BufferGeometry[]>()
     const mat=(color:T.ColorRepresentation,metalness=.56,roughness=.37)=>new T.MeshStandardMaterial({color,roughness,metalness,side:T.DoubleSide})
@@ -369,10 +400,40 @@ export class Jet extends T.Group {
     this.shellDamage.value=a.realistic?a.hull:a.engine
     this.animate(a,t,humidity,a.speed,light,sheetWeight)
   }
-  animate(a:Pick<Plane,'gun'|'rockets'|'missile'|'lift'|'turn'|'load'|'throttle'|'surge'|'engine'>&Deflection,t:number,humidity=.65,speed=220,light?:T.Color,sheetWeight=1){
-    this.pods.visible=a.gun==='pod'
-    this.stores.count=a.rockets
-    if(this.stores.userData.paint!==a.missile){
+  animate(a:Pick<Plane,'gun'|'rockets'|'missile'|'lift'|'turn'|'load'|'throttle'|'surge'|'engine'|'stock'>&Deflection,t:number,humidity=.65,speed=220,light?:T.Color,sheetWeight=1){
+    this.pods.visible=a.gun==='pod'||hasPod(a.stock)
+    if(a.stock){
+      if(this.stores.userData.paint!==a.stock){
+        this.stores.userData.paint=a.stock
+        const mat=new T.Matrix4()
+        this.stores.count=this.reserves.count=this.collars.count=0
+        for(const [slot,r] of anchors(this.model).entries()){
+          const tile=a.stock[slot]
+          if(tile==='F'||tile==='B'){
+            const i=this.reserves.count++
+            this.reserves.setMatrixAt(i,mat.makeScale(1,1,tile==='B'?1.14:.72).setPosition(r.x,r.y,r.z))
+            this.collars.setMatrixAt(this.collars.count++,mat)
+            this.collars.setColorAt(i,new T.Color(tile==='B'?0xe3b14f:0xc05436))
+          }
+          if(tile!=='M'&&tile!=='S'&&tile!=='L')continue
+          const id=tile==='M'?'standard':tile==='S'?'swift':'horizon'
+          const size=storeSize(id),i=this.stores.count++
+          this.stores.setColorAt(i,new T.Color(0xffffff).lerp(new T.Color(missiles[id].tint),.42))
+          this.stores.setMatrixAt(i,mat.makeScale(size.x,size.y,size.z).setPosition(r.x,r.y,r.z))
+        }
+        for(const mesh of [this.reserves,this.collars,this.stores]){
+          mesh.visible=mesh.count>0
+          mesh.instanceMatrix.needsUpdate=true
+          if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
+          if(mesh.visible)mesh.computeBoundingSphere()
+        }
+      }
+    }else{
+      this.stores.count=a.rockets
+      this.reserves.visible=this.collars.visible=false
+      this.stores.visible=true
+    }
+    if(!a.stock&&this.stores.userData.paint!==a.missile){
       this.stores.userData.paint=a.missile
       const tint=new T.Color(0xffffff).lerp(new T.Color(missiles[a.missile].tint),a.missile==='standard'?0:.29)
       const size=storeSize(a.missile),m=new T.Matrix4()

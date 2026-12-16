@@ -1,5 +1,31 @@
 # 苍穹竞技场 · 实测与验收清单
 
+## 0.31.1 飞行员、空域与复盘
+
+2026-12-17 实测，类型检查、打包和全部 561 项测试通过。在 Chrome 查看逆转和到时判胜，验证时间线定位、红方接管、原局回看及边界预警。
+
+换机验证使用只含待提交文件的独立目录。Node.js 24.22.2、npm 11.19.1 按锁文件安装，类型检查、561 项测试、1,280 组指向输入和示例换边两局全部跑通。重新打包得到 43,555,404 字节，与原目录标准版逐字节一致，本机服务返回 200。没有复制个人曲库、旧版网页和本机测试缓存。
+
+[分组评测和命令](reports/flight-v31-1.md) · [逆转战报](http://127.0.0.1:4179/?watch=duel&report=1&map=pillars&jet=orca&red_jet=volt&blue=hunter&red=hunter&seed=10) · [到时战报](http://127.0.0.1:4179/?watch=duel&report=1&map=caldera&jet=volt&red_jet=wisp&blue=hunter&red=hunter&seed=10)
+
+1. 运行 `node --test tests/flight-v311.test.mjs tests/debrief.test.mjs tests/finish-story.test.mjs tests/duel-tempo.test.mjs`。从旧版天柱峰林两次相撞前约四秒继续，再从头跑，并验证第 209 号开局六种换边换装组合。游戏仍应发生普通的接触与相撞。
+2. 复查中心高速直飞、旧边线外的可操纵空间、六图外圈、边界交还和键盘接管。正常开局位置与初始高度保持原值。
+3. 查看报告的机况阶梯、均速、峰值和交汇次数。点红方最大劣势，检查同框、红方席位和事件前约三秒。返回结算后任选曲线上的时间回看。接管后确认分段结果和「回看原局」互不覆盖。
+4. 旧镜头测试使用 `tests/fixtures/endings-v310.json` 中真实的 0.31.0 比赛末段快照与输入，在新模拟中重算，因此更新驾驶程序无需降低画面断言。合并代码前仍要跑当前整局，不能用固定片段代替整场。
+
+5. 在[键位设置](http://127.0.0.1:4179/?silent=1&settings=keys)确认「飞行操控」仅保留 A / D 手动滚转，旧快捷键不占用左右方向键。「观战与回放」保留上一帧与下一帧。Chrome 实测[同框第 2897 帧](http://127.0.0.1:4179/?silent=1&watch=duel&map=pillars&jet=orca&red_jet=volt&blue=hunter&red=hunter&seed=10&frame=2897&view=pair)，按 → 到 2898，再按 ← 回到 2897。
+
+## 0.31.0 混合挂载
+
+[评测方法、换边对照与反例](reports/flight-v31.md) · [整备说明](PLAYING.md) · [自编程序](../BOT.md)
+
+1. 打开[双岚整备](http://127.0.0.1:4179/?hangar=arms&pack=PPMMSSSS)。应有 2 青隼、4 雨燕和 1 组双岚。减去一格雨燕即可加入一格长空。点已有名称更改首选，点长航检查四个储备舱，清空后可只加一格。按 Esc 取消，不影响原方案。
+2. 在试战先按 Tab 换机，再 T 接管。驾驶直接看[星弦与双岚](http://127.0.0.1:4179/?fly=duel&physics=realistic&map=coast&level=hunter&seed=1237&jet=falcon&gun=laser&pack=PPMMSSSS&red_gun=classic&red_pack=MMMMSSLB)。4 切换弹仓，Tab 改变选中组。确认观战不会显示驾驶状态的换组按键。
+3. [熔火环礁第 2604 帧](http://127.0.0.1:4179/?watch=duel&physics=realistic&map=caldera&jet=volt&red_jet=wisp&blue=hunter&red=hunter&seed=10&pack=MMMMSSLB&frame=2604&view=pair)。蓝方 10%、红方 76%。接管蓝方保留 5 枚。Esc 后从整局开头重试，恢复 100% 和 7 枚。后台检查用静音参数，发给玩家保留声音。
+4. 自动化运行 `node --test tests/payload.test.mjs tests/parking.test.mjs tests/gamepad.test.mjs tests/preview.test.mjs`，并执行类型检查、全量测试和构建。0.31.0 的 545 项通过。另需真人评估理解成本、选择空间、触控及实体手柄。
+
+## 历史记录
+
 **0.30.6 云量与放大网纹**　[山坡分布图、1,440 局对照与 72 局复核](reports/flight-v30-6.md)。运行 `node --test tests/atmosphere.test.mjs tests/cloud-visibility.test.mjs`。全量 530 项通过。
 
 1. [沿水道低飞](http://127.0.0.1:4179/?tour=fjord&frame=240&view=chase) · [贴近雪峰](http://127.0.0.1:4179/?tour=fjord&route=ridge&frame=300&view=chase) · [主动穿云](http://127.0.0.1:4179/?tour=fjord&route=cloud&frame=90&view=chase)。在 Chrome 中看过水道和山峰，专门的穿云航线在第 6 秒附近进入厚云，爬升后视野恢复。检查过 2560 × 1271 与 1280 × 720 两种窗口。

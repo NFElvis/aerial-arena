@@ -378,9 +378,12 @@
 #touch button:active{background:#fd9058e1;border-color:#ffe7de}
 #touch #tf{right:0;background:#be5627cb;border-color:#ffcc9b;font-weight:700}
 #ta{right:var(--key)}
-#tm{right:0;bottom:var(--key)}
-#tb{right:var(--key);bottom:var(--key)}
-#td{right:calc(var(--key)*2);bottom:calc(var(--key)*.5)}
+#touch #tm{right:0;bottom:var(--key)}
+#touch #tb{right:var(--key);bottom:var(--key)}
+#touch #td{right:calc(var(--key)*2);bottom:calc(var(--key)*.5)}
+#touch #tswap,#touch #tgroup{bottom:calc(2*var(--key));height:calc(.68*var(--size));border-radius:8px}
+#touch #tswap{right:var(--key)}
+#touch #tgroup{right:0}
 @media(max-width:510px){
   #touch{--size:52px}
   #pad{width:94px;height:94px}

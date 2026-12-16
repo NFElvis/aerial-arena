@@ -115,13 +115,15 @@ test('按住俯仰环视时可持续注视同一片天空，C 与方向键按任
   }
 })
 
-test('单独滚转和一键翻滚均保留指向，专家模式的拉起键也不会意外环视',()=>{
-  for(const key of ['KeyA','KeyD','ArrowLeft','ArrowRight']){
+test('单独滚转保留指向，专家模式的拉起键也不会意外环视',()=>{
+  for(const key of ['KeyA','KeyD']){
     const {a,ctl,press,drag}=setup()
     press(key);drag(134,-68)
     assert.ok(!ctl.looking(false)&&ctl.cursor.active)
     const c=ctl.steer(a,false,[0,0])
     assert.ok(c.right>0&&c.up>0)
+    assert.equal(c.bankKey,key==='KeyA'?-1:1)
+    assert.equal(c.roll,undefined)
     assert.deepEqual(ctl.look,[0,0])
   }
   const {ctl,a}=setup()

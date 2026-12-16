@@ -4,7 +4,7 @@ import {Jet,haloMap} from './jet.ts'
 import {Radiance} from './radiance.ts'
 import {exterior} from './outerShape.ts'
 import {fleet,type Airframe} from './fleet.ts'
-import {capacity,type Kit} from './catalog.ts'
+import {kitCapacity,type Kit} from './catalog.ts'
 import {bayAngle,building,apron} from './bay.ts'
 import {orbitRadius,OrbitBudget,WakeBudget} from './hangarCamera.ts'
 import {ParkedCache} from './parkedCache.ts'
@@ -49,7 +49,7 @@ export function displayModel(id:Airframe,gear:T.Group,halo:T.Texture,light:Radia
     block.castShadow=block.receiveShadow=true;root.add(block)
   }
   const update=(kit:Kit)=>{
-    jet.animate({...kit,rockets:capacity(kit.gun),lift:0,turn:0,load:0,throttle:-1,surge:0,engine:0},.52)
+    jet.animate({...kit,rockets:kitCapacity(kit),stock:kit.pack,lift:0,turn:0,load:0,throttle:-1,surge:0,engine:0},.52)
     jet.lamps.forEach(o=>{o.scale.setScalar(.61);o.material.opacity=.69})
     jet.glows.forEach(o=>o.visible=false)
   }
@@ -59,6 +59,7 @@ export function displayModel(id:Airframe,gear:T.Group,halo:T.Texture,light:Radia
     const materials=new Set<T.Material>(),textures=new Set<T.Texture>()
     jet.traverse(obj=>{
       if(obj===jet.stores){jet.stores.dispose();return}
+      if(obj instanceof T.InstancedMesh)obj.dispose()
       if(obj instanceof T.Mesh)obj.geometry.dispose()
       if(obj instanceof T.Mesh||obj instanceof T.Sprite)materials.add(obj.material)
     })
@@ -223,7 +224,7 @@ export class Parking {
   reset(){this.controls.reset()}
   move(edit:boolean,gear=false){this.controls.move(edit,gear)}
   show(kit:Kit,red=false){
-    if(this.team===+red&&this.kit&&this.kit.jet===kit.jet&&this.kit.gun===kit.gun&&this.kit.missile===kit.missile)return
+    if(this.team===+red&&this.kit&&this.kit.jet===kit.jet&&this.kit.gun===kit.gun&&this.kit.missile===kit.missile&&this.kit.pack===kit.pack)return
     this.team=+red;this.kit={...kit};this.dirty=true;this.draw()
   }
   private draw=()=>{

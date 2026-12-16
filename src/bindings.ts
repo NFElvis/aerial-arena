@@ -7,11 +7,11 @@ export const actions={
   yawLeft:['左偏航','KeyQ',0],yawRight:['右偏航','KeyE',0],
   powerUp:['增加油门','WheelUp',0],powerDown:['减少油门','WheelDown',0],
   boost:['加力','ShiftLeft',0],level:['回正','KeyZ',0],
-  flipLeft:['一键左翻滚','ArrowLeft',0],flipRight:['一键右翻滚','ArrowRight',0],
   flaps:['收放机动襟翼','KeyF',0],expert:['切换专家操控','KeyX',0],
-  fire:['机炮','Mouse0',1],zoom:['放大','Mouse2',1],
+  fire:['主武器','Mouse0',1],zoom:['放大','Mouse2',1],
   missile:['发射导弹','Space',1],flare:['释放诱饵','KeyG',1],
-  reload:['装填机炮','KeyB',1],follow:['辅助跟随','KeyR',1],
+  cycleStore:['切换挂载','Tab',1],swapPod:['主武器 / 吊舱','Digit4',1],
+  reload:['装填主武器','KeyB',1],follow:['辅助跟随','KeyR',1],
   look:['自由观察','KeyC',1],camera:['切换驾驶镜头','KeyV',1],
   targetView:['目标视角','KeyT',1],lock:['锁定鼠标','KeyL',1],
   cockpit:['座舱 / 追尾','Digit1',2],map:['双机全局视图','Digit2',3],
@@ -99,6 +99,14 @@ export function fromSaved(raw:string):Keymap{
     // Migrate just the 0.7 W/S pair once. Keep all other user key choices.
     if(!data.layoutVersion&&data.pull==='KeyW'&&data.dive==='KeyS'){
       base.pull='KeyS';base.dive='KeyW'
+    }
+    for(const id of ['cycleStore','swapPod'] as const){
+      if(!Object.hasOwn(data,id)&&conflict(base,id)){
+        for(const k of '4567890123ABCDEFGHIJKLMNOPQRSTUVWXYZ'){
+          base[id]=k>='A'?'Key'+k:'Digit'+k
+          if(!conflict(base,id))break
+        }
+      }
     }
     if(valid(base))return base
   }catch{}

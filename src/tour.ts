@@ -479,7 +479,7 @@ function boundaryTour(){
 // at hand-back even when a different airframe changes the timing.
 function manoeuvre(route:'loop'|'edge',config:Selection){
   const s=create(true,92,{...config,map:'coast'}),a=s.p[0],loop=route==='loop'
-  Object.assign(a,{z:loop?1370:-6600,y:loop?820:3430,speed:loop?250:380,throttle:1,lever:1})
+  Object.assign(a,{z:loop?1370:400-EDGE,y:loop?820:CEILING-220,speed:loop?250:380,throttle:1,lever:1})
   if(a.realistic)trimStart(a)
   else a.vz=-a.speed
   if(!loop){

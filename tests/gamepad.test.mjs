@@ -13,6 +13,23 @@ function setup(){
   return {pad,reader,read}
 }
 
+test('方向键只在按下时换组或切换吊舱，接管时按住不重复生效',()=>{
+  const {pad,reader,read}=setup()
+  for(const [index,name] of [[14,'swapPod'],[15,'cycleStore']]){
+    pad.buttons[index].pressed=true
+    assert.equal(read()[name],true)
+    assert.equal(read()[name],false)
+    reader.clear()
+    assert.equal(read(),undefined)
+    pad.buttons[index].pressed=false
+    assert.equal(read(),undefined)
+    pad.buttons[index].pressed=true
+    assert.equal(read()[name],true)
+    pad.buttons[index].pressed=false
+    read()
+  }
+})
+
 test('标准手柄忽略漂移和不支持的布局，前推俯冲，反转选项只影响俯仰',()=>{
   const {pad,read,reader}=setup()
   pad.axes=[.07,-.08]

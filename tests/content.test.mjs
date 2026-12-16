@@ -32,7 +32,7 @@ function launch(missile,distance=740){
   return s
 }
 
-test('六张地图、五种主武器、八种导弹可自由组合，阵营装备互不影响',()=>{
+test('六张地图的全部内容编号可组合，阵营装备互不影响',()=>{
   const set=new Set()
   for(const map of arenaIds)for(const gun of gunIds)for(const missile of missileIds){
     const config=configure({map,blue:{gun,missile},red:{gun:'stream',missile:'pulse'}})
@@ -45,7 +45,7 @@ test('六张地图、五种主武器、八种导弹可自由组合，阵营装�
     assert.equal(s.p[0].gunAssist,false)
     set.add(JSON.stringify(config))
   }
-  assert.equal(set.size,240)
+  assert.equal(set.size,288)
 })
 
 test('配置与链接校验非法值，默认红方跟随蓝方，但不共享可变对象',()=>{
@@ -129,7 +129,7 @@ test('自由飞行重生保留所选地图和挂载，避开屋顶',()=>{
   }
 })
 
-test('五种主武器的单次输入、连射和装填分别按所选数值结算',()=>{
+test('全部主武器的单次输入、连射和装填分别按所选数值结算',()=>{
   for(const gun of gunIds){
     const s=duel(gun)
     const a=s.p[0],b=s.p[1],g=guns[gun]

@@ -1,4 +1,5 @@
 import {configure,fromLink,type Arena,type Kit,type Setup} from './catalog.ts'
+import {packed,parsePack} from './payload.ts'
 
 export type Side='blue'|'red'
 
@@ -28,6 +29,9 @@ export function linkedDraft(kit:Kit,query?:URLSearchParams){
     const linked=fromLink(query)
     for(const k of ['jet','gun','missile'] as const)
       if(query.get(k)===linked.blue[k])Object.assign(draft,{[k]:linked.blue[k]})
+    const pack=parsePack(query.get('pack'))
+    if(pack)return packed({...draft,missile:linked.blue.missile},pack)
+    if(query.has('missile')&&draft.pack&&query.get('missile')===linked.blue.missile)delete draft.pack
   }
   return draft
 }

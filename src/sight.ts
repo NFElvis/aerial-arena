@@ -81,14 +81,15 @@ export function observeRival(s:Match,id:Slot){
   const b=s.p[1-id]
   const {map,jet,gun,missile,realistic,life,hitAge}=b
   const score={map,jet,gun,missile,realistic,life,hitAge}
+  // Only the public starting board is disclosed on visual contact.
   if(s.free||!inSight(s.p[0],s.p[1])){
     return {visible:false as const,lastSeen:lastContact(s,id),closeTime:0,observed:{arc:0,recent:0},
-      other:{...score,x:null,y:null,z:null,vx:null,vy:null,vz:null,speed:null,
+      other:{...score,gun:b.initialGun??gun,missile:b.initialType??missile,x:null,y:null,z:null,vx:null,vy:null,vz:null,speed:null,
         yaw:null,pitch:null,bank:null,channel:null,rockets:null}}
   }
   const {x,y,z,vx,vy,vz,speed,yaw,pitch,bank,channel,rockets}=b
   const record=s.sight?.tick===s.tick?s.sight.p[1-id]:null
   return {visible:true as const,lastSeen:null,closeTime:record?(s.sight?.closeTicks??0)/HZ:0,
     observed:{arc:record?.arc??0,recent:record?.recent??0},
-    other:{...score,x,y,z,vx,vy,vz,speed,yaw,pitch,bank,channel,rockets}}
+    other:{...score,...(b.pack?{pack:b.pack}:{}),x,y,z,vx,vy,vz,speed,yaw,pitch,bank,channel,rockets}}
 }

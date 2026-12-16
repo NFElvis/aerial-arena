@@ -17,7 +17,9 @@ import {keyEditor,updateGuide} from './keyEditor.ts'
 import {pointerBank} from './steering.ts'
 import {FlightMouse,WindowStart,type LockState} from './mouseLock.ts'
 import {flyTour,flightRoute,trackingCue,powerCue,handoffCue,clockCue,diagonalCue,type FlightRoute} from './tour.ts'
-import {rangeStatus,capacity,arenas,arenaIds,fromLink,missiles,configure,kitName,type Setup} from './catalog.ts'
+import {rangeStatus,kitCapacity,arenas,arenaIds,fromLink,matchSetup,missiles,configure,kitName,guns,type Setup} from './catalog.ts'
+import {defaultPack,hasPod,nextType,type Special} from './payload.ts'
+import {originalKit} from './stores.ts'
 import {aircraftStudio} from './hangar.ts'
 import {loadout,type Side} from './loadout.ts'
 import {arenaPicker,showAirspace} from './arenaPicker.ts'
@@ -28,6 +30,7 @@ import {Parking} from './parking.ts'
 import {clipPosition,crossingClip,difficulties,duelOpening,exhibition,exhibitionPilots,playerOpening} from './exhibition.ts'
 import {pickOverhead} from './overhead.ts'
 import {highlights,practicePoint,type SceneMark} from './chapters.ts'
+import {analyseFlight,drawDebrief} from './debrief.ts'
 import {View,views} from './view.ts'
 import {ViewHold} from './targetView.ts'
 import {Hud,clock} from './hud.ts'
@@ -89,9 +92,10 @@ const picker=reviewMenu((kind,id)=>{
 })
 let flapToggle=false
 let shoot=false,track=false,decoy=false,refill=false,tap=false,launchTap=false
+let selectedStore:Special|undefined,podToggle=false
 let outro=0,suspendOnStart=false
 let ending:Ending|undefined
-let stick:[number,number]=[0,0],roll=0
+let stick:[number,number]=[0,0]
 type Choice=Pilot|'customB'
 type Slots=[Choice,Choice]
 type RecordGame={frames:Match[],pilots:Slots,seed:number,free:boolean,from:number,source:[string,string],original?:RecordGame,takenAt?:number,crossing?:boolean}
@@ -407,7 +411,8 @@ function release(){
   targetHold.reset()
   view?.targetView.reset()
   flapToggle=false
-  roll=0;shoot=track=autoFollow=decoy=refill=tap=launchTap=false;stick=[0,0]
+  shoot=track=autoFollow=decoy=refill=tap=launchTap=false;stick=[0,0]
+  selectedStore=undefined;podToggle=false
   pressed.clear()
   flightPad.clear();controls.clear();mouse.leave()
   if(!game||loading||!watching()){reviewLook.reset();observation.reset()}
@@ -487,9 +492,9 @@ function refreshSetup(config:Setup){
   }
   parking.show(config.blue)
 }
-const equipment=loadout(read('setup',''),config=>{
+const equipment=loadout(read('setup31',JSON.stringify(configure({blue:{pack:defaultPack}}))),config=>{
   refreshSetup(config)
-  if(!save('setup',JSON.stringify(config)))say('配置只在当前页面生效')
+  if(!save('setup31',JSON.stringify(config)))say('配置只在当前页面生效')
 })
 refreshSetup(equipment.active())
 
@@ -510,6 +515,7 @@ function openMaps(source:string,query?:URLSearchParams){
   maps.open(linkMap&&query?.get('map')===linkMap?linkMap:equipment.active().map)
 }
 const prep=preparation(parking,{
+  labels:()=>labels,
   read:equipment.active,
   cancelExport:studio.cancelExport,
   finish(side,kit){
@@ -776,7 +782,7 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
   // Historical clip links and authored tours retain their original timing.
   // Restarts and takeovers always inherit the flight rules of their own match.
   const config=branch!==undefined?setupOf(run.frames[branch]):preview==='compare'?configure():
-    selected??(link?fromLink(link):preview?equipment.active():lobbySetup())
+    selected??(link?(preview?fromLink(link):matchSetup(link)):preview?equipment.active():lobbySetup())
   if(link&&!link.has('physics')&&(preview==='handling'||preview==='pedals'||preview==='survey'||preview==='loop'||preview==='edge'||link.has('fly')))
     config.physics='realistic'
   write('loadingName','正在进入'+arenas[config.map].name)
@@ -808,7 +814,8 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
     const bump=link?.get('watch')==='duel'?link.get('bump'):null
     const crossing=bump==='head'||bump==='wing'
     const endLink=link?.get('watch')==='duel'&&link.get('ending')==='1'
-    const clip=preview==='trial'||endLink||crossing||link?.get('watch')==='duel'&&(link.has('frame')||link.has('at'))
+    const reportLink=link?.get('watch')==='duel'&&link.get('report')==='1'
+    const clip=preview==='trial'||endLink||reportLink||crossing||link?.get('watch')==='duel'&&(link.has('frame')||link.has('at'))
     if(clip){
       const frames=crossing?crossingClip(bump==='wing'):exhibition(seed,config,link?duelOpening(link).pilots:exhibitionPilots)
       state=clone(frames[frames.length-1])
@@ -846,7 +853,7 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
       const pos=clipPosition(link,tour&&part>=0?tour.chapters[part]:0,run.frames.length-1)
       at=pos.tick;paused=pos.paused
       if(preview==='trial'){
-        const first=run.frames.findIndex(f=>f.p.some(p=>p.shots||p.rockets<capacity(p.gun)))
+        const first=run.frames.findIndex(f=>f.p.some(p=>p.shots||p.rockets<kitCapacity(p)))
         at=Math.max(0,first-2*HZ);camera=0
       }
     }
@@ -861,7 +868,8 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
     }
     buildChapters()
     show('lobby',false);show('play')
-    if(endLink&&state.winner!==null){replay=openedLast=false;beginEnd(true,link?.get('shot'),link?.get('endView'))}
+    if(reportLink&&state.winner!==null){replay=openedLast=false;syncBar();finish()}
+    else if(endLink&&state.winner!==null){replay=openedLast=false;beginEnd(true,link?.get('shot'),link?.get('endView'))}
     else syncBar()
     draw()
     await frame()
@@ -980,7 +988,15 @@ function syncBar(){
   show('backLive',replay);show('focus',!run.free);show('touch',!watch&&touch&&!clean)
   write('take',run.free?'接管战机':focus?'接管红方':'接管蓝方')
   $('take').title=labels.take+' · '+$('take').textContent
-  for(const id of ['ta','tm','td'])show(id,!run.free);document.querySelector<HTMLElement>('.tools')!.hidden=clean
+  if(touch&&!watch){
+    const p=state.p[focus]
+    show('ta',!run.free)
+    show('td',!run.free)
+    show('tm',!run.free&&kitCapacity(p)>0)
+    show('tswap',hasPod(p.pack))
+    show('tgroup',!run.free&&!!p.pack&&nextType(p.pack,p.missile)!==p.missile&&kitCapacity(p)>0)
+  }
+  document.querySelector<HTMLElement>('.tools')!.hidden=clean
   write('toggle',paused?'播放':'暂停');write('rateNormal',speed+'×');write('cam','视角 · '+views[camera])
   $<HTMLButtonElement>('rateDown').disabled=stepRate(speed,-1)===speed
   $<HTMLButtonElement>('rateUp').disabled=stepRate(speed,1)===speed
@@ -1214,6 +1230,17 @@ input('endSeek').oninput=()=>{
   if(ending)seekEnd(ms===Math.round(ending.pre*1000)?ending.pre:
     ms===Math.round(ending.duration*1000)?ending.duration:ms/1000)
 }
+function reviewMoment(tick:number,seat?:Slot){
+  if(!run.frames[tick]||state.winner===null)return
+  openReplay()
+  at=tick
+  focus=livePlayer??seat??focus
+  camera=livePlayer===null?(linkedView('pair',false)??0):0
+  paused=false
+  lastTime=performance.now()
+  accumulator=0;dirty=true
+  syncBar()
+}
 function finish(){
   clearEnd()
   const w=state.winner,ns=names()
@@ -1229,26 +1256,62 @@ function finish(){
   if(point!==undefined)write('practice','从 '+clock(point)+' 重飞我的战机')
   show('original',!!run.original)
   $('stats').replaceChildren()
-  for(const i of [0,1]){
+  const report=analyseFlight(run.frames,run.takenAt??run.from,livePlayer)
+  drawDebrief($('flightStory'),report,reviewMoment)
+  for(const i of [0,1] as const){
     const p=state.p[i],div=document.createElement('div')
     div.className='row '+(i?'red':'blue')
     div.innerHTML='<div class="resultModel">'+diagramSvg(p.jet,p)+'</div>'
     const before=start?.p[i]
     const health='机况 '+(before?before.life+'% → ':'')+p.life+'%'
+    const attempts=kitCapacity(p)-p.rockets
     const detail=before?'本段变化 '+(p.life-before.life)+' 个百分点':
-      '机炮 '+p.hits+'/'+p.shots+'　导弹 '+p.rocketHits+'/'+(capacity(p.gun)-p.rockets)
-    for(const txt of [(i?'红 · ':'蓝 · ')+ns[i]+' · '+fleet[p.jet].name+'　'+kitName(p),health,detail]){
+      '命中　主武器 '+(p.shots?p.hits+'/'+p.shots:'—')+'　挂载 '+(attempts?p.rocketHits+'/'+attempts:'—')
+    const flight=report?.flight[i]
+    const speeds=flight?'　均速 '+flight.mean+' · 峰值 '+flight.peak+' km/h':''
+    const activity=flight?(flight.returns?'　回场 '+flight.returns+' 次':'')+(flight.changes?'　换组 '+flight.changes+' 次':''):''
+    const title=(i?'红 · ':'蓝 · ')+ns[i]+' · '+fleet[p.jet].name
+    const config=kitName(originalKit(p))
+    const pilot=run.pilots[i]
+    for(const txt of [title,config,health+speeds,detail+activity]){
       const span=document.createElement('span');span.textContent=txt;div.append(span)
+      if(txt===title&&(pilot==='rookie'||pilot==='hunter'||pilot==='ace')&&!run.crossing){
+        const style=document.createElement('small')
+        style.textContent=flyingStyles[pilot].name
+        style.title=flyingStyles[pilot].notes[p.jet]
+        span.append(style)
+      }
+      if(txt===health+speeds&&flight)span.title='累计爬升 '+flight.climb+' 米'
     }
     $('stats').append(div)
   }
   dialog('finish')
   if(input('audio').checked)sound.click()
 }
+function switchEquipment(id:'cycleStore'|'swapPod'){
+  if(!driving())return
+  if(id==='cycleStore'){
+    const p=state.p[focus]
+    const choice=p.stock?nextType(p.stock,selectedStore??p.queued??p.missile):undefined
+    if(!choice||choice===p.missile&&!(p.queued||selectedStore))say(p.rockets?'仅剩一种挂载':'没有可切换的挂载',760)
+    else{
+      selectedStore=choice;launchTap=false
+      say((p.flight&&choice!==p.missile?'下一组 · ':'挂载 · ')+missiles[choice].name,860)
+    }
+  }
+  if(id==='swapPod'){
+    const p=state.p[focus]
+    if(!hasPod(p.pack))say('未安装双岚吊舱',720)
+    else{
+      podToggle=!podToggle
+      say('主武器 · '+guns[podToggle===(p.gun!=='pod')?'pod':p.initialGun!].name,820)
+    }
+  }
+}
 function requestLaunch(){
   if(run.free||watching()||modal||!game||ending||loading)return
   const a=state.p[focus],b=state.p[1-focus]
-  if(a.rockets===0)say('导弹已耗尽',680)
+  if(a.rockets===0)say(kitCapacity(a)?'导弹已耗尽':'本局未携带导弹',680)
   else if(a.recycle>0)say('导弹装填中',550)
   else if(!inSight(a,b))say('对手不在视野内',720)
   else if(a.lock===missiles[a.missile].lock)launchTap=true
@@ -1270,14 +1333,18 @@ function manualInput():Action|null{
   const controller=active?flightPad.poll(navigator,input('padInvert').checked,deadZone()):undefined
   // Polling can see an unplug before the browser sends its disconnect event.
   if(active&&!padMode())return null
+  if(controller?.cycleStore)switchEquipment('cycleStore')
+  if(controller?.swapPod)switchEquipment('swapPod')
   if(controller?.missile)requestLaunch()
   if(controller?.flare)requestDecoy()
   const guide=controls.steer(self,manual,stick,follow,controller)
   autoFollow=controls.following
   const a:Action={...guide,flaps:flapToggle?!self.flaps:self.flaps,fire:shoot||tap||keyset.has('fire')||!!controller?.fire,gunAssist:input('gunAssist').checked,
-    missile:launchTap,flare:decoy,reload:refill,roll,zoom:keyset.has('zoom'),lowAssist:input('lowAssist').checked}
+    missile:launchTap,flare:decoy,reload:refill,zoom:keyset.has('zoom'),lowAssist:input('lowAssist').checked,
+    select:selectedStore,pod:podToggle?self.gun!=='pod':undefined}
+  selectedStore=undefined;podToggle=false
   flapToggle=false
-  roll=0;decoy=refill=tap=launchTap=false
+  decoy=refill=tap=launchTap=false
   return a
 }
 function checkInputs(){
@@ -1465,10 +1532,12 @@ function drag(e:PointerEvent){
 pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);drag(e)}
 pad.onpointermove=e=>{if(pad.hasPointerCapture(e.pointerId))drag(e)}
 pad.onlostpointercapture=()=>{stick=[0,0];pad.querySelector('span')!.style.transform=''}
-for(const id of ['tf','ta','tb','tm','td']){
+for(const id of ['tf','ta','tb','tm','td','tswap','tgroup']){
   const handle=(down:boolean)=>{
     if(id==='tm'){if(down)requestLaunch()}
     else if(id==='td'){if(down)requestDecoy()}
+    else if(id==='tgroup'){if(down)switchEquipment('cycleStore')}
+    else if(id==='tswap'){if(down)switchEquipment('swapPod')}
     else if(id==='tf'){shoot=down;if(down)tap=true}
     else if(id==='ta')track=down
     else if(down)keyset.add('boost')
@@ -1654,11 +1723,8 @@ function press(code:string,id:Binding){
   if(id==='fire')tap=true
   if(id==='flare')requestDecoy()
   if(id==='reload')refill=true
+  if(id==='cycleStore'||id==='swapPod')switchEquipment(id)
   if(id==='missile')requestLaunch()
-  if(id==='flipLeft'||id==='flipRight'){
-    if(manual)say('专家模式使用 '+labels.bankLeft+' / '+labels.bankRight+' 滚转')
-    else roll=id==='flipLeft'?-1:1
-  }
 }
 canvas.onpointerleave=()=>{
   if(!mouse.locked)for(const code of pressed.keys())if(code.startsWith('Mouse'))releaseKey(code)

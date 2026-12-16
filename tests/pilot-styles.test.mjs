@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
-import {bot,BRAIN,clone,create,HZ,sense,skyDist,step} from '../src/core.ts'
+import {bot,EDGE,BRAIN,clone,create,HZ,sense,skyDist,step} from '../src/core.ts'
 import {recordSight} from '../src/sight.ts'
 import {difficulties} from '../src/exhibition.ts'
 import {jetIds} from '../src/fleet.ts'
@@ -110,7 +110,7 @@ test('丢失视野后飞出原来的弯，见到对手或接近边界时立即�
   s.tick=30
   assert.equal(bot(sense(s,0),'hunter').right,0)
   const copy=clone(s)
-  copy.p[0].x=-6100
+  copy.p[0].x=900-EDGE
   assert.equal(bot(sense(copy,0),'hunter').leg,undefined)
   assert.ok(bot(sense(copy,0),'hunter').right>.5)
   b.x=-900

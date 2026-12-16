@@ -1,5 +1,6 @@
 import {arenas,arenaIds,type Arena} from './catalog.ts'
 import {climateBands} from './weather.ts'
+import {EDGE,CEILING} from './core.ts'
 
 declare const CARD_PHOTOS:Record<Arena,{photo:string,chart:string}>
 const artwork=CARD_PHOTOS
@@ -54,6 +55,7 @@ export function arenaPicker(confirm:(id:Arena)=>void){
     el('mapCount').textContent=ordinal(arenaIds.indexOf(id)+1)+'  /  '+ordinal(arenaIds.length)
     el('mapInfo').textContent=arenas[id].tag+'　 /　起飞 '+arenas[id].alt+' m　 /　云底 '+climateBands[id].base+' m'
     el('zonePrint').style.backgroundImage='url("'+artwork[id].chart+'")'
+    el('zonePrint').title='空域半径 '+EDGE/1000+' 公里 · 高度上限 '+CEILING+' 米'
   }
   const apply=()=>confirm(picked)
   el('useMap').onclick=apply

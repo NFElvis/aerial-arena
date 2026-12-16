@@ -30,7 +30,7 @@ test('旧配置和非法机型回退到隼影，直达链接可指定双方或�
   assert.deepEqual(create(false,32),create(false,32,{blue:{jet:'falcon'},red:{jet:'falcon'}}))
 })
 
-test('五架战机均可使用全部地图与装备，1200 种单方配置往返不丢失',()=>{
+test('五架战机均可使用全部地图与装备，1440 种单方配置往返不丢失',()=>{
   const combinations=new Set()
   for(const jet of jetIds)for(const map of arenaIds)for(const gun of gunIds)for(const missile of missileIds){
     const config={map,blue:{jet,gun,missile},red:mixed.red}
@@ -40,7 +40,7 @@ test('五架战机均可使用全部地图与装备，1200 种单方配置往返
     assert.equal(sense(s,1).other.jet,jet)
     combinations.add(JSON.stringify(setupOf(s)))
   }
-  assert.equal(combinations.size,1200)
+  assert.equal(combinations.size,1440)
 })
 
 test('机库数据对应实际飞行的极速、转向、专家滚转与加力时长',()=>{

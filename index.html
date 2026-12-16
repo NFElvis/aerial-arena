@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#061627">
-<title>苍穹竞技场 · 03 号机库 · 0.30.6</title>
+<title>苍穹竞技场 · 03 号机库 · 0.31.1</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23ff612d' d='M20 1 39 34 20 24 1 34Z'/%3E%3C/svg%3E">
 <style>/*STYLES*/</style>
 </head>
@@ -132,9 +132,10 @@
   </div>
   <div class="prepList">
     <div class="prepTabs" role="group" aria-label="整备项目">
-      <button id="chooseJet">战机</button><button id="chooseGun">机炮</button><button id="chooseMissile">导弹</button>
+      <button id="chooseJet">战机</button><button id="chooseGun">主武器</button><button id="chooseMissile">挂载</button>
     </div>
     <div id="prepChoices" role="group" aria-label="可选配置"></div>
+    <div id="packEditor" role="group" aria-label="混合挂载" hidden></div>
     <div id="compareSheet" hidden>
       <div class="sheetHead"><span>机型</span><span>速度<small>km/h</small></span><span>转向<small>°</small></span><span>滚转<small>°/s</small></span><span>加力<small>秒</small></span></div>
       <div id="fleetRows" role="group" aria-label="全机型性能，选择一行预览战机"></div>
@@ -150,6 +151,7 @@
   <div class="prepCaption" aria-live="polite">
     <div><strong id="prepTitle"></strong><span id="prepType"></span></div>
     <p id="prepNote"></p>
+    <small id="packShortcut"></small>
   </div>
   <div class="prepActions">
     <button id="inspectModel"><svg><use href="#cameraGlyph"/></svg>模型特写</button>
@@ -221,7 +223,7 @@
   <header><strong id="pickerTitle"></strong><button id="closePicker" aria-label="关闭选单"><svg viewBox="0 0 20 20"><path d="m5 5 10 10M5 15 15 5"/></svg></button></header>
   <div id="choices" role="menu" aria-labelledby="pickerTitle"></div>
 </aside>
-<div id="touch" hidden><div id="pad"><span></span></div><button id="tb">加速</button><button id="ta">跟随</button><button id="td">诱饵</button><button id="tm">导弹</button><button id="tf">机炮</button></div>
+<div id="touch" hidden><div id="pad"><span></span></div><button id="tb">加速</button><button id="ta">跟随</button><button id="td">诱饵</button><button id="tm">导弹</button><button id="tf">主武器</button><button id="tgroup">换组</button><button id="tswap">吊舱</button></div>
 </section>
 <div id="overlay" hidden>
 <div id="sortieArt" aria-hidden="true"></div>
@@ -334,7 +336,8 @@
 <p>受损时，看机况图上变色的部位。单侧机翼受损后急转更容易偏滚，尾翼受损会让抬头和偏航变慢。动力失效后还能用应急推力，无法加力。</p>
 <p>按 <b data-bind="camera"></b> 循环切换驾驶镜头。持续急转会掉速，过载读数变黄时适当放松操纵，或向上滚动滚轮补油。</p>
 <p>观战和回放时，点「视角」或按 <b data-bind="watchCamera"></b> 打开选单。「观察」可拖动画面环视、滚轮缩放、单击回正。「同框」可同时看两架飞机。按 <b data-bind="take"></b> 接管战机。</p>
-<p>设置里可开启机炮预瞄框。击毁对手获胜，超时按剩余机况判定。自由飞行触地后会重新升空。</p>
+<p>每架战机有 8 个通用槽，可混装或留空。驾驶时按 <b data-bind="cycleStore"></b> 切换挂载，带双岚时按 <b data-bind="swapPod"></b> 在吊舱和主武器间切换。观战时按 <b data-bind="focus"></b> 换机。</p>
+<p>设置里可开启主武器预瞄框。击毁对手获胜，超时按剩余机况判定。自由飞行触地后会重新升空。</p>
 </details>
 <button class="orange wide done">知道了</button>
 </section>
@@ -361,12 +364,12 @@
 <p class="row">鼠标灵敏度<input aria-label="鼠标灵敏度" id="sens" type="range" min="0.5" max="2" step="0.1" value="1"></p>
 <p class="row"><span>锁鼠原始输入<small>锁定时优先直接读取鼠标位移，减少系统加速的影响。下次锁定时生效，不支持时自动使用常规输入。</small></span><input type="checkbox" aria-label="锁鼠原始输入" id="rawMouse"></p>
 <div id="padOptions" hidden>
-<p class="row"><span>反转手柄俯仰<small>默认前推俯冲，后拉抬头。LB / RB 偏航，LT / RT 调速，长按 Y 看对手。</small></span><input type="checkbox" aria-label="反转手柄俯仰" id="padInvert"></p>
+<p class="row"><span>反转手柄俯仰<small>默认前推俯冲，后拉抬头。LB / RB 偏航，LT / RT 调速，长按 Y 看对手。方向键 → 换组，← 切换吊舱。</small></span><input type="checkbox" aria-label="反转手柄俯仰" id="padInvert"></p>
 <p class="row"><span>摇杆死区　<output id="deadValue">8%</output><small>放开摇杆后仍会转向时，适当调大。</small></span><input aria-label="摇杆死区" id="deadZone" type="range" min="2" max="30" step="1" value="8"></p>
 </div>
 <p class="row"><span>低空辅助<small>接近地面时辅助拉起，键盘接管或专家操控时暂停。桥体和楼群需自行避让。</small></span><input type="checkbox" aria-label="低空辅助" id="lowAssist"></p>
 <p class="row"><span>航迹指示<small>浅蓝色带翼小圆圈指向实际飞行方向。转弯或失速时，观察它与机头标记的偏差。</small></span><input type="checkbox" aria-label="航迹指示" id="flightPath"></p>
-<p class="row"><span>机炮提前量预瞄框<small>射程内显示琥珀色方框，虚线连接敌机。双岚显示两个点。仅作提示，仍需手动对准。</small></span><input type="checkbox" aria-label="机炮提前量预瞄框" id="gunAssist"></p>
+<p class="row"><span>主武器提前量预瞄框<small>射程内显示琥珀色方框，虚线连接敌机。双岚显示两个点。仅作提示，仍需手动对准。</small></span><input type="checkbox" aria-label="机炮提前量预瞄框" id="gunAssist"></p>
 </div>
 <div id="pictureGroup" hidden>
 <button class="wide" id="full" title="全屏 (N)"><svg><use href="#expand"/></svg>切换全屏</button>
@@ -448,7 +451,10 @@
 <h4>飞行和地形</h4>
 <p><code>self.jet / other.jet</code> 双方机型<br><code>self.y / self.z</code> 高度与纵向坐标（米）<br><code>self.speed / self.vy</code> 速度与升降率（米/秒）<br><code>self.pitch</code> 俯仰角（弧度）<br><code>self.stall / self.sustained</code> 失速程度与持续过载<br><code>clearance / terrainAhead</code> 离地高度与前方地面高度<br><code>obstacleAhead</code> 前方障碍或 null<br><code>time</code> 已过秒数</p>
 <h4>返回操作</h4>
-<p><code>right / up / thrust / roll</code> 取 −1 到 1<br><code>boost / flaps / fire</code> 取 true 或 false<br><code>missile / flare / reload</code> 导弹、诱饵、装填</p>
+<p><code>pointer</code> 可选的鼠标指向，包含 <code>right</code> 和 <code>up</code> 两个相对角度（弧度）。与手动轴分开使用。</p>
+<p><code>right / up / thrust / roll</code> 取 −1 到 1<br><code>boost / flaps / fire</code> 取 true 或 false<br><code>missile / flare / reload</code> 导弹、诱饵、装填<br><code>select</code> 选择编号 standard、swift 或 horizon<br><code>pod</code> true 切换到双岚，false 返回主武器</p>
+<h4>当前装备</h4>
+<p><code>loadout.remaining</code> 各组余量<br><code>loadout.selected / queued</code> 当前组与待切换组<br><code>loadout.pod</code> 已装备双岚<br><code>self.spareAmmo / spareReload</code> 另一弹仓的余量与装填帧数</p>
 <h4>对局状态</h4>
 <p><code>self.hitAge / other.hitAge</code> 距上次受损秒数<br><code>locked / incoming / inRange</code> 锁定、来袭、准星提示<br><code>linked / self.channel</code> 续引状态与剩余帧数<br><code>self.heat / self.charge</code> 热量与蓄能帧数<br><code>incomingRange</code> 最近来袭距离或 null</p>
 </aside></div>
@@ -509,7 +515,8 @@
 <div id="stats"></div>
 <button class="wide orange" id="practice" hidden>重飞我的战机</button>
 <div class="flex choices"><button class="retry">同开局重试</button><button id="otherSeed">换个开局</button></div>
-<div class="flex choices"><button id="reviewEnd">回看终场</button><button class="replayBtn">观看回放</button><button id="original" hidden>回看原局</button><button class="quit">返回大厅</button></div></div></section>
+<div class="flex choices"><button id="reviewEnd">回看终场</button><button class="replayBtn">观看回放</button><button id="original" hidden>回看原局</button><button class="quit">返回大厅</button></div></div>
+<section id="flightStory" aria-label="关键时刻" hidden></section></section>
 <section id="error" hidden><h2>飞行中断</h2><p id="errorText"></p><button class="wide quit">返回大厅</button></section>
 </article>
 </div>

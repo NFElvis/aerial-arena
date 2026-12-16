@@ -3,12 +3,17 @@ import {bot,sense,step,create,HZ,BRAIN,LIMIT} from '../src/core.ts'
 import {jetIds} from '../src/fleet.ts'
 import {installTrial,trialSets,trialSet} from './envelope/trials.mjs'
 import {compile} from '../src/brain.ts'
-import {arenaIds,gunIds,missileIds,fromLink} from '../src/catalog.ts'
+import {arenaIds,matchSetup} from '../src/catalog.ts'
+import {parsePack,primaryIds,specials} from '../src/payload.ts'
 const [a='examples/pilot.js',b='hunter',count='12',...flags]=process.argv.slice(2)
 const settings=new URLSearchParams()
-const supported={fleet:trialSets,map:arenaIds,jet:jetIds,red_jet:jetIds,gun:gunIds,missile:missileIds,red_gun:gunIds,red_missile:missileIds,physics:['realistic','classic']}
+const supported={fleet:trialSets,map:arenaIds,jet:jetIds,red_jet:jetIds,gun:primaryIds,missile:specials,red_gun:primaryIds,red_missile:specials,physics:['realistic','classic']}
 for(const flag of flags){
   const [key,value]=flag.replace(/^--/,'').split('=')
+  if(key==='pack'||key==='red_pack'){
+    if(!parsePack(value)||flag.split('=').length!==2)throw Error('无效的八格挂载 '+flag)
+    settings.set(key,parsePack(value));continue
+  }
   if(!Object.hasOwn(supported,key)||!supported[key].includes(value))throw Error('地图、机型或挂载选项无效 '+flag)
   settings.set(key,value)
 }
@@ -17,7 +22,7 @@ const trial=trialSet(settings.get('fleet'))
 if(settings.get('physics')==='classic'&&settings.has('fleet'))
   throw Error('机体性能组只适用于拟真飞行')
 installTrial(trial)
-const setup=fromLink(settings)
+const setup=matchSetup(settings)
 const wins=[0,0,0],n=Number(count)
 if(!Number.isInteger(n)||n<1||n>10000) throw Error('对局数应在 1 到 10000 之间')
 async function load(name){

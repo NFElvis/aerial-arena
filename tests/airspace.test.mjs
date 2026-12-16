@@ -24,7 +24,7 @@ function exit(jet,speed,y,slope,offset){
   return s
 }
 test('逐电同时冲出高度和半径时，航迹安全就交还鼠标和键盘，油门不回中',()=>{
-  for(const [y,slope] of [[3600,.38],[3800,.7]]){
+  for(const [y,slope] of [[CEILING-50,.38],[CEILING+150,.7]]){
     const s=exit('volt',380,y,slope,0),a=s.p[0],c=new FlightControls()
     c.lever=1
     c.pointer(a,120,0,720,1,0,false)
@@ -118,9 +118,9 @@ test('横向轻推先用方向舵，两种模式五机均对称，拟真侧倾�
 })
 test('内置飞行员按实际转过的弧度打破僵局，贴边向内时也可以拉开',()=>{
   const s=create(false,1,{physics,blue:{jet:'volt'}})
-  Object.assign(s.p[0],{x:6500,y:1100,z:0,yaw:Math.PI/2,turnArc:5,straightTime:0})
+  Object.assign(s.p[0],{x:EDGE-500,y:1100,z:0,yaw:Math.PI/2,turnArc:5,straightTime:0})
   trimStart(s.p[0])
-  Object.assign(s.p[1],{x:6600,y:1100,z:700})
+  Object.assign(s.p[1],{x:EDGE-400,y:1100,z:700})
   const o=sense(s,0),split=bot(o,'ace')
   assert.equal(split.thrust,1)
   assert.equal(split.right,0)
