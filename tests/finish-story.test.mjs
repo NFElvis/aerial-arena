@@ -12,23 +12,25 @@ import {Effects} from '../src/effects.ts'
 import {Wreckage} from '../src/wreckage.ts'
 import {fleet} from '../src/fleet.ts'
 
-function film(map,seed){
-  const frames=exhibition(seed,configure({map,physics:'realistic'})),last=frames.at(-1)
+function film(map,seed,blue='falcon',pilots){
+  const setup=configure({map,physics:'realistic',blue:{jet:blue},red:{jet:'falcon'}})
+  const frames=exhibition(seed,setup,pilots),last=frames.at(-1)
   const plan=endingPlan(last,0,null,frames)
   return {frames,last,plan,path:plan.paths?.[plan.subject]}
 }
 
 test('相同的末帧机况按实际损伤选结局，贴身追击在接触后再切近景',()=>{
-  const city=film('city',7),pillars=film('pillars',9),glide=film('coast',5)
-  for(const {frames,plan} of [city,pillars,glide]){
+  // Current pilot inputs, same three outcomes from two points of health.
+  const spiral=film('fjord',3),burn=film('coast',0),glide=film('coast',1)
+  for(const {frames,plan} of [spiral,burn,glide]){
     assert.equal(frames.at(-2).p[plan.subject].life,2)
     assert.equal(plan.violent,false)
     assert.equal(plan.route,undefined)
   }
-  assert.equal(city.path.kind,'spiral')
-  assert.equal(pillars.path.kind,'burn')
+  assert.equal(spiral.path.kind,'spiral')
+  assert.equal(burn.path.kind,'burn')
   assert.equal(glide.path.kind,'glide')
-  const {plan}=city
+  const {plan}=spiral
   assert.equal(director(plan,plan.pre,10).film.cut,'shoulder')
   assert.equal(director(plan,plan.pre+.29,10).film.cut,'detail')
   assert.equal(director(plan,plan.hero,10).id,plan.winner)
@@ -60,7 +62,7 @@ test('残血擦翼沿原方向滑坠，严重正撞才解体，双方出局时�
 })
 
 test('单侧折断时只有受损侧离开机身，回拨到分离前后都不改动原局',()=>{
-  const {path,last,plan}=film('coast',9),before=structuredClone(last)
+  const {path,last,plan}=film('fjord',2,'wisp',['hunter','hunter']),before=structuredClone(last)
   assert.equal(path.kind,'wing')
   assert.equal(path.side,1)
   const wreck=new Wreckage({model:path.origin.jet,skinPanels:[]})
@@ -85,7 +87,7 @@ test('单侧折断时只有受损侧离开机身，回拨到分离前后都不�
 })
 
 test('随行只读取连续记录，落点前保留活动物体，跳帧仍按顺序交代出发、接近与结果',()=>{
-  const {frames,last,plan}=film('coast',1)
+  const {frames,last,plan}=film('city',0)
   const r=plan.route
   assert.ok(r&&r.start<r.born&&r.born<r.entry)
   assert.equal(director(plan,0,10).film.cut,'shoulder')
@@ -143,7 +145,7 @@ test('随行、胜方掠过与反向观察均可回拨，窄屏和宽屏中主�
 })
 
 test('逆转只计算已录到的真实落后，平局、到时与过短片段不拼胜方飞越',()=>{
-  const {plan,last,frames}=film('fjord',0)
+  const {plan,last,frames}=film('fjord',0,'wisp',['ace','ace'])
   assert.equal(plan.deficit,28)
   assert.match(plan.closing,/曾落后 28 点.*72%/)
   const clipped=endingPlan(last,last.tick-18,null,frames)
@@ -158,7 +160,7 @@ test('逆转只计算已录到的真实落后，平局、到时与过短片段�
 })
 
 test('烟迹与飞散零件由同一时刻还原，反复拖动没有未来的残影',()=>{
-  const {plan,frames,last}=film('coast',1),before=structuredClone(last)
+  const {plan,frames,last}=film('coast',0),before=structuredClone(last)
   const fx=new Effects(new Scene()),cam=new PerspectiveCamera(45,16/9,.3,28000)
   const sample=t=>{
     const s=screenMatch(last,plan.paths,t)

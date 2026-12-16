@@ -114,6 +114,10 @@
 .sortiePlane:hover .arrowIcon{color:var(--hot)}
 .pilotSelectors fieldset{min-width:0;padding:0;border:0;margin:0 0 .8em}
 .pilotSelectors legend{padding:0 0 .56em;color:var(--team);font-size:.94em;letter-spacing:.085em}
+.pilotSelectors fieldset>small{display:block;min-height:1.45em;color:#e0e6ed;font:.86em/1.45 var(--sans);margin-top:.54em;text-wrap:pretty}
+@media(max-height:570px),(max-width:479px){
+  .pilotSelectors fieldset>small{font-size:11px;line-height:1.25;margin-top:.25em}
+}
 .pilotSelectors fieldset>div{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
 #panel .pilotSelectors label{display:grid;position:relative;place-items:center;align-content:center;gap:.1em;
   height:clamp(91px,14vh,166px);cursor:pointer;background:linear-gradient(180deg,#7189a022,#879eaf0a);

@@ -317,9 +317,25 @@ export class Sound{
     }
     this.tones.clear()
   }
+  private carryMusic=false
+  // End of simulation and end of presentation are separate events. An
+  // already running track can outlive the flight sounds and the results UI.
+  endScene(active:boolean){
+    if(this.library.waiting||this.library.playing&&!this.library.previewing)this.carryMusic=true
+    if(!active||!this.carryMusic)this.library.stop()
+    else if(!this.library.playing&&this.ctx){
+      this.wake()
+      this.library.flight()
+    }
+    this.stopEffects()
+  }
   mute(){
-    this.lastTick=-1
+    this.carryMusic=false
     this.library.stop()
+    this.stopEffects()
+  }
+  private stopEffects(){
+    this.lastTick=-1
     this.hangar.stop()
     if(!this.ctx)return
     const t=this.ctx.currentTime
@@ -330,6 +346,7 @@ export class Sound{
       fader.gain.setTargetAtTime(0,t,.015)
   }
   step(s:Match,id:Slot,inside=false,indicators?:CockpitIndicators){
+    this.carryMusic=false
     const c=this.ctx
     if(!c)return
     if(this.lastTick<0)this.wake()

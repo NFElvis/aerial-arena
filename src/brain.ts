@@ -4,7 +4,7 @@ import type {Action,Observation} from './core.ts'
 
 const engine=()=>newQuickJSWASMModuleFromVariant((variant as any).default || variant)
 const axes=['right','up','thrust','roll','bankKey','rudder']
-const commands=[...axes,'bodyAxes','boost','fire','manual','level','lowAssist','missile','flare','reload']
+const commands=[...axes,'bodyAxes','boost','flaps','fire','manual','level','lowAssist','missile','flare','reload']
 let modulePromise:ReturnType<typeof engine>|undefined
 export async function compile(source:string) {
   if(source.length>32768) throw new Error('代码最多 32768 个字符')

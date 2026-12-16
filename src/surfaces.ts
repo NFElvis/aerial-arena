@@ -9,7 +9,7 @@ import {sectionAt,tails,ravenForeplane,fins} from './planform.ts'
 type Kind='inner'|'aileron'|'stabilator'|'canard'|'rudder'
 type Point=(span:number,chord:number,face:number)=>Pt
 export type Surface={kind:Kind,side:number,pivot:T.Vector3,axis:T.Vector3,geometry:T.BufferGeometry}
-export type Deflection=Pick<Plane,'lift'|'turn'>&Partial<Pick<Plane,'load'|'rollInput'|'bank'|'manual'|'rudder'|'rollDir'|'rollTimer'|'spin'|'bodyTicks'|'rollHold'|'realistic'|'surfaceRoll'|'surfacePitch'|'surfaceYaw'>>
+export type Deflection=Pick<Plane,'lift'|'turn'>&Partial<Pick<Plane,'load'|'rollInput'|'bank'|'manual'|'rudder'|'rollDir'|'rollTimer'|'spin'|'bodyTicks'|'rollHold'|'realistic'|'surfaceRoll'|'surfacePitch'|'surfaceYaw'|'flapPosition'>>
 const lerp=T.MathUtils.lerp
 const horizontalCuts=[0,.012,.059,.142,.29,.435,.58,.73,.91,.982,1]
 const vector=(a:Pt)=>new T.Vector3(...a)
@@ -236,6 +236,7 @@ export class ControlRig extends T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>{
           damage=wing;break
         case 'inner':
           r=this.model==='volt'?-.436*pitch-.122*side*roll:this.model==='wisp'?-.31*pitch:.156*pitch-.067*side*roll
+            if(a.realistic)r+=.32*(a.flapPosition??0)
           damage=wing;break
         case 'stabilator':r=-.352*pitch-.097*side*roll;break
         case 'canard':r=.322*pitch+.071*side*roll;break

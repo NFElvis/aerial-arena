@@ -6,12 +6,17 @@ import {arenaIds} from '../src/catalog.ts'
 
 const levels={r:'rookie',h:'hunter',a:'ace'}
 const seconds=BRAIN/HZ
-export function review(map,seed,pair,swap,first=bot,second=bot,full=false){
-  const s=create(false,seed,{map,physics:'realistic'})
+export function review(map,seed,pair,swap,first=bot,second=bot,full=false,kits=[{},{}]){
+  const s=create(false,seed,{map,physics:'realistic',blue:kits[swap],red:kits[1-swap]})
   const inputs=[first,second],seat=[swap,1-swap]
   const previous=[0,0],arc=[0,0],history=[]
   let controls,last=0,circle=false,closest=0,close=0,far=0,quiet=0,collide=0
   const speed=[0,0],slow=[0,0],flick=[0,0],old=[0,0],edge=[0,0]
+  const roll=[0,0],stalled=[0,0],loaded=[0,0],flaps=[0,0]
+  const banked=[0,0],vertical=[0,0],reversals=[0,0],chatter=[0,0],starved=[0,0]
+  const lastBank=[0,0],lastSide=[0,0],lastFlip=[-1000,-1000]
+  const rollShake=[0,0],lastRoll=[0,0],rollSwap=[-1000,-1000]
+  let firstTouch=null,firstLoss=null,orbitWindows=0,closeSince=0,closeLull=0
   while(s.winner===null){
     if(s.tick%BRAIN===0){
       const obs=[sense(s,0),sense(s,1)]
@@ -22,6 +27,34 @@ export function review(map,seed,pair,swap,first=bot,second=bot,full=false){
         if(s.tick)arc[i]+=angle(heading-previous[i])
         previous[i]=heading
         speed[index]+=a.speed*3.6
+        roll[index]+=Math.abs(a.rollVelocity)*180/Math.PI
+        if(a.stalled)stalled[index]++
+        if(a.normalG>4)loaded[index]++
+        if(a.flapPosition>.1)flaps[index]++
+        if(Math.abs(a.rollVelocity)>.55){
+          if(lastRoll[index]*a.rollVelocity<0){
+            if(s.tick-rollSwap[index]<=.4*HZ)rollShake[index]++
+            rollSwap[index]=s.tick
+          }
+          lastRoll[index]=Math.sign(a.rollVelocity)
+        }
+        if(a.speed<95)starved[index]++
+        if(Math.abs(a.vy)>24)vertical[index]++
+        if(Math.abs(a.bank)>1.04)banked[index]++
+        // One roll from bank to opposite bank counts once. A pair of
+        // contrary stick commands inside 0.5 s is a different event.
+        const bank=-Math.sin(a.bank)
+        if(Math.abs(bank)>.64){
+          if(lastBank[index]*bank<0)reversals[index]++
+          lastBank[index]=Math.sign(bank)
+        }
+        if(Math.abs(c.right)>.66){
+          if(lastSide[index]*c.right<0){
+            if(s.tick-lastFlip[index]<=HZ*.5)chatter[index]++
+            lastFlip[index]=s.tick
+          }
+          lastSide[index]=Math.sign(c.right)
+        }
         if(a.speed<132)slow[index]++
         if(a.returnTurn||a.returnDive)edge[index]++
         if(c.right*old[i]<-.36)flick[index]++
@@ -30,6 +63,10 @@ export function review(map,seed,pair,swap,first=bot,second=bot,full=false){
       })
       // The referee can measure both paths even when neither pilot can.
       const distance=skyDist(...s.p),near=distance<2200
+      // A parallel weave may never complete a circle. Track uninterrupted
+      // time within 800 m without progress as a separate diagnostic.
+      if(distance>800)closeSince=s.tick+BRAIN
+      else closeLull=Math.max(closeLull,s.tick-Math.max(last,closeSince))
       if(s.tick>=15*HZ){
         if(near)close++
         if(distance>3500)far++
@@ -38,22 +75,24 @@ export function review(map,seed,pair,swap,first=bot,second=bot,full=false){
       const pos=s.tick/BRAIN%(25/seconds),past=history[pos]
       if(past&&near&&past.near&&s.tick-last>=25*HZ){
         const x=arc[0]-past.x,y=arc[1]-past.y
-        if(x*y>0&&Math.min(Math.abs(x),Math.abs(y))>=2*Math.PI)circle=true
+        if(x*y>0&&Math.min(Math.abs(x),Math.abs(y))>=2*Math.PI){circle=true;orbitWindows++}
       }
       history[pos]={near,x:arc[0],y:arc[1]}
     }
     const hp=s.p[0].life+s.p[1].life
     step(s,controls)
-    if(s.p[0].touchAge===0)collide++
+    if(s.collision?.tick===s.tick){collide++;firstTouch??=s.tick}
     if(s.p[0].life+s.p[1].life!==hp){
+      firstLoss??=s.tick
       quiet=Math.max(quiet,s.tick-last)
       last=s.tick
     }
   }
   return {map,seed,pair,swap,win:s.winner===2?2:seat[s.winner],ticks:s.tick,timeout:s.tick===LIMIT,
-    gap:Math.max(quiet,s.tick-last)/HZ,endGap:(s.tick-last)/HZ,circle,collide,
+    gap:Math.max(quiet,s.tick-last)/HZ,endGap:(s.tick-last)/HZ,closeLull:closeLull/HZ,circle,collide,
     crash:seat.map(i=>s.p[i].crashed),hp:seat.map(i=>s.p[i].life),
-    speed,slow,flick,edge,close,far,closest}
+    speed,slow,flick,edge,close,far,closest,firstTouch,firstLoss,orbitWindows,roll,stalled,loaded,flaps,
+    banked,vertical,reversals,chatter,rollShake,starved,jets:seat.map(i=>s.p[i].jet),reason:s.reason}
 }
 
 export function summary(rows){

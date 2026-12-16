@@ -163,9 +163,9 @@ test('30 秒低空试飞可重复生成，全程连续、真实穿桥，中途�
 test('精彩时刻按这一局的事件选取，能跳到对应一方且不混淆不同分支',()=>{
   const {turn,straight}=comparison()
   const a=highlights(turn,0),b=highlights(straight,0)
-  assert.equal(a.find(x=>x.label==='摆脱')?.focus,0)
+  assert.equal(a.find(x=>x.label==='机动')?.focus,0)
   assert.equal(b.find(x=>x.label==='命中')?.focus,1)
-  assert.ok(!b.some(x=>x.label==='摆脱'))
+  assert.ok(!b.some(x=>x.label==='机动'))
   assert.deepEqual(highlights(coastTour().frames,0),[])
 })
 

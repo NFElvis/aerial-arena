@@ -1,0 +1,900 @@
+{
+  "version": "0.30.2",
+  "primary": {
+    "baseline": {
+      "n": 1440,
+      "contact": 604,
+      "collisionEnd": 223,
+      "earlyContact": 510,
+      "crash": 4,
+      "time": 258,
+      "quietEnd": 133,
+      "orbit": 134,
+      "lull45": 413,
+      "draw": 139,
+      "sec": 80,
+      "near": 96.1,
+      "byJet": {
+        "falcon": {
+          "games": 576,
+          "score": 50.61,
+          "kmh": 593.61,
+          "roll": 34.53,
+          "stallPct": 3.67,
+          "loadPct": 39.76,
+          "flapPct": 0
+        },
+        "wisp": {
+          "games": 576,
+          "score": 47.31,
+          "kmh": 553.49,
+          "roll": 42.97,
+          "stallPct": 0.18,
+          "loadPct": 35.71,
+          "flapPct": 0
+        },
+        "volt": {
+          "games": 576,
+          "score": 52.52,
+          "kmh": 611.35,
+          "roll": 34.47,
+          "stallPct": 7.05,
+          "loadPct": 42.18,
+          "flapPct": 0
+        },
+        "orca": {
+          "games": 576,
+          "score": 48,
+          "kmh": 596.99,
+          "roll": 31.57,
+          "stallPct": 5.77,
+          "loadPct": 40.87,
+          "flapPct": 0
+        },
+        "raven": {
+          "games": 576,
+          "score": 51.56,
+          "kmh": 588.01,
+          "roll": 38.51,
+          "stallPct": 2.82,
+          "loadPct": 40.14,
+          "flapPct": 0
+        }
+      }
+    },
+    "ref301": {
+      "n": 1440,
+      "contact": 1,
+      "collisionEnd": 1,
+      "earlyContact": 0,
+      "crash": 1,
+      "time": 46,
+      "quietEnd": 13,
+      "orbit": 19,
+      "lull45": 185,
+      "draw": 22,
+      "sec": 72,
+      "near": 86.1,
+      "byJet": {
+        "falcon": {
+          "games": 576,
+          "score": 57.55,
+          "kmh": 635.08,
+          "roll": 27.56,
+          "stallPct": 1.39,
+          "loadPct": 53.46,
+          "flapPct": 0
+        },
+        "wisp": {
+          "games": 576,
+          "score": 61.46,
+          "kmh": 593.4,
+          "roll": 28.45,
+          "stallPct": 0.03,
+          "loadPct": 43.78,
+          "flapPct": 0
+        },
+        "volt": {
+          "games": 576,
+          "score": 35.33,
+          "kmh": 657.45,
+          "roll": 33.44,
+          "stallPct": 1.92,
+          "loadPct": 55.01,
+          "flapPct": 0
+        },
+        "orca": {
+          "games": 576,
+          "score": 48.96,
+          "kmh": 638.99,
+          "roll": 25.24,
+          "stallPct": 2.18,
+          "loadPct": 53.4,
+          "flapPct": 0
+        },
+        "raven": {
+          "games": 576,
+          "score": 46.7,
+          "kmh": 612.24,
+          "roll": 29.23,
+          "stallPct": 2.5,
+          "loadPct": 52.75,
+          "flapPct": 0
+        }
+      }
+    },
+    "releaseH": {
+      "n": 1440,
+      "contact": 1,
+      "collisionEnd": 1,
+      "earlyContact": 0,
+      "crash": 1,
+      "time": 39,
+      "quietEnd": 13,
+      "orbit": 17,
+      "lull45": 132,
+      "draw": 33,
+      "sec": 69.3,
+      "near": 86.5,
+      "byJet": {
+        "falcon": {
+          "games": 576,
+          "score": 55.9,
+          "kmh": 623.13,
+          "roll": 26.76,
+          "stallPct": 1.73,
+          "loadPct": 53.03,
+          "flapPct": 8.23
+        },
+        "wisp": {
+          "games": 576,
+          "score": 59.98,
+          "kmh": 586.64,
+          "roll": 29.32,
+          "stallPct": 0.02,
+          "loadPct": 43.85,
+          "flapPct": 4.96
+        },
+        "volt": {
+          "games": 576,
+          "score": 48,
+          "kmh": 647.11,
+          "roll": 31.34,
+          "stallPct": 1.68,
+          "loadPct": 52.76,
+          "flapPct": 7.11
+        },
+        "orca": {
+          "games": 576,
+          "score": 41.58,
+          "kmh": 630.14,
+          "roll": 24.98,
+          "stallPct": 2.2,
+          "loadPct": 52.92,
+          "flapPct": 7.33
+        },
+        "raven": {
+          "games": 576,
+          "score": 44.53,
+          "kmh": 602.43,
+          "roll": 28.6,
+          "stallPct": 2.5,
+          "loadPct": 52.02,
+          "flapPct": 6.07
+        }
+      }
+    }
+  },
+  "extra": {
+    "before": {
+      "aa": {
+        "n": 360,
+        "contact": 98,
+        "collisionEnd": 61,
+        "earlyContact": 87,
+        "crash": 0,
+        "time": 80,
+        "quietEnd": 41,
+        "orbit": 58,
+        "lull45": 108,
+        "draw": 42,
+        "sec": 81.9,
+        "near": 95.6
+      },
+      "rr": {
+        "n": 360,
+        "contact": 119,
+        "collisionEnd": 71,
+        "earlyContact": 48,
+        "crash": 34,
+        "time": 131,
+        "quietEnd": 119,
+        "orbit": 1,
+        "lull45": 172,
+        "draw": 82,
+        "sec": 96.2,
+        "near": 87.5
+      }
+    },
+    "after": {
+      "aa": {
+        "n": 360,
+        "contact": 0,
+        "collisionEnd": 0,
+        "earlyContact": 0,
+        "crash": 0,
+        "time": 9,
+        "quietEnd": 6,
+        "orbit": 8,
+        "lull45": 38,
+        "draw": 0,
+        "sec": 66.4,
+        "near": 87.8
+      },
+      "rr": {
+        "n": 360,
+        "contact": 0,
+        "collisionEnd": 0,
+        "earlyContact": 0,
+        "crash": 0,
+        "time": 80,
+        "quietEnd": 29,
+        "orbit": 3,
+        "close25": 30,
+        "lull45": 96,
+        "draw": 7,
+        "sec": 95.6,
+        "near": 91.2
+      }
+    }
+  },
+  "holdout": {
+    "seed": [
+      963,
+      964,
+      965
+    ],
+    "before": {
+      "hh": {
+        "n": 360,
+        "contact": 54,
+        "collisionEnd": 22,
+        "earlyContact": 14,
+        "crash": 4,
+        "time": 71,
+        "quietEnd": 33,
+        "orbit": 19,
+        "lull45": 107,
+        "draw": 9,
+        "sec": 89.7,
+        "near": 96.5
+      },
+      "aa": {
+        "n": 360,
+        "contact": 42,
+        "collisionEnd": 17,
+        "earlyContact": 13,
+        "crash": 3,
+        "time": 82,
+        "quietEnd": 48,
+        "orbit": 44,
+        "lull45": 125,
+        "draw": 7,
+        "sec": 93.1,
+        "near": 96.9
+      },
+      "rr": {
+        "n": 360,
+        "contact": 78,
+        "collisionEnd": 38,
+        "earlyContact": 27,
+        "crash": 92,
+        "time": 182,
+        "quietEnd": 163,
+        "orbit": 0,
+        "lull45": 256,
+        "draw": 53,
+        "sec": 118.7,
+        "near": 96.9
+      }
+    },
+    "after": {
+      "hh": {
+        "n": 360,
+        "contact": 0,
+        "collisionEnd": 0,
+        "earlyContact": 0,
+        "crash": 0,
+        "time": 10,
+        "quietEnd": 4,
+        "orbit": 1,
+        "lull45": 35,
+        "draw": 4,
+        "sec": 69.4,
+        "near": 86.8
+      },
+      "aa": {
+        "n": 360,
+        "contact": 0,
+        "collisionEnd": 0,
+        "earlyContact": 0,
+        "crash": 0,
+        "time": 6,
+        "quietEnd": 1,
+        "orbit": 8,
+        "lull45": 32,
+        "draw": 0,
+        "sec": 67.7,
+        "near": 89.9
+      },
+      "rr": {
+        "n": 360,
+        "contact": 0,
+        "collisionEnd": 0,
+        "earlyContact": 0,
+        "crash": 1,
+        "time": 102,
+        "quietEnd": 37,
+        "orbit": 4,
+        "close25": 45,
+        "lull45": 103,
+        "draw": 13,
+        "sec": 102.3,
+        "near": 89.7
+      }
+    },
+    "initialRookie": {
+      "n": 360,
+      "contact": 0,
+      "collisionEnd": 0,
+      "earlyContact": 0,
+      "crash": 0,
+      "time": 116,
+      "quietEnd": 50,
+      "orbit": 2,
+      "lull45": 126,
+      "draw": 15,
+      "sec": 104.5,
+      "near": 90
+    }
+  },
+  "mirrors": {
+    "hh": {
+      "n": 90,
+      "contact": 0,
+      "collisionEnd": 0,
+      "earlyContact": 0,
+      "crash": 0,
+      "time": 2,
+      "quietEnd": 0,
+      "orbit": 1,
+      "lull45": 11,
+      "draw": 6,
+      "sec": 67.1,
+      "near": 84.5
+    },
+    "aa": {
+      "n": 90,
+      "contact": 0,
+      "collisionEnd": 0,
+      "earlyContact": 0,
+      "crash": 0,
+      "time": 0,
+      "quietEnd": 0,
+      "orbit": 1,
+      "lull45": 6,
+      "draw": 0,
+      "sec": 72.4,
+      "near": 85.9
+    },
+    "rr": {
+      "n": 90,
+      "contact": 0,
+      "collisionEnd": 0,
+      "earlyContact": 0,
+      "crash": 0,
+      "time": 14,
+      "quietEnd": 8,
+      "orbit": 1,
+      "close25": 7,
+      "lull45": 20,
+      "draw": 3,
+      "sec": 91.6,
+      "near": 90
+    }
+  },
+  "mixed": {
+    "hr": {
+      "n": 120,
+      "contact": 0,
+      "collisionEnd": 0,
+      "earlyContact": 0,
+      "crash": 0,
+      "time": 12,
+      "quietEnd": 3,
+      "orbit": 1,
+      "close25": 4,
+      "lull45": 19,
+      "draw": 0,
+      "sec": 67.2,
+      "near": 91.3
+    },
+    "rh": {
+      "n": 120,
+      "contact": 0,
+      "collisionEnd": 0,
+      "earlyContact": 0,
+      "crash": 0,
+      "time": 8,
+      "quietEnd": 3,
+      "orbit": 0,
+      "close25": 7,
+      "lull45": 17,
+      "draw": 0,
+      "sec": 65.6,
+      "near": 95
+    },
+    "ar": {
+      "n": 120,
+      "contact": 0,
+      "collisionEnd": 0,
+      "earlyContact": 0,
+      "crash": 0,
+      "time": 1,
+      "quietEnd": 0,
+      "orbit": 0,
+      "close25": 1,
+      "lull45": 4,
+      "draw": 0,
+      "sec": 39.5,
+      "near": 88
+    },
+    "ra": {
+      "n": 120,
+      "contact": 0,
+      "collisionEnd": 0,
+      "earlyContact": 0,
+      "crash": 0,
+      "time": 4,
+      "quietEnd": 1,
+      "orbit": 1,
+      "close25": 2,
+      "lull45": 6,
+      "draw": 0,
+      "sec": 47.8,
+      "near": 87.6
+    },
+    "ah": {
+      "n": 120,
+      "contact": 0,
+      "collisionEnd": 0,
+      "earlyContact": 0,
+      "crash": 0,
+      "time": 3,
+      "quietEnd": 1,
+      "orbit": 1,
+      "lull45": 8,
+      "draw": 1,
+      "sec": 62.8,
+      "near": 90.1
+    },
+    "ha": {
+      "n": 120,
+      "contact": 0,
+      "collisionEnd": 0,
+      "earlyContact": 0,
+      "crash": 0,
+      "time": 2,
+      "quietEnd": 1,
+      "orbit": 3,
+      "lull45": 20,
+      "draw": 0,
+      "sec": 71.9,
+      "near": 89
+    }
+  },
+  "turnTrial": [
+    {
+      "jet": "falcon",
+      "kmh": 540,
+      "seconds": 0,
+      "s2": [
+        49.17,
+        545.36
+      ],
+      "s4": [
+        111.72,
+        532.67
+      ],
+      "s6": [
+        173.15,
+        523.79
+      ],
+      "peak": 8.62,
+      "stall": 0,
+      "half": null,
+      "deflection": 0
+    },
+    {
+      "jet": "falcon",
+      "kmh": 540,
+      "seconds": 2,
+      "s2": [
+        53.75,
+        498.52
+      ],
+      "s4": [
+        112.69,
+        496.66
+      ],
+      "s6": [
+        171.08,
+        500.12
+      ],
+      "peak": 10.02,
+      "stall": 0,
+      "half": null,
+      "deflection": 1
+    },
+    {
+      "jet": "falcon",
+      "kmh": 540,
+      "seconds": 6,
+      "s2": [
+        53.75,
+        498.52
+      ],
+      "s4": [
+        119.58,
+        445.7
+      ],
+      "s6": [
+        180.12,
+        419.06
+      ],
+      "peak": 10.02,
+      "stall": 0,
+      "half": 6,
+      "deflection": 1
+    },
+    {
+      "jet": "wisp",
+      "kmh": 540,
+      "seconds": 0,
+      "s2": [
+        56.09,
+        518.54
+      ],
+      "s4": [
+        125.12,
+        479.77
+      ],
+      "s6": [
+        197.32,
+        435.09
+      ],
+      "peak": 9.35,
+      "stall": 0,
+      "half": 5.53,
+      "deflection": 0
+    },
+    {
+      "jet": "wisp",
+      "kmh": 540,
+      "seconds": 2,
+      "s2": [
+        62.98,
+        462.37
+      ],
+      "s4": [
+        136.54,
+        413.11
+      ],
+      "s6": [
+        204.23,
+        387.97
+      ],
+      "peak": 10.44,
+      "stall": 0,
+      "half": 5.28,
+      "deflection": 1
+    },
+    {
+      "jet": "wisp",
+      "kmh": 540,
+      "seconds": 6,
+      "s2": [
+        62.98,
+        462.37
+      ],
+      "s4": [
+        143.63,
+        357.15
+      ],
+      "s6": [
+        209.79,
+        317.9
+      ],
+      "peak": 10.44,
+      "stall": 0,
+      "half": 5.07,
+      "deflection": 1
+    },
+    {
+      "jet": "volt",
+      "kmh": 540,
+      "seconds": 0,
+      "s2": [
+        48.26,
+        540.57
+      ],
+      "s4": [
+        108.26,
+        522.55
+      ],
+      "s6": [
+        167.08,
+        515
+      ],
+      "peak": 8.66,
+      "stall": 0,
+      "half": null,
+      "deflection": 0
+    },
+    {
+      "jet": "volt",
+      "kmh": 540,
+      "seconds": 2,
+      "s2": [
+        52.85,
+        493.68
+      ],
+      "s4": [
+        110.17,
+        499.07
+      ],
+      "s6": [
+        167.52,
+        505.62
+      ],
+      "peak": 10.06,
+      "stall": 0,
+      "half": null,
+      "deflection": 1
+    },
+    {
+      "jet": "volt",
+      "kmh": 540,
+      "seconds": 6,
+      "s2": [
+        52.85,
+        493.68
+      ],
+      "s4": [
+        116.56,
+        446.86
+      ],
+      "s6": [
+        176.41,
+        432.34
+      ],
+      "peak": 10.06,
+      "stall": 0,
+      "half": null,
+      "deflection": 1
+    },
+    {
+      "jet": "orca",
+      "kmh": 540,
+      "seconds": 0,
+      "s2": [
+        45.38,
+        554.11
+      ],
+      "s4": [
+        108.42,
+        548.97
+      ],
+      "s6": [
+        168.72,
+        550.15
+      ],
+      "peak": 8.94,
+      "stall": 0,
+      "half": null,
+      "deflection": 0
+    },
+    {
+      "jet": "orca",
+      "kmh": 540,
+      "seconds": 2,
+      "s2": [
+        47.15,
+        517.4
+      ],
+      "s4": [
+        109.16,
+        515.02
+      ],
+      "s6": [
+        170.39,
+        517.67
+      ],
+      "peak": 10.37,
+      "stall": 0,
+      "half": null,
+      "deflection": 1
+    },
+    {
+      "jet": "orca",
+      "kmh": 540,
+      "seconds": 6,
+      "s2": [
+        47.15,
+        517.4
+      ],
+      "s4": [
+        116.43,
+        462.33
+      ],
+      "s6": [
+        180.33,
+        431.27
+      ],
+      "peak": 10.37,
+      "stall": 0,
+      "half": 6,
+      "deflection": 1
+    },
+    {
+      "jet": "raven",
+      "kmh": 540,
+      "seconds": 0,
+      "s2": [
+        50.37,
+        533.32
+      ],
+      "s4": [
+        109.92,
+        514.96
+      ],
+      "s6": [
+        167.97,
+        503.2
+      ],
+      "peak": 8.34,
+      "stall": 0,
+      "half": null,
+      "deflection": 0
+    },
+    {
+      "jet": "raven",
+      "kmh": 540,
+      "seconds": 2,
+      "s2": [
+        55.67,
+        482.02
+      ],
+      "s4": [
+        111.37,
+        477.42
+      ],
+      "s6": [
+        166.46,
+        479.53
+      ],
+      "peak": 9.76,
+      "stall": 0,
+      "half": null,
+      "deflection": 1
+    },
+    {
+      "jet": "raven",
+      "kmh": 540,
+      "seconds": 6,
+      "s2": [
+        55.67,
+        482.02
+      ],
+      "s4": [
+        117.68,
+        428.63
+      ],
+      "s6": [
+        173.96,
+        405.59
+      ],
+      "peak": 9.76,
+      "stall": 0,
+      "half": null,
+      "deflection": 1
+    }
+  ],
+  "rookieWeave": {
+    "development": {
+      "before": {
+        "n": 360,
+        "contact": 0,
+        "collisionEnd": 0,
+        "earlyContact": 0,
+        "crash": 0,
+        "time": 97,
+        "quietEnd": 42,
+        "orbit": 3,
+        "close25": 60,
+        "lull45": 121,
+        "draw": 11,
+        "sec": 98.8,
+        "near": 91.5
+      },
+      "after": {
+        "n": 360,
+        "contact": 0,
+        "collisionEnd": 0,
+        "earlyContact": 0,
+        "crash": 0,
+        "time": 80,
+        "quietEnd": 29,
+        "orbit": 3,
+        "close25": 30,
+        "lull45": 96,
+        "draw": 7,
+        "sec": 95.6,
+        "near": 91.2
+      }
+    },
+    "validation": {
+      "seed": [
+        1131,
+        1132,
+        1133,
+        1134
+      ],
+      "baseline": {
+        "n": 480,
+        "contact": 108,
+        "collisionEnd": 66,
+        "earlyContact": 30,
+        "crash": 82,
+        "time": 160,
+        "quietEnd": 137,
+        "orbit": 1,
+        "close25": 99,
+        "lull45": 222,
+        "draw": 72,
+        "sec": 95.5,
+        "near": 93.9
+      },
+      "before": {
+        "n": 480,
+        "contact": 0,
+        "collisionEnd": 0,
+        "earlyContact": 0,
+        "crash": 0,
+        "time": 124,
+        "quietEnd": 58,
+        "orbit": 10,
+        "close25": 65,
+        "lull45": 151,
+        "draw": 15,
+        "sec": 95.3,
+        "near": 90.2
+      },
+      "after": {
+        "n": 480,
+        "contact": 0,
+        "collisionEnd": 0,
+        "earlyContact": 0,
+        "crash": 0,
+        "time": 102,
+        "quietEnd": 46,
+        "orbit": 10,
+        "close25": 37,
+        "lull45": 135,
+        "draw": 15,
+        "sec": 92.6,
+        "near": 89.6
+      }
+    }
+  }
+}

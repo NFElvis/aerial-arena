@@ -6,6 +6,7 @@ import {fleet} from './fleet.ts'
 import {airframes,densityRatio,soundSpeed,surfaceMoment} from './airdata.ts'
 import {bendVelocity,exportPose,rotateBody} from './rigidBody.ts'
 import {thrustFraction,wingBias} from './damage.ts'
+import {moveFlaps} from './flaps.ts'
 
 const g=9.80665,rad=Math.PI/180
 const clip=(v:number,lo=-1,hi=1)=>Math.max(lo,Math.min(hi,v))
@@ -19,6 +20,7 @@ function smooth(x:number){
 // momentum, stall latch, roll request and load history needed at takeover.
 export const aeroRest={
   realistic:false,alpha:0,beta:0,normalG:1,rollVelocity:0,pitchVelocity:0,yawVelocity:0,
+  flaps:false,flapPosition:0,
   stalled:false,rollRemaining:0,axialRoll:0,turnArc:0,straightTime:0,recentTurn:0,
   // Null follows the public turn history. After a completed break, count
   // only new curvature until both histories naturally expire together.
@@ -29,7 +31,7 @@ export const aeroRest={
 }
 export type AeroState=typeof aeroRest
 type Request={right:number,up:number,direct:boolean,level:boolean,bank:number,rudder:number,flip:number,
-  cursorLimit?:number,skyTarget:boolean,drop:number,sweep:number}
+  cursorLimit?:number,skyTarget:boolean,drop:number,sweep:number,flaps?:boolean}
 const liftSlope=4.85,liftAtZero=.12,critical=16*rad
 const incidenceGain=6.7,yawDamping=6.2,rudderRate=.48,sideSlope=1.9
 function controlTravel(a:Plane){
@@ -42,11 +44,16 @@ function loading(a:Plane){
 function pressurePerMass(a:Plane,v:number){
   return .6125*densityRatio(a.y)*v*v/loading(a)
 }
+// Both the instructor and force integration use the same changing wing.
+// Damage can still deprive the player of a usable inner surface.
+const flapLift=(a:Plane)=>a.flapPosition*(1-.64*a.wing)
 export function stallSpeed(a:Plane){
-  return Math.sqrt(g*loading(a)/(.6125*densityRatio(a.y)*(liftAtZero+liftSlope*critical)))
+  const flap=flapLift(a)
+  return Math.sqrt(g*loading(a)/(.6125*densityRatio(a.y)*(liftAtZero+.12*flap+(liftSlope+.6*flap)*critical)))
 }
 function trimAngle(a:Plane,v:number){
-  return clip((g/Math.max(1,pressurePerMass(a,v))-liftAtZero)/liftSlope,-.08,critical)
+  const flap=flapLift(a)
+  return clip((g/Math.max(1,pressurePerMass(a,v))-liftAtZero-.12*flap)/(liftSlope+.6*flap),-.08,critical)
 }
 export function trimStart(a:Plane){
   a.realistic=true
@@ -98,7 +105,7 @@ export function loadEnvelope(a:Plane){
   const fast=a.jet==='falcon'?smooth((a.speed-204)/65):0
   const structure=(1-.32*a.wing)*(1-.22*a.tail)*(1-.28*a.hull)
   return {
-    limit:(9.3+.8*(airframes[a.jet].pitch-1)+sprint+1.55*fast)*(1-.17*a.sustained)*structure,
+    limit:(9.3+.8*(airframes[a.jet].pitch-1)+sprint+1.55*fast+1.15*flapLift(a))*(1-.17*a.sustained)*structure,
     negative:-(3.75+1.15*fast)*(1-.12*a.sustained)*structure
   }
 }
@@ -484,9 +491,9 @@ function instructor(a:Plane,c:Request,dt:number){
 
 // Steady lift curves are fictional, with a gradual break past critical
 // incidence. The different stall entry/exit angles prevent warning chatter.
-function aerodynamics(alpha:number,beta:number,mach:number,damage:number,dragFactor:number){
+function aerodynamics(alpha:number,beta:number,mach:number,damage:number,dragFactor:number,flap:number){
   const abs=Math.abs(alpha),separation=smooth((abs-critical)/(13*rad))
-  const lift=(liftAtZero+liftSlope*clip(alpha,-critical,critical))*(1-.74*separation)
+  const lift=(liftAtZero+.12*flap+(liftSlope+.6*flap)*clip(alpha,-critical,critical))*(1-.74*separation)
     *clip((Math.PI*.5-abs)/.8,0,1)*Math.cos(beta)**2
   const wave=smooth((mach-.78)/.29)-.56*smooth((mach-1.07)/.38)
   const drag=.022+.018*wave+(.099*dragFactor)*lift*lift+.41*separation+
@@ -508,7 +515,8 @@ function integrate(a:Plane,q:Quaternion,velocity:Vector3,command:ReturnType<type
   const dynamic=.6125*density*velocity.lengthSq()
   const pressure=dynamic/loading(a)
   const mach=v/soundSpeed(a.y)
-  const {lift,drag}=aerodynamics(alpha,beta,mach,1.6*a.wing+.45*a.engine+.7*a.tail+1.9*a.hull,.72+.28*bodySpec.drag)
+  const flap=flapLift(a)
+  const {lift,drag}=aerodynamics(alpha,beta,mach,1.6*a.wing+.45*a.engine+.7*a.tail+1.9*a.hull,.72+.28*bodySpec.drag,flap)
   // During a pure axial roll the rudder and elevator share the support
   // load as the wings rotate. Both trim increments are limited by dynamic
   // pressure; a stalled or damaged aircraft can still sink. No pose reset.
@@ -518,7 +526,7 @@ function integrate(a:Plane,q:Quaternion,velocity:Vector3,command:ReturnType<type
   const cruise=trimAngle(a,v)
   const wingIncidence=cruise*Math.cos(a.bank)
   const finIncidence=-cruise*Math.sin(a.bank)
-  const pitchTrim=trim*clip(g*liftDir.y/Math.max(1,pressure)-liftAtZero-liftSlope*wingIncidence,-.42,.42)
+  const pitchTrim=trim*clip(g*liftDir.y/Math.max(1,pressure)-liftAtZero-.12*flap-(liftSlope+.6*flap)*wingIncidence,-.42,.42)
   const yawTrim=trim*clip(g*sideDir.y/Math.max(1,pressure)+sideSlope*finIncidence,-.22,.22)
   // A commanded pedal also bends the path while sideslip builds. Limit the
   // contribution at speed, and keep the same response for every pilot.
@@ -534,12 +542,13 @@ function integrate(a:Plane,q:Quaternion,velocity:Vector3,command:ReturnType<type
     ?(.055+.04*a.sustained)*smooth((v-182)/84)*smooth((Math.abs(normal)/g-3)/4)
     :bodySpec.pullDrag*smooth((Math.abs(normal)/g-4.5)/4.5)
   const brake=(a.returnTurn||a.returnDive)?.14*smooth((v-164)/112):0
-  const resistance=pressure*(drag+stores+pullDrag+brake+.002*a.rollInput**2+pedal*pedal+.065*(pitchTrim**2+yawTrim**2)+.11*smooth((v/spec.top-.96)/.29))
+  const flapDrag=a.flapPosition*(.032+.031*lift*lift)
+  const resistance=pressure*(drag+stores+pullDrag+brake+flapDrag+.002*a.rollInput**2+pedal*pedal+.065*(pitchTrim**2+yawTrim**2)+.11*smooth((v/spec.top-.96)/.29))
 
   // Track commanded incidence with a damped angular response. The feed-forward
   // terms follow the rotating velocity vector even at large bank angles.
   const authority=clip(pressure/37,0,1)
-  const incidence=clip((command.normal*g/Math.max(pressure,1)-liftAtZero-pitchTrim)/liftSlope,
+  const incidence=clip((command.normal*g/Math.max(pressure,1)-liftAtZero-.12*flap-pitchTrim)/(liftSlope+.6*flap),
     command.direct?-.32:-.23,command.direct?.363:critical-.009)
   const alongLift=normal+sa*thrust-g*liftDir.y
   const across=lateral+ca*sb*thrust-g*sideDir.y
@@ -572,6 +581,7 @@ function integrate(a:Plane,q:Quaternion,velocity:Vector3,command:ReturnType<type
 }
 
 export function advanceFlight(a:Plane,c:Request,dt:number){
+  moveFlaps(a,c.flaps===true,dt)
   const initial=a.speed
   const velocity=new Vector3(a.vx,a.vy,a.vz)
   const q=new Quaternion().setFromEuler(new Euler(a.pitch,a.yaw,a.bank,'YXZ'))

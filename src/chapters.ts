@@ -26,7 +26,7 @@ export function highlights(frames:Match[],from:number){
     const now=frames[i],prev=frames[i-1],range=skyDist(...now.p)
     if(range<distance){distance=range;pass=i}
     for(const j of [0,1] as const){
-      if(now.p[j].dodges>prev.p[j].dodges)dodge={at:i,label:'摆脱',focus:j}
+      if(now.p[j].dodges>prev.p[j].dodges)dodge={at:i,label:'机动',focus:j}
       const delta=prev.p[j].life-now.p[j].life
       if(delta>best&&!now.p[j].crashed){
         best=delta

@@ -7,7 +7,7 @@ export const sightRange=8000
 export const memorySeconds=4
 type Motion=Pick<Plane,'x'|'y'|'z'|'vx'|'vy'|'vz'>
 type Track=Motion&{arc:number,recent:number,straight:number}
-export type Sighting={tick:number,since:number,p:[Track,Track]}
+export type Sighting={tick:number,since:number,closeTicks:number,p:[Track,Track]}
 
 export function inSight(a:Plane,b:Plane){
   return (b.x-a.x)**2+(b.y-a.y)**2+(b.z-a.z)**2<=sightRange*sightRange&&openView(a,b)
@@ -57,7 +57,11 @@ export function recordSight(s:Match){
       }
     }
   }
-  s.sight={tick:s.tick,since:prev?.since??s.tick,p}
+  // A short interruption resets the continuous close-flight interval,
+  // even if a prior heading is still remembered.
+  const near=(a.x-b.x)**2+(a.y-b.y)**2+(a.z-b.z)**2<=800**2
+  const closeTicks=near?Math.min(60*HZ,(prev?.closeTicks??0)+1):0
+  s.sight={tick:s.tick,since:prev?.since??s.tick,closeTicks,p}
 }
 export function cloneSight(s:Sighting|null):Sighting|null{
   return s?{...s,p:[{...s.p[0]},{...s.p[1]}]}:null
@@ -78,12 +82,13 @@ export function observeRival(s:Match,id:Slot){
   const {map,jet,gun,missile,realistic,life,hitAge}=b
   const score={map,jet,gun,missile,realistic,life,hitAge}
   if(s.free||!inSight(s.p[0],s.p[1])){
-    return {visible:false as const,lastSeen:lastContact(s,id),observed:{arc:0,recent:0},
+    return {visible:false as const,lastSeen:lastContact(s,id),closeTime:0,observed:{arc:0,recent:0},
       other:{...score,x:null,y:null,z:null,vx:null,vy:null,vz:null,speed:null,
         yaw:null,pitch:null,bank:null,channel:null,rockets:null}}
   }
   const {x,y,z,vx,vy,vz,speed,yaw,pitch,bank,channel,rockets}=b
   const record=s.sight?.tick===s.tick?s.sight.p[1-id]:null
-  return {visible:true as const,lastSeen:null,observed:{arc:record?.arc??0,recent:record?.recent??0},
+  return {visible:true as const,lastSeen:null,closeTime:record?(s.sight?.closeTicks??0)/HZ:0,
+    observed:{arc:record?.arc??0,recent:record?.recent??0},
     other:{...score,x,y,z,vx,vy,vz,speed,yaw,pitch,bank,channel,rockets}}
 }

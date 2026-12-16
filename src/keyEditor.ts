@@ -133,6 +133,8 @@ export function updateGuide(map:Keymap,k:Keymap){
   byId('lockMouse').querySelector('kbd')!.textContent=k.lock
   byId('lockMouse').setAttribute('aria-keyshortcuts',k.lock)
   byId('mapBtn').title='双机全局视图 / 返回 ('+k.map+')'
+  byId('hideUI').title='隐藏界面 ('+k.hide+') · 再按一次或点画面恢复'
+  byId('hideUI').setAttribute('aria-keyshortcuts',k.hide)
   byId('full').title='全屏 ('+k.full+')'
   byId('previewKit').title='直接观看这套配置的对战，随时按 '+k.take+' 接管'
   for(const el of document.querySelectorAll<HTMLElement>('.sound'))el.title='切换声音 ('+k.audio+')'
@@ -140,6 +142,7 @@ export function updateGuide(map:Keymap,k:Keymap){
     ['俯冲 / 拉起',k.dive+' / '+k.pull],['左右滚转',k.bankLeft+' / '+k.bankRight],
     ['左右偏航',k.yawLeft+' / '+k.yawRight],['一键翻滚',k.flipLeft+' / '+k.flipRight],
     ['增加 / 减少油门',k.powerUp+' / '+k.powerDown],['推满加力 / 回正',k.boost+' / '+k.level],
+    ['收放机动襟翼',k.flaps],
     ['机炮 / 装填',k.fire+' / '+k.reload],['锁定后发射导弹',k.missile],
     ['放大 / 跟随',k.zoom+' / '+k.follow],['释放诱饵',k.flare],
     ['目标视角',k.targetView],

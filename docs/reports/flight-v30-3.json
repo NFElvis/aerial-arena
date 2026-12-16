@@ -1,0 +1,1179 @@
+{
+  "version": "0.30.3",
+  "reference": "0.30.2",
+  "normal": {
+    "before": {
+      "n": 1440,
+      "contact": 1,
+      "collisionEnd": 1,
+      "earlyContact": 0,
+      "crash": 1,
+      "time": 39,
+      "quietEnd": 13,
+      "orbit": 17,
+      "close25": 20,
+      "lull45": 132,
+      "draw": 33,
+      "sec": 69.3,
+      "near": 86.5,
+      "chatter": 515,
+      "shake": 1225,
+      "chatterEvents": 1466,
+      "shakeEvents": 10476,
+      "byJet": {
+        "falcon": {
+          "games": 576,
+          "score": 55.9,
+          "kmh": 623.13,
+          "roll": 26.76,
+          "stallPct": 1.73,
+          "loadPct": 53.03,
+          "flapPct": 8.23,
+          "bankPct": 51.85,
+          "verticalPct": 18.22,
+          "starvedPct": 0.16,
+          "reversalsPerMin": 4.84,
+          "chatterPerMin": 0.41,
+          "shakePerMin": 3.07
+        },
+        "wisp": {
+          "games": 576,
+          "score": 59.98,
+          "kmh": 586.64,
+          "roll": 29.32,
+          "stallPct": 0.02,
+          "loadPct": 43.85,
+          "flapPct": 4.96,
+          "bankPct": 42.61,
+          "verticalPct": 16.13,
+          "starvedPct": 0.38,
+          "reversalsPerMin": 4.66,
+          "chatterPerMin": 0.63,
+          "shakePerMin": 4.02
+        },
+        "volt": {
+          "games": 576,
+          "score": 48,
+          "kmh": 647.11,
+          "roll": 31.34,
+          "stallPct": 1.68,
+          "loadPct": 52.76,
+          "flapPct": 7.11,
+          "bankPct": 52.63,
+          "verticalPct": 20.33,
+          "starvedPct": 0.09,
+          "reversalsPerMin": 5.53,
+          "chatterPerMin": 0.42,
+          "shakePerMin": 3.66
+        },
+        "orca": {
+          "games": 576,
+          "score": 41.58,
+          "kmh": 630.14,
+          "roll": 24.98,
+          "stallPct": 2.2,
+          "loadPct": 52.92,
+          "flapPct": 7.33,
+          "bankPct": 52.27,
+          "verticalPct": 18.4,
+          "starvedPct": 0,
+          "reversalsPerMin": 4.49,
+          "chatterPerMin": 0.32,
+          "shakePerMin": 1.78
+        },
+        "raven": {
+          "games": 576,
+          "score": 44.53,
+          "kmh": 602.43,
+          "roll": 28.6,
+          "stallPct": 2.5,
+          "loadPct": 52.02,
+          "flapPct": 6.07,
+          "bankPct": 51.02,
+          "verticalPct": 18.23,
+          "starvedPct": 0.18,
+          "reversalsPerMin": 5.83,
+          "chatterPerMin": 0.42,
+          "shakePerMin": 3.17
+        }
+      }
+    },
+    "after": {
+      "n": 1440,
+      "contact": 0,
+      "collisionEnd": 0,
+      "earlyContact": 0,
+      "crash": 0,
+      "time": 25,
+      "quietEnd": 15,
+      "orbit": 13,
+      "close25": 3,
+      "lull45": 127,
+      "draw": 43,
+      "sec": 69.2,
+      "near": 83.2,
+      "chatter": 219,
+      "shake": 1125,
+      "chatterEvents": 448,
+      "shakeEvents": 7099,
+      "byJet": {
+        "falcon": {
+          "games": 576,
+          "score": 56.6,
+          "kmh": 630.72,
+          "roll": 27.32,
+          "stallPct": 0.83,
+          "loadPct": 53.55,
+          "flapPct": 8.62,
+          "bankPct": 52.87,
+          "verticalPct": 16.1,
+          "starvedPct": 0,
+          "reversalsPerMin": 4.92,
+          "chatterPerMin": 0.13,
+          "shakePerMin": 2.3
+        },
+        "wisp": {
+          "games": 576,
+          "score": 61.46,
+          "kmh": 589.38,
+          "roll": 29.08,
+          "stallPct": 0.01,
+          "loadPct": 43.74,
+          "flapPct": 5.09,
+          "bankPct": 42.87,
+          "verticalPct": 14.42,
+          "starvedPct": 0.4,
+          "reversalsPerMin": 4.89,
+          "chatterPerMin": 0.14,
+          "shakePerMin": 2.77
+        },
+        "volt": {
+          "games": 576,
+          "score": 44.44,
+          "kmh": 659.58,
+          "roll": 31.82,
+          "stallPct": 0.63,
+          "loadPct": 51.58,
+          "flapPct": 8.2,
+          "bankPct": 51.29,
+          "verticalPct": 16.59,
+          "starvedPct": 0,
+          "reversalsPerMin": 5.93,
+          "chatterPerMin": 0.1,
+          "shakePerMin": 1.61
+        },
+        "orca": {
+          "games": 576,
+          "score": 41.41,
+          "kmh": 636.37,
+          "roll": 24.85,
+          "stallPct": 0.67,
+          "loadPct": 52.63,
+          "flapPct": 7.93,
+          "bankPct": 52.41,
+          "verticalPct": 16.05,
+          "starvedPct": 0,
+          "reversalsPerMin": 4.51,
+          "chatterPerMin": 0.17,
+          "shakePerMin": 1.35
+        },
+        "raven": {
+          "games": 576,
+          "score": 46.09,
+          "kmh": 611.76,
+          "roll": 28.13,
+          "stallPct": 1.15,
+          "loadPct": 51.74,
+          "flapPct": 6.89,
+          "bankPct": 51.45,
+          "verticalPct": 15.63,
+          "starvedPct": 0.06,
+          "reversalsPerMin": 5.93,
+          "chatterPerMin": 0.14,
+          "shakePerMin": 2.77
+        }
+      }
+    }
+  },
+  "rookie": {
+    "before": {
+      "n": 360,
+      "contact": 0,
+      "collisionEnd": 0,
+      "earlyContact": 0,
+      "crash": 0,
+      "time": 80,
+      "quietEnd": 29,
+      "orbit": 3,
+      "close25": 30,
+      "lull45": 96,
+      "draw": 7,
+      "sec": 95.6,
+      "near": 91.2,
+      "chatter": 150,
+      "shake": 347,
+      "chatterEvents": 373,
+      "shakeEvents": 3895,
+      "byJet": {
+        "falcon": {
+          "games": 144,
+          "score": 57.99,
+          "kmh": 601.4,
+          "roll": 26.31,
+          "stallPct": 0.53,
+          "loadPct": 49.13,
+          "flapPct": 0,
+          "bankPct": 48.53,
+          "verticalPct": 18.7,
+          "starvedPct": 0,
+          "reversalsPerMin": 4.08,
+          "chatterPerMin": 0.3,
+          "shakePerMin": 3.72
+        },
+        "wisp": {
+          "games": 144,
+          "score": 33.33,
+          "kmh": 570.32,
+          "roll": 28.18,
+          "stallPct": 0.01,
+          "loadPct": 40.88,
+          "flapPct": 0,
+          "bankPct": 39.16,
+          "verticalPct": 17.57,
+          "starvedPct": 0.05,
+          "reversalsPerMin": 3.95,
+          "chatterPerMin": 0.39,
+          "shakePerMin": 3.6
+        },
+        "volt": {
+          "games": 144,
+          "score": 66.32,
+          "kmh": 613.33,
+          "roll": 30.71,
+          "stallPct": 1.73,
+          "loadPct": 49.95,
+          "flapPct": 0,
+          "bankPct": 51.02,
+          "verticalPct": 19.16,
+          "starvedPct": 0,
+          "reversalsPerMin": 4.21,
+          "chatterPerMin": 0.31,
+          "shakePerMin": 4.5
+        },
+        "orca": {
+          "games": 144,
+          "score": 47.92,
+          "kmh": 595.26,
+          "roll": 24.13,
+          "stallPct": 1.47,
+          "loadPct": 49.42,
+          "flapPct": 0,
+          "bankPct": 49.99,
+          "verticalPct": 17.09,
+          "starvedPct": 0,
+          "reversalsPerMin": 3.98,
+          "chatterPerMin": 0.29,
+          "shakePerMin": 1.73
+        },
+        "raven": {
+          "games": 144,
+          "score": 44.44,
+          "kmh": 587.41,
+          "roll": 28.38,
+          "stallPct": 0.96,
+          "loadPct": 48.16,
+          "flapPct": 0,
+          "bankPct": 47.44,
+          "verticalPct": 17.98,
+          "starvedPct": 0,
+          "reversalsPerMin": 4.61,
+          "chatterPerMin": 0.34,
+          "shakePerMin": 3.38
+        }
+      }
+    },
+    "after": {
+      "n": 360,
+      "contact": 0,
+      "collisionEnd": 0,
+      "earlyContact": 0,
+      "crash": 0,
+      "time": 48,
+      "quietEnd": 16,
+      "orbit": 2,
+      "close25": 19,
+      "lull45": 88,
+      "draw": 14,
+      "sec": 90.1,
+      "near": 86.3,
+      "chatter": 50,
+      "shake": 304,
+      "chatterEvents": 94,
+      "shakeEvents": 2503,
+      "byJet": {
+        "falcon": {
+          "games": 144,
+          "score": 52.43,
+          "kmh": 604.27,
+          "roll": 26.37,
+          "stallPct": 0.34,
+          "loadPct": 46.57,
+          "flapPct": 0,
+          "bankPct": 46.79,
+          "verticalPct": 13.87,
+          "starvedPct": 0,
+          "reversalsPerMin": 3.97,
+          "chatterPerMin": 0.07,
+          "shakePerMin": 2.91
+        },
+        "wisp": {
+          "games": 144,
+          "score": 40.28,
+          "kmh": 577.39,
+          "roll": 26.64,
+          "stallPct": 0,
+          "loadPct": 38.97,
+          "flapPct": 0,
+          "bankPct": 38.42,
+          "verticalPct": 11.61,
+          "starvedPct": 0,
+          "reversalsPerMin": 3.73,
+          "chatterPerMin": 0.11,
+          "shakePerMin": 2.47
+        },
+        "volt": {
+          "games": 144,
+          "score": 46.18,
+          "kmh": 618.82,
+          "roll": 29.53,
+          "stallPct": 0.45,
+          "loadPct": 47.56,
+          "flapPct": 0,
+          "bankPct": 48.62,
+          "verticalPct": 13.82,
+          "starvedPct": 0,
+          "reversalsPerMin": 4.07,
+          "chatterPerMin": 0.06,
+          "shakePerMin": 2.22
+        },
+        "orca": {
+          "games": 144,
+          "score": 56.6,
+          "kmh": 605.68,
+          "roll": 24.14,
+          "stallPct": 0.73,
+          "loadPct": 47.63,
+          "flapPct": 0,
+          "bankPct": 48.67,
+          "verticalPct": 11.99,
+          "starvedPct": 0,
+          "reversalsPerMin": 3.94,
+          "chatterPerMin": 0.04,
+          "shakePerMin": 1.25
+        },
+        "raven": {
+          "games": 144,
+          "score": 54.51,
+          "kmh": 595.92,
+          "roll": 28.34,
+          "stallPct": 0.35,
+          "loadPct": 47.05,
+          "flapPct": 0,
+          "bankPct": 47.65,
+          "verticalPct": 11.22,
+          "starvedPct": 0,
+          "reversalsPerMin": 4.49,
+          "chatterPerMin": 0.15,
+          "shakePerMin": 2.81
+        }
+      }
+    }
+  },
+  "ace": {
+    "before": {
+      "n": 360,
+      "contact": 0,
+      "collisionEnd": 0,
+      "earlyContact": 0,
+      "crash": 0,
+      "time": 9,
+      "quietEnd": 6,
+      "orbit": 8,
+      "close25": 2,
+      "lull45": 38,
+      "draw": 0,
+      "sec": 66.4,
+      "near": 87.8,
+      "chatter": 199,
+      "shake": 310,
+      "chatterEvents": 643,
+      "shakeEvents": 2653,
+      "byJet": {
+        "falcon": {
+          "games": 144,
+          "score": 68.75,
+          "kmh": 618.54,
+          "roll": 28.21,
+          "stallPct": 2.28,
+          "loadPct": 53.82,
+          "flapPct": 8.02,
+          "bankPct": 52.13,
+          "verticalPct": 20.13,
+          "starvedPct": 0,
+          "reversalsPerMin": 4.99,
+          "chatterPerMin": 0.74,
+          "shakePerMin": 2.92
+        },
+        "wisp": {
+          "games": 144,
+          "score": 44.44,
+          "kmh": 584.09,
+          "roll": 30.24,
+          "stallPct": 0,
+          "loadPct": 45.81,
+          "flapPct": 5.89,
+          "bankPct": 42.98,
+          "verticalPct": 19.92,
+          "starvedPct": 0,
+          "reversalsPerMin": 4.77,
+          "chatterPerMin": 0.69,
+          "shakePerMin": 3.17
+        },
+        "volt": {
+          "games": 144,
+          "score": 60.42,
+          "kmh": 639.08,
+          "roll": 34.85,
+          "stallPct": 2.88,
+          "loadPct": 53.98,
+          "flapPct": 7.3,
+          "bankPct": 53.6,
+          "verticalPct": 23.22,
+          "starvedPct": 0.09,
+          "reversalsPerMin": 5.61,
+          "chatterPerMin": 0.71,
+          "shakePerMin": 4.55
+        },
+        "orca": {
+          "games": 144,
+          "score": 36.81,
+          "kmh": 619.82,
+          "roll": 26.49,
+          "stallPct": 3.01,
+          "loadPct": 51.41,
+          "flapPct": 7.08,
+          "bankPct": 50.2,
+          "verticalPct": 19.95,
+          "starvedPct": 0,
+          "reversalsPerMin": 4.79,
+          "chatterPerMin": 0.92,
+          "shakePerMin": 1.52
+        },
+        "raven": {
+          "games": 144,
+          "score": 39.58,
+          "kmh": 602.85,
+          "roll": 32.27,
+          "stallPct": 3.56,
+          "loadPct": 54.05,
+          "flapPct": 6.96,
+          "bankPct": 51.72,
+          "verticalPct": 22.24,
+          "starvedPct": 0,
+          "reversalsPerMin": 6.22,
+          "chatterPerMin": 0.98,
+          "shakePerMin": 4.12
+        }
+      }
+    },
+    "after": {
+      "n": 360,
+      "contact": 0,
+      "collisionEnd": 0,
+      "earlyContact": 0,
+      "crash": 0,
+      "time": 5,
+      "quietEnd": 3,
+      "orbit": 2,
+      "close25": 0,
+      "lull45": 29,
+      "draw": 0,
+      "sec": 72.1,
+      "near": 84.9,
+      "chatter": 147,
+      "shake": 330,
+      "chatterEvents": 275,
+      "shakeEvents": 1605,
+      "byJet": {
+        "falcon": {
+          "games": 144,
+          "score": 70.83,
+          "kmh": 615.41,
+          "roll": 27.11,
+          "stallPct": 0.72,
+          "loadPct": 56.34,
+          "flapPct": 8.04,
+          "bankPct": 54.54,
+          "verticalPct": 22.47,
+          "starvedPct": 0,
+          "reversalsPerMin": 5.16,
+          "chatterPerMin": 0.26,
+          "shakePerMin": 1.95
+        },
+        "wisp": {
+          "games": 144,
+          "score": 48.61,
+          "kmh": 587.88,
+          "roll": 30.49,
+          "stallPct": 0,
+          "loadPct": 45.28,
+          "flapPct": 5.32,
+          "bankPct": 42.47,
+          "verticalPct": 20.24,
+          "starvedPct": 0,
+          "reversalsPerMin": 5.13,
+          "chatterPerMin": 0.14,
+          "shakePerMin": 2.19
+        },
+        "volt": {
+          "games": 144,
+          "score": 51.39,
+          "kmh": 641.1,
+          "roll": 33.64,
+          "stallPct": 2.4,
+          "loadPct": 56.69,
+          "flapPct": 10.3,
+          "bankPct": 54.92,
+          "verticalPct": 24.22,
+          "starvedPct": 0,
+          "reversalsPerMin": 6.31,
+          "chatterPerMin": 0.37,
+          "shakePerMin": 2.14
+        },
+        "orca": {
+          "games": 144,
+          "score": 46.53,
+          "kmh": 615.52,
+          "roll": 26.05,
+          "stallPct": 0.78,
+          "loadPct": 54.85,
+          "flapPct": 7.04,
+          "bankPct": 53.69,
+          "verticalPct": 23.14,
+          "starvedPct": 0,
+          "reversalsPerMin": 4.94,
+          "chatterPerMin": 0.62,
+          "shakePerMin": 1.11
+        },
+        "raven": {
+          "games": 144,
+          "score": 32.64,
+          "kmh": 603.56,
+          "roll": 32.97,
+          "stallPct": 2.06,
+          "loadPct": 55.31,
+          "flapPct": 6.86,
+          "bankPct": 52.93,
+          "verticalPct": 23.01,
+          "starvedPct": 0,
+          "reversalsPerMin": 6.39,
+          "chatterPerMin": 0.21,
+          "shakePerMin": 1.83
+        }
+      }
+    }
+  },
+  "fresh": {
+    "before": {
+      "n": 1080,
+      "contact": 0,
+      "collisionEnd": 0,
+      "earlyContact": 0,
+      "crash": 0,
+      "time": 79,
+      "quietEnd": 23,
+      "orbit": 11,
+      "close25": 39,
+      "lull45": 152,
+      "draw": 11,
+      "sec": 75.9,
+      "near": 89.9,
+      "chatter": 426,
+      "shake": 972,
+      "chatterEvents": 1180,
+      "shakeEvents": 8477,
+      "byJet": {
+        "falcon": {
+          "games": 432,
+          "score": 58.33,
+          "kmh": 611.51,
+          "roll": 27.19,
+          "stallPct": 1.52,
+          "loadPct": 51.63,
+          "flapPct": 4.33,
+          "bankPct": 50.35,
+          "verticalPct": 18.93,
+          "starvedPct": 0.03,
+          "reversalsPerMin": 4.62,
+          "chatterPerMin": 0.42,
+          "shakePerMin": 2.91
+        },
+        "wisp": {
+          "games": 432,
+          "score": 42.94,
+          "kmh": 578.64,
+          "roll": 29.55,
+          "stallPct": 0.02,
+          "loadPct": 42.9,
+          "flapPct": 2.92,
+          "bankPct": 40.85,
+          "verticalPct": 17.37,
+          "starvedPct": 0.18,
+          "reversalsPerMin": 4.62,
+          "chatterPerMin": 0.44,
+          "shakePerMin": 3.44
+        },
+        "volt": {
+          "games": 432,
+          "score": 55.44,
+          "kmh": 632.08,
+          "roll": 31.84,
+          "stallPct": 2.11,
+          "loadPct": 50.97,
+          "flapPct": 3.62,
+          "bankPct": 51.24,
+          "verticalPct": 21.54,
+          "starvedPct": 0.02,
+          "reversalsPerMin": 4.93,
+          "chatterPerMin": 0.44,
+          "shakePerMin": 4.09
+        },
+        "orca": {
+          "games": 432,
+          "score": 48.38,
+          "kmh": 612.68,
+          "roll": 24.97,
+          "stallPct": 2.1,
+          "loadPct": 51.07,
+          "flapPct": 3.91,
+          "bankPct": 50.74,
+          "verticalPct": 18.47,
+          "starvedPct": 0,
+          "reversalsPerMin": 4.38,
+          "chatterPerMin": 0.34,
+          "shakePerMin": 1.59
+        },
+        "raven": {
+          "games": 432,
+          "score": 44.91,
+          "kmh": 596.34,
+          "roll": 29.74,
+          "stallPct": 2.02,
+          "loadPct": 49.87,
+          "flapPct": 3.36,
+          "bankPct": 48.63,
+          "verticalPct": 19.24,
+          "starvedPct": 0.21,
+          "reversalsPerMin": 5.48,
+          "chatterPerMin": 0.52,
+          "shakePerMin": 3.34
+        }
+      }
+    },
+    "after": {
+      "n": 1080,
+      "contact": 1,
+      "collisionEnd": 0,
+      "earlyContact": 0,
+      "crash": 0,
+      "time": 61,
+      "quietEnd": 20,
+      "orbit": 9,
+      "close25": 12,
+      "lull45": 155,
+      "draw": 19,
+      "sec": 75.5,
+      "near": 85.7,
+      "chatter": 208,
+      "shake": 906,
+      "chatterEvents": 410,
+      "shakeEvents": 5702,
+      "byJet": {
+        "falcon": {
+          "games": 432,
+          "score": 58.33,
+          "kmh": 617.36,
+          "roll": 26.83,
+          "stallPct": 0.79,
+          "loadPct": 50.99,
+          "flapPct": 4.96,
+          "bankPct": 50.27,
+          "verticalPct": 16.47,
+          "starvedPct": 0,
+          "reversalsPerMin": 4.63,
+          "chatterPerMin": 0.15,
+          "shakePerMin": 2.45
+        },
+        "wisp": {
+          "games": 432,
+          "score": 47.69,
+          "kmh": 582.97,
+          "roll": 28.9,
+          "stallPct": 0,
+          "loadPct": 42.86,
+          "flapPct": 2.88,
+          "bankPct": 41.48,
+          "verticalPct": 14.76,
+          "starvedPct": 0,
+          "reversalsPerMin": 4.57,
+          "chatterPerMin": 0.11,
+          "shakePerMin": 2.35
+        },
+        "volt": {
+          "games": 432,
+          "score": 48.15,
+          "kmh": 638.74,
+          "roll": 31.95,
+          "stallPct": 1.12,
+          "loadPct": 50.82,
+          "flapPct": 5.29,
+          "bankPct": 50.63,
+          "verticalPct": 18.1,
+          "starvedPct": 0,
+          "reversalsPerMin": 5.3,
+          "chatterPerMin": 0.11,
+          "shakePerMin": 1.91
+        },
+        "orca": {
+          "games": 432,
+          "score": 46.88,
+          "kmh": 615.18,
+          "roll": 24.58,
+          "stallPct": 0.82,
+          "loadPct": 51.52,
+          "flapPct": 3.82,
+          "bankPct": 51.77,
+          "verticalPct": 15.91,
+          "starvedPct": 0,
+          "reversalsPerMin": 4.32,
+          "chatterPerMin": 0.21,
+          "shakePerMin": 1.18
+        },
+        "raven": {
+          "games": 432,
+          "score": 48.96,
+          "kmh": 603.13,
+          "roll": 29.27,
+          "stallPct": 1.08,
+          "loadPct": 49.81,
+          "flapPct": 3.91,
+          "bankPct": 49.56,
+          "verticalPct": 16.39,
+          "starvedPct": 0.02,
+          "reversalsPerMin": 5.48,
+          "chatterPerMin": 0.18,
+          "shakePerMin": 2.63
+        }
+      }
+    }
+  },
+  "styles": [
+    {
+      "jet": "falcon",
+      "level": "rookie",
+      "cross": {
+        "climb": 7.02,
+        "turn": 0.55,
+        "kmh": 706.78,
+        "flapSeconds": 0
+      },
+      "turn": {
+        "climb": 3.56,
+        "turn": 77.62,
+        "kmh": 626.59,
+        "flapSeconds": 0
+      }
+    },
+    {
+      "jet": "falcon",
+      "level": "hunter",
+      "cross": {
+        "climb": 11.86,
+        "turn": 0.69,
+        "kmh": 726.62,
+        "flapSeconds": 0
+      },
+      "turn": {
+        "climb": 4.6,
+        "turn": 93.2,
+        "kmh": 589.45,
+        "flapSeconds": 1.97
+      }
+    },
+    {
+      "jet": "falcon",
+      "level": "ace",
+      "cross": {
+        "climb": 99.41,
+        "turn": 0.98,
+        "kmh": 722.59,
+        "flapSeconds": 0
+      },
+      "turn": {
+        "climb": 4.84,
+        "turn": 95.68,
+        "kmh": 576.88,
+        "flapSeconds": 1.95
+      }
+    },
+    {
+      "jet": "wisp",
+      "level": "rookie",
+      "cross": {
+        "climb": 10.85,
+        "turn": 0.57,
+        "kmh": 684.27,
+        "flapSeconds": 0
+      },
+      "turn": {
+        "climb": 2.93,
+        "turn": 87.11,
+        "kmh": 595.98,
+        "flapSeconds": 0
+      }
+    },
+    {
+      "jet": "wisp",
+      "level": "hunter",
+      "cross": {
+        "climb": 16.11,
+        "turn": 0.59,
+        "kmh": 700.83,
+        "flapSeconds": 0
+      },
+      "turn": {
+        "climb": 3.63,
+        "turn": 97.01,
+        "kmh": 554.25,
+        "flapSeconds": 2.05
+      }
+    },
+    {
+      "jet": "wisp",
+      "level": "ace",
+      "cross": {
+        "climb": 96.05,
+        "turn": 0.86,
+        "kmh": 695.92,
+        "flapSeconds": 0
+      },
+      "turn": {
+        "climb": 3.82,
+        "turn": 96.72,
+        "kmh": 546.7,
+        "flapSeconds": 2.07
+      }
+    },
+    {
+      "jet": "volt",
+      "level": "rookie",
+      "cross": {
+        "climb": 6.83,
+        "turn": 0.56,
+        "kmh": 723.29,
+        "flapSeconds": 0
+      },
+      "turn": {
+        "climb": 2.05,
+        "turn": 84.53,
+        "kmh": 578.08,
+        "flapSeconds": 0
+      }
+    },
+    {
+      "jet": "volt",
+      "level": "hunter",
+      "cross": {
+        "climb": 12.57,
+        "turn": 0.8,
+        "kmh": 747.82,
+        "flapSeconds": 0
+      },
+      "turn": {
+        "climb": 2.95,
+        "turn": 95.57,
+        "kmh": 568.84,
+        "flapSeconds": 1.35
+      }
+    },
+    {
+      "jet": "volt",
+      "level": "ace",
+      "cross": {
+        "climb": 104.75,
+        "turn": 1.16,
+        "kmh": 745.92,
+        "flapSeconds": 0
+      },
+      "turn": {
+        "climb": 3.06,
+        "turn": 95.91,
+        "kmh": 552.28,
+        "flapSeconds": 1.59
+      }
+    },
+    {
+      "jet": "orca",
+      "level": "rookie",
+      "cross": {
+        "climb": 7.19,
+        "turn": 0.58,
+        "kmh": 701.99,
+        "flapSeconds": 0
+      },
+      "turn": {
+        "climb": 5.44,
+        "turn": 75.33,
+        "kmh": 637.82,
+        "flapSeconds": 0
+      }
+    },
+    {
+      "jet": "orca",
+      "level": "hunter",
+      "cross": {
+        "climb": 12.67,
+        "turn": 0.82,
+        "kmh": 720.27,
+        "flapSeconds": 0
+      },
+      "turn": {
+        "climb": 7.17,
+        "turn": 91.56,
+        "kmh": 600.75,
+        "flapSeconds": 1.99
+      }
+    },
+    {
+      "jet": "orca",
+      "level": "ace",
+      "cross": {
+        "climb": 98.03,
+        "turn": 1.18,
+        "kmh": 716.02,
+        "flapSeconds": 0
+      },
+      "turn": {
+        "climb": 7.8,
+        "turn": 94.84,
+        "kmh": 588.77,
+        "flapSeconds": 2.03
+      }
+    },
+    {
+      "jet": "raven",
+      "level": "rookie",
+      "cross": {
+        "climb": 6.74,
+        "turn": 0.6,
+        "kmh": 709.03,
+        "flapSeconds": 0
+      },
+      "turn": {
+        "climb": 2.53,
+        "turn": 83.2,
+        "kmh": 606.44,
+        "flapSeconds": 0
+      }
+    },
+    {
+      "jet": "raven",
+      "level": "hunter",
+      "cross": {
+        "climb": 12.27,
+        "turn": 0.8,
+        "kmh": 729.35,
+        "flapSeconds": 0
+      },
+      "turn": {
+        "climb": 3.31,
+        "turn": 95.54,
+        "kmh": 569.97,
+        "flapSeconds": 1.92
+      }
+    },
+    {
+      "jet": "raven",
+      "level": "ace",
+      "cross": {
+        "climb": 101.51,
+        "turn": 1.15,
+        "kmh": 725.16,
+        "flapSeconds": 0
+      },
+      "turn": {
+        "climb": 3.57,
+        "turn": 95.67,
+        "kmh": 557.51,
+        "flapSeconds": 1.94
+      }
+    }
+  ],
+  "mirrors": {
+    "rr": {
+      "n": 90,
+      "contact": 0,
+      "collisionEnd": 0,
+      "earlyContact": 0,
+      "crash": 0,
+      "time": 19,
+      "quietEnd": 5,
+      "orbit": 0,
+      "close25": 3,
+      "lull45": 21,
+      "draw": 10,
+      "sec": 91.7,
+      "near": 83.8,
+      "chatter": 10,
+      "shake": 71
+    },
+    "hh": {
+      "n": 90,
+      "contact": 0,
+      "collisionEnd": 0,
+      "earlyContact": 0,
+      "crash": 0,
+      "time": 1,
+      "quietEnd": 1,
+      "orbit": 2,
+      "close25": 1,
+      "lull45": 10,
+      "draw": 5,
+      "sec": 69.1,
+      "near": 80.1,
+      "chatter": 16,
+      "shake": 76
+    },
+    "aa": {
+      "n": 90,
+      "contact": 0,
+      "collisionEnd": 0,
+      "earlyContact": 0,
+      "crash": 0,
+      "time": 1,
+      "quietEnd": 1,
+      "orbit": 0,
+      "close25": 0,
+      "lull45": 13,
+      "draw": 0,
+      "sec": 80.2,
+      "near": 82.5,
+      "chatter": 28,
+      "shake": 85
+    }
+  },
+  "mixed": {
+    "hr": {
+      "n": 120,
+      "contact": 0,
+      "collisionEnd": 0,
+      "earlyContact": 0,
+      "crash": 0,
+      "time": 2,
+      "quietEnd": 0,
+      "orbit": 1,
+      "close25": 4,
+      "lull45": 10,
+      "draw": 0,
+      "sec": 66.3,
+      "near": 88.1,
+      "chatter": 22,
+      "shake": 96
+    },
+    "rh": {
+      "n": 120,
+      "contact": 0,
+      "collisionEnd": 0,
+      "earlyContact": 0,
+      "crash": 0,
+      "time": 7,
+      "quietEnd": 3,
+      "orbit": 0,
+      "close25": 5,
+      "lull45": 18,
+      "draw": 0,
+      "sec": 69.2,
+      "near": 86.7,
+      "chatter": 18,
+      "shake": 108
+    },
+    "ah": {
+      "n": 120,
+      "contact": 0,
+      "collisionEnd": 0,
+      "earlyContact": 0,
+      "crash": 0,
+      "time": 1,
+      "quietEnd": 0,
+      "orbit": 0,
+      "close25": 1,
+      "lull45": 6,
+      "draw": 0,
+      "sec": 55.8,
+      "near": 87.7,
+      "chatter": 28,
+      "shake": 109
+    },
+    "ha": {
+      "n": 120,
+      "contact": 0,
+      "collisionEnd": 0,
+      "earlyContact": 0,
+      "crash": 0,
+      "time": 5,
+      "quietEnd": 2,
+      "orbit": 1,
+      "close25": 0,
+      "lull45": 14,
+      "draw": 0,
+      "sec": 69.8,
+      "near": 86.2,
+      "chatter": 27,
+      "shake": 95
+    },
+    "ar": {
+      "n": 120,
+      "contact": 0,
+      "collisionEnd": 0,
+      "earlyContact": 0,
+      "crash": 0,
+      "time": 2,
+      "quietEnd": 1,
+      "orbit": 0,
+      "close25": 2,
+      "lull45": 5,
+      "draw": 0,
+      "sec": 52.7,
+      "near": 83.6,
+      "chatter": 24,
+      "shake": 93
+    },
+    "ra": {
+      "n": 120,
+      "contact": 0,
+      "collisionEnd": 0,
+      "earlyContact": 0,
+      "crash": 0,
+      "time": 5,
+      "quietEnd": 0,
+      "orbit": 0,
+      "close25": 2,
+      "lull45": 9,
+      "draw": 0,
+      "sec": 59.7,
+      "near": 85.9,
+      "chatter": 22,
+      "shake": 82
+    }
+  }
+}

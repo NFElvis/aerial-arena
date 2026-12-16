@@ -1,5 +1,4 @@
 import {CockpitAudio} from '../src/cockpitAudio.ts'
-import {archive} from '../src/archiveMusic.ts'
 import {create} from '../src/core.ts'
 import {gunIds,guns} from '../src/catalog.ts'
 import {Sound} from '../src/sound.ts'
@@ -189,13 +188,6 @@ async function check(){
   await renderEffects()
   await isolation()
   await sliders()
-  // Decode the public-domain archive directly into memory. No media
-  // element, playback, recording device or live output is involved.
-  const ctx=new OfflineAudioContext(1,1,24000)
-  const file=await ctx.decodeAudioData(await archive.file.arrayBuffer())
-  const level=peak(file.getChannelData(0))
-  if(Math.abs(file.duration-archive.duration)>.25||!(level>.01&&level<1.2))throw Error('历史录音校验失败')
-  log('内置历史录音　'+file.duration.toFixed(2)+' 秒　峰值 '+level.toFixed(3))
-  result.textContent=(spoken+10)+' 项检查通过'
+  result.textContent=(spoken+9)+' 项检查通过'
 }
 void check().catch(error=>{result.textContent='检查失败 '+String(error)})

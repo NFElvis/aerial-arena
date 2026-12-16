@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#061627">
-<title>苍穹竞技场 · 03 号机库 · 0.30.0</title>
+<title>苍穹竞技场 · 03 号机库 · 0.30.6</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23ff612d' d='M20 1 39 34 20 24 1 34Z'/%3E%3C/svg%3E">
 <style>/*STYLES*/</style>
 </head>
@@ -47,25 +47,58 @@
   </header>
   <section id="hangarMusic" aria-label="音乐栏">
     <div class="deckLine">
-      <button id="openDeck" aria-expanded="false" aria-controls="deckSettings" title="分别选择主界面和战斗音乐">
+      <button id="openDeck" aria-expanded="false" aria-controls="deckSettings" title="选择大厅和战斗音乐，导入本地音频">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4m4-9v14m4-11v8m4-13v18m4-12v6"/></svg>
-        <span><small id="deckState">主界面音乐</small><b id="deckTitle">读取曲库…</b></span>
+        <span><small id="deckState">大厅音乐</small><b id="deckTitle">读取曲库…</b></span>
       </button>
-      <button id="deckBack" aria-label="主界面上一首" title="上一首"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7z"/></svg></button>
-      <button id="deckPlay" aria-label="播放主界面音乐"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg></button>
-      <button id="deckNext" aria-label="主界面下一首" title="下一首"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7z"/></svg></button>
+      <button id="deckBack" aria-label="大厅上一首" title="上一首"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7z"/></svg></button>
+      <button id="deckPlay" aria-label="播放大厅音乐"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg></button>
+      <button id="deckNext" aria-label="大厅下一首" title="下一首"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7z"/></svg></button>
     </div>
     <div id="deckSettings" hidden>
-      <label for="lobbySong">主界面音乐</label>
-      <select id="lobbySong"></select>
-      <div><label for="lobbyLevel">音量 <output id="lobbyPercent"></output></label>
-        <input id="lobbyLevel" type="range" min="0" max="100" aria-label="主界面音乐音量"></div>
-      <label for="battleSong">战斗音乐 <small>飞行、观战和回放</small></label>
-      <select id="battleSong"></select>
-      <div><label for="battleLevel">音量 <output id="battlePercent"></output></label>
-        <input id="battleLevel" type="range" min="0" max="100" aria-label="战斗音乐音量"></div>
-      <div id="battleOrder"><label for="battleQueue">战斗时按顺序连播精选</label><input type="checkbox" id="battleQueue"></div>
-      <p id="deckNote" role="status"></p>
+      <div class="deckZone">
+        <div class="deckHeading"><label for="lobbySong">大厅音乐</label><small id="lobbyMeta"></small></div>
+        <select id="lobbySong"></select>
+        <div class="deckVolume"><label for="lobbyLevel">音量</label>
+          <input id="lobbyLevel" type="range" min="0" max="100" aria-label="大厅音乐音量"><output id="lobbyPercent" for="lobbyLevel"></output></div>
+        <label id="lobbyOrder" class="deckOrder" hidden><input type="checkbox" id="lobbyQueue" aria-label="大厅歌单连播">歌单连播</label>
+      </div>
+      <div class="deckZone">
+        <div class="deckHeading"><label for="battleSong">战斗音乐</label><small>飞行 · 观战 · 回放</small></div>
+        <select id="battleSong"></select>
+        <div id="battleControls">
+          <div class="deckTrack">
+            <small id="battleMeta"></small>
+            <div id="battleSteps">
+              <button id="prevPick" aria-label="战斗上一首" title="上一首"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+              <span id="pickPosition"></span>
+              <button id="nextPick" aria-label="战斗下一首" title="下一首"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+            </div>
+            <button id="musicPreview">试听 16 秒</button>
+          </div>
+          <div class="deckVolume"><label for="battleLevel">音量</label>
+            <input id="battleLevel" type="range" min="0" max="100" aria-label="战斗音乐音量"><output id="battlePercent" for="battleLevel"></output></div>
+          <label id="battleOrder" class="deckOrder" hidden><input type="checkbox" id="battleQueue" aria-label="战斗歌单连播">歌单连播</label>
+        </div>
+      </div>
+      <div class="deckZone">
+        <div class="deckActions">
+          <button id="addMusic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>导入本地音频</button>
+          <input type="file" multiple id="musicFiles" hidden>
+          <button id="deckReset" title="恢复大厅单曲和三首战斗轮播，保留音量">恢复默认配乐</button>
+        </div>
+        <p id="deckNote" role="status" hidden></p>
+        <details id="localTracks">
+          <summary><span id="songCount">已导入 0 / 16 首</span><span id="songSize"></span></summary>
+          <div id="importedSongs"></div>
+          <div id="confirmMusic" hidden>
+            <p id="removePrompt"></p>
+            <div class="deckActions"><button id="cancelMusic">取消</button><button id="removeCopy">确认移除</button></div>
+          </div>
+          <p>支持 MP3、M4A、WAV、FLAC、OGG 等。单首最多 32 MB、20 分钟。</p>
+          <p id="musicStorage"></p>
+        </details>
+      </div>
     </div>
   </section>
   <section class="launchMenu" aria-label="主菜单">
@@ -164,9 +197,26 @@
 <div id="comparison" hidden><span id="compareStatus"></span><button id="turnClip">机动</button><button id="slightClip">微调</button><button id="straightClip">直飞</button><button id="firstPulseClip" title="直飞途中较早释放一次诱饵">诱饵 A</button><button id="secondPulseClip" title="直飞途中较晚释放一次诱饵">诱饵 B</button><button id="inspectClip">看离机</button></div>
 <div id="scrub" hidden><span id="elapsed"></span><input type="range" min="0" max="1" value="0" aria-label="回放进度" id="slider"><span id="duration"></span></div>
 <div class="flex">
-<button id="toggle">暂停</button><button id="slow">1×</button><button id="cam" class="picker" aria-haspopup="menu" aria-controls="reviewMenu" aria-expanded="false">视角 · 追尾</button><button id="swapFlight" hidden>切换飞行</button><button id="escortBtn" hidden>切到伴飞</button><button id="focus">切换战机</button><button id="take" class="orange">接管战机</button><button id="backLive" hidden>返回现场</button>
+<button id="toggle">暂停</button>
+<div class="rateControls" role="group" aria-label="播放速度">
+  <button id="rateDown" aria-label="减速" title="减速">−</button>
+  <button id="rateNormal" title="恢复 1× 速度">1×</button>
+  <button id="rateUp" aria-label="加速" title="加速">＋</button>
+</div>
+<button id="cam" class="picker" aria-haspopup="menu" aria-controls="reviewMenu" aria-expanded="false">视角 · 追尾</button>
+<button id="openLayers" class="picker" aria-expanded="false" aria-controls="layerMenu" aria-haspopup="dialog">界面</button>
+<div class="reviewActions">
+  <button id="swapFlight" hidden>切换飞行</button><button id="escortBtn" hidden>切到伴飞</button><button id="focus">切换战机</button><button id="take" class="orange">接管战机</button><button id="backLive" hidden>返回现场</button>
 </div>
 </div>
+</div>
+<aside id="layerMenu" role="dialog" aria-labelledby="layerHeading" hidden>
+  <header><strong id="layerHeading">观战界面</strong><button id="closeLayers" aria-label="关闭界面选项"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M5 15 15 5"/></svg></button></header>
+  <div id="layerOptions"></div>
+  <div class="layerPresets"><button id="layers-all">全部显示</button><button id="layers-compact">精简观战</button><button id="layers-none">全部取消</button></div>
+  <button id="hideUI"><span>按 <kbd data-bind="hide"></kbd> 隐藏界面</span><small>再按一次或点画面恢复</small></button>
+  <p id="layerWarning" role="status" hidden>当前浏览器无法保存，设置仅本页有效。</p>
+</aside>
 <aside id="reviewMenu" hidden>
   <header><strong id="pickerTitle"></strong><button id="closePicker" aria-label="关闭选单"><svg viewBox="0 0 20 20"><path d="m5 5 10 10M5 15 15 5"/></svg></button></header>
   <div id="choices" role="menu" aria-labelledby="pickerTitle"></div>
@@ -185,17 +235,17 @@
       <div class="rivals" role="group" aria-label="对手难度">
       <button id="rookie" aria-pressed="true" aria-label="简单 雏燕" aria-describedby="rookieNote">
         <svg viewBox="0 0 64 64" aria-hidden="true" class="wingBadge"><path d="M3 10 18 15 27 28 26 21 32 17 39 20 35 23 37 27 48 15 61 10 46 32 38 35 44 51 32 42 20 51 26 35 18 32Z"/><path class="cut" d="m12 18 13 9-5-1Zm40 0-13 9 5-1Z"/></svg>
-        <span><b>简单</b><em>雏燕</em><small id="rookieNote">转向较缓，留给你更多修正时间。</small></span>
+        <span><b>简单</b><em>雏燕</em><small id="rookieNote"></small></span>
         <i aria-hidden="true"><u class="lit"></u><u></u><u></u></i>
       </button>
       <button id="hunter" aria-pressed="false" aria-label="普通 游隼" aria-describedby="hunterNote">
         <svg viewBox="0 0 64 64" aria-hidden="true" class="wingBadge"><path d="M3 14 26 18 36 12 51 17 60 27 48 25 41 29 33 41 18 51 22 37 5 31 19 29 1 22 23 25Z"/><path class="cut" d="m21 30 15-5-5 7-7 1 3-2Zm15-10 10 .5-4 3Z"/></svg>
-        <span><b>普通</b><em>游隼</em><small id="hunterNote">持续追逐，偶尔改变节奏。</small></span>
+        <span><b>普通</b><em>游隼</em><small id="hunterNote"></small></span>
         <i aria-hidden="true"><u class="lit"></u><u class="lit"></u><u></u></i>
       </button>
       <button id="ace" aria-pressed="false" aria-label="困难 夜枭" aria-describedby="aceNote">
         <svg viewBox="0 0 64 64" aria-hidden="true" class="wingBadge"><path d="m6 8 17 9 9-2 9 2L58 8l-4 16 4 7-9 13-17 11-17-11-9-13 4-7Z"/><path class="cut" d="m11 22 19 6-5 8-10-3Zm42 0-19 6 5 8 10-3ZM28 36l4-4 4 4-4 10Z"/><circle cx="22" cy="30" r="2"/><circle cx="42" cy="30" r="2"/></svg>
-        <span><b>困难</b><em>夜枭</em><small id="aceNote">更频繁地变向，接近时反应迅速。</small></span>
+        <span><b>困难</b><em>夜枭</em><small id="aceNote"></small></span>
         <i aria-hidden="true"><u class="lit"></u><u class="lit"></u><u class="lit"></u></i>
       </button>
       </div>
@@ -279,6 +329,7 @@
 <p>右上角显示「鼠标已锁定」后可连续转向。按 Esc 释放并暂停。窗口内先把鼠标移到中央或单击画面启用操控。开始操控后左键执行绑定动作，按 <b data-bind="lock"></b> 或点右上角「锁定鼠标」可重试锁定。</p>
 <p>移动鼠标控制空心圆，机头标记会追上它。按住 <b data-bind="dive"></b> 向机腹压杆，<b data-bind="pull"></b> 向座舱顶拉起。倒飞时拉起会向地面转。按住 <b data-bind="look"></b>、俯仰或偏航键时可移动鼠标环视。单独滚转仍可用鼠标指向。</p>
 <p>轻推鼠标可以微调机头，大幅横拉会先压翼再转弯。踩 <b data-bind="yawLeft"></b> / <b data-bind="yawRight"></b> 时机头先偏，实际航迹随后改变。浅蓝色小点和带翼圆圈都指向实际航迹，靠近机头时会与机头标记合并。</p>
+<p>按 <b data-bind="flaps"></b> 放下机动襟翼，再按收回。持续急转会更快掉速。速度超过 560 km/h 时逐渐限制展开，达到 820 km/h 时进入待放状态。</p>
 <p>对战时按住 <b data-bind="targetView"></b> 观察对手，按住 <b data-bind="follow"></b> 辅助转向。被地形遮挡时两者都会停止跟随。按住 <b data-bind="boost"></b> 临时推满油门，达到满油门后加力，松开回到预设档位。</p>
 <p>受损时，看机况图上变色的部位。单侧机翼受损后急转更容易偏滚，尾翼受损会让抬头和偏航变慢。动力失效后还能用应急推力，无法加力。</p>
 <p>按 <b data-bind="camera"></b> 循环切换驾驶镜头。持续急转会掉速，过载读数变黄时适当放松操纵，或向上滚动滚轮补油。</p>
@@ -318,7 +369,7 @@
 <p class="row"><span>机炮提前量预瞄框<small>射程内显示琥珀色方框，虚线连接敌机。双岚显示两个点。仅作提示，仍需手动对准。</small></span><input type="checkbox" aria-label="机炮提前量预瞄框" id="gunAssist"></p>
 </div>
 <div id="pictureGroup" hidden>
-<button class="wide" id="full" title="全屏 (F)"><svg><use href="#expand"/></svg>切换全屏</button>
+<button class="wide" id="full" title="全屏 (N)"><svg><use href="#expand"/></svg>切换全屏</button>
 <p class="row">渲染质量<select aria-label="渲染质量" id="quality"><option value="0">流畅</option><option value="1">均衡</option><option value="2">精细</option></select></p>
 <p class="row"><span>自适应画质<small>机库静置后开始转动或持续掉帧时，短暂降低三维分辨率。文字和仪表保持清晰。</small></span><input type="checkbox" aria-label="自适应画质" id="adaptive"></p>
 <p class="row"><span>凝结云与翼尖涡流<small>随速度、机动和湿度变化。流畅画质使用简化翼雾。</small></span><input type="checkbox" aria-label="凝结云与翼尖涡流" id="condensation"></p>
@@ -330,6 +381,7 @@
 <p class="row"><span>自动环视时居中<small>点「环视一周」时将飞机移到画面中央。手动拖动保持原构图。</small></span><input type="checkbox" aria-label="自动环视时居中" id="centerTour"></p>
 <p class="row">减少镜头晃动<input type="checkbox" aria-label="减少镜头晃动" id="stable"></p>
 <p class="row"><span>镜头动感　<output id="rideValue">100%</output><small>调整飞行时的追尾惯性、加速视野和气流颠簸。</small></span><input aria-label="镜头动感" id="ride" type="range" min="0" max="1.35" step="0.05" value="1"></p>
+<p class="row"><span>过载视野<small>持续拉起时边缘变暗，向下推时泛红。仅限自己驾驶，保留中央视野和仪表。</small></span><input type="checkbox" aria-label="过载视野" id="gEffects"></p>
 <p class="row"><span>近地动感<small>高速飞行时，视野边缘出现细小水汽和轻微拖影。</small></span><input type="checkbox" aria-label="近地动感" id="groundMotion"></p>
 </div>
 <div id="audioGroup" hidden>
@@ -344,53 +396,12 @@
 <div class="row"><span>引擎与风声 <output id="flightPercent"></output></span><input id="flightLevel" aria-label="引擎与风声" type="range" min="0" max="100"></div>
 <div class="row"><span>动作与碰撞 <output id="eventsPercent"></output></span><input id="eventsLevel" aria-label="动作与碰撞" type="range" min="0" max="100"></div>
 <div class="row"><span>座舱告警 <output id="alertsPercent"></output></span><input id="alertsLevel" aria-label="座舱告警音量" type="range" min="0" max="100"></div>
-<p>配乐音量在「本地曲库」里单独调节。</p>
+<p>配乐和本地音频可在大厅右上角的音乐栏管理。</p>
 <p>引擎录音由 <a href="https://commons.wikimedia.org/wiki/File:WWS_SaabJ35DDrakenstartengineandtaxiing.ogg" target="_blank" rel="noopener noreferrer">Work With Sounds / Torsten Nilsson</a> 提供，按 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0 署名许可</a> 剪辑、滤波并循环。</p>
 </details>
 </div>
-<button class="wide" id="musicOpen"><svg><use href="#sound"/></svg>本地曲库<span id="musicSummary">未启用</span><svg><use href="#arrow"/></svg></button>
 </div>
 <button class="orange wide done">完成</button></section>
-<section id="musicLibrary" hidden>
-<h2>本地曲库</h2>
-<div class="musicChoice">
-<select aria-label="当前曲目" id="musicChoice"></select>
-<div id="pickInfo" hidden>
-<div class="musicTop"><span>本机精选</span><span id="pickPosition"></span></div>
-<strong id="pickTitle"></strong>
-<div class="musicTop"><span id="pickSource"></span><button id="prevPick" aria-label="上一首">‹</button><button id="nextPick" aria-label="下一首">›</button></div>
-</div>
-<p id="archiveNote">瓦格纳 · 美国交响乐团历史录音，离线可播。经典飞行游戏《Gunship》片头也使用了这首作品。</p>
-<div class="musicActions"><span id="musicDuration"></span>
-<button id="musicPreview">试听 16 秒</button><button id="musicRemove">移除</button></div>
-<div id="confirmMusic" hidden><p>只移除浏览器里的曲库副本，原文件会保留。</p>
-<div class="musicActions"><button id="cancelMusic">取消</button><button id="removeCopy">确认移除</button></div></div>
-</div>
-<div class="row"><span>飞行和回放时播放音乐</span><input type="checkbox" id="flightMusic" aria-label="飞行和回放时播放音乐"></div>
-<div class="row" id="pickMode" hidden><span>精选顺序连播<small>关闭后循环当前一首。</small></span><input type="checkbox" id="musicSequence" aria-label="精选顺序连播"></div>
-<div class="row"><span>曲目音量　<output id="musicPercent"></output></span><input type="range" id="musicVolume" min="0" max="100" step="1" aria-label="曲目音量"></div>
-<p id="musicStatus" role="status"></p>
-<div class="musicFiles">
-<div class="musicTop"><strong id="songCount">手动导入 0 / 16 首</strong><span id="songSize">0 / 128 MB</span></div>
-<button class="wide" id="addMusic">＋ 导入本地音频</button>
-<input type="file" multiple id="musicFiles" hidden>
-<p>支持 MP3、M4A、WAV、OGG 等，单首最多 32 MB、20 分钟。精选曲目不占导入名额。</p>
-<p id="musicStorage"></p>
-</div>
-<details id="soundtrackPicks">
-<summary>空战游戏原声推荐<span>8 首 · 在线曲目页</span></summary>
-<p>点击后在新标签打开 Apple Music（苹果音乐）。游戏不自动联网或播放。已有本地音频可用上方按钮导入。</p>
-<a target="_blank" rel="noopener noreferrer" href="https://music.apple.com/us/song/1706249733"><b>Zero</b><span>皇牌空战 Zero · 单挑 ↗</span></a>
-<a target="_blank" rel="noopener noreferrer" href="https://music.apple.com/us/song/1542213891"><b>Kings</b><span>僚机计划 · 决胜局 ↗</span></a>
-<a target="_blank" rel="noopener noreferrer" href="https://music.apple.com/us/song/1674715037"><b>Waltz of the Tornado</b><span>战争雷霆 · 高速飞行 ↗</span></a>
-<a target="_blank" rel="noopener noreferrer" href="https://music.apple.com/us/song/1724895951"><b>Archange</b><span>皇牌空战 7 · 追逐 ↗</span></a>
-<a target="_blank" rel="noopener noreferrer" href="https://music.apple.com/us/song/1542212589"><b>Showdown</b><span>僚机计划 · 双机观战 ↗</span></a>
-<a target="_blank" rel="noopener noreferrer" href="https://music.apple.com/us/song/1724895965"><b>Daredevil</b><span>皇牌空战 7 · 逆转回放 ↗</span></a>
-<a target="_blank" rel="noopener noreferrer" href="https://music.apple.com/us/song/1706262617"><b>The Liberation of Gracemeria</b><span>皇牌空战 6 · 大场面 ↗</span></a>
-<a target="_blank" rel="noopener noreferrer" href="https://music.apple.com/us/song/1706256586"><b>The Unsung War</b><span>皇牌空战 5 · 终局 ↗</span></a>
-</details>
-<button class="wide done">返回游戏设置</button>
-</section>
 <section id="bindings" hidden>
 <h2>键位映射</h2>
 <div id="bindGroups" role="group" aria-label="操作分组"></div>
@@ -407,8 +418,8 @@
   <div class="missionBody">
     <div class="missionRail pilotSelectors">
       <h3>选择飞行员</h3>
-      <fieldset class="own" id="blue"><legend>蓝方飞行员</legend><div></div></fieldset>
-      <fieldset class="other" id="red"><legend>红方飞行员</legend><div></div></fieldset>
+      <fieldset class="own" id="blue"><legend>蓝方飞行员</legend><div></div><small id="blueStyle" aria-live="polite"></small></fieldset>
+      <fieldset class="other" id="red"><legend>红方飞行员</legend><div></div><small id="redStyle" aria-live="polite"></small></fieldset>
       <p>观战时按 <kbd data-bind="take"></kbd> 接管当前战机。</p>
     </div>
     <div class="missionScene">
@@ -437,7 +448,7 @@
 <h4>飞行和地形</h4>
 <p><code>self.jet / other.jet</code> 双方机型<br><code>self.y / self.z</code> 高度与纵向坐标（米）<br><code>self.speed / self.vy</code> 速度与升降率（米/秒）<br><code>self.pitch</code> 俯仰角（弧度）<br><code>self.stall / self.sustained</code> 失速程度与持续过载<br><code>clearance / terrainAhead</code> 离地高度与前方地面高度<br><code>obstacleAhead</code> 前方障碍或 null<br><code>time</code> 已过秒数</p>
 <h4>返回操作</h4>
-<p><code>right / up / thrust / roll</code> 取 −1 到 1<br><code>boost / fire</code> 取 true 或 false<br><code>missile / flare / reload</code> 导弹、诱饵、装填</p>
+<p><code>right / up / thrust / roll</code> 取 −1 到 1<br><code>boost / flaps / fire</code> 取 true 或 false<br><code>missile / flare / reload</code> 导弹、诱饵、装填</p>
 <h4>对局状态</h4>
 <p><code>self.hitAge / other.hitAge</code> 距上次受损秒数<br><code>locked / incoming / inRange</code> 锁定、来袭、准星提示<br><code>linked / self.channel</code> 续引状态与剩余帧数<br><code>self.heat / self.charge</code> 热量与蓄能帧数<br><code>incomingRange</code> 最近来袭距离或 null</p>
 </aside></div>
@@ -504,5 +515,6 @@
 </div>
 <div id="loading" hidden><div class="loadmark"><svg><use href="#mark"/></svg><span id="loadingName">正在进入云岬群岛</span></div></div>
 <div id="notice" hidden role="status"></div>
+<!--SOUNDTRACK-->
 <script>/*SCRIPT*/</script>
 </body></html>

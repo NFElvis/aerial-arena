@@ -20,17 +20,26 @@ export class LocalPlayback{
     this.media.loop=true;this.media.preload='auto'
     this.cue=Math.max(0,Math.min(45,song.duration*.22,song.duration-16.5))
     this.trim='trim' in song&&song.trim&&song.trim>0&&song.trim<=1?song.trim:1
-    this.url='key' in song?featuredURL(song.key):URL.createObjectURL(song.file)
+    this.url='key' in song?featuredURL(song.key,song.format,song.group!=='personal'):URL.createObjectURL(song.file)
     this.media.src=this.url
   }
-  play(offset:number,preview:boolean,ended:()=>void,failed:()=>void,advance?:()=>void){
+  sequence(advance?:()=>void){
+    const current=this.generation
+    const next=()=>{if(current===this.generation&&this.media.onended===next)advance?.()}
+    this.media.loop=!advance
+    this.media.onended=advance?next:null
+  }
+  play(offset:number,preview:boolean,ended:()=>void,failed:(error?:unknown)=>void,advance?:()=>void){
     const current=++this.generation
     window.clearTimeout(this.timer)
-    const fail=()=>{if(current===this.generation)failed()}
+    const fail=(error?:unknown)=>{
+      if(current!==this.generation)return
+      window.clearTimeout(this.timer)
+      failed(error)
+    }
     this.timer=window.setTimeout(fail,12000)
     this.media.onerror=fail
-    this.media.loop=!advance
-    this.media.onended=advance?()=>{if(current===this.generation)advance()}:null
+    this.sequence(advance)
     const amp=this.gate.gain,ctx=this.gate.context
     amp.cancelScheduledValues(ctx.currentTime);amp.setValueAtTime(0,ctx.currentTime)
     this.media.currentTime=preview?this.cue:offset
@@ -63,7 +72,7 @@ export class LocalPlayback{
   }
 }
 
-type PlaybackState='idle'|'preview'|'flight'|'error'
+type PlaybackState='idle'|'preview'|'flight'|'waiting'|'error'
 // One player, one selected browser-local file. The preview has its own
 // starting point and must never overwrite the position saved on pause.
 export class LibraryPlayer{
@@ -79,34 +88,53 @@ export class LibraryPlayer{
   changed:(status:PlaybackState)=>void=()=>{}
   get playing(){return this.state==='preview'||this.state==='flight'}
   get previewing(){return this.state==='preview'}
+  get waiting(){return this.state==='waiting'}
   connect(ctx:AudioContext,out:AudioNode){
     this.ctx=ctx
     this.gain=ctx.createGain()
     this.gain.gain.value=this.volume
     this.gain.connect(out)
+    ctx.addEventListener?.('statechange',()=>{
+      if(ctx===this.ctx&&ctx.state==='running')this.retry()
+    })
   }
   private set(status:PlaybackState){
     this.state=status
     this.changed(status)
   }
+  // Settlement screens have no flight ticks to start the next track.
+  private readonly next=()=>{this.advance?.();this.flight()}
   configure(song:Playable|undefined,enabled:boolean,percent:number,advance?:()=>void){
-    if(song!==this.selected||advance!==this.advance){
+    if(song!==this.selected){
       this.stop()
       this.stream?.dispose()
       this.stream=undefined
       this.selected=song
-      this.advance=advance
       this.offset=0
+    }
+    if(advance!==this.advance){
+      this.advance=advance
+      if(this.state==='flight')this.stream?.sequence(advance?this.next:undefined)
     }
     this.enabled=enabled
     this.volume=Number.isFinite(percent)?Math.min(100,Math.max(0,percent))/100:0
-    if(!this.volume||!enabled&&this.state==='flight')this.stop()
+    if(!this.volume||!enabled&&(this.state==='flight'||this.waiting))this.stop()
     if(this.gain&&this.ctx)this.gain.gain.setTargetAtTime(this.volume,this.ctx.currentTime,.035)
   }
   private start(preview:boolean){
     if(!this.selected||!this.volume)return
     if(!this.ctx||!this.gain){this.set('error');return}
-    const fail=()=>{
+    // A suspended context must not consume the first bars in silence.
+    if(!preview&&this.ctx.state==='suspended'){
+      this.set('waiting')
+      return
+    }
+    const fail=(error?:unknown)=>{
+      if(!preview&&error instanceof DOMException&&error.name==='NotAllowedError'){
+        this.stream?.stop()
+        this.set('waiting')
+        return
+      }
       this.stream?.dispose()
       this.stream=undefined
       this.set('error')
@@ -114,7 +142,7 @@ export class LibraryPlayer{
     try{
       this.stream??=new LocalPlayback(this.ctx,this.gain,this.selected)
       this.set(preview?'preview':'flight')
-      this.stream.play(this.offset,preview,()=>this.stop(),fail,preview?undefined:this.advance)
+      this.stream.play(this.offset,preview,()=>this.stop(),fail,!preview&&this.advance?this.next:undefined)
     }catch{fail()}
   }
   preview(){
@@ -125,6 +153,9 @@ export class LibraryPlayer{
     if(!this.enabled||!this.selected||!this.volume||this.state==='error')return
     if(this.previewing)this.stop()
     if(this.state==='idle')this.start(false)
+  }
+  retry(){
+    if(this.waiting&&this.enabled&&this.ctx?.state!=='suspended')this.start(false)
   }
   stop(){
     if(this.playing){

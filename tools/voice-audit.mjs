@@ -1,6 +1,6 @@
 // Build a standalone, silent browser test. It never loads the game or a
 // live audio context. Extract just the instrument readings from real frames.
-import {mkdir,readFile,writeFile} from 'node:fs/promises'
+import {mkdir,writeFile} from 'node:fs/promises'
 import {createServer} from 'node:http'
 import {build} from 'esbuild'
 import {configure} from '../src/catalog.ts'
@@ -31,13 +31,13 @@ const inputs={
 for(const [cue,lamps] of Object.entries(inputs)){
   if(!lamps[cue])throw Error('Refresh the reference frame for '+cue)
 }
-const [voices,recording,air,worker]=await Promise.all([
-  readVoices(),readFile('assets/archive-music/EDIS-SRP-0197-06.mp3'),flightAssets(),
+const [voices,air,worker]=await Promise.all([
+  readVoices(),flightAssets(),
   build({entryPoints:['src/effectWorker.ts'],bundle:true,write:false,target:'es2022',format:'iife',minify:true})
 ])
 const {outputFiles}=await build({
   entryPoints:['tools/voice-offline.ts'],bundle:true,write:false,target:'es2022',format:'iife',
-  define:{JET_BEDS:JSON.stringify(air),EFFECT_WORKER:JSON.stringify(worker.outputFiles[0].text),COCKPIT_VOICE:JSON.stringify(voices),AUDIT_INPUTS:JSON.stringify(inputs),EDIS_41877:JSON.stringify(recording.toString('base64'))}
+  define:{JET_BEDS:JSON.stringify(air),EFFECT_WORKER:JSON.stringify(worker.outputFiles[0].text),COCKPIT_VOICE:JSON.stringify(voices),AUDIT_INPUTS:JSON.stringify(inputs)}
 })
 const html='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>座舱语音静音检查</title>'+
   '<style>body{background:#0c1d30;color:#def;font:16px/1.6 system-ui;margin:6vh auto;max-width:680px}pre{line-height:1.8}</style>'+
