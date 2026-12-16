@@ -148,7 +148,13 @@ export function enamel(team:number,id:Airframe,scale=1){
     const sweep=stations.map(p=>W(p,.064))
     const edgeStations=stations.slice(id==='falcon'||id==='raven'?2:1)
     field([...edgeStations.map(p=>W(p,0)),...sweep.slice(stations.length-edgeStations.length).reverse()],primer+'88',169)
-    wingFlash(id,paint,W,field)
+    wingFlash(id,paint,W,field,{team,ink(points,colour){
+      // Readable team paint belongs to albedo only. Never bake one side's
+      // count or stripe shape into the shared roughness/height texture.
+      g.beginPath()
+      points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y))
+      g.closePath();g.fillStyle=colour;g.fill()
+    }})
     if(id==='wisp')field([W(.282,.084),W(.93,.083),W(.84,.17),W(.421,.138)],primer+'8a',167)
     if(id==='orca')wash([W(.47,.51),W(.571,.334),W(.717,.095),W(.773,.637),W(.644,.876),W(.541,.789)],primer,.286,22)
     field([W(.34,.73),W(.59,.74),W(.71,.98),W(.46,1)],'#e8eee916',149)
@@ -369,6 +375,20 @@ export function enamel(team:number,id:Airframe,scale=1){
     for(const t of [0,.18,.48,.52,.82,1])
       edge.addColorStop(t,t===0||t===1?shadow+'34':t<.2||t>.8?primer+'46':primer+'11')
     g.fillStyle=edge;g.fillRect(q.left-6,q.top-6,q.width+12,q.height+12)
+    // Uneven satin strips at the keel's edges and maintenance panels. The
+    // paired linings are slightly different porosity, not black pinstripes.
+    const satin=(side:number,u:number,rx:number,rz:number)=>{
+      const [x,y]=pos(side*.66,u)
+      for(const c of channels){
+        c.save();c.translate(x,y);c.scale(rx,rz)
+        const soft=c.createRadialGradient(0,0,.07,0,0,1)
+        soft.addColorStop(0,c===g?'#273a4655':'#868454b8')
+        soft.addColorStop(.43,c===g?'#394a4f29':'#86845457')
+        soft.addColorStop(1,'#86963e00')
+        c.fillStyle=soft;c.fillRect(-1,-1,2,2);c.restore()
+      }
+    }
+    for(const s of [-1,1])satin(s,page?.44:.64,43,page?93:67)
     if(!page){
       const chin=(nose-q.from)/(q.to-q.from)
       field([pos(-1,-.02),pos(1,-.02),pos(1,chin),pos(-1,chin)],ceramic,182)

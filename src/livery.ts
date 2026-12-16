@@ -59,7 +59,8 @@ export function insignia(g:CanvasRenderingContext2D,id:Airframe,ink:string,spot:
 // Draw in (span fraction, chord fraction). The actual swept outline remaps
 // the art; it can flow from fixed wing to movable panel without extra meshes.
 export function wingFlash(id:Airframe,paint:Paint,project:(s:number,t:number)=>Point,
-  field:(shape:Point[],colour:string,roughness:number)=>void){
+  field:(shape:Point[],colour:string,roughness:number)=>void,
+  recognition?:{team:number,ink:(shape:Point[],colour:string)=>void}){
   const {band,ice,signal}=paint
   function cut(ink:string,points:Point[],gloss=146){
     field(points.map(([s,t])=>project(s,t)),ink,gloss)
@@ -70,6 +71,19 @@ export function wingFlash(id:Airframe,paint:Paint,project:(s:number,t:number)=>P
     cut(band+'d8',[[.46,.094],[.8,.065],[.985,.041],[.985,1],[.823,1],[.867,.62],[.791,.249]])
     cut(ice+'c8',[[.55,.122],[.797,.149],[.913,.64],[.867,1],[.844,1],[.891,.625],[.79,.184]])
     cut(signal,[[.826,.126],[.967,.107],[.966,.301],[.89,.301],[.938,.647],[.888,1],[.875,1],[.924,.645]],122)
+    // Local low-visibility recognition paint, not wider national trim.
+    // One cool band or two warm bands still read when hue is lost in haze.
+    // Leave the Falcon's original broken copper arrow and wing stencil clear.
+    if(recognition){
+      const stroke=(colour:string,at:number,width:number)=>{
+        const points:Point[]=[[at,.515],[at+width,.489],[at+width+.026,.91],[at+.022,.934]]
+        recognition.ink(points.map(([s,t])=>project(s,t)),colour)
+      }
+      if(recognition.team){
+        stroke('#d28b72',.588,.073)
+        stroke('#d28b72',.713,.073)
+      }else stroke('#c6d7df',.628,.145)
+    }
   }else if(id==='wisp'){
     cut(band+'e2',[[.41,.087],[.801,.073],[.985,.028],[.985,1],[.835,1],[.893,.356],[.75,.24]])
     cut(signal,[[.527,.113],[.805,.107],[.941,.364],[.892,1],[.857,1],[.912,.357],[.768,.181]],121)

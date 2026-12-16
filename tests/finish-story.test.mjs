@@ -134,7 +134,7 @@ test('随行、胜方掠过与反向观察均可回拨，窄屏和宽屏中主�
         const scene=shot.effect?screenMatch(last,plan.paths,shot.effect):shot.image
         assert.ok(storyCamera(cam,scene,id,narrow,film))
         cam.updateProjectionMatrix();cam.updateMatrixWorld()
-        const item=film.cut==='ride'?scene.projectiles.find(p=>p.id===film.follow):scene.p[id]
+        const item=film.cut==='ride'&&!film.airframe?scene.projectiles.find(p=>p.id===film.follow):scene.p[id]
         const p=position(item).project(cam)
         assert.ok(Math.abs(p.x)<.95&&Math.abs(p.y)<.95&&Math.abs(p.z)<1,film.cut+' '+t+' '+p.toArray())
       }

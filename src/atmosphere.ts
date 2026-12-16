@@ -1,5 +1,7 @@
 import * as T from 'three'
 import {cloudField,sun,type Weather} from './weather.ts'
+import {arenaIds} from './catalog.ts'
+import {climate} from './palettes.ts'
 import type {Jet} from './jet.ts'
 import type {Match,Slot} from './core.ts'
 import {fleet} from './fleet.ts'
@@ -53,7 +55,7 @@ void main(){
  gl_FragColor=vec4(density,direct,sky,1.);
 }
 `
-const volume=cameraRay+cloudField+`
+const volume=cameraRay+cloudField+climate+`
 uniform highp sampler3D body,deck;
 uniform vec3 sun;
 uniform float clock;
@@ -91,6 +93,12 @@ void main(){
  float forward=.14*pow(phase,7.)+.69*pow(phase,54.)+.72*pow(phase,360.);
  float trans=1.;
  vec3 scattering=shafts;
+ // The long view under a real cloud deck is seen through the same
+ // airlight as land and open sky, rather than as a flat row of pink.
+ vec3 airlight=horizonColor(ray);
+ float warmBank=pow(phase,10.);
+ float lowerEye=1.-smoothstep(layer.x,layer.x+.41*layer.y,origin.y);
+ float lowTwilight=biome==CITY?.86:biome==FJORD?.70:biome==CALDERA?.65:.5;
  float baseStep=(end-start)/float(steps);
  float angle=clamp((end-start)*.00024,0.,1.);
  float k=mix(.13,.88,angle);
@@ -114,9 +122,14 @@ void main(){
    float bounce=.035+.24*h+.14*sky;
    vec3 light=cloudShade*(.59+.23*sky)+cloudTop*(bounce*.52+direct*(.59+forward)+silver);
    light+=cloudTop*(.15*phase*phase+.085*ray.y+.116*erosion)*(1.-direct);
-   float distanceHaze=1.-exp(-.000105*travel);
-   light=mix(light,mix(cloudShade,cloudTop,.29+phase*.24),distanceHaze);
-   float extinction=rho*stride*.0057*(1.-smoothstep(9000.,12500.,travel));
+   float distanceHaze=1.-exp(-.000107*travel);
+   float baseEdge=1.-smoothstep(.06,.32,h);
+   float horizon=lowTwilight*(.30+.70*lowerEye)*baseEdge*smoothstep(2200.,8600.,travel);
+   vec3 farLight=mix(mix(cloudShade,cloudTop,.21+.23*phase),airlight*(.89+.12*warmBank),.54+.38*baseEdge);
+   light=mix(light,farLight,distanceHaze);
+   light=mix(light,airlight,horizon);
+   float extinction=rho*stride*.0057*(1.-smoothstep(8200.,12500.,travel));
+   extinction*=1.-horizon*.44;
    float alpha=1.-exp(-extinction);
    scattering+=trans*alpha*light;
    trans*=1.-alpha;
@@ -202,6 +215,46 @@ vec2 shimmer(vec2 pixel,float sceneZ){
  }
  return offset;
 }
+// Cloud rays stop at the depth under their low-resolution texel. Resolve
+// those rays against this pixel's full-resolution depth before filtering:
+// an opaque cliff edge cannot borrow sky scattered kilometres behind it.
+vec4 resolveCloud(vec2 uv,float z){
+ vec2 size=vec2(textureSize(clouds,0));
+ // The sky itself has no solid surface to protect. Preserve the softer
+ // resolve there so low-quality ray jitter is not mistaken for cloud detail.
+ if(z>=clipRange.y*.98){
+   vec2 dx=.56/size,dy=dx*vec2(1.,-1.);
+   return .25*(texture2D(clouds,uv+dx)+texture2D(clouds,uv-dx)+
+                texture2D(clouds,uv+dy)+texture2D(clouds,uv-dy));
+ }
+ vec2 grid=uv*size-.5,corner=floor(grid),f=fract(grid);
+ vec4 sum=vec4(0.);
+ float mass=0.;
+ for(int j=0;j<2;j++)for(int i=0;i<2;i++){
+   vec2 k=vec2(float(i),float(j));
+   vec2 sampleUV=clamp(corner+k+.5,vec2(.5),size-.5)/size;
+   float depth=eyeDepth(sampleUV);
+   vec2 w=mix(1.-f,f,k);
+   float ratio=depth/max(z,95.);
+   // Near objects receive their own analytic cloud term below, while
+   // depth-close taps blend normally inside a continuous surface.
+   float affinity=1.-smoothstep(.07,.32,abs(depth-z)/max(min(depth,z),95.));
+   if(depth<95.&&z<95.)affinity=1.;
+   float weight=w.x*w.y*(.001+.999*affinity);
+   vec4 ray=texture2D(clouds,sampleUV);
+   // Limit the fallback ray to this pixel's travel. Blend optical depth
+   // approximately linearly over this shorter interval, not RGB alone.
+   if(ratio>1.){
+     float lengthGain=1./ratio;
+     float opacity=1.-pow(max(.0001,1.-ray.a),lengthGain);
+     ray.rgb*=ray.a>.002?opacity/ray.a:lengthGain;
+     ray.a=opacity;
+   }
+   sum+=weight*ray;
+   mass+=weight;
+ }
+ return sum/max(.001,mass);
+}
 void main(){
  float z=eyeDepth(coord);
  vec2 uv=coord;
@@ -232,9 +285,7 @@ void main(){
    }
  }
  color=peripheral(color,uv,z);
- vec2 dx=.56/vec2(textureSize(clouds,0)),dy=dx*vec2(1.,-1.);
- vec4 cloud=.25*(texture2D(clouds,uv+dx)+texture2D(clouds,uv-dx)+
-                 texture2D(clouds,uv+dy)+texture2D(clouds,uv-dy));
+ vec4 cloud=resolveCloud(uv,z);
  vec3 eye=eyeRay(uv),ray=mat3(camWorld)*eye;
  float dist=z/-eye.z,alt=camWorld[3].y;
  float bounds=clamp(alt,layer.x,layer.x+layer.y)-alt;
@@ -288,7 +339,7 @@ export class Atmosphere {
     invProjection:{value:new T.Matrix4()},camWorld:{value:new T.Matrix4()},clipRange:{value:new T.Vector2()},
     stream:{value:this.streams},current:{value:this.currents},filaments:{value:0},
     travel:{value:new T.Vector3()},segment:{value:this.line},heat:{value:this.heat},engines:{value:0},sun:{value:sun},
-    resolution:{value:new T.Vector2()},clock:{value:0},inside:{value:0},steps:{value:0}
+    resolution:{value:new T.Vector2()},clock:{value:0},inside:{value:0},steps:{value:0},biome:{value:0}
   }
   private weather:Weather
   constructor(weather:Weather){
@@ -381,6 +432,7 @@ export class Atmosphere {
     u.camWorld.value.copy(lens.matrixWorld)
     u.inside.value=this.weather.sample(lens.position).inside
     if(this.baked!==this.weather.map){
+      u.biome.value=arenaIds.indexOf(this.weather.map)
       this.quad.material=this.bake
       for(let i=0;i<this.deck.depth;i++){
         this.bake.uniforms.slice.value=(i+.5)/this.deck.depth

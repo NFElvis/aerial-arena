@@ -104,6 +104,24 @@ export const enamelLight=`
   outgoingLight+=directTint*glint*polish*(.055+.24*metalnessFactor);
   #include <opaque_fragment>
 `
+// The deep keel and the tucked roots receive less indirect sky light than
+// open panels. The broad reflected face still catches the local horizon;
+// do not darken direct light, paint colours or the backed cockpit geometry.
+export const bellyLight=`
+  vec3 worldN=inverseTransformDirection(normal,viewMatrix);
+  float sheltered=smoothstep(.14,.69,-panelPoint.y);
+  float bx=abs(panelPoint.x);
+  float bellyLength=smoothstep(-8.6,-3.1,panelPoint.z)*(1.-smoothstep(4.4,7.4,panelPoint.z));
+  float chine=1.-smoothstep(.16,.88,abs(bx-1.34));
+  float intake=smoothstep(-4.4,-3.0,panelPoint.z)*(1.-smoothstep(-.35,1.8,panelPoint.z));
+  float recess=sheltered*bellyLength*(.12+.18*chine+.10*chine*intake);
+  outgoingLight-=max(vec3(0.),reflectedLight.indirectDiffuse)*recess;
+  vec3 grounded=bounceTint*(.57-.21*worldN.y)*skyStrength;
+  float satin=1.-smoothstep(.24,.80,roughnessFactor);
+  float sweep=.042+.082*pow(1.-facing,2.);
+  outgoingLight+=sheltered*(band*.87+grounded*.13)*surfaceTint*satin*sweep;
+  #include <opaque_fragment>
+`
 export const canopyLight=`
   vec3 eyeN=normalize(vViewPosition);
   vec3 bounce=inverseTransformDirection(reflect(-eyeN,normal),viewMatrix);
@@ -115,13 +133,13 @@ export const canopyLight=`
   // fixed to the camera. Only the canopy pays for this fine horizon sample.
   float ridge=texture2D(skyline,vec2(atan(bounce.x,-bounce.z)*.15915494,.5)).r*2.-1.;
   float height=bounce.y-ridge;
-  float haze=1.-smoothstep(.012,.154,abs(height-.071));
-  float line=1.-smoothstep(.004,.032,abs(height-.013));
+  float haze=1.-smoothstep(.019,.179,abs(height-.071));
+  float line=1.-smoothstep(.006,.037,abs(height-.016));
   vec3 film=min(vec3(1.),diffuseColor.rgb*5.1+.17);
   vec3 coat=mix(vec3(1.12,.76,.41),vec3(.72,.91,1.1),facing);
-  vec3 sheen=film*directTint*(.13*haze+.29*line);
+  vec3 sheen=film*directTint*(.10*haze+.20*line);
   outgoingLight=outgoingLight*.52+diffuseColor.rgb*(.21+edge*.42)
-    +band*coat*(.104+.68*edge)+sheen*skyStrength+directTint*gleam*1.61;
+    +band*coat*(.065+.73*edge)+sheen*skyStrength+directTint*gleam*1.48;
   diffuseColor.a=clamp(.296+.69*edge+.12*haze+dot(outgoingLight,vec3(.26,.42,.13)),.31,.982);
   #include <opaque_fragment>
 `

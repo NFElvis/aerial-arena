@@ -1,3 +1,4 @@
+import {setEndTimeline} from './endTitles.ts'
 import {fleet,jetName} from './fleet.ts'
 import {blindPanel,blindView,drawJet} from './blindTrial.ts'
 import {HZ,STEP,BRAIN,setupOf,create,clone,bot,sense,relative,step,clamp,calls,type Pilot,type Slot,type Match,type Action} from './core.ts'
@@ -76,6 +77,7 @@ const picker=reviewMenu((kind,id)=>{
     endCamera=id
     write('endCam',views[id])
     $('finale').classList.toggle('inspect',id===8)
+    if(ending)syncFinalCut(ending)
     dirty=true
   }else{
     if(id===2&&camera!==2)lastView=camera
@@ -194,6 +196,7 @@ function refreshRide(){
   input('ride').disabled=input('stable').checked
   if(view){
     view.ride=gain
+    view.steadyFinale=input('stable').checked
     view.condensation=!blind&&input('condensation').checked
   }
   dirty=true
@@ -215,12 +218,23 @@ function resize(){
   dirty=true
 }
 const library=librarySettings(sound,read,save)
+declare const TONES_ONLY:boolean
+const spoken=typeof TONES_ONLY==='undefined'||!TONES_ONLY
 const packSelect=$<HTMLSelectElement>('alertPack')
 const language=$<HTMLSelectElement>('alertLanguage')
 let voicePack=savedPack(read('voicePack','standard'))
 const rememberedVoices=new Map(packIds.map(id=>[id,savedVoice(id,read(voicePacks[id].key,''))]))
-for(const id of packIds)packSelect.add(new Option(voicePacks[id].name,id))
+if(spoken)for(const id of packIds)packSelect.add(new Option(voicePacks[id].name,id))
+else {
+  // A portable review copy has no recordings. Keep electronic cues and
+  // their previews available without touching existing language choices.
+  packSelect.disabled=language.disabled=true
+  packSelect.closest<HTMLElement>('.row')!.hidden=true
+  language.add(new Option('仅提示音 · 体验版','off'))
+  sound.setVoice('off')
+}
 function applyVoicePack(){
+  if(!spoken)return
   packSelect.value=voicePack
   const voice=rememberedVoices.get(voicePack)!
   language.replaceChildren()
@@ -280,6 +294,7 @@ for(const group of Object.keys(mixDefaults) as Group[]){
   }
 }
 packSelect.onchange=()=>{
+  if(!spoken)return
   sound.stopPreview()
   voicePack=savedPack(packSelect.value)
   applyVoicePack()
@@ -287,6 +302,7 @@ packSelect.onchange=()=>{
   if(!save('voicePack',voicePack))write('alertHint','设置仅在本页生效。')
 }
 language.onchange=()=>{
+  if(!spoken)return
   const voice=savedVoice(voicePack,language.value)
   rememberedVoices.set(voicePack,voice)
   sound.setVoice(voice)
@@ -824,7 +840,7 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
         const first=run.frames.findIndex(f=>f.p.some(p=>p.shots||p.rockets<capacity(p.gun)))
         at=Math.max(0,first-2*HZ);camera=0
       }
-      if(link?.get('clean')==='1')clean=true
+      if(!endLink&&link?.get('clean')==='1')clean=true
     }
     cuePreview=clip&&link?.get('cue')==='1'
     if(cuePreview)camera=0
@@ -836,7 +852,7 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
     }
     buildChapters()
     show('lobby',false);show('play')
-    if(endLink&&state.winner!==null){replay=openedLast=false;beginEnd(true,link?.get('shot'),link?.get('endView'))}
+    if(endLink&&state.winner!==null){replay=openedLast=false;beginEnd(true,link?.get('shot'),link?.get('endView'),link?.get('clean')==='1')}
     else syncBar()
     draw()
     await frame()
@@ -1056,13 +1072,25 @@ btn('backLive',backLive)
 btn('focus',switchFocus);btn('toggle',pauseWatch);btn('cam',nextCam);btn('take',take)
 btn('slow',()=>{speed=speed===1?2:speed===2?4:speed===4?.25:speed===.25?.5:1;syncBar()})
 input('slider').oninput=()=>{at=Number(input('slider').value);paused=true;sound.mute();syncBar()}
+function syncFinalCut(plan:Ending){
+  // A fixed or manually orbiting camera never cuts to the survivor.
+  $('endTrack').classList.toggle('hasHero',plan.hero<plan.duration&&(endCamera===10||endCamera===12))
+}
+function setEndClean(enabled:boolean){
+  const node=$('finale')
+  picker.close()
+  node.classList.toggle('clean',enabled)
+  ;(enabled?node:$('holdEnd')).focus({preventScroll:true})
+}
 function clearEnd(){
+  if(ending)sound.mute()
   picker.close()
   ending=undefined;outro=0
+  $('finale').classList.remove('clean')
   show('finale',false)
   $('play').classList.remove('ending')
 }
-function beginEnd(review=false,stop?:string|null,angle?:string|null){
+function beginEnd(review=false,stop?:string|null,angle?:string|null,cleanStart=false){
   const plan=ending=endingPlan(state,run.from,livePlayer,run.frames)
   outro=0;accumulator=0;paused=review&&plan.timed
   release();sound.mute();show('notice',false);show('windowStart',false)
@@ -1078,9 +1106,13 @@ function beginEnd(review=false,stop?:string|null,angle?:string|null){
   $('skipEnd').querySelector('kbd')!.textContent=review?'Esc':'空格'
   $('skipEnd').setAttribute('aria-keyshortcuts',review?'Escape':'Escape Enter Space')
   show('endReview',review&&!plan.timed)
+  show('endClean',review&&!plan.timed)
+  $('endClean').title='纯画面（'+labels.hide+'） · 点击画面恢复'
+  node.classList.toggle('clean',review&&!plan.timed&&cleanStart)
   show('endProgress',!review)
   input('endSeek').max=String(Math.round(plan.duration*1000))
-  $('endTrack').style.setProperty('--mark',String(plan.pre/plan.duration))
+  setEndTimeline($('endTrack'),plan)
+  syncFinalCut(plan)
   const stops:Record<string,number>={approach:Math.max(0,plan.pre-.115),contact:plan.pre,burst:plan.burst+.58,
     wide:(plan.route?.first??plan.wide)*.45,debris:plan.burst+1.43,fall:plan.burst+1.87}
   if(plan.route)stops.ride=plan.route.first+plan.route.travel*.55
@@ -1124,13 +1156,22 @@ function drawEnd(plan:Ending){
   const mode=plan.timed?camera:scene.mode,id=plan.timed?focus:scene.id
   view.draw(shot.image,run.frames,id,mode,0,true,mode===8?endLook.pose:[0,0],shot.effect,null,
     false,shot.renderTick,0,false,false,false,mode===1?shot.close:undefined,film)
+  // The listener belongs to the active lens, not to the recorded pilot.
+  // Seeks and silent visits can redraw the same frame without firing cues.
+  if(!plan.timed&&!paused&&!document.hidden&&input('audio').checked){
+    const m=view.camera.matrixWorld.elements
+    sound.finaleFrame({image:shot.image,elapsed:outro,renderTick:shot.renderTick,effect:shot.effect,
+      eye:view.camera.position,right:{x:m[0],y:m[1],z:m[2]},cut:film.cut,plan})
+  }
   if(!plan.timed){
     const phase=film.cut==='hero'?(plan.deficit>=20?'逆转取胜':'胜方脱离'):
       outro>=plan.burst?labelFor[plan.paths![plan.subject].kind]:outro>=plan.pre?'出局瞬间':
       film.cut==='ride'?'追随航迹':film.cut==='shoulder'?(plan.pair?'交会':'最后追击'):
       film.cut==='reverse'?'迫近':film.cut==='pair'?'双机同框':
       mode===8?'观察 · 拖动环视':outro>=plan.run?'最后一刻':'近景跟拍'
-    const caption='终场  /  '+phase
+    // Automatic playback uses a single unobtrusive title. Shot-by-shot
+    // labels are for a viewer who explicitly opened the review controls.
+    const caption=$('endReview').hidden?'终局回放':'终场  /  '+phase
     if($('endCaption').textContent!==caption)write('endCaption',caption)
     const line=film.cut==='hero'?plan.closing:plan.detail
     if($('endDetail').textContent!==line)write('endDetail',line)
@@ -1142,16 +1183,22 @@ function drawEnd(plan:Ending){
     // duration of slow motion. Only the aftermath uses presentation time.
     const offset=outro<plan.pre?(shot.renderTick-plan.tick)/HZ:outro-plan.pre
     input('endSeek').value=String(Math.round(outro*1000))
-    write('endOffset',endingOffset(offset))
+    const time=endingOffset(offset)
+    write('endOffset',time)
+    input('endSeek').setAttribute('aria-valuetext',time)
+    $('endTrack').style.setProperty('--playhead',String(Math.min(1,outro/plan.duration)))
   }
 }
+btn('endClean',()=>{if(ending&&!$('endReview').hidden)setEndClean(true)})
 btn('skipEnd',()=>{if(ending)finish()})
 btn('reviewEnd',()=>{dialog();beginEnd(true)})
 function seekEnd(t:number,hold=true){
   if(!ending||$('endReview').hidden)return
+  const before=outro
   outro=Math.min(ending.duration,Math.max(0,t))
   paused=hold
-  if(paused)sound.mute()
+  // A restart while already playing must also cancel any delayed sound.
+  if(paused||outro!==before)sound.mute()
   lastTime=performance.now();dirty=true
   write('holdEnd',paused?outro===ending.duration?'播放':'继续':'暂停')
 }
@@ -1354,18 +1401,10 @@ function advance(time:number,paint:boolean){
     for(const look of reviewAngles)if(look.step(dt))dirty=true
     if(ending){
       if(!paint||time-lastPaint<3)return
-      const before=outro
       if(!paused)outro=advanceEnding(ending,outro,dt)
       if(outro>=ending.duration&&!paused){
         if($('endReview').hidden){finish();return}
         seekEnd(ending.duration)
-      }
-      if(!ending.timed&&input('audio').checked&&!paused){
-        const crosses=(time:number)=>before<time&&outro>=time
-        if(ending.route&&crosses(ending.route.release)&&director(ending,outro,endCamera).film.cut==='shoulder')
-          sound.finale('departure')
-        if(crosses(ending.burst))sound.finale(ending.paths![ending.subject].kind)
-        if(crosses(ending.hero)&&director(ending,outro,endCamera).film.cut==='hero')sound.finale('pass')
       }
     }else if(!paused){
       accumulator=Math.min(3,accumulator+dt*speed)
@@ -1500,8 +1539,11 @@ function pickPilot(e:MouseEvent){
 function wheelPixels(e:WheelEvent){return e.deltaY*(e.deltaMode===1?22:e.deltaMode===2?innerHeight:1)}
 function dragView(surface:HTMLElement,getLook:()=>ReviewLook|undefined){
   let active:ReviewLook|undefined
+  let reveal:{id:number,x:number,y:number}|undefined
   surface.onpointerdown=e=>{
     if(!game||modal||loading||e.button!==0||active||(e.target as Element).closest('button,input,#endReview'))return
+    if(ending&&surface===$('finale')&&surface.classList.contains('clean')&&e.isPrimary)
+      reveal={id:e.pointerId,x:e.clientX,y:e.clientY}
     const look=getLook()
     if(!look?.start(e.pointerId,e.clientX,e.clientY))return
     active=look
@@ -1510,11 +1552,18 @@ function dragView(surface:HTMLElement,getLook:()=>ReviewLook|undefined){
     e.preventDefault()
   }
   surface.onpointermove=e=>{
+    if(reveal?.id===e.pointerId&&Math.hypot(e.clientX-reveal.x,e.clientY-reveal.y)>=4)reveal=undefined
     if(surface===canvas&&mouse.locked&&driving())mouse.motion.collect(e)
     if(active?.move(e.pointerId,e.clientX,e.clientY,innerHeight))dirty=true
   }
   const end=(e:PointerEvent)=>{
-    active?.end(e.pointerId,e.type!=='pointerup')
+    // A tap brings the controls back without recentering the orbit.
+    // A drag continues to operate the camera in clean view.
+    const tapped=!!ending&&reveal?.id===e.pointerId&&e.type==='pointerup'&&
+      surface.classList.contains('clean')&&Math.hypot(e.clientX-reveal.x,e.clientY-reveal.y)<4
+    if(reveal?.id===e.pointerId)reveal=undefined
+    active?.end(e.pointerId,tapped||e.type!=='pointerup')
+    if(tapped)setEndClean(false)
     if(!active?.dragging){
       active=undefined
       if(surface.style.cursor==='grabbing')surface.style.cursor=''
@@ -1668,8 +1717,22 @@ window.addEventListener('keydown',e=>{
   }
   if(ending){
     if(!$('endReview').hidden){
-      if(bindingFor(bindings,c,true)==='watchCamera'){e.preventDefault();if(!e.repeat)$('endCam').click();return}
-      if(c==='Enter'&&(e.target as Element)?.closest('#endReview button,#skipEnd'))return
+      const command=bindingFor(bindings,c,true)
+      if(command==='hide'){
+        e.preventDefault()
+        if(!e.repeat)setEndClean(!$('finale').classList.contains('clean'))
+        return
+      }
+      if(command==='watchCamera'){
+        e.preventDefault()
+        if(!e.repeat){
+          if($('finale').classList.contains('clean'))setEndClean(false)
+          $('endCam').click()
+        }
+        return
+      }
+      if(c==='Enter'&&(e.target as Element)?.closest('#endReview button,#skipEnd,#endClean'))return
+      if(c==='Space'&&e.target===$('endClean'))return
       if(c==='Space'){e.preventDefault();if(!e.repeat)$('holdEnd').click();return}
     }
     if(c==='Space'||c==='Escape'||c==='Enter'){e.preventDefault();if(!e.repeat)finish()}

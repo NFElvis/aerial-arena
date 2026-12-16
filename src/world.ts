@@ -16,6 +16,7 @@ import {shoreline} from './coast.ts'
 import {waterUniforms,waterline,waterShadows,waterLand,waterStoneNormal,waterStone,waterBed,waterSurf} from './realismWater.ts'
 import type {Match} from './core.ts'
 import {skyTexture} from './sky.ts'
+import {seaOptics} from './seaOptics.ts'
 import {jetIds} from './fleet.ts'
 import {iconPaths} from './planform.ts'
 import {Weather,cloudField,sun as SUN} from './weather.ts'
@@ -96,6 +97,13 @@ vec3 haze(vec3 color,vec3 d){
  color*=mix(vec3(1.),vec3(.46,.56,.70),shade*.88);
  fog=mix(horizonColor(normalize(d)),fog,.55)+cloudTop*(.13*glare);
  float veil=(1.-overhead)*lower*smoothstep(320.,4200.,l)*(.094+.097*a);
+ // View-dependent airlight joins the terrain silhouettes at the same
+ // horizon colour. Leave nearby terrain and flat tactical map alone.
+ float longView=(1.-overhead)*smoothstep(3300.,12300.,l);
+ float distantHaze=biome==CITY?.97:biome==FJORD?.69:biome==CANYON?.42:biome==CALDERA?.75:.54;
+ float horizonSlope=exp(-2.7*abs(d.y/l));
+ path+=longView*distantHaze*horizonSlope;
+ fog=mix(fog,horizonColor(d/l),longView*.65);
  if(biome==CANYON&&overhead<.5){
    // Fine airborne sand collects above the wash and drifts across the
    // foot of the mesas. Thin, fast veils leave the near field clear.
@@ -292,6 +300,7 @@ uniform sampler2D sky,mirror,chop;
 uniform float mirrorWeight;
 uniform vec2 viewSize;
 ${polarLights}
+${seaOptics}
 void main(){
  #ifdef CITY_QUAYS
    if(${quayMask})discard;
@@ -326,8 +335,8 @@ void main(){
  vec3 N=normalize(vec3(tilt.x,1.,tilt.y));
  vec3 h=normalize(sun-look);
  float shine=max(dot(N,h),0.);
- float fres=.021+.979*pow(1.-clamp(dot(-look,N),0.,1.),5.);
- vec3 color=mix(vec3(.002,.023,.052),vec3(.006,.097,.143),f*f);
+ float fres=seaFresnel(dot(-look,N));
+ vec3 color=mix(vec3(.005,.026,.046),vec3(.012,.087,.117),f*f);
  vec3 shallows=mix(vec3(.006,.165,.185),vec3(.088,.362,.293),shoal);
  color=mix(color,shallows*(.61+.6*f)*(.63+.74*pattern),shoal);
  if(shoal>.025){
@@ -355,7 +364,7 @@ void main(){
    blocked=shore.a*weight;
    cloud=cloud*(1.-blocked)+shore.rgb*weight;
  }
- color=mix(color,cloud,.039+.76*fres);
+ color=mix(color,cloud,.02+.87*fres);
  // Evaluate the reflected ray against a simplified bridge silhouette.
  if(biome==COAST&&abs(v.z-bridge.x)<3400.&&abs(look.z)>.03){
   float dist=(bridge.x-v.z)/look.z;
@@ -372,16 +381,24 @@ void main(){
   }
  }
  color+=vec3(.065,.14,.25)*(.15*ripple.y+.057*br.y);
- float gloss=mix(1130.,226.,clamp(.68*remote+.42*wind,.0,1.));
- float glare=pow(shine,gloss)*(.0028*gloss)+pow(shine,74.)*.164+pow(shine,13.)*.022;
- color+=vec3(1.,.81,.56)*(1.56*glare/(.99+glare))*(1.-blocked*.94);
+ vec2 surfaceDx=dFdx(v.xz),surfaceDy=dFdy(v.xz);
+ float unresolved=smoothstep(1.4,15.,max(length(surfaceDx),length(surfaceDy)));
+ vec3 reflectedSun=seaGlint(N,-look,sun,wind,unresolved,blocked);
+ float glare=dot(reflectedSun,vec3(.2126,.7152,.0722));
+ color+=reflectedSun;
  float wave=sin(38.*depth+pattern*8.2-tm*1.8+br.x*1.41+crossSea.z*4.);
  float surf=smoothstep(.63,1.,depth)*smoothstep(.36,1.,wave)*(.55+.94*ripple.x);
  float streak=texture2D(noiseTex,v.xz*vec2(.014,.032)-vec2(.028,.032)*tm).r;
  float ridge=swell.z+.58*cap.z+.11*v.y+.32*crossSea.z+.34*(wind-.52);
- float breaking=smoothstep(.29,.51,ridge)*smoothstep(.19,.61,streak);
- float white=breaking*calm*(.15+.58*streak)*(1.-smoothstep(460.,2300.,dist));
- white+=remote*smoothstep(.225,.42,farWind.z+.22*(pattern-.5))*(1.-smoothstep(890.,2450.,dist))*.23*calm;
+ // Foam stays at the breaking line and fades downwind behind it,
+ // rather than painting every high part of the wave an opaque white.
+ float wakeSide=dot(ripple,vec2(.84,.54));
+ float foamCrest=smoothstep(.37,.49,ridge+.085*wakeSide);
+ float foamRagged=smoothstep(.24,.67,streak+.24*cap.z);
+ float crestFade=1.-smoothstep(.26,.55,unresolved);
+ float white=foamCrest*foamRagged*calm*(.18+.63*wind)*crestFade;
+ white+=remote*smoothstep(.285,.445,farWind.z+.28*(pattern-.5))
+       *(1.-smoothstep(1020.,2720.,dist))*.14*calm*wind;
  float plume=smoothstep(.85,1.,depth)*smoothstep(.28,.63,streak)*(.58+.27*wave);
  float lace=smoothstep(.23,.66,streak+.43*br.y+.21*cap.z);
  float ribbons=smoothstep(.78,1.,depth)*smoothstep(.31,.76,wave*.45+lace)*lace;
@@ -442,7 +459,10 @@ void main(){
  float sunlight=biome==FJORD?.35:biome==CITY?.74:1.;
  col+=sunlight*(radiance*(.057*pow(beam,18.)+.14*pow(beam,208.)+.36*pow(beam,3700.))
      +vec3(1.32,1.07,.763)*disc);
- float hazeBand=1.-smoothstep(-.014,.117+altitude*.019,d.y);
+ // A softer transition than a uniform colour band at the horizon;
+ // the same directional airlight also lights the distant cloud deck.
+ float horizonTop=(biome==CITY||biome==CALDERA)?.178:.127;
+ float hazeBand=1.-smoothstep(-.035,horizonTop+altitude*.024,d.y);
  col=mix(col,horizonColor(d),hazeBand);
  gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>

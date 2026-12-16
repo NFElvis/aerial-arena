@@ -4,6 +4,7 @@ import {fleet} from './fleet.ts'
 import {ground,obstacle} from './terrain.ts'
 import {roof} from './regions.ts'
 import {lastContact} from './aftermath.ts'
+import {compose,onClearLine,openBoom,smooth,vertical,visibleFuselage} from './finaleLens.ts'
 
 // Lift only as far as required by the tallest intervening slope. Sampling
 // the whole boom keeps the subject visible across the lip of a ridge.
@@ -24,7 +25,7 @@ export function lensLift(a:Plane,eye:V){
 // Choose one side for the whole cut. Evaluate a broadside silhouette,
 // the projected motion of the recorded contact and clearance above scenery.
 // This works in world space, including near vertical and inverted attitudes.
-export function framing(last:Match,subject:Slot){
+export function framing(last:Match,subject:Slot,anchors:readonly Plane[]=[]){
   const a=last.p[subject],other=last.p[1-subject],pair=last.reason==='空中相撞'
   const mark=lastContact(last,subject)
   const at=mark?[mark.x-a.x,mark.y-a.y,mark.z-a.z] as const:[0,0,0] as const
@@ -64,6 +65,16 @@ export function framing(last:Match,subject:Slot){
           if(obstacle(p.x,p.y,p.z,a.map)){score-=4;break}
         }
       }
+      // Pick a rail that is clear over the recorded approaches too. A
+      // silhouette at the marked moment is not enough to justify a cut.
+      for(const frame of anchors){
+        if(score<=best)break
+        eye.set(frame.x,frame.y,frame.z).addScaledVector(arm,span)
+        if(frame.y<3000){
+          score-=Math.min(2.4,lensLift(frame,eye)*.038)
+          if(!onClearLine(visibleFuselage(frame),eye))score-=.19
+        }
+      }
       if(score>best){best=score;heading=az;side=sign;tilt=slope}
     }
   }
@@ -72,40 +83,34 @@ export function framing(last:Match,subject:Slot){
 
 export type CloseUp=ReturnType<typeof framing>&{pan:number,after:number,falling?:boolean}
 
-export function placeClose(cam:PerspectiveCamera,a:Plane,b:Plane,narrow:number,shot:CloseUp){
+export function placeClose(cam:PerspectiveCamera,a:Plane,b:Plane,narrow:number,shot:CloseUp,calm=false){
   const {heading,side,pan,tilt,pair}=shot
   const after=Math.max(0,shot.after)
-  const angle=heading+side*pan*(shot.falling?.22:.16)
-  const retreat=1-Math.exp(-after*after*1.1)
-  const centre=position(a),aim=centre.clone()
-  const separation=pair?position(b).sub(centre).multiplyScalar(shot.falling?Math.exp(-after*after*3):1):new V()
-  // Compose a collision around the midpoint without moving either aircraft.
-  if(pair){
-    centre.addScaledVector(separation,.5)
-    aim.copy(centre)
-  }else{
-    aim.addScaledVector(new V(...shot.at).clampLength(0,6),.38*Math.exp(-pan*pan*2))
-  }
+  // A physical dolly, not a spin around the model. Keep the end impact in
+  // the same composition and open space gradually for the wreck or glide.
+  const retreat=smooth(after/1.68),track=smooth((pan+.45)/2.55)
+  const angle=heading+side*(calm?0:.24)*(track-.09)
+  const centre=position(a),secondary=pair?position(b):undefined
+  const separation=secondary?secondary.clone().sub(centre):new V()
   const span=pair?Math.max(fleet[a.jet].distance,fleet[b.jet].distance):fleet[a.jet].distance
-  const distance=((32+Math.min(pan,0)**2*3.3)*span+retreat*(shot.falling?25:53)+separation.length()*1.58)*narrow
-  cam.fov=38+retreat*6
-  const arm=new V(Math.sin(angle),tilt+.045*pan,Math.cos(angle)).normalize()
+  if(pair)centre.addScaledVector(separation,.5*(shot.falling?Math.exp(-after*after*2):1))
+  const aim=centre.clone()
+  if(!pair){
+    const velocity=new V(a.vx,a.vy,a.vz).normalize()
+    aim.addScaledVector(new V(...shot.at).clampLength(0,6),.36*Math.exp(-pan*pan*1.9))
+    aim.addScaledVector(velocity,shot.falling?-3.5*retreat:1.85*retreat)
+    aim.addScaledVector(vertical,.65+retreat*2.6)
+  }
+  const crop=Math.min(1.62,Math.sqrt(narrow))
+  const pairReach=separation.length()*(.64+.31*Math.min(1.7,narrow-1))
+  const radius=(8.3+retreat*(shot.falling?2.4:5))*span
+  const distance=((48+Math.min(pan,0)**2*2.3)*span+retreat*(shot.falling?19:34))*crop+pairReach
+  const arm=new V(Math.sin(angle),tilt+(calm?0:.08*track),Math.cos(angle)).normalize()
   cam.position.copy(centre).addScaledVector(arm,distance)
-  let lift=Math.max(lensLift(a,cam.position),pair?lensLift(b,cam.position):0)
-  // In a narrow valley, shorten a blocked arm before raising the lens.
-  // An unrestricted vertical jump over a nearby peak loses all detail.
-  let reach=distance
-  while(!pair&&lift>reach*.68&&reach>26){
-    reach=Math.max(26,reach*.88)
-    cam.position.copy(centre).addScaledVector(arm,reach)
-    lift=lensLift(a,cam.position)
+  openBoom(a,cam.position)
+  if(pair&&separation.length()<88){
+    const correction=lensLift(visibleFuselage(b),cam.position)
+    cam.position.y+=Math.min(correction,28)
   }
-  if(reach<distance)cam.fov=Math.min(81,2*Math.atan(Math.tan(cam.fov*Math.PI/360)*distance/reach)*180/Math.PI)
-  cam.position.y+=Math.min(lift,reach*1.5)
-  cam.position.y=Math.max(cam.position.y,ground(cam.position.x,cam.position.z,a.map)+4)
-  if(shot.falling){
-    const incoming=new V(a.vx,a.vy,a.vz).normalize()
-    aim.addScaledVector(incoming,-4.6*retreat)
-  }
-  cam.lookAt(aim.add(new V(0,-.45+retreat*3,0)))
+  compose(cam,aim,position(a),radius,28+retreat*3,secondary,8.8*span)
 }
