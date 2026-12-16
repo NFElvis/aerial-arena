@@ -94,7 +94,8 @@ test('隼影僵局双方分工，解除僵局后停止反向，不因换边改�
   const pilot=(style,turn=3.5)=>{
     const o=sense(s,0)
     Object.assign(o.self,{style,turnArc:turn,hitAge:19})
-    Object.assign(o.other,{style:1-style,turnArc:turn,hitAge:20})
+    o.other.hitAge=20
+    o.observed.arc=turn
     Object.assign(o.target,{range:2050,right:1.1,up:0})
     return bot(o,'ace')
   }

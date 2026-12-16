@@ -1,8 +1,16 @@
 # 苍穹竞技场 · Aerial Arena
 
-原创的浏览器 3D 飞行对战游戏。可以用键鼠驾驶、观看电脑对决，也可以编写 JavaScript 飞行程序，在回放中接管战机。
+原创的浏览器 3D 飞行对战游戏。可以用键鼠驾驶、试用标准手柄、观看电脑对决，也可以编写 JavaScript 飞行程序，在回放中接管战机。
 
-**当前版本 0.22.5** · 5 架战机 · 6 张地图 · 低、中、高三档对手 · 单文件离线运行
+**0.23.1 · 隼影下半圈转向** · 5 架战机 · 6 张地图 · 低、中、高三档对手 · 单文件离线运行
+
+启动游戏后，可以[半速看五点转七点](http://127.0.0.1:4179/?silent=1&tour=coast&route=clock&part=clockwise&rate=0.5)，或从[第 430 帧接管](http://127.0.0.1:4179/?silent=1&tour=coast&route=clock&frame=430)。白圈从机头右下方扫到左下方时，留意机翼能否顺着右滚经过倒飞。反向动作从[七点转五点](http://127.0.0.1:4179/?silent=1&tour=coast&route=clock&part=counter)开始。
+
+[18 秒完整试飞](http://127.0.0.1:4179/?silent=1&tour=coast&route=clock) · [本轮同帧对照和实测](docs/reports/flight-v23-1.md) · [17 秒键鼠交接](http://127.0.0.1:4179/?silent=1&tour=coast&route=handoff) · [从 W 松键处接管](http://127.0.0.1:4179/?silent=1&tour=coast&route=handoff&frame=502) · [隼影自由飞行](http://127.0.0.1:4179/?silent=1&fly=free&jet=falcon)
+
+键鼠交接试飞中看白色指向圈、机头十字和青色航迹标记。先向右横拉再下压，接着从倒飞反向拉回。键盘下压时白圈退场，松键后从当下机头重新指向。观战和回放按 T 接管，驾驶时按住 T 缓转。
+
+短按 Q / E 时，留意白色机头十字和青色航迹圈的先后变化。Shift 临时推满再加力，松开回到滚轮档位。双机对战按住 Y 看对手，按住 R 辅助转向。相距超过 8 公里或被地形挡住时两者都停止跟随。小地图用琥珀色虚线圈保留最后位置 4 秒。自编程序先看 [`view.visible`](BOT.md#visibility)。手柄在飞行设置里选用，实体设备体验待验证。
 
 [隼影边界试飞，按 T 接管](http://127.0.0.1:4179/?silent=1&tour=coast&route=boundary&physics=realistic&frame=360) · [俯视看越界](http://127.0.0.1:4179/?silent=1&tour=coast&route=boundary&physics=realistic&view=top&frame=765) · [边界实测](docs/reports/flight-v22-5.md)
 
@@ -45,7 +53,7 @@
 
 ### Windows 快速启动
 
-1. 登录有权访问这个私有仓库的 GitHub 账号。用 GitHub Desktop 克隆仓库，或在 PowerShell 执行下面的克隆命令。
+1. 用 GitHub Desktop 克隆[公开仓库](https://github.com/NFElvis/aerial-arena)，或在 PowerShell 执行下面的克隆命令。克隆默认取得 `main` 主分支。
 2. 进入 `aerial-arena`，双击本地的 [启动苍穹竞技场.cmd](启动苍穹竞技场.cmd)。全新克隆时脚本会联网安装依赖并打包，然后在默认浏览器打开[游戏大厅](http://127.0.0.1:4179/)。
 3. 看到大厅后，可点「自由飞行」或直接进入[隼影练习](http://127.0.0.1:4179/?fly=free&jet=falcon)。再次双击脚本会检查并复用已有服务。
 
@@ -81,7 +89,7 @@ npm run dev
 | [机库近景](http://127.0.0.1:4179/?hangar=jets&jet=falcon&pose=detail) | 拖动旋转，滚轮缩放，查看座舱和蒙皮 |
 | [高速伴飞慢放](http://127.0.0.1:4179/?tour=coast&route=speed&jet=volt&view=escort&quality=2&rate=0.25) | 机翼凝结、加力和镜头运动 |
 
-默认 **W 俯冲、S 拉起、A/D 滚转、Q/E 偏航**，滚轮调节并保持油门。驾驶时按住 C 环视，点击画面或按 L 锁定鼠标，Esc 释放并暂停。详见[操作速查](docs/PLAYING.md#操作速查)。
+默认 **W 俯冲、S 拉起、A/D 滚转、Q/E 偏航**，滚轮调节并保持油门。驾驶时按住 C 环视，按 L 或点右上角按钮锁定鼠标，Esc 释放并暂停。详见[操作速查](docs/PLAYING.md#操作速查)。
 
 ## 项目架构
 
@@ -103,8 +111,10 @@ npm run dev
 | [src/core.ts](src/core.ts) · [隼影驾驶](src/falconPilot.ts) · [机型](src/fleet.ts) · [配置](src/catalog.ts) | 每秒 60 步的固定模拟、内置飞行员、状态与结束条件 |
 | [src/aero.ts](src/aero.ts) · [src/flight.ts](src/flight.ts) · [src/separation.ts](src/separation.ts) | 拟真飞行的气动力、过载与辅助操控，经典转向、速度预警和双机接触后的分离 |
 | [刚体运动](src/rigidBody.ts) · [机体参数](src/airdata.ts) · [部件损伤](src/damage.ts) | 三轴运动、操纵力矩、部件耐久与性能变化 |
-| [试飞对照页](src/flightLab.ts) · [记录](docs/reports/flight-v18.json) · [试飞脚本](tools/flight-compare.mjs) | 0.18.0 存档。当前鼠标测试使用 [pointer-run.mjs](tools/pointer-run.mjs)，构建和游玩无需外部仓库 |
-| [输入](src/controls.ts) · [鼠标指向](src/steering.ts) · [按键](src/bindings.ts) · [锁鼠](src/mouseLock.ts) | 将键鼠操作转换成飞行输入，处理控制权切换和自由观察 |
+| [试飞对照页](src/flightLab.ts) · [记录](docs/reports/flight-v18.json) · [试飞脚本](tools/flight-compare.mjs) | 0.18.0 存档。当前操控测试使用 [handoff-review.mjs](tools/handoff-review.mjs) 和 [pointer-run.mjs](tools/pointer-run.mjs)，构建和游玩无需外部仓库 |
+| [输入](src/controls.ts) · [鼠标指向](src/steering.ts) · [按键](src/bindings.ts) · [锁鼠](src/mouseLock.ts) | 将操作转换成飞行输入，处理控制权切换、油门恢复和自由观察 |
+| [手柄](src/gamepad.ts) · [目标视角](src/targetView.ts) | 选择标准设备、等待回中、处理临时油门和长按 Y。目标镜头与模型读取同一帧，失去视线后回到原视角 |
+| [视野](src/sight.ts) · [程序协议](BOT.md#visibility) | 参赛者可见的对手状态、最后位置、由可见运动估算的转弯与回放快照 |
 | [地形](src/terrain.ts) · [地图](src/regions.ts) · [峰林](src/pillars.ts) · [碰撞](src/projectiles.ts) | 共用的地形高度、场景障碍和接触判定 |
 | [视图](src/view.ts) · [世界](src/world.ts) · [战机](src/jet.ts) · [环境光](src/radiance.ts) | Three.js（三维渲染库）绘制环境和机体，按当前视点更新光照 |
 | [镜头](src/chase.ts) · [俯视](src/overhead.ts) · [仪表](src/hud.ts) · [提示](src/warning.ts) | 视角与二维信息层 |
@@ -136,6 +146,6 @@ npm run duel -- examples/pilot.js examples/rival.js 2 --map=pillars --physics=re
 | 提示找不到 `dist/index.html` 或返回 503 | 先在根目录运行 `npm ci` 和 `npm run build`。`npm start` 只负责提供已构建的文件。 |
 | 4179 端口被占用 | 若已有游戏服务，刷新页面即可。需要并行验证时，在 PowerShell 设置 `$env:PORT = "4180"` 后运行 `npm run dev`，再打开 [4180 端口](http://127.0.0.1:4180/)。 |
 | 启动器报告端口返回了其他内容 | 用另一个端口启动当前副本。启动器会核对响应是否和本地构建一致。 |
-| 画面黑屏或鼠标无法锁定 | 用独立的 Chrome 或 Edge，打开图形加速。在实际游戏画面点击或按 L 重试。 |
+| 画面黑屏或鼠标无法锁定 | 用独立的 Chrome 或 Edge，打开图形加速。让游戏处于前台，按 L 或点右上角的锁定按钮。也可将鼠标移到画面中心，先在窗口内操控。 |
 
 继续开发时，请读 [HANDOFF.md](HANDOFF.md)。里面列出了当前已完成的阶段、需要保留的操控行为、未解决问题和适合修改各模块时使用的测试。

@@ -2,6 +2,15 @@
 function pilot(view) {
   const { self, target, clearance, terrainAhead } = view
   const low = clearance < 210 || self.y - terrainAhead < 260
+  // 视野外只记得最后的位置。没有记录时平稳爬升。
+  if (!view.visible) {
+    const up = self.y < 1780 ? 0.45 : 0
+    return {
+      right: view.lastSeen ? target.right : 0,
+      up: low ? 1 : up - self.pitch,
+      thrust: 0.42
+    }
+  }
   // 低速时补油，转弯负荷积累后收至八成，保留小幅修正。
   const recover = self.speed < 155 || self.stall > 0
   const limit = recover || self.sustained > 0.42 ? 0.8 : 1

@@ -52,6 +52,15 @@ function frame(a:Plane,w:number,h:number,roll:number,first:boolean){
   return {right,top,bottom,pixels,destination}
 }
 
+type Pixel={x:number,y:number}
+export function fitReturningCue(point:Pixel,nose:Pixel,w:number,h:number){
+  const x=point.x-nose.x,y=point.y-nose.y
+  const edgeX=x<0?nose.x-22:w-22-nose.x,edgeY=y<0?nose.y-28:h-32-nose.y
+  const f=Math.max(0,Math.min(1,edgeX/Math.max(1,Math.abs(x)),edgeY/Math.max(1,Math.abs(y))))
+  point.x=nose.x+x*f
+  point.y=nose.y+y*f
+}
+
 export function pointerBank(a:Plane,mode:number,steady:boolean){
   return mode===6&&!steady?a.bank+a.spin:a.horizon*smooth((Math.abs(a.horizon)-.05)/.16)
 }
@@ -109,7 +118,9 @@ export class SkyCursor {
   guide(a:Plane):Action{
     if(!this.active)return {}
     const x=angle(a.yaw-this.yaw),y=this.pitch-a.pitch
-    if(a.realistic)return aimRequest(a,x,y,true)
+    // Only a destination held on the sky describes a mouse path. A held
+    // body-relative offset can change on every step as the aircraft rolls.
+    if(a.realistic)return {...aimRequest(a,x,y,true),skyTarget:true}
     // Dampen the last few degrees using the motion already in the aircraft.
     const spec=fleet[a.jet]
     const damping=(6.4-clamp((a.speed-185)/135,0,1))/spec.response

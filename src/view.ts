@@ -4,10 +4,12 @@ import {Jet,haloMap} from './jet.ts'
 import {FrameBudget} from './budget.ts'
 import {createWorld} from './world.ts'
 import {ahead,position,orientation,HZ,type Match,type Slot} from './core.ts'
+import {inSight} from './sight.ts'
 import {overview,placeOverhead,type Overhead} from './overhead.ts'
 import {Rush} from './rush.ts'
-import {chase,escort,clearBoom,glanceFrom,type ViewAngles} from './chase.ts'
-import {steeringCue,type SkyCursor} from './steering.ts'
+import {TargetView} from './targetView.ts'
+import {chase,escort,clearBoom,glanceFrom,sightReturning,type ViewAngles} from './chase.ts'
+import {fitReturningCue,steeringCue,type SkyCursor} from './steering.ts'
 import {Effects} from './effects.ts'
 import {ground} from './terrain.ts'
 import {Atmosphere} from './atmosphere.ts'
@@ -42,6 +44,8 @@ export class View{
   private mistColor=new T.Color()
   goal:{x:number,y:number,back:boolean}|null=null
   glance=false
+  rivalVisible?:boolean
+  targetView=new TargetView()
   camera=new T.PerspectiveCamera(57,1,.35,48000)
   overheadCam=new T.OrthographicCamera(-1,1,1,-1,1,48000)
   map:Overhead|null=null
@@ -95,7 +99,7 @@ export class View{
     n.applyMatrix4(cam.projectionMatrix)
     return {x:(n.x+1)*.5*this.width,y:(1-n.y)*.5*this.height,back}
   }
-  draw(s:Match,history:Match[],id:Slot,mode:number,orbit:number,steady:boolean,freeLook:ViewAngles=[0,0],outro=0,live?:SkyCursor|null,inMotion=false,renderTick=s.tick,handling=false,showGuides=false,playing=false){
+  draw(s:Match,history:Match[],id:Slot,mode:number,orbit:number,steady:boolean,freeLook:ViewAngles=[0,0],outro=0,live?:SkyCursor|null,inMotion=false,renderTick=s.tick,review=0,showGuides=false,held=false,playing=false){
     const a=s.p[id],t=renderTick/HZ
     // A seek can jump directly into a different cloud bank. Camera,
     // lighting and trails must all use the weather at the requested time.
@@ -104,10 +108,22 @@ export class View{
     const cam=this.camera,p=position(a),dir=ahead(a)
     const narrow=Math.max(1,1.34/cam.aspect)
     const end=s.winner!==null&&s.p.some(u=>!u.life)?Math.max(.01,outro):0
+    // A target view is a temporary external camera. The selected mode
+    // survives release, and no change enters the simulation or replay.
+    if(!live||s.free||end||orbit||!s.p[1-id].life){
+      held=false
+      this.targetView.reset()
+    }
+    const seat=!s.free&&!end&&(!!live||mode===0||mode===3||mode===6)
+    this.rivalVisible=!seat||inSight(a,s.p[1-id])
+    const tracking=held&&this.rivalVisible||this.targetView.active
+    // On reacquisition no part of a ribbon may retrace a hidden flight.
+    const rivalSince=!seat?0:this.rivalVisible?s.sight?.since??s.tick:Infinity
+    if(tracking)mode=0
     const first=mode===3||mode===6
     const inside=mode===6&&!orbit&&!end
     this.cockpit.visible=inside
-    const glance=!!(freeLook.relative||freeLook[0]||freeLook[1])
+    const glance=tracking||!!(freeLook.relative||freeLook[0]||freeLook[1])
     this.glance=!!orbit||glance
     this.goal=null
     this.map=mode===2&&!orbit&&!end?overview(s,history,this.width,this.height,this.wideMap):null
@@ -143,8 +159,12 @@ export class View{
       clearBoom(cam,a,5)
       cam.lookAt(p.clone().addScaledVector(dir,1.9))
     }else{
-      chase(cam,a,t,narrow,steady,first,inside,this.ride,airAtFocus.inside,handling?this.height:0)
-      if(glance)glanceFrom(cam,a,freeLook,first)
+      chase(cam,a,t,narrow,steady,first,inside,this.ride,airAtFocus.inside,this.height,review)
+      if(tracking)this.targetView.apply(cam,a,s.p[1-id],t,held,this.rivalVisible)
+      else if(glance){
+        glanceFrom(cam,a,freeLook,first)
+        if(!orbit&&live&&sightReturning(freeLook,cam))this.glance=false
+      }
     }
     if(!this.map){
       cam.near=flightNear(cam.position.y,inside,first?Infinity:cam.position.distanceTo(p))
@@ -155,6 +175,9 @@ export class View{
     if(live!==null&&(live?live.active:a.mouseAim)&&!this.glance&&!end&&(mode===0||first)){
       const nose=this.project(p.clone().addScaledVector(dir,2000))
       this.goal=steeringCue(a,this.width,this.height,mode,steady,nose,live)
+      // During the return the nose is away from centre. Trim only the
+      // projected line at the screen edge, preserving its true direction.
+      if(glance)fitReturningCue(this.goal,nose,this.width,this.height)
     }
     this.renderer.info.reset()
     this.relief=this.world(t,lens,this.quality,s,!!this.map,id,airAtFocus)
@@ -178,7 +201,7 @@ export class View{
         this.scene.add(this.jets[j])
       }
       const jet=this.jets[j]
-      const visible=!(unit.life<=0&&end>.14)
+      const visible=(j===id||this.rivalVisible)&&!(unit.life<=0&&end>.14)
       const local=j===id?airAtFocus:this.weather.sample(unit),sky=this.weather.uniforms
       this.mistColor.copy(sky.cloudTop.value).lerp(sky.cloudShade.value,.13+.53*local.shade)
       const lookBack=inside&&j===id&&Math.abs(freeLook[0])>.31
@@ -200,10 +223,10 @@ export class View{
       for(let i=0;i<2;i++){
         const wake=this.wakes[j*2+i],sign=i===0?1:-1
         wake.visible=this.condensation&&jet.visible&&!end&&!this.map
-        if(wake.visible)wake.trace(history,s,j,sign,cam,this.weather,renderTick)
+        if(wake.visible)wake.trace(history,s,j,sign,cam,this.weather,renderTick,j===id?0:rivalSince)
       }
     }
-    this.fx.draw(s,history,lens,this.renderer.domElement.height,end)
+    this.fx.draw(s,history,lens,this.renderer.domElement.height,end,id,rivalSince)
     if(this.map)this.renderer.render(this.scene,lens)
     else{
       const flow=inMotion&&!steady&&!end&&!this.glance&&a.zoom<.02&&(mode===0||first)&&this.quality>0

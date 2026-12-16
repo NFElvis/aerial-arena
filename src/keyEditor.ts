@@ -121,10 +121,11 @@ export function updateGuide(map:Keymap,k:Keymap){
   const items=[
     ['俯冲 / 拉起',k.dive+' / '+k.pull],['左右滚转',k.bankLeft+' / '+k.bankRight],
     ['左右偏航',k.yawLeft+' / '+k.yawRight],['一键翻滚',k.flipLeft+' / '+k.flipRight],
-    ['增加 / 减少油门',k.powerUp+' / '+k.powerDown],['加力 / 回正',k.boost+' / '+k.level],
+    ['增加 / 减少油门',k.powerUp+' / '+k.powerDown],['推满加力 / 回正',k.boost+' / '+k.level],
     ['缓转（按住）',k.ease],
     ['机炮 / 装填',k.fire+' / '+k.reload],['锁定后发射导弹',k.missile],
     ['放大 / 跟随',k.zoom+' / '+k.follow],['释放诱饵',k.flare],
+    ['目标视角（按住）',k.targetView],
     ['环视 / 切镜头',k.look+' / '+k.camera],['座舱 / 追尾',k.cockpit],
     ['专家操控 / 锁鼠',k.expert+' / '+k.lock],['暂停菜单','Esc / '+k.pause],
     ['看向机身 / 拍照',k.rear+' / '+k.photo],['全屏 / 隐藏界面',k.full+' / '+k.hide],

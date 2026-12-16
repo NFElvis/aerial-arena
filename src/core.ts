@@ -3,10 +3,11 @@ import {applyWear,type Component} from './damage.ts'
 import {aeroRest,advanceFlight,aimRequest,maxRollRate,trimStart,type AeroState} from './aero.ts'
 import {valleyPilot} from './valley.ts'
 import {falconFlight,standardPair} from './falconPilot.ts'
+import {cloneSight,observeRival,recordSight,type Sighting} from './sight.ts'
 import {Quaternion,Vector3,Euler} from 'three'
 import {racks} from './stage.ts'
 import {advancePieces,capturePose,spawnPiece,type Contact,type Piece,type Loss} from './projectiles.ts'
-import {ground,obstacle,obstructionAhead} from './terrain.ts'
+import {aboveSkyline,ground,obstacle,obstructionAhead,skyline} from './terrain.ts'
 import {fleet,rollTicks,response,type Airframe} from './fleet.ts'
 import {MIN_SPEED,climbRatio,hardPull,liftLoss,loadScale,pathPitch,settleNose,turnDrag,turningPower} from './flight.ts'
 import {separate} from './separation.ts'
@@ -28,14 +29,14 @@ export type Plane=Mount&AeroState&{
   exitFrame:number,evadeKind:number,dodges:number,nearest:number,waveHits:number,missedBy:number,
   style:number,gunAssist:boolean,load:number,rollInput:number,rollHold:number,
   stall:number,speedRate:number,touchAge:number,sustained:number,
-  lowAssist:boolean,lever:number,rudder:number,bodyTicks:number,horizon:number,returnTurn:number,returnDive:boolean,
+  lowAssist:boolean,lever:number,savedLever:number|null,rudder:number,bodyTicks:number,horizon:number,returnTurn:number,returnDive:boolean,
   engine:number,wing:number,port:number,starboard:number,tail:number,hull:number,hitPart:Component,impact:number,tagged:boolean,scoreAge:number,evadeAge:number,scoreKind:number,
   vx:number,vy:number,vz:number,zoom:number,throttle:number,lookX:number,lookY:number,mouseAim:boolean, surge:number
 }
-export type Match={tick:number,projectiles:Piece[],contacts:Contact[],p:[Plane,Plane],free:boolean,seed:number,winner:Slot|2|null,reason:string}
-export type Action={right?:number,up?:number,thrust?:number,lever?:number,boost?:boolean,fire?:boolean,
+export type Match={tick:number,projectiles:Piece[],contacts:Contact[],p:[Plane,Plane],sight:Sighting|null,free:boolean,seed:number,winner:Slot|2|null,reason:string}
+export type Action={right?:number,up?:number,thrust?:number,lever?:number,savedLever?:number,boost?:boolean,fire?:boolean,
   roll?:number,manual?:boolean,level?:boolean,missile?:boolean,flare?:boolean,reload?:boolean,
-  lowAssist?:boolean,gunAssist?:boolean,cursorX?:number,cursorY?:number,cursorLimit?:number,
+  lowAssist?:boolean,gunAssist?:boolean,cursorX?:number,cursorY?:number,cursorLimit?:number,skyTarget?:boolean,
   zoom?:boolean,bankKey?:number,rudder?:number,bodyAxes?:boolean}
 export type Pilot='rookie'|'hunter'|'ace'|'custom'|'user'
 export const calls:Record<Pilot,string>={rookie:'雏燕',hunter:'游隼',ace:'夜枭',custom:'自编程序',user:'你'}
@@ -52,7 +53,7 @@ function spawn(x:number,y:number,z:number,yaw:number,map:Arena,kit:Kit):Plane {
     exitFrame:0,evadeKind:0,dodges:0,nearest:-1,waveHits:0,missedBy:0,
     style:0,gunAssist:false,load:0,rollInput:0,rollHold:0,stall:0,speedRate:0,touchAge:20,sustained:0,...mountRest,...aeroRest,
     lowAssist:false,returnTurn:0,returnDive:false,
-    lever:0,rudder:0,bodyTicks:0,horizon:0,
+    lever:0,savedLever:null,rudder:0,bodyTicks:0,horizon:0,
     engine:0,wing:0,port:0,starboard:0,tail:0,hull:0,hitPart:'engine',impact:0,tagged:false,scoreAge:20,evadeAge:20,scoreKind:0,
     vx:0,vy:0,vz:0,throttle:0,zoom:0,lookX:0,lookY:0,mouseAim:false,surge:0,flash:0,shots:0,hits:0,hitAge:20,boosting:false,
     rollTimer:0,rollDir:0,manual:false,crashed:false,respawned:false}
@@ -72,9 +73,11 @@ export function create(free=false,seed=0,config:Selection={}):Match {
   if(physics==='realistic'){trimStart(blue);trimStart(red)}
   const mix=.5+.5*Math.sin((1+seed)*137.19)
   blue.style=mix;red.style=1-mix
-  return {tick:0,projectiles:[],contacts:[],p:[blue,red],free,seed,winner:null,reason:''}
+  const s:Match={tick:0,projectiles:[],contacts:[],p:[blue,red],sight:null,free,seed,winner:null,reason:''}
+  recordSight(s)
+  return s
 }
-export function clone(s:Match):Match {return {...s,p:[{...s.p[0]},{...s.p[1]}],projectiles:s.projectiles.map(p=>({...p})),contacts:s.contacts.map(c=>({...c}))}}
+export function clone(s:Match):Match {return {...s,sight:cloneSight(s.sight),p:[{...s.p[0]},{...s.p[1]}],projectiles:s.projectiles.map(p=>({...p})),contacts:s.contacts.map(c=>({...c}))}}
 export function relative(a:Plane,b:Location){
   const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,range=skyDist(a,b)
   const right=angle(a.yaw-Math.atan2(-dx,-dz))
@@ -83,7 +86,11 @@ export function relative(a:Plane,b:Location){
 }
 export function sense(s:Match,i:Slot) {
   const a=s.p[i],b=s.p[1-i]
-  const rel=relative(a,b)
+  const rival=observeRival(s,i)
+  // Keep target numeric for existing programs. With no contact these
+  // neutral values mean "no direction, out of reach", not a position.
+  const point=rival.visible?rival.other:rival.lastSeen
+  const rel=point?relative(a,point):{right:0,up:0,range:2*EDGE}
   const d=ahead(a)
   const gun=guns[a.gun],m=missiles[a.missile]
   let terrainAhead=Math.max(ground(a.x+d.x*185,a.z+d.z*185,a.map),ground(a.x+d.x*340,a.z+d.z*340,a.map))
@@ -103,12 +110,13 @@ export function sense(s:Match,i:Slot) {
   }
   return {map:a.map,loadout:{jet:a.jet,gun:a.gun,missile:a.missile,clip:gun.clip,rounds:m.cost,capacity:capacity(a.gun),minRange:minimumRange(a.missile),maxRange:m.range},
     linked:a.missile==='relay'&&a.flight>0&&a.channel>0,
-    time:s.tick/HZ,incoming:!s.free&&!b.diverted&&b.flight>0,locked:!s.free&&a.lock>=m.lock,
-    incomingRange:b.nearest<0?null:b.nearest,evasion:0,inRange:!s.free&&inZone(a,b),self:{...a},other:{...b},target:rel,
+    time:s.tick/HZ,incoming:!s.free&&!b.diverted&&b.flight>0,locked:rival.visible&&a.lock>=m.lock,
+    incomingRange:b.nearest<0?null:b.nearest,evasion:0,inRange:rival.visible&&inZone(a,b),self:{...a},...rival,target:rel,
     clearance:a.y-ground(a.x,a.z,a.map),edge:EDGE-Math.hypot(a.x,a.z),obstacleAhead:obstructionAhead(a),
     terrainAhead}
 }
 export type Observation=ReturnType<typeof sense>
+export type VisibleObservation=Extract<Observation,{visible:true}>
 export function assist(r:ReturnType<typeof relative>):Action{
   // The virtual instructor leaves the most abrupt movements to the player.
   return {right:clamp(r.right*2.55,-.9,.9),up:clamp(r.up*2.8,-.9,.9)}
@@ -125,6 +133,7 @@ function finishBreak(s:Match){
 }
 
 export function bot(o:Observation,skill:Pilot):Action{
+  if(!o.visible)return searchFlight(o)
   const {self:a,time:t,target:r}=o
   const novice=skill==='rookie'
   const gesture=(a.style+.37*(capacity(o.other.gun)-o.other.rockets-1))%1
@@ -143,7 +152,32 @@ export function bot(o:Observation,skill:Pilot):Action{
     flare:lure&&!dance&&o.incoming&&o.incomingRange!==null&&o.incomingRange<(skill==='ace'?860:1560)&&
       (skill==='ace'||Math.cos(t*.91)>.4)}
 }
-function legacyFlight(o:Observation,skill:Pilot,dance:boolean,gesture:number):Action{
+// Lost sight: keep flying to the last known area, then rejoin the
+// centre of the arena. No live opponent fields enter this decision.
+function searchFlight(o:Observation):Action{
+  const a=o.self,point=o.lastSeen
+  // In the stone forest, search from a different side of the central
+  // skyline depending on the pilot's own position and temperament.
+  const side=a.map==='pillars'?.12+.38*a.style:0
+  const home={x:a.z*side,y:side?1780:1250,z:-a.x*side}
+  const near=point&&Math.hypot(point.x-a.x,point.z-a.z)<410
+  const dest=point&&!near&&o.edge>1050?point:home
+  const bearing=relative(a,dest).right
+  let right=Math.abs(bearing)>2.7&&Math.abs(a.turn)>.45?Math.sign(a.turn):clamp(bearing*1.6,-.83,.83)
+  // Avoid endlessly turning around an empty point. Leave the last
+  // curve before trying another one, unless the boundary is near.
+  if(a.realistic&&o.edge>1550&&Math.abs(a.recentTurn)>1.85&&a.recentTurn*right>0)right=0
+  const height=clamp(dest.y+130,1150,1920)
+  let up=clamp((height-a.y)*.0015-1.65*a.pitch,-.4,.56)
+  if(a.map==='pillars'){
+    const route=valleyPilot(a,right,up)
+    right=route.right;up=route.up
+  }else if(o.obstacleAhead||Math.min(o.clearance,a.y-o.terrainAhead)<345+Math.max(0,-a.vy)*1.8){
+    right*=.1;up=1
+  }
+  return {right,up,thrust:clamp(.18+(204-a.speed)*.022+.37*a.load),boost:a.speed<145}
+}
+function legacyFlight(o:VisibleObservation,skill:Pilot,dance:boolean,gesture:number):Action{
   const {self:a,time:t,target:r}=o
   const novice=skill==='rookie'
   const phase=t+o.other.x*.00012+a.z*.0005+6.22*a.style
@@ -206,13 +240,13 @@ function legacyFlight(o:Observation,skill:Pilot,dance:boolean,gesture:number):Ac
   // In a wide stalemate only one pilot opens the circle. The style
   // belongs to the saved aircraft and survives swaps and replay forks.
   const canBreak=a.realistic&&!novice&&!o.incoming&&lane
-  const sameWay=Math.sign(a.turnArc)*o.other.turnArc
+  const sameWay=Math.sign(a.turnArc)*o.observed.arc
   const lull=Math.min(a.hitAge,o.other.hitAge)
-  const split=a.jet==='falcon'&&a.style<o.other.style&&t>22&&lull>14&&
+  const split=a.jet==='falcon'&&a.style<.5&&t>22&&lull>14&&
     r.range<3150&&sameWay>2.3&&Math.abs(r.right)>.38
   // If neither arc unwinds, the other pilot reverses until the two
   // paths separate. A fresh hit, a warning or the arena edge ends it.
-  const cut=canBreak&&a.jet==='falcon'&&a.style>o.other.style&&t>24&&lull>17&&
+  const cut=canBreak&&a.jet==='falcon'&&a.style>.5&&t>24&&lull>17&&
     r.range<3000&&sameWay>2.4&&Math.abs(a.turnArc)>2.4&&Math.abs(r.right)>.7
   const stretch=canBreak&&
     Math.abs(a.postBreakArc??a.turnArc)>arc&&a.straightTime<breakDuration(a)&&
@@ -357,6 +391,9 @@ function fly(a:Plane,c:Action,free:boolean) {
   // down according to the airframe. AI and authored flights use thrust.
   a.throttle+=(num(c.lever??c.thrust)-a.throttle)*.066*spec.response
   a.lever=c.lever===undefined?a.throttle:num(c.lever)
+  // A temporary power request must not replace the wheel setting in a
+  // snapshot. On takeover the new pilot may have no boost button held.
+  a.savedLever=c.savedLever===undefined?null:num(c.savedLever)
   a.gunAssist=c.gunAssist===true
   // Last frame's lookY already subtracts the aircraft's own pitch change.
   const drop=a.mouseAim&&c.cursorY!==undefined?a.lookY-c.cursorY:0
@@ -394,7 +431,7 @@ function fly(a:Plane,c:Action,free:boolean) {
       up=Math.max(up,protect)
     }
     advanceFlight(a,{right,up,direct,level,bank:num(c.bankKey),rudder:level?0:num(c.rudder),flip:num(c.roll),
-      cursorLimit:c.cursorLimit,drop,sweep},STEP)
+      cursorLimit:c.cursorLimit,skyTarget:!!c.skyTarget,drop,sweep},STEP)
   }else{
     const drive=thrust*44*spec.thrust+(185-22*a.engine-a.speed)*.34
     const accel=drive+(88*spec.power*(1-.32*a.engine)-drive)*a.surge
@@ -537,7 +574,7 @@ function checkGround(a:Plane,free:boolean,keepLever=false){
       fresh.respawned=true
       fresh.zoom=a.zoom
       if(a.realistic)trimStart(fresh)
-      if(keepLever){fresh.lever=a.lever;fresh.throttle=a.throttle}
+      if(keepLever){fresh.lever=a.lever;fresh.savedLever=a.savedLever;fresh.throttle=a.throttle}
       Object.assign(a,fresh)
     }
   }
@@ -563,8 +600,10 @@ export function openView(a:Plane,b:Plane){
   const city=a.map==='city'
   const low=a.map==='pillars'||Math.min(a.y,b.y)<(city?780:310)
   const n=low?Math.max(15,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/(city?30:15))):15
+  const cells=skyline(a.map)
   for(let j=1;j<n;j++){
     const f=j/n,x=a.x+(b.x-a.x)*f,z=a.z+(b.z-a.z)*f,y=a.y+(b.y-a.y)*f
+    if(cells&&aboveSkyline(cells,x,y,z))continue
     if(ground(x,z,a.map)>y||(low&&obstacle(x,y,z,a.map)))return false
   }
   return true
@@ -656,6 +695,7 @@ export function step(s:Match,inputs:[Action,Action]){
   if(s.free)return
   fire(s,1,inputs[1])
   damage(a,b,losses[0]);damage(b,a,losses[1])
+  recordSight(s)
   finishBreak(s)
   if(a.life<=0||b.life<=0||s.tick>=LIMIT){
     s.winner=a.life===b.life?2:a.life>b.life?0:1

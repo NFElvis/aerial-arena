@@ -82,7 +82,7 @@
     <div id="compareSheet" hidden>
       <div class="sheetHead"><span>机型</span><span>速度<small>km/h</small></span><span>转向<small>°</small></span><span>滚转<small>°/s</small></span><span>加力<small>秒</small></span></div>
       <div id="fleetRows" role="group" aria-label="全机型性能，选择一行预览战机"></div>
-      <div class="sheetTail"><span>橙色为单项最高值</span><button id="saveChart">保存对比图</button></div>
+      <div class="sheetTail"><span>橙色为单项最高值</span><button id="saveChart" aria-live="polite">保存对比图</button></div>
     </div>
     <div id="performance" aria-label="机型性能">
       <div class="perfHead"><span id="baseline"></span><button id="compareFleet" aria-controls="compareSheet" aria-keyshortcuts="C" title="切换五机对比 (C)"><span id="compareLabel">五机对比</span><svg aria-hidden="true"><use href="#arrow"/></svg></button></div>
@@ -109,7 +109,7 @@
 <section id="play" hidden>
 <canvas id="world"></canvas>
 <canvas id="hud" tabindex="-1" aria-label="飞行画面"></canvas>
-<div id="windowStart" hidden>移到画面中央或单击画面开始操控</div>
+<div id="windowStart" hidden>鼠标移到中央或单击画面，启用鼠标操控</div>
 <nav class="tools">
 <button id="lockMouse" hidden aria-keyshortcuts="L" title="锁定鼠标 (L)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10" width="15" height="11" rx="2"/><path class="lockBow" d="M7 10V7a5 5 0 0 1 10 0v3"/><path d="M12 14v3"/></svg><span id="lockText" aria-live="polite">锁定鼠标</span><kbd>L</kbd></button>
 <button id="mapRange" title="自动取景或广域俯视，也可用滚轮" hidden>自动</button>
@@ -230,9 +230,10 @@
 <details><summary>全部按键</summary><div class="guide" id="guideKeys"></div></details>
 <details><summary>转弯、回正与飞行提示</summary>
 <p>在「战机整备」中选飞机和挂载，回到大厅后点「选择地图」更换空域。驾驶时，右下角显示你正在驾驶的战机。第一次玩可以先选「自由飞行」练习转弯，或在「AI 观战」中按 <b data-bind="take"></b> 接管。</p>
-<p>右上角显示「鼠标已锁定」后可连续转向。按 Esc 释放并暂停。未锁定时按 <b data-bind="lock"></b> 或点击「锁定鼠标」。从链接直达时，首次点击画面只锁定鼠标。</p>
+<p>右上角显示「鼠标已锁定」后可连续转向。按 Esc 释放并暂停。窗口内先把鼠标移到中央或单击画面启用操控。开始操控后左键执行绑定动作，按 <b data-bind="lock"></b> 或点右上角「锁定鼠标」可重试锁定。</p>
 <p>移动鼠标控制空心圆，机头标记会追上它。按住 <b data-bind="dive"></b> 向机腹压杆，<b data-bind="pull"></b> 向座舱顶拉起。倒飞时拉起会向地面转。按住 <b data-bind="look"></b>、俯仰或偏航键时可移动鼠标环视。单独滚转仍可用鼠标指向。</p>
-<p>轻推鼠标时机头会小幅偏转，大幅横拉时飞机会压低一侧机翼再转弯。浅蓝色带翼小圆圈显示实际飞行方向。急转时速度下方出现过载，机头与气流夹角过大时显示迎角。</p>
+<p>轻推鼠标可以微调机头，大幅横拉会先压翼再转弯。踩 <b data-bind="yawLeft"></b> / <b data-bind="yawRight"></b> 时机头先偏，实际航迹随后改变。浅蓝色小点和带翼圆圈都指向实际航迹，靠近机头时会与机头标记合并。</p>
+<p>对战时按住 <b data-bind="targetView"></b> 观察对手，按住 <b data-bind="follow"></b> 辅助转向。被地形遮挡时两者都会停止跟随。按住 <b data-bind="boost"></b> 临时推满油门，达到满油门后加力，松开回到预设档位。</p>
 <p>受损时，看机况图上变色的部位。单侧机翼受损后急转更容易偏滚，尾翼受损会让抬头和偏航变慢。动力失效后还能用应急推力，无法加力。</p>
 <p>持续急转会掉速，按住 <b data-bind="ease"></b> 缓转，或用滚轮上推补油。缓转只限制大幅转向，不改变油门和鼠标目标。过载读数变黄时，适当放松操纵让飞机恢复。失速时松开拉起键、加油门，等飞机恢复速度再拉平。</p>
 <p>设置里可开启机炮预瞄框。击毁对手获胜，超时按剩余机况判定。自由飞行触地后会重新升空。</p>
@@ -250,7 +251,15 @@
 <button class="wide" id="keySettings" aria-label="键位映射"><svg><use href="#keys"/></svg>键位映射<span id="keySummary"></span><svg><use href="#arrow"/></svg></button>
 <p class="row">鼠标灵敏度<input aria-label="鼠标灵敏度" id="sens" type="range" min="0.5" max="2" step="0.1" value="1"></p>
 <p class="row"><span>锁鼠原始输入<small>锁定时优先直接读取鼠标位移，减少系统加速的影响。下次锁定时生效，不支持时自动使用常规输入。</small></span><input type="checkbox" aria-label="锁鼠原始输入" id="rawMouse"></p>
-<p class="row">默认专家操控<input type="checkbox" aria-label="默认专家操控" id="expert"></p>
+<p class="row"><span>默认操控方式<small id="padStatus" role="status"></small></span>
+<select id="controlMode" aria-label="默认操控方式">
+<option value="mouse">键鼠普通</option><option value="mouse-expert">键鼠专家</option>
+<option value="pad">手柄普通</option><option value="pad-expert">手柄专家</option>
+</select></p>
+<div id="padOptions" hidden>
+<p class="row"><span>反转手柄俯仰<small>默认前推俯冲，后拉抬头。LB / RB 偏航，LT / RT 调速，长按 Y 看对手。</small></span><input type="checkbox" aria-label="反转手柄俯仰" id="padInvert"></p>
+<p class="row"><span>摇杆死区　<output id="deadValue">8%</output><small>放开摇杆后仍会转向时，适当调大。</small></span><input aria-label="摇杆死区" id="deadZone" type="range" min="2" max="30" step="1" value="8"></p>
+</div>
 <p class="row"><span>低空辅助<small>接近地面时辅助拉起，键盘接管或专家操控时暂停。桥体和楼群需自行避让。</small></span><input type="checkbox" aria-label="低空辅助" id="lowAssist"></p>
 <p class="row"><span>航迹指示<small>浅蓝色带翼小圆圈指向实际飞行方向。转弯或失速时，观察它与机头标记的偏差。</small></span><input type="checkbox" aria-label="航迹指示" id="flightPath"></p>
 <p class="row"><span>机炮提前量预瞄框<small>射程内显示琥珀色方框，虚线连接敌机。双岚显示两个点。仅作提示，仍需手动对准。</small></span><input type="checkbox" aria-label="机炮提前量预瞄框" id="gunAssist"></p>
@@ -362,16 +371,26 @@
 </section>
 <section id="workshop" hidden>
 <h2>自定义程序</h2>
-<div class="tabs"><button id="slotA">程序 A</button><button id="slotB">程序 B</button><button id="example">载入示例</button></div>
+<div class="tabs"><button id="slotA">程序 A</button><button id="slotB">程序 B</button><button id="fieldsBtn" aria-controls="fields" aria-pressed="false">速查</button><button id="example">载入示例</button></div>
 <div class="grid">
-<textarea spellcheck="false" aria-label="Bot 代码" id="source"></textarea>
-<aside><h3>编写自动驾驶程序</h3><p>粘贴完整的 JavaScript 函数。每秒调用 10 次，输入是当前对局状态，返回本次操作。</p>
-<p><code>view.self / other</code> 双方状态<br><code>target.right / up</code> 相对角度（弧度）<br><code>target.range</code> 两机距离<br><code>time</code> 已过秒数<br><code>clearance</code> 当前离地高度<br><code>obstacleAhead</code> 前方障碍或 null</p>
-<p><code>view.self.jet / view.other.jet</code> 双方机型<br><code>right / up / thrust / roll</code> 取 −1 到 1<br><code>boost / fire</code> 取 true 或 false<br><code>missile / flare / reload</code> 导弹、诱饵、装填<br><code>locked / incoming / inRange</code> 锁定、来袭、准星提示<br><code>linked / self.channel</code> 续引状态与剩余帧数<br><code>self.heat / self.charge</code> 热量 / 蓄能帧数<br><code>incomingRange</code> 最近来袭距离或 null</p>
-<p>「我来挑战」和「A 对战 B」会先试飞前 2 秒，通过后保存到本浏览器。刷新会丢失未保存的草稿。</p>
+<textarea spellcheck="false" autocapitalize="off" autocomplete="off" wrap="soft" aria-label="Bot 代码" id="source"></textarea>
+<aside id="fields" aria-label="程序字段速查" tabindex="0">
+<h3>编写自动驾驶程序</h3>
+<p>粘贴完整的 JavaScript 函数。每秒调用 10 次，从 <code>view</code> 读取下列信息，返回本次操作。</p>
+<h4>视野和位置</h4>
+<p><code>visible</code> 能否看见对手<br><code>self / other</code> 本机与对手的公开信息<br><code>lastSeen</code> 上次所见，最多保留 4 秒<br><code>target.right / up</code> 相对角度（弧度）<br><code>target.range</code> 距离（米）</p>
+<p class="fieldNote">失去视野后，对手坐标为 <code>null</code>。有记录时 <code>target</code> 指向最后位置，记录消失后请自行飞行。</p>
+<h4>飞行和地形</h4>
+<p><code>self.jet / other.jet</code> 双方机型<br><code>self.y / self.z</code> 高度与纵向坐标（米）<br><code>self.speed / self.vy</code> 速度与升降率（米/秒）<br><code>self.pitch</code> 俯仰角（弧度）<br><code>self.stall / self.sustained</code> 失速程度与持续过载<br><code>clearance / terrainAhead</code> 离地高度与前方地面高度<br><code>obstacleAhead</code> 前方障碍或 null<br><code>time</code> 已过秒数</p>
+<h4>返回操作</h4>
+<p><code>right / up / thrust / roll</code> 取 −1 到 1<br><code>boost / fire</code> 取 true 或 false<br><code>missile / flare / reload</code> 导弹、诱饵、装填</p>
+<h4>对局状态</h4>
+<p><code>self.hitAge / other.hitAge</code> 距上次受损秒数<br><code>locked / incoming / inRange</code> 锁定、来袭、准星提示<br><code>linked / self.channel</code> 续引状态与剩余帧数<br><code>self.heat / self.charge</code> 热量与蓄能帧数<br><code>incomingRange</code> 最近来袭距离或 null</p>
 </aside></div>
+<div id="workActions">
 <div id="status" aria-live="polite"></div>
 <div class="flex"><button id="testBtn">检验并保存</button><button id="testFly">我来挑战</button><button id="testPair" class="orange">A 对战 B</button></div>
+</div>
 </section>
 <section id="paused" hidden>
   <div class="pauseMenu">

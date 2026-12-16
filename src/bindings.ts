@@ -13,7 +13,7 @@ export const actions={
   missile:['发射导弹','Space',1],flare:['释放诱饵','KeyG',1],
   reload:['装填机炮','KeyB',1],follow:['辅助跟随','KeyR',1],
   look:['自由观察','KeyC',1],camera:['切换驾驶镜头','Digit3',1],
-  lock:['锁定鼠标','KeyL',1],
+  targetView:['目标视角（按住）','KeyY',1],lock:['锁定鼠标','KeyL',1],
   cockpit:['座舱 / 追尾','Digit1',2],map:['双机全局视图','Digit2',3],
   rear:['看向机身','KeyV',2],recent:['回看 10 秒','KeyJ',2],
   hide:['隐藏界面','KeyH',2],photo:['拍摄画面','KeyK',2],
@@ -64,12 +64,12 @@ export function fromSaved(raw:string):Keymap{
   try{
     const data=JSON.parse(raw)
     for(const id of ids)if(Object.hasOwn(data,id))base[id]=data[id]
-    // Older pilots may already use T for another flight control. Preserve
-    // all their bindings, assigning the new action to a free key instead.
-    if(!Object.hasOwn(data,'ease')&&conflict(base,'ease')){
+    // Preserve existing assignments when adding a new default shortcut.
+    for(const id of ['ease','targetView'] as const){
+      if(Object.hasOwn(data,id)||!conflict(base,id))continue
       for(const key of 'YZABCDEFGHIJKLMNOPQRSTUVWX0123456789'){
-        base.ease=(key>='A'?'Key':'Digit')+key
-        if(!conflict(base,'ease'))break
+        base[id]=(key>='A'?'Key':'Digit')+key
+        if(!conflict(base,id))break
       }
     }
     // Migrate just the 0.7 W/S pair once. Keep all other user key choices.

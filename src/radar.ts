@@ -1,5 +1,6 @@
 import {boundaryState,drawBoundaryChart} from './boundary.ts'
 import {HZ,type Match,type Slot,type Plane} from './core.ts'
+import {lastContact,memorySeconds} from './sight.ts'
 import {chartOffset,chartRange,TerrainChart} from './contours.ts'
 import {arc,segment,label,polygon,stroke,tau,phosphor,white,amber,coral,skyBlue,type Context,type Layout} from './hudCanvas.ts'
 
@@ -14,14 +15,14 @@ export function contact(a:Origin,b:Location,radius:number){
   return {x:x*scale,y:y*scale,edge:distance>range,distance}
 }
 
-function trace(g:Context,s:Match,history:Match[],id:Slot,origin:Origin,k:number,col:string){
+function trace(g:Context,s:Match,history:Match[],id:Slot,origin:Origin,k:number,col:string,since=0){
   const n=HZ*4,interval=12
   const a=s.p[id]
   let px=(a.x-origin.x)*k,py=(a.z-origin.z)*k
   // Join nearby samples in one path per fade step, keeping the old
   // trail resolution on tight turns and stopping at discontinuities.
   let pending=false
-  for(let age=interval;age<=n;age+=interval){
+  for(let age=interval;age<=n&&s.tick-age>=since;age+=interval){
     const prev=history[s.tick-age]?.p[id]
     if(!prev||prev.map!==a.map)break
     const x=(prev.x-origin.x)*k,y=(prev.z-origin.z)*k
@@ -39,11 +40,11 @@ function trace(g:Context,s:Match,history:Match[],id:Slot,origin:Origin,k:number,
   g.globalAlpha=1
 }
 
-function chevron(g:Context,x:number,y:number,angle:number,size:number,color:string,hollow=false){
+function chevron(g:Context,x:number,y:number,angle:number,size:number,color:string){
   g.save();g.translate(x,y);g.rotate(angle);g.scale(size,size)
   polygon(g,[[0,-1.18],[.79,.86],[0,.5],[-.79,.86]])
-  g.lineJoin='round';g.fillStyle=hollow?'#0c1828':color;g.fill()
-  stroke(g,hollow?color:'#f6f8ff',1/size,2.5/size)
+  g.lineJoin='round';g.fillStyle=color;g.fill()
+  stroke(g,'#f6f8ff',1/size,2.5/size)
   g.restore()
 }
 
@@ -84,7 +85,8 @@ export class Radar{
     g.save();g.beginPath();g.arc(0,0,r-1,0,tau);g.clip()
     g.rotate(a.yaw)
     trace(g,s,history,id,a,k,phosphor)
-    if(!s.free&&!masked)trace(g,s,history,(1-id) as Slot,a,k,color)
+    // Neither the overlay nor the cockpit screen may replay a hidden path.
+    if(!s.free&&!masked)trace(g,s,history,(1-id) as Slot,a,k,color,s.sight?.since??s.tick)
     g.restore()
     g.beginPath()
     for(const d of [-1,1]){
@@ -108,7 +110,17 @@ export class Radar{
       label(g,(range/1000).toFixed(1)+' km',0,r+unitSize,12*unitSize,phosphor,'center',true,false)
     }
     chevron(g,0,0,0,dot*1.15,phosphor)
-    if(!s.free){
+    if(masked){
+      const last=lastContact(s,id)
+      if(last){
+        const p=contact(a,last,r)
+        g.save()
+        g.globalAlpha=1-.8*last.age/memorySeconds
+        g.setLineDash([3,2])
+        arc(g,p.x,p.y,6,0,tau,amber,1.8)
+        g.restore()
+      }
+    }else if(!s.free){
       const p=contact(a,b,r)
       if(p.edge){
         g.save();g.rotate(Math.atan2(p.x,-p.y));g.beginPath()
@@ -117,9 +129,9 @@ export class Radar{
       }
       // During a close pass the locations may coincide. Keep both symbols legible.
       if(Math.hypot(p.x,p.y)<dot*1.75){
-        arc(g,0,0,dot*1.72,0,tau,masked?amber:color,2)
+        arc(g,0,0,dot*1.72,0,tau,color,2)
       }else{
-        chevron(g,p.x,p.y,a.yaw-b.yaw,dot,masked?amber:color,masked)
+        chevron(g,p.x,p.y,a.yaw-b.yaw,dot,color)
       }
     }
     g.restore()

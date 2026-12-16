@@ -7,13 +7,13 @@ import {damageFocus,partName,remaining,statusLine} from './damage.ts'
 import {label,polygon,arc,stroke,segment,amber,white,pale,phosphor,coral,skyBlue,tau,type Context,type Layout} from './hudCanvas.ts'
 
 const seconds=(ticks:number)=>ticks?(ticks/HZ).toFixed(1)+'s':''
-export function inventory(a:Plane,distance:number,preview:boolean){
+export function inventory(a:Plane,distance:number|null,preview:boolean){
   const gun=guns[a.gun],m=missiles[a.missile]
   const mod=a.gun==='stream'?(a.overheat?'过热 '+seconds(a.overheat):'热量 '+Math.round(a.heat)+'%'):
     a.gun==='heavy'?(a.charge===CHARGE_TICKS?'蓄满':'蓄能 '+Math.round(a.charge/CHARGE_TICKS*100)+'%'):
     a.gun==='burst'?'连中 '+a.chain+'/3':a.gun==='pod'?'双侧':preview?'预瞄':''
-  const distanceBand=rangeStatus(a.missile,distance),relay=a.missile==='relay'&&a.flight>0
-  const locked=a.lock===m.lock
+  const distanceBand=distance===null?0:rangeStatus(a.missile,distance),relay=a.missile==='relay'&&a.flight>0
+  const locked=distance!==null&&a.lock===m.lock
   const signal=a.channel===LINK_TICKS?'续引中':a.channel?'返回蓝框':'失联直飞'
   const status=relay?signal:a.flight>0&&!a.diverted?'飞行中':a.recycle?seconds(a.recycle):
     locked?'已锁定':!a.rockets?'用尽':distanceBand<0?'过近':distanceBand>0?'过远':''
@@ -99,7 +99,7 @@ function resourceMarks(g:Context,x:number,y:number,n:number,current:number,unit:
 
 // The geometry is retained. Dynamic labels use the current frame, including
 // changes to the camera, selected aircraft and playback position.
-export function conditionHud(g:Context,a:Plane,layout:Layout,free:boolean,distance:number,preview:boolean){
+export function conditionHud(g:Context,a:Plane,layout:Layout,free:boolean,distance:number|null,preview:boolean){
   const rows=inventory(a,distance,preview)
   const {compact,dense,width,right,bottom}=layout
   const u=compact?1:layout.unit

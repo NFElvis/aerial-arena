@@ -1,15 +1,23 @@
 import {Euler,Quaternion} from 'three'
-import {angle,clamp,orientation,type Action,type Plane} from './core.ts'
+import {angle,assist,clamp,orientation,relative,type Action,type Plane} from './core.ts'
+import {inSight} from './sight.ts'
 import {pointerBank,SkyCursor} from './steering.ts'
-import {centerLook,type ViewAngles} from './chase.ts'
+import {centerFraction,centerLook,type ViewAngles} from './chase.ts'
+import {applyTriggers,type PadInput} from './gamepad.ts'
 import type {Binding} from './bindings.ts'
 import {EASE_LIMIT} from './flight.ts'
 
 type Pair=[number,number]
 const directionKeys:Binding[]=['pull','dive','yawLeft','yawRight']
 
+// Both the follow button and the target camera require line of sight.
+// Steering reads a simulation step, the camera reads its interpolated pair.
+export function followVisible(a:Plane,b:Plane){
+  return b.life>0&&inSight(a,b)?assist(relative(a,b)):undefined
+}
+
 // Human controls only. The sky target, viewing angles and stored throttle
-// have independent lifetimes. Pilots running in the VM keep their old API.
+// have independent lifetimes. Program inputs go straight to the simulation.
 export class FlightControls {
   keys=new Set<Binding>()
   cursor=new SkyCursor()
@@ -17,12 +25,15 @@ export class FlightControls {
   look:Pair=[0,0]
   private anchor?:Quaternion
   private relative?:Quaternion
+  private returningView=false
+  private axisTaps=new Set<Binding>()
   following=false
   lever=0
   private taps=0
 
   clear(){
     this.keys.clear()
+    this.axisTaps.clear()
     this.resetAim()
     this.resetLook()
     this.taps=0
@@ -34,6 +45,7 @@ export class FlightControls {
   }
   resetLook(){
     this.anchor=this.relative=undefined
+    this.returningView=false
     this.look=[0,0]
   }
   viewAngles(a:Plane):ViewAngles{
@@ -41,10 +53,13 @@ export class FlightControls {
       const drag=new Quaternion().setFromEuler(new Euler(-this.look[1],this.look[0],0,'YXZ'))
       this.relative=orientation(a,a.horizon).invert().multiply(this.anchor).multiply(drag)
     }
-    return this.relative?Object.assign([...this.look] as Pair,{relative:this.relative}):this.look
+    if(!this.relative&&!this.returningView)return this.look
+    return Object.assign([...this.look] as Pair,{relative:this.relative,returning:this.returningView})
   }
   private axis(pos:Binding,neg:Binding){
-    return Number(this.keys.has(pos))-Number(this.keys.has(neg))
+    const held=this.keys.has(pos)||this.keys.has(neg)
+    const sample=held?this.keys:this.axisTaps
+    return Number(sample.has(pos))-Number(sample.has(neg))
   }
   override(expert:boolean){
     return !expert&&directionKeys.some(k=>this.keys.has(k))
@@ -55,6 +70,8 @@ export class FlightControls {
   down(code:Binding,expert:boolean){
     if(this.keys.has(code))return
     this.keys.add(code)
+    if(directionKeys.includes(code)||code==='bankLeft'||code==='bankRight')this.axisTaps.add(code)
+    if(this.looking(expert))this.returningView=false
     if(this.override(expert))this.resetAim()
     // Include taps shorter than one simulation step without relying on OS repeat.
     if(code==='powerUp')this.taps|=1
@@ -62,6 +79,9 @@ export class FlightControls {
   }
   wheel(deltaY:number){
     if(deltaY)this.lever=clamp(this.lever-Math.sign(deltaY)*.1)
+  }
+  resumePower(a:Plane){
+    this.lever=a.savedLever??a.lever
   }
   throttle(){
     const up=this.keys.has('powerUp')||!!(this.taps&1)
@@ -95,6 +115,9 @@ export class FlightControls {
       return
     }
     if(a.returnTurn||a.returnDive||this.keys.has('level')||(this.keys.has('follow')&&this.following))return
+    // A new mouse sample after a sub-tick key tap wins. A tap that has
+    // no later steering input still reaches one simulation step.
+    if(!expert&&this.axisTaps.size)for(const k of directionKeys)this.axisTaps.delete(k)
     if(expert){
       const scale=16.2*sens/Math.max(440,height)*(1-.58*a.zoom)
       this.direct[0]=clamp(this.direct[0]+dx*scale)
@@ -102,22 +125,33 @@ export class FlightControls {
     }else this.cursor.move(a,dx,dy,height,sens,chase?pointerBank(a,0,false):bank,width,!chase)
   }
   center(dt:number,expert:boolean){
-    if(this.looking(expert))return
+    if(this.looking(expert)){this.returningView=false;return}
     this.anchor=undefined
+    const steering=this.cursor.active&&!expert
     if(this.relative){
       const home=new Quaternion(),r=this.relative.angleTo(home)
-      if(r<.0005){this.resetLook();return}
-      this.relative.slerp(home,Math.min(1-Math.exp(-dt*16),10*dt/r))
+      const remaining=centerFraction(r,dt,steering)
+      if(!remaining){this.resetLook();return}
+      this.relative.slerp(home,1-remaining)
     }
-    if(this.look[0]||this.look[1])this.look=centerLook(this.look,dt)
+    if(this.look[0]||this.look[1])this.look=centerLook(this.look,dt,steering)
+    this.returningView=!!(this.relative||this.look[0]||this.look[1])
   }
-  steer(a:Plane,expert:boolean,stick:Pair,follow?:Action):Action{
-    const rudder=this.axis('yawRight','yawLeft')
+  steer(a:Plane,expert:boolean,stick:Pair,follow?:Action,pad?:PadInput):Action{
+    // Stick movement or yaw takes over steering. Triggers and face buttons
+    // alone leave the sky cursor and assisted follow untouched.
+    const steering=!!pad&&!!(pad.right||pad.up||pad.yaw)
+    if(steering){
+      this.resetAim()
+      stick=[pad.right,pad.up]
+    }
+    const rudder=clamp(this.axis('yawRight','yawLeft')+(pad?.yaw??0))
     const vertical=this.axis('pull','dive')
     const bankKey=this.axis('bankRight','bankLeft')
     const level=this.keys.has('level')
-    const keyboard=this.override(expert)
-    this.following=!!follow&&!keyboard&&!level
+    const keyboard=this.override(expert)||(!expert&&this.axisTaps.size>0&&directionKeys.some(k=>this.axisTaps.has(k)))
+    this.axisTaps.clear()
+    this.following=!!follow&&!keyboard&&!level&&!steering
     const returning=a.returnTurn||a.returnDive
     if(this.following||level||keyboard||returning)this.resetAim()
     else if(expert||stick[0]||stick[1])this.cursor.reset()
@@ -145,7 +179,12 @@ export class FlightControls {
     // reduce expert roll authority, or alter throttle and ground recovery.
     if(scale<1)guide={...guide,right:manual?guide.right:(guide.right??0)*scale,up:(guide.up??0)*scale}
     if(scale<1&&a.realistic&&guide.cursorX!==undefined)guide.cursorLimit=EASE_LIMIT
-    return {...guide,bankKey,rudder:yaw*scale,bodyAxes:keyboard,level,manual,lever:this.throttle(),
-      boost:this.keys.has('boost')}
+    // A shoulder button alone behaves like Q/E, even while banked. Do
+    // not take away assisted steering when the left stick is also in use.
+    const pedalsOnly=!!pad?.yaw&&!pad.right&&!pad.up
+    const action:Action={...guide,bankKey,rudder:yaw*scale,bodyAxes:keyboard||(!expert&&pedalsOnly),level,manual,
+      lever:this.throttle(),boost:false}
+    applyTriggers(action,this.keys.has('boost')?1:pad?.power??0,a.throttle)
+    return action
   }
 }

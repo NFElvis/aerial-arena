@@ -4,13 +4,17 @@ import {label,polygon,stroke,white,type Layout,type Context} from './hudCanvas.t
 
 // Leave the aircraft and both instruments clear. Prefer one concise row of
 // actual bound keys to a paragraph, including after the player remaps them.
-export function keyHints(g:Context,layout:Layout,time:number,free:boolean,k:Keymap){
+export function keyHints(g:Context,layout:Layout,time:number,free:boolean,k:Keymap,gamepad=false,manual=false){
   const {w,h,unit,pad,width}=layout
-  const groups=free?[[k.dive,'俯冲'],[k.pull,'拉起'],[k.bankLeft+' / '+k.bankRight,'滚转'],
+  const groups=gamepad?[
+    ['左摇杆',manual?'滚转俯仰':'转向俯仰'],['LB / RB','偏航'],['LT / RT','调速'],
+    ...free?[]:[['长按 Y','观察']],[k.level,'回正'],['Esc','暂停']]:
+    free?[[k.dive,'俯冲'],[k.pull,'拉起'],[k.bankLeft+' / '+k.bankRight,'滚转'],
     [k.powerUp+' / '+k.powerDown,'油门'],[k.look,'环视'],['Esc','暂停']]:
-    [[k.fire,'机炮'],[k.zoom,'放大'],[k.missile,'导弹'],[k.flare,'诱饵'],[k.follow,'跟随'],['Esc','暂停']]
+    [[k.fire,'机炮'],[k.zoom,'放大'],[k.missile,'导弹'],[k.flare,'诱饵'],[k.follow,'跟随'],[k.targetView,'观察'],['Esc','暂停']]
   const keyWidths=groups.map(([key])=>Math.max(24,Array.from(key).reduce((n,c)=>n+(c.charCodeAt(0)>127?13:7),12)))
-  const span=keyWidths.reduce((sum,n)=>sum+n+57,-20)
+  const gaps=groups.map(([,name])=>30+name.length*13.5)
+  const span=keyWidths.reduce((sum,n,i)=>sum+n+gaps[i],-20)
   const u=Math.min(unit,(w-2*(pad+width+18))/span)
   if(u<.78)return
   g.save()
@@ -23,7 +27,7 @@ export function keyHints(g:Context,layout:Layout,time:number,free:boolean,k:Keym
     g.strokeStyle='#e5edffa6';g.lineWidth=1;g.strokeRect(x,-11,n,22)
     label(g,key,x+n*.5,.5,12.5,white,'center',false,false)
     label(g,name,x+n+8,.5,13.5,white,'left')
-    x+=n+57
+    x+=n+gaps[i]
   }
   g.restore()
 }

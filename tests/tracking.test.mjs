@@ -140,3 +140,36 @@ test('鼠标试飞使用真实输入，章节、松手、接管快照和原始�
   assert.deepEqual(frame,saved)
   assert.notEqual(fork.p[0].pitch,clip.frames[270].p[0].pitch)
 })
+
+test('隼影先横拉再下压，隔一帧操作的峰值侧倾连续，轻推保持正飞',()=>{
+  for(const speed of [135,185,320])for(const [x,y] of [[117,78],[245,156],[250,320]]){
+    let previous
+    for(let lag=10;lag<=105;lag++){
+      const r=corner(x,y,speed,lag)
+      const why=JSON.stringify({speed,x,y,lag,previous,peak:r.peak})
+      if(y<200)assert.ok(r.peak<90,why)
+      if(previous!==undefined)assert.ok(Math.abs(r.peak-previous)<(y<200?5:15),why)
+      previous=r.peak
+    }
+  }
+})
+
+test('第二笔下压后横向已经对准，松鼠标数秒不会补滚半圈',()=>{
+  for(const v of [135,185,250,320])for(const lag of [48,60,66,72,76,82]){
+    const r=corner(250,320,v,lag)
+    assert.deepEqual(corner(-250,320,v,lag),{...r,dx:-250})
+    assert.ok(r.late<4&&r.retreatPx<2&&r.settle4px!==null,JSON.stringify(r))
+  }
+})
+
+test('隼影单次斜拉和连续画八字沿用 0.22.2 的跟随节奏和侧倾幅度',()=>{
+  // Reference values from 30495f8. Allow one tick of settling time.
+  for(const sign of [-1,1]){
+    for(const [x,y,speed,seconds] of [[250,100,185,1.183],[320,210,320,2.183]]){
+      const r=sweep(sign*x,y,speed)
+      assert.ok(r.settle4px!==null&&Math.abs(r.settle4px-seconds)<1.1/HZ,JSON.stringify(r))
+    }
+  }
+  const eight=traceEight(160,50,7)
+  assert.ok(Math.abs(eight.bank-109.378)<.5&&Math.abs(eight.meanPx-16.838)<.2,JSON.stringify(eight))
+})

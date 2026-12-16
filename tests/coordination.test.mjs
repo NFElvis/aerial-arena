@@ -17,7 +17,9 @@ test('先横移再下压，鼠标停止后五机都能稳定进入俯冲，左�
         // A deliberate continuation can now pass 90°. Require a single
         // controlled arc, no repeated rolls or further motion after capture.
         assert.ok(d.travel<285&&d.late<6,sample)
-        if(x===250&&lag===42)assert.ok(d.peak>150,sample)
+        // A 150 px push should stay upright. A deep 450 px continuation
+        // must still carry the same wing through inverted flight.
+        if(x===250&&lag===42)assert.ok(y===150?d.peak<90:d.peak>150,sample)
         if(x===250&&lag===90)assert.ok(d.peak<30,sample)
       }else assert.ok(d.travel<220&&d.late<40&&d.peak<115,sample)
       assert.ok(d.pitch< -10&&Math.abs(d.pitchError)<1&&Math.abs(d.yawError)<.5,sample)
