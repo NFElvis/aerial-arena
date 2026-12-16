@@ -288,11 +288,12 @@ function legacyFlight(o:VisibleObservation,skill:Pilot,evade:EvasionPlan):Action
     const gap=Math.min(o.clearance,a.y-o.terrainAhead)
     if(a.map==='pillars'&&a.speed<172&&gap<reserve+320)boost=true
     if(a.y>2500&&gap>reserve+270)up=clamp((-.28-a.pitch)*1.45,-.67,.8)
-    if(a.map!=='pillars'&&gap<reserve+130){
-      const urgency=clamp((reserve+130-gap)/240,0,1)
-      up=Math.max(up,urgency)
-      right*=1-.83*urgency
-      if(a.speed<145)boost=true
+    const floor=reserve+148+Math.max(0,a.speed-185)*.67
+    if(a.map!=='pillars'&&gap<floor){
+      const urgency=clamp((floor-gap)/220,0,1)
+      up=Math.max(up,.35+.65*urgency)
+      right*=1-.9*urgency
+      if(a.speed<165)boost=true
     }
     if(a.speed<125&&a.pitch>.26&&gap>reserve+200)up=Math.min(up,-.34)
   }else if(a.y>2500&&(a.map==='coast'||a.y-o.terrainAhead>420))up=-.65
