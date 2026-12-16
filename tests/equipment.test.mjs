@@ -165,9 +165,10 @@ test('旧存档和旧链接中的天衡确定映射为青隼，诱饵需配合�
 
 test('导弹初速继承载机前向速度并全程叠加自身加速，高速发射射程更远且完全确定',()=>{
   const travel=(speed,physics)=>{
+    // Fly above the coast cloud layer (0.25.0 clouds block a lock inside thick cloud).
     const s=create(false,17,{physics,blue:{missile:'standard'}})
-    Object.assign(s.p[0],{x:0,y:1620,z:2500,yaw:0,speed,vx:0,vy:0,vz:-speed,lock:missiles.standard.lock-1})
-    Object.assign(s.p[1],{x:0,y:1620,z:-400,yaw:0,speed:300,vx:0,vy:0,vz:-300})
+    Object.assign(s.p[0],{x:0,y:3000,z:2500,yaw:0,speed,vx:0,vy:0,vz:-speed,lock:missiles.standard.lock-1})
+    Object.assign(s.p[1],{x:0,y:3000,z:-400,yaw:0,speed:300,vx:0,vy:0,vz:-300})
     step(s,[{missile:true},{}])
     s.p[1].z=-4000
     const startZ=s.projectiles[0].z
