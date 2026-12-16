@@ -236,6 +236,17 @@ test('归档机炮配置完整保留在开关后，关闭时默认列表仅暴�
   }
 })
 
+test('主力三弹均满足两发重创、三发击落，一发与两发不秒杀满血目标',()=>{
+  for(const id of missileIds){
+    const d=missiles[id].damage
+    assert.ok(100-d>0,id+' 一发不得击落')
+    assert.ok(100-2*d>0,id+' 两发不得击落')
+    assert.ok(100-2*d<=40,id+' 两发须重创')
+    if(id==='standard'||id==='horizon')assert.ok(100-2*d>=8&&100-2*d<=20,id+' 两发须剩血皮')
+    assert.ok(100-3*d<=0,id+' 三发须击落')
+  }
+})
+
 test('归档弹种配置完整保留在开关后，关闭时默认列表仅暴露 3 种主力弹',()=>{
   assert.equal(INCLUDE_ARCHIVED_MISSILES,false)
   assert.deepEqual(missileIds,['standard','swift','horizon'])

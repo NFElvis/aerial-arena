@@ -41,8 +41,8 @@ test('新交锋和短暂停手保留转弯记录，平直段完成后才消耗�
   assert.equal(s.p[0].postBreakArc,null)
 })
 
-test('换边后的赤砂峡谷开局二有机况变化，局中从保留了转弯记录的帧重算与原局逐段一致',()=>{
-  const {seed,pilots}=opening('seed=2&swap=1')
+test('赤砂峡谷开局二有机况变化，局中从保留了转弯记录的帧重算与原局逐段一致',()=>{
+  const {seed,pilots}=opening('seed=2&swap=0')
   const frames=exhibition(seed,setup,pilots)
   const at=frames.findIndex(f=>f.tick%BRAIN===0&&f.p.some(a=>a.postBreakArc===0))
   assert.ok(at>=30*HZ&&at<frames.length-1)
