@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Vector3} from 'three'
-import {clone,create,step,sense,inZone} from '../src/core.ts'
-import {capturePose,sweepHull} from '../src/projectiles.ts'
+import {clone,create,step,sense,inZone,HZ} from '../src/core.ts'
+import {capturePose,sweepHull,travel} from '../src/projectiles.ts'
 import {crossing} from '../src/terrain.ts'
 import {jetIds} from '../src/fleet.ts'
 import {fins} from '../src/planform.ts'
@@ -29,7 +29,8 @@ function finish(s,input={}){
 }
 
 test('横穿目标在准星内能离开弹道，在准星外也能与提前到达的炮弹相交',()=>{
-  for(const x of [0,-65]){
+  const leadX=-Math.round(520/travel.classic*185/HZ)
+  for(const x of [0,leadX]){
     const s=match(520),[a,b]=s.p
     Object.assign(b,{x,yaw:-Math.PI/2})
     assert.equal(inZone(a,b),x===0)
@@ -55,7 +56,7 @@ test('同一组操作在近处碰撞，远处擦过，结果取决于相交',()=
     while(s.projectiles.length&&s.tick<210)step(s,[{},s.tick<=59?{right:1}:{}])
     assert.equal(sense(s,1).incomingRange,null)
   }
-  assert.deepEqual([near.p[1].life,far.p[1].life],[72,100])
+  assert.deepEqual([near.p[1].life,far.p[1].life],[100-missiles.standard.damage,100])
   assert.deepEqual([near.p[1].dodges,far.p[1].dodges],[0,1])
 })
 
@@ -70,7 +71,7 @@ test('同种弹体不同接触时间，寿命到期不补伤害，改变机头�
   target.yaw=2
   Object.assign(hit.projectiles[0],{x:target.x,y:target.y,z:target.z+2})
   step(hit,[{},{}])
-  assert.equal(hit.p[1].life,72)
+  assert.equal(hit.p[1].life,100-missiles.standard.damage)
   assert.equal(hit.contacts.length,1)
 })
 
@@ -85,7 +86,7 @@ test('无操作时飞过的弹体只显示来袭结束，最后一帧的诱饵�
   Object.assign(s.projectiles[0],{x:b.x,y:b.y,z:b.z+2})
   step(s,[{},{flare:true}])
   assert.equal(b.flares,1)
-  assert.equal(b.life,72)
+  assert.equal(b.life,100-missiles.standard.damage)
   assert.equal(b.dodges,0)
 })
 

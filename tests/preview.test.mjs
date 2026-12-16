@@ -7,6 +7,7 @@ import {gunIds} from '../src/catalog.ts'
 import {exhibition} from '../src/exhibition.ts'
 import {chase} from '../src/chase.ts'
 import {leadCue,previewFrame} from '../src/lead.ts'
+import {travel} from '../src/projectiles.ts'
 import {crossing} from '../src/terrain.ts'
 import {passMix} from '../src/sound.ts'
 
@@ -29,19 +30,21 @@ function view(s,mode=0){
 test('五种机炮的绿框随横穿和升降方向移动，纵向飞行时回到十字附近',()=>{
   for(const gun of gunIds)for(const side of [-1,1]){
     const s=pair(gun),[a,b]=s.p
-    Object.assign(b,{x:-65*side,yaw:-Math.PI/2*side})
+    const leadX=520/travel[gun]*185/HZ
+    Object.assign(b,{x:-leadX*side,yaw:-Math.PI/2*side})
     step(s,[{},{}])
     const keep=clone(s)
+    const scale=26/travel[gun]
     for(const mode of [0,3,6]){
       const v=view(s,mode),cue=leadCue(a,b,v,mode,false)
       assert.ok(cue)
-      assert.ok((cue.mark.x-cue.target.x)*side>46)
+      assert.ok((cue.mark.x-cue.target.x)*side>46*scale)
       assert.ok(Math.abs(cue.mark.x-640)<26)
     }
     assert.deepEqual(s,keep)
     Object.assign(b,{x:0,vx:0,vy:side*115})
     const v=view(s),cue=leadCue(a,b,v,0,false)
-    assert.ok((cue.target.y-cue.mark.y)*side>26)
+    assert.ok((cue.target.y-cue.mark.y)*side>26*scale)
     b.vy=0
     const centered=leadCue(a,b,v,0,false)
     assert.ok(Math.abs(centered.mark.x-640)<3)
@@ -65,11 +68,12 @@ test('画面外、遮挡、射程外、已出局、俯视和环视均隐藏预�
 
 test('分享的预瞄演示帧无须读取之后的比赛，预瞄位置和目标明显分开',()=>{
   const frames=exhibition(1237)
+  const minSep=Math.floor(54*26/travel.classic)-4
   const hit=frames.map(f=>{
     const s=clone(f),c=leadCue(...s.p,view(s),0,true)
-    return c&&Math.abs(c.target.x-c.mark.x)>54&&c.mark.y>180&&c.mark.y<360?c:undefined
+    return c&&Math.abs(c.target.x-c.mark.x)>minSep&&c.mark.y>180&&c.mark.y<360?c:undefined
   }).find(Boolean)
-  assert.ok(hit&&Math.abs(hit.target.x-hit.mark.x)>54)
+  assert.ok(hit&&Math.abs(hit.target.x-hit.mark.x)>minSep)
   assert.ok(hit.mark.y>180&&hit.mark.y<360)
 })
 

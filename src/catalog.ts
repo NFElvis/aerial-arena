@@ -15,7 +15,7 @@ export const INCLUDE_ARCHIVED_GUNS=false
 export const activeGunIds=['classic'] as const
 export const archivedGunIds=['stream','burst','heavy','pod'] as const
 export const guns={
-  classic:{name:'猎隼',tag:'标准机炮',note:'稳定连射，无额外操作，不积热。',clip:90,reload:126,beat:4,damage:2,range:1160,tint:0xffdf89,tone:158},
+  classic:{name:'猎隼',tag:'标准机炮',note:'高速稳定连射，近距收割利器，不积热。',clip:120,reload:108,beat:3,damage:2,range:1320,tint:0xffdf89,tone:158},
   stream:{name:'流光',tag:'高速转膛',note:'连续开火会积热，松开即降温，过热时强制冷却。',clip:144,reload:117,beat:2,damage:1,range:940,tint:0x70ebff,tone:276},
   burst:{name:'棱镜',tag:'三连回能',note:'点按一组三发，连续命中三次可回充 12 点加力。',clip:54,reload:108,beat:14,damage:3,range:1250,tint:0xbfa0ff,tone:222},
   heavy:{name:'雷鸣',tag:'蓄能重炮',note:'停火自动蓄能，蓄满单发 8 点，连续射击时单发 4 点。',clip:24,reload:144,beat:16,damage:8,range:1390,tint:0xff9267,tone:94},

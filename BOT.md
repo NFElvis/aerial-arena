@@ -99,7 +99,7 @@
 | 字段 | 对应内容 |
 | --- | --- |
 | `view.map` | `coast` 云岬群岛、`canyon` 赤砂峡谷、`fjord` 霜脊峡湾、`city` 暮湾新城、`caldera` 熔火环礁、`pillars` 天柱峰林 |
-| `view.loadout.gun` | `classic` 猎隼、`stream` 流光、`burst` 棱镜、`heavy` 雷鸣、`pod` 双岚 |
+| `view.loadout.gun` | 当前标配：`classic` 猎隼（`stream`/`burst`/`heavy`/`pod` 归档于开关后，旧配置确定映射为猎隼） |
 | `view.loadout.missile` | 当前主力 3 种：`standard` 青隼、`swift` 雨燕、`horizon` 长空（`comet`/`nova`/`twin`/`pulse` 归档于开关后，`relay` 已移除并映射为青隼） |
 | `view.loadout.clip` | 当前机炮满弹量 |
 | `view.loadout.rounds` | 一次导弹动作消耗的枚数。双星是 2，其他为 1 |
@@ -107,7 +107,7 @@
 在本地批量对战时可用下面的命令。第一份程序驾驶飞萤，第二份驾驶逐电。每两局互换起始方位，机型与装备始终跟着各自的程序。未指定的红方选项沿用蓝方的值。
 
 ```powershell
-node tools/duel.mjs examples/pilot.js examples/rival.js 4 --map=city --jet=wisp --red_jet=volt --gun=burst --missile=twin --red_gun=stream --red_missile=pulse
+node tools/duel.mjs examples/pilot.js examples/rival.js 4 --map=city --jet=wisp --red_jet=volt --gun=classic --missile=swift --red_gun=classic --red_missile=horizon
 ```
 
 ## 0.4.1 的变化

@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises'
 import {interpolate} from '../src/interpolate.ts'
 import {SkyCursor} from '../src/steering.ts'
 import {angle,CLIP,REARM,MAX_ROCKETS,MAX_DECOYS,LOCK_TICKS,FLIGHT_TICKS,create,clone,sense,bot,STEP,step,HZ,LIMIT,BRAIN,relative,ahead,orientation} from '../src/core.ts'
+import {guns,missiles} from '../src/catalog.ts'
 import {ground} from '../src/terrain.ts'
 import {compile} from '../src/brain.ts'
 import {Vector3} from 'three'
@@ -104,7 +105,7 @@ test('鼠标停下后追至指定航向，回平并保持，偏航角可越过 �
 })
 test('机炮打空自动装填，提前装填期间无法开火',()=>{
   const s=create(true),a=s.p[0]
-  for(let i=0;i<CLIP*4;i++)step(s,[{fire:true},{}])
+  for(let i=0;i<CLIP*guns.classic.beat;i++)step(s,[{fire:true},{}])
   assert.equal(a.ammo,0);assert.ok(a.reload>0);assert.equal(a.shots,CLIP)
   for(let i=0;i<REARM;i++)step(s,[{},{}])
   assert.equal(a.ammo,CLIP);step(s,[{fire:true},{}]);step(s,[{reload:true},{}])
@@ -124,13 +125,14 @@ test('未锁定时不扣弹，飞行中回放分支可以释放诱饵，命中�
     step(straightFlare,[{},{flare:i===50}])
     step(alt,[{},{right:i>=38?1:0,flare:i===50}])
   }
-  assert.equal(s.p[0].rocketHits,1);assert.equal(s.p[1].life,72)
+  const afterStd=100-missiles.standard.damage
+  assert.equal(s.p[0].rocketHits,1);assert.equal(s.p[1].life,afterStd)
   assert.ok(s.p[1].engine>0);assert.equal(s.p[0].rockets,MAX_ROCKETS-1)
-  assert.equal(early.p[1].life,72);assert.equal(early.p[1].flares,MAX_DECOYS-1)
-  assert.equal(straightFlare.p[1].life,72);assert.equal(straightFlare.p[1].flares,MAX_DECOYS-1)
+  assert.equal(early.p[1].life,afterStd);assert.equal(early.p[1].flares,MAX_DECOYS-1)
+  assert.equal(straightFlare.p[1].life,afterStd);assert.equal(straightFlare.p[1].flares,MAX_DECOYS-1)
   assert.equal(alt.p[1].life,100);assert.equal(alt.p[1].flares,MAX_DECOYS-1)
   for(let i=0;i<360;i++)step(s,[{},{}])
-  assert.equal(s.p[1].life,72)
+  assert.equal(s.p[1].life,afterStd)
 })
 test('改变方向会失去锁定，飞越边界后返回空域',()=>{
   const s=closeDuel()

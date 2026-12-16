@@ -112,7 +112,7 @@ function sweepScene(from:Vector3,to:Vector3,map:Arena,stop:number){
 // Relative game pacing per tick. A bolt never changes heading after creation.
 // For missiles, the first value is the rocket motor's own speed gain (m/tick)
 // added on top of the inherited carrier launch velocity along the rail.
-export const travel={classic:26,stream:24,burst:28,heavy:22,pod:26}
+export const travel={classic:44,stream:24,burst:28,heavy:22,pod:26}
 export const decoySpan=.25
 const chaseStyle={
   standard:[22.12,.0117],swift:[20.5,.0142],twin:[20.62,.0113],

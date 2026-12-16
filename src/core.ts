@@ -7,7 +7,7 @@ import {missileEvasion,missileLaunch,type EvasionPlan} from './missileAi.ts'
 import {cloneSight,observeRival,recordSight,type Sighting} from './sight.ts'
 import {Quaternion,Vector3,Euler} from 'three'
 import {racks} from './stage.ts'
-import {advancePieces,capturePose,spawnPiece,type Contact,type Piece,type Loss} from './projectiles.ts'
+import {advancePieces,capturePose,spawnPiece,travel,type Contact,type Piece,type Loss} from './projectiles.ts'
 import {aboveSkyline,ground,obstacle,obstructionAhead,skyline} from './terrain.ts'
 import {fleet,rollTicks,response,type Airframe} from './fleet.ts'
 import {MIN_SPEED,climbRatio,hardPull,liftLoss,loadScale,pathPitch,settleNose,turnDrag,turningPower} from './flight.ts'
@@ -141,11 +141,16 @@ export function bot(o:Observation,skill:Pilot):Action{
     ?falconFlight(o,skill,evade.plan):legacyFlight(o,skill,evade.plan)
   const canFire=!a.overheat&&(a.gun!=='heavy'||novice||a.charge>=CHARGE_TICKS)
   const missile=missileLaunch(o,skill)
+  const gunRange=guns[a.gun].range
+  const leadT=Math.min(.9,r.range/Math.max(1,travel[a.gun]*HZ))
+  const aim=r.range<gunRange+40
+    ?relative(a,{x:o.other.x+o.other.vx*leadT,y:o.other.y+o.other.vy*leadT,z:o.other.z+o.other.vz*leadT})
+    :r
   if(novice)return {...flight,
-    fire:canFire&&Math.sin(t*1.83+.4)>.18&&r.range<920&&Math.abs(r.right)<.18&&Math.abs(r.up)<.18,
+    fire:canFire&&Math.sin(t*1.83+.4)>.18&&r.range<Math.min(1020,gunRange)&&Math.abs(aim.right)<.12&&Math.abs(aim.up)<.12,
     missile,flare:evade.flare}
   return {...flight,
-    fire:canFire&&r.range<guns[a.gun].range+10&&Math.abs(r.right)<.123&&Math.abs(r.up)<.13,
+    fire:canFire&&r.range<gunRange+10&&Math.abs(aim.right)<.055&&Math.abs(aim.up)<.06,
     missile,flare:evade.flare}
 }
 // Lost sight: keep flying to the last known area, then rejoin the

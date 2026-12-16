@@ -1,10 +1,13 @@
 import {aimRequest,maxRollRate} from './aero.ts'
-import {EDGE,clamp,angle,relative,type Observation,type VisibleObservation,type Plane} from './core.ts'
+import {activeMissileIds,guns} from './catalog.ts'
+import {EDGE,HZ,clamp,angle,relative,type Observation,type VisibleObservation,type Plane} from './core.ts'
+import {travel} from './projectiles.ts'
 import {valleyPilot} from './valley.ts'
 import type {EvasionPlan} from './missileAi.ts'
 
 type Level='rookie'|'hunter'|'ace'
-const standard=(p:Pick<Plane,'realistic'|'jet'|'gun'|'missile'>)=>p.realistic&&p.jet==='falcon'&&p.gun==='classic'&&p.missile==='standard'
+const standard=(p:Pick<Plane,'realistic'|'jet'|'gun'|'missile'>)=>
+  p.realistic&&p.jet==='falcon'&&p.gun==='classic'&&activeMissileIds.includes(p.missile as typeof activeMissileIds[number])
 export const standardPair=(o:Observation)=>standard(o.self)&&standard(o.other)
 
 // Steering only. All three pilots see the same snapshot, have the same
@@ -36,7 +39,15 @@ function steer(o:VisibleObservation,skill:Level,alignment:number){
   // Once the other aircraft crosses the back seam, a small change from
   // +179 to -179 must not trigger another complete roll reversal.
   const committed=Math.abs(a.turn)>.37?a.turn:Math.abs(a.bank)>.63?-Math.sin(a.bank):0
-  const d=p.look*clamp((r.range-80)/380,.14,1)
+  // Inside gun range, lead by actual projectile flight time (same public info as HUD lead cue);
+  // outside gun range, keep smooth pursuit lead for intercept.
+  const gunRange=guns[a.gun].range
+  const boltTime=r.range/Math.max(1,travel[a.gun]*HZ)
+  const pursuit=p.look*clamp((r.range-80)/380,.14,1)
+  const lagComp=skill==='ace'?.22:skill==='hunter'?.16:.08
+  const gunLead=boltTime*(skill==='ace'?1.12:skill==='hunter'?1.0:.85)+lagComp
+  const blend=clamp((gunRange+220-r.range)/340,0,1)
+  const d=pursuit*(1-blend)+Math.min(.85,gunLead)*blend
   // Vary the approach through a broad lane. Blend the offset out with
   // distance so a new contact never causes a scripted snap back to centre.
   const lane=clamp((r.range-1590)/3020,0,1)*clamp(-alignment*1.7,0,1)
