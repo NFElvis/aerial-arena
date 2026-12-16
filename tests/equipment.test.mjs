@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Vector3} from 'three'
 import {create,step,clone,sense,position,HZ} from '../src/core.ts'
-import {missiles,missileIds,archivedMissileIds,INCLUDE_ARCHIVED_MISSILES,capacity,CHARGE_TICKS,HEAT_PAUSE,NOVA_SPLASH,TWIN_BONUS,configure,fromLink} from '../src/catalog.ts'
+import {guns,gunIds,archivedGunIds,INCLUDE_ARCHIVED_GUNS,missiles,missileIds,archivedMissileIds,INCLUDE_ARCHIVED_MISSILES,capacity,CHARGE_TICKS,HEAT_PAUSE,NOVA_SPLASH,TWIN_BONUS,configure,fromLink} from '../src/catalog.ts'
 import {jetIds} from '../src/fleet.ts'
 import {socket,podMount} from '../src/stage.ts'
 import {outlet} from '../src/projectiles.ts'
@@ -17,6 +17,12 @@ import {crossing} from '../src/terrain.ts'
 
 function game(missile='standard',gun='classic',range=740,jet='falcon'){
   const s=create(false,17,{blue:{jet,gun,missile}})
+  // Directly mount archived gun when requested so archived mechanics stay regression-tested.
+  if(s.p[0].gun!==gun){
+    s.p[0].gun=gun
+    s.p[0].ammo=guns[gun].clip
+    s.p[0].rockets=capacity(gun)
+  }
   Object.assign(s.p[0],{x:0,y:1620,z:2500,yaw:0})
   Object.assign(s.p[1],{x:0,y:1620,z:2500-range,yaw:0})
   return s
@@ -218,6 +224,17 @@ test('雨燕的捕获区域更宽，短时跟随和普通挂载的结果可不�
   assert.equal(run(active('swift',1700),155,{},{right:1}).p[0].rocketHits,0)
 })
 
+test('归档机炮配置完整保留在开关后，关闭时默认列表仅暴露标配猎隼且旧链接确定映射',()=>{
+  assert.equal(INCLUDE_ARCHIVED_GUNS,false)
+  assert.deepEqual(gunIds,['classic'])
+  assert.equal(capacity(gunIds[0]),8)
+  for(const id of archivedGunIds){
+    assert.ok(guns[id].clip>0&&guns[id].damage>0)
+    assert.equal(configure({blue:{gun:id}}).blue.gun,'classic')
+    assert.equal(fromLink(new URLSearchParams('gun='+id+'&red_gun='+id)).red.gun,'classic')
+  }
+})
+
 test('归档弹种配置完整保留在开关后，关闭时默认列表仅暴露 3 种主力弹',()=>{
   assert.equal(INCLUDE_ARCHIVED_MISSILES,false)
   assert.deepEqual(missileIds,['standard','swift','horizon'])
@@ -302,6 +319,7 @@ test('固定分享的旧链接映射片段不随重新播放改变',()=>{
     const frame=frames[Math.min(tick,frames.length-1)]
     const a=frame.p[0]
     assert.ok(position(a).length()>0)
+    assert.equal(a.gun,'classic')
     assert.equal(a.missile,'standard')
     assert.deepEqual(frame,exhibition(1237,cfg)[Math.min(tick,frames.length-1)])
   }

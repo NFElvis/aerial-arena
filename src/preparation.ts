@@ -116,6 +116,7 @@ export function preparation(scene:Parking,actions:Actions){
   el('defaultKit').onclick=()=>{draft=configure().blue;display();reveal()}
   el('randomKit').onclick=()=>{
     const choices=(ids[tab] as readonly string[]).filter(id=>id!==draft[tab])
+    if(!choices.length)return
     Object.assign(draft,{[tab]:sample(choices)})
     display();reveal()
   }

@@ -51,13 +51,13 @@ test('六张地图、五种主武器与当前启用导弹可自由组合，阵�
 test('配置与链接校验非法值，默认红方跟随蓝方，但不共享可变对象',()=>{
   assert.deepEqual(fromLink(new URLSearchParams('map=__proto__&gun=bad&missile=constructor')),configure())
   const config=fromLink(new URLSearchParams('map=city&gun=burst&missile=horizon&red_missile=swift'))
-  assert.deepEqual(config,{map:'city',blue:{jet:'falcon',gun:'burst',missile:'horizon'},red:{jet:'falcon',gun:'burst',missile:'swift'}})
+  assert.deepEqual(config,{map:'city',blue:{jet:'falcon',gun:'classic',missile:'horizon'},red:{jet:'falcon',gun:'classic',missile:'swift'}})
   const other=configure({blue:config.blue})
   assert.deepEqual(other.blue,other.red)
   assert.notEqual(other.blue,other.red)
   const s=create(false,23,config)
-  config.blue.gun='classic'
-  assert.equal(s.p[0].gun,'burst')
+  config.blue.missile='standard'
+  assert.equal(s.p[0].missile,'horizon')
 })
 
 test('每图 3000 个对战开局都留有净空，最大范围的装备也不能开局锁定',()=>{
@@ -109,8 +109,8 @@ test('每条 30 秒试飞有四个章节，全程不中断，接管帧保留地�
     }
     const live=clone(frames[chapters[2]])
     step(live,[{fire:true},{}])
-    assert.equal(live.p[0].ammo,guns.heavy.clip-1)
-    assert.equal(frames[chapters[2]].p[0].ammo,guns.heavy.clip)
+    assert.equal(live.p[0].ammo,guns.classic.clip-1)
+    assert.equal(frames[chapters[2]].p[0].ammo,guns.classic.clip)
   }
 })
 
@@ -122,7 +122,7 @@ test('自由飞行重生保留所选地图和挂载，避开屋顶',()=>{
     Object.assign(s.p[0],{x:b.x,z:b.z,y:-14})
     step(s,[{},{}])
     assert.deepEqual(setupOf(s),config)
-    assert.equal(s.p[0].ammo,guns.burst.clip)
+    assert.equal(s.p[0].ammo,guns.classic.clip)
     assert.equal(s.p[0].life,100)
     assert.ok(s.p[0].y>ground(s.p[0].x,s.p[0].z,map))
     if(map==='city')assert.ok(s.p[0].y>b.h)

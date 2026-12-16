@@ -10,6 +10,10 @@ export const arenas={
   caldera:{name:'熔火环礁',tag:'火山 · 厚云',note:'高耸云团沿环形山聚集。下方是喷烟的火山口与黑沙海岸。',alt:890},
   pillars:{name:'天柱峰林',tag:'双谷 · 碎云',note:'碎云绕过石峰，西谷沿溪蜿蜒，东谷较宽。小地图上橙色区域是接近或高于当前高度的山体。',alt:695}
 }
+// Set true to restore archived guns (stream, burst, heavy, pod).
+export const INCLUDE_ARCHIVED_GUNS=false
+export const activeGunIds=['classic'] as const
+export const archivedGunIds=['stream','burst','heavy','pod'] as const
 export const guns={
   classic:{name:'猎隼',tag:'标准机炮',note:'稳定连射，无额外操作，不积热。',clip:90,reload:126,beat:4,damage:2,range:1160,tint:0xffdf89,tone:158},
   stream:{name:'流光',tag:'高速转膛',note:'连续开火会积热，松开即降温，过热时强制冷却。',clip:144,reload:117,beat:2,damage:1,range:940,tint:0x70ebff,tone:276},
@@ -53,15 +57,25 @@ export type Kit={jet:Airframe,gun:Gun,missile:Missile}
 export type Setup={map:Arena,blue:Kit,red:Kit,physics?:'realistic'}
 export type Selection={map?:Arena,blue?:Partial<Kit>,red?:Partial<Kit>,physics?:'realistic'}
 export const arenaIds=Object.keys(arenas) as Arena[]
-export const gunIds=Object.keys(guns) as Gun[]
+export const gunIds:Gun[]=INCLUDE_ARCHIVED_GUNS
+  ?[...activeGunIds,...archivedGunIds]
+  :[...activeGunIds]
 export const missileIds:Missile[]=INCLUDE_ARCHIVED_MISSILES
   ?[...activeMissileIds,...archivedMissileIds]
   :[...activeMissileIds]
+export const legacyGunMap:Record<string,Gun>={
+  stream:'classic',burst:'classic',heavy:'classic',pod:'classic'
+}
 export const legacyMissileMap:Record<string,Missile>={
   relay:'standard',comet:'standard',nova:'standard',twin:'standard',pulse:'standard'
 }
 function member<T extends string>(ids:T[],value:unknown,fallback=ids[0]):T{
   return ids.includes(value as T)?value as T:fallback
+}
+function pickGun(value:unknown,fallback:Gun=gunIds[0]):Gun{
+  if(gunIds.includes(value as Gun))return value as Gun
+  if(typeof value==='string'&&Object.hasOwn(legacyGunMap,value))return legacyGunMap[value]
+  return fallback
 }
 function pickMissile(value:unknown,fallback:Missile=missileIds[0]):Missile{
   if(missileIds.includes(value as Missile))return value as Missile
@@ -72,7 +86,7 @@ export function configure(raw?:Selection|null):Setup{
   const map=member(arenaIds,raw?.map)
   const kit=(input?:Partial<Kit>,base?:Kit):Kit=>({
     jet:member(jetIds,input?.jet,base?.jet),
-    gun:member(gunIds,input?.gun,base?.gun),missile:pickMissile(input?.missile,base?.missile)
+    gun:pickGun(input?.gun,base?.gun),missile:pickMissile(input?.missile,base?.missile)
   })
   const blue=kit(raw?.blue)
   const setup:Setup={map,blue,red:kit(raw?.red,blue)}
