@@ -5,6 +5,7 @@ import {FrameBudget} from './budget.ts'
 import {createWorld} from './world.ts'
 import {ahead,position,orientation,HZ,type Match,type Slot} from './core.ts'
 import {inSight} from './sight.ts'
+import type {CloseUp} from './duelEnd.ts'
 import {overview,placeOverhead,type Overhead} from './overhead.ts'
 import {Rush} from './rush.ts'
 import {TargetView} from './targetView.ts'
@@ -99,7 +100,7 @@ export class View{
     n.applyMatrix4(cam.projectionMatrix)
     return {x:(n.x+1)*.5*this.width,y:(1-n.y)*.5*this.height,back}
   }
-  draw(s:Match,history:Match[],id:Slot,mode:number,orbit:number,steady:boolean,freeLook:ViewAngles=[0,0],outro=0,live?:SkyCursor|null,inMotion=false,renderTick=s.tick,review=0,showGuides=false,held=false,playing=false){
+  draw(s:Match,history:Match[],id:Slot,mode:number,orbit:number,steady:boolean,freeLook:ViewAngles=[0,0],outro=0,live?:SkyCursor|null,inMotion=false,renderTick=s.tick,review=0,showGuides=false,held=false,playing=false,close?:CloseUp){
     const a=s.p[id],t=renderTick/HZ
     // A seek can jump directly into a different cloud bank. Camera,
     // lighting and trails must all use the weather at the requested time.
@@ -129,7 +130,17 @@ export class View{
     this.map=mode===2&&!orbit&&!end?overview(s,history,this.width,this.height,this.wideMap):null
     this.boundary.update(a,showGuides&&!this.map&&!end)
     cam.up.copy(Y)
-    if(end){
+    if(close){
+      // A world-stable three-quarter view tracks the recorded airframe,
+      // then pulls back with the existing effect. Avoid a sudden bank cut.
+      const {yaw,side,pan}=close
+      const after=Math.max(0,pan),angle=yaw+side*(1.04+pan*.23)
+      const d=(37-4*pan+after*after*24)*Math.min(2,narrow)
+      cam.fov=40
+      cam.position.copy(p).add(new V(Math.sin(angle)*d,d*(.24+.09*after),Math.cos(angle)*d))
+      clearBoom(cam,a,4)
+      cam.lookAt(p.clone().add(new V(0,2+after*4,0)))
+    }else if(end){
       const lost=s.p[0].life<=0?s.p[0]:s.p[1],center=position(lost)
       cam.fov=45
       const distance=81+end*25

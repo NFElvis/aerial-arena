@@ -2,14 +2,14 @@ import {fleet,jetName} from './fleet.ts'
 import {EASE_LIMIT,handlingHint,lowSpeed} from './flight.ts'
 import {partName,statusLine} from './damage.ts'
 import {arenas,missiles,channelWidth,LINK_TICKS} from './catalog.ts'
-import {conditionInk} from './airframeDiagram.ts'
+import {closingTime,finalClock,rivalReadout} from './duelHud.ts'
 import {boundaryLabel,boundaryState} from './boundary.ts'
 import {Radar} from './radar.ts'
 import {keyHints,alertCaption} from './flightHints.ts'
 import {conditionHud} from './conditionHud.ts'
 import {visibleMonitor} from './cabinDimensions.ts'
 import {label,hudLayout,phosphor,pale,white,amber,stroke} from './hudCanvas.ts'
-import {callout,markerArea,type Point} from './flightLabels.ts'
+import {callout,edgeMarkerY,markerArea,type Point} from './flightLabels.ts'
 import {compassStrip,attitude,flightTape,flightSight,flightPathMark,steering} from './flightInstruments.ts'
 import {seatLayout,combinerFlight,combinerReadout,combinerNose} from './combinerHud.ts'
 import {ahead,clamp,orientation,position,relative,inZone,toDeg,HZ,LIMIT,CEILING,type Match,type Slot} from './core.ts'
@@ -32,6 +32,7 @@ export class Hud {
   private radar=new Radar()
   barHeight=0
   upperBar?:Pick<DOMRect,'left'|'bottom'>
+  prompt?:Pick<DOMRect,'left'|'right'|'top'>
   keys:Keymap
   constructor(c:HTMLCanvasElement,keys:Keymap){this.ctx=c.getContext('2d')!;this.keys=keys}
   resize(){
@@ -107,8 +108,10 @@ export class Hud {
     const elapsed=clock(s.free?s.tick:LIMIT-s.tick+59)
     const leftSize=layout.compact?12:14*ui
     const mode=handling?tag+' / '+(a.realistic?'拟真':'经典'):tag
-    text(elapsed,pad,Y,layout.compact?18:23*ui,white,'left',true)
-    if(!tiny){
+    const ending=closingTime(s)
+    if(!ending)text(elapsed,pad,Y,layout.compact?18:23*ui,white,'left',true)
+    if(ending)label(g,mode,pad,Y,leftSize,phosphor,'left',false,true,mid-55)
+    else if(!tiny){
       const xx=pad+(layout.compact?64:81*ui)
       line(xx,Y-8,xx,Y+8,phosphor,2)
       label(g,mode,xx+11,Y,leftSize,phosphor,'left',false,true,mid-xx-w*.18-12)
@@ -118,23 +121,18 @@ export class Hud {
     const detail=s.free?arenas[a.map].name+(tiny?'':'  /  '+(camera!==0?views[camera]:jetName(a.jet))):
       (watch?names[id]+'  /  ':tiny?'':arenas[a.map].name+'  /  ')+views[camera]
     label(g,tiny&&control?control:detail,pad,Y+row,leftSize-1,pale,'left',false,true,cap)
-    if(!s.free){
-      const rival=watch?(id?'蓝方':'红方'):'对手'
-      const tint=conditionInk(1-b.life/100,id===0?red:blue)
-      label(g,(tiny?'':rival+'  ')+names[1-id]+'   '+Math.round(b.life)+'%',pad,Y+row*2,leftSize,tint,'left',false,true,cap)
-    }
     if(handling&&!tiny){
       const cue=t<1?'平飞':t<1.5?'鼠标向右':t<5?'反向左拉':t<7?'微调':t<11.5?'右翻滚':
         t<12.5?'拉起':t<16?'回正':t<17.5?'鼠标向右':'鼠标下压'
       const deg=Math.round(-a.bank*toDeg)
       const course=Math.round(Math.atan2(a.vx,-a.vz)*toDeg+360)%360
       const bank=deg===0?'平翼':Math.abs(deg)===180?'倒飞 180°':(deg>0?'右倾 ':'左倾 ')+Math.abs(deg)+'°'
-      text((gesture||cue)+'   /   '+bank+'   /   航迹 '+String(course).padStart(3,'0')+'°',pad,Y+row*(s.free?2:3),13,blue,'left')
+      text((gesture||cue)+'   /   '+bank+'   /   航迹 '+String(course).padStart(3,'0')+'°',pad,Y+row*2,13,blue,'left')
     }
-    if(fps)text(fps+' FPS',pad,Y+row*((s.free?2:3)+Number(handling)),12,blue,'left',true)
+    if(fps)text(fps+' FPS',pad,Y+row*(2+Number(handling&&!tiny)),12,blue,'left',true)
     const sight=camera===0||camera===3||camera===6
     if(!sight||seat&&view.glance){
-      const n=(s.free?2:3)+Number(handling)+Number(!!fps)
+      const n=2+Number(handling&&!tiny)+Number(!!fps)
       const flight=Math.round(a.speed*3.6)+' km/h   /   '+Math.round(a.y)+' m'
       label(g,flight,pad,Y+row*n,leftSize,phosphor,'left',true,true,cap)
     }
@@ -153,6 +151,9 @@ export class Hud {
     }
     const aimP=view.glance||!sight?{x:mid,y:h*.41,back:true}:view.project(position(a).addScaledVector(ahead(a),2000))
     const compass=seat?.glass?layout.headingY:compassStrip(g,a,layout)
+    const bar=this.upperBar
+    const clockTop=ending?finalClock(g,layout,ending,elapsed,Math.max(compass,Y+16*(layout.compact?.84:ui)),bar?.left):compass
+    const top=bar&&bar.left<mid+101?Math.max(clockTop,bar.bottom):clockTop
     if(sight&&!(seat&&view.glance)){
       const x=aimP.x,y=aimP.y
       const {tapeOffset:u}=layout
@@ -224,10 +225,19 @@ export class Hud {
         for(const dx of [-1,1])for(const dy of [-1,1])line(x+dx*13,y+dy*13,x+dx*18,y+dy*18,warm,2.3)
       }
     }
+    const hints=t<10&&!watch&&camera!==6&&!touch&&!small&&w>910
+    const bounds=(x:number)=>{
+      const lane=markerArea(layout,x,this.barHeight,this.upperBar,seat,top)
+      const p=this.prompt
+      if(!watch&&p&&x>p.left-46&&x<p.right+46)lane.bottom=Math.min(lane.bottom,p.top-38)
+      if(hints)lane.bottom=Math.min(lane.bottom,h-46*ui-38)
+      lane.bottom=Math.max(lane.top+17,lane.bottom)
+      return lane
+    }
     const marker=(j:number)=>{
       const unit=s.p[j],p=view.project(position(unit))
       let x=p.x,y=p.y
-      const area=markerArea(layout,x,this.barHeight,this.upperBar,seat)
+      const area=bounds(x)
       const visible=!p.back&&x>42&&x<w-42&&y>area.top&&y<area.bottom
       const col=j!==id&&relay&&sight?channelColor:j!==id&&locked&&camera!==2&&camera!==1?warm:j===0?blue:red
       const name=names[j]+(small?'':' · '+fleet[unit.jet].name),dist=r.range<1000?Math.round(r.range)+' m':(r.range/1000).toFixed(2)+' km'
@@ -236,12 +246,12 @@ export class Hud {
         if(p.back&&Math.abs(dx)<w*.13){dx=r.right>=0?w:-w;dy=-clamp(r.up)*h}
         const k=Math.min((mid-48)/Math.max(1,Math.abs(dx)),(h*.5-58)/Math.max(1,Math.abs(dy)))
         x=mid+dx*k
-        const lane=markerArea(layout,x,this.barHeight,this.upperBar,seat)
-        y=clamp(h*.5+dy*k,lane.top,lane.bottom-8)
+        const lane=bounds(x)
+        y=edgeMarkerY(x,h*.5+dy*k,w,lane,warning)
         g.save();g.translate(x,y);g.rotate(Math.atan2(dy,dx));g.fillStyle=col
         g.beginPath();g.moveTo(16,0);g.lineTo(-7,10);g.lineTo(-3,0);g.lineTo(-7,-10);g.closePath()
         g.fill();stroke(g,'#0a1426b8',1.3);g.restore()
-        text(dist,x,y+29,13,ice,'center',true)
+        rivalReadout(g,x,y+29,0,86,13,dist,unit.life,j===0?blue:red,true)
       }else if(visible){
         const size=camera===2?32:clamp(10+2900/r.range,20,44)
         g.save();g.translate(x,y)
@@ -260,17 +270,17 @@ export class Hud {
         }
         g.restore()
         const title=j!==id&&relay&&sight?signal:locked&&j!==id&&camera!==2&&camera!==1?'目标已锁定':name
-        const labels=callout(x,y,size,layout,tapes,[aimP,view.goal,cue?.mark],area.bottom,warning,seat)
+        const labels=callout(x,y,size,layout,tapes,[aimP,view.goal,cue?.mark],area.bottom,warning,seat,top)
         const font=layout.dense?12:layout.compact?13:Math.round(14*ui)
         if(labels){
           const {x:tx,y:ty,dir,span,dy}=labels,align=dir>0?'left':'right'
           const v=Math.atan2(ty-y,tx-x)
           leader(x+Math.cos(v)*(size+5),y+Math.sin(v)*(size+5),tx-dir*5,ty,col,1.35)
           label(g,title,tx,ty-dy,font,col,align,false,true,span)
-          if(j!==id)label(g,dist,tx,ty+dy,font,ice,align,true,true,span)
+          if(j!==id)rivalReadout(g,tx,ty+dy,dir,span,font,dist,unit.life,j===0?blue:red)
         }else{
           text(title,x,y-size-20,font,col)
-          if(j!==id)text(dist,x,y+size+21,font,ice,'center',true)
+          if(j!==id)rivalReadout(g,x,y+size+19,0,Math.min(106,2*x-10,2*(w-x)-10),font,dist,unit.life,j===0?blue:red)
         }
       }
     }
@@ -305,14 +315,20 @@ export class Hud {
     // progress is building. Text also distinguishes the two amber states.
     const preparing=!alarm&&(alert.stage==='building'||alert.stage==='locked')
     if(preparing)alarm=alert.stage==='locked'?'本机已被锁定':'对方正在锁定本机'
-    const ay=Math.round(h*(small?.245:.196))
+    const ay=Math.max(Math.round(h*(small?.245:.196)),top+22)
     const warning=alarm?{y:ay+(incoming?12:0),half:incoming?172:preparing?94:Math.min(165,18+alarm.length*(small?7:8*ui)),height:incoming?28:18}:undefined
     if(!s.free){
       if(!masked)marker(1-id)
       if(camera===2)marker(id)
     }
     if(cue)drawLead(g,cue,small)
-    if(masked&&!alarm)text(last?'失去视野  ·  '+last.age.toFixed(1)+' 秒前':'未发现对手',mid,Y+(small?46:58),small?12:14,'#ffd9a4')
+    if(masked&&!alarm){
+      const status=a.clouded?'云层遮挡':last?'失去视野':'未发现对手'
+      const y=top+(small?18:23)
+      const age=last?'  ·  '+last.age.toFixed(1)+' 秒':''
+      text(status+age,mid,y,small?12:14,'#ffd9a4')
+      text('对手机况  '+Math.round(b.life)+'%',mid,y+(small?16:20),small?11:13,ice)
+    }
     if(alarm){
       if(preparing){
         const tint=alert.stage==='locked'?'#ff975a':warm
@@ -362,7 +378,7 @@ export class Hud {
       // Narrow portraits also need to clear the replay controls above it.
       let yy=y
       if(layout.dense&&(y<h*.63||tiny&&seat&&!view.glance)){
-        const rows=(s.free?2:3)+Number(handling&&!tiny)+Number(!!fps)+Number(!sight||!!seat&&view.glance)
+        const rows=2+Number(handling&&!tiny)+Number(!!fps)+Number(!sight||!!seat&&view.glance)
         const bar=this.upperBar
         yy=Math.max(Y+row*rows+10,bar&&bar.left<pad+width?bar.bottom+22:0)
       }
@@ -371,6 +387,6 @@ export class Hud {
       label(g,notice,pad+width/2,yy,small?12:14,color,'center',false,false,width-12)
     }
     conditionHud(g,a,layout,s.free,masked?null:r.range,preview,systems)
-    if(t<10&&!watch&&camera!==6&&!touch&&!small&&w>910)keyHints(g,layout,t,s.free,this.keys,gamepad,a.manual)
+    if(hints)keyHints(g,layout,t,s.free,this.keys,gamepad,a.manual)
   }
 }

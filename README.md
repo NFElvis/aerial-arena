@@ -2,7 +2,11 @@
 
 原创的浏览器 3D 飞行对战游戏。可以用键鼠驾驶、试用标准手柄、观看电脑对决，也可以编写 JavaScript 飞行程序，在回放中接管战机。
 
-**0.24.0 · 三维机库与五机座舱** · 5 架战机 · 6 张地图 · 低、中、高三档对手 · 单文件离线运行
+**0.25.0 · 隼影高速斜拉与对局终场** · 5 架战机 · 6 张地图 · 低、中、高三档对手 · 单文件离线运行
+
+[满油门斜拉试飞](http://127.0.0.1:4179/?silent=1&tour=coast&route=diagonal&rate=0.5) · [厚云遮挡](http://127.0.0.1:4179/?silent=1&watch=duel&physics=realistic&map=coast&seed=3&frame=3902) · [终场慢放](http://127.0.0.1:4179/?silent=1&watch=duel&physics=realistic&map=coast&seed=1&ending=1) · [机况对比](http://127.0.0.1:4179/?silent=1&watch=duel&physics=classic&map=fjord&seed=1237&ending=1) · [实测图和版本对照](docs/reports/flight-v25.md)
+
+敌机框和画外箭头旁显示距离、剩余机况百分比和短条。最后 30 秒在航向尺下倒数，最后 10 秒转红。结束时可跳过过场，赛后点「回看终场」重看。胜负规则和原回放接管流程保持不变。
 
 [03 号机库](http://127.0.0.1:4179/?silent=1) · [隼影座舱回放](http://127.0.0.1:4179/?silent=1&tour=coast&route=boundary&physics=realistic&frame=360&view=cockpit) · [苍鲸脚蹬联动](http://127.0.0.1:4179/?silent=1&tour=coast&route=pedals&jet=orca&view=cockpit&look=pedals&frame=122) · [同帧对照图与实测](docs/reports/flight-v24.md)
 
@@ -16,7 +20,7 @@
 
 键鼠交接试飞中看白色指向圈、机头十字和青色航迹标记。先向右横拉再下压，接着从倒飞反向拉回。键盘下压时白圈退场，松键后从当下机头重新指向。观战和回放按 T 接管，驾驶时按住 T 缓转。
 
-短按 Q / E 时，留意白色机头十字和青色航迹圈的先后变化。Shift 临时推满再加力，松开回到滚轮档位。双机对战按住 Y 看对手，按住 R 辅助转向。相距超过 8 公里或被地形挡住时两者都停止跟随。小地图用琥珀色虚线圈保留最后位置 4 秒。自编程序先看 [`view.visible`](BOT.md#visibility)。手柄在飞行设置里选用，实体设备体验待验证。
+短按 Q / E 时，留意白色机头十字和青色航迹圈的先后变化。Shift 临时推满再加力，松开回到滚轮档位。双机对战按住 Y 看对手，按住 R 辅助转向。相距超过 8 公里、被地形挡住或在拟真局遭遇厚云遮挡时，两者都停止跟随。小地图用琥珀色虚线圈保留最后位置 4 秒。自编程序先看 [`view.visible`](BOT.md#visibility)。手柄在飞行设置里选用，实体设备体验待验证。
 
 [隼影边界试飞，按 T 接管](http://127.0.0.1:4179/?silent=1&tour=coast&route=boundary&physics=realistic&frame=360) · [俯视看越界](http://127.0.0.1:4179/?silent=1&tour=coast&route=boundary&physics=realistic&view=top&frame=765) · [边界实测](docs/reports/flight-v22-5.md)
 
@@ -121,6 +125,7 @@ npm run dev
 | [输入](src/controls.ts) · [鼠标指向](src/steering.ts) · [按键](src/bindings.ts) · [锁鼠](src/mouseLock.ts) | 将操作转换成飞行输入，处理控制权切换、油门恢复和自由观察 |
 | [手柄](src/gamepad.ts) · [目标视角](src/targetView.ts) | 选择标准设备、等待回中、处理临时油门和长按 Y。目标镜头与模型读取同一帧，失去视线后回到原视角 |
 | [视野](src/sight.ts) · [程序协议](BOT.md#visibility) | 参赛者可见的对手状态、最后位置、由可见运动估算的转弯与回放快照 |
+| [对局显示](src/duelHud.ts) · [终场过场](src/duelEnd.ts) | 机况标签、最后 30 秒、终场镜头取帧与到时比较 |
 | [地形](src/terrain.ts) · [地图](src/regions.ts) · [峰林](src/pillars.ts) · [碰撞](src/projectiles.ts) | 共用的地形高度、场景障碍和接触判定 |
 | [视图](src/view.ts) · [世界](src/world.ts) · [战机](src/jet.ts) · [环境光](src/radiance.ts) | Three.js（三维渲染库）绘制环境和机体，按当前视点更新光照 |
 | [镜头](src/chase.ts) · [俯视](src/overhead.ts) · [仪表](src/hud.ts) · [提示](src/warning.ts) | 视角与二维信息层 |

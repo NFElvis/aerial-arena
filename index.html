@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#061627">
-<title>苍穹竞技场 · 03 号机库 · 0.24.0</title>
+<title>苍穹竞技场 · 03 号机库 · 0.25.0</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23ff612d' d='M20 1 39 34 20 24 1 34Z'/%3E%3C/svg%3E">
 <style>/*STYLES*/</style>
 </head>
@@ -109,6 +109,16 @@
 <section id="play" hidden>
 <canvas id="world"></canvas>
 <canvas id="hud" tabindex="-1" aria-label="飞行画面"></canvas>
+<section id="finale" hidden aria-label="对局终场">
+  <div class="endStrip"><b id="endCaption"></b><span id="endTime"></span></div>
+  <div class="endResult" role="status">
+    <strong id="endVerdict"></strong>
+    <div id="endScores" hidden></div>
+    <span id="endDetail"></span>
+  </div>
+  <button id="skipEnd" type="button" aria-keyshortcuts="Escape Enter Space">跳过 <kbd>空格</kbd></button>
+  <i id="endProgress"></i>
+</section>
 <div id="windowStart" hidden>鼠标移到中央或单击画面，启用鼠标操控</div>
 <nav class="tools">
 <button id="foldBar" hidden aria-controls="bar" aria-expanded="true" title="收起回放栏"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M6 16l6-6 6 6"/></svg><span>收起</span></button>
@@ -429,7 +439,7 @@
 <div id="stats"></div>
 <button class="wide orange" id="practice" hidden>重飞我的战机</button>
 <div class="flex choices"><button class="retry">同开局重试</button><button id="otherSeed">换个开局</button></div>
-<div class="flex choices"><button class="replayBtn">观看回放</button><button id="original" hidden>回看原局</button><button class="quit">返回大厅</button></div></div></section>
+<div class="flex choices"><button id="reviewEnd">回看终场</button><button class="replayBtn">观看回放</button><button id="original" hidden>回看原局</button><button class="quit">返回大厅</button></div></div></section>
 <section id="error" hidden><h2>飞行中断</h2><p id="errorText"></p><button class="wide quit">返回大厅</button></section>
 </article>
 </div>
