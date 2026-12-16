@@ -1,163 +1,115 @@
-import {fleet} from './fleet.ts'
 import * as T from 'three'
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import {toDeg,type Plane} from './core.ts'
-import {ground} from './terrain.ts'
+import {clamp,type Match,type Slot,type Plane} from './core.ts'
+import {rollDemand} from './surfaces.ts'
 import {glazing,makeCanopyGlass,canopyInteriorGeometry} from './realismGlass.ts'
+import {canopyRail,combiner,pedalMotion,stickFit,stickPivot} from './cabinDimensions.ts'
+import {cabinGeometry,cabinMaterial,pedalGeometry,stickGeometry,trimGeometry} from './cabinMetal.ts'
+import {CabinDisplays} from './cabinDisplays.ts'
+import {Radiance} from './radiance.ts'
 
-type P=[number,number,number]
-const V=T.Vector3
-// Local coordinates around the pilot's eyes. The rim, bridge, canopy and
-// instrument stack are geometry, so looking sideways reveals their depth.
+export function opticalPane(){
+  const points=[new T.Vector3(0,.042,-1.042-.276*.042),...combiner.map(p=>new T.Vector3(...p))]
+  const geom=new T.BufferGeometry().setFromPoints(points)
+  const radius=points.map((p,i)=>i===0?0:1)
+  geom.setAttribute('radius',new T.Float32BufferAttribute(radius,1))
+  geom.setIndex(combiner.flatMap((p,i)=>[0,1+((i+1)%combiner.length),i+1]))
+  const mat=new T.ShaderMaterial({
+    transparent:true,depthWrite:false,
+    vertexShader:`
+      varying vec2 p;
+      varying float border;
+      attribute float radius;
+      void main(){
+        p=position.xy;border=1.-radius;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      varying vec2 p;
+      varying float border;
+      void main(){
+        // Polished outer bevel with the second faint reflection of the
+        // far surface. Both follow the canted physical glass in side view.
+        float d=border*.334;
+        float soft=max(.00075,fwidth(d)*.65);
+        float rim=1.-smoothstep(.0002,.0024+soft,d);
+        float inner=1.-smoothstep(.0001,.0018+soft,abs(d-.0054));
+        float edge=1.-smoothstep(.0017,.0086,d);
+        float gleam=smoothstep(.18,.34,p.y-.18*p.x);
+        float reflectance=.105+.065*gleam;
+        vec3 tint=mix(vec3(.026,.031,.044),vec3(.225,.215,.25),gleam*.28);
+        vec3 color=mix(tint,vec3(.006,.008,.015),edge);
+        color=mix(color,mix(vec3(.54,.60,.63),vec3(1.,.975,.85),gleam),max(rim,inner*.61));
+        gl_FragColor=vec4(color,reflectance+rim*.31+inner*.21+edge*.19);
+        #include <colorspace_fragment>
+      }`
+  })
+  const mesh=new T.Mesh(geom,mat)
+  mesh.renderOrder=3
+  return mesh
+}
+
+const enamel:Record<Plane['jet'],[number,number,number]>={
+  falcon:[.92,.98,1.08],wisp:[1.11,1.1,1.06],volt:[1.1,.95,.82],
+  orca:[.96,.945,.77],raven:[.81,.82,1.04]
+}
+
+// Use the pilot demand stored in this frame. No spring state to carry
+// across a seek, a change of player, or a pause. +Z is towards the seat.
+export function positionStick(a:Plane,pose:T.Matrix3){
+  const r=clamp(a.realistic?a.rollInput:rollDemand(a))
+  const p=clamp(a.lift)
+  const travel=Math.max(1,Math.hypot(r,p))
+  const roll=-.225*r/travel,pitch=.17*p/travel
+  const s=Math.sin(roll),c=Math.cos(roll),u=Math.sin(pitch),v=Math.cos(pitch)
+  return pose.set(c,-s*v,s*u, s,c*v,-c*u, 0,u,v)
+}
+
+export function fitStick(stick:T.Object3D,jet:Plane['jet']){
+  const [x,y,z,k]=stickFit[jet]
+  stick.scale.setScalar(k)
+  stick.position.set(x-k*stickPivot[0],y-k*stickPivot[1],z-k*stickPivot[2])
+}
+
+// The eye is at the origin. Keep the interior in the aircraft's reference
+// frame when the camera looks around. Parallax is real geometry throughout.
 export class Cockpit extends T.Group{
-  display:T.CanvasTexture
+  readonly displays:CabinDisplays
   private glass=makeCanopyGlass()
-  private shell=new T.MeshStandardMaterial({color:0x22282d,roughness:.73,metalness:.25})
-  private trim=new T.MeshStandardMaterial({color:0x404b54,roughness:.48,metalness:.61})
+  private surface:T.ShaderMaterial
   private airframe?:Plane['jet']
-  constructor(){
+  private stick:T.Mesh
+  private trim:T.Mesh
+  private kits=new Map<Plane['jet'],T.BufferGeometry>()
+  constructor(light=new Radiance(),ready?:()=>void){
     super()
-    const shell=this.shell
-    const carbon=new T.MeshStandardMaterial({color:0x101419,roughness:.9,metalness:.16})
-    const rim=this.trim
-    const nickel=new T.MeshStandardMaterial({color:0x88909b,roughness:.42,metalness:.88})
-    const amber=new T.MeshBasicMaterial({color:0xff9c46})
-    const led=new T.MeshBasicMaterial({color:0x7ce4d3})
-    const combiner=new T.MeshBasicMaterial({color:0x46878b,transparent:true,opacity:.042,depthWrite:false})
-    const pane=new T.MeshBasicMaterial({color:0xc4d8d6,transparent:true,opacity:.16,depthWrite:false})
-    const canopyBow:P[]=[[.62,-.44,-.88],[.665,-.22,-.87],[.685,.052,-.82],[.627,.298,-.78],[.484,.463,-.736],[.22,.545,-.70],[0,.558,-.70]]
-    const window=new T.Mesh(canopyInteriorGeometry(canopyBow),this.glass)
-    this.add(window)
-    const parts=new Map<T.Material,T.BufferGeometry[]>()
-    const add=(mat:T.Material,g:T.BufferGeometry)=>{
-      if(!parts.has(mat))parts.set(mat,[])
-      if(!g.index)g.setIndex(Array.from({length:g.getAttribute('position').count},(_,i)=>i))
-      parts.get(mat)!.push(g)
-    }
-    const block=(mat:T.Material,p:P,w:number,h:number,d:number,tilt=0,bank=0)=>{
-      add(mat,new T.BoxGeometry(w,h,d).rotateX(tilt).rotateZ(bank).translate(...p))
-    }
-    const pipe=(mat:T.Material,pts:P[],r:number,smooth=true)=>{
-      const path=new T.CatmullRomCurve3(pts.map(p=>new V(...p)))
-      add(mat,new T.TubeGeometry(path,smooth?40:pts.length-1,r,10,false))
-    }
-    const fastener=(x:number,y:number,z:number,r=.004)=>{
-      add(nickel,new T.CylinderGeometry(r,r,.003,8).rotateX(Math.PI/2).translate(x,y,z))
-      block(carbon,[x,y,z+.0018],r*1.55,r*.36,.0007,0,x*7+y*17)
-    }
-    // Padded instrument brow with a recessed hood and a ribbed defroster.
-    block(carbon,[0,-.54,-1.07],1.28,.33,.36)
-    block(shell,[0,-.466,-1.015],.9,.258,.17)
-    block(carbon,[0,-.378,-1.068],.98,.068,.31,-.092)
-    block(rim,[0,-.356,-.916],.954,.008,.015)
-    block(shell,[0,-.32,-1.136],.46,.074,.29,-.14)
-    block(carbon,[0,-.313,-1.04],.405,.078,.21,-.13)
-    block(rim,[0,-.298,-.932],.4,.008,.017)
-    block(carbon,[0,-.288,-.935],.412,.014,.024)
-    for(let i=-16;i<=16;i++)block(shell,[.0101*i,-.315,-.923],.005,.021,.013)
-    const shield:P[]=[[-.193,-.294,-1.14],[-.193,.11,-1.22],[-.142,.156,-1.23],[.142,.156,-1.23],[.193,.11,-1.22],[.193,-.294,-1.14]]
-    const wind=new T.BufferGeometry().setFromPoints(shield.map(p=>new V(...p)))
-    wind.setIndex([0,2,1,0,3,2,0,4,3,0,5,4])
-    this.add(new T.Mesh(wind,combiner))
-    for(let i=0;i<5;i++)pipe(pane,[shield[i],shield[i+1]],.0019,false)
-    for(const side of [-1,1]){
-      const f=(p:P):P=>[p[0]*side,p[1],p[2]]
-      const arch=canopyBow.map(f)
-      pipe(carbon,arch,.042)
-      pipe(rim,arch.map(([x,y,z])=>[x-side*.035,y-.01,z+.019] as P),.0086)
-      pipe(shell,arch.map(([x,y,z])=>[x+side*.027,y,z+.037] as P),.016)
-      const strip=new T.CatmullRomCurve3(arch.map(p=>new V(...p)))
-      for(let i=0;i<17;i++){
-        const bolt=strip.getPointAt((i+.39)/17)
-        fastener(bolt.x,bolt.y,bolt.z+.043,.0056)
-      }
-      const rail=([[.43,-.355,-.925],[.56,-.334,-.86],[.66,-.303,-.78],[.72,-.282,-.58],[.735,-.27,-.17]] as P[]).map(f)
-      pipe(shell,rail,.064)
-      pipe(rim,rail.map(([x,y,z])=>[x,y+.055,z+.016] as P),.0076)
-      block(carbon,f([.562,-.423,-.883]),.249,.202,.16,0,.24*side)
-      block(shell,f([.581,-.363,-.8]),.21,.086,.049,0,.24*side)
-      for(let i=0;i<10;i++){
-        block(carbon,f([.507+i*.016,-.382+i*.004,-.774]),.009,.049,.01,0,.24*side)
-      }
-      block(carbon,f([.353,-.335,-1.032]),.209,.091,.167,-.11)
-      block(shell,f([.353,-.33,-.939]),.19,.064,.022)
-      for(let j=0;j<5;j++){
-        const x=.288+j*.032
-        block(carbon,f([x,-.33,-.926]),.028,.044,.012)
-        block(j===0||j===4?(side>0?led:amber):rim,f([x,-.322,-.919]),.021,.005,.003)
-        block(shell,f([x,-.338,-.917]),.016,.012,.013)
-      }
-      for(const x of [.266,.44])fastener(x*side,-.33,-.926)
-      pipe(carbon,[f([.197,-.305,-1.01]),f([.211,-.232,-1.066]),f([.199,-.116,-1.174])],.014)
-      pipe(rim,[f([.196,-.309,-.995]),f([.211,-.232,-1.05]),f([.199,-.116,-1.152])],.004)
-      block(shell,f([.199,-.105,-1.165]),.027,.076,.048,-.18)
-      fastener(.199*side,-.101,-1.14,.005)
-      block(carbon,f([.208,-.303,-.917]),.05,.086,.047)
-      add(rim,new T.CylinderGeometry(.018,.018,.025,18).rotateX(Math.PI/2).translate(.208*side,-.31,-.885))
-      fastener(.208*side,-.31,-.87,.012)
-      for(let i=0;i<6;i++){
-        block(shell,f([.465,-.39-i*.017,-.866]),.037,.013,.037)
-        block(i===0?amber:rim,f([.465,-.39-i*.017,-.846]),.024,.004,.005)
-      }
-    }
-    const canvas=document.createElement('canvas')
-    canvas.width=1024;canvas.height=224
-    this.display=new T.CanvasTexture(canvas);this.display.colorSpace=T.SRGBColorSpace
-    this.display.generateMipmaps=false;this.display.minFilter=T.LinearFilter
-    block(carbon,[0,-.455,-.887],.883,.21,.044)
-    block(shell,[0,-.45,-.865],.86,.184,.024)
-    const face=new T.Mesh(new T.PlaneGeometry(.826,.181),new T.MeshBasicMaterial({map:this.display}))
-    face.position.set(0,-.462,-.85)
-    this.add(face)
-    for(let j=-2;j<=2;j++){
-      const x=j*.212
-      fastener(x,-.363,-.851)
-      if(Math.abs(j)===1)block(carbon,[x*.72,-.45,-.842],.019,.18,.017)
-    }
-    for(const [m,pieces] of parts)this.add(new T.Mesh(mergeGeometries(pieces),m))
+    this.displays=new CabinDisplays(light)
+    this.surface=cabinMaterial(light,ready)
+    const shell=new T.Mesh(cabinGeometry(),this.surface)
+    this.stick=new T.Mesh(stickGeometry(),this.surface)
+    const pedals=new T.Mesh(pedalGeometry(),this.surface)
+    this.trim=new T.Mesh(new T.BufferGeometry(),this.surface)
+    const window=new T.Mesh(canopyInteriorGeometry(canopyRail),this.glass)
+    window.renderOrder=2
+    this.add(shell,this.stick,pedals,this.trim,this.displays.mesh,window,opticalPane())
   }
-  update(a:Plane,angles:[number,number],stable:boolean,air:{inside:number;shade:number;humidity:number},time:number,moisture:boolean){
-    const finish=glazing(air,moisture), uniforms=this.glass.uniforms
+  update(s:Match,id:Slot,history:Match[],angles:[number,number],stable:boolean,
+         air:{inside:number;shade:number;humidity:number},time:number,moisture:boolean,
+         moving:boolean,relief?:Float32Array){
+    const a=s.p[id],finish=glazing(air,moisture),uniforms=this.glass.uniforms
+    positionStick(a,this.surface.uniforms.stickPose.value)
+    pedalMotion(a.rudder,this.surface.uniforms.pedal.value)
     uniforms.wet.value=finish.wet;uniforms.shade.value=finish.shade
     uniforms.time.value=time;uniforms.look.value.set(...angles)
     if(this.airframe!==a.jet){
       this.airframe=a.jet
-      const finishes={
-        falcon:[0x22282d,0x404b54],wisp:[0x272d2c,0x5b625b],volt:[0x292624,0x564f48],
-        orca:[0x30322b,0x5e6657],raven:[0x262931,0x535464]
-      }
-      this.shell.color.setHex(finishes[a.jet][0]);this.trim.color.setHex(finishes[a.jet][1])
+      this.surface.uniforms.enamel.value.setRGB(...enamel[a.jet])
+      fitStick(this.stick,a.jet)
+      let kit=this.kits.get(a.jet)
+      if(!kit)this.kits.set(a.jet,kit=trimGeometry(a.jet))
+      this.trim.geometry=kit
     }
     this.rotation.set(angles[1],-angles[0],0,'XYZ')
     this.position.set(stable?0:-.013*a.turn,stable?0:.009*a.lift,stable?0:-.024*a.surge)
-    const g=(this.display.image as HTMLCanvasElement).getContext('2d')!
-    const cyan='#a4ffe5',ice='#bddde6',gold='#ffc067'
-    g.fillStyle='#07161e';g.fillRect(0,0,1024,224)
-    g.font='bold 23px Consolas, monospace';g.textBaseline='middle'
-    g.fillStyle=ice;g.fillText('VEL   KM/H',30,30);g.fillText('ALT     M',746,30)
-    g.font='bold 53px Consolas, monospace';g.fillStyle=cyan
-    g.fillText(String(Math.round(a.speed*3.6)).padStart(4,'0'),28,77)
-    g.fillText(String(Math.round(a.y)).padStart(4,'0'),746,77)
-    const status=(x:number,label:string,value:number,color:string)=>{
-      g.fillStyle=color;g.font='bold 19px Consolas, monospace';g.fillText(label,x,130)
-      for(let j=0;j<15;j++){
-        g.fillStyle=j<15*value?color:'#273c43'
-        g.fillRect(x+j*16,154,11,16)
-      }
-    }
-    status(28,a.boosting?'AUG':'PWR',a.boosting?1:.5+.5*a.lever,a.boosting?gold:cyan)
-    const clearance=Math.max(0,a.y-ground(a.x,a.z,a.map))
-    status(747,'AGL '+Math.round(clearance),clearance/500,clearance<35?gold:cyan)
-    g.fillStyle=gold;g.font='bold 22px Consolas, monospace';g.fillText(fleet[a.jet].code.replace('-',''),238,30)
-    g.save();g.beginPath();g.rect(350,0,324,220);g.clip();g.translate(512,93)
-    g.fillStyle='#123648';g.fillRect(-172,-98,344,220)
-    g.rotate(a.bank+a.spin);g.translate(0,a.pitch*66)
-    g.fillStyle='#624738';g.fillRect(-290,0,580,380)
-    g.fillStyle=ice;g.fillRect(-278,-2,556,3)
-    for(let j=-6;j<=6;j++)if(j)g.fillRect(j%2?-22:-46,j*24,j%2?44:92,2)
-    g.restore();g.fillStyle=gold;g.fillRect(438,91,54,5);g.fillRect(532,91,54,5);g.fillRect(508,90,8,8)
-    g.fillStyle='#0a1522';g.fillRect(470,0,84,34);g.fillStyle=cyan;g.font='bold 24px Consolas, monospace'
-    g.fillText(String(Math.round((-a.yaw*toDeg+360)%360)).padStart(3,'0')+'°',485,18)
-    this.display.needsUpdate=true
+    this.displays.update(s,id,history,moving,relief)
   }
 }

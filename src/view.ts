@@ -50,7 +50,7 @@ export class View{
   overheadCam=new T.OrthographicCamera(-1,1,1,-1,1,48000)
   map:Overhead|null=null
   wideMap=false
-  cockpit?:Cockpit
+  cockpit:Cockpit
   renderer:T.WebGLRenderer
   jets:Jet[]=[]
   models=[new Map<Airframe,Jet>(),new Map<Airframe,Jet>()]
@@ -68,6 +68,9 @@ export class View{
     this.renderer.toneMappingExposure=.96
     this.renderer.info.autoReset=false
     this.world=createWorld(this.scene,this.weather,this.renderer,this.light,onEnvironmentReady)
+    this.cockpit=new Cockpit(this.light,onEnvironmentReady)
+    this.cockpit.visible=false
+    this.camera.add(this.cockpit)
     this.scene.add(this.rush,this.camera,this.boundary,...this.wingClouds)
     for(let i=0;i<2;i++){
       for(let j=0;j<2;j++){
@@ -96,7 +99,7 @@ export class View{
     n.applyMatrix4(cam.projectionMatrix)
     return {x:(n.x+1)*.5*this.width,y:(1-n.y)*.5*this.height,back}
   }
-  draw(s:Match,history:Match[],id:Slot,mode:number,orbit:number,steady:boolean,freeLook:ViewAngles=[0,0],outro=0,live?:SkyCursor|null,inMotion=false,renderTick=s.tick,review=0,showGuides=false,held=false){
+  draw(s:Match,history:Match[],id:Slot,mode:number,orbit:number,steady:boolean,freeLook:ViewAngles=[0,0],outro=0,live?:SkyCursor|null,inMotion=false,renderTick=s.tick,review=0,showGuides=false,held=false,playing=false){
     const a=s.p[id],t=renderTick/HZ
     // A seek can jump directly into a different cloud bank. Camera,
     // lighting and trails must all use the weather at the requested time.
@@ -119,14 +122,7 @@ export class View{
     if(tracking)mode=0
     const first=mode===3||mode===6
     const inside=mode===6&&!orbit&&!end
-    if(inside&&!this.cockpit){
-      this.cockpit=new Cockpit()
-      cam.add(this.cockpit)
-    }
-    if(this.cockpit){
-      this.cockpit.visible=inside
-      if(inside)this.cockpit.update(a,freeLook,steady,airAtFocus,t,this.condensation)
-    }
+    this.cockpit.visible=inside
     const glance=tracking||!!(freeLook.relative||freeLook[0]||freeLook[1])
     this.glance=!!orbit||glance
     this.goal=null
@@ -185,6 +181,7 @@ export class View{
     }
     this.renderer.info.reset()
     this.relief=this.world(t,lens,this.quality,s,!!this.map,id,airAtFocus)
+    if(inside)this.cockpit.update(s,id,history,freeLook,steady,airAtFocus,t,this.condensation,playing,this.relief)
     this.rush.update(a,inMotion&&!steady&&!end&&!glance&&!orbit&&this.quality>0&&a.zoom<.08&&(mode===0||first),airAtFocus.inside)
     let overlay=this.boundary.visible
     for(const j of [0,1] as const){
@@ -207,14 +204,17 @@ export class View{
       const visible=(j===id||this.rivalVisible)&&!(unit.life<=0&&end>.14)
       const local=j===id?airAtFocus:this.weather.sample(unit),sky=this.weather.uniforms
       this.mistColor.copy(sky.cloudTop.value).lerp(sky.cloudShade.value,.13+.53*local.shade)
-      jet.visible=visible&&!(first&&j===id&&!orbit&&!end)
+      const lookBack=inside&&j===id&&Math.abs(freeLook[0])>.31
+      jet.fromSeat(lookBack)
+      jet.visible=visible&&(!(first&&j===id&&!orbit&&!end)||lookBack)
       if(jet.visible){
         const distance=Math.hypot(cam.position.x-unit.x,cam.position.y-unit.y,cam.position.z-unit.z)
         jet.detail(this.map?Infinity:this.height*9*cam.projectionMatrix.elements[5]/Math.max(1,distance))
-        const showMist=this.condensation&&!this.map&&!end
+        const showMist=this.condensation&&!this.map&&!end&&!lookBack
         const blend=cloud.prepare(unit,t,cam,this.weather,this.air.depth,this.quality,this.budget.scale,showMist,local)
         overlay=overlay||cloud.visible
         jet.update(unit,t,local.humidity,this.mistColor,showMist?1-blend:0)
+        if(lookBack&&steady)jet.rotation.z=unit.horizon
       }
       if(!this.map)for(const p of jet.plumes)p.material.uniforms.heat.value*=1-.13*local.inside
       // World-scale aircraft and tracks agree at any viewing distance.

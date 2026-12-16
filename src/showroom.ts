@@ -47,6 +47,7 @@ export class Showroom {
   private previous=0
   private time=0
   private grab?:{x:number,y:number,id:number}
+  private idle=0
   private w=0
   private h=0
   private canvas:HTMLCanvasElement
@@ -76,27 +77,43 @@ export class Showroom {
     light(0xd8e4ef,.68,-1,-6,1)
     this.scene.environment=skyTexture(()=>{this.needsFrame=true;onSky()})
     this.scene.environmentIntensity=.94
+    const holdAngle=()=>{
+      // Fold the gentle idle motion into the starting angle on takeover.
+      // Dropping the sine offset outright made the first drag snap sideways.
+      if(this.spin)this.yaw+=Math.sin(this.time*.42)*.24
+      this.spin=false
+    }
+    const moving=()=>{
+      canvas.classList.add('moving')
+      clearTimeout(this.idle)
+      this.idle=window.setTimeout(()=>canvas.classList.remove('moving'),330)
+    }
     canvas.onpointerdown=e=>{
       if(e.button!==0||this.grab)return
       this.grab={x:e.clientX,y:e.clientY,id:e.pointerId}
       canvas.setPointerCapture(e.pointerId)
-      this.spin=false
+      holdAngle()
     }
     canvas.onpointermove=e=>{
       const g=this.grab
       if(!g||g.id!==e.pointerId)return
+      moving()
       this.yaw-=(e.clientX-g.x)*.012
       this.pitch=clamp(this.pitch+(e.clientY-g.y)*.009,-1.54,1.565)
       g.x=e.clientX;g.y=e.clientY;this.needsFrame=true
     }
-    canvas.onlostpointercapture=()=>{this.grab=undefined}
+    canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{
+      if(this.grab?.id===e.pointerId)this.grab=undefined
+    }
     canvas.onwheel=e=>{
       e.preventDefault()
+      holdAngle();moving()
       this.zoom=clamp(this.zoom*Math.exp(-e.deltaY*.00135),.75,2.6)
       this.needsFrame=true
     }
     canvas.ondblclick=()=>this.pose('reset')
     canvas.onkeydown=e=>{
+      if(e.key.startsWith('Arrow')){holdAngle();moving()}
       if(e.key==='Home')this.pose('reset')
       else if(e.key==='ArrowLeft'||e.key==='ArrowRight')this.yaw+=e.key==='ArrowRight'?-.2:.2
       else if(e.key==='ArrowUp'||e.key==='ArrowDown')this.pitch=clamp(this.pitch+(e.key==='ArrowUp'?.15:-.15),-1.54,1.565)
@@ -122,7 +139,7 @@ export class Showroom {
   }
   private variant(id:Airframe,red:boolean){
     const key=Number(red)+id
-    if(!this.cache.has(key))this.cache.set(key,new Jet(+red,this.glow,id))
+    if(!this.cache.has(key))this.cache.set(key,new Jet(+red,this.glow,id,undefined,'studio'))
     return this.cache.get(key)!
   }
   // Produce one tile per animation frame. Return control between models
@@ -166,6 +183,8 @@ export class Showroom {
     if(!this.handle)this.handle=requestAnimationFrame(this.frame)
   }
   stop(){
+    clearTimeout(this.idle)
+    this.canvas.classList.remove('moving')
     cancelAnimationFrame(this.handle)
     this.handle=0;this.previous=0;this.grab=undefined
   }

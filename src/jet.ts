@@ -8,11 +8,13 @@ import {anchors,racks} from './stage.ts'
 import {fleet,type Airframe} from './fleet.ts'
 import {fins,sectionAt} from './planform.ts'
 import {makeVariant} from './variants.ts'
-import {loft,type Builder} from './sculpt.ts'
+import type {ParkedParts,Slot as MaterialSlot} from './parkedParts.ts'
+import {loft,placards,type Builder} from './sculpt.ts'
 import {ControlRig,empennage,type Surface,type Deflection} from './surfaces.ts'
 import {DistantHull} from './distant.ts'
-import {finish} from './finish.ts'
+import {enamel,finish} from './finish.ts'
 import {livery} from './livery.ts'
+import {exterior} from './outerShape.ts'
 import {exhaust,vapour} from './airflow.ts'
 
 type Pt=[number,number,number]
@@ -25,6 +27,26 @@ export function haloMap(){
   g.fillStyle=grad;g.fillRect(0,0,128,128)
   return new T.CanvasTexture(c)
 }
+// Reuse the actual wing, trim, control surfaces and tail when looking back.
+// Only the index list changes. Omit the exterior pilot, forward fuselage
+// and outer canopy which would intersect the detailed interior.
+export function outboardSkin(geometry:T.BufferGeometry,id:Airframe){
+  const inboard=exterior[id].glass[0]+2.67
+  const p=geometry.getAttribute('position'),index=geometry.index!
+  const out:number[]=[]
+  for(let i=0;i<index.count;i+=3){
+    const a=index.getX(i),b=index.getX(i+1),c=index.getX(i+2)
+    if(Math.abs(p.getX(a)+p.getX(b)+p.getX(c))>3.18||p.getZ(a)+p.getZ(b)+p.getZ(c)>3*inboard)out.push(a,b,c)
+  }
+  if(!out.length)return
+  if(out.length===index.count)return geometry
+  const skin=new T.BufferGeometry()
+  for(const key in geometry.attributes)skin.setAttribute(key,geometry.getAttribute(key))
+  skin.setIndex(out)
+  skin.boundingSphere=geometry.boundingSphere
+  return skin
+}
+
 export class Jet extends T.Group {
   glows:T.Sprite[]=[]
   plumes:ReturnType<typeof exhaust>[]=[]
@@ -33,6 +55,8 @@ export class Jet extends T.Group {
   stores:ReturnType<typeof wingRow>
   mist:ReturnType<typeof condensation>[]=[]
   private airframe=new T.Group()
+  private partial=false
+  private panels:{mesh:T.Mesh,full:T.BufferGeometry,outer?:T.BufferGeometry}[]=[]
   private distant:T.Mesh
   readonly controls:ControlRig
   private wear=new T.Vector4(0,0,0,0)
@@ -40,7 +64,8 @@ export class Jet extends T.Group {
   hotRing:T.MeshBasicMaterial
   hotCenter:T.MeshBasicMaterial
   readonly model:Airframe
-  constructor(team:number,glow:T.Texture,id:Airframe='falcon',light=new Radiance()){
+  constructor(team:number,glow:T.Texture,id:Airframe='falcon',light=new Radiance(),mode:'flight'|'studio'|'parked'='flight',
+      prepared?:ParkedParts,capture?:(parts:ParkedParts)=>void){
     super()
     this.model=id
     this.stores=wingRow(id)
@@ -51,13 +76,15 @@ export class Jet extends T.Group {
     const controls:Surface[]=[],proxy=new DistantHull()
     const pieces=new Map<T.Material,T.BufferGeometry[]>()
     const mat=(color:T.ColorRepresentation,metalness=.56,roughness=.37)=>new T.MeshStandardMaterial({color,roughness,metalness,side:T.DoubleSide})
-    const atlas=finish(team,id)
+    const display=mode!=='flight',parked=mode==='parked'
+    const atlas=prepared?.atlas??(parked?enamel(team,id,2):finish(team,id))
     const paint=mat(0xffffff,.85,.969),lower=mat(0xd0d5d4,.71,.99)
     const fittings=mat(0xffffff,1,1)
     fittings.vertexColors=true
     for(const m of [paint,lower]){
       m.map=atlas.map;m.bumpMap=m.roughnessMap=m.metalnessMap=atlas.surface;m.bumpScale=.0096
       m.envMapIntensity=.87
+      if(display){m.roughness*=.79;m.bumpScale=.016;m.envMapIntensity=1.13}
     }
     const silver=mat(0xacaea6,.7,.42), edge=mat(0x50585d,.45,.58), black=mat(0x20252b,.18,.67),titanium=mat(0x63605d,.65,.473)
     // The mesh is merged in aircraft space, so the stain stays on the
@@ -79,7 +106,13 @@ export class Jet extends T.Group {
         Object.assign(shader.uniforms,light.uniforms)
         shader.uniforms.wear={value:wear}
         shader.uniforms.shellDamage=this.shellDamage
-        shader.fragmentShader=reflectionInputs+shader.fragmentShader.replace('#include <opaque_fragment>',enamelLight)
+        const coat=parked?enamelLight.replace('#include <opaque_fragment>',`
+          // Indirect lighting is occluded under the root of the wing.
+          float below=1.-smoothstep(-.48,.22,panelPoint.y);
+          float root=1.-smoothstep(1.9,5.8,abs(panelPoint.x));
+          outgoingLight*=1.-below*(.28+.28*root);
+          #include <opaque_fragment>`):enamelLight
+        shader.fragmentShader=reflectionInputs+shader.fragmentShader.replace('#include <opaque_fragment>',coat)
         shader.vertexShader=shader.vertexShader.replace('#include <common>',
           '#include <common>\nvarying vec3 panelPoint;').replace('#include <begin_vertex>',
           '#include <begin_vertex>\npanelPoint=position;')
@@ -114,6 +147,7 @@ export class Jet extends T.Group {
     const film={falcon:0x8d521f,wisp:0x195158,volt:0x634328,orca:0x324b41,raven:0x453b61}
     const glass=new T.MeshPhysicalMaterial({color:film[id],metalness:.24,roughness:.128,
       clearcoat:.98,clearcoatRoughness:.068,transparent:true,opacity:.66,depthWrite:false,envMapIntensity:.87})
+    if(display){glass.roughness=.075;glass.clearcoatRoughness=.042;glass.envMapIntensity=1.36}
     glass.onBeforeCompile=shader=>{
       Object.assign(shader.uniforms,light.uniforms)
       shader.fragmentShader=reflectionInputs+shader.fragmentShader.replace('#include <opaque_fragment>',canopyLight)
@@ -173,6 +207,7 @@ export class Jet extends T.Group {
     }
     // Cross sections are [z, radius X, radius Y, center Y].
     function shell(sections:number[][],m:T.Material,x=0,n=32) {
+      if(display)n*=2
       const body=m===paint||m===edge
       if(m===paint&&sections.length>=3||m===titanium&&sections.length>4)
         proxy.sections(sections,x,m===paint?1:.28,nozzleTransform)
@@ -255,9 +290,9 @@ export class Jet extends T.Group {
       const flame=exhaust()
       flame.position.set(x,y,z-.05*k);flame.scale.set(k,k,k);this.plumes.push(flame);this.add(flame)
     }
-    const build:Builder={outline:rows=>proxy.sections(rows,0,1),paint,lower,silver,edge,black,titanium,coal,accent,trim,glass,add,shell,surface,nozzle,
+    const build:Builder={display,parked,outline:rows=>proxy.sections(rows,0,1),paint,lower,silver,edge,black,titanium,coal,accent,trim,glass,add,shell,surface,nozzle,
       flap:part=>{project(part.geometry);controls.push(part)}}
-    for(const r of anchors(id)){
+    if(!prepared)for(const r of anchors(id)){
       const h=id==='falcon'?-r.y-.04:sectionAt(id,Math.abs(r.x))[3]-r.y-.08
       add(new T.BoxGeometry(.105,h,1.31).translate(r.x,r.y+.125+h*.5,r.z+.14),edge)
       add(new T.BoxGeometry(.164,.089,1.46).translate(r.x,r.y+.164,r.z+.1),coal)
@@ -266,23 +301,44 @@ export class Jet extends T.Group {
       // A rounded navigation-light cover, its collar and fasteners.
       const [,front,rear,level]=sectionAt(id,spec.tip)
       const z=front+.30*(rear-front),x=s*spec.tip
-      add(new T.SphereGeometry(1,10,6).scale(.104,.097,.47).translate(x,level+.042,z),titanium)
-      add(new T.SphereGeometry(1,12,8).scale(.091,.088,.24).translate(x,level+.074,z-.2),mat(s>0?0x2bbca3:0xd6342a,.28,.23))
-      for(const dz of [.08,.22,.34])
-        add(new T.OctahedronGeometry(.023).translate(x,level+.126,dz+z),trim)
-      const vapour=condensation(s,id);this.mist.push(vapour);this.airframe.add(vapour)
+      if(!prepared){
+        add(new T.SphereGeometry(1,10,6).scale(.104,.097,.47).translate(x,level+.042,z),titanium)
+        add(new T.SphereGeometry(1,12,8).scale(.091,.088,.24).translate(x,level+.074,z-.2),mat(s>0?0x2bbca3:0xd6342a,.28,.23))
+        for(const dz of [.08,.22,.34])
+          add(new T.OctahedronGeometry(.023).translate(x,level+.126,dz+z),trim)
+        const vapour=condensation(s,id);this.mist.push(vapour);this.airframe.add(vapour)
+      }
       const lamp=new T.Sprite(new T.SpriteMaterial({map:glow,color:s>0?0x40ffec:0xff4422,blending:T.AdditiveBlending,depthWrite:false}))
       lamp.position.set(x,level+.14,z-.22);this.lamps.push(lamp);this.add(lamp)
     }
-    this.airframe.add(makeVariant(id,team,build))
-    for(const s of [-1,1])empennage(id,s,build)
+    const palette={paint,lower,fittings,glass,core,ring}
+    const decal=prepared?placards(id,team,prepared.decals):makeVariant(id,team,build)
+    this.airframe.add(decal)
+    if(prepared)controls.push(...prepared.flaps)
+    else for(const s of [-1,1])empennage(id,s,build)
     this.airframe.add(tailBadges(team,fins[id],id))
-    for(const [m,parts] of pieces){
-      const mesh=new T.Mesh(mergeGeometries(parts),m)
+    const panels:ParkedParts['panels']=[]
+    const addPanel=(m:T.Material,geometry:T.BufferGeometry)=>{
+      const mesh=new T.Mesh(geometry,m)
+      if(mode==='flight')this.panels.push({mesh,full:geometry,outer:m===glass?undefined:outboardSkin(geometry,id)})
       if(m instanceof T.MeshStandardMaterial){
         mesh.castShadow=m!==glass;mesh.receiveShadow=true
       }
       this.airframe.add(mesh)
+    }
+    if(prepared){
+      for(const [key,geometry] of prepared.panels)addPanel(palette[key],geometry)
+    }else{
+      for(const [material,parts] of pieces){
+        const geometry=mergeGeometries(parts)
+        addPanel(material,geometry)
+        if(capture){
+          const key=(Object.keys(palette) as MaterialSlot[]).find(k=>palette[k]===material)
+          if(!key)throw new Error('Unknown parked material')
+          panels.push([key,geometry])
+        }
+      }
+      capture?.({atlas,panels,decals:decal.geometry,flaps:controls})
     }
     this.stores.receiveShadow=true
     this.controls=new ControlRig(id,controls,paint)
@@ -290,6 +346,14 @@ export class Jet extends T.Group {
     this.distant=proxy.build(id,team)
     this.distant.visible=false
     this.add(this.distant)
+  }
+  fromSeat(active:boolean){
+    if(this.partial===active)return
+    this.partial=active
+    for(const {mesh,full,outer} of this.panels){
+      mesh.visible=!active||!!outer
+      mesh.geometry=active&&outer?outer:full
+    }
   }
   // Apparent size includes camera zoom. Hysteresis prevents model flicker
   // when either plane hovers at the changeover distance.
