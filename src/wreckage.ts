@@ -2,6 +2,7 @@ import {BufferGeometry,Group,Mesh,MeshBasicMaterial,Quaternion,Vector3 as V} fro
 import {orientation,type Plane} from './core.ts'
 import {fleet} from './fleet.ts'
 import type {Jet} from './jet.ts'
+import {tornPosition,type FlightPath} from './aftermath.ts'
 
 // Replay-only poses, sampled analytically. No force, fragment or detached
 // surface is added to the match, so a seek back restores the complete model.
@@ -67,6 +68,18 @@ export class Wreckage extends Group{
       fragmentPosition(part.position,a,q,id,age)
       part.rotation.set(spin.x*h,spin.y*h,spin.z*h)
       part.quaternion.premultiply(q)
+    }
+  }
+  peel(a:Plane,track:FlightPath,age:number){
+    const q=orientation(a),centre=new V(a.x,a.y,a.z)
+    const missing=track.side<0?1:2
+    this.visible=true
+    for(const [id,part] of this.parts.entries()){
+      if(id===missing)tornPosition(part.position,part.quaternion,track,age)
+      else{
+        part.position.copy(pieces[id].anchor).multiplyScalar(fleet[a.jet].distance).applyQuaternion(q).add(centre)
+        part.quaternion.copy(q)
+      }
     }
   }
 }

@@ -1,7 +1,7 @@
-import {cameras,cameraChoices,endCameras} from './replayTools.ts'
+import {cameras,cameraChoices,endingChoices} from './replayTools.ts'
 
 type Picker='cam'|'endCam'
-type Selection={camera:number,solo:boolean}
+type Selection={camera:number,solo:boolean,won?:boolean,flight?:boolean}
 export function reviewMenu(select:(kind:Picker,value:number)=>void){
   const root=document.getElementById('reviewMenu')!,list=document.getElementById('choices')!
   const title=document.getElementById('pickerTitle')!
@@ -32,7 +32,7 @@ export function reviewMenu(select:(kind:Picker,value:number)=>void){
     anchor=source
     anchor.setAttribute('aria-expanded','true')
     const current=state.camera
-    const values=kind==='cam'?cameraChoices(state.solo):endCameras
+    const values=kind==='cam'?cameraChoices(state.solo):endingChoices(!!state.won,!!state.flight)
     title.textContent=kind==='cam'?'选择视角':'终场视角'
     list.replaceChildren()
     for(const value of values){

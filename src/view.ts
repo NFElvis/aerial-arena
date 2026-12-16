@@ -7,6 +7,8 @@ import {ahead,position,orientation,HZ,type Match,type Slot} from './core.ts'
 import {inSight} from './sight.ts'
 import {placeClose,type CloseUp} from './finaleCamera.ts'
 import {Wreckage,splitAt} from './wreckage.ts'
+import {aftermath,breaks,screenMatch,wingRelease} from './aftermath.ts'
+import {storyCamera,type Film} from './finishStory.ts'
 import {overview,placeOverhead,type Overhead} from './overhead.ts'
 import {Rush} from './rush.ts'
 import {TargetView} from './targetView.ts'
@@ -102,15 +104,17 @@ export class View{
     n.applyMatrix4(cam.projectionMatrix)
     return {x:(n.x+1)*.5*this.width,y:(1-n.y)*.5*this.height,back}
   }
-  draw(s:Match,history:Match[],id:Slot,mode:number,orbit:number,steady:boolean,freeLook:ViewAngles=[0,0],outro=0,live?:SkyCursor|null,inMotion=false,renderTick=s.tick,review=0,showGuides=false,held=false,playing=false,close?:CloseUp){
-    const a=s.p[id],t=renderTick/HZ
+  draw(s:Match,history:Match[],id:Slot,mode:number,orbit:number,steady:boolean,freeLook:ViewAngles=[0,0],outro=0,live?:SkyCursor|null,inMotion=false,renderTick=s.tick,review=0,showGuides=false,held=false,playing=false,close?:CloseUp,film?:Film){
+    const end=close?outro:s.winner!==null&&s.p.some(u=>!u.life)?outro:0
+    const paths=end>0?film?.paths??aftermath(s):undefined
+    if(paths)s=screenMatch(s,paths,end)
+    const a=s.p[id],t=renderTick/HZ+end
     // A seek can jump directly into a different cloud bank. Camera,
     // lighting and trails must all use the weather at the requested time.
     this.weather.update(a.map,t)
     const airAtFocus=this.weather.sample(a)
     const cam=this.camera,p=position(a),dir=ahead(a)
     const narrow=Math.max(1,1.34/cam.aspect)
-    const end=close?outro:s.winner!==null&&s.p.some(u=>!u.life)?outro:0
     // A target view is a temporary external camera. The selected mode
     // survives release, and no change enters the simulation or replay.
     if(!live||s.free||end||orbit||!s.p[1-id].life){
@@ -132,7 +136,9 @@ export class View{
     this.map=mode===2&&!orbit&&!end?overview(s,history,this.width,this.height,this.wideMap):null
     this.boundary.update(a,showGuides&&!this.map&&!end)
     cam.up.copy(Y)
-    if(close){
+    if(film&&storyCamera(cam,s,id,narrow,film)){
+      this.glance=true
+    }else if(close){
       placeClose(cam,a,s.p[1-id],narrow,close)
     }else if(mode===8&&!orbit){
       // The spectator owns the orbit and zoom, even when the recorded
@@ -232,7 +238,8 @@ export class View{
         const blend=cloud.prepare(unit,t,cam,this.weather,this.air.depth,this.quality,this.budget.scale,showMist,local)
         overlay=overlay||cloud.visible
         jet.update(unit,t,local.humidity,this.mistColor,showMist?1-blend:0)
-        if(unit.life<=0&&end>=splitAt){
+        const path=paths?.[j]
+        if(unit.life<=0&&path&&(breaks(path.kind)&&end>=splitAt||path.kind==='wing'&&end>=wingRelease)){
           // Only the first actual breakup allocates a section index. Both
           // seats and all five models retain independent materials on rewind.
           let parts=this.wrecks.get(jet)
@@ -241,7 +248,8 @@ export class View{
             this.wrecks.set(jet,parts)
             this.scene.add(parts)
           }
-          parts.pose(unit,end)
+          if(path.kind==='wing')parts.peel(unit,path,end)
+          else parts.pose(unit,end)
           jet.visible=false
         }
         if(lookBack&&steady)jet.rotation.z=unit.horizon
@@ -256,7 +264,7 @@ export class View{
         if(wake.visible)wake.trace(history,s,j,sign,cam,this.weather,renderTick,j===id?0:rivalSince)
       }
     }
-    this.fx.draw(s,history,lens,this.renderer.domElement.height,end,id,rivalSince)
+    this.fx.draw(s,history,lens,this.renderer.domElement.height,end,id,rivalSince,paths)
     if(this.map)this.renderer.render(this.scene,lens)
     else{
       const flow=inMotion&&!steady&&!end&&!this.glance&&a.zoom<.02&&(mode===0||first)&&this.quality>0

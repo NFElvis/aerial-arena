@@ -3,6 +3,7 @@ import {ahead,clamp,orientation,position,type Match,type Plane,type Slot} from '
 import {fleet} from './fleet.ts'
 import {ground,obstacle} from './terrain.ts'
 import {roof} from './regions.ts'
+import {lastContact} from './aftermath.ts'
 
 // Lift only as far as required by the tallest intervening slope. Sampling
 // the whole boom keeps the subject visible across the lip of a ridge.
@@ -25,7 +26,7 @@ export function lensLift(a:Plane,eye:V){
 // This works in world space, including near vertical and inverted attitudes.
 export function framing(last:Match,subject:Slot){
   const a=last.p[subject],other=last.p[1-subject],pair=last.reason==='空中相撞'
-  const mark=a.crashed||pair?undefined:last.contacts.find(m=>m.owner!==subject&&!m.splash)
+  const mark=lastContact(last,subject)
   const at=mark?[mark.x-a.x,mark.y-a.y,mark.z-a.z] as const:[0,0,0] as const
   const across=pair?new V(other.vx-a.vx,other.vy-a.vy,other.vz-a.vz):
     mark?new V(mark.fromX-mark.x,mark.fromY-mark.y,mark.fromZ-mark.z):new V()
@@ -69,15 +70,15 @@ export function framing(last:Match,subject:Slot){
   return {at,side,heading,tilt,pair}
 }
 
-export type CloseUp=ReturnType<typeof framing>&{pan:number,after:number}
+export type CloseUp=ReturnType<typeof framing>&{pan:number,after:number,falling?:boolean}
 
 export function placeClose(cam:PerspectiveCamera,a:Plane,b:Plane,narrow:number,shot:CloseUp){
   const {heading,side,pan,tilt,pair}=shot
   const after=Math.max(0,shot.after)
-  const angle=heading+side*pan*.16
+  const angle=heading+side*pan*(shot.falling?.22:.16)
   const retreat=1-Math.exp(-after*after*1.1)
   const centre=position(a),aim=centre.clone()
-  const separation=pair?position(b).sub(centre):new V()
+  const separation=pair?position(b).sub(centre).multiplyScalar(shot.falling?Math.exp(-after*after*3):1):new V()
   // Compose a collision around the midpoint without moving either aircraft.
   if(pair){
     centre.addScaledVector(separation,.5)
@@ -86,7 +87,7 @@ export function placeClose(cam:PerspectiveCamera,a:Plane,b:Plane,narrow:number,s
     aim.addScaledVector(new V(...shot.at).clampLength(0,6),.38*Math.exp(-pan*pan*2))
   }
   const span=pair?Math.max(fleet[a.jet].distance,fleet[b.jet].distance):fleet[a.jet].distance
-  const distance=((32+Math.min(pan,0)**2*3.3)*span+retreat*53+separation.length()*1.58)*narrow
+  const distance=((32+Math.min(pan,0)**2*3.3)*span+retreat*(shot.falling?25:53)+separation.length()*1.58)*narrow
   cam.fov=38+retreat*6
   const arm=new V(Math.sin(angle),tilt+.045*pan,Math.cos(angle)).normalize()
   cam.position.copy(centre).addScaledVector(arm,distance)
@@ -102,5 +103,9 @@ export function placeClose(cam:PerspectiveCamera,a:Plane,b:Plane,narrow:number,s
   if(reach<distance)cam.fov=Math.min(81,2*Math.atan(Math.tan(cam.fov*Math.PI/360)*distance/reach)*180/Math.PI)
   cam.position.y+=Math.min(lift,reach*1.5)
   cam.position.y=Math.max(cam.position.y,ground(cam.position.x,cam.position.z,a.map)+4)
+  if(shot.falling){
+    const incoming=new V(a.vx,a.vy,a.vz).normalize()
+    aim.addScaledVector(incoming,-4.6*retreat)
+  }
   cam.lookAt(aim.add(new V(0,-.45+retreat*3,0)))
 }
