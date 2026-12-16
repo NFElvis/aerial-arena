@@ -199,6 +199,8 @@ export class ControlRig extends T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>{
   constructor(id:Airframe,parts:Surface[],paint:T.MeshStandardMaterial){
     const coat=paint.clone()
     coat.vertexColors=true;coat.onBeforeCompile=paint.onBeforeCompile
+    coat.defines={...coat.defines,CONTROL_SKIN:1}
+    coat.customProgramCacheKey=()=>paint.customProgramCacheKey()+':controls'
     super(mergeGeometries(parts.map(p=>p.geometry)),coat)
     this.model=id
     this.castShadow=this.receiveShadow=true
@@ -212,6 +214,8 @@ export class ControlRig extends T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>{
     const n=this.geometry.getAttribute('normal') as T.BufferAttribute
     p.setUsage(T.DynamicDrawUsage);n.setUsage(T.DynamicDrawUsage)
     this.rest=new Float32Array(p.array);this.normals=new Float32Array(n.array)
+    // Reuse the undeformed geometry. A stain must travel with the hinge.
+    this.geometry.setAttribute('restPoint',new T.BufferAttribute(this.rest,3))
     this.geometry.computeBoundingSphere();this.geometry.boundingSphere!.radius+=1.6
   }
   pose(a:Deflection,speed:number,wear:T.Vector4,t:number){

@@ -90,7 +90,7 @@ export function maxRollRate(a:Plane,full=false){
   // rate. Changing a mouse response must not alter a scripted pilot's timing.
   const extra=full&&a.jet==='falcon'?smooth((a.speed-110)/65)*(1+.18*smooth((a.speed-205)/60)-.2*smooth((a.speed-300)/75)):0
   const rate=2.32+.54*extra
-  return rate*fleet[a.jet].roll**.66*(a.gun==='pod'?.86:1)*(1-.46*a.wing)
+  return rate*airframes[a.jet].roll**.66*(a.gun==='pod'?.86:1)*(1-.46*a.wing)
 }
 
 export function loadEnvelope(a:Plane){
@@ -98,7 +98,7 @@ export function loadEnvelope(a:Plane){
   const fast=a.jet==='falcon'?smooth((a.speed-204)/65):0
   const structure=(1-.32*a.wing)*(1-.22*a.tail)*(1-.28*a.hull)
   return {
-    limit:(9.3+.8*(fleet[a.jet].pitch-1)+sprint+1.55*fast)*(1-.17*a.sustained)*structure,
+    limit:(9.3+.8*(airframes[a.jet].pitch-1)+sprint+1.55*fast)*(1-.17*a.sustained)*structure,
     negative:-(3.75+1.15*fast)*(1-.12*a.sustained)*structure
   }
 }
@@ -306,7 +306,10 @@ function cursorDemand(a:Plane,side:number,bank:number,upright:number,cosPath:num
   const pitchLimit=pitchRate+ratePerG*((pitchError>0?high:low)-neutral)
   const yawAuthority=rudderRate*controlTravel(a)
   const yawLimit=yawRate+Math.sign(yawError)*yawAuthority*authority
-  const response=a.jet==='falcon'?1.14+.14*smooth((Math.hypot(x,y)-.035)/.10):1
+  // Cut the old bank during an active reversal without raising the rate
+  // of a sustained roll or changing the neutral stick response.
+  const quick=airframes[a.jet].quickReversal
+  const response=quick?1.14+.14*smooth((Math.hypot(x,y)-.035)/.10):1
   const pitchGain=Math.abs(yawError)<1e-4?4.2*response:clip(yawLimit/yawError,.38,4.2*response)
   const yawGain=Math.abs(pitchError)<1e-4?4.1*response:clip(pitchLimit/pitchError,.15,4.1*response)
   const normal=neutral+(pitchGain*pitchError-pitchRate)/ratePerG
@@ -317,7 +320,7 @@ function cursorDemand(a:Plane,side:number,bank:number,upright:number,cosPath:num
   const opposing=-Math.sign(side)*bank
   // If the pilot is sweeping back rapidly, start unloading the turn
   // before the ring crosses the nose. Never extrapolate the sky target.
-  const brake=a.jet==='falcon'&&target*bank>0
+  const brake=quick&&target*bank>0
     ?(1-arc)*smooth((-Math.sign(bank)*c.sweep-.023)/.092)*smooth((Math.abs(bank)-.22)/.44):0
   // A manual push can leave a banked aircraft under negative load. A
   // normal mouse reversal assumes positive lift. Let the body-axis
@@ -339,7 +342,7 @@ function cursorDemand(a:Plane,side:number,bank:number,upright:number,cosPath:num
   const unload=Math.max(.45,base)*(1-level)+support*level
   // Once the target has crossed the nose, share the reverse effort
   // between pitch and yaw as the wing comes through level.
-  const counter=a.jet==='falcon'?
+  const counter=quick?
     (1-arc)*smooth((opposing-.04)/.44)*smooth((Math.abs(x)-.04)/.16):0
   // Release yaw a few ticks earlier as the returning wing approaches
   // level. The lead comes from roll already underway, never from the camera.
@@ -505,7 +508,7 @@ function integrate(a:Plane,q:Quaternion,velocity:Vector3,command:ReturnType<type
   const dynamic=.6125*density*velocity.lengthSq()
   const pressure=dynamic/loading(a)
   const mach=v/soundSpeed(a.y)
-  const {lift,drag}=aerodynamics(alpha,beta,mach,1.6*a.wing+.45*a.engine+.7*a.tail+1.9*a.hull,.72+.28*spec.drag)
+  const {lift,drag}=aerodynamics(alpha,beta,mach,1.6*a.wing+.45*a.engine+.7*a.tail+1.9*a.hull,.72+.28*bodySpec.drag)
   // During a pure axial roll the rudder and elevator share the support
   // load as the wings rotate. Both trim increments are limited by dynamic
   // pressure; a stalled or damaged aircraft can still sink. No pose reset.
@@ -541,7 +544,7 @@ function integrate(a:Plane,q:Quaternion,velocity:Vector3,command:ReturnType<type
   const alongLift=normal+sa*thrust-g*liftDir.y
   const across=lateral+ca*sb*thrust-g*sideDir.y
   const targetPitch=clip(alongLift/Math.max(55,v*cb)+
-    incidenceGain*spec.pitch*clip(incidence-alpha)+(1-trim)*a.rollVelocity*sb*ca,-.95,1.15)*authority*(1-.23*a.tail)
+    incidenceGain*bodySpec.pitch*clip(incidence-alpha)+(1-trim)*a.rollVelocity*sb*ca,-.95,1.15)*authority*(1-.23*a.tail)
   const targetYaw=clip(across/Math.max(55,v)+(1-trim)*a.rollVelocity*sa+
     yawDamping*(beta-trim*finIncidence)+rudderRate*controlTravel(a)*a.rudder,-1.65,1.65)*authority*(1-.25*a.tail)
   // The instructor requests body rates. Only bounded moments and the

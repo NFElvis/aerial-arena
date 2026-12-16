@@ -1,10 +1,16 @@
 # 苍穹竞技场 · 开发交接
 
-**2026-12-16 · 0.29.0**　[仓库 NFElvis/aerial-arena](https://github.com/NFElvis/aerial-arena) · [启动方法](README.md#install) · [制胜回放和出局演出](docs/reports/flight-v29.md)
+**2026-12-16 · 0.30.0**　[仓库 NFElvis/aerial-arena](https://github.com/NFElvis/aerial-arena) · [启动方法](README.md#install) · [五机试飞和战损对照](docs/reports/flight-v30.md)
 
 ## 新电脑先看这里
 
-**交接基线**　从 GitHub 的 `main` 主分支接手。0.29.0 的游戏代码是 [b8994d0](https://github.com/NFElvis/aerial-arena/commit/b8994d090fff5f5c2d25ecdd2eabcd22518d11c4)，紧接着的交接提交只更新本文。新电脑取主分支最新版本即可。若版本已更新，先查看后续提交，保留本机工作。第 6 号提案只做了[独立审查](docs/reports/review-pr6.md)，本次没有合并。
+**当前基线**　使用 `main` 最新提交。0.30.0 已整合 [#6](https://github.com/NFElvis/aerial-arena/pull/6)，采用修订版 B1。原案 B、A、0.29 参数只供 [开发工具](tools/envelope/README.md) 对照。旧版试飞材料按当时版本理解。#1 至 #4 的改动早已进入主线，重复草稿已关闭。
+
+**下一步**　[飞行档案](docs/reports/flight-v30.json)记录五机在三个高度下的健康与受损表现，`src/airdata.ts` 定义物理版本。开发 0.30.1 前先核对 `src/core.ts` 中 `standardPair` 的驾驶分流，使用 `node tools/envelope/duels.mjs` 比较同开局对局。当前 1,440 局普通跨机型中 223 局相撞结束、258 局到时。保留实体碰撞和自定义程序的自由。通用电脑驾驶和最终竞技平衡尚未完成。
+
+**入口**　[静音盲飞](http://127.0.0.1:4179/?blind=1&silent=1)按 Esc 猜机型。观战按 C 打开完整视角选单。查看[新版战损](docs/reports/flight-v30.md#wear)时以第 2691 帧为准，使用第 2688 帧接管。
+
+### 0.27 至 0.29 的历史记录
 
 | 从 0.26.0 接手后 | 玩家能看到的变化 | 复查记录 |
 | --- | --- | --- |
@@ -33,7 +39,7 @@
 
 [合并请求 #5](https://github.com/NFElvis/aerial-arena/pull/5) 已合入 `main`，合并提交为 `f95a6b6`，含 soyo174 的座舱修订 `fe5082d`。后续 0.24.0 补上回放栏避让、手动折叠和航迹描边。核对本机与远端时保留合并之后的改动。启动后先看[小窗口座舱](http://127.0.0.1:4179/?silent=1&tour=coast&route=boundary&physics=realistic&frame=360&view=cockpit)。用户要求暂时保留白圈靠近时仪表变淡的行为，`src/combinerHud.ts` 沿用原稿。手感复测继续使用下方航线。
 
-**更早的版本**　0.23.1 的飞控和测试在 `f89db08`，基线为 [0.23.0 键鼠交接](docs/reports/flight-v23.md) 的 `4c1b998`。更早的 [0.22.6](docs/reports/flight-v22-6.md) 已在 `3cf8cc2` 和之前的提交中按 #1、#2、#4、#3 整合、修订四份提案。即便 GitHub 仍把原提案显示为打开状态，也要先比较代码，避免重复套用。如果本机仍停在 0.22.5，先核对 `git status -sb`、`git branch -avv` 和 `git log -8 --oneline`，再按[同步步骤](#接手后的前五分钟)操作。
+**更早的版本**　0.23.1 的飞控和测试在 `f89db08`，基线为 [0.23.0 键鼠交接](docs/reports/flight-v23.md) 的 `4c1b998`。更早的 [0.22.6](docs/reports/flight-v22-6.md) 已在 `3cf8cc2` 和之前的提交中按 #1、#2、#4、#3 整合、修订四份提案。如果本机仍停在 0.22.5，先核对 `git status -sb`、`git branch -avv` 和 `git log -8 --oneline`，再按[同步步骤](#接手后的前五分钟)操作。
 
 **连续滚转试飞**　打开[隼影下半圈转向](http://127.0.0.1:4179/?silent=1&tour=coast&route=clock)。18 秒内连续完成直拉五点、五点转七点和镜像动作。[第 430 帧](http://127.0.0.1:4179/?silent=1&tour=coast&route=clock&frame=430)右倾约 92°，横移前可按 T 接管。窗口模式先把鼠标放到画面中央。第 462 和 822 帧分别从相反方向越过倒飞。另测[键鼠交接](http://127.0.0.1:4179/?silent=1&tour=coast&route=handoff)的第 74、273、502、820 帧。驾驶时按住 T 观察对手，V 切换驾驶镜头。
 
@@ -53,9 +59,9 @@
 | 要确认的事 | 当前状态 |
 | --- | --- |
 | 游戏目标 | 浏览器里直接飞、看两名程序飞行员对战、回放中按 T 接管。新手能上手，高手能靠练习拉开差距。先做好单场 1 对 1 |
-| 样机 | 用 A-01 隼影校准，其他四架只做兼容检查。保留姿态变化、惯性、过载和部件损伤，暂缓燃油和重心模拟 |
+| 样机 | A-01 隼影作为参照，五机均有独立性能档案，准备在共同的驾驶基础上体现差异 |
 | 正常入口 | 自由飞行、开始对战、AI 观战、战机整备、选择地图。程序 A/B 在「AI 观战 → 自定义程序」。双机观战或回放才用 2 看全局 |
-| 最新实测 | 0.29.0 类型检查、477 项测试、标准网页与个人离线版构建通过。见[终场七段对照](docs/reports/flight-v29.md)及[双机碰撞](docs/reports/flight-v28.md) |
+| 最新实测 | 0.30.0 类型检查、488 项测试和标准网页构建通过。见[试飞报告](docs/reports/flight-v30.md) |
 | 仍待验证 | 真人连续观看终场的节奏、穿云和近地镜头遮挡、实体手柄与前台持续锁鼠。重点复查满油门反打、低空辅助和真人接管 |
 | 尚未实装 | 联机、云存档、选择性加时、对局进行中的整翼脱落与后续飞行模拟。0.29.0 已能在终场显示单翼折断 |
 

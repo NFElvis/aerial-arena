@@ -2,9 +2,11 @@
 
 原创的浏览器 3D 飞行对战游戏。可以用键鼠驾驶、试用标准手柄、观看电脑对决，也可以编写 JavaScript 飞行程序，在回放中接管战机。
 
-**0.29.0 · 制胜回放、单翼折断和五种空中结局** · 5 架战机 · 6 张地图 · 低、中、高三档对手 · 单文件离线运行
+**0.30.0 · 五机飞行差异、盲飞与局部战损** · 5 架战机 · 6 张地图 · 低、中、高三档对手 · 单文件离线运行
 
-[随行定格](http://127.0.0.1:4179/?silent=1&watch=duel&map=coast&physics=realistic&seed=1&ending=1&shot=ride) · [单翼脱落](http://127.0.0.1:4179/?silent=1&watch=duel&map=coast&physics=realistic&seed=9&ending=1&shot=burst) · [从出局方回看](http://127.0.0.1:4179/?silent=1&watch=duel&map=city&physics=realistic&seed=3&ending=1&endView=reverse) · [雪山逆转](http://127.0.0.1:4179/?silent=1&watch=duel&map=fjord&physics=realistic&seed=0&ending=1&shot=hero) · [本轮实测](docs/reports/flight-v29.md)
+[五机盲飞](http://127.0.0.1:4179/?silent=1&blind=1) · [五机试飞报告](docs/reports/flight-v30.md) · [性能图表生成方法](tools/envelope/README.md) · [机背战损对照](docs/reports/flight-v30.md#wear)
+
+[随行定格](http://127.0.0.1:4179/?silent=1&watch=duel&map=coast&physics=realistic&seed=1&ending=1&shot=ride) · [单翼脱落](http://127.0.0.1:4179/?silent=1&watch=duel&map=coast&physics=realistic&seed=9&ending=1&shot=burst) · [从出局方回看](http://127.0.0.1:4179/?silent=1&watch=duel&map=city&physics=realistic&seed=3&ending=1&endView=reverse) · [雪山逆转](http://127.0.0.1:4179/?silent=1&watch=duel&map=fjord&physics=realistic&seed=0&ending=1&shot=hero) · [终场实测](docs/reports/flight-v29.md)
 
 点「回看终场」，按 C 选「胜方」「出局方」或「观察」。有完整轨迹时还能选「随行」。在同一时刻换视角，能看清谁在追、何时接触和最后发生了什么。轻擦出局可以保留整机滑坠。
 

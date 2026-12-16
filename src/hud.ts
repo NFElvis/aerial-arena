@@ -28,6 +28,7 @@ export function clock(t:number){
 const blue='#adc8ff',red='#ff805d',ice='#fafaff',warm='#ffcf65',dark='#0c142199'
 const tau=2*Math.PI
 export class Hud {
+  blind=false
   ctx:CanvasRenderingContext2D
   private radar=new Radar()
   barHeight=0
@@ -45,6 +46,9 @@ export class Hud {
     if(hidden)return
     const a=s.p[id],b=s.p[1-id],t=s.tick/HZ
     const layout=hudLayout(w,h,watch,touch,this.upperBar?0:this.barHeight)
+    // A transient tiny viewport can round the chart radius down to zero.
+    // Skip this frame before the one-pixel inset makes the clip invalid.
+    if(layout.radius<1)return
     const seat=camera===6&&view.cockpit?.visible?
       seatLayout(layout,view.camera.fov,view.glance):undefined
     const ui=layout.unit
@@ -109,8 +113,8 @@ export class Hud {
     const leftSize=layout.compact?12:14*ui
     const mode=handling?tag+' / '+(a.realistic?'拟真':'经典'):tag
     const ending=closingTime(s)
-    if(!ending)text(elapsed,pad,Y,layout.compact?18:23*ui,white,'left',true)
-    if(ending)label(g,mode,pad,Y,leftSize,phosphor,'left',false,true,mid-55)
+    if(!ending&&!this.blind)text(elapsed,pad,Y,layout.compact?18:23*ui,white,'left',true)
+    if(ending||this.blind)label(g,mode,pad,Y,leftSize,phosphor,'left',false,true,mid-55)
     else if(!tiny){
       const xx=pad+(layout.compact?64:81*ui)
       line(xx,Y-8,xx,Y+8,phosphor,2)
@@ -118,7 +122,7 @@ export class Hud {
     }
     const row=layout.compact?18:23*ui
     const cap=tiny?mid-54:w*.28
-    const detail=s.free?arenas[a.map].name+(tiny?'':'  /  '+(camera!==0?views[camera]:jetName(a.jet))):
+    const detail=s.free?arenas[a.map].name+(tiny?'':'  /  '+(camera!==0?views[camera]:this.blind?'盲飞 · Esc 猜机型':jetName(a.jet))):
       (watch?names[id]+'  /  ':tiny?'':arenas[a.map].name+'  /  ')+views[camera]
     label(g,tiny&&control?control:detail,pad,Y+row,leftSize-1,pale,'left',false,true,cap)
     if(handling&&!tiny){
@@ -186,7 +190,7 @@ export class Hud {
       for(const sign of [-1,1]){
         const warn=a.sustained>.36&&a.load>.72&&(a.speedRate< -3||a.speed<145)
         const advice=!warn?'':small?'减小转向':'急转耗速 · 减小转向'
-        const tip=watch||a.lowAssist||a.returnTurn||a.returnDive?'':handlingHint(a)||advice
+        const tip=watch||a.lowAssist||a.returnTurn||a.returnDive?'':(!this.blind&&handlingHint(a))||advice
         if(seat?.glass){
           tapes.push(combinerReadout(g,a,seat,aimP,sign,slow,clearance,stressed,tip,crowded))
           continue
@@ -392,7 +396,7 @@ export class Hud {
       box(pad,yy-14,3,28,color)
       label(g,notice,pad+width/2,yy,small?12:14,color,'center',false,false,width-12)
     }
-    conditionHud(g,a,layout,s.free,masked?null:r.range,preview,systems)
+    conditionHud(g,this.blind?{...a,jet:'falcon'}:a,layout,s.free,masked?null:r.range,preview,systems,this.blind)
     if(hints)keyHints(g,layout,t,s.free,this.keys,gamepad,a.manual)
   }
 }

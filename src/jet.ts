@@ -15,6 +15,7 @@ import {DistantHull} from './distant.ts'
 import {enamel,finish} from './finish.ts'
 import {livery} from './livery.ts'
 import {exterior} from './outerShape.ts'
+import {surfaceWear,wearBounds,wearInputs} from './skinWear.ts'
 import {exhaust,vapour} from './airflow.ts'
 
 type Pt=[number,number,number]
@@ -90,9 +91,9 @@ export class Jet extends T.Group {
     // The mesh is merged in aircraft space, so the stain stays on the
     // corresponding panel during a roll and disappears on replay rewind.
     const accent=mat(livery(id,team).signal,.27,.47)
-    const wear=this.wear
+    const wear=this.wear,bounds=wearBounds(id)
     for(const material of [paint,lower,fittings]){
-      material.customProgramCacheKey=()=>material===fittings?'hardware':'enamel'
+      material.customProgramCacheKey=()=>(material===fittings?'hardware:':'enamel:')+mode
       material.onBeforeCompile=shader=>{
         // Batch painted trim, cockpit, small fasteners and heat-treated
         // metal together. Untextured fittings store roughness/metal in uv.
@@ -104,8 +105,6 @@ export class Jet extends T.Group {
             .replace('#include <metalnessmap_fragment>','float metalnessFactor=finishPair.y;')
         }
         Object.assign(shader.uniforms,light.uniforms)
-        shader.uniforms.wear={value:wear}
-        shader.uniforms.shellDamage=this.shellDamage
         const coat=parked?enamelLight.replace('#include <opaque_fragment>',`
           // Indirect lighting is occluded under the root of the wing.
           float below=1.-smoothstep(-.48,.22,panelPoint.y);
@@ -114,32 +113,29 @@ export class Jet extends T.Group {
           #include <opaque_fragment>`):enamelLight
         shader.fragmentShader=reflectionInputs+shader.fragmentShader.replace('#include <opaque_fragment>',coat)
         shader.vertexShader=shader.vertexShader.replace('#include <common>',
-          '#include <common>\nvarying vec3 panelPoint;').replace('#include <begin_vertex>',
-          '#include <begin_vertex>\npanelPoint=position;')
-        shader.fragmentShader=shader.fragmentShader.replace('#include <common>',
-          '#include <common>\nvarying vec3 panelPoint; uniform vec4 wear; uniform float shellDamage;').replace('#include <color_fragment>',`
-          #include <color_fragment>
-          if(dot(wear,vec4(1.))+shellDamage>0.){
-            vec3 q=panelPoint;
-            float fin=max(smoothstep(4.3,6.7,q.z)*smoothstep(1.7,3.2,abs(q.x)),
-              smoothstep(.78,1.72,q.y)*smoothstep(1.,3.,q.z));
-            float wing=smoothstep(1.85,3.55,abs(q.x));
-            float centre=mix(shellDamage,wear.z,smoothstep(1.45,3.7,q.z));
-            float severity=mix(mix(centre,q.x<0.?wear.x:wear.y,wing),wear.w,fin);
-            vec3 px=floor(q*vec3(26.,22.,9.));
-            float grit=fract(sin(dot(px,vec3(29.41,17.19,7.35)))*2013.71);
-            float stain=.12*sin(q.x*7.+q.z*3.)+.15*cos(11.*q.y+q.x*4.)+.19*grit;
-            float heat=smoothstep(.18,.92,severity+stain)*min(1.,severity*5.);
-            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.022,.018,.016)+.019*grit,heat*.93);
-            diffuseColor.rgb+=vec3(.08,.08,.073)*heat*smoothstep(.97,1.,grit);
-            // Torn paint follows a fixed model-space seam. The broken edge
-            // stays registered to the affected panel when scrubbing time.
-            float broken=smoothstep(.48,.93,severity);
-            float seam=abs(q.x*.86+q.z*.53+q.y*.33+.16*sin(q.z*11.)+.13*grit);
-            float edge=abs(fract(seam*.57)-.5);
-            float chip=broken*(1.-smoothstep(.017,.069,edge));
-            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.43,.43,.39)*(.34+.6*grit),chip);
-          }`)
+          `#include <common>
+          varying vec3 panelPoint;
+          #ifdef CONTROL_SKIN
+            attribute vec3 restPoint;
+          #endif`).replace('#include <begin_vertex>',`#include <begin_vertex>
+          #ifdef CONTROL_SKIN
+            panelPoint=restPoint;
+          #else
+            panelPoint=position;
+          #endif`)
+        shader.fragmentShader='varying vec3 panelPoint;\n'+shader.fragmentShader
+        // Only painted skins can shed paint. The batched fittings also
+        // contain the seat, the helmet and the cockpit interior.
+        if(material===fittings||display)return
+        shader.uniforms.wear={value:wear}
+        shader.uniforms.shellDamage=this.shellDamage
+        shader.uniforms.wearBounds={value:bounds}
+        shader.fragmentShader=wearInputs+shader.fragmentShader
+          .replace('#include <color_fragment>','#include <color_fragment>\n'+surfaceWear)
+          .replace('#include <roughnessmap_fragment>',
+            '#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(roughnessFactor,.91,soot),.46,bare);')
+          .replace('#include <metalnessmap_fragment>',
+            '#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor*(1.-.87*soot),.76,bare);')
       }
     }
     const coal=mat(0x101624,.35,.62)

@@ -211,3 +211,8 @@ code{font:13px var(--mono);color:#cedcff}
 
 #stats .row{flex-wrap:wrap}
 #stats .row span:first-child{flex-basis:100%}
+#blindChoices{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0 6px}
+#blindChoices button{padding:13px 0;margin:0}
+#blindResult h4{margin:23px 0 8px;color:#8ecce9}
+#blindHistory{font-size:15px;line-height:1.8}
+#blindSave{font-size:12px;color:#a7bdd2;margin-bottom:0}
