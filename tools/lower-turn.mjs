@@ -34,6 +34,7 @@ export function lowerTurn({jet='falcon',speed=185,side=1,x=160,y=x*Math.sqrt(3),
   const pitch=a.pitch
   let roll=0,entry=0,rate=0,peak=0,back=0,travel=0,through=null,roll20=0,guarded=false
   let closest=Infinity,rebound=0,down=0,lift=0,settle=0,px=0,late=0
+  let firstGap=0,exitFraction=0,turning=false
   for(let i=-lag;i<5*HZ;i++){
     if(i===0&&lag){
       entry=peak=roll
@@ -62,6 +63,9 @@ export function lowerTurn({jet='falcon',speed=185,side=1,x=160,y=x*Math.sqrt(3),
     if(i<(lag?second:first)-1)continue
     const p=cue()
     px=Math.hypot(p.x,p.y)
+    if(i===first-1)firstGap=px
+    if(roll>=70)turning=true
+    else if(turning&&!exitFraction&&firstGap)exitFraction=px/firstGap
     closest=Math.min(closest,px)
     rebound=Math.max(rebound,px-closest)
     const drop=(pitch-a.pitch)*toDeg
@@ -71,7 +75,19 @@ export function lowerTurn({jet='falcon',speed=185,side=1,x=160,y=x*Math.sqrt(3),
   }
   return {jet,speed,side,x,first,lag,second,swipe,guarded,entry:round(entry),rate:round(rate),
     roll20:round(roll20),through,back:lag?round(back):null,peak:round(peak),travel:round(travel),late:round(late),
-    lift:round(lift),rebound:round(rebound),settle4px:settle===5*HZ?null:round(settle/HZ),endPx:round(px)}
+    lift:round(lift),rebound:round(rebound),settle4px:settle===5*HZ?null:round(settle/HZ),endPx:round(px),
+    exit70:turning?round(exitFraction):null}
+}
+
+// Full throttle, mirror both directions and keep the ground protection
+// out of the timed segment. A second run starts at the normal coast altitude.
+function diagonals(){
+  const rows=[]
+  for(const side of [-1,1])for(const speed of [135,185,250,278,320])
+    for(const x of [85,100,125,145,165])for(const ratio of [1.5,Math.sqrt(3),2,2.35])
+      for(const first of [1,9,24])rows.push(lowerTurn({side,speed,x,y:ratio*x,first,lever:1}))
+  return {full:summarize(rows),early:rows.filter(r=>r.exit70===null||r.exit70>.2).length,
+    coast:[185,278].map(speed=>lowerTurn({speed,x:85,altitude:820,lever:1}))}
 }
 
 const speeds=[135,185,250,320]
@@ -109,4 +125,4 @@ function review(stress){
   return {five:lowerTurn(),fiveToSeven:lowerTurn({lag:40}),direct:summarize(direct),
     sweep:summarize(cross),fleet:summarize(fleet)}
 }
-if(import.meta.main)console.log(JSON.stringify(review(process.argv.includes('--stress')),null,2))
+if(import.meta.main)console.log(JSON.stringify(process.argv.includes('--diagonal')?diagonals():review(process.argv.includes('--stress')),null,2))

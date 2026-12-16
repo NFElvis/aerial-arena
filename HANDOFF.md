@@ -1,8 +1,12 @@
 # 苍穹竞技场 · 开发交接
 
-**2026-12-16 · 0.24.0**　[公开仓库 NFElvis/aerial-arena](https://github.com/NFElvis/aerial-arena) · [启动方法](README.md#install) · [座舱回放与亮云航迹对照](docs/reports/flight-v24.md)
+**2026-12-16 · 0.25.0**　[仓库 NFElvis/aerial-arena](https://github.com/NFElvis/aerial-arena) · [启动方法](README.md#install) · [高速斜拉与单局终场实测](docs/reports/flight-v25.md)
 
 ## 新电脑先看这里
+
+**当前基线**　0.24.0 已同步到 `07ab668`。本轮在其上开发 0.25.0。先对照本机与远端提交，保留后续工作。玩家强调由主制作人独立判断，主动验证和提出取舍。可以拒绝影响体验的建议，确有歧义就问清楚。
+
+**先测这三件事**　[满油门斜拉中途接管](http://127.0.0.1:4179/?silent=1&tour=coast&route=diagonal&frame=66)按 T，让隼影保持原来的滚向接近白圈。用 `node tools/lower-turn.mjs --diagonal` 检查 600 组输入。[云中对局](http://127.0.0.1:4179/?silent=1&watch=duel&physics=realistic&map=coast&seed=3&frame=3902)核对提示和最后位置。用[最后 8 秒](http://127.0.0.1:4179/?silent=1&watch=duel&physics=classic&map=fjord&seed=1237&frame=8520)接管，检查倒计时、机况比较和回看原局。单纯观看已保存的整场回放会停在末帧，过场由实战终局、报告按钮或对局链接中的 `ending=1` 触发。
 
 [合并请求 #5](https://github.com/NFElvis/aerial-arena/pull/5) 已合入 `main`，合并提交为 `f95a6b6`，含 soyo174 的座舱修订 `fe5082d`。后续 0.24.0 补上回放栏避让、手动折叠和航迹描边。核对本机与远端时保留合并之后的改动。启动后先看[小窗口座舱](http://127.0.0.1:4179/?silent=1&tour=coast&route=boundary&physics=realistic&frame=360&view=cockpit)。用户要求暂时保留白圈靠近时仪表变淡的行为，`src/combinerHud.ts` 沿用原稿。手感复测继续使用下方航线。
 
@@ -28,9 +32,9 @@
 | 游戏目标 | 浏览器里直接飞、看两名程序飞行员对战、回放中按 T 接管。新手能上手，高手能靠练习拉开差距。先做好单场 1 对 1 |
 | 样机 | 用 A-01 隼影校准，其他四架只做兼容检查。保留姿态变化、惯性、过载和部件损伤，暂缓燃油和重心模拟 |
 | 正常入口 | 自由飞行、开始对战、AI 观战、战机整备、选择地图。程序 A/B 在「AI 观战 → 自定义程序」。双机观战或回放才用 2 看全局 |
-| 最新实测 | 0.24.0 类型检查、438 项测试和单文件构建通过。座舱和航迹见[本轮同帧对照](docs/reports/flight-v24.md)，飞控与 270 局历史数据见[0.23.1 试飞报告](docs/reports/flight-v23-1.md) |
+| 最新实测 | 0.25.0 类型检查、448 项测试和单文件构建通过。见[满油门、六图和终场](docs/reports/flight-v25.md)。前一版见[座舱与航迹](docs/reports/flight-v24.md) |
 | 仍待验证 | 手柄使用模拟输入。窗口内鼠标、接管和锁定失败后的回退已试，系统前台持续锁定未确认。重点复查深拉接低空辅助、带伤反打与极短局 |
-| 尚未实装 | 联机、云存档、选择性加时、整翼断离。视野已按距离和地形限制，云量与画质不影响程序输入 |
+| 尚未实装 | 联机、云存档、选择性加时、整翼断离。拟真对局已经统一处理厚云遮挡，画质不影响程序输入。旧经典局仍按原来的范围和地形规则 |
 
 **换机范围**　Git 包括源码、锁定依赖版本的文件、离线构建需要的图像与材质、示例程序、测试、实机截图和报告。原机的 `node_modules/`、`dist/`、`.cache/`、`tmp/`、`versions/` 不用复制。游戏构建及常规测试无需访问朋友的仓库或安装 C++ 工具。旧版本的完整开发快照和外部参考源码没有随本仓库迁移。
 
@@ -185,4 +189,4 @@ node tools/encounters.mjs --review
 
 ## 可直接交给新电脑上的 GPT
 
-> 请接手我的仓库 https://github.com/NFElvis/aerial-arena 。核对远程和本机分支，保护未提交工作。本次交接版本为 0.24.0，先检查 #5 合并后的改动。读 AGENTS.md、HANDOFF.md、README.md、docs/DECISIONS.md、docs/PLAN.md、docs/PLAYTESTS.md 和当前版本的试飞记录。自行检查环境、安装依赖、测试、构建并启动游戏，给我能打开的本机地址。浏览器验收加 silent=1，不外放、不录音、不调系统音量，个人曲库留在本机。以游戏制作人和玩家的视角复核座舱回放、隼影操控、实体手柄、受损后接管及单局节奏。区分实测与建议，用简体中文讲给我听。
+> 请接手我的仓库 https://github.com/NFElvis/aerial-arena 。核对远端和本机分支，保护未提交工作。当前交接版本为 0.25.0。读 AGENTS.md、HANDOFF.md、README.md、docs/DECISIONS.md、docs/PLAN.md、docs/PLAYTESTS.md 和 docs/reports/flight-v25.md。自行检查环境、安装依赖、测试、构建并启动游戏，给我能打开的本机地址。浏览器验收加 silent=1，不外放、不录音、不调系统音量，个人曲库留在本机。作为主制作人，独立判断我提出的玩家反馈，重点核对隼影满油门操控、厚云视野、终场回看和真人接管。区分实测与建议，用简体中文讲给我听。

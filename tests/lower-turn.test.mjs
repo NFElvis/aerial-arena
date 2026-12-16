@@ -7,6 +7,46 @@ import {steeringCue} from '../src/steering.ts'
 import {clockCue,flightRoute,flyTour} from '../src/tour.ts'
 import {lowerTurn} from '../tools/lower-turn.mjs'
 
+test('中幅直拉到五点或七点不在半程卸掉倾角，满油门也能收进四像素',()=>{
+  for(const speed of [135,185,278,320])for(const side of [1,-1])for(const first of [1,9,24]){
+    const r=lowerTurn({speed,side,first,lever:1,x:85})
+    const why=JSON.stringify(r)
+    assert.ok(r.exit70!==null&&r.exit70<=.2&&!r.guarded&&!r.through,why)
+    assert.ok(r.settle4px!==null&&r.settle4px<1.8&&r.rebound<3,why)
+    if(speed===278&&first===9)assert.ok(r.settle4px<1.3,why)
+  }
+  for(const [x,y] of [[20,35],[0,180],[160,5]]){
+    const s=create(true,0,{physics:'realistic'}),c=new FlightControls(),a=s.p[0]
+    c.pointer(a,x,y,720,1,0,false,true,1280)
+    for(let t=0;t<95;t++){
+      step(s,[c.steer(a,false,[0,0]),{}])
+      assert.equal(a.cursorDiagonal,0)
+    }
+  }
+})
+test('高速斜拉试飞可从中途接管，反打、按键和低空保护会放弃之前的转向',()=>{
+  const {frames,keys}=flyTour('diagonal',{})
+  assert.deepEqual(keys,['five','seven','reverse'])
+  assert.ok(frames.every(f=>!f.p[0].lowAssist&&!f.p[0].respawned))
+  assert.ok(frames[87].p[0].bank< -2&&frames[387].p[0].bank>2)
+  const s=clone(frames[66]),a=s.p[0],c=new FlightControls()
+  c.cursor.resume(a);c.lever=a.lever
+  assert.ok(a.cursorDiagonal>.9)
+  for(let i=67;i<103;i++){
+    step(s,[c.steer(a,false,[0,0]),{}])
+    assert.ok(Math.abs(a.bank-frames[i].p[0].bank)<1e-9)
+  }
+  assert.equal(frames[682].p[0].cursorDiagonal,0)
+  for(const option of ['level','floor']){
+    const fork=clone(frames[66]),p=fork.p[0],keys=new FlightControls()
+    keys.cursor.resume(p)
+    if(option==='floor')p.y=14
+    else keys.down('level',false)
+    step(fork,[keys.steer(p,false,[0,0]),{}])
+    assert.equal(p.cursorDiagonal,0)
+  }
+})
+
 test('一笔斜下不回弹，五点和七点互为镜像，不多翻一圈',()=>{
   for(const speed of [135,185,320])for(const x of [70,105,135,160,185]){
     const right=lowerTurn({x,speed}),left=lowerTurn({x,speed,side:-1})

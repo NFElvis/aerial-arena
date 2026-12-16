@@ -12,7 +12,7 @@ import {bindingFor,fromSaved,saveBindings,legends,type Binding} from './bindings
 import {keyEditor,updateGuide} from './keyEditor.ts'
 import {pointerBank} from './steering.ts'
 import {FlightMouse,WindowStart,type LockState} from './mouseLock.ts'
-import {flyTour,flightRoute,trackingCue,powerCue,handoffCue,clockCue,type FlightRoute} from './tour.ts'
+import {flyTour,flightRoute,trackingCue,powerCue,handoffCue,clockCue,diagonalCue,type FlightRoute} from './tour.ts'
 import {rangeStatus,capacity,arenas,arenaIds,fromLink,missiles,configure,kitName,type Setup} from './catalog.ts'
 import {aircraftStudio} from './hangar.ts'
 import {loadout,type Side} from './loadout.ts'
@@ -27,6 +27,8 @@ import {highlights,practicePoint,type SceneMark} from './chapters.ts'
 import {View,views} from './view.ts'
 import {ViewHold} from './targetView.ts'
 import {Hud,clock} from './hud.ts'
+import {endingPlan,endingShot,practiceDuration,type Ending} from './duelEnd.ts'
+import {closingTime} from './duelHud.ts'
 import {Sound} from './sound.ts'
 import {mixDefaults,type Group} from './mixer.ts'
 import {librarySettings} from './librarySettings.ts'
@@ -61,6 +63,7 @@ const reviewLook=new ReviewLook()
 const gaze=(s:Match)=>camera===6&&watching()?reviewLook.angles:controls.viewAngles(s.p[focus])
 let shoot=false,track=false,decoy=false,refill=false,tap=false,launchTap=false
 let outro=0,suspendOnStart=false
+let ending:Ending|undefined
 let stick:[number,number]=[0,0],roll=0
 type Choice=Pilot|'customB'
 type Slots=[Choice,Choice]
@@ -74,7 +77,10 @@ let beforeReplay:ReturnType<typeof replayOrigin>|undefined
 let dirty=true
 const transport=$('bar')
 let folded=false,above=false,measureBar=true
-new ResizeObserver(()=>{measureBar=dirty=true}).observe(transport)
+const promptArea=$('windowStart')
+const measureControls=new ResizeObserver(()=>{measureBar=dirty=true})
+measureControls.observe(transport)
+measureControls.observe(promptArea)
 function placeBar(){
   const top=camera===6&&watching()&&replayAtTop(reviewLook.angles[1],above)
   if(top!==above){
@@ -88,6 +94,7 @@ function placeBar(){
   const box=transport.hidden?undefined:transport.getBoundingClientRect()
   hud.barHeight=box?.height??0
   hud.upperBar=above?box:undefined
+  hud.prompt=promptArea.hidden?undefined:promptArea.getBoundingClientRect()
 }
 const brains:(Program|undefined)[]=[]
 const actions:[Action,Action]=[{},{}]
@@ -537,7 +544,7 @@ btn('duelBtn',()=>dialog('difficulty'))
 btn('launchDuel',()=>start(['user',players[level]],false))
 btn('freeBtn',()=>start(['user','rookie'],true))
 btn('watchStart',()=>start([selectedPilot('blue'),selectedPilot('red')],false))
-btn('pauseButton',()=>{if(outro){outro=0;finish()}else dialog('paused')});btn('resume',()=>dialog())
+btn('pauseButton',()=>{if(ending)finish();else dialog('paused')});btn('resume',()=>dialog())
 let photoReturn='',photoData:HTMLCanvasElement|undefined,photoHud:HTMLCanvasElement|undefined,photoInstruments=true
 let photoURL='',photoVersion=0
 function releasePhoto(){
@@ -685,7 +692,7 @@ function home(resumeDraft=false){
   fitting=cuePreview=false
   beforeReplay=undefined
   if(game&&!openedLast&&run.frames.length>6)last=run
-  tour=demo=undefined;outro=0;game=loading=replay=openedLast=false
+  tour=demo=undefined;clearEnd();game=loading=replay=openedLast=false
   sound.mute();stopWorkers();release();dialog()
   show('loading',false);show('play',false);show('lobby');show('last',!!last)
   parking.resume()
@@ -705,7 +712,7 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
   chaseEntry=branch!==undefined&&watching()&&camera===0&&!clean?branch:-Infinity
   if(branch!==undefined)fitting=false
   beforeReplay=undefined
-  outro=0;loading=true;stopWorkers()
+  clearEnd();loading=true;stopWorkers()
   const version=cycle
   if(!link&&input('audio').checked)sound.kick()
   // Historical clip links and authored tours retain their original timing.
@@ -740,7 +747,8 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
     const mySlot=branch===undefined?-1:run.pilots.indexOf('user')
     demo=preview==='compare'?comparison():undefined
     tour=preview&&preview!=='compare'&&preview!=='trial'?flyTour(preview,config):undefined
-    const clip=preview==='trial'||link?.get('watch')==='duel'&&(link.has('frame')||link.has('at'))
+    const endLink=link?.get('watch')==='duel'&&link.get('ending')==='1'
+    const clip=preview==='trial'||endLink||link?.get('watch')==='duel'&&(link.has('frame')||link.has('at'))
     if(clip){
       const frames=exhibition(seed,config,link?duelOpening(link).pilots:exhibitionPilots)
       state=clone(frames[frames.length-1])
@@ -793,7 +801,10 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
       if(camera===6&&link.get('look')==='pedals')reviewLook.angles=[0,.84]
     }
     buildChapters()
-    show('lobby',false);show('play');syncBar();draw()
+    show('lobby',false);show('play')
+    if(endLink){replay=openedLast=false;beginEnd()}
+    else syncBar()
+    draw()
     await frame()
     loading=false;show('loading',false);lastTime=base=performance.now();frames=0;fps=0
     if(livePlayer!==null&&(suspendOnStart||document.hidden)){dialog('paused');return}
@@ -810,7 +821,7 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
   }catch(err){if(cycle===version)fail(err)}
 }
 function watching(){return replay||livePlayer===null}
-function driving(){return game&&!loading&&!modal&&!watching()&&!outro&&state.winner===null}
+function driving(){return game&&!loading&&!modal&&!watching()&&!ending&&state.winner===null}
 function wakeControls(){
   window.clearTimeout(hideControls)
   $('bar').classList.remove('idle')
@@ -965,7 +976,7 @@ function openReplay(mode:'all'|'recent'|'original'='all'){
   if(mode==='all'&&camera!==2)camera=0
   at=mode==='recent'?Math.max(run.from,now-10*HZ):
     compareAt!==undefined?Math.max(run.from,compareAt-3*HZ):run.from
-  outro=0;replay=true
+  clearEnd();replay=true
   sound.mute();release();dialog();show('notice',false)
   buildChapters();syncBar();accumulator=0
 }
@@ -1001,14 +1012,61 @@ btn('backLive',backLive)
 btn('focus',switchFocus);btn('toggle',pauseWatch);btn('cam',nextCam);btn('take',take)
 btn('slow',()=>{speed=speed===1?2:speed===2?4:speed===4?.25:speed===.25?.5:1;syncBar()})
 input('slider').oninput=()=>{at=Number(input('slider').value);paused=true;sound.mute();syncBar()}
+function clearEnd(){
+  ending=undefined;outro=0
+  show('finale',false)
+  $('play').classList.remove('ending')
+}
+function beginEnd(){
+  const plan=ending=endingPlan(state,run.from,livePlayer)
+  outro=0;accumulator=0;paused=false
+  release();sound.mute();show('notice',false);show('windowStart',false)
+  const node=$('finale'),scores=$('endScores')
+  node.classList.toggle('byTime',plan.timed)
+  node.classList.toggle('resolved',plan.timed)
+  node.dataset.side=state.winner===2?'draw':state.winner===0?'blue':'red'
+  write('endCaption',plan.timed?'时间到  /  剩余机况':'最后一刻  /  0.4×')
+  write('endTime',arenas[state.p[0].map].name+'  ·  '+clock(state.tick))
+  write('endVerdict',plan.verdict);write('endDetail',plan.detail)
+  scores.replaceChildren()
+  show('endScores',plan.timed)
+  if(plan.timed){
+    const ns=names()
+    for(const id of [0,1] as const){
+      const p=state.p[id],column=document.createElement('div')
+      column.className=id?'red':'blue'
+      const title=document.createElement('span'),life=document.createElement('b')
+      title.textContent=(id?'红方':'蓝方')+'  /  '+ns[id]+' · '+fleet[p.jet].name
+      life.textContent=p.life+'%'
+      column.style.setProperty('--remaining',String(p.life/100))
+      column.innerHTML=diagramSvg(p.jet,p)
+      column.append(title,life,document.createElement('i'))
+      scores.append(column)
+    }
+  }
+  $('play').classList.add('ending')
+  show('finale')
+  lastTime=performance.now();dirty=true
+}
+function drawEnd(plan:Ending){
+  const shot=endingShot(plan,run.frames,outro)
+  const id=shot.close?shot.subject:focus
+  view.draw(shot.image,run.frames,id,shot.close?1:camera,0,true,[0,0],shot.effect,null,
+    false,shot.renderTick,0,false,false,false,shot.close)
+  $('finale').classList.toggle('resolved',shot.reveal)
+  $('endProgress').style.transform='scaleX('+Math.min(1,outro/plan.duration)+')'
+}
+btn('skipEnd',()=>{if(ending)finish()})
+btn('reviewEnd',()=>{dialog();beginEnd()})
 function finish(){
+  clearEnd()
   const w=state.winner,ns=names()
   const result=w===2?'平局':w===0?'蓝方获胜':'红方获胜'
   const start=run.takenAt===undefined?undefined:run.frames[run.takenAt]
   write('outcome',start?'接管练习结束':livePlayer===null||w===2?result:w===livePlayer?'胜利':'落败')
   const margin=Math.abs(state.p[0].life-state.p[1].life)
   const gap=state.reason==='时间结束'?'   /   机况相差 '+margin+' 个百分点':''
-  const interval=start?result+'   /   你驾驶了 '+((state.tick-start.tick)/HZ).toFixed(1)+' 秒   /   ':''
+  const interval=start?result+'   /   驾驶时长 '+practiceDuration(state.tick-start.tick)+'\n':''
   write('summary',interval+arenas[state.p[0].map].name+'   /   '+state.reason+'   /   '+clock(state.tick)+gap)
   const point=livePlayer===null?undefined:practicePoint(run.frames,run.from,livePlayer,run.takenAt)
   show('practice',point!==undefined)
@@ -1032,7 +1090,7 @@ function finish(){
   if(input('audio').checked)sound.click()
 }
 function requestLaunch(){
-  if(run.free||watching()||modal||!game||outro||loading)return
+  if(run.free||watching()||modal||!game||ending||loading)return
   const a=state.p[focus],b=state.p[1-focus]
   if(a.rockets===0)say('导弹已耗尽',680)
   else if(a.recycle>0)say('导弹装填中',550)
@@ -1095,8 +1153,10 @@ function targetHeld(){
   return targetHold.held(pad,performance.now())||keyset.has('targetView')
 }
 function draw(){
+  if(ending){drawEnd(ending);return}
   placeBar()
   const s=replay?run.frames[at]:state
+  $('play').classList.toggle('closing',!!closingTime(s))
   if(replay){
     if(demo){
       const blue=s.p[0]
@@ -1117,16 +1177,16 @@ function draw(){
   const fraction=accumulator/STEP
   const rendered=paused||modal||loading?s:interpolate(run.frames[s.tick-1],s,fraction)
   const renderTick=rendered===s?s.tick:s.tick-1+fraction
-  const tracking=tour?.route==='tracking'||tour?.route==='bank'||tour?.route==='power'||tour?.route==='ridge'||tour?.route==='handoff'||tour?.route==='clock'
+  const tracking=tour?.route==='tracking'||tour?.route==='bank'||tour?.route==='power'||tour?.route==='ridge'||tour?.route==='handoff'||tour?.route==='clock'||tour?.route==='diagonal'
   const gesture=tour?.route==='ridge'?(s.tick<15*HZ?'快速上下拉':s.tick<16.25*HZ?'向下拉':'鼠标静止'):
-    tour?.route==='clock'?clockCue(s.tick,rendered.p[0].rollVelocity):
+    tour?.route==='diagonal'?diagonalCue(s.tick):tour?.route==='clock'?clockCue(s.tick,rendered.p[0].rollVelocity):
     tour?.route==='handoff'?handoffCue(s.tick):tour?.route==='power'?powerCue(s.tick):tracking?trackingCue(s.tick,tour?.route==='bank'):''
   const handling=tracking||tour?.route==='handling'
   const indicators=driving()&&focus===livePlayer?cockpitIndicators(rendered,focus):undefined
   const wasTracking=view.targetView.active
   // Do not flash an AI's internal steering cue on and off in a replay.
   const recordedCursor=run.free||demo||run.pilots[focus]==='user'&&s.tick>=(run.takenAt??0)
-  view.draw(rendered,run.frames,focus,camera,orbit,input('stable').checked,gaze(rendered),replay?.53:outro,driving()?dest:recordedCursor?undefined:null,
+  view.draw(rendered,run.frames,focus,camera,orbit,input('stable').checked,gaze(rendered),replay?.53:0,driving()?dest:recordedCursor?undefined:null,
     !paused&&!loading&&!modal&&input('groundMotion').checked,renderTick,reviewBlend(watching(),clean,(renderTick-chaseEntry)/HZ),!clean,targetHeld(),!paused&&!loading&&!modal)
   if(wasTracking!==view.targetView.active)show('windowStart',windowStart.waiting&&!view.targetView.active)
   hud.draw(rendered,view,focus,camera,names(),watching(),replay,clean,run.frames,autoFollow,input('fps').checked?fps:0,touch&&!watching(),controlLabel(),showCue(),tracking||input('flightPath').checked,
@@ -1180,9 +1240,11 @@ function advance(time:number,paint:boolean){
   try{
     controls.center(dt,manual)
     if(reviewLook.step(dt))dirty=true
-    if(outro&&!replay){
+    if(ending){
+      const before=outro
       outro+=dt
-      if(outro>1.86){outro=0;finish();return}
+      if(outro>=ending.duration){finish();return}
+      if(!ending.timed&&before<ending.pre&&outro>=ending.pre&&input('audio').checked)sound.explosion()
     }else if(!paused){
       accumulator=Math.min(3,accumulator+dt*speed)
       while(accumulator>=STEP){
@@ -1205,12 +1267,7 @@ function advance(time:number,paint:boolean){
           run.frames.push(clone(state))
           if(run.free&&state.tick>HZ*180)delete run.frames[run.from++]
           if(state.winner!==null){
-            if(state.reason==='时间结束')finish()
-            else {
-              outro=.001;release();show('bar',false);show('touch',false);show('notice',false)
-              if(input('audio').checked)sound.explosion()
-            }
-            accumulator=0;break
+            beginEnd();break
           }
         }
         accumulator-=STEP
@@ -1300,18 +1357,18 @@ canvas.onwheel=e=>{
     e.preventDefault()
     view.wideMap=e.deltaY>0;syncBar();return
   }
-  if(modal||!game||loading||watching()||outro)return
+  if(modal||!game||loading||watching()||ending)return
   e.preventDefault()
   if(!e.deltaY)return
   const id=bindingFor(bindings,e.deltaY<0?'WheelUp':'WheelDown',false)
   if(id==='powerUp'||id==='powerDown')controls.wheel(id==='powerUp'?-1:1)
 }
 function pickPilot(e:MouseEvent){
-  if(!game||loading||modal||outro||clean||!watching()||run.free||camera!==2||!view.map)return null
+  if(!game||loading||modal||ending||clean||!watching()||run.free||camera!==2||!view.map)return null
   return pickOverhead(view.map,e.clientX,e.clientY)
 }
 canvas.onpointerdown=e=>{
-  if(!game||modal||loading||outro||camera!==6||!watching()||e.button!==0)return
+  if(!game||modal||loading||ending||camera!==6||!watching()||e.button!==0)return
   if(reviewLook.start(e.pointerId,e.clientX,e.clientY)){
     canvas.setPointerCapture(e.pointerId)
     canvas.style.cursor='grabbing'
@@ -1335,7 +1392,7 @@ canvas.onmousemove=e=>{
     canvas.style.cursor=pickPilot(e)===null?'':'pointer'
     return
   }
-  if(modal||!game||loading||watching()||outro)return
+  if(modal||!game||loading||watching()||ending)return
   if(padMode()&&!controls.looking(manual))return
   const locked=mouse.locked
   if(locked!==(mouse.state==='locked'))return
@@ -1459,8 +1516,8 @@ window.addEventListener('keydown',e=>{
     if(!e.repeat){if(id==='full')fullscreen();else toggleAudio()}
     return
   }
-  if(outro&&!replay){
-    if(c==='Space'||c==='Escape'||c==='Enter'){e.preventDefault();outro=0;finish()}
+  if(ending){
+    if(c==='Space'||c==='Escape'||c==='Enter'){e.preventDefault();if(!e.repeat)finish()}
     return
   }
   if(!game){
@@ -1495,7 +1552,10 @@ document.addEventListener('mouseleave',e=>{
 })
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&(modal==='settings'||modal==='musicLibrary'))sound.stopPreview()
-  if(document.hidden&&game&&!modal&&!loading)dialog('paused')
+  if(ending){
+    if(document.hidden)sound.mute()
+    lastTime=performance.now()
+  }else if(document.hidden&&game&&!modal&&!loading)dialog('paused')
 })
 requestAnimationFrame(loop)
 setInterval(()=>{

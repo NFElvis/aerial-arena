@@ -3,6 +3,7 @@ import {skyDist,type Match,type Slot,HZ} from './core.ts'
 import {arenas,kitName} from './catalog.ts'
 import {mapTrail,type Overhead} from './overhead.ts'
 import {boundaryLabel,boundaryState,drawPerimeter} from './boundary.ts'
+import {closingTime} from './duelHud.ts'
 
 const colors=['#9ebdff','#ff8266']
 const ink='#101621'
@@ -100,7 +101,9 @@ export function drawMap(g:CanvasRenderingContext2D,s:Match,history:Match[],map:O
     const d=distance(skyDist(...s.p)),box=tiny?144:206
     const left=tiny?Math.min(x0,w-148-box*.5):x0
     panel(left-box*.5,y0-15,box,30)
-    text(time,left-box*.28,y0+1,compact?14:17,white,'center',true)
+    const phase=closingTime(s)
+    text(time,left-box*.28,y0+1,compact?14:17,phase?.urgent?'#ff8966':phase?'#ffcf7f':white,'center',true)
+    if(phase)line(left-box*.5,y0+14,left-box*.5+box*phase.ticks/(30*HZ),y0+14,phase.urgent?'#ff8966':'#ffcf7f',2)
     line(left-box*.065,y0-7,left-box*.065,y0+7,'#f3fbff64',1)
     if(!tiny)text('间距',left-1,y0+1,11,'#d1dcef')
     text(d,left+box*.5-11,y0+1,compact?13:15,white,'right',true)

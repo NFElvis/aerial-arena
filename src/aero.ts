@@ -24,7 +24,7 @@ export const aeroRest={
   // only new curvature until both histories naturally expire together.
   postBreakArc:null as number|null,
   surfaceRoll:0,surfacePitch:0,surfaceYaw:0,lowEnergy:false,pedal:0,directAge:1,
-  cursorArc:0,cursorDrop:0,cursorSweep:0,cursorPass:0,
+  cursorArc:0,cursorDrop:0,cursorSweep:0,cursorPass:0,cursorDiagonal:0,
   cursorVX:0,cursorVY:0,cursorRun:0,cursorIdle:0,cursorBrake:0
 }
 export type AeroState=typeof aeroRest
@@ -180,7 +180,7 @@ function cursorBank(a:Plane,side:number,cosPath:number,c:Request){
   const normalBank=(ceiling:number)=>Math.sign(side)*Math.min(ceiling,nominalBank)*smooth((horizontal-.12*down)/.084)*fine
   const base=normalBank(falcon?2.38:1.93)
   const pass=c.skyTarget&&lowerSweep(a,c,base)
-  if(pass)return {...pass,down}
+  if(pass){a.cursorDiagonal=0;return {...pass,down}}
   if(!falcon)return {target:base,arc:0,down}
 
   // A second downward stroke can be slightly off-axis. Its effect should
@@ -211,7 +211,24 @@ function cursorBank(a:Plane,side:number,cosPath:number,c:Request){
   const committed=Math.abs(a.cursorArc)*smooth((a.cursorDrop-.29)/.17)
   const diagonalPull=smooth((down-.31)/.125)*smooth((horizontal-.11)/.21)*(1-committed)
   const ceiling=2.38-(.96-Math.max(.45*wide,.63*diagonalPull))*smooth((a.cursorDrop-.025)/.036)
-  const normal=normalBank(ceiling)
+  let normal=normalBank(ceiling)
+  // The horizontal flight-path error can vanish halfway down a diagonal.
+  // Remember the side chosen on entry, then release on *nose* closure.
+  // Never arm from a vertical push, a second stroke or a tiny correction.
+  const lateralAim=a.lookX*Math.max(.24,Math.cos(a.pitch))
+  const depth=-a.lookY
+  const direction=Math.sign(lateralAim)
+  const slopeRatio=Math.abs(lateralAim)/Math.max(.001,depth)
+  const enter=smooth((depth-.098)/.071)*smooth((Math.abs(lateralAim)-.052)/.046)*
+    smooth((slopeRatio-.26)/.16)*(1-smooth((slopeRatio-.76)/.39))
+  if(!c.skyTarget||a.cursorDrop>.025||depth<.012||a.cursorDiagonal*lateralAim<0||
+    c.drop<-.009||direction*c.sweep<-.012||a.directAge<.3)a.cursorDiagonal=0
+  else a.cursorDiagonal=direction*Math.max(enter,Math.abs(a.cursorDiagonal))
+  if(a.cursorDiagonal){
+    const retain=Math.abs(a.cursorDiagonal)*smooth((depth-.018)/.065)*smooth((slopeRatio-.06)/.22)
+    const angle=Math.min(2.36+.13*smooth((.48-slopeRatio)/.16),Math.PI/2+Math.atan2(depth,Math.abs(lateralAim)))
+    normal+=direction*retain*Math.max(0,angle-direction*normal)
+  }
   // A sustained fast pull gets up to four ticks of lead. A single sample
   // and small corrections get none. Only the bank changes, never the aim.
   const preview=4*clip(drop-.025,0,.04)*smooth(past/.08)
@@ -379,7 +396,7 @@ function instructor(a:Plane,c:Request,dt:number){
   trackPointer(a,pointing?c:null,dt)
   const cursor=pointing?
     cursorDemand(a,side,bank,upright,cosPath,limit,negative,c):null
-  if(!cursor)a.cursorDrop=a.cursorArc=0
+  if(!cursor)a.cursorDrop=a.cursorArc=a.cursorDiagonal=0
   const maxRoll=maxRollRate(a,bankControl||!!cursor)
   const bankGoal=cursor?.goal??stickBank(side,vertical)
   const rolling=!!(a.rollRemaining||a.rollHold||a.manual&&c.right)

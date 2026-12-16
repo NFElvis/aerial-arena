@@ -70,11 +70,76 @@ export function billows(size=64){
   }
   return data
 }
+// Use one read-only version of the same weather data for the renderer,
+// replay and off-screen simulations. No renderer, GPU readback or clock.
+const regions=new Map<Arena,Uint8Array>()
+function fieldFor(map:Arena){
+  let pixels=regions.get(map)
+  if(!pixels){pixels=coverage(map);regions.set(map,pixels)}
+  return pixels
+}
+let body:Uint8Array<ArrayBuffer>|undefined
+const sharedBody=()=>body??=billows()
+function sampleMap(f:Uint8Array,x:number,z:number){
+  const u=(x/span+.5)*grid-.5,v=(z/span+.5)*grid-.5
+  const i=Math.floor(u),j=Math.floor(v)
+  if(i<0||j<0||i>=grid-1||j>=grid-1)return 0
+  const a=u-i,b=v-j,k=j*grid+i
+  return ((f[k]*(1-a)+f[k+1]*a)*(1-b)+(f[k+grid]*(1-a)+f[k+grid+1]*a)*b)/255
+}
+
+// Mirror the repeating 64³ texture used by the main lobes in atmosphere.ts.
+// Skip the cosmetic wisps and quality-dependent noise around the edges.
+function lobe(x:number,y:number,z:number){
+  const f=sharedBody()
+  x=x*64-.5;y=y*64-.5;z=z*64-.5
+  const i=Math.floor(x),j=Math.floor(y),k=Math.floor(z)
+  const a=x-i,b=y-j,c=z-k
+  function row(j:number,k:number){
+    const n=((k&63)*64+(j&63))*64
+    return f[n+(i&63)]*(1-a)+f[n+((i+1)&63)]*a
+  }
+  return ((row(j,k)*(1-b)+row(j+1,k)*b)*(1-c)+(row(j,k+1)*(1-b)+row(j+1,k+1)*b)*c)/255
+}
+export function cloudDensity(map:Arena,x:number,y:number,z:number,t:number){
+  const p=climateBands[map],h=(y-p.base)/p.depth
+  if(h<.015||h>.994)return 0
+  x-=t*p.wind[0];z-=t*p.wind[1]
+  const m=sampleMap(fieldFor(map),x,z)
+  if(m<.075)return 0
+  x*=.00049;y=(y-p.base)*.00056;z*=.00049
+  const structure=1.25*(lobe(x,y,z)-.47)+.55*(lobe(x*2.46+.42,y*2.46+.42,z*2.46+.42)-.47)
+    +.25*(lobe(x*5.61+.18,y*5.61+.18,z*5.61+.18)-.48)
+  const top=.21+.6*m+.74*structure
+  const profile=smooth((h+.16*structure-.015)/.15)*smooth((top+.12-h)/.29)
+  const density=profile*smooth((1.2*structure+.51*m+.23*profile-.26)/.56)*smooth((m-.07)/.41)
+  return density*smooth((density-.035)/.725)
+}
+
+type Spot={x:number,y:number,z:number}
+// Only substantial cloud banks hide a player. Separate entry and exit
+// thresholds make the nameplate stable when skimming a broken edge.
+export function cloudVeil(map:Arena,a:Spot,b:Spot,t:number,hidden:boolean){
+  const p=climateBands[map]
+  if(Math.max(a.y,b.y)<=p.base||Math.min(a.y,b.y)>=p.base+p.depth)return false
+  const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z
+  const length=Math.hypot(dx,dy,dz),limit=hidden?205:310
+  if(length<limit||length>8000)return false
+  const count=Math.ceil(length/65),stride=length/count
+  let depth=0
+  for(let j=0;j<count;j++){
+    const u=(j+.5)/count
+    depth+=stride*cloudDensity(map,a.x+u*dx,a.y+u*dy,a.z+u*dz,t)
+    if(depth>=limit)return true
+  }
+  return false
+}
+
 export class Weather {
   map:Arena='coast'
-  private pixels=coverage('coast')
+  private pixels=fieldFor('coast').slice()
   field=new T.DataTexture(this.pixels,grid,grid,T.RedFormat)
-  shape=new T.Data3DTexture(billows(),64,64,64)
+  shape=new T.Data3DTexture(sharedBody(),64,64,64)
   uniforms={
     weatherMap:{value:this.field},layer:{value:new T.Vector4()},drift:{value:new T.Vector2()},
     cloudTop:{value:new T.Color()},cloudShade:{value:new T.Color()}
@@ -90,7 +155,7 @@ export class Weather {
   update(map:Arena,t:number){
     if(this.map!==map){
       this.map=map
-      this.pixels.set(coverage(map))
+      this.pixels.set(fieldFor(map))
       this.field.needsUpdate=true
     }
     const p=climateBands[map],u=this.uniforms
@@ -101,11 +166,7 @@ export class Weather {
   // Match hardware bilinear filtering at texel centres.
   cover(x:number,z:number){
     const d=this.uniforms.drift.value
-    const u=((x-d.x)/span+.5)*grid-.5,v=((z-d.y)/span+.5)*grid-.5
-    const i=Math.floor(u),j=Math.floor(v)
-    if(i<0||j<0||i>=grid-1||j>=grid-1)return 0
-    const a=u-i,b=v-j,k=j*grid+i,f=this.pixels
-    return ((f[k]*(1-a)+f[k+1]*a)*(1-b)+(f[k+grid]*(1-a)+f[k+grid+1]*a)*b)/255
+    return sampleMap(this.pixels,x-d.x,z-d.y)
   }
   sample({x,y,z}:{x:number,y:number,z:number}){
     const p=climateBands[this.map],h=(y-p.base)/p.depth,m=this.cover(x,z)

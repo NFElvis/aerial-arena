@@ -23,7 +23,7 @@ export type Plane=Mount&AeroState&{
   heat:number,overheat:number,charge:number,chain:number,chainPending:string,channel:number,splashAge:number,
   x:number,y:number,z:number,yaw:number,pitch:number,bank:number,spin:number,
   speed:number,turn:number,lift:number,boost:number,life:number,cd:number,flash:number,shots:number,hits:number,hitAge:number,boosting:boolean,
-  rollTimer:number,rollDir:number,manual:boolean, crashed:boolean,respawned:boolean,
+  rollTimer:number,rollDir:number,manual:boolean,crashed:boolean,respawned:boolean,clouded:boolean,
   ammo:number,reload:number,rockets:number,rocketHits:number,recycle:number,flight:number,lock:number,
   diverted:boolean,flares:number,flareAge:number,flareCD:number,
   exitFrame:number,evadeKind:number,dodges:number,nearest:number,waveHits:number,missedBy:number,
@@ -56,7 +56,7 @@ function spawn(x:number,y:number,z:number,yaw:number,map:Arena,kit:Kit):Plane {
     lever:0,savedLever:null,rudder:0,bodyTicks:0,horizon:0,
     engine:0,wing:0,port:0,starboard:0,tail:0,hull:0,hitPart:'engine',impact:0,tagged:false,scoreAge:20,evadeAge:20,scoreKind:0,
     vx:0,vy:0,vz:0,throttle:0,zoom:0,lookX:0,lookY:0,mouseAim:false,surge:0,flash:0,shots:0,hits:0,hitAge:20,boosting:false,
-    rollTimer:0,rollDir:0,manual:false,crashed:false,respawned:false}
+    rollTimer:0,rollDir:0,manual:false,crashed:false,respawned:false,clouded:false}
 }
 export function setupOf(s:Match):Setup{
   const kit=(a:Plane)=>({jet:a.jet,gun:a.gun,missile:a.missile})
@@ -597,6 +597,7 @@ function expire(a:Plane) {
 }
 // Visibility and reticle hints are evaluated separately from contacts.
 export function openView(a:Plane,b:Plane){
+  if(a.clouded||b.clouded)return false
   const city=a.map==='city'
   const low=a.map==='pillars'||Math.min(a.y,b.y)<(city?780:310)
   const n=low?Math.max(15,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/(city?30:15))):15
@@ -684,6 +685,7 @@ export function step(s:Match,inputs:[Action,Action]){
   if(!s.free){
     fly(b,inputs[1],false)
     if(separate(a,b)){checkGround(a,false);checkGround(b,false)}
+    recordSight(s)
   }
   deploy(a,inputs[0]);if(!s.free)deploy(b,inputs[1])
   if(!s.free)for(const i of [0,1]){
@@ -695,7 +697,6 @@ export function step(s:Match,inputs:[Action,Action]){
   if(s.free)return
   fire(s,1,inputs[1])
   damage(a,b,losses[0]);damage(b,a,losses[1])
-  recordSight(s)
   finishBreak(s)
   if(a.life<=0||b.life<=0||s.tick>=LIMIT){
     s.winner=a.life===b.life?2:a.life>b.life?0:1

@@ -54,7 +54,7 @@ const faults:Record<keyof typeof faultTitles,Component|null>={
 }
 const routeTitles={...faultTitles,tour:'低空试飞',skim:'超低空',cloud:'穿云试飞',speed:'高速试飞',handling:'操控对照',
   pedals:'座舱 · 脚蹬联动',
-  handoff:'隼影 · 键鼠交接',clock:'隼影 · 下半圈转向',
+  handoff:'隼影 · 键鼠交接',clock:'隼影 · 下半圈转向',diagonal:'隼影 · 高速斜拉',
   tracking:'隼影 · 鼠标试飞',power:'隼影 · 满油门试飞',ridge:'隼影 · 雪峰试飞',bank:'隼影 · 连续转向',survey:'高空俯冲',edge:'高速回场',boundary:'隼影 · 空域边界',loop:'垂直回环'}
 export type FlightRoute=keyof typeof routeTitles
 export function flightRoute(input?:string|null):FlightRoute{
@@ -77,6 +77,8 @@ function itinerary(frames:Match[],route:FlightRoute,chapters:number[]){
     ?[['eight','reverse','pull','stop'],['高速跟踪','连续反打','大坡度转弯','松手收稳']]
     :route==='handoff'
     ?[['turn','cross','keys','quick'],['横拉下压','倒飞反打','键鼠交接','高速连打']]
+    :route==='diagonal'
+    ?[['five','seven','reverse'],['直拉五点','直拉七点','中途反打']]
     :route==='clock'
     ?[['five','clockwise','counter'],['直拉五点','五点转七点','七点转五点']]
     :route==='tracking'
@@ -255,6 +257,15 @@ const clockInputs:Gesture[]=[
   [390,9,160,diagonalY,'拉向五点'],[430,9,-230,0,'横移至七点'],[565,146,0,0,'Z 回正','level'],
   [750,9,-160,diagonalY,'拉向七点'],[790,9,230,0,'横移至五点'],[925,146,0,0,'Z 回正','level']
 ]
+// Reproduce the troublesome medium throw at full throttle. No teleport or
+// reset between chapters. Takeover inherits all surface travel and momentum.
+const mediumY=85*Math.sqrt(3)
+const diagonalInputs:Gesture[]=[
+  [30,9,85,mediumY,'直拉五点'],[174,106,0,0,'Z 回正','level'],
+  [330,9,-85,mediumY,'直拉七点'],[474,106,0,0,'Z 回正','level'],
+  [630,9,100,185,'直拉五点'],[673,9,-210,-163,'左上反打']
+]
+export function diagonalCue(tick:number){return gestureCue(diagonalInputs,tick)}
 function gestureCue(inputs:Gesture[],tick:number){
   for(let i=inputs.length-1;i>=0;i--){
     const [start,duration,,,label,key]=inputs[i]
@@ -273,15 +284,16 @@ export function clockCue(tick:number,rollVelocity:number){
   if(Math.abs(rollVelocity)<.12)return label
   return label+(rollVelocity>0?' · 顺时针':' · 逆时针')
 }
-function gestureTour(route:'handoff'|'clock'){
+function gestureTour(route:'handoff'|'clock'|'diagonal'){
   const s=create(true,92,{map:'coast',physics:'realistic',blue:{jet:'falcon'}})
   const a=s.p[0],c=new FlightControls()
-  const clock=route==='clock',inputs=clock?clockInputs:handoffInputs
-  a.y=clock?2450:2250;a.z=clock?3220:2375;a.speed=clock?185:175
+  const clock=route==='clock',high=route==='diagonal'
+  const inputs=high?diagonalInputs:clock?clockInputs:handoffInputs
+  a.y=high?1850:clock?2450:2250;a.z=high?3590:clock?3220:2375;a.speed=high?1000/3.6:clock?185:175
   c.lever=a.throttle=a.lever=clock?0:1
   trimStart(a)
   const frames=[clone(s)]
-  while(s.tick<(clock?18:17)*HZ){
+  while(s.tick<(high?15:clock?18:17)*HZ){
     const action=inputs.find(([start,duration])=>s.tick>=start&&s.tick<start+duration)
     if(action){
       const [,duration,dx,dy,,key]=action
@@ -292,7 +304,7 @@ function gestureTour(route:'handoff'|'clock'){
     if(action?.[5]&&s.tick===action[0]+action[1])c.keys.delete(action[5])
     frames.push(clone(s))
   }
-  return itinerary(frames,route,clock?[0,360,720]:[0,186,420,762])
+  return itinerary(frames,route,high?[0,300,600]:clock?[0,360,720]:[0,186,420,762])
 }
 
 // One short flight through the same controls as the full-power benchmarks.
@@ -500,7 +512,7 @@ export function flyTour(route:FlightRoute,config:Selection){
   if(route==='boundary')return boundaryTour()
   if(route==='ridge')return ridgeTour()
   if(route==='power')return powerTour()
-  if(route==='handoff'||route==='clock')return gestureTour(route)
+  if(route==='handoff'||route==='clock'||route==='diagonal')return gestureTour(route)
   if(route==='tracking'||route==='bank')return trackingTour(route)
   if(Object.hasOwn(faults,route))return componentTour(route as keyof typeof faults)
   if(route==='loop'||route==='edge')return manoeuvre(route,config)
