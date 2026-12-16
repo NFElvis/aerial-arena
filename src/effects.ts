@@ -5,6 +5,7 @@ import {gameProp,storeSize} from './airframe.ts'
 import {outlet} from './projectiles.ts'
 import {components,type Component} from './damage.ts'
 import {fragmentPosition,splitAt} from './wreckage.ts'
+import {breaks,pathPose,tornPosition,wingRelease,type FatePair,type FlightPath} from './aftermath.ts'
 
 // Local anchors for the game model. Pale, short wisps along panels and
 // dark exhaust have different lifetimes. Budget is shared between sites.
@@ -169,7 +170,97 @@ export class Effects {
     scene.add(...this.streaks,this.traces,this.vapour,this.chips,this.embers)
     this.fog=new Layer(scene,false);this.light=new Layer(scene,true)
   }
-  draw(s:Match,history:Match[],camera:T.PerspectiveCamera|T.OrthographicCamera,height:number,end:number,focus=0,rivalSince=0){
+  // Every puff and loose panel comes from the moving shell at its own
+  // release time. A reverse seek therefore has no lingering future trail.
+  private descent(path:FlightPath,age:number,seed:number){
+    const {kind,side,origin:a}=path,fire=kind==='burn',torn=kind==='wing'
+    const pass=kind==='pass'
+    const wear=Math.max(a.engine-vents.engine.start,a.hull-vents.hull.start)
+    if(pass&&wear<=0)return
+    const power=pass?wear*.5:fire?1:torn?.76:kind==='spiral'?.57:.26
+    const p=new V(),q=new T.Quaternion(),offset=new V(),m=new T.Object3D()
+    const plume=(loose:boolean)=>{
+      const window=loose?.66:fire?1.6:1.1
+      const samples=loose?65:160
+      const floor=loose?wingRelease:0
+      const spread=loose?.47:pass?.78:1
+      // Fix emit times in movie space. Otherwise the whole plume would
+      // appear to boil in sync when the pilot changes playback speed.
+      for(let j=samples;j>=0;j--){
+        const t=Math.floor(age*samples/window-j)*window/samples
+        if(t<floor||t>path.limit)continue
+        const life=age-t,u=life/window,key=seed+Math.round(t*380)+(loose?409:0)
+        if(loose)tornPosition(p,q,path,t)
+        else{
+          pathPose(path,t,p,q)
+          if(pass)offset.set(...vents[a.engine-vents.engine.start>=wear?'engine':'hull'].at)
+          else offset.set(torn?2.1*side:fire?.73*side:0,.38,torn?2.1:5.9)
+          p.add(offset.applyQuaternion(q))
+        }
+        p.x+=(rng(key)-.5)*life*7
+        p.z+=(rng(key+47)-.5)*life*6
+        p.y+=life*(2+5*rng(key+58))
+        const envelope=(1-u)**1.2
+        const radius=(4.5+u*21)*(1+.35*rng(key+8))*spread
+        const grey=pass?.14:fire?.052:torn?.156:kind==='spiral'?.26:.51
+        this.fog.add(p,radius,grey,grey*.94,grey*.88,envelope*(.28+.38*rng(key+4))*power)
+        if(torn&&life<.07&&age<.52)this.light.add(p,2.7,1,.29,.046,(1-life/.07)*(.54-age))
+      }
+    }
+    plume(false)
+    if(pass)return
+    // Sample the hot core much more finely than the soot. Three uneven
+    // tongues curl around one another and stay attached to the rolling jet.
+    if(fire){
+      const phase=age*39+seed
+      for(let strand=0;strand<3;strand++){
+        const r=phase+strand*5.5
+        const length=(.065-strand*.012)*(1+.21*Math.sin(r*.72)+.1*Math.cos(r*1.6))
+        for(let j=0;j<44;j++){
+          const u=j/44,t=age-u*length
+          if(t<0||t>path.limit)continue
+          pathPose(path,t,p,q)
+          const phaseAt=r-u*9.2,spread=.15+u*(1.05+.65*strand)
+          offset.set(.73*side+Math.sin(phaseAt*.82)*spread,
+            .35+Math.cos(phaseAt)*spread,5.72+u*2.8)
+          p.add(offset.applyQuaternion(q))
+          const heat=(1-u)*(.78+.22*Math.sin(phaseAt*2.6))
+          this.light.add(p,3.3+heat*2.5,1,.12+.24*heat,.018,heat*.58)
+          if(!strand)this.light.add(p,2.45+u,1,.69,.18,heat*.71)
+        }
+      }
+    }
+    if(torn&&age>wingRelease)plume(true)
+    // A scrape sheds a handful of flecks. A broken surface sheds a fan
+    // of sheet metal with a second, finer stream from the exposed edge.
+    const count=fire?38:torn?44:kind==='spiral'?21:8
+    for(let i=0;i<count&&this.chips.count<this.chips.instanceMatrix.count;i++){
+      const key=seed+1301+i*13
+      const born=(i<7?.055:fire?1.52:torn?.88:.54)*rng(key)
+      const dt=age-born
+      if(dt<0||dt>1.22||born>path.limit)continue
+      pathPose(path,born,p,q)
+      offset.set(torn?side*2.6:fire?.71*side:side*1.3,.1,torn?1.5:5.7).applyQuaternion(q)
+      m.position.copy(p).add(offset)
+      const travel=(1-Math.exp(-dt*2.35))/2.35
+      m.position.addScaledVector(offset.set(a.vx,a.vy,a.vz),travel)
+      m.position.addScaledVector(offset.set((rng(key+2)-.5)*42,(rng(key+3)-.48)*32,8+rng(key+4)*22)
+        .applyQuaternion(q),travel)
+      m.position.y-=dt*dt*9
+      const size=(.08+rng(key+7)**3*(torn?.62:.35))*Math.min(1,(1.22-dt)*3)
+      m.scale.set(size*1.5,size*.17,size*.69)
+      m.rotation.set(key+dt*11,key*.15+dt*17,key*.4-dt*7)
+      m.updateMatrix()
+      this.chips.setMatrixAt(this.chips.count++,m.matrix)
+      if((fire||torn)&&dt<.24)this.light.add(m.position,1.34,1,.31,.025,(1-dt/.24)*1.2)
+    }
+    if(age>path.limit&&age<path.limit+.65){
+      const dt=age-path.limit
+      pathPose(path,path.limit,p,q)
+      this.fog.add(p,9+dt*47,.26,.235,.19,.64-dt)
+    }
+  }
+  draw(s:Match,history:Match[],camera:T.PerspectiveCamera|T.OrthographicCamera,height:number,end:number,focus=0,rivalSince=0,paths?:FatePair){
     const {fog,light}=this
     const px=.5*height*camera.projectionMatrix.elements[5]
     const top=camera instanceof T.OrthographicCamera
@@ -314,6 +405,7 @@ export class Effects {
       const a=s.p[id],origin=position(a),dist=top?0:camera.position.distanceTo(origin),mult=clamp(dist*.0023,1,4)
       const past=(k:number)=>(history[s.tick-k]??s).p[id]
       const q=orientation(a)
+      const path=paths?.[id]
       if(a.flash&&a.life>0&&!end){
         const c=new T.Color(guns[a.gun].tint)
         for(const lane of a.gun==='pod'?[-1,-2]:[-1]){
@@ -321,7 +413,7 @@ export class Effects {
           light.add(p,a.gun==='heavy'?8.1:a.gun==='pod'?4.2:5.3,c.r,c.g,c.b,.98)
         }
       }
-      if(a.drain>24){
+      if(!end&&a.drain>24){
         const f=1-(a.drain-24)/48
         for(let j=0;j<40;j++){
           const theta=j*Math.PI/20,r=(3+f*14)*mult
@@ -329,7 +421,7 @@ export class Effects {
           light.add(p,2.75*mult,.38,.25,1,(1-f)*.72)
         }
       }
-      if(a.flareAge<2.15){
+      if(!end&&a.flareAge<2.15){
         for(let j=0;j<14;j++)for(let k=0;k<=6;k++){
           const age=a.flareAge-k*.031-rng(j)*.26
           if(age<0||age>1.85)continue
@@ -347,7 +439,7 @@ export class Effects {
         }
       }
       // The smoke thins as it diffuses and persists briefly behind the jet.
-      if(a.realistic&&a.life<100){
+      if((!end||path)&&a.realistic&&a.life<100){
         // Read each site's historical wear. Never backfill a new trail into
         // earlier frames, or stack missing frames on a stationary exhaust.
         let budget=0
@@ -358,10 +450,10 @@ export class Effects {
           const {at,start,frames}=vents[site],exhaust=site==='engine'
           if(a[site]<=start)continue
           const seed=site==='port'?17:site==='starboard'?41:73
-          for(let j=0;j<frames;j+=stride){
-            const b=j?history[s.tick-j]?.p[id]:a
+          for(let j=0;j+end*HZ<frames;j+=stride){
+            const b=j?history[s.tick-j]?.p[id]:path?.origin??a
             if(s.tick-j<since||!b||b[site]<=start)break
-            const intensity=(b[site]-start)/(1-start),f=j/frames
+            const intensity=(b[site]-start)/(1-start),f=(j+end*HZ)/frames
             const smoke=exhaust||site==='hull'
             const wind=rng(s.tick-j+seed)
             p.set(...at).applyQuaternion(orientation(b)).add(position(b))
@@ -380,10 +472,10 @@ export class Effects {
               else fog.add(temp,size,.56,.62,.67,opacity)
             }
             previous.copy(p)
-            if(exhaust&&intensity>.82&&j<3)light.add(p,1.94,1,.33,.04,(1-j/3)*(.28+.23*wind))
+            if(exhaust&&intensity>.82&&j+end*HZ<3)light.add(p,1.94,1,.33,.04,(1-(j+end*HZ)/3)*(.28+.23*wind))
           }
         }
-      }else if(!a.realistic&&(a.life<71||a.engine>.13||a.wing>.36||a.tail>.31)){
+      }else if(!end&&!a.realistic&&(a.life<71||a.engine>.13||a.wing>.36||a.tail>.31)){
         for(let j=1;j<=125;j++){
           if(s.tick-j<since)break
           const b=past(j),wing=Math.max(b.port,b.starboard),f=j/125,hot=b.life<34
@@ -397,6 +489,10 @@ export class Effects {
           fog.add(p,(2.6+16*f)*(hot?1.53:1.14),hot?.096:.29,hot?.091:.31,hot?.087:.35,(1-f)*(hot?.59:.32*intensity))
           if(hot&&j<6)light.add(p,3.65,1,.33,.04,.52)
         }
+      }
+      if(end&&path&&!breaks(path.kind)){
+        this.descent(path,end,s.seed*7+id*577)
+        continue
       }
       if(a.life<=0&&end>0){
         // Stable, staggered plumes. Rewinding to an instant must reproduce
@@ -459,6 +555,7 @@ export class Effects {
         }
       }
     }
+    this.chips.instanceMatrix.needsUpdate=true
     if(this.embers.count){
       this.embers.visible=true
       this.embers.instanceMatrix.needsUpdate=true

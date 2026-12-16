@@ -8,7 +8,7 @@ import {reviewBlend} from './chase.ts'
 import {inSight} from './sight.ts'
 import {FlightPad,standardPad} from './gamepad.ts'
 import {ReviewLook,replayAtTop} from './reviewLook.ts'
-import {linkedView} from './replayTools.ts'
+import {cameras,endingChoices,linkedView} from './replayTools.ts'
 import {reviewMenu} from './reviewMenu.ts'
 import {bindingFor,fromSaved,saveBindings,legends,type Binding} from './bindings.ts'
 import {keyEditor,updateGuide} from './keyEditor.ts'
@@ -30,6 +30,8 @@ import {View,views} from './view.ts'
 import {ViewHold} from './targetView.ts'
 import {Hud,clock} from './hud.ts'
 import {advanceEnding,endingOffset,endingPlan,endingShot,practiceDuration,type Ending} from './duelEnd.ts'
+import {director} from './finishStory.ts'
+import {labelFor} from './aftermath.ts'
 import {closingTime} from './duelHud.ts'
 import {Sound} from './sound.ts'
 import {mixDefaults,type Group} from './mixer.ts'
@@ -827,7 +829,7 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
     }
     buildChapters()
     show('lobby',false);show('play')
-    if(endLink&&state.winner!==null){replay=openedLast=false;beginEnd(true,link?.get('shot'))}
+    if(endLink&&state.winner!==null){replay=openedLast=false;beginEnd(true,link?.get('shot'),link?.get('endView'))}
     else syncBar()
     draw()
     await frame()
@@ -1052,12 +1054,14 @@ function clearEnd(){
   show('finale',false)
   $('play').classList.remove('ending')
 }
-function beginEnd(review=false,stop?:string|null){
-  const plan=ending=endingPlan(state,run.from,livePlayer)
+function beginEnd(review=false,stop?:string|null,angle?:string|null){
+  const plan=ending=endingPlan(state,run.from,livePlayer,run.frames)
   outro=0;accumulator=0;paused=review&&plan.timed
   release();sound.mute();show('notice',false);show('windowStart',false)
   const node=$('finale'),scores=$('endScores')
-  endCamera=10;endLook.reset();write('endCam',views[10]);node.classList.remove('inspect')
+  const wanted=cameras.findIndex(row=>row[0]===angle)
+  endCamera=endingChoices(plan.winner!==2,!!plan.route).includes(wanted)?wanted:10
+  endLook.reset();write('endCam',views[endCamera]);node.classList.toggle('inspect',endCamera===8)
   node.classList.toggle('byTime',plan.timed)
   node.classList.toggle('resolved',plan.timed)
   node.dataset.side=state.winner===2?'draw':state.winner===0?'blue':'red'
@@ -1069,9 +1073,12 @@ function beginEnd(review=false,stop?:string|null){
   show('endProgress',!review)
   input('endSeek').max=String(Math.round(plan.duration*1000))
   $('endTrack').style.setProperty('--mark',String(plan.pre/plan.duration))
-  if(review&&!plan.timed&&(stop==='approach'||stop==='contact'||stop==='burst'||stop==='wide'||stop==='debris')){
-    outro=stop==='contact'?plan.pre:stop==='burst'?plan.burst+.58:stop==='debris'?plan.burst+1.43:
-      stop==='wide'?plan.wide*.45:Math.max(0,plan.pre-.115)
+  const stops:Record<string,number>={approach:Math.max(0,plan.pre-.115),contact:plan.pre,burst:plan.burst+.58,
+    wide:(plan.route?.first??plan.wide)*.45,debris:plan.burst+1.43,fall:plan.burst+1.87}
+  if(plan.route)stops.ride=plan.route.first+plan.route.travel*.55
+  if(Number.isFinite(plan.hero))stops.hero=plan.hero+.65
+  if(review&&!plan.timed&&stop&&Object.hasOwn(stops,stop)){
+    outro=Math.min(plan.duration,stops[stop])
     paused=true
   }
   write('holdEnd',paused?'继续':'暂停')
@@ -1105,16 +1112,20 @@ function beginEnd(review=false,stop?:string|null){
 }
 function drawEnd(plan:Ending){
   const shot=endingShot(plan,run.frames,outro)
-  const together=endCamera===9||endCamera===10&&shot.establish
-  const mode=plan.timed?camera:together?9:endCamera===8?8:1
-  const id=plan.timed?focus:together?(shot.subject===1?0:1):shot.subject
+  const scene=director(plan,outro,endCamera),{film}=scene
+  const mode=plan.timed?camera:scene.mode,id=plan.timed?focus:scene.id
   view.draw(shot.image,run.frames,id,mode,0,true,mode===8?endLook.pose:[0,0],shot.effect,null,
-    false,shot.renderTick,0,false,false,false,mode===1?shot.close:undefined)
+    false,shot.renderTick,0,false,false,false,mode===1?shot.close:undefined,film)
   if(!plan.timed){
-    const phase=outro>=plan.burst?'余波':outro>=plan.pre?'出局瞬间':together?'双机同框':
-      mode===8?'观察 · 拖动环视':outro>=plan.run?'慢动作':'近景跟拍'
+    const phase=film.cut==='hero'?(plan.deficit>=20?'逆转取胜':'胜方脱离'):
+      outro>=plan.burst?labelFor[plan.paths![plan.subject].kind]:outro>=plan.pre?'出局瞬间':
+      film.cut==='ride'?'追随航迹':film.cut==='shoulder'?(plan.pair?'交会':'最后追击'):
+      film.cut==='reverse'?'迫近':film.cut==='pair'?'双机同框':
+      mode===8?'观察 · 拖动环视':outro>=plan.run?'最后一刻':'近景跟拍'
     const caption='终场  /  '+phase
     if($('endCaption').textContent!==caption)write('endCaption',caption)
+    const line=film.cut==='hero'?plan.closing:plan.detail
+    if($('endDetail').textContent!==line)write('endDetail',line)
   }
   $('finale').classList.toggle('resolved',shot.reveal)
   $('endProgress').style.transform='scaleX('+Math.min(1,outro/plan.duration)+')'
@@ -1142,7 +1153,7 @@ btn('restartEnd',()=>seekEnd(0,false))
 btn('endCam',()=>{
   if(!ending||$('endReview').hidden)return
   seekEnd(outro)
-  picker.open('endCam',{camera:endCamera,solo:false})
+  picker.open('endCam',{camera:endCamera,solo:false,won:ending.winner!==2,flight:!!ending.route})
 })
 input('endSeek').oninput=()=>{
   const ms=input('endSeek').valueAsNumber
@@ -1341,7 +1352,13 @@ function advance(time:number,paint:boolean){
         if($('endReview').hidden){finish();return}
         seekEnd(ending.duration)
       }
-      if(!ending.timed&&before<ending.burst&&outro>=ending.burst&&input('audio').checked)sound.explosion()
+      if(!ending.timed&&input('audio').checked&&!paused){
+        const crosses=(time:number)=>before<time&&outro>=time
+        if(ending.route&&crosses(ending.route.release)&&director(ending,outro,endCamera).film.cut==='shoulder')
+          sound.finale('departure')
+        if(crosses(ending.burst))sound.finale(ending.paths![ending.subject].kind)
+        if(crosses(ending.hero)&&director(ending,outro,endCamera).film.cut==='hero')sound.finale('pass')
+      }
     }else if(!paused){
       accumulator=Math.min(3,accumulator+dt*speed)
       while(accumulator>=STEP){

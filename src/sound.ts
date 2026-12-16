@@ -289,6 +289,17 @@ export class Sound{
   click(){
     this.emit('latch',0,0,1,.73)
   }
+  finale(kind:import('./aftermath.ts').Fate|'departure'){
+    if(kind==='breakup'||kind==='ground'){this.explosion();return}
+    if(kind==='pass'||kind==='departure'){
+      this.emit('rush',kind==='pass'?2:1,-.22,kind==='pass'?.81:1.08,.72)
+      this.emit('vent',0,.23,1,.42,.12)
+      return
+    }
+    this.emit(kind==='burn'?'motor':'panel',1,.13,.85,.92)
+    this.emit('flex',0,-.16,kind==='wing'?.71:.94,kind==='glide'?.43:.78,.056)
+    if(kind==='wing'||kind==='burn')this.emit('rush',1,0,.77,.59,.14)
+  }
   explosion(){
     this.emit('shock',0)
     this.emit('rush',1,-.24,.72,.8,.07)

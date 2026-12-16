@@ -3,6 +3,13 @@
 [项目首页与安装](../README.md) · [开发交接](../HANDOFF.md) · [测试记录](reports/README.md)
 
 <a id="practice"></a>
+## 0.29.0 从自己的角度重看最后几秒
+
+1. 赛后点「回看终场」。默认导播会根据这一局的经过选择镜头。按空格暂停，点「定格」停在出局那一刻。
+2. 打开[随行片段](http://127.0.0.1:4179/?silent=1&watch=duel&map=coast&physics=realistic&seed=1&ending=1&shot=ride)，按 C 或点「导播」。选「胜方」看追击，选「出局方」回头看，选「随行」看离架后的连续轨迹。换镜头会暂停并保留时间，点「继续」就能接着看。没有相应记录时，菜单会省去该项。
+3. 打开[断翼片段](http://127.0.0.1:4179/?silent=1&watch=duel&map=coast&physics=realistic&seed=9&ending=1&shot=burst)，选「观察」，拖动画面换角度。来回拖动进度条可以看到机翼和机身分别运动。点「重播」从头看，按 Esc 回到结算。
+4. [霜脊峡湾的胜方掠过](http://127.0.0.1:4179/?silent=1&watch=duel&map=fjord&physics=realistic&seed=0&ending=1&shot=hero)会显示胜方曾经落后多少机况。平局不安排胜方镜头，到时仍看机况比较。
+
 ## 0.28.0 空中碰撞与终场
 
 - [擦翼回放](http://127.0.0.1:4179/?silent=1&watch=duel&bump=wing&frame=181&view=observe)中，左右方向键可以在碰撞前后逐帧比较，Tab 换机，左键拖动环视。上方提示受碰部位与整机损失，右下角显示部件剩余耐久。两者的计量单位不同。

@@ -1,14 +1,16 @@
 # 苍穹竞技场 · 开发交接
 
-**2026-12-16 · 0.28.0**　[仓库 NFElvis/aerial-arena](https://github.com/NFElvis/aerial-arena) · [启动方法](README.md#install) · [空中碰撞和终场实测](docs/reports/flight-v28.md)
+**2026-12-16 · 0.29.0**　[仓库 NFElvis/aerial-arena](https://github.com/NFElvis/aerial-arena) · [启动方法](README.md#install) · [制胜回放和出局演出](docs/reports/flight-v29.md)
 
 ## 新电脑先看这里
 
-**当前基线**　0.26.0 为 [7f10f6b](https://github.com/NFElvis/aerial-arena/commit/7f10f6bb450350a789553fe051e08d294fc305f4)，已同步到 GitHub。本机 0.27.0 为 `6eedab1`，本轮在此基础上完成 0.28.0，均未推送。第 6 号提案只做了[独立审查](docs/reports/review-pr6.md)，没有合并。先对照本机与远端提交，保留后续工作。玩家强调由主制作人独立判断，主动验证和提出取舍。可以拒绝影响体验的建议，确有歧义就问清楚。
+**当前基线**　0.26.0 为 [7f10f6b](https://github.com/NFElvis/aerial-arena/commit/7f10f6bb450350a789553fe051e08d294fc305f4)，已同步到 GitHub。本机 0.27.0 为 `6eedab1`，0.28.0 为 `36ffc21`，本轮完成 0.29.0，三版均未推送。第 6 号提案只做了[独立审查](docs/reports/review-pr6.md)，没有合并。先对照本机与远端提交，保留后续工作。玩家强调由主制作人独立判断，主动验证和提出取舍。可以拒绝影响体验的建议，确有歧义就问清楚。
 
-**本轮复查**　[机鼻接触](http://127.0.0.1:4179/?silent=1&watch=duel&bump=head&ending=1&shot=contact)点「继续」看双方同时出局。[擦翼瞬间](http://127.0.0.1:4179/?silent=1&watch=duel&bump=wing&frame=181&view=observe)检查右翼损伤、机况与换机。旧版 1237 峡湾经典局在新规则下会碰撞，结局不同。保留原 0.27.0 归档。
+**本轮复查**　[云岬随行](http://127.0.0.1:4179/?silent=1&watch=duel&map=coast&physics=realistic&seed=1&ending=1&shot=ride)按 C 选胜方与出局方，观察时间保持在接触前 0.47 秒。点「定格」再「继续」到片尾。[单翼脱落](http://127.0.0.1:4179/?silent=1&watch=duel&map=coast&physics=realistic&seed=9&ending=1&shot=burst)回拨查看分离，[峡湾逆转](http://127.0.0.1:4179/?silent=1&watch=duel&map=fjord&physics=realistic&seed=0&ending=1&shot=hero)核对曾落后 28 点。导播使用 `src/finishStory.ts`，结局和镜头余势使用 `src/aftermath.ts`。最后一个模拟时刻之后只改画面，切勿回写对局和接管记录。七段静音样片在本机 `versions/0.29.0/replays/`，不随仓库分发。
 
-**上轮复查**　[定格之前](http://127.0.0.1:4179/?silent=1&watch=duel&map=coast&seed=1&physics=realistic&ending=1&shot=approach)点「定格」再按 C 选「观察」，拖动查看同一时刻。主动回看停在片尾，自动过场进入对局报告。整局回放原控制栏保留。主界面音乐与战斗音乐各自选曲和调音量。验收用静音入口和测试中的模拟播放器，主界面首次不会自行播放，私人曲目继续仅放在本机。
+**0.28 复查**　[机鼻接触](http://127.0.0.1:4179/?silent=1&watch=duel&bump=head&ending=1&shot=contact)点「继续」看双方同时出局。[擦翼瞬间](http://127.0.0.1:4179/?silent=1&watch=duel&bump=wing&frame=181&view=observe)检查右翼损伤、机况与换机。旧版 1237 峡湾经典局在新规则下会碰撞，结局不同。保留原 0.27.0 归档。
+
+**0.27 复查**　[定格之前](http://127.0.0.1:4179/?silent=1&watch=duel&map=coast&seed=1&physics=realistic&ending=1&shot=approach)点「定格」再按 C 选「观察」，拖动查看同一时刻。主动回看停在片尾，自动过场进入对局报告。整局回放原控制栏保留。主界面音乐与战斗音乐各自选曲和调音量。验收用静音入口和测试中的模拟播放器，主界面首次不会自行播放，私人曲目继续仅放在本机。
 
 **先测这三件事**　[满油门斜拉中途接管](http://127.0.0.1:4179/?silent=1&tour=coast&route=diagonal&frame=66)按 T，让隼影保持原来的滚向接近白圈。用 `node tools/lower-turn.mjs --diagonal` 检查 600 组输入。[云中对局](http://127.0.0.1:4179/?silent=1&watch=duel&physics=realistic&map=coast&seed=5&frame=2560)核对提示和最后位置。用[最后 8 秒](http://127.0.0.1:4179/?silent=1&watch=duel&physics=classic&map=fjord&seed=1237&frame=8520)接管，检查倒计时、机况比较和回看原局。单纯观看已保存的整场回放会停在末帧，过场由实战终局、报告按钮或对局链接中的 `ending=1` 触发。
 
@@ -36,7 +38,7 @@
 | 游戏目标 | 浏览器里直接飞、看两名程序飞行员对战、回放中按 T 接管。新手能上手，高手能靠练习拉开差距。先做好单场 1 对 1 |
 | 样机 | 用 A-01 隼影校准，其他四架只做兼容检查。保留姿态变化、惯性、过载和部件损伤，暂缓燃油和重心模拟 |
 | 正常入口 | 自由飞行、开始对战、AI 观战、战机整备、选择地图。程序 A/B 在「AI 观战 → 自定义程序」。双机观战或回放才用 2 看全局 |
-| 最新实测 | 0.28.0 类型检查、468 项测试、标准与个人构建通过。见[相撞和终场](docs/reports/flight-v28.md)及[上一版](docs/reports/flight-v27.md) |
+| 最新实测 | 0.29.0 类型检查、477 项测试、标准网页与个人离线版构建通过。见[终场七段对照](docs/reports/flight-v29.md)及[双机碰撞](docs/reports/flight-v28.md) |
 | 仍待验证 | 手柄使用模拟输入。窗口内鼠标、接管和锁定失败后的回退已试，系统前台持续锁定未确认。重点复查深拉接低空辅助、带伤反打与极短局 |
 | 尚未实装 | 联机、云存档、选择性加时、整翼断离。拟真对局已经统一处理厚云遮挡，画质不影响程序输入。旧经典局仍按原来的范围和地形规则 |
 
@@ -193,4 +195,4 @@ node tools/encounters.mjs --review
 
 ## 可直接交给新电脑上的 GPT
 
-> 请接手我的仓库 https://github.com/NFElvis/aerial-arena 。核对远端和本机分支，保护未提交工作。本机交接版本为 0.28.0。读 AGENTS.md、HANDOFF.md、README.md、docs/DECISIONS.md、docs/PLAN.md、docs/PLAYTESTS.md 和 docs/reports/flight-v28.md。自行检查环境、安装依赖、测试、构建并启动游戏，给我能打开的本机地址。浏览器验收加 silent=1，不外放、不录音、不调系统音量，个人曲库留在本机。作为主制作人，独立判断我提出的玩家反馈，重点核对隼影满油门操控、厚云视野、终场回看和真人接管。区分实测与建议，用简体中文讲给我听。
+> 请接手我的仓库 https://github.com/NFElvis/aerial-arena 。核对远端和本机分支，保护未提交工作。本机交接版本为 0.29.0。读 AGENTS.md、HANDOFF.md、README.md、docs/DECISIONS.md、docs/PLAN.md、docs/PLAYTESTS.md 和 docs/reports/flight-v29.md。自行检查环境、安装依赖、测试、构建并启动游戏，给我能打开的本机地址。浏览器验收加 silent=1，不外放、不录音、不调系统音量，个人曲库留在本机。作为主制作人，独立判断我提出的玩家反馈，重点核对隼影满油门操控、厚云视野、终场回看和真人接管。区分实测与建议，用简体中文讲给我听。

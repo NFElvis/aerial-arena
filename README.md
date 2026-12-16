@@ -2,11 +2,15 @@
 
 原创的浏览器 3D 飞行对战游戏。可以用键鼠驾驶、试用标准手柄、观看电脑对决，也可以编写 JavaScript 飞行程序，在回放中接管战机。
 
-**0.28.0 · 空中碰撞、机体解体与终场取景** · 5 架战机 · 6 张地图 · 低、中、高三档对手 · 单文件离线运行
+**0.29.0 · 制胜回放、单翼折断和五种空中结局** · 5 架战机 · 6 张地图 · 低、中、高三档对手 · 单文件离线运行
 
-[组合键检查](http://127.0.0.1:4179/?silent=1&settings=keys) · [终场接触前定格](http://127.0.0.1:4179/?silent=1&watch=duel&physics=realistic&map=coast&seed=1&ending=1&shot=approach) · [地图和云底](http://127.0.0.1:4179/?silent=1&hangar=maps&map=caldera) · [上轮实测](docs/reports/flight-v27.md)
+[随行定格](http://127.0.0.1:4179/?silent=1&watch=duel&map=coast&physics=realistic&seed=1&ending=1&shot=ride) · [单翼脱落](http://127.0.0.1:4179/?silent=1&watch=duel&map=coast&physics=realistic&seed=9&ending=1&shot=burst) · [从出局方回看](http://127.0.0.1:4179/?silent=1&watch=duel&map=city&physics=realistic&seed=3&ending=1&endView=reverse) · [雪山逆转](http://127.0.0.1:4179/?silent=1&watch=duel&map=fjord&physics=realistic&seed=0&ending=1&shot=hero) · [本轮实测](docs/reports/flight-v29.md)
 
-[双机正撞](http://127.0.0.1:4179/?silent=1&watch=duel&bump=head&ending=1) · [擦翼定格](http://127.0.0.1:4179/?silent=1&watch=duel&bump=wing&frame=181&view=observe) · [机体解体](http://127.0.0.1:4179/?silent=1&watch=duel&physics=realistic&map=coast&seed=1&ending=1&shot=burst) · [本轮实测](docs/reports/flight-v28.md)
+点「回看终场」，按 C 选「胜方」「出局方」或「观察」。有完整轨迹时还能选「随行」。在同一时刻换视角，能看清谁在追、何时接触和最后发生了什么。轻擦出局可以保留整机滑坠。
+
+[组合键检查](http://127.0.0.1:4179/?silent=1&settings=keys) · [终场接触前定格](http://127.0.0.1:4179/?silent=1&watch=duel&physics=realistic&map=coast&seed=1&ending=1&shot=approach) · [地图和云底](http://127.0.0.1:4179/?silent=1&hangar=maps&map=caldera) · [0.27 实测](docs/reports/flight-v27.md)
+
+[双机正撞](http://127.0.0.1:4179/?silent=1&watch=duel&bump=head&ending=1) · [擦翼定格](http://127.0.0.1:4179/?silent=1&watch=duel&bump=wing&frame=181&view=observe) · [机体解体](http://127.0.0.1:4179/?silent=1&watch=duel&physics=realistic&map=canyon&seed=9&ending=1&shot=burst) · [碰撞实测](docs/reports/flight-v28.md)
 
 [主界面](http://127.0.0.1:4179/)右上角点歌名分别选主界面和战斗音乐，点播放开始听。到[操控设置](http://127.0.0.1:4179/?silent=1&settings=control)对照四种模式。在[双机回放](http://127.0.0.1:4179/?silent=1&watch=duel&map=coast&physics=realistic&seed=1&frame=646&view=observe)里按 C 打开视角选单，选「观察」后拖动环视、滚轮缩放、单击回正。结算中的「回看终场」可以定格、自由转动镜头和重播。
 
@@ -135,6 +139,7 @@ npm run dev
 | [视野](src/sight.ts) · [程序协议](BOT.md#visibility) | 参赛者可见的对手状态、最后位置、由可见运动估算的转弯与回放快照 |
 | [对局显示](src/duelHud.ts) · [终场过场](src/duelEnd.ts) | 机况标签、最后 30 秒、终场镜头取帧与到时比较 |
 | [空中碰撞](src/separation.ts) · [终场镜头](src/finaleCamera.ts) · [解体演出](src/wreckage.ts) | 双机接触与部件损伤、镜头避障和可回拨的模型残片 |
+| [终场导播](src/finishStory.ts) · [出局姿态](src/aftermath.ts) | 追击、反向观察、随行、胜方飞越与最后一帧之后的画面 |
 | [视角表](src/replayTools.ts) · [选择菜单](src/reviewMenu.ts) · [拖动观察](src/reviewLook.ts) | 观战、整局回放与终场的选单、视角恢复与缩放 |
 | [地形](src/terrain.ts) · [地图](src/regions.ts) · [峰林](src/pillars.ts) · [碰撞](src/projectiles.ts) | 共用的地形高度、场景障碍和接触判定 |
 | [视图](src/view.ts) · [世界](src/world.ts) · [战机](src/jet.ts) · [环境光](src/radiance.ts) | Three.js（三维渲染库）绘制环境和机体，按当前视点更新光照 |

@@ -12,8 +12,11 @@ export const cameras=[
   ['escort','伴飞','从机侧看姿态','M8 3v13M3 12l5-5 5 5M16 9v13m-5-4 5-5 5 5'],
   ['observe','观察','拖动环视 · 滚轮缩放','M5 6l1 5 5-1 M6 11a7 7 0 1 1 1 6 M12 12h.1'],
   ['pair','同框','跟随本机看双方','M3 8V4h5m8 0h5v4M3 16v4h5m8 0h5v-4 M5 14l4-4 4 4 M13 10l3-3 3 3'],
-  ['director','导播','双机开场 · 近景收尾','M3 7h18v13H3zM3 7l17-4M8 7l3-4m2 6 3 3-3 3'],
-  ['detail','特写','持续跟拍出局机','M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M12 9v6m-3-3h6']
+  ['director','导播','回看制胜过程','M3 7h18v13H3zM3 7l17-4M8 7l3-4m2 6 3 3-3 3'],
+  ['detail','特写','持续跟拍出局机','M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M12 9v6m-3-3h6'],
+  ['survivor','胜方','从胜方身后看交会','M4 6l8 7 8-7M4 12l8 7 8-7'],
+  ['flight','随行','跟随离架后的轨迹','M3 17L18 5M8 19l12-10M4 10l7-5'],
+  ['reverse','出局方','回望来向和失控经过','M3 5l9 8 9-8M3 19l9-6 9 6M12 13V4']
 ] as const
 export const views=cameras.map(row=>row[1])
 export const cameraChoices=(solo:boolean)=>[0,8,6,3,7,1,9,2,4,5].filter(v=>!solo||v!==9&&v!==2)
@@ -23,3 +26,6 @@ export function linkedView(key:string|null,solo:boolean){
   return id<0||id>=10||solo&&id===9?undefined:id
 }
 export const endCameras=[10,11,8,9]
+export function endingChoices(won:boolean,flight:boolean){
+  return [...endCameras,...(won?[12,14]:[]),...(flight?[13]:[])]
+}
