@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {MeshPhysicalMaterial,MeshStandardMaterial,ShaderLib} from 'three'
 import {Jet,haloMap} from '../src/jet.ts'
 import {jetIds} from '../src/fleet.ts'
+import {shoulders} from '../src/hulls.ts'
 
 test('all flight liveries share sky-aware paint lighting without tinting the hardware or the glass as paint',t=>{
   const oldPath=globalThis.Path2D,oldDoc=globalThis.document
@@ -37,9 +38,17 @@ test('all flight liveries share sky-aware paint lighting without tinting the har
         assert.doesNotMatch(s.fragmentShader,/reflectedLight\.directDiffuse.*recess/)
         assert.match(s.vertexShader,/panelPoint=restPoint/)
         assert.ok(s.uniforms.skyline&&s.uniforms.wear)
+        const rail=shoulders[id]
+        assert.deepEqual(s.uniforms.shoulderStations.value.toArray(),[rail[1][0],rail[4][0],rail[1][1],rail[4][1]])
+        assert.match(s.fragmentShader,/1\.-smoothstep\(\.11,\.51,panelFoot\)/)
+        assert.match(s.fragmentShader,/smoothstep\(\.12,\.49,facing\)/)
       }
-      for(const s of [...hardware,...glass])assert.doesNotMatch(s.fragmentShader,/bellyLength/)
+      for(const s of [...hardware,...glass]){
+        assert.doesNotMatch(s.fragmentShader,/bellyLength|shoulderStations/)
+        assert.ok(!s.uniforms.shoulderStations)
+      }
       assert.match(glass[0].fragmentShader,/float height=bounce\.y-ridge;/)
+      assert.match(glass[0].fragmentShader,/clearSky\*crossDome/)
       assert.ok(glass[0].uniforms.skyline&&!glass[0].uniforms.wear)
     }
   }

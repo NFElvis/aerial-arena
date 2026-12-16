@@ -10,15 +10,16 @@ import {endingPlan,endingShot} from '../src/duelEnd.ts'
 import {placeClose} from '../src/finaleCamera.ts'
 import {director,storyCamera} from '../src/finishStory.ts'
 import {onClearLine,visibleFuselage} from '../src/finaleLens.ts'
+import {sun} from '../src/weather.ts'
 import {ground,obstacle} from '../src/terrain.ts'
 import {crossing} from '../src/terrain.ts'
 
-function raster(frames,plan,t,aspect,calm=false,choice=10){
+function raster(frames,plan,t,aspect,calm=false,choice=10,legacy=false){
   const camera=new PerspectiveCamera(50,aspect,.35,48000),narrow=Math.max(1,1.34/aspect)
   const shot=endingShot(plan,frames,t),scene=director(plan,t,choice)
   const {id,film}=scene
   const s=shot.effect?screenMatch(shot.image,plan.paths,shot.effect):shot.image
-  if(!storyCamera(camera,s,id,narrow,film,calm))placeClose(camera,s.p[id],s.p[1-id],narrow,shot.close,calm)
+  if(!storyCamera(camera,s,id,narrow,legacy?{...film,matchCut:undefined}:film,calm))placeClose(camera,s.p[id],s.p[1-id],narrow,shot.close,calm)
   camera.updateProjectionMatrix()
   camera.updateMatrixWorld()
   const a=s.p[id]
@@ -178,4 +179,78 @@ test('窄竖屏按真实前后位置错开双机，回放原帧和横屏手动�
   // The alternate moves the lens, not the recorded action or horizon.
   const sameFrame=endingShot(plan,frames,plan.pre).image
   assert.equal(image,sameFrame)
+})
+
+test('蓝暮湾反打切到同侧近景，光向和屏幕运动可接续且手动特写不受影响',()=>{
+  const frames=exhibition(7,configure({map:'city',physics:'realistic'}))
+  const last=frames.at(-1),plan=endingPlan(last,0,null,frames)
+  const t=plan.pre+.24
+  assert.ok(plan.junction)
+  for(const aspect of [390/844,16/9])for(const calm of [false,true]){
+    const first=raster(frames,plan,t-.001,aspect,calm)
+    const close=raster(frames,plan,t+.01,aspect,calm)
+    const manual=raster(frames,plan,t+.01,aspect,calm,11)
+    assert.ok(close.film.matchCut)
+    assert.equal(manual.film.matchCut,undefined)
+    assert.equal(close.shot.renderTick,manual.shot.renderTick)
+    assert.deepEqual(close.shot.image,manual.shot.image)
+    const view=pose=>pose.camera.getWorldDirection(new V())
+    const a=view(first),b=view(close),legacy=view(manual)
+    assert.ok(a.angleTo(legacy)>1.2)
+    assert.ok(a.angleTo(b)<.57)
+    assert.ok(Math.abs(a.dot(sun)-b.dot(sun))<.35)
+    assert.ok(Math.abs(a.dot(sun)-legacy.dot(sun))>.75)
+    const velocity=new V(close.primary.vx,close.primary.vy,close.primary.vz).normalize()
+    const oldDirection=velocity.dot(new V(1,0,0).applyQuaternion(first.camera.quaternion))
+    const newDirection=velocity.dot(new V(1,0,0).applyQuaternion(close.camera.quaternion))
+    if(Math.abs(oldDirection)>.21)assert.ok(oldDirection*newDirection>0)
+    const side=close.camera.position.clone().sub(position(close.primary)).normalize()
+    assert.ok(Math.abs(side.dot(new V(0,1,0).applyQuaternion(orientation(close.primary))))>.36)
+    raster(frames,plan,t+1.08,aspect,calm)
+    const rewind=raster(frames,plan,t+.01,aspect,calm)
+    assert.deepEqual(rewind.camera.position.toArray(),close.camera.position.toArray())
+    assert.deepEqual(rewind.camera.quaternion.toArray(),close.camera.quaternion.toArray())
+  }
+  const other=exhibition(9,configure({map:'pillars',physics:'realistic'}))
+  const unchanged=endingPlan(other.at(-1),0,null,other),end=unchanged.pre+.25
+  assert.deepEqual(raster(other,unchanged,end,390/844).camera.position.toArray(),
+    raster(other,unchanged,end,390/844,false,11).camera.position.toArray())
+})
+
+test('近距平局仍按逆向镜头处理，不为同归于尽构造胜方肩扛参考',()=>{
+  const frames=exhibition(7,configure({map:'city',physics:'realistic'}))
+  // Create a separate, deliberately rare terminal fixture. The original
+  // exhibition objects are never mutated.
+  const end=frames.at(-1),last={...end,winner:2,p:end.p.map(a=>({...a,life:0}))}
+  const branch=frames.slice(0,-1).concat(last)
+  const copy=structuredClone(last),plan=endingPlan(last,0,null,branch)
+  assert.equal(plan.near,true)
+  assert.equal(plan.junction,undefined)
+  assert.equal(director(plan,Math.max(0,plan.wide-.01),10).film.cut,'reverse')
+  assert.equal(director(plan,plan.pre+.25,10).film.matchCut,undefined)
+  assert.deepEqual(last,copy)
+  assert.notEqual(end.winner,2)
+})
+
+test('重新构图同时检查后续胜方交接：不把明显转向或逆光跳变挪到下一刀',()=>{
+  for(const [map,seed] of [['city',7],['canyon',7],['caldera',7],['caldera',9]]){
+    const frames=exhibition(seed,configure({map,physics:'realistic'}))
+    const plan=endingPlan(frames.at(-1),0,null,frames)
+    assert.ok(Number.isFinite(plan.hero)&&plan.junction,map)
+    for(const aspect of [320/840,667/375,16/9])for(const calm of [false,true]){
+      const at=t=>raster(frames,plan,t,aspect,calm).camera.getWorldDirection(new V())
+      const old=t=>raster(frames,plan,t,aspect,calm,10,true).camera.getWorldDirection(new V())
+      const open=at(plan.pre+.239),pass=at(plan.hero+.001)
+      const incoming=at(plan.pre+.25),prev=old(plan.pre+.25)
+      const close=at(plan.hero-.001),previous=old(plan.hero-.001)
+      const angleA=open.angleTo(incoming),angleB=close.angleTo(pass)
+      const oldA=open.angleTo(prev),oldB=previous.angleTo(pass)
+      const color=(a,b)=>Math.abs(a.dot(sun)-b.dot(sun))
+      assert.ok(angleB<=oldB+.22,map+' '+seed+' '+aspect)
+      assert.ok(color(close,pass)<=color(previous,pass)+.14,map+' '+seed+' '+aspect)
+      assert.ok(angleA+angleB<=oldA+oldB+.002,map+' '+seed+' total angle')
+      assert.ok(color(open,incoming)+color(close,pass)<=color(open,prev)+color(previous,pass)+.002,map+' '+seed+' total sun')
+      if(map==='city')assert.ok(angleA<oldA-.7&&color(open,incoming)<.35)
+    }
+  }
 })

@@ -68,6 +68,18 @@ class Layer {
         void main(){
           vec2 d=gl_PointCoord*2.-1.;float r=dot(d,d);if(r>1.)discard;
           #ifdef BLOOM
+            if(smoke>0.){
+              // Reuse the layer's film field for the screen-space spark axis.
+              // A short sharp head tapers into its own trailing afterimage.
+              float theta=smoke-4.;
+              vec2 axis=vec2(cos(theta),sin(theta));
+              float l=dot(d,axis),w=dot(d,vec2(-axis.y,axis.x));
+              float taper=mix(8.6,5.2,smoothstep(-.67,.26,l));
+              float fall=exp(-w*w*taper*taper)*smoothstep(-.84,-.17,l)
+                *(1.-smoothstep(.16,.69,l))*(.43+.57*smoothstep(-.60,.30,l));
+              gl_FragColor=vec4(tint.rgb,tint.a*fall);
+              return;
+            }
             float fall=pow(1.-sqrt(r),2.85);
             if(phase>14.){
               vec2 q=d*4.+phase*.31;
@@ -77,14 +89,15 @@ class Layer {
             gl_FragColor=vec4(tint.rgb+vec3(.34,.32,.25)*pow(fall,5.),tint.a*fall);
           #else
             vec2 p=d*3.+phase*.16;
+            if(smoke>=2.)p+=vec2(31.1,73.9)*(smoke-2.);
             float q=n(p)*.45+n(p*2.2)*.24+n(p*4.4)*.13+n(p*11.)*.08;
             float opacity=1.-smoothstep(.03,.98,r+.75*(.46-q));
             if(smoke>1.5){
               // A normal-blended hot patch. The lacy edge breaks up in a
               // narrowing flow instead of stacking overexposed light bulbs.
-              float filament=max(0.,n(p*1.9+vec2(0.,d.y*1.9))*.7+q*.65-.30);
-              float edge=1.-smoothstep(.08,.86,r+(.51-q)*.82);
-              gl_FragColor=vec4(tint.rgb*(.66+q*.51),tint.a*edge*filament);
+              float filament=max(0.,n(p*1.6+vec2(d.y*1.45,d.x*.92))*.61+q*.66-.35);
+              float edge=1.-smoothstep(.05,.96,r+(.54-q)*1.13);
+              gl_FragColor=vec4(tint.rgb*(.56+q*.58),tint.a*edge*filament);
             }else if(smoke>0.){
               // Light a soft hemispherical volume in the actual direction
               // of the world light, not from a fixed edge of the billboard.
@@ -251,12 +264,12 @@ export class Effects {
     // Sample the hot core much more finely than the soot. Three uneven
     // tongues curl around one another and stay attached to the rolling jet.
     if(broken){
-      burnPatches(a.jet,side,age,path.limit,seed,quiet,(t,x,y,z,width,heat,alpha)=>{
+      burnPatches(a.jet,side,age,path.limit,seed,quiet,(t,x,y,z,width,heat,alpha,grain)=>{
         pathPose(path,t,p,q)
         p.add(offset.set(x,y,z).applyQuaternion(q))
-        const ember=.62+.72*heat
-        this.fog.add(p,width,ember,.12+.51*heat,.022+.058*heat,alpha*(quiet?1.12:1.40),2)
-        if(!quiet&&heat>.32)this.light.add(p,width*.69,1,.34,.081,(heat-.32)*.84)
+        const ember=.53+.79*heat
+        this.fog.add(p,width,ember,.085+.50*heat,.020+.057*heat,alpha*(quiet?1.12:1.40),2+grain*.75)
+        if(!quiet&&heat>.34&&alpha>.025)this.light.add(p,width*.67,1,.32,.076,(heat-.34)*Math.min(.58,alpha*2.2))
       })
     }else if(fire){
       const phase=age*39+seed
@@ -314,6 +327,8 @@ export class Effects {
     this.vapour.visible=!top&&!end
     if(this.vapour.visible)this.vapour.draw(s,history,camera)
     const p=new V(),temp=new V()
+    const reduced=this.motion?.matches===true
+    const axisFrom=new V(),axisTo=new V()
     for(const m of this.streaks)m.visible=false
     const bump=s.collision
     if(bump&&!top){
@@ -418,6 +433,8 @@ export class Effects {
         p.set(hit.x,hit.y,hit.z)
         if(!k&&!heavy&&!end)trace(hit.owner,temp.set(hit.fromX,hit.fromY,hit.fromZ),p)
         const size=hit.splash?3.5:heavy?2.7:1
+        const filmBurst=cinematic&&!top&&!water&&heavy&&!hit.splash
+        const airframe=filmBurst?frame.p[1-hit.owner]:undefined
         if(hit.splash&&u<.7)for(let j=0;j<(cinematic?9:20);j++){
           const seed=hit.id+13*j
           const phi=j*Math.PI/10+rng(seed)*.24
@@ -442,8 +459,41 @@ export class Effects {
           temp.y-=u*u*5
           if(water)fog.add(temp,(2+u*5)*size,.82,.93,.99,.85*(1-u))
           else{
-            light.add(temp,(.41+rng(seed)*1.03)*size*(1-near*.67)*(cinematic?.62:1),1,.39+.41*rng(seed+4),.1,(cinematic?.70:1.15-.24*near)*(1-u))
-            if(j%3===0)fog.add(temp,(2+u*9)*size,.24,.25,.25,(1-u)*.64)
+            const bead=(.41+rng(seed)*1.03)*size*(1-near*.67)*(cinematic?.62:1)
+            const hue=.39+.41*rng(seed+4)
+            if(!filmBurst)light.add(temp,bead,1,hue,.1,(cinematic?.70:1.15-.24*near)*(1-u))
+            else if(!reduced&&j%5!==0){
+              // Both endpoints are from the visual spark sample, not the
+              // shot path. Perspective also foreshortens end-on streaks.
+              axisFrom.copy(temp).project(camera)
+              axisTo.copy(temp).lerp(p,-.105)
+              axisTo.y-=.25*u*u
+              axisTo.project(camera)
+              const x=(axisTo.x-axisFrom.x)*camera.aspect,y=axisFrom.y-axisTo.y
+              const length=Math.hypot(x,y)*height*.5
+              if(length>.72&&Number.isFinite(length)){
+                const view=camera.matrixWorldInverse.elements
+                const depth=-(view[2]*temp.x+view[6]*temp.y+view[10]*temp.z+view[14])
+                // Bound the stroke in screen pixels: a close hot fleck
+                // should not turn into an oversized optical smear.
+                const diameter=clamp(length*1.18+1.8,3.1,clamp(height*.022,5,12))
+                light.add(temp,diameter*Math.max(1,depth)/px,
+                  1,hue*.85,.077,(.34+.22*rng(seed+32))*(1-u),4+Math.atan2(y,x))
+              }else light.add(temp,bead*.61,1,hue,.10,.51*(1-u))
+            }else if(!reduced||j%5===0)light.add(temp,bead*.70,1,hue,.09,.52*(1-u))
+            if(j%3===0){
+              if(!airframe)fog.add(temp,(2+u*9)*size,.24,.25,.25,(1-u)*.64)
+              else if(j%9===0){
+                // Small dark source pockets stay close to the existing
+                // mark; larger veils shear away instead of blanketing it.
+                temp.lerp(p,.24)
+                fog.add(temp,(1.24+u*3.9)*size,.105,.113,.127,(1-u)*(.49+.15*rng(seed+31)),1)
+              }else{
+                const slip=(.013+.027*rng(seed+31))*u
+                temp.x-=airframe.vx*slip;temp.y+=.7+u*(1.1+3*rng(seed+71));temp.z-=airframe.vz*slip
+                fog.add(temp,(2.85+u*(7.2+2*rng(seed+39)))*size,.25,.267,.289,(1-u)*(.27+.16*rng(seed+51)),1)
+              }
+            }
           }
         }
       }
