@@ -19,7 +19,7 @@ const trials:Record<Exclude<TrialSet,'original'>,Record<Variant,Changes>>={
     raven:{handling:{roll:1.96},body:{moments:[1120000,1610000,1530000]}}
   },
   B:{
-    volt:{handling:{drag:1.6,roll:1.12},body:{pullDrag:.11,thrust:176000}},
+    volt:{handling:{drag:1.6,roll:1.37},body:{pullDrag:.11,thrust:176000}},
     wisp:{handling:{roll:1.37,pitch:1.24,drag:2.3},body:{area:43}},
     orca:{handling:{roll:.64,drag:.37}},
     raven:{handling:{roll:3.2,drag:1.75},body:{moments:[1600000,1610000,1530000]}}
