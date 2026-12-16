@@ -61,7 +61,7 @@
 | 字段 | 说明 |
 | --- | --- |
 | `view.loadout.capacity` | 初始导弹数，双岚吊舱为 6，其他主武器为 8 |
-| `view.loadout.minRange`、`view.loadout.maxRange` | 所选挂载在游戏里的锁定距离区间。长空为 1100 到 4800，其他型号下限为 0 |
+| `view.loadout.minRange`、`view.loadout.maxRange` | 所选挂载在游戏里的锁定距离区间。长空为 1000 到 4800，其他型号下限为 0 |
 | `view.self.heat`、`view.self.overheat` | 流光的热量百分比和强制冷却剩余步数 |
 | `view.self.charge`、`view.self.chain` | 雷鸣蓄能步数，45 为满。棱镜当前连续命中数，三连中奖励后归零 |
 | `view.self.drain`、`view.self.splashAge` | 本机加力封锁剩余步数，上一次由本机造成近炸损伤后经过的秒数 |

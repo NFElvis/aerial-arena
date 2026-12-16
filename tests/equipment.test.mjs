@@ -190,11 +190,11 @@ test('导弹初速继承载机前向速度并全程叠加自身加速，高速�
 })
 
 test('长空在独立的距离区间内可选，最大距离仍小于开局距离，远距掉头加速拉开可逃脱',()=>{
-  for(const [d,expect] of [[900,false],[1100,true],[3900,true],[4800,true],[4801,false]]){
+  for(const [d,expect] of [[900,false],[1000,true],[3900,true],[4800,true],[4801,false]]){
     const s=game('horizon','classic',d)
     run(s,90)
     assert.equal(sense(s,0).locked,expect)
-    assert.equal(sense(s,0).loadout.minRange,1100)
+    assert.equal(sense(s,0).loadout.minRange,1000)
     assert.equal(sense(s,0).loadout.maxRange,4800)
   }
   assert.equal(sense(run(game('standard','classic',3900),90),0).locked,false)

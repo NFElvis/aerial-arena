@@ -36,7 +36,7 @@ export function missileLaunch(o:VisibleObservation,skill:Pilot):boolean{
 
   if(skill==='rookie'){
     if(o.time<7||a.rockets<=1)return false
-    if(a.missile==='horizon')return r.range>=1150&&r.range<=4300&&Math.sin(o.time*1.1)>.08
+    if(a.missile==='horizon')return r.range>=1050&&r.range<=4300&&Math.sin(o.time*1.1)>.08
     if(a.missile==='swift')return r.range>=260&&r.range<=1550&&Math.sin(o.time*1.25)>-.1
     return r.range>=520&&r.range<=2200&&Math.sin(o.time*1.2)>.45
   }
@@ -55,9 +55,9 @@ export function missileLaunch(o:VisibleObservation,skill:Pilot):boolean{
   }
 
   if(a.missile==='horizon'){
-    // Long-range standoff: viable from 1.12 km to 4.6 km, strongest against approaching/mid-BVR targets,
+    // Long-range standoff: viable from 1.02 km to 4.6 km, strongest against approaching/mid-BVR targets,
     // avoid wasting at extreme range when opponent is already running cold.
-    if(r.range<1120||r.range>4600+speedBonus*.5)return false
+    if(r.range<1020||r.range>4600+speedBonus*.5)return false
     if(rearAspect>.48&&closing<-35&&r.range>3350)return false
     if(closing>15)return r.range<4550+speedBonus*.4&&offAxis<.3
     if(rearAspect<.25)return r.range<3900+speedBonus*.4
@@ -110,8 +110,9 @@ export function missileEvasion(o:Observation,skill:Pilot):{plan:EvasionPlan,flar
 
   const ace=skill==='ace'
   // Counter long-range Horizon by turning cold and opening distance with afterburner.
-  const coldMin=ace?2400:2750
-  if(threat==='horizon'&&d>coldMin&&d<4150&&o.visible&&o.edge>1750&&room>600){
+  // Cover full 4.8 km lock band so opening head-on BVR shots are actively defeated instead of face-tanked.
+  const coldMin=ace?3050:3200
+  if(threat==='horizon'&&d>coldMin&&d<4750&&o.visible&&o.edge>1650&&room>580){
     const away=angle(o.target.right+Math.PI)
     const aligned=Math.abs(away)<1.05
     return {
@@ -126,14 +127,14 @@ export function missileEvasion(o:Observation,skill:Pilot):{plan:EvasionPlan,flar
     }
   }
 
-  // Terminal threat window: Ace waits for optimal timing and pulls full vertical-oblique break;
-  // Hunter pulls a moderate break with slightly less vertical authority and looser flare discipline.
-  const trigger=threat==='swift'?(ace?1140:920):(ace?1280:980)
+  // Terminal threat window: give fast head-on Horizon enough distance (~0.9s closing time) to roll, pull G, and flare.
+  const trigger=threat==='horizon'?(ace?1580:1420):threat==='swift'?(ace?1140:920):(ace?1280:980)
   if(d>trigger)return {plan:idle,flare:false}
 
-  // Hunter sometimes stays on offense instead of immediately breaking every missile.
+  // Hunter sometimes stays on offense instead of immediately breaking every missile,
+  // except against high-speed incoming Horizon where ignoring costs a 44-dmg face-tank.
   const cadence=(a.style+.41*(o.other.rockets??0))%1
-  const hunterCommit=!ace&&d>720&&cadence<.38
+  const hunterCommit=!ace&&threat!=='horizon'&&d>720&&cadence<.38
   if(hunterCommit)return {plan:idle,flare:false}
 
   // Prefer keeping current turn direction to build G immediately instead of rolling 180°.
@@ -158,8 +159,8 @@ export function missileEvasion(o:Observation,skill:Pilot):{plan:EvasionPlan,flar
 
   // Coordinate flare with active break maneuver (never waste flare in straight flight).
   const flareMin=260
-  const flareMax=ace?(threat==='comet'?760:880):900
-  const hunterFlareOk=ace||Math.cos(o.time*.95+a.style*3)>.2
+  const flareMax=threat==='horizon'?1180:ace?(threat==='comet'?760:880):900
+  const hunterFlareOk=ace||(threat==='horizon'&&o.time<20)||Math.cos(o.time*.95+a.style*3)>.2
   const flare=hunterFlareOk&&a.flares>0&&a.flareCD===0&&d>=flareMin&&d<=flareMax&&maneuver>=(ace?.52:.54)
 
   return {
