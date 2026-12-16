@@ -1,89 +1,117 @@
 import type {Sound} from './sound.ts'
-import type {LocalSong} from './localMusic.ts'
-import type {Featured} from './featuredMusic.ts'
-import type {archive} from './archiveMusic.ts'
+import {playlist,songMeta,type Song} from './featuredMusic.ts'
 
-type Song=LocalSong|Featured|typeof archive
-type Battle={choice:HTMLSelectElement,enabled:HTMLInputElement,volume:HTMLInputElement,sequence:HTMLInputElement}
-
-// The two selectors share the list, never a stream, cursor or autoplay flag.
+// The header always controls the lobby. The battle preview temporarily
+// borrows the output without taking ownership of the lobby cursor.
 export function hangarMusic(sound:Sound,read:(key:string,fallback:string)=>string,
-  save:(key:string,v:string)=>boolean,battle:Battle){
+  save:(key:string,v:string)=>boolean,onClose:()=>void){
   const get=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
   const input=(id:string)=>get<HTMLInputElement>(id)
   const button=(id:string)=>get<HTMLButtonElement>(id)
   const root=get('hangarMusic'),drawer=get('deckSettings'),toggle=button('openDeck')
-  const home=get<HTMLSelectElement>('lobbySong'),flight=get<HTMLSelectElement>('battleSong')
+  const home=get<HTMLSelectElement>('lobbySong'),sequence=input('lobbyQueue')
   const level=input('lobbyLevel'),play=button('deckPlay'),master=input('audio')
   const player=sound.hangar
   const remembered=read('lobbyTrack','')
-  level.value=read('lobbyVolume','25')
-  let songs:Song[]=[],selected:Song|undefined
-  let visible=!document.hidden,wanted=false,failed=false
-  function expand(on:boolean){
-    drawer.hidden=!on
-    toggle.setAttribute('aria-expanded',String(on))
+  level.value=read('lobbyVolume','38')
+  sequence.checked=read('lobbySequence','1')==='1'
+  let songs:Song[]=[],selected:Song|undefined,loaded=false
+  let visible=!document.hidden,wanted=false,failed=false,previewing=false
+  const queue=()=>playlist(songs,selected)
+  // Site autoplay policy can suspend Web Audio or reject the media
+  // request. Resume only a pending player on real interaction. The play
+  // button handles its own click, so unlocking can't also toggle it off.
+  function unlock(e:Event){
+    if(!master.checked||document.hidden||play.contains(e.target as Node))return
+    if(!player.waiting&&!sound.library.waiting)return
+    sound.kick(false)
+    player.retry()
+    sound.library.retry()
   }
-  toggle.onclick=()=>expand(!!drawer.hidden)
-  document.addEventListener('pointerdown',e=>{
-    if(!drawer.hidden&&!root.contains(e.target as Node))expand(false)
-  },true)
+  for(const name of ['pointerdown','keydown','click'])document.addEventListener(name,unlock,true)
+  function expand(){
+    drawer.hidden=false
+    toggle.setAttribute('aria-expanded','true')
+  }
+  function collapse(){
+    if(drawer.hidden)return
+    drawer.hidden=true
+    toggle.setAttribute('aria-expanded','false')
+    onClose()
+  }
+  toggle.onclick=()=>drawer.hidden?expand():collapse()
+  function outside(e:Event){
+    if(!drawer.hidden&&!root.contains(e.target as Node))collapse()
+  }
+  document.addEventListener('pointerdown',outside,true)
+  document.addEventListener('focusin',outside,true)
   function key(e:KeyboardEvent){
     if(e.code==='Escape'&&!drawer.hidden){
-      e.preventDefault();expand(false);toggle.focus();return true
+      e.preventDefault();collapse();toggle.focus();return true
     }
     return root.contains(e.target as Node)&&!e.metaKey&&!e.altKey&&!e.ctrlKey&&
       (e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement||
-        e.code==='Space'||e.code==='Enter'||e.code==='NumpadEnter')
+        e.code==='Space'||e.code==='Enter'||e.code==='NumpadEnter'||e.code.startsWith('Arrow'))
   }
   function refresh(){
-    const muted=!master.checked
-    if(muted)wanted=false
-    const busy=battle.choice.disabled||!selected
-    home.disabled=flight.disabled=busy
-    button('deckBack').disabled=button('deckNext').disabled=busy||songs.length<2
-    play.disabled=busy||muted||!level.valueAsNumber
-    const playing=player.playing
-    const label=playing?'暂停主界面音乐':'播放主界面音乐'
+    const muted=!master.checked,playing=player.playing
+    home.disabled=!selected
+    button('deckBack').disabled=button('deckNext').disabled=songs.length<2
+    play.disabled=!selected||muted||!level.valueAsNumber
+    const label=playing?'暂停大厅音乐':'播放大厅音乐'
     play.setAttribute('aria-label',label)
-    play.title=muted?'当前已静音':!level.valueAsNumber?'主界面音乐音量为零':label
+    play.title=muted?'当前已静音':!level.valueAsNumber?'大厅音乐音量为零':label
     play.querySelector('path')!.setAttribute('d',playing?'M7 5v14h3V5zM14 5v14h3V5z':'M7 4v16l13-8z')
-    get('deckState').textContent='主界面音乐'+(muted?' · 静音':failed?' · 无法播放':playing?' · 播放中':'')
-    get('deckTitle').textContent=selected?.name??'读取曲库…'
+    const state=muted?'静音':failed?'无法播放':previewing?'已暂停':player.waiting?'点击页面播放':
+      playing?'播放中':!level.valueAsNumber?'音量为零':'已暂停'
+    get('deckState').textContent='大厅音乐 · '+state
+    get('deckTitle').title=home.title=selected?.name??''
+    get('deckTitle').textContent=selected?.name??(loaded?'暂无曲目':'读取曲库…')
+    const meta=get('lobbyMeta')
+    meta.textContent=meta.title=selected?songMeta(selected):''
     get('lobbyPercent').textContent=level.value+'%'
-    flight.value=battle.enabled.checked?battle.choice.value:''
-    input('battleLevel').value=battle.volume.value
-    get('battlePercent').textContent=battle.volume.value+'%'
-    get('battleOrder').hidden=!flight.value.startsWith('pick:')||songs.filter(s=>'key' in s).length<2
-    input('battleQueue').checked=battle.sequence.checked
-    get('deckNote').textContent=muted?master.disabled?'静音试玩，仅可选曲。':'声音已关闭，可在设置中开启。':
-      failed?'这首歌暂时无法播放，请重试或换一首。':'点击播放开始听歌，离开主界面自动暂停。'
+    get('lobbyOrder').hidden=queue().length<2
   }
   player.changed=status=>{
     failed=status==='error'
     if(failed)wanted=false
     refresh()
   }
+  function advance(){
+    const list=queue()
+    if(selected&&list.length>1&&wanted&&visible)select(list[(list.indexOf(selected)+1)%list.length])
+  }
   function apply(){
-    const run=visible&&wanted&&master.checked&&!!level.valueAsNumber
-    player.configure(selected,run,level.valueAsNumber)
-    if(run&&!player.playing){sound.kick(false);player.flight()}
+    const run=!!selected&&visible&&wanted&&!previewing&&master.checked&&!!level.valueAsNumber
+    player.configure(selected,run,level.valueAsNumber,sequence.checked&&queue().length>1?advance:undefined)
+    if(run&&!player.playing&&!player.waiting){sound.kick(false);player.flight()}
     refresh()
   }
   function select(song:Song){
     selected=song;failed=false;home.value=song.id
     save('lobbyTrack',song.saved?song.id:'')
     apply()
+    if(previewing)sound.stopPreview()
   }
   function options(list:Song[]){
     songs=list
     const prior=selected?.id??remembered
-    selected=songs.find(song=>song.id===prior)
-    if(!selected){wanted=false;selected=list[0]}
-    const copy=()=>Array.from(battle.choice.children,el=>el.cloneNode(true))
-    home.replaceChildren(...copy())
-    flight.replaceChildren(new Option('关闭战斗音乐',''),...copy())
-    home.value=selected.id
+    const removed=!!selected&&!songs.some(s=>s.id===prior)
+    selected=songs.find(s=>s.id===prior)
+    if(!selected){
+      wanted=false
+      selected=songs.find(s=>'group' in s&&s.group==='lobby')??songs[0]
+    }
+    if(removed){
+      save('lobbyTrack',selected?.saved?selected.id:'')
+      save('lobbyPlay','0')
+    }
+    if(!loaded&&selected&&(!prior||prior===selected.id||prior.startsWith('archive:'))){
+      const isDefault='group' in selected&&selected.group==='lobby'
+      wanted=read('lobbyPlay',isDefault?'1':'0')==='1'
+    }
+    loaded=true
+    home.value=selected?.id??''
     apply()
   }
   function skip(dir:number){
@@ -94,33 +122,30 @@ export function hangarMusic(sound:Sound,read:(key:string,fallback:string)=>strin
   play.onclick=()=>{
     if(play.disabled)return
     wanted=!player.playing
-    // Clear a failed stream only on an explicit retry.
+    save('lobbyPlay',wanted?'1':'0')
+    if(previewing)sound.stopPreview()
+    if(player.waiting){sound.kick(false);player.retry();return}
     if(failed)player.stop()
     apply()
   }
   home.onchange=()=>{const song=songs.find(s=>s.id===home.value);if(song)select(song)}
   level.oninput=()=>{save('lobbyVolume',level.value);apply()}
-  // Forward edits through the existing settings handlers. This keeps the
-  // playlist order, volume, preferences and in-flight settings in sync.
-  flight.onchange=()=>{
-    battle.enabled.checked=!!flight.value
-    if(flight.value){
-      battle.choice.value=flight.value
-      battle.choice.dispatchEvent(new Event('change'))
-    }else battle.enabled.dispatchEvent(new Event('change'))
-  }
-  input('battleLevel').oninput=()=>{
-    battle.volume.value=input('battleLevel').value
-    battle.volume.dispatchEvent(new Event('input'))
-  }
-  input('battleQueue').onchange=()=>{
-    battle.sequence.checked=input('battleQueue').checked
-    battle.sequence.dispatchEvent(new Event('change'))
-  }
+  sequence.onchange=()=>{save('lobbySequence',sequence.checked?'1':'0');apply()}
   function lobby(on:boolean){
     visible=on
-    if(!on)expand(false)
+    if(!on)collapse()
     apply()
   }
-  return {lobby,options,refresh,key}
+  function preview(on:boolean){
+    if(on===previewing)return
+    previewing=on;apply()
+  }
+  function reset(){
+    const song=songs.find(s=>'group' in s&&s.group==='lobby')
+    if(!song)return
+    sequence.checked=wanted=true
+    save('lobbyPlay','1');save('lobbySequence','1')
+    select(song)
+  }
+  return {lobby,options,refresh,key,preview,reset,expand,collapse}
 }

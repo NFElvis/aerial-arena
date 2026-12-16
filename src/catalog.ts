@@ -5,7 +5,7 @@ import {jetIds,type Airframe} from './fleet.ts'
 export const arenas={
   coast:{name:'云岬群岛',tag:'海峡 · 积云',note:'海风推着成团的白云越过群岛。穿过双塔大桥，沿灯塔贴海飞行。',alt:820},
   canyon:{name:'赤砂峡谷',tag:'斜阳 · 高云',note:'高空只有几绺薄云，河谷开阔明亮。低飞时留意前方的独立岩柱。',alt:710},
-  fjord:{name:'霜脊峡湾',tag:'极光 · 低云',note:'低云沿海湾铺开，遮住大片雪坡。穿出云顶，能看到两侧的山脊。',alt:890},
+  fjord:{name:'霜脊峡湾',tag:'极光 · 雪岭',note:'沿峡湾低飞，穿过两侧雪峰间的山口。爬上外侧山脊，可以钻进成片的云团。',alt:890},
   city:{name:'暮湾新城',tag:'蓝调 · 云带',note:'狭长云带斜穿港湾。大楼有碰撞，留意楼顶的红灯。',alt:590},
   caldera:{name:'熔火环礁',tag:'火山 · 厚云',note:'高耸云团沿环形山聚集。下方是喷烟的火山口与黑沙海岸。',alt:890},
   pillars:{name:'天柱峰林',tag:'双谷 · 碎云',note:'碎云绕过石峰，西谷沿溪蜿蜒，东谷较宽。小地图上橙色区域是接近或高于当前高度的山体。',alt:695}

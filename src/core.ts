@@ -1,8 +1,8 @@
 import {mountRest,moveMount,type Mount} from './ride.ts'
 import {applyWear,type Component} from './damage.ts'
-import {aeroRest,advanceFlight,aimRequest,maxRollRate,trimStart,type AeroState} from './aero.ts'
+import {aeroRest,advanceFlight,trimStart,type AeroState} from './aero.ts'
 import {valleyPilot} from './valley.ts'
-import {falconFlight,standardPair} from './falconPilot.ts'
+import {fleetFlight,searchFlight,type PilotMemory} from './fleetPilot.ts'
 import {cloneSight,observeRival,recordSight,type Sighting} from './sight.ts'
 import {Quaternion,Vector3,Euler} from 'three'
 import {racks} from './stage.ts'
@@ -18,7 +18,7 @@ export const clamp=(v:number,min=-1,max=1)=>Math.max(min,Math.min(max,v))
 export const angle=(v:number)=>Math.atan2(Math.sin(v),Math.cos(v))
 export const toDeg=180/Math.PI
 export type Slot=0|1
-export type Plane=Mount&AeroState&{
+export type Plane=Mount&AeroState&PilotMemory&{
   map:Arena,jet:Airframe,gun:Gun,missile:Missile,burst:number,drain:number,
   heat:number,overheat:number,charge:number,chain:number,chainPending:string,channel:number,splashAge:number,
   x:number,y:number,z:number,yaw:number,pitch:number,bank:number,spin:number,
@@ -34,10 +34,10 @@ export type Plane=Mount&AeroState&{
   vx:number,vy:number,vz:number,zoom:number,throttle:number,lookX:number,lookY:number,mouseAim:boolean, surge:number
 }
 export type Match={tick:number,projectiles:Piece[],contacts:Contact[],collision?:Collision,p:[Plane,Plane],sight:Sighting|null,clarity:number,free:boolean,seed:number,winner:Slot|2|null,reason:string}
-export type Action={right?:number,up?:number,thrust?:number,lever?:number,savedLever?:number,boost?:boolean,fire?:boolean,
+export type Action=PilotMemory&{right?:number,up?:number,thrust?:number,lever?:number,savedLever?:number,boost?:boolean,fire?:boolean,
   roll?:number,manual?:boolean,level?:boolean,missile?:boolean,flare?:boolean,reload?:boolean,
   lowAssist?:boolean,gunAssist?:boolean,cursorX?:number,cursorY?:number,cursorLimit?:number,skyTarget?:boolean,
-  zoom?:boolean,bankKey?:number,rudder?:number,bodyAxes?:boolean}
+  zoom?:boolean,bankKey?:number,rudder?:number,bodyAxes?:boolean,flaps?:boolean}
 export type Pilot='rookie'|'hunter'|'ace'|'custom'|'user'
 export const calls:Record<Pilot,string>={rookie:'雏燕',hunter:'游隼',ace:'夜枭',custom:'自编程序',user:'你'}
 type Location=Pick<Plane,'x'|'y'|'z'>
@@ -133,13 +133,13 @@ function finishBreak(s:Match){
 }
 
 export function bot(o:Observation,skill:Pilot):Action{
-  if(!o.visible)return searchFlight(o)
+  if(!o.visible)return searchFlight(o,skill)
   const {self:a,time:t,target:r}=o
   const novice=skill==='rookie'
   const gesture=(a.style+.37*(capacity(o.other.gun)-o.other.rockets-1))%1
   const dance=!novice&&o.incoming&&gesture<(skill==='ace'?(a.flares?.47:.68):.22)
-  const flight=standardPair(o)&&(skill==='ace'||skill==='hunter'||skill==='rookie')
-    ?falconFlight(o,skill,dance,gesture):legacyFlight(o,skill,dance,gesture)
+  const flight=a.realistic&&(skill==='ace'||skill==='hunter'||skill==='rookie')
+    ?fleetFlight(o,skill,dance,gesture):classicPilot(o,skill,dance,gesture)
   const lure=o.other.missile!=='relay'
   const canFire=!a.overheat&&(a.gun!=='heavy'||novice||a.charge>=CHARGE_TICKS)
   if(novice)return {...flight,
@@ -152,32 +152,7 @@ export function bot(o:Observation,skill:Pilot):Action{
     flare:lure&&!dance&&o.incoming&&o.incomingRange!==null&&o.incomingRange<(skill==='ace'?860:1560)&&
       (skill==='ace'||Math.cos(t*.91)>.4)}
 }
-// Lost sight: keep flying to the last known area, then rejoin the
-// centre of the arena. No live opponent fields enter this decision.
-function searchFlight(o:Observation):Action{
-  const a=o.self,point=o.lastSeen
-  // In the stone forest, search from a different side of the central
-  // skyline depending on the pilot's own position and temperament.
-  const side=a.map==='pillars'?.12+.38*a.style:0
-  const home={x:a.z*side,y:side?1780:1250,z:-a.x*side}
-  const near=point&&Math.hypot(point.x-a.x,point.z-a.z)<410
-  const dest=point&&!near&&o.edge>1050?point:home
-  const bearing=relative(a,dest).right
-  let right=Math.abs(bearing)>2.7&&Math.abs(a.turn)>.45?Math.sign(a.turn):clamp(bearing*1.6,-.83,.83)
-  // Avoid endlessly turning around an empty point. Leave the last
-  // curve before trying another one, unless the boundary is near.
-  if(a.realistic&&o.edge>1550&&Math.abs(a.recentTurn)>1.85&&a.recentTurn*right>0)right=0
-  const height=clamp(dest.y+130,1150,1920)
-  let up=clamp((height-a.y)*.0015-1.65*a.pitch,-.4,.56)
-  if(a.map==='pillars'){
-    const route=valleyPilot(a,right,up)
-    right=route.right;up=route.up
-  }else if(o.obstacleAhead||Math.min(o.clearance,a.y-o.terrainAhead)<345+Math.max(0,-a.vy)*1.8){
-    right*=.1;up=1
-  }
-  return {right,up,thrust:clamp(.18+(204-a.speed)*.022+.37*a.load),boost:a.speed<145}
-}
-function legacyFlight(o:VisibleObservation,skill:Pilot,dance:boolean,gesture:number):Action{
+function classicPilot(o:VisibleObservation,skill:Pilot,dance:boolean,gesture:number):Action{
   const {self:a,time:t,target:r}=o
   const novice=skill==='rookie'
   const phase=t+o.other.x*.00012+a.z*.0005+6.22*a.style
@@ -194,7 +169,7 @@ function legacyFlight(o:VisibleObservation,skill:Pilot,dance:boolean,gesture:num
     }
   }
   // Break long, symmetric circles with a change in height and speed.
-  if(!a.realistic&&!novice && ((a.hitAge>3.5 && o.other.hitAge>3.5 && t>6) || (r.range<420 && t>3) || (a.life<86 && rhythm%12.2<1.4)) && rhythm%6.1<1.85){
+  if(!novice && ((a.hitAge>3.5 && o.other.hitAge>3.5 && t>6) || (r.range<420 && t>3) || (a.life<86 && rhythm%12.2<1.4)) && rhythm%6.1<1.85){
     up=Math.sin(t*.68+a.z*.0008)*.94
     right*=.59
     boost=a.speed<175
@@ -203,7 +178,7 @@ function legacyFlight(o:VisibleObservation,skill:Pilot,dance:boolean,gesture:num
   // Otherwise two identical controllers can spend the match circling in sync.
   const period=novice?11.7:skill==='ace'?8.85:10.71
   const phrase=(t+a.style*period)%period
-  if((!a.realistic||novice)&&t>18&&a.hitAge>3.6&&o.other.hitAge>3.6&&phrase<(skill==='ace'?2.24:3.15)){
+  if(t>18&&a.hitAge>3.6&&o.other.hitAge>3.6&&phrase<(skill==='ace'?2.24:3.15)){
     const side=Math.sin(t*.31+6*a.style)>0?1:-1
     if(skill==='ace'){
       right=.56*side*Math.cos(phrase*1.81)
@@ -229,93 +204,19 @@ function legacyFlight(o:VisibleObservation,skill:Pilot,dance:boolean,gesture:num
     }
     right=clamp(right);up=clamp(up)
   }
-  // Don't orbit on a timer. A sustained turn without progress lets one
-  // pilot straighten out and trade height for separation. The lighter
-  // airframes keep the corner longer. Terrain and warnings still win.
-  const sprint=a.jet==='volt'
-  const arc=(sprint?1.75:a.jet==='wisp'?3.45:2.35)+a.style*1.8
-  // Near the boundary an inward leg is still safe. Requiring free room
-  // on all sides strands both pilots in a common circle against the rim.
-  const lane=o.edge>1550||o.edge>0&&a.x*a.vx+a.z*a.vz<-.48*EDGE*a.speed
-  // In a wide stalemate only one pilot opens the circle. The style
-  // belongs to the saved aircraft and survives swaps and replay forks.
-  const canBreak=a.realistic&&!novice&&!o.incoming&&lane
-  const sameWay=Math.sign(a.turnArc)*o.observed.arc
-  const lull=Math.min(a.hitAge,o.other.hitAge)
-  const split=a.jet==='falcon'&&a.style<.5&&t>22&&lull>14&&
-    r.range<3150&&sameWay>2.3&&Math.abs(r.right)>.38
-  // If neither arc unwinds, the other pilot reverses until the two
-  // paths separate. A fresh hit, a warning or the arena edge ends it.
-  const cut=canBreak&&a.jet==='falcon'&&a.style>.5&&t>24&&lull>17&&
-    r.range<3000&&sameWay>2.4&&Math.abs(a.turnArc)>2.4&&Math.abs(r.right)>.7
-  const stretch=canBreak&&
-    Math.abs(a.postBreakArc??a.turnArc)>arc&&a.straightTime<breakDuration(a)&&
-    (split||r.range<(sprint?1930:1610)&&Math.abs(r.right)>.56&&o.other.hitAge>2.2&&a.hitAge>1.2)
-  if(cut){
-    right=-Math.sign(a.turnArc)
-    up=clamp(((a.y<1550?.24:-.16)-a.pitch)*1.4,-.55,.72)
-    boost=a.speed<175
-  }else if(stretch){
-    const rise=a.y<1250||a.y<1880&&a.style>.49||a.y-o.terrainAhead<880
-    const target=rise?(.34+.32*a.style)*(1-.65*a.engine-.26*a.hull):-.26-.21*a.style
-    right=0
-    up=clamp((target-a.pitch)*1.65,-.68,.8)
-    boost=a.speed<(sprint?310:245)
-  }
   if(dance){
     right=(gesture<.27||gesture>.74?-1:1)*(skill==='ace'?1:.73)
     up=clamp((skill==='ace'?.74*Math.sin(phase*1.48):.33)-a.pitch*1.18)
   }
   const margin=a.map==='coast'?285:234+Math.max(0,-a.vy)*(a.map==='fjord'?1.72:1.28)+Math.max(0,a.speed-175)*.79
   if(a.map==='pillars'){
-    if(novice||!a.realistic){
-      const path=valleyPilot(a,right,up)
-      right=path.right;up=path.up
-    }
-  }else if (a.y<395 || o.clearance<(a.map==='coast'?205:margin) || a.y-o.terrainAhead<margin||o.obstacleAhead) up=1
-  if(a.realistic){
-    // The classic pilot assumes it can pitch out of a dive almost immediately.
-    // Budget for leveling the wings and arresting the actual descent instead.
-    const sink=Math.max(0,-a.vy)
-    const bankTime=Math.abs(a.bank)/maxRollRate(a)
-    const reserve=135+sink*(.85+bankTime+sink/74)
-    const gap=Math.min(o.clearance,a.y-o.terrainAhead)
-    if(a.map==='pillars'&&a.speed<172&&gap<reserve+320)boost=true
-    if(a.y>2500&&gap>reserve+270)up=clamp((-.28-a.pitch)*1.45,-.67,.8)
-    if(a.map!=='pillars'&&gap<reserve+130){
-      const urgency=clamp((reserve+130-gap)/240,0,1)
-      up=Math.max(up,urgency)
-      right*=1-.83*urgency
-      if(a.speed<145)boost=true
-    }
-    if(a.speed<125&&a.pitch>.26&&gap>reserve+200)up=Math.min(up,-.34)
-  }else if(a.y>2500&&(a.map==='coast'||a.y-o.terrainAhead>420))up=-.65
-  if(novice)return {right,up,thrust:r.range>1240?.32:Math.abs(r.right)>.9?-.3:0}
-  // At the lower roll rate, a pilot that only reacts to nose error keeps
-  // reversing too late. Use the cursor's path damping on clear-air turns.
-  // Leave terrain guidance in control near ridges, the ceiling and steep dives.
-  // A damaged airframe can hover around the old single speed threshold
-  // and switch between climb and recovery on every controller update.
-  const worn=a.realistic&&a.life<100
-  const room=Math.min(o.clearance,a.y-o.terrainAhead)
-  const recover=a.realistic&&room>580&&(a.speed<132||worn&&a.lowEnergy)
-  if(recover){
-    right=0;up=clamp((-.22-a.pitch)*1.65,-.75,.58);boost=true
-  }else if(a.realistic&&!cut&&!stretch&&o.clearance>=320&&a.y-o.terrainAhead>=245&&!o.obstacleAhead&&a.y<=2400&&Math.abs(a.pitch)<=1.05){
-    const corrected=aimRequest(a,right/2.7,up/3.1)
-    right=corrected.right
-    up=corrected.up
-  }
-  // Plan the valley after cursor correction, so the chosen safe bend is
-  // actually the one sent to the aircraft. Never start a flourish here.
-  if(a.realistic&&a.map==='pillars'){
     const path=valleyPilot(a,right,up)
     right=path.right;up=path.up
-  }
-  const climbOut=worn&&room<440&&a.speed<177
-  const roomToRoll=!a.realistic||!recover&&a.map!=='pillars'&&room>540+3*Math.max(0,-a.vy)
-  return {right,up,boost:boost||climbOut,thrust:stretch||recover||climbOut?1:r.range>1450?.16:a.speed<159?.62:-.21,
-    roll:roomToRoll&&a.hitAge<.09&&a.life>10&&Math.sin(t*2)>.1?(Math.sin(t*3)>0?1:-1):0}
+  }else if (a.y<395 || o.clearance<(a.map==='coast'?205:margin) || a.y-o.terrainAhead<margin||o.obstacleAhead) up=1
+  if(a.y>2500&&(a.map==='coast'||a.y-o.terrainAhead>420))up=-.65
+  if(novice)return {right,up,thrust:r.range>1240?.32:Math.abs(r.right)>.9?-.3:0}
+  return {right,up,boost,thrust:r.range>1450?.16:a.speed<159?.62:-.21,
+    roll:a.hitAge<.09&&a.life>10&&Math.sin(t*2)>.1?(Math.sin(t*3)>0?1:-1):0}
 }
 const num=(v:unknown)=>typeof v==='number'&&Number.isFinite(v)?clamp(v):0
 // Assist a descent only near the water or approaching rising ground. The
@@ -384,6 +285,14 @@ function airspace(a:Plane){
 }
 function fly(a:Plane,c:Action,free:boolean) {
   a.respawned=false
+  // Scalar notes travel with this seat's recording. They never modify
+  // the controls here. Live takeover and custom inputs clear them.
+  if(c.leg||a.leg){
+    a.leg=c.leg;a.legEnd=c.legEnd;a.legSide=c.legSide
+  }
+  if(c.lastTurn!==undefined||a.lastTurn!==undefined){
+    a.lastTurn=c.lastTurn;a.swapUntil=c.swapUntil
+  }
   const spec=fleet[a.jet]
   let right=num(c.right),up=num(c.up)
   const oldYaw=a.yaw,oldPitch=a.pitch,oldSpeed=a.speed
@@ -431,7 +340,7 @@ function fly(a:Plane,c:Action,free:boolean) {
       up=Math.max(up,protect)
     }
     advanceFlight(a,{right,up,direct,level,bank:num(c.bankKey),rudder:level?0:num(c.rudder),flip:num(c.roll),
-      cursorLimit:c.cursorLimit,skyTarget:!!c.skyTarget,drop,sweep},STEP)
+      cursorLimit:c.cursorLimit,skyTarget:!!c.skyTarget,drop,sweep,flaps:c.flaps},STEP)
   }else{
     const drive=thrust*44*spec.thrust+(185-22*a.engine-a.speed)*.34
     const accel=drive+(88*spec.power*(1-.32*a.engine)-drive)*a.surge

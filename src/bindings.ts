@@ -8,7 +8,7 @@ export const actions={
   powerUp:['增加油门','WheelUp',0],powerDown:['减少油门','WheelDown',0],
   boost:['加力','ShiftLeft',0],level:['回正','KeyZ',0],
   flipLeft:['一键左翻滚','ArrowLeft',0],flipRight:['一键右翻滚','ArrowRight',0],
-  expert:['切换专家操控','KeyX',0],
+  flaps:['收放机动襟翼','KeyF',0],expert:['切换专家操控','KeyX',0],
   fire:['机炮','Mouse0',1],zoom:['放大','Mouse2',1],
   missile:['发射导弹','Space',1],flare:['释放诱饵','KeyG',1],
   reload:['装填机炮','KeyB',1],follow:['辅助跟随','KeyR',1],
@@ -17,7 +17,7 @@ export const actions={
   cockpit:['座舱 / 追尾','Digit1',2],map:['双机全局视图','Digit2',3],
   rear:['看向机身','',2],recent:['回看 10 秒','KeyJ',2],
   hide:['隐藏界面','KeyH',2],photo:['拍摄画面','KeyK',2],
-  audio:['切换声音','KeyM',2],full:['全屏','KeyF',2],
+  audio:['切换声音','KeyM',2],full:['全屏','KeyN',2],
   pause:['暂停菜单','KeyP',2],
   play:['播放 / 暂停','Space',3],focus:['切换观察对象','Tab',3],
   watchCamera:['选择观战视角','KeyC',3],take:['接管战机','KeyT',3],
@@ -60,13 +60,27 @@ function conflict(map:Keymap,id:Binding){
     (scope===2||actions[other][2]===2||(scope===3)===(actions[other][2]===3)))
 }
 const valid=(map:Keymap)=>ids.every(id=>typeof map[id]==='string'&&accepts(id,map[id])&&!conflict(map,id))
-export const saveBindings=(map:Keymap)=>JSON.stringify({...map,layoutVersion:3})
+export const saveBindings=(map:Keymap)=>JSON.stringify({...map,layoutVersion:4})
 export function fromSaved(raw:string):Keymap{
   const base=defaults()
   if(!raw)return base
   try{
     const data=JSON.parse(raw)
     for(const id of ids)if(Object.hasOwn(data,id))base[id]=data[id]
+    if(!Object.hasOwn(data,'flaps')){
+      // Free the old default F only when a move won't displace an edit.
+      // An existing F or N assignment must survive a layout upgrade.
+      if(base.full==='KeyF'&&!ids.some(id=>id!=='full'&&base[id]==='KeyN'))base.full='KeyN'
+      const freeKey=(id:Binding)=>{
+        if(!conflict(base,id))return
+        for(const key of 'FNUOIYABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'){
+          base[id]=(key>='A'?'Key':'Digit')+key
+          if(!conflict(base,id))return
+        }
+      }
+      if(!Object.hasOwn(data,'full'))freeKey('full')
+      freeKey('flaps')
+    }
     if((data.layoutVersion??0)<3){
       // Upgrade defaults only. A previously customised T or V takes
       // precedence, even if it belongs to a different flight action.

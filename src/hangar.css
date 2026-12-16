@@ -66,7 +66,7 @@
 #lobby.noPreview #viewHelp{display:flex;right:var(--pad)}
 
 #lobby #hangarMusic{position:absolute;top:calc(var(--bar) + 33px);right:var(--pad);pointer-events:auto;
-  width:min(22em,90vw);font-size:clamp(13px,1vw,19px);z-index:3;color:#f1f6fa}
+  width:min(27em,90vw);font-size:clamp(13px,1vw,19px);z-index:3;color:#f1f6fa}
 #lobby.orbiting #hangarMusic{pointer-events:none}
 .deckLine,#deckSettings{border:1px solid #e6f2ff35;background:linear-gradient(110deg,#091624c9,#0a1625b5)}
 .deckLine{display:flex;align-items:center;padding:.26em .5em .26em .85em;border-left:2px solid #ff9b62}
@@ -80,33 +80,68 @@
 #openDeck small:after{content:"";width:.38em;height:.38em;border:solid currentColor;border-width:0 1px 1px 0;
   transform:translateY(-.12em) rotate(45deg)}
 #openDeck[aria-expanded=true] small:after{transform:translateY(.12em) rotate(225deg)}
-#openDeck b{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;font-weight:550;margin-top:.06em}
+#openDeck b{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;font-size:.94em;font-weight:550;margin-top:.06em}
 #lobby #deckPlay svg{fill:currentColor;stroke:none;width:1.6em;height:1.6em}
-#deckSettings{padding:1.15em;background:#0a1828f5;margin-top:4px;overflow:auto;max-height:calc(100vh - var(--bar) - 114px);
-  box-shadow:0 .85em 2.9em #0711225e;overscroll-behavior:contain}
+#deckSettings{margin-top:5px;padding:0 1.05em;background:linear-gradient(150deg,#1a2935fa,#0a141efc 80%);
+  box-shadow:0 .85em 2.9em #0711225e;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+  scrollbar-color:#c0d4e244 transparent;max-height:calc(100dvh - var(--bar) - 4.4em - 52px)}
+.deckZone{padding:.88em 0}
+.deckZone+.deckZone{border-top:var(--hair)}
+#deckSettings :is(.deckHeading,.deckVolume,.deckTrack,.deckActions,#battleSteps,#importedSongs>div){
+  display:flex;align-items:center;gap:.62em;min-width:0}
 #deckSettings label{font:500 1em/1.4 var(--sans);letter-spacing:.025em;color:#dde9f4}
-#deckSettings>label{display:block;font-weight:600;color:#f4f7fc;letter-spacing:.045em}
-#deckSettings small{color:#b8cbd6;letter-spacing:0;font-weight:400;margin-left:.6em}
-#deckSettings select{display:block;width:100%;padding:.52em .45em;margin:.54em 0 .5em;color:#f2f6fe;
-  background:#203344;border:1px solid #dbe7ff42;font:inherit}
-#deckSettings>div{display:flex;align-items:center;justify-content:space-between;gap:.5em;min-height:2.14em}
-#deckSettings div+label{margin-top:1em;border-top:var(--hair);padding-top:1em}
-#deckSettings input{accent-color:#ff9a62;cursor:pointer;margin:0}
-#deckSettings input[type=range]{width:63%}
-#deckSettings input[type=checkbox]{width:1.08em;height:1.08em}
-#deckSettings output{font-family:var(--digits);color:#d9e9f6;letter-spacing:0}
-#deckSettings p{font-size:.88em;color:#aebfcc;margin:.9em 0 0;line-height:1.5}
+#deckSettings .deckHeading{justify-content:space-between}
+#deckSettings .deckHeading label{font-weight:600;color:#f4f7fc;letter-spacing:.045em;flex:none}
+#deckSettings small,#pickPosition,#deckSettings summary{font-size:.86em;letter-spacing:0;color:#b4c6d4}
+#deckSettings small,#importedSongs span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#deckSettings select{display:block;width:100%;min-width:0;text-overflow:ellipsis;padding:.48em .5em;margin:.48em 0 0;
+  border-radius:3px;color:#f5f8fb;background:#223441;border:1px solid #dbe7ff42;font:inherit}
+#deckSettings select:hover{border-color:#ffb98799}
+#deckSettings :is(.deckVolume,.deckTrack,.deckOrder){margin-top:.55em}
+#deckSettings :is(.deckVolume label,.deckOrder){font-size:.91em}
+#deckSettings input{accent-color:#ff995f;cursor:pointer;margin:0}
+#deckSettings input[type=range]{min-width:0;flex:1}
+#deckSettings .deckOrder{display:inline-flex;gap:.5em;align-items:center;cursor:pointer}
+#deckSettings input[type=checkbox]{width:1.12em;height:1.12em}
+#deckSettings output,#pickPosition,#songSize{font-family:var(--digits);font-variant-numeric:tabular-nums;letter-spacing:0}
+#deckSettings output{color:#f4e3d9;text-align:right;width:3em}
+#deckSettings .deckTrack{gap:.4em}
+#battleMeta{flex:1}
+#deckSettings #battleSteps{gap:.08em;flex:none}
+#lobby #battleSteps button{width:1.75em;height:1.94em;background:#e9f8ff0c;border-radius:3px}
+#lobby #battleSteps svg{width:1.04em}
+#lobby #battleSteps button:hover{background:#e9f8ff1f}
+#pickPosition{min-width:3.34em;text-align:center;white-space:nowrap}
+#lobby #musicPreview,#lobby #importedSongs button{padding:.42em .28em;font-size:.91em;letter-spacing:0;color:#ffb888}
+#lobby #musicPreview:hover,#lobby #importedSongs button:hover{color:#ffe4cf}
+#lobby #musicPreview[aria-pressed=true]{background:#ff98591c;box-shadow:inset 0 -2px #ff995f}
+#lobby .deckActions button{border:var(--hair);border-radius:3px;min-height:2.6em;font-size:.94em;flex:1;letter-spacing:.01em}
+#lobby .deckActions #addMusic{flex:1.24;gap:.33em;background:#ff985915;color:#ffc49e;border-color:#ffac7447}
+#lobby #addMusic svg{width:1.1em;height:1.1em;stroke-width:2}
+#lobby .deckActions button:not(:disabled):hover,#lobby .deckActions #addMusic:not(:disabled):hover{border-color:#ffad77b3;background:#ffb7811f}
+#deckSettings p{font-size:.86em;color:#b4c6d4;margin:.52em 0 0;line-height:1.55;overflow-wrap:anywhere}
+#deckSettings #deckNote,#deckSettings #removePrompt{color:#ffd1b3}
+#deckSettings summary{cursor:pointer;padding:.88em 0 .1em}
+#deckSettings summary:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+#deckSettings summary:hover{color:white}
+#songSize{float:right}
+#deckSettings #importedSongs>div{justify-content:space-between;border-top:var(--hair);min-height:2.48em}
+#importedSongs:not(:empty){margin-top:.7em}
+#importedSongs span{font-size:.93em}
+#confirmMusic{background:#ff89630b;padding:.25em .74em .7em;border:1px solid #ff98684d;border-radius:3px}
+#confirmMusic .deckActions{margin-top:.72em}
+#lobby #removeCopy{color:#ffb18b}
 @media(max-aspect-ratio:11/10){
   #lobby #hangarMusic{top:calc(var(--bar) + 24px)}
-  #deckSettings{padding:.74em .95em;max-height:max(182px,calc(49vh - var(--bar) - 88px))}
-  #deckSettings div+label{margin-top:.52em;padding-top:.52em}
-  #deckSettings select{margin:.32em 0;padding:.38em}
-  #deckSettings p{margin-top:.5em}
+  #deckSettings{padding:0 .95em}
 }
-@media(max-height:520px){
+@media(max-height:650px),(max-width:490px){
   #lobby #hangarMusic{top:calc(var(--bar) + 23px)}
   #lobby #openDeck{height:3.05em}
-  #deckSettings{max-height:calc(100vh - var(--bar) - 84px)}
+  #deckSettings{max-height:calc(100dvh - var(--bar) - 4em - 36px)}
+  .deckZone{padding:.69em 0}
+  #deckSettings select{margin-top:.32em;padding:.4em}
+  #deckSettings :is(.deckVolume,.deckTrack,.deckOrder){margin-top:.39em}
 }
 /* One editor serves the lobby and both seats. */
 .prepHead h2{margin:0;font-size:1.32em;letter-spacing:.08em;font-weight:600}

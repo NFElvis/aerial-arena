@@ -30,8 +30,8 @@
 #panel input[type=checkbox]:checked:before{transform:translateX(16px)}
 #panel input:disabled{opacity:.53;cursor:default}
 #panel input[type=range]{max-width:40%;accent-color:var(--hot)}
-#panel #keySettings svg:first-child,#panel #musicOpen svg:first-child,#rideValue,#musicPreview,#musicLibrary #musicStatus,#panel #soundtrackPicks summary span{color:#ffb188}
-#panel #keySummary,#musicSummary,.musicTop span,#musicDuration{color:#bcc9d2}
+#panel #keySettings svg:first-child,#rideValue{color:#ffb188}
+#panel #keySummary{color:#bcc9d2}
 #panel:has(#settings:not([hidden])){width:min(590px,94vw)}
 .settingTabs{margin:0 0 1.05em}
 .settingTabs button{min-height:43px;font-size:15px}
@@ -55,8 +55,8 @@
   .piloting label{padding:8px 10px}
   .piloting small{margin-top:2px}
 }
-#panel :is(.musicFiles,#voiceOptions){background:#090f1663;border-color:#fff2;border-radius:3px}
-#panel :is(#bindGroups button,#bindList button,#bindList kbd,#bindStatus,#alertHint,#alertSamples button,#alertSamples button:disabled,#bindHelp,#soundtrackPicks a){color:#d6dfe5}
+#panel #voiceOptions{background:#090f1663;border-color:#fff2;border-radius:3px}
+#panel :is(#bindGroups button,#bindList button,#bindList kbd,#bindStatus,#alertHint,#alertSamples button,#alertSamples button:disabled,#bindHelp){color:#d6dfe5}
 #panel #bindGroups [aria-pressed=true]{color:#fff;border-color:var(--hot);background:#ffffff08}
 #panel #bindFoot{background:#111a21}
 #panel #bindList kbd{background:#070d12}

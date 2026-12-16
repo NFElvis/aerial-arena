@@ -54,14 +54,14 @@ const faults:Record<keyof typeof faultTitles,Component|null>={
   intact:null,leftWing:'port',rightWing:'starboard',powerLoss:'engine',tailLoss:'tail',hullLoss:'hull'
 }
 const routeTitles={...faultTitles,tour:'低空试飞',skim:'超低空',cloud:'穿云试飞',speed:'高速试飞',handling:'操控对照',
-  pedals:'座舱 · 脚蹬联动',
+  pedals:'座舱 · 脚蹬联动',flaps:'隼影 · 襟翼取舍',
   handoff:'隼影 · 键鼠交接',clock:'隼影 · 下半圈转向',diagonal:'隼影 · 高速斜拉',
   tracking:'隼影 · 鼠标试飞',power:'隼影 · 满油门试飞',ridge:'隼影 · 雪峰试飞',bank:'隼影 · 连续转向',survey:'高空俯冲',edge:'高速回场',boundary:'隼影 · 空域边界',loop:'垂直回环'}
 export type FlightRoute=keyof typeof routeTitles
 export function flightRoute(input?:string|null):FlightRoute{
   return input&&Object.hasOwn(routeTitles,input)?input as FlightRoute:'tour'
 }
-function itinerary(frames:Match[],route:FlightRoute,chapters:number[]){
+function itinerary(frames:Match[],route:FlightRoute,chapters:number[],comparison?:string[]){
   const [keys,labels]=Object.hasOwn(faults,route)
     ?[['start','boost','bank','pull'],['平飞','加力','滚转','拉起']]
     :route==='boundary'
@@ -74,6 +74,8 @@ function itinerary(frames:Match[],route:FlightRoute,chapters:number[]){
     ?[['high','drop','recover'],['高空','俯冲','改平']]
     :route==='ridge'
     ?[['start','rise','pass','level'],['对准雪峰','低空辅助','越过山脊','收稳']]
+    :route==='flaps'
+    ?[['start','turn','half','cost'],['入弯','前两秒','半圈','持续掉速']]
     :route==='power'
     ?[['eight','reverse','pull','stop'],['高速跟踪','连续反打','大坡度转弯','松手收稳']]
     :route==='handoff'
@@ -95,7 +97,7 @@ function itinerary(frames:Match[],route:FlightRoute,chapters:number[]){
     :route==='cloud'
       ?[['boost','cloud','climb','turn'],['加力','穿云','出云','急转']]
       :[['light','sea','bridge','roll'],routeNames[frames[0].p[0].map]]
-  return {frames,route,title:routeTitles[route],keys,labels,chapters,high:route==='cloud',skim:route==='skim'}
+  return {frames,route,title:routeTitles[route],keys,labels,chapters,comparison,high:route==='cloud',skim:route==='skim'}
 }
 function line(gates:number[][],z:number,k:number){
   const i=gates.findIndex(p=>p[0]<=z)
@@ -313,6 +315,34 @@ function gestureTour(route:'handoff'|'clock'|'diagonal'){
 
 // One short flight through the same controls as the full-power benchmarks.
 // Only the initial trim is authored. Every frame can become live practice.
+// Two independent mouse sweeps. Only the flight with flaps deployed goes
+// into the replay. Taking over drops the comparison immediately.
+function flapTour(){
+  const runs=[true,false].map(flaps=>{
+    const s=create(true,0,{map:'coast',physics:'realistic',blue:{jet:'falcon'}})
+    const a=s.p[0],c=new FlightControls()
+    Object.assign(a,{x:0,y:1000,z:1370,yaw:0,speed:540/3.6,throttle:1,lever:1})
+    c.lever=1
+    trimStart(a)
+    let turn=0
+    return {s,a,advance(){
+      const before=Math.atan2(a.vx,-a.vz)
+      c.pointer(a,60,0,720,1,0,false,true,1280)
+      step(s,[{...c.steer(a,false,[0,0]),flaps},{}])
+      turn+=angle(Math.atan2(a.vx,-a.vz)-before)*180/Math.PI
+      return turn
+    }}
+  })
+  const [open,closed]=runs
+  const frames=[clone(open.s)],comparison=['同速入弯  ·  对比收起襟翼']
+  for(let i=0;i<14*HZ;i++){
+    const delta=open.advance()-closed.advance()
+    const diff=Math.round((open.a.speed-closed.a.speed)*3.6)
+    comparison.push('比收起时'+(delta>=0?'多转 ':'少转 ')+Math.abs(delta).toFixed(1)+'°  ·  '+(diff>0?'+':'')+diff+' km/h')
+    frames.push(clone(open.s))
+  }
+  return itinerary(frames,'flaps',[0,2*HZ,6*HZ,11*HZ],comparison)
+}
 function powerTour(){
   const s=create(true,92,{map:'coast',physics:'realistic',blue:{jet:'falcon'}})
   const a=s.p[0],controls=new FlightControls()
@@ -512,6 +542,7 @@ function pedalTour(config:Selection){
 }
 
 export function flyTour(route:FlightRoute,config:Selection){
+  if(route==='flaps')return flapTour()
   if(route==='pedals')return pedalTour(config)
   if(route==='boundary')return boundaryTour()
   if(route==='ridge')return ridgeTour()

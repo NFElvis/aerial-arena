@@ -52,7 +52,7 @@
 
 从 Dot 分支的本地文件存储和播放组件接入，解开它们对自动作曲模块的依赖。选择曲目和导入都不会直接播放，循环需主动打开。默认曲目音量 32%。浏览器用独立端口测试空白音频导入、损坏文件、重复文件、刷新恢复、取消移除、确认移除和内置曲保留。播放调度、暂停和音量变化用模拟设备测试，未监听扬声器。
 
-[内置历史录音来源](../../assets/archive-music/README.md)记录《女武神的骑行》的 1921 年演奏版本。原声推荐区收录八个曲目页链接，未内嵌这些商业游戏的录音。选择依据包括[万代南梦宫对《Zero》的访谈](https://www.bandainamcostudios.com/creator-interviews/12397)、[皇牌空战玩家讨论](https://www.reddit.com/r/acecombat/comments/1wo6c09/what_would_you_say_is_your_top_ten_soundtracks/)、[僚机计划玩家讨论](https://www.reddit.com/r/Project_Wingman/comments/1xg1ajr/if_you_had_to_choose_one_soundtrack_from_project/)和[战争雷霆官方论坛](https://forum.warthunder.com/t/quick-question-what-is-your-favorite-soundtrack/242947)。这些讨论没有统一的抽样或排名标准。小 D 的三首程序配乐未生成、未试听、未打包。
+[内置历史录音来源](https://github.com/NFElvis/aerial-arena/blob/85a424e6aa3f09a84b74f8cef0fa4419bf598c33/assets/archive-music/README.md)记录《女武神的骑行》的 1921 年演奏版本。原声推荐区收录八个曲目页链接，未内嵌这些商业游戏的录音。选择依据包括[万代南梦宫对《Zero》的访谈](https://www.bandainamcostudios.com/creator-interviews/12397)、[皇牌空战玩家讨论](https://www.reddit.com/r/acecombat/comments/1wo6c09/what_would_you_say_is_your_top_ten_soundtracks/)、[僚机计划玩家讨论](https://www.reddit.com/r/Project_Wingman/comments/1xg1ajr/if_you_had_to_choose_one_soundtrack_from_project/)和[战争雷霆官方论坛](https://forum.warthunder.com/t/quick-question-what-is-your-favorite-soundtrack/242947)。这些讨论没有统一的抽样或排名标准。小 D 的三首程序配乐未生成、未试听、未打包。
 
 类型检查、298 项自动测试、构建及 12 项离线音频检查通过。内存解码历史录音为 257.88 秒。游戏单文件约 9.20 MiB。
 

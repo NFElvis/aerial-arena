@@ -1,6 +1,9 @@
 import {peaks} from './pillars.ts'
 import type {Arena} from './catalog.ts'
 
+// The snow ridges and their overlying cloud banks follow the same inlet.
+export const fjordAxis=(z:number)=>530*Math.sin(z*.00052+.5)
+
 // [centre X, centre Z, half width, half length, relief, seed, profile].
 // The re-entrant channel in each course is free of scenery at both starts.
 export function regions(coast:number[][]):Record<Arena,number[][]>{
@@ -15,7 +18,7 @@ export function regions(coast:number[][]):Record<Arena,number[][]>{
     }
     for(let j=0;j<7;j++){
       const z=(j-3)*2320
-      fjord.push([side*(2440+430*Math.cos(4*j+side))+530*Math.sin(z*.00052+.5),
+      fjord.push([side*(2440+430*Math.cos(4*j+side))+fjordAxis(z),
         z,1830,2400,1530+420*Math.cos(j*3.8+side),44+j*4+side,2])
       fjord.push([side*6050,z,3400,4100,2120+380*Math.sin(j*2),160+j+side,2])
       fjord.push([side*10800,z,3710,4800,2720,100+j+side,2])

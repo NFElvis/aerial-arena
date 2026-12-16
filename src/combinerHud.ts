@@ -1,5 +1,6 @@
 import type {View} from './view.ts'
 import {clamp,toDeg,type Plane} from './core.ts'
+import {flapLabel} from './flaps.ts'
 import {headingOf,pitchMarks,presetLabel,throttlePercent} from './flightInstruments.ts'
 import {label,phosphor,amber,skyBlue,stroke,segment,polygon,type Layout,type Context} from './hudCanvas.ts'
 import type {Point} from './flightLabels.ts'
@@ -137,6 +138,8 @@ export function combinerReadout(g:Context,a:Plane,seat:SeatLayout,origin:Point,s
     const n=(a.normalG>0?'+':'')+a.normalG.toFixed(1)+' G'
     label(g,n,0,46,small+1,stressed?amber:phosphor,'center',true)
   }
+  const flaps=speed&&flapLabel(a)
+  if(flaps)label(g,flaps,0,66,small,skyBlue,'center',false,true,80)
   if(!speed&&a.realistic&&Math.abs(a.alpha)>.18)
     label(g,'迎角 '+(a.alpha*toDeg).toFixed(1)+'°',0,46,small,amber,'center',false,true,68)
   g.restore()

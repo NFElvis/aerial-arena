@@ -8,6 +8,7 @@
 *.pdf binary
 *.wav binary
 *.mp3 binary
+*.flac binary
 *.ogg binary
 *.wasm binary
 *.glb binary

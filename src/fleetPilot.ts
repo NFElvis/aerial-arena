@@ -1,0 +1,301 @@
+import {aimRequest,maxRollRate} from './aero.ts'
+import {EDGE,clamp,angle,relative,type VisibleObservation,type Observation,type Action,type Pilot} from './core.ts'
+import {handling,type BuiltinPilot as Level} from './pilotProfile.ts'
+import {valleyPilot} from './valley.ts'
+
+export type PilotMemory={leg?:'open'|'reverse'|'settle'|'pass'|'search',legEnd?:number,legSide?:number,
+  lastTurn?:number,swapUntil?:number}
+
+// Steering only. All three pilots see the same snapshot, have the same
+// decision clock and move through the normal, limited flight controls.
+const styles={
+  rookie:{look:.48,respond:.5,pull:.85,corner:158,cruise:199,brake:.42,pass:1.72,focus:.31,limit:.63,width:175,
+    open:.8,swap:.34,tilt:.18,join:.42},
+  hunter:{look:.54,respond:.74,pull:.96,corner:165,cruise:212,brake:.74,pass:1.86,focus:.42,limit:.75,width:340,
+    open:.5,swap:.27,tilt:.29,join:.34},
+  ace:{look:.62,respond:.98,pull:1,corner:159,cruise:216,brake:1,pass:1.52,focus:.66,limit:.93,width:485,
+    open:.6,swap:.24,tilt:.42,join:.28}
+}
+
+// Closest point on a short segment of relative motion. The head-on case
+// favours the pilot's own right, so two mirrored seats choose distinct lanes.
+function passing(o:VisibleObservation,horizon:number,alignment:number){
+  const {self:a,other:b,target:r}=o
+  if(r.range>1480)return 0
+  const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z
+  const vx=b.vx-a.vx,vy=b.vy-a.vy,vz=b.vz-a.vz
+  const t=-(dx*vx+dy*vy+dz*vz)/Math.max(1,vx*vx+vy*vy+vz*vz)
+  if(t<=0)return 0
+  const passingNow=a.leg==='pass'&&(a.legEnd??0)>o.time
+  if(passingNow&&r.range<230&&alignment>.15&&a.legSide)return a.legSide
+  if(t>horizon)return 0
+  const x=dx+t*vx,y=dy+t*vy,z=dz+t*vz
+  const room=x*x+y*y+z*z
+  if(room>52*52)return 0
+  // On nearly parallel paths each pilot's own right can be the other
+  // pilot's right as well. Use a shared horizontal axis and opposite
+  // relative displacements, keeping the decision symmetric under a swap.
+  if(alignment>.15&&r.range<360){
+    const u=a.vx+b.vx,v=a.vz+b.vz
+    const side=dz*u-dx*v
+    return -Math.sign(Math.abs(side)>3*Math.hypot(u,v)?side:dx*u+dz*v)||1
+  }
+  const side=x*Math.cos(a.yaw)-z*Math.sin(a.yaw)
+  return Math.abs(side)<8?1:-Math.sign(side)
+}
+
+function steer(o:VisibleObservation,skill:Level,alignment:number,settling:boolean){
+  const {self:a,other:b,target:r}=o,p=styles[skill]
+  const behind=Math.abs(r.right)>2.48
+  // Once the other aircraft crosses the back seam, a small change from
+  // +179 to -179 must not trigger another complete roll reversal.
+  const committed=Math.abs(a.turn)>.37?a.turn:Math.abs(a.bank)>.63?-Math.sin(a.bank):0
+  const h=handling[a.jet]
+  const d=(p.look+h.look)*clamp((r.range-80)/380,.14,1)
+  // Vary the approach through a broad lane. Blend the offset out with
+  // distance so a new contact never causes a scripted snap back to centre.
+  const lane=clamp((r.range-1590)/3020,0,1)*clamp(-alignment*1.7,0,1)
+  const width=p.width*lane*lane*(3-2*lane)
+  const bend=Math.cos(a.style*Math.PI*2)*width
+  const rise=(.57*a.style-.12)*width
+  const next=Math.abs(r.right)>1.02?r:relative(a,{
+    x:b.x+b.vx*d+bend*Math.cos(a.yaw),y:b.y+b.vy*d+rise,z:b.z+b.vz*d-bend*Math.sin(a.yaw)
+  })
+  const x=behind&&committed?Math.sign(committed)*2.6:next.right
+  let y=next.up
+  // Night Owl varies the vertical plane on a fast crossing, using
+  // speed in hand. The two flatter styles keep their earlier line.
+  if(skill==='ace'&&Math.abs(x)<1.02&&a.y<2250){
+    const height=clamp((a.speed-155)/46,0,1)*clamp(-alignment,0,1)
+    const blend=clamp((r.range-900)/1450,0,1)*clamp((4900-r.range)/1500,0,1)
+    y+=.151*height*blend*(1-.65*a.engine)
+  }
+  // With the other aircraft behind, level the path while coming around
+  // instead of copying its momentary vertical displacement.
+  if(Math.abs(x)>1.12)y=clamp((b.y-a.y)*.00046,-.2,.25)-a.pitch
+  const req=aimRequest(a,clamp(x,-.83,.83),clamp(y,-.32,.36))
+  const pull=settling?.99:p.pull
+  // Filter small corrections at the pilot's decision rate. Feeding raw
+  // roll rate back as opposite stick makes fast wings rock at 5 Hz.
+  const delta=req.right*pull-a.turn
+  const trim=clamp(1-Math.abs(delta)/.82,0,1)*clamp(1-Math.abs(x)/.78,0,1)
+  const response=Math.min(1,p.respond+h.response+(settling?.24:0))*(1-(.26+.4*h.agility+.1*h.carry)*trim)
+  const right=clamp(a.turn+delta*response)
+  const up=clamp(req.up*pull,-.75,.86)
+  return {right,up,x,y}
+}
+
+function changeCourse(o:VisibleObservation,alignment:number,lull:number,skill:Level){
+  const {self:a,other:b,time:t,target:r}=o,abs=Math.abs(r.right)
+  const h=handling[a.jet]
+  const arc=a.postBreakArc??a.turnArc
+  const same=Math.sign(a.turnArc)*o.observed.arc
+  const lane=o.edge>1550||o.edge>0&&a.x*a.vx+a.z*a.vz<-.48*EDGE*a.speed
+  const stale=lane&&!o.incoming&&t>18&&lull>10+h.breakAfter&&abs>.54&&r.range<3050&&same>2.24
+  const faster=b.speed>206&&b.speed>a.speed+13&&same>1.84&&Math.abs(arc)>3.25
+  const trapped=abs>1.5&&Math.abs(arc)>3.9&&r.range<1480&&lull>6&&lane&&!o.incoming
+  // Parallel, very close flights can alternate left and right forever
+  // with little net arc. Step out of that weave as well as a whole circle.
+  // The slower rookie can take several seconds to settle the bank. A
+  // short leg here causes repeated re-entry into the same parallel weave.
+  const weave=lane&&lull>7&&abs>1.98&&alignment>.33&&r.range<(skill==='rookie'?620:420)&&!o.incoming
+  // Detect a recent shared curve even with a stale or saturated total
+  // arc. A reversal naturally cancels the history and releases the pilot.
+  const shared=Math.sign(a.recentTurn)*o.observed.recent
+  const unwind=lane&&!o.incoming&&t>22&&lull>10+h.breakAfter+4*a.style&&r.range<2250&&
+    Math.abs(a.recentTurn)>1.72&&shared>1.53
+  const extend=h.sprint>.5&&a.straightTime<4.75&&(a.speed<165||o.edge<1550)&&(stale||unwind||trapped)
+  const hold=skill==='rookie'&&a.style>.5&&lull<13
+  const reverse=!hold&&!weave&&!extend&&(unwind||trapped||stale&&a.style>.5-.3*h.agility&&lull>16+h.breakAfter&&Math.abs(arc)>2.38)
+  const lagging=lane&&!o.incoming&&lull>9&&t>20&&faster&&r.range<1920
+  const widen=weave||!hold&&(extend||!reverse&&a.straightTime<3.2+.93*a.style&&
+    (lagging||stale&&a.style<.5&&Math.abs(arc)>2.35+1.8*a.style))
+  return {widen,reverse,unwind,lane,weave}
+}
+
+// A decision lasts long enough to roll in, then yields to a short rejoin.
+// Durations are measured in simulation time. Higher-priority inputs can
+// discard the leg on any decision tick, including the one that started it.
+function route(o:VisibleObservation,skill:Level,alignment:number,lull:number):PilotMemory{
+  const {self:a,time:t,target:r}=o,h=handling[a.jet],p=styles[skill]
+  const {widen,reverse,unwind,lane,weave}=changeCourse(o,alignment,lull,skill)
+  if(!lane||o.incoming||lull<2||a.returnTurn||a.returnDive)return {}
+  if(a.leg&&a.leg!=='pass'&&a.leg!=='search'&&t<(a.legEnd??0))
+    return {leg:a.leg,legSide:a.legSide,legEnd:a.legEnd}
+  // Separate a matched pair even when the net curvature stays small.
+  // The leading plane gets space. The following one keeps a smooth turn.
+  const matched=Math.min(lull,o.closeTime)>7.5&&alignment>.35&&Math.abs(r.right)>1.8
+  if(!widen&&!reverse&&!matched){
+    if(a.leg==='open'||a.leg==='reverse')return {leg:'settle',legEnd:t+p.join}
+    return {}
+  }
+  const right=-Math.sign(unwind?a.recentTurn:a.turnArc)
+  const open=widen||matched||!right
+  const delay=.34*h.swapTime+.24*a.wing
+  const seconds=open?p.open+.3*h.sprint+.16*h.carry+(weave?.16:0):p.swap+delay
+  const leg=open?'open':'reverse'
+  return {leg,legSide:open?0:right,legEnd:a.leg===leg?a.legEnd:t+seconds}
+}
+
+// This input type deliberately excludes any live rival motion. The last
+// seen point expires normally. Once level, fly a short leg instead of
+// toggling back into the same turn as soon as the rolling average decays.
+export function searchFlight(o:Extract<Observation,{visible:false}>,pilot:Pilot):Action{
+  const a=o.self,point=o.lastSeen,h=handling[a.jet]
+  const skill=pilot==='rookie'||pilot==='ace'?pilot:'hunter'
+  const forest=a.map==='pillars'
+  const side=forest?(a.realistic?(a.style-.5)*.98:.12+.38*a.style):0
+  const home={x:a.z*side,y:forest?1780:1250,z:-a.x*side}
+  const near=point&&Math.hypot(point.x-a.x,point.z-a.z)<410
+  const dest=point&&!near&&o.edge>1050?point:home
+  const bearing=relative(a,dest).right
+  let right=Math.abs(bearing)>2.7&&Math.abs(a.turn)>.45?Math.sign(a.turn):clamp(bearing*1.6,-.83,.83)
+  const memory:PilotMemory={}
+  const hold=a.leg==='search'&&o.time<(a.legEnd??0)
+  if(a.realistic&&o.edge>1550&&Math.abs(bearing)>.42&&
+    (hold||Math.abs(a.recentTurn)>1.65&&a.recentTurn*right>0)){
+    right=0
+    memory.leg='search'
+    memory.legEnd=hold?a.legEnd:o.time+1.25+h.rollIn+1.15*a.style
+  }
+  const lift=a.realistic&&forest&&dest===home?(skill==='ace'?260:skill==='rookie'?-100:60):0
+  const height=clamp(dest.y+130+lift,1150,a.realistic?2180:1920)
+  let up=clamp((height-a.y)*.0015-1.65*a.pitch,-.4,.56)
+  if(forest){
+    const route=valleyPilot(a,right,up)
+    right=route.right;up=route.up
+  }else if(o.obstacleAhead||Math.min(o.clearance,a.y-o.terrainAhead)<345+Math.max(0,-a.vy)*1.8){
+    right*=.1;up=1
+  }
+  const speed=a.realistic?styles[skill].cruise+h.cruise:204
+  return {right,up,thrust:clamp(.18+(speed-a.speed)*.022+.37*a.load),boost:a.speed<145,...memory}
+}
+
+// Choose a route from current motion, not elapsed time modulo a pattern.
+// turnArc, straightTime and postBreakArc are recorded in the replay.
+export function fleetFlight(o:VisibleObservation,skill:Level,dance:boolean,gesture:number){
+  const {self:a,other:b,time:t,target:r}=o,p=styles[skill]
+  const h=handling[a.jet]
+  const slow=skill==='rookie'?clamp((t-15)/5,0,1):0
+  const corner=p.corner+h.corner-slow*(30*a.style-7+h.sprint),cruise=p.cruise+h.cruise-slow*(36*a.style+3)
+  const abs=Math.abs(r.right),sink=Math.max(0,-a.vy)
+  const gap=Math.min(o.clearance,a.y-o.terrainAhead)
+  const reserve=148+sink*(.86+Math.abs(a.bank)/maxRollRate(a)+sink/72)
+  const clear=gap>reserve+270
+  const alignment=(a.vx*b.vx+a.vz*b.vz)/Math.max(1,a.speed*b.speed)
+  const closing=((a.vx-b.vx)*(b.x-a.x)+(a.vz-b.vz)*(b.z-a.z)+(a.vy-b.vy)*(b.y-a.y))/Math.max(1,r.range)
+  const away=clamp((r.range-970)/1380,0,1)
+  const catchUp=clamp((b.speed-cruise)*.86,0,87)*clamp(alignment+.22,0,1)
+  const ahead=clamp(1-abs/.97,0,1)
+  // Sprint while separated. Once committed to a bend, let the airframe
+  // spend that speed instead of running wide to maintain its cruise pace.
+  const bend=clamp((abs-.24)/.88,0,1)*(1-away)
+  let goal=corner+(cruise-corner)*away+catchUp*ahead-5*h.sprint*bend
+  // Match the pace of a parallel flight. Merely selecting a corner speed
+  // for both pilots can fix the gap indefinitely, even on a straight leg.
+  if(alignment>.4&&abs<.84&&r.range>370)
+    goal=Math.max(goal,Math.min(287,b.speed+Math.min(52,(r.range-370)*.11)))
+  if(r.range<810&&alignment>.4&&abs<1&&closing>0)
+    goal-=Math.min(38,closing*.53)*p.brake*(1-r.range/850)
+  const lull=Math.min(a.hitAge,b.hitAge)
+  // Extra room only for very fast crossings. An equally long buffer
+  // while both are slow would make them peel off on every encounter.
+  const buffer=skill==='rookie'?.34*(a.style-.5)+.24*clamp((closing-395)/95,0,1):0
+  const escape=passing(o,p.pass+buffer+h.pass+.45*a.wing*h.pass,alignment)
+  const recover=(a.lowEnergy||h.sprint>.5&&a.speed<135&&a.speedRate<-7)&&(clear||gap>reserve+158)
+  const floor=reserve+148+Math.max(0,a.speed-185)*.67
+  const hazard=gap<floor||a.y<400||!!o.obstacleAhead
+  const memory:PilotMemory=escape?{leg:'pass',legSide:escape,legEnd:t+.38}:
+    recover||dance?{}:route(o,skill,alignment,lull)
+  const widen=memory.leg==='open',reverse=memory.leg==='reverse'
+  const practice=skill==='rookie'&&t>20&&lull>3
+  const track=steer(o,skill,alignment,practice)
+  let {right,up}=track
+  const focus=p.focus+(practice?.19:0)
+  // Fine corrections hold a relative error between decisions. They share
+  // the cursor controller but carry no path across a fixed point in the sky.
+  // Stop them whenever another route or a terrain correction has priority.
+  const settled=skill==='ace'||skill==='hunter'&&abs<.26||alignment>-.3||lull>11&&t>23||practice
+  let fine=settled&&!escape&&!widen&&!reverse&&!recover&&!dance&&
+    clear&&a.y>=440&&a.y<2400&&o.edge>1050&&!o.obstacleAhead&&abs<focus&&Math.abs(track.y)<.42
+  if(widen||reverse){
+    right=memory.legSide??0
+    const rise=a.y<1320||a.y-o.terrainAhead<840
+    up=clamp(((rise?p.tilt:-p.tilt*.84)-a.pitch)*1.5,-.55,.68)
+    goal=215+5*h.sprint-slow*(14+18*a.style)
+    // Give a straight separation leg enough pace to clear the other path.
+    if(widen&&r.range<420)goal=Math.max(205,goal)
+  }
+  if(dance){
+    right=(gesture<.27||gesture>.74?-1:1)*(skill==='ace'?1:.73)
+    up=clamp((skill==='ace'?.74*Math.sin((t+b.x*.00012+a.z*.0005+6.22*a.style)*1.48):.33)-a.pitch*1.18)
+  }
+  if(recover){
+    right*=.14;up=clamp((-.17-a.pitch)*1.48,-.66,.48)
+    goal=193
+  }
+  if(escape){
+    right=escape
+    up=clamp((alignment>.15&&escape<0&&clear?-.28:.23)-a.pitch*1.3,-.48,.73)
+  }
+  if(o.edge<1050&&(a.x*a.vx+a.z*a.vz)>0&&!escape){
+    const home=angle(a.yaw-Math.atan2(a.x,a.z))
+    right=clamp(home*1.55)
+    goal=corner
+  }
+  if(a.y>2520&&clear)up=clamp((-.27-a.pitch)*1.54,-.69,.78)
+  let diverted=false
+  const weak=a.lowEnergy&&(a.engine>.5||a.speed<114)
+  // At a fjord wall a straight climb can put both pilots above the
+  // ceiling. Look for a bend before committing to a steep pull.
+  const ridge=a.map==='fjord'&&gap<floor+110
+  if(a.map==='pillars'||ridge||weak&&gap<reserve+330&&a.map!=='city'){
+    const path=valleyPilot(a,right,up)
+    diverted=path.right!==right||path.up!==up
+    right=path.right;up=path.up
+  }else{
+    const urgent=o.obstacleAhead?1:clamp((floor-gap)/202,0,1)
+    if(hazard){
+      // A marginal reading on the next ridge should take bank out of
+      // the current turn, never switch a committed turn to its opposite.
+      if(!escape&&right*a.turn<0&&Math.abs(a.turn)>.45)right*=.28
+      right*=1-.92*urgent
+      up=Math.max(up,.44+.56*urgent)
+    }
+  }
+  if(!clear)goal=Math.max(183,goal)
+  // When a climb is already running out of speed, more pitch can
+  // strand the aircraft below a ridge. Save lift by rolling level first.
+  if(a.lowEnergy&&a.speed<112&&a.pitch>.15&&o.clearance>65&&a.vy>0){
+    if(!diverted)right*=.18
+    up=Math.min(up,clamp((.035-a.pitch)*1.8,-.62,.12))
+    goal=213
+  }
+  if(escape){
+    memory.lastTurn=escape
+    memory.swapUntil=t+.14
+  }else if(!diverted&&!hazard&&!recover&&o.edge>1150){
+    // Brake the roll if the request bounces across the centre twice
+    // before the wings can follow. Never delay safety or the first swap.
+    const sign=Math.sign(right),prev=a.lastTurn??Math.sign(a.turn)
+    if(sign*prev<0&&(a.swapUntil??0)>t&&Math.abs(right)>.48){
+      right=.28*sign;fine=false
+    }
+    const strong=Math.abs(right)>.58
+    memory.lastTurn=strong?sign:prev
+    memory.swapUntil=strong&&sign*prev<0?t+Math.max(.56,h.rollIn+.22*a.wing):a.swapUntil
+  }
+  const thrust=clamp(.08+(goal-a.speed)*.027-.018*a.speedRate+.37*a.load+.38*a.engine)
+  const chase=alignment>.6&&abs<.77&&goal>a.speed+(a.boosting?18:34)&&
+    closing<(a.boosting?22:9)&&r.range>635&&clear
+  const boost=a.speed<149+16*h.sprint&&(recover||!clear)||widen&&a.speed<195+29*h.sprint||chase
+  // A short, loaded bend can spend surplus speed. Separate entry and
+  // release points prevent the switch from chattering at cruising speed.
+  const spend=skill!=='rookie'&&clear&&!diverted&&!escape&&!recover&&!dance&&!widen&&!reverse&&
+    !chase&&!o.obstacleAhead&&o.edge>1250&&a.speed<220&&a.wing<.6&&a.engine<.65&&
+    a.normalG>(a.flaps?2:4)&&abs>(a.flaps?.48:.95)&&Math.abs(a.bank)>.7&&
+    a.speed>corner+(a.flaps?-5:16)+h.sprint
+  const power={thrust,boost,flaps:spend,...(diverted?{}:memory)}
+  if(fine&&!diverted)return {...aimRequest(a,track.x,track.y,true),cursorLimit:practice?.79:p.limit,...power}
+  return {right,up,...power}
+}

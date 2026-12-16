@@ -2,55 +2,69 @@
 
 原创的浏览器 3D 飞行对战游戏。可以用键鼠驾驶、试用标准手柄、观看电脑对决，也可以编写 JavaScript 飞行程序，在回放中接管战机。
 
-**0.30.0 · 五机飞行差异、盲飞与局部战损** · 5 架战机 · 6 张地图 · 低、中、高三档对手 · 单文件离线运行
+**0.30.6 · 霜脊峡湾航线与云层画面** · 5 架战机 · 6 张地图 · 低、中、高三档对手 · 单文件离线运行
+
+[沿水道低飞](http://127.0.0.1:4179/?tour=fjord&frame=240&view=chase) · [贴近雪峰](http://127.0.0.1:4179/?tour=fjord&route=ridge&frame=300&view=chase) · [主动穿云](http://127.0.0.1:4179/?tour=fjord&route=cloud&frame=90&view=chase) · [六图云量实测](docs/reports/flight-v30-6.md)
+
+霜脊峡湾的厚云移到外侧山脊，主水道和两侧雪坡留出低飞空间。云岬群岛和熔火环礁也减少了常用航线上的厚云。近处云团的颗粒与明暗也已调整，见[同机位对照图，左旧右新](docs/media/cloud-light-v306.png)。以上试飞在指定时刻暂停，点「播放」继续，按 T 自己飞。
+
+打开[双机同框回放](http://127.0.0.1:4179/?watch=duel&physics=realistic&map=coast&jet=falcon&red_jet=falcon&blue=hunter&red=ace&seed=33&frame=3608&view=pair)，画面停在第 3608 帧，点「播放」后沿用游戏声音设置。点底栏「界面」可以单独关闭目标框，保留名称、距离和机况。13 项开关仅用于观战和回放，按 T 接管后使用驾驶仪表。按 H 临时隐藏全部界面，再按一次或点画面恢复。用 − 和 ＋ 逐档调速，点倍率回到 1×。
+
+[进入大厅](http://127.0.0.1:4179/) · [选择飞行员](http://127.0.0.1:4179/?hangar=match) · [游隼与夜枭的逆转回放](http://127.0.0.1:4179/?watch=duel&physics=realistic&map=coast&jet=falcon&red_jet=falcon&blue=hunter&red=ace&seed=33&frame=3608&view=pair) · [驾驶风格与对局实测](docs/reports/flight-v30-3.md)
+
+雏燕平缓转弯，游隼贴弯跟飞，夜枭喜欢利用高度差反打。换机后对战和观战说明也会变化。打开上面的回放时，蓝方只剩 6% 机况，按空格继续看，按 T 直接接管。
+
+[襟翼入弯对照](http://127.0.0.1:4179/?tour=coast&route=flaps&frame=120) · [隼影与逐电](http://127.0.0.1:4179/?watch=duel&physics=realistic&map=coast&jet=falcon&red_jet=volt&blue=hunter&red=hunter&seed=5&frame=1704&view=pair) · [电脑对局与试飞实测](docs/reports/flight-v30-2.md)
+
+按 F 收放机动襟翼。短时间转向更紧，放久了会持续消耗速度。在试飞里按空格播放，按 T 接管。默认全屏改到 N。设置 → 镜头 → 过载视野可关闭正负过载的边缘效果。
 
 [五机盲飞](http://127.0.0.1:4179/?silent=1&blind=1) · [五机试飞报告](docs/reports/flight-v30.md) · [性能图表生成方法](tools/envelope/README.md) · [机背战损对照](docs/reports/flight-v30.md#wear)
 
-[随行定格](http://127.0.0.1:4179/?silent=1&watch=duel&map=coast&physics=realistic&seed=1&ending=1&shot=ride) · [单翼脱落](http://127.0.0.1:4179/?silent=1&watch=duel&map=coast&physics=realistic&seed=9&ending=1&shot=burst) · [从出局方回看](http://127.0.0.1:4179/?silent=1&watch=duel&map=city&physics=realistic&seed=3&ending=1&endView=reverse) · [雪山逆转](http://127.0.0.1:4179/?silent=1&watch=duel&map=fjord&physics=realistic&seed=0&ending=1&shot=hero) · [终场实测](docs/reports/flight-v29.md)
+[随行定格](http://127.0.0.1:4179/?watch=duel&map=city&physics=realistic&seed=0&ending=1&shot=ride) · [单翼脱落](http://127.0.0.1:4179/?watch=duel&map=fjord&physics=realistic&jet=wisp&red_jet=falcon&blue=hunter&red=hunter&seed=2&ending=1&shot=burst) · [从出局方回看](http://127.0.0.1:4179/?watch=duel&map=city&physics=realistic&seed=3&ending=1&endView=reverse) · [雪山逆转](http://127.0.0.1:4179/?watch=duel&map=fjord&physics=realistic&jet=wisp&red_jet=falcon&blue=ace&red=ace&seed=0&ending=1&shot=hero) · [终场实测](docs/reports/flight-v29.md)
 
 点「回看终场」，按 C 选「胜方」「出局方」或「观察」。有完整轨迹时还能选「随行」。在同一时刻换视角，能看清谁在追、何时接触和最后发生了什么。轻擦出局可以保留整机滑坠。
 
-[组合键检查](http://127.0.0.1:4179/?silent=1&settings=keys) · [终场接触前定格](http://127.0.0.1:4179/?silent=1&watch=duel&physics=realistic&map=coast&seed=1&ending=1&shot=approach) · [地图和云底](http://127.0.0.1:4179/?silent=1&hangar=maps&map=caldera) · [0.27 实测](docs/reports/flight-v27.md)
+[组合键检查](http://127.0.0.1:4179/?silent=1&settings=keys) · [终场接触前定格](http://127.0.0.1:4179/?watch=duel&physics=realistic&map=coast&seed=1&ending=1&shot=approach) · [地图和云底](http://127.0.0.1:4179/?silent=1&hangar=maps&map=caldera) · [0.27 实测](docs/reports/flight-v27.md)
 
-[双机正撞](http://127.0.0.1:4179/?silent=1&watch=duel&bump=head&ending=1) · [擦翼定格](http://127.0.0.1:4179/?silent=1&watch=duel&bump=wing&frame=181&view=observe) · [机体解体](http://127.0.0.1:4179/?silent=1&watch=duel&physics=realistic&map=canyon&seed=9&ending=1&shot=burst) · [碰撞实测](docs/reports/flight-v28.md)
+[双机正撞](http://127.0.0.1:4179/?watch=duel&bump=head&ending=1) · [擦翼定格](http://127.0.0.1:4179/?watch=duel&bump=wing&frame=181&view=observe) · [机体解体](http://127.0.0.1:4179/?watch=duel&physics=realistic&map=canyon&seed=9&ending=1&shot=burst) · [碰撞实测](docs/reports/flight-v28.md)
 
-[主界面](http://127.0.0.1:4179/)右上角点歌名分别选主界面和战斗音乐，点播放开始听。到[操控设置](http://127.0.0.1:4179/?silent=1&settings=control)对照四种模式。在[双机回放](http://127.0.0.1:4179/?silent=1&watch=duel&map=coast&physics=realistic&seed=1&frame=646&view=observe)里按 C 打开视角选单，选「观察」后拖动环视、滚轮缩放、单击回正。结算中的「回看终场」可以定格、自由转动镜头和重播。
+点[大厅右上角的歌名](http://127.0.0.1:4179/?settings=music)，分别选大厅和战斗音乐，也能导入本地音频。到[操控设置](http://127.0.0.1:4179/?silent=1&settings=control)对照四种模式。在[双机回放](http://127.0.0.1:4179/?watch=duel&map=coast&physics=realistic&seed=1&frame=646&view=observe)里按 C 打开视角选单，选「观察」后拖动环视、滚轮缩放、单击回正。结算中的「回看终场」可以定格、自由转动镜头和重播。
 
 驾驶时用 V 循环切镜头，按住 T 观察，观战与回放里的 T 仍用于接管。多键容易冲突时在飞行设置中开启「点按保持目标视角」。拟真局按间距和云量判断视野，近处保留对手标记。在结算里点「回看终场」，可暂停并拖动慢放进度。
 
-[满油门斜拉试飞](http://127.0.0.1:4179/?silent=1&tour=coast&route=diagonal&rate=0.5) · [厚云遮挡](http://127.0.0.1:4179/?silent=1&watch=duel&physics=realistic&map=coast&seed=5&frame=2560) · [终场慢放](http://127.0.0.1:4179/?silent=1&watch=duel&physics=realistic&map=coast&seed=1&ending=1) · [机况对比](http://127.0.0.1:4179/?silent=1&watch=duel&physics=classic&map=fjord&seed=1237&ending=1) · [实测图和版本对照](docs/reports/flight-v25.md)
+[满油门斜拉试飞](http://127.0.0.1:4179/?tour=coast&route=diagonal&rate=0.5) · [厚云遮挡](http://127.0.0.1:4179/?watch=duel&physics=realistic&map=coast&seed=23&frame=2680) · [终场慢放](http://127.0.0.1:4179/?watch=duel&physics=realistic&map=coast&seed=1&ending=1) · [机况对比](http://127.0.0.1:4179/?watch=duel&physics=classic&map=fjord&seed=1237&ending=1) · [实测图和版本对照](docs/reports/flight-v25.md)
 
 敌机框和画外箭头旁显示距离、剩余机况百分比和短条。最后 30 秒在航向尺下倒数，最后 10 秒转红。结束时可跳过过场，赛后点「回看终场」重看。胜负规则和原回放接管流程保持不变。
 
-[03 号机库](http://127.0.0.1:4179/?silent=1) · [隼影座舱回放](http://127.0.0.1:4179/?silent=1&tour=coast&route=boundary&physics=realistic&frame=360&view=cockpit) · [苍鲸脚蹬联动](http://127.0.0.1:4179/?silent=1&tour=coast&route=pedals&jet=orca&view=cockpit&look=pedals&frame=122) · [同帧对照图与实测](docs/reports/flight-v24.md)
+[03 号机库](http://127.0.0.1:4179/?silent=1) · [隼影座舱回放](http://127.0.0.1:4179/?tour=coast&route=boundary&physics=realistic&frame=360&view=cockpit) · [苍鲸脚蹬联动](http://127.0.0.1:4179/?tour=coast&route=pedals&jet=orca&view=cockpit&look=pedals&frame=122) · [同帧对照图与实测](docs/reports/flight-v24.md)
 
 座舱回放里拖动鼠标环视，单击回正。平视时回放栏在右上方，低头查看面板时移到底部。点「收起」只隐藏操作栏，按 H 隐藏整套界面。浅蓝航迹标记加了深色细边，便于在亮云中辨认。
 
 ### 隼影下半圈转向
 
-启动游戏后，可以[半速看五点转七点](http://127.0.0.1:4179/?silent=1&tour=coast&route=clock&part=clockwise&rate=0.5)，或从[第 430 帧接管](http://127.0.0.1:4179/?silent=1&tour=coast&route=clock&frame=430)。白圈从机头右下方扫到左下方时，留意机翼能否顺着右滚经过倒飞。反向动作从[七点转五点](http://127.0.0.1:4179/?silent=1&tour=coast&route=clock&part=counter)开始。
+启动游戏后，可以[半速看五点转七点](http://127.0.0.1:4179/?tour=coast&route=clock&part=clockwise&rate=0.5)，或从[第 430 帧接管](http://127.0.0.1:4179/?tour=coast&route=clock&frame=430)。白圈从机头右下方扫到左下方时，留意机翼能否顺着右滚经过倒飞。反向动作从[七点转五点](http://127.0.0.1:4179/?tour=coast&route=clock&part=counter)开始。
 
-[18 秒完整试飞](http://127.0.0.1:4179/?silent=1&tour=coast&route=clock) · [本轮同帧对照和实测](docs/reports/flight-v23-1.md) · [17 秒键鼠交接](http://127.0.0.1:4179/?silent=1&tour=coast&route=handoff) · [从 W 松键处接管](http://127.0.0.1:4179/?silent=1&tour=coast&route=handoff&frame=502) · [隼影自由飞行](http://127.0.0.1:4179/?silent=1&fly=free&jet=falcon)
+[18 秒完整试飞](http://127.0.0.1:4179/?tour=coast&route=clock) · [本轮同帧对照和实测](docs/reports/flight-v23-1.md) · [17 秒键鼠交接](http://127.0.0.1:4179/?tour=coast&route=handoff) · [从 W 松键处接管](http://127.0.0.1:4179/?tour=coast&route=handoff&frame=502) · [隼影自由飞行](http://127.0.0.1:4179/?silent=1&fly=free&jet=falcon)
 
 键鼠交接试飞中看白色指向圈、机头十字和青色航迹标记。先向右横拉再下压，接着从倒飞反向拉回。键盘下压时白圈退场，松键后从当下机头重新指向。观战和回放按 T 接管，驾驶时按住 T 观察对手，按 V 循环切换镜头。
 
 短按 Q / E 时，留意白色机头十字和青色航迹圈的先后变化。Shift 临时推满再加力，松开回到滚轮档位。双机对战按住 T 看对手，按住 R 辅助转向。相距超过 8 公里、被地形挡住或在拟真局因云量和距离失去目标时，两者都停止跟随。小地图用琥珀色虚线圈保留最后位置 4 秒。自编程序先看 [`view.visible`](BOT.md#visibility)。手柄在飞行设置里选用，实体设备体验待验证。
 
-[隼影边界试飞，按 T 接管](http://127.0.0.1:4179/?silent=1&tour=coast&route=boundary&physics=realistic&frame=360) · [俯视看越界](http://127.0.0.1:4179/?silent=1&tour=coast&route=boundary&physics=realistic&view=top&frame=765) · [边界实测](docs/reports/flight-v22-5.md)
+[隼影边界试飞，按 T 接管](http://127.0.0.1:4179/?tour=coast&route=boundary&physics=realistic&frame=360) · [俯视看越界](http://127.0.0.1:4179/?tour=coast&route=boundary&physics=realistic&view=top&frame=765) · [边界实测](docs/reports/flight-v22-5.md)
 
 靠近场地外沿，会看到沿真实边界延伸的金色虚线。按当前速度和航向直飞，预计 10 秒内越界就显示距离和时间，剩 4 秒时转为橙红色。小地图上浅红色一侧为界外，青色箭头指向场内。
 
 同一开局试飞　[低 · 雏燕](http://127.0.0.1:4179/?fly=duel&level=rookie&map=coast&physics=realistic&seed=1237) · [中 · 游隼](http://127.0.0.1:4179/?fly=duel&level=hunter&map=coast&physics=realistic&seed=1237) · [高 · 夜枭](http://127.0.0.1:4179/?fly=duel&level=ace&map=coast&physics=realistic&seed=1237)
 
-新版电脑驾驶仅用于双方都是默认挂载的拟真隼影。[霜脊峡湾逆转回放](http://127.0.0.1:4179/?watch=duel&blue=ace&red=hunter&seed=2&map=fjord&physics=realistic&view=top&frame=2040&silent=1) · [三档对战实测](docs/reports/flight-v22-3.md)
+新版电脑驾驶仅用于双方都是默认挂载的拟真隼影。[霜脊峡湾对战回放](http://127.0.0.1:4179/?watch=duel&blue=ace&red=hunter&seed=2&map=fjord&physics=realistic&view=top&frame=2040) · [三档对战实测](docs/reports/flight-v22-3.md)
 
 [分项音量](http://127.0.0.1:4179/?settings=voice) · [飞行音效与静音实测](docs/reports/flight-v22-2.md)
 
 配乐不随告警、受损或失速自动变小。展开「飞行设置 → 分项音量」，可独立调节引擎与风声、动作与碰撞、座舱告警。引擎加入[喷气机实录](assets/flight-audio/README.md)，高速收油时风声仍跟着空速变化。
 
-[雪峰前快速上下拉鼠标，按 T 接管](http://127.0.0.1:4179/?silent=1&tour=fjord&route=ridge&frame=0) · [白圈排查和三语统一](docs/reports/flight-v22-1.md)
+[雪峰前快速上下拉鼠标，按 T 接管](http://127.0.0.1:4179/?tour=fjord&route=ridge&frame=0) · [白圈排查和三语统一](docs/reports/flight-v22-1.md)
 
-[满油门试飞](http://127.0.0.1:4179/?tour=coast&route=power&silent=1) · [1000 公里/小时接管](http://127.0.0.1:4179/?tour=coast&route=power&frame=0&silent=1) · [实测与独立试玩](docs/reports/flight-v22.md)
+[满油门试飞](http://127.0.0.1:4179/?tour=coast&route=power) · [1000 公里/小时接管](http://127.0.0.1:4179/?tour=coast&route=power&frame=0) · [实测与独立试玩](docs/reports/flight-v22.md)
 
 **换电脑继续开发**　[接手清单与当前进展](HANDOFF.md) · [首次启动](#install) · [给新会话的交接语](HANDOFF.md#可直接交给新电脑上的-gpt)
 
@@ -58,9 +72,15 @@
 
 [座舱告警设置](http://127.0.0.1:4179/?settings=voice)中可选择「标准座舱」（中文、英语、俄语）或「优香 2.0」（中文、英语、日语）。两包各 24 条，分别记忆语言，都有仅提示音选项。打开设置和切换语音包时不会自动试听。自动语音只在驾驶时启用。详见[语音包验收](docs/reports/flight-v22-4.md)。
 
-[静音试玩](http://127.0.0.1:4179/?silent=1) · [本地曲库](http://127.0.0.1:4179/?settings=music) · [红方接管练习入口](http://127.0.0.1:4179/?watch=duel&map=coast&physics=realistic&seed=1237&frame=646&silent=1) · [隼影速度实测与独立试玩](docs/reports/flight-v21-1.md)
+[静音试玩](http://127.0.0.1:4179/?silent=1) · [大厅音乐栏](http://127.0.0.1:4179/?settings=music) · [红方接管练习入口](http://127.0.0.1:4179/?watch=duel&map=coast&physics=realistic&seed=1237&frame=646) · [隼影速度实测与独立试玩](docs/reports/flight-v21-1.md)
 
-本机曲库支持试听、顺序连播和单曲循环。主界面音乐首次需点播放，本次打开游戏期间往返对局会续播。战斗音乐默认关闭，在主界面选曲即可开启，也可以在设置里启用「飞行和回放时播放音乐」。精选由本机服务按需读取，曲目数量取决于本机清单，不占手动导入名额。普通离线文件和源码不含个人曲库。本机配置了精选后，构建完执行 `node tools/personal-copy.mjs` 可单独生成仅在本机使用的 `dist/personal.html`。
+游戏内置[四首 CC0 录音](assets/bgm-masters/README.md)，普通离线版也能播放。大厅默认循环《梦之原野》，飞行、观战、回放默认轮播三首战斗曲。选图、整备、切换菜单都不打断大厅曲。对局结束时战斗音乐延续至结算，回到大厅后原曲从离开的位置继续。浏览器若拦截首次播放，点击页面或按键即可。
+
+点右上角歌名，分别设置大厅和战斗曲目、音量及连播。战斗选单第一项可以关闭战斗音乐。试听结束或收起面板后，大厅音乐从原位置继续。「恢复默认配乐」恢复内置单曲和战斗连播，保留总开关和音量。
+
+点「导入本地音频」可多选文件。导入只更新两个选单，保留当前选曲。展开「已导入」查看容量和文件列表，确认后移除浏览器副本。连播仅在当前歌单内进行，内置曲目、本机精选和手动导入互相独立。普通离线文件和源码不含个人曲库。
+
+在项目根目录执行 `node tools/import-playlist.mjs "歌单路径.m3u8"` 可为已有使用权的本机音频生成清单。可追加一个包含编号、曲名和出处的 Markdown 表格路径作为第二个参数。支持相对路径的 MP3、M4A 和 FLAC，需带 `#EXTINF` 时长和标题。重启游戏服务后生效。录音保留在原目录，`music/selection.json` 保存本机索引。可在 `music/titles.json` 里按录音的 `key` 配置 `title`（双语曲名）与 `album`（出处），重新登记清单后生效。两份文件均只留在本机。本机配置了精选后，构建完执行 `node tools/personal-copy.mjs` 可单独生成仅在本机使用的 `dist/personal.html`。
 
 大厅点「开始对战」选择难度，正常开局统一使用同一套飞行规则。自由飞行适合练习。「战机整备」可以换机和挂载，「选择地图」可以换空域。想看两架飞机交手或编写自己的飞行程序，请进「AI 观战」。对战中按 J 回看最近十秒，观战和回放按 T 接管。
 
@@ -132,7 +152,7 @@ npm run dev
 | 入口 | 负责的内容 |
 | --- | --- |
 | [src/main.ts](src/main.ts) · [index.html](index.html) · [样式](src/style.css) | 大厅、设置、开局、地址参数、对局时钟、暂停和接管 |
-| [src/core.ts](src/core.ts) · [隼影驾驶](src/falconPilot.ts) · [机型](src/fleet.ts) · [配置](src/catalog.ts) | 每秒 60 步的固定模拟、内置飞行员、状态与结束条件 |
+| [src/core.ts](src/core.ts) · [五机驾驶](src/fleetPilot.ts) · [驾驶风格与机型标定](src/pilotProfile.ts) · [机动襟翼](src/flaps.ts) · [机型](src/fleet.ts) · [配置](src/catalog.ts) | 每秒 60 步的固定模拟、内置飞行员、状态与结束条件 |
 | [src/aero.ts](src/aero.ts) · [src/flight.ts](src/flight.ts) · [src/separation.ts](src/separation.ts) | 拟真飞行的气动力、过载与辅助操控，经典转向、速度预警和双机接触后的分离 |
 | [刚体运动](src/rigidBody.ts) · [机体参数](src/airdata.ts) · [部件损伤](src/damage.ts) | 三轴运动、操纵力矩、部件耐久与性能变化 |
 | [试飞对照页](src/flightLab.ts) · [记录](docs/reports/flight-v18.json) · [试飞脚本](tools/flight-compare.mjs) | 0.18.0 存档。当前操控测试使用 [handoff-review.mjs](tools/handoff-review.mjs) 和 [pointer-run.mjs](tools/pointer-run.mjs)，构建和游玩无需外部仓库 |
@@ -148,7 +168,7 @@ npm run dev
 | [镜头](src/chase.ts) · [俯视](src/overhead.ts) · [仪表](src/hud.ts) · [提示](src/warning.ts) | 视角与二维信息层 |
 | [边界预报](src/boundary.ts) · [飞行标线](src/boundaryFence.ts) · [俯视标注](src/mapHud.ts) | 估算沿当前航迹越界的距离和时间，在飞行画面与地图上标出同一条圆弧 |
 | [音效](src/sound.ts) · [分项音量](src/mixer.ts) · [短音](src/impactAudio.ts) · [后台准备](src/effectWorker.ts) · [曲库播放](src/localPlayback.ts) | 飞行与回放中的声场、独立配乐和声音设置 |
-| [主界面音乐栏](src/hangarMusic.ts) · [曲库设置](src/librarySettings.ts) | 共用本机列表，分别记住主界面和战斗曲目与音量 |
+| [主界面音乐栏](src/hangarMusic.ts) · [战斗配乐与本地导入](src/librarySettings.ts) | [内置歌单](src/featuredMusic.ts)与个人曲库分组，分别记住主界面和战斗曲目与音量 |
 | [涂装](src/livery.ts) · [场景动态](src/landscapeMotion.ts) · [引擎声](src/engineAudio.ts) | 机型标志、地图中的运动细节和飞行音效 |
 | [试飞](src/tour.ts) · [预演](src/exhibition.ts) · [插值](src/interpolate.ts) | 可复现航线、指定时刻的对局和流畅回放 |
 | [程序入口](src/runtime.ts) · [后台线程](src/worker.ts) · [脚本环境](src/brain.ts) | 在独立线程中用 QuickJS（嵌入式脚本解释器）运行 `pilot(view)`，每秒决策 10 次 |

@@ -43,14 +43,20 @@ float field(vec3 q){
  float core=1.2*structure+.51*m+.23*profile;
  return profile*smoothstep(.26,.82,core)*smoothstep(.07,.48,m);
 }
+// Precompute light transport through the same field as the simulation.
+// Store sun, diffuse skylight and local sun-facing relief separately.
 void main(){
  vec3 p=vec3((coord.x-.5)/layer.z,layer.y*slice,(coord.y-.5)/layer.z);
  float density=field(p);
- float optical=.55*field(p+sun*76.)+.74*field(p+sun*175.)+.70*field(p+sun*372.)+
-               .62*field(p+sun*626.)+.51*field(p+sun*986.);
- float direct=exp(-optical*1.39);
- float sky=1.-field(p+vec3(0.,197.,0.))*.61-field(p+vec3(0.,489.,0.))*.31;
- gl_FragColor=vec4(density,direct,sky,1.);
+ if(density<.001){gl_FragColor=vec4(0.,1.,1.,.5);return;}
+ float nearSun=field(p+sun*77.);
+ float optical=.46*nearSun+.78*field(p+sun*172.)+.88*field(p+sun*332.)+
+               .80*field(p+sun*570.)+.58*field(p+sun*937.)+.33*field(p+sun*1470.);
+ float direct=exp(-optical*1.16);
+ float overhead=.50*field(p+vec3(0.,116.,0.))+.31*field(p+vec3(0.,267.,0.))+
+                .19*field(p+vec3(0.,492.,0.));
+ float facing=clamp(.5+1.2*(density-nearSun),0.,1.);
+ gl_FragColor=vec4(density,direct,1.-overhead,facing);
 }
 `
 const volume=cameraRay+cloudField+`
@@ -85,38 +91,53 @@ void main(){
    shafts=cloudTop*smoothstep(.0,.105,ray.y)*(exposure*.0125)*pow(phase,5.)*smoothstep(0.,4200.,path)*smoothstep(0.,285.,layer.x-origin.y);
  }
  if(end<=start){gl_FragColor=vec4(shafts,0.);return;}
- vec3 hash=fract(gl_FragCoord.xyx*vec3(.1031,.103,.0973));
- hash+=dot(hash,hash.yzx+33.33);
- float seed=fract((hash.x+hash.y)*hash.z);
- float forward=.14*pow(phase,7.)+.69*pow(phase,54.)+.72*pow(phase,360.);
+ // Keep samples on a smooth sequence along the view ray. Only the last
+ // interval is clipped by geometry. The old per-pixel phase shift made
+ // a grazing cloud edge look like stationary grit while the camera moved.
+ float forward=.16*pow(phase,7.)+.55*pow(phase,54.)+.62*pow(phase,360.);
  float trans=1.;
  vec3 scattering=shafts;
- float baseStep=(end-start)/float(steps);
- float angle=clamp((end-start)*.00024,0.,1.);
- float k=mix(.13,.88,angle);
- for(int i=0;i<64;i++){
-   if(i>=steps||trans<.014)break;
-   float f=(float(i)+.5)/float(steps);
-   float stride=baseStep*(1.+k*(2.*f-1.));
-   float travel=start+(end-start)*f*(1.-k*(1.-f))+(seed-.5)*stride*.62;
-   vec3 p=origin+travel*ray;
+ // At full quality the shallowest ray crosses the 12.5 km range in
+ // 175 intervals. The vertical cap keeps thin layers from disappearing.
+ float stride0=49.*40./float(steps);
+ float rise=max(abs(ray.y),.01);
+ float vertical=layer.y/(rise*(9.+float(steps)*.21));
+ float travel=start;
+ for(int i=0;i<192;i++){
+   if(travel>=end||trans<.012)break;
+   float stride=min(end-travel,min(vertical,stride0*(1.+travel*.00025)));
+   float d=travel+.5*stride;
+   travel+=stride;
+   vec3 p=origin+d*ray;
    float h=(p.y-layer.x)/layer.y;
-   vec3 wind=vec3(p.x-drift.x,p.y,p.z-drift.y);
+   vec3 wind=vec3(p.x-drift.x,p.y-layer.x,p.z-drift.y);
    vec3 sampleUV=vec3(wind.xz*layer.z+.5,h);
-   vec3 cloud=textureLod(deck,sampleUV,0.).rgb;
-   if(cloud.r<.019)continue;
-   float erosion=textureLod(body,wind*.00183+vec3(.0011*clock,.21,.0014*clock),0.).r-.48;
-   if(travel<4000.&&steps>20)erosion+=.38*(textureLod(body,wind*.0067+vec3(.17,clock*.006,.06),0.).r-.48);
-   float rho=cloud.r*smoothstep(.035,.76,cloud.r+erosion*.94);
-   float direct=cloud.g;
+   vec4 cloud=textureLod(deck,sampleUV,0.);
+   if(cloud.r<.028)continue;
+   // Sculpt the transitions in world space, fading small eddies before
+   // their wavelength falls below the spacing between integration points.
+   vec3 uv=wind*.00142+vec3(.0011*clock,.21,.0014*clock);
+   float shape=textureLod(body,uv,0.).r-.48;
+   float detail=0.;
+   if(steps>20&&d<8500.){
+     vec3 curl=uv.zxy*2.45+vec3(.37,.13,.71)+shape*.15;
+     detail=(textureLod(body,curl,0.).r-.48)*(1.-smoothstep(3500.,8500.,d));
+     if(d<5200.)detail+=.48*(textureLod(body,curl.yzx*2.37+detail*.11,0.).r-.48)*(1.-smoothstep(2000.,5200.,d));
+   }
+   float edge=1.-smoothstep(.34,.96,cloud.r);
+   float relief=shape+.69*detail;
+   float rho=cloud.r*smoothstep(.105,.65,cloud.r+relief*1.27*edge);
    float sky=cloud.b;
-   float silver=(1.-rho)*(.085+forward)*(.11+.89*direct);
-   float bounce=.035+.24*h+.14*sky;
-   vec3 light=cloudShade*(.59+.23*sky)+cloudTop*(bounce*.52+direct*(.59+forward)+silver);
-   light+=cloudTop*(.15*phase*phase+.085*ray.y+.116*erosion)*(1.-direct);
-   float distanceHaze=1.-exp(-.000105*travel);
-   light=mix(light,mix(cloudShade,cloudTop,.29+phase*.24),distanceHaze);
-   float extinction=rho*stride*.0057*(1.-smoothstep(9000.,12500.,travel));
+   float direct=cloud.g;
+   float facing=cloud.a;
+   float silver=(1.-rho)*(.06+forward)*(.11+.89*direct);
+   float diffuse=.004+.12*h+.155*sky+.068*phase*phase;
+   float lit=direct*(.42+.39*facing+forward)+silver;
+   float lobes=(.11+.18*sky)*(facing-.5)+relief*(.19+.145*sky);
+   vec3 light=cloudShade*(.58+.22*sky)+cloudTop*max(.015,diffuse+lit+lobes);
+   float haze=1.-exp(-.000080*d);
+   light=mix(light,mix(cloudShade,cloudTop,.32+phase*.19),haze);
+   float extinction=rho*stride*.0062*(1.-smoothstep(9000.,12500.,d));
    float alpha=1.-exp(-extinction);
    scattering+=trans*alpha*light;
    trans*=1.-alpha;
@@ -135,6 +156,22 @@ uniform int engines,filaments;
 uniform vec4 stream[4],current[4];
 uniform float clock,inside;
 uniform vec3 travel;
+// Filter premultiplied scattering and opacity together. The two outer
+// cubic weights have zero value and slope at the edge. The inner two
+// preserve the centre of the footprint. Pair them for four linear taps.
+vec4 cloudSample(vec2 uv){
+ vec2 size=vec2(textureSize(clouds,0));
+ vec2 p=uv*size-.5;
+ vec2 f=fract(p),b=1.-f;
+ // At a texel centre the weights are [.23, .54, .23, 0].
+ vec2 left=b*b*(.23-.04*f),last=f*f*(.23-.04*b);
+ vec2 right=f+left-last;
+ vec2 cell=floor(p)+.5;
+ vec2 lo=(cell-left/(1.-right))/size;
+ vec2 hi=(cell+1.+last/right)/size;
+ return mix(mix(texture2D(clouds,lo),texture2D(clouds,vec2(hi.x,lo.y)),right.x),
+            mix(texture2D(clouds,vec2(lo.x,hi.y)),texture2D(clouds,hi),right.x),right.y);
+}
 // Short exposure in camera space, projected at the actual scene depth.
 // Avoid blending across depth discontinuities or over the focal aircraft.
 vec3 peripheral(vec3 center,vec2 uv,float z){
@@ -232,9 +269,7 @@ void main(){
    }
  }
  color=peripheral(color,uv,z);
- vec2 dx=.56/vec2(textureSize(clouds,0)),dy=dx*vec2(1.,-1.);
- vec4 cloud=.25*(texture2D(clouds,uv+dx)+texture2D(clouds,uv-dx)+
-                 texture2D(clouds,uv+dy)+texture2D(clouds,uv-dy));
+ vec4 cloud=cloudSample(uv);
  vec3 eye=eyeRay(uv),ray=mat3(camWorld)*eye;
  float dist=z/-eye.z,alt=camWorld[3].y;
  float bounds=clamp(alt,layer.x,layer.x+layer.y)-alt;
@@ -288,7 +323,7 @@ export class Atmosphere {
     invProjection:{value:new T.Matrix4()},camWorld:{value:new T.Matrix4()},clipRange:{value:new T.Vector2()},
     stream:{value:this.streams},current:{value:this.currents},filaments:{value:0},
     travel:{value:new T.Vector3()},segment:{value:this.line},heat:{value:this.heat},engines:{value:0},sun:{value:sun},
-    resolution:{value:new T.Vector2()},clock:{value:0},inside:{value:0},steps:{value:0}
+    resolution:{value:new T.Vector2()},clock:{value:0},inside:{value:0},steps:{value:40}
   }
   private weather:Weather
   constructor(weather:Weather){

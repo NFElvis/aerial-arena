@@ -1,5 +1,6 @@
 import {clamp,toDeg,type Plane} from './core.ts'
 import {liftLimit} from './flight.ts'
+import {flapLabel} from './flaps.ts'
 import type {View} from './view.ts'
 import {arc,stroke,segment,polygon,label,backing,phosphor,white,amber,pale,skyBlue,tau,type Layout,type Context} from './hudCanvas.ts'
 
@@ -176,10 +177,14 @@ export function flightTape(g:Context,a:Plane,layout:Layout,sign:number,x:number,
       const gValue=Math.round(a.normalG*10)/10
       let info=(gValue>=0?'+':'')+gValue.toFixed(1)+' G'
       if(!compact&&Math.abs(a.alpha)>=.18)info+='   迎角 '+(a.alpha*toDeg).toFixed(1)+'°'
-      label(g,info,x,y+row*u,size,stressed?amber:white)
+      // Keep the trailing degree sign to the left of the moving scale.
+      const long=info.includes('迎角')
+      label(g,info,long?x-10*u:x,y+row*u,size,stressed?amber:white,'center',false,true,99*u)
       row+=20
     }
-    if(tip)label(g,tip,x,y+row*u,size,amber)
+    const flaps=flapLabel(a)
+    if(flaps){label(g,flaps,x,y+row*u,size,skyBlue);row+=20}
+    if(tip)label(g,tip,dense?x:x-9*u,y+row*u,size,amber,'center',false,true,dense?119*u:99*u)
   }
   g.restore()
 }

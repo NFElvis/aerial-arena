@@ -26,6 +26,20 @@ const jets=jetIds.map(id=>new Jet(0,glow,id))
 const neutral=sampleMotion('neutral',0),rest=new Vector4(0,0,0,0)
 const pose=(rig,name,speed=220)=>rig.pose(sampleMotion(name,0),speed,rest,0)
 const v=new Vector3()
+
+test('五机机翼内段同步下偏，外段不跟着偏转，收回后角度归零',()=>{
+  for(const {controls:rig} of jets){
+    const set=flapPosition=>rig.pose({...neutral,realistic:true,flapPosition},165,rest,0)
+    set(0)
+    const initial=rig.joints.map(j=>j.angle)
+    set(1)
+    const inner=rig.joints.filter(j=>j.kind==='inner')
+    assert.ok(inner.length>=2)
+    rig.joints.forEach((j,i)=>assert.ok(Math.abs(j.angle-initial[i]-(j.kind==='inner'?.32:0))<1e-6))
+    set(0)
+    assert.deepEqual(rig.joints.map(j=>j.angle),initial)
+  }
+})
 const near=(a,b,tol=.000002)=>assert.ok(Math.abs(a-b)<tol,a+' vs '+b)
 
 test('五种布局分别安装前翼、平尾和单或双方向舵，活动面只占一个绘制批次',()=>{

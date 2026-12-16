@@ -10,6 +10,7 @@ import {configure} from '../src/catalog.ts'
 import {Effects} from '../src/effects.ts'
 import {PerspectiveCamera,Scene} from 'three'
 import {defaults,legends} from '../src/bindings.ts'
+import {reviewLayers,stepRate} from '../src/reviewInterface.ts'
 
 test('慢放读数区分接触前后几毫秒与准确的出局时刻',()=>{
   assert.equal(endingOffset(-.0046),'−5 毫秒')
@@ -62,6 +63,88 @@ test('机况跟随敌机并保留离屏读数，换席显示另一架，末段�
   assert.ok(labels.some(([t])=>t==='最后')&&labels.some(([t])=>t==='秒'))
   s.tick+=21*HZ
   assert.deepEqual(drawAt(s,930,255).filter(([t])=>t==='00:09').map(p=>p[1]),[640])
+})
+
+test('观战速度双向逐档切换，到顶到底都不会循环，中间恢复原速',()=>{
+  const rates=[.25,.5,1,2,4]
+  for(const [i,rate] of rates.entries()){
+    assert.equal(stepRate(rate,1),rates[Math.min(i+1,4)])
+    assert.equal(stepRate(rate,-1),rates[Math.max(i-1,0)])
+    assert.equal(stepRate(rate,0),1)
+  }
+})
+
+test('观战显示偏好仅接受已知项，旧记录和损坏数据默认显示原有界面',()=>{
+  const defaults=reviewLayers()
+  assert.ok(Object.values(defaults).every(Boolean))
+  assert.deepEqual(reviewLayers('null'),defaults)
+  assert.deepEqual(reviewLayers('{'),defaults)
+  assert.deepEqual(reviewLayers('{"frame":false,"name":"false","foreign":false}'),{...defaults,frame:false})
+})
+
+test('观战框、名称、距离、机况独立，临时全隐藏和真人接管不覆盖偏好',()=>{
+  const s=create(false,0,{physics:'realistic'})
+  s.p[1].life=26
+  const gradient=()=>({addColorStop(){}})
+  const labels=[],corners=[]
+  const ctx=new Proxy({createLinearGradient:gradient,createRadialGradient:gradient,
+    fillText:t=>labels.push(t),moveTo(x,y){
+      if(x<=-20&&x>=-44&&Math.abs(y-x*.49)<1e-6)corners.push([x,y])
+    }
+  },{get:(obj,k)=>obj[k]??(()=>{})})
+  const hud=new Hud({getContext:()=>ctx},legends(defaults()))
+  const view={width:1280,height:720,glance:false,goal:null,rivalVisible:true,
+    project:v=>Math.abs(v.z-s.p[1].z)<.1?{x:930,y:255,back:false}:{x:640,y:318,back:false}}
+  const draw=(watch,replay,hidden=false)=>{
+    labels.length=corners.length=0
+    hud.draw(s,view,0,0,['游隼','夜枭'],watch,replay,hidden,[],false,0,false)
+    return [corners.length,labels.some(t=>t.startsWith('夜枭')),labels.includes('26%'),
+      labels.some(t=>/^\d+(\.\d+)? km$/.test(t))]
+  }
+  assert.deepEqual(draw(true,false),[4,true,true,true])
+  for(const replay of [false,true])for(let mask=0;mask<16;mask++){
+    const [frame,name,health,distance]=[1,2,4,8].map(bit=>!!(bit&mask))
+    Object.assign(hud.review,{frame,name,health,distance,radar:false,status:false})
+    assert.deepEqual(draw(true,replay),[frame?4:0,name,health,distance])
+  }
+  hud.review.frame=false
+  draw(true,true,true);assert.equal(labels.length,0)
+  assert.deepEqual(draw(true,true),[0,true,true,true])
+  for(const key of Object.keys(hud.review))hud.review[key]=false
+  draw(true,false);assert.equal(labels.length,0);assert.equal(corners.length,0)
+  assert.deepEqual(draw(false,false),[4,true,true,true])
+  assert.equal(hud.review.frame,false)
+})
+
+test('只提示命中，移除未命中和脱险文字，倒回、停止及独立命中开关可复现',()=>{
+  const s=create(false,0,{physics:'realistic'}),pilot=s.p[0]
+  const gradient=()=>({addColorStop(){}})
+  const labels=[]
+  const ctx=new Proxy({createLinearGradient:gradient,createRadialGradient:gradient,fillText:t=>labels.push(t)},
+    {get:(obj,k)=>obj[k]??(()=>{})})
+  const hud=new Hud({getContext:()=>ctx},legends(defaults()))
+  const view={width:1280,height:720,glance:false,goal:null,rivalVisible:true,project:()=>({x:940,y:293,back:false})}
+  const draw=(watch=false)=>{
+    labels.length=0
+    hud.draw(s,view,0,0,['游隼','夜枭'],watch,watch,false,[],false,0,false)
+    return labels.join(' ')
+  }
+  for(const evadeKind of [0,1,2,3]){
+    Object.assign(pilot,{evadeAge:.1,evadeKind,diverted:true,recycle:20,exitFrame:s.tick})
+    for(const watch of [true,false])assert.doesNotMatch(draw(watch),/机动摆脱|来袭结束|干扰后脱险|撞击地形|未命中/)
+  }
+  Object.assign(pilot,{scoreKind:2,scoreAge:1.24,splashAge:30})
+  assert.match(draw(),/导弹命中/)
+  hud.review.alerts=false
+  assert.match(draw(true),/导弹命中/)
+  hud.review.hit=false
+  assert.doesNotMatch(draw(true),/导弹命中/)
+  assert.match(draw(),/导弹命中/)
+  hud.review.hit=true
+  for(const [kind,age,visible] of [[2,1.5,false],[1,.85,true],[1,1.02,false],[2,.4,true],[3,1.24,true]]){
+    Object.assign(pilot,{scoreKind:kind,scoreAge:age})
+    assert.equal(draw(true).includes('命中'),visible)
+  }
 })
 test('上方画外箭头、下方读数和飞行警告不叠在一起',()=>{
   const lane={top:99,bottom:360}

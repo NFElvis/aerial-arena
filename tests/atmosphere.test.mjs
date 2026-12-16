@@ -8,7 +8,7 @@ import {sectionAt} from '../src/planform.ts'
 import {Weather,climateBands,coverage,billows,sun,flyThroughX} from '../src/weather.ts'
 import {cloudResolution,Atmosphere} from '../src/atmosphere.ts'
 import {vapour,Wake,exhaust} from '../src/airflow.ts'
-import {cloudTour} from '../src/tour.ts'
+import {cloudTour,flyTour} from '../src/tour.ts'
 import {surfaceGrid} from '../src/world.ts'
 
 const weather=new Weather()
@@ -35,6 +35,39 @@ test('同一秒的天气可重建，云团和地面云影沿同一风场移动',
     weather.sample(match.p[0])
   }
   assert.deepEqual(match,before)
+})
+
+test('隼影沿峡湾低飞和越过雪峰不用穿云',()=>{
+  for(const route of ['tour','ridge']){
+    const {frames}=flyTour(route,{map:'fjord',physics:'realistic',blue:{jet:'falcon'}})
+    for(const {tick,p:[a]} of frames){
+      weather.update('fjord',tick/HZ)
+      assert.equal(a.map,'fjord')
+      assert.ok(weather.sample(a).inside<.45,`${route} tick=${tick}`)
+    }
+  }
+})
+
+test('云体明暗只在换图时重算，拖回放和调整画质不改天气或对局',()=>{
+  const w=new Weather(),air=new Atmosphere(w),cam=new PerspectiveCamera(),s=create(true),before=clone(s)
+  const slices=[],renderer={capabilities:{maxSamples:4},getDrawingBufferSize:r=>r.set(2124,1054),
+    setRenderTarget(target,index){if(target===air.deck)slices.push(index)},render(){}}
+  const check=(map,t,level,scale)=>{
+    w.update(map,t)
+    const sample=w.sample(cam.position)
+    air.resize(renderer,level,scale)
+    air.draw(renderer,{},cam,[],s,t,false)
+    assert.deepEqual(w.sample(cam.position),sample)
+    assert.deepEqual(s,before)
+  }
+  check('coast',55,1,1)
+  const full=Array.from({length:air.deck.depth},(_,i)=>i)
+  assert.deepEqual(slices,full)
+  check('coast',1,0,.65)
+  check('coast',55,2,1)
+  assert.deepEqual(slices,full)
+  check('fjord',20,1,1)
+  assert.deepEqual(slices,[...full,...full])
 })
 
 test('六片空域 × 五种机型的穿云路线均能入云、出云、加力急转，全程无重置',()=>{

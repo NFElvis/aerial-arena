@@ -1,5 +1,23 @@
 # 苍穹竞技场 · 实测与验收清单
 
+**0.30.6 云量与放大网纹**　[山坡分布图、1,440 局对照与 72 局复核](reports/flight-v30-6.md)。运行 `node --test tests/atmosphere.test.mjs tests/cloud-visibility.test.mjs`。全量 530 项通过。
+
+1. [沿水道低飞](http://127.0.0.1:4179/?tour=fjord&frame=240&view=chase) · [贴近雪峰](http://127.0.0.1:4179/?tour=fjord&route=ridge&frame=300&view=chase) · [主动穿云](http://127.0.0.1:4179/?tour=fjord&route=cloud&frame=90&view=chase)。在 Chrome 中看过水道和山峰，专门的穿云航线在第 6 秒附近进入厚云，爬升后视野恢复。检查过 2560 × 1271 与 1280 × 720 两种窗口。
+2. 在[熔火环礁云底](http://127.0.0.1:4179/?tour=caldera&route=cloud&frame=122&view=chase&quality=1)检查橙色云面和机身轮廓。切换天气或画质时留意贴在画面上的规律细格。首轮比较八组放大网纹，第二轮在十二组机位或画质组合横移 11 像素再对齐，详见[侧光对照图](media/cloud-light-v306.png)和报告。
+3. [同框回放](http://127.0.0.1:4179/?watch=duel&physics=realistic&map=coast&jet=falcon&red_jet=falcon&blue=hunter&red=ace&seed=33&frame=3608&view=pair)在第 3608 帧显示蓝方 6%、红方 12%、距离 501 米与金色命中提示。[云中视距不足](http://127.0.0.1:4179/?watch=duel&physics=realistic&map=coast&jet=falcon&red_jet=falcon&blue=hunter&red=ace&seed=23&frame=2680)第 2680 帧，蓝方周围仍有晴空。两个链接都已在 0.30.6 实机复查。下文旧版数字按当时构建解读。
+
+**0.30.5 观战与配乐**　运行 `node --test tests/duel-presentation.test.mjs tests/library.test.mjs`。全量测试 526 项通过。
+
+1. 当时的云岬同框回放（开局 23）在 3760 帧暂停。Chrome 验收看到对手距离 346 m、机况 38% 及金色命中提示。关闭「目标框」只去掉四角标记。另测「精简观战」刷新保留、取消全部后单独显示「命中反馈」。模拟绘图覆盖框、名字、距离和机况的 16 种组合及接管隔离。
+2. 实测减到 0.25×、加到 4× 时两端按钮分别禁用，点倍率回 1×，进度保留 3760。实时观战在「界面」菜单里点「按 H 隐藏界面」再按 H 恢复，回放中也能点画面恢复。在终场回看切换两次，保持同一时刻。复查 1280 × 720、844 × 390 等窗口布局。
+3. [音乐栏](http://127.0.0.1:4179/?settings=music)中试听后 Esc 恢复大厅原曲，设置页无重复入口。Chrome 能打开多选窗口，扩展无本机文件代选权限。另在隔离测试页将两份内置录音作为文件送入相同导入函数，刷新后两个选单仍有两首，确认移除后均清空，原选曲和播放保持。正式页面无测试入口。
+
+**0.30.4 默认配乐**　运行 `node --test tests/library.test.mjs` 和 `npm run build`。构建时逐首校验 `assets/bgm-masters/SHA256SUMS`。Chrome 的独立测试页沿用游戏播放器，在输出前静音，观察实际播放时间和音频峰值。首次等待操作，点开音乐栏后启播，切换选图和观战设置没有暂停。大厅曲在 27.6 秒暂停，回大厅后读到 28.4 秒。观战中跳到各曲尾部，让浏览器自然触发换曲，三首都有非零信号，终场进入对局报告后继续轮播第一首。手动暂停后刷新保持暂停，「恢复默认配乐」恢复播放。未做耳机听感验收。
+
+**0.30.3 飞行员**　[复跑命令与样例](reports/flight-v30-3.md)。分别检查三档同机交会与跟转、连续近距观察、失去视野后的搜索及接管。不要只重跑种子，相同初始条件的新驾驶可能根本没进入原来的险情。另从 `tests/fixtures/flight-v302.json` 的四个固定时刻重算。改动电脑驾驶之后重新核对终场链接，保留对镜头、机况和可重复性的断言。
+
+**0.30.2 驾驶与襟翼**　先看[同开局对照和复跑命令](reports/flight-v30-2.md)。运行 `node --test tests/flaps.test.mjs tests/falcon-pilots.test.mjs tests/surfaces.test.mjs tests/library.test.mjs`。打开[试飞](http://127.0.0.1:4179/?silent=1&tour=coast&route=flaps&frame=120)，确认左上显示多转约 4.6°，速度差约 −47 km/h。按 T 接管，F 收回，再按放出。自由飞行长按 S 或 W 检查暗边和红边，看仪表是否清晰。使用本机授权曲目检查主界面播放、选图、整备、声音、试听与手动暂停。普通入口测试完成后暂停，静音链接不应开启声音。
+
 **0.30.0 五机与战损**　运行 `node --test tests/flight-v30.test.mjs tests/coordination.test.mjs tests/airspace.test.mjs tests/fleet-trial.test.mjs tests/envelope.test.mjs`。参考[性能档案与近景](reports/flight-v30.md)和[评测工具](../tools/envelope/README.md)。在盲飞中检查 V、Esc、继续、同机重试和再抽，普通观战按 C 查看完整视角选单。窗口缩到 1 × 1 再恢复，仪表应继续显示。
 
 **0.29.0 制胜回放**　[七段对照与画面](reports/flight-v29.md)。运行 `node --test tests/finish-story.test.mjs tests/duel-presentation.test.mjs tests/finale-camera.test.mjs`。复查接触前定格、同一时刻换视角、轨迹缺失、单翼脱落、轻擦出局、地形遮挡与片尾回拨。浏览器使用 `silent=1`。

@@ -31,7 +31,7 @@ function valleyRoute(a:Plane,right:number,up:number){
       const vx=Math.sin(angle),vz=-Math.cos(angle)
       x+=vx*speed*.17;z+=vz*speed*.17
       const w=10+Math.min(72,t*14)
-      const h=Math.max(ground(x,z,'pillars'),ground(x+w*vz,z-w*vx,'pillars'),ground(x-w*vz,z+w*vx,'pillars'))
+      const h=Math.max(ground(x,z,a.map),ground(x+w*vz,z-w*vx,a.map),ground(x-w*vz,z+w*vx,a.map))
       const alt=a.y+t*a.vy
       const clearance=alt-h
       const effort=(115-clearance)/Math.max(12,riseRate*Math.max(t-.55,0)**2)
@@ -55,7 +55,7 @@ const unit=(v:number)=>Math.max(-1,Math.min(1,v))
 // distant obstacles have less influence since the pilot can steer again.
 // No position, attitude or altitude is overwritten by this planner.
 export function valleyPilot(a:Plane,right:number,up:number){
-  if(a.y>2280&&a.vy>=0)return {right,up}
+  if(a.map==='pillars'&&a.y>2280&&a.vy>=0)return {right,up}
   if(a.realistic)return valleyRoute(a,right,up)
   const speed=Math.max(108,Math.hypot(a.vx,a.vz))
   const heading=Math.hypot(a.vx,a.vz)>20?Math.atan2(a.vx,-a.vz):-a.yaw

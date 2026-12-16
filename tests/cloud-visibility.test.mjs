@@ -1,8 +1,10 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {HZ,clone,create,sense,step} from '../src/core.ts'
+import {EDGE,HZ,clone,create,sense,step} from '../src/core.ts'
 import {inSight,lastContact,recordSight,sightRange} from '../src/sight.ts'
-import {cloudDensity,cloudClarity,climateBands,coverage} from '../src/weather.ts'
+import {cloudDensity,cloudClarity,climateBands,coverage,Weather} from '../src/weather.ts'
+import {fjordAxis} from '../src/regions.ts'
+import {ground} from '../src/terrain.ts'
 import {followVisible} from '../src/controls.ts'
 
 function pair(width=2200,physics='realistic'){
@@ -35,13 +37,56 @@ test('云内从清楚到模糊有多级变化，双方观察一致，单独进�
     before=s.clarity
   }
 })
-test('六图云底各异，高空沙漠薄云、低空峡湾云幕与火山高耸云团有实质区别',()=>{
+test('六图云底各异，高空沙漠薄云、峡湾山脊云带与火山高耸云团有实质区别',()=>{
   const maps=Object.keys(climateBands)
   assert.equal(new Set(maps.map(map=>climateBands[map].base)).size,6)
   assert.ok(climateBands.caldera.depth>3*climateBands.canyon.depth)
   const area=map=>coverage(map).filter(x=>x>115).length
   assert.ok(area('fjord')>area('canyon')*2)
   assert.ok(area('caldera')>area('pillars'))
+})
+test('霜脊峡湾的主水道和两岸雪坡保持通畅',()=>{
+  const weather=new Weather()
+  for(const t of [0,37.5,75,112.5,150]){
+    weather.update('fjord',t)
+    let samples=0,inside=0
+    for(let z=-5000;z<=5000;z+=100){
+      const axis=fjordAxis(z)
+      for(let dx=-1200;dx<=1200;dx+=100)
+        assert.ok(weather.cover(axis+dx,z)<.1,`waterway t=${t}, z=${z}, dx=${dx}`)
+      for(let x=-6500;x<=6500;x+=200){
+        if(x*x+z*z>EDGE**2)continue
+        const y=ground(x,z,'fjord')
+        if(y<100||y>1250)continue
+        for(const clearance of [150,300,450]){
+          samples++
+          if(weather.sample({x,y:y+clearance,z}).inside>.45)inside++
+        }
+      }
+    }
+    assert.ok(inside/samples<.05,`snow slopes t=${t}, ${inside}/${samples}`)
+  }
+})
+test('峡湾两侧外山各保留一段至少 1.5 公里、离地 150 米以上的连续穿云空间',()=>{
+  const weather=new Weather()
+  const {base,depth}=climateBands.fjord,y=base+.38*depth
+  for(const t of [0,37.5,75,112.5,150]){
+    weather.update('fjord',t)
+    for(const side of [-1,1]){
+      let longest=0
+      for(let offset=2400;offset<6500;offset+=100){
+        const x=side*offset
+        let run=0
+        for(let z=-5200;z<=5200;z+=100){
+          const inside=x*x+z*z<EDGE**2&&y>ground(x,z,'fjord')+150&&
+            weather.sample({x,y,z}).inside>.75&&cloudDensity('fjord',x,y,z,t)>.45
+          run=inside?run+1:0
+          longest=Math.max(longest,run)
+        }
+      }
+      assert.ok((longest-1)*100>=1500,`bank t=${t}, side=${side}, points=${longest}`)
+    }
+  }
 })
 test('薄云边缘不反复闪烁，进入厚云时双方同时失去实时视野，重见后从新位置开始',()=>{
   const s=pair(1400),[a,b]=s.p

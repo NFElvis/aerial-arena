@@ -1,21 +1,23 @@
 import * as T from 'three'
 import {type Arena} from './catalog.ts'
 import {noise} from './terrain.ts'
+import {fjordAxis} from './regions.ts'
 
 // Metres in match coordinates. The same wind transports the density field,
 // its shadow on the landscape, and the wake left behind each wing.
 export const sun=new T.Vector3(.55,.31,-.79).normalize()
 export const climateBands={
-  coast:   {base:980, depth:1280,cover:.52,humidity:.81,wind:[7,2],  top:0xfff5e3,shade:0x5d7393,shape:[2450,2450,0,56,11]},
+  coast:   {base:980, depth:1280,cover:.44,humidity:.81,wind:[7,2],  top:0xfff5e3,shade:0x5d7393,shape:[2450,2450,0,56,11]},
   canyon:  {base:1980,depth:520, cover:.19,humidity:.25,wind:[18,-3],top:0xffd1a2,shade:0x98716b,shape:[4700,980,.21,17,28]},
-  fjord:   {base:690, depth:1040,cover:.69,humidity:.9, wind:[-4,8], top:0x8cc9e7,shade:0x273f72,shape:[1950,4950,-.48,23,45]},
+  fjord:   {base:1480,depth:920, cover:.51,humidity:.9, wind:[-4,8], top:0x8cc9e7,shade:0x273f72,shape:[1950,3950,-.48,23,45]},
   city:    {base:1520,depth:740, cover:.39,humidity:.67,wind:[4,-5], top:0xc86a86,shade:0x333063,shape:[3650,1420,-.7,39,63]},
-  caldera: {base:1170,depth:2000,cover:.57,humidity:.61,wind:[9,5],  top:0xf89052,shade:0x583950,shape:[2060,1850,.35,70,24]},
+  caldera: {base:1420,depth:1860,cover:.46,humidity:.61,wind:[9,5],  top:0xf89052,shade:0x583950,shape:[2060,1850,.35,70,24]},
   pillars: {base:800, depth:670, cover:.36,humidity:.85,wind:[3,-2],top:0xffefc3,shade:0x406d73,shape:[1120,2350,.85,11,61]}
 } satisfies Record<Arena,unknown>
 const span=24000,grid=256
 // The fly-through is staged over a different part of each landscape.
-export const flyThroughX={coast:-486,canyon:950,fjord:1310,city:670,caldera:-1340,pillars:-1150}
+export const flyThroughX={coast:-2850,canyon:950,fjord:-3850,city:670,caldera:-1340,pillars:-1150}
+const entryWidth={coast:1250,canyon:2200,fjord:1000,city:1490,caldera:1250,pillars:1020}
 export const saturate=(v:number)=>Math.min(1,Math.max(0,v))
 const smooth=(x:number)=>{const f=saturate(x);return f*f*(3-2*f)}
 function bank(x:number,z:number,rx:number,rz:number){
@@ -37,12 +39,19 @@ export function coverage(map:Arena){
     // The fly-through route has one reliable entry in every theatre.
     // Keep the rest of the weather tied to the local landscape.
     const lane=flyThroughX[map]
-    const entry=bank(x-lane,z-1890,map==='canyon'?2200:map==='pillars'?1020:1490,1020)
-    if(map==='coast')mass=Math.max(mass,bank(x-2760,z+1100,2530,1900),bank(x+2910,z+2230,2270,1860))
-    if(map==='fjord')mass=Math.max(mass,.92*bank(x+z*.33-1900,z+950,1480,4660))
+    const entry=bank(x-lane,z-1890,entryWidth[map],1020)
+    if(map==='coast')mass=Math.max(mass,bank(x-2760,z+1100,2110,1570),bank(x+2910,z+2230,1830,1460))
+    if(map==='fjord'){
+      // Keep cloud caps over the shoulders, with room to follow the
+      // winding inlet even after the wind carries the deck inland.
+      const axis=fjordAxis(z)+310
+      const shoulder=2090+160*Math.cos(z*.0011)
+      mass=Math.max(mass,.9*bank(x+z*.25-3730,z+1350,1290,2560))
+      mass*=smooth((Math.abs(x-axis)-shoulder)/1460)
+    }
     if(map==='caldera'){
-      const rim=(Math.hypot(x,z)-3540)/1250
-      mass=Math.max(mass,smooth(1-rim*rim)*smooth((n-.32)*5)*
+      const rim=(Math.hypot(x,z)-3940)/850
+      mass=Math.max(mass,smooth(1-rim*rim)*smooth((n-.42)*5)*
         (1-bank(x+870,z-3980,1650,1420))*(1-bank(x+300,z+3520,1660,1150)))
     }
     if(map==='pillars')mass=Math.max(mass,.85*bank(x-z*.5+1950,z+1600,950,2800))

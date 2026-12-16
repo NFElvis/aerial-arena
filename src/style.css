@@ -123,43 +123,6 @@ code{font:13px var(--mono);color:#cedcff}
 #mixOptions output{color:#91e3ff;font:600 13px var(--mono);font-variant-numeric:tabular-nums}
 #mixOptions p{margin:6px 0 0;color:#a6c0d8;font-size:12px;line-height:1.55}
 #mixOptions a{color:#9ceaff}
-#musicOpen,.musicTop,.musicActions{display:flex;align-items:center;gap:10px}
-#musicOpen{padding:10px 12px;white-space:nowrap}
-#musicOpen svg:first-child{color:#91e3ff}
-#musicSummary,.musicTop span,#musicDuration{font-size:12px;font-weight:500;color:#b4cde2}
-#musicSummary{min-width:0;overflow:hidden;text-overflow:ellipsis;margin-left:auto}
-#musicLibrary p{font-size:12px;line-height:1.55;margin:8px 0 0;color:#b7cde0}
-#musicLibrary .row{font-size:14px;padding:9px 0 12px}
-.musicFiles{background:#091d31b3;border:var(--line);border-radius:6px;padding:14px}
-.musicTop{justify-content:space-between}
-.musicChoice{margin-top:16px}
-#musicChoice{width:100%;min-width:0;padding:9px}
-#pickInfo{margin:10px 0 0;padding:12px 15px;background:linear-gradient(120deg,#0b334c,#11253d);border:var(--line);border-left:3px solid #79e6fa;border-radius:5px}
-#pickInfo strong{display:block;font-size:19px;line-height:1.25;overflow-wrap:anywhere;margin:7px 0 4px}
-#pickInfo .musicTop span{font-size:12px;color:#bde8ff}
-#pickInfo #pickPosition{font-variant-numeric:tabular-nums}
-#pickInfo #pickSource{margin-right:auto}
-#pickInfo button{font-size:24px;width:34px;height:30px;border-radius:4px;border:var(--line);background:#79e6fa12}
-#pickInfo button:hover{background:#79e6fa36}
-#pickMode small{display:block;font-size:12px;color:#a9c5da;line-height:1.45;margin-top:3px}
-#musicLibrary #musicStatus{margin-bottom:12px}
-.musicActions{margin:10px 0;justify-content:flex-end;flex-wrap:wrap}
-.musicActions button{font-size:13px;border-radius:4px;padding:8px 14px;background:#87cfff15;border:var(--line)}
-.musicActions button:hover:not(:disabled){background:#8dd6ff2b}
-.musicActions button:disabled{opacity:.48}
-#musicDuration{margin-right:auto}
-#musicPreview,#musicLibrary #musicStatus{color:#9ceaff}
-#musicLibrary #musicStatus{min-height:20px}
-#confirmMusic{background:#391c1b77;padding:6px 12px;border-radius:5px}
-#removeCopy{color:#ffac84}
-#musicLibrary #archiveNote{color:#e4c396}
-#soundtrackPicks{border-top:var(--line);margin-top:7px;padding:10px 0 2px}
-#soundtrackPicks summary{cursor:pointer;color:#e4f5ff;font-size:14px}
-#soundtrackPicks summary span{display:inline-block;margin-left:12px;color:#8ed8f4;font-size:12px}
-#soundtrackPicks a{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;border-bottom:var(--line);padding:10px 0;color:#b5eaff;font-size:13px;text-decoration:none}
-#soundtrackPicks a:hover b{text-decoration:underline}
-#soundtrackPicks a span{color:#bad0e1;font-size:12px}
-@media(max-width:450px){#musicLibrary input[type=range]{width:42%}#musicLibrary select{font-size:16px}.musicActions button{padding:10px}}
 @media(max-width:460px){#alertSamples{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #rideValue{color:#91e3ff;font:600 13px var(--mono);font-variant-numeric:tabular-nums}
 #settings .row:has(#ride:disabled){opacity:.6}

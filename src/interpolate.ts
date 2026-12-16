@@ -49,7 +49,7 @@ export function interpolate(prev:Match|undefined,now:Match,f:number):Match{
     for(const k of ['x','y','z','speed','speedRate','stall','sustained','zoom','surge','pitch','lookY','turn','lift','load',...mountKeys,'rollInput','rudder','vx','vy','vz'] as const)
       b[k]=a[k]+(b[k]-a[k])*f
     for(const k of ['yaw','bank','spin','lookX','horizon'] as const)b[k]=a[k]+angle(b[k]-a[k])*f
-    if(b.realistic)for(const k of ['alpha','beta','normalG','axialRoll','surfaceRoll','surfacePitch','surfaceYaw',
+    if(b.realistic)for(const k of ['alpha','beta','normalG','flapPosition','axialRoll','surfaceRoll','surfacePitch','surfaceYaw',
       'rollVelocity','pitchVelocity','yawVelocity'] as const)b[k]=a[k]+(b[k]-a[k])*f
     // Do not interpolate an Euler pole crossing through a backwards pose.
     const current=now.p[i]

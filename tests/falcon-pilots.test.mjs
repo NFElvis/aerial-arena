@@ -3,7 +3,9 @@ import assert from 'node:assert/strict'
 import {BRAIN,bot,clone,create,HZ,sense,step} from '../src/core.ts'
 import {trimStart} from '../src/aero.ts'
 import {difficulties,duelOpening,playerOpening} from '../src/exhibition.ts'
-import {standardPair} from '../src/falconPilot.ts'
+import {jetIds} from '../src/fleet.ts'
+import {readFile} from 'node:fs/promises'
+import {trials} from '../src/pilotProfile.ts'
 
 function scene(self={},other={}){
   const s=create(false,3,{physics:'realistic',map:'coast'})
@@ -13,15 +15,38 @@ function scene(self={},other={}){
   return s
 }
 
-test('只有拟真、双标准隼影对局使用新驾驶，旧分享与混合配置保持原规则',()=>{
-  const s=scene()
-  assert.ok(standardPair(sense(s,0)))
-  for(const i of [0,1])for(const delta of [{jet:'orca'},{gun:'pod'},{missile:'twin'},{realistic:false}]){
-    const m=clone(s)
-    Object.assign(m.p[i],delta)
-    assert.equal(standardPair(sense(m,0)),false)
+test('标定来自实际飞行的转速、半圈出口、滚转、反打和加速记录',async()=>{
+  const {samples}=JSON.parse(await readFile(new URL('../docs/reports/flight-v30.json',import.meta.url)))
+  for(const jet of jetIds){
+    const r=samples.find(x=>x.heightM===1000&&x.jet===jet)
+    assert.deepEqual(trials[jet],[r.sustainedKmh,r.exit180Kmh,r.roll90Sec,r.mouseReverseTicks,r.gain3Kmh])
   }
-  assert.equal(standardPair(sense(create(false,1),0)),false)
+})
+
+test('三档五机双向正面相遇均分道，换装不切回旧驾驶，错身后释放',()=>{
+  for(const jet of jetIds)for(const other of jetIds)for(const level of difficulties){
+    const s=scene({jet},{jet:other,z:-350,yaw:Math.PI})
+    for(const i of [0,1]){
+      const a=bot(sense(s,i),level)
+      assert.ok(a.right>.75&&a.cursorX===undefined)
+      const m=clone(s)
+      Object.assign(m.p[1-i],{gun:'pod',missile:'twin'})
+      const b=bot(sense(m,i),level)
+      assert.deepEqual([b.right,b.up,b.thrust],[a.right,a.up,a.thrust])
+    }
+    s.p[1].z=350
+    for(const a of s.p)a.turn=-.84
+    for(const i of [0,1])assert.ok(bot(sense(s,i),level).right<0)
+  }
+})
+
+test('同一间距下逐电留速，飞萤可慢转，苍鲸给交错提前留量',()=>{
+  const fly=jet=>bot(sense(scene({jet,speed:168},{z:-330,speed:168}),0),'hunter')
+  assert.ok(fly('volt').thrust>fly('falcon').thrust+.07)
+  assert.ok(fly('wisp').thrust<fly('falcon').thrust-.25)
+  const cross=jet=>bot(sense(scene({jet},{z:-744,yaw:Math.PI}),0),'hunter')
+  assert.equal(cross('orca').right,1)
+  assert.ok(Math.abs(cross('falcon').right)<.1)
 })
 
 test('同一开局可以直达三档对战或两个指定观战席位，不允许从链接执行自编程序',()=>{
@@ -67,6 +92,29 @@ test('另一架从正后方穿过时保持已有转向，短距离反复换向�
     const c=bot(sense(s,0),skill)
     assert.equal(c.right,0)
     assert.ok(c.thrust>.5)
+  }
+})
+
+test('低档在平行缠绕时提前留出一段直飞，正常交会仍然转弯',()=>{
+  const s=scene({turn:-.82,bank:.9,hitAge:20},{x:25,z:515,hitAge:20})
+  s.tick=40*HZ
+  const o=sense(s,0)
+  assert.equal(bot(o,'rookie').right,0)
+  assert.ok(bot(o,'hunter').right<-.4)
+  o.self.hitAge=1
+  assert.ok(bot(o,'rookie').right<-.4)
+})
+
+test('云岬开局 5 的隼影与逐电通过旧版相撞时刻，换边也不靠关闭碰撞过关',()=>{
+  for(const [blue,red] of [['falcon','volt'],['volt','falcon']]){
+    const s=create(false,5,{map:'coast',physics:'realistic',blue:{jet:blue},red:{jet:red}})
+    let c
+    while(s.tick<30*HZ&&s.winner===null){
+      if(s.tick%BRAIN===0)c=[0,1].map(i=>bot(sense(s,i),'hunter'))
+      step(s,c)
+      assert.notEqual(s.collision?.tick,s.tick)
+    }
+    assert.ok(s.tick>1704)
   }
 })
 
