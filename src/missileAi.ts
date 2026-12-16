@@ -36,8 +36,8 @@ export function missileLaunch(o:VisibleObservation,skill:Pilot):boolean{
 
   if(skill==='rookie'){
     if(o.time<10||a.rockets<=3)return false
-    if(a.missile==='horizon')return r.range>=1650&&r.range<=4400&&Math.sin(o.time*1.1)>.22
-    if(a.missile==='swift')return r.range>=340&&r.range<=1750&&Math.sin(o.time*1.25)>.22
+    if(a.missile==='horizon')return r.range>=1150&&r.range<=4400&&Math.sin(o.time*1.1)>.22
+    if(a.missile==='swift')return r.range>=340&&r.range<=1680&&Math.sin(o.time*1.25)>.22
     return r.range>=480&&r.range<=2600&&Math.sin(o.time*1.2)>.26
   }
 
@@ -47,21 +47,21 @@ export function missileLaunch(o:VisibleObservation,skill:Pilot):boolean{
   if(!hunterGate)return false
 
   if(a.missile==='swift'){
-    // Close-range dogfight: wide capture, lethal inside 1.55 km, avoid max-range tail chases
-    if(r.range<250||r.range>1740+speedBonus*.4)return false
-    if(rearAspect>.48&&closing<-25&&r.range>1420+speedBonus*.35)return false
-    if(r.range<1380)return offAxis<.54
+    // Close-range dogfight: wide capture, lethal inside 1.5 km, avoid max-range tail chases
+    if(r.range<250||r.range>1660+speedBonus*.35)return false
+    if(rearAspect>.48&&closing<-25&&r.range>1350+speedBonus*.3)return false
+    if(r.range<1320)return offAxis<.54
     return rearAspect>.15||closing>40||steady||slowTarget
   }
 
   if(a.missile==='horizon'){
-    // Long-range standoff: best against approaching/head-on or mid-BVR targets,
+    // Long-range standoff: viable from 1.12 km to 4.6 km, strongest against approaching/mid-BVR targets,
     // avoid wasting at extreme range when opponent is already running cold.
-    if(r.range<1530||r.range>4600+speedBonus*.5)return false
-    if(rearAspect>.48&&closing<-35&&r.range>3250)return false
-    if(closing>15)return r.range<4500+speedBonus*.4&&offAxis<.3
+    if(r.range<1120||r.range>4600+speedBonus*.5)return false
+    if(rearAspect>.48&&closing<-35&&r.range>3350)return false
+    if(closing>15)return r.range<4550+speedBonus*.4&&offAxis<.3
     if(rearAspect<.25)return r.range<3900+speedBonus*.4
-    return r.range<3050+speedBonus*.4&&(steady||slowTarget||ace)
+    return r.range<3150+speedBonus*.4&&(steady||slowTarget||ace)
   }
 
   if(a.missile==='comet'){
@@ -88,14 +88,16 @@ export function missileEvasion(o:Observation,skill:Pilot):{plan:EvasionPlan,flar
   if(!o.incoming||o.incomingRange===null)return {plan:idle,flare:false}
   const a=o.self,d=o.incomingRange,threat=o.other.missile
   const room=Math.min(o.clearance,a.y-o.terrainAhead)
-  // Never force a break turn when terrain clearance is tight (terrain avoidance owns flight).
-  if(room<340||o.obstacleAhead)return {plan:idle,flare:false}
+  // Never force a break turn when terrain clearance is tight (extra margin on steep fjord ridges).
+  const minRoom=a.map==='fjord'?560:340
+  if(room<minRoom||o.obstacleAhead||(a.map==='fjord'&&(a.lowEnergy||a.speed<142)))return {plan:idle,flare:false}
   const maneuver=maneuverLevel(o)
 
   if(skill==='rookie'){
-    // Rookie reacts late and mildly, occasionally breaking or flaring on incoming threats.
+    // Rookie reacts late and mildly, only when clear of terrain and stall speed.
     const trigger=threat==='horizon'?1350:860
-    const late=d<trigger&&room>460
+    const safeRoom=a.map==='fjord'||a.map==='pillars'?720:460
+    const late=d<trigger&&room>safeRoom&&a.speed>158
     const side=Math.abs(a.bank)>.4?-Math.sign(a.bank):(a.style>.5?1:-1)
     const flare=a.flares===MAX_DECOYS&&a.flareCD===0&&d<720&&((a.style+.37*Math.floor(o.time/2))%1)>.62
     return {
@@ -106,8 +108,8 @@ export function missileEvasion(o:Observation,skill:Pilot):{plan:EvasionPlan,flar
 
   const ace=skill==='ace'
   // Counter long-range Horizon by turning cold and opening distance with afterburner.
-  const coldMin=ace?2050:2450
-  if(threat==='horizon'&&d>coldMin&&d<4050&&o.visible&&o.edge>1750&&room>520){
+  const coldMin=ace?2400:2750
+  if(threat==='horizon'&&d>coldMin&&d<4150&&o.visible&&o.edge>1750&&room>600){
     const away=angle(o.target.right+Math.PI)
     const aligned=Math.abs(away)<1.05
     return {
@@ -145,7 +147,7 @@ export function missileEvasion(o:Observation,skill:Pilot):{plan:EvasionPlan,flar
     }
   }
 
-  const canClimb=a.y<2350&&a.speed>148
+  const canClimb=a.map==='fjord'?(a.y<2050&&a.speed>172&&a.engine<.45&&room>680):(a.y<2350&&a.speed>148)
   const canDive=a.y>2000&&room>950
   const up=canClimb?(ace?.74:.34):canDive?(ace?-.38:-.2):.32
   const pull=ace?1:.72
@@ -163,20 +165,8 @@ export function missileEvasion(o:Observation,skill:Pilot):{plan:EvasionPlan,flar
   }
 }
 
-// Standoff spacing for Horizon so AI does not trap itself inside the 1500m deadzone.
-export function horizonSpacing(o:VisibleObservation,skill:Pilot):{extend:boolean,right:number,up:number,boost:boolean}{
-  const a=o.self,r=o.target
-  if(skill==='rookie'||a.missile!=='horizon'||a.rockets<=0||o.incoming)
-    return {extend:false,right:0,up:0,boost:false}
-  const lull=Math.min(a.hitAge,o.other.hitAge)
-  const wantRange=a.recycle<90&&r.range<1280&&!o.inRange&&lull>2.5&&Math.abs(r.right)>.5&&o.edge>1850
-  if(!wantRange)return {extend:false,right:0,up:0,boost:false}
-  const away=angle(r.right+Math.PI)
-  const rise=a.y<1350||a.y-o.terrainAhead<860
-  return {
-    extend:true,
-    right:clamp(away*1.6,-.85,.85),
-    up:clamp(((rise?.22:-.1)-a.pitch)*1.45,-.4,.55),
-    boost:a.speed<255&&a.boost>20
-  }
+// Removed tail-exposing mid-dogfight extension; Horizon keeps nose pressure and boosts
+// during long-range lock to maximize carrier velocity inheritance.
+export function horizonSpacing(_o:VisibleObservation,_skill:Pilot):{extend:boolean,right:number,up:number,boost:boolean}{
+  return {extend:false,right:0,up:0,boost:false}
 }
