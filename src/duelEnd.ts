@@ -1,6 +1,6 @@
 import {HZ,clamp,skyDist,type Match,type Slot} from './core.ts'
 import {replayBetween} from './interpolate.ts'
-import {aftermath,breaks,lastContact,screenPlane} from './aftermath.ts'
+import {aftermath,breaks,lastContact,screenMatch,screenPlane} from './aftermath.ts'
 import {filmedFlight,passSide} from './finishStory.ts'
 import {fleet} from './fleet.ts'
 import {framing,type CloseUp} from './finaleCamera.ts'
@@ -74,9 +74,21 @@ export function endingPlan(last:Match,from:number,player:Slot|null,frames?:Match
   const pass=Number.isFinite(hero)&&paths&&winner!==2?
     screenPlane(paths[winner],motionTime(hero-burst+.73)):undefined
   const close=framing(last,subject,anchors)
+  const exitSide=pass?passSide(pass,-close.side):undefined
   const depthFrame=frames?.[Math.max(first,tick-13)]??last
   const depth=depthFrame.p.map((a,id)=>headingBetween(a,depthFrame.p[1-id],opening[id]))
-  return {opening,depth,pass,passSide:pass?passSide(pass,-close.side):undefined,timed,subject,winner,paths,route,near,defending,tail,pre,lead,wide,run,ramp,rate,burst,tick,verdict,
+  // A fixed reference on each side of this cut. Nothing reads the last
+  // painted frame, so reverse seeks and slow displays see the same match.
+  const junction=near&&winner!==2&&!close.pair&&!defending&&!route&&paths&&fate!=='ground'?{
+    onCut:screenMatch(last,paths,motionTime(Math.max(0,pre+.24-burst))),
+    follow:[.55,1.08].map(age=>screenMatch(last,paths,motionTime(Math.max(0,pre+age-burst)))),
+    after:pre+.24-burst,
+    exit:winner!==null&&Number.isFinite(hero)?{
+      frame:screenMatch(last,paths,motionTime(hero-burst)),pan:clamp(hero-pre,0,2.1),
+      after:hero-burst,winner,pass,side:exitSide
+    }:undefined
+  }:undefined
+  return {junction,opening,depth,pass,passSide:exitSide,timed,subject,winner,paths,route,near,defending,tail,pre,lead,wide,run,ramp,rate,burst,tick,verdict,
     detail,duration,hero,closing,deficit,violent,
     ...close}
 }

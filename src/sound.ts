@@ -228,6 +228,7 @@ export class Sound{
     exhaust.type='lowpass';exhaust.Q.value=.46
     o.buffer=bed;o.loop=true;o.connect(exhaust).connect(gain);o.start()
     const turbine=recording(c,'turbine'),hot=recording(c,'exhaust')
+    this.finishAudio?.useRecordings(turbine,hot)
     const loop=(buffer:AudioBuffer,offset=0)=>{
       const source=c.createBufferSource()
       source.buffer=buffer;source.loop=true;source.start(0,offset)

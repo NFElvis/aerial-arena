@@ -12,6 +12,8 @@ test('cinematic burn is asymmetric at the right airframe and absolute in replay 
     const face=frame(jet,-1,.657)
     assert.ok(face.length>18&&face.length<52)
     assert.ok(face.every(row=>row.every(Number.isFinite)&&row[1]<0&&row[5]>=0&&row[5]<1))
+    assert.ok(face.every(row=>row[7]>=0&&row[7]<1))
+    assert.ok(face.some(row=>Math.abs(row[0]/.0042-Math.round(row[0]/.0042))>.05))
     const other=frame(jet,1,.657)
     assert.deepEqual(other,face.map(([t,x,...rest])=>[t,-x,...rest]))
     assert.notDeepEqual(frame(jet,-1,.429),face)
@@ -36,7 +38,7 @@ test('only the cinematic descent uses the torn flame material and fewer additive
   const paths=aftermath(s)
   assert.equal(paths[0].kind,'burn')
   const age=.55,render=(cinematic)=>fx.draw(screenMatch(s,paths,age),[s],cam,720,age,0,0,paths,cinematic)
-  const flames=()=>fx.fog.film.slice(0,fx.fog.geom.drawRange.count).filter(i=>i===2).length
+  const flames=()=>fx.fog.film.slice(0,fx.fog.geom.drawRange.count).filter(i=>i>=2&&i<3).length
   render(false)
   const original=fx.light.geom.drawRange.count
   assert.equal(flames(),0)

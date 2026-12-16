@@ -5,6 +5,7 @@ import {lastContact,type FatePair} from './aftermath.ts'
 import {placeClose,type CloseUp} from './finaleCamera.ts'
 import {compose,headingBetween,onClearLine,openBoom,smooth,vertical} from './finaleLens.ts'
 import type {Ending} from './duelEnd.ts'
+import {sun} from './weather.ts'
 
 // A camera travels only with a continuously recorded object. If the
 // recording begins too late, or a sample is missing, use the duel cut.
@@ -27,7 +28,9 @@ export function filmedFlight(last:Match,frames:Match[]|undefined,subject:Slot,fr
 }
 export type Track=NonNullable<ReturnType<typeof filmedFlight>>
 export type Cut='shoulder'|'reverse'|'ride'|'hero'|'detail'|'pair'|'orbit'|'score'
-export type Film={cut:Cut,paths?:FatePair,progress:number,follow?:number,side:number,airframe?:boolean,heading?:number,portraitLane?:number,pass?:Plane,passSide?:number,collision?:CloseUp}
+type Junction=NonNullable<Ending['junction']>
+type MatchCut={junction:Junction,outgoing:{heading:number,portraitLane:number,side:number},local:CloseUp}
+export type Film={cut:Cut,paths?:FatePair,progress:number,follow?:number,side:number,airframe?:boolean,heading?:number,portraitLane?:number,pass?:Plane,passSide?:number,collision?:CloseUp,matchCut?:MatchCut}
 // Lock the survivor-side decision to the planned midpoint, not the
 // current model roll. Prefer the top/canopy, but never pick the rock face
 // over a clear side just to hit that angle.
@@ -86,7 +89,13 @@ export function director(plan:Ending,elapsed:number,choice:number){
     heading:plan.heading,side:plan.side,tilt:plan.tilt,pair:true,at:plan.at,after:0,
     pan:elapsed-pre
   }:undefined
-  const film:Film={cut,progress,paths,side:plan.side,follow:route?.id,airframe,heading:plan.opening[id],portraitLane:choice===10?plan.depth[id]:undefined,pass:plan.pass,passSide:plan.passSide,collision}
+  const matchCut=choice===10&&cut==='detail'&&plan.junction&&elapsed>=pre+.24?{
+    junction:plan.junction,
+    outgoing:{heading:plan.opening[victor],portraitLane:plan.depth[victor],side:plan.side},
+    local:{heading:plan.heading,side:plan.side,tilt:plan.tilt,pair:false,at:plan.at,
+      pan:clamp(elapsed-pre,-pre,2.1),after:elapsed-plan.burst,falling:!plan.violent}
+  }:undefined
+  const film:Film={cut,progress,paths,matchCut,side:plan.side,follow:route?.id,airframe,heading:plan.opening[id],portraitLane:choice===10?plan.depth[id]:undefined,pass:plan.pass,passSide:plan.passSide,collision}
   return {film,id,mode:cut==='orbit'?8:cut==='pair'?9:1}
 }
 
@@ -179,8 +188,88 @@ function flyPast(cam:PerspectiveCamera,a:Plane,narrow:number,film:Film,calm:bool
     .addScaledVector(vertical,2.5)
   compose(cam,aim,centre,8.2*fleet[a.jet].distance,calm?30:26)
 }
+type Lane=Pick<CloseUp,'heading'|'tilt'>
+const matchedLanes=new WeakMap<Junction,Map<string,Lane|null>>()
+
+// An editorial match on look-direction, not a camera move between world
+// positions. Evaluate the receiving camera once against the saved handoff
+// frame and adjacent aftermath poses. Keep unconvincing alternatives out.
+export function matchLane(cam:PerspectiveCamera,id:Slot,narrow:number,m:MatchCut,calm:boolean){
+  const {junction,local}=m, key=cam.aspect.toFixed(4)+':'+narrow.toFixed(4)+':'+calm
+  let cache=matchedLanes.get(junction)
+  if(!cache){cache=new Map();matchedLanes.set(junction,cache)}
+  const prior=cache.get(key)
+  if(prior!==undefined)return prior
+  const temp=new PerspectiveCamera(cam.fov,cam.aspect,cam.near,cam.far)
+  const subjects=junction.onCut.p,a=subjects[id],other=subjects[1-id]
+  shoulder(temp,other,a,1,narrow,{cut:'shoulder',progress:1,...m.outgoing},calm)
+  const look=temp.getWorldDirection(new V()),right=new V(1,0,0).applyQuaternion(temp.quaternion)
+  const track=new V(a.vx,a.vy,a.vz).normalize(),trackSide=track.dot(right)
+  const ray=Math.atan2(-look.x,-look.z),tilt=clamp(-look.y/Math.hypot(look.x,look.z),-.3,.83)
+  const light=look.dot(sun),top=vertical.clone().applyQuaternion(orientation(a)),p=position(a)
+  const onCut={...local,pan:.24,after:junction.after}
+  placeClose(temp,a,other,narrow,onCut,calm)
+  const original=temp.getWorldDirection(new V())
+  const originalJump=original.angleTo(look),originalLight=Math.abs(original.dot(sun)-light)
+  let best:Lane|null=null,bestScore=-Infinity
+  if(originalJump>.84&&originalLight>.34){
+    const e=junction.exit
+    let closing:{view:V,angle:number,solar:number,pose:CloseUp}|undefined
+    if(e){
+      // Match both sides of the close-up. A quieter entry is not progress
+      // if the same axis/lighting jump resurfaces at the victor's fly-by.
+      const pose={...onCut,pan:e.pan,after:e.after}
+      flyPast(temp,e.frame.p[e.winner],narrow,{
+        cut:'hero',side:local.side,passSide:e.side,pass:e.pass,progress:0
+      },calm)
+      const view=temp.getWorldDirection(new V())
+      placeClose(temp,e.frame.p[id],e.frame.p[1-id],narrow,pose,calm)
+      const was=temp.getWorldDirection(new V())
+      closing={view,pose,angle:was.angleTo(view),solar:Math.abs(was.dot(sun)-view.dot(sun))}
+    }
+    for(const shift of [0,.16,-.16,.29,-.29,.43,-.43]){
+      for(const rise of [0,.16,-.16,.32]){
+        const lane={heading:ray+shift,tilt:clamp(tilt+rise,-.3,.88)}
+        const shot={...onCut,...lane}
+        placeClose(temp,a,other,narrow,shot,calm)
+        const camera=temp.getWorldDirection(new V()),angle=camera.angleTo(look),lightJump=Math.abs(camera.dot(sun)-light)
+        const boom=temp.position.clone().sub(p),size=Math.abs(boom.normalize().dot(top))
+        if(angle>.56||lightJump>.34||size<.38||!onClearLine(a,temp.position))continue
+        const direction=track.dot(new V(1,0,0).applyQuaternion(temp.quaternion))
+        if(Math.abs(trackSide)>.21&&direction*trackSide<-.018)continue
+        let score=2.02*size-1.06*angle-1.22*lightJump
+        if(e&&closing){
+          placeClose(temp,e.frame.p[id],e.frame.p[1-id],narrow,{...closing.pose,...lane},calm)
+          const from=temp.getWorldDirection(new V()),turn=from.angleTo(closing.view)
+          const solar=Math.abs(from.dot(sun)-closing.view.dot(sun))
+          if(turn>closing.angle+.2||solar>closing.solar+.12)continue
+          if(angle+turn>originalJump+closing.angle-.18||lightJump+solar>originalLight+closing.solar-.12)continue
+          score-=.22*turn+.32*solar
+        }
+        if(score<=bestScore)continue
+        let blocked=false
+        for(const [i,frame] of junction.follow.entries()){
+          const subject=frame.p[id]
+          placeClose(temp,subject,frame.p[1-id],narrow,{...shot,pan:i===0?.55:1.08,after:junction.after+(i===0?.31:.84)},calm)
+          if(!onClearLine(subject,temp.position)){blocked=true;break}
+        }
+        if(!blocked){best=lane;bestScore=score}
+      }
+    }
+  }
+  if(cache.size>=12)cache.clear()
+  cache.set(key,best)
+  return best
+}
+
 export function storyCamera(cam:PerspectiveCamera,s:Match,id:Slot,narrow:number,film:Film,calm=false){
   const {cut}=film
+  if(cut==='detail'&&film.matchCut){
+    const lane=matchLane(cam,id,narrow,film.matchCut,calm)
+    if(!lane)return false
+    placeClose(cam,s.p[id],s.p[1-id],narrow,{...film.matchCut.local,...lane},calm)
+    return true
+  }
   if(cut==='ride'){
     // Match the preceding shoulder exactly on its outgoing frame, then
     // glide only a few metres. Keeping the entire nearer aircraft visible

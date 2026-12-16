@@ -1,7 +1,8 @@
+import {Vector3} from 'three'
 import {breaks,type Fate,type FlightPath} from './aftermath.ts'
 import {contactWave,exteriorLoop,finaleRate,ease} from './finaleAudioDsp.ts'
 export {contactWave,exteriorLoop,finaleRate} from './finaleAudioDsp.ts'
-import {clamp,HZ,type Match,type Plane,type Slot} from './core.ts'
+import {ahead,clamp,HZ,type Match,type Plane,type Slot} from './core.ts'
 import type {Ending} from './duelEnd.ts'
 import {fleet} from './fleet.ts'
 
@@ -13,14 +14,17 @@ export type FinaleAudioFrame={
 type Emitter={distance:number,pan:number,near:number,dark:number}
 type Voice={gain:number,pan:number,cutoff:number,rate:number}
 type Impact=Voice&{kind:Exclude<Fate,'pass'>,delay:number}
-type Scene={jets:readonly [Voice,Voice],air:Voice,impact?:Impact}
+type JetVoice=Voice&{perspective:number,dark:number,power:number,doppler:number,character:number,motion:number}
+type Scene={jets:readonly [JetVoice,JetVoice],air:Voice,impact?:Impact}
 function at(track:FlightPath|undefined,t:number,fallback:Plane){
   // Same 90 Hz presentation path used by the visible aircraft. No changes
   // to aircraft motion, and a broken jet has no moving engine emitter.
-  if(!track||t<=0||breaks(track.kind))return fallback
+  if(!track||t<=0||breaks(track.kind))return {point:fallback,nose:ahead(fallback)}
   const n=clamp(t*90,0,track.samples.length-1),i=Math.floor(n),s=track.samples
   const a=s[i].p,b=s[Math.min(i+1,s.length-1)].p,u=n-i
-  return {x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u,z:a.z+(b.z-a.z)*u}
+  const q=s[i].q.clone().slerp(s[Math.min(i+1,s.length-1)].q,u)
+  return {point:{x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u,z:a.z+(b.z-a.z)*u},
+    nose:new Vector3(0,0,-1).applyQuaternion(q)}
 }
 function emitter(p:XYZ,eye:XYZ,right:XYZ):Emitter{
   const dx=p.x-eye.x,dy=p.y-eye.y,dz=p.z-eye.z
@@ -46,7 +50,8 @@ export class FinaleMix{
     const ratio=continuous?clamp((renderTick-prev.tick)/(HZ*dt)+(effect-prev.effect)/dt,0,1.5):.7
     const end=ease((plan.duration-elapsed)/.35)
     const jets=([0,1] as const).map(id=>{
-      const a=image.p[id],path=paths[id],em=emitter(at(path,effect,a),eye,right)
+      const a=image.p[id],path=paths[id],{point,nose}=at(path,effect,a),em=emitter(point,eye,right)
+      const perspective=clamp((nose.x*(eye.x-point.x)+nose.y*(eye.y-point.y)+nose.z*(eye.z-point.z))/Math.max(1,em.distance))
       const direction=together?clamp((prev.distances[id]-em.distance)/dt/295,-.47,.47):0
       const power=clamp(.44+.43*a.throttle+.13*a.surge,0,1)
       // Keep pitch legible at extreme slow motion, but change texture from
@@ -60,7 +65,7 @@ export class FinaleMix{
           (path.kind==='burn'?.22:.41)+.59*Math.exp(-4*Math.max(0,onset))
       }
       const gain=em.near*(.15+.26*power+.04*speed)*running*(1-stopped)*end
-      return {em,voice:{gain,pan:em.pan,cutoff:430+(260+1850*em.dark)*(.64+.36*ease(ratio)),rate:
+      return {em,voice:{gain,perspective,doppler:direction,dark:em.dark,power,character:fleet[a.jet].voice,motion:ease(ratio),pan:em.pan,cutoff:430+(260+1850*em.dark)*(.64+.36*ease(ratio)),rate:
         clamp((.79+.32*power+.07*speed)*fleet[a.jet].voice*(.8+.2*ease(ratio))*(1+direction*.51),.54,1.64)}}
     })
     this.prev={elapsed,tick:renderTick,effect,cut,plan,distances:[jets[0].em.distance,jets[1].em.distance]}
@@ -83,13 +88,29 @@ export class FinaleMix{
 }
 
 
+// These are the same two original credit-listed beds as ordinary flight.
+// The balance never adds volume: at most one original voice's gain per
+// aircraft, split between the relative intake / exhaust perspectives.
+export function directionalVoices(a:JetVoice){
+  const exhaust=.10+.82*ease((1-a.perspective)/2)
+  // Retain each airframe's character subtly. Slow motion mostly closes
+  // the spectrum, not the tape speed of recognisable mechanical tones.
+  const rate=clamp((.85+.14*a.power+.09*a.doppler)*(.75+.25*a.character),.78,1.12)
+  const colour=(.84+.16*a.motion)*(.8+.2*a.character)
+  return [
+    {gain:a.gain*(1-exhaust),pan:a.pan,cutoff:470+2790*a.dark*colour*(.62+.38*Math.max(0,a.perspective)),rate},
+    {gain:a.gain*exhaust,pan:a.pan,cutoff:390+1150*a.dark*colour,rate:clamp(rate*.93,.74,1.07)}
+  ] as const
+}
 type Layer={source:AudioBufferSourceNode,eq:BiquadFilterNode,vol:GainNode,pan:StereoPannerNode}
 export class FinaleAudio{
   private readonly mix=new FinaleMix()
   private readonly impulses=new Map<Impact['kind'],AudioBuffer>()
   private motor?:AudioBuffer
   private wind?:AudioBuffer
-  private bed?:[Layer,Layer,Layer]
+  private recordings?:readonly [AudioBuffer,AudioBuffer]
+  private bed?:{intake:readonly [Layer,Layer],tail?:readonly [Layer,Layer],air:Layer}
+  private past?:{elapsed:number,plan:Ending}
   private activeCues=new Map<AudioBufferSourceNode,{start:number,gain:AudioParam}>()
   private readonly ctx:BaseAudioContext
   private readonly flight:AudioNode
@@ -98,13 +119,19 @@ export class FinaleAudio{
     this.ctx=ctx;this.flight=flight;this.events=events
   }
   get active(){return !!this.bed}
+  useRecordings(intake:AudioBuffer,exhaust:AudioBuffer){
+    this.recordings=[intake,exhaust]
+    // Drop our fallback buffer reference; if an old active clip uses it,
+    // the source keeps it only until a natural stop, with no abrupt swap.
+    this.motor=undefined
+  }
   private clip(...samples:Float32Array<ArrayBuffer>[]){
     const b=this.ctx.createBuffer(samples.length,samples[0].length,finaleRate)
     samples.forEach((s,i)=>b.copyToChannel(s,i))
     return b
   }
   warm(samples:readonly [Float32Array<ArrayBuffer>,Float32Array<ArrayBuffer>,Float32Array<ArrayBuffer>]){
-    this.motor??=this.clip(samples[0])
+    if(!this.recordings)this.motor??=this.clip(samples[0])
     this.wind??=this.clip(samples[1],samples[2])
   }
   private layer(buffer:AudioBuffer,output:AudioNode){
@@ -118,23 +145,35 @@ export class FinaleAudio{
     return {source,eq,vol,pan}
   }
   frame(frame:FinaleAudioFrame){
+    if(this.past&&(frame.plan!==this.past.plan||frame.elapsed<this.past.elapsed))this.stop()
+    this.past={elapsed:frame.elapsed,plan:frame.plan}
     const scene=this.mix.step(frame)
     if(!scene){this.stop();return}
     const t=this.ctx.currentTime
     if(!this.bed){
-      this.motor??=this.clip(exteriorLoop(false))
       this.wind??=this.clip(exteriorLoop(true),exteriorLoop(true,1))
-      const motor=this.motor,wind=this.wind
-      this.bed=[this.layer(motor,this.flight),this.layer(motor,this.flight),this.layer(wind,this.flight)]
-      this.bed.forEach(({source},i)=>{source.loop=true;source.start(t,i*.79)})
+      const recording=this.recordings
+      const motor=recording?.[0]??(this.motor??=this.clip(exteriorLoop(false)))
+      const loop=(buffer:AudioBuffer,offset:number)=>{
+        const l=this.layer(buffer,this.flight)
+        l.source.loop=true;l.source.start(t,offset%buffer.duration)
+        return l
+      }
+      this.bed={intake:[loop(motor,0),loop(motor,.79)],
+        tail:recording?[loop(recording[1],.41),loop(recording[1],1.12)]:undefined,air:loop(this.wind,1.58)}
     }
-    ;[...scene.jets,scene.air].forEach((v,i)=>{
-      const layer=this.bed![i]
+    const bed=this.bed
+    const update=(layer:Layer,v:Voice)=>{
       layer.vol.gain.setTargetAtTime(v.gain,t,.068)
       layer.eq.frequency.setTargetAtTime(v.cutoff,t,.09)
       layer.source.playbackRate.setTargetAtTime(v.rate,t,.10)
       layer.pan.pan.setTargetAtTime(v.pan,t,.065)
-    })
+    }
+    for(const id of [0,1] as const)if(bed.tail){
+      const [intake,tail]=directionalVoices(scene.jets[id])
+      update(bed.intake[id],intake);update(bed.tail[id],tail)
+    }else update(bed.intake[id],scene.jets[id])
+    update(bed.air,scene.air)
     const hit=scene.impact
     if(hit){
       let sample=this.impulses.get(hit.kind)
@@ -149,6 +188,7 @@ export class FinaleAudio{
   }
   stop(){
     this.mix.reset()
+    this.past=undefined
     const t=this.ctx.currentTime
     for(const [source,cue] of this.activeCues){
       // Cancel unplayed delayed arrivals completely, but ease to silence
@@ -161,7 +201,7 @@ export class FinaleAudio{
     }
     this.activeCues.clear()
     if(!this.bed)return
-    for(const {source,vol} of this.bed){
+    for(const {source,vol} of [...this.bed.intake,...(this.bed.tail??[]),this.bed.air]){
       vol.gain.setTargetAtTime(0,t,.009)
       source.stop(t+.065)
     }

@@ -104,6 +104,35 @@ export const enamelLight=`
   outgoingLight+=directTint*glint*polish*(.055+.24*metalnessFactor);
   #include <opaque_fragment>
 `
+// The skin takes a broad, world-facing reflection across the pressed
+// shoulder panels. It is not an outline: both grazing angles and details
+// smaller than several pixels lose this local response.
+export const shoulderInputs=`
+uniform vec4 shoulderStations;
+`
+export const shoulderLight=`
+  float railU=clamp((panelPoint.z-shoulderStations.x)/
+    max(.01,shoulderStations.y-shoulderStations.x),0.,1.);
+  float rail=mix(shoulderStations.z,shoulderStations.w,railU);
+  float railSpan=abs(panelPoint.x)-rail;
+  float hullTop=smoothstep(.055,.31,panelPoint.y);
+  float foreAft=smoothstep(-.48,.12,panelPoint.z-shoulderStations.x)*
+    (1.-smoothstep(-.07,.66,panelPoint.z-shoulderStations.y));
+  float panelFoot=length(fwidth(panelPoint));
+  float resolved=1.-smoothstep(.11,.51,panelFoot);
+  float fold=1.-smoothstep(.09,.49,abs(railSpan-.08));
+  float seam=1.-smoothstep(.065,.30,abs(railSpan-.46));
+  float skin=hullTop*foreAft*resolved;
+  float middle=smoothstep(.12,.49,facing)*(1.-.36*smoothstep(.77,1.,facing));
+  float opened=1.-smoothstep(.38,.88,roughnessFactor);
+  // A local indirect-light exchange gives the cover a soft sky reflection
+  // and the adjacent seam a little shelter, independent of pigment.
+  vec3 reflector=band*mix(vec3(.82,.86,.92),surfaceTint,.48);
+  outgoingLight+=reflector*skin*fold*middle*opened*.46;
+  outgoingLight-=max(vec3(0.),reflectedLight.indirectDiffuse)*skin*seam*.24;
+  #include <opaque_fragment>
+`
+
 // The deep keel and the tucked roots receive less indirect sky light than
 // open panels. The broad reflected face still catches the local horizon;
 // do not darken direct light, paint colours or the backed cockpit geometry.
@@ -133,13 +162,16 @@ export const canopyLight=`
   // fixed to the camera. Only the canopy pays for this fine horizon sample.
   float ridge=texture2D(skyline,vec2(atan(bounce.x,-bounce.z)*.15915494,.5)).r*2.-1.;
   float height=bounce.y-ridge;
-  float haze=1.-smoothstep(.019,.179,abs(height-.071));
+  float haze=1.-smoothstep(.022,.203,abs(height-.060));
   float line=1.-smoothstep(.006,.037,abs(height-.016));
   vec3 film=min(vec3(1.),diffuseColor.rgb*5.1+.17);
-  vec3 coat=mix(vec3(1.12,.76,.41),vec3(.72,.91,1.1),facing);
+  float crossDome=smoothstep(.13,.44,facing)*(1.-smoothstep(.78,.98,facing));
+  float clearSky=smoothstep(-.038,.099,height);
+  vec3 coat=mix(vec3(1.07,.84,.60),vec3(.76,.93,1.12),facing);
+  vec3 inner=diffuseColor.rgb*(.25+edge*.33);
+  vec3 reflected=band*coat*(.061+.62*edge+clearSky*crossDome*.176);
   vec3 sheen=film*directTint*(.10*haze+.20*line);
-  outgoingLight=outgoingLight*.52+diffuseColor.rgb*(.21+edge*.42)
-    +band*coat*(.065+.73*edge)+sheen*skyStrength+directTint*gleam*1.48;
-  diffuseColor.a=clamp(.296+.69*edge+.12*haze+dot(outgoingLight,vec3(.26,.42,.13)),.31,.982);
+  outgoingLight=outgoingLight*.48+inner+reflected+sheen*skyStrength+directTint*gleam*1.43;
+  diffuseColor.a=clamp(.300+.62*edge+.09*haze+dot(reflected,vec3(.21,.32,.12)),.30,.962);
   #include <opaque_fragment>
 `

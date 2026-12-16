@@ -121,15 +121,42 @@ export const waterLand=`
    float swWash=1.-smoothstep(.04,.72,v.y-.19*sin(1.4*tm+5.2*b.r)+.73*swGravel);
    float swShards=clamp(.91+.73*swScarp+.40*swBlock+.52*swGravel,.27,1.64);
    if(biome==COAST){
-     float swMoss=smoothstep(.31,.84,incline+.36*(fleck-.48)+.29*(grain.r-.44)
-                   -.40*swBlock-.33*swScarp)*smoothstep(5.,23.,v.y+6.*swGravel);
-     float swHeath=smoothstep(.27,.76,.53*r+.33*grit.r+.14*fleck+.32*(swFloor.b-.36));
+     // A gentle bedding plane intersects the actual hill. Its dip and
+     // wavelength bend across kilometres; the layers are not equal bands
+     // painted in screen space or noise sampled along the triangle edge.
+     float along=.87*v.x+.493*v.z;
+     float across=-.493*v.x+.87*v.z;
+     float folded=v.y+.121*across-.057*along
+                  +59.*sin(along*.00089+across*.00041)
+                  +21.*sin(along*.00321-across*.00113);
+     float strataPhase=folded*(.0075+.00105*sin(along*.00058))+.20*(swMacro.g-.465);
+     float phasePx=max(.016,fwidth(strataPhase));
+     float hardBand=1.-smoothstep(.091,.228+1.07*phasePx,abs(fract(strataPhase+.13)-.5));
+     float lagBand=1.-smoothstep(.063,.189+.86*phasePx,abs(fract(strataPhase*.571-.48)-.5));
+     float outcrop=(.71*hardBand+.29*lagBand)*(1.-smoothstep(.20,.68,phasePx));
+     float cliffFace=1.-smoothstep(.45,.81,norm.y);
+     float aboveSpray=smoothstep(24.,72.,v.y);
+     // Soil gathers in the existing recessed channels, ledges and softer
+     // beds. Keep fine dark leaves and mineral grain as the near detail,
+     // then let the slope and sediment tell the story at aircraft distance.
+     float runoff=smoothstep(.045,.35,relief.b);
+     float rootHold=smoothstep(.32,.88,.81*norm.y+.34*runoff-.22*outcrop+.07*swScarp);
+     float originalMoss=smoothstep(.31,.84,incline+.36*(fleck-.48)+.29*(grain.r-.44)
+                   -.40*swBlock-.33*swScarp);
+     float slopePatch=.83*rootHold+.17*runoff;
+     float swMoss=mix(originalMoss,slopePatch,.58*aboveSpray)*smoothstep(5.,23.,v.y+6.*swGravel);
+     float heathBase=.53*r+.33*grit.r+.14*fleck+.32*(swFloor.b-.36);
+     float swHeath=smoothstep(.27,.76,heathBase+.105*aboveSpray*(runoff-.35));
      vec3 swGreen=mix(vec3(.020,.054,.033),vec3(.174,.224,.077),swHeath);
      swGreen*=clamp(vec3(.46)+soil*vec3(2.44,2.36,2.05),vec3(.42),vec3(1.51));
      swGreen*=clamp(.98+.53*swBlock+.75*swGravel+.69*(canopy-.49),.34,1.55);
      vec3 swStone=mix(vec3(.073,.082,.084),vec3(.37,.327,.248),
                        smoothstep(.23,.82,r+.51*swScarp+.34*(strata-.43)));
      swStone*=clamp(.55+.76*rock+.24*grain.r+.3*strata,vec3(.46),vec3(1.46))*swShards;
+     float bedsVisible=aboveSpray*(.32+.68*cliffFace)*(1.-smoothstep(.23,.79,phasePx));
+     swStone*=mix(vec3(1.),mix(vec3(.91,.94,.97),vec3(1.27,1.20,1.09),outcrop),bedsVisible);
+     float bench=smoothstep(.31,.75,slopePatch)*(.43+.57*runoff);
+     swGreen*=mix(vec3(1.),mix(vec3(.90,.925,.92),vec3(1.028,1.105,.955),bench),aboveSpray*.56);
      // Retain every mountain material input and only change the last
      // few metres: sand accumulates on low, sheltered shelves, not rock
      // faces. The wetter tidal portion reads as slate rather than chalk.

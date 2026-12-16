@@ -1,4 +1,4 @@
-import {Radiance,reflectionInputs,enamelLight,bellyLight,canopyLight} from './radiance.ts'
+import {Radiance,reflectionInputs,enamelLight,bellyLight,canopyLight,shoulderInputs,shoulderLight} from './radiance.ts'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {type Plane,clamp} from './core.ts'
@@ -15,6 +15,7 @@ import {DistantHull} from './distant.ts'
 import {enamel,finish} from './finish.ts'
 import {livery} from './livery.ts'
 import {exterior} from './outerShape.ts'
+import {shoulders} from './hulls.ts'
 import {surfaceWear,wearBounds,wearInputs} from './skinWear.ts'
 import {exhaust,vapour} from './airflow.ts'
 
@@ -91,7 +92,8 @@ export class Jet extends T.Group {
     // The mesh is merged in aircraft space, so the stain stays on the
     // corresponding panel during a roll and disappears on replay rewind.
     const accent=mat(livery(id,team).signal,.27,.47)
-    const wear=this.wear,bounds=wearBounds(id)
+    const wear=this.wear,bounds=wearBounds(id),rails=shoulders[id]
+    const railEnds={value:new T.Vector4(rails[1][0],rails[4][0],rails[1][1],rails[4][1])}
     for(const material of [paint,lower,fittings]){
       material.customProgramCacheKey=()=>(material===fittings?'hardware:':'enamel:')+mode
       material.onBeforeCompile=shader=>{
@@ -111,7 +113,11 @@ export class Jet extends T.Group {
           float root=1.-smoothstep(1.9,5.8,abs(panelPoint.x));
           outgoingLight*=1.-below*(.28+.28*root);
           #include <opaque_fragment>`):enamelLight
-        shader.fragmentShader=reflectionInputs+shader.fragmentShader.replace('#include <opaque_fragment>',coat)
+        const skin=material!==fittings
+        const accentLight=skin?coat.replace('#include <opaque_fragment>',shoulderLight):coat
+        if(skin)shader.uniforms.shoulderStations=railEnds
+        shader.fragmentShader=(skin?shoulderInputs:'')+reflectionInputs+
+          shader.fragmentShader.replace('#include <opaque_fragment>',accentLight)
         shader.vertexShader=shader.vertexShader.replace('#include <common>',
           `#include <common>
           varying vec3 panelPoint;
