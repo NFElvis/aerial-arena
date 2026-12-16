@@ -1,5 +1,5 @@
 import {fleet,jetName} from './fleet.ts'
-import {EASE_LIMIT,lowSpeed} from './flight.ts'
+import {EASE_LIMIT,handlingHint,lowSpeed} from './flight.ts'
 import {partName,statusLine} from './damage.ts'
 import {arenas,missiles,channelWidth,LINK_TICKS} from './catalog.ts'
 import {conditionInk} from './airframeDiagram.ts'
@@ -11,7 +11,8 @@ import {label,hudLayout,phosphor,pale,white,amber,stroke} from './hudCanvas.ts'
 import {callout,markerArea,type Point} from './flightLabels.ts'
 import {compassStrip,attitude,flightTape,flightSight,steering} from './flightInstruments.ts'
 import {seatLayout,combinerFlight,combinerReadout,combinerNose} from './combinerHud.ts'
-import {ahead,clamp,orientation,position,relative,inZone,openView,toDeg,HZ,LIMIT,CEILING,type Match,type Slot} from './core.ts'
+import {ahead,clamp,orientation,position,relative,inZone,toDeg,HZ,LIMIT,CEILING,type Match,type Slot} from './core.ts'
+import {inSight,lastContact} from './sight.ts'
 import {cockpitIndicators,type CockpitIndicators} from './cockpitAlerts.ts'
 import {type View,views} from './view.ts'
 import {drawMap} from './mapHud.ts'
@@ -35,11 +36,11 @@ export class Hud {
     const d=Math.min(window.devicePixelRatio,1.5),c=this.ctx.canvas
     c.width=innerWidth*d;c.height=innerHeight*d;this.ctx.setTransform(d,0,0,d,0,0)
   }
-  draw(s:Match,view:View,id:Slot,camera:number,names:string[],watch:boolean,replay:boolean,hidden:boolean,history:Match[],follow:boolean,fps:number,touch:boolean,control='',preview=s.p[id].gunAssist,flightPath=false,easing=false,handling=false,gesture='',indicators?:CockpitIndicators){
+  draw(s:Match,view:View,id:Slot,camera:number,names:string[],watch:boolean,replay:boolean,hidden:boolean,history:Match[],follow:boolean,fps:number,touch:boolean,control='',preview=s.p[id].gunAssist,flightPath=false,easing=false,handling=false,gesture='',indicators?:CockpitIndicators,gamepad=false){
     const g=this.ctx,w=view.width,h=view.height,mid=w/2,small=w<820||h<500,tiny=w<540
     g.clearRect(0,0,w,h)
     if(hidden)return
-    const a=s.p[id],b=s.p[1-id],t=s.tick/HZ,r=relative(a,b),aim=inZone(a,b)
+    const a=s.p[id],b=s.p[1-id],t=s.tick/HZ
     const layout=hudLayout(w,h,watch,touch,this.barHeight)
     const seat=camera===6&&view.cockpit?.visible?
       seatLayout(layout,view.camera.fov,view.glance):undefined
@@ -88,13 +89,15 @@ export class Hud {
       return
     }
     const m=missiles[a.missile]
-    const locked=a.lock===m.lock
+    const masked=!s.free&&camera!==2&&!(view.rivalVisible??inSight(a,b))
+    const last=masked?lastContact(s,id):null
+    const r=relative(a,masked?last??a:b),aim=!masked&&inZone(a,b)
+    const locked=!masked&&a.lock===m.lock
     const relay=a.missile==='relay'&&a.flight>0
     const signal=a.channel===LINK_TICKS?'续引中':a.channel?'返回蓝框':'失联直飞'
     const channelColor=!a.channel?red:a.channel<LINK_TICKS?warm:'#a1bdff'
     const {alert,incoming,clearance,hazard,steep,low,stressed}=indicators??cockpitIndicators(s,id)
-    const valley=a.map==='pillars',edge=boundaryState(a)
-    const masked=!s.free&&camera!==2&&!openView(a,b)
+    const edge=boundaryState(a)
     const cue=preview&&!s.free&&!masked?leadCue(a,b,view,camera,watch):undefined
     const slow=lowSpeed(a)
     const tag=replay?'回放':watch?'观战':control||(a.manual?'专家操控':follow?'辅助跟随':s.free?'自由飞行':'对战')
@@ -123,7 +126,7 @@ export class Hud {
         t<12.5?'拉起':t<16?'回正':t<17.5?'鼠标向右':'鼠标下压'
       const deg=Math.round(-a.bank*toDeg)
       const course=Math.round(Math.atan2(a.vx,-a.vz)*toDeg+360)%360
-      const bank=deg===0?'平翼':(deg>0?'右倾 ':'左倾 ')+Math.abs(deg)+'°'
+      const bank=deg===0?'平翼':Math.abs(deg)===180?'倒飞 180°':(deg>0?'右倾 ':'左倾 ')+Math.abs(deg)+'°'
       text((gesture||cue)+'   /   '+bank+'   /   航迹 '+String(course).padStart(3,'0')+'°',pad,Y+row*(s.free?2:3),13,blue,'left')
     }
     if(fps)text(fps+' FPS',pad,Y+row*((s.free?2:3)+Number(handling)),12,blue,'left',true)
@@ -158,8 +161,8 @@ export class Hud {
         if(seat?.glass)combinerFlight(g,a,view,seat,x,y)
         else attitude(g,a,view,layout,x,y)
       }
-      const target=view.project(position(b))
-      if(!view.glance&&!s.free&&a.missile==='relay'&&(a.channel>0||a.lock>0)){
+      const target=s.free||masked?null:view.project(position(b))
+      if(!view.glance&&!s.free&&!masked&&a.missile==='relay'&&(a.channel>0||a.lock>0)){
         // Draw the actual game focus boundary at the marked avatar's depth.
         // Remain registered during zoom, banking and offset chase cameras.
         const basis=orientation(a),rad=channelWidth('relay'),center=position(a)
@@ -176,11 +179,11 @@ export class Hud {
         g.lineWidth=relay?1.85:1.2;g.setLineDash(relay?[14,6]:[4,10])
         g.strokeStyle=relay?'#94bcffed':'#a4c3ffa8';g.stroke();g.restore()
       }
-      const crowded=[view.goal,s.free||masked?null:target,cue?.mark]
+      const crowded=[view.goal,target,cue?.mark]
       for(const sign of [-1,1]){
         const warn=a.sustained>.36&&a.load>.72&&(a.speedRate< -3||a.speed<145)
-        const tip=watch||a.lowAssist||a.returnTurn||a.returnDive?'':easing?'缓转 ≤ '+Math.round(EASE_LIMIT*100)+'%':
-          !warn?'':touch?'减小转向':(small?'':'急转耗速 · ')+this.keys.ease+' 缓转'
+        const advice=!warn?'':touch||gamepad?'减小转向':(small?'':'急转耗速 · ')+this.keys.ease+' 缓转'
+        const tip=watch||a.lowAssist||a.returnTurn||a.returnDive?'':easing?'缓转 ≤ '+Math.round(EASE_LIMIT*100)+'%':handlingHint(a)||advice
         if(seat?.glass){
           tapes.push(combinerReadout(g,a,seat,aimP,sign,slow,clearance,stressed,tip,crowded))
           continue
@@ -199,11 +202,16 @@ export class Hud {
         const v=position(a).set(a.vx,a.vy,a.vz).normalize()
         const p=view.project(position(a).addScaledVector(v,2000))
         // Merge with the nose symbol when velocity and nose agree.
-        if(!p.back&&p.x>20&&p.x<w-20&&p.y>compass+18&&p.y<h-66&&Math.hypot(p.x-x,p.y-y)>18){
+        const gap=Math.hypot(p.x-x,p.y-y)
+        const pedal=a.realistic&&Math.abs(a.pedal)>.08
+        if(!p.back&&p.x>20&&p.x<w-20&&p.y>compass+18&&p.y<h-66&&(gap>18||pedal&&gap>10)){
           const c='#bad3ff'
-          circle(p.x,p.y,6,c,1.7)
-          line(p.x-15,p.y,p.x-6,p.y,c,1.7);line(p.x+6,p.y,p.x+15,p.y,c,1.7)
-          line(p.x,p.y-6,p.x,p.y-12,c,1.7)
+          if(gap<=18)circle(p.x,p.y,3,'#142033',1.4,c)
+          else{
+            circle(p.x,p.y,6,c,1.7)
+            line(p.x-15,p.y,p.x-6,p.y,c,1.7);line(p.x+6,p.y,p.x+15,p.y,c,1.7)
+            line(p.x,p.y-6,p.x,p.y-12,c,1.7)
+          }
         }
       }
       if(!view.glance&&!a.manual&&!a.returnTurn&&!a.returnDive&&((!watch&&!touch&&!follow&&!control)||(replay&&a.mouseAim&&view.goal))){
@@ -308,7 +316,7 @@ export class Hud {
       if(camera===2)marker(id)
     }
     if(cue)drawLead(g,cue,small)
-    if(masked&&!alarm)text(valley?'山体遮挡':'地形遮挡',mid,Y+(small?46:58),small?12:14,'#ffd9a4')
+    if(masked&&!alarm)text(last?'失去视野  ·  '+last.age.toFixed(1)+' 秒前':'未发现对手',mid,Y+(small?46:58),small?12:14,'#ffd9a4')
     if(alarm){
       if(preparing){
         const tint=alert.stage==='locked'?'#ff975a':warm
@@ -354,7 +362,7 @@ export class Hud {
       box(pad,yy-14,3,28,color)
       label(g,notice,pad+width/2,yy,small?12:14,color,'center',false,false,width-12)
     }
-    conditionHud(g,a,layout,s.free,r.range,preview)
-    if(t<10&&!watch&&camera!==6&&!touch&&!small&&w>910)keyHints(g,layout,t,s.free,this.keys)
+    conditionHud(g,a,layout,s.free,masked?null:r.range,preview)
+    if(t<10&&!watch&&camera!==6&&!touch&&!small&&w>910)keyHints(g,layout,t,s.free,this.keys,gamepad,a.manual)
   }
 }

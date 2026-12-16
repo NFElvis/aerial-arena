@@ -58,6 +58,9 @@ export function aircraftStudio(){
   // Building the printable version is opt-in. Browsing normal comparisons
   // never spins up a second renderer or rasterises five more aircraft.
   const save=button('saveChart')
+  // A closed comparison sheet can resume the unfinished poster.
+  // Release these canvases once the exported poster owns their pixels.
+  const partial=new Map<Airframe,HTMLCanvasElement>()
   let revision=0
   function cancelExport(){
     revision++
@@ -68,14 +71,17 @@ export function aircraftStudio(){
     const current=++revision
     save.disabled=true
     const poster=document.createElement('canvas')
-    const tiles=new Map<Airframe,HTMLCanvasElement>()
-    for(const [i,id] of jetIds.entries()){
-      save.textContent='生成中 '+(i+1)+' / '+jetIds.length
+    const progress=()=>{save.textContent='准备机型 '+partial.size+' / '+jetIds.length}
+    progress()
+    for(const id of jetIds){
+      if(partial.has(id))continue
       await new Promise<void>(done=>requestAnimationFrame(()=>done()))
       if(current!==revision)return
-      try{tiles.set(id,viewer().portrait(id))}catch{tiles.clear();break}
+      try{partial.set(id,viewer().portrait(id));progress()}catch{partial.clear();break}
     }
-    lineup(poster,id=>tiles.get(id),true)
+    save.textContent='正在生成图片'
+    lineup(poster,id=>partial.get(id),true)
+    partial.clear()
     poster.toBlob(blob=>{
       if(current!==revision)return
       cancelExport()

@@ -1,15 +1,18 @@
 import {fleet,jetName} from './fleet.ts'
-import {HZ,STEP,BRAIN,setupOf,create,clone,bot,sense,assist,relative,step,clamp,calls,type Pilot,type Slot,type Match,type Action} from './core.ts'
+import {HZ,STEP,BRAIN,setupOf,create,clone,bot,sense,relative,step,clamp,calls,type Pilot,type Slot,type Match,type Action} from './core.ts'
 import {comparison,examples} from './compare.ts'
 import {interpolate} from './interpolate.ts'
 import {exampleFor} from './legacy.ts'
-import {FlightControls} from './controls.ts'
+import {FlightControls,followVisible} from './controls.ts'
+import {reviewBlend} from './chase.ts'
+import {inSight} from './sight.ts'
+import {FlightPad,standardPad} from './gamepad.ts'
 import {ReviewLook} from './reviewLook.ts'
 import {bindingFor,fromSaved,saveBindings,legends,type Binding} from './bindings.ts'
 import {keyEditor,updateGuide} from './keyEditor.ts'
 import {pointerBank} from './steering.ts'
 import {FlightMouse,WindowStart,type LockState} from './mouseLock.ts'
-import {flyTour,flightRoute,trackingCue,powerCue,type FlightRoute} from './tour.ts'
+import {flyTour,flightRoute,trackingCue,powerCue,handoffCue,clockCue,type FlightRoute} from './tour.ts'
 import {rangeStatus,capacity,arenas,arenaIds,fromLink,missiles,configure,kitName,type Setup} from './catalog.ts'
 import {aircraftStudio} from './hangar.ts'
 import {loadout,type Side} from './loadout.ts'
@@ -22,6 +25,7 @@ import {clipPosition,difficulties,duelOpening,exhibition,exhibitionPilots,player
 import {pickOverhead} from './overhead.ts'
 import {highlights,practicePoint,type SceneMark} from './chapters.ts'
 import {View,views} from './view.ts'
+import {ViewHold} from './targetView.ts'
 import {Hud,clock} from './hud.ts'
 import {Sound} from './sound.ts'
 import {mixDefaults,type Group} from './mixer.ts'
@@ -50,6 +54,8 @@ let modal='',game=false,loading=false,paused=false,replay=false,autoFollow=false
 let noticeJob=0,cycle=0
 let hideControls=0
 let camera=0,focus:Slot=0,speed=1,lastTime=0,accumulator=0,readyAt=-1,calculating=false
+let chaseEntry=-Infinity
+const flightPad=new FlightPad()
 const controls=new FlightControls(),keyset=controls.keys,dest=controls.cursor
 const reviewLook=new ReviewLook()
 const gaze=(s:Match)=>camera===6&&watching()?reviewLook.angles:controls.viewAngles(s.p[focus])
@@ -78,7 +84,43 @@ const names=()=>tour?[tour.title,'']:demo?['蓝方','夜枭']:run.pilots.map(lab
 let level=0
 let cuePreview=false
 const showCue=()=>cuePreview||input('gunAssist').checked
-const buttons=['expert','rawMouse','gunAssist','lowAssist','flightPath','stable','heatHaze','condensation','groundMotion','adaptive','fps','audio','centerTour']
+const buttons=['padInvert','rawMouse','gunAssist','lowAssist','flightPath','stable','heatHaze','condensation','groundMotion','adaptive','fps','audio','centerTour']
+const controlMode=$<HTMLSelectElement>('controlMode')
+const savedMode=read('controlMode','')
+controlMode.value=Array.from(controlMode.options).some(o=>o.value===savedMode)
+  ?savedMode:read('expert','0')==='1'?'mouse-expert':'mouse'
+const prefersPad=()=>controlMode.value.startsWith('pad')
+const padMode=()=>flightPad.index>=0
+const connectPad=()=>prefersPad()&&flightPad.connect(navigator)
+const expertMode=()=>controlMode.value.endsWith('-expert')
+input('deadZone').value=read('deadZone','8')
+const deadZone=()=>Number(input('deadZone').value)/100
+function showDeadZone(){write('deadValue',input('deadZone').value+'%')}
+input('deadZone').oninput=showDeadZone
+input('deadZone').onchange=()=>{showDeadZone();save('deadZone',input('deadZone').value)}
+showDeadZone()
+function showPadStatus(){
+  const available=!!standardPad(navigator)
+  show('padOptions',prefersPad())
+  write('padStatus',prefersPad()?(available?'已连接。进入游戏前松开按键、扳机并回中。':'未检测到标准手柄，暂用键鼠。接好后按一下手柄按键，再继续飞行。'):
+    available?'可切换至已连接的标准手柄。':'')
+}
+controlMode.onchange=()=>{
+  save('controlMode',controlMode.value)
+  manual=expertMode()
+  flightPad.clear()
+  controls.resetAim()
+  showPadStatus()
+}
+window.addEventListener('gamepadconnected',showPadStatus)
+window.addEventListener('gamepaddisconnected',e=>{
+  if(flightPad.index===e.gamepad.index){
+    flightPad.clear()
+    if(loading)suspendOnStart=true
+    else if(driving())pausePilot()
+  }
+  showPadStatus()
+})
 const silentVisit=new URLSearchParams(location.search).get('silent')==='1'
 const enabledByDefault=['audio','rawMouse','lowAssist','heatHaze','condensation','groundMotion','adaptive','flightPath','centerTour']
 // A single set of flight rules for every new lobby session. Old links
@@ -228,7 +270,6 @@ for(const id of [...buttons,'quality','sens','ride','hangarMotion'])input(id).on
   changeSettings()
   if(id==='quality'||id==='heatHaze'||id==='adaptive')resize()
   if(id==='gunAssist')cuePreview=false
-  if(id==='expert'){manual=input(id).checked;controls.resetAim()}
   if(id==='audio'&&input('audio').checked)sound.kick()
 }
 const toggleAudio=()=>{
@@ -290,10 +331,13 @@ for(const id of ['blue','red']){
   }
 }
 function selectedPilot(id:Side){return $(id).querySelector<HTMLInputElement>('input:checked')!.value as Pilot}
+const targetHold=new ViewHold()
 function release(){
+  targetHold.reset()
+  view?.targetView.reset()
   roll=0;shoot=track=autoFollow=decoy=refill=tap=launchTap=false;stick=[0,0]
   pressed.clear()
-  controls.clear();mouse.leave()
+  flightPad.clear();controls.clear();mouse.leave()
   if(!game||loading||!watching())reviewLook.reset()
   $('pad').querySelector('span')!.style.transform=''
 }
@@ -320,6 +364,7 @@ function dialog(id=''){
     title.id||=id+'Heading'
     $('panel').setAttribute('aria-labelledby',title.id)
   }else $('panel').removeAttribute('aria-labelledby')
+  if(id==='settings')showPadStatus()
   if(id==='musicLibrary')void library.open()
   if(id==='help'){
     const jet=game?(replay?run.frames[at]:state).p[focus].jet:equipment.active().blue.jet
@@ -340,7 +385,7 @@ function dialog(id=''){
   if(id==='difficulty')$('launchDuel').focus({preventScroll:true})
   if(id==='match')$('watchStart').focus({preventScroll:true})
   if(id==='paused')$('resume').focus({preventScroll:true})
-  if(returning&&driving()&&!touch)mouse.enter(true)
+  if(returning&&driving()&&!connectPad()&&!touch)mouse.enter(true)
   lastTime=performance.now()
 }
 let fitting=false
@@ -561,15 +606,23 @@ const sources:[string,string]=[exampleFor(0,read('code0',EXAMPLE),EXAMPLE),examp
 const drafts=[...sources]
 const editor=$<HTMLTextAreaElement>('source')
 const status=(s:string)=>write('status',s)
+function fieldGuide(active:boolean){
+  $('fieldsBtn').setAttribute('aria-pressed',String(active))
+  write('fieldsBtn',active?'编辑':'速查')
+  $('workshop').classList.toggle('fieldsOpen',active)
+}
+btn('fieldsBtn',()=>fieldGuide(!$('workshop').classList.contains('fieldsOpen')))
 function selectSlot(i:Slot){
   slot=i;editor.value=drafts[i]
+  fieldGuide(false)
   $('slotA').classList.toggle('active',i===0);$('slotB').classList.toggle('active',i===1)
+  $('slotA').setAttribute('aria-pressed',String(i===0));$('slotB').setAttribute('aria-pressed',String(i===1))
   status(drafts[i]===sources[i]?'':'草稿未保存')
 }
 btn('editorBtn',()=>{dialog('workshop');selectSlot(slot)})
 btn('slotA',()=>selectSlot(0));btn('slotB',()=>selectSlot(1))
 editor.oninput=()=>{drafts[slot]=editor.value;status('草稿未保存')}
-btn('example',()=>{editor.value=drafts[slot]=samples[slot];status('已载入示例，检验通过后可保存')})
+btn('example',()=>{fieldGuide(false);editor.value=drafts[slot]=samples[slot];status('已载入示例，检验通过后可保存')})
 let validating=false
 async function validate(pair=false){
   if(validating)return false
@@ -635,6 +688,7 @@ function fail(e:unknown){
 const frame=()=>new Promise<void>(r=>{requestAnimationFrame(()=>r());setTimeout(r,80)})
 async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*3000),branch?:number,preview?:'compare'|FlightRoute|'trial',link?:URLSearchParams,selected?:Setup){
   if(loading)return
+  chaseEntry=branch!==undefined&&watching()&&camera===0&&!clean?branch:-Infinity
   if(branch!==undefined)fitting=false
   beforeReplay=undefined
   outro=0;loading=true;stopWorkers()
@@ -651,9 +705,9 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
   suspendOnStart=false
   // Request while the choice, restart or takeover is still a user gesture.
   // A direct URL load has no such gesture. Leave L and the canvas available.
-  if(!touch&&pilots.includes('user')&&!preview){
+  if(pilots.includes('user')&&!preview){
     show('play')
-    mouse.enter(!link)
+    if(!connectPad()&&!touch)mouse.enter(!link)
   }
   try{
     await frame();await frame()
@@ -695,9 +749,9 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
     livePlayer=pilots[0]==='user'?0:pilots[1]==='user'?1:null
     const keepView=branch!==undefined&&(camera===3||camera===6)
     focus=livePlayer??0;at=state.tick;camera=keepView?camera:0;speed=1;paused=replay=clean=openedLast=false
-    manual=mySlot===focus?state.p[focus].manual:input('expert').checked
-    if(branch!==undefined&&livePlayer!==null&&!manual&&!touch)dest.resume(state.p[focus])
-    game=true;accumulator=0;controls.lever=state.p[focus].lever
+    manual=mySlot===focus?state.p[focus].manual:expertMode()
+    if(branch!==undefined&&livePlayer!==null&&!manual&&!touch&&!padMode())dest.resume(state.p[focus])
+    game=true;accumulator=0;controls.resumePower(state.p[focus])
     view.wideMap=false;lastView=0
     if(demo){replay=openedLast=true;at=demo.from;speed=.5;livePlayer=null}
     if(tour||clip){
@@ -733,7 +787,7 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
     else if(branch!==undefined)say('已接管'+(focus?'红方':'蓝方')+'战机')
     else if(livePlayer!==null){
       if(touch)say(free?'拖动左侧摇杆控制飞行':'按住跟随，金色框可发射导弹',3500)
-      else if(!windowStart.waiting&&(mouse.state==='unsupported'||mouse.state==='failed'))say(pilotHint(),3500)
+      else if(prefersPad()||!windowStart.waiting&&(mouse.state==='unsupported'||mouse.state==='failed'))say(pilotHint(),3500)
     }
     else if(!link&&camera!==2)say('按 '+labels.take+' 接管当前战机，'+labels.focus+' 切换观察对象')
   }catch(err){if(cycle===version)fail(err)}
@@ -910,8 +964,10 @@ function backLive(){
   sound.mute();release();syncBar()
   if(state.winner!==null)finish()
   else if(!watching()){
-    Object.assign(dest,origin.cursor)
-    if(!touch)mouse.enter(origin.captured)
+    if(!connectPad()){
+      Object.assign(dest,origin.cursor)
+      if(!touch)mouse.enter(origin.captured)
+    }
   }
 }
 btn('backLive',backLive)
@@ -953,6 +1009,7 @@ function requestLaunch(){
   const a=state.p[focus],b=state.p[1-focus]
   if(a.rockets===0)say('导弹已耗尽',680)
   else if(a.recycle>0)say('导弹装填中',550)
+  else if(!inSight(a,b))say('对手不在视野内',720)
   else if(a.lock===missiles[a.missile].lock)launchTap=true
   else if(rangeStatus(a.missile,relative(a,b).range)<0)say('长空 · 目标过近',720)
   else if(rangeStatus(a.missile,relative(a,b).range)>0)say('目标过远',720)
@@ -965,12 +1022,18 @@ function requestDecoy(){
   else if(a.flareCD)say('诱饵冷却  '+(a.flareCD/HZ).toFixed(1)+' 秒',580)
   else decoy=true
 }
-function manualInput():Action{
+function manualInput():Action|null{
   const self=state.p[focus]
-  const follow=(track||keyset.has('follow'))&&!state.free?assist(relative(self,state.p[1-focus])):undefined
-  const guide=controls.steer(self,manual,stick,follow)
+  const follow=(track||keyset.has('follow'))&&!state.free?followVisible(self,state.p[1-focus]):undefined
+  const active=padMode()
+  const controller=active?flightPad.poll(navigator,input('padInvert').checked,deadZone()):undefined
+  // Polling can see an unplug before the browser sends its disconnect event.
+  if(active&&!padMode())return null
+  if(controller?.missile)requestLaunch()
+  if(controller?.flare)requestDecoy()
+  const guide=controls.steer(self,manual,stick,follow,controller)
   autoFollow=controls.following
-  const a:Action={...guide,fire:shoot||tap||keyset.has('fire'),gunAssist:input('gunAssist').checked,
+  const a:Action={...guide,fire:shoot||tap||keyset.has('fire')||!!controller?.fire,gunAssist:input('gunAssist').checked,
     missile:launchTap,flare:decoy,reload:refill,roll,zoom:keyset.has('zoom'),lowAssist:input('lowAssist').checked}
   roll=0;decoy=refill=tap=launchTap=false
   return a
@@ -996,6 +1059,14 @@ function checkInputs(){
   return false
 }
 let frames=0,base=0,fps=0
+function targetHeld(){
+  if(!driving()||state.free||keyset.has('look')||keyset.has('rear')){
+    targetHold.reset()
+    return false
+  }
+  const pad=flightPad.ready?flightPad.current:undefined
+  return targetHold.held(pad,performance.now())||keyset.has('targetView')
+}
 function draw(){
   const s=replay?run.frames[at]:state
   if(replay){
@@ -1018,17 +1089,20 @@ function draw(){
   const fraction=accumulator/STEP
   const rendered=paused||modal||loading?s:interpolate(run.frames[s.tick-1],s,fraction)
   const renderTick=rendered===s?s.tick:s.tick-1+fraction
-  const tracking=tour?.route==='tracking'||tour?.route==='bank'||tour?.route==='power'||tour?.route==='ridge'
+  const tracking=tour?.route==='tracking'||tour?.route==='bank'||tour?.route==='power'||tour?.route==='ridge'||tour?.route==='handoff'||tour?.route==='clock'
   const gesture=tour?.route==='ridge'?(s.tick<15*HZ?'快速上下拉':s.tick<16.25*HZ?'向下拉':'鼠标静止'):
-    tour?.route==='power'?powerCue(s.tick):tracking?trackingCue(s.tick,tour?.route==='bank'):''
+    tour?.route==='clock'?clockCue(s.tick,rendered.p[0].rollVelocity):
+    tour?.route==='handoff'?handoffCue(s.tick):tour?.route==='power'?powerCue(s.tick):tracking?trackingCue(s.tick,tour?.route==='bank'):''
   const handling=tracking||tour?.route==='handling'
   const indicators=driving()&&focus===livePlayer?cockpitIndicators(rendered,focus):undefined
+  const wasTracking=view.targetView.active
   // Do not flash an AI's internal steering cue on and off in a replay.
   const recordedCursor=run.free||demo||run.pilots[focus]==='user'&&s.tick>=(run.takenAt??0)
   view.draw(rendered,run.frames,focus,camera,orbit,input('stable').checked,gaze(rendered),replay?.53:outro,driving()?dest:recordedCursor?undefined:null,
-    !paused&&!loading&&!modal&&input('groundMotion').checked,renderTick,handling&&!clean,!clean,!paused&&!loading&&!modal)
+    !paused&&!loading&&!modal&&input('groundMotion').checked,renderTick,reviewBlend(watching(),clean,(renderTick-chaseEntry)/HZ),!clean,targetHeld(),!paused&&!loading&&!modal)
+  if(wasTracking!==view.targetView.active)show('windowStart',windowStart.waiting&&!view.targetView.active)
   hud.draw(rendered,view,focus,camera,names(),watching(),replay,clean,run.frames,autoFollow,input('fps').checked?fps:0,touch&&!watching(),controlLabel(),showCue(),tracking||input('flightPath').checked,
-    keyset.has('ease')&&!keyset.has('level'),handling,gesture,indicators)
+    keyset.has('ease')&&!keyset.has('level'),handling,gesture,indicators,padMode())
   if(bench)stats.textContent='绘制 '+fps+' FPS · 屏幕回调 '+refreshRate+' Hz · 主线程 '+(performance.now()-startFrame).toFixed(1)+' ms · '+view.renderer.info.render.calls+' 调用 · '+view.renderer.info.render.triangles+' 面 · 3D '+Math.round(view.budget.scale*100)+'% · 游戏 '+(s.tick/HZ).toFixed(2)+' s · 空场 '+idleRate+' FPS'
   if(!modal&&!paused&&!document.hidden&&input('audio').checked)sound.step(s,focus,camera===6&&!orbit,indicators)
 }
@@ -1089,7 +1163,11 @@ function advance(time:number,paint:boolean){
           if(at>=run.frames.length-1){paused=true;sound.mute();syncBar();accumulator=0;break}
         }else{
           if(!checkInputs())break
-          if(livePlayer!==null)actions[livePlayer]=manualInput()
+          if(livePlayer!==null){
+            const inputFrame=manualInput()
+            if(!inputFrame){pausePilot();return}
+            actions[livePlayer]=inputFrame
+          }
           step(state,actions)
           if(run.free&&state.p[focus].respawned){
             const before=run.frames[state.tick-1].p[focus]
@@ -1148,8 +1226,14 @@ const windowStart=new WindowStart()
 const mouse=new FlightMouse(canvas,updateMouse,pausePilot,()=>labels.lock,()=>input('rawMouse').checked)
 function controlLabel(){
   if(watching())return ''
-  if(controls.override(manual))return '键盘接管 · 环视'
+  if(state.p[focus].returnTurn||state.p[focus].returnDive)return '自动回场'
+  if(view.targetView.active)return '目标视角'
+  if(controls.override(manual))return controls.look[0]||controls.look[1]?'键盘接管 · 环视':'键盘接管'
   if(keyset.has('look'))return '自由视角'
+  if(padMode()){
+    if(!flightPad.ready)return '请松开手柄按键并回中'
+    return manual?'手柄 · 专家滚转':'手柄 · 辅助转向'
+  }
   return ''
 }
 function pausePilot(){
@@ -1157,7 +1241,11 @@ function pausePilot(){
   if(driving())dialog('paused')
 }
 function pilotHint(){
-  return mouse.state==='unsupported'?'当前浏览器仅支持窗口内操控':'窗口内可操控  ·  按 '+labels.lock+' 尝试锁定鼠标'
+  if(padMode())return '按一下手柄按键后松开，摇杆与扳机回中  ·  Esc 暂停'
+  if(prefersPad())return '未检测到手柄，暂用键鼠  ·  连接后暂停再继续'
+  if(mouse.state==='unsupported')return '当前浏览器仅支持窗口内操控'
+  if(mouse.state==='failed')return '窗口内可操控  ·  按 '+labels.lock+' 尝试锁定鼠标'
+  return '按 '+labels.lock+' 或点右上角锁定鼠标  ·  Esc 暂停'
 }
 function updateMouse(status:LockState){
   const visible=status!=='off'&&!clean
@@ -1165,10 +1253,9 @@ function updateMouse(status:LockState){
   const button=$<HTMLButtonElement>('lockMouse')
   const locked=status==='locked'
   if(locked||!visible)windowStart.accept()
-  else if(status==='ready'||status==='unsupported'||status==='pending')windowStart.reset()
+  else if(status==='ready'||status==='unsupported')windowStart.reset()
   const windowed=status==='failed'||status==='unsupported'
-  if(windowStart.waiting)write('windowStart',windowed?'移到画面中央开始窗口内操控':'移到画面中央或单击画面开始操控')
-  show('windowStart',windowStart.waiting)
+  show('windowStart',windowStart.waiting&&!view?.targetView.active)
   canvas.classList.toggle('unlocked',status!=='off'&&!locked)
   button.disabled=locked||status==='pending'||status==='unsupported'
   button.dataset.state=status
@@ -1221,13 +1308,14 @@ canvas.onmousemove=e=>{
     return
   }
   if(modal||!game||loading||watching()||outro)return
+  if(padMode()&&!controls.looking(manual))return
   const locked=mouse.locked
   if(locked!==(mouse.state==='locked'))return
   const {dx,dy}=locked?mouse.motion.read(e):{dx:e.movementX,dy:e.movementY}
   if(!dx&&!dy)return
   if(!locked&&windowStart.waiting){
     const steer=windowStart.steer(e.clientX,e.clientY,dx,dy,innerWidth,innerHeight)
-    show('windowStart',windowStart.waiting)
+    show('windowStart',windowStart.waiting&&!view?.targetView.active)
     if(!steer)return
   }
   const a=state.p[focus]
@@ -1237,14 +1325,18 @@ canvas.onmousemove=e=>{
 function releaseKey(code:string){
   const command=pressed.get(code)
   if(!command)return
+  const looking=controls.looking(manual)
   pressed.delete(code)
   if(!Array.from(pressed.values()).includes(command))keyset.delete(command)
+  if(looking!==controls.looking(manual))mouse.motion.reset()
   if(command==='rear')dirty=true
 }
 function press(code:string,id:Binding){
   if(pressed.has(code))return
   pressed.set(code,id)
+  const looking=controls.looking(manual)
   controls.down(id,manual)
+  if(looking!==controls.looking(manual))mouse.motion.reset()
   if(id==='rear')dirty=true
   if(id==='pause'){dialog('paused');return}
   if(id==='photo'){photo();return}
@@ -1265,9 +1357,9 @@ function press(code:string,id:Binding){
     }
     return
   }
-  if(id==='expert'){manual=!manual;controls.resetAim();say(manual?'专家操控  ·  '+labels.level+' 回正':'鼠标指向')}
+  if(id==='expert'){manual=!manual;controls.resetAim();say(manual?'专家操控  ·  '+labels.level+' 回正':padMode()?'手柄 · 辅助转向':'鼠标指向')}
   if(id==='level'){manual=false;controls.resetAim()}
-  if(id==='lock')mouse.request()
+  if(id==='lock'&&!padMode())mouse.request()
   if(id==='fire')tap=true
   if(id==='flare')requestDecoy()
   if(id==='reload')refill=true
@@ -1288,9 +1380,9 @@ canvas.onmousedown=e=>{
   }
   if(!driving()||touch)return
   e.preventDefault()
-  if(e.button===0&&!mouse.locked&&(mouse.captureOnClick||windowStart.waiting)){
-    if(mouse.captureOnClick)mouse.request()
-    windowStart.accept();show('windowStart',false)
+  if(e.button===0&&windowStart.activate(mouse)){
+    show('windowStart',false)
+    if(!mouse.locked)say('已启用窗口操控  ·  '+labels.lock+' 锁定鼠标',1650)
     return
   }
   const code='Mouse'+e.button,id=bindingFor(bindings,code,false)
@@ -1371,7 +1463,7 @@ window.addEventListener('blur',()=>{
 // Windowed fallback: protect the aircraft if the pointer reaches the browser UI.
 // Crossing the pause / lock buttons within the document must never pause play.
 document.addEventListener('mouseleave',e=>{
-  if(!touch&&!mouse.locked&&!e.relatedTarget&&mouse.state!=='pending'&&driving())pausePilot()
+  if(!touch&&!padMode()&&!mouse.locked&&!e.relatedTarget&&mouse.state!=='pending'&&driving())pausePilot()
 })
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&(modal==='settings'||modal==='musicLibrary'))sound.stopPreview()

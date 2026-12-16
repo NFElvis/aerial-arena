@@ -4,6 +4,12 @@ import type {View} from './view.ts'
 import {arc,stroke,segment,polygon,label,backing,phosphor,white,amber,pale,skyBlue,tau,type Layout,type Context} from './hudCanvas.ts'
 
 export const headingOf=(yaw:number)=>((-yaw*toDeg%360)+360)%360
+// During a temporary boost or trigger override the lever still has a saved
+// detent. Use the actual throttle on all instruments until the override ends.
+export const shownThrottle=(a:Plane)=>a.savedLever==null?a.lever:a.throttle
+export const throttlePercent=(a:Plane)=>Math.round(50+50*shownThrottle(a))
+export const presetLabel=(a:Plane)=>a.savedLever!=null&&Math.abs(a.savedLever-a.lever)>.001?
+  '预设 '+Math.round(50+50*a.savedLever)+'%':''
 const degree=(v:number)=>String(Math.round(v)%360).padStart(3,'0')
 const cardinal=['N','E','S','W']
 
@@ -111,7 +117,7 @@ export function flightTape(g:Context,a:Plane,layout:Layout,sign:number,x:number,
   const tick=10*u,half=68*u,point=43*u
   const warn=speed?slow:clearance<35
   const ink=warn?amber:phosphor
-  const power='油门 '+Math.round(50+50*a.lever)+'%'
+  const power='油门 '+throttlePercent(a)+'%'
   const title=speed?'速度':'高度'
   const units=speed?'km/h':'m'
   g.save()
@@ -163,6 +169,8 @@ export function flightTape(g:Context,a:Plane,layout:Layout,sign:number,x:number,
     (vs>0?'↑ ':vs<0?'↓ ':'')+Math.abs(vs)+' m/s'
   label(g,extra,x,y+29*u,size,speed?a.boosting?amber:white:warn?amber:white)
   if(speed){
+    const preset=presetLabel(a)
+    if(preset)label(g,preset,x,y-49*u,size,skyBlue,'center',false,true,78*u)
     let row=51
     if(a.realistic&&(Math.abs(a.normalG-1)>.95||a.sustained>.06||Math.abs(a.alpha)>.18)){
       const gValue=Math.round(a.normalG*10)/10

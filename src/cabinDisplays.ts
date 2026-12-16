@@ -2,12 +2,13 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {display,keyRows,keyGrid,panelKeyX,plateY,type Panel} from './cabinDimensions.ts'
 import {attitudeDial} from './cabinDial.ts'
-import {openView,toDeg,clamp,type Match,type Slot,type Plane} from './core.ts'
+import {toDeg,clamp,type Match,type Slot,type Plane} from './core.ts'
+import {inSight} from './sight.ts'
 import {fleet} from './fleet.ts'
 import {ground} from './terrain.ts'
 import {chartRange} from './contours.ts'
 import {Radar} from './radar.ts'
-import {headingOf} from './flightInstruments.ts'
+import {headingOf,shownThrottle,throttlePercent} from './flightInstruments.ts'
 import {reserve} from './conditionHud.ts'
 import {remaining,components} from './damage.ts'
 import {hudLayout,arc,segment,tau,type Context} from './hudCanvas.ts'
@@ -114,7 +115,7 @@ function computer(g:Context,a:Plane,mask:boolean,tick:number){
   const info=[
     ['HDG',heading+'°','AGL',String(height)],
     ['PIT',(a.pitch*toDeg).toFixed(0)+'°','V/S',(rise>0?'+':'')+rise],
-    ['THR',Math.round(50+50*a.lever)+'%','BST',Math.round(a.boost)+'%']
+    ['THR',throttlePercent(a)+'%','BST',Math.round(a.boost)+'%']
   ]
   for(let j=0;j<3;j++){
     const [l,b,r,c]=info[j],y=36+18.5*j
@@ -125,7 +126,7 @@ function computer(g:Context,a:Plane,mask:boolean,tick:number){
   }
   const fault=a.life<100
   text(g,a.realistic?'SIM':'STD',10,95,12,dim)
-  text(g,fault?'CHECK AIRFRAME':mask?'TERRAIN MASK':'SYSTEMS OK',190,95,12.5,fault?orange:mask?amber:ivory,'right')
+  text(g,fault?'CHECK AIRFRAME':mask?'NO CONTACT':'SYSTEMS OK',190,95,12.5,fault?orange:mask?amber:ivory,'right')
   // Fine horizontal addressing, visible during a downward glance.
   g.fillStyle='#0b101329'
   for(let y=0;y<107;y+=2)g.fillRect(0,y,200,.5)
@@ -135,7 +136,7 @@ function computer(g:Context,a:Plane,mask:boolean,tick:number){
 function power(g:Context,a:Plane){
   surface(g,342,3,200,82)
   for(const sign of [-1,1]){
-    const x=100+sign*49,y=43,u=sign<0?(a.lever+1)/2:clamp(a.boost/100,0,1)
+    const x=100+sign*49,y=43,u=sign<0?(shownThrottle(a)+1)/2:clamp(a.boost/100,0,1)
     const tint=sign>0&&a.boosting?orange:amber
     const start=tau*.35
     arc(g,x,y,28,start,start+tau*.8,'#605647',6)
@@ -215,7 +216,7 @@ export class CabinDisplays{
     const frame=moving?Math.floor(s.tick/2):s.tick
     if(this.previous===frame&&this.moving===moving&&this.id===id&&this.owner===history[0]&&this.field===relief)return
     this.previous=frame;this.id=id;this.owner=history[0];this.moving=moving;this.field=relief
-    const a=s.p[id],mask=!s.free&&!openView(a,s.p[1-id]),g=this.g
+    const a=s.p[id],mask=!s.free&&!inSight(a,s.p[1-id]),g=this.g
     g.fillStyle='#12151a';g.fillRect(0,0,W,H)
     computer(g,a,mask,s.tick)
     power(g,a)

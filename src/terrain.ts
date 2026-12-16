@@ -1,6 +1,6 @@
 import {peakHeight,spatialBins} from './pillars.ts'
 import type {Arena} from './catalog.ts'
-import {quay,regions,roof} from './regions.ts'
+import {buildings,quay,regions,roof} from './regions.ts'
 // The displayed meshes and ground checks use the same island height field.
 export const islands = [
   [-2740,-1070,2040,2800,990,3], [2530,-2300,1880,3260,1250,7],
@@ -16,6 +16,40 @@ export const islands = [
 ]
 export const landscapes=regions(islands)
 const nearby=spatialBins(landscapes.pillars)
+
+// Cheap conservative height bounds for the two densely sampled scenes.
+// Only skip empty air. A cell containing a possible surface always uses
+// the original terrain and roof queries, as does anything outside the grid.
+const tileSize=128,gridWidth=160
+const tileIndex=(v:number)=>Math.floor(v/tileSize)+gridWidth/2
+const skylines:Partial<Record<Arena,Uint16Array>>={}
+export function skyline(map:Arena){
+  if(map!=='city'&&map!=='pillars')return
+  if(skylines[map])return skylines[map]
+  const cells=new Uint16Array(gridWidth**2)
+  function cover(x:number,z:number,rx:number,rz:number,top:number){
+    const left=Math.max(0,tileIndex(x-rx)),right=Math.min(gridWidth-1,tileIndex(x+rx))
+    const near=Math.max(0,tileIndex(z-rz)),far=Math.min(gridWidth-1,tileIndex(z+rz))
+    for(let j=near;j<=far;j++)for(let i=left;i<=right;i++){
+      const k=j*gridWidth+i
+      cells[k]=Math.max(cells[k],Math.ceil(top)+1)
+    }
+  }
+  if(map==='city'){
+    cells.fill(8) // highest quay
+    for(const b of buildings)cover(b.x,b.z,b.w/2+5,b.d/2+5,b.h+5)
+  }
+  // The stone profile is bounded by its cap (< .87) and apron (< .28).
+  // The outer ridges use a rim below one and a height multiplier <= 2.04.
+  for(const [x,z,w,d,h,,type] of landscapes[map])cover(x,z,w,d,h*(type===4?1.2:2.1))
+  skylines[map]=cells
+  return cells
+}
+export function aboveSkyline(cells:Uint16Array,x:number,y:number,z:number){
+  const i=tileIndex(x),j=tileIndex(z)
+  return i>=0&&j>=0&&i<gridWidth&&j<gridWidth&&y>cells[j*gridWidth+i]
+}
+
 function hash(x:number,y:number) {
   let h=Math.imul(x,374761393)+Math.imul(y,668265263)|0
   h=Math.imul(h^(h>>>13),1274126177)

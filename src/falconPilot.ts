@@ -1,9 +1,9 @@
 import {aimRequest,maxRollRate} from './aero.ts'
-import {EDGE,clamp,angle,relative,type Observation,type Plane} from './core.ts'
+import {EDGE,clamp,angle,relative,type Observation,type VisibleObservation,type Plane} from './core.ts'
 import {valleyPilot} from './valley.ts'
 
 type Level='rookie'|'hunter'|'ace'
-const standard=(p:Plane)=>p.realistic&&p.jet==='falcon'&&p.gun==='classic'&&p.missile==='standard'
+const standard=(p:Pick<Plane,'realistic'|'jet'|'gun'|'missile'>)=>p.realistic&&p.jet==='falcon'&&p.gun==='classic'&&p.missile==='standard'
 export const standardPair=(o:Observation)=>standard(o.self)&&standard(o.other)
 
 // Steering only. All three pilots see the same snapshot, have the same
@@ -16,7 +16,7 @@ const styles={
 
 // Closest point on a short segment of relative motion. The head-on case
 // favours the pilot's own right, so two mirrored seats choose distinct lanes.
-function passing(o:Observation,horizon:number){
+function passing(o:VisibleObservation,horizon:number){
   const {self:a,other:b,target:r}=o
   if(r.range>1480)return 0
   const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z
@@ -29,7 +29,7 @@ function passing(o:Observation,horizon:number){
   return Math.abs(side)<8?1:-Math.sign(side)
 }
 
-function steer(o:Observation,skill:Level,alignment:number){
+function steer(o:VisibleObservation,skill:Level,alignment:number){
   const {self:a,other:b,target:r}=o,p=styles[skill]
   const behind=Math.abs(r.right)>2.48
   // Once the other aircraft crosses the back seam, a small change from
@@ -57,10 +57,10 @@ function steer(o:Observation,skill:Level,alignment:number){
   return {right,up,x,y}
 }
 
-function changeCourse(o:Observation,alignment:number,lull:number){
+function changeCourse(o:VisibleObservation,alignment:number,lull:number){
   const {self:a,other:b,time:t,target:r}=o,abs=Math.abs(r.right)
   const arc=a.postBreakArc??a.turnArc
-  const same=Math.sign(a.turnArc)*b.turnArc
+  const same=Math.sign(a.turnArc)*o.observed.arc
   const lane=o.edge>1550||o.edge>0&&a.x*a.vx+a.z*a.vz<-.48*EDGE*a.speed
   const stale=lane&&!o.incoming&&t>18&&lull>10&&abs>.54&&r.range<3050&&same>2.24
   const faster=b.speed>206&&b.speed>a.speed+13&&same>1.84&&Math.abs(arc)>3.25
@@ -70,19 +70,19 @@ function changeCourse(o:Observation,alignment:number,lull:number){
   const weave=lane&&lull>7&&abs>1.98&&alignment>.33&&r.range<420&&!o.incoming
   // Detect a recent shared curve even with a stale or saturated total
   // arc. A reversal naturally cancels the history and releases the pilot.
-  const shared=Math.sign(a.recentTurn)*b.recentTurn
+  const shared=Math.sign(a.recentTurn)*o.observed.recent
   const unwind=lane&&!o.incoming&&t>22&&lull>10+4*a.style&&r.range<2250&&
     Math.abs(a.recentTurn)>1.72&&shared>1.53
-  const reverse=!weave&&(unwind||trapped||stale&&a.style>b.style&&lull>16&&Math.abs(arc)>2.38)
+  const reverse=!weave&&(unwind||trapped||stale&&a.style>.5&&lull>16&&Math.abs(arc)>2.38)
   const lagging=lane&&!o.incoming&&lull>9&&t>20&&faster&&r.range<1920
   const widen=weave||!reverse&&a.straightTime<3.2+.93*a.style&&
-    (lagging||stale&&a.style<b.style&&Math.abs(arc)>2.35+1.8*a.style)
+    (lagging||stale&&a.style<.5&&Math.abs(arc)>2.35+1.8*a.style)
   return {widen,reverse,unwind,lagging}
 }
 
 // Choose a route from current motion, not elapsed time modulo a pattern.
 // turnArc, straightTime and postBreakArc are recorded in the replay.
-export function falconFlight(o:Observation,skill:Level,dance:boolean,gesture:number){
+export function falconFlight(o:VisibleObservation,skill:Level,dance:boolean,gesture:number){
   const {self:a,other:b,time:t,target:r}=o,p=styles[skill]
   const abs=Math.abs(r.right),sink=Math.max(0,-a.vy)
   const gap=Math.min(o.clearance,a.y-o.terrainAhead)
@@ -110,7 +110,8 @@ export function falconFlight(o:Observation,skill:Level,dance:boolean,gesture:num
   const track=steer(o,skill,alignment)
   let {right,up}=track
   const focus=p.focus+(skill==='rookie'&&t>22&&lull>12?.14:0)
-  // The fine corrections use the same virtual cursor as a human player.
+  // Fine corrections hold a relative error between decisions. They share
+  // the cursor controller but carry no path across a fixed point in the sky.
   // Stop them whenever another route or a terrain correction has priority.
   const settled=skill==='ace'||skill==='hunter'&&abs<.26||alignment>-.3||lull>11&&t>23
   const fine=settled&&!escape&&!widen&&!reverse&&!recover&&!dance&&

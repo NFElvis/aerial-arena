@@ -1,6 +1,6 @@
 import type {View} from './view.ts'
 import {clamp,toDeg,type Plane} from './core.ts'
-import {headingOf,pitchMarks} from './flightInstruments.ts'
+import {headingOf,pitchMarks,presetLabel,throttlePercent} from './flightInstruments.ts'
 import {label,phosphor,amber,skyBlue,stroke,segment,polygon,type Layout,type Context} from './hudCanvas.ts'
 import type {Point} from './flightLabels.ts'
 
@@ -98,7 +98,7 @@ export function combinerReadout(g:Context,a:Plane,seat:SeatLayout,origin:Point,s
   const warn=speed?slow:clearance<35
   const tone=warn?amber:pearl
   const rate=speed?a.speedRate*3.6:a.vy
-  const line=speed?'油门 '+Math.round(50+50*a.lever)+'%':clearance<280?'离地 '+Math.max(0,Math.round(clearance))+' m':
+  const line=speed?'油门 '+throttlePercent(a)+'%':clearance<280?'离地 '+Math.max(0,Math.round(clearance))+' m':
     (Math.round(rate)>0?'↑ ':Math.round(rate)<0?'↓ ':'')+Math.round(Math.abs(rate))+' m/s'
   let alpha=1
   for(const p of marks)if(p&&!p.back){
@@ -119,6 +119,8 @@ export function combinerReadout(g:Context,a:Plane,seat:SeatLayout,origin:Point,s
   }
   stroke(g,tone,1.24,1.52)
   label(g,speed?'速度  km/h':'高度  m',0,-24,small,tone,'center',false,true,75)
+  const preset=speed&&presetLabel(a)
+  if(preset)label(g,preset,0,-45,small,skyBlue,'center',false,true,78)
   label(g,String(Math.round(value)),0,.8,Math.max(21,16/u),tone,'center',true,true,55)
   label(g,line,0,25,small,speed&&a.boosting?amber:tone,'center',false,true,78)
   g.beginPath()

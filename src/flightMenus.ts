@@ -3,6 +3,7 @@ import {arenas} from './catalog.ts'
 import {jetName} from './fleet.ts'
 import {components,damageFocus,partName,remaining,statusLine} from './damage.ts'
 import {conditionInk,diagramSvg} from './airframeDiagram.ts'
+import {throttlePercent} from './flightInstruments.ts'
 
 const get=(id:string)=>document.getElementById(id)!
 export function inspection(a:Plane,time:string,mode:string){
@@ -19,7 +20,7 @@ export function inspection(a:Plane,time:string,mode:string){
   get('inspectParts').innerHTML='<div class="airframePlot">'+diagramSvg(a.jet,a)+'</div><div class="partStats">'+stats.join('')+'</div>'
   const faults=a.realistic?damageFocus(a).map(id=>statusLine(a,id)):[]
   get('inspectFaults').textContent=faults.join('\n')
-  const speed=Math.round(a.speed*3.6),height=Math.round(a.y),thrust=Math.round(50+50*a.lever)
+  const speed=Math.round(a.speed*3.6),height=Math.round(a.y),thrust=throttlePercent(a)
   const stat=(label:string,value:number,unit:string)=>'<span>'+label+'<b>'+value+' <small>'+unit+'</small></b></span>'
   get('inspectData').innerHTML=stat('速度',speed,'km/h')+stat('高度',height,'m')+stat('油门',thrust,'%')
 }
