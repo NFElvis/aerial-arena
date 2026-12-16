@@ -14,13 +14,15 @@ const mountKeys=Object.keys(mountRest) as (keyof Mount)[]
 export function replayBetween(prev:Match|undefined,now:Match,f:number){
   if(!prev||prev.tick+1!==now.tick||f>=1||f<0)return now
   if(f===0)return prev
-  if(!now.contacts.length&&now.winner===null)return interpolate(prev,now,f)
+  if(!now.contacts.length&&now.collision?.tick!==now.tick&&now.winner===null)return interpolate(prev,now,f)
   const image=interpolate(prev,{...now,winner:null},f)
   image.contacts=[]
+  if(prev.collision)image.collision=prev.collision
+  else delete image.collision
   image.reason=''
   for(const id of [0,1] as const){
     const a=prev.p[id],b=image.p[id]
-    for(const k of ['life','hitAge','impact','scoreAge','hull','wing','engine','port','starboard','tail'] as const)
+    for(const k of ['life','hitAge','touchAge','impact','scoreAge','hull','wing','engine','port','starboard','tail'] as const)
       b[k]=a[k]
     b.crashed=a.crashed
     b.hitPart=a.hitPart

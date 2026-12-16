@@ -23,7 +23,7 @@ import {diagramSvg} from './airframeDiagram.ts'
 import {inspection,pauseArrow} from './flightMenus.ts'
 import {preparation} from './preparation.ts'
 import {Parking} from './parking.ts'
-import {clipPosition,difficulties,duelOpening,exhibition,exhibitionPilots,playerOpening} from './exhibition.ts'
+import {clipPosition,crossingClip,difficulties,duelOpening,exhibition,exhibitionPilots,playerOpening} from './exhibition.ts'
 import {pickOverhead} from './overhead.ts'
 import {highlights,practicePoint,type SceneMark} from './chapters.ts'
 import {View,views} from './view.ts'
@@ -86,7 +86,7 @@ let ending:Ending|undefined
 let stick:[number,number]=[0,0],roll=0
 type Choice=Pilot|'customB'
 type Slots=[Choice,Choice]
-type RecordGame={frames:Match[],pilots:Slots,seed:number,free:boolean,from:number,source:[string,string],original?:RecordGame,takenAt?:number}
+type RecordGame={frames:Match[],pilots:Slots,seed:number,free:boolean,from:number,source:[string,string],original?:RecordGame,takenAt?:number,crossing?:boolean}
 let run:RecordGame,state:Match,at=0,last:RecordGame|undefined
 let livePlayer:Slot|null=null
 let demo:ReturnType<typeof comparison>|undefined
@@ -119,7 +119,7 @@ const brains:(Program|undefined)[]=[]
 const actions:[Action,Action]=[{},{}]
 const players=difficulties
 const label=(p:Choice)=>p==='customB'?'程序 B':p==='custom'?'程序 A':calls[p]
-const names=()=>tour?[tour.title,'']:demo?['蓝方','夜枭']:run.pilots.map(label)
+const names=()=>tour?[tour.title,'']:demo?['蓝方','夜枭']:run.crossing?['蓝方试飞','红方试飞']:run.pilots.map(label)
 let level=0
 let cuePreview=false
 const showCue=()=>cuePreview||input('gunAssist').checked
@@ -772,12 +772,14 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
     const mySlot=branch===undefined?-1:run.pilots.indexOf('user')
     demo=preview==='compare'?comparison():undefined
     tour=preview&&preview!=='compare'&&preview!=='trial'?flyTour(preview,config):undefined
+    const bump=link?.get('watch')==='duel'?link.get('bump'):null
+    const crossing=bump==='head'||bump==='wing'
     const endLink=link?.get('watch')==='duel'&&link.get('ending')==='1'
-    const clip=preview==='trial'||endLink||link?.get('watch')==='duel'&&(link.has('frame')||link.has('at'))
+    const clip=preview==='trial'||endLink||crossing||link?.get('watch')==='duel'&&(link.has('frame')||link.has('at'))
     if(clip){
-      const frames=exhibition(seed,config,link?duelOpening(link).pilots:exhibitionPilots)
+      const frames=crossing?crossingClip(bump==='wing'):exhibition(seed,config,link?duelOpening(link).pilots:exhibitionPilots)
       state=clone(frames[frames.length-1])
-      run={free:false,seed,pilots,source,frames,from:0}
+      run={free:false,seed:state.seed,pilots,source,frames,from:0,crossing}
     }else if(tour){
       state=clone(tour.frames[tour.frames.length-1])
       run={free:true,seed:state.seed,pilots,source,frames:tour.frames,from:0}
@@ -825,7 +827,7 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
     }
     buildChapters()
     show('lobby',false);show('play')
-    if(endLink){replay=openedLast=false;beginEnd(true,link?.get('shot'))}
+    if(endLink&&state.winner!==null){replay=openedLast=false;beginEnd(true,link?.get('shot'))}
     else syncBar()
     draw()
     await frame()
@@ -1067,8 +1069,9 @@ function beginEnd(review=false,stop?:string|null){
   show('endProgress',!review)
   input('endSeek').max=String(Math.round(plan.duration*1000))
   $('endTrack').style.setProperty('--mark',String(plan.pre/plan.duration))
-  if(review&&!plan.timed&&(stop==='approach'||stop==='contact'||stop==='burst'||stop==='wide')){
-    outro=stop==='contact'?plan.pre:stop==='burst'?plan.burst+.58:stop==='wide'?plan.wide*.45:Math.max(0,plan.pre-.115)
+  if(review&&!plan.timed&&(stop==='approach'||stop==='contact'||stop==='burst'||stop==='wide'||stop==='debris')){
+    outro=stop==='contact'?plan.pre:stop==='burst'?plan.burst+.58:stop==='debris'?plan.burst+1.43:
+      stop==='wide'?plan.wide*.45:Math.max(0,plan.pre-.115)
     paused=true
   }
   write('holdEnd',paused?'继续':'暂停')

@@ -1,8 +1,8 @@
 import type {Airframe} from './fleet.ts'
 import {wings,sectionAt} from './planform.ts'
 
-// Visual design only, in the existing local scene coordinates. The rules,
-// contact model, HUD and replay continue to use planform.ts. Tail values
+// Exterior extents in local scene coordinates. Aircraft-to-aircraft
+// contact shares the visible nose tip for close-up replays. Tail values
 // include visible trim or moving tips in the neutral showroom pose.
 type Exterior={
   nose:number,tail:number,cap:number,

@@ -1,5 +1,7 @@
 # 苍穹竞技场 · 实测与验收清单
 
+**0.28.0 双机接触与终场**　[场景与结论](reports/flight-v28.md)。运行 `node --test tests/airframe-contact.test.mjs tests/finale-camera.test.mjs tests/handling-v15.test.mjs tests/realistic.test.mjs`。检查交会换边、追尾后分离、定格后回拨、翼尖擦碰机况与单机自由飞行。霜脊峡湾经典开局 1237 在第 5737 帧有一次碰撞，当前重算结果见本轮报告。
+
 **0.27.0 终场与音乐栏**　[画面及复查步骤](reports/flight-v27.md)。运行 `node --test tests/duel-presentation.test.mjs tests/review-v27.test.mjs tests/library.test.mjs`。检查双机切近景是否连续、定格换镜头是否保留时间、回看结束能否重播。浏览器全部加 `silent=1`，测试曲目选择后恢复原值。用模拟播放器验证两个播放位置和离开主界面暂停。
 
 **0.26.0 终场、云层和按键**　[实测截图和复查入口](reports/flight-v26.md)。运行 `node --test tests/duel-presentation.test.mjs tests/atmosphere.test.mjs tests/cloud-visibility.test.mjs tests/target-view.test.mjs tests/energy.test.mjs`。在浏览器里分别检查回看拖动、接触前后的事件顺序和 T+S+D 两种按键顺序。模拟输入无法排除实体键盘漏键。

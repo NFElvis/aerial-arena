@@ -347,6 +347,11 @@ export class Jet extends T.Group {
     this.distant.visible=false
     this.add(this.distant)
   }
+  // Full-detail panels in aircraft space. Replay sections share the same
+  // vertices, including the control surfaces at their recorded deflections.
+  get skinPanels():readonly {readonly full:T.BufferGeometry,readonly mesh:T.Mesh}[]{
+    return [...this.panels,{mesh:this.controls,full:this.controls.geometry}]
+  }
   fromSeat(active:boolean){
     if(this.partial===active)return
     this.partial=active

@@ -80,7 +80,7 @@ export class Hud {
     }
     const Y=layout.headingY
     if(s.winner!==null&&s.p.some(q=>!q.life)){
-      const won=s.winner===2?'同时坠毁':watch?(s.winner===0?'蓝方':'红方')+'获胜':s.winner===id?'目标击毁':a.crashed?'战机坠毁':'战机损毁'
+      const won=s.winner===2?'双方出局':watch?(s.winner===0?'蓝方':'红方')+'获胜':s.winner===id?'目标击毁':a.crashed?'战机坠毁':'战机损毁'
       const c=s.winner===id?warm:ice
       text(won,mid,h*.218,Math.round(31*ui),c)
       line(mid-68,h*.218+26,mid+68,h*.218+26,c,2)
@@ -296,7 +296,8 @@ export class Hud {
     else if(edge.outside||a.y>CEILING)alarm='已交还操控  ·  请继续回场'
     else if(a.lowAssist)alarm='低空辅助  ·  拉起'
     else if(low)alarm='高度过低'
-    else if(a.touchAge<1.15)alarm='双机擦碰  ·  减速'
+    else if(s.collision&&s.tick-s.collision.tick<1.15*HZ)
+      alarm=partName[s.collision.parts[id]]+'碰撞 · 机况 −'+s.collision.loss[id]
     else if(slow){
       if(a.stall>.32)alarm=a.mouseAim&&!watch?'失速  ·  下移指向圈，加油门':'失速  ·  松杆加油门'
       else if(a.realistic&&Math.abs(a.alpha)>.25)alarm='迎角过大  ·  放松操纵'

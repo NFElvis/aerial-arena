@@ -5,7 +5,8 @@ import {FrameBudget} from './budget.ts'
 import {createWorld} from './world.ts'
 import {ahead,position,orientation,HZ,type Match,type Slot} from './core.ts'
 import {inSight} from './sight.ts'
-import type {CloseUp} from './duelEnd.ts'
+import {placeClose,type CloseUp} from './finaleCamera.ts'
+import {Wreckage,splitAt} from './wreckage.ts'
 import {overview,placeOverhead,type Overhead} from './overhead.ts'
 import {Rush} from './rush.ts'
 import {TargetView} from './targetView.ts'
@@ -17,7 +18,7 @@ import {Atmosphere} from './atmosphere.ts'
 import {Weather} from './weather.ts'
 import {WingCloud} from './wingCloud.ts'
 import {Wake} from './airflow.ts'
-import {fleet,type Airframe} from './fleet.ts'
+import {type Airframe} from './fleet.ts'
 import {Cockpit} from './cockpit.ts'
 import {BoundaryFence} from './boundaryFence.ts'
 const Y=new T.Vector3(0,1,0)
@@ -54,6 +55,7 @@ export class View{
   cockpit:Cockpit
   renderer:T.WebGLRenderer
   jets:Jet[]=[]
+  private wrecks=new Map<Jet,Wreckage>()
   models=[new Map<Airframe,Jet>(),new Map<Airframe,Jet>()]
   glow=haloMap()
   wakes:Wake[]=[]
@@ -131,19 +133,7 @@ export class View{
     this.boundary.update(a,showGuides&&!this.map&&!end)
     cam.up.copy(Y)
     if(close){
-      // A world-stable three-quarter view tracks the recorded airframe,
-      // then pulls back with the existing effect. Avoid a sudden bank cut.
-      const {heading,side,pan}=close
-      const after=Math.max(0,close.after)
-      const angle=heading+side*pan*.19
-      const retreat=1-Math.exp(-after*after*1.1)
-      const d=((31+Math.min(pan,0)**2*4)*fleet[a.jet].distance+retreat*52)*narrow
-      cam.fov=38+retreat*6
-      cam.position.copy(p).add(new V(Math.sin(angle)*d,d*(.31+.055*pan),Math.cos(angle)*d))
-      clearBoom(cam,a,4)
-      const detail=new V(...close.at).clampLength(0,6)
-      const weight=.38*Math.exp(-pan*pan*2)
-      cam.lookAt(p.clone().addScaledVector(detail,weight).add(new V(0,-.45+retreat*5,0)))
+      placeClose(cam,a,s.p[1-id],narrow,close)
     }else if(mode===8&&!orbit){
       // The spectator owns the orbit and zoom, even when the recorded
       // pilot changed the lens. The same drag axes as a live C glance.
@@ -209,6 +199,7 @@ export class View{
     if(inside)this.cockpit.update(s,id,history,freeLook,steady,airAtFocus,t,this.condensation,playing,this.relief)
     this.rush.update(a,inMotion&&!steady&&!end&&!glance&&!orbit&&this.quality>0&&a.zoom<.08&&(mode===0||first),airAtFocus.inside)
     let overlay=this.boundary.visible
+    for(const pieces of this.wrecks.values())pieces.visible=false
     for(const j of [0,1] as const){
       const cloud=this.wingClouds[j]
       cloud.visible=false
@@ -228,7 +219,7 @@ export class View{
       const jet=this.jets[j]
       // Cloud cover attenuates geometry in the atmospheric pass. Only
       // remove the UI tag, never pop the aircraft off like a terrain mask.
-      const visible=(j===id||this.rivalVisible||unit.clouded)&&!(unit.life<=0&&end>.14)
+      const visible=j===id||this.rivalVisible||unit.clouded
       const local=j===id?airAtFocus:this.weather.sample(unit),sky=this.weather.uniforms
       this.mistColor.copy(sky.cloudTop.value).lerp(sky.cloudShade.value,.13+.53*local.shade)
       const lookBack=inside&&j===id&&Math.abs(freeLook[0])>.31
@@ -241,6 +232,18 @@ export class View{
         const blend=cloud.prepare(unit,t,cam,this.weather,this.air.depth,this.quality,this.budget.scale,showMist,local)
         overlay=overlay||cloud.visible
         jet.update(unit,t,local.humidity,this.mistColor,showMist?1-blend:0)
+        if(unit.life<=0&&end>=splitAt){
+          // Only the first actual breakup allocates a section index. Both
+          // seats and all five models retain independent materials on rewind.
+          let parts=this.wrecks.get(jet)
+          if(!parts){
+            parts=new Wreckage(jet)
+            this.wrecks.set(jet,parts)
+            this.scene.add(parts)
+          }
+          parts.pose(unit,end)
+          jet.visible=false
+        }
         if(lookBack&&steady)jet.rotation.z=unit.horizon
       }
       if(!this.map)for(const p of jet.plumes)p.material.uniforms.heat.value*=1-.13*local.inside

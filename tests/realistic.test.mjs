@@ -202,6 +202,7 @@ test('自编程序与键盘可给出相同的机身输入，按相同的飞行�
 test('旧局最后四秒接管，重飞点不落入电脑时段，原始比赛保持不变',()=>{
   const frames=exhibition(1237,configure({map:'fjord'})),tick=146*HZ
   const s=clone(frames[tick]),p=frames.slice(0,tick+1),keys=new FlightControls()
+  const original=structuredClone([frames[tick],frames.at(-1)])
   keys.lever=s.p[0].lever
   let red
   while(s.winner===null){
@@ -210,6 +211,10 @@ test('旧局最后四秒接管，重飞点不落入电脑时段，原始比赛�
     p.push(clone(s))
   }
   assert.equal(practicePoint(p,0,0,tick),tick)
-  assert.deepEqual(frames[tick].p.map(x=>x.life),[60,58])
-  assert.deepEqual(frames.at(-1).p.map(x=>x.life),[56,58])
+  assert.deepEqual([frames[tick],frames.at(-1)],original)
+  const collision=frames.find(f=>f.collision?.tick===f.tick)
+  assert.equal(collision.tick,5737)
+  assert.deepEqual(collision.collision.loss,[48,30])
+  assert.deepEqual(frames[tick].p.map(x=>x.life),[2,60])
+  assert.deepEqual(frames.at(-1).p.map(x=>x.life),[2,60])
 })

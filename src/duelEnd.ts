@@ -1,27 +1,7 @@
 import {HZ,clamp,type Match,type Slot} from './core.ts'
 import {replayBetween} from './interpolate.ts'
-
-// Pick a single camera side for the entire close-up. Favor a view across
-// the recorded stroke, with its endpoint on the near half of the plane.
-// A camera aimed straight down the stroke would hide the approach.
-function framing(last:Match,subject:Slot){
-  const plane=last.p[subject]
-  const mark=plane.crashed?undefined:last.contacts.find(m=>m.owner!==subject&&!m.splash)
-  const at=mark?[mark.x-plane.x,mark.y-plane.y,mark.z-plane.z] as const:[0,0,0] as const
-  let side=subject===0?1:-1,heading=plane.yaw+side*1.18
-  if(mark){
-    const x=mark.fromX-mark.x,z=mark.fromZ-mark.z
-    const span=Math.max(.001,Math.hypot(x,z)),radius=Math.max(1,Math.hypot(at[0],at[2]))
-    let best=-Infinity
-    for(const sign of [-1,1])for(const offset of [.78,1.08,1.38,1.68]){
-      const az=plane.yaw+sign*offset,s=Math.sin(az),c=Math.cos(az)
-      const along=(s*x+c*z)/span,near=(s*at[0]+c*at[2])/radius
-      const score=.63*near-1.65*(along-.12)**2-.24*Math.abs(offset-1.24)
-      if(score>best){best=score;side=sign;heading=az}
-    }
-  }
-  return {at,side,heading}
-}
+import {framing,type CloseUp} from './finaleCamera.ts'
+export type {CloseUp} from './finaleCamera.ts'
 
 // The last simulation snapshot remains authoritative. Only presentation
 // time runs here, never flight controls, scoring, AI, or the replay slider.
@@ -44,13 +24,13 @@ export function endingPlan(last:Match,from:number,player:Slot|null){
     winner===player?'胜利':'落败'
   const gap=Math.abs(p[0].life-p[1].life)
   const detail=timed?(gap?'剩余机况相差 '+gap+' 个百分点':'双方剩余机况相同'):
+    last.reason==='空中相撞'&&winner===2?'空中相撞 · 双方出局':
     winner===2?'双方同时出局':(subject?'红方':'蓝方')+' · '+last.reason
   const burst=pre+(p[subject].crashed?.045:.135)
   return {timed,subject,pre,lead,wide,run,ramp,rate,burst,tick,verdict,detail,duration:timed?3.65:burst+1.88,
     ...framing(last,subject)}
 }
 export type Ending=ReturnType<typeof endingPlan>
-export type CloseUp=ReturnType<typeof framing>&{pan:number,after:number}
 export function endingOffset(seconds:number){
   if(seconds===0)return '出局瞬间'
   const value=Math.abs(seconds)
@@ -74,10 +54,10 @@ export function advanceEnding(plan:Ending,t:number,delta:number){
 }
 
 export function endingShot(plan:Ending,frames:Match[],elapsed:number){
-  const {tick,lead,pre,timed,heading,side,subject,run,ramp,rate,burst,wide}=plan
+  const {tick,lead,pre,timed,heading,side,subject,run,ramp,rate,burst,wide,tilt,pair}=plan
   const age=elapsed-pre
   const after=elapsed-burst
-  const close:CloseUp|undefined=timed?undefined:{heading,side,pan:clamp(age,-pre,2.1),after,at:plan.at}
+  const close:CloseUp|undefined=timed?undefined:{heading,side,tilt,pair,pan:clamp(age,-pre,2.1),after,at:plan.at}
   const u=clamp(elapsed-run,0,ramp)
   const t=Math.min(elapsed,wide)
   const progress=t*(1-.3*t)+(elapsed-t)*.4-(.4-rate)*((ramp?u*u/(2*ramp):0)+Math.max(0,elapsed-run-ramp))

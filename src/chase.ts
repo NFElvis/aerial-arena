@@ -3,6 +3,7 @@ import {position,ahead,clamp,orientation,type Plane} from './core.ts'
 import {fleet} from './fleet.ts'
 import {exterior} from './outerShape.ts'
 import {ground} from './terrain.ts'
+import {lensLift} from './finaleCamera.ts'
 import {pace,buffet} from './ride.ts'
 
 // A high cliff behind a wing can be hundreds of metres above the aircraft.
@@ -59,11 +60,19 @@ export function pairView(cam:PerspectiveCamera,a:Plane,b:Plane,narrow:number){
   side.normalize()
   const rise=side.clone().cross(direction).normalize()
   const scale=fleet[a.jet].distance*narrow
-  cam.fov=46
-  cam.position.copy(near).addScaledVector(direction,-35*scale)
+  // A longer lens with matching dolly-back retains the foreground size
+  // and gives the second aircraft more pixels at large separations.
+  const fraction=clamp((near.distanceTo(far)-120)/1700,0,1)
+  const lens=1+3.35*fraction*fraction*(3-2*fraction)
+  const half=Math.atan(Math.tan(23*Math.PI/180)/lens)
+  cam.position.copy(near).addScaledVector(direction,-35*scale*lens)
     .addScaledVector(side,14).addScaledVector(rise,9)
-  clearBoom(cam,a,4)
-  const bisect=near.sub(cam.position).normalize().add(far.sub(cam.position).normalize())
+  cam.position.y+=lensLift(a,cam.position)
+  const r=near.distanceTo(cam.position)
+  const front=near.sub(cam.position).normalize(),back=far.sub(cam.position).normalize()
+  const bisect=front.clone().add(back)
+  const fit=front.angleTo(back)*.5+Math.atan(10*scale/Math.max(1,r))
+  cam.fov=Math.min(108,Math.max(half,fit)*360/Math.PI)
   cam.up.copy(upright)
   cam.lookAt(cam.position.clone().add(bisect))
 }
