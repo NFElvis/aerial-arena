@@ -4,6 +4,7 @@ import {position,orientation,clamp,HZ,type Match} from './core.ts'
 import {gameProp,storeSize} from './airframe.ts'
 import {outlet} from './projectiles.ts'
 import {components,type Component} from './damage.ts'
+import {fragmentPosition,splitAt} from './wreckage.ts'
 
 // Local anchors for the game model. Pale, short wisps along panels and
 // dark exhaust have different lifetimes. Budget is shared between sites.
@@ -154,12 +155,18 @@ export class Effects {
   })
   chips=new T.InstancedMesh(new T.BoxGeometry(1,1,1),
     new T.MeshStandardMaterial({color:0x7c8692,metalness:.55,roughness:.47}),56)
+  // Tapered slivers leave short strokes in the direction of travel. Using
+  // instanced geometry instead of a row of glows avoids dotted firework arcs.
+  embers=new T.InstancedMesh(new T.OctahedronGeometry(1),
+    new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}),176)
   traces=new T.InstancedMesh(new T.CylinderGeometry(1,1,1,6).rotateX(Math.PI/2),
     new T.MeshBasicMaterial({transparent:true,opacity:.95,depthWrite:false,blending:T.AdditiveBlending}),96)
   constructor(scene:T.Scene){
     this.traces.frustumCulled=false
     this.chips.frustumCulled=false
-    scene.add(...this.streaks,this.traces,this.vapour,this.chips)
+    this.embers.frustumCulled=false
+    this.embers.renderOrder=7
+    scene.add(...this.streaks,this.traces,this.vapour,this.chips,this.embers)
     this.fog=new Layer(scene,false);this.light=new Layer(scene,true)
   }
   draw(s:Match,history:Match[],camera:T.PerspectiveCamera|T.OrthographicCamera,height:number,end:number,focus=0,rivalSince=0){
@@ -170,10 +177,25 @@ export class Effects {
     if(this.vapour.visible)this.vapour.draw(s,history,camera)
     const p=new V(),temp=new V()
     for(const m of this.streaks)m.visible=false
+    const bump=s.collision
+    if(bump&&!top){
+      const age=(s.tick-bump.tick)/HZ+end
+      if(age>=0&&age<.24){
+        const fade=1-age/.24,size=Math.min(1,.26+Math.max(...bump.loss)/55)
+        p.set(bump.x,bump.y,bump.z)
+        light.add(p,5*size,1,.67,.27,1.64*fade*fade)
+        for(let j=0;j<17;j++){
+          const seed=bump.tick+17*j
+          temp.set(rng(seed)-.5,rng(seed+1)-.48,rng(seed+2)-.5)
+            .multiplyScalar((1+age*58)*size).add(p)
+          light.add(temp,(.41+rng(seed+3)*.46)*size,1,.35+.44*fade,.08,fade*1.4)
+        }
+      }
+    }
     // Only game coordinates and saved history feed the effects. Do not
     // reconstruct a path by connecting the two avatars when rendering.
     const traces=this.traces,transform=new T.Object3D()
-    traces.count=0;this.chips.count=0
+    traces.count=0;this.chips.count=0;this.embers.count=0;this.embers.visible=false
     const trace=(owner:number,start:T.Vector3,finish:T.Vector3)=>{
       const length=start.distanceTo(finish)
       if(length<.01||traces.count>=96||top)return
@@ -379,39 +401,68 @@ export class Effects {
       if(a.life<=0&&end>0){
         // Stable, staggered plumes. Rewinding to an instant must reproduce
         // both the silhouette of the smoke and the individual embers.
-        const u=end
-        for(let j=0;j<68;j++){
-          const h=u-rng(j+135)*.31
+        const u=end,seed=id*577
+        for(let j=0;j<60;j++){
+          const h=u-rng(seed+j+135)*.31
           if(h<=0)continue
           const f=1-Math.exp(-h*3.6),band=j%7
-          const az=band*2.4+rng(j+215)*.81
-          const reach=(5+12*rng(band+88)+rng(j+11)*6)*f
-          p.set(Math.cos(az)*reach,(rng(band+49)*20-8+rng(j)*6)*f+9*h*h,Math.sin(az)*reach).add(origin)
-          const r=(7+rng(j+15)*16)*(.28+f)
-          const hot=Math.max(0,1-h/(.33+rng(j+312)*.53))
-          const shade=.062+.085*rng(j+253)+.09*f
-          fog.add(p,r*1.24,shade+hot*.4,shade+hot*.083,shade*.96,Math.min(.87,h*3.4))
-          if(hot)light.add(p,r*(.55+hot*.27),1,.074+.29*hot,.018,hot*(.33+.55*rng(j+35)))
+          const az=band*2.4+rng(seed+j+215)*.81
+          const reach=(3+9*rng(band+88)+rng(j+11)*5)*f
+          p.set(Math.cos(az)*reach,(rng(band+49)*15-5+rng(j)*5)*f+9*h*h,Math.sin(az)*reach).add(origin)
+          const r=(6+rng(j+15)*13)*(.28+f)
+          const hot=Math.max(0,1-h/(.28+rng(j+312)*.55))
+          const shade=.047+.073*rng(j+253)+.075*f
+          fog.add(p,r*1.22,shade+hot*.49,shade+hot*.082,shade*.96,Math.min(.8,h*4.6)*(1-.38*f))
+          if(hot)light.add(p,r*(.53+hot*.29),1,.074+.29*hot,.018,hot*(.33+.55*rng(j+35)))
         }
         const flash=Math.min(1,u*19)*Math.max(0,1-u*3.1)
         if(flash){
           light.add(origin,19+u*125,1,.58,.2,flash*2.1)
           light.add(origin,62+u*130,1,.2,.035,flash*.59)
         }
-        for(let j=0;j<83;j++){
-          const fade=1-u/(.44+rng(j+352)*1.04)
-          if(fade<=0)continue
-          const v=(17+rng(j+190)*67)*u
-          unit.set(rng(j)-.5,rng(j+45)-.35,rng(j+324)-.5).normalize()
-          const radius=(.22+rng(j+3)*.45)*(.54+fade)
-          for(let i=0;i<5;i++){
-            const t=i/5
-            p.copy(origin).addScaledVector(unit,v-t*Math.min(v*.21,1.24)*fade)
-            p.y-=21*u*u
-            light.add(p,radius,1,.14+.37*fade,.035,fade*(1-t)*1.54)
+        // The outer smoke remains behind the tumbling sections. Every
+        // wisp is evaluated at its own earlier release time on every seek.
+        if(u>splitAt)for(const piece of [0,1,2,3]){
+          for(let j=0;j<22;j++){
+            const age=j*.031
+            if(u-age<splitAt)break
+            fragmentPosition(p,a,q,piece,u-age)
+            const wind=rng(seed+piece*13+j)
+            p.y+=age*(2.8+wind)
+            p.x+=age*(wind-.5)*2
+            const life=1-j/22,heat=life*Math.max(0,1-u*.68)
+            fog.add(p,(piece===0?2.7:1.35)+age*(5+wind*2),.091,.082,.074,life*.39)
+            if(j<5)light.add(p,(piece===0?4.2:2.4)*life,1,.2+.22*wind,.04,heat*(1-j/5)*.83)
           }
         }
+        const colour=new T.Color()
+        for(let j=0;j<88;j++){
+          const key=seed+j
+          const fade=1-u/(.42+rng(key+352)*.81)
+          if(fade<=0)continue
+          const speed=18+rng(key+190)*68,drag=Math.exp(-1.45*u)
+          unit.set(rng(key)-.5,rng(key+45)-.35,rng(key+324)-.5).normalize()
+          p.copy(origin).addScaledVector(unit,speed*(1-drag)/1.45)
+          p.y-=13*u*u
+          temp.copy(p).addScaledVector(unit,speed*drag)
+          temp.y-=26*u
+          const width=(.022+.04*rng(key+13))*(.46+fade)
+          const length=Math.min(u,.017)*temp.distanceTo(p)*(.29+.54*rng(key+100))
+          transform.position.copy(p)
+          transform.lookAt(temp)
+          transform.scale.set(width,width,length)
+          transform.updateMatrix()
+          this.embers.setMatrixAt(this.embers.count,transform.matrix)
+          colour.setRGB(1,.13+.46*fade,.039+.15*fade).multiplyScalar(fade*1.75)
+          this.embers.setColorAt(this.embers.count++,colour)
+          if(j%4===0)light.add(p,.98,1,.23,.045,.42*fade)
+        }
       }
+    }
+    if(this.embers.count){
+      this.embers.visible=true
+      this.embers.instanceMatrix.needsUpdate=true
+      this.embers.instanceColor!.needsUpdate=true
     }
     fog.flush(px);light.flush(px)
   }

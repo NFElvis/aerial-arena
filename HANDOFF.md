@@ -1,12 +1,14 @@
 # 苍穹竞技场 · 开发交接
 
-**2026-12-16 · 0.27.0**　[仓库 NFElvis/aerial-arena](https://github.com/NFElvis/aerial-arena) · [启动方法](README.md#install) · [终场导播与音乐栏实测](docs/reports/flight-v27.md)
+**2026-12-16 · 0.28.0**　[仓库 NFElvis/aerial-arena](https://github.com/NFElvis/aerial-arena) · [启动方法](README.md#install) · [空中碰撞和终场实测](docs/reports/flight-v28.md)
 
 ## 新电脑先看这里
 
-**当前基线**　0.26.0 为 [5c31adf](https://github.com/NFElvis/aerial-arena/commit/5c31adf56add5466e2037347fb0a7f25e5981e81)，已同步到 GitHub。0.27.0 在本机单独开发和归档，交接时没有推送。先对照本机与远端提交，保留后续工作。
+**当前基线**　0.26.0 为 [5c31adf](https://github.com/NFElvis/aerial-arena/commit/5c31adf56add5466e2037347fb0a7f25e5981e81)，已同步到 GitHub。本机 0.27.0 为 `6eedab1`，本轮在此基础上完成 0.28.0，均未推送。第 6 号提案只做了[独立审查](docs/reports/review-pr6.md)，没有合并。先对照本机与远端提交，保留后续工作。
 
-**本轮复查**　[定格之前](http://127.0.0.1:4179/?silent=1&watch=duel&map=coast&seed=1&physics=realistic&ending=1&shot=approach)点「定格」再按 C 选「观察」，拖动查看同一时刻。主动回看停在片尾，自动过场进入对局报告。整局回放原控制栏保留。主界面音乐与战斗音乐各自选曲和调音量。验收用静音入口和测试中的模拟播放器，主界面首次不会自行播放，私人曲目继续仅放在本机。
+**本轮复查**　[机鼻接触](http://127.0.0.1:4179/?silent=1&watch=duel&bump=head&ending=1&shot=contact)点「继续」看双方同时出局。[擦翼瞬间](http://127.0.0.1:4179/?silent=1&watch=duel&bump=wing&frame=181&view=observe)检查右翼损伤、机况与换机。旧版 1237 峡湾经典局在新规则下会碰撞，结局不同。保留原 0.27.0 归档。
+
+**上轮复查**　[定格之前](http://127.0.0.1:4179/?silent=1&watch=duel&map=coast&seed=1&physics=realistic&ending=1&shot=approach)点「定格」再按 C 选「观察」，拖动查看同一时刻。主动回看停在片尾，自动过场进入对局报告。整局回放原控制栏保留。主界面音乐与战斗音乐各自选曲和调音量。验收用静音入口和测试中的模拟播放器，主界面首次不会自行播放，私人曲目继续仅放在本机。
 
 **先测这三件事**　[满油门斜拉中途接管](http://127.0.0.1:4179/?silent=1&tour=coast&route=diagonal&frame=66)按 T，让隼影保持原来的滚向接近白圈。用 `node tools/lower-turn.mjs --diagonal` 检查 600 组输入。[云中对局](http://127.0.0.1:4179/?silent=1&watch=duel&physics=realistic&map=coast&seed=5&frame=2560)核对提示和最后位置。用[最后 8 秒](http://127.0.0.1:4179/?silent=1&watch=duel&physics=classic&map=fjord&seed=1237&frame=8520)接管，检查倒计时、机况比较和回看原局。单纯观看已保存的整场回放会停在末帧，过场由实战终局、报告按钮或对局链接中的 `ending=1` 触发。
 
@@ -32,7 +34,7 @@
 | 游戏目标 | 浏览器里直接飞、看两名程序飞行员对战、回放中按 T 接管。新手能上手，高手能靠练习拉开差距。先做好单场 1 对 1 |
 | 样机 | 用 A-01 隼影校准，其他四架只做兼容检查。保留姿态变化、惯性、过载和部件损伤，暂缓燃油和重心模拟 |
 | 正常入口 | 自由飞行、开始对战、AI 观战、战机整备、选择地图。程序 A/B 在「AI 观战 → 自定义程序」。双机观战或回放才用 2 看全局 |
-| 最新实测 | 0.27.0 类型检查、458 项测试、标准与个人构建通过。见[终场导播与音乐栏](docs/reports/flight-v27.md)。前一版见[天气与键位](docs/reports/flight-v26.md) |
+| 最新实测 | 0.28.0 类型检查、468 项测试、标准与个人构建通过。见[相撞和终场](docs/reports/flight-v28.md)及[上一版](docs/reports/flight-v27.md) |
 | 仍待验证 | 手柄使用模拟输入。窗口内鼠标、接管和锁定失败后的回退已试，系统前台持续锁定未确认。重点复查深拉接低空辅助、带伤反打与极短局 |
 | 尚未实装 | 联机、云存档、选择性加时、整翼断离。拟真对局已经统一处理厚云遮挡，画质不影响程序输入。旧经典局仍按原来的范围和地形规则 |
 

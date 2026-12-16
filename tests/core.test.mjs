@@ -125,7 +125,10 @@ test('未锁定时不扣弹，飞行中回放分支可以释放诱饵，命中�
   assert.ok(s.p[1].engine>0);assert.equal(s.p[0].rockets,MAX_ROCKETS-1)
   assert.equal(early.p[1].life,72);assert.equal(early.p[1].flares,MAX_DECOYS-1)
   assert.equal(alt.p[1].life,100);assert.equal(alt.p[1].flares,MAX_DECOYS-1)
-  for(let i=0;i<360;i++)step(s,[{},{}])
+  // Separate the two flight paths so a later airframe collision cannot
+  // contaminate the existing damage-persistence check.
+  for(let i=0;i<360;i++)step(s,[{right:i<100?1:0},{}])
+  assert.ok(s.p.every(p=>p.touchAge>20))
   assert.equal(s.p[1].life,72)
 })
 test('改变方向会失去锁定，飞越边界后返回空域',()=>{

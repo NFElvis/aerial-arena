@@ -30,7 +30,7 @@ export function highlights(frames:Match[],from:number){
       const delta=prev.p[j].life-now.p[j].life
       if(delta>best&&!now.p[j].crashed){
         best=delta
-        damage={at:i,label:'命中',focus:j===0?1:0}
+        damage=now.collision?.tick===i?{at:i,label:'相撞',focus:j}:{at:i,label:'命中',focus:j===0?1:0}
       }
     }
   }
@@ -42,6 +42,7 @@ export function highlights(frames:Match[],from:number){
   const end=frames[frames.length-1]
   if(end.winner!==null)add({at:end.tick,label:'终局'},3.2)
   add(dodge,2.2)
+  if(damage?.label==='相撞')add(damage,2.1)
   if(pass>=0)add({at:pass,label:'交汇'},1.85)
   add(damage,2.1)
   return marks.sort((a,b)=>a.at-b.at)

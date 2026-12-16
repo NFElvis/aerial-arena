@@ -112,7 +112,7 @@ function pass(dy=0,dx=0,speed=185){
   Object.assign(s.p[1],{x:dx,y:1700+dy,z:-185,yaw:Math.PI,speed})
   return s
 }
-test('正对高速交会和错开半个模拟步的交会都能分开，只损失一次速度',()=>{
+test('高速正撞在接触时双方出局，换边结果一致且只结算一次',()=>{
   for(const speed of [185,320]){
     const s=pass(0,0,speed),other=clone(s)
     other.p.reverse()
@@ -125,10 +125,13 @@ test('正对高速交会和错开半个模拟步的交会都能分开，只损�
       for(const j of [0,1]){
         const a=s.p[j],b=other.p[1-j]
         assert.ok(skyDist(a,b)<1e-6&&Math.abs(a.speed-b.speed)<1e-6)
-        assert.equal(a.life,100)
+        assert.equal(a.life,b.life)
       }
     }
-    assert.ok(min>=3&&s.p[0].z<s.p[1].z)
+    assert.ok(Math.abs(min-22.48)<1e-6&&s.p[0].z>s.p[1].z)
+    assert.equal(s.reason,'空中相撞')
+    assert.equal(s.winner,2)
+    assert.deepEqual(s.p.map(a=>a.life),[0,0])
     assert.equal(drops,1)
   }
 })

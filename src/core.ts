@@ -10,7 +10,7 @@ import {advancePieces,capturePose,spawnPiece,type Contact,type Piece,type Loss} 
 import {aboveSkyline,ground,obstacle,obstructionAhead,skyline} from './terrain.ts'
 import {fleet,rollTicks,response,type Airframe} from './fleet.ts'
 import {MIN_SPEED,climbRatio,hardPull,liftLoss,loadScale,pathPitch,settleNose,turnDrag,turningPower} from './flight.ts'
-import {separate} from './separation.ts'
+import {nearPair,separate,type Collision} from './separation.ts'
 import {roof} from './regions.ts'
 import {arenas,capacity,channelWidth,minimumRange,rangeStatus,LINK_TICKS,CHARGE_TICKS,HEAT_PAUSE,configure,guns,missiles,type Gun,type Missile,type Arena,type Setup,type Selection,type Kit} from './catalog.ts'
 export const HZ=60, STEP=1/HZ, BRAIN=6, LIMIT=HZ*150, EDGE=7000, CEILING=3650
@@ -33,7 +33,7 @@ export type Plane=Mount&AeroState&{
   engine:number,wing:number,port:number,starboard:number,tail:number,hull:number,hitPart:Component,impact:number,tagged:boolean,scoreAge:number,evadeAge:number,scoreKind:number,
   vx:number,vy:number,vz:number,zoom:number,throttle:number,lookX:number,lookY:number,mouseAim:boolean, surge:number
 }
-export type Match={tick:number,projectiles:Piece[],contacts:Contact[],p:[Plane,Plane],sight:Sighting|null,clarity:number,free:boolean,seed:number,winner:Slot|2|null,reason:string}
+export type Match={tick:number,projectiles:Piece[],contacts:Contact[],collision?:Collision,p:[Plane,Plane],sight:Sighting|null,clarity:number,free:boolean,seed:number,winner:Slot|2|null,reason:string}
 export type Action={right?:number,up?:number,thrust?:number,lever?:number,savedLever?:number,boost?:boolean,fire?:boolean,
   roll?:number,manual?:boolean,level?:boolean,missile?:boolean,flare?:boolean,reload?:boolean,
   lowAssist?:boolean,gunAssist?:boolean,cursorX?:number,cursorY?:number,cursorLimit?:number,skyTarget?:boolean,
@@ -681,10 +681,20 @@ export function step(s:Match,inputs:[Action,Action]){
   s.tick++
   const [a,b]=s.p
   const before=s.projectiles.length?s.p.map(capturePose):[]
+  const pair=s.free?undefined:nearPair(a,b)
+  let collisionEnd=false
   fly(a,inputs[0],s.free)
   if(!s.free){
     fly(b,inputs[1],false)
-    if(separate(a,b)){checkGround(a,false);checkGround(b,false)}
+    const contact=pair&&separate(a,b,pair,s.tick)
+    if(contact){
+      if(contact.event){
+        s.collision=contact.event
+        collisionEnd=!a.life||!b.life
+      }
+      checkGround(a,false);checkGround(b,false)
+    }
+    if(s.collision&&s.tick-s.collision.tick>HZ*1.2)delete s.collision
     recordSight(s)
   }
   deploy(a,inputs[0]);if(!s.free)deploy(b,inputs[1])
@@ -702,6 +712,6 @@ export function step(s:Match,inputs:[Action,Action]){
     s.winner=a.life===b.life?2:a.life>b.life?0:1
     const lost=a.crashed?a:b.crashed?b:null
     const hit=lost&&obstacle(lost.x,lost.y,lost.z,lost.map)
-    s.reason=lost?(hit?'撞上'+hit:lost.map==='pillars'&&lost.y>12?'撞上石峰':'触地坠毁'):a.life*b.life===0?'战机被击毁':'时间结束'
+    s.reason=collisionEnd?'空中相撞':lost?(hit?'撞上'+hit:lost.map==='pillars'&&lost.y>12?'撞上石峰':'触地坠毁'):a.life*b.life===0?'战机被击毁':'时间结束'
   }
 }

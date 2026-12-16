@@ -1,8 +1,28 @@
 import {BRAIN,bot,clamp,clone,create,HZ,sense,step,type Action} from './core.ts'
+import {trimStart} from './aero.ts'
+import {recordSight} from './sight.ts'
 
 import type {Setup} from './catalog.ts'
 
 export const exhibitionPilots=['hunter','ace'] as const
+// Two reproducible flight checks. Only set the opening, then use the same
+// simulation, interpolation and result handling as an ordinary match.
+export function crossingClip(wing:boolean){
+  const s=create(false,0,{map:'coast',physics:'realistic'})
+  for(const i of [0,1] as const){
+    const p=s.p[i]
+    Object.assign(p,{x:wing?i*11:0,y:1700,z:i?-555:555,yaw:i*Math.PI})
+    trimStart(p)
+  }
+  s.sight=null
+  recordSight(s)
+  const frames=[clone(s)]
+  while(s.winner===null&&s.tick<6*HZ){
+    step(s,[{},{}])
+    frames.push(clone(s))
+  }
+  return frames
+}
 export const difficulties=['rookie','hunter','ace'] as const
 type Difficulty=typeof difficulties[number]
 const level=(value:string|null,fallback:Difficulty):Difficulty=>difficulties.find(p=>p===value)??fallback
