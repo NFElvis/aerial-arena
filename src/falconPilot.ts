@@ -1,5 +1,5 @@
 import {aimRequest,maxRollRate} from './aero.ts'
-import {activeMissileIds,guns} from './catalog.ts'
+import {activeGunIds,activeMissileIds,guns} from './catalog.ts'
 import {EDGE,HZ,clamp,angle,relative,type Observation,type VisibleObservation,type Plane} from './core.ts'
 import {travel} from './projectiles.ts'
 import {valleyPilot} from './valley.ts'
@@ -7,7 +7,9 @@ import type {EvasionPlan} from './missileAi.ts'
 
 type Level='rookie'|'hunter'|'ace'
 const standard=(p:Pick<Plane,'realistic'|'jet'|'gun'|'missile'>)=>
-  p.realistic&&p.jet==='falcon'&&p.gun==='classic'&&activeMissileIds.includes(p.missile as typeof activeMissileIds[number])
+  p.realistic&&p.jet==='falcon'&&
+  activeGunIds.includes(p.gun as typeof activeGunIds[number])&&
+  activeMissileIds.includes(p.missile as typeof activeMissileIds[number])
 export const standardPair=(o:Observation)=>standard(o.self)&&standard(o.other)
 
 // Steering only. All three pilots see the same snapshot, have the same
@@ -47,7 +49,7 @@ function steer(o:VisibleObservation,skill:Level,alignment:number){
   const lagComp=skill==='ace'?.22:skill==='hunter'?.16:.08
   const gunLead=boltTime*(skill==='ace'?1.12:skill==='hunter'?1.0:.85)+lagComp
   const blend=clamp((gunRange+220-r.range)/340,0,1)
-  const d=pursuit*(1-blend)+Math.min(.85,gunLead)*blend
+  const d=pursuit*(1-blend)+Math.min(1.15,gunLead)*blend
   // Vary the approach through a broad lane. Blend the offset out with
   // distance so a new contact never causes a scripted snap back to centre.
   const lane=clamp((r.range-1590)/3020,0,1)*clamp(-alignment*1.7,0,1)

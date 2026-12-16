@@ -99,7 +99,7 @@
 | 字段 | 对应内容 |
 | --- | --- |
 | `view.map` | `coast` 云岬群岛、`canyon` 赤砂峡谷、`fjord` 霜脊峡湾、`city` 暮湾新城、`caldera` 熔火环礁、`pillars` 天柱峰林 |
-| `view.loadout.gun` | 当前标配：`classic` 猎隼（`stream`/`burst`/`heavy`/`pod` 归档于开关后，旧配置确定映射为猎隼） |
+| `view.loadout.gun` | 当前 4 种机炮：`classic` 猎隼（标准）、`stream` 流光（转轮过热+远距散射）、`heavy` 雷鸣（大口径低速高伤）、`laser` 激光（极高弹速低伤）；`burst`/`pod` 归档并映射为猎隼 |
 | `view.loadout.missile` | 当前主力 3 种：`standard` 青隼、`swift` 雨燕、`horizon` 长空（`comet`/`nova`/`twin`/`pulse` 归档于开关后，`relay` 已移除并映射为青隼） |
 | `view.loadout.clip` | 当前机炮满弹量 |
 | `view.loadout.rounds` | 一次导弹动作消耗的枚数。双星是 2，其他为 1 |

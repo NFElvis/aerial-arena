@@ -109,8 +109,8 @@ test('每条 30 秒试飞有四个章节，全程不中断，接管帧保留地�
     }
     const live=clone(frames[chapters[2]])
     step(live,[{fire:true},{}])
-    assert.equal(live.p[0].ammo,guns.classic.clip-1)
-    assert.equal(frames[chapters[2]].p[0].ammo,guns.classic.clip)
+    assert.equal(live.p[0].ammo,guns.heavy.clip-1)
+    assert.equal(frames[chapters[2]].p[0].ammo,guns.heavy.clip)
   }
 })
 

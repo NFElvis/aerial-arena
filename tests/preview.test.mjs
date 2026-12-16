@@ -42,12 +42,12 @@ test('五种机炮的绿框随横穿和升降方向移动，纵向飞行时回�
       assert.ok(Math.abs(cue.mark.x-640)<26)
     }
     assert.deepEqual(s,keep)
-    Object.assign(b,{x:0,vx:0,vy:side*115})
-    const v=view(s),cue=leadCue(a,b,v,0,false)
-    assert.ok((cue.target.y-cue.mark.y)*side>26*scale)
-    b.vy=0
-    const centered=leadCue(a,b,v,0,false)
+    Object.assign(b,{x:0,vx:0,vy:0})
+    const v=view(s),centered=leadCue(a,b,v,0,false)
     assert.ok(Math.abs(centered.mark.x-640)<3)
+    b.vy=side*115
+    const cue=leadCue(a,b,v,0,false)
+    assert.ok((centered.mark.y-cue.mark.y)*side>26*scale)
   }
 })
 

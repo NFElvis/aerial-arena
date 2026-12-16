@@ -5,7 +5,7 @@ import {create,step,clone,sense,position,HZ} from '../src/core.ts'
 import {guns,gunIds,archivedGunIds,INCLUDE_ARCHIVED_GUNS,missiles,missileIds,archivedMissileIds,INCLUDE_ARCHIVED_MISSILES,capacity,CHARGE_TICKS,HEAT_PAUSE,NOVA_SPLASH,TWIN_BONUS,configure,fromLink} from '../src/catalog.ts'
 import {jetIds} from '../src/fleet.ts'
 import {socket,podMount} from '../src/stage.ts'
-import {outlet} from '../src/projectiles.ts'
+import {outlet,travel} from '../src/projectiles.ts'
 import {gunPods} from '../src/airframe.ts'
 import {interpolate} from '../src/interpolate.ts'
 import {leadCue} from '../src/lead.ts'
@@ -57,17 +57,31 @@ test('流光过热期间停火，冷却完成后恢复，主动停火能降温',
   assert.ok(a.heat<6)
 })
 
-test('蓄能在发射时记录，后续充能不会修改路上的弹体',()=>{
+test('大口径机炮备弹少、单发高伤、射程远但弹速慢，连发不扣减单发威力',()=>{
   const s=game('standard','heavy'),[a,b]=s.p
-  run(s,17,{fire:true})
-  assert.deepEqual(s.projectiles.map(p=>p.power),[8,4])
-  assert.equal(a.charge,0)
-  run(s,CHARGE_TICKS)
-  assert.equal(b.life,88)
-  assert.equal(a.charge,CHARGE_TICKS)
-  run(s,1,{fire:true})
-  run(s,48)
-  assert.equal(b.life,80)
+  assert.ok(guns.heavy.clip<guns.classic.clip&&guns.heavy.beat>guns.classic.beat)
+  assert.ok(guns.heavy.range>guns.classic.range&&travel.heavy<travel.classic)
+  run(s,guns.heavy.beat+1,{fire:true})
+  assert.deepEqual(s.projectiles.map(p=>p.power),[guns.heavy.damage,guns.heavy.damage])
+  run(s,60)
+  assert.equal(b.life,100-2*guns.heavy.damage)
+})
+
+test('流光远距散射完全确定、激光极高弹速低单发伤害，零随机可复现',()=>{
+  const runStream=()=>{
+    const s=game('standard','stream',1000)
+    run(s,20,{fire:true})
+    return s.projectiles.map(p=>[p.dx,p.dy,p.dz])
+  }
+  const first=runStream()
+  assert.deepEqual(first,runStream())
+  assert.ok(new Set(first.map(d=>d[0].toFixed(6))).size>3,'流光应产生确定性散射')
+  const ls=game('standard','laser',1000)
+  assert.ok(travel.laser>travel.classic*3&&guns.laser.damage<guns.classic.damage)
+  step(ls,[{fire:true},{}])
+  run(ls,10)
+  assert.equal(ls.p[0].hits,1)
+  assert.equal(ls.p[1].life,100-guns.laser.damage)
 })
 
 test('棱镜连中三次回能，任一枚落空都会中断连击',()=>{
@@ -225,10 +239,10 @@ test('雨燕的捕获区域更宽，短时跟随和普通挂载的结果可不�
   assert.equal(run(active('swift',1700),155,{},{right:1}).p[0].rocketHits,0)
 })
 
-test('归档机炮配置完整保留在开关后，关闭时默认列表仅暴露标配猎隼且旧链接确定映射',()=>{
+test('四种启用机炮各具机制，归档机炮保留在开关后且旧链接确定映射为猎隼',()=>{
   assert.equal(INCLUDE_ARCHIVED_GUNS,false)
-  assert.deepEqual(gunIds,['classic'])
-  assert.equal(capacity(gunIds[0]),8)
+  assert.deepEqual(gunIds,['classic','stream','heavy','laser'])
+  for(const id of gunIds)assert.equal(capacity(id),8)
   for(const id of archivedGunIds){
     assert.ok(guns[id].clip>0&&guns[id].damage>0)
     assert.equal(configure({blue:{gun:id}}).blue.gun,'classic')
@@ -325,13 +339,13 @@ test('发动机双声道不完全相同，无削波，座舱外部声压低，�
 })
 
 test('固定分享的旧链接映射片段不随重新播放改变',()=>{
-  for(const [spec,tick] of [['jet=orca&gun=pod&missile=relay',590],['jet=falcon&gun=stream&missile=nova',1081]]){
+  for(const [spec,tick,expectGun] of [['jet=orca&gun=pod&missile=relay',590,'classic'],['jet=falcon&gun=stream&missile=nova',1081,'stream']]){
     const cfg=fromLink(new URLSearchParams(spec+'&red_jet=falcon&red_gun=classic&red_missile=swift'))
     const frames=exhibition(1237,cfg)
     const frame=frames[Math.min(tick,frames.length-1)]
     const a=frame.p[0]
     assert.ok(position(a).length()>0)
-    assert.equal(a.gun,'classic')
+    assert.equal(a.gun,expectGun)
     assert.equal(a.missile,'standard')
     assert.deepEqual(frame,exhibition(1237,cfg)[Math.min(tick,frames.length-1)])
   }

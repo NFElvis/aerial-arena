@@ -1,6 +1,6 @@
 import {HZ,MAX_DECOYS,type Plane} from './core.ts'
 import {fleet,jetName} from './fleet.ts'
-import {capacity,guns,missiles,CHARGE_TICKS,rangeStatus} from './catalog.ts'
+import {capacity,guns,missiles,rangeStatus} from './catalog.ts'
 import {decoySpan} from './projectiles.ts'
 import {conditionInk,damageLevel,diagram} from './airframeDiagram.ts'
 import {damageFocus,partName,remaining,statusLine} from './damage.ts'
@@ -10,7 +10,7 @@ const seconds=(ticks:number)=>ticks?(ticks/HZ).toFixed(1)+'s':''
 export function inventory(a:Plane,distance:number|null,preview:boolean){
   const gun=guns[a.gun],m=missiles[a.missile]
   const mod=a.gun==='stream'?(a.overheat?'过热 '+seconds(a.overheat):'热量 '+Math.round(a.heat)+'%'):
-    a.gun==='heavy'?(a.charge===CHARGE_TICKS?'蓄满':'蓄能 '+Math.round(a.charge/CHARGE_TICKS*100)+'%'):
+    a.gun==='heavy'?'大口径':a.gun==='laser'?'光束':
     a.gun==='burst'?'连中 '+a.chain+'/3':a.gun==='pod'?'双侧':preview?'预瞄':''
   const distanceBand=distance===null?0:rangeStatus(a.missile,distance)
   const locked=distance!==null&&a.lock===m.lock

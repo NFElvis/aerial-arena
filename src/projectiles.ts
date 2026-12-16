@@ -1,7 +1,7 @@
 // Arcade pieces move in fixed game ticks. No camera, frame rate or display
 // magnification participates in the world-space contact tests.
 import {Euler,Quaternion,Vector3} from 'three'
-import {CHARGE_TICKS,NOVA_SPLASH,TWIN_BONUS,guns,missiles,type Arena} from './catalog.ts'
+import {NOVA_SPLASH,TWIN_BONUS,guns,missiles,type Arena} from './catalog.ts'
 import {ends,noses,sectionAt,tails,wings,fins,ravenForeplane} from './planform.ts'
 import {jetIds,type Airframe} from './fleet.ts'
 import {ground,obstacle} from './terrain.ts'
@@ -112,7 +112,8 @@ function sweepScene(from:Vector3,to:Vector3,map:Arena,stop:number){
 // Relative game pacing per tick. A bolt never changes heading after creation.
 // For missiles, the first value is the rocket motor's own speed gain (m/tick)
 // added on top of the inherited carrier launch velocity along the rail.
-export const travel={classic:44,stream:24,burst:28,heavy:22,pod:26}
+export const travel={classic:44,stream:50,burst:28,heavy:22,laser:180,pod:26}
+export const STREAM_SPREAD=.0062
 export const decoySpan=.25
 const chaseStyle={
   standard:[22.12,.0117],swift:[20.5,.0142],twin:[20.62,.0113],
@@ -139,11 +140,18 @@ export function spawnPiece(s:Match,owner:Slot,lane:number){
   const a=s.p[owner],b=s.p[1-owner],bolt=lane<0
   const p=bolt?outlet(a,lane):socket(a,lane)
   const dir=new V(0,0,-1).applyQuaternion(frameOf(a))
+  // Deterministic rosette dispersion for rotary minigun (pure function of shot counter, no RNG).
+  if(bolt&&a.gun==='stream'){
+    const idx=a.shots
+    const phi=idx*2.399963229728653
+    const cone=STREAM_SPREAD*((idx%5)/4)
+    dir.set(Math.cos(phi)*Math.sin(cone),Math.sin(phi)*Math.sin(cone),-Math.cos(cone)).applyQuaternion(frameOf(a)).normalize()
+  }
   const carrierPace=(a.vx||a.vy||a.vz)?Math.max(0,a.vx*dir.x+a.vy*dir.y+a.vz*dir.z)/60:a.speed/60
   const piece:Piece={
     id:s.tick*32+owner*16+lane+1,owner,kind:bolt?'bolt':'chaser',lane,born:s.tick,
     x:p.x,y:p.y,z:p.z,dx:dir.x,dy:dir.y,dz:dir.z,
-    power:bolt?(a.gun==='heavy'&&a.charge<CHARGE_TICKS?4:guns[a.gun].damage):0,
+    power:bolt?guns[a.gun].damage:0,
     remaining:bolt?guns[a.gun].range:missiles[a.missile].flight,
     pace:bolt?travel[a.gun]:carrierPace,lured:false,closest:50000,steered:false
   }

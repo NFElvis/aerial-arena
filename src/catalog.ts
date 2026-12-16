@@ -10,15 +10,16 @@ export const arenas={
   caldera:{name:'熔火环礁',tag:'火山 · 厚云',note:'高耸云团沿环形山聚集。下方是喷烟的火山口与黑沙海岸。',alt:890},
   pillars:{name:'天柱峰林',tag:'双谷 · 碎云',note:'碎云绕过石峰，西谷沿溪蜿蜒，东谷较宽。小地图上橙色区域是接近或高于当前高度的山体。',alt:695}
 }
-// Set true to restore archived guns (stream, burst, heavy, pod).
+// Set true to restore archived guns (burst, pod).
 export const INCLUDE_ARCHIVED_GUNS=false
-export const activeGunIds=['classic'] as const
-export const archivedGunIds=['stream','burst','heavy','pod'] as const
+export const activeGunIds=['classic','stream','heavy','laser'] as const
+export const archivedGunIds=['burst','pod'] as const
 export const guns={
-  classic:{name:'猎隼',tag:'标准机炮',note:'高速稳定连射，近距收割利器，不积热。',clip:120,reload:108,beat:3,damage:2,range:1320,tint:0xffdf89,tone:158},
-  stream:{name:'流光',tag:'高速转膛',note:'连续开火会积热，松开即降温，过热时强制冷却。',clip:144,reload:117,beat:2,damage:1,range:940,tint:0x70ebff,tone:276},
+  classic:{name:'猎隼',tag:'标准机炮',note:'射速、弹速与伤害均衡，无额外热量或散射限制。',clip:120,reload:108,beat:3,damage:2,range:1320,tint:0xffdf89,tone:158},
+  stream:{name:'流光',tag:'转轮机枪',note:'高射速高弹速，近距压制强；连射积热会过热，远距离存在确定性散射。',clip:180,reload:114,beat:2,damage:2,range:1180,tint:0x70ebff,tone:276},
   burst:{name:'棱镜',tag:'三连回能',note:'点按一组三发，连续命中三次可回充 12 点加力。',clip:54,reload:108,beat:14,damage:3,range:1250,tint:0xbfa0ff,tone:222},
-  heavy:{name:'雷鸣',tag:'蓄能重炮',note:'停火自动蓄能，蓄满单发 8 点，连续射击时单发 4 点。',clip:24,reload:144,beat:16,damage:8,range:1390,tint:0xff9267,tone:94},
+  heavy:{name:'雷鸣',tag:'大口径机炮',note:'备弹少、单发伤害高、射程远，但射速慢、弹速低，需留足提前量。',clip:24,reload:138,beat:16,damage:14,range:1600,tint:0xff9267,tone:94},
+  laser:{name:'激光',tag:'高能光束',note:'弹道速度极高，几乎瞄准即中，但单发伤害极低。',clip:160,reload:108,beat:3,damage:1,range:1400,tint:0x6bffea,tone:340},
   pod:{name:'双岚',tag:'机炮吊舱',note:'两翼各一条弹道，双点预瞄。占两个挂点，滚转更慢。',clip:112,reload:166,beat:5,damage:2,range:1100,tint:0xffd6ab,tone:126}
 }
 // Set true to restore archived missiles (comet, nova, twin, pulse).
@@ -64,7 +65,7 @@ export const missileIds:Missile[]=INCLUDE_ARCHIVED_MISSILES
   ?[...activeMissileIds,...archivedMissileIds]
   :[...activeMissileIds]
 export const legacyGunMap:Record<string,Gun>={
-  stream:'classic',burst:'classic',heavy:'classic',pod:'classic'
+  burst:'classic',pod:'classic'
 }
 export const legacyMissileMap:Record<string,Missile>={
   relay:'standard',comet:'standard',nova:'standard',twin:'standard',pulse:'standard'

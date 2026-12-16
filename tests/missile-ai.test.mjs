@@ -50,8 +50,8 @@ test('夜枭面对近距来袭执行带俯仰的急转并在过载建立后配�
 })
 
 test('夜枭面对远距长空主动掉头加力拉开，低空临近地形时让位于避障',()=>{
-  const s=setup('horizon',2800,{yaw:Math.PI})
-  s.p[1].flight=140;s.p[1].nearest=2600;s.p[1].diverted=false
+  const s=setup('horizon',3800,{yaw:Math.PI})
+  s.p[1].flight=140;s.p[1].nearest=3600;s.p[1].diverted=false
   const bvr=missileEvasion(sense(s,0),'ace')
   assert.equal(bvr.plan.active,true)
   assert.equal(bvr.plan.cold,true)

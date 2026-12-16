@@ -139,10 +139,10 @@ export function bot(o:Observation,skill:Pilot):Action{
   const novice=skill==='rookie'
   const flight=standardPair(o)&&(skill==='ace'||skill==='hunter'||skill==='rookie')
     ?falconFlight(o,skill,evade.plan):legacyFlight(o,skill,evade.plan)
-  const canFire=!a.overheat&&(a.gun!=='heavy'||novice||a.charge>=CHARGE_TICKS)
+  const canFire=!a.overheat&&!(a.gun==='stream'&&skill==='ace'&&a.heat>=88)
   const missile=missileLaunch(o,skill)
   const gunRange=guns[a.gun].range
-  const leadT=Math.min(.9,r.range/Math.max(1,travel[a.gun]*HZ))
+  const leadT=Math.min(1.15,r.range/Math.max(1,travel[a.gun]*HZ))
   const aim=r.range<gunRange+40
     ?relative(a,{x:o.other.x+o.other.vx*leadT,y:o.other.y+o.other.vy*leadT,z:o.other.z+o.other.vz*leadT})
     :r
@@ -644,7 +644,7 @@ function fire(s:Match,i:Slot,c:Action) {
       if(a.gun==='pod'&&a.ammo>0){a.shots++;a.ammo--;spawnPiece(s,i,-2)}
       if(a.gun==='heavy')a.charge=0
       if(a.gun==='stream'){
-        a.heat=Math.min(100,a.heat+4.8)
+        a.heat=Math.min(100,a.heat+4.4)
         if(a.heat>=100)a.overheat=HEAT_PAUSE
       }
       if(!a.ammo){a.reload=g.reload;a.burst=0}

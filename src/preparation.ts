@@ -38,7 +38,7 @@ export function preparation(scene:Parking,actions:Actions){
     for(const child of list.querySelectorAll('button'))child.setAttribute('aria-pressed',String(child.dataset.id===draft[tab]))
     if(tab==='jet')perf.show(draft.jet,base.jet)
     else{
-      const damage=tab==='gun'?(draft.gun==='pod'?'2 × 2':draft.gun==='heavy'?'4 / 8':g.damage):
+      const damage=tab==='gun'?(draft.gun==='pod'?'2 × 2':g.damage):
         (m.cost===2?m.damage/2+' × 2':draft.missile==='nova'?'26 / 44':m.damage)
       const stats=tab==='gun'?[['伤害',damage],['弹量',g.clip],['装填',seconds(g.reload)]]:
         [['伤害',damage],['携带',capacity(draft.gun)/m.cost+(m.cost>1?' 组':' 枚')],['锁定',seconds(m.lock)],['冷却',seconds(m.cycle)]]
