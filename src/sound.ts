@@ -1,6 +1,6 @@
 import {FinaleAudio,type FinaleAudioFrame} from './finaleAudio.ts'
 import {fleet} from './fleet.ts'
-import {engineBed,motorMix,recording,windBed} from './engineAudio.ts'
+import {engineBed,flightWindBed,motorMix,recording,windBed} from './engineAudio.ts'
 import {missiles,type Gun} from './catalog.ts'
 import {effectRate,impactEvents,effectSample,type Texture} from './impactAudio.ts'
 import {mixDefaults,outputGraph,type Group} from './mixer.ts'
@@ -247,7 +247,9 @@ export class Sound{
     this.passing={jet,pan,level,eq}
     const noise=c.createBuffer(2,3*32000,32000)
     for(let j=0;j<2;j++)noise.copyToChannel(windBed(noise.sampleRate,j),j)
-    const src=this.airSource=loop(noise)
+    const texture=c.createBuffer(2,3.75*32000,32000)
+    for(let j=0;j<2;j++)texture.copyToChannel(flightWindBed(texture.sampleRate,j),j)
+    const src=this.airSource=loop(texture)
     const filter=this.wind=c.createBiquadFilter();filter.type='lowpass';filter.frequency.value=700
     const breeze=this.breeze=c.createGain(),windPan=this.windPan=c.createStereoPanner()
     breeze.gain.value=0;src.connect(filter).connect(windPan).connect(breeze).connect(sfx)

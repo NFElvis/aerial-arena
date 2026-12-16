@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import {buildings,quay,roof} from '../src/regions.ts'
+import {buildings,districts,quay,roof} from '../src/regions.ts'
 import {ground} from '../src/terrain.ts'
 import {sun} from '../src/weather.ts'
-import {cityParcels,streetShadow,waterfront} from '../src/realismCity.ts'
+import {cityHarbourLines,cityParcels,streetShadow,waterfront} from '../src/realismCity.ts'
 import {brokenIce} from '../src/realismFjord.ts'
 import {settlement} from '../src/realismSettlement.ts'
 
@@ -123,4 +123,35 @@ test('切换地图时释放私有纹理，迟到的旧图加载不会覆盖新�
   assert.equal(disposed.length,5)
   assert.equal(new Set(disposed).size,loads.length)
   initial.dispose()
+})
+
+
+test('暮湾沿原六码头画水面反光，渲染不移动码头、楼柱或加额外通道',()=>{
+  const scene=new T.Scene(),tex=new T.Texture()
+  const slot=()=>({value:tex})
+  const city=settlement('city',scene,{
+    cliffTex:slot(),groundTex:slot(),shelf:slot(),sky:slot(),noiseTex:slot(),
+    sun:{value:sun},tm:{value:0},overhead:{value:0},
+  },1)
+  try{
+    const children=scene.children[0].children
+    assert.equal(children.length,4)
+    const port=children.find(mesh=>mesh.instanceMatrix.count===districts.length)
+    const cityBlocks=children.find(mesh=>mesh.instanceMatrix.count===buildings.length)
+    assert.ok(port&&cityBlocks)
+    const m=new T.Matrix4(),pos=new T.Vector3(),scale=new T.Vector3(),rot=new T.Quaternion()
+    for(const [i,b] of districts.entries()){
+      port.getMatrixAt(i,m);m.decompose(pos,rot,scale)
+      assert.deepEqual(pos.toArray(),[b.x,4,b.z])
+      assert.deepEqual(scale.toArray(),[b.w,8,b.d])
+      assert.ok(cityHarbourLines.includes('vec2('+b.x.toFixed(1)+','+b.z.toFixed(1)+')'))
+      assert.ok(cityHarbourLines.includes('vec2('+(b.w/2).toFixed(1)+','+(b.d/2).toFixed(1)+')'))
+    }
+    for(const [i,b] of buildings.entries()){
+      cityBlocks.getMatrixAt(i,m);m.decompose(pos,rot,scale)
+      assert.deepEqual(pos.toArray(),[b.x,b.h/2,b.z])
+      assert.ok(Math.abs(scale.x-b.w)<.0001&&Math.abs(scale.z-b.d)<.0001)
+      assert.equal(scale.y,b.h)
+    }
+  }finally{city.dispose();tex.dispose()}
 })

@@ -139,9 +139,13 @@ export const landscapePaint=`
 export const waterPaint=`
  if(biome==FJORD){
    ${fjordWater}
- }else if(biome==CITY){
+ }
+ #ifdef CITY_QUAYS
+ else if(biome==CITY){
    ${cityWater}
- }else if(biome==CALDERA){
+ }
+ #endif
+ else if(biome==CALDERA){
    color*=vec3(.43,.208,.225);
    color+=vec3(.112,.02,.007)*fres+vec3(.115,.026,.005)*shade*glare;
  }

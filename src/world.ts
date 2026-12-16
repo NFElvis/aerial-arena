@@ -7,7 +7,7 @@ import {seaVertex,seaGrid,chopField,CoastReflection,channel} from './littoral.ts
 import {scenery} from './scenery.ts'
 import {realismRock,rockFloor} from './realismRock.ts'
 import {settlement} from './realismSettlement.ts'
-import {quayMask} from './realismCity.ts'
+import {cityHarbourLines,quayMask} from './realismCity.ts'
 import {arenaIds,type Arena} from './catalog.ts'
 import {climate,atmosphere,polarLights,waterPaint,landscapePaint} from './palettes.ts'
 import {landscapes,hill,noise,crossing} from './terrain.ts'
@@ -301,6 +301,9 @@ uniform float mirrorWeight;
 uniform vec2 viewSize;
 ${polarLights}
 ${seaOptics}
+#ifdef CITY_QUAYS
+${cityHarbourLines}
+#endif
 void main(){
  #ifdef CITY_QUAYS
    if(${quayMask})discard;

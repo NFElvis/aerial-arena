@@ -137,3 +137,45 @@ test('自动航迹段开镜保持主角整架进画，手动随行仍使用原�
     }
   }
 })
+
+test('窄竖屏按真实前后位置错开双机，回放原帧和横屏手动机位不变',()=>{
+  const frames=exhibition(7,configure({map:'city',physics:'realistic'}))
+  const plan=endingPlan(frames.at(-1),0,null,frames)
+  const image=endingShot(plan,frames,plan.pre).image
+  const {id,film}=director(plan,plan.pre,10)
+  function lens(f,aspect,focus=id){
+    const cam=new PerspectiveCamera(45,aspect,.35,48000)
+    storyCamera(cam,image,focus,Math.max(1,1.34/aspect),f)
+    cam.updateProjectionMatrix()
+    cam.updateMatrixWorld()
+    return cam
+  }
+  const desktop=lens(film,16/9),legacy={...film,portraitLane:undefined}
+  const same=(x,y)=>{
+    assert.deepEqual(x.position.toArray(),y.position.toArray())
+    assert.deepEqual(x.quaternion.toArray(),y.quaternion.toArray())
+    assert.equal(x.fov,y.fov)
+  }
+  same(desktop,lens(legacy,16/9))
+  same(lens(film,.72),lens(legacy,.72))
+  const manual=director(plan,plan.pre,12)
+  assert.equal(manual.film.portraitLane,undefined)
+  const old=lens(legacy,390/844),next=lens(film,390/844)
+  const box=(cam,a)=>{
+    const spec=fleet[a.jet],q=orientation(a)
+    const outline=[new V(0,0,-9.2*spec.distance),new V(0,0,8.9*spec.distance),
+      new V(-spec.tip,0,3.39),new V(spec.tip,0,3.39),new V(0,3.7*spec.distance,5.8*spec.distance)]
+       .map(v=>v.applyQuaternion(q).add(position(a)).project(cam))
+    const xs=outline.map(v=>v.x),ys=outline.map(v=>v.y)
+    return {width:Math.max(...xs)-Math.min(...xs),height:Math.max(...ys)-Math.min(...ys),xs,ys}
+  }
+  for(const [slot,ratio] of [[id,1.65],[1-id,1.85]]){
+    const a=box(old,image.p[slot]),b=box(next,image.p[slot])
+    assert.ok(b.width*b.height>a.width*a.height*ratio)
+    assert.ok(b.xs.every(x=>Math.abs(x)<.9)&&b.ys.every(y=>Math.abs(y)<.7))
+  }
+  assert.ok(next.fov<old.fov-7)
+  // The alternate moves the lens, not the recorded action or horizon.
+  const sameFrame=endingShot(plan,frames,plan.pre).image
+  assert.equal(image,sameFrame)
+})
