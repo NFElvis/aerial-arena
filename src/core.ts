@@ -3,7 +3,7 @@ import {applyWear,type Component} from './damage.ts'
 import {aeroRest,advanceFlight,aimRequest,maxRollRate,trimStart,type AeroState} from './aero.ts'
 import {valleyPilot} from './valley.ts'
 import {falconFlight,standardPair} from './falconPilot.ts'
-import {horizonSpacing,missileEvasion,missileLaunch,type EvasionPlan} from './missileAi.ts'
+import {missileEvasion,missileLaunch,type EvasionPlan} from './missileAi.ts'
 import {cloneSight,observeRival,recordSight,type Sighting} from './sight.ts'
 import {Quaternion,Vector3,Euler} from 'three'
 import {racks} from './stage.ts'
@@ -262,10 +262,6 @@ function legacyFlight(o:VisibleObservation,skill:Pilot,evade:EvasionPlan):Action
     up=clamp((target-a.pitch)*1.65,-.68,.8)
     boost=a.speed<(sprint?310:245)
   }
-  const standoff=horizonSpacing(o,skill)
-  if(standoff.extend){
-    right=standoff.right;up=standoff.up;boost=boost||standoff.boost
-  }
   if(a.missile==='horizon'&&a.lock>35&&r.range>1650&&a.speed<230&&o.edge>1400)boost=true
   if(evade.active){
     right=evade.right
@@ -308,7 +304,7 @@ function legacyFlight(o:VisibleObservation,skill:Pilot,evade:EvasionPlan):Action
   const recover=a.realistic&&room>580&&(a.speed<132||worn&&a.lowEnergy)
   if(recover){
     right=0;up=clamp((-.22-a.pitch)*1.65,-.75,.58);boost=true
-  }else if(a.realistic&&!cut&&!stretch&&!standoff.extend&&!evade.active&&o.clearance>=320&&a.y-o.terrainAhead>=245&&!o.obstacleAhead&&a.y<=2400&&Math.abs(a.pitch)<=1.05){
+  }else if(a.realistic&&!cut&&!stretch&&!evade.active&&o.clearance>=320&&a.y-o.terrainAhead>=245&&!o.obstacleAhead&&a.y<=2400&&Math.abs(a.pitch)<=1.05){
     const corrected=aimRequest(a,right/2.7,up/3.1)
     right=corrected.right
     up=corrected.up
@@ -321,7 +317,7 @@ function legacyFlight(o:VisibleObservation,skill:Pilot,evade:EvasionPlan):Action
   }
   const climbOut=worn&&room<440&&a.speed<177
   const roomToRoll=!a.realistic||!recover&&a.map!=='pillars'&&room>540+3*Math.max(0,-a.vy)
-  return {right,up,boost:boost||climbOut,thrust:stretch||standoff.extend||evade.active||recover||climbOut?1:r.range>1450?.16:a.speed<159?.62:-.21,
+  return {right,up,boost:boost||climbOut,thrust:stretch||evade.active||recover||climbOut?1:r.range>1450?.16:a.speed<159?.62:-.21,
     roll:roomToRoll&&a.hitAge<.09&&a.life>10&&Math.sin(t*2)>.1?(Math.sin(t*3)>0?1:-1):0}
 }
 const num=(v:unknown)=>typeof v==='number'&&Number.isFinite(v)?clamp(v):0

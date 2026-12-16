@@ -88,15 +88,17 @@ export function missileEvasion(o:Observation,skill:Pilot):{plan:EvasionPlan,flar
   if(!o.incoming||o.incomingRange===null)return {plan:idle,flare:false}
   const a=o.self,d=o.incomingRange,threat=o.other.missile
   const room=Math.min(o.clearance,a.y-o.terrainAhead)
-  // Never force a break turn when terrain clearance is tight (extra margin on steep fjord ridges).
-  const minRoom=a.map==='fjord'?560:340
-  if(room<minRoom||o.obstacleAhead||(a.map==='fjord'&&(a.lowEnergy||a.speed<142)))return {plan:idle,flare:false}
+  const sink=Math.max(0,-a.vy)
+  // General terrain-rise margin: how much higher terrain ahead is than directly below.
+  const rising=Math.max(0,o.clearance-(a.y-o.terrainAhead))
+  const minRoom=340+Math.min(240,rising*.65)+sink*1.4
+  if(room<minRoom||o.obstacleAhead||(rising>180&&(a.lowEnergy||a.speed<145)))return {plan:idle,flare:false}
   const maneuver=maneuverLevel(o)
 
   if(skill==='rookie'){
     // Rookie reacts late and mildly, only when clear of terrain and stall speed.
     const trigger=threat==='horizon'?1350:860
-    const safeRoom=a.map==='fjord'||a.map==='pillars'?720:460
+    const safeRoom=460+Math.min(260,rising*.75)+sink*1.6
     const late=d<trigger&&room>safeRoom&&a.speed>158
     const side=Math.abs(a.bank)>.4?-Math.sign(a.bank):(a.style>.5?1:-1)
     const flare=a.flares===MAX_DECOYS&&a.flareCD===0&&d<720&&((a.style+.37*Math.floor(o.time/2))%1)>.62
@@ -147,7 +149,8 @@ export function missileEvasion(o:Observation,skill:Pilot):{plan:EvasionPlan,flar
     }
   }
 
-  const canClimb=a.map==='fjord'?(a.y<2050&&a.speed>172&&a.engine<.45&&room>680):(a.y<2350&&a.speed>148)
+  const steep=rising>160
+  const canClimb=steep?(a.y<2050&&a.speed>172&&a.engine<.45&&room>660):(a.y<2350&&a.speed>148&&a.engine<.65)
   const canDive=a.y>2000&&room>950
   const up=canClimb?(ace?.74:.34):canDive?(ace?-.38:-.2):.32
   const pull=ace?1:.72
@@ -163,10 +166,4 @@ export function missileEvasion(o:Observation,skill:Pilot):{plan:EvasionPlan,flar
     plan:{active:true,right:side*pull,up,boost,cold:false},
     flare
   }
-}
-
-// Removed tail-exposing mid-dogfight extension; Horizon keeps nose pressure and boosts
-// during long-range lock to maximize carrier velocity inheritance.
-export function horizonSpacing(_o:VisibleObservation,_skill:Pilot):{extend:boolean,right:number,up:number,boost:boolean}{
-  return {extend:false,right:0,up:0,boost:false}
 }
