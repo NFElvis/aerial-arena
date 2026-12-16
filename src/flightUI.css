@@ -28,6 +28,12 @@
   background:#071421a8;gap:.8em;font-size:.95em;border:1px solid #e3f1ff40}
 #play #skipEnd:hover{background:#20334c}
 #skipEnd kbd{font:500 .86em var(--sans);color:#d4e5fa}
+#endReview{position:absolute;display:flex;gap:.9em;align-items:center;bottom:1.1vh;left:3vw;
+  width:min(54vw,530px);height:34px;background:#071421a8;padding:0 10px;color:#f4f8ff;font-size:.94em}
+#endReview button{background:none;padding:.3em;font-size:inherit;white-space:nowrap}
+#endSeek{min-width:0;flex:1;accent-color:#ffac76;cursor:pointer}
+#endOffset{min-width:6em;text-align:right;font:600 1em var(--digits)}
+@media(max-width:560px){#endOffset{display:none}#endReview{width:65vw;bottom:2vh}}
 #endProgress{position:absolute;bottom:0;left:0;width:100%;height:2px;background:var(--accent);transform-origin:0 50%}
 #finale.byTime{background:linear-gradient(90deg,#091c339e,#07131fd4 50%,#241a2296),
   linear-gradient(0deg,#07111ebf,transparent 44%,#07111e8f)}

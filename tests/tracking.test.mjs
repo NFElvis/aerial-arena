@@ -101,22 +101,15 @@ test('连续转向演示越过倒飞仍沿同侧滚转，回放接管能续接�
   assert.deepEqual(frame,before)
 })
 
-test('T 缓转在指向辅助下保留相同目标，限制大幅动作的实际负荷，轻推不变',()=>{
-  function run(dx,ease){
+test('按住 T 观察时机头、负荷与速度完整延续，大幅转向和微调均不受限',()=>{
+  function run(dx,held){
     const s=free(),a=s.p[0],c=new FlightControls()
     c.pointer(a,dx,0,720,1,0,false,true,1280)
-    if(ease)c.down('ease',false)
-    let peak=0
-    for(let i=0;i<90;i++){
-      step(s,[c.steer(a,false,[0,0]),{}])
-      peak=Math.max(peak,a.normalG)
-    }
-    return {peak,speed:a.speed,goal:c.cursor.yaw}
+    if(held)c.down('targetView',false)
+    for(let i=0;i<90;i++)step(s,[c.steer(a,false,[0,0]),{}])
+    return {plane:a,goal:c.cursor.yaw}
   }
-  const eased=run(540,true),hard=run(540,false)
-  assert.equal(eased.goal,hard.goal)
-  assert.ok(eased.peak<hard.peak-1&&eased.speed>hard.speed)
-  assert.deepEqual(run(12,true),run(12,false))
+  for(const dx of [540,12])assert.deepEqual(run(dx,true),run(dx,false))
 })
 
 test('鼠标试飞使用真实输入，章节、松手、接管快照和原始航迹一致',()=>{

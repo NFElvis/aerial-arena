@@ -10,6 +10,32 @@ import {TargetView,ViewHold} from '../src/targetView.ts'
 
 const camera=()=>new PerspectiveCamera(56,16/9,.35,48000)
 const match=()=>create(false,0,{physics:'realistic',map:'coast',blue:{jet:'falcon'}})
+
+test('按住观察时可先 S 后 D 或先 D 后 S，松开任意一键不影响另一轴',()=>{
+  for(const code of ['KeyY','KeyT'])for(const expert of [false,true])
+  for(const order of [['KeyS','KeyD'],['KeyD','KeyS']]){
+    const map={...defaults(),targetView:code},s=match(),plain=clone(s),cam=camera(),view=new TargetView()
+    const ctl=new FlightControls(),other=new FlightControls()
+    ctl.down(bindingFor(map,code,false),expert)
+    const first=bindingFor(map,order[0],false),second=bindingFor(map,order[1],false)
+    for(let i=0;i<54;i++){
+      for(const input of [ctl,other]){
+        if(i===5)input.down(first,expert)
+        if(i===21)input.down(second,expert)
+        if(i===41)input.keys.delete(first)
+      }
+      const cmd=ctl.steer(s.p[0],expert,[0,0])
+      if(i>=21&&i<41){assert.equal(cmd.up,1);assert.equal(cmd.bankKey,1)}
+      if(i>=41){assert.equal(cmd.up,Number(second==='pull'));assert.equal(cmd.bankKey,Number(second==='bankRight'))}
+      step(s,[cmd,{}])
+      step(plain,[other.steer(plain.p[0],expert,[0,0]),{}])
+      draw(view,cam,s,i/HZ,ctl.keys.has('targetView'))
+      assert.ok(view.active)
+      assert.deepEqual(s.p[0],plain.p[0])
+    }
+    assert.ok(s.p[0].bank<-.4)
+  }
+})
 function draw(view,cam,s,t,held=true){
   const [a,b]=s.p
   chase(cam,a,t,1,false,false)
@@ -23,11 +49,11 @@ function draw(view,cam,s,t,held=true){
   return [screen(a),screen(b)]
 }
 
-test('目标视角不占用缓转和回放接管，旧存档的 Y 可保留，新键可改绑',()=>{
+test('目标视角与回放接管按场景分开，旧存档的 Y 可保留，新键可改绑',()=>{
   const keys=defaults()
-  assert.equal(bindingFor(keys,'KeyY',false),'targetView')
+  assert.equal(bindingFor(keys,'KeyY',false),undefined)
   assert.equal(bindingFor(keys,'KeyY',true),undefined)
-  assert.equal(bindingFor(keys,'KeyT',false),'ease')
+  assert.equal(bindingFor(keys,'KeyT',false),'targetView')
   assert.equal(bindingFor(keys,'KeyT',true),'take')
   const old={...keys,look:'KeyY'}
   delete old.targetView
@@ -93,7 +119,7 @@ test('R 或触屏辅助跟随在遮挡时交还方向，同按 Y 也不读取山
   assert.deepEqual(steer(),first)
 })
 
-test('山后按住 Y 无法跟踪，遮挡后两条不同的隐藏航迹产生同一组镜头',()=>{
+test('山后按住 T 无法跟踪，遮挡后两条不同的隐藏航迹产生同一组镜头',()=>{
   const s=create(false,0,{physics:'realistic',map:'pillars'}),[a,b]=s.p
   const view=new TargetView(),cam=camera()
   assert.equal(openView(a,b),false)

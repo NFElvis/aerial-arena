@@ -2,9 +2,13 @@
 
 原创的浏览器 3D 飞行对战游戏。可以用键鼠驾驶、试用标准手柄、观看电脑对决，也可以编写 JavaScript 飞行程序，在回放中接管战机。
 
-**0.25.0 · 隼影高速斜拉与对局终场** · 5 架战机 · 6 张地图 · 低、中、高三档对手 · 单文件离线运行
+**0.26.0 · 终场回看、六图天气和目标视角** · 5 架战机 · 6 张地图 · 低、中、高三档对手 · 单文件离线运行
 
-[满油门斜拉试飞](http://127.0.0.1:4179/?silent=1&tour=coast&route=diagonal&rate=0.5) · [厚云遮挡](http://127.0.0.1:4179/?silent=1&watch=duel&physics=realistic&map=coast&seed=3&frame=3902) · [终场慢放](http://127.0.0.1:4179/?silent=1&watch=duel&physics=realistic&map=coast&seed=1&ending=1) · [机况对比](http://127.0.0.1:4179/?silent=1&watch=duel&physics=classic&map=fjord&seed=1237&ending=1) · [实测图和版本对照](docs/reports/flight-v25.md)
+[组合键检查](http://127.0.0.1:4179/?silent=1&settings=keys) · [终场接触前定格](http://127.0.0.1:4179/?silent=1&watch=duel&physics=realistic&map=coast&seed=1&ending=1&shot=approach) · [地图和云底](http://127.0.0.1:4179/?silent=1&hangar=maps&map=caldera) · [本轮实测](docs/reports/flight-v26.md)
+
+驾驶时用 V 循环切镜头，按住 T 观察，观战与回放里的 T 仍用于接管。多键容易冲突时在飞行设置中开启「点按保持目标视角」。拟真局按间距和云量判断视野，近处保留对手标记。在结算里点「回看终场」，可暂停并拖动慢放进度。
+
+[满油门斜拉试飞](http://127.0.0.1:4179/?silent=1&tour=coast&route=diagonal&rate=0.5) · [厚云遮挡](http://127.0.0.1:4179/?silent=1&watch=duel&physics=realistic&map=coast&seed=5&frame=2560) · [终场慢放](http://127.0.0.1:4179/?silent=1&watch=duel&physics=realistic&map=coast&seed=1&ending=1) · [机况对比](http://127.0.0.1:4179/?silent=1&watch=duel&physics=classic&map=fjord&seed=1237&ending=1) · [实测图和版本对照](docs/reports/flight-v25.md)
 
 敌机框和画外箭头旁显示距离、剩余机况百分比和短条。最后 30 秒在航向尺下倒数，最后 10 秒转红。结束时可跳过过场，赛后点「回看终场」重看。胜负规则和原回放接管流程保持不变。
 
@@ -18,9 +22,9 @@
 
 [18 秒完整试飞](http://127.0.0.1:4179/?silent=1&tour=coast&route=clock) · [本轮同帧对照和实测](docs/reports/flight-v23-1.md) · [17 秒键鼠交接](http://127.0.0.1:4179/?silent=1&tour=coast&route=handoff) · [从 W 松键处接管](http://127.0.0.1:4179/?silent=1&tour=coast&route=handoff&frame=502) · [隼影自由飞行](http://127.0.0.1:4179/?silent=1&fly=free&jet=falcon)
 
-键鼠交接试飞中看白色指向圈、机头十字和青色航迹标记。先向右横拉再下压，接着从倒飞反向拉回。键盘下压时白圈退场，松键后从当下机头重新指向。观战和回放按 T 接管，驾驶时按住 T 缓转。
+键鼠交接试飞中看白色指向圈、机头十字和青色航迹标记。先向右横拉再下压，接着从倒飞反向拉回。键盘下压时白圈退场，松键后从当下机头重新指向。观战和回放按 T 接管，驾驶时按住 T 观察对手，按 V 循环切换镜头。
 
-短按 Q / E 时，留意白色机头十字和青色航迹圈的先后变化。Shift 临时推满再加力，松开回到滚轮档位。双机对战按住 Y 看对手，按住 R 辅助转向。相距超过 8 公里、被地形挡住或在拟真局遭遇厚云遮挡时，两者都停止跟随。小地图用琥珀色虚线圈保留最后位置 4 秒。自编程序先看 [`view.visible`](BOT.md#visibility)。手柄在飞行设置里选用，实体设备体验待验证。
+短按 Q / E 时，留意白色机头十字和青色航迹圈的先后变化。Shift 临时推满再加力，松开回到滚轮档位。双机对战按住 T 看对手，按住 R 辅助转向。相距超过 8 公里、被地形挡住或在拟真局因云量和距离失去目标时，两者都停止跟随。小地图用琥珀色虚线圈保留最后位置 4 秒。自编程序先看 [`view.visible`](BOT.md#visibility)。手柄在飞行设置里选用，实体设备体验待验证。
 
 [隼影边界试飞，按 T 接管](http://127.0.0.1:4179/?silent=1&tour=coast&route=boundary&physics=realistic&frame=360) · [俯视看越界](http://127.0.0.1:4179/?silent=1&tour=coast&route=boundary&physics=realistic&view=top&frame=765) · [边界实测](docs/reports/flight-v22-5.md)
 

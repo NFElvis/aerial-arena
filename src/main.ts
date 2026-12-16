@@ -1,7 +1,7 @@
 import {fleet,jetName} from './fleet.ts'
 import {HZ,STEP,BRAIN,setupOf,create,clone,bot,sense,relative,step,clamp,calls,type Pilot,type Slot,type Match,type Action} from './core.ts'
 import {comparison,examples} from './compare.ts'
-import {interpolate} from './interpolate.ts'
+import {interpolate,replayBetween} from './interpolate.ts'
 import {exampleFor} from './legacy.ts'
 import {FlightControls,followVisible} from './controls.ts'
 import {reviewBlend} from './chase.ts'
@@ -27,7 +27,7 @@ import {highlights,practicePoint,type SceneMark} from './chapters.ts'
 import {View,views} from './view.ts'
 import {ViewHold} from './targetView.ts'
 import {Hud,clock} from './hud.ts'
-import {endingPlan,endingShot,practiceDuration,type Ending} from './duelEnd.ts'
+import {advanceEnding,endingPlan,endingShot,practiceDuration,type Ending} from './duelEnd.ts'
 import {closingTime} from './duelHud.ts'
 import {Sound} from './sound.ts'
 import {mixDefaults,type Group} from './mixer.ts'
@@ -104,7 +104,7 @@ const names=()=>tour?[tour.title,'']:demo?['蓝方','夜枭']:run.pilots.map(lab
 let level=0
 let cuePreview=false
 const showCue=()=>cuePreview||input('gunAssist').checked
-const buttons=['padInvert','rawMouse','gunAssist','lowAssist','flightPath','stable','heatHaze','condensation','groundMotion','adaptive','fps','audio','centerTour']
+const buttons=['padInvert','rawMouse','toggleView','gunAssist','lowAssist','flightPath','stable','heatHaze','condensation','groundMotion','adaptive','fps','audio','centerTour']
 const controlMode=$<HTMLSelectElement>('controlMode')
 const savedMode=read('controlMode','')
 controlMode.value=Array.from(controlMode.options).some(o=>o.value===savedMode)
@@ -353,7 +353,9 @@ for(const id of ['blue','red']){
 }
 function selectedPilot(id:Side){return $(id).querySelector<HTMLInputElement>('input:checked')!.value as Pilot}
 const targetHold=new ViewHold()
+let pinnedView=false
 function release(){
+  pinnedView=false
   targetHold.reset()
   view?.targetView.reset()
   roll=0;shoot=track=autoFollow=decoy=refill=tap=launchTap=false;stick=[0,0]
@@ -802,7 +804,7 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
     }
     buildChapters()
     show('lobby',false);show('play')
-    if(endLink){replay=openedLast=false;beginEnd()}
+    if(endLink){replay=openedLast=false;beginEnd(true,link?.get('shot'))}
     else syncBar()
     draw()
     await frame()
@@ -1017,7 +1019,7 @@ function clearEnd(){
   show('finale',false)
   $('play').classList.remove('ending')
 }
-function beginEnd(){
+function beginEnd(review=false,stop?:string|null){
   const plan=ending=endingPlan(state,run.from,livePlayer)
   outro=0;accumulator=0;paused=false
   release();sound.mute();show('notice',false);show('windowStart',false)
@@ -1025,7 +1027,14 @@ function beginEnd(){
   node.classList.toggle('byTime',plan.timed)
   node.classList.toggle('resolved',plan.timed)
   node.dataset.side=state.winner===2?'draw':state.winner===0?'blue':'red'
-  write('endCaption',plan.timed?'时间到  /  剩余机况':'最后一刻  /  0.4×')
+  write('endCaption',plan.timed?'时间到  /  剩余机况':'最后一刻  /  慢动作')
+  show('endReview',review&&!plan.timed)
+  input('endSeek').max=String(Math.floor(plan.duration*1000))
+  if(review&&!plan.timed&&(stop==='approach'||stop==='contact'||stop==='burst')){
+    outro=stop==='contact'?plan.pre:stop==='burst'?plan.burst+.58:Math.max(0,plan.pre-.115)
+    paused=true
+  }
+  write('holdEnd',paused?'继续':'暂停')
   write('endTime',arenas[state.p[0].map].name+'  ·  '+clock(state.tick))
   write('endVerdict',plan.verdict);write('endDetail',plan.detail)
   scores.replaceChildren()
@@ -1055,9 +1064,25 @@ function drawEnd(plan:Ending){
     false,shot.renderTick,0,false,false,false,shot.close)
   $('finale').classList.toggle('resolved',shot.reveal)
   $('endProgress').style.transform='scaleX('+Math.min(1,outro/plan.duration)+')'
+  if(!$('endReview').hidden){
+    const offset=outro-plan.pre
+    input('endSeek').value=String(Math.round(outro*1000))
+    write('endOffset',Math.abs(offset)<.001?'触碰瞬间':(offset>0?'+':'')+offset.toFixed(2)+' 秒')
+  }
 }
 btn('skipEnd',()=>{if(ending)finish()})
-btn('reviewEnd',()=>{dialog();beginEnd()})
+btn('reviewEnd',()=>{dialog();beginEnd(true)})
+btn('holdEnd',()=>{
+  paused=!paused
+  if(paused)sound.mute()
+  lastTime=performance.now();dirty=true
+  write('holdEnd',paused?'继续':'暂停')
+})
+input('endSeek').oninput=()=>{
+  paused=dirty=true;sound.mute()
+  outro=input('endSeek').valueAsNumber/1000
+  write('holdEnd','继续')
+}
 function finish(){
   clearEnd()
   const w=state.winner,ns=names()
@@ -1146,11 +1171,13 @@ function checkInputs(){
 let frames=0,base=0,fps=0
 function targetHeld(){
   if(!driving()||state.free||keyset.has('look')||keyset.has('rear')){
+    pinnedView=false
     targetHold.reset()
     return false
   }
+  if(pinnedView&&!inSight(state.p[0],state.p[1]))pinnedView=false
   const pad=flightPad.ready?flightPad.current:undefined
-  return targetHold.held(pad,performance.now())||keyset.has('targetView')
+  return targetHold.held(pad,performance.now())||(input('toggleView').checked?pinnedView:keyset.has('targetView'))
 }
 function draw(){
   if(ending){drawEnd(ending);return}
@@ -1175,7 +1202,7 @@ function draw(){
   const orbit=keyset.has('rear')?Math.PI:0
   const startFrame=performance.now()
   const fraction=accumulator/STEP
-  const rendered=paused||modal||loading?s:interpolate(run.frames[s.tick-1],s,fraction)
+  const rendered=paused||modal||loading?s:(replay?replayBetween:interpolate)(run.frames[s.tick-1],s,fraction)
   const renderTick=rendered===s?s.tick:s.tick-1+fraction
   const tracking=tour?.route==='tracking'||tour?.route==='bank'||tour?.route==='power'||tour?.route==='ridge'||tour?.route==='handoff'||tour?.route==='clock'||tour?.route==='diagonal'
   const gesture=tour?.route==='ridge'?(s.tick<15*HZ?'快速上下拉':s.tick<16.25*HZ?'向下拉':'鼠标静止'):
@@ -1190,7 +1217,7 @@ function draw(){
     !paused&&!loading&&!modal&&input('groundMotion').checked,renderTick,reviewBlend(watching(),clean,(renderTick-chaseEntry)/HZ),!clean,targetHeld(),!paused&&!loading&&!modal)
   if(wasTracking!==view.targetView.active)show('windowStart',windowStart.waiting&&!view.targetView.active)
   hud.draw(rendered,view,focus,camera,names(),watching(),replay,clean,run.frames,autoFollow,input('fps').checked?fps:0,touch&&!watching(),controlLabel(),showCue(),tracking||input('flightPath').checked,
-    keyset.has('ease')&&!keyset.has('level'),handling,gesture,indicators,padMode())
+    handling,gesture,indicators,padMode())
   if(bench)stats.textContent='绘制 '+fps+' FPS · 屏幕回调 '+refreshRate+' Hz · 主线程 '+(performance.now()-startFrame).toFixed(1)+' ms · '+view.renderer.info.render.calls+' 调用 · '+view.renderer.info.render.triangles+' 面 · 3D '+Math.round(view.budget.scale*100)+'% · 游戏 '+(s.tick/HZ).toFixed(2)+' s · 空场 '+idleRate+' FPS'
   if(!modal&&!paused&&!document.hidden&&input('audio').checked)sound.step(s,focus,camera===6&&!orbit,indicators)
 }
@@ -1241,10 +1268,11 @@ function advance(time:number,paint:boolean){
     controls.center(dt,manual)
     if(reviewLook.step(dt))dirty=true
     if(ending){
+      if(!paint||time-lastPaint<3)return
       const before=outro
-      outro+=dt
+      if(!paused)outro=advanceEnding(ending,outro,dt)
       if(outro>=ending.duration){finish();return}
-      if(!ending.timed&&before<ending.pre&&outro>=ending.pre&&input('audio').checked)sound.explosion()
+      if(!ending.timed&&before<ending.burst&&outro>=ending.burst&&input('audio').checked)sound.explosion()
     }else if(!paused){
       accumulator=Math.min(3,accumulator+dt*speed)
       while(accumulator>=STEP){
@@ -1312,7 +1340,10 @@ const mouse=new FlightMouse(canvas,updateMouse,pausePilot,()=>labels.lock,()=>in
 function controlLabel(){
   if(watching())return ''
   if(state.p[focus].returnTurn||state.p[focus].returnDive)return '自动回场'
-  if(view.targetView.active)return '目标视角'
+  if(view.targetView.active){
+    const held=(['pull','dive','bankLeft','bankRight','yawLeft','yawRight'] as const).filter(k=>keyset.has(k))
+    return '目标视角'+(held.length?' · '+held.map(k=>labels[k]).join('+'):'')
+  }
   if(controls.override(manual))return controls.look[0]||controls.look[1]?'键盘接管 · 环视':'键盘接管'
   if(keyset.has('look'))return '自由视角'
   if(padMode()){
@@ -1398,6 +1429,8 @@ canvas.onmousemove=e=>{
   if(locked!==(mouse.state==='locked'))return
   const {dx,dy}=locked?mouse.motion.read(e):{dx:e.movementX,dy:e.movementY}
   if(!dx&&!dy)return
+  // Do not store a second free-look drag behind a held target camera.
+  if(view.targetView.active&&controls.override(manual)&&!keyset.has('look'))return
   if(!locked&&windowStart.waiting){
     const steer=windowStart.steer(e.clientX,e.clientY,dx,dy,innerWidth,innerHeight)
     show('windowStart',windowStart.waiting&&!view?.targetView.active)
@@ -1423,6 +1456,7 @@ function press(code:string,id:Binding){
   controls.down(id,manual)
   if(looking!==controls.looking(manual))mouse.motion.reset()
   if(id==='rear')dirty=true
+  if(id==='targetView'&&driving()&&!state.free&&input('toggleView').checked)pinnedView=!pinnedView
   if(id==='pause'){dialog('paused');return}
   if(id==='photo'){photo();return}
   if(id==='recent'){openReplay('recent');return}

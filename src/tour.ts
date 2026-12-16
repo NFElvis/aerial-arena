@@ -4,6 +4,7 @@ import {SkyCursor} from './steering.ts'
 import {FlightControls} from './controls.ts'
 import {trimStart} from './aero.ts'
 import {boundaryState} from './boundary.ts'
+import {climateBands,flyThroughX} from './weather.ts'
 import {applyWear,durability,type Component} from './damage.ts'
 
 // A virtual pilot uses the same direction cursor and control limits as the player.
@@ -166,7 +167,10 @@ export function cloudTour(options?:Selection){
     [1850,-405,1510],[1200,-260,1830],[450,120,2280],[-310,415,2490],
     [-980,313,2510],[-1540,-184,2260],[-2250,-682,1810],[-3200,-1120,1120]
   ]
-  Object.assign(a,{x:-890,y:1200,z:4000,yaw:-.20,pitch:.21,speed:244,throttle:.52})
+  const layer=climateBands[a.map]
+  const offset=layer.base+.38*layer.depth-1466.4,dx=flyThroughX[a.map]+486
+  for(const gate of gates){gate[2]+=offset;gate[1]+=dx}
+  Object.assign(a,{x:-890+dx,y:1200+offset,z:4000,yaw:-.20,pitch:.21,speed:244,throttle:.52})
   const frames=[clone(s)]
   for(let i=0;i<30*HZ;i++){
     const time=i/HZ

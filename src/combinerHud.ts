@@ -140,7 +140,7 @@ export function combinerReadout(g:Context,a:Plane,seat:SeatLayout,origin:Point,s
   if(!speed&&a.realistic&&Math.abs(a.alpha)>.18)
     label(g,'迎角 '+(a.alpha*toDeg).toFixed(1)+'°',0,46,small,amber,'center',false,true,68)
   g.restore()
-  if(speed&&tip)label(g,tip,origin.x,origin.y-165*u,Math.max(12,13*u),tip.startsWith('缓转')?skyBlue:amber)
+  if(speed&&tip)label(g,tip,origin.x,origin.y-165*u,Math.max(12,13*u),amber)
   return {x,y}
 }
 

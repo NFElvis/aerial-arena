@@ -5,7 +5,6 @@ import {pointerBank,SkyCursor} from './steering.ts'
 import {centerFraction,centerLook,type ViewAngles} from './chase.ts'
 import {applyTriggers,type PadInput} from './gamepad.ts'
 import type {Binding} from './bindings.ts'
-import {EASE_LIMIT} from './flight.ts'
 
 type Pair=[number,number]
 const directionKeys:Binding[]=['pull','dive','yawLeft','yawRight']
@@ -173,16 +172,10 @@ export class FlightControls {
       yaw=clamp(effort*1.31/.88,-.72,.72)*(1-bank)
       guide.right=effort*bank
     }
-    const demand=Math.hypot(manual?0:guide.right??0,guide.up??0,.65*yaw)
-    const scale=this.keys.has('ease')&&!level&&demand>EASE_LIMIT?EASE_LIMIT/demand:1
-    // Limit the pull at the input layer. Do not shorten a mouse destination,
-    // reduce expert roll authority, or alter throttle and ground recovery.
-    if(scale<1)guide={...guide,right:manual?guide.right:(guide.right??0)*scale,up:(guide.up??0)*scale}
-    if(scale<1&&a.realistic&&guide.cursorX!==undefined)guide.cursorLimit=EASE_LIMIT
     // A shoulder button alone behaves like Q/E, even while banked. Do
     // not take away assisted steering when the left stick is also in use.
     const pedalsOnly=!!pad?.yaw&&!pad.right&&!pad.up
-    const action:Action={...guide,bankKey,rudder:yaw*scale,bodyAxes:keyboard||(!expert&&pedalsOnly),level,manual,
+    const action:Action={...guide,bankKey,rudder:yaw,bodyAxes:keyboard||(!expert&&pedalsOnly),level,manual,
       lever:this.throttle(),boost:false}
     applyTriggers(action,this.keys.has('boost')?1:pad?.power??0,a.throttle)
     return action

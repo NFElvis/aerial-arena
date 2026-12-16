@@ -6,14 +6,16 @@ import {noise} from './terrain.ts'
 // its shadow on the landscape, and the wake left behind each wing.
 export const sun=new T.Vector3(.55,.31,-.79).normalize()
 export const climateBands={
-  coast:   {base:980, depth:1280,cover:.52,humidity:.81,wind:[7,2],  top:0xfff5e3,shade:0x5d7393},
-  canyon:  {base:1290,depth:910, cover:.31,humidity:.25,wind:[13,-3],top:0xffd1a2,shade:0x98716b},
-  fjord:   {base:920, depth:1520,cover:.63,humidity:.9, wind:[-4,6], top:0x8cc9e7,shade:0x273f72},
-  city:    {base:1120,depth:1050,cover:.43,humidity:.67,wind:[4,-5], top:0xc86a86,shade:0x333063},
-  caldera: {base:1040,depth:1410,cover:.48,humidity:.61,wind:[9,5],  top:0xf89052,shade:0x583950},
-  pillars: {base:1120,depth:1180,cover:.45,humidity:.85,wind:[3,-2],top:0xffefc3,shade:0x406d73}
+  coast:   {base:980, depth:1280,cover:.52,humidity:.81,wind:[7,2],  top:0xfff5e3,shade:0x5d7393,shape:[2450,2450,0,56,11]},
+  canyon:  {base:1980,depth:520, cover:.19,humidity:.25,wind:[18,-3],top:0xffd1a2,shade:0x98716b,shape:[4700,980,.21,17,28]},
+  fjord:   {base:690, depth:1040,cover:.69,humidity:.9, wind:[-4,8], top:0x8cc9e7,shade:0x273f72,shape:[1950,4950,-.48,23,45]},
+  city:    {base:1520,depth:740, cover:.39,humidity:.67,wind:[4,-5], top:0xc86a86,shade:0x333063,shape:[3650,1420,-.7,39,63]},
+  caldera: {base:1170,depth:2000,cover:.57,humidity:.61,wind:[9,5],  top:0xf89052,shade:0x583950,shape:[2060,1850,.35,70,24]},
+  pillars: {base:800, depth:670, cover:.36,humidity:.85,wind:[3,-2],top:0xffefc3,shade:0x406d73,shape:[1120,2350,.85,11,61]}
 } satisfies Record<Arena,unknown>
 const span=24000,grid=256
+// The fly-through is staged over a different part of each landscape.
+export const flyThroughX={coast:-486,canyon:950,fjord:1310,city:670,caldera:-1340,pillars:-1150}
 export const saturate=(v:number)=>Math.min(1,Math.max(0,v))
 const smooth=(x:number)=>{const f=saturate(x);return f*f*(3-2*f)}
 function bank(x:number,z:number,rx:number,rz:number){
@@ -21,17 +23,31 @@ function bank(x:number,z:number,rx:number,rz:number){
 }
 export function coverage(map:Arena){
   const pixels=new Uint8Array(grid*grid),preset=climateBands[map]
+  // Scale, rotate and offset the map's cloud pattern independently.
+  const [sx,sz,angle,ox,oz]=preset.shape,c=Math.cos(angle),s=Math.sin(angle)
   for(let j=0;j<grid;j++)for(let i=0;i<grid;i++){
     const x=((i+.5)/grid-.5)*span,z=((j+.5)/grid-.5)*span
-    const u=x/2450+56,v=z/2450+11
+    const u=(c*x+s*z)/sx+ox,v=(c*z-s*x)/sz+oz
     const n=.57*noise(u,v)+.26*noise(u*2.36,v*2.36)+.12*noise(u*5,v*5)+.05*noise(u*13,v*13)
     let mass=saturate(.5+2.95*(n-.51)+(preset.cover-.5)*1.5)
     // Preserve a clear central corridor and space around the initial spawns.
     mass*=1-.94*bank(x,z,2230,5350)
     mass*=1-bank(x+870,z-3980,1650,1420)
     mass*=1-bank(x+300,z+3520,1660,1150)
-    mass=Math.max(mass,bank(x+486,z-1890,1490,1020)*(1.07+.45*(n-.45)),
-      bank(x-2760,z+1100,2530,1900),bank(x+2910,z+2230,2270,1860))
+    // The fly-through route has one reliable entry in every theatre.
+    // Keep the rest of the weather tied to the local landscape.
+    const lane=flyThroughX[map]
+    const entry=bank(x-lane,z-1890,map==='canyon'?2200:map==='pillars'?1020:1490,1020)
+    if(map==='coast')mass=Math.max(mass,bank(x-2760,z+1100,2530,1900),bank(x+2910,z+2230,2270,1860))
+    if(map==='fjord')mass=Math.max(mass,.92*bank(x+z*.33-1900,z+950,1480,4660))
+    if(map==='caldera'){
+      const rim=(Math.hypot(x,z)-3540)/1250
+      mass=Math.max(mass,smooth(1-rim*rim)*smooth((n-.32)*5)*
+        (1-bank(x+870,z-3980,1650,1420))*(1-bank(x+300,z+3520,1660,1150)))
+    }
+    if(map==='pillars')mass=Math.max(mass,.85*bank(x-z*.5+1950,z+1600,950,2800))
+    if(map!=='coast')mass*=1-bank(x-lane+404,z-4000,1430,1030)
+    mass=Math.max(mass,entry*Math.max(.98,1.07+.45*(n-.45)))
     pixels[j*grid+i]=Math.round(255*saturate(mass)*smooth((span*.5-Math.max(Math.abs(x),Math.abs(z)))/1400))
   }
   return pixels
@@ -117,22 +133,25 @@ export function cloudDensity(map:Arena,x:number,y:number,z:number,t:number){
 }
 
 type Spot={x:number,y:number,z:number}
-// Only substantial cloud banks hide a player. Separate entry and exit
-// thresholds make the nameplate stable when skimming a broken edge.
-export function cloudVeil(map:Arena,a:Spot,b:Spot,t:number,hidden:boolean){
+// A shared game visibility budget. The 3D scene still draws through its
+// own atmospheric pass. This value is for player labels and observation.
+export function cloudClarity(map:Arena,a:Spot,b:Spot,t:number,range:number){
   const p=climateBands[map]
-  if(Math.max(a.y,b.y)<=p.base||Math.min(a.y,b.y)>=p.base+p.depth)return false
+  if(Math.max(a.y,b.y)<=p.base||Math.min(a.y,b.y)>=p.base+p.depth)return 1
   const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z
-  const length=Math.hypot(dx,dy,dz),limit=hidden?205:310
-  if(length<limit||length>8000)return false
+  const length=Math.hypot(dx,dy,dz)
+  if(length<=800||length>range)return 1
   const count=Math.ceil(length/65),stride=length/count
   let depth=0
   for(let j=0;j<count;j++){
     const u=(j+.5)/count
     depth+=stride*cloudDensity(map,a.x+u*dx,a.y+u*dy,a.z+u*dz,t)
-    if(depth>=limit)return true
   }
-  return false
+  if(depth<=1)return 1
+  const mist=1-Math.exp(-(depth-1)/420)
+  const reach=range-(range-1100)*mist
+  const fade=Math.min(reach-800,.38*reach*mist)
+  return smooth((reach-length)/fade)*(1-.46*mist*smooth((length-800)/1100))
 }
 
 export class Weather {

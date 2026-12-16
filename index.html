@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#061627">
-<title>苍穹竞技场 · 03 号机库 · 0.25.0</title>
+<title>苍穹竞技场 · 03 号机库 · 0.26.0</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23ff612d' d='M20 1 39 34 20 24 1 34Z'/%3E%3C/svg%3E">
 <style>/*STYLES*/</style>
 </head>
@@ -117,6 +117,11 @@
     <span id="endDetail"></span>
   </div>
   <button id="skipEnd" type="button" aria-keyshortcuts="Escape Enter Space">跳过 <kbd>空格</kbd></button>
+  <div id="endReview" hidden>
+    <button id="holdEnd" type="button">暂停</button>
+    <input id="endSeek" type="range" min="0" step="1" value="0" aria-label="终场进度">
+    <output id="endOffset" for="endSeek"></output>
+  </div>
   <i id="endProgress"></i>
 </section>
 <div id="windowStart" hidden>鼠标移到中央或单击画面，启用鼠标操控</div>
@@ -246,7 +251,7 @@
 <p>轻推鼠标可以微调机头，大幅横拉会先压翼再转弯。踩 <b data-bind="yawLeft"></b> / <b data-bind="yawRight"></b> 时机头先偏，实际航迹随后改变。浅蓝色小点和带翼圆圈都指向实际航迹，靠近机头时会与机头标记合并。</p>
 <p>对战时按住 <b data-bind="targetView"></b> 观察对手，按住 <b data-bind="follow"></b> 辅助转向。被地形遮挡时两者都会停止跟随。按住 <b data-bind="boost"></b> 临时推满油门，达到满油门后加力，松开回到预设档位。</p>
 <p>受损时，看机况图上变色的部位。单侧机翼受损后急转更容易偏滚，尾翼受损会让抬头和偏航变慢。动力失效后还能用应急推力，无法加力。</p>
-<p>持续急转会掉速，按住 <b data-bind="ease"></b> 缓转，或用滚轮上推补油。缓转只限制大幅转向，不改变油门和鼠标目标。过载读数变黄时，适当放松操纵让飞机恢复。失速时松开拉起键、加油门，等飞机恢复速度再拉平。</p>
+<p>按 <b data-bind="camera"></b> 循环切换驾驶镜头。观战或回放时按 <b data-bind="take"></b> 接管战机。持续急转会掉速，过载读数变黄时适当放松操纵，或向上滚动滚轮补油。</p>
 <p>设置里可开启机炮预瞄框。击毁对手获胜，超时按剩余机况判定。自由飞行触地后会重新升空。</p>
 </details>
 <button class="orange wide done">知道了</button>
@@ -260,6 +265,7 @@
 </div>
 <div id="controlGroup">
 <button class="wide" id="keySettings" aria-label="键位映射"><svg><use href="#keys"/></svg>键位映射<span id="keySummary"></span><svg><use href="#arrow"/></svg></button>
+<p class="row"><span>点按保持目标视角<small>对战中按一下 <b data-bind="targetView"></b> 观察对手，再按一次返回。适合同时按三个键会漏键的键盘。关闭时按住观察。</small></span><input type="checkbox" aria-label="点按保持目标视角" id="toggleView"></p>
 <p class="row">鼠标灵敏度<input aria-label="鼠标灵敏度" id="sens" type="range" min="0.5" max="2" step="0.1" value="1"></p>
 <p class="row"><span>锁鼠原始输入<small>锁定时优先直接读取鼠标位移，减少系统加速的影响。下次锁定时生效，不支持时自动使用常规输入。</small></span><input type="checkbox" aria-label="锁鼠原始输入" id="rawMouse"></p>
 <p class="row"><span>默认操控方式<small id="padStatus" role="status"></small></span>
@@ -353,6 +359,7 @@
 <h2>键位映射</h2>
 <div id="bindGroups" role="group" aria-label="操作分组"></div>
 <p id="bindHelp"></p>
+<p id="bindChord" role="status"></p>
 <div id="bindList"></div>
 <div id="bindFoot">
 <div id="bindPrompt"><span id="bindStatus" role="status"></span>

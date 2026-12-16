@@ -6,16 +6,16 @@ export const actions={
   bankLeft:['左滚转','KeyA',0],bankRight:['右滚转','KeyD',0],
   yawLeft:['左偏航','KeyQ',0],yawRight:['右偏航','KeyE',0],
   powerUp:['增加油门','WheelUp',0],powerDown:['减少油门','WheelDown',0],
-  boost:['加力','ShiftLeft',0],level:['回正','KeyZ',0],ease:['缓转（按住）','KeyT',0],
+  boost:['加力','ShiftLeft',0],level:['回正','KeyZ',0],
   flipLeft:['一键左翻滚','ArrowLeft',0],flipRight:['一键右翻滚','ArrowRight',0],
   expert:['切换专家操控','KeyX',0],
   fire:['机炮','Mouse0',1],zoom:['放大','Mouse2',1],
   missile:['发射导弹','Space',1],flare:['释放诱饵','KeyG',1],
   reload:['装填机炮','KeyB',1],follow:['辅助跟随','KeyR',1],
-  look:['自由观察','KeyC',1],camera:['切换驾驶镜头','Digit3',1],
-  targetView:['目标视角（按住）','KeyY',1],lock:['锁定鼠标','KeyL',1],
+  look:['自由观察','KeyC',1],camera:['切换驾驶镜头','KeyV',1],
+  targetView:['目标视角','KeyT',1],lock:['锁定鼠标','KeyL',1],
   cockpit:['座舱 / 追尾','Digit1',2],map:['双机全局视图','Digit2',3],
-  rear:['看向机身','KeyV',2],recent:['回看 10 秒','KeyJ',2],
+  rear:['看向机身','',2],recent:['回看 10 秒','KeyJ',2],
   hide:['隐藏界面','KeyH',2],photo:['拍摄画面','KeyK',2],
   audio:['切换声音','KeyM',2],full:['全屏','KeyF',2],
   pause:['暂停菜单','KeyP',2],
@@ -29,6 +29,7 @@ export type Keymap=Record<Binding,string>
 export const ids=Object.keys(actions) as Binding[]
 export const defaults=()=>Object.fromEntries(ids.map(id=>[id,actions[id][1]])) as Keymap
 const names:Record<string,string>={
+  '':'未绑定',
   Mouse0:'左键',Mouse1:'中键',Mouse2:'右键',Mouse3:'侧键 1',Mouse4:'侧键 2',
   WheelUp:'滚轮↑',WheelDown:'滚轮↓',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',
   Space:'空格',ShiftLeft:'Shift',ControlLeft:'Ctrl',Tab:'Tab',Enter:'回车',
@@ -42,6 +43,7 @@ export const keyName=(code:string)=>names[code]??code.replace(/^(Key|Digit)/,'')
 export const legends=(map:Keymap)=>Object.fromEntries(ids.map(id=>[id,keyName(map[id])])) as Keymap
 export const isPower=(id:Binding)=>id==='powerUp'||id==='powerDown'
 export function accepts(id:Binding,code:string){
+  if(code==='')return id==='rear'
   if(!Object.hasOwn(names,code)&&!/^(Key[A-Z]|Digit[0-9]|Numpad[0-9])$/.test(code))return false
   if(code.startsWith('Wheel'))return isPower(id)
   if(code.startsWith('Mouse'))return actions[id][2]<2&&id!=='lock'
@@ -49,6 +51,7 @@ export function accepts(id:Binding,code:string){
 }
 export function bindingFor(keys:Keymap,code:string,watch:boolean){
   const key=normalCode(code)
+  if(!key)return
   return ids.find(id=>keys[id]===key&&(actions[id][2]===2||(actions[id][2]===3)===watch))
 }
 function conflict(map:Keymap,id:Binding){
@@ -57,19 +60,26 @@ function conflict(map:Keymap,id:Binding){
     (scope===2||actions[other][2]===2||(scope===3)===(actions[other][2]===3)))
 }
 const valid=(map:Keymap)=>ids.every(id=>typeof map[id]==='string'&&accepts(id,map[id])&&!conflict(map,id))
-export const saveBindings=(map:Keymap)=>JSON.stringify({...map,layoutVersion:2})
+export const saveBindings=(map:Keymap)=>JSON.stringify({...map,layoutVersion:3})
 export function fromSaved(raw:string):Keymap{
   const base=defaults()
   if(!raw)return base
   try{
     const data=JSON.parse(raw)
     for(const id of ids)if(Object.hasOwn(data,id))base[id]=data[id]
-    // Preserve existing assignments when adding a new default shortcut.
-    for(const id of ['ease','targetView'] as const){
-      if(Object.hasOwn(data,id)||!conflict(base,id))continue
-      for(const key of 'YZABCDEFGHIJKLMNOPQRSTUVWX0123456789'){
-        base[id]=(key>='A'?'Key':'Digit')+key
-        if(!conflict(base,id))break
+    if((data.layoutVersion??0)<3){
+      // Upgrade defaults only. A previously customised T or V takes
+      // precedence, even if it belongs to a different flight action.
+      if(base.rear==='KeyV')base.rear=''
+      for(const [id,old] of [['camera','Digit3'],['targetView','KeyY']] as const){
+        if(Object.hasOwn(data,id)&&data[id]!==old)continue
+        base[id]=actions[id][1]
+        if(conflict(base,id))base[id]=old
+        if(!conflict(base,id))continue
+        for(const key of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'){
+          base[id]=(key>='A'?'Key':'Digit')+key
+          if(!conflict(base,id))break
+        }
       }
     }
     // Migrate just the 0.7 W/S pair once. Keep all other user key choices.

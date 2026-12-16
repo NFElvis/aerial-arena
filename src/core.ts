@@ -33,7 +33,7 @@ export type Plane=Mount&AeroState&{
   engine:number,wing:number,port:number,starboard:number,tail:number,hull:number,hitPart:Component,impact:number,tagged:boolean,scoreAge:number,evadeAge:number,scoreKind:number,
   vx:number,vy:number,vz:number,zoom:number,throttle:number,lookX:number,lookY:number,mouseAim:boolean, surge:number
 }
-export type Match={tick:number,projectiles:Piece[],contacts:Contact[],p:[Plane,Plane],sight:Sighting|null,free:boolean,seed:number,winner:Slot|2|null,reason:string}
+export type Match={tick:number,projectiles:Piece[],contacts:Contact[],p:[Plane,Plane],sight:Sighting|null,clarity:number,free:boolean,seed:number,winner:Slot|2|null,reason:string}
 export type Action={right?:number,up?:number,thrust?:number,lever?:number,savedLever?:number,boost?:boolean,fire?:boolean,
   roll?:number,manual?:boolean,level?:boolean,missile?:boolean,flare?:boolean,reload?:boolean,
   lowAssist?:boolean,gunAssist?:boolean,cursorX?:number,cursorY?:number,cursorLimit?:number,skyTarget?:boolean,
@@ -73,7 +73,7 @@ export function create(free=false,seed=0,config:Selection={}):Match {
   if(physics==='realistic'){trimStart(blue);trimStart(red)}
   const mix=.5+.5*Math.sin((1+seed)*137.19)
   blue.style=mix;red.style=1-mix
-  const s:Match={tick:0,projectiles:[],contacts:[],p:[blue,red],sight:null,free,seed,winner:null,reason:''}
+  const s:Match={tick:0,projectiles:[],contacts:[],p:[blue,red],sight:null,clarity:1,free,seed,winner:null,reason:''}
   recordSight(s)
   return s
 }

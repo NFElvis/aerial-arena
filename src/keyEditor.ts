@@ -1,4 +1,4 @@
-import {actions,defaults,groups,ids,isPower,keyName,rebind,type Binding,type Keymap} from './bindings.ts'
+import {actions,bindingFor,defaults,groups,ids,isPower,keyName,rebind,type Binding,type Keymap} from './bindings.ts'
 
 const byId=(id:string)=>document.getElementById(id)!
 const button=(id:string)=>byId(id) as HTMLButtonElement
@@ -8,9 +8,17 @@ export function keyEditor(onApply:(map:Keymap)=>void,back:()=>void){
   let capture:Binding|undefined,proposal:Keymap|undefined
   const tabs=byId('bindGroups'),list=byId('bindList'),note=byId('bindStatus')
   const swap=button('swapKeys'),cancel=button('cancelBind')
+  const chord=byId('bindChord'),held=new Map<string,Binding>()
+  function chordLabel(){
+    const sample=[draft.targetView,draft.pull,draft.bankRight].map(keyName).join(' + ')
+    const names=[...held].map(([code,id])=>keyName(code)+' '+actions[id][0])
+    chord.textContent=names.length?'收到 '+names.length+' 键　'+names.join('  /  '):'组合测试　同时按 '+sample+'，检查是否收到三个键'
+  }
   const tip='选择一项，再按新键。Esc 取消录入，保存后生效。'
 
   function render(message=tip){
+    held.clear();chord.hidden=!!capture||!!proposal
+    chordLabel()
     note.textContent=message
     note.classList.toggle('listening',!!capture||!!proposal)
     swap.hidden=!proposal
@@ -78,6 +86,11 @@ export function keyEditor(onApply:(map:Keymap)=>void,back:()=>void){
   button('saveKeys').onclick=()=>onApply(draft)
   button('backKeys').onclick=back
   const area=byId('bindings')
+  window.addEventListener('keyup',e=>{
+    // Leave the last full combination on screen until the next press.
+    held.delete(e.code)
+  })
+  window.addEventListener('blur',()=>held.clear())
   area.addEventListener('contextmenu',e=>e.preventDefault())
   area.addEventListener('auxclick',e=>e.preventDefault())
   area.addEventListener('pointerdown',e=>{
@@ -97,7 +110,12 @@ export function keyEditor(onApply:(map:Keymap)=>void,back:()=>void){
       draft={...map};tab=0;abort()
     },
     key(e:KeyboardEvent){
-      if(!capture&&!proposal)return false
+      if(!capture&&!proposal){
+        const id=bindingFor(draft,e.code,false)
+        if(!id||e.altKey||e.ctrlKey||e.metaKey||e.code==='Enter'||e.code==='Space')return false
+        held.set(e.code,id);chordLabel()
+        return true
+      }
       if(e.code==='Escape'){abort();return true}
       if(!capture)return false
       if(!e.repeat)accept(e.code)
@@ -122,13 +140,12 @@ export function updateGuide(map:Keymap,k:Keymap){
     ['俯冲 / 拉起',k.dive+' / '+k.pull],['左右滚转',k.bankLeft+' / '+k.bankRight],
     ['左右偏航',k.yawLeft+' / '+k.yawRight],['一键翻滚',k.flipLeft+' / '+k.flipRight],
     ['增加 / 减少油门',k.powerUp+' / '+k.powerDown],['推满加力 / 回正',k.boost+' / '+k.level],
-    ['缓转（按住）',k.ease],
     ['机炮 / 装填',k.fire+' / '+k.reload],['锁定后发射导弹',k.missile],
     ['放大 / 跟随',k.zoom+' / '+k.follow],['释放诱饵',k.flare],
-    ['目标视角（按住）',k.targetView],
+    ['目标视角',k.targetView],
     ['环视 / 切镜头',k.look+' / '+k.camera],['座舱 / 追尾',k.cockpit],
     ['专家操控 / 锁鼠',k.expert+' / '+k.lock],['暂停菜单','Esc / '+k.pause],
-    ['看向机身 / 拍照',k.rear+' / '+k.photo],['全屏 / 隐藏界面',k.full+' / '+k.hide],
+    ['拍照',k.photo],['全屏 / 隐藏界面',k.full+' / '+k.hide],
     ['切换声音',k.audio],['回看 10 秒',k.recent],
     ['观战换机 / 接管',k.focus+' / '+k.take],['观战镜头 / 双机全局',k.watchCamera+' / '+k.map],
     ['回放播放 / 暂停',k.play],['回放逐帧',k.back+' / '+k.next]

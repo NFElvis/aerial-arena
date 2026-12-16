@@ -64,7 +64,7 @@ else if(import.meta.main){
       kmh8:f(samples[7].kmh),rate8:f(samples[7].rate),kmh24:f(end.kmh),rate24:f(end.rate),alt24:f(end.alt)})
   }
   for(const jet of jetIds)add(jet,1,.5)
-  add('falcon',t=>({right:t<1?1:EASE_LIMIT}),.5,'1 → T')
+  add('falcon',t=>({right:t<1?1:EASE_LIMIT}),.5,'1 → 0.8')
   for(const right of [.6,.7,.75,.8,.85,.9])add('falcon',right,.5)
   for(const throttle of [.6,.7,.8,1])add('falcon',1,throttle)
   add('falcon',.975,1)

@@ -1,5 +1,7 @@
 # 苍穹竞技场 · 实测与验收清单
 
+**0.26.0 终场、云层和按键**　[实测截图和复查入口](reports/flight-v26.md)。运行 `node --test tests/duel-presentation.test.mjs tests/atmosphere.test.mjs tests/cloud-visibility.test.mjs tests/target-view.test.mjs tests/energy.test.mjs`。在浏览器里分别检查回看拖动、接触前后的事件顺序和 T+S+D 两种按键顺序。模拟输入无法排除实体键盘漏键。
+
 **0.25.0 对战与斜拉**　[实测记录和静音场景](reports/flight-v25.md)。运行 `node tools/lower-turn.mjs --diagonal`、`node tools/lower-turn.mjs --stress` 和 `node --test tests/lower-turn.test.mjs tests/cloud-visibility.test.mjs tests/duel-presentation.test.mjs`。实机重点看最后 30 秒、离屏机况、最后一帧接管、回看原局和云中视野。对局过场不改写帧数、分数或原始记录。
 
 **0.24.0 座舱与航迹**　[同帧画面对照](reports/flight-v24.md)。运行 `node --test tests/cabin.test.mjs tests/flightUI.test.mjs`。在 960 × 540 的座舱回放里平视、低头、单击回正。点「收起」后按两次 H，确认控制栏保持收起。展开后可拖进度条，收起后仍可按 T 接管。追尾视角核对第 430 帧云层上的航迹轮廓。保留座舱读数原有的透明度逻辑。
