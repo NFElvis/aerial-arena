@@ -35,10 +35,10 @@ export function missileLaunch(o:VisibleObservation,skill:Pilot):boolean{
   const speedBonus=Math.max(0,(a.speed-185)*2.2)
 
   if(skill==='rookie'){
-    if(o.time<10||a.rockets<=3)return false
-    if(a.missile==='horizon')return r.range>=1150&&r.range<=4400&&Math.sin(o.time*1.1)>.22
-    if(a.missile==='swift')return r.range>=340&&r.range<=1680&&Math.sin(o.time*1.25)>.22
-    return r.range>=480&&r.range<=2600&&Math.sin(o.time*1.2)>.26
+    if(o.time<7||a.rockets<=1)return false
+    if(a.missile==='horizon')return r.range>=1150&&r.range<=4300&&Math.sin(o.time*1.1)>.08
+    if(a.missile==='swift')return r.range>=260&&r.range<=1550&&Math.sin(o.time*1.25)>-.1
+    return r.range>=520&&r.range<=2200&&Math.sin(o.time*1.2)>.45
   }
 
   const ace=skill==='ace'

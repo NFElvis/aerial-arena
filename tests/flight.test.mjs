@@ -4,6 +4,7 @@ import {comparison,examples} from '../src/compare.ts'
 import {chase} from '../src/chase.ts'
 import {PerspectiveCamera,Vector3} from 'three'
 import {clone,create,step,skyDist,HZ,sense,MAX_DECOYS,MAX_ROCKETS,FLIGHT_TICKS,LOCK_TICKS,inZone,orientation,angle,position} from '../src/core.ts'
+import {missiles} from '../src/catalog.ts'
 import {racks,socket} from '../src/stage.ts'
 import {SkyCursor} from '../src/steering.ts'
 import {EASE_LIMIT} from '../src/flight.ts'
@@ -91,7 +92,7 @@ test('同次来袭对比直飞、仅滚转、手动转向和鼠标大转弯，�
         if(o.incomingRange!==null&&o.incomingRange<600&&o.incoming)seen=true
         if(a.diverted)assert.equal(o.incoming,false)
       }
-      assert.equal(b.life,success?100:72,name)
+      assert.equal(b.life,success?100:100-missiles.standard.damage,name)
       assert.equal(b.dodges,success?1:0,name)
       assert.equal(b.flares,MAX_DECOYS)
       assert.equal(a.rocketHits,success?0:1)
@@ -111,7 +112,7 @@ test('同一个大转向不能保证免伤，晚开始的分支仍有接触',()=
       }
       const a=s.p[side],b=s.p[1-side]
       assert.equal(a.rocketHits,delay===15?0:1)
-      assert.equal(b.life,delay===15?100:72)
+      assert.equal(b.life,delay===15?100:100-missiles.standard.damage)
       assert.equal(b.flares,MAX_DECOYS)
     }
   }
@@ -162,14 +163,15 @@ test('对照回放使用真实比赛开局，共享来袭，首帧和接管后�
     assert.equal(c.turn.length,c[key].length)
     for(let i=0;i<=c.launch;i++)assert.equal(c.turn[i],c[key][i])
   }
+  const afterStd=100-missiles.standard.damage
   const brief=c.slight.at(-1).p[0]
-  assert.ok(Math.abs(brief.yaw)>.07&&brief.life===72&&brief.flares===MAX_DECOYS)
+  assert.ok(Math.abs(brief.yaw)>.07&&brief.life===afterStd&&brief.flares===MAX_DECOYS)
   for(const key of ['firstPulse','secondPulse']){
     const path=c[key],last=path.at(-1).p[0]
     assert.equal(path.some(s=>s.projectiles.some(p=>p.lured)),key==='secondPulse')
     assert.equal(last.flares,MAX_DECOYS-1)
     assert.equal(last.dodges,0)
-    assert.equal(last.life,key==='firstPulse'?72:100)
+    assert.equal(last.life,key==='firstPulse'?afterStd:100)
     assert.equal(last.evadeKind,key==='firstPulse'?0:2)
   }
   const start=c.straight[c.launch]
@@ -180,7 +182,7 @@ test('对照回放使用真实比赛开局，共享来袭，首帧和接管后�
   assert.ok(piecePoint(n).distanceTo(socket(n.p[1],0))<1e-6)
   const a=c.turn.at(-1).p[0],b=c.straight.at(-1).p[0]
   assert.deepEqual([a.life,a.flares,a.dodges],[100,MAX_DECOYS,1])
-  assert.deepEqual([b.life,b.flares,b.dodges],[72,MAX_DECOYS,0])
+  assert.deepEqual([b.life,b.flares,b.dodges],[afterStd,MAX_DECOYS,0])
   const restart=clone(start),repeat=clone(start)
   for(let i=0;i<FLIGHT_TICKS;i++){
     const input={right:-EASE_LIMIT}
