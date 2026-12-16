@@ -1,5 +1,7 @@
 # 苍穹竞技场 · 实测与验收清单
 
+**0.30.0 五机与战损**　运行 `node --test tests/flight-v30.test.mjs tests/coordination.test.mjs tests/airspace.test.mjs tests/fleet-trial.test.mjs tests/envelope.test.mjs`。参考[性能档案与近景](reports/flight-v30.md)和[评测工具](../tools/envelope/README.md)。在盲飞中检查 V、Esc、继续、同机重试和再抽，普通观战按 C 查看完整视角选单。窗口缩到 1 × 1 再恢复，仪表应继续显示。
+
 **0.29.0 制胜回放**　[七段对照与画面](reports/flight-v29.md)。运行 `node --test tests/finish-story.test.mjs tests/duel-presentation.test.mjs tests/finale-camera.test.mjs`。复查接触前定格、同一时刻换视角、轨迹缺失、单翼脱落、轻擦出局、地形遮挡与片尾回拨。浏览器使用 `silent=1`。
 
 **0.28.0 双机接触与终场**　[场景与结论](reports/flight-v28.md)。运行 `node --test tests/airframe-contact.test.mjs tests/finale-camera.test.mjs tests/handling-v15.test.mjs tests/realistic.test.mjs`。检查交会换边、追尾后分离、定格后回拨、翼尖擦碰机况与单机自由飞行。霜脊峡湾经典开局 1237 在第 5737 帧有一次碰撞，当前重算结果见本轮报告。

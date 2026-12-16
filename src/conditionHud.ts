@@ -112,7 +112,7 @@ function resourceMarks(g:Context,x:number,y:number,n:number,current:number,unit:
 // The geometry is retained. Dynamic labels use the current frame, including
 // changes to the camera, selected aircraft and playback position.
 export function conditionHud(g:Context,a:Plane,layout:Layout,free:boolean,distance:number|null,preview:boolean,
-                             panel?:{top:number;bottom:number}){
+                             panel?:{top:number;bottom:number},blind=false){
   const rows=inventory(a,distance,preview)
   const {compact,dense,width,right}=layout
   const u=compact?1:layout.unit
@@ -151,7 +151,7 @@ export function conditionHud(g:Context,a:Plane,layout:Layout,free:boolean,distan
     const health=conditionInk(1-a.life/100)
     const maxName=right-cx-radius-10*u
     const healthSize=dense?20:compact?24:31*u
-    label(g,dense?fleet[a.jet].name:jetName(a.jet),right,cy-radius*.64,compact?12:15*u,white,'right',false,true,maxName)
+    label(g,blind?'试飞机':dense?fleet[a.jet].name:jetName(a.jet),right,cy-radius*.64,compact?12:15*u,white,'right',false,true,maxName)
     label(g,Math.round(a.life)+'%',right,cy+2*u,healthSize,health,'right',true,true,maxName)
     const condition=a.life<=0?'损毁':Math.max(a.port,a.starboard,a.tail,a.engine,a.hull)>=1?'部件失效':a.life<100?'受损':'正常'
     label(g,(dense?'机体 ':'机体  /  ')+condition,right,cy+radius*.77+3*u,compact?11:12*u,health,'right',false,true,maxName)

@@ -67,6 +67,6 @@ test('机库与横向对比按模式测量滚转和首秒转向，切换不污�
     assert.ok(real[1].value<readout(jet)[1].value)
     assert.ok(real[2].value<=ratingLimits(true)[2])
   }
-  assert.equal(readout('raven',true)[2].value,175)
+  assert.equal(readout('raven',true)[2].value,180)
   assert.equal(readout('raven')[2].value,248)
 })

@@ -162,7 +162,9 @@ export function chase(cam:PerspectiveCamera,a:Plane,t:number,narrow:number,stead
   const tilt=Math.tan(lens*Math.PI/360)
   const travel=gain*scale*precision
   const heave=(a.camLift*(a.manual?.48:1)-.38*a.camImpulse-.36*low*fast+.108*jitter)*travel
-  const height=distance*(.28+.18*(tilt-.52)-.028*steep*(1-Math.min(1,room))-.10*room)+heave
+  // With a wide lens, slowing through a roll used to move even a perfectly
+  // centred airframe in screen space. Follow more of the framing change.
+  const height=distance*(.28+.24*(tilt-.52)-.028*steep*(1-Math.min(1,room))-.10*room)+heave
   const offset=(a.manual?.28:1)*a.camSlide*travel
   cam.position.copy(p).addScaledVector(look,-distance*narrow/scale)
     .addScaledVector(up,height*narrow).addScaledVector(right,offset)

@@ -265,6 +265,25 @@ test('常用窗口、横竖屏和触控布局为边角仪表及回放操作留�
   }
 })
 
+test('窗口临时缩成一像素时不绘制负半径，恢复尺寸后仪表继续绘制',()=>{
+  let north=false
+  const gradient=()=>({addColorStop(){}})
+  const g=new Proxy({
+    arc(x,y,r){assert.ok(Number.isFinite(r)&&r>=0,'invalid radius '+r)},
+    fillText(t){if(t==='N')north=true},
+    createLinearGradient:gradient,createRadialGradient:gradient
+  },{get:(obj,k)=>obj[k]??(()=>{})})
+  const hud=new Hud({getContext:()=>g},legends(defaults()))
+  const s=spawn()
+  s.free=true
+  for(const [width,height] of [[1,1],[1280,1],[1,720],[0,0],[1280,720]]){
+    north=false
+    const view={width,height,glance:false,project:()=>({x:width/2,y:height/2,back:false})}
+    hud.draw(s,view,0,3,['你',''],false,false,false,[],false,0,false)
+    assert.equal(north,width===1280&&height===720)
+  }
+})
+
 test('五机、六图、观战和驾驶的整套仪表不改动游戏快照，也不绘制无效坐标',()=>{
   const text=[]
   const gradient=()=>({addColorStop(){}})
