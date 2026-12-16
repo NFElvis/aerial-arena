@@ -1,0 +1,240 @@
+/* Flight menus and controls */
+/* The WebGL frame stays in place. A photograph can still use the HUD canvas. */
+#play.pausedFrame>:not(#world){visibility:hidden}
+#play.cockpit-review:has(#bar:not([hidden])) #hud{cursor:grab}
+#overlay.inflight{background:linear-gradient(90deg,#07111bec 0%,#07111bc7 17%,#07111b38 46%,#06111a12 54%,#06101a65 78%,#07111bd4),
+  linear-gradient(0deg,#07111b8c,transparent 25%,transparent 75%,#07111b73)}
+#overlay.inflight #closeBtn{right:calc(var(--gutter) - 12px);top:3.2vh;color:#d7e2e8}
+#panel #paused,#panel #finish{display:flex;align-items:center;justify-content:space-between;gap:2em;
+  min-height:100%;padding:6vh var(--gutter);position:relative}
+#panel :is(#paused,#finish) h2{font:650 clamp(33px,min(4.15vw,6.4vh),78px)/1.24 var(--sans);
+  letter-spacing:.07em;margin:.24em 0 .67em;color:white;text-shadow:0 2px 20px #06132064}
+#panel :is(#paused,#finish) h2:before{display:none}
+.flightStamp{font-size:.96em;color:#ecf3f7;display:flex;align-items:center;letter-spacing:.07em;gap:1.1em}
+.flightStamp:before{content:"";width:1.95em;height:2px;background:var(--hot)}
+.flightStamp time{font:500 1.05em var(--digits);color:#ffb890}
+.pauseMenu{width:clamp(272px,24vw,420px);flex:none}
+.pauseActions{display:grid;gap:.14em}
+.pauseActions .divide{height:1px;margin:.56em .96em .56em 0;background:linear-gradient(90deg,#d6eaff39,#d6eaff08)}
+#panel .pauseActions button{justify-content:flex-start;gap:1.05em;min-height:clamp(34px,5.7vh,72px);
+  color:#ebf1f4;border-radius:0;letter-spacing:.045em;position:relative;padding:0 .85em;
+  font-size:1.11em;isolation:isolate;border-left:3px solid transparent}
+.pauseActions button svg{color:#c9d6dd;width:1.24em;height:1.24em}
+.pauseActions button kbd{margin-left:auto;min-width:2em;text-align:center;color:#b7c7d2;font:500 .8em var(--digits);
+  border:1px solid #d2e5f156;border-radius:3px;line-height:1.48;padding:0 .44em}
+#panel .pauseActions button:focus-visible{outline:none}
+#panel .pauseActions:not(:has(button:hover)) button:focus,#panel .pauseActions button:hover{
+  background:linear-gradient(97deg,#ef733854 0%,#d6784026 84%,#e688560c);
+  border-color:var(--hot);color:#fff;font-weight:650}
+.pauseActions:not(:has(button:hover)) button:focus :is(svg,kbd),.pauseActions button:hover :is(svg,kbd){color:#ffb587;border-color:#ffb58770}
+.pauseActions .quit svg{transform:rotate(180deg)}
+#inspection{color:#f0f4ff;width:clamp(265px,23vw,448px);padding:1.18em 1.35em 1.3em;border-top:1px solid #d2edf456;
+  background:linear-gradient(145deg,#08131dc4,#0c1a23af);box-shadow:0 1.2em 3em #020f191b}
+#inspection header,#inspectData,#inspectParts,.partStats>div{display:flex;align-items:center;justify-content:space-between}
+#inspection header{color:#f0f8fc;font-size:1.1em;letter-spacing:.03em}
+#inspection header span{font-size:.75em;color:#ccdae3;letter-spacing:.025em;display:flex;gap:.54em;align-items:baseline}
+#inspection b{font-family:var(--digits);font-size:1.2em;font-weight:600}
+#inspection #inspectLife{font-size:1.49em}
+#inspectParts{margin:1.43em 0;position:relative;gap:1em}
+.airframePlot{width:51%;position:relative;background:radial-gradient(closest-side,#d4e8ff14,transparent);
+  display:grid;place-items:center;aspect-ratio:1}
+.airframePlot:before,.airframePlot:after{content:"";position:absolute;inset:9%;border:1px solid #cedfff22;border-radius:50%}
+.airframePlot:after{inset:25%}
+.airframePlot .planView,.resultModel .planView{stroke-width:.15}
+.partStats{width:44%;display:grid;gap:.45em;color:#d6e0e5;font-size:.88em}
+#panel #inspectFaults{font-size:.91em;white-space:pre-line;color:#ffbd7c;margin:0 0 1.1em;line-height:1.75}
+#panel #inspectFaults:empty{display:none}
+#inspectData{padding-top:1.04em;border-top:1px solid #d5e7f32e;color:#bccbd5;font-size:.86em;letter-spacing:.04em}
+#inspection #inspectData b{display:block;color:white;font-size:1.37em;margin-top:.18em}
+#inspectData small{color:#bccbd5;font-size:.72em;font-weight:400}
+#overlay[data-screen=finish]{background:linear-gradient(90deg,#060f19f5,#06111fd4 33%,#06111f20 77%),linear-gradient(0deg,#07111b80,transparent 55%)}
+.debrief{width:min(34em,92vw)}
+#panel #finish h2{margin-bottom:.28em}
+#panel #summary{font-size:.95em;color:#d5e2ec;margin:0 0 2em;line-height:1.8}
+#panel #stats{font-size:inherit;margin-bottom:1.7em}
+#panel #stats .row{display:grid;grid-template-columns:5.8em 1fr;row-gap:.29em;column-gap:1.12em;
+  font-size:inherit;padding:1.25em .4em;border-top:1px solid #d1e9fa45;border-bottom:none}
+#stats .row .resultModel{grid-row:1/4;align-self:center;height:5.4em;color:#a5c3ff}
+#stats .row.red .resultModel{color:#ffa895}
+#stats .row span{font-size:.94em;color:#cfdae2}
+#stats .row span:nth-child(2){color:white;font-size:1.09em;font-weight:650}
+#stats .row span:last-child{font:.9em var(--sans);color:#c1d0db}
+#panel #finish .choices button{background:#0d1a24b2;border:1px solid #d8f0fd38;font-size:1em;padding:.8em .4em}
+#panel #finish .choices button:hover{background:#c6e3f036}
+#panel #finish #practice{font-size:1.04em;min-height:3.1em}
+@media(max-height:610px){
+  #panel #paused,#panel #finish{padding-block:3vh}
+  #panel :is(#paused,#finish) h2{margin-bottom:.28em;font-size:clamp(25px,6.3vh,36px)}
+  #overlay.inflight #panel{font-size:13px}
+  .pauseActions .divide{margin:.27em 0}
+  #panel .pauseActions button{min-height:clamp(30px,7.9vh,41px);font-size:1.06em}
+  #panel #paused:has(#pausePractice:not([hidden])) .pauseActions{grid-template-columns:auto auto;column-gap:.28em}
+  #panel #paused:has(#pausePractice:not([hidden])) .pauseMenu{width:max-content}
+  #paused:has(#pausePractice:not([hidden])) .divide{display:none}
+  #overlay.inflight #closeBtn{top:1vh}
+  #inspectParts{margin:.68em 0}
+  #inspection{padding:.92em 1.08em}
+  #panel #summary,#panel #stats{margin-bottom:.68em}
+  #panel #stats .row{padding:.6em .4em}
+  #panel #finish .choices button{padding-block:.54em}
+}
+@media(max-width:700px) and (orientation:portrait),(max-width:479px){
+  #overlay.inflight{background:linear-gradient(0deg,#071119f2,#07111979 50%,#0711199e),linear-gradient(90deg,#0711199c,transparent)}
+  #panel #paused{flex-direction:column;align-items:stretch;justify-content:center;gap:1.3em;padding-block:4vh}
+  #panel .pauseMenu,#panel #paused:has(#pausePractice:not([hidden])) .pauseMenu,#inspection,.debrief{width:100%}
+  #panel #paused h2{font-size:2.15em;margin-bottom:.42em}
+  #panel #paused .pauseActions,#panel #paused:has(#pausePractice:not([hidden])) .pauseActions{grid-template-columns:1fr}
+  #panel .pauseActions button{min-height:clamp(37px,5.2vh,54px);font-size:1.05em}
+  #panel #inspection{padding:1em 1.14em}
+  #inspectParts{justify-content:space-evenly;margin:.72em 0}
+  .airframePlot{width:min(35%,12vh)}
+  .partStats{gap:.18em;width:48%}
+  #inspection #inspectData{padding-top:.68em}
+  .pauseActions .divide{margin:.24em 0}
+  #overlay.inflight #closeBtn{top:2vh}
+  #panel #stats .row{grid-template-columns:4.25em 1fr;column-gap:.54em;padding-inline:0}
+  #stats .row span:nth-child(2){font-size:1em}
+  #panel #finish .choices button{padding-inline:.26em;font-size:.91em}
+}
+@media(orientation:landscape) and (min-width:480px) and (max-width:760px){
+  #panel #paused{gap:2.4vw;padding:2vh 3.3vw;align-items:center}
+  #panel .pauseMenu,#panel #paused:has(#pausePractice:not([hidden])) .pauseMenu{width:43vw}
+  #panel #paused:has(#pausePractice:not([hidden])) .pauseActions{grid-template-columns:1fr}
+  #overlay.inflight #panel{font-size:12px}
+  #panel .pauseActions button{font-size:1.08em;min-height:clamp(26px,7.65vh,37px);gap:.6em}
+  .flightStamp{gap:.69em}
+  #inspection{width:43vw;padding:.84em 1em}
+  #inspectParts{gap:.67em}
+  #inspectData{font-size:.92em}
+  #panel #finish .choices{margin-top:5px}
+  #overlay.inflight #closeBtn{top:0}
+  .partStats{font-size:.95em}
+  #panel #inspectFaults{margin-bottom:.6em;line-height:1.5}
+}
+/* Flight controls and transport use quiet steel and white. Only the selected
+   chapter and action colour carry over from the hangar menus. */
+#play .tools{position:absolute;right:clamp(10px,3.1vw,82px);top:clamp(5px,2.45vh,47px);
+  background:linear-gradient(90deg,#09101c4d,#0a1221a6);display:flex;gap:0;border-radius:1px}
+#play .tools button{color:#fcfcff;min-width:39px;height:38px;padding:0 10px;gap:.54em;font:600 13px var(--sans);
+  filter:none;border-radius:0;text-shadow:0 1px 4px #071129}
+#play .tools button+button{border-left:1px solid #f1f4ff26}
+#play .tools button:hover,#play .tools button[aria-pressed=true]{background:#f1f4ff29}
+#play .tools svg{width:18px;height:18px}
+#lockMouse svg{width:16px}
+#lockMouse kbd{border:1px solid #d1dbea82;border-radius:2px;padding:.1em .4em;font:600 12px var(--digits)}
+#lockMouse:disabled{opacity:.87}
+#lockMouse:disabled kbd{display:none}
+#lockMouse:enabled .lockBow{transform:translateY(-3px)}
+#play .tools #lockMouse[data-state=locked]{font-weight:500;color:#e5eafa}
+#play .tools #mapRange{color:#e4e8f1;font-weight:500}
+#windowStart,#notice{position:absolute;left:50%;transform:translateX(-50%);text-align:center;
+  font:550 clamp(12px,1.05vw,19px)/1.5 var(--sans);letter-spacing:.04em;white-space:normal;
+  text-shadow:0 1px 3px #050915;color:#fffffe;pointer-events:none;padding:.54em 2em;
+  background:linear-gradient(90deg,#08132300,#0b1528b5 13%,#0b1528b5 87%,#08132300);border:0;border-radius:0;width:max-content}
+#notice{top:10.6vh;max-width:85vw}
+#windowStart{bottom:10.2vh;max-width:54vw}
+#windowStart:before{content:"";display:inline-block;margin-right:.86em;
+  width:.61em;height:.91em;position:relative;top:.17em;border:.13em solid currentColor;border-radius:.5em;
+  background:linear-gradient(currentColor,currentColor) center 22%/.1em .38em no-repeat}
+#bar{position:absolute;bottom:2.15vh;left:50%;transform:translateX(-50%);
+  max-width:54vw;width:max-content;transition:opacity .25s ease;
+  font:500 clamp(13px,min(1.14vw,1.98vh),20px)/1.35 var(--sans);padding:.54em .85em .58em;letter-spacing:.03em;
+  background:linear-gradient(120deg,#0b121fce 0%,#0c1522de 82%,#131a25cd);border-top:1px solid #ebf1ff75;
+  border-radius:1px;box-shadow:0 3px 20px #0a112827}
+#bar.idle:not(:hover):not(:has(:focus-visible)){opacity:0;pointer-events:none}
+#bar button{font:inherit;font-weight:550;color:#f2f5fe;padding:.46em .72em;border:none;
+  letter-spacing:inherit;min-height:2.2em;border-radius:1px;background:none}
+#bar .flex,#chapters,#comparison{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.12em}
+#bar .flex{justify-content:space-between}
+#bar .flex button{flex:1 0 auto}
+#bar #take{font-weight:650;color:#ffb089;background:#f98c4621}
+#bar button:hover,#bar #take:hover{color:white;background:#e4e9ff29}
+#bar button:focus-visible{outline:2px solid #eff3ff;outline-offset:0}
+#bar #toggle{color:white;font-weight:650}
+#toggle:before{content:"";border-left:.64em solid currentColor;border-top:.44em solid transparent;border-bottom:.44em solid transparent}
+#toggle.playing:before{height:.88em;width:.34em;border:0;border-inline:.2em solid}
+#chapters,#comparison{font-size:.91em}
+#chapters span,#compareStatus{font-weight:550;color:#b4c1d2;letter-spacing:.055em;margin:0 1.05em 0 .35em}
+#bar :is(#chapters,#comparison) button{flex:1;position:relative;padding:.22em .61em;min-height:1.96em;color:#d4dce9}
+#bar :is(#chapters,#comparison) button[aria-pressed=true]{color:#ffb586}
+#bar :is(#chapters,#comparison) button[aria-pressed=true]:before{
+  content:"";width:5px;height:5px;background:currentColor;transform:rotate(45deg)}
+#scrub{display:flex;align-items:center;gap:1.06em;padding:.44em .44em;
+  color:#c0ccdd;font:600 .92em var(--digits);font-variant-numeric:tabular-nums}
+#elapsed{color:white}
+#slider{flex:1;width:0;min-width:28px;margin:0;height:1.2em;cursor:pointer;appearance:none;outline-offset:4px;
+  background:linear-gradient(to right,#f3f4fd var(--played,0%),#d6e2f842 var(--played,0%)) center/100% 3px no-repeat}
+#slider::-webkit-slider-thumb{appearance:none;width:7px;height:13px;background:#ffa26b;border:0;border-radius:1px}
+#slider::-moz-range-thumb{width:7px;height:13px;background:#ffa26b;border:0;border-radius:1px}
+#slider:focus-visible{outline:1px solid #ff9860}
+@media(min-width:1020px) and (min-height:580px){
+  #play.cockpit-review #bar{bottom:auto;top:calc(2.45vh + 48px);left:auto;right:clamp(10px,3.1vw,82px);
+    max-width:32.6vw;transform:none;font-size:clamp(12px,1.02vw,17px);padding:.45em .62em}
+  #play.cockpit-review #bar .flex button{padding-inline:.5em}
+}
+@media(max-width:1040px),(max-height:560px){
+  #bar{font-size:12px;max-width:54vw;padding:.3em .48em;bottom:1.75vh}
+  #bar button{padding:.43em .55em;min-height:2em}
+  #bar :is(#chapters,#comparison) button{padding:.24em .4em}
+  #chapters,#comparison{font-size:1em}
+  #scrub{padding:.27em .49em}
+  #play .tools{top:1.4vh;right:2.1vw}
+  #play .tools button{min-width:33px;height:33px;font-size:12px;padding:0 8px}
+  #play .tools svg{width:16px;height:16px}
+  #lockMouse kbd{display:none}
+}
+@media(max-width:739px){
+  #bar{width:96vw;max-width:96vw;bottom:1.45vh}
+  #bar #chapters span{display:none}
+  #compareStatus{flex-basis:100%;margin:0;text-align:center}
+  #play .tools #mapBtn{font-size:0;gap:0}
+  #lockMouse span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #windowStart{bottom:12%;font-size:11px;max-width:53vw;padding:.6em .85em}
+  #notice{top:14vh;font-size:12px}
+}
+@media(max-width:480px),(max-height:470px){
+  #bar{font-size:11.5px;padding:.22em .3em}
+  #bar button{padding:.45em .39em}
+  #bar #chapters span,#bar #chapters button[aria-pressed=true]:before{display:none}
+  #bar #scrub{padding:.14em .34em}
+  #play .tools button{min-width:30px;height:31px;padding:0 6px}
+  #windowStart{max-width:40vw}
+}
+@media(max-height:465px){
+  #notice{top:13.9vh}
+  #bar{bottom:1.2vh}
+}
+@media(max-height:429px) and (max-width:555px){
+  #bar{font-size:11px}
+  #bar #chapters button{min-height:1.68em}
+  #bar #comparison{max-height:6.5em;overflow-y:auto}
+  #bar button{padding-block:.18em;min-height:1.9em}
+}
+#touch{touch-action:none;position:absolute;inset:auto 3.8vw 3.5vh;height:120px;pointer-events:none;
+  --size:clamp(48px,9.4vh,64px);--key:calc(var(--size) + 7px)}
+#touch>*{pointer-events:auto;position:absolute;bottom:0;touch-action:none}
+#pad{width:112px;height:112px;display:grid;place-items:center;border-radius:100%;
+  background:radial-gradient(closest-side,#0e17277d,#1018274f 85%,#0c142592 86%);
+  border:1px solid #e2eaff8c;box-shadow:0 4px 18px #02081960}
+#pad span{width:45px;height:45px;border-radius:100%;background:#f2f6ffba;border:2px solid #0a122577}
+#touch button{border:1px solid #f4f5ff91;border-radius:50%;font-size:13px;color:#fff;
+  background:#0a1324a6;text-shadow:0 1px 5px #060917;width:var(--size);height:var(--size);font-weight:550}
+#touch button:active{background:#fd9058e1;border-color:#ffe7de}
+#touch #tf{right:0;background:#be5627cb;border-color:#ffcc9b;font-weight:700}
+#ta{right:var(--key)}
+#tm{right:0;bottom:var(--key)}
+#tb{right:var(--key);bottom:var(--key)}
+#td{right:calc(var(--key)*2);bottom:calc(var(--key)*.5)}
+@media(max-width:510px){
+  #touch{--size:52px}
+  #pad{width:94px;height:94px}
+}
+@media(max-height:529px){
+  #touch{--size:46px;--key:51px}
+  #pad{width:94px;height:94px}
+  #touch button{font-size:12px}
+}
+@media(pointer:coarse){
+  #bar button,#bar #chapters button,#bar #comparison button{min-height:31px}
+  #slider{height:22px}
+}

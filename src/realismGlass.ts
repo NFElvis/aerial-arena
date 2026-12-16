@@ -15,15 +15,26 @@ type Point=[number,number,number]
 // The large pilot window follows the actual cockpit bow; this is separate
 // from the small glass display pane above the instrument stack.
 export function canopyInteriorGeometry(half:Point[]){
-  const loop=half.concat(half.slice(0,-1).reverse().map(([x,y,z]):Point=>[-x,y,z]))
+  // Close the windshield at the forward sill, behind the instrument
+  // panel. Joining the two side rails directly puts a sheet of glass
+  // between the pilot and the lower displays when looking down.
+  const sill:Point[]=[[0,-.35,-1.21],[.34,-.44,-1.17],[.65,-.635,-1.02],[.752,-.49,-.77]]
+  const right=sill.concat(half)
+  const loop=right.concat(right.slice(1,-1).reverse().map(([x,y,z]):Point=>[-x,y,z]))
   const bow=new T.CatmullRomCurve3(loop.map(p=>new T.Vector3(...p)),true,'centripetal')
   const positions=[0,.04,-1.05],radial=[0],indices:number[]=[]
-  const sides=64,rings=8
+  const sides=loop.length*4,rings=8
   for(let ring=1;ring<=rings;ring++){
     const f=ring/rings
     for(let j=0;j<sides;j++){
       const p=bow.getPoint(j/sides)
-      positions.push(p.x*f,.04+(p.y-.04)*f,-1.05+(p.z+1.05)*f*f)
+      const x=p.x*f,y=.04+(p.y-.04)*f,z=-1.05+(p.z+1.05)*f*f
+      // Bow the lower windshield out along each sightline, leaving
+      // clearance behind the canted screens without moving the arch.
+      const shoulder=T.MathUtils.smoothstep(y/z,.06,.22)
+        *(1-T.MathUtils.smoothstep(Math.abs(x/z),1.08,1.4))
+      const depth=1+shoulder*Math.max(0,.92/-z-1)
+      positions.push(x*depth,y*depth,z*depth)
       radial.push(f)
       const k=1+(ring-1)*sides+j,n=1+(ring-1)*sides+(j+1)%sides
       if(ring===1)indices.push(0,k,n)
@@ -68,8 +79,14 @@ export function makeCanopyGlass(){
         float r=hash(id);
         float fleck=(1.-smoothstep(.045,.32,length(f*vec2(1.85,.62))))*step(.53,r);
         float deposits=wet*edge*(.078+.108*fleck);
-        vec3 color=mix(vec3(.08,.26,.32),vec3(.66,.76,.77),clamp(wet*.70+reflection*5.,0.,.83));
-        gl_FragColor=vec4(color,.004+reflection+deposits);
+        // Faint return from the sill near the edge of the canopy.
+        // The central line of sight always remains clear.
+        vec2 q=vec2(abs(uv.x+.12*look.x),uv.y+.05*look.y);
+        float rail=abs(q.y-.63+.72*(q.x-.55)*(q.x-.55)+.22*(q.x-.55));
+        float bounce=(1.-smoothstep(.003,.027,rail))*smoothstep(.47,.88,q.x)*.077;
+        float glare=reflection+bounce*(1.-shade);
+        vec3 color=mix(vec3(.104,.121,.157),vec3(.82,.83,.87),clamp(wet*.70+glare*7.,0.,.83));
+        gl_FragColor=vec4(color,.005+glare+deposits);
         #include <colorspace_fragment>
       }`
   })

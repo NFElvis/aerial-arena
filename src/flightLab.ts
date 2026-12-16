@@ -9,7 +9,7 @@ const samples=LAB_DATA
 const series=[
   {id:'old',title:'旧版隼影',note:'0.17.0',color:'#b9c4e0',dash:'4 6'},
   {id:'sky',title:'SkyDuel',note:'参考机',color:'#ffac65',dash:''},
-  {id:'arena',title:'新版隼影',note:'0.18.0',color:'#58e1e2',dash:''}
+  {id:'arena',title:'新版隼影',note:'0.18.0',color:'#9dbdff',dash:''}
 ]
 const tasks:[string,string,number,string,string][]=[
   ['pull','平飞拉起',7,'持续拉满 1 秒','对照右侧的机头方向与实际爬升角。机头已经向上，飞机仍会沿原来的方向飞一段。'],

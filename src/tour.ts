@@ -53,6 +53,7 @@ const faults:Record<keyof typeof faultTitles,Component|null>={
   intact:null,leftWing:'port',rightWing:'starboard',powerLoss:'engine',tailLoss:'tail',hullLoss:'hull'
 }
 const routeTitles={...faultTitles,tour:'低空试飞',skim:'超低空',cloud:'穿云试飞',speed:'高速试飞',handling:'操控对照',
+  pedals:'座舱 · 脚蹬联动',
   handoff:'隼影 · 键鼠交接',clock:'隼影 · 下半圈转向',
   tracking:'隼影 · 鼠标试飞',power:'隼影 · 满油门试飞',ridge:'隼影 · 雪峰试飞',bank:'隼影 · 连续转向',survey:'高空俯冲',edge:'高速回场',boundary:'隼影 · 空域边界',loop:'垂直回环'}
 export type FlightRoute=keyof typeof routeTitles
@@ -84,6 +85,8 @@ function itinerary(frames:Match[],route:FlightRoute,chapters:number[]){
     ?[['right','recover','left','cross'],['右转接下拉','拉平','左转接下拉','越过倒飞']]
     :route==='handling'
     ?[['reverse','fine','roll','level','dive'],['反向','微调','翻滚','拉起','右转下压']]
+    :route==='pedals'
+    ?[['start','left','right','return'],['居中','左踏板','右踏板','回中']]
     :route==='speed'
     ?[['run','pull','reverse','roll','climb'],['冲刺','拉起','反向','翻滚','跃升']]
     :route==='cloud'
@@ -478,7 +481,22 @@ function componentTour(route:keyof typeof faults){
   return itinerary(frames,route,[0,2*HZ,5*HZ,8*HZ])
 }
 
+// A short inspection replay using normal player commands. The cockpit
+// reads exactly the same states as a live flight or a saved recording.
+function pedalTour(config:Selection){
+  const s=create(true,92,config)
+  const frames=[clone(s)]
+  for(let tick=0;tick<8*HZ;tick++){
+    const t=tick/HZ
+    const rudder=t<1?0:t<2.5?-1:t<3.5?0:t<5?1:t<5.75?0:t<6.5?-.55:0
+    step(s,[{rudder,bodyAxes:true},{}])
+    frames.push(clone(s))
+  }
+  return itinerary(frames,'pedals',[0,HZ,3.5*HZ,6.5*HZ])
+}
+
 export function flyTour(route:FlightRoute,config:Selection){
+  if(route==='pedals')return pedalTour(config)
   if(route==='boundary')return boundaryTour()
   if(route==='ridge')return ridgeTour()
   if(route==='power')return powerTour()

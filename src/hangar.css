@@ -1,0 +1,283 @@
+/* Common hangar surface. Leave all unoccupied pixels available for orbiting. */
+:root{
+  --hot:#ff8950;--primary:#ff8246;--mist:#bfccd3;--hair:1px solid #d7e8f32b;
+  --sans:"Microsoft YaHei UI","PingFang SC","Noto Sans SC",sans-serif;
+  --digits:"Bahnschrift","Cascadia Mono",Consolas,var(--sans);
+}
+#lobby{--pad:4.6vw;--rail:clamp(288px,24.8vw,480px);--bar:7.3vh;
+  font:500 clamp(14px,min(1.16vw,1.98vh),23px)/1.4 var(--sans);
+  isolation:isolate;background:#151c21;color:#f6f8f9;text-shadow:0 2px 10px #03080f78}
+#hangarPlate{position:absolute;z-index:-1;inset:0;overflow:hidden;background:linear-gradient(125deg,#101a24,#4e5f6a)}
+#parkedJet{position:absolute;opacity:0;touch-action:none;cursor:grab;transition:opacity .3s;transform-origin:bottom left}
+#parkedJet.ready{opacity:1}
+#parkedJet:active{cursor:grabbing}
+/* Shade and type share one composited opacity layer. Neither a new canvas
+   size nor a re-layout of the side rail is needed on pointer down/up. */
+#hangarUI{position:absolute;inset:0;contain:paint;will-change:opacity;pointer-events:none;
+  transition:opacity .22s cubic-bezier(.22,.61,.36,1)}
+#homeUI{background:linear-gradient(90deg,#050b12df,#060e188c 22%,#07101a1f 43%,transparent 65%),
+  linear-gradient(0deg,#050910ad,transparent 25%,transparent 79%,#04111a88)}
+#prep{background:linear-gradient(90deg,#060c13f2 0,#060e19d9 calc(var(--rail) + 1vw),#08131d00 calc(var(--rail) + 17vw)),
+  linear-gradient(0deg,#050c14ee,#050c14b0 13%,transparent 33%,transparent 78%,#09121ca3)}
+#lobby .chrome button,#lobby .prepList{pointer-events:auto}
+#lobby.orbiting #hangarUI{opacity:0;transition:opacity .145s ease-out}
+#lobby.orbiting .chrome *{pointer-events:none}
+#lobby.preparing #homeUI{display:none}
+#lobby button{font-weight:500;text-shadow:inherit;letter-spacing:.04em}
+#lobby button:hover{color:#ffad7c}
+#lobby button:focus-visible{outline:2px solid var(--hot);outline-offset:3px}
+#lobby svg{stroke-width:1.65;width:1.3em;height:1.3em}
+#lobby kbd,#panel kbd{font:500 .86em/1.45 var(--digits);padding:0 .5em;letter-spacing:0;border:1px solid #ffffff87;border-radius:3px}
+#homeUI,#prep{position:absolute;inset:0}
+#lobby :is(header,footer,.prepHead,.prepActions){display:flex;align-items:center;position:absolute;left:var(--pad);right:var(--pad);gap:1.65em;min-height:44px}
+#lobby :is(header,.prepHead){top:var(--bar);transform:translateY(-50%)}
+#lobby :is(footer,.prepActions){bottom:var(--bar);transform:translateY(50%)}
+#lobby header{justify-content:space-between}
+.brand{display:flex;align-items:center;gap:.85em}
+.brand strong{font:italic 900 1em Arial,sans-serif;letter-spacing:.23em}
+#lobby .brand svg{width:2.5em;height:1.85em;color:var(--hot)}
+#lobby nav{gap:1.8em}
+#lobby nav button{padding:0;font-size:1em;filter:none}
+#lobby nav button:hover{background:none}
+.launchMenu{position:absolute;top:49.5%;left:calc(var(--pad) + 1.1vw);transform:translateY(-50%)}
+.launchMenu h1{font-size:clamp(36px,min(3.62vw,6.56vh),86px);font-weight:650;letter-spacing:.072em;line-height:1.2;margin:0 0 6.3vh}
+.launchList{display:flex;align-items:flex-start;flex-flow:column;gap:.24em}
+#lobby .launchList button{
+  position:relative;min-width:9.2em;justify-content:start;height:clamp(36px,6.82vh,88px);
+  font-size:clamp(18px,min(1.61vw,2.88vh),36px);letter-spacing:.115em;color:#d3dce2;outline:none}
+.launchList button:before{content:"";position:absolute;width:1em;height:2px;background:var(--hot);left:-1.46em;opacity:0;transform:scaleX(0);transform-origin:left}
+.launchList button span,.launchList button:before{transition:transform .23s cubic-bezier(.25,.75,.15,1),opacity .2s;transform-origin:left center}
+#lobby .launchList button[aria-current]{color:#fff;font-weight:650}
+.launchList button[aria-current] span{transform:translateX(.25em) scale(1.11)}
+.launchList button[aria-current]:before{opacity:1;transform:translateX(.23em)}
+#lobby footer button,#lobby .prepActions button{min-height:42px}
+.flightPlan{display:flex;align-items:center;gap:2em;margin-left:auto}
+.flightPlan button+button{position:relative}
+.flightPlan button+button:before{content:"";position:absolute;width:1px;height:1em;background:#fff5;left:-1em}
+#lobby #fleetPick{font-family:var(--digits);word-spacing:.18em}
+.orbitTools,#viewHelp{position:absolute;right:var(--pad);bottom:13.6vh;display:flex;align-items:center;gap:1.15em;height:38px;color:#e1e8ed}
+.orbitTools{z-index:2}
+#lobby .orbitTools button{height:100%;font-size:.94em}
+#lobby .orbitTools svg{width:1.48em;height:1.48em}
+#lobby #homeCamera{padding:0 .1em;min-width:28px}
+#viewHelp{right:calc(var(--pad) + 10.8em);font-size:.91em;letter-spacing:.04em;color:#c1cdd6}
+#lobby.preparing :is(.orbitTools,#viewHelp){top:calc(var(--bar) - 19px);bottom:auto}
+#lobby.noPreview .orbitTools{display:none}
+#lobby.noPreview #viewHelp{display:flex;right:var(--pad)}
+
+/* One editor serves the lobby and both seats. */
+.prepHead h2{margin:0;font-size:1.32em;letter-spacing:.08em;font-weight:600}
+#leavePrep svg{transform:rotate(180deg);width:1em}
+#lobby #leavePrep{height:40px;gap:.45em}
+#leavePrep:after{content:"";height:1em;width:1px;background:#ffffff4d;margin-left:1em}
+#lobby #copyKit{font-size:.92em;color:#ffb791}
+.prepList{position:absolute;left:var(--pad);top:15%;bottom:15.4%;width:var(--rail);
+  display:flex;flex-direction:column;overflow:auto;scrollbar-width:thin;scrollbar-color:#b3c2d344 transparent}
+.prepList button:focus-visible{outline-offset:-2px!important}
+.prepTabs,.settingTabs{display:flex;align-items:stretch;border-bottom:var(--hair)}
+.prepTabs button,.settingTabs button{flex:1;color:#bcc7cf;border-bottom:2px solid transparent;min-height:clamp(38px,5.45vh,70px);font-size:1.05em}
+.prepTabs [aria-pressed=true],.settingTabs [aria-pressed=true]{color:#fff;border-color:var(--hot);font-weight:650!important}
+#prepChoices,#compareSheet{margin:1.75vh 0 1.4vh}
+#prepChoices{display:flex;flex-direction:column;min-height:112px;flex:0 1 auto;overflow:auto;scrollbar-width:thin;scrollbar-color:#b3c2d34d transparent}
+#lobby #prepChoices button,#lobby #fleetRows button{position:relative;width:100%;flex:none;border-left:3px solid transparent;padding:0 .8em;gap:.81em;justify-content:start;text-align:left;color:#d3dce2;height:clamp(39px,6.55vh,85px)}
+#lobby #prepChoices button:hover,#lobby #fleetRows button:hover{background-color:#e1f1ff14;color:white}
+#lobby :is(#prepChoices,#fleetRows) button[aria-pressed=true]{
+  background:linear-gradient(90deg,#ff834c33,#fa904205);border-left-color:var(--hot);color:white}
+#lobby #prepChoices svg{width:2.15em;height:2.15em;fill:currentColor;stroke:none}
+#prepChoices b{display:flex;align-items:center;gap:.78em;font-size:1.09em;letter-spacing:.07em;font-weight:600}
+#prepChoices b span,#prepChoices i{color:#9cabb6;font:500 .92em var(--digits);letter-spacing:.025em}
+#prepChoices [aria-pressed=true] :is(svg,i,b span){color:var(--hot)}
+#prepChoices small{margin-left:auto;color:#b5c4cf;font-size:.89em;letter-spacing:.03em}
+#lobby #prep:not([data-category=jet]) #prepChoices button{height:clamp(35px,5.65vh,68px);gap:1.35em}
+#prepChoices i{font-size:.96em}
+#performance,#gearStats{border-top:var(--hair);padding-top:1.15vh}
+.perfHead,.sheetTail,.prepOptions{display:flex;align-items:center;justify-content:space-between;color:#adbdc7;font-size:.9em}
+#lobby :is(#compareFleet,#saveChart){min-height:2.3em;color:#ffb387}
+#lobby :is(#compareFleet,#saveChart):hover{color:white}
+#lobby #compareFleet{gap:.26em}
+#lobby #compareFleet svg{width:.92em;height:.92em}
+#lobby #compareFleet[aria-expanded=true] svg{transform:rotate(180deg);order:-1}
+#perfRows{display:grid;gap:.6vh;margin-top:.7vh;font-size:.9em}
+#perfRows>div{display:grid;grid-template-columns:4.5em 1fr 3em 3em 3em;align-items:center;gap:.36em;min-height:1.6em}
+#perfRows span{color:#cbd5dd}
+#perfRows i{display:block;height:3px;background:#c4daef30;position:relative}
+#perfRows em{display:block;height:100%;background:#dce6eb;transform-origin:left;transition:transform .24s}
+#perfRows s{position:absolute;height:9px;width:2px;background:var(--hot);top:-3px;transition:left .24s}
+#perfRows strong,#perfRows b,#gearStats b{font:500 1.12em var(--digits);text-align:right;font-variant-numeric:tabular-nums}
+#perfRows small{color:#aabac4;font-size:.9em;white-space:nowrap}
+#perfRows b{font-size:1em;color:#a5b7c4}
+#perfRows b.rise{color:#aac9ff}
+#perfRows b.fall{color:#ff9c72}
+#perfRows.solo :is(b,s){visibility:hidden}
+#gearStats{display:grid;grid-auto-flow:column;gap:.5em;margin-top:auto}
+#gearStats div{display:grid;gap:.5em}
+#gearStats span{font-size:.9em;color:var(--mist)}
+#gearStats b{text-align:left;font-size:1.08em}
+.sheetHead,#lobby #fleetRows button{display:grid;grid-template-columns:1.15fr repeat(4,1fr);gap:0;border-left:3px solid transparent;text-align:right;font-size:.97em}
+.sheetHead{padding:.25em .16em .53em;color:var(--mist);font-size:.89em}
+.sheetHead small{display:block;color:#96aab7;font-family:var(--digits)}
+#lobby #fleetRows button{gap:0;padding:0 .16em;text-align:right;height:clamp(29px,4.83vh,60px);font-family:var(--digits)}
+.sheetHead span:first-child,#fleetRows span:first-child{text-align:left;padding-left:.48em}
+#fleetRows .peak{color:#ffb68b}
+#fleetRows .equipped span:first-child:after{content:"";display:inline-block;vertical-align:middle;
+  width:.38em;height:.38em;border:1px solid currentColor;transform:rotate(45deg);margin:-.14em 0 0 .64em}
+.sheetTail{margin-top:.18em}
+#lobby .prepOptions button{min-height:36px}
+.prepOptions{margin-top:auto;padding-top:1.15vh;gap:1.55em;justify-content:start}
+.prepCaption{position:absolute;left:calc(var(--pad) + var(--rail) + 5.5vw);right:var(--pad);bottom:15.8%}
+.prepCaption>div,.prepActions{display:flex;align-items:center;gap:1.1em}
+#prepTitle{font-weight:600;font-size:clamp(24px,min(2.38vw,4.25vh),55px);letter-spacing:.09em;line-height:1.25}
+#prepType,#prepLoad{color:#c9d4dc;font-size:.94em;word-spacing:.16em}
+#prepNote{color:#e1e8ee;margin:.46em 0 0;letter-spacing:.03em;line-height:1.55;font-size:1em}
+#lobby .prepActions{gap:1.95em}
+#prepLoad{margin-left:auto}
+#lobby #savePrep,#panel .orange{background:var(--primary);color:#171819;border:0;font-weight:650;text-shadow:none;border-radius:3px}
+#lobby #savePrep,#useMap{gap:1.55em;padding:0 1.54em;min-height:clamp(44px,6.35vh,74px)}
+#lobby #savePrep:hover,#panel .orange:hover{background:#ff9f6e;color:#15181b}
+#lobby #savePrep kbd,#useMap kbd{border-color:#24180e72}
+@media(max-width:1030px){
+  #lobby{--pad:3.65vw;--rail:clamp(253px,29.5vw,295px)}
+  #lobby .prepActions{gap:1.27em}
+  #viewHelp{display:none}
+  #prepLoad{font-size:.86em}
+  .prepCaption{left:calc(var(--rail) + 8vw)}
+  #lobby #prepChoices button{padding-inline:.5em}
+}
+@media(max-height:660px) and (min-aspect-ratio:11/10){
+  #lobby{font-size:13px}
+  #lobby #prepChoices button{height:6.2vh;min-height:30px}
+  #lobby #prep:not([data-category=jet]) #prepChoices button{height:5.2vh;min-height:30px}
+  #lobby #prepChoices svg{height:1.8em}
+  #prepChoices,#compareSheet{margin:1.1vh 0}
+  #perfRows{gap:0;margin-top:.18em}
+  #performance,#gearStats{padding-top:.5vh}
+  .prepOptions{padding-top:0}
+  #lobby .prepTabs button{min-height:31px}
+  #lobby .prepOptions button{min-height:29px}
+  #lobby #savePrep{min-height:35px}
+  #lobby #fleetRows button{height:4.38vh;min-height:24px}
+  .sheetHead{padding-bottom:.25em}
+}
+@media(max-height:530px) and (min-aspect-ratio:11/10){
+  #lobby{--bar:8.1vh;--pad:3.8vw;--rail:clamp(230px,31vw,280px)}
+  #lobby .launchList button{height:7vh;min-height:27px;font-size:16px}
+  .launchMenu h1{font-size:7.1vh;margin-bottom:4vh}
+  #lobby footer button{min-height:30px}
+  #lobby .prepHead{gap:.9em}
+  .prepHead h2{font-size:1.15em}
+  #prepLoad,#viewHelp,#prepType{display:none}
+  #lobby #savePrep{margin-left:auto}
+  #lobby .prepList{top:14.4%;bottom:15%;display:flex}
+  #lobby .prepList #prepChoices{flex:1;min-height:76px;margin:.46vh 0}
+  #lobby .prepList :is(.prepTabs,#performance,.prepOptions,#gearStats){flex:none}
+  #lobby .prepList #compareSheet{overflow:auto;min-height:84px}
+  #lobby #prepChoices button{font-size:12px}
+  #lobby .prepTabs button{min-height:26px}
+  .prepOptions{position:fixed;left:55%;bottom:var(--bar);transform:translate(-50%,50%);gap:1em}
+  #lobby .prepOptions button{min-height:34px}
+  #performance{padding:0}
+  .perfHead{min-height:22px}
+  #lobby #compareFleet{min-height:23px}
+  #lobby #perfRows{gap:0;margin-top:0}
+  #lobby #perfRows>div{min-height:1.36em}
+  #lobby .comparing #perfRows{display:none}
+  #lobby #compareSheet{margin-bottom:.35vh}
+  #lobby #prepChoices button{height:20%;min-height:25px}
+  .prepCaption{bottom:16.7%}
+  #prepTitle{font-size:19px}
+  #prepNote{font-size:12px;margin-top:.17em}
+  .prepOptions,.perfHead{min-height:23px}
+  #perfRows>div{min-height:1.48em}
+  #lobby .prepActions{gap:1em}
+  #lobby #prepChoices b{font-size:1em}
+  #lobby #prepChoices small{font-size:.85em}
+  .orbitTools{bottom:14%}
+}
+@media(max-aspect-ratio:11/10){
+  #lobby{--pad:5vw;--bar:5.7vh;font-size:clamp(13px,2vw,19px)}
+  #homeUI{background:linear-gradient(0deg,#060c15ee 0,#060c15be 42%,transparent 61%,transparent 80%,#08101bc4)}
+  #prep{background:linear-gradient(0deg,#050c14fa 0,#081420e8 45%,#0715259d 51%,transparent 65%,transparent 80%,#060f18ac)}
+  #lobby .launchMenu{top:49%;left:9vw;transform:none}
+  .launchMenu h1{font-size:clamp(29px,min(6vw,4.8vh),60px);margin-bottom:2.15vh}
+  #lobby .launchList button{font-size:clamp(16px,min(3.4vw,2.46vh),29px);height:5.45vh;min-height:28px}
+  #lobby .launchList{gap:.15em}
+  #lobby nav{gap:1.4em}
+  #lobby nav button{min-width:30px}
+  #lobby .orbitTools{top:49%;bottom:auto}
+  .flightPlan{gap:1.4em}
+  .flightPlan button+button:before{left:-.7em}
+  #lobby footer{gap:1.2em}
+  #confirmMenu,#viewHelp{display:none}
+  #lobby.preparing .orbitTools{top:calc(var(--bar) - 19px)}
+  .prepList{display:grid;grid-template-columns:46fr 54fr;grid-template-rows:auto minmax(0,1fr);
+    top:54%;bottom:11%;width:auto;right:var(--pad);gap:.55vh 4vw;overflow:visible}
+  .prepTabs{grid-column:1/-1}
+  .prepTabs button{min-height:4.65vh}
+  #prepChoices,#compareSheet{margin:.6vh 0 0;grid-area:2/1;min-height:0}
+  #lobby #prepChoices button,#lobby #prep:not([data-category=jet]) #prepChoices button{height:5.45vh;min-height:32px;gap:.65em}
+  #performance,#gearStats{grid-area:2/2;align-self:center;border:0;padding:0 0 3.3vh}
+  #gearStats{grid-template-columns:1fr 1fr;grid-auto-flow:row;margin:0;gap:1.6vh 1em}
+  #perfRows{gap:.94vh;font-size:.94em}
+  .prepOptions{grid-area:2/2;align-self:end;padding-top:0;justify-content:space-between;gap:0}
+  #lobby .prepOptions button{min-height:3.55vh}
+  .prepCaption{left:var(--pad);bottom:46.7%}
+  #prepNote{font-size:.95em;line-height:1.5;margin:.2em 0}
+  #prepType{font-size:.9em}
+  #prepTitle{font-size:1.68em}
+  #prepLoad{display:none}
+  #lobby #savePrep{margin-left:auto;min-height:40px}
+  .comparing .prepList{grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr) auto}
+  .comparing #perfRows,.comparing #baseline{display:none}
+  .comparing .prepOptions{grid-area:3/1;justify-content:start;gap:1.25em;justify-self:start}
+  .comparing #performance{grid-area:3/1;padding:0}
+  .comparing .perfHead{justify-content:end}
+  #lobby #fleetRows button{height:3.55vh;min-height:22px}
+  #compareSheet{overflow:auto;scrollbar-width:thin}
+  .sheetHead{padding-bottom:.15em}
+  .sheetHead small{display:inline;margin-left:.34em}
+  #lobby #copyKit{position:absolute;top:100%;left:0}
+}
+@media(max-width:520px) and (min-aspect-ratio:11/10){
+  #lobby .prepOptions{position:static;transform:none}
+  #lobby #inspectModel svg{display:none}
+}
+@media(max-width:690px){
+  #lobby nav button span,#lobby #savePrep kbd,#prepChoices small{display:none}
+  #lobby .prepActions{gap:1.3em}
+  #lobby .prepHead{gap:.68em}
+  #lobby #leavePrep:after{margin-left:.35em}
+  #lobby .prepHead h2{font-size:1.15em}
+  #lobby #savePrep{padding-inline:1.3em}
+  #lobby .brand strong{font-size:.96em}
+  #lobby .orbitTools{gap:.52em}
+  #lobby .prepTabs button{min-height:32px}
+  #lobby #prepChoices b{gap:.45em;font-size:1em}
+  #prepChoices b span{font-size:.86em}
+  #perfRows>div,#perfRows.solo>div{grid-template-columns:4.2em 1fr auto 2.5em;gap:.33em}
+  #perfRows i{grid-column:1/-1;grid-row:2;height:2px}
+  #perfRows s{height:6px;top:-2px}
+  #perfRows>div{font-size:.91em}
+  .prepOptions{font-size:.88em}
+  .sheetTail,.perfHead{font-size:.94em}
+  #perfRows{gap:.82vh}
+}
+@media(max-width:490px){
+  #lobby .brand{gap:.6em}
+  #lobby .brand svg{width:2.15em}
+  #lobby nav{gap:.95em}
+  #lobby .prepList{grid-template-columns:44fr 56fr;column-gap:3vw}
+  #lobby .comparing .prepList{grid-template-columns:100%}
+  #lobby .prepActions,#lobby footer{gap:.94em}
+  #lobby .prepActions button{gap:.3em}
+  #lobby #prepChoices button{gap:.38em;padding-inline:.43em}
+  #lobby #prepChoices svg{width:1.96em}
+  #prepChoices b span{display:none}
+  #lobby #copyKit{top:100%;font-size:.85em}
+  #lobby #tour{gap:.32em}
+  #lobby #last{font-size:.92em;gap:.33em}
+  #lobby .orbitTools{top:54%}
+  #lobby:not(.preparing) #homeCamera{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  #lobby *:not(#hangarUI),#lobby :before,#lobby :after{transition:none!important;animation:none!important}
+}

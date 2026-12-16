@@ -61,19 +61,19 @@ export function drawLead(g:CanvasRenderingContext2D,cue:Cue,small:boolean){
     g.setLineDash([2.5,4]);g.beginPath()
     g.moveTo(dx*(size+5)/gap,dy*(size+5)/gap)
     g.lineTo(dx*(1-15/gap),dy*(1-15/gap))
-    g.strokeStyle='#031e2db3';g.lineWidth=3;g.stroke()
-    g.strokeStyle='#92ffe1ed';g.lineWidth=1.4;g.stroke()
+    g.strokeStyle='#0a1322bf';g.lineWidth=3;g.stroke()
+    g.strokeStyle='#ffdeb0ed';g.lineWidth=1.4;g.stroke()
     g.setLineDash([])
   }
   g.beginPath()
   for(const sx of [-1,1])for(const sy of [-1,1]){
     g.moveTo(sx*size*.42,sy*size);g.lineTo(sx*size,sy*size);g.lineTo(sx*size,sy*size*.42)
   }
-  g.strokeStyle='#002b2fde';g.lineWidth=4.2;g.stroke()
-  g.strokeStyle='#74ffcb';g.lineWidth=2.1;g.stroke()
+  g.strokeStyle='#1b1730de';g.lineWidth=4.2;g.stroke()
+  g.strokeStyle='#ffd17d';g.lineWidth=2.1;g.stroke()
   for(const p of cue.pair??[mark]){
     g.beginPath();g.arc(p.x-mark.x,p.y-mark.y,cue.pair?2.8:2,0,Math.PI*2)
-    g.fillStyle='#adffe0';g.fill();g.strokeStyle='#003638';g.lineWidth=1;g.stroke()
+    g.fillStyle='#fff4d6';g.fill();g.strokeStyle='#241c2b';g.lineWidth=1;g.stroke()
   }
   g.restore()
 }

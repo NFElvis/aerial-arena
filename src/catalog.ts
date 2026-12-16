@@ -8,7 +8,7 @@ export const arenas={
   fjord:{name:'霜脊峡湾',tag:'极光 · 雪峰',note:'两列积雪山脊之间是一道深蓝海湾，冰雪覆盖了高处的山口。',alt:890},
   city:{name:'暮湾新城',tag:'蓝调 · 都市',note:'沿灯火通明的港湾进入城心。大楼有碰撞，留意楼顶的红灯。',alt:590},
   caldera:{name:'熔火环礁',tag:'晚霞 · 火山',note:'绕过喷烟的火山口，穿越断开的环形山与黑沙海岸。',alt:890},
-  pillars:{name:'天柱峰林',tag:'晨雾 · 双谷',note:'中央石峰遮挡视线。西谷沿溪蜿蜒，东谷较宽，也可爬升越岭。小地图橙色标出接近或超过当前高度的山体。',alt:695}
+  pillars:{name:'天柱峰林',tag:'晨雾 · 双谷',note:'中央石峰遮挡视线。西谷沿溪蜿蜒，东谷较宽，也可爬升越岭。雷达上橙色区域是接近或高于当前高度的山体。',alt:695}
 }
 export const guns={
   classic:{name:'猎隼',tag:'标准机炮',note:'稳定连射，无额外操作，不积热。',clip:90,reload:126,beat:4,damage:2,range:1160,tint:0xffdf89,tone:158},
