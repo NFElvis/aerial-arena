@@ -157,10 +157,11 @@ export function missileEvasion(o:Observation,skill:Pilot):{plan:EvasionPlan,flar
   const pull=ace?1:.72
   const boost=ace&&a.speed<182&&a.boost>15
 
-  // Coordinate flare with active break maneuver (never waste flare in straight flight).
+  // The pilots still pair a flare with a turn even when a tap would suffice.
   const flareMin=260
   const flareMax=threat==='horizon'?1180:ace?(threat==='comet'?760:880):900
-  const hunterFlareOk=ace||(threat==='horizon'&&o.time<20)||Math.cos(o.time*.95+a.style*3)>.2
+  // Spend the first decoy readily, then follow the normal conservation rule.
+  const hunterFlareOk=ace||(threat==='horizon'&&a.flares===MAX_DECOYS)||Math.cos(o.time*.95+a.style*3)>.2
   const flare=hunterFlareOk&&a.flares>0&&a.flareCD===0&&d>=flareMin&&d<=flareMax&&maneuver>=(ace?.52:.54)
 
   return {

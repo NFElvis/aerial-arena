@@ -1,7 +1,7 @@
 // Arcade pieces move in fixed game ticks. No camera, frame rate or display
 // magnification participates in the world-space contact tests.
 import {Euler,Quaternion,Vector3} from 'three'
-import {NOVA_SPLASH,TWIN_BONUS,guns,missiles,type Arena} from './catalog.ts'
+import {HORIZON_FAR,HORIZON_FAR_DAMAGE,NOVA_SPLASH,TWIN_BONUS,guns,missiles,type Arena} from './catalog.ts'
 import {ends,noses,sectionAt,tails,wings,fins,ravenForeplane} from './planform.ts'
 import {jetIds,type Airframe} from './fleet.ts'
 import {ground,obstacle} from './terrain.ts'
@@ -12,7 +12,7 @@ type Point={x:number,y:number,z:number}
 type Part='body'|'wing'|'tail'
 export type Piece=Point & {
   id:number,owner:Slot,kind:'bolt'|'chaser',lane:number,born:number,
-  dx:number,dy:number,dz:number,remaining:number,pace:number,power:number,order?:number,lured:boolean,closest:number,steered:boolean
+  dx:number,dy:number,dz:number,remaining:number,pace:number,power:number,order?:number,pulse?:number,longShot?:boolean,lured:boolean,closest:number,steered:boolean
 }
 export type Contact=Point & {
   id:number,owner:Slot,kind:Piece['kind'],surface:Part|'ground'|'water'|'building',
@@ -155,12 +155,15 @@ export function spawnPiece(s:Match,owner:Slot,lane:number){
     remaining:bolt?guns[a.gun].range:missiles[a.missile].flight,
     pace:bolt?travel[a.gun]:carrierPace,lured:false,closest:50000,steered:false
   }
+  if(bolt&&a.gun==='laser')piece.pulse=a.shots
   if(bolt&&a.gun==='burst'){
     piece.order=a.shots
     a.chainPending+='?'
   }
   if(!bolt){
     const d=p.distanceTo(point(b))
+    // Lock in the game tier at launch, independent of who controls either seat.
+    if(a.realistic&&a.missile==='horizon'&&point(a).distanceTo(point(b))>HORIZON_FAR)piece.longShot=true
     piece.closest=d
     a.nearest=a.nearest<0?d:Math.min(a.nearest,d)
   }
@@ -183,17 +186,20 @@ function nextPoint(s:Match,item:Piece,from:Vector3){
   // direction do not cancel or skip a collision.
   if(Math.abs(b.lift)+Math.abs(b.rudder)+(b.manual?0:Math.abs(b.turn))>.001)item.steered=true
   const ease=arcade?ramp((age-16)/10):Math.min(1,Math.max(0,(age-16)/20))
-  if(ease>0){
+  // A fresh decoy breaks a distant Horizon's tracking even in level flight.
+  // After the pulse it coasts. Actual contacts still count, including late taps.
+  if(item.longShot&&b.flareAge===0)item.lured=true
+  const broken=item.longShot&&item.lured
+  if(ease>0&&!(broken&&b.flareAge>=decoySpan)){
     const next=point(b).sub(from).normalize()
-    // Flares only break lock reliably when combined with an evasive maneuver.
-    // Flying straight while dropping flares causes only a brief seeker waver.
+    // Ordinary shots still require a maneuver for a strong response.
     const pulse=b.flareAge<decoySpan
     let decoyPull=false
     if(pulse){
       const evade=arcade
         ?Math.min(1,Math.max(b.load,Math.abs(b.normalG-1)/2.8))
         :Math.min(1,Math.max(b.load,Math.hypot(b.turn,b.lift)))
-      if(evade>=.45){
+      if(broken||evade>=.45){
         item.lured=true
         decoyPull=true
         const side=new V(item.lane%2?1:-1,.74,0).applyQuaternion(frameOf(b)).normalize()
@@ -243,6 +249,8 @@ export function advancePieces(s:Match,before:Pose[]){
   let kept=0
   for(const item of s.projectiles){
     const i=item.owner,j=1-i,a=s.p[i],b=s.p[j]
+    // Samples share one hit budget, even with several pulses in flight.
+    if(item.pulse!==undefined&&item.pulse<=a.laserHit)continue
     const bolt=item.kind==='bolt'
     const from=point(item),to=nextPoint(s,item,from)
     const distance=to.distanceTo(point(b))
@@ -283,12 +291,13 @@ export function advancePieces(s:Match,before:Pose[]){
     if(item.order!==undefined)finishChain(a,item.order,touched)
     if(touched){
       const m=missiles[a.missile]
-      const points=bolt?item.power:splash?NOVA_SPLASH:m.damage/m.cost
+      const points=bolt?item.power:splash?NOVA_SPLASH:item.longShot?HORIZON_FAR_DAMAGE:m.damage/m.cost
       const part=hull!.hit!
       const group=part==='wing'?(hull!.side<0?'port':'starboard'):
         part==='body'&&b.realistic&&!splash&&hull!.powerBay?'engine':part
       losses[j][group]+=points
       if(bolt){
+        if(item.pulse!==undefined)a.laserHit=item.pulse
         a.tagged=true;a.hits++;losses[j].gun+=points
         continue
       }

@@ -1,8 +1,9 @@
 // Deterministic four-gun range bench: tail-chase 400 / 700 / 1000 m against
 // 1 / 3 / 6 G sustained target turns, comparing HUD lead tracking (previewFrame)
-// and Ace AI (bot ace) over a 2.0-second burst. Reports hit rate and 2s damage.
+// and Ace AI with or without fine pointing limits over a 2.0-second burst. Reports hit rate and 2s damage.
 // Usage (repo root):
-//   node tools/gun-range.mjs [--mode=all|lead|bot] [--guns=classic,stream,heavy,laser]
+//   node tools/gun-range.mjs [--mode=all|lead|bot|human|steady|loose] [--guns=classic,stream,heavy,laser]
+import {gunAim,aimModes,phases} from './gun-aim.mjs'
 import {parseArgs} from 'node:util'
 import {create,step,sense,bot,relative,clamp,HZ,BRAIN} from '../src/core.ts'
 import {trimStart,aimRequest} from '../src/aero.ts'
@@ -16,7 +17,8 @@ const {values:o}=parseArgs({options:{
 }})
 const selectedGuns=o.guns.split(',')
 for(const id of selectedGuns)if(!Object.hasOwn(guns,id))throw Error('Unknown gun '+id)
-const modes=o.mode==='all'?['lead','bot']:[o.mode]
+const modes=o.mode==='all'?['lead','bot','human']:[o.mode]
+for(const mode of modes)if(!['lead',...aimModes].includes(mode))throw Error('Unknown mode '+mode)
 
 const profiles=[
   {name:'直飞(1G)',targetCmd:()=>({thrust:0})},
@@ -24,7 +26,8 @@ const profiles=[
   {name:'6G转弯',targetCmd:()=>({right:0.78,up:0.08,thrust:1.0,boost:true})},
 ]
 
-function runCase(gunId,dist,profile,mode){
+function runCase(gunId,dist,profile,mode,phase){
+  const aim=mode==='lead'?null:gunAim(mode,phase)
   const s=create(false,41,{
     physics:'realistic',map:'coast',
     blue:{jet:'falcon',gun:gunId,missile:'standard'},
@@ -47,7 +50,7 @@ function runCase(gunId,dist,profile,mode){
       sCmd={...req,thrust:0.4,fire:true}
     }else{
       if(t%BRAIN===0){
-        const raw=bot(sense(s,0),'ace')
+        const obs=sense(s,0),raw=aim(obs,bot(obs,'ace'))
         botCmd={...raw,missile:false,flare:false}
       }
       sCmd={...botCmd,fire:true}
@@ -57,22 +60,31 @@ function runCase(gunId,dist,profile,mode){
   for(let t=0;t<80&&s.projectiles.length;t++){
     step(s,[{thrust:0},profile.targetCmd(burstTicks+t)])
   }
-  const hits=a.hits,shots=a.shots,dmg=+(100-b.life).toFixed(1)
-  return {shots,hits,hitRate:+(100*hits/Math.max(1,shots)).toFixed(1),dmg}
+  return {shots:a.shots,hits:a.hits,dmg:100-b.life}
 }
 
 for(const mode of modes){
-  console.log(`\n================ 瞄准模式: ${mode==='lead'?'预瞄跟随 (previewFrame)':'电脑夜枭 (bot ace)'} ================`)
+  const n=mode==='lead'||mode==='bot'?1:phases
+  const name=mode==='lead'?'预瞄跟随 (previewFrame)':mode==='bot'?'电脑夜枭 (bot ace)':`类人 ${mode} · ${n} 相位合计命中/发射，伤害取均值`
+  console.log(`\n================ 瞄准模式: ${name} ================`)
   for(const gunId of selectedGuns){
     const g=guns[gunId]
     console.log(`\n【${g.name} ${gunId}】 伤=${g.damage} 间隔=${g.beat} 弹速=${travel[gunId]} 弹匣=${g.clip} 装填=${g.reload} 射程=${g.range}m`)
-    console.log('  距离    直飞(1G)              3G转弯                6G转弯')
+    console.log('  距离    直飞(1G)                 3G转弯                   6G转弯')
+    let total=0,turns=0
     for(const dist of [400,700,1000]){
-      const cells=profiles.map(p=>{
-        const r=runCase(gunId,dist,p,mode)
-        return `${String(r.hits).padStart(2)}/${String(r.shots).padEnd(2)} ${String(r.hitRate+'%').padStart(6)} ${String(r.dmg+'伤').padStart(5)}`
+      const cells=profiles.map((p,i)=>{
+        let hits=0,shots=0,dmg=0
+        for(let phase=0;phase<n;phase++){
+          const r=runCase(gunId,dist,p,mode,phase)
+          hits+=r.hits;shots+=r.shots;dmg+=r.dmg
+        }
+        total+=dmg
+        if(i)turns+=dmg
+        return `${String(hits).padStart(3)}/${String(shots).padEnd(3)} ${(100*hits/shots).toFixed(1).padStart(5)}% ${(dmg/n).toFixed(1).padStart(5)}伤`
       })
       console.log(`  ${String(dist+'m').padEnd(6)}  ${cells.join('  |  ')}`)
     }
+    console.log(`  平均伤害 ${(total/(9*n)).toFixed(2)} · 转弯靶 ${(turns/(6*n)).toFixed(2)}`)
   }
 }

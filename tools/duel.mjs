@@ -1,3 +1,4 @@
+import {gunAim,aimModes,phases} from './gun-aim.mjs'
 import {readFile} from 'node:fs/promises'
 import {bot,sense,step,create,skyDist,HZ,BRAIN} from '../src/core.ts'
 import {jetIds} from '../src/fleet.ts'
@@ -5,7 +6,7 @@ import {compile} from '../src/brain.ts'
 import {arenaIds,gunIds,missileIds,fromLink} from '../src/catalog.ts'
 const [a='examples/pilot.js',b='hunter',count='12',...flags]=process.argv.slice(2)
 const settings=new URLSearchParams()
-const supported={map:arenaIds,jet:jetIds,red_jet:jetIds,gun:gunIds,missile:missileIds,red_gun:gunIds,red_missile:missileIds,physics:['realistic','classic']}
+const supported={aim:aimModes,map:arenaIds,jet:jetIds,red_jet:jetIds,gun:gunIds,missile:missileIds,red_gun:gunIds,red_missile:missileIds,physics:['realistic','classic']}
 for(const flag of flags){
   const [key,value]=flag.replace(/^--/,'').split('=')
   if(!Object.hasOwn(supported,key)||!supported[key].includes(value))throw Error('地图、机型或挂载选项无效 '+flag)
@@ -34,6 +35,8 @@ function statOf(id){
 statOf(setup.blue.missile)
 statOf(setup.red.missile)
 const players=await Promise.all([a,b].map(load))
+const aimMode=settings.get('aim')
+const gunStats=aimMode?[0,1].map(()=>({shots:0,hits:0,dmg:0,blank:0})):undefined
 let total=0
 for(let j=0;j<n;j++){
  // Alternate starting positions, keeping each kit attached to its program.
@@ -41,11 +44,22 @@ for(let j=0;j<n;j++){
  const s=create(false,Math.floor(j/2),config),p=await Promise.all(players.map(f=>f()))
  if(j%2)p.reverse()
  const inFlight=new Map()
+ const aim=aimMode&&[0,1].map(i=>gunAim(aimMode,(s.seed+i*phases/2)%phases))
+ const life=[100,100],hits=[0,0],rockets=[0,0]
  try{
    let actions
    while(s.winner===null){
-     if(s.tick%BRAIN===0)actions=p.map((brain,i)=>brain.tick(sense(s,i)))
+     if(s.tick%BRAIN===0)actions=p.map((brain,i)=>{
+       const obs=sense(s,i),cmd=brain.tick(obs)
+       return aim?aim[i](obs,cmd):cmd
+     })
      step(s,actions)
+     // As in lethality.mjs, credit simultaneous damage to the missile.
+     if(gunStats)for(let i=0;i<2;i++){
+       const a=s.p[i],remaining=s.p[1-i].life
+       if(a.hits>hits[i]&&a.rocketHits===rockets[i])gunStats[i^(j%2)].dmg+=life[1-i]-remaining
+       life[1-i]=remaining;hits[i]=a.hits;rockets[i]=a.rocketHits
+     }
      const alive=new Set()
      for(const item of s.projectiles){
        if(item.kind!=='chaser')continue
@@ -86,6 +100,11 @@ for(let j=0;j<n;j++){
      st.inFlightAtEnd++
    }
  }finally{p.forEach(x=>x.dispose())}
+ if(gunStats)for(let i=0;i<2;i++){
+   const g=gunStats[i^(j%2)],a=s.p[i]
+   g.shots+=a.shots;g.hits+=a.hits
+   if(!a.hits)g.blank++
+ }
  total+=s.tick
  wins[s.winner===2?2:(s.winner^(j%2))]++
  if(s.p[0].crashed)crashes[j%2]++
@@ -106,4 +125,4 @@ for(const id of missileIds){
     meanHitDistance:st.hits?+(st.hitDistSum/st.hits).toFixed(1):0
   }
 }
-console.log(JSON.stringify({players:[a,b],physics:setup.physics??'classic',setup,rounds:n,wins:wins.slice(0,2),draws:wins[2],crashes,timeouts,meanTimeSeconds:+(total/HZ/n).toFixed(2),missileStats},null,2))
+console.log(JSON.stringify({players:[a,b],physics:setup.physics??'classic',setup,rounds:n,wins:wins.slice(0,2),draws:wins[2],crashes,timeouts,meanTimeSeconds:+(total/HZ/n).toFixed(2),missileStats,gunStats},null,2))

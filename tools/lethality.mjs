@@ -57,19 +57,22 @@ await Promise.all(Array.from({length:Math.max(1,availableParallelism()-2)},async
     const {stdout}=await run(process.execPath,cmdArgs,{maxBuffer:1<<26,cwd:repo})
     for(const g of JSON.parse(stdout))res.push({job:j,...g})}
 }))
+res.sort((a,b)=>jobs.indexOf(a.job)-jobs.indexOf(b.job))
 if(outFile)writeFileSync(outFile,JSON.stringify(res))
 const by={}
 for(const g of res){const k=g.job.split(',')[0];(by[k]??=[]).push(g)}
-console.log((byGun?'机炮  ':'弹种  ')+'局数  击落结束  时间到  坠毁  平均时长s  每机打空率  打空时刻s  剩余弹  机炮命中率  机炮距占比  伤害来源 导弹/机炮/其他  每局总伤害')
+console.log((byGun?'机炮  ':'弹种  ')+'局数  击落结束  时间到  坠毁  平均时长s  每机打空率  打空时刻s  剩余弹  机炮命中率  机炮距占比  伤害来源 导弹/机炮/其他  每局总伤害  击落P10(s)  ≤15s局数')
 for(const [k,gs] of Object.entries(by)){
   const n=gs.length,kill=gs.filter(g=>g.reason==='战机被击毁').length,time=gs.filter(g=>g.reason==='时间结束').length
+  const durations=gs.filter(g=>g.reason==='战机被击毁').map(g=>g.seconds).sort((a,b)=>a-b)
   const crash=n-kill-time
   const emp=gs.flatMap(g=>g.empty),e=emp.filter(x=>x!==null)
   const d=gs.flatMap(g=>g.dmg),sum=f=>d.reduce((s,x)=>s+x[f],0),tot=sum('msl')+sum('gun')+sum('other')
   const gh=gs.flatMap(g=>g.gun),hits=gh.reduce((s,x)=>s+x[0],0),shots=gh.reduce((s,x)=>s+x[1],0)
   const gr=100*gs.reduce((s,g)=>s+(g.gunRangeRatio??0),0)/n
   console.log(k.padEnd(9),n,(100*kill/n).toFixed(0)+'%',(100*time/n).toFixed(0)+'%',(100*crash/n).toFixed(0)+'%',
-    (gs.reduce((s,g)=>s+g.seconds,0)/n).toFixed(0),(100*e.length/emp.length).toFixed(0)+'%',
+    (gs.reduce((s,g)=>s+g.seconds,0)/n).toFixed(2),(100*e.length/emp.length).toFixed(0)+'%',
     e.length?(e.reduce((s,x)=>s+x,0)/e.length).toFixed(0):'-',(gs.flatMap(g=>g.left).reduce((s,x)=>s+x,0)/(2*n)).toFixed(1),
-    (100*hits/shots).toFixed(1)+'%',gr.toFixed(1)+'%',[sum('msl'),sum('gun'),sum('other')].map(x=>(100*x/tot).toFixed(0)+'%').join('/'),(tot/n).toFixed(0))
+    (100*hits/shots).toFixed(1)+'%',gr.toFixed(1)+'%',[sum('msl'),sum('gun'),sum('other')].map(x=>(100*x/tot).toFixed(0)+'%').join('/'),(tot/n).toFixed(0),
+    kill?durations[Math.ceil(kill*.1)-1].toFixed(2):'-',gs.filter(g=>g.seconds<=15).length)
 }

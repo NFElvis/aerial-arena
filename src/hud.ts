@@ -261,8 +261,13 @@ export class Hud {
       }
     }
     let alarm=''
-    if(incoming)alarm=missiles[b.missile].name+'来袭'+(a.flareAge<decoySpan?'  ·  干扰中':!watch&&a.flares>0&&!a.flareCD?'   ·   '+(touch?'诱饵':this.keys.flare+' 诱饵'):'')
-    else if(hazard)alarm='前方  ·  '+hazard.name
+    if(incoming){
+      const far=s.projectiles.find(p=>p.owner!==id&&p.longShot)
+      const cue=!watch&&a.flares>0&&!a.flareCD?(touch?'诱饵':this.keys.flare+' 诱饵'):''
+      const hint=a.flareAge<decoySpan?'干扰中':cue
+      const name=far?'长空远射':missiles[b.missile].name+'来袭'
+      alarm=far?.lured?'追踪已断 · 仍在飞行':name+(hint?'  ·  '+hint:'')
+    }else if(hazard)alarm='前方  ·  '+hazard.name
     else if(steep)alarm='下降过快  ·  拉起余量不足'
     else if(a.evadeAge<1.14)alarm=['来袭结束','机动摆脱','干扰后脱险','撞击地形'][a.evadeKind]
     else if(a.returnTurn)alarm=(edge.outside?'越界  ·  ':a.returnDive?'超高  ·  ':'')+(a.returnTurn>0?'自动右转回场':'自动左转回场')

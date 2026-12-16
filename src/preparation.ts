@@ -1,4 +1,4 @@
-import {capacity,configure,gunIds,guns,missileIds,missiles,type Kit,type Setup} from './catalog.ts'
+import {HORIZON_FAR_DAMAGE,capacity,configure,gunIds,guns,missileIds,missiles,type Kit,type Setup} from './catalog.ts'
 import {fleet,jetIds,jetName,type Airframe} from './fleet.ts'
 import {iconPaths} from './planform.ts'
 import {linkedDraft,type Side} from './loadout.ts'
@@ -39,7 +39,8 @@ export function preparation(scene:Parking,actions:Actions){
     if(tab==='jet')perf.show(draft.jet,base.jet)
     else{
       const damage=tab==='gun'?(draft.gun==='pod'?'2 × 2':g.damage):
-        (m.cost===2?m.damage/2+' × 2':draft.missile==='nova'?'26 / 44':m.damage)
+        (m.cost===2?m.damage/2+' × 2':draft.missile==='nova'?'26 / 44':
+          draft.missile==='horizon'?HORIZON_FAR_DAMAGE+' / '+m.damage:m.damage)
       const stats=tab==='gun'?[['伤害',damage],['弹量',g.clip],['装填',seconds(g.reload)]]:
         [['伤害',damage],['携带',capacity(draft.gun)/m.cost+(m.cost>1?' 组':' 枚')],['锁定',seconds(m.lock)],['冷却',seconds(m.cycle)]]
       el('gearStats').innerHTML=stats.map(([name,value])=>'<div><span>'+name+'</span><b>'+value+'</b></div>').join('')

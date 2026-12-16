@@ -23,7 +23,7 @@ export type Plane=Mount&AeroState&{
   map:Arena,jet:Airframe,gun:Gun,missile:Missile,burst:number,drain:number,
   heat:number,overheat:number,charge:number,chain:number,chainPending:string,splashAge:number,
   x:number,y:number,z:number,yaw:number,pitch:number,bank:number,spin:number,
-  speed:number,turn:number,lift:number,boost:number,life:number,cd:number,flash:number,shots:number,hits:number,hitAge:number,boosting:boolean,
+  speed:number,turn:number,lift:number,boost:number,life:number,cd:number,flash:number,shots:number,hits:number,laserHit:number,hitAge:number,boosting:boolean,
   rollTimer:number,rollDir:number,manual:boolean,crashed:boolean,respawned:boolean,clouded:boolean,
   ammo:number,reload:number,rockets:number,rocketHits:number,recycle:number,flight:number,lock:number,
   diverted:boolean,flares:number,flareAge:number,flareCD:number,
@@ -56,7 +56,7 @@ function spawn(x:number,y:number,z:number,yaw:number,map:Arena,kit:Kit):Plane {
     lowAssist:false,returnTurn:0,returnDive:false,
     lever:0,savedLever:null,rudder:0,bodyTicks:0,horizon:0,
     engine:0,wing:0,port:0,starboard:0,tail:0,hull:0,hitPart:'engine',impact:0,tagged:false,scoreAge:20,evadeAge:20,scoreKind:0,
-    vx:0,vy:0,vz:0,throttle:0,zoom:0,lookX:0,lookY:0,mouseAim:false,surge:0,flash:0,shots:0,hits:0,hitAge:20,boosting:false,
+    vx:0,vy:0,vz:0,throttle:0,zoom:0,lookX:0,lookY:0,mouseAim:false,surge:0,flash:0,shots:0,hits:0,laserHit:0,hitAge:20,boosting:false,
     rollTimer:0,rollDir:0,manual:false,crashed:false,respawned:false,clouded:false}
 }
 export function setupOf(s:Match):Setup{
@@ -649,6 +649,9 @@ function fire(s:Match,i:Slot,c:Action) {
       }
       if(!a.ammo){a.reload=g.reload;a.burst=0}
     }
+    // One three-tick pulse per trigger. Sample the actual nose each tick,
+    // including a short tap or the last round before a reload.
+    if(a.gun==='laser'&&a.cd>0&&a.cd<g.beat&&a.shots>a.laserHit)spawnPiece(s,i,-1)
     if(!free&&a.rockets>=m.cost&&!a.recycle&&!a.flight){
       const r=relative(a,b)
       const seen=rangeStatus(a.missile,r.range)===0&&inFocus(a,b,r)

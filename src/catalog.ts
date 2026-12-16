@@ -19,7 +19,7 @@ export const guns={
   stream:{name:'流光',tag:'转轮机枪',note:'高射速高弹速，近距压制强；连射积热会过热，远距离存在确定性散射。',clip:180,reload:114,beat:2,damage:2,range:1180,tint:0x70ebff,tone:276},
   burst:{name:'棱镜',tag:'三连回能',note:'点按一组三发，连续命中三次可回充 12 点加力。',clip:54,reload:108,beat:14,damage:3,range:1250,tint:0xbfa0ff,tone:222},
   heavy:{name:'雷鸣',tag:'大口径机炮',note:'备弹少、单发伤害高、射程远，但射速慢、弹速低，需留足提前量。',clip:24,reload:138,beat:16,damage:14,range:1600,tint:0xff9267,tone:94},
-  laser:{name:'激光',tag:'高能光束',note:'弹道速度极高，几乎瞄准即中，但单发伤害极低。',clip:160,reload:108,beat:3,damage:1,range:1400,tint:0x6bffea,tone:340},
+  laser:{name:'激光',tag:'高能光束',note:'高速光束持续 0.05 秒，扫过目标最多造成 1 点伤害。',clip:160,reload:108,beat:3,damage:1,range:1400,tint:0x6bffea,tone:340},
   pod:{name:'双岚',tag:'机炮吊舱',note:'两翼各一条弹道，双点预瞄。占两个挂点，滚转更慢。',clip:112,reload:166,beat:5,damage:2,range:1100,tint:0xffd6ab,tone:126}
 }
 // Set true to restore archived missiles (comet, nova, twin, pulse).
@@ -29,7 +29,7 @@ export const archivedMissileIds=['comet','nova','twin','pulse'] as const
 export const missiles={
   standard:{name:'青隼',tag:'通用红外',note:'中距均衡，2 发重创、3 发击落；尾后稳中，侧向急转或机动配合诱饵可躲。',damage:42,lock:48,range:3050,flight:138,cycle:265,cost:1,tint:0xff9d46},
   swift:{name:'雨燕',tag:'近距格斗',note:'捕获框更宽、锁定快、短时强跟随，2 发重创、3 发击落。射程短，缠斗压制强。',damage:35,lock:28,range:1850,flight:90,cycle:215,cost:1,tint:0x69edbf},
-  horizon:{name:'长空',tag:'远距截击',note:'仅在 1.0 至 4.8 公里内锁定，高伤高速 2 发重创、3 发击落，远距掉头加速可逃脱。',damage:44,lock:62,range:4800,flight:196,cycle:332,cost:1,tint:0xb2bcff},
+  horizon:{name:'长空',tag:'远距截击',note:'锁定距离 1.0 至 4.8 公里。超过 3.05 公里发射算远射，伤害从 44 降到 40。远射来袭时，放诱饵可打断追踪。',damage:44,lock:62,range:4800,flight:196,cycle:332,cost:1,tint:0xb2bcff},
   comet:{name:'彗星',tag:'重型破甲',note:'单次直接命中最强，锁定较慢。携带时增加阻力，逐枚减轻。',damage:51,lock:85,range:3400,flight:184,cycle:408,cost:1,tint:0xff7951},
   nova:{name:'震星',tag:'近炸',note:'擦身触发范围伤害 26 点，直接接触 44 点。冷却较长。',damage:44,lock:64,range:2560,flight:129,cycle:392,cost:1,tint:0xffbf76},
   twin:{name:'双星',tag:'双联',note:'两枚独立判定。同组两枚都命中，冷却缩短 1.5 秒。',damage:38,lock:42,range:2690,flight:137,cycle:313,cost:2,tint:0xff85a1},
@@ -46,6 +46,7 @@ export function rangeStatus(id:Missile,d:number){
 }
 export const seekerCone=(id:Missile)=>id==='swift'?.57:.358
 export const capacity=(gun:Gun)=>gun==='pod'?6:8
+export const HORIZON_FAR=3050, HORIZON_FAR_DAMAGE=40
 export const NOVA_SPLASH=26
 export const TWIN_BONUS=90
 export const CHARGE_TICKS=45
