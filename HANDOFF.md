@@ -1,8 +1,10 @@
 # 苍穹竞技场 · 开发交接
 
-**2026-12-15 · 0.23.1**　[公开仓库 NFElvis/aerial-arena](https://github.com/NFElvis/aerial-arena) · [启动方法](README.md#install) · [五点直拉、横移与新旧画面对照](docs/reports/flight-v23-1.md)
+**2026-12-16 · 0.24.0**　[公开仓库 NFElvis/aerial-arena](https://github.com/NFElvis/aerial-arena) · [启动方法](README.md#install) · [座舱回放与亮云航迹对照](docs/reports/flight-v24.md)
 
 ## 新电脑先看这里
+
+[合并请求 #5](https://github.com/NFElvis/aerial-arena/pull/5) 已合入 `main`，合并提交为 `f95a6b6`，含 soyo174 的座舱修订 `fe5082d`。后续 0.24.0 补上回放栏避让、手动折叠和航迹描边。核对本机与远端时保留合并之后的改动。启动后先看[小窗口座舱](http://127.0.0.1:4179/?silent=1&tour=coast&route=boundary&physics=realistic&frame=360&view=cockpit)。用户要求暂时保留白圈靠近时仪表变淡的行为，`src/combinerHud.ts` 沿用原稿。手感复测继续使用下方航线。
 
 从 `main` 接手。0.23.1 的飞控和测试在 `f89db08`，基线为 [0.23.0 键鼠交接](docs/reports/flight-v23.md) 的 `4c1b998`。更早的 [0.22.6](docs/reports/flight-v22-6.md) 已在 `3cf8cc2` 和之前的提交中按 #1、#2、#4、#3 整合、修订四份提案。即便 GitHub 仍把原提案显示为打开状态，也要先比较代码，避免重复套用。如果本机仍停在 0.22.5，先核对 `git status -sb`、`git branch -avv` 和 `git log -8 --oneline`，再按[同步步骤](#接手后的前五分钟)操作。
 
@@ -25,8 +27,8 @@
 | --- | --- |
 | 游戏目标 | 浏览器里直接飞、看两名程序飞行员对战、回放中按 T 接管。新手能上手，高手能靠练习拉开差距。先做好单场 1 对 1 |
 | 样机 | 用 A-01 隼影校准，其他四架只做兼容检查。保留姿态变化、惯性、过载和部件损伤，暂缓燃油和重心模拟 |
-| 正常入口 | 大厅仅对战、自由飞行、AI 观战、战机与地图。低、中、高三档对手。程序 A/B 在「AI 观战 → 自定义程序」。双机观战或回放才用 2 看全局 |
-| 最新实测 | 0.23.1 类型检查、391 项测试、单文件构建通过。隼影 1,152 组横扫全部顺势越过倒飞。六图 270 局内置飞行员的结果记录与 0.23.0 逐项一致。见[试飞报告](docs/reports/flight-v23-1.md) |
+| 正常入口 | 自由飞行、开始对战、AI 观战、战机整备、选择地图。程序 A/B 在「AI 观战 → 自定义程序」。双机观战或回放才用 2 看全局 |
+| 最新实测 | 0.24.0 类型检查、438 项测试和单文件构建通过。座舱和航迹见[本轮同帧对照](docs/reports/flight-v24.md)，飞控与 270 局历史数据见[0.23.1 试飞报告](docs/reports/flight-v23-1.md) |
 | 仍待验证 | 手柄使用模拟输入。窗口内鼠标、接管和锁定失败后的回退已试，系统前台持续锁定未确认。重点复查深拉接低空辅助、带伤反打与极短局 |
 | 尚未实装 | 联机、云存档、选择性加时、整翼断离。视野已按距离和地形限制，云量与画质不影响程序输入 |
 
@@ -183,4 +185,4 @@ node tools/encounters.mjs --review
 
 ## 可直接交给新电脑上的 GPT
 
-> 请接手我的仓库 https://github.com/NFElvis/aerial-arena 。核对远程和本机分支，保护未提交工作。本次交接为 main 上的 0.23.1，先检查后续提交。读 AGENTS.md、HANDOFF.md、README.md、docs/DECISIONS.md、docs/PLAN.md、docs/PLAYTESTS.md 和当前版本的试飞记录。自行检查环境、安装依赖、测试、构建并启动游戏，给我能打开的本机地址。浏览器验收加 silent=1，不外放、不录音、不调系统音量，个人曲库留在本机。以游戏制作人和玩家的视角复核五点横移至七点和镜像动作、偏航、目标视角、实体手柄、受损后接管及单局节奏。区分实测与建议，用简体中文讲给我听。
+> 请接手我的仓库 https://github.com/NFElvis/aerial-arena 。核对远程和本机分支，保护未提交工作。本次交接版本为 0.24.0，先检查 #5 合并后的改动。读 AGENTS.md、HANDOFF.md、README.md、docs/DECISIONS.md、docs/PLAN.md、docs/PLAYTESTS.md 和当前版本的试飞记录。自行检查环境、安装依赖、测试、构建并启动游戏，给我能打开的本机地址。浏览器验收加 silent=1，不外放、不录音、不调系统音量，个人曲库留在本机。以游戏制作人和玩家的视角复核座舱回放、隼影操控、实体手柄、受损后接管及单局节奏。区分实测与建议，用简体中文讲给我听。

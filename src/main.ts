@@ -7,7 +7,7 @@ import {FlightControls,followVisible} from './controls.ts'
 import {reviewBlend} from './chase.ts'
 import {inSight} from './sight.ts'
 import {FlightPad,standardPad} from './gamepad.ts'
-import {ReviewLook} from './reviewLook.ts'
+import {ReviewLook,replayAtTop} from './reviewLook.ts'
 import {bindingFor,fromSaved,saveBindings,legends,type Binding} from './bindings.ts'
 import {keyEditor,updateGuide} from './keyEditor.ts'
 import {pointerBank} from './steering.ts'
@@ -72,10 +72,23 @@ let tour:ReturnType<typeof flyTour>|undefined
 let openedLast=false
 let beforeReplay:ReturnType<typeof replayOrigin>|undefined
 let dirty=true
-new ResizeObserver(([entry])=>{
-  const height=entry.borderBoxSize[0]?.blockSize??entry.contentRect.height
-  if(hud.barHeight!==height){hud.barHeight=height;dirty=true}
-}).observe($('bar'))
+const transport=$('bar')
+let folded=false,above=false,measureBar=true
+new ResizeObserver(()=>{measureBar=dirty=true}).observe(transport)
+function placeBar(){
+  const top=camera===6&&watching()&&replayAtTop(reviewLook.angles[1],above)
+  if(top!==above){
+    above=top
+    transport.classList.toggle('raised',top)
+    measureBar=true
+  }
+  // Only remeasure on layout changes, including when playback is paused.
+  if(!measureBar)return
+  measureBar=false
+  const box=transport.hidden?undefined:transport.getBoundingClientRect()
+  hud.barHeight=box?.height??0
+  hud.upperBar=above?box:undefined
+}
 const brains:(Program|undefined)[]=[]
 const actions:[Action,Action]=[{},{}]
 const players=difficulties
@@ -159,6 +172,7 @@ const linkedQuality=new URLSearchParams(location.search).get('quality')
 let previewQuality=/^[012]$/.test(linkedQuality??'')
 if(previewQuality)input('quality').value=linkedQuality!
 function resize(){
+  measureBar=true
   hud.resize()
   if(view){
     refreshRide()
@@ -749,6 +763,7 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
     livePlayer=pilots[0]==='user'?0:pilots[1]==='user'?1:null
     const keepView=branch!==undefined&&(camera===3||camera===6)
     focus=livePlayer??0;at=state.tick;camera=keepView?camera:0;speed=1;paused=replay=clean=openedLast=false
+    folded=false
     manual=mySlot===focus?state.p[focus].manual:expertMode()
     if(branch!==undefined&&livePlayer!==null&&!manual&&!touch&&!padMode())dest.resume(state.p[focus])
     game=true;accumulator=0;controls.resumePower(state.p[focus])
@@ -839,17 +854,27 @@ function updateChapter(){
   activeChapter=i
   $('chapters').querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))
 }
+btn('foldBar',()=>{folded=!folded;syncBar()})
 function syncBar(){
-  dirty=true
+  measureBar=dirty=true
   // Keep the input surface hit-testable; suppress its composited pixels in clean view.
   canvas.classList.toggle('clean-frame',clean)
   show('lockMouse',mouse.state!=='off'&&!clean)
   canvas.style.cursor=''
   wakeControls()
   const watch=watching()
-  $('play').classList.toggle('cockpit-review',watch&&camera===6)
+  const cockpit=watch&&camera===6
+  $('play').classList.toggle('cockpit-review',cockpit)
   $('play').classList.toggle('ridge-review',watch&&tour?.route==='ridge'&&camera!==6)
-  if(!watch||camera!==6)reviewLook.reset()
+  if(!cockpit){reviewLook.reset();folded=false}
+  show('foldBar',cockpit&&!clean)
+  if(cockpit){
+    const button=$('foldBar'),verb=folded?'展开':'收起'
+    button.querySelector('span')!.textContent=verb
+    button.title=verb+(replay?'回放栏':'观战栏')
+    button.setAttribute('aria-label',button.title)
+    button.setAttribute('aria-expanded',String(!folded))
+  }
   canvas.title=watch&&camera===6&&!clean?'拖动环视座舱，单击回正':''
   show('mapBtn',watch&&(!run.free||camera===2))
   show('mapRange',watch&&camera===2)
@@ -860,7 +885,7 @@ function syncBar(){
   if(demo){
     for(const key of examples)$(key+'Clip').setAttribute('aria-pressed',String(run.frames===demo[key]))
   }
-  show('bar',watch&&!clean);show('scrub',replay)
+  show('bar',watch&&!clean&&!folded);show('scrub',replay)
   show('escortBtn',replay&&tour?.route==='speed')
   show('swapFlight',replay&&tour?.route==='handling')
   if(tour?.route==='handling')write('swapFlight',run.frames[0].p[0].realistic?'切至经典':'切至拟真')
@@ -1070,6 +1095,7 @@ function targetHeld(){
   return targetHold.held(pad,performance.now())||keyset.has('targetView')
 }
 function draw(){
+  placeBar()
   const s=replay?run.frames[at]:state
   if(replay){
     if(demo){

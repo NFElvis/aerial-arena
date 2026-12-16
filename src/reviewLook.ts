@@ -1,6 +1,12 @@
 import {angle,clamp} from './core.ts'
 import {centerLook,type ViewAngles} from './chase.ts'
 
+// Looking down brings the shoulder screens into the upper corners.
+// Separate thresholds avoid shuffling controls during small corrections.
+export function replayAtTop(pitch:number,wasAbove:boolean){
+  return pitch<(wasAbove?.52:.42)
+}
+
 // A spectator can inspect a frozen cockpit with the mouse or a finger.
 // This view is deliberately separate from live steering and the replay.
 export class ReviewLook{

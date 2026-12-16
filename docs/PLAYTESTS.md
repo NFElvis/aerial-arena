@@ -1,5 +1,7 @@
 # 苍穹竞技场 · 实测与验收清单
 
+**0.24.0 座舱与航迹**　[同帧画面对照](reports/flight-v24.md)。运行 `node --test tests/cabin.test.mjs tests/flightUI.test.mjs`。在 960 × 540 的座舱回放里平视、低头、单击回正。点「收起」后按两次 H，确认控制栏保持收起。展开后可拖进度条，收起后仍可按 T 接管。追尾视角核对第 430 帧云层上的航迹轮廓。保留座舱读数原有的透明度逻辑。
+
 **0.23.1 下半圈转向**　[旧版对照与数据](reports/flight-v23-1.md) · [半速看横移](http://127.0.0.1:4179/?silent=1&tour=coast&route=clock&part=clockwise&rate=0.5)
 
 1. 运行 `node --test tests/lower-turn.test.mjs`、`node tools/lower-turn.mjs` 和 `node tools/lower-turn.mjs --stress`。实测值与基线见[记录](reports/flight-v23-1.json)。分开记录直拉回弹、横扫中途的反向滚动、最后回正和地面保护。倾角从右 179° 换成左 179° 时，实际只滚了 2°。

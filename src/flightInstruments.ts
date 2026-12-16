@@ -197,6 +197,22 @@ export function flightSight(g:Context,x:number,y:number,ink:string,layout:Layout
   g.restore()
 }
 
+// Give the ring and all three arms one continuous dark rim on bright sky.
+// Keep the original projected centre, size and pale-blue foreground.
+export function flightPathMark(g:Context,x:number,y:number,compact:boolean){
+  const ink='#bad3ff'
+  if(compact){
+    arc(g,x,y,3,0,tau,'#142033',1.4,ink)
+    return
+  }
+  g.beginPath()
+  g.arc(x,y,6,0,tau)
+  segment(g,x-15,y,x-6,y)
+  segment(g,x+6,y,x+15,y)
+  segment(g,x,y-6,x,y-12)
+  stroke(g,ink,1.7,2.6)
+}
+
 export function steering(g:Context,x:number,y:number,range:number,layout:Layout){
   const size=(range<9?21:16)*(layout.compact?.87:layout.unit)
   g.save();g.translate(x,y)
