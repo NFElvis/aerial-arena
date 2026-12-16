@@ -1,5 +1,7 @@
 # 苍穹竞技场 · 实测与验收清单
 
+**0.27.0 终场与音乐栏**　[画面及复查步骤](reports/flight-v27.md)。运行 `node --test tests/duel-presentation.test.mjs tests/review-v27.test.mjs tests/library.test.mjs`。检查双机切近景是否连续、定格换镜头是否保留时间、回看结束能否重播。浏览器全部加 `silent=1`，测试曲目选择后恢复原值。用模拟播放器验证两个播放位置和离开主界面暂停。
+
 **0.26.0 终场、云层和按键**　[实测截图和复查入口](reports/flight-v26.md)。运行 `node --test tests/duel-presentation.test.mjs tests/atmosphere.test.mjs tests/cloud-visibility.test.mjs tests/target-view.test.mjs tests/energy.test.mjs`。在浏览器里分别检查回看拖动、接触前后的事件顺序和 T+S+D 两种按键顺序。模拟输入无法排除实体键盘漏键。
 
 **0.25.0 对战与斜拉**　[实测记录和静音场景](reports/flight-v25.md)。运行 `node tools/lower-turn.mjs --diagonal`、`node tools/lower-turn.mjs --stress` 和 `node --test tests/lower-turn.test.mjs tests/cloud-visibility.test.mjs tests/duel-presentation.test.mjs`。实机重点看最后 30 秒、离屏机况、最后一帧接管、回看原局和云中视野。对局过场不改写帧数、分数或原始记录。

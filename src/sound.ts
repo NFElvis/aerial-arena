@@ -58,6 +58,7 @@ type Motor={source:AudioBufferSourceNode,eq:BiquadFilterNode,volume:GainNode}
 export class Sound{
   ctx?:AudioContext
   readonly library=new LibraryPlayer()
+  readonly hangar=new LibraryPlayer()
   private cockpit?:CockpitAudio
   private language:VoiceLanguage='zh'
   alertStatus:(status:AlertStatus)=>void=()=>{}
@@ -144,7 +145,7 @@ export class Sound{
     this.idleTimer=window.setTimeout(()=>{
       this.idleTimer=0
       if(this.lastTick<0&&!this.cockpit?.playing&&c.state==='running'){
-        if(this.library.playing)this.rest()
+        if(this.library.playing||this.hangar.playing)this.rest()
         else void c.suspend().catch(()=>{})
       }
     },1700)
@@ -162,6 +163,7 @@ export class Sound{
     const output=this.output=outputGraph(c,destination)
     for(const key of Object.keys(this.levels) as Group[])output.groups[key].gain.value=this.levels[key]/100
     this.library.connect(c,output.music)
+    this.hangar.connect(c,output.music)
     this.cockpit=new CockpitAudio(c,output.groups.alerts,status=>{
       if(this.lastTick<0&&(status==='idle'||status==='fallback'))this.rest()
       this.alertStatus(status)
@@ -307,6 +309,7 @@ export class Sound{
   mute(){
     this.lastTick=-1
     this.library.stop()
+    this.hangar.stop()
     if(!this.ctx)return
     const t=this.ctx.currentTime
     this.hush(t);this.rest()

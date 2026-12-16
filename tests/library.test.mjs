@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {audioFile,isLocal,limits,musicName} from '../src/localMusic.ts'
 import {LibraryPlayer} from '../src/localPlayback.ts'
+import {hangarMusic} from '../src/hangarMusic.ts'
 import {featuredTracks} from '../src/featuredMusic.ts'
 import {catalog,segment} from '../tools/local-selection.mjs'
 
@@ -50,11 +51,77 @@ function rig(t){
   player.changed=status=>states.push(status)
   player.connect(ctx,{})
   const song={file:new Blob(['test']),duration:100}
-  return {player,song,elements,pending,levels,states,elapse:ms=>{
+  return {player,ctx,song,elements,pending,levels,states,elapse:ms=>{
     for(const [k,job] of [...timers])if(job.ms===ms){timers.delete(k);job.fn()}
   }}
 }
 const flush=()=>new Promise(resolve=>setImmediate(resolve))
+
+test('主界面和战斗即使选了同一曲目也各自暂停、续播、调音量和换曲',async t=>{
+  const {player:battle,ctx,song,elements,pending,levels}=rig(t)
+  const home=new LibraryPlayer()
+  home.connect(ctx,{})
+  home.configure(song,false,25)
+  battle.configure(song,true,51)
+  assert.equal(elements.length,0)
+  home.configure(song,true,25)
+  home.flight();pending[0].resolve();await flush()
+  elements[0].currentTime=74
+  home.configure(song,false,25)
+  battle.flight();pending[1].resolve();await flush()
+  assert.equal(pending[1].at,0)
+  elements[1].currentTime=13
+  battle.stop();home.configure(song,true,27);home.flight()
+  assert.equal(pending[2].at,74)
+  assert.equal(levels.at(-1),.27)
+  home.configure({...song},true,26);home.flight()
+  assert.equal(pending[3].at,0)
+  home.configure(undefined,false,0);battle.flight()
+  assert.equal(pending[4].at,13)
+  assert.equal(home.playing,false)
+  assert.equal(battle.playing,true)
+})
+
+test('主界面只在点击播放后续播，离开、手动暂停、失去曲目和静音均拦住自动播放',t=>{
+  const {player,song,pending,elements}=rig(t)
+  const nodes=new Map()
+  const get=id=>{
+    if(!nodes.has(id))nodes.set(id,{
+      value:'',get valueAsNumber(){return Number(this.value)},
+      querySelector:()=>get('icon'),setAttribute(){},replaceChildren(){},children:[]
+    })
+    return nodes.get(id)
+  }
+  // Global DOM stubs stay inside this isolated test process.
+  const original={document:globalThis.document,Option:globalThis.Option}
+  Object.assign(globalThis,{document:{hidden:false,addEventListener(){},getElementById:get},Option:class {}})
+  t.after(()=>{for(const [k,v] of Object.entries(original))if(v===undefined)delete globalThis[k];else globalThis[k]=v})
+  const battle={choice:get('flight'),enabled:get('enabled'),volume:get('level'),sequence:get('queue')}
+  const prefs=new Map(),tracks=[{...song,id:'a',name:'甲',saved:true},{...song,id:'b',name:'乙',saved:true}]
+  get('audio').checked=true
+  const ui=hangarMusic({hangar:player,kick:()=>{}},(_,fallback)=>fallback,(k,v)=>prefs.set(k,v),battle)
+  ui.options(tracks)
+  ui.lobby(false);ui.lobby(true);get('deckNext').onclick()
+  assert.equal(pending.length,0)
+  assert.equal(prefs.get('lobbyTrack'),'b')
+  get('deckPlay').onclick()
+  assert.equal(pending.length,1)
+  elements[0].currentTime=54
+  ui.lobby(false)
+  assert.equal(player.playing,false)
+  ui.lobby(true)
+  assert.equal(pending[1].at,54)
+  get('deckPlay').onclick();ui.lobby(false);ui.lobby(true)
+  assert.equal(player.playing,false)
+  get('deckPlay').onclick()
+  ui.options(tracks.slice(0,1))
+  assert.equal(player.playing,false)
+  get('audio').checked=false
+  ui.refresh();get('deckPlay').onclick();ui.lobby(true)
+  assert.equal(player.playing,false)
+  assert.equal(pending.length,3)
+  assert.equal(prefs.has('localTrack'),false)
+})
 
 test('本机精选只返回展示信息，拒绝路径和外部链接，支持试听所需的片段读取',()=>{
   const entry={key:'local-test',name:'测试',title:'Test',album:'示例',scene:'练习',duration:100}

@@ -11,11 +11,28 @@ export function replayAtTop(pitch:number,wasAbove:boolean){
 // This view is deliberately separate from live steering and the replay.
 export class ReviewLook{
   angles:ViewAngles=[0,0]
+  private distance=1
+  private desired=1
+  private external:boolean
+  constructor(external=false){this.external=external}
+  get pose():ViewAngles{
+    return this.external?Object.assign([...this.angles] as [number,number],{distance:this.distance}):this.angles
+  }
+  restore(pose:ViewAngles){
+    this.reset()
+    this.angles=[pose[0],pose[1]]
+    this.desired=this.distance=pose.distance??1
+  }
+  zoom(delta:number){
+    if(this.external&&Number.isFinite(delta))
+      this.desired=clamp(this.desired*Math.exp(clamp(delta,-200,200)*.0017),.62,2.6)
+  }
   private drag?:{id:number,x:number,y:number,startX:number,startY:number,moved:boolean}
   private returning=false
   get dragging(){return this.drag!==undefined}
   reset(){
     this.drag=undefined;this.angles=[0,0];this.returning=false
+    this.desired=this.distance=1
   }
   start(id:number,x:number,y:number){
     if(this.drag)return false
@@ -29,17 +46,23 @@ export class ReviewLook{
     const dx=x-d.x,dy=y-d.y
     if(!d.moved&&Math.hypot(dx,dy)<4)return false
     d.moved=true
-    const scale=3.6/Math.max(440,height)
+    const scale=(this.external?3.95:3.6)/Math.max(440,height)
     this.angles=[angle(d.startX-dx*scale),clamp(d.startY+dy*scale,-1.46,1.39)]
     return true
   }
   end(id:number,cancel=false){
     if(!this.drag||this.drag.id!==id)return
-    this.returning=cancel||!this.drag.moved
+    this.returning=!cancel&&!this.drag.moved
+    if(this.returning)this.desired=1
     this.drag=undefined
   }
   step(dt:number){
-    if(!this.returning)return false
+    const moving=this.distance!==this.desired
+    if(moving){
+      this.distance+=(this.desired-this.distance)*(1-Math.exp(-18*dt))
+      if(Math.abs(this.desired-this.distance)<.0005)this.distance=this.desired
+    }
+    if(!this.returning)return moving
     this.angles=centerLook(this.angles,dt)
     this.returning=!!(this.angles[0]||this.angles[1])
     return true

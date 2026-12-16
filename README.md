@@ -2,9 +2,11 @@
 
 原创的浏览器 3D 飞行对战游戏。可以用键鼠驾驶、试用标准手柄、观看电脑对决，也可以编写 JavaScript 飞行程序，在回放中接管战机。
 
-**0.26.0 · 终场回看、六图天气和目标视角** · 5 架战机 · 6 张地图 · 低、中、高三档对手 · 单文件离线运行
+**0.27.0 · 终场导播、拖动观察与主界面音乐** · 5 架战机 · 6 张地图 · 低、中、高三档对手 · 单文件离线运行
 
-[组合键检查](http://127.0.0.1:4179/?silent=1&settings=keys) · [终场接触前定格](http://127.0.0.1:4179/?silent=1&watch=duel&physics=realistic&map=coast&seed=1&ending=1&shot=approach) · [地图和云底](http://127.0.0.1:4179/?silent=1&hangar=maps&map=caldera) · [本轮实测](docs/reports/flight-v26.md)
+[组合键检查](http://127.0.0.1:4179/?silent=1&settings=keys) · [终场接触前定格](http://127.0.0.1:4179/?silent=1&watch=duel&physics=realistic&map=coast&seed=1&ending=1&shot=approach) · [地图和云底](http://127.0.0.1:4179/?silent=1&hangar=maps&map=caldera) · [本轮实测](docs/reports/flight-v27.md)
+
+[主界面](http://127.0.0.1:4179/)右上角点歌名分别选主界面和战斗音乐，点播放开始听。到[操控设置](http://127.0.0.1:4179/?silent=1&settings=control)对照四种模式。在[双机回放](http://127.0.0.1:4179/?silent=1&watch=duel&map=coast&physics=realistic&seed=1&frame=646&view=observe)里按 C 打开视角选单，选「观察」后拖动环视、滚轮缩放、单击回正。结算中的「回看终场」可以定格、自由转动镜头和重播。
 
 驾驶时用 V 循环切镜头，按住 T 观察，观战与回放里的 T 仍用于接管。多键容易冲突时在飞行设置中开启「点按保持目标视角」。拟真局按间距和云量判断视野，近处保留对手标记。在结算里点「回看终场」，可暂停并拖动慢放进度。
 
@@ -50,7 +52,7 @@
 
 [静音试玩](http://127.0.0.1:4179/?silent=1) · [本地曲库](http://127.0.0.1:4179/?settings=music) · [红方接管练习入口](http://127.0.0.1:4179/?watch=duel&map=coast&physics=realistic&seed=1237&frame=646&silent=1) · [隼影速度实测与独立试玩](docs/reports/flight-v21-1.md)
 
-本机曲库支持试听、顺序连播和单曲循环。首次使用时手动开启「飞行和回放时播放音乐」。精选由本机服务按需读取，曲目数量取决于本机清单，不占手动导入名额。普通离线文件和源码不含个人曲库。本机配置了精选后，构建完执行 `node tools/personal-copy.mjs` 可单独生成仅在本机使用的 `dist/personal.html`。
+本机曲库支持试听、顺序连播和单曲循环。主界面音乐首次需点播放，本次打开游戏期间往返对局会续播。战斗音乐默认关闭，在主界面选曲即可开启，也可以在设置里启用「飞行和回放时播放音乐」。精选由本机服务按需读取，曲目数量取决于本机清单，不占手动导入名额。普通离线文件和源码不含个人曲库。本机配置了精选后，构建完执行 `node tools/personal-copy.mjs` 可单独生成仅在本机使用的 `dist/personal.html`。
 
 大厅点「开始对战」选择难度，正常开局统一使用同一套飞行规则。自由飞行适合练习。「战机整备」可以换机和挂载，「选择地图」可以换空域。想看两架飞机交手或编写自己的飞行程序，请进「AI 观战」。对战中按 J 回看最近十秒，观战和回放按 T 接管。
 
@@ -130,11 +132,13 @@ npm run dev
 | [手柄](src/gamepad.ts) · [目标视角](src/targetView.ts) | 选择标准设备、等待回中、处理临时油门和长按 Y。目标镜头与模型读取同一帧，失去视线后回到原视角 |
 | [视野](src/sight.ts) · [程序协议](BOT.md#visibility) | 参赛者可见的对手状态、最后位置、由可见运动估算的转弯与回放快照 |
 | [对局显示](src/duelHud.ts) · [终场过场](src/duelEnd.ts) | 机况标签、最后 30 秒、终场镜头取帧与到时比较 |
+| [视角表](src/replayTools.ts) · [选择菜单](src/reviewMenu.ts) · [拖动观察](src/reviewLook.ts) | 观战、整局回放与终场的选单、视角恢复与缩放 |
 | [地形](src/terrain.ts) · [地图](src/regions.ts) · [峰林](src/pillars.ts) · [碰撞](src/projectiles.ts) | 共用的地形高度、场景障碍和接触判定 |
 | [视图](src/view.ts) · [世界](src/world.ts) · [战机](src/jet.ts) · [环境光](src/radiance.ts) | Three.js（三维渲染库）绘制环境和机体，按当前视点更新光照 |
 | [镜头](src/chase.ts) · [俯视](src/overhead.ts) · [仪表](src/hud.ts) · [提示](src/warning.ts) | 视角与二维信息层 |
 | [边界预报](src/boundary.ts) · [飞行标线](src/boundaryFence.ts) · [俯视标注](src/mapHud.ts) | 估算沿当前航迹越界的距离和时间，在飞行画面与地图上标出同一条圆弧 |
 | [音效](src/sound.ts) · [分项音量](src/mixer.ts) · [短音](src/impactAudio.ts) · [后台准备](src/effectWorker.ts) · [曲库播放](src/localPlayback.ts) | 飞行与回放中的声场、独立配乐和声音设置 |
+| [主界面音乐栏](src/hangarMusic.ts) · [曲库设置](src/librarySettings.ts) | 共用本机列表，分别记住主界面和战斗曲目与音量 |
 | [涂装](src/livery.ts) · [场景动态](src/landscapeMotion.ts) · [引擎声](src/engineAudio.ts) | 机型标志、地图中的运动细节和飞行音效 |
 | [试飞](src/tour.ts) · [预演](src/exhibition.ts) · [插值](src/interpolate.ts) | 可复现航线、指定时刻的对局和流畅回放 |
 | [程序入口](src/runtime.ts) · [后台线程](src/worker.ts) · [脚本环境](src/brain.ts) | 在独立线程中用 QuickJS（嵌入式脚本解释器）运行 `pilot(view)`，每秒决策 10 次 |

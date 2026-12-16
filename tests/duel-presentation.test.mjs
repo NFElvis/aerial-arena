@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {HZ,LIMIT,clone,create,step} from '../src/core.ts'
 import {closingTime} from '../src/duelHud.ts'
-import {advanceEnding,endingPlan,endingShot,practiceDuration} from '../src/duelEnd.ts'
+import {advanceEnding,endingOffset,endingPlan,endingShot,practiceDuration} from '../src/duelEnd.ts'
 import {edgeMarkerY} from '../src/flightLabels.ts'
 import {Hud} from '../src/hud.ts'
 import {exhibition} from '../src/exhibition.ts'
@@ -10,6 +10,14 @@ import {configure} from '../src/catalog.ts'
 import {Effects} from '../src/effects.ts'
 import {PerspectiveCamera,Scene} from 'three'
 import {defaults,legends} from '../src/bindings.ts'
+
+test('慢放读数区分接触前后几毫秒与准确的出局时刻',()=>{
+  assert.equal(endingOffset(-.0046),'−5 毫秒')
+  assert.equal(endingOffset(-.00002),'−1 毫秒')
+  assert.equal(endingOffset(0),'出局瞬间')
+  assert.equal(endingOffset(.075),'+75 毫秒')
+  assert.equal(endingOffset(.325),'+0.33 秒')
+})
 
 test('末段 30 秒进入，最后 10 秒强调，回拨、暂停与自由飞行各自独立',()=>{
   const s=create()
@@ -120,6 +128,23 @@ test('终场只读最后 42 帧，从 0.4 倍平顺放慢至接触点，片段�
 test('云岬群岛实录在最后两帧之间连续变化，接触后才出现爆炸，拉远镜头不重复绘制尾迹',()=>{
   const frames=exhibition(1,configure({map:'coast',physics:'realistic'}))
   const final=frames.at(-1),plan=endingPlan(final,0,null)
+  assert.equal(plan.wide,1)
+  assert.equal(plan.lead,84)
+  assert.equal(endingShot(plan,frames,0).renderTick,final.tick-84)
+  const cut=advanceEnding(plan,.85,.34)
+  assert.equal(cut,1)
+  assert.equal(endingShot(plan,frames,cut).renderTick,final.tick-42)
+  assert.equal(endingShot(plan,frames,cut-.01).establish,true)
+  assert.equal(endingShot(plan,frames,cut).establish,false)
+  let previous=-1
+  for(let i=0;i<=360;i++){
+    const at=plan.pre*i/360
+    const shot=endingShot(plan,frames,at)
+    assert.ok(shot.renderTick>=previous&&shot.renderTick<=final.tick)
+    assert.deepEqual(shot,endingShot(plan,frames,at))
+    previous=shot.renderTick
+  }
+  assert.ok(Math.abs(endingShot(plan,frames,plan.pre-.3).renderTick-(final.tick-.3*HZ*.04))<1e-6)
   const baseline=structuredClone(frames.slice(-2))
   const mark=final.contacts.find(m=>1-m.owner===plan.subject)
   assert.ok(mark)
