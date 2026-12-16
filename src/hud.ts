@@ -392,7 +392,7 @@ export class Hud {
       box(pad,yy-14,3,28,color)
       label(g,notice,pad+width/2,yy,small?12:14,color,'center',false,false,width-12)
     }
-    conditionHud(g,a,layout,s.free,masked?null:r.range,preview,systems)
+    conditionHud(g,this.blind?{...a,jet:'falcon'}:a,layout,s.free,masked?null:r.range,preview,systems)
     if(hints)keyHints(g,layout,t,s.free,this.keys,gamepad,a.manual)
   }
 }
