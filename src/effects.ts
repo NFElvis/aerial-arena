@@ -4,6 +4,9 @@ import {position,orientation,clamp,HZ,type Match} from './core.ts'
 import {gameProp,storeSize} from './airframe.ts'
 import {outlet} from './projectiles.ts'
 import {components,type Component} from './damage.ts'
+import {burnPatches} from './finaleBurn.ts'
+import {filmPuffs,breakupMedium,residualHeat,separationHeat} from './finaleAtmosphere.ts'
+import {climateBands,sun} from './weather.ts'
 import {fragmentPosition,splitAt} from './wreckage.ts'
 import {breaks,pathPose,tornPosition,wingRelease,type FatePair,type FlightPath} from './aftermath.ts'
 
@@ -26,20 +29,23 @@ class Layer {
   xyz=new Float32Array(cap*3)
   rgba=new Float32Array(cap*4)
   diam=new Float32Array(cap)
+  film=new Float32Array(cap)
   geom=new T.BufferGeometry()
   mat:T.ShaderMaterial
   used=0
   constructor(scene:T.Scene,add:boolean){
     const g=this.geom
-    for(const [k,a,n] of [['position',this.xyz,3],['colour',this.rgba,4],['diameter',this.diam,1]] as const)
+    for(const [k,a,n] of [['position',this.xyz,3],['colour',this.rgba,4],['diameter',this.diam,1],['film',this.film,1]] as const)
       g.setAttribute(k,new T.BufferAttribute(a,n).setUsage(T.DynamicDrawUsage))
     const mat=this.mat=new T.ShaderMaterial({
       transparent:true,depthWrite:false,blending:add?T.AdditiveBlending:T.NormalBlending,
-      uniforms:{px:{value:1}},defines:add?{BLOOM:1}:{},
+      uniforms:{px:{value:1},sunView:{value:new T.Vector2(.65,.65)}},defines:add?{BLOOM:1}:{},
       vertexShader:`
         attribute vec4 colour;
         attribute float diameter;
+        attribute float film;
         uniform float px;
+        varying float smoke;
         varying vec4 tint;
         varying float phase;
         void main(){
@@ -47,10 +53,12 @@ class Layer {
           gl_Position=projectionMatrix*q;
           float depth=projectionMatrix[3][3]>.5?1.:max(1.,-q.z);
           gl_PointSize=clamp(diameter*px/depth,1.5,318.);
-          tint=colour; phase=diameter;
+          tint=colour; phase=diameter;smoke=film;
         }`,
       fragmentShader:`
         varying vec4 tint; varying float phase;
+        varying float smoke;
+        uniform vec2 sunView;
         float rand(vec2 p){return fract(sin(dot(p,vec2(14.21,47.33)))*746.251);}
         float n(vec2 p){
           vec2 i=floor(p),f=fract(p);
@@ -71,23 +79,43 @@ class Layer {
             vec2 p=d*3.+phase*.16;
             float q=n(p)*.45+n(p*2.2)*.24+n(p*4.4)*.13+n(p*11.)*.08;
             float opacity=1.-smoothstep(.03,.98,r+.75*(.46-q));
-            gl_FragColor=vec4(tint.rgb*(.67+q*.7-d.y*.15),opacity*tint.a);
+            if(smoke>1.5){
+              // A normal-blended hot patch. The lacy edge breaks up in a
+              // narrowing flow instead of stacking overexposed light bulbs.
+              float filament=max(0.,n(p*1.9+vec2(0.,d.y*1.9))*.7+q*.65-.30);
+              float edge=1.-smoothstep(.08,.86,r+(.51-q)*.82);
+              gl_FragColor=vec4(tint.rgb*(.66+q*.51),tint.a*edge*filament);
+            }else if(smoke>0.){
+              // Light a soft hemispherical volume in the actual direction
+              // of the world light, not from a fixed edge of the billboard.
+              float lit=clamp(.50+.55*dot(d*vec2(1.,-1.),sunView),.15,1.);
+              float fluff=clamp((q-.29)*2.4,.15,1.);
+              vec3 c=tint.rgb*(.53+lit*.71+fluff*.29);
+              gl_FragColor=vec4(c,opacity*tint.a*fluff);
+            }else gl_FragColor=vec4(tint.rgb*(.67+q*.7-d.y*.15),opacity*tint.a);
           #endif
         }`
     })
     const points=new T.Points(g,mat);points.frustumCulled=false;points.renderOrder=add?6:5
     scene.add(points)
   }
-  add(p:T.Vector3,size:number,r:number,g:number,b:number,a:number){
+  add(p:T.Vector3,size:number,r:number,g:number,b:number,a:number,film=0){
     if(this.used>=cap||a<=.001)return
     const i=this.used++
     this.xyz[i*3]=p.x;this.xyz[i*3+1]=p.y;this.xyz[i*3+2]=p.z
-    this.diam[i]=size
+    this.diam[i]=size;this.film[i]=film
     this.rgba[i*4]=r;this.rgba[i*4+1]=g;this.rgba[i*4+2]=b;this.rgba[i*4+3]=a
   }
-  flush(px:number){
+  flush(px:number,camera:T.Camera){
+    const e=camera.matrixWorldInverse.elements
+    ;(this.mat.uniforms.sunView.value as T.Vector2).set(
+      e[0]*sun.x+e[4]*sun.y+e[8]*sun.z,e[1]*sun.x+e[5]*sun.y+e[9]*sun.z)
     this.mat.uniforms.px.value=px
-    for(const a of Object.values(this.geom.attributes))a.needsUpdate=true
+    if(this.used)for(const a of Object.values(this.geom.attributes))if(a instanceof T.BufferAttribute){
+      a.clearUpdateRanges()
+      a.addUpdateRange(0,this.used*a.itemSize)
+      a.needsUpdate=true
+    }
     this.geom.setDrawRange(0,this.used);this.used=0
   }
 }
@@ -162,6 +190,7 @@ export class Effects {
     new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}),176)
   traces=new T.InstancedMesh(new T.CylinderGeometry(1,1,1,6).rotateX(Math.PI/2),
     new T.MeshBasicMaterial({transparent:true,opacity:.95,depthWrite:false,blending:T.AdditiveBlending}),96)
+  private motion=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):undefined
   constructor(scene:T.Scene){
     this.traces.frustumCulled=false
     this.chips.frustumCulled=false
@@ -172,9 +201,12 @@ export class Effects {
   }
   // Every puff and loose panel comes from the moving shell at its own
   // release time. A reverse seek therefore has no lingering future trail.
-  private descent(path:FlightPath,age:number,seed:number){
+  private descent(path:FlightPath,age:number,seed:number,cinematic:boolean){
     const {kind,side,origin:a}=path,fire=kind==='burn',torn=kind==='wing'
     const pass=kind==='pass'
+    const broken=cinematic&&fire
+    const quiet=this.motion?.matches===true
+    const [windX,windZ]=climateBands[a.map].wind
     const wear=Math.max(a.engine-vents.engine.start,a.hull-vents.hull.start)
     if(pass&&wear<=0)return
     const power=pass?wear*.5:fire?1:torn?.76:kind==='spiral'?.57:.26
@@ -190,20 +222,27 @@ export class Effects {
         const t=Math.floor(age*samples/window-j)*window/samples
         if(t<floor||t>path.limit)continue
         const life=age-t,u=life/window,key=seed+Math.round(t*380)+(loose?409:0)
+        const alternate=Math.round(t*samples/window)%5===0
         if(loose)tornPosition(p,q,path,t)
         else{
           pathPose(path,t,p,q)
           if(pass)offset.set(...vents[a.engine-vents.engine.start>=wear?'engine':'hull'].at)
-          else offset.set(torn?2.1*side:fire?.73*side:0,.38,torn?2.1:5.9)
+          else if(broken){
+            const wake=(Math.sin(t*9+seed*.17)+.46*Math.cos(t*17+seed))*.5
+            const fork=alternate?-1:1
+            offset.set(side*(1.64+fork*.44*life+wake*life),.72+life*fork*.8,
+              5.52+(fork>0?life*2.32:-life*1.5))
+          }else offset.set(torn?2.1*side:fire?.73*side:0,.38,torn?2.1:5.9)
           p.add(offset.applyQuaternion(q))
         }
-        p.x+=(rng(key)-.5)*life*7
-        p.z+=(rng(key+47)-.5)*life*6
+        p.x+=((rng(key)-.5)*life*7+windX)*life*.8
+        p.z+=((rng(key+47)-.5)*life*6+windZ)*life*.8
         p.y+=life*(2+5*rng(key+58))
         const envelope=(1-u)**1.2
         const radius=(4.5+u*21)*(1+.35*rng(key+8))*spread
         const grey=pass?.14:fire?.052:torn?.156:kind==='spiral'?.26:.51
-        this.fog.add(p,radius,grey,grey*.94,grey*.88,envelope*(.28+.38*rng(key+4))*power)
+        const undertow=broken?(alternate?.54:.63+.37*Math.sin(t*12+seed*.71)**2):1
+        this.fog.add(p,radius,grey,grey*.94,grey*.88,envelope*(.28+.38*rng(key+4))*power*undertow,1)
         if(torn&&life<.07&&age<.52)this.light.add(p,2.7,1,.29,.046,(1-life/.07)*(.54-age))
       }
     }
@@ -211,7 +250,15 @@ export class Effects {
     if(pass)return
     // Sample the hot core much more finely than the soot. Three uneven
     // tongues curl around one another and stay attached to the rolling jet.
-    if(fire){
+    if(broken){
+      burnPatches(a.jet,side,age,path.limit,seed,quiet,(t,x,y,z,width,heat,alpha)=>{
+        pathPose(path,t,p,q)
+        p.add(offset.set(x,y,z).applyQuaternion(q))
+        const ember=.62+.72*heat
+        this.fog.add(p,width,ember,.12+.51*heat,.022+.058*heat,alpha*(quiet?1.12:1.40),2)
+        if(!quiet&&heat>.32)this.light.add(p,width*.69,1,.34,.081,(heat-.32)*.84)
+      })
+    }else if(fire){
       const phase=age*39+seed
       for(let strand=0;strand<3;strand++){
         const r=phase+strand*5.5
@@ -225,8 +272,8 @@ export class Effects {
             .35+Math.cos(phaseAt)*spread,5.72+u*2.8)
           p.add(offset.applyQuaternion(q))
           const heat=(1-u)*(.78+.22*Math.sin(phaseAt*2.6))
-          this.light.add(p,3.3+heat*2.5,1,.12+.24*heat,.018,heat*.58)
-          if(!strand)this.light.add(p,2.45+u,1,.69,.18,heat*.71)
+          this.light.add(p,3.3+heat*2.5,1,.12+.24*heat,.018,heat*.35)
+          if(!strand)this.light.add(p,2.45+u,1,.69,.18,heat*.47)
         }
       }
     }
@@ -260,7 +307,7 @@ export class Effects {
       this.fog.add(p,9+dt*47,.26,.235,.19,.64-dt)
     }
   }
-  draw(s:Match,history:Match[],camera:T.PerspectiveCamera|T.OrthographicCamera,height:number,end:number,focus=0,rivalSince=0,paths?:FatePair){
+  draw(s:Match,history:Match[],camera:T.PerspectiveCamera|T.OrthographicCamera,height:number,end:number,focus=0,rivalSince=0,paths?:FatePair,cinematic=false){
     const {fog,light}=this
     const px=.5*height*camera.projectionMatrix.elements[5]
     const top=camera instanceof T.OrthographicCamera
@@ -274,12 +321,12 @@ export class Effects {
       if(age>=0&&age<.24){
         const fade=1-age/.24,size=Math.min(1,.26+Math.max(...bump.loss)/55)
         p.set(bump.x,bump.y,bump.z)
-        light.add(p,5*size,1,.67,.27,1.64*fade*fade)
+        light.add(p,5*size*(cinematic?.68:1),1,.67,.27,(cinematic?.72:1.64)*fade*fade)
         for(let j=0;j<17;j++){
           const seed=bump.tick+17*j
           temp.set(rng(seed)-.5,rng(seed+1)-.48,rng(seed+2)-.5)
             .multiplyScalar((1+age*58)*size).add(p)
-          light.add(temp,(.41+rng(seed+3)*.46)*size,1,.35+.44*fade,.08,fade*1.4)
+          light.add(temp,(.41+rng(seed+3)*.46)*size*(cinematic?.62:1),1,.35+.44*fade,.08,fade*(cinematic?.74:1.4))
         }
       }
     }
@@ -371,18 +418,23 @@ export class Effects {
         p.set(hit.x,hit.y,hit.z)
         if(!k&&!heavy&&!end)trace(hit.owner,temp.set(hit.fromX,hit.fromY,hit.fromZ),p)
         const size=hit.splash?3.5:heavy?2.7:1
-        if(hit.splash&&u<.7)for(let j=0;j<20;j++){
+        if(hit.splash&&u<.7)for(let j=0;j<(cinematic?9:20);j++){
           const seed=hit.id+13*j
           const phi=j*Math.PI/10+rng(seed)*.24
           temp.set(Math.sin(phi),rng(seed+27)-.5,Math.cos(phi))
             .multiplyScalar((3+u*30)*(.7+.58*rng(seed+12))).add(p)
           fog.add(temp,4+u*8,.77,.68,.56,(.71-u)*.4)
-          light.add(temp,2+rng(seed+32)*4,1,.52,.21,(.76-u)*.64)
+          light.add(temp,2+rng(seed+32)*(cinematic?1.8:4),1,.52,.21,(.76-u)*(cinematic?.31:.64))
         }
         const count=heavy?25:10
         const near=top?0:clamp(1-camera.position.distanceTo(p)/92,0,1)
         const flashSize=Math.max(size*(5.6-2.4*near),top?10/px:camera.position.distanceTo(p)*.028)
-        if(!water&&u<.48)light.add(p,flashSize*(1+u),1,.69,.36,(1-u*2)*(2.52-1.02*near))
+        if(!water&&u<.48){
+          const subdued=cinematic&&!top
+          const exposure=subdued?(this.motion?.matches?.33:1.06):2.52-1.02*near
+          light.add(p,flashSize*(1+u)*(subdued?.53:1),1,.69,.36,
+            (1-u*2)*exposure)
+        }
         for(let j=0;j<count;j++){
           const seed=hit.id+j*13
           temp.set(rng(seed)-.5,water?rng(seed+6)+.15:rng(seed+6)-.32,rng(seed+8)-.5)
@@ -390,7 +442,7 @@ export class Effects {
           temp.y-=u*u*5
           if(water)fog.add(temp,(2+u*5)*size,.82,.93,.99,.85*(1-u))
           else{
-            light.add(temp,(.41+rng(seed)*1.03)*size*(1-near*.67),1,.39+.41*rng(seed+4),.1,(1.15-.24*near)*(1-u))
+            light.add(temp,(.41+rng(seed)*1.03)*size*(1-near*.67)*(cinematic?.62:1),1,.39+.41*rng(seed+4),.1,(cinematic?.70:1.15-.24*near)*(1-u))
             if(j%3===0)fog.add(temp,(2+u*9)*size,.24,.25,.25,(1-u)*.64)
           }
         }
@@ -491,31 +543,17 @@ export class Effects {
         }
       }
       if(end&&path&&!breaks(path.kind)){
-        this.descent(path,end,s.seed*7+id*577)
+        this.descent(path,end,s.seed*7+id*577,cinematic)
         continue
       }
       if(a.life<=0&&end>0){
-        // Stable, staggered plumes. Rewinding to an instant must reproduce
-        // both the silhouette of the smoke and the individual embers.
-        const u=end,seed=id*577
-        for(let j=0;j<60;j++){
-          const h=u-rng(seed+j+135)*.31
-          if(h<=0)continue
-          const f=1-Math.exp(-h*3.6),band=j%7
-          const az=band*2.4+rng(seed+j+215)*.81
-          const reach=(3+9*rng(band+88)+rng(j+11)*5)*f
-          p.set(Math.cos(az)*reach,(rng(band+49)*15-5+rng(j)*5)*f+9*h*h,Math.sin(az)*reach).add(origin)
-          const r=(6+rng(j+15)*13)*(.28+f)
-          const hot=Math.max(0,1-h/(.28+rng(j+312)*.55))
-          const shade=.047+.073*rng(j+253)+.075*f
-          fog.add(p,r*1.22,shade+hot*.49,shade+hot*.082,shade*.96,Math.min(.8,h*4.6)*(1-.38*f))
-          if(hot)light.add(p,r*(.53+hot*.29),1,.074+.29*hot,.018,hot*(.33+.55*rng(j+35)))
-        }
-        const flash=Math.min(1,u*19)*Math.max(0,1-u*3.1)
-        if(flash){
-          light.add(origin,19+u*125,1,.58,.2,flash*2.1)
-          light.add(origin,62+u*130,1,.2,.035,flash*.59)
-        }
+        const u=end,seed=s.seed*11+id*577
+        const medium=breakupMedium(a),wet=medium==='spray'
+        const [windX,windZ]=climateBands[a.map].wind
+        const soft=this.motion?.matches===true
+        filmPuffs(a,u,seed,p,(item,d,r,g,b,alpha)=>fog.add(item,d,r,g,b,alpha,1),cinematic&&!soft)
+        const heat=this.motion?.matches||wet?0:residualHeat(u)
+        if(heat)light.add(origin,6+u*29,1,.42,.13,heat*.88)
         // The outer smoke remains behind the tumbling sections. Every
         // wisp is evaluated at its own earlier release time on every seek.
         if(u>splitAt)for(const piece of [0,1,2,3]){
@@ -525,33 +563,48 @@ export class Effects {
             fragmentPosition(p,a,q,piece,u-age)
             const wind=rng(seed+piece*13+j)
             p.y+=age*(2.8+wind)
-            p.x+=age*(wind-.5)*2
+            p.x+=age*((wind-.5)*2+windX*.74);p.z+=age*windZ*.74
             const life=1-j/22,heat=life*Math.max(0,1-u*.68)
-            fog.add(p,(piece===0?2.7:1.35)+age*(5+wind*2),.091,.082,.074,life*.39)
-            if(j<5)light.add(p,(piece===0?4.2:2.4)*life,1,.2+.22*wind,.04,heat*(1-j/5)*.83)
+            if(!wet)fog.add(p,(piece===0?2.7:1.35)+age*(5+wind*2),.11,.105,.101,life*.32,1)
+            if(j<4&&!wet&&!this.motion?.matches)light.add(p,(piece===0?3.4:2.0)*life,1,.24+.20*wind,.065,heat*(1-j/4)*.55)
           }
         }
         const colour=new T.Color()
-        for(let j=0;j<88;j++){
+        const sparks=wet?0:soft?12:cinematic?54:88
+        const lipHeat=!cinematic||soft||medium!=='air'?0:separationHeat(u-splitAt)
+        for(let j=0;j<sparks;j++){
           const key=seed+j
           const fade=1-u/(.42+rng(key+352)*.81)
           if(fade<=0)continue
-          const speed=18+rng(key+190)*68,drag=Math.exp(-1.45*u)
+          const speed=12+rng(key+190)*54,drag=Math.exp(-1.45*u)
           unit.set(rng(key)-.5,rng(key+45)-.35,rng(key+324)-.5).normalize()
           p.copy(origin).addScaledVector(unit,speed*(1-drag)/1.45)
           p.y-=13*u*u
           temp.copy(p).addScaledVector(unit,speed*drag)
           temp.y-=26*u
-          const width=(.022+.04*rng(key+13))*(.46+fade)
-          const length=Math.min(u,.017)*temp.distanceTo(p)*(.29+.54*rng(key+100))
+          // A few short metal slivers share the direction of the tumbling
+          // shell instead of radiating as round lights from the centre.
+          const hotLip=j<8&&cinematic&&!soft&&medium==='air'
+          if(hotLip){
+            if(lipHeat<=0)continue
+            const piece=j%4
+            fragmentPosition(p,a,q,piece,u)
+            fragmentPosition(temp,a,q,piece,Math.max(splitAt,u-.018))
+            p.addScaledVector(unit,1.76+(j<4?.65:0))
+            temp.addScaledVector(unit,1.34)
+            temp.sub(p).multiplyScalar(-48).add(p)
+          }
+          const width=(.022+.04*rng(key+13))*(.46+fade)*(hotLip?1.42:1)
+          const length=Math.min(u,hotLip?.023:.012)*temp.distanceTo(p)*(.29+.54*rng(key+100))
           transform.position.copy(p)
           transform.lookAt(temp)
           transform.scale.set(width,width,length)
           transform.updateMatrix()
           this.embers.setMatrixAt(this.embers.count,transform.matrix)
-          colour.setRGB(1,.13+.46*fade,.039+.15*fade).multiplyScalar(fade*1.75)
+          colour.setRGB(1,.13+.46*fade+(hotLip?.32*lipHeat:0),.039+.15*fade)
+            .multiplyScalar(hotLip?lipHeat*2.9:fade*1.2)
           this.embers.setColorAt(this.embers.count++,colour)
-          if(j%4===0)light.add(p,.98,1,.23,.045,.42*fade)
+          if(j%5===0&&!soft&&!hotLip)light.add(p,.81,1,.31,.08,.21*fade)
         }
       }
     }
@@ -561,6 +614,6 @@ export class Effects {
       this.embers.instanceMatrix.needsUpdate=true
       this.embers.instanceColor!.needsUpdate=true
     }
-    fog.flush(px);light.flush(px)
+    fog.flush(px,camera);light.flush(px,camera)
   }
 }

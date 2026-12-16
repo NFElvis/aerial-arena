@@ -1,4 +1,4 @@
-import {Radiance,reflectionInputs,enamelLight,canopyLight} from './radiance.ts'
+import {Radiance,reflectionInputs,enamelLight,bellyLight,canopyLight} from './radiance.ts'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {type Plane,clamp} from './core.ts'
@@ -105,7 +105,7 @@ export class Jet extends T.Group {
             .replace('#include <metalnessmap_fragment>','float metalnessFactor=finishPair.y;')
         }
         Object.assign(shader.uniforms,light.uniforms)
-        const coat=parked?enamelLight.replace('#include <opaque_fragment>',`
+        const coat=!display&&material!==fittings?enamelLight.replace('#include <opaque_fragment>',bellyLight):parked?enamelLight.replace('#include <opaque_fragment>',`
           // Indirect lighting is occluded under the root of the wing.
           float below=1.-smoothstep(-.48,.22,panelPoint.y);
           float root=1.-smoothstep(1.9,5.8,abs(panelPoint.x));

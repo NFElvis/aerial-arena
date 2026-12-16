@@ -130,15 +130,22 @@ export const waterLand=`
      vec3 swStone=mix(vec3(.073,.082,.084),vec3(.37,.327,.248),
                        smoothstep(.23,.82,r+.51*swScarp+.34*(strata-.43)));
      swStone*=clamp(.55+.76*rock+.24*grain.r+.3*strata,vec3(.46),vec3(1.46))*swShards;
+     // Retain every mountain material input and only change the last
+     // few metres: sand accumulates on low, sheltered shelves, not rock
+     // faces. The wetter tidal portion reads as slate rather than chalk.
      float swBeach=(1.-smoothstep(2.2,8.+11.*b.r,v.y+swBlock*5.+swGravel*4.))
                     *smoothstep(.36,.92,norm.y+.25*swGravel+.09*(a.r-.51));
+     float swPocket=smoothstep(.40,.72,.46*a.r+.32*b.r+.22*norm.y-.17*swScarp);
+     swBeach*=.19+.81*swPocket;
      vec3 swStrand=mix(vec3(.25,.185,.129),vec3(.76,.616,.411),
                       smoothstep(.17,.69,.32*r+.43*b.r+.25*grain.r+.46*swBlock));
      swStrand*=.95+.59*swGravel+.32*(chips.g-.5);
      col=mix(mix(swStone,swGreen,swMoss),swStrand,swBeach);
      col*=mix(vec3(1.),vec3(.38,.49,.51),swWet);
      col*=vec3(.28,.407,.53)*(.72+.37*norm.y)+vec3(2.56,2.11,1.49)*swLit;
-     col=mix(col,vec3(.63,.78,.78)*(.39+.61*vis),swWash*(.44+.38*grain.r));
+     float swTide=(1.-smoothstep(2.1,12.3,v.y+swBlock*2.8))*(1.-swPocket*.85);
+     col*=mix(vec3(1.),vec3(.67,.77,.79),swTide);
+     col=mix(col,vec3(.49,.60,.61)*(.43+.57*vis),swWash*swPocket*.13);
    }else{
      // Charcoal, iron-stained scree and cooled rafts float over hotter seams.
      // A non-periodic river pair follows the cone, then branches on its apron.
@@ -254,10 +261,14 @@ export const waterBed=`
    float swBeam=1.-smoothstep(.02,.21,abs(.9*swell.z-.54*cap.z+.73*crossSea.z));
    if(biome==COAST){
      vec3 swDeep=mix(vec3(.004,.034,.076),vec3(.009,.096,.147),smoothstep(.16,.82,f));
-     vec3 swSea=mix(vec3(.004,.098,.145),vec3(.025,.284,.288),swCove);
-     vec3 swShoals=mix(vec3(.009,.130,.153),vec3(.212,.423,.342),swReef);
+     // Discontinuous shelf colour. Where there is no broad, protected
+     // beach, cliffs darken the shallows and broken stone absorbs light.
+     float swPool=smoothstep(.37,.67,.44*f+.37*pattern+.19*squall.x);
+     float swSubstrate=mix(.33,1.,swPool);
+     vec3 swSea=mix(vec3(.004,.098,.145),vec3(.025,.284,.288),swCove*swSubstrate);
+     vec3 swShoals=mix(vec3(.009,.130,.153),vec3(.212,.423,.342),swReef*swSubstrate);
      swShoals*=.77+.29*swBedSample.g+.21*swBeam*shade+.25*(pattern-.47);
-     swSea=mix(swSea,swShoals,swClear);
+     swSea=mix(swSea,swShoals,swClear*(.49+.51*swPool));
      color=mix(swDeep,swSea,swCove);
      color*=.88+.23*pattern+.13*swCove*(f-.45);
    }else{
@@ -317,7 +328,7 @@ export const waterSurf=`
      // Sub-surface colour on broad windward faces. Let the precomputed
      // shelf, not camera height, define where the lagoon turns turquoise.
      float fetch=.56*swBroad+.44*wind;
-     float blueWater=swCove*(.32+.59*shade)+(.265+.155*shoal)*swFringe;
+     float blueWater=swCove*(.26+.54*shade)+.42*shoal*swFringe*(.06+.27*swCove);
      vec3 lagoon=vec3(.018,.144,.111)*blueWater+.061*vec3(.04,.47,.71)*fetch;
      color+=lagoon*(1.-.76*fres)*(.37+.63*pattern);
      color+=vec3(.86,.72,.47)*swFlash*.24;
@@ -325,8 +336,26 @@ export const waterSurf=`
      float glint=smoothstep(.36,.57,ridge+.09*streak);
      color+=vec3(.294,.423,.457)*gust*glint*(.42+.58*shade)*(1.-smoothstep(690.,2420.,dist));
      color+=vec3(.019,.035,.046)*(swell.z+.75*crossSea.z)*(.56+.44*swDetail);
-     vec3 swSpindrift=vec3(.69,.824,.85)*mix(vec3(.42,.62,.74),vec3(1.),shade);
-     color=mix(color,swSpindrift,clamp(swFoam*.84+swGale*.78,0.,.85));
+     // Derivatives are evaluated before the divergent shore-only work.
+     float coastDx=dFdx(swRange),coastDy=dFdy(swRange);
+     float breakFace=0.;
+     if(swRange<93.){
+       // The signed shore-distance field supplies the outward direction.
+       // Sheltered rock and bays leave real gaps between windward breakers.
+       float determinant=surfaceDx.x*surfaceDy.y-surfaceDx.y*surfaceDy.x;
+       vec2 outward=vec2(coastDx*surfaceDy.y-coastDy*surfaceDx.y,
+                         surfaceDx.x*coastDy-surfaceDy.x*coastDx)*sign(determinant);
+       float normalMass=dot(outward,outward);
+       outward*=inversesqrt(max(normalMass,1.e-7));
+       float windward=smoothstep(-.31,.70,dot(outward,vec2(.86,.51)))*
+                       smoothstep(1.e-7,.007,normalMass);
+       float runout=smoothstep(.24,.72,.68*depth+.24*f+.23*(swBedSample.b-.35));
+       float gaps=smoothstep(.32,.71,.54*pattern+.26*squall.x+.16*crossSea.z+.20*swLace);
+       breakFace=(.11+.89*windward)*(.29+.71*runout)*(.20+.80*gaps);
+     }
+     float foamRange=1.-smoothstep(450.,4160.,dist);
+     vec3 swSpindrift=vec3(.62,.74,.771)*mix(vec3(.43,.61,.72),vec3(1.),shade);
+     color=mix(color,swSpindrift,clamp(swFoam*breakFace*(.28+.59*foamRange)+swGale*.47,0.,.68));
    }else{
      color*=vec3(.92,1.62,2.03);
      color+=vec3(.007,.011,.022)*(.63+.57*pattern)+vec3(.16,.038,.008)*swFlash;

@@ -1,3 +1,4 @@
+import {FinaleAudio,type FinaleAudioFrame} from './finaleAudio.ts'
 import {fleet} from './fleet.ts'
 import {engineBed,motorMix,recording,windBed} from './engineAudio.ts'
 import {missiles,type Gun} from './catalog.ts'
@@ -60,6 +61,7 @@ export class Sound{
   readonly library=new LibraryPlayer()
   readonly hangar=new LibraryPlayer()
   private cockpit?:CockpitAudio
+  private finishAudio?:FinaleAudio
   private language:VoiceLanguage='zh'
   alertStatus:(status:AlertStatus)=>void=()=>{}
   private idleTimer=0
@@ -144,7 +146,7 @@ export class Sound{
     if(this.idleTimer)window.clearTimeout(this.idleTimer)
     this.idleTimer=window.setTimeout(()=>{
       this.idleTimer=0
-      if(this.lastTick<0&&!this.cockpit?.playing&&c.state==='running'){
+      if(this.lastTick<0&&!this.finishAudio?.active&&!this.cockpit?.playing&&c.state==='running'){
         if(this.library.playing||this.hangar.playing)this.rest()
         else void c.suspend().catch(()=>{})
       }
@@ -164,6 +166,7 @@ export class Sound{
     for(const key of Object.keys(this.levels) as Group[])output.groups[key].gain.value=this.levels[key]/100
     this.library.connect(c,output.music)
     this.hangar.connect(c,output.music)
+    this.finishAudio=new FinaleAudio(c,output.groups.flight,output.groups.events)
     this.cockpit=new CockpitAudio(c,output.groups.alerts,status=>{
       if(this.lastTick<0&&(status==='idle'||status==='fallback'))this.rest()
       this.alertStatus(status)
@@ -210,6 +213,7 @@ export class Sound{
         worker.onerror=done
         worker.onmessage=({data})=>{
           if(!data){done();return}
+          if(data.finale){this.finishAudio?.warm(data.finale);return}
           if(!this.impacts.has(data.key))this.cache(data.key,data.sample)
         }
       }catch{done()}
@@ -289,21 +293,10 @@ export class Sound{
   click(){
     this.emit('latch',0,0,1,.73)
   }
-  finale(kind:import('./aftermath.ts').Fate|'departure'){
-    if(kind==='breakup'||kind==='ground'){this.explosion();return}
-    if(kind==='pass'||kind==='departure'){
-      this.emit('rush',kind==='pass'?2:1,-.22,kind==='pass'?.81:1.08,.72)
-      this.emit('vent',0,.23,1,.42,.12)
-      return
-    }
-    this.emit(kind==='burn'?'motor':'panel',1,.13,.85,.92)
-    this.emit('flex',0,-.16,kind==='wing'?.71:.94,kind==='glide'?.43:.78,.056)
-    if(kind==='wing'||kind==='burn')this.emit('rush',1,0,.77,.59,.14)
-  }
-  explosion(){
-    this.emit('shock',0)
-    this.emit('rush',1,-.24,.72,.8,.07)
-    this.emit('shock',2,.26,.84,.49,.19)
+  finaleFrame(frame:FinaleAudioFrame){
+    if(!this.finishAudio||frame.plan.timed)return
+    if(!this.finishAudio.active)this.wake()
+    this.finishAudio.frame(frame)
   }
   private hush(t:number){
     this.cockpit?.stop()
@@ -323,6 +316,7 @@ export class Sound{
     this.hangar.stop()
     if(!this.ctx)return
     const t=this.ctx.currentTime
+    this.finishAudio?.stop()
     this.hush(t);this.rest()
     if(!this.engine)return
     for(const fader of [this.master!,this.breeze!,this.strain!.volume,this.turbine!.volume,

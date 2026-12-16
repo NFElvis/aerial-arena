@@ -1,9 +1,10 @@
 import {HZ,clamp,skyDist,type Match,type Slot} from './core.ts'
 import {replayBetween} from './interpolate.ts'
-import {aftermath,breaks,lastContact} from './aftermath.ts'
-import {filmedFlight} from './finishStory.ts'
+import {aftermath,breaks,lastContact,screenPlane} from './aftermath.ts'
+import {filmedFlight,passSide} from './finishStory.ts'
 import {fleet} from './fleet.ts'
 import {framing,type CloseUp} from './finaleCamera.ts'
+import {headingBetween} from './finaleLens.ts'
 export type {CloseUp} from './finaleCamera.ts'
 
 function motionTime(t:number){return .34*t+.19*t*t}
@@ -62,9 +63,20 @@ export function endingPlan(last:Match,from:number,player:Slot|null,frames?:Match
   }
   const survivor=winner===2?'':fleet[p[winner].jet].name+'  ·  剩余机况 '+p[winner].life+'%'
   const closing=(deficit>=20?'曾落后 '+deficit+' 点  /  ':'')+survivor
-  return {timed,subject,winner,paths,route,near,defending,tail,pre,lead,wide,run,ramp,rate,burst,tick,verdict,
+  const anchors=[.9,.57,.28,.08].map(t=>frames?.[Math.max(first,tick-Math.round(t*HZ))]?.p[subject])
+    .filter((p):p is typeof last.p[number]=>!!p)
+  if(paths)anchors.push(screenPlane(paths[subject],.36),screenPlane(paths[subject],1.24))
+  const opening=([0,1] as const).map(id=>{
+    const a=frames?.[Math.max(first,tick-42)]?.p[id]??p[id]
+    const b=frames?.[Math.max(first,tick-15)]?.p[id]??p[id]
+    return headingBetween(a,b,Math.atan2(a.vx,a.vz))
+  })
+  const pass=Number.isFinite(hero)&&paths&&winner!==2?
+    screenPlane(paths[winner],motionTime(hero-burst+.73)):undefined
+  const close=framing(last,subject,anchors)
+  return {opening,pass,passSide:pass?passSide(pass,-close.side):undefined,timed,subject,winner,paths,route,near,defending,tail,pre,lead,wide,run,ramp,rate,burst,tick,verdict,
     detail,duration,hero,closing,deficit,violent,
-    ...framing(last,subject)}
+    ...close}
 }
 export type Ending=ReturnType<typeof endingPlan>
 export function endingOffset(seconds:number){

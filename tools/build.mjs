@@ -3,10 +3,15 @@ import { build } from 'esbuild'
 import sharp from 'sharp'
 import {arenaIds} from '../src/catalog.ts'
 import {readVoices} from './voice-assets.mjs'
+import {screening} from './finale-screening.mjs'
 import {flightAssets} from './flight-assets.mjs'
 import {hangarGeometry} from './hangar-geometry.mjs'
 import {overviewPrint} from './airspace.mjs'
 import {packedCabin} from './cabinBake.mjs'
+// Use --tones-only for a separate, portable preview that does not read
+// or embed voice packs. Never overwrite a player's regular offline build.
+const tonesOnly=process.argv.includes('--tones-only')
+const out=tonesOnly?'dist/tones':'dist'
 const text=path=>readFile(path,'utf8')
 const image=async(path,quality)=>'data:image/webp;base64,'+(await sharp(path).webp({quality,effort:5}).toBuffer()).toString('base64')
 const bundle=async(entry,define={})=>(await build({
@@ -57,7 +62,7 @@ for(const group of (await dir(realismRoot)).filter(d=>d.isDirectory()).sort((a,b
 }
 if(realismBytes>5*1024*1024)throw new Error('Embedded realism texture budget exceeds 5 MiB; resize or prune unused variants')
 // Keep the spoken warnings local to the same single-file game.
-const [cockpitVoice,archive,air]=await Promise.all([readVoices(),readFile('assets/archive-music/EDIS-SRP-0197-06.mp3'),flightAssets()])
+const [cockpitVoice,archive,air]=await Promise.all([tonesOnly?undefined:readVoices(),readFile('assets/archive-music/EDIS-SRP-0197-06.mp3'),flightAssets()])
 const js=await bundle('src/main.ts',{
   ...await packedCabin(),
   HANGAR_OUTLINES:JSON.stringify(await hangarGeometry()),
@@ -65,13 +70,16 @@ const js=await bundle('src/main.ts',{
   AIRFIELD:JSON.stringify(await image('assets/airfield.png',95)),
   PARK_PARTS:JSON.stringify((await readFile('assets/dusk-gear.glb')).toString('base64')),
   JET_BEDS:JSON.stringify(air),EFFECT_WORKER:JSON.stringify(effects),
-  EDIS_41877:JSON.stringify(archive.toString('base64')),COCKPIT_VOICE:JSON.stringify(cockpitVoice),REALISM_MAP_TILES:JSON.stringify(realism),TERRAIN_SOURCE:JSON.stringify(terrain),CARD_PHOTOS:JSON.stringify(cards),SKY_SOURCE:JSON.stringify(sky),WORKER_CODE:JSON.stringify(worker),EXAMPLE:JSON.stringify(example),RIVAL:JSON.stringify(rival)})
+  EDIS_41877:JSON.stringify(archive.toString('base64')),COCKPIT_VOICE:tonesOnly?'undefined':JSON.stringify(cockpitVoice),TONES_ONLY:JSON.stringify(tonesOnly),REALISM_MAP_TILES:JSON.stringify(realism),TERRAIN_SOURCE:JSON.stringify(terrain),CARD_PHOTOS:JSON.stringify(cards),SKY_SOURCE:JSON.stringify(sky),WORKER_CODE:JSON.stringify(worker),EXAMPLE:JSON.stringify(example),RIVAL:JSON.stringify(rival)})
 // The optional read-only flight recorder ships with the offline page. It
 // uses saved numeric samples and never needs the external engine or its code.
 const [records,labStyle]=await Promise.all([text('docs/reports/flight-v18.json'),text('src/flightLab.css')])
 const lab=await bundle('src/flightLab.ts',{LAB_DATA:records,LAB_CSS:JSON.stringify(labStyle)})
 const launch="if(new URLSearchParams(location.search).get('lab')==='flight'){"+lab+"}else{"+js+"}"
 const html=shell.replace('/*STYLES*/',()=>css).replace('/*SCRIPT*/',()=>launch.replace(/<\/script/gi,'<\\/script'))+'\n<!--\n'+licenses.join('\n')+'\n-->'
-await mkdir('dist',{recursive:true})
-await writeFile('dist/index.html',html)
-console.log('dist/index.html · '+(Buffer.byteLength(html)/1048576).toFixed(2)+' MiB · standalone')
+if(tonesOnly&&(html.includes('data:audio/mpeg;base64,')||html.includes('id="flight-collection"')))
+  throw new Error('Unexpected embedded voice or personal music in the tones-only build')
+await mkdir(out,{recursive:true})
+await writeFile(out+'/index.html',html)
+if(tonesOnly)await writeFile(out+'/先看终局.html',screening(cards))
+console.log(out+'/index.html · '+(Buffer.byteLength(html)/1048576).toFixed(2)+' MiB · standalone')

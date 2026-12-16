@@ -45,3 +45,19 @@ test('整片深水保持干净，重复烘焙不会累加上一张地图的岸�
   waterline(depth,relief,n)
   for(let i=3;i<depth.length;i+=4)if(depth[i])assert.fail('open sea should be outside the surf zone')
 })
+
+// Coastal breakup uses the signed-distance gradient as the outward-facing
+// direction. In narrow channels neighbouring shores must face opposite ways.
+test('水道相对两岸的距离坡向朝向水域，水道中心不是第三条岸线',()=>{
+  const left=326.3,right=336.7
+  const g=atlas((x,y)=>Math.max(left-x,x-right)*(y<n/2?5:61))
+  for(const y of [70,550]){
+    const dd=x=>g(x+1,y)-g(x-1,y)
+    assert.ok(dd(329)>1.9*pitch)
+    assert.ok(dd(334)<-1.9*pitch)
+    assert.ok(g(331,y)>g(328,y)+2.75*pitch)
+    assert.ok(g(332,y)>g(335,y)+2.75*pitch)
+    assert.ok(Math.abs(g(331,y)-g(332,y))<1.51)
+    assert.ok(Math.abs(g(331,y+1)-g(331,y-1))<1.51)
+  }
+})

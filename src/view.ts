@@ -34,12 +34,14 @@ export function flightNear(y:number,inside:boolean,boom:number){
 }
 export class View{
   private light=new Radiance()
+  private motion=matchMedia('(prefers-reduced-motion: reduce)')
   scene=new T.Scene()
   fx=new Effects(this.scene)
   rush=new Rush()
   private boundary=new BoundaryFence()
   weather=new Weather()
   air=new Atmosphere(this.weather)
+  steadyFinale=false
   heatHaze=true
   condensation=true
   ride=1
@@ -136,10 +138,10 @@ export class View{
     this.map=mode===2&&!orbit&&!end?overview(s,history,this.width,this.height,this.wideMap):null
     this.boundary.update(a,showGuides&&!this.map&&!end)
     cam.up.copy(Y)
-    if(film&&storyCamera(cam,s,id,narrow,film)){
+    if(film&&storyCamera(cam,s,id,narrow,film,this.steadyFinale||this.motion.matches)){
       this.glance=true
     }else if(close){
-      placeClose(cam,a,s.p[1-id],narrow,close)
+      placeClose(cam,a,s.p[1-id],narrow,close,this.steadyFinale||this.motion.matches)
     }else if(mode===8&&!orbit){
       // The spectator owns the orbit and zoom, even when the recorded
       // pilot changed the lens. The same drag axes as a live C glance.
@@ -264,7 +266,7 @@ export class View{
         if(wake.visible)wake.trace(history,s,j,sign,cam,this.weather,renderTick,j===id?0:rivalSince)
       }
     }
-    this.fx.draw(s,history,lens,this.renderer.domElement.height,end,id,rivalSince,paths)
+    this.fx.draw(s,history,lens,this.renderer.domElement.height,end,id,rivalSince,paths,!!film)
     if(this.map)this.renderer.render(this.scene,lens)
     else{
       const flow=inMotion&&!steady&&!end&&!this.glance&&a.zoom<.02&&(mode===0||first)&&this.quality>0

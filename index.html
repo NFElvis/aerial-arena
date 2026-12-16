@@ -132,8 +132,15 @@
 <section id="play" hidden>
 <canvas id="world"></canvas>
 <canvas id="hud" tabindex="-1" aria-label="飞行画面"></canvas>
-<section id="finale" hidden aria-label="对局终场">
-  <div class="endStrip"><b id="endCaption"></b><span id="endTime"></span></div>
+<section id="finale" hidden tabindex="-1" aria-label="对局终场">
+  <header class="endStrip">
+    <b id="endCaption"></b>
+    <div class="endScene"><span id="endTime"></span>
+      <button id="endClean" type="button" aria-label="纯画面" title="纯画面 · 隐藏字幕与控件，点击画面恢复" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/></svg>
+      </button>
+    </div>
+  </header>
   <div class="endResult" role="status">
     <strong id="endVerdict"></strong>
     <div id="endScores" hidden></div>
@@ -143,8 +150,13 @@
   <div id="endReview" hidden>
     <button id="holdEnd" type="button">暂停</button>
     <button id="endCam" type="button" class="picker" aria-controls="reviewMenu" aria-haspopup="menu" aria-expanded="false">导播</button>
-    <div id="endTrack"><input id="endSeek" type="range" min="0" step="1" value="0" aria-label="终场进度"></div>
-    <output id="endOffset" for="endSeek"></output>
+    <div id="endTrack">
+      <div class="endRail" aria-hidden="true">
+        <i class="slowMark"></i><i class="heroMark"></i><i class="contactMark"></i><i class="playHead"></i>
+      </div>
+      <input id="endSeek" type="range" min="0" step="1" value="0" aria-label="终场进度" aria-describedby="endOffset">
+    </div>
+    <output id="endOffset" for="endSeek" aria-live="off"></output>
     <button id="endContact" type="button" title="停在出局瞬间">定格</button>
     <button id="restartEnd" type="button">重播</button>
   </div>
