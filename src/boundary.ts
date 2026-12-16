@@ -55,12 +55,12 @@ export function drawPerimeter(g:CanvasRenderingContext2D,cx:number,cy:number,sca
   g.restore()
 }
 
-export function drawBoundaryChart(g:CanvasRenderingContext2D,a:Plane,b:BoundaryState,x:number,y:number,r:number,range:number,color:string){
+export function drawBoundaryChart(g:CanvasRenderingContext2D,a:Plane,b:BoundaryState,x:number,y:number,r:number,range:number,color:string,panel=false){
   const scale=r/range,cx=-a.x*scale,cy=-a.z*scale
   g.save();g.translate(x,y)
-  g.beginPath();g.arc(0,0,r-1,0,Math.PI*2);g.clip()
+  if(!panel){g.beginPath();g.arc(0,0,r-1,0,Math.PI*2);g.clip()}
   g.rotate(a.yaw)
-  drawPerimeter(g,cx,cy,scale,r,color)
+  drawPerimeter(g,cx,cy,scale,panel?r*2:r,color)
   g.shadowColor='transparent'
   if(b.approaching&&b.distance*scale>9){
     // The marker stays on the true crossing point. Clip a long course
@@ -77,7 +77,7 @@ export function drawBoundaryChart(g:CanvasRenderingContext2D,a:Plane,b:BoundaryS
     g.setLineDash([])
     g.rotate(Math.atan2(cy,cx))
     g.beginPath();g.moveTo(13,-5);g.lineTo(20,0);g.lineTo(13,5)
-    g.strokeStyle='#a8ffff';g.lineWidth=2.5;g.stroke()
+    g.strokeStyle='#fff4cd';g.lineWidth=2.5;g.stroke()
   }
   g.restore()
 }

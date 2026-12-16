@@ -66,22 +66,25 @@ export class Radar{
     if(path)this.ticks={r,steps,path}
     stroke(g,'#f0f4fcdb',1,0,path)
   }
-  draw(g:Context,s:Match,id:Slot,history:Match[],layout:Layout,masked:boolean,relief?:Float32Array){
+  draw(g:Context,s:Match,id:Slot,history:Match[],layout:Layout,masked:boolean,relief?:Float32Array,panel=false){
     const {rx:x,ry:y,radius:r,compact,dense,unit}=layout
     const a=s.p[id],b=s.p[1-id],range=chartRange(a.map),k=r/range
     const color=id===0?coral:skyBlue,unitSize=compact?1:unit
     const dot=compact?5.4:7.1*unit
     g.save()
     g.translate(x,y)
-    arc(g,0,0,r+3,0,tau,'#c9d7ea64',1,'#111524b9')
-    arc(g,0,0,r,0,tau,'#232a3aae',1,'#10192a94')
+    if(!panel){
+      arc(g,0,0,r+3,0,tau,'#c9d7ea64',1,'#111524b9')
+      arc(g,0,0,r,0,tau,'#232a3aae',1,'#10192a94')
+    }
     if(relief&&typeof document!=='undefined'){
-      this.terrain??=new TerrainChart()
-      this.terrain.draw(g,a,0,0,r,relief)
+      // The rectangular panel needs extra ground at the corners during a turn.
+      this.terrain??=new TerrainChart(undefined,panel?416:256)
+      this.terrain.draw(g,a,0,0,r,relief,panel)
     }
     const edge=boundaryState(a)
-    if(edge.clearance<range||edge.approaching)
-      drawBoundaryChart(g,a,edge,0,0,r,range,edge.urgent?coral:amber)
+    if(edge.clearance<range*(panel?2:1)||edge.approaching)
+      drawBoundaryChart(g,a,edge,0,0,r,range,edge.urgent?coral:amber,panel)
     g.save();g.beginPath();g.arc(0,0,r-1,0,tau);g.clip()
     g.rotate(a.yaw)
     trace(g,s,history,id,a,k,phosphor)
@@ -96,15 +99,15 @@ export class Radar{
     stroke(g,'#dce6ff6f',1)
     g.setLineDash([3,4]);arc(g,0,0,r*.5,0,tau,'#e0e9f7ae',1)
     g.setLineDash([])
-    this.rim(g,r,dense?24:72)
-    arc(g,0,0,r,0,tau,'#f0f5ffbb',1.25)
+    if(!panel)this.rim(g,r,dense?24:72)
+    arc(g,0,0,r,0,tau,panel?'#c9d9f27f':'#f0f5ffbb',panel?.85:1.25)
     g.beginPath();segment(g,-4,-r-5,0,-r+1);g.lineTo(4,-r-5)
     stroke(g,white,1.8,1)
-    const north=chartOffset(0,-(r+12*unitSize),a.yaw)
+    const north=chartOffset(0,-(r+(panel?7:12)*unitSize),a.yaw)
     // The north index lives outside the contact area, including head-on passes.
     const crowded=Math.abs(north.x)<37*unitSize&&north.y>0&&!dense
     label(g,'N',north.x,crowded?r-15*unitSize:north.y,compact?11:13*unit,white,'center',true)
-    if(!dense){
+    if(!dense&&!panel){
       const boxWidth=61*unitSize
       g.fillStyle='#101827da';g.fillRect(-boxWidth*.5,r-9*unitSize,boxWidth,18*unitSize)
       label(g,(range/1000).toFixed(1)+' km',0,r+unitSize,12*unitSize,phosphor,'center',true,false)

@@ -7,6 +7,7 @@ import {boundaryLabel,boundaryState} from './boundary.ts'
 import {Radar} from './radar.ts'
 import {keyHints,alertCaption} from './flightHints.ts'
 import {conditionHud} from './conditionHud.ts'
+import {visibleMonitor} from './cabinDimensions.ts'
 import {label,hudLayout,phosphor,pale,white,amber,stroke} from './hudCanvas.ts'
 import {callout,markerArea,type Point} from './flightLabels.ts'
 import {compassStrip,attitude,flightTape,flightSight,steering} from './flightInstruments.ts'
@@ -351,18 +352,23 @@ export class Hud {
       line(mid-edge-16,ay,mid-edge,ay,warm);line(mid+edge,ay,mid+edge+16,ay,warm)
       g.globalAlpha=1
     }
-    this.radar.draw(g,s,id,history,layout,masked,view.relief)
+    const usable=touch||watch&&w<740?layout.bottom:h
+    const monitor=(which:'nav'|'systems')=>seat&&(
+      visibleMonitor(which,view.cockpit.matrix,seat.focal,w,h,usable)??
+      (w>=470&&h>=510&&!touch?view.cockpit.displays.repeat(g,which,layout):undefined))
+    const nav=monitor('nav'),systems=monitor('systems')
+    if(!nav)this.radar.draw(g,s,id,history,layout,masked,view.relief)
     const notice=boundaryLabel(edge)
     if(notice){
       const color=edge.urgent?'#ff925d':amber
-      const y=layout.ry-layout.radius-36
+      const y=nav?(nav.bottom+64*ui>layout.bottom?nav.top-52*ui:layout.bottom-18*ui):layout.ry-layout.radius-36
       const width=Math.min(w-2*pad,small?183:218)
       const yy=layout.dense&&y<h*.56?Y+row*((s.free?2:3)+Number(handling)+Number(!!fps)+Number(!sight||!!seat&&view.glance))+8:y
       box(pad,yy-14,width,28,'#081323df')
       box(pad,yy-14,3,28,color)
       label(g,notice,pad+width/2,yy,small?12:14,color,'center',false,false,width-12)
     }
-    conditionHud(g,a,layout,s.free,masked?null:r.range,preview)
+    conditionHud(g,a,layout,s.free,masked?null:r.range,preview,systems)
     if(t<10&&!watch&&camera!==6&&!touch&&!small&&w>910)keyHints(g,layout,t,s.free,this.keys,gamepad,a.manual)
   }
 }

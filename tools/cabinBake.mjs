@@ -6,6 +6,10 @@ import {createHash} from 'node:crypto'
 import sharp from 'sharp'
 import {bakeView} from '../src/cabinDimensions.ts'
 import {cockpitAssembly} from './cabinMesh.mjs'
+import {stickAssembly} from './cabinStick.mjs'
+import {pedalAssembly} from './cabinPedals.mjs'
+import {trimAssembly} from './cabinTrim.mjs'
+import {jetIds} from '../src/fleet.ts'
 
 const {width:W,height:H,scale:K}=bakeView
 const clamp=a=>Math.max(0,Math.min(1,a))
@@ -141,5 +145,8 @@ export async function packedCabin(){
     bake=await seatBake(assembly)
     await mkdir('.cache',{recursive:true});await writeFile(file,bake)
   }
-  return {CABIN_MESH:JSON.stringify(encoded),CABIN_BAKE:JSON.stringify('data:image/webp;base64,'+bake.toString('base64'))}
+  const kits=Object.fromEntries(jetIds.map(id=>[id,trimAssembly(id).build()]))
+  return {CABIN_MESH:JSON.stringify(encoded),CABIN_STICK:JSON.stringify(stickAssembly().build()),CABIN_KITS:JSON.stringify(kits),
+    CABIN_PEDALS:JSON.stringify(pedalAssembly()),
+    CABIN_BAKE:JSON.stringify('data:image/webp;base64,'+bake.toString('base64'))}
 }

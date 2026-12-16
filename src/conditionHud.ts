@@ -42,7 +42,7 @@ function outline(g:Context,points:[number,number][]){
   return path
 }
 
-function silhouette(g:Context,a:Plane,cx:number,cy:number,span:number){
+export function silhouette(g:Context,a:Plane,cx:number,cy:number,span:number,instrument=false){
   const shape=diagram(a.jet)
   const scale=span/shape.size
   g.save()
@@ -51,13 +51,25 @@ function silhouette(g:Context,a:Plane,cx:number,cy:number,span:number){
   for(const {part,points} of shape.parts){
     const d=damageLevel(a,part)
     const path=outline(g,points)
-    const color=conditionInk(d,phosphor)
+    const color=conditionInk(d,instrument?'#c6d7eb':phosphor)
     g.fillStyle=color
-    g.globalAlpha=d>.01?.97:part==='engine'?.65:.39
+    g.globalAlpha=d>.01?.97:instrument?(part==='engine'?.46:.18):part==='engine'?.65:.39
     if(path)g.fill(path)
     else g.fill()
     g.globalAlpha=1
-    stroke(g,color,1.15/scale,.65/scale,path)
+    stroke(g,color,(instrument?.98:1.15)/scale,.65/scale,path)
+    if(instrument&&d<1){
+      // A thin inset contour makes each wing, boom and nacelle legible
+      // over the dark grid. Keep the same outline as the pause inspector.
+      const [x,y]=points[0],last=points[points.length-1]
+      g.save()
+      g.translate((x+last[0])*.09,(y+last[1])*.09)
+      g.scale(.82,.82)
+      g.globalAlpha=.55
+      if(!path)polygon(g,points)
+      stroke(g,color,.85/scale,0,path)
+      g.restore()
+    }
     if(d>=1){
       // The hatch is visible even without colour discrimination.
       g.save()
@@ -99,9 +111,10 @@ function resourceMarks(g:Context,x:number,y:number,n:number,current:number,unit:
 
 // The geometry is retained. Dynamic labels use the current frame, including
 // changes to the camera, selected aircraft and playback position.
-export function conditionHud(g:Context,a:Plane,layout:Layout,free:boolean,distance:number|null,preview:boolean){
+export function conditionHud(g:Context,a:Plane,layout:Layout,free:boolean,distance:number|null,preview:boolean,
+                             panel?:{top:number;bottom:number}){
   const rows=inventory(a,distance,preview)
-  const {compact,dense,width,right,bottom}=layout
+  const {compact,dense,width,right}=layout
   const u=compact?1:layout.unit
   const left=right-width
   const count=!free?3:a.heat>0||a.reload>0||a.ammo<rows[0].full?1:0
@@ -109,10 +122,15 @@ export function conditionHud(g:Context,a:Plane,layout:Layout,free:boolean,distan
   const spacing=dense?17:compact?19:23*u
   const foot=count?dense?24:count*spacing+9*u:0
   const faultSpace=faults.length*(compact?17:20*u)
+  if(panel&&!count&&!faults.length)return
+  // Leave the physical readout clear. Urgent captions and inventory still
+  // belong on the HUD even when both instruments can be read directly.
+  const bottom=panel&&panel.bottom+foot+faultSpace+39*u>layout.bottom?
+    Math.min(layout.bottom,panel.top-40*u):layout.bottom
   const base=bottom-foot-faultSpace
   const radius=dense?24:compact?30:43*u
   const cy=base-radius-(dense?9:compact?12:15*u),cx=left+radius+3
-  const start=cy-radius-11*u
+  const start=panel?base:cy-radius-11*u
   g.save()
   // Feather the backdrop into the scene on all sides. An offset ellipse
   // keeps the readouts legible on snow without a hard-edged panel.
@@ -124,18 +142,20 @@ export function conditionHud(g:Context,a:Plane,layout:Layout,free:boolean,distan
     g.fillStyle=wash;g.fillRect(-1,-1,2,2)
   }
   g.restore()
-  reserve(g,a,cx,cy,radius)
-  const boost=Math.round(a.boost)+'%'
-  const power=a.realistic&&a.engine>=1?'动力受限':a.drain?'加力暂停':dense?boost:
-    (a.boosting?'加力中 ':free&&a.boost>=99.9?'储备 ':'加力 ')+boost
-  label(g,power,cx,cy+radius+3*u,compact?11:12*u,a.drain||a.boosting?amber:phosphor,'center',false,true,2*radius+11)
-  const health=conditionInk(1-a.life/100)
-  const maxName=right-cx-radius-10*u
-  const healthSize=dense?20:compact?24:31*u
-  label(g,dense?fleet[a.jet].name:jetName(a.jet),right,cy-radius*.64,compact?12:15*u,white,'right',false,true,maxName)
-  label(g,Math.round(a.life)+'%',right,cy+2*u,healthSize,health,'right',true,true,maxName)
-  const condition=a.life<=0?'损毁':Math.max(a.port,a.starboard,a.tail,a.engine,a.hull)>=1?'部件失效':a.life<100?'受损':'正常'
-  label(g,(dense?'机体 ':'机体  /  ')+condition,right,cy+radius*.77+3*u,compact?11:12*u,health,'right',false,true,maxName)
+  if(!panel){
+    reserve(g,a,cx,cy,radius)
+    const boost=Math.round(a.boost)+'%'
+    const power=a.realistic&&a.engine>=1?'动力受限':a.drain?'加力暂停':dense?boost:
+      (a.boosting?'加力中 ':free&&a.boost>=99.9?'储备 ':'加力 ')+boost
+    label(g,power,cx,cy+radius+3*u,compact?11:12*u,a.drain||a.boosting?amber:phosphor,'center',false,true,2*radius+11)
+    const health=conditionInk(1-a.life/100)
+    const maxName=right-cx-radius-10*u
+    const healthSize=dense?20:compact?24:31*u
+    label(g,dense?fleet[a.jet].name:jetName(a.jet),right,cy-radius*.64,compact?12:15*u,white,'right',false,true,maxName)
+    label(g,Math.round(a.life)+'%',right,cy+2*u,healthSize,health,'right',true,true,maxName)
+    const condition=a.life<=0?'损毁':Math.max(a.port,a.starboard,a.tail,a.engine,a.hull)>=1?'部件失效':a.life<100?'受损':'正常'
+    label(g,(dense?'机体 ':'机体  /  ')+condition,right,cy+radius*.77+3*u,compact?11:12*u,health,'right',false,true,maxName)
+  }
   for(let i=0;i<faults.length;i++){
     const part=faults[i]
     const message=a.realistic?statusLine(a,part):(part==='engine'?'机身与动力':partName[part])+' '+remaining(a,part)+'%'
