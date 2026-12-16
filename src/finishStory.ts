@@ -27,7 +27,7 @@ export function filmedFlight(last:Match,frames:Match[]|undefined,subject:Slot,fr
 }
 export type Track=NonNullable<ReturnType<typeof filmedFlight>>
 export type Cut='shoulder'|'reverse'|'ride'|'hero'|'detail'|'pair'|'orbit'|'score'
-export type Film={cut:Cut,paths?:FatePair,progress:number,follow?:number,side:number,airframe?:boolean,heading?:number,pass?:Plane,passSide?:number,collision?:CloseUp}
+export type Film={cut:Cut,paths?:FatePair,progress:number,follow?:number,side:number,airframe?:boolean,heading?:number,portraitLane?:number,pass?:Plane,passSide?:number,collision?:CloseUp}
 // Lock the survivor-side decision to the planned midpoint, not the
 // current model roll. Prefer the top/canopy, but never pick the rock face
 // over a clear side just to hit that angle.
@@ -86,7 +86,7 @@ export function director(plan:Ending,elapsed:number,choice:number){
     heading:plan.heading,side:plan.side,tilt:plan.tilt,pair:true,at:plan.at,after:0,
     pan:elapsed-pre
   }:undefined
-  const film:Film={cut,progress,paths,side:plan.side,follow:route?.id,airframe,heading:plan.opening[id],pass:plan.pass,passSide:plan.passSide,collision}
+  const film:Film={cut,progress,paths,side:plan.side,follow:route?.id,airframe,heading:plan.opening[id],portraitLane:choice===10?plan.depth[id]:undefined,pass:plan.pass,passSide:plan.passSide,collision}
   return {film,id,mode:cut==='orbit'?8:cut==='pair'?9:1}
 }
 
@@ -102,19 +102,41 @@ function shoulder(cam:PerspectiveCamera,a:Plane,b:Plane,k:number,narrow:number,f
   const close=calm?0:smooth(k), sign=film.side
   const trim=headingBetween(front,front.clone().add(velocity),lane)
   const dir=headingVector(lane).lerp(headingVector(trim),.25).normalize()
-  const side=dir.clone().cross(vertical).multiplyScalar(sign)
-  const crop=Math.min(1.65,Math.sqrt(narrow)),scale=fleet[a.jet].distance*crop
-  const offset=(45-12*close+9*glide)*scale,span=(59-9*close-6*glide)*scale
-  cam.position.copy(front).addScaledVector(dir,-span).addScaledVector(side,offset)
-    .addScaledVector(vertical,(12-2*close)*scale-clamp(a.vy*.085,-18,18))
-  openBoom(a,cam.position)
-  const own=front.clone().sub(cam.position).normalize(),other=target.clone().sub(cam.position).normalize()
-  const angle=own.angleTo(other)
-  const include=(1-smooth((angle-.36)/.8))*smooth((separation-9)/25)
-  const lean=.41*include
-  const aim=own.lerp(other,lean).normalize().multiplyScalar(cam.position.distanceTo(front)).add(cam.position)
-    .addScaledVector(vertical,1.8)
-  compose(cam,aim,front,8.8*fleet[a.jet].distance,27-3*close,target,6.7,include)
+  const depth=film.portraitLane===undefined?dir:headingVector(film.portraitLane)
+  // A narrow portrait makes a side-by-side camera unnecessarily wide.
+  // Shoot farther down the recorded depth axis; mild altitude separation
+  // stacks the two real planes diagonally without rolling the horizon.
+  const alignment=smooth((dir.dot(depth)+.55)/.85)
+  const portrait=film.portraitLane===undefined?0:smooth((.66-cam.aspect)/.2)*alignment*
+    smooth((separation-28)/43)*(1-smooth((separation-450)/250))
+  const place=(stack:number)=>{
+    const diagonal=dir.clone().lerp(depth,.86*stack).normalize()
+    const side=diagonal.clone().cross(vertical).multiplyScalar(sign)
+    const crop=Math.min(1.65,Math.sqrt(narrow)),scale=fleet[a.jet].distance*(crop+(1-crop)*stack*.72)
+    const offset=(45-12*close+9*glide-stack*22)*scale,span=(59-9*close-6*glide-stack*8)*scale
+    cam.position.copy(front).addScaledVector(diagonal,-span).addScaledVector(side,offset)
+      .addScaledVector(vertical,(12-2*close+stack*15)*scale-clamp(a.vy*.085,-18,18))
+    openBoom(a,cam.position)
+    const own=front.clone().sub(cam.position).normalize(),other=target.clone().sub(cam.position).normalize()
+    const angle=own.angleTo(other)
+    const include=(1-smooth((angle-.36)/.8))*smooth((separation-9)/25)
+    const lean=.41*include
+    const aim=own.lerp(other,lean).normalize().multiplyScalar(cam.position.distanceTo(front)).add(cam.position)
+      .addScaledVector(vertical,1.8)
+    compose(cam,aim,front,8.8*fleet[a.jet].distance,27-3*close,target,6.7,include)
+  }
+  place(0)
+  // Do not restage a narrow shot that already frames both aircraft
+  // comfortably. Only an otherwise wide lens merits this alternative.
+  const initialFov=cam.fov
+  const stacked=portrait*smooth((initialFov-58)/12)
+  if(stacked>0){
+    place(stacked)
+    // Some crossovers look tighter already from the original shoulder.
+    // Blend back continuously rather than changing rigs on a threshold.
+    const improvement=smooth((initialFov-cam.fov)/5)
+    if(improvement<1)place(stacked*improvement)
+  }
 }
 
 // This is a replay of a recorded prop, not a simulation of its motion. Keep

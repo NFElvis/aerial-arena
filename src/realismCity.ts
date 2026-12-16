@@ -26,24 +26,71 @@ export const cityFoothills=`
     col*=.52+.4*grain.r+.49*r+.31*strata;
     col*=vec3(.36,.408,.574)+vec3(1.72,.812,.517)*sunlit*(.13+.87*vis);
 `
+// Reuse the authored collision rectangles as coordinates only. Returned
+// measurements describe their nearest visual frontage; they do not move it.
+export const cityHarbourLines=`
+vec4 nearestQuay(vec2 world){
+ float best=1000.;
+ vec4 line=vec4(best,0.,0.,0.);
+ if(abs(world.x)<4200.&&abs(world.y)<7350.){
+  ${districts.map((b,i)=>`{
+    vec2 local=world-vec2(${b.x.toFixed(1)},${b.z.toFixed(1)});
+    vec2 edge=abs(local)-vec2(${(b.w/2).toFixed(1)},${(b.d/2).toFixed(1)});
+    float bound=max(edge.x,edge.y);
+    if(bound<best){
+      float range=length(max(edge,vec2(0.)));
+      if(range<best){
+        float along=edge.x>edge.y?world.y:world.x;
+        float face=edge.x>edge.y?sign(local.x):2.*sign(local.y);
+        best=range;
+        line=vec4(range,along,${i.toFixed(1)},face);
+      }
+    }
+  }`).join('')}
+ }
+ return line;
+}
+float wharfOccupation(float along,float district){
+ float chain=sin(along*.0041+district*2.31)+.49*sin(along*.0113+district*4.18);
+ return smoothstep(-.57,.26,chain);
+}
+`
+
 export const cityWater=`
-   // Reflected sky and towers come from the game's actual mirror pass.
-   // A darker channel and narrow broken aprons of reflected quay lighting
-   // replace the old pseudo-random neon streaks across the whole bay.
-   color=color*vec3(.158,.18,.231)+vec3(.002,.006,.016);
+   color=color*vec3(.175,.214,.276)+vec3(.0027,.0085,.0175);
    float sunward=pow(max(dot(refl,normalize(vec3(.55,.1,-.79))),0.),7.);
-   color+=vec3(.258,.084,.024)*fres*sunward*(1.-blocked)*(.58+.44*wind);
-   float westBank=abs(v.x+570.)+max(abs(v.z-220.)-2635.,0.);
-   float eastBank=abs(v.x-430.)+max(abs(v.z+85.)-2205.,0.);
-   float edgeDist=min(westBank,eastBank);
-   float band=exp(-edgeDist*.0062);
-   float lamps=abs(mod(v.z+22.+6.*ripple.x+2.8*br.y,44.)-22.);
-   float reflectedLight=(1.-smoothstep(1.,5.+.074*edgeDist,lamps))*band;
-   float rip=texture2D(noiseTex,vec2(v.z*.0035+.12*ripple.x+.03*br.x,v.x*.00074+.057*br.y)).r;
-   vec3 promenade=mix(vec3(.463,.173,.056),vec3(.077,.205,.31),step(eastBank,westBank));
-   color+=promenade*reflectedLight*smoothstep(.31,.75,rip)*(.09+.79*fres);
-   color*=.71+.29*smoothstep(0.,57.,edgeDist);
-   color+=vec3(.146,.067,.023)*glare;
+   color+=vec3(.194,.071,.026)*fres*sunward*(1.-blocked)*(.54+.46*wind);
+   // Each deck retains its straight working edge. Submerged stones and
+   // moorings diffuse it in water; this isn't a new landform or collider.
+   if(overhead<.5){
+    vec4 line=nearestQuay(v.xz);
+    float bank=line.x;
+    if(bank<128.){
+     float along=line.y;
+     float occupation=wharfOccupation(along,line.z);
+     // Sample the actual animated surface, not the lamp layout. There is
+     // no lamp pitch, repeated phase along the wall, or forward light ray.
+     float rippleNoise=texture2D(noiseTex,v.xz*vec2(.027,.023)+
+                                .19*tilt+vec2(.006,-.009)*tm).r;
+     float broken=smoothstep(.48,.83,.47*rippleNoise+.48+.36*cap.z+.24*crossSea.z);
+     float aprons=1.-smoothstep(4.,18.+28.*occupation+10.*rippleNoise,bank);
+     vec3 toe=mix(vec3(.020,.034,.041),vec3(.046,.047,.050),occupation);
+     color=mix(color,toe,aprons*(.14+.11*rippleNoise)*(1.-fres*.79));
+     // A reflected ray may catch a pool of dock light only when it points
+     // toward the nearest wall and reaches the deck-height range. The
+     // coarse lighting term is then broken apart by the moving ripples.
+     vec2 outward=abs(line.w)<1.5?vec2(line.w,0.):vec2(0.,line.w*.5);
+     float toward=dot(refl.xz,-outward);
+     float height=bank*max(.035,refl.y)/max(.09,toward);
+     float rayHit=smoothstep(.12,.67,toward)*smoothstep(3.,8.,height)*
+                  (1.-smoothstep(15.,31.,height));
+     float shortReach=1.-smoothstep(18.,103.,bank);
+     bool west=line.z==0.||line.z==3.||line.z==4.;
+     vec3 lampTone=west?vec3(.31,.145,.067):vec3(.064,.166,.228);
+     color+=lampTone*rayHit*shortReach*occupation*broken*(.014+.123*fres);
+    }
+   }
+   color+=vec3(.122,.061,.027)*glare;
 `
 
 // Roof deck, glazed wall and quay coordinates are all in metres. Keep the
@@ -133,12 +180,16 @@ void main(){
     vec2 curb=span.xz*.5-abs(q.xz);
     vec2 uv=fract((q.xz+vec2(seed*26.,8.))/6.);
     float joints=smoothstep(.008,.06,min(uv.x,uv.y));
-    col=vec3(.051,.058,.07)*(.4+tile*13.)*(.75+.25*joints);
+    vec3 steel=vec3(.040,.061,.077),aggregate=vec3(.091,.093,.084),ceramic=vec3(.084,.056,.046);
+    vec3 roof=family==0.||family==4.?steel:family==3.||family==5.?ceramic:aggregate;
+    float roofRun=smoothstep(.24,.8,.39+.33*seed+.24*q.z/max(8.,span.z*.5)+.19*tile);
+    roof*=mix(vec3(.69,.76,.81),vec3(1.15,1.11,1.02),roofRun);
+    col=roof*(.43+tile*12.)*(.83+.17*joints);
     float hatches=stripe(q.x+span.x*.23,span.x*.13,.42)*stripe(q.z,span.z*.335,.42);
     float strips=step(.11,fract(q.z*.29))*step(.064,fract(q.x*.35));
     col=mix(col,vec3(.008,.021,.041)+.019*strips,hatches*.83);
     float edge=1.-smoothstep(.2,1.87,min(curb.x,curb.y));
-    col*=.53+.74*sunset+.87*edge;
+    col*=.57+.70*sunset+.56*edge;
     col+=vec3(1.38,.033,.011)*step(210.,height)*stripe(length(curb-vec2(1.52)),1.,.64)
       *(.32+.68*smoothstep(.48,.84,sin(3.2*tm+52.*seed)));
   }else{
@@ -294,26 +345,46 @@ void main(){
     float contact=1.-smoothstep(0.,14.,length(max(edge,vec2(0.))));
     vec2 projected=abs(local+sun.xz*22.)-rect.xy*.5;
     float shadow=(1.-smoothstep(-8.,7.,max(projected.x,projected.y)))*step(1.,rect.z);
-    vec3 plaza=mix(vec3(.038,.054,.064),vec3(.088,.097,.095),seed);
-    plaza*=.36+concreteTile*13.+.44*mottling;
-    if(rect.z<1.&&seed>.35){
-      float park=smoothstep(9.,14.,crossStreet)*(1.-stripe(local.x-local.y,2.,.28));
-      plaza=mix(plaza,vec3(.026,.057,.038)*(.48+.83*mottling),park);
+    float quarter=sin(p.z*.0049+p.x*.0031+code.x*1.87)+.53*sin(p.x*.0083-p.z*.0061);
+    float depot=smoothstep(-.35,.45,quarter+.33*step(1.5,code.x));
+    float residential=smoothstep(-.04,-.04+.72,-quarter)*(1.-step(3.5,code.x)*.56);
+    vec3 asphalt=vec3(.020,.030,.041),granite=vec3(.083,.078,.070);
+    vec3 plaza=mix(asphalt,granite,(.28+.47*seed)*(.64+.36*depot));
+    plaza*=.56+concreteTile*8.9+.37*mottling;
+    if(rect.z<1.){
+      // One planted precinct rather than a green square for every vacancy.
+      float park=smoothstep(15.,26.,crossStreet)*smoothstep(.34,.86,residential)*
+                 (1.-stripe(local.x-local.y,3.1,.38));
+      float canopy=smoothstep(.19,.83,mottling);
+      vec3 earth=mix(vec3(.035,.043,.041),vec3(.030,.052,.046),canopy);
+      plaza=mix(plaza,earth*(.77+.39*mottling),park*.81);
+      float storage=depot*smoothstep(15.,24.,crossStreet)*(.51+.49*seed);
+      float loadRows=stripe(mod(local.x+7.,14.)-7.,.25,max(.35,pixel*.51));
+      plaza=mix(plaza,vec3(.039,.048,.056)*(.84+.48*mottling)+vec3(.11,.096,.058)*loadRows*close,storage);
     }
-    vec3 street=vec3(.013,.018,.025)*(.73+.6*mottling);
+    // Keep the geometry and streets fixed; calm narrow lanes at altitude
+    // while the occasional distributor remains visible across several blocks.
+    vec2 streetId=floor(p.xz/148.)+vec2(1.,2.);
+    float nx=1.-step(.5,mod(streetId.x,5.));
+    float nz=1.-step(.5,mod(streetId.y,3.));
+    float arterials=road.x<road.y?nx:nz;
+    float nightPatch=.25+.75*smoothstep(-.67,.33,quarter);
+    vec3 street=mix(vec3(.025,.034,.041),vec3(.011,.015,.022),arterials)*(.78+.47*mottling);
     float dashed=step(.5,fract(along*.103))*stripe(crossStreet-3.9,.12,.19);
     float markings=stripe(crossStreet-6.99,.18,.17)+stripe(crossStreet,.28,.18)+dashed;
     float walk=stripe(max(road.x,road.y)-11.,1.75,.36)*step(.46,fract(crossStreet*.74));
-    street+=vec3(.146,.126,.101)*min(1.,markings+walk)*close;
+    street+=vec3(.122,.113,.089)*min(1.,markings+walk)*close*(.39+.61*arterials);
     float edgeLight=stripe(crossStreet-8.2,.39,max(.45,streetBlur))*min(1.,.86/streetBlur);
     float sunPath=sunlightAtStreet();
     vec3 streetLight=mix(vec3(.51,.612,.779),vec3(1.127,1.006,.922),sunPath);
-    col=mix(street,plaza,smoothstep(8.01-streetBlur,8.01+streetBlur,crossStreet));
-    col*=streetLight*(1.-.53*contact-.17*shadow);
-    col+=vec3(.032,.022,.011)*edgeLight;
+    float halfLane=mix(6.75,8.9,arterials);
+    col=mix(street,plaza,smoothstep(halfLane-streetBlur,halfLane+streetBlur,crossStreet));
+    col*=streetLight*(1.-.48*contact-.16*shadow);
+    col+=vec3(.022,.016,.011)*edgeLight*(.29+.71*arterials)*nightPatch;
     float bulb=length(vec2(crossStreet-9.,mod(along+18.5,37.)-18.5));
     float lampCore=mix(exp(-.36*bulb),lamp(bulb*bulb,.09,pixel),smoothstep(.5,3.,pixel));
-    col+=vec3(.207,.094,.033)*(.67*lamp(bulb*bulb,.018,pixel)+.37*lampCore);
+    vec3 streetBulbs=code.x==0.||code.x==3.?vec3(.207,.094,.033):vec3(.105,.143,.169);
+    col+=streetBulbs*(.67*lamp(bulb*bulb,.018,pixel)+.37*lampCore)*nightPatch*(.38+.62*arterials);
     // Waterfront districts have a service road, loading yards on the
     // western side and a wider planted promenade on the eastern side.
     float frontage=span.x*.5-(code.x<.5?q.x:-q.x);
@@ -321,12 +392,12 @@ void main(){
       float lane=frontage-36.;
       float boulevard=abs(lane);
       float median=stripe(abs(lane)-9.27,.54,.37);
-      float zone=hash(vec2(cell.y+2.3,code.x+4.));
+      float zone=smoothstep(-.64,.59,quarter+.38*sin(p.z*.0104+5.1*code.x));
       float crosswalk=1.-smoothstep(7.74,8.33,road.y);
       float seam=step(.947,fract(p.z*.169))*close;
       vec3 stone=vec3(.087,.095,.102)*(.53+.4*mottling+.27*zone-.24*seam);
-      float park=step(.54-.35*code.x,zone);
-      vec3 garden=vec3(.024,.049,.037)*(.4+.94*mottling+.28*concreteTile*22.);
+      float park=smoothstep(.57-.135*code.x,.78-.11*code.x,zone);
+      vec3 garden=vec3(.028,.045,.038)*(.51+.71*mottling+.21*concreteTile*19.);
       vec3 walkWay=mix(stone,garden,park*smoothstep(17.,21.,frontage));
       float footpath=max(stripe(frontage-69.,2.74,.39),stripe(local.y,2.37,.39));
       walkWay=mix(walkWay,stone,footpath*.64);
@@ -357,16 +428,33 @@ void main(){
         smoothstep(.1,1.,beamLength)*(1.-smoothstep(1.,13.,beamLength));
       col=mix(col,paving,(1.-crosswalk)*(1.-smoothstep(92.,104.,frontage)));
     }
+    // Retaining structure reads at flight height before markings or cars.
+    // Break the edge into yards, dock aprons and planted headlands.
+    float cargo=smoothstep(-.55,.47,quarter+.44*sin(longSide*.0087+code.x*1.97));
+    float rim=(1.-smoothstep(2.,39.+17.*cargo,wharf));
+    float runoff=smoothstep(1.8,8.9,wharf)*(1.-smoothstep(16.,28.,wharf));
+    vec3 deck=mix(vec3(.024,.041,.051),vec3(.067,.064,.055),cargo);
+    deck*=.74+.45*mottling+concreteTile*4.;
+    float grout=abs(mod(longSide+11.,22.)-11.);
+    float piling=(1.-smoothstep(.65,1.25+streetBlur*.18,grout))*(1.-smoothstep(280.,2400.,dist));
+    deck*=1.-.19*runoff-.14*piling;
+    col=mix(col,deck*streetLight,rim*(.71+.25*cargo));
+    vec3 toe=mix(vec3(.056,.069,.076),vec3(.092,.082,.065),cargo);
+    col=mix(col,toe*(.64+.39*mottling),1.-smoothstep(.76,2.17,wharf));
     float mooring=length(vec2(wharf-2.6,mod(longSide+22.,44.)-22.));
-    col+=vec3(.37,.158,.051)*lamp(mooring*mooring,.039,pixel);
-    col=mix(col,vec3(.088,.101,.11)*(.62+.46*mottling),1.-smoothstep(.79,1.21,wharf));
+    vec3 dockLamps=code.x==0.||code.x==3.||code.x==4.?vec3(.42,.21,.085):vec3(.095,.212,.263);
+    float lights=wharf<64.?.31+.69*cargo:0.;
+    col+=dockLamps*lamp(mooring*mooring,.032,pixel)*lights;
+
   }else{
     float tide=smoothstep(1.,4.+3.*(mottling-.48),p.y);
     float block=texture2D(concrete,vec2(longSide,p.y)/17.).r;
     float ribs=stripe(mod(longSide,11.)-5.5,.81,.3);
     col=mix(vec3(.014,.026,.024),vec3(.072,.069,.06),tide)*(.41+.46*mottling+11.*block);
-    col*=1.-.67*ribs;
-    col+=vec3(.093,.079,.052)*smoothstep(7.23,7.68,p.y);
+    float fenders=.27+.73*smoothstep(.16,.84,.5+.5*sin(longSide*.0063+code.x*2.1));
+    col*=1.-.57*ribs*fenders;
+    col*=mix(vec3(.69,.81,.90),vec3(1.04,1.0,.91),tide);
+    col+=vec3(.074,.063,.046)*smoothstep(7.23,7.68,p.y)*fenders;
   }
   gl_FragColor=vec4(air(col),1.);
   #include <colorspace_fragment>

@@ -1,4 +1,5 @@
 import {noiseStream,joinLoop} from './audioDsp.ts'
+import {densityRatio,soundSpeed} from './airdata.ts'
 import {fleet} from './fleet.ts'
 import {clamp,type Plane} from './core.ts'
 import {thrustFraction} from './damage.ts'
@@ -50,6 +51,26 @@ export function windBed(rate:number,channel:number){
   for(let i=0;i<samples.length;i++)samples[i]/=1+.265*samples[i]**2
   return samples
 }
+// Continuous boundary-layer texture. Keep the older windBed for discrete
+// drafts, structural vibration and passes; those need their own timbre.
+export function flightWindBed(rate:number,channel:number){
+  const random=noiseStream(50213+channel*6697),gust=noiseStream(7362)
+  const filter=(hz:number)=>1-Math.exp(-2*Math.PI*hz/rate)
+  const base=filter(95),body=filter(460),shear=filter(1150),amp=filter(3.5)
+  let low=0,mid=0,high=0,pressure=0
+  return bedLoop(rate,3.75,.18,()=>{
+    const n=random()
+    low+=base*(n-low);mid+=body*(n-mid);high+=shear*(n-high)
+    pressure+=amp*(gust()-pressure)
+    // Recede below the low midrange instead of adding sustained sub bass.
+    // Sparse spectral modulation comes from the slow pressure field,
+    // rather than an imposed tone or oscillator beating.
+    const air=(mid-low)*1.18+(high-mid)*(.47+10*pressure)
+    const x=air*(1+6*pressure)
+    return x/(1+.48*Math.abs(x))
+  })
+}
+
 // Unpitched, stereo pressure underneath the two source recordings.
 // Keep low frequencies centred and vary the airflow on each side.
 export function engineBed(rate:number,channel:number){
@@ -76,15 +97,23 @@ export function motorMix(a:Plane,inside:boolean){
   const separated=a.realistic?clamp((Math.abs(a.alpha)-.2)*8,0,1):0
   const strain=clamp(a.load**2*.29+(a.hull+a.wing)*.095+separated*.29+a.stall*.15,0,.56)
   const slip=clamp(Math.abs(a.beta)*8,0,1)
+  // At equal true speed, lower density carries less boundary-layer
+  // pressure. Do not reuse throttle to create extra wind: nozzle power
+  // is already audible on the distinct tail and turbine channels.
+  const rho=clamp(densityRatio(a.y),.32,1)
+  const loadWind=.023+speed**1.54*.124+a.load*.016+slip*.023
+  const flow=loadWind*(.15+.85*rho**1.7)
+  const mach=clamp(a.speed/soundSpeed(a.y),0,1)
+  const edge=(350+speed*850+165*slip)*(.61+.39*rho)*(.9+.1*mach)
   // The glass attenuates high-frequency air and turbine noise more than
   // structure-borne vibration. Speed and power are independent controls.
   return {
     rate:(.74+speed*.058+strength*.45-.108*a.engine)*(.59+.41*character),
     roar:(inside?.124:.154)*(.72+.85*strength)*(1-.33*a.engine),
     lowpass:(inside?495:1350)*(1+.44*strength),
-    wind:(.023+speed**1.54*.124+a.load*.016+slip*.023)*(inside?.56:1),
-    rush:(388+speed*1190+slip*200+a.surge*98)*(inside?.54:1),
-    windRate:.81+speed*.44+slip*.065,
+    wind:flow*(inside?.51:1),
+    rush:edge*(inside?.48:1),
+    windRate:.82+speed*.32+slip*.052,
     windPan:clamp(-a.beta*3.6+a.rollInput*.085,-.47,.47),
     strain:strain*(inside?.76:.68),
     turbine:(.081+.078*power+.026*a.surge)*(inside?.51:1)*(1-.8*a.engine),

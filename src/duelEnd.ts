@@ -74,7 +74,9 @@ export function endingPlan(last:Match,from:number,player:Slot|null,frames?:Match
   const pass=Number.isFinite(hero)&&paths&&winner!==2?
     screenPlane(paths[winner],motionTime(hero-burst+.73)):undefined
   const close=framing(last,subject,anchors)
-  return {opening,pass,passSide:pass?passSide(pass,-close.side):undefined,timed,subject,winner,paths,route,near,defending,tail,pre,lead,wide,run,ramp,rate,burst,tick,verdict,
+  const depthFrame=frames?.[Math.max(first,tick-13)]??last
+  const depth=depthFrame.p.map((a,id)=>headingBetween(a,depthFrame.p[1-id],opening[id]))
+  return {opening,depth,pass,passSide:pass?passSide(pass,-close.side):undefined,timed,subject,winner,paths,route,near,defending,tail,pre,lead,wide,run,ramp,rate,burst,tick,verdict,
     detail,duration,hero,closing,deficit,violent,
     ...close}
 }
