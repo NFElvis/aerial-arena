@@ -65,6 +65,49 @@
 #lobby.noPreview .orbitTools{display:none}
 #lobby.noPreview #viewHelp{display:flex;right:var(--pad)}
 
+#lobby #hangarMusic{position:absolute;top:calc(var(--bar) + 33px);right:var(--pad);pointer-events:auto;
+  width:min(22em,90vw);font-size:clamp(13px,1vw,19px);z-index:3;color:#f1f6fa}
+#lobby.orbiting #hangarMusic{pointer-events:none}
+.deckLine,#deckSettings{border:1px solid #e6f2ff35;background:linear-gradient(110deg,#091624c9,#0a1625b5)}
+.deckLine{display:flex;align-items:center;padding:.26em .5em .26em .85em;border-left:2px solid #ff9b62}
+#lobby .deckLine button{height:2.8em;width:2.3em;padding:0;flex:none;letter-spacing:0}
+#lobby .deckLine button:disabled{opacity:.48;cursor:default}
+#lobby .deckLine button:hover:not(:disabled){background:#cbe5ff10}
+#lobby #openDeck{flex:1;min-width:0;gap:.8em;padding-right:1em;text-align:left;justify-content:start;height:3.45em}
+#lobby #openDeck svg{color:#ffa16e;width:1.55em;height:1.55em;flex:none}
+#openDeck>span{min-width:0;flex:1}
+#openDeck small{display:flex;align-items:center;gap:.68em;color:#d0dce5;font-size:.85em;letter-spacing:.035em}
+#openDeck small:after{content:"";width:.38em;height:.38em;border:solid currentColor;border-width:0 1px 1px 0;
+  transform:translateY(-.12em) rotate(45deg)}
+#openDeck[aria-expanded=true] small:after{transform:translateY(.12em) rotate(225deg)}
+#openDeck b{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;font-weight:550;margin-top:.06em}
+#lobby #deckPlay svg{fill:currentColor;stroke:none;width:1.6em;height:1.6em}
+#deckSettings{padding:1.15em;background:#0a1828f5;margin-top:4px;overflow:auto;max-height:calc(100vh - var(--bar) - 114px);
+  box-shadow:0 .85em 2.9em #0711225e;overscroll-behavior:contain}
+#deckSettings label{font:500 1em/1.4 var(--sans);letter-spacing:.025em;color:#dde9f4}
+#deckSettings>label{display:block;font-weight:600;color:#f4f7fc;letter-spacing:.045em}
+#deckSettings small{color:#b8cbd6;letter-spacing:0;font-weight:400;margin-left:.6em}
+#deckSettings select{display:block;width:100%;padding:.52em .45em;margin:.54em 0 .5em;color:#f2f6fe;
+  background:#203344;border:1px solid #dbe7ff42;font:inherit}
+#deckSettings>div{display:flex;align-items:center;justify-content:space-between;gap:.5em;min-height:2.14em}
+#deckSettings div+label{margin-top:1em;border-top:var(--hair);padding-top:1em}
+#deckSettings input{accent-color:#ff9a62;cursor:pointer;margin:0}
+#deckSettings input[type=range]{width:63%}
+#deckSettings input[type=checkbox]{width:1.08em;height:1.08em}
+#deckSettings output{font-family:var(--digits);color:#d9e9f6;letter-spacing:0}
+#deckSettings p{font-size:.88em;color:#aebfcc;margin:.9em 0 0;line-height:1.5}
+@media(max-aspect-ratio:11/10){
+  #lobby #hangarMusic{top:calc(var(--bar) + 24px)}
+  #deckSettings{padding:.74em .95em;max-height:max(182px,calc(49vh - var(--bar) - 88px))}
+  #deckSettings div+label{margin-top:.52em;padding-top:.52em}
+  #deckSettings select{margin:.32em 0;padding:.38em}
+  #deckSettings p{margin-top:.5em}
+}
+@media(max-height:520px){
+  #lobby #hangarMusic{top:calc(var(--bar) + 23px)}
+  #lobby #openDeck{height:3.05em}
+  #deckSettings{max-height:calc(100vh - var(--bar) - 84px)}
+}
 /* One editor serves the lobby and both seats. */
 .prepHead h2{margin:0;font-size:1.32em;letter-spacing:.08em;font-weight:600}
 #leavePrep svg{transform:rotate(180deg);width:1em}

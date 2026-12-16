@@ -20,7 +20,7 @@ export const actions={
   audio:['切换声音','KeyM',2],full:['全屏','KeyF',2],
   pause:['暂停菜单','KeyP',2],
   play:['播放 / 暂停','Space',3],focus:['切换观察对象','Tab',3],
-  watchCamera:['切换观战镜头','KeyC',3],take:['接管战机','KeyT',3],
+  watchCamera:['选择观战视角','KeyC',3],take:['接管战机','KeyT',3],
   back:['上一帧','ArrowLeft',3],next:['下一帧','ArrowRight',3]
 } as const
 

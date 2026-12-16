@@ -1,7 +1,7 @@
 /* Flight menus and controls */
 /* The WebGL frame stays in place. A photograph can still use the HUD canvas. */
 #play.pausedFrame>:not(#world){visibility:hidden}
-#play.ending>:not(#world,#finale){visibility:hidden}
+#play.ending>:not(#world,#finale,#reviewMenu){visibility:hidden}
 #finale{
   --accent:#ffd296;
   position:absolute;inset:0;z-index:3;pointer-events:auto;
@@ -17,9 +17,9 @@
 .endStrip b{display:flex;align-items:center;gap:.82em}
 .endStrip b:before{content:"";width:1.8em;height:2px;background:#ffb379}
 .endStrip span{color:#c8d7e8;font-variant-numeric:tabular-nums}
-.endResult{position:absolute;left:50%;top:78%;width:94%;transform:translate(-50%,-38%);text-align:center;
+.endResult{position:absolute;left:50%;top:78%;width:94%;transform:translate(-50%,-38%);text-align:center;visibility:hidden;
   transition:opacity .28s,transform .38s;opacity:0}
-#finale.resolved .endResult{opacity:1;transform:translate(-50%,-50%)}
+#finale.resolved .endResult{opacity:1;visibility:visible;transform:translate(-50%,-50%)}
 .endResult strong{display:block;letter-spacing:.14em;text-indent:.14em;font-size:clamp(31px,min(4.45vw,6.8vh),84px);color:var(--accent);
   text-shadow:0 2px 8px #030c18e6,0 2px 32px #030c18aa}
 .endResult>span{display:inline-block;letter-spacing:.09em;font-size:1.04em;margin-top:.55em;
@@ -28,12 +28,35 @@
   background:#071421a8;gap:.8em;font-size:.95em;border:1px solid #e3f1ff40}
 #play #skipEnd:hover{background:#20334c}
 #skipEnd kbd{font:500 .86em var(--sans);color:#d4e5fa}
-#endReview{position:absolute;display:flex;gap:.9em;align-items:center;bottom:1.1vh;left:3vw;
-  width:min(54vw,530px);height:34px;background:#071421a8;padding:0 10px;color:#f4f8ff;font-size:.94em}
-#endReview button{background:none;padding:.3em;font-size:inherit;white-space:nowrap}
-#endSeek{min-width:0;flex:1;accent-color:#ffac76;cursor:pointer}
-#endOffset{min-width:6em;text-align:right;font:600 1em var(--digits)}
-@media(max-width:560px){#endOffset{display:none}#endReview{width:65vw;bottom:2vh}}
+#finale.inspect,#play.orbit-review #hud{cursor:grab;touch-action:none}
+#finale:not(.byTime) .endResult{left:4vw;top:auto;bottom:max(12vh,74px);width:auto;text-align:left;
+  transform:translateY(12px);border-left:3px solid var(--accent);padding:.36em 1.45em;
+  background:linear-gradient(90deg,#041321a1,transparent);pointer-events:none}
+#finale.resolved:not(.byTime) .endResult{transform:none}
+#finale:not(.byTime) .endResult strong{text-indent:0;font-size:clamp(26px,min(4vw,6.2vh),78px)}
+#finale:not(.byTime) .endResult>span{padding:0;background:none;font-size:1em}
+#endScores small{font-size:.92em;color:#e5eef7}
+#endReview{position:absolute;display:flex;gap:.75em;align-items:center;bottom:1.1vh;left:3vw;
+  width:min(calc(94vw - 11em),780px);height:38px;background:#071421be;padding:0 10px;color:#f4f8ff;font-size:.96em}
+#endReview button{background:none;color:inherit;min-height:30px;padding:.42em .5em;font-size:inherit;white-space:nowrap}
+#endReview button:hover,#endReview button[aria-expanded=true]{background:#b7cbe82b;color:#ffc8a4}
+#endReview #endContact{color:#ffb98e}
+#endTrack{position:relative;min-width:50px;flex:1;display:flex;align-items:center}
+#endSeek{margin:0;min-width:0;width:100%;height:24px;accent-color:#ffac76;cursor:pointer}
+#endTrack:before{content:"";position:absolute;top:-1px;width:6px;height:6px;pointer-events:none;
+  left:calc(8px + (100% - 16px) * var(--mark) - 3px);transform:rotate(45deg);background:#ffbc8b}
+#endOffset{min-width:5.4em;text-align:right;font:600 1em var(--digits)}
+@media(max-width:620px),(max-height:465px){
+  #endOffset{display:none}
+  #endReview{width:calc(94vw - 7em);bottom:2vh;height:33px;gap:.2em;padding:0 4px}
+  #endReview button{padding:.35em}
+}
+@media(max-width:450px){
+  #endReview{height:60px;flex-wrap:wrap;justify-content:space-between;align-content:center}
+  #endTrack{order:-1;flex-basis:100%}
+  #endTrack:before{top:1px}
+  #finale:not(.byTime) .endResult{bottom:max(12vh,98px)}
+}
 #endProgress{position:absolute;bottom:0;left:0;width:100%;height:2px;background:var(--accent);transform-origin:0 50%}
 #finale.byTime{background:linear-gradient(90deg,#091c339e,#07131fd4 50%,#241a2296),
   linear-gradient(0deg,#07111ebf,transparent 44%,#07111e8f)}
@@ -63,6 +86,28 @@
   .endResult{transition:none}
 }
 #play.cockpit-review #hud:not(.clean-frame){cursor:grab}
+#bar .picker:after,#endCam:after{content:"";width:.4em;height:.4em;border:solid currentColor;border-width:1.5px 1.5px 0 0;
+  transform:translateY(.1em) rotate(-45deg);margin-left:.25em}
+#play #reviewMenu{position:fixed;z-index:8;overflow:auto;overscroll-behavior:contain;width:min(424px,calc(100vw - 16px));
+  padding:10px 12px 13px;color:#f6faff;box-sizing:border-box;background:linear-gradient(120deg,#152a3afc,#0a1625fa);
+  border:1px solid #9db9d052;box-shadow:0 12px 38px #030c1866;font:500 14px/1.2 var(--sans)}
+#reviewMenu header{display:flex;justify-content:space-between;align-items:center;margin:0 3px 8px;
+  font-size:14px;letter-spacing:.09em}
+#reviewMenu header strong{border-left:2px solid var(--hot);padding-left:9px}
+#play #closePicker{font-size:18px;line-height:1;width:28px;height:26px;color:#d8e2ed}
+#choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#play #choices button{display:flex;align-items:center;justify-content:start;text-align:left;gap:.74em;
+  padding:.68em .75em;background:#cfe6ff0b;color:#eef7ff;border:1px solid transparent;font-size:inherit}
+#choices button svg{width:1.6em;height:1.6em;stroke:currentColor;stroke-width:1.5;fill:none;flex:none}
+#choices small{display:block;font-size:.82em;color:#bed0de;margin-top:.3em;letter-spacing:0}
+#play #choices button[aria-checked=true]{background:#fa8e4824;border-color:#fa8e48a1;color:#ffb284}
+#play #choices button:hover,#play #closePicker:hover{background:#ebf5ff24}
+#play #choices button:focus-visible{outline:1px solid #f2f7ff;outline-offset:-2px}
+@media(max-width:430px),(max-height:500px){
+  #play #reviewMenu{font-size:13px;padding:7px}
+  #play #choices button{padding:.42em;gap:.45em}
+  #choices button svg{width:1.32em}
+}
 #overlay.inflight{background:linear-gradient(90deg,#07111bec 0%,#07111bc7 17%,#07111b38 46%,#06111a12 54%,#06101a65 78%,#07111bd4),
   linear-gradient(0deg,#07111b8c,transparent 25%,transparent 75%,#07111b73)}
 #overlay.inflight #closeBtn{right:calc(var(--gutter) - 12px);top:3.2vh;color:#d7e2e8}

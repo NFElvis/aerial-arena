@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#061627">
-<title>苍穹竞技场 · 03 号机库 · 0.26.0</title>
+<title>苍穹竞技场 · 03 号机库 · 0.27.0</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23ff612d' d='M20 1 39 34 20 24 1 34Z'/%3E%3C/svg%3E">
 <style>/*STYLES*/</style>
 </head>
@@ -45,6 +45,29 @@
       <button id="settingsButton" aria-label="设置" title="设置"><svg><use href="#settingsGlyph"/></svg><span>设置</span></button>
     </nav>
   </header>
+  <section id="hangarMusic" aria-label="音乐栏">
+    <div class="deckLine">
+      <button id="openDeck" aria-expanded="false" aria-controls="deckSettings" title="分别选择主界面和战斗音乐">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4m4-9v14m4-11v8m4-13v18m4-12v6"/></svg>
+        <span><small id="deckState">主界面音乐</small><b id="deckTitle">读取曲库…</b></span>
+      </button>
+      <button id="deckBack" aria-label="主界面上一首" title="上一首"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7z"/></svg></button>
+      <button id="deckPlay" aria-label="播放主界面音乐"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg></button>
+      <button id="deckNext" aria-label="主界面下一首" title="下一首"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7z"/></svg></button>
+    </div>
+    <div id="deckSettings" hidden>
+      <label for="lobbySong">主界面音乐</label>
+      <select id="lobbySong"></select>
+      <div><label for="lobbyLevel">音量 <output id="lobbyPercent"></output></label>
+        <input id="lobbyLevel" type="range" min="0" max="100" aria-label="主界面音乐音量"></div>
+      <label for="battleSong">战斗音乐 <small>飞行、观战和回放</small></label>
+      <select id="battleSong"></select>
+      <div><label for="battleLevel">音量 <output id="battlePercent"></output></label>
+        <input id="battleLevel" type="range" min="0" max="100" aria-label="战斗音乐音量"></div>
+      <div id="battleOrder"><label for="battleQueue">战斗时按顺序连播精选</label><input type="checkbox" id="battleQueue"></div>
+      <p id="deckNote" role="status"></p>
+    </div>
+  </section>
   <section class="launchMenu" aria-label="主菜单">
     <h1>苍穹竞技场</h1>
     <div class="launchList">
@@ -119,8 +142,11 @@
   <button id="skipEnd" type="button" aria-keyshortcuts="Escape Enter Space">跳过 <kbd>空格</kbd></button>
   <div id="endReview" hidden>
     <button id="holdEnd" type="button">暂停</button>
-    <input id="endSeek" type="range" min="0" step="1" value="0" aria-label="终场进度">
+    <button id="endCam" type="button" class="picker" aria-controls="reviewMenu" aria-haspopup="menu" aria-expanded="false">导播</button>
+    <div id="endTrack"><input id="endSeek" type="range" min="0" step="1" value="0" aria-label="终场进度"></div>
     <output id="endOffset" for="endSeek"></output>
+    <button id="endContact" type="button" title="停在出局瞬间">定格</button>
+    <button id="restartEnd" type="button">重播</button>
   </div>
   <i id="endProgress"></i>
 </section>
@@ -138,9 +164,13 @@
 <div id="comparison" hidden><span id="compareStatus"></span><button id="turnClip">机动</button><button id="slightClip">微调</button><button id="straightClip">直飞</button><button id="firstPulseClip" title="直飞途中较早释放一次诱饵">诱饵 A</button><button id="secondPulseClip" title="直飞途中较晚释放一次诱饵">诱饵 B</button><button id="inspectClip">看离机</button></div>
 <div id="scrub" hidden><span id="elapsed"></span><input type="range" min="0" max="1" value="0" aria-label="回放进度" id="slider"><span id="duration"></span></div>
 <div class="flex">
-<button id="toggle">暂停</button><button id="slow">1×</button><button id="cam">视角 · 追尾</button><button id="swapFlight" hidden>切换飞行</button><button id="escortBtn" hidden>切到伴飞</button><button id="focus">切换战机</button><button id="take" class="orange">接管战机</button><button id="backLive" hidden>返回现场</button>
+<button id="toggle">暂停</button><button id="slow">1×</button><button id="cam" class="picker" aria-haspopup="menu" aria-controls="reviewMenu" aria-expanded="false">视角 · 追尾</button><button id="swapFlight" hidden>切换飞行</button><button id="escortBtn" hidden>切到伴飞</button><button id="focus">切换战机</button><button id="take" class="orange">接管战机</button><button id="backLive" hidden>返回现场</button>
 </div>
 </div>
+<aside id="reviewMenu" hidden>
+  <header><strong id="pickerTitle"></strong><button id="closePicker" aria-label="关闭选单"><svg viewBox="0 0 20 20"><path d="m5 5 10 10M5 15 15 5"/></svg></button></header>
+  <div id="choices" role="menu" aria-labelledby="pickerTitle"></div>
+</aside>
 <div id="touch" hidden><div id="pad"><span></span></div><button id="tb">加速</button><button id="ta">跟随</button><button id="td">诱饵</button><button id="tm">导弹</button><button id="tf">机炮</button></div>
 </section>
 <div id="overlay" hidden>
@@ -251,7 +281,8 @@
 <p>轻推鼠标可以微调机头，大幅横拉会先压翼再转弯。踩 <b data-bind="yawLeft"></b> / <b data-bind="yawRight"></b> 时机头先偏，实际航迹随后改变。浅蓝色小点和带翼圆圈都指向实际航迹，靠近机头时会与机头标记合并。</p>
 <p>对战时按住 <b data-bind="targetView"></b> 观察对手，按住 <b data-bind="follow"></b> 辅助转向。被地形遮挡时两者都会停止跟随。按住 <b data-bind="boost"></b> 临时推满油门，达到满油门后加力，松开回到预设档位。</p>
 <p>受损时，看机况图上变色的部位。单侧机翼受损后急转更容易偏滚，尾翼受损会让抬头和偏航变慢。动力失效后还能用应急推力，无法加力。</p>
-<p>按 <b data-bind="camera"></b> 循环切换驾驶镜头。观战或回放时按 <b data-bind="take"></b> 接管战机。持续急转会掉速，过载读数变黄时适当放松操纵，或向上滚动滚轮补油。</p>
+<p>按 <b data-bind="camera"></b> 循环切换驾驶镜头。持续急转会掉速，过载读数变黄时适当放松操纵，或向上滚动滚轮补油。</p>
+<p>观战和回放时，点「视角」或按 <b data-bind="watchCamera"></b> 打开选单。「观察」可拖动画面环视、滚轮缩放、单击回正。「同框」可同时看两架飞机。按 <b data-bind="take"></b> 接管战机。</p>
 <p>设置里可开启机炮预瞄框。击毁对手获胜，超时按剩余机况判定。自由飞行触地后会重新升空。</p>
 </details>
 <button class="orange wide done">知道了</button>
@@ -264,15 +295,20 @@
 <button id="audioTab" aria-pressed="false" aria-controls="audioGroup">声音</button>
 </div>
 <div id="controlGroup">
+<fieldset id="controlMode">
+  <legend>默认操控方式</legend>
+  <div class="piloting">
+    <label><input type="radio" name="pilotMode" value="mouse"><span>键鼠普通 <i>推荐入门</i></span><small>鼠标移动白圈，飞机自动倾斜转向，机头追随白圈。</small></label>
+    <label><input type="radio" name="pilotMode" value="mouse-expert"><span>键鼠专家</span><small>鼠标左右让机翼倾斜，上下控制抬头和低头。转弯要自己配合两个动作。</small></label>
+    <label><input type="radio" name="pilotMode" value="pad"><span>手柄普通</span><small>左摇杆左右控制转向，飞机帮你压翼过弯。默认前推低头，后拉抬头。</small></label>
+    <label><input type="radio" name="pilotMode" value="pad-expert"><span>手柄专家</span><small>左摇杆左右直接翻滚，前后控制机头。先倾斜机翼，再拉杆转弯。</small></label>
+  </div>
+  <small id="padStatus" role="status"></small>
+</fieldset>
 <button class="wide" id="keySettings" aria-label="键位映射"><svg><use href="#keys"/></svg>键位映射<span id="keySummary"></span><svg><use href="#arrow"/></svg></button>
 <p class="row"><span>点按保持目标视角<small>对战中按一下 <b data-bind="targetView"></b> 观察对手，再按一次返回。适合同时按三个键会漏键的键盘。关闭时按住观察。</small></span><input type="checkbox" aria-label="点按保持目标视角" id="toggleView"></p>
 <p class="row">鼠标灵敏度<input aria-label="鼠标灵敏度" id="sens" type="range" min="0.5" max="2" step="0.1" value="1"></p>
 <p class="row"><span>锁鼠原始输入<small>锁定时优先直接读取鼠标位移，减少系统加速的影响。下次锁定时生效，不支持时自动使用常规输入。</small></span><input type="checkbox" aria-label="锁鼠原始输入" id="rawMouse"></p>
-<p class="row"><span>默认操控方式<small id="padStatus" role="status"></small></span>
-<select id="controlMode" aria-label="默认操控方式">
-<option value="mouse">键鼠普通</option><option value="mouse-expert">键鼠专家</option>
-<option value="pad">手柄普通</option><option value="pad-expert">手柄专家</option>
-</select></p>
 <div id="padOptions" hidden>
 <p class="row"><span>反转手柄俯仰<small>默认前推俯冲，后拉抬头。LB / RB 偏航，LT / RT 调速，长按 Y 看对手。</small></span><input type="checkbox" aria-label="反转手柄俯仰" id="padInvert"></p>
 <p class="row"><span>摇杆死区　<output id="deadValue">8%</output><small>放开摇杆后仍会转向时，适当调大。</small></span><input aria-label="摇杆死区" id="deadZone" type="range" min="2" max="30" step="1" value="8"></p>

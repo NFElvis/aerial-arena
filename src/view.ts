@@ -9,7 +9,7 @@ import type {CloseUp} from './duelEnd.ts'
 import {overview,placeOverhead,type Overhead} from './overhead.ts'
 import {Rush} from './rush.ts'
 import {TargetView} from './targetView.ts'
-import {chase,escort,clearBoom,glanceFrom,sightReturning,type ViewAngles} from './chase.ts'
+import {chase,escort,pairView,clearBoom,glanceFrom,sightReturning,type ViewAngles} from './chase.ts'
 import {fitReturningCue,steeringCue,type SkyCursor} from './steering.ts'
 import {Effects} from './effects.ts'
 import {ground} from './terrain.ts'
@@ -17,12 +17,12 @@ import {Atmosphere} from './atmosphere.ts'
 import {Weather} from './weather.ts'
 import {WingCloud} from './wingCloud.ts'
 import {Wake} from './airflow.ts'
-import {type Airframe} from './fleet.ts'
+import {fleet,type Airframe} from './fleet.ts'
 import {Cockpit} from './cockpit.ts'
 import {BoundaryFence} from './boundaryFence.ts'
 const Y=new T.Vector3(0,1,0)
 const V=T.Vector3
-export const views=['追尾','电影','俯视','机首','左翼下','右翼下','座舱','伴飞']
+export {views} from './replayTools.ts'
 // Use more of the depth buffer for distant terrain as the aircraft climbs.
 // Keep the original near clip for the dashboard and a retracted camera.
 export function flightNear(y:number,inside:boolean,boom:number){
@@ -108,7 +108,7 @@ export class View{
     const airAtFocus=this.weather.sample(a)
     const cam=this.camera,p=position(a),dir=ahead(a)
     const narrow=Math.max(1,1.34/cam.aspect)
-    const end=close?outro:s.winner!==null&&s.p.some(u=>!u.life)?Math.max(.01,outro):0
+    const end=close?outro:s.winner!==null&&s.p.some(u=>!u.life)?outro:0
     // A target view is a temporary external camera. The selected mode
     // survives release, and no change enters the simulation or replay.
     if(!live||s.free||end||orbit||!s.p[1-id].life){
@@ -133,15 +133,27 @@ export class View{
     if(close){
       // A world-stable three-quarter view tracks the recorded airframe,
       // then pulls back with the existing effect. Avoid a sudden bank cut.
-      const {yaw,side,pan}=close
+      const {heading,side,pan}=close
       const after=Math.max(0,close.after)
-      const angle=yaw+side*(1.17+pan*.16)
-      const retreat=after*after*(3.2-after)
-      const d=(33+Math.min(pan,0)**2*5+retreat*16)*Math.min(2,narrow)
-      cam.fov=39+retreat*1.6
-      cam.position.copy(p).add(new V(Math.sin(angle)*d,d*(.27+.05*pan),Math.cos(angle)*d))
+      const angle=heading+side*pan*.19
+      const retreat=1-Math.exp(-after*after*1.1)
+      const d=((31+Math.min(pan,0)**2*4)*fleet[a.jet].distance+retreat*52)*narrow
+      cam.fov=38+retreat*6
+      cam.position.copy(p).add(new V(Math.sin(angle)*d,d*(.31+.055*pan),Math.cos(angle)*d))
       clearBoom(cam,a,4)
-      cam.lookAt(p.clone().add(new V(0,-.85+retreat*1.9,0)))
+      const detail=new V(...close.at).clampLength(0,6)
+      const weight=.38*Math.exp(-pan*pan*2)
+      cam.lookAt(p.clone().addScaledVector(detail,weight).add(new V(0,-.45+retreat*5,0)))
+    }else if(mode===8&&!orbit){
+      // The spectator owns the orbit and zoom, even when the recorded
+      // pilot changed the lens. The same drag axes as a live C glance.
+      chase(cam,a.zoom?{...a,zoom:0}:a,t,narrow,true,false,false,0,0,this.height,review)
+      cam.position.sub(p).multiplyScalar(freeLook.distance??1).add(p)
+      glanceFrom(cam,a,freeLook,false)
+      this.glance=true
+    }else if(mode===9&&!s.free&&!orbit){
+      pairView(cam,a,s.p[1-id],narrow)
+      this.glance=true
     }else if(end){
       const lost=s.p[0].life<=0?s.p[0]:s.p[1],center=position(lost)
       cam.fov=45

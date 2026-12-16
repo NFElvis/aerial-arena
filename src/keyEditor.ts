@@ -147,7 +147,7 @@ export function updateGuide(map:Keymap,k:Keymap){
     ['专家操控 / 锁鼠',k.expert+' / '+k.lock],['暂停菜单','Esc / '+k.pause],
     ['拍照',k.photo],['全屏 / 隐藏界面',k.full+' / '+k.hide],
     ['切换声音',k.audio],['回看 10 秒',k.recent],
-    ['观战换机 / 接管',k.focus+' / '+k.take],['观战镜头 / 双机全局',k.watchCamera+' / '+k.map],
+    ['观战换机 / 接管',k.focus+' / '+k.take],['视角选单 / 双机全局',k.watchCamera+' / '+k.map],
     ['回放播放 / 暂停',k.play],['回放逐帧',k.back+' / '+k.next]
   ]
   for(const [title,value] of items){

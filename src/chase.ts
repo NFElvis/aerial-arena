@@ -32,7 +32,7 @@ export function clearBoom(cam:PerspectiveCamera,a:Plane,pad:number){
 
 // Orbit the existing chase pose around the aircraft. At zero offset this
 // gives exactly the same lens, bank and framing, including during zoom.
-export type ViewAngles=[number,number]&{relative?:Quaternion,returning?:boolean}
+export type ViewAngles=[number,number]&{relative?:Quaternion,returning?:boolean,distance?:number}
 export function glanceFrom(cam:PerspectiveCamera,a:Plane,angles:ViewAngles,first:boolean){
   if(first){
     cam.quaternion.multiply(new Quaternion().setFromEuler(new Euler(-angles[1],angles[0],0,'YXZ')))
@@ -45,6 +45,27 @@ export function glanceFrom(cam:PerspectiveCamera,a:Plane,angles:ViewAngles,first
   cam.position.sub(p).applyQuaternion(delta).add(p)
   clearBoom(cam,a,3.4)
   cam.quaternion.premultiply(delta)
+}
+
+// Compose the two saved positions from a point behind the selected jet.
+// Bisect the two sight lines instead of looking at the midpoint, so the
+// nearer aircraft keeps its share of the frame even at large separations.
+export function pairView(cam:PerspectiveCamera,a:Plane,b:Plane,narrow:number){
+  const near=position(a),far=position(b),along=far.clone().sub(near)
+  const direction=along.lengthSq()<1?ahead(a):along.normalize()
+  const upright=new Vector3(0,1,0)
+  const side=direction.clone().cross(upright)
+  if(side.lengthSq()<1e-5)side.set(Math.cos(a.yaw),0,-Math.sin(a.yaw))
+  side.normalize()
+  const rise=side.clone().cross(direction).normalize()
+  const scale=fleet[a.jet].distance*narrow
+  cam.fov=46
+  cam.position.copy(near).addScaledVector(direction,-35*scale)
+    .addScaledVector(side,14).addScaledVector(rise,9)
+  clearBoom(cam,a,4)
+  const bisect=near.sub(cam.position).normalize().add(far.sub(cam.position).normalize())
+  cam.up.copy(upright)
+  cam.lookAt(cam.position.clone().add(bisect))
 }
 // Integrate the constant-speed and damped parts of a return in the same
 // frame. The time to cross the join then does not depend on refresh rate.

@@ -2,6 +2,7 @@ import {formats,isLocal,limits,MusicLibrary,type LocalSong} from './localMusic.t
 import type {Sound} from './sound.ts'
 import {archive} from './archiveMusic.ts'
 import {loadFeatured,type Featured} from './featuredMusic.ts'
+import {hangarMusic} from './hangarMusic.ts'
 
 export function librarySettings(sound:Sound,read:(key:string,fallback:string)=>string,save:(key:string,v:string)=>boolean){
   const get=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
@@ -12,6 +13,7 @@ export function librarySettings(sound:Sound,read:(key:string,fallback:string)=>s
   const remove=button('musicRemove'),confirm=get('confirmMusic'),add=button('addMusic')
   const library=new MusicLibrary(),player=sound.library
   const sequence=input('musicSequence')
+  const deck=hangarMusic(sound,read,save,{choice,enabled,volume,sequence})
   sequence.checked=read('musicSequence','1')==='1'
   let picks:Featured[]=[]
   const remembered=read('localTrack','')
@@ -41,6 +43,7 @@ export function librarySettings(sound:Sound,read:(key:string,fallback:string)=>s
     }
     for(const key of ['prevPick','nextPick'])button(key).disabled=busy||picks.length<2
     enabled.disabled=busy||!loaded
+    deck.refresh()
     preview.disabled=busy||!loaded||!on||!Number(volume.value)||!!pending
     preview.textContent=player.previewing?'停止试听':'试听 16 秒'
     confirm.hidden=!pending
@@ -70,6 +73,7 @@ export function librarySettings(sound:Sound,read:(key:string,fallback:string)=>s
     choice.add(new Option('内置 · '+archive.name,archive.id))
     for(const song of library.songs.values())choice.add(new Option(song.name,song.id))
     choice.value=selected.id
+    deck.options([...picks,archive,...library.songs.values()])
   }
   function skip(offset:number){
     const current=featured()
@@ -164,11 +168,7 @@ export function librarySettings(sound:Sound,read:(key:string,fallback:string)=>s
     pending=undefined;busy=false
     options();configure(true)
   }
-  options();refresh()
-  if(isLocal(remembered)||remembered.startsWith('pick:'))void open()
-  else{
-    configure(false)
-    void selection.then(list=>{if(!loaded){picks=list;refresh()}})
-  }
-  return {open,close,refresh}
+  refresh()
+  void open()
+  return {open,close,refresh,lobby:deck.lobby,key:deck.key}
 }

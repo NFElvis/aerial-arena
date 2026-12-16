@@ -37,6 +37,24 @@
 .settingTabs button{min-height:43px;font-size:15px}
 .settingTabs button:hover{background:#fff1}
 #settings .done{margin-top:22px}
+#controlMode{border:0;min-width:0;margin:17px 0 13px;padding:0}
+#controlMode legend{padding:0;font:600 15px var(--sans);margin-bottom:.7em}
+.piloting{display:grid;gap:7px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.piloting label{display:grid;grid-template-columns:15px 1fr;align-content:start;column-gap:9px;
+  padding:12px 11px;color:#f2f7ff;background:#121e2a83;border:1px solid #c7d5e82c;
+  font:600 14px/1.42 var(--sans);letter-spacing:0;cursor:pointer;border-radius:3px}
+.piloting label:hover{border-color:#cadbf585;background:#24303d}
+.piloting label:has(:checked){background:linear-gradient(110deg,#ffa85a1c,#f4974809);border-color:#feb478bd}
+#controlMode input{width:15px;height:15px;margin:2px 0;accent-color:#ffa76c}
+.piloting label:has(:focus-visible){outline:2px solid #ffb384;outline-offset:1px}
+.piloting label i{margin-left:4px;color:#ffbd87;font:500 11px var(--sans)}
+.piloting small,#padStatus{grid-column:1/-1;font:400 12.5px/1.55 var(--sans);color:#b8c7d6;margin-top:5px}
+#padStatus:not(:empty){display:block;margin-top:9px;color:#ecc49b}
+@media(max-width:475px){
+  .piloting{grid-template-columns:1fr;gap:5px}
+  .piloting label{padding:8px 10px}
+  .piloting small{margin-top:2px}
+}
 #panel :is(.musicFiles,#voiceOptions){background:#090f1663;border-color:#fff2;border-radius:3px}
 #panel :is(#bindGroups button,#bindList button,#bindList kbd,#bindStatus,#alertHint,#alertSamples button,#alertSamples button:disabled,#bindHelp,#soundtrackPicks a){color:#d6dfe5}
 #panel #bindGroups [aria-pressed=true]{color:#fff;border-color:var(--hot);background:#ffffff08}

@@ -377,27 +377,39 @@ export class Effects {
         }
       }
       if(a.life<=0&&end>0){
+        // Stable, staggered plumes. Rewinding to an instant must reproduce
+        // both the silhouette of the smoke and the individual embers.
         const u=end
-        for(let j=0;j<78;j++){
-          const h=Math.max(0,u-rng(j+135)*.26)
-          if(!h)continue
-          const f=1-Math.exp(-h*3)
-          p.set((rng(j)-.5)*43,rng(j+50)*28-9,(rng(j+11)-.5)*38).multiplyScalar(f).add(origin)
-          p.y+=h*h*7
-          const r=(6+rng(j+15)*21)*(.67+f)
-          fog.add(p,r,.106,.098,.094,Math.min(.87,h*3))
-          if(h<.79){
-            const a=1-h/.79
-            light.add(p,r*1.12,1,.12+.37*a,.024,(.42+.47*rng(j+35))*a)
-          }
+        for(let j=0;j<68;j++){
+          const h=u-rng(j+135)*.31
+          if(h<=0)continue
+          const f=1-Math.exp(-h*3.6),band=j%7
+          const az=band*2.4+rng(j+215)*.81
+          const reach=(5+12*rng(band+88)+rng(j+11)*6)*f
+          p.set(Math.cos(az)*reach,(rng(band+49)*20-8+rng(j)*6)*f+9*h*h,Math.sin(az)*reach).add(origin)
+          const r=(7+rng(j+15)*16)*(.28+f)
+          const hot=Math.max(0,1-h/(.33+rng(j+312)*.53))
+          const shade=.062+.085*rng(j+253)+.09*f
+          fog.add(p,r*1.24,shade+hot*.4,shade+hot*.083,shade*.96,Math.min(.87,h*3.4))
+          if(hot)light.add(p,r*(.55+hot*.27),1,.074+.29*hot,.018,hot*(.33+.55*rng(j+35)))
         }
-        const bloom=clamp(u/.09,0,1)
-        light.add(origin,12+60*bloom,1,.63,.26,bloom*Math.max(0,2.7-u*7))
-        for(let j=0;j<160;j++){
+        const flash=Math.min(1,u*19)*Math.max(0,1-u*3.1)
+        if(flash){
+          light.add(origin,19+u*125,1,.58,.2,flash*2.1)
+          light.add(origin,62+u*130,1,.2,.035,flash*.59)
+        }
+        for(let j=0;j<83;j++){
+          const fade=1-u/(.44+rng(j+352)*1.04)
+          if(fade<=0)continue
           const v=(17+rng(j+190)*67)*u
-          p.set(rng(j)-.5,rng(j+45)-.35,rng(j+324)-.5).normalize().multiplyScalar(v).add(origin)
-          p.y-=21*u*u
-          light.add(p,.72+rng(j+3)*1.2,1,.39,.031,1.65-u)
+          unit.set(rng(j)-.5,rng(j+45)-.35,rng(j+324)-.5).normalize()
+          const radius=(.22+rng(j+3)*.45)*(.54+fade)
+          for(let i=0;i<5;i++){
+            const t=i/5
+            p.copy(origin).addScaledVector(unit,v-t*Math.min(v*.21,1.24)*fade)
+            p.y-=21*u*u
+            light.add(p,radius,1,.14+.37*fade,.035,fade*(1-t)*1.54)
+          }
         }
       }
     }
