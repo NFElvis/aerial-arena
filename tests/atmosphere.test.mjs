@@ -5,7 +5,7 @@ import {clone,create,orientation,position,HZ,CEILING,EDGE} from '../src/core.ts'
 import {arenaIds} from '../src/catalog.ts'
 import {fleet,jetIds} from '../src/fleet.ts'
 import {sectionAt} from '../src/planform.ts'
-import {Weather,climateBands,coverage,billows,sun} from '../src/weather.ts'
+import {Weather,climateBands,coverage,billows,sun,flyThroughX} from '../src/weather.ts'
 import {cloudResolution,Atmosphere} from '../src/atmosphere.ts'
 import {vapour,Wake,exhaust} from '../src/airflow.ts'
 import {cloudTour} from '../src/tour.ts'
@@ -19,7 +19,7 @@ test('同一秒的天气可重建，云团和地面云影沿同一风场移动',
     const {wind,base,depth}=climateBands[map]
     weather.update(map,0)
     assert.deepEqual(coverage(map),weather.field.image.data)
-    const sky={x:-486,y:base+.38*depth,z:1890}
+    const sky={x:flyThroughX[map],y:base+.38*depth,z:1890}
     const ground={x:sky.x-sky.y*sun.x/sun.y,y:0,z:sky.z-sky.y*sun.z/sun.y}
     const a=weather.sample(sky),b=weather.sample(ground)
     assert.equal(a.inside,1)

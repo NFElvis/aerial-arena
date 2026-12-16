@@ -8,6 +8,34 @@ import {outlet} from './projectiles.ts'
 
 const mountKeys=Object.keys(mountRest) as (keyof Mount)[]
 
+// Display-only sample. A recorded contact is the end of a stroke in
+// the film. Keep the previous frame's condition until the exact endpoint.
+// No change to the authoritative snapshots or the ordinary flight step.
+export function replayBetween(prev:Match|undefined,now:Match,f:number){
+  if(!prev||prev.tick+1!==now.tick||f>=1||f<0)return now
+  if(f===0)return prev
+  if(!now.contacts.length&&now.winner===null)return interpolate(prev,now,f)
+  const image=interpolate(prev,{...now,winner:null},f)
+  image.contacts=[]
+  image.reason=''
+  for(const id of [0,1] as const){
+    const a=prev.p[id],b=image.p[id]
+    for(const k of ['life','hitAge','impact','scoreAge','hull','wing','engine','port','starboard','tail'] as const)
+      b[k]=a[k]
+    b.crashed=a.crashed
+    b.hitPart=a.hitPart
+  }
+  for(const mark of now.contacts){
+    const prior=prev.projectiles.find(p=>p.id===mark.id)
+    if(!prior||image.projectiles.some(p=>p.id===mark.id))continue
+    image.projectiles.push({...prior,
+      x:mark.fromX+(mark.x-mark.fromX)*f,
+      y:mark.fromY+(mark.y-mark.fromY)*f,
+      z:mark.fromZ+(mark.z-mark.fromZ)*f})
+  }
+  return image
+}
+
 // Only interpolate the graphics. Hits, decisions, timers and replay branching
 // always read one whole simulation frame and are independent of refresh rate.
 export function interpolate(prev:Match|undefined,now:Match,f:number):Match{

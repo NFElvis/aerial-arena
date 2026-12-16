@@ -1,4 +1,5 @@
 import {arenas,arenaIds,type Arena} from './catalog.ts'
+import {climateBands} from './weather.ts'
 
 declare const CARD_PHOTOS:Record<Arena,{photo:string,chart:string}>
 const artwork=CARD_PHOTOS
@@ -51,7 +52,7 @@ export function arenaPicker(confirm:(id:Arena)=>void){
     el('mapNote').textContent=arenas[id].note
     const ordinal=(i:number)=>String(i).padStart(2,'0')
     el('mapCount').textContent=ordinal(arenaIds.indexOf(id)+1)+'  /  '+ordinal(arenaIds.length)
-    el('mapInfo').textContent=arenas[id].tag+'　 /　起始高度 '+arenas[id].alt+' m'
+    el('mapInfo').textContent=arenas[id].tag+'　 /　起飞 '+arenas[id].alt+' m　 /　云底 '+climateBands[id].base+' m'
     el('zonePrint').style.backgroundImage='url("'+artwork[id].chart+'")'
   }
   const apply=()=>confirm(picked)

@@ -108,7 +108,7 @@ export class View{
     const airAtFocus=this.weather.sample(a)
     const cam=this.camera,p=position(a),dir=ahead(a)
     const narrow=Math.max(1,1.34/cam.aspect)
-    const end=s.winner!==null&&s.p.some(u=>!u.life)?Math.max(.01,outro):0
+    const end=close?outro:s.winner!==null&&s.p.some(u=>!u.life)?Math.max(.01,outro):0
     // A target view is a temporary external camera. The selected mode
     // survives release, and no change enters the simulation or replay.
     if(!live||s.free||end||orbit||!s.p[1-id].life){
@@ -134,12 +134,14 @@ export class View{
       // A world-stable three-quarter view tracks the recorded airframe,
       // then pulls back with the existing effect. Avoid a sudden bank cut.
       const {yaw,side,pan}=close
-      const after=Math.max(0,pan),angle=yaw+side*(1.04+pan*.23)
-      const d=(37-4*pan+after*after*24)*Math.min(2,narrow)
-      cam.fov=40
-      cam.position.copy(p).add(new V(Math.sin(angle)*d,d*(.24+.09*after),Math.cos(angle)*d))
+      const after=Math.max(0,close.after)
+      const angle=yaw+side*(1.17+pan*.16)
+      const retreat=after*after*(3.2-after)
+      const d=(33+Math.min(pan,0)**2*5+retreat*16)*Math.min(2,narrow)
+      cam.fov=39+retreat*1.6
+      cam.position.copy(p).add(new V(Math.sin(angle)*d,d*(.27+.05*pan),Math.cos(angle)*d))
       clearBoom(cam,a,4)
-      cam.lookAt(p.clone().add(new V(0,2+after*4,0)))
+      cam.lookAt(p.clone().add(new V(0,-.85+retreat*1.9,0)))
     }else if(end){
       const lost=s.p[0].life<=0?s.p[0]:s.p[1],center=position(lost)
       cam.fov=45
@@ -212,7 +214,9 @@ export class View{
         this.scene.add(this.jets[j])
       }
       const jet=this.jets[j]
-      const visible=(j===id||this.rivalVisible)&&!(unit.life<=0&&end>.14)
+      // Cloud cover attenuates geometry in the atmospheric pass. Only
+      // remove the UI tag, never pop the aircraft off like a terrain mask.
+      const visible=(j===id||this.rivalVisible||unit.clouded)&&!(unit.life<=0&&end>.14)
       const local=j===id?airAtFocus:this.weather.sample(unit),sky=this.weather.uniforms
       this.mistColor.copy(sky.cloudTop.value).lerp(sky.cloudShade.value,.13+.53*local.shade)
       const lookBack=inside&&j===id&&Math.abs(freeLook[0])>.31
@@ -233,7 +237,7 @@ export class View{
       if(this.map)jet.position.y+=this.map.lift
       for(let i=0;i<2;i++){
         const wake=this.wakes[j*2+i],sign=i===0?1:-1
-        wake.visible=this.condensation&&jet.visible&&!end&&!this.map
+        wake.visible=this.condensation&&jet.visible&&!end&&!this.map&&(j===id||this.rivalVisible)
         if(wake.visible)wake.trace(history,s,j,sign,cam,this.weather,renderTick,j===id?0:rivalSince)
       }
     }

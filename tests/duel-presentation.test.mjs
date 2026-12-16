@@ -2,9 +2,13 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {HZ,LIMIT,clone,create,step} from '../src/core.ts'
 import {closingTime} from '../src/duelHud.ts'
-import {endingPlan,endingShot,practiceDuration} from '../src/duelEnd.ts'
+import {advanceEnding,endingPlan,endingShot,practiceDuration} from '../src/duelEnd.ts'
 import {edgeMarkerY} from '../src/flightLabels.ts'
 import {Hud} from '../src/hud.ts'
+import {exhibition} from '../src/exhibition.ts'
+import {configure} from '../src/catalog.ts'
+import {Effects} from '../src/effects.ts'
+import {PerspectiveCamera,Scene} from 'three'
 import {defaults,legends} from '../src/bindings.ts'
 
 test('末段 30 秒进入，最后 10 秒强调，回拨、暂停与自由飞行各自独立',()=>{
@@ -80,19 +84,30 @@ test('时间到展示真实机况，比分相等和接管红方的判定独立',
   assert.equal(endingPlan(s,0,1).verdict,'平局')
   assert.equal(endingPlan(s,0,0).detail,'双方剩余机况相同')
 })
-test('终场只读最后 42 帧，以 0.4 倍速度跟随出局方，片段再短也不会越界',()=>{
+test('终场只读最后 42 帧，从 0.4 倍平顺放慢至接触点，片段再短也不会越界',()=>{
   const s=create(false,31,{physics:'realistic'}),frames=[clone(s)]
   for(let i=0;i<82;i++){step(s,[{},{}]);frames.push(clone(s))}
   s.p[1].life=0
   step(s,[{},{}]);frames.push(clone(s))
   const before=structuredClone(frames),plan=endingPlan(s,0,0)
-  assert.ok(!plan.timed&&plan.subject===1&&plan.pre===1.75)
+  assert.ok(!plan.timed&&plan.subject===1&&plan.pre===1.9)
   const a=endingShot(plan,frames,0),b=endingShot(plan,frames,.51)
   assert.equal(a.renderTick,s.tick-42)
   assert.ok(Math.abs(b.renderTick-a.renderTick-.51*HZ*.4)<1e-6)
   assert.ok(!b.reveal&&b.effect===0&&b.image.p[1].life>0)
+  const mid=endingShot(plan,frames,plan.pre-.035)
+  assert.ok(mid.renderTick>s.tick-1&&mid.renderTick<s.tick)
+  assert.ok(mid.image.p[1].life>0&&mid.image.winner===null&&!mid.effect)
+  const instant=endingShot(plan,frames,plan.pre)
+  assert.ok(!instant.effect&&!instant.reveal&&instant.image===frames.at(-1))
+  const approach=advanceEnding(plan,plan.pre-.2,.75)
+  assert.ok(approach<plan.pre)
+  const stop=advanceEnding(plan,approach,.75)
+  assert.equal(stop,plan.pre)
+  assert.equal(advanceEnding(plan,stop,.75),plan.burst)
   const hit=endingShot(plan,frames,plan.pre+.3)
-  assert.ok(hit.effect>0&&hit.reveal&&hit.image.p[1].life===0)
+  assert.ok(hit.effect>0&&!hit.reveal&&hit.image.p[1].life===0)
+  assert.ok(endingShot(plan,frames,plan.burst+.36).reveal)
   for(const n of [0,1,3]){
     const first=s.tick-n
     const short=endingPlan(s,first,0)
@@ -100,4 +115,31 @@ test('终场只读最后 42 帧，以 0.4 倍速度跟随出局方，片段再�
   }
   assert.deepEqual(frames,before)
   assert.throws(()=>endingPlan(frames[0],0,0))
+})
+
+test('云岬群岛实录在最后两帧之间连续变化，接触后才出现爆炸，拉远镜头不重复绘制尾迹',()=>{
+  const frames=exhibition(1,configure({map:'coast',physics:'realistic'}))
+  const final=frames.at(-1),plan=endingPlan(final,0,null)
+  const baseline=structuredClone(frames.slice(-2))
+  const mark=final.contacts.find(m=>1-m.owner===plan.subject)
+  assert.ok(mark)
+  const d=[]
+  for(const offset of [-.075,-.05,-.025,-.002]){
+    const shot=endingShot(plan,frames,plan.pre+offset)
+    assert.equal(shot.image.contacts.length,0)
+    assert.ok(!shot.effect&&shot.image.p[plan.subject].life>0)
+    const point=shot.image.projectiles.find(p=>p.id===mark.id)
+    d.push(Math.hypot(point.x-mark.x,point.y-mark.y,point.z-mark.z))
+  }
+  assert.ok(d.every((v,i)=>v>0&&(!i||v<d[i-1])))
+  const impact=endingShot(plan,frames,plan.pre)
+  assert.ok(impact.image.contacts.length&&!impact.effect)
+  const fx=new Effects(new Scene()),cam=new PerspectiveCamera()
+  for(const age of [.01,.25,.7]){
+    const shot=endingShot(plan,frames,plan.burst+age)
+    fx.draw(shot.image,frames,cam,720,shot.effect)
+    assert.equal(fx.traces.count,0)
+    assert.equal(fx.vapour.visible,false)
+  }
+  assert.deepEqual(frames.slice(-2),baseline)
 })

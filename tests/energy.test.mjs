@@ -104,31 +104,25 @@ test('专家模式的侧飞拉杆和鼠标平转有同样的速度代价，短�
   assert.ok(a.sustained<.22)
 })
 
-test('缓转保留鼠标目标，松开即恢复，微调和油门不变',()=>{
-  const a=create(true).p[0],ctl=new FlightControls()
-  ctl.wheel(-1)
-  ctl.pointer(a,620,-170,900,1,0,false)
-  const normal=ctl.steer(a,false,[0,0])
-  ctl.down('ease',false)
-  const eased=ctl.steer(a,false,[0,0])
-  close(Math.hypot(eased.right,eased.up),EASE_LIMIT)
-  close(eased.right/eased.up,normal.right/normal.up)
-  for(const k of ['cursorX','cursorY','lever'])close(normal[k],eased[k])
-  ctl.keys.delete('ease')
-  assert.deepEqual(ctl.steer(a,false,[0,0]),normal)
-  ctl.resetAim()
-  ctl.pointer(a,12,0,900,1,0,false)
-  const micro=ctl.steer(a,false,[0,0])
-  ctl.down('ease',false)
-  assert.deepEqual(ctl.steer(a,false,[0,0]),micro)
+test('T 观察不改变原来的鼠标目标、朝向输入和油门',()=>{
+  for(const physics of ['classic','realistic'])for(const dx of [12,620]){
+    const a=create(true,0,{physics}).p[0],ctl=new FlightControls()
+    ctl.wheel(-1)
+    ctl.pointer(a,dx,dx===12?0:-170,900,1,0,false)
+    const normal=ctl.steer(a,false,[0,0])
+    ctl.down('targetView',false)
+    assert.deepEqual(ctl.steer(a,false,[0,0]),normal)
+    ctl.keys.delete('targetView')
+    assert.deepEqual(ctl.steer(a,false,[0,0]),normal)
+  }
 })
 
-test('缓转不限制滚转、加力或回正，键盘与专家模式都能小幅拉杆',()=>{
+test('目标视角不限制拉杆、滚转、加力或回正',()=>{
   for(const manual of [false,true]){
     const a=create(true).p[0],ctl=new FlightControls()
-    for(const k of ['ease','pull','bankRight','boost'])ctl.down(k,manual)
+    for(const k of ['targetView','pull','bankRight','boost'])ctl.down(k,manual)
     const c=ctl.steer(a,manual,[0,0])
-    assert.equal(c.up,EASE_LIMIT)
+    assert.equal(c.up,1)
     assert.equal(c.bankKey,1)
     if(manual)assert.equal(c.right,1)
     assert.equal(c.lever,1)
@@ -137,23 +131,32 @@ test('缓转不限制滚转、加力或回正，键盘与专家模式都能小�
     assert.equal(ctl.steer(a,manual,[0,0]).boost,true)
     ctl.down('level',manual)
     assert.equal(ctl.steer(a,manual,[0,0]).level,true)
-    ctl.clear()
-    assert.equal(ctl.steer(a,manual,[0,1]).up,1)
   }
 })
 
-test('驾驶和观战的 T 分开处理，升级保留玩家占用的键位，改绑后可重新载入',()=>{
+test('V 换驾驶视角，T 分别观察和接管，旧版默认组合自动升级，自定义键位不丢失',()=>{
   const keys=defaults()
-  assert.equal(bindingFor(keys,'KeyT',false),'ease')
+  const legacy={...keys,layoutVersion:2,ease:'KeyT',camera:'Digit3',rear:'KeyV',targetView:'KeyY'}
+  assert.deepEqual(fromSaved(JSON.stringify(legacy)),keys)
+  assert.ok(!('ease' in keys))
+  assert.equal(bindingFor(keys,'KeyV',false),'camera')
+  assert.equal(bindingFor(keys,'Digit3',false),undefined)
+  assert.equal(bindingFor(keys,'KeyY',false),undefined)
+  assert.equal(bindingFor(keys,'KeyT',false),'targetView')
   assert.equal(bindingFor(keys,'KeyT',true),'take')
-  const legacy={...keys,pull:'KeyT',dive:'KeyY'}
-  delete legacy.ease
-  delete legacy.targetView
-  const upgraded=fromSaved(JSON.stringify(legacy))
-  for(const key in legacy)assert.equal(upgraded[key],legacy[key])
-  assert.equal(bindingFor(upgraded,upgraded.ease,false),'ease')
+  const custom={...legacy,level:'KeyV',rear:'KeyZ',pull:'KeyT',ease:'KeyS'}
+  const kept=fromSaved(JSON.stringify(custom))
+  assert.equal(kept.pull,'KeyT')
+  assert.equal(kept.level,'KeyV')
+  assert.equal(kept.rear,'KeyZ')
+  assert.equal(kept.targetView,'KeyY')
+  assert.equal(kept.camera,'Digit3')
+  const old={...keys,pull:'KeyT',dive:'KeyY'}
+  delete old.targetView
+  const upgraded=fromSaved(JSON.stringify(old))
+  for(const key in old)assert.equal(upgraded[key],old[key])
   assert.equal(bindingFor(upgraded,upgraded.targetView,false),'targetView')
-  const edited=rebind(keys,'ease','KeyU').map
-  assert.equal(bindingFor(fromSaved(saveBindings(edited)),'KeyU',false),'ease')
+  const edited=rebind(keys,'targetView','KeyY').map
+  assert.deepEqual(fromSaved(saveBindings(edited)),edited)
   assert.equal(bindingFor(edited,'KeyT',true),'take')
 })

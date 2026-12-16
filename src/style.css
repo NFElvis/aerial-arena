@@ -175,6 +175,7 @@ code{font:13px var(--mono);color:#cedcff}
 #bindGroups [aria-pressed=true]{border-color:var(--fire);background:linear-gradient(transparent,#8ecaff14);color:#fff}
 #bindHelp,#bindStatus{color:#b5cfe0;font-size:13px;line-height:1.6}
 #bindHelp{margin:13px 0}
+#bindChord{font-size:13px;color:#ffd4a3;background:#091526a3;padding:7px 10px;margin:0 0 10px;border-left:2px solid #f3a168;line-height:1.4}
 #bindList{grid-template-columns:1fr 1fr;gap:7px 14px}
 #bindList button{border:var(--line);border-radius:4px;background:#9ac5ff09;justify-content:space-between;gap:8px;font-size:14px;padding:6px 10px 6px 14px;min-height:43px}
 #bindList kbd{font:600 14px var(--mono);color:#ccecff;background:#06192ba1;box-shadow:0 2px 0 #041831;padding:4px 8px;border:var(--line);min-width:47px;border-radius:4px}

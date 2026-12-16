@@ -121,6 +121,7 @@ test('默认飞行按键与观战按键分开，按住两个 Shift 均可加力'
   assert.equal(role('ArrowRight',true),'next')
   assert.equal(role('WheelUp',true),undefined)
   for(const id of ids)for(const watch of [false,true]){
+    if(!k[id]){assert.equal(id,'rear');assert.equal(role('',watch),undefined);continue}
     const scope=actions[id][2]
     if(scope===2||(scope===3)===watch)assert.equal(role(k[id],watch),id)
   }

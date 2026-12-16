@@ -179,7 +179,7 @@ export function flightTape(g:Context,a:Plane,layout:Layout,sign:number,x:number,
       label(g,info,x,y+row*u,size,stressed?amber:white)
       row+=20
     }
-    if(tip)label(g,tip,x,y+row*u,size,tip.startsWith('缓转')?skyBlue:amber)
+    if(tip)label(g,tip,x,y+row*u,size,amber)
   }
   g.restore()
 }

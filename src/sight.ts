@@ -1,5 +1,5 @@
 import {HZ,openView,type Match,type Plane,type Slot} from './core.ts'
-import {cloudVeil} from './weather.ts'
+import {cloudClarity} from './weather.ts'
 
 // Shared game rule. View angle, zoom, frame rate and drawing
 // quality never decide what a participant can know.
@@ -37,7 +37,8 @@ export function recordSight(s:Match){
   if(s.free)return
   const [a,b]=s.p
   // Preserve the original rules of classic replays and their takeovers.
-  a.clouded=b.clouded=a.realistic&&cloudVeil(a.map,a,b,s.tick/HZ,a.clouded)
+  s.clarity=a.realistic?cloudClarity(a.map,a,b,s.tick/HZ,sightRange):1
+  a.clouded=b.clouded=s.clarity<(a.clouded?.12:.02)
   if(!inSight(a,b)){
     if(s.sight&&s.tick-s.sight.tick>memorySeconds*HZ)s.sight=null
     return

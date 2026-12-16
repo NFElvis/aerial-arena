@@ -1,5 +1,5 @@
 import {fleet,jetName} from './fleet.ts'
-import {EASE_LIMIT,handlingHint,lowSpeed} from './flight.ts'
+import {handlingHint,lowSpeed} from './flight.ts'
 import {partName,statusLine} from './damage.ts'
 import {arenas,missiles,channelWidth,LINK_TICKS} from './catalog.ts'
 import {closingTime,finalClock,rivalReadout} from './duelHud.ts'
@@ -39,7 +39,7 @@ export class Hud {
     const d=Math.min(window.devicePixelRatio,1.5),c=this.ctx.canvas
     c.width=innerWidth*d;c.height=innerHeight*d;this.ctx.setTransform(d,0,0,d,0,0)
   }
-  draw(s:Match,view:View,id:Slot,camera:number,names:string[],watch:boolean,replay:boolean,hidden:boolean,history:Match[],follow:boolean,fps:number,touch:boolean,control='',preview=s.p[id].gunAssist,flightPath=false,easing=false,handling=false,gesture='',indicators?:CockpitIndicators,gamepad=false){
+  draw(s:Match,view:View,id:Slot,camera:number,names:string[],watch:boolean,replay:boolean,hidden:boolean,history:Match[],follow:boolean,fps:number,touch:boolean,control='',preview=s.p[id].gunAssist,flightPath=false,handling=false,gesture='',indicators?:CockpitIndicators,gamepad=false){
     const g=this.ctx,w=view.width,h=view.height,mid=w/2,small=w<820||h<500,tiny=w<540
     g.clearRect(0,0,w,h)
     if(hidden)return
@@ -185,8 +185,8 @@ export class Hud {
       const crowded=[view.goal,target,cue?.mark]
       for(const sign of [-1,1]){
         const warn=a.sustained>.36&&a.load>.72&&(a.speedRate< -3||a.speed<145)
-        const advice=!warn?'':touch||gamepad?'减小转向':(small?'':'急转耗速 · ')+this.keys.ease+' 缓转'
-        const tip=watch||a.lowAssist||a.returnTurn||a.returnDive?'':easing?'缓转 ≤ '+Math.round(EASE_LIMIT*100)+'%':handlingHint(a)||advice
+        const advice=!warn?'':small?'减小转向':'急转耗速 · 减小转向'
+        const tip=watch||a.lowAssist||a.returnTurn||a.returnDive?'':handlingHint(a)||advice
         if(seat?.glass){
           tapes.push(combinerReadout(g,a,seat,aimP,sign,slow,clearance,stressed,tip,crowded))
           continue
@@ -318,12 +318,17 @@ export class Hud {
     const ay=Math.max(Math.round(h*(small?.245:.196)),top+22)
     const warning=alarm?{y:ay+(incoming?12:0),half:incoming?172:preparing?94:Math.min(165,18+alarm.length*(small?7:8*ui)),height:incoming?28:18}:undefined
     if(!s.free){
-      if(!masked)marker(1-id)
+      if(!masked){
+        g.save()
+        if(sight||!watch)g.globalAlpha=.28+.72*s.clarity
+        marker(1-id)
+        g.restore()
+      }
       if(camera===2)marker(id)
     }
     if(cue)drawLead(g,cue,small)
     if(masked&&!alarm){
-      const status=a.clouded?'云层遮挡':last?'失去视野':'未发现对手'
+      const status=a.clouded?'云中视距不足':last?'失去视野':'未发现对手'
       const y=top+(small?18:23)
       const age=last?'  ·  '+last.age.toFixed(1)+' 秒':''
       text(status+age,mid,y,small?12:14,'#ffd9a4')

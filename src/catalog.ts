@@ -3,12 +3,12 @@ import {jetIds,type Airframe} from './fleet.ts'
 // All balance values below are game counters, measured in simulation ticks.
 // No loadout is tied to a player, camera, difficulty, or pilot implementation.
 export const arenas={
-  coast:{name:'云岬群岛',tag:'晴空 · 海峡',note:'穿过双塔大桥，在群岛与灯塔之间贴海飞行。',alt:820},
-  canyon:{name:'赤砂峡谷',tag:'斜阳 · 岩壁',note:'层叠的台地围出狭窄的河床。低飞时留意前方的独立岩柱。',alt:710},
-  fjord:{name:'霜脊峡湾',tag:'极光 · 雪峰',note:'两列积雪山脊之间是一道深蓝海湾，冰雪覆盖了高处的山口。',alt:890},
-  city:{name:'暮湾新城',tag:'蓝调 · 都市',note:'沿灯火通明的港湾进入城心。大楼有碰撞，留意楼顶的红灯。',alt:590},
-  caldera:{name:'熔火环礁',tag:'晚霞 · 火山',note:'绕过喷烟的火山口，穿越断开的环形山与黑沙海岸。',alt:890},
-  pillars:{name:'天柱峰林',tag:'晨雾 · 双谷',note:'中央石峰遮挡视线。西谷沿溪蜿蜒，东谷较宽，也可爬升越岭。雷达上橙色区域是接近或高于当前高度的山体。',alt:695}
+  coast:{name:'云岬群岛',tag:'海峡 · 积云',note:'海风推着成团的白云越过群岛。穿过双塔大桥，沿灯塔贴海飞行。',alt:820},
+  canyon:{name:'赤砂峡谷',tag:'斜阳 · 高云',note:'高空只有几绺薄云，河谷开阔明亮。低飞时留意前方的独立岩柱。',alt:710},
+  fjord:{name:'霜脊峡湾',tag:'极光 · 低云',note:'低云沿海湾铺开，遮住大片雪坡。穿出云顶，能看到两侧的山脊。',alt:890},
+  city:{name:'暮湾新城',tag:'蓝调 · 云带',note:'狭长云带斜穿港湾。大楼有碰撞，留意楼顶的红灯。',alt:590},
+  caldera:{name:'熔火环礁',tag:'火山 · 厚云',note:'高耸云团沿环形山聚集。下方是喷烟的火山口与黑沙海岸。',alt:890},
+  pillars:{name:'天柱峰林',tag:'双谷 · 碎云',note:'碎云绕过石峰，西谷沿溪蜿蜒，东谷较宽。小地图上橙色区域是接近或高于当前高度的山体。',alt:695}
 }
 export const guns={
   classic:{name:'猎隼',tag:'标准机炮',note:'稳定连射，无额外操作，不积热。',clip:90,reload:126,beat:4,damage:2,range:1160,tint:0xffdf89,tone:158},

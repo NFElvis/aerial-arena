@@ -166,8 +166,8 @@ export class Effects {
     const {fog,light}=this
     const px=.5*height*camera.projectionMatrix.elements[5]
     const top=camera instanceof T.OrthographicCamera
-    this.vapour.visible=!top
-    if(!top)this.vapour.draw(s,history,camera)
+    this.vapour.visible=!top&&!end
+    if(this.vapour.visible)this.vapour.draw(s,history,camera)
     const p=new V(),temp=new V()
     for(const m of this.streaks)m.visible=false
     // Only game coordinates and saved history feed the effects. Do not
@@ -188,6 +188,9 @@ export class Effects {
     }
     const unit=new V()
     for(const item of s.projectiles){
+      // A finished snapshot stays on screen as the camera pulls away.
+      // Do not replay frozen streaks across the expanding plume.
+      if(end)break
       const age=s.tick-item.born
       p.set(item.x,item.y,item.z)
       unit.set(item.dx,item.dy,item.dz)
@@ -217,7 +220,7 @@ export class Effects {
     for(let k=0;k<=58;k++){
       const frame=k?history[s.tick-k]:s
       if(!frame)continue
-      if(k>0)for(const item of frame.projectiles){
+      if(k>0&&!end)for(const item of frame.projectiles){
         if(item.kind!=='chaser'||frame.tick-item.born<4)continue
         const r=k/58,seed=item.id+frame.tick
         p.set(item.x+r*(rng(seed)-.5)*3,item.y+r*(rng(seed+54)-.4)*3,item.z)
@@ -253,7 +256,7 @@ export class Effects {
         const u=(k+end*HZ)/(heavy?28:13)
         if(u>=1)continue
         p.set(hit.x,hit.y,hit.z)
-        if(!k&&!heavy)trace(hit.owner,temp.set(hit.fromX,hit.fromY,hit.fromZ),p)
+        if(!k&&!heavy&&!end)trace(hit.owner,temp.set(hit.fromX,hit.fromY,hit.fromZ),p)
         const size=hit.splash?3.5:heavy?2.7:1
         if(hit.splash&&u<.7)for(let j=0;j<20;j++){
           const seed=hit.id+13*j
@@ -388,7 +391,8 @@ export class Effects {
             light.add(p,r*1.12,1,.12+.37*a,.024,(.42+.47*rng(j+35))*a)
           }
         }
-        light.add(origin,90,1,.63,.26,Math.max(0,3.6-u*9))
+        const bloom=clamp(u/.09,0,1)
+        light.add(origin,12+60*bloom,1,.63,.26,bloom*Math.max(0,2.7-u*7))
         for(let j=0;j<160;j++){
           const v=(17+rng(j+190)*67)*u
           p.set(rng(j)-.5,rng(j+45)-.35,rng(j+324)-.5).normalize().multiplyScalar(v).add(origin)
