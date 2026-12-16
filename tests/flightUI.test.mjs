@@ -6,7 +6,8 @@ import {jetIds} from '../src/fleet.ts'
 import {applyWear,components,remaining} from '../src/damage.ts'
 import {conditionInk,diagram,diagramSvg,damageLevel} from '../src/airframeDiagram.ts'
 import {hudLayout} from '../src/hudCanvas.ts'
-import {headingOf,pitchMarks} from '../src/flightInstruments.ts'
+import {headingOf,pitchMarks,flightPathMark} from '../src/flightInstruments.ts'
+import {replayAtTop} from '../src/reviewLook.ts'
 import {inventory} from '../src/conditionHud.ts'
 import {callout,markerArea} from '../src/flightLabels.ts'
 import {chartOffset,chartRange,TerrainChart} from '../src/contours.ts'
@@ -16,6 +17,47 @@ import {Hud} from '../src/hud.ts'
 
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,a+' != '+b)
 const spawn=(map='coast',jet='falcon')=>create(false,0,{map,physics:'realistic',blue:{jet}})
+
+test('前视和低头检查的回放栏位置不同，临界附近微调视角不会来回切换',()=>{
+  let top=false
+  for(const [pitch,expected] of [[0,true],[.47,true],[.57,false],[.84,false],[.46,false],[.41,true],[.48,true]]){
+    top=replayAtTop(pitch,top)
+    assert.equal(top,expected)
+  }
+})
+
+test('座舱只有回放栏实际停靠的一侧需要留空，收起后释放空间',()=>{
+  const upper={left:632,bottom:127}
+  const layout=hudLayout(960,540,true)
+  // Sample just inside the bar's left edge, away from the status display.
+  const high=markerArea(layout,648,79,upper),low=markerArea(layout,648,79)
+  const folded=markerArea(layout,648,0)
+  assert.ok(high.top>upper.bottom&&low.top===folded.top)
+  assert.ok(high.bottom===folded.bottom&&low.bottom<folded.bottom)
+  assert.deepEqual(markerArea(layout,480,79,upper),markerArea(layout,480,0))
+})
+
+test('航迹圈和三条短线共用深色描边，保留原投影坐标、线宽和近距离小点',()=>{
+  const strokes=[],fills=[]
+  let path=[]
+  const g={
+    beginPath(){path=[]},arc(x,y,r){path.push(['arc',x,y,r])},
+    moveTo(x,y){path.push(['m',x,y])},lineTo(x,y){path.push(['l',x,y])},
+    stroke(){strokes.push({ink:this.strokeStyle,width:this.lineWidth,path:[...path]})},
+    fill(){fills.push(this.fillStyle)}
+  }
+  flightPathMark(g,610.5,250,false)
+  assert.equal(strokes.length,2)
+  assert.ok(strokes[0].width>strokes[1].width&&strokes[0].ink!==strokes[1].ink)
+  assert.deepEqual(strokes[0].path,strokes[1].path)
+  assert.deepEqual(strokes[1],{ink:'#bad3ff',width:1.7,path:[
+    ['arc',610.5,250,6],['m',595.5,250],['l',604.5,250],
+    ['m',616.5,250],['l',625.5,250],['m',610.5,244],['l',610.5,238]
+  ]})
+  flightPathMark(g,619,270,true)
+  assert.deepEqual(strokes[2],{ink:'#142033',width:1.4,path:[['arc',619,270,3]]})
+  assert.deepEqual(fills,['#bad3ff'])
+})
 
 test('五种俯视图按各自翼型绘制，左右、尾部、机身和动力分区独立',()=>{
   const svgs=new Set()
@@ -166,7 +208,7 @@ test('小横屏交汇时，机名和距离给警告、摇杆上方的仪表留�
       const tapes=[-1,1].map(side=>({x:w*.5+side*l.tapeOffset,y:h*.442}))
       for(const warning of [{y:.245*h,half:53,height:18},{y:.245*h+12,half:172,height:28}]){
         const x=w*.5-14
-        const p=callout(x,.41*h,20,l,tapes,marks,markerArea(l,x,74,0).bottom,warning)
+        const p=callout(x,.41*h,20,l,tapes,marks,markerArea(l,x,74).bottom,warning)
         assert.ok(p)
         const cx=p.x+p.dir*p.span/2
         assert.ok(Math.abs(cx-w/2)>=warning.half+p.span/2||Math.abs(p.y-warning.y)>=warning.height+18)
@@ -217,7 +259,7 @@ test('常用窗口、横竖屏和触控布局为边角仪表及回放操作留�
         assert.ok(l.right-l.width>=w*.77)
         assert.ok(l.rx+l.radius<=w*.23)
       }
-      const area=markerArea(l,w*.5,102,0)
+      const area=markerArea(l,w*.5,102)
       assert.ok(area.top<area.bottom)
     }
   }

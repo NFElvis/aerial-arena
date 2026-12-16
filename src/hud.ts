@@ -10,7 +10,7 @@ import {conditionHud} from './conditionHud.ts'
 import {visibleMonitor} from './cabinDimensions.ts'
 import {label,hudLayout,phosphor,pale,white,amber,stroke} from './hudCanvas.ts'
 import {callout,markerArea,type Point} from './flightLabels.ts'
-import {compassStrip,attitude,flightTape,flightSight,steering} from './flightInstruments.ts'
+import {compassStrip,attitude,flightTape,flightSight,flightPathMark,steering} from './flightInstruments.ts'
 import {seatLayout,combinerFlight,combinerReadout,combinerNose} from './combinerHud.ts'
 import {ahead,clamp,orientation,position,relative,inZone,toDeg,HZ,LIMIT,CEILING,type Match,type Slot} from './core.ts'
 import {inSight,lastContact} from './sight.ts'
@@ -31,6 +31,7 @@ export class Hud {
   ctx:CanvasRenderingContext2D
   private radar=new Radar()
   barHeight=0
+  upperBar?:Pick<DOMRect,'left'|'bottom'>
   keys:Keymap
   constructor(c:HTMLCanvasElement,keys:Keymap){this.ctx=c.getContext('2d')!;this.keys=keys}
   resize(){
@@ -42,7 +43,7 @@ export class Hud {
     g.clearRect(0,0,w,h)
     if(hidden)return
     const a=s.p[id],b=s.p[1-id],t=s.tick/HZ
-    const layout=hudLayout(w,h,watch,touch,this.barHeight)
+    const layout=hudLayout(w,h,watch,touch,this.upperBar?0:this.barHeight)
     const seat=camera===6&&view.cockpit?.visible?
       seatLayout(layout,view.camera.fov,view.glance):undefined
     const ui=layout.unit
@@ -206,13 +207,7 @@ export class Hud {
         const gap=Math.hypot(p.x-x,p.y-y)
         const pedal=a.realistic&&Math.abs(a.pedal)>.08
         if(!p.back&&p.x>20&&p.x<w-20&&p.y>compass+18&&p.y<h-66&&(gap>18||pedal&&gap>10)){
-          const c='#bad3ff'
-          if(gap<=18)circle(p.x,p.y,3,'#142033',1.4,c)
-          else{
-            circle(p.x,p.y,6,c,1.7)
-            line(p.x-15,p.y,p.x-6,p.y,c,1.7);line(p.x+6,p.y,p.x+15,p.y,c,1.7)
-            line(p.x,p.y-6,p.x,p.y-12,c,1.7)
-          }
+          flightPathMark(g,p.x,p.y,gap<=18)
         }
       }
       if(!view.glance&&!a.manual&&!a.returnTurn&&!a.returnDive&&((!watch&&!touch&&!follow&&!control)||(replay&&a.mouseAim&&view.goal))){
@@ -232,7 +227,7 @@ export class Hud {
     const marker=(j:number)=>{
       const unit=s.p[j],p=view.project(position(unit))
       let x=p.x,y=p.y
-      const area=markerArea(layout,x,this.barHeight,camera,seat)
+      const area=markerArea(layout,x,this.barHeight,this.upperBar,seat)
       const visible=!p.back&&x>42&&x<w-42&&y>area.top&&y<area.bottom
       const col=j!==id&&relay&&sight?channelColor:j!==id&&locked&&camera!==2&&camera!==1?warm:j===0?blue:red
       const name=names[j]+(small?'':' · '+fleet[unit.jet].name),dist=r.range<1000?Math.round(r.range)+' m':(r.range/1000).toFixed(2)+' km'
@@ -241,7 +236,7 @@ export class Hud {
         if(p.back&&Math.abs(dx)<w*.13){dx=r.right>=0?w:-w;dy=-clamp(r.up)*h}
         const k=Math.min((mid-48)/Math.max(1,Math.abs(dx)),(h*.5-58)/Math.max(1,Math.abs(dy)))
         x=mid+dx*k
-        const lane=markerArea(layout,x,this.barHeight,camera,seat)
+        const lane=markerArea(layout,x,this.barHeight,this.upperBar,seat)
         y=clamp(h*.5+dy*k,lane.top,lane.bottom-8)
         g.save();g.translate(x,y);g.rotate(Math.atan2(dy,dx));g.fillStyle=col
         g.beginPath();g.moveTo(16,0);g.lineTo(-7,10);g.lineTo(-3,0);g.lineTo(-7,-10);g.closePath()
@@ -363,7 +358,14 @@ export class Hud {
       const color=edge.urgent?'#ff925d':amber
       const y=nav?(nav.bottom+64*ui>layout.bottom?nav.top-52*ui:layout.bottom-18*ui):layout.ry-layout.radius-36
       const width=Math.min(w-2*pad,small?183:218)
-      const yy=layout.dense&&y<h*.56?Y+row*((s.free?2:3)+Number(handling)+Number(!!fps)+Number(!sight||!!seat&&view.glance))+8:y
+      // In a short cockpit the old corner position overlaps the throttle.
+      // Narrow portraits also need to clear the replay controls above it.
+      let yy=y
+      if(layout.dense&&(y<h*.63||tiny&&seat&&!view.glance)){
+        const rows=(s.free?2:3)+Number(handling&&!tiny)+Number(!!fps)+Number(!sight||!!seat&&view.glance)
+        const bar=this.upperBar
+        yy=Math.max(Y+row*rows+10,bar&&bar.left<pad+width?bar.bottom+22:0)
+      }
       box(pad,yy-14,width,28,'#081323df')
       box(pad,yy-14,3,28,color)
       label(g,notice,pad+width/2,yy,small?12:14,color,'center',false,false,width-12)

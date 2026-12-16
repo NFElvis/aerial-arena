@@ -3,7 +3,13 @@
 [项目首页与安装](../README.md) · [开发交接](../HANDOFF.md) · [测试记录](reports/README.md)
 
 <a id="practice"></a>
-## 0.23.1 试试五点转七点
+## 0.24.0 看座舱与回放
+
+1. 打开[座舱边界试飞](http://127.0.0.1:4179/?silent=1&tour=coast&route=boundary&physics=realistic&frame=360&view=cockpit)，看左侧航图和右侧机况屏。拖动鼠标环视，单击回正。看不到其中一块屏幕时，对应读数会出现在画面边缘。
+2. 点「收起」保留飞行仪表，点「展开」找回进度条。窄屏上用工具栏里的折叠图标。按 H 切换整个界面，按 T 从当前帧接管。低头[查看脚蹬](http://127.0.0.1:4179/?silent=1&tour=coast&route=pedals&jet=orca&view=cockpit&look=pedals&frame=122)时，控制栏移到底部。
+3. [亮云对照帧](http://127.0.0.1:4179/?silent=1&tour=coast&route=clock&frame=430&view=chase)里，白色机头符号左上方带短翼的浅蓝色小圆表示实际飞行方向，右下方的大白圈表示鼠标指向。
+
+## 试试五点转七点
 
 [18 秒试飞](http://127.0.0.1:4179/?silent=1&tour=coast&route=clock) · [半速看横移](http://127.0.0.1:4179/?silent=1&tour=coast&route=clock&part=clockwise&rate=0.5) · [新旧画面对照](reports/flight-v23-1.md)
 
@@ -379,7 +385,7 @@ npm run build
 npm start
 ```
 
-`npm run check` 检查代码类型，`npm test` 测试模拟、程序隔离、超时和回放。构建会重新生成 `dist/index.html`，服务只监听本机。若 4180 已在运行此版本，刷新页面即可使用新构建。若要换端口，在运行 `npm start` 前设置 `$env:PORT = "4181"`。
+`npm run check` 检查代码类型，`npm test` 测试模拟、程序隔离、超时和回放。构建会重新生成 `dist/index.html`，服务只监听本机。若 4179 已在运行此版本，刷新页面即可使用新构建。若要换端口，在运行 `npm start` 前设置 `$env:PORT = "4181"`。
 
 以下命令可以在没有图形窗口的情况下比较程序。每两局使用相同开局并交换红蓝方。统计中的胜场按传入程序的先后顺序排列。
 

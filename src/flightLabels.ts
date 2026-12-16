@@ -62,13 +62,12 @@ export function callout(x:number,y:number,size:number,layout:Layout,tapes:Point[
 
 // Keep off-screen directions and labels out of the radar, inspection
 // diagram, touch pads and the replay transport's actual occupied area.
-export function markerArea(l:Layout,x:number,barHeight:number,cam:number,seat?:SeatLayout){
+export function markerArea(l:Layout,x:number,barHeight:number,upperBar?:Pick<DOMRect,'left'|'bottom'>,seat?:SeatLayout){
   const {w,h,rx,ry,radius,right,width,bottom,compact,dense,watch}=l
-  const topBar=watch&&cam===6&&w>=1020&&h>=580
-  const top=topBar&&x>.62*w?h*.0245+barHeight+85:
+  const top=upperBar&&x>upperBar.left-32?upperBar.bottom+26:
     x<(compact?162:232)?Math.max(89,l.headingY+(compact?65:84)):compact?74:86
   let end=h-(compact?48:70)
-  if(watch&&!topBar&&(w<740||Math.abs(x-w*.5)<w*.27+42))end=Math.min(end,h-barHeight-h*.022-31)
+  if(watch&&!upperBar&&barHeight>0&&(w<740||Math.abs(x-w*.5)<w*.27+42))end=Math.min(end,h-barHeight-h*.022-31)
   if(seat?.glass)end=Math.min(end,h*.5+seat.focal*clamp(.204+(Math.abs(x-w/2)/seat.focal-.27)*.68,.204,.61)-27)
   if(x<rx+radius+45)end=Math.min(end,ry-radius-44)
   if(x>right-width-45)end=Math.min(end,bottom-(dense?127:compact?176:246*l.unit))
