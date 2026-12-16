@@ -11,14 +11,14 @@ export const flyingStyles={
   hunter:{name:'贴弯跟飞',notes:{
     falcon:'短放襟翼收紧转弯，出弯再加速。',
     wisp:'放慢速度，沿小半径持续跟转。',
-    volt:'直线拉速度，入弯后愿意掉速。',
+    volt:'拉开时保持高速，缠绕过久会主动改线。',
     orca:'提前开始滚转，稳住坡度跟飞。',
     raven:'快速换边，接近目标方向就收杆。'}},
   ace:{name:'错层反打',notes:{
     falcon:'迎面交会先抬高，再换向跟转。',
     wisp:'借高度差入弯，低速也敢压坡度。',
-    volt:'有余速就爬升，失速前先松杆。',
-    orca:'提前压翼，借高度差完成换向。',
+    volt:'有余速就爬升，连续转弯后借直线恢复。',
+    orca:'提前压翼，拉开后借高度差完成换向。',
     raven:'快速反打，借高度差重新入弯。'}}
 } satisfies Record<BuiltinPilot,{name:string,notes:Record<Airframe,string>}>
 

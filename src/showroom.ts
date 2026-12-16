@@ -3,7 +3,7 @@ import {Jet,haloMap} from './jet.ts'
 import {clamp} from './core.ts'
 import {fleet,type Airframe} from './fleet.ts'
 import {exterior} from './outerShape.ts'
-import {capacity,type Kit} from './catalog.ts'
+import {kitCapacity,type Kit} from './catalog.ts'
 import {skyTexture} from './sky.ts'
 
 export const motions=['auto','pull','push','left','right','port','starboard','neutral'] as const
@@ -245,7 +245,7 @@ export class Showroom {
     cam.lookAt(center);cam.updateProjectionMatrix()
     const pose=sampleMotion(this.motion,this.demoClock)
     if(this.readout&&this.readout.textContent!==pose.name)this.readout.textContent=pose.name
-    const moved=jet.animate({gun:this.active.gun,rockets:capacity(this.active.gun),missile:this.active.missile,...pose,load:0,throttle:-.45,surge:0,engine:0},this.time)
+    const moved=jet.animate({gun:this.active.gun,rockets:kitCapacity(this.active),stock:this.active.pack,missile:this.active.missile,...pose,load:0,throttle:-.45,surge:0,engine:0},this.time)
     if(moved)this.renderer.shadowMap.needsUpdate=true
     this.renderer.render(this.scene,cam)
   }

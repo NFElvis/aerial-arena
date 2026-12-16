@@ -12,13 +12,16 @@ import {fleet,rollTicks,response,type Airframe} from './fleet.ts'
 import {MIN_SPEED,climbRatio,hardPull,liftLoss,loadScale,pathPitch,settleNose,turnDrag,turningPower} from './flight.ts'
 import {nearPair,separate,type Collision} from './separation.ts'
 import {roof} from './regions.ts'
-import {arenas,capacity,channelWidth,minimumRange,rangeStatus,LINK_TICKS,CHARGE_TICKS,HEAT_PAUSE,configure,guns,missiles,type Gun,type Missile,type Arena,type Setup,type Selection,type Kit} from './catalog.ts'
-export const HZ=60, STEP=1/HZ, BRAIN=6, LIMIT=HZ*150, EDGE=7000, CEILING=3650
+import {kitCapacity} from './catalog.ts'
+import {activeCount,hasPod,packReserve,packFlares,type Special} from './payload.ts'
+import {startStores,originalKit,storeView,setStores,takeSlot,rotateStores,type StoreState} from './stores.ts'
+import {arenas,channelWidth,minimumRange,rangeStatus,LINK_TICKS,CHARGE_TICKS,HEAT_PAUSE,configure,guns,missiles,type Gun,type Missile,type Arena,type Setup,type Selection,type Kit} from './catalog.ts'
+export const HZ=60, STEP=1/HZ, BRAIN=6, LIMIT=HZ*150, EDGE=8200, CEILING=4400
 export const clamp=(v:number,min=-1,max=1)=>Math.max(min,Math.min(max,v))
 export const angle=(v:number)=>Math.atan2(Math.sin(v),Math.cos(v))
 export const toDeg=180/Math.PI
 export type Slot=0|1
-export type Plane=Mount&AeroState&PilotMemory&{
+export type Plane=Mount&AeroState&PilotMemory&StoreState&{
   map:Arena,jet:Airframe,gun:Gun,missile:Missile,burst:number,drain:number,
   heat:number,overheat:number,charge:number,chain:number,chainPending:string,channel:number,splashAge:number,
   x:number,y:number,z:number,yaw:number,pitch:number,bank:number,spin:number,
@@ -37,7 +40,7 @@ export type Match={tick:number,projectiles:Piece[],contacts:Contact[],collision?
 export type Action=PilotMemory&{right?:number,up?:number,thrust?:number,lever?:number,savedLever?:number,boost?:boolean,fire?:boolean,
   roll?:number,manual?:boolean,level?:boolean,missile?:boolean,flare?:boolean,reload?:boolean,
   lowAssist?:boolean,gunAssist?:boolean,cursorX?:number,cursorY?:number,cursorLimit?:number,skyTarget?:boolean,
-  zoom?:boolean,bankKey?:number,rudder?:number,bodyAxes?:boolean,flaps?:boolean}
+  zoom?:boolean,bankKey?:number,rudder?:number,bodyAxes?:boolean,flaps?:boolean,select?:Special,pod?:boolean}
 export type Pilot='rookie'|'hunter'|'ace'|'custom'|'user'
 export const calls:Record<Pilot,string>={rookie:'雏燕',hunter:'游隼',ace:'夜枭',custom:'自编程序',user:'你'}
 type Location=Pick<Plane,'x'|'y'|'z'>
@@ -48,8 +51,8 @@ const direction=(yaw:number,pitch:number)=>new Vector3(-Math.sin(yaw)*Math.cos(p
 export const ahead=(a:Plane)=>direction(a.yaw,a.pitch)
 function spawn(x:number,y:number,z:number,yaw:number,map:Arena,kit:Kit):Plane {
   return {heat:0,overheat:0,charge:CHARGE_TICKS,chain:0,chainPending:'',channel:0,splashAge:20,map,jet:kit.jet,gun:kit.gun,missile:kit.missile,burst:0,drain:0,x,y,z,yaw,pitch:0,bank:0,spin:0,speed:185,turn:0,lift:0,boost:100,
-    life:100,cd:0,ammo:guns[kit.gun].clip,reload:0,rockets:capacity(kit.gun),rocketHits:0,recycle:0,flight:0,lock:0,
-    diverted:false,flares:MAX_DECOYS,flareAge:20,flareCD:0,
+    ...startStores(kit),life:100,cd:0,ammo:guns[kit.gun].clip,reload:0,rockets:kitCapacity(kit),rocketHits:0,recycle:0,flight:0,lock:0,
+    diverted:false,flares:MAX_DECOYS+packFlares(kit.pack),flareAge:20,flareCD:0,
     exitFrame:0,evadeKind:0,dodges:0,nearest:-1,waveHits:0,missedBy:0,
     style:0,gunAssist:false,load:0,rollInput:0,rollHold:0,stall:0,speedRate:0,touchAge:20,sustained:0,...mountRest,...aeroRest,
     lowAssist:false,returnTurn:0,returnDive:false,
@@ -59,8 +62,7 @@ function spawn(x:number,y:number,z:number,yaw:number,map:Arena,kit:Kit):Plane {
     rollTimer:0,rollDir:0,manual:false,crashed:false,respawned:false,clouded:false}
 }
 export function setupOf(s:Match):Setup{
-  const kit=(a:Plane)=>({jet:a.jet,gun:a.gun,missile:a.missile})
-  const config:Setup={map:s.p[0].map,blue:kit(s.p[0]),red:kit(s.p[1])}
+  const config:Setup={map:s.p[0].map,blue:originalKit(s.p[0]),red:originalKit(s.p[1])}
   if(s.p[0].realistic)config.physics='realistic'
   return config
 }
@@ -108,7 +110,7 @@ export function sense(s:Match,i:Slot) {
       }
     }
   }
-  return {map:a.map,loadout:{jet:a.jet,gun:a.gun,missile:a.missile,clip:gun.clip,rounds:m.cost,capacity:capacity(a.gun),minRange:minimumRange(a.missile),maxRange:m.range},
+  return {map:a.map,loadout:{jet:a.jet,gun:a.gun,missile:a.missile,clip:gun.clip,rounds:m.cost,capacity:kitCapacity(a),minRange:minimumRange(a.missile),maxRange:m.range,...storeView(a)},
     linked:a.missile==='relay'&&a.flight>0&&a.channel>0,
     time:s.tick/HZ,incoming:!s.free&&!b.diverted&&b.flight>0,locked:rival.visible&&a.lock>=m.lock,
     incomingRange:b.nearest<0?null:b.nearest,evasion:0,inRange:rival.visible&&inZone(a,b),self:{...a},...rival,target:rel,
@@ -136,17 +138,18 @@ export function bot(o:Observation,skill:Pilot):Action{
   if(!o.visible)return searchFlight(o,skill)
   const {self:a,time:t,target:r}=o
   const novice=skill==='rookie'
-  const gesture=(a.style+.37*(capacity(o.other.gun)-o.other.rockets-1))%1
+  const gesture=(a.style+.37*(kitCapacity(o.other)-o.other.rockets-1))%1
   const dance=!novice&&o.incoming&&gesture<(skill==='ace'?(a.flares?.47:.68):.22)
   const flight=a.realistic&&(skill==='ace'||skill==='hunter'||skill==='rookie')
     ?fleetFlight(o,skill,dance,gesture):classicPilot(o,skill,dance,gesture)
   const lure=o.other.missile!=='relay'
-  const canFire=!a.overheat&&(a.gun!=='heavy'||novice||a.charge>=CHARGE_TICKS)
-  if(novice)return {...flight,
+  const canFire=(!a.overheat||a.gun==='pod')&&(a.gun!=='heavy'||novice||a.charge>=CHARGE_TICKS)
+  const equipment=rotateStores(a,t,novice)
+  if(novice)return {...flight,...equipment,
     fire:canFire&&Math.sin(t*1.83+.4)>.18&&r.range<920&&Math.abs(r.right)<.18&&Math.abs(r.up)<.18,
-    missile:t>11&&a.rockets>capacity(a.gun)/2&&Math.sin(t*1.2)>.26,
-    flare:lure&&o.incoming&&gesture>.83&&a.flares===MAX_DECOYS}
-  return {...flight,
+    missile:t>11&&a.rockets>kitCapacity(a)/2&&Math.sin(t*1.2)>.26,
+    flare:lure&&o.incoming&&gesture>.83&&a.flares===MAX_DECOYS+packFlares(a.pack)}
+  return {...flight,...equipment,
     fire:canFire&&r.range<guns[a.gun].range+10&&Math.abs(r.right)<.123&&Math.abs(r.up)<.13,
     missile:skill==='ace'||(t>5&&Math.sin(t*1.53)>.12),
     flare:lure&&!dance&&o.incoming&&o.incomingRange!==null&&o.incomingRange<(skill==='ace'?860:1560)&&
@@ -287,6 +290,7 @@ function fly(a:Plane,c:Action,free:boolean) {
   a.respawned=false
   // Scalar notes travel with this seat's recording. They never modify
   // the controls here. Live takeover and custom inputs clear them.
+  if(c.restUntil!==undefined||a.restUntil!==undefined)a.restUntil=c.restUntil
   if(c.leg||a.leg){
     a.leg=c.leg;a.legEnd=c.legEnd;a.legSide=c.legSide
   }
@@ -330,7 +334,7 @@ function fly(a:Plane,c:Action,free:boolean) {
   }
   a.lowAssist=false
   a.boosting=!!c.boost&&a.boost>0&&!a.drain&&(!a.realistic||a.engine<1)
-  a.boost=clamp(a.boost+STEP*(a.boosting?-spec.drain:!c.boost?spec.charge:0),0,100)
+  a.boost=clamp(a.boost+STEP*(a.boosting?-spec.drain:!c.boost?spec.charge:0)/packReserve(a.pack),0,100)
   a.surge+=((a.boosting?1:0)-a.surge)*(a.boosting?.095:.071)*spec.response
   if(a.realistic){
     const direct=!!(manual||c.bodyAxes)&&!level
@@ -362,7 +366,7 @@ function classicFlight(a:Plane,c:Action,right:number,up:number,manual:boolean,le
   clearance:number,accel:number,weight:number,rollEffort:number,oldSpeed:number){
   const spec=fleet[a.jet]
   const induced=turnDrag(a,weight)
-  const storeDrag=(a.gun==='pod'?3.6:0)+(a.missile==='comet'?a.rockets*.58:0)
+  const storeDrag=(a.gun==='pod'||hasPod(a.pack)?3.6:0)+(a.missile==='comet'?a.rockets*.58:0)
   const drag=induced+storeDrag+3.6*rollEffort**2+3.4*a.wing+1.9*a.tail
   const net=accel-46*climbRatio(a)-drag
   // Ease into the numerical lower bound while lift gives way to descent.
@@ -395,7 +399,7 @@ function classicFlight(a:Plane,c:Action,right:number,up:number,manual:boolean,le
     if(Math.abs(a.rollInput)<.001)a.rollInput=0
     a.rollHold=bankKey?10:a.mouseAim?0:Math.max(0,a.rollHold-1)
   }
-  const rollResponse=spec.roll*(a.gun==='pod'?.84:1)
+  const rollResponse=spec.roll*((a.gun==='pod'||hasPod(a.pack))?.84:1)
   const rollSpeed=2.92*rollResponse*a.rollInput*(1-.17*a.wing)
   const elevator=spec.pitch*(1-.2*a.tail)
   a.bodyTicks=direct?23:level||a.mouseAim||right||up||c.roll?0:Math.max(0,a.bodyTicks-1)
@@ -479,7 +483,7 @@ function checkGround(a:Plane,free:boolean,keepLever=false){
           floor=Math.max(floor,ground(a.x-Math.sin(a.yaw)*r,a.z-Math.cos(a.yaw)*r,a.map))
         }
       }
-      const fresh=spawn(a.x,floor+420,a.z,a.yaw,a.map,a)
+      const fresh=spawn(a.x,floor+420,a.z,a.yaw,a.map,originalKit(a))
       fresh.respawned=true
       fresh.zoom=a.zoom
       if(a.realistic)trimStart(fresh)
@@ -494,6 +498,7 @@ export const LOCK_TICKS=missiles.standard.lock, FLIGHT_TICKS=missiles.standard.f
 export const REARM=guns.classic.reload, RECYCLE=missiles.standard.cycle, DECOY_CD=HZ*6, LOCK_RANGE=missiles.standard.range
 function expire(a:Plane) {
   if(a.reload>0 && --a.reload===0)a.ammo=guns[a.gun].clip
+  if(a.spareReload&&--a.spareReload===0)a.spareAmmo=guns[a.gun==='pod'?a.initialGun!:'pod'].clip
   if(a.drain>0)a.drain--
   a.cd=Math.max(0,a.cd-1);a.flash=Math.max(0,a.flash-1)
   a.splashAge+=STEP
@@ -538,7 +543,7 @@ function fire(s:Match,i:Slot,c:Action) {
   if(!a.crashed){
     const g=guns[a.gun],m=missiles[a.missile]
     if(c.reload&&a.ammo<g.clip&&!a.reload){a.reload=g.reload;a.burst=0}
-    if((c.fire||a.burst>0)&&a.cd===0&&!a.reload&&!a.overheat){
+    if((c.fire||a.burst>0)&&a.cd===0&&!a.reload&&(!a.overheat||a.gun==='pod')){
       if(a.gun==='burst'&&!a.burst)a.burst=Math.min(3,a.ammo)
       if(a.burst)a.burst--
       a.cd=a.burst?3:g.beat;a.flash=Math.min(3,a.cd);a.shots++;a.ammo--
@@ -551,12 +556,13 @@ function fire(s:Match,i:Slot,c:Action) {
       }
       if(!a.ammo){a.reload=g.reload;a.burst=0}
     }
-    if(!free&&a.rockets>=m.cost&&!a.recycle&&!a.flight){
+    if(!free&&a.rockets>=m.cost&&!a.recycle&&!a.flight&&(!a.stock||activeCount(a.stock,a.missile)>0)){
       const r=relative(a,b)
       const seen=rangeStatus(a.missile,r.range)===0&&inFocus(a,b,r)
       a.lock=clamp(a.lock+(seen?1:-4),0,m.lock)
       if(c.missile&&a.lock===m.lock){
-        for(let lane=0;lane<m.cost;lane++)spawnPiece(s,i,MAX_ROCKETS-a.rockets+lane)
+        const index=takeSlot(a)
+        for(let lane=0;lane<m.cost;lane++)spawnPiece(s,i,index>=0?index:MAX_ROCKETS-a.rockets+lane)
         a.waveHits=a.missedBy=0;a.exitFrame=0
         a.channel=a.missile==='relay'?LINK_TICKS:0
         a.rockets-=m.cost;a.flight=m.flight;a.recycle=m.cycle;a.diverted=false;a.lock=0
@@ -592,6 +598,8 @@ export function step(s:Match,inputs:[Action,Action]){
   const before=s.projectiles.length?s.p.map(capturePose):[]
   const pair=s.free?undefined:nearPair(a,b)
   let collisionEnd=false
+  setStores(a,inputs[0])
+  if(!s.free)setStores(b,inputs[1])
   fly(a,inputs[0],s.free)
   if(!s.free){
     fly(b,inputs[1],false)

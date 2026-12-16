@@ -1,0 +1,68 @@
+/* Eight slots, fixed rows. Stretch with the hangar rail, keep the lower
+   actions separate even on a short screen. */
+#lobby #prep[data-category=missile] .prepList{overflow-x:hidden}
+#packEditor{display:flex;min-height:0;flex:1;flex-direction:column;gap:clamp(6px,1.28vh,16px);padding-top:1.7vh}
+#packEditor[hidden],#prep:not([data-category=missile]) #packShortcut{display:none}
+#packShortcut{display:block;margin-top:.56em;color:#b5d4e5;font:500 .88em var(--digits);white-space:pre}
+#prepLoad{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#lobby .prepActions>button{flex:none}
+#packEditor .packSummary{display:flex;align-items:baseline;gap:.85em}
+.packSummary b{font-size:1.02em;letter-spacing:.1em}
+.packSummary span,.packTip{color:#c1d1db;font-size:.85em}
+.packSummary strong{margin-left:auto;color:#fff;font:600 1.21em var(--digits)}
+.packMeter{display:grid;padding-inline:2px;grid-template-columns:repeat(8,1fr);gap:5px;height:clamp(7px,1.2vh,14px);flex:none}
+.packMeter i{display:block;background:var(--chip,#6f82975e);border-radius:1.5px;transform:skewX(-10deg)}
+.packPresets{display:grid;grid-template-columns:repeat(4,1fr);gap:.35em}
+#lobby .packPresets button{min-height:clamp(30px,4.4vh,56px);font-size:.9em;border:1px solid #bfd4ed40;border-radius:3px;background:#23344396}
+#lobby .packPresets button[aria-pressed=true]{background:#ff874321;color:#ffb184;border-color:#feab79bc}
+.packRows{min-height:88px;flex:1;display:flex;flex-direction:column;overflow-y:auto;scrollbar-width:thin}
+#lobby .packRow{display:grid;grid-template-columns:minmax(0,1fr) 2.15em 2.14em 2.15em;align-items:center;min-height:42px;flex:1;border-bottom:1px solid #c0d4ed25;padding:0 .32em 0 .5em;border-left:2px solid transparent}
+#lobby .packRow.picked{background:linear-gradient(90deg,#263f53b8,#25394966);border-left-color:var(--chip)}
+#lobby .packRow .partInfo{display:grid;grid-template-columns:.45em 1fr;grid-template-rows:auto auto;gap:0 .7em;text-align:left;width:100%;height:100%;align-content:center}
+.partInfo i{grid-row:1/3;width:.43em;height:1.33em;transform:skew(-10deg);background:var(--chip);opacity:.38;border-radius:1px}
+.included .partInfo i{opacity:1}
+.partInfo b{font-size:1em;letter-spacing:.055em;font-weight:600}
+#lobby .partInfo[aria-pressed=true] b:after{content:"首选";color:var(--chip);font-size:.72em;letter-spacing:0;margin-left:.72em}
+.partInfo small{grid-column:2;font-size:.8em;color:#b4c6d4;line-height:1.25}
+.packRow output{text-align:center;color:#9eafbc;font:600 1.14em var(--digits)}
+.included output{color:#fff}
+#lobby .packRow :is(.sub,.plus){border:1px solid #bcd6e143;border-radius:3px;background:#233748ab;min-height:1.91em;font:500 1.1em var(--digits)}
+#lobby .packRow button:disabled{cursor:default;opacity:.34}
+#lobby #packEditor button:not(:disabled):hover{color:#ffbc95;background-color:#51718b47}
+#lobby [data-category=missile] .prepOptions{margin-top:0}
+.packTip{line-height:1.24}
+#panel .planeText{min-width:0}
+#panel .planeText small{letter-spacing:.015em;line-height:1.36;overflow-wrap:anywhere}
+@media(max-height:660px) and (min-aspect-ratio:11/10){
+  #packEditor{gap:5px;padding-top:6px}
+  #lobby .packRow{min-height:35px}
+  #lobby .packPresets button{min-height:26px}
+  #lobby .partInfo b{line-height:1.2}
+  .packTip{display:none}
+}
+@media(max-height:490px) and (min-aspect-ratio:11/10){
+  #lobby .packRow{min-height:28px;grid-template-columns:1fr 2em 2em 2em}
+  #lobby .packRow .partInfo{display:flex;justify-content:start;gap:.4em}
+  .partInfo small,.partInfo[aria-pressed=true] b:after{display:none}
+  #lobby .partInfo[aria-pressed=true] b{color:var(--chip)}
+  #packEditor{font-size:12px}
+  #packShortcut{font-size:11px}
+}
+@media(max-aspect-ratio:11/10){
+  #lobby #prep[data-category=missile] .prepList{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto}
+  #packEditor{grid-area:2/1;gap:.75vh;padding-top:.9vh}
+  .packRows{display:grid;grid-template-columns:1fr 1fr;column-gap:1.1em;grid-auto-rows:minmax(43px,1fr)}
+  #lobby .packRow{grid-template-columns:minmax(0,1fr) 1.88em 1.6em 1.88em;padding-inline:.1em}
+  #lobby .packRow .partInfo{column-gap:.34em}
+  #lobby #prep[data-category=missile] .prepOptions{grid-area:3/1;justify-self:start;gap:1.6em}
+  .packTip{display:none}
+  #packShortcut{font-size:.82em}
+}
+@media(max-width:500px) and (max-aspect-ratio:11/10){
+  .packRows{column-gap:.53em}
+  #lobby .packRow{font-size:12px}
+  #lobby .partInfo small{font-size:10px}
+  #lobby .partInfo[aria-pressed=true] b:after{content:"●";margin-left:.3em}
+  #lobby #prep[data-category=missile] .prepCaption{bottom:46.8%}
+  #lobby #packShortcut{margin-top:.18em}
+}

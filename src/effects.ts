@@ -287,10 +287,10 @@ export class Effects {
     // reconstruct a path by connecting the two avatars when rendering.
     const traces=this.traces,transform=new T.Object3D()
     traces.count=0;this.chips.count=0;this.embers.count=0;this.embers.visible=false
-    const trace=(owner:number,start:T.Vector3,finish:T.Vector3)=>{
+    const trace=(owner:number,start:T.Vector3,finish:T.Vector3,kind=s.p[owner].gun)=>{
       const length=start.distanceTo(finish)
       if(length<.01||traces.count>=96||top)return
-      const spec=guns[s.p[owner].gun]
+      const spec=guns[kind]
       const w=clamp(.034+camera.position.distanceTo(finish)*.00072,.04,.94)*(spec.damage>5?1.4:1)
       transform.position.copy(start).lerp(finish,.5)
       transform.lookAt(finish)
@@ -311,8 +311,8 @@ export class Effects {
         const prev=history[s.tick-1]?.projectiles.find(o=>o.id===item.id)
         if(prev){
           temp.set(prev.x,prev.y,prev.z)
-          trace(item.owner,temp.lerp(p,.27),p)
-          const c=new T.Color(guns[s.p[item.owner].gun].tint)
+          trace(item.owner,temp.lerp(p,item.gun==='laser'?0:.27),p,item.gun)
+          const c=new T.Color(guns[item.gun??s.p[item.owner].gun].tint)
           if(!top)light.add(p,clamp(camera.position.distanceTo(p)*.011,.58,12),c.r,c.g,c.b,.94)
         }
         continue
@@ -369,7 +369,7 @@ export class Effects {
         const u=(k+end*HZ)/(heavy?28:13)
         if(u>=1)continue
         p.set(hit.x,hit.y,hit.z)
-        if(!k&&!heavy&&!end)trace(hit.owner,temp.set(hit.fromX,hit.fromY,hit.fromZ),p)
+        if(!k&&!heavy&&!end)trace(hit.owner,temp.set(hit.fromX,hit.fromY,hit.fromZ),p,hit.gun)
         const size=hit.splash?3.5:heavy?2.7:1
         if(hit.splash&&u<.7)for(let j=0;j<20;j++){
           const seed=hit.id+13*j

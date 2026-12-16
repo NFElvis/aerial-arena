@@ -1,9 +1,10 @@
 // Arcade pieces move in fixed game ticks. No camera, frame rate or display
 // magnification participates in the world-space contact tests.
 import {Euler,Quaternion,Vector3} from 'three'
-import {CHARGE_TICKS,NOVA_SPLASH,TWIN_BONUS,guns,missiles,type Arena} from './catalog.ts'
+import {CHARGE_TICKS,NOVA_SPLASH,TWIN_BONUS,guns,missiles,type Arena,type Gun} from './catalog.ts'
 import {ends,noses,sectionAt,tails,wings,fins,ravenForeplane} from './planform.ts'
 import {jetIds,type Airframe} from './fleet.ts'
+import {isSpecial,pointsByCard} from './payload.ts'
 import {ground,obstacle} from './terrain.ts'
 import {socket,podMount} from './stage.ts'
 import type {Match,Plane,Slot} from './core.ts'
@@ -11,11 +12,11 @@ import type {Match,Plane,Slot} from './core.ts'
 type Point={x:number,y:number,z:number}
 type Part='body'|'wing'|'tail'
 export type Piece=Point & {
-  id:number,owner:Slot,kind:'bolt'|'chaser',lane:number,born:number,
+  id:number,owner:Slot,gun?:Gun,kind:'bolt'|'chaser',lane:number,born:number,
   dx:number,dy:number,dz:number,remaining:number,pace:number,power:number,order?:number,lured:boolean,closest:number,steered:boolean
 }
 export type Contact=Point & {
-  id:number,owner:Slot,kind:Piece['kind'],surface:Part|'ground'|'water'|'building',
+  id:number,owner:Slot,gun?:Gun,kind:Piece['kind'],surface:Part|'ground'|'water'|'building',
   fromX:number,fromY:number,fromZ:number,side:number,splash?:boolean
 }
 export const frameOf=(a:Plane)=>new Quaternion().setFromEuler(new Euler(a.pitch,a.yaw,a.bank+a.spin,'YXZ'))
@@ -110,7 +111,7 @@ function sweepScene(from:Vector3,to:Vector3,map:Arena,stop:number){
 }
 
 // Relative game pacing per tick. A bolt never changes heading after creation.
-export const travel={classic:26,stream:24,burst:28,heavy:22,pod:26}
+export const travel={classic:26,stream:24,burst:28,heavy:22,pod:26,laser:180}
 export const decoySpan=.25
 const chaseStyle={
   standard:[25.2,.0117],swift:[24,.014],twin:[23.7,.0113],
@@ -144,6 +145,7 @@ export function spawnPiece(s:Match,owner:Slot,lane:number){
     remaining:bolt?guns[a.gun].range:missiles[a.missile].flight,
     pace:bolt?travel[a.gun]:a.speed/60+.69,lured:false,closest:50000,steered:false
   }
+  if(bolt&&a.pack)piece.gun=a.gun
   if(bolt&&a.gun==='burst'){
     piece.order=a.shots
     a.chainPending+='?'
@@ -244,7 +246,7 @@ export function advancePieces(s:Match,before:Pose[]){
     const touched=!!hull?.hit&&!scene
     if(surface){
       const pos=from.clone().lerp(to,scene?.time??hull!.time)
-      s.contacts.push({id:item.id,owner:item.owner,kind:item.kind,surface,splash:splash&&touched,side:touched?hull!.side:0,
+      s.contacts.push({id:item.id,owner:item.owner,...(item.gun?{gun:item.gun}:{}),kind:item.kind,surface,splash:splash&&touched,side:touched?hull!.side:0,
         x:pos.x,y:pos.y,z:pos.z,fromX:from.x,fromY:from.y,fromZ:from.z})
     }
     if(!surface&&item.remaining>0){
@@ -259,7 +261,8 @@ export function advancePieces(s:Match,before:Pose[]){
     if(item.order!==undefined)finishChain(a,item.order,touched)
     if(touched){
       const m=missiles[a.missile]
-      const points=bolt?item.power:splash?NOVA_SPLASH:m.damage/m.cost
+      const points=bolt?item.power:splash?NOVA_SPLASH:
+        a.pack&&isSpecial(a.missile)?pointsByCard[a.missile]:m.damage/m.cost
       const part=hull!.hit!
       const group=part==='wing'?(hull!.side<0?'port':'starboard'):
         part==='body'&&b.realistic&&!splash&&hull!.powerBay?'engine':part

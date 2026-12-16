@@ -1,16 +1,164 @@
 # 苍穹竞技场 · 开发交接
 
-**2026-12-16 · 0.30.6**　[仓库 NFElvis/aerial-arena](https://github.com/NFElvis/aerial-arena) · [启动方法](README.md#install) · [五机试飞和战损对照](docs/reports/flight-v30.md)
+**2026-12-17 · 0.31.1**　[仓库](https://github.com/NFElvis/aerial-arena) · [启动](README.md#install) · [本轮对照与限制](docs/reports/flight-v31-1.md)
 
 ## 新电脑先看这里
 
-**交接基线**　0.30.6，主分支 `main`。从 0.30.0 的 `85a424e` 继续开发。先按[接手后的前五分钟](#接手后的前五分钟)验证独立构建，再按[验收清单](docs/PLAYTESTS.md)检查云层、观战、接管和曲库。0.30.0 已整合 [#6](https://github.com/NFElvis/aerial-arena/pull/6)，采用修订版 B1。原案 B、A、0.29 参数只供 [开发工具](tools/envelope/README.md) 对照。旧版试飞材料按当时版本理解。#1 至 #4 的改动早已进入主线，重复草稿已关闭。
+**交接版本为 0.31.1，分支为 `main`。** 上一次同步是 [0.30.6（a66dcf5）](https://github.com/NFElvis/aerial-arena/commit/a66dcf5c85fc14e5e2e3c6e1bc92f40fbdf25267)。这次一起提交了 0.31.0 的混合整备和 0.31.1 的驾驶、空域、复盘与按键调整。0.31.0 是中途的本机版本，仓库没有单独的 0.31.0 提交。后续接手以实际分支、`package.json` 和工作区为准。
 
-**本轮**　0.30.6 调整霜脊峡湾、云岬群岛和熔火环礁的天气，减弱放大云层时出现的细格。见[六图实测与山坡分布图](docs/reports/flight-v30-6.md)。`src/weather.ts` 负责天气与穿云航线位置，`src/regions.ts` 提供峡湾走向，`src/atmosphere.ts` 负责云层放大。保留水道两侧的低飞路线和外山的可选厚云。用 `node tools/cloud-review.mjs .cache/cloud-review.json 12 6` 复查。开局链接按当前天气重算，旧版样本的帧号和结果未必重现。
+[启动与更新](#接手后的前五分钟) · [从哪里改](#代码从哪里读起) · [还没解决的事](#下一轮先看什么) · [可复制的交接语](#可直接交给新电脑上的-gpt)
+
+目标是一场值得看、值得亲自重飞的 1 对 1。玩家能直接上手，高手能靠操控拉开差距，程序作者能用相同规则写出有个人风格的飞行员。以后可组织限时编程赛，让真人挑战同一位选手。优先验证单局体验，按证据决定取舍。详见[设计讨论纪要](docs/DECISIONS.md)和[制作规划](docs/PLAN.md)。
+
+**这次最容易漏掉的改动**　取消玩家的一键左、右翻滚，按住 A / D 手动滚转。驾驶时 ← / → 默认空出，回放逐帧、菜单导航、手柄摇杆照常。旧键位中的两个废弃操作会被忽略，其他自定义键位保留。脚本的 `roll` 和演示航线仍可用。
+
+**换机范围**　Git 包括源码、锁定依赖版本的文件、离线构建需要的图像与材质、示例程序、测试、实机截图和报告。原机的 `node_modules/`、`dist/`、`.cache/`、`tmp/`、`versions/` 不用复制。游戏构建及常规测试无需访问朋友的仓库或安装 C++ 工具。旧版本的完整开发快照和外部参考源码没有随本仓库迁移。
+
+**浏览器数据**　机型、地图、键位和自行保存的程序仅存在原浏览器。要保留自编程序，请在原机用当时的地址打开「AI 观战 → 自定义程序」，依次将程序 A、B 复制为本地文本文件。在新机粘贴并点「检验并保存」。浏览器内的上局回放在刷新后消失。仓库内的 [示例程序](examples/) 可以直接用。
+
+**本地内容**　公开构建含[四首内置配乐](assets/bgm-masters/README.md)。个人曲库、清单、原始音频和 `dist/personal.html` 只留在获准使用的本机。新机器运行标准版无需这些内容。浏览器里导入的本地音频也不会随 Git 同步。
+
+**后台测试静音，交付回放保留声音。** 开发中不向用户扬声器播放测试声音，不采集系统音频，不改变用户音量。优先用 `node tools/voice-audit.mjs` 生成独立的 `.cache/voice-audit.html`，浏览器打开后只在内存中检测。助手自行测试时用 [静音入口](http://127.0.0.1:4179/?silent=1)，其他测试地址也加 `silent=1`。发给玩家的回放用普通入口，保留原有局次、视角和帧号。首次点击播放或按键后按玩家设置发声。
+
+## 接手后的前五分钟
+
+本仓库公开可读。全新目录执行第一组命令。已有副本先运行 `git status -sb` 和 `git remote -v` 核对目录、分支和改动。工作区干净且分支为 `main` 时，运行 `git pull --ff-only origin main`，只在本机历史能直接接上远端时更新。若有分叉，先核实双方差异，保留本地工作。
+
+```powershell
+git clone https://github.com/NFElvis/aerial-arena.git
+Set-Location aerial-arena
+```
+
+在含有 `package.json` 的仓库根目录运行下列命令。使用 Node.js 24，其他系统把 `npm.cmd` 换成 `npm`。首次安装需要联网，已有目录运行 `npm ci` 会重建依赖目录。
+
+```powershell
+git status -sb
+git log -1 --oneline
+node -v
+node -p "require('./package.json').version"
+npm.cmd ci
+npm.cmd run check
+npm.cmd test
+npm.cmd run build
+npm.cmd start
+```
+
+1. 确认 Node.js 为 24 系列。此版本应显示 0.31.1，自动测试共 561 项。终端出现 `AERIAL ARENA http://127.0.0.1:4179/` 后，保持它运行。打开[静音大厅](http://127.0.0.1:4179/?silent=1)并核对右下角版本。玩家想直接试玩，可在 Windows 首次克隆后双击 [启动苍穹竞技场.cmd](启动苍穹竞技场.cmd)。
+2. 服务提供 `dist/index.html`。修改源码后在另一终端运行 `npm.cmd run build` 并刷新。双击启动器遇到已有构建会复用它，根目录的 `index.html` 只是模板。遇到连接被拒绝或 4179 已被占用，请看 [README 排错表](README.md#验证与排错)。
+3. 从[隼影自由飞行](http://127.0.0.1:4179/?silent=1&fly=free&jet=falcon)测微调、水平横拉、反打和斜下拖动。再打开[左翼失效](http://127.0.0.1:4179/?silent=1&tour=coast&route=leftWing&physics=realistic&frame=325)，检查局部烟迹并按 T 接管。在[双机观战](http://127.0.0.1:4179/?silent=1&watch=duel&physics=realistic&map=pillars&jet=falcon&red_jet=volt)里按 2 切换全局、Tab 换机、T 接管。
+4. 无需打开浏览器就能复查输入和程序对战。第一条应报告 `total: 1280`，第二条应完成两局并交换位置。修改飞行、控制或镜头后还要在真实浏览器复查。
+
+```powershell
+node tools/pointer-run.mjs --full
+npm.cmd run duel -- examples/pilot.js examples/rival.js 2 --map=pillars --physics=realistic
+```
+
+### 五分钟内值得核对的场景
+
+以下链接供开发者在本机后台静音验收，发给玩家时移除 `silent=1`。开局链接会按当前代码重算。长期保存比赛时应另存输入和版本，单靠开局编号无法保证跨版本复现。
+
+| 打开场景 | 0.31.1 应看到的结果 |
+| --- | --- |
+| [键位设置](http://127.0.0.1:4179/?silent=1&settings=keys) | 「飞行操控」中仅有手动左右滚转。「观战与回放」保留上一帧和下一帧 |
+| [天柱峰林翻盘](http://127.0.0.1:4179/?silent=1&watch=duel&report=1&map=pillars&jet=orca&red_jet=volt&blue=hunter&red=hunter&seed=10) | 51 秒蓝方 66%、红方 16%。点「红方最大劣势」提前三秒进入同框。按 T 接管红方，按 Esc 选「回看原局」，原局红方仍剩 6% 获胜 |
+| [熔火环礁到时](http://127.0.0.1:4179/?silent=1&watch=duel&report=1&map=caldera&jet=volt&red_jet=wisp&blue=hunter&red=hunter&seed=10) | 02:30 蓝方 8%、红方 4%。点曲线定位，选中曲线后左右键逐秒、Shift 加左右键逐帧、回车回看 |
+| [边界提醒演示](http://127.0.0.1:4179/?silent=1&tour=coast&route=boundary&physics=realistic&frame=457) | 第 457 帧前方约 3.13 公里、约 10 秒。继续播放依次核对预警、转向提示、越界与回场 |
+| [双岚整备](http://127.0.0.1:4179/?silent=1&hangar=arms&pack=PPMMSSSS) | 编辑后试飞不改已保存方案。确认后再开局核对数量。驾驶 Tab 换组、4 切换吊舱，观战 Tab 换机 |
+
+## 当前成果与限制
+
+| 要确认的事 | 当前状态 |
+| --- | --- |
+| 游戏目标 | 浏览器里直接飞、看两名程序飞行员对战、回放中按 T 接管。新手能上手，高手能靠练习拉开差距。先做好单场 1 对 1 |
+| 样机 | A-01 隼影作为参照，五机均有独立性能档案，已在统一的驾驶基础上区分速度、转向与滚转时机 |
+| 正常入口 | 自由飞行、开始对战、AI 观战、战机整备、选择地图。程序 A/B 在「AI 观战 → 自定义程序」。双机观战或回放才用 2 看全局 |
+| 最新实测 | [0.31.1 复盘与程序对照](docs/reports/flight-v31-1.md) · [验收和复跑](docs/PLAYTESTS.md) |
+| 仍待验证 | 真人连续观看终场的节奏、穿云和近地镜头遮挡、实体手柄与前台持续锁鼠。重点复查满油门反打、低空辅助和真人接管 |
+| 尚未实装 | 联机、云存档、选择性加时、对局进行中的整翼脱落与后续飞行模拟。0.29.0 已能在终场显示单翼折断 |
+
+**五机和空域**　六张地图水平半径均为 8,200 米，高度上限 4,400 米。初始位置和已有地标不变。逐电从中心高速直飞多出约 3.1 秒。三名内置飞行员按规则决策。让行与改线意图分别保存在各自的快照里，接管时清除。自编程序可用 `pointer` 指向，详见 [BOT.md](BOT.md)。
+
+**整备和存储**　五机共用八格，主武器单选。初始配置保存在 `pack`，当前库存保存在 `stock`。重试读取 `setupOf`，接管复制当时快照。新版用浏览器的 `aa1.setup31` 保存机型、挂载和地图，不迁移旧整备。只给与旧默认示例相同的栏位展示新示例，用户修改过的源码保留。参见 [0.31.0 评测](docs/reports/flight-v31.md)。
+
+**外部贡献**　[#7](https://github.com/NFElvis/aerial-arena/pull/7) 从 0.26.0 分出。0.31.0 参考 `dd6828f` 的分类、脉冲选项与分组比较方法，重写了整备和计分，保留当前的五机驾驶、观战和回放。评测使用个人程序、内置电脑和真人三类证据，不能互相替代。
+
+**飞行规则**　大厅和普通对战链接、`tools/duel.mjs` 使用 `matchSetup` 的拟真默认值。底层 `create` 直接调用时保留旧规则，新测试优先用 `matchSetup()` 或显式传入 `{physics:'realistic'}`。旧版样片与指定经典规则的测试单独看。游戏画面、无画面对局和接管共用固定步长模拟。
+
+## 下一轮先看什么
+
+下面是基于测试的制作建议，尚未作为 0.31.2 实装。玩家最新反馈和新证据优先。
+
+1. **继续消除无进展的绕圈，保留有交锋的长局。** 每版 2,880 局跨机对照中，末段 30 秒无机况变化从 27 降至 16，末段 60 秒从 9 降至 2。先重看[冰峡开局 0](http://127.0.0.1:4179/?silent=1&watch=duel&report=1&map=fjord&jet=raven&red_jet=falcon&blue=hunter&red=hunter&seed=0)和[峡谷开局 1888](http://127.0.0.1:4179/?silent=1&watch=duel&report=1&map=canyon&jet=raven&red_jet=volt&blue=hunter&red=hunter&seed=1888)。不要把「时间到」自动算成僵持。
+2. **把机型、整备和驾驶员拆开对照。** 雏燕同机的 120 局中，到时从 8 增至 14。长航配置的 120 局中，到时从 0 增至 5。城区两份示例互换飞机与整备后，比分从 19∶1 变为 11∶9。先单独替换一个变量，再换边。内置对手的 3,960 局样本没有机体接触，不能据此认为撞机已经消失。[分组、命令与反例](docs/reports/flight-v31-1.md)
+3. **检查观战和真人体验。** 用同一段回放比较自动选镜、同框和手动跟随，特别看交汇、过云、山峰遮挡及反超。真人再核对扩大空域后高速飞行的自由度、雏燕难度、实体手柄与持续锁鼠。后续挑战赛优先考虑保存程序、版本和完整输入，让另一台电脑能重放并接管。当前仍无联机、正式赛制或持久录像。
+
+<a id="controls"></a>
+## 需要保留的操控行为
+
+这些细节来自先前多轮试玩修正。改控制或镜头后尤其要回归验证。
+
+- W 俯冲，S 拉起，俯仰按当前机身坐标计算。倒飞、接近竖直和连续翻滚时都要检查。
+- 鼠标指向影响飞行目标，追尾镜头跟机身。按住 C 可环视。俯仰或偏航键接管时允许观察，单独 A/D 滚转不应进入环视。大角度横拖时，指向圆和连线应保持一致。
+- 默认键位由 `src/bindings.ts` 定义，`src/keyEditor.ts` 生成操作说明。手动滚转与自由观察互不抢占。方向键重新绑定后按实际键位执行，回放的逐帧绑定独立。
+- 追尾视角从五点横扫到七点时，若仍在压右侧机翼且白圈从下方跨过机头，就接着顺时针滚。镜像动作反向。平飞反打、上半圈、小修正和已经追上白圈后重新横拉应单独检查。`skyTarget` 标明固定在天空中的目标。反复发送相对机头的误差没有鼠标轨迹，不能据此判定横扫。`cursorSweep` 和 `cursorPass` 要随回放保留，改平、直接操控与地面保护接管时要清除。
+- 隼影的 Q/E、肩键和程序显式偏航共用飞行响应。短踩时机头先动、实际航迹随后变化，纯鼠标不重复叠加。键盘推杆后立即大幅反向指向，辅助操纵可在现有行程内短暂调用脚舵，显式按键优先。青色标记按速度方向投影。检查尾翼受损、高速反打和左右对称。
+- 滚轮每格改变 5 个百分点并保持油门。按住 Shift 或深按右扳机，实际油门达到显示精度的 100% 后请求加力。临时覆盖期间 `savedLever` 保存滚轮档位，回放接管也要恢复。程序的原生推力指令保持原有语义。
+- 键盘 T 和手柄长按 Y 只转镜头。R 和触屏跟随会改变转向。均需对手可见。拟真局的可见距离随云量变化。手柄不自动抢控制权，失联暂停，恢复时先回中。无标准设备时保留键鼠。
+- 驾驶时 V 循环切换镜头，T 按住观察或开启「点按保持目标视角」。观战与回放用 T 接管。移除原来的 T 缓转，旧版「看向机身」默认留空，可改绑。旧存档只更新原默认键。调试三键冲突先打开[组合测试](http://127.0.0.1:4179/?silent=1&settings=keys)，不要据模拟输入推断实体键盘。
+- 鼠标锁定依赖浏览器允许。L 或右上角按钮可重试，Esc 释放并暂停。窗口内首次定位可以用一次左键，移到中心已经激活后不再拦截左键。切出窗口再回来时要检查按键是否残留。
+- 俯仰、倒飞和回放期间保留速度、高度、油门等仪表。默认关闭预瞄提示，开启后只显示标记。俯视画面中检查模型、航迹、标签和选中目标是否一致。
+- 自编脚本、电脑飞行员和玩家共用模拟。程序接口见 [BOT.md](BOT.md)。游戏设置和工坊脚本由浏览器 `localStorage`（按地址隔离的本机存储）保存，键名前缀为 `aa1.`，两份代码是 `code0` 和 `code1`。换电脑不能从 Git 恢复浏览器里未导出的内容。
+- 玩家要求油门、速度、高度、过载仪表的位置保持固定，白圈、对手与预瞄标记不挤动它们。优先让引导虚线在数字后方断开，在空白处安排对手机名。
+
+## 代码从哪里读起
+
+`src/main.ts` 的 `start` 负责创建场景和对局，`advance` 推进固定步长，`draw` 将插值结果交给视图、仪表和音效。模拟以每秒 60 步运行。`BRAIN=6` 表示每 6 步请求一次电脑决策。回放使用已保存的 `Match` 快照，接管从选中帧开启后续对局。自由飞行保留最近 180 秒的帧。
+
+| 任务 | 先读的文件 | 建议验证 |
+| --- | --- | --- |
+| 机型驾驶、改线与空域 | `src/fleetPilot.ts`、`pilotProfile.ts`、`core.ts`、`boundary.ts`、`sight.ts` | `tests/flight-v311.test.mjs`、`pilot-styles.test.mjs`、`boundary.test.mjs`，搭配 `tools/pilot-style-review.mjs` |
+| 八格整备 | `src/payload.ts`、`stores.ts`、`packEditor.ts`、`catalog.ts`、`loadout.ts`、`preparation.ts` | `tests/payload.test.mjs`、`parking.test.mjs`，换边比较用 `tools/pack-review.mjs` |
+| 赛后复盘与接管 | `src/debrief.ts`、`debrief.css`、`main.ts`。接管用 `takenAt` 限定统计起点 | `tests/debrief.test.mjs`。按事件回看、按曲线定位、返回原局后再核对分段成绩 |
+| 玩家键位 | `src/bindings.ts`、`keyEditor.ts`、`controls.ts`、`main.ts` | `tests/steering.test.mjs`、`controls.test.mjs`、`gamepad.test.mjs` |
+| 鼠标指向与飞行动力 | `src/steering.ts` 的 `SkyCursor`、`aero.ts` 的 `aimRequest` 与 `instructor`、`airdata.ts`、`rigidBody.ts` | `tests/falcon.test.mjs`、`lower-turn.test.mjs`、`coordination.test.mjs`、`rigid-body.test.mjs`、`realistic.test.mjs` |
+| 机况与反馈 | `src/damage.ts`、`aero.ts`、`hud.ts`、`effects.ts`、`jet.ts`、`surfaces.ts` | `tests/condition.test.mjs`、`falcon.test.mjs`，对照完好机与受损机的同一段输入 |
+| 控制与镜头 | `src/controls.ts`、`steering.ts`、`mouseLock.ts`、`chase.ts`、`ride.ts`、`bindings.ts` | `tests/controls.test.mjs`、`steering.test.mjs`、`body.test.mjs`、`ride.test.mjs`，另用独立浏览器实测 |
+| 终场回放 | `src/duelEnd.ts` 取时间，`finishStory.ts` 选镜头，`finaleCamera.ts` 取景，`aftermath.ts`、`wreckage.ts`、`effects.ts` 绘制出局后的姿态和烟迹 | `tests/finish-story.test.mjs`、`duel-presentation.test.mjs`、`finale-camera.test.mjs`，复查片尾回拨和切换视角 |
+| 双机接触 | `src/separation.ts`、`core.ts`、`interpolate.ts` | `tests/airframe-contact.test.mjs`，检查轻擦、正撞、分离后再次接触和回放接管 |
+| 模拟、状态、可重放性 | `src/core.ts` 的 `create / sense / bot / step / clone`，再看 `interpolate.ts`、`chapters.ts`、`exhibition.ts` | `tests/core.test.mjs`、`flight.test.mjs`、`contact.test.mjs`，同一开局和帧号对比 |
+| 机型和可视外观 | `src/fleet.ts`、`jet.ts`、`airframe.ts`、`sculpt.ts`、`variants.ts`、`finish.ts`、`surfaces.ts`、`distant.ts` | `tests/fleet.test.mjs`、`surfaces.test.mjs`，机库与飞行各看一次 |
+| 近地环境、光照、性能 | `src/view.ts`、`world.ts`、`radiance.ts`、`atmosphere.ts`、`weather.ts`、`littoral.ts`、`budget.ts` | `tests/atmosphere.test.mjs`、`lowpass.test.mjs`、`coast.test.mjs`，同机同航线比较 |
+| 地图、电脑避障 | `src/catalog.ts`、`regions.ts`、`terrain.ts`、`pillars.ts`、`valley.ts`、`contours.ts`、`tour.ts` | `tests/pillars.test.mjs`、`content.test.mjs`、`overhead.test.mjs`，`node tools/valley.mjs` |
+| 程序工坊 | `src/runtime.ts`、`worker.ts`、`brain.ts`、`legacy.ts`、`tools/duel.mjs` | 在网页验证和保存示例，再从命令行执行两局 |
+
+表中省略了同目录内重复的路径前缀。单个测试文件可直接运行，例如 `node --test tests/pillars.test.mjs`。
+
+### 修改时容易漏掉的地方
+
+- `src/view.ts`、`hud.ts` 和镜头只消费状态。需要跨帧保留的新数据，应同时检查初始值、快照、插值、回放和接管。不要让渲染帧率决定飞行结果。
+- 地图标识的顺序会影响 `world.ts` 的色调数组和 `palettes.ts` 的着色器编号。新增地图还要核对天气、试飞、缩略图、俯视上限和所有机型的净空。`tools/build.mjs` 按地图名读取预览图。
+- 峰林近景网格与碰撞共享三角形。`src/pillars.ts` 缓存峰体高度并按区域查找。`src/contours.ts` 的小地图复用较粗的高度数据，只作方向参考。遮挡后主画面和程序失去对手的实时运动信息。最后坐标在 `lastSeen` 中冻结 4 秒，小地图用虚线圈表示。`target` 此时指向最后坐标。
+- 构建把图像、示例、样式、脚本线程和运行环境全部写入 `dist/index.html`。新增资源时检查离线打开能否正常工作。`tools/serve.mjs` 提供 `/` 和 `/index.html`，按本机清单处理 `/flight-music/` 请求，不会单独提供 `assets/` 路径。
+- `tools/soundcheck.mjs` 是可选的离线混音工具，额外依赖和安装命令在文件开头。它从隼影时速 1000 公里的平飞开始，写出 `.cache/soundcheck.wav`，不接入播放设备，普通构建和测试不需要运行。
+- 新版本应同步检查 `package.json`、`package-lock.json` 和 `index.html` 页脚。自动化测试放 `tests/`，版本记录和实机媒体分别放 `docs/reports/`、`docs/media/`。
+- `tests/fixtures/flight-v310.json` 保留部分旧局状态，`endings-v310.json` 保留旧终场动作和镜头验证输入。改驾驶逻辑时要同时跑旧片段和整局，不能只靠某个开局的旧赢家判断镜头是否正确。
+
+## 可直接交给新电脑上的 GPT
+
+> 请接手[苍穹竞技场](https://github.com/NFElvis/aerial-arena)。先检查本地工作区和远端 main，保留未提交的修改。先读 AGENTS.md、HANDOFF.md 的当前部分、docs/DECISIONS.md 和 docs/PLAN.md，按需查 README.md、BOT.md 与 docs/reports/flight-v31-1.md。完成安装、检查、测试、打包和启动，给我可玩的本机入口。后台测试静音，发给我的回放保留声音，个人歌单留在原机。先重放天柱峰林翻盘，验证接管、回看原局及键位，再从已记录的反例中独立判断下一步。用制作人和玩家的视角区分实测结果、遗留问题和建议。
+
+## 历史资料
+
+以下保留早期测试、样片与想法，方便查旧问题。数据和建议对应各自版本，旧链接会在当前版本重新计算。
+
+<details>
+<summary>展开 0.30.6 及更早的进展、复查工具与美术候选</summary>
+
+### 0.30 系列
+
+**0.30.6 地图与天气**　调整了霜脊峡湾、云岬群岛与熔火环礁，见[六图实测与山坡分布图](docs/reports/flight-v30-6.md)。飞行规则与天气仍以 0.30.6 为比较基础。
 
 **近云复查**　0.30.6 发布前第二轮调整只改绘制。先修放大网格，再去掉会粘在屏幕上的随机颗粒，保留风吹着云体移动的细节。见[同机位左右对照](docs/media/cloud-light-v306.png)。云岬横移、熔火逆光和霜脊低飞都要看。不要只看截图中心或只用特意钻云的试飞评估普通对局。
-
-**外部贡献**　[#7](https://github.com/NFElvis/aerial-arena/pull/7) 从 0.26.0 分出。0.30.6 基线不含它的改动。评估时分开记录旧基线、提案原分支和当前版的差异，避免把五机驾驶、碰撞和云层的变化都归给它。切勿覆盖 `src/fleetPilot.ts`、观战设置和已有自编程序的接口。
 
 **观战**　0.30.5。[当前观战复测](http://127.0.0.1:4179/?watch=duel&physics=realistic&map=coast&jet=falcon&red_jet=falcon&blue=hunter&red=ace&seed=33&frame=3608&view=pair)可以在同一帧检查目标框、机况和命中反馈。`src/reviewInterface.ts` 管 13 项观战显示偏好和五档双向调速。`src/hud.ts` 和 `src/mapHud.ts` 只在观战、回放时读取这些偏好。H 临时隐藏整套界面，不改选择，提示仅放在「界面」二级菜单。`src/duelHud.ts` 按录制的游戏时间绘制命中提示。清理了未命中、脱险等事后文字，保留来袭告警、声音和统计数据。回放章节中的对应定位点保留，改名为「机动」。
 
@@ -65,76 +213,15 @@
 
 ### 0.22.5 基线与历史资料
 
-1. **先复现本轮改动。** 启动后打开[静音边界试飞](http://127.0.0.1:4179/?silent=1&tour=coast&route=boundary&physics=realistic&frame=360)。左下显示约 2.35 公里、8 秒。播放到橙红色临界提示，或按 T 自己向左转。另用[霜脊峡湾双机回放](http://127.0.0.1:4179/?watch=duel&map=fjord&physics=realistic&seed=7&frame=7573&silent=1)按 Tab 换机，检查预警随当前战机变化。
-2. **区分显示和飞行规则。** 六图水平半径 7000 米，高度上限 3650 米。`src/boundary.ts` 以水平速度求直飞交点，`src/boundaryFence.ts` 在云雾之后绘制虚线，`src/hud.ts` 与 `src/mapHud.ts` 标出距离与圆弧。`src/core.ts` 的 `airspace` 仍决定何时接管和交还。调整提醒无需改飞行模型。重跑 `node --test tests/boundary.test.mjs tests/airspace.test.mjs`。
+1. **复现边界预警**　打开[边界试飞](http://127.0.0.1:4179/?silent=1&tour=coast&route=boundary&physics=realistic&frame=457)，检查距离约 3.13 公里、10 秒。第 803 帧进入临界，第 1043 帧越界。另用逐电试飞检查越界和交还操控。
+2. **区分显示和飞行规则。** 0.22.5 当时的六图水平半径为 7000 米，高度上限为 3650 米。`src/boundary.ts` 以水平速度求直飞交点，`src/boundaryFence.ts` 在云雾之后绘制虚线，`src/hud.ts` 与 `src/mapHud.ts` 标出距离与圆弧。`src/core.ts` 的 `airspace` 仍决定何时接管和交还。调整提醒无需改飞行模型。重跑 `node --test tests/boundary.test.mjs tests/airspace.test.mjs`。
 3. **保留本机资料。** `versions/0.22.5/` 在原机留有标准网页、个人离线网页及源码压缩包。新电脑按下文从源码重建标准版即可。个人音乐、收藏清单和浏览器本地偏好不随仓库转移。两套告警的 48 条成品已经在 `assets/cockpit-voice/`，构建无需 `vws/`、原始语音包或转换工具。
 4. [外部试玩评审](docs/reports/review-2026-12-15.md)基于 0.22.3 试玩及 0.22.4 源码核对。仍可用作锁鼠、退出锁定和接管首帧的复测线索。
 
 已从美术分支 `dot/art-audio-2026-12-15` 的 `d025252` 和 `61828bf` 选取美术、飞行音效、座舱语音和本地曲库，未接入三首程序生成配乐。构建使用的两份飞机录音位于 `assets/flight-audio/`。用户喜欢飞机和游戏，希望制作方能独立发现问题、给出证据、质疑方案并承担取舍。沟通用简体中文，先讲玩家能感受到什么。
 
-**后台测试静音，交付回放保留声音。** 开发中不向用户扬声器播放测试声音，不采集系统音频，不改变用户音量。优先用 `node tools/voice-audit.mjs` 生成独立的 `.cache/voice-audit.html`，浏览器打开后只在内存中检测。助手自行测试时用 [静音入口](http://127.0.0.1:4179/?silent=1)，其他测试地址也加 `silent=1`。发给玩家的回放用普通入口，保留原有局次、视角和帧号。首次点击播放或按键后按玩家设置发声。
+### 飞行、画面与声音沿革
 
-| 要确认的事 | 当前状态 |
-| --- | --- |
-| 游戏目标 | 浏览器里直接飞、看两名程序飞行员对战、回放中按 T 接管。新手能上手，高手能靠练习拉开差距。先做好单场 1 对 1 |
-| 样机 | A-01 隼影作为参照，五机均有独立性能档案，已在统一的驾驶基础上区分速度、转向与滚转时机 |
-| 正常入口 | 自由飞行、开始对战、AI 观战、战机整备、选择地图。程序 A/B 在「AI 观战 → 自定义程序」。双机观战或回放才用 2 看全局 |
-| 最新实测 | 0.30.6 类型检查、530 项测试和网页构建通过。见[云层、观战与曲库验收](docs/PLAYTESTS.md) |
-| 仍待验证 | 真人连续观看终场的节奏、穿云和近地镜头遮挡、实体手柄与前台持续锁鼠。重点复查满油门反打、低空辅助和真人接管 |
-| 尚未实装 | 联机、云存档、选择性加时、对局进行中的整翼脱落与后续飞行模拟。0.29.0 已能在终场显示单翼折断 |
-
-**换机范围**　Git 包括源码、锁定依赖版本的文件、离线构建需要的图像与材质、示例程序、测试、实机截图和报告。原机的 `node_modules/`、`dist/`、`.cache/`、`tmp/`、`versions/` 不用复制。游戏构建及常规测试无需访问朋友的仓库或安装 C++ 工具。旧版本的完整开发快照和外部参考源码没有随本仓库迁移。
-
-**浏览器数据**　机型、地图、键位和自行保存的程序仅存在原浏览器。要保留自编程序，请在原机用当时的地址打开「AI 观战 → 自定义程序」，依次将程序 A、B 复制为本地文本文件。在新机粘贴并点「检验并保存」。浏览器内的上局回放在刷新后消失。仓库内的 [示例程序](examples/) 可以直接用。
-
-**规则选择**　`src/aero.ts` 负责新模型。大厅新局统一拟真，`tools/duel.mjs` 默认拟真。底层 `create` 未传 `physics` 时兼容经典，写新测试请明确传入 `{physics:'realistic'}`。旧观战链接、旧表演航线和经典测试按历史版本走。分享对局要写上 `physics=realistic` 或 `physics=classic`。大厅不再读取旧的 `aa1.physics`，其他机型、装备、键位和程序存档保留。
-
-| 新会话需要知道什么 | 从哪里读 |
-| --- | --- |
-| 为什么做这款游戏，哪些已经拍板，哪些提议曾被搁置 | [设计讨论纪要](docs/DECISIONS.md) |
-| 本轮优先解决什么，哪些数值只是候选，何时重构 | [持续更新的制作规划](docs/PLAN.md) |
-| 怎样重现右倾反向、接管记分、重飞时间和判罚争议 | [实测与验收清单](docs/PLAYTESTS.md) |
-| 给玩家快速浏览的首版概览 | [六页图文版，2026-12-14 快照](docs/editions/PLAN-2026-12-14.pdf) |
-
-后续按当前请求和实际版本更新以上状态。旧版 PDF 保留为当日快照。没有聊天记录也能从这四份材料恢复设计背景。
-
-## 接手后的前五分钟
-
-本仓库公开可读。全新目录执行第一组命令。已有副本先运行 `git status -sb` 和 `git remote -v` 核对目录、分支和改动。工作区干净且分支为 `main` 时，运行 `git pull --ff-only origin main`，只在本机历史能直接接上远端时更新。若有分叉，先核实双方差异，保留本地工作。
-
-```powershell
-git clone https://github.com/NFElvis/aerial-arena.git
-Set-Location aerial-arena
-```
-
-在含有 `package.json` 的仓库根目录运行下列命令。0.30.6 在 Windows 上使用 Node.js 24.22.2 和 npm 11.19.1 复查，类型检查、530 项测试和标准构建通过。其他系统把 `npm.cmd` 换成 `npm`。首次安装需要联网。旧目录中的 `npm ci` 会重建依赖目录。
-
-```powershell
-git status -sb
-git log -1 --oneline
-node -v
-npm.cmd ci
-npm.cmd run check
-npm.cmd test
-npm.cmd run build
-npm.cmd start
-```
-
-1. 终端出现 `AERIAL ARENA http://127.0.0.1:4179/` 后，保持它运行。打开[静音大厅](http://127.0.0.1:4179/?silent=1)并核对右下角版本。玩家想直接试玩，可在 Windows 首次克隆后双击 [启动苍穹竞技场.cmd](启动苍穹竞技场.cmd)。
-2. 服务提供 `dist/index.html`。修改源码后在另一终端运行 `npm.cmd run build` 并刷新。双击启动器遇到已有构建会复用它，根目录的 `index.html` 只是模板。遇到连接被拒绝或 4179 已被占用，请看 [README 排错表](README.md#验证与排错)。
-3. 从[隼影自由飞行](http://127.0.0.1:4179/?silent=1&fly=free&jet=falcon)测微调、水平横拉、反打和斜下拖动。再打开[左翼失效](http://127.0.0.1:4179/?silent=1&tour=coast&route=leftWing&physics=realistic&frame=325)，检查局部烟迹并按 T 接管。在[双机观战](http://127.0.0.1:4179/?silent=1&watch=duel&physics=realistic&map=pillars&jet=falcon&red_jet=volt)里按 2 切换全局、Tab 换机、T 接管。
-4. 无需打开浏览器就能复查输入和程序对战。第一条应报告 `total: 1280`，第二条应完成两局并交换位置。修改飞行、控制或镜头后还要在真实浏览器复查。
-
-```powershell
-node tools/pointer-run.mjs --full
-npm.cmd run duel -- examples/pilot.js examples/rival.js 2 --map=pillars --physics=realistic
-```
-
-## 项目定位和当前进度
-
-用户的长期目标是无需游戏客户端、打开网页就能玩的原创 3D 飞行对战游戏。重视鼠标指向的直观性、机体重量与速度感、拟真画面、流畅度、可复现的 AI 对局，以及新手容易接管和练习。优先用真实游戏画面判断外观。沟通以简体中文为主，术语首次出现时说明作用，给出能打开的本机链接和实测结果。
-
-- 已有 5 架原创战机、6 张地图、3 档内置电脑飞行员、2 个可编程席位、机库、试飞、观战、回放、拍照、自由飞行、键位设置和本机批量对局。
 - P1-A 至 P1-C 已完成大气、云层、尾焰、热浪、地形、海面和近地场景的前几轮调整。见 [穿云](docs/reports/flight-v10.md) 与 [掠海](docs/reports/flight-v11.md)。
 - P1-D 与 P1-E 涵盖 [机体与舵面](docs/reports/flight-v12.md)、[镜头、凝结和速度感](docs/reports/flight-v13.md)。
 - **P1-F1、P1-F2 已完成**。新增机体环境光、舱盖反射、近地表面细节与「天柱峰林」。主峰实际遮挡视线并参与碰撞，电脑飞行员会评估绕行路线，贴壁镜头会收近。
@@ -146,7 +233,6 @@ npm.cmd run duel -- examples/pilot.js examples/rival.js 2 --map=pillars --physic
 - 0.22.3 原三档驾驶逻辑已并入 `src/fleetPilot.ts`。当时只用于双方都是拟真隼影、双方都是默认初始挂载的对局。`src/aero.ts` 增加只读轨迹记录 `recentTurn`，表示近期持续转向，旧的转向会逐渐淡出。新旧同档、跨档和满油门对照用 `tools/pilot-review.mjs`。参见[三档验收](docs/reports/flight-v22-3.md)。
 - 0.22.2 独立调节引擎与风声、动作与碰撞、座舱告警。`src/mixer.ts` 将配乐与音效分开，告警、受损、失速均不调低配乐。`src/effectWorker.ts` 在飞行加载时准备 70 段短音。参见[本次实测](docs/reports/flight-v22-2.md)和[录音来源](assets/flight-audio/README.md)。
 - 0.22.1 增加[雪峰接管](http://127.0.0.1:4179/?silent=1&tour=fjord&route=ridge&frame=0)。触地重生由 `respawned` 标记，重生时把当前白圈重新映射到新飞机，回放保存同一方向。详见[排查报告](docs/reports/flight-v22-1.md)。普通鼠标位移直接生效，只有锁定后出现的孤立极端值会等待后一个样本验证。锁鼠原始输入默认开启，可在飞行设置关闭。
-- 玩家要求油门、速度、高度、过载仪表的位置保持固定，白圈、对手与预瞄标记不挤动它们。优先让引导虚线在数字后方断开，在空白处安排对手机名。
 - 本机精选从带时长的 M3U8 清单登记，见 `tools/import-playlist.mjs`。主界面和战斗独立选择，战斗音乐延续到结算。使用范围限本机游戏及个人离线版。`music/`、`music.7z`、`music/selection.json`、`dist/personal.html` 和带录音的本机专用存档留在本机，不随源码上传。标准构建不依赖这些文件。原机先构建标准版，再用 `node tools/personal-copy.mjs` 重新生成个人版。服务启动时读取清单，替换清单后需重启服务。网页代码更新后直接刷新即可。
 - 0.22.0 以玩家满油门为主要条件。[满油门起点](http://127.0.0.1:4179/?tour=coast&route=power&frame=0&silent=1)按 T 接管。鼠标跟踪历史、松手收稳和连续反打保存在飞机快照中。用 `tools/full-power.mjs` 和 `tools/duel-study.mjs` 分开测鼠标输入序列与程序对战，见[历史实测](docs/reports/flight-v22.md)。新音效在 `src/impactAudio.ts` 和 `src/engineAudio.ts`，语音清单和来源在 [assets/cockpit-voice/README.md](assets/cockpit-voice/README.md)。
 - 0.21.1 引入本地曲库。0.30.0 之后移除旧内置录音与在线推荐区。处理未锁鼠回中、仪表文字避让和暂停重飞。速度分档和对局分布分别由 `tools/handling-speeds.mjs` 与 `tools/speeds.mjs` 生成，见[历史实测](docs/reports/flight-v21-1.md)。
@@ -158,53 +244,8 @@ npm.cmd run duel -- examples/pilot.js examples/rival.js 2 --map=pillars --physic
 - 0.15.0 将失速下沉放到两种操控共用的飞行步骤。机体姿态和速度方向分开记录，纯滚转不再额外承担转弯阻力。用 `node tools/handling.mjs` 查看五机低速对照、鼠标稳定时间和迎面交会距离。测试见 `tests/handling-v15.test.mjs`。
 - 0.15.1 的转弯随速度、操控幅度及最近几秒的负荷变化。运行 `node tools/turns.mjs` 比较短转、长转与补油，`--csv` 可输出隼影逐公里数据。保持 `sustained` 随接管、回放和程序观察一起传递。相关测试见 `tests/energy.test.mjs`。峰林的 40 场内置电脑对局有 37 场打满时限，仍需单独评估节奏。
 - 调整飞行规则时，分别复测内置电脑与 `examples/` 下的程序。0.15.1 沿用上版程序时，60 场中有 48 场打满时限。A 增加收杆保速、B 增加短暂拉平后降至 5 场。浏览器中手工保存过的代码仍需按需载入新示例。后续评测应使用更多独立程序。
-- 当前为单机版。没有联网多人服务、账号系统、数据库、云端存档或训练中的模型。电脑飞行员按规则决策，`examples/` 下是可编辑脚本。
 
-<a id="controls"></a>
-## 需要保留的操控行为
-
-这些细节来自先前多轮试玩修正。改控制或镜头后尤其要回归验证。
-
-- W 俯冲，S 拉起，俯仰按当前机身坐标计算。倒飞、接近竖直和连续翻滚时都要检查。
-- 鼠标指向影响飞行目标，追尾镜头跟机身。按住 C 可环视。俯仰或偏航键接管时允许观察，单独 A/D 滚转不应进入环视。大角度横拖时，指向圆和连线应保持一致。
-- 追尾视角从五点横扫到七点时，若仍在压右侧机翼且白圈从下方跨过机头，就接着顺时针滚。镜像动作反向。平飞反打、上半圈、小修正和已经追上白圈后重新横拉应单独检查。`skyTarget` 标明固定在天空中的目标。反复发送相对机头的误差没有鼠标轨迹，不能据此判定横扫。`cursorSweep` 和 `cursorPass` 要随回放保留，改平、直接操控与地面保护接管时要清除。
-- 隼影的 Q/E、肩键和程序显式偏航共用飞行响应。短踩时机头先动、实际航迹随后变化，纯鼠标不重复叠加。键盘推杆后立即大幅反向指向，辅助操纵可在现有行程内短暂调用脚舵，显式按键优先。青色标记按速度方向投影。检查尾翼受损、高速反打和左右对称。
-- 滚轮每格改变 5 个百分点并保持油门。按住 Shift 或深按右扳机，实际油门达到显示精度的 100% 后请求加力。临时覆盖期间 `savedLever` 保存滚轮档位，回放接管也要恢复。程序的原生推力指令保持原有语义。
-- 键盘 T 和手柄长按 Y 只转镜头。R 和触屏跟随会改变转向。均需对手可见。拟真局的可见距离随云量变化。手柄不自动抢控制权，失联暂停，恢复时先回中。无标准设备时保留键鼠。
-- 驾驶时 V 循环切换镜头，T 按住观察或开启「点按保持目标视角」。观战与回放用 T 接管。移除原来的 T 缓转，旧版「看向机身」默认留空，可改绑。旧存档只更新原默认键。调试三键冲突先打开[组合测试](http://127.0.0.1:4179/?silent=1&settings=keys)，不要据模拟输入推断实体键盘。
-- 鼠标锁定依赖浏览器允许。L 或右上角按钮可重试，Esc 释放并暂停。窗口内首次定位可以用一次左键，移到中心已经激活后不再拦截左键。切出窗口再回来时要检查按键是否残留。
-- 俯仰、倒飞和回放期间保留速度、高度、油门等仪表。默认关闭预瞄提示，开启后只显示标记。俯视画面中检查模型、航迹、标签和选中目标是否一致。
-- 自编脚本、电脑飞行员和玩家共用模拟。程序接口见 [BOT.md](BOT.md)。游戏设置和工坊脚本由浏览器 `localStorage`（按地址隔离的本机存储）保存，键名前缀为 `aa1.`，两份代码是 `code0` 和 `code1`。换电脑不能从 Git 恢复浏览器里未导出的内容。
-
-## 代码从哪里读起
-
-`src/main.ts` 的 `start` 负责创建场景和对局，`advance` 推进固定步长，`draw` 将插值结果交给视图、仪表和音效。模拟以每秒 60 步运行。`BRAIN=6` 表示每 6 步请求一次电脑决策。回放使用已保存的 `Match` 快照，接管从选中帧开启后续对局。自由飞行保留最近 180 秒的帧。
-
-| 任务 | 先读的文件 | 建议验证 |
-| --- | --- | --- |
-| 鼠标指向与飞行动力 | `src/steering.ts` 的 `SkyCursor`、`aero.ts` 的 `aimRequest` 与 `instructor`、`airdata.ts`、`rigidBody.ts` | `tests/falcon.test.mjs`、`lower-turn.test.mjs`、`coordination.test.mjs`、`rigid-body.test.mjs`、`realistic.test.mjs` |
-| 机况与反馈 | `src/damage.ts`、`aero.ts`、`hud.ts`、`effects.ts`、`jet.ts`、`surfaces.ts` | `tests/condition.test.mjs`、`falcon.test.mjs`，对照完好机与受损机的同一段输入 |
-| 控制与镜头 | `src/controls.ts`、`steering.ts`、`mouseLock.ts`、`chase.ts`、`ride.ts`、`bindings.ts` | `tests/controls.test.mjs`、`steering.test.mjs`、`body.test.mjs`、`ride.test.mjs`，另用独立浏览器实测 |
-| 终场回放 | `src/duelEnd.ts` 取时间，`finishStory.ts` 选镜头，`finaleCamera.ts` 取景，`aftermath.ts`、`wreckage.ts`、`effects.ts` 绘制出局后的姿态和烟迹 | `tests/finish-story.test.mjs`、`duel-presentation.test.mjs`、`finale-camera.test.mjs`，复查片尾回拨和切换视角 |
-| 双机接触 | `src/separation.ts`、`core.ts`、`interpolate.ts` | `tests/airframe-contact.test.mjs`，检查轻擦、正撞、分离后再次接触和回放接管 |
-| 模拟、状态、可重放性 | `src/core.ts` 的 `create / sense / bot / step / clone`，再看 `interpolate.ts`、`chapters.ts`、`exhibition.ts` | `tests/core.test.mjs`、`flight.test.mjs`、`contact.test.mjs`，同一开局和帧号对比 |
-| 机型和可视外观 | `src/fleet.ts`、`jet.ts`、`airframe.ts`、`sculpt.ts`、`variants.ts`、`finish.ts`、`surfaces.ts`、`distant.ts` | `tests/fleet.test.mjs`、`surfaces.test.mjs`，机库与飞行各看一次 |
-| 近地环境、光照、性能 | `src/view.ts`、`world.ts`、`radiance.ts`、`atmosphere.ts`、`weather.ts`、`littoral.ts`、`budget.ts` | `tests/atmosphere.test.mjs`、`lowpass.test.mjs`、`coast.test.mjs`，同机同航线比较 |
-| 地图、电脑避障 | `src/catalog.ts`、`regions.ts`、`terrain.ts`、`pillars.ts`、`valley.ts`、`contours.ts`、`tour.ts` | `tests/pillars.test.mjs`、`content.test.mjs`、`overhead.test.mjs`，`node tools/valley.mjs` |
-| 程序工坊 | `src/runtime.ts`、`worker.ts`、`brain.ts`、`legacy.ts`、`tools/duel.mjs` | 在网页验证和保存示例，再从命令行执行两局 |
-
-表中省略了同目录内重复的路径前缀。单个测试文件可直接运行，例如 `node --test tests/pillars.test.mjs`。
-
-### 修改时容易漏掉的地方
-
-- `src/view.ts`、`hud.ts` 和镜头只消费状态。需要跨帧保留的新数据，应同时检查初始值、快照、插值、回放和接管。不要让渲染帧率决定飞行结果。
-- 地图标识的顺序会影响 `world.ts` 的色调数组和 `palettes.ts` 的着色器编号。新增地图还要核对天气、试飞、缩略图、俯视上限和所有机型的净空。`tools/build.mjs` 按地图名读取预览图。
-- 峰林近景网格与碰撞共享三角形。`src/pillars.ts` 缓存峰体高度并按区域查找。`src/contours.ts` 的小地图复用较粗的高度数据，只作方向参考。遮挡后主画面和程序失去对手的实时运动信息。最后坐标在 `lastSeen` 中冻结 4 秒，小地图用虚线圈表示。`target` 此时指向最后坐标。
-- 构建把图像、示例、样式、脚本线程和运行环境全部写入 `dist/index.html`。新增资源时检查离线打开能否正常工作。`tools/serve.mjs` 提供 `/` 和 `/index.html`，按本机清单处理 `/flight-music/` 请求，不会单独提供 `assets/` 路径。
-- `tools/soundcheck.mjs` 是可选的离线混音工具，额外依赖和安装命令在文件开头。它从隼影时速 1000 公里的平飞开始，写出 `.cache/soundcheck.wav`，不接入播放设备，普通构建和测试不需要运行。
-- 新版本应同步检查 `package.json`、`package-lock.json` 和 `index.html` 页脚。自动化测试放 `tests/`，版本记录和实机媒体分别放 `docs/reports/`、`docs/media/`。
-
-## 已知问题和复测入口
+### 早期复测入口
 
 1. **单场节奏。** 双隼影常规控油 540 场对照中，最后一分钟机况不变且双方各自同向净转至少一圈的场次从 16 降到 5。优先看[暮湾新城开局 4 换边](http://127.0.0.1:4179/?silent=1&watch=duel&map=city&physics=realistic&jet=falcon&red_jet=falcon&seed=4&swap=1&view=top&at=90)。另 120 场蓝方固定满油门的测试中仍有 23 场末段无伤害。后者是测试脚本强制油门的结果，常规观战网址不会强制油门。
 2. **锁鼠仍需独立浏览器确认。** 内置浏览器已验证接管，但曾显示未锁定。建议在 Chrome 或 Edge 验证大幅横拖、Esc 退出、重新锁定与失焦恢复。
@@ -220,7 +261,7 @@ npm.cmd run duel -- examples/pilot.js examples/rival.js 2 --map=pillars --physic
 | 掠海高光 | [掠海第 681 帧](http://127.0.0.1:4179/?silent=1&tour=coast&route=skim&jet=falcon&frame=681&view=chase&quality=2&clean=1) · [原图](docs/media/sea-v14.jpg) |
 | 对局遮挡和小地图 | [观战第 600 帧](http://127.0.0.1:4179/?silent=1&watch=duel&map=pillars&jet=falcon&red_jet=volt&view=chase&frame=600&quality=2) · [原图](docs/media/valley-hud-v14.jpg) |
 
-## 后续方向
+### 历史候选与工具
 
 **建议下一轮先看真人录像。** 连续试几局隼影 1 对 1，分别记录玩家获胜、落败、相撞和时间到时愿意看到哪一秒。优先检查云中、贴山和楼顶的镜头能否看清接触，留意是否反复跳过同一段。找出值得保留的精彩操作后，再判断是否需要从更早的对局画面开始回看。此项尚未开发。
 
@@ -238,6 +279,4 @@ node tools/encounters.mjs --review
 - **P1-G2** 近地水汽、环境交互、过云明暗和远近层次。保留画质分档与性能对照。
 - **P1-G3** 逐张重审旧地图的路线和开局。群岛强调开阔海面，峡谷强调多层窄谷，峡湾强调山口，城市强调立体街区，环礁强调内外空域。用实际走线、接触和遮挡统计检查区别。
 
-## 可直接交给新电脑上的 GPT
-
-> 请接手《苍穹竞技场》 https://github.com/NFElvis/aerial-arena 。从 main 获取最新提交，保留本机未提交改动。先比对本机版本和远端提交。交接基线为 0.30.6，后续以当前主分支记录为准。先读 AGENTS.md、HANDOFF.md、README.md、docs/DECISIONS.md、docs/PLAN.md、docs/PLAYTESTS.md 和 docs/reports/flight-v30-6.md。自行检查环境、安装依赖、测试、构建并启动游戏，给我能直接打开的本机地址。浏览器验收加 silent=1，不外放、不录音、不调系统音量，个人曲库留在本机。先确认 #7 的最新评审状态，结合用户目标自行安排下一步。保留五机驾驶、贴山低飞、程序接口和回放接管的测试。作为主制作人独立判断，用简体中文区分实测、限制和建议。
+</details>

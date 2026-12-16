@@ -1,4 +1,6 @@
 import {HZ,MAX_DECOYS,type Plane} from './core.ts'
+import {activeCount,packFlares,packReserve,totalStores,hasPod,specials} from './payload.ts'
+import type {Keymap} from './bindings.ts'
 import {fleet,jetName} from './fleet.ts'
 import {capacity,guns,missiles,CHARGE_TICKS,LINK_TICKS,rangeStatus} from './catalog.ts'
 import {decoySpan} from './projectiles.ts'
@@ -19,11 +21,14 @@ export function inventory(a:Plane,distance:number|null,preview:boolean){
     locked?'已锁定':!a.rockets?'用尽':distanceBand<0?'过近':distanceBand>0?'过远':''
   const pulse=a.flareAge<decoySpan
   return [
-    {name:gun.name,kind:'机炮',value:a.ammo,full:gun.clip,status:a.reload?'装填 '+seconds(a.reload):mod,
-      color:a.overheat||a.heat>=75||a.reload||a.ammo<gun.clip*.2?amber:white},
-    {name:m.name,kind:m.cost>1?'双联':'导弹',value:a.rockets/m.cost,full:capacity(a.gun)/m.cost,status,
+    {name:gun.name,kind:a.gun==='laser'?'激光':a.gun==='pod'?'吊舱':'机炮',value:a.ammo,full:gun.clip,status:a.reload?'装填 '+seconds(a.reload):mod,
+      color:(a.gun==='stream'&&(a.overheat||a.heat>=75))||a.reload||a.ammo<gun.clip*.2?amber:white},
+    {name:a.pack&&!totalStores(a.pack)?'空载':m.name,kind:a.pack?'':m.cost>1?'双联':'导弹',
+      value:a.stock?activeCount(a.stock,a.missile):a.rockets/m.cost,
+      full:a.pack?activeCount(a.pack,a.missile):capacity(a.gun)/m.cost,
+      status:a.queued?'待切 '+missiles[a.queued].name:a.pack&&!totalStores(a.pack)?'':status,
       color:relay?(a.channel===LINK_TICKS?skyBlue:a.channel?amber:coral):locked?amber:a.rockets?white:coral},
-    {name:'诱饵',kind:'',value:a.flares,full:MAX_DECOYS,status:pulse?'释放中':!a.flares?'用尽':seconds(a.flareCD),
+    {name:'诱饵',kind:'',value:a.flares,full:MAX_DECOYS+packFlares(a.pack),status:pulse?'释放中':!a.flares?'用尽':seconds(a.flareCD),
       color:pulse?amber:a.flares?white:coral}
   ]
 }
@@ -112,15 +117,23 @@ function resourceMarks(g:Context,x:number,y:number,n:number,current:number,unit:
 // The geometry is retained. Dynamic labels use the current frame, including
 // changes to the camera, selected aircraft and playback position.
 export function conditionHud(g:Context,a:Plane,layout:Layout,free:boolean,distance:number|null,preview:boolean,
-                             panel?:{top:number;bottom:number},blind=false){
+                             panel?:{top:number;bottom:number},blind=false,keys?:Keymap){
   const rows=inventory(a,distance,preview)
   const {compact,dense,width,right}=layout
   const u=compact?1:layout.unit
   const left=right-width
-  const count=!free?3:a.heat>0||a.reload>0||a.ammo<rows[0].full?1:0
+  const count=!free?3:a.heat>0||a.reload>0||a.ammo<rows[0].full||hasPod(a.pack)?1:0
+  const other=!free&&a.stock?specials.filter(id=>id!==a.missile&&activeCount(a.stock!,id))
+    .map(id=>missiles[id].name+activeCount(a.stock!,id)):[]
+  const spare=a.gun==='pod'?a.initialGun:'pod'
+  const hint=(key?:string)=>key?key+'  ':''
+  const extra=[
+    ...(other.length?[hint(keys?.cycleStore)+other.join('  ')]:[]),
+    ...(hasPod(a.pack)&&spare?[hint(keys?.swapPod)+guns[spare].name+'  '+(a.spareReload?seconds(a.spareReload):a.spareAmmo)]:[])
+  ]
   const faults=a.life<100?damageFocus(a).slice(0,compact?1:2):[]
   const spacing=dense?17:compact?19:23*u
-  const foot=count?dense?24:count*spacing+9*u:0
+  const foot=count?(dense?24:count*spacing+9*u)+extra.length*spacing:0
   const faultSpace=faults.length*(compact?17:20*u)
   if(panel&&!count&&!faults.length)return
   // Leave the physical readout clear. Urgent captions and inventory still
@@ -144,7 +157,7 @@ export function conditionHud(g:Context,a:Plane,layout:Layout,free:boolean,distan
   g.restore()
   if(!panel){
     reserve(g,a,cx,cy,radius)
-    const boost=Math.round(a.boost)+'%'
+    const boost=Math.round(a.boost)+'%'+(packReserve(a.pack)>1?' ×'+packReserve(a.pack):'')
     const power=a.realistic&&a.engine>=1?'动力受限':a.drain?'加力暂停':dense?boost:
       (a.boosting?'加力中 ':free&&a.boost>=99.9?'储备 ':'加力 ')+boost
     label(g,power,cx,cy+radius+3*u,compact?11:12*u,a.drain||a.boosting?amber:phosphor,'center',false,true,2*radius+11)
@@ -163,6 +176,7 @@ export function conditionHud(g:Context,a:Plane,layout:Layout,free:boolean,distan
   }
   if(!count){g.restore();return}
   g.beginPath();segment(g,left,bottom-foot+4*u,right,bottom-foot+4*u);stroke(g,'#e3edff66')
+  extra.forEach((line,i)=>label(g,line,right,bottom-foot+(i+.73)*spacing,compact?11:12*u,skyBlue,'right',false,true,width))
   if(dense){
     const visible=rows.slice(0,count)
     label(g,visible.map(row=>row.name+' '+row.value).join('  '),right,

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {interpolate} from '../src/interpolate.ts'
 import {SkyCursor} from '../src/steering.ts'
-import {angle,CLIP,REARM,MAX_ROCKETS,MAX_DECOYS,LOCK_TICKS,FLIGHT_TICKS,create,clone,sense,bot,STEP,step,HZ,LIMIT,BRAIN,relative,ahead,orientation} from '../src/core.ts'
+import {EDGE,angle,CLIP,REARM,MAX_ROCKETS,MAX_DECOYS,LOCK_TICKS,FLIGHT_TICKS,create,clone,sense,bot,STEP,step,HZ,LIMIT,BRAIN,relative,ahead,orientation} from '../src/core.ts'
 import {ground} from '../src/terrain.ts'
 import {compile} from '../src/brain.ts'
 import {Vector3} from 'three'
@@ -138,9 +138,9 @@ test('改变方向会失去锁定，飞越边界后返回空域',()=>{
   s.p[0].yaw=Math.PI
   for(let i=0;i<30;i++)step(s,[{},{}])
   assert.equal(s.p[0].lock,0)
-  const f=create(true);Object.assign(f.p[0],{x:7030,y:1800,yaw:-Math.PI/2})
+  const f=create(true);Object.assign(f.p[0],{x:EDGE+30,y:1800,yaw:-Math.PI/2})
   for(let i=0;i<350;i++)step(f,[{},{}])
-  assert.ok(f.p[0].x<7000)
+  assert.ok(f.p[0].x<EDGE)
 })
 test('Bot 输入是副本且非法数值不会污染状态',()=>{
   const s=create();const view=sense(s,0)

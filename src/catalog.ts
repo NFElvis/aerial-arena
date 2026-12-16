@@ -1,4 +1,5 @@
 import {jetIds,type Airframe} from './fleet.ts'
+import {defaultPack,describePack,packed,parsePack,primaryIds,specials,totalStores} from './payload.ts'
 
 // All balance values below are game counters, measured in simulation ticks.
 // No loadout is tied to a player, camera, difficulty, or pilot implementation.
@@ -11,7 +12,10 @@ export const arenas={
   pillars:{name:'天柱峰林',tag:'双谷 · 碎云',note:'碎云绕过石峰，西谷沿溪蜿蜒，东谷较宽。小地图上橙色区域是接近或高于当前高度的山体。',alt:695}
 }
 export const guns={
+  // The four public cards follow #7. Other entries remain available for
+  // the paired pod and for isolated trials of the earlier rule set.
   classic:{name:'猎隼',tag:'标准机炮',note:'稳定连射，无额外操作，不积热。',clip:90,reload:126,beat:4,damage:2,range:1160,tint:0xffdf89,tone:158},
+  laser:{name:'星弦',tag:'脉冲激光',note:'青绿色短光束，单次仅扣 1 点机况。用连续的光迹观察自己的微调。',clip:160,reload:108,beat:3,damage:1,range:1400,tint:0x6bffea,tone:340},
   stream:{name:'流光',tag:'高速转膛',note:'连续开火会积热，松开即降温，过热时强制冷却。',clip:144,reload:117,beat:2,damage:1,range:940,tint:0x70ebff,tone:276},
   burst:{name:'棱镜',tag:'三连回能',note:'点按一组三发，连续命中三次可回充 12 点加力。',clip:54,reload:108,beat:14,damage:3,range:1250,tint:0xbfa0ff,tone:222},
   heavy:{name:'雷鸣',tag:'蓄能重炮',note:'停火自动蓄能，蓄满单发 8 点，连续射击时单发 4 点。',clip:24,reload:144,beat:16,damage:8,range:1390,tint:0xff9267,tone:94},
@@ -46,7 +50,8 @@ export const HEAT_PAUSE=69
 export type Arena=keyof typeof arenas
 export type Gun=keyof typeof guns
 export type Missile=keyof typeof missiles
-export type Kit={jet:Airframe,gun:Gun,missile:Missile}
+export type Kit={jet:Airframe,gun:Gun,missile:Missile,pack?:string}
+export const kitCapacity=(kit:Pick<Kit,'gun'|'pack'>)=>kit.pack?totalStores(kit.pack):capacity(kit.gun)
 // Absence retains the flight rules of the original clips and program fixtures.
 export type Setup={map:Arena,blue:Kit,red:Kit,physics?:'realistic'}
 export type Selection={map?:Arena,blue?:Partial<Kit>,red?:Partial<Kit>,physics?:'realistic'}
@@ -58,18 +63,36 @@ function member<T extends string>(ids:T[],value:unknown,fallback=ids[0]):T{
 }
 export function configure(raw?:Selection|null):Setup{
   const map=member(arenaIds,raw?.map)
-  const kit=(input?:Partial<Kit>,base?:Kit):Kit=>({
-    jet:member(jetIds,input?.jet,base?.jet),
-    gun:member(gunIds,input?.gun,base?.gun),missile:member(missileIds,input?.missile,base?.missile)
-  })
+  const kit=(input?:Partial<Kit>,base?:Kit):Kit=>{
+    const result={jet:member(jetIds,input?.jet,base?.jet),
+      gun:member(gunIds,input?.gun,base?.gun),missile:member(missileIds,input?.missile,base?.missile)}
+    const pack=parsePack(input?.pack)??(input?.missile==null?base?.pack:undefined)
+    return pack?packed(result,pack):result
+  }
   const blue=kit(raw?.blue)
   const setup:Setup={map,blue,red:kit(raw?.red,blue)}
   if(raw?.physics==='realistic')setup.physics='realistic'
   return setup
 }
 export function fromLink(q:URLSearchParams):Setup{
-  const kit=(prefix:string):Kit=>({jet:q.get(prefix+'jet') as Airframe,gun:q.get(prefix+'gun') as Gun,missile:q.get(prefix+'missile') as Missile})
+  const kit=(prefix:string):Kit=>({jet:q.get(prefix+'jet') as Airframe,gun:q.get(prefix+'gun') as Gun,missile:q.get(prefix+'missile') as Missile,pack:parsePack(q.get(prefix+'pack'))})
   return configure({map:q.get('map') as Arena,blue:kit(''),red:kit('red_'),
     physics:q.get('physics')==='realistic'?'realistic':undefined})
 }
-export const kitName=(kit:Kit)=>guns[kit.gun].name+' · '+missiles[kit.missile].name
+// Shared by game links and the console. Scripted tours and archived
+// single-type fixtures use fromLink() directly.
+export function matchSetup(input=new URLSearchParams()):Setup{
+  const q=new URLSearchParams(input)
+  for(const side of ['','red_']){
+    if(!primaryIds.some(id=>id===q.get(side+'gun')))q.delete(side+'gun')
+    if(!specials.some(id=>id===q.get(side+'missile')))q.delete(side+'missile')
+    const id=q.get(side+'missile')
+    if(parsePack(q.get(side+'pack')))continue
+    const single=id==='standard'?'M':id==='swift'?'S':id==='horizon'?'L':undefined
+    if(single)q.set(side+'pack',single.repeat(8))
+    else if(!side)q.set('pack',defaultPack)
+  }
+  if(!q.has('physics'))q.set('physics','realistic')
+  return fromLink(q)
+}
+export const kitName=(kit:Kit)=>guns[kit.gun].name+' · '+(kit.pack?describePack(kit.pack):missiles[kit.missile].name)

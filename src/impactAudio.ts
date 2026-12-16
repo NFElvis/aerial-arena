@@ -6,7 +6,7 @@ import {guns,type Gun} from './catalog.ts'
 // Reuse the sample buffers, with small variations in rate on each event.
 const timbres:Record<Gun,[number,number,number,number]>={
   classic:[122,456,.218,.235],stream:[157,568,.124,.147],burst:[143,493,.182,.195],
-  heavy:[84,252,.33,.313],pod:[110,372,.241,.24]
+  heavy:[84,252,.33,.313],laser:[228,820,.115,.165],pod:[110,372,.241,.24]
 }
 export const effectRate=32000
 function resonator(hz:number,loss:number){

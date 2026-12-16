@@ -3,7 +3,7 @@ import type {Action} from './core.ts'
 // Standard browser mapping only. Unknown controllers keep their own layout.
 export type PadInput={
   right:number,up:number,yaw:number,power:number,
-  fire:boolean,missile:boolean,flare:boolean
+  fire:boolean,missile:boolean,flare:boolean,cycleStore:boolean,swapPod:boolean
 }
 
 function axis(value=0,dead=.08){
@@ -38,11 +38,13 @@ export class FlightPad {
   current?:Gamepad
   private missile=false
   private flare=false
+  private cycleStore=false
+  private swapPod=false
 
   clear(){
     this.index=-1
     this.current=undefined
-    this.ready=this.missile=this.flare=false
+    this.ready=this.missile=this.flare=this.cycleStore=this.swapPod=false
   }
 
   // Select only on start/resume. Plugging in a second controller must
@@ -71,14 +73,18 @@ export class FlightPad {
     const lt=trigger(buttons[6]?.value),rt=trigger(buttons[7]?.value)
     const power=rt-lt
     const fire=held(0),missile=held(1),flare=held(10)&&held(11)
-    const active=!!(right||up||yaw||power||fire||missile||flare)
+    const cycleStore=held(15),swapPod=held(14)
+    const active=!!(right||up||yaw||power||fire||missile||flare||cycleStore||swapPod)
     // A held button must not fire on connection, resume or replay takeover.
     if(!this.ready){
       // Opposing inputs can cancel numerically without either being neutral.
       this.ready=!(active||lt||rt||held(3)||held(4)||held(5)||held(10)||held(11))
       return
     }
-    const sample={right,up,yaw,power,fire,missile:missile&&!this.missile,flare:flare&&!this.flare}
+    const sample={right,up,yaw,power,fire,missile:missile&&!this.missile,flare:flare&&!this.flare,
+      cycleStore:cycleStore&&!this.cycleStore,swapPod:swapPod&&!this.swapPod}
+    this.cycleStore=cycleStore
+    this.swapPod=swapPod
     this.missile=missile
     this.flare=flare
     return active?sample:undefined

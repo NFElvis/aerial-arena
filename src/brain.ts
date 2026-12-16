@@ -1,10 +1,12 @@
 import variant from '@jitl/quickjs-singlefile-cjs-release-sync'
 import {newQuickJSWASMModuleFromVariant} from 'quickjs-emscripten-core'
 import type {Action,Observation} from './core.ts'
+import {aimRequest} from './aero.ts'
+import {specials} from './payload.ts'
 
 const engine=()=>newQuickJSWASMModuleFromVariant((variant as any).default || variant)
 const axes=['right','up','thrust','roll','bankKey','rudder']
-const commands=[...axes,'bodyAxes','boost','flaps','fire','manual','level','lowAssist','missile','flare','reload']
+const commands=[...axes,'bodyAxes','boost','flaps','fire','manual','level','lowAssist','missile','flare','reload','pod']
 let modulePromise:ReturnType<typeof engine>|undefined
 export async function compile(source:string) {
   if(source.length>32768) throw new Error('代码最多 32768 个字符')
@@ -43,7 +45,23 @@ export async function compile(source:string) {
           throw Error(k+' 的类型不正确')
         clean[k]=out[k]
       }
-      return clean
+      const command:Action={...clean}
+      // The program supplies the direction itself. No other seat or future
+      // frame is consulted. The same instructor controls a player's cursor.
+      if(Object.hasOwn(out,'pointer')){
+        const p=out.pointer
+        if(!p||!Number.isFinite(p.right)||!Number.isFinite(p.up))throw Error('pointer 需要有限的 right 和 up')
+        if(command.manual||command.bodyAxes)throw Error('pointer 不能与手动轴同时使用')
+        if(view.self.realistic){
+          const limit=(n:number)=>Math.max(-1,Math.min(1,n))
+          Object.assign(command,aimRequest(view.self,limit(p.right),limit(p.up),true))
+        }
+      }
+      if(Object.hasOwn(out,'select')){
+        if(!specials.includes(out.select))throw Error('select 必须是有效的挂载编号')
+        command.select=out.select
+      }
+      return command
     },
     dispose(){vm.dispose()}
   }

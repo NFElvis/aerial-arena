@@ -48,7 +48,7 @@ test('斜穿、切线和各方位的预报都落在同一个七公里圆周上�
 })
 
 test('小地图随朝向旋转，朝西时正西边线和预报交点都在正上方',()=>{
-  const a={x:-5400,z:0,yaw:Math.PI/2,vx:-250,vz:0}
+  const a={x:1600-EDGE,z:0,yaw:Math.PI/2,vx:-250,vz:0}
   const arcs=[],lines=[]
   let rotation=0
   const project=(x,y)=>[x*Math.cos(rotation)-y*Math.sin(rotation),x*Math.sin(rotation)+y*Math.cos(rotation)]

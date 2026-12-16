@@ -2,15 +2,37 @@
 
 原创的浏览器 3D 飞行对战游戏。可以用键鼠驾驶、试用标准手柄、观看电脑对决，也可以编写 JavaScript 飞行程序，在回放中接管战机。
 
-**0.30.6 · 霜脊峡湾航线与云层画面** · 5 架战机 · 6 张地图 · 低、中、高三档对手 · 单文件离线运行
+**0.31.1 · 飞行员与赛后复盘** · 5 架战机 · 6 张地图 · 3 档对手 · 单文件离线运行
+
+[新电脑启动](#install) · [开发交接](HANDOFF.md) · [下一位开发者从这里开始](HANDOFF.md#可直接交给新电脑上的-gpt)
+
+下面的试玩链接需要先启动本机服务。比赛按当前版本和开局编号重新演算。
+
+[翻盘战报](http://127.0.0.1:4179/?watch=duel&report=1&map=pillars&jet=orca&red_jet=volt&blue=hunter&red=hunter&seed=10) · [从最后七秒接管](http://127.0.0.1:4179/?watch=duel&map=pillars&jet=orca&red_jet=volt&blue=hunter&red=hunter&seed=10&frame=2897&view=pair) · [逐电自由飞行](http://127.0.0.1:4179/?fly=free&map=coast&jet=volt&pack=MMSLFFBB) · [夜枭和游隼的跨机对决](http://127.0.0.1:4179/?watch=duel&map=fjord&jet=volt&red_jet=wisp&blue=ace&red=hunter&pack=MMSLFFBB&red_pack=PPMMSSSS&seed=42&view=pair&frame=720) · [本版测试](docs/reports/flight-v31-1.md)
+
+报告中的蓝色实线与红色虚线是两架飞机的真实机况。悬停看当时的比分，单击跳转，点关键时刻会从事发前三秒开始。观战按 Tab 换机，按 T 接管。想重飞红方逐电的翻盘，从战报里点「红方最大劣势」再按 T。接管后只统计自己参与的那一段，原局仍可回看。
+
+空域半径 8.2 公里，高度上限 4,400 米，出生点不变。逐电在有余量的直线段恢复速度，飞萤偏好短弯，重载时留更多滚转时间。程序可以用 `pointer` 发送自己计算的鼠标指向，见[接口文档](BOT.md)。
+
+### 混合挂载
+
+[直接整备双岚](http://127.0.0.1:4179/?hangar=arms&pack=PPMMSSSS) · [隼影试战](http://127.0.0.1:4179/?fly=duel&physics=realistic&map=coast&level=hunter&seed=1237&jet=falcon&gun=laser&pack=PPMMSSSS&red_gun=classic&red_pack=MMMMSSLB) · [逐电从 10% 开始逆转](http://127.0.0.1:4179/?watch=duel&physics=realistic&map=caldera&jet=volt&red_jet=wisp&blue=hunter&red=hunter&seed=10&pack=MMMMSSLB&frame=2604&view=pair) · [整备规则与验证](docs/reports/flight-v31.md)
+
+进入「战机整备 → 挂载」，点选预设后用 − 和 ＋ 调整。双岚方案把 4 格雨燕、2 格青隼和 1 组双岚放在同一架战机上。可以留空，也能把位置换成诱饵或加力储备。五架飞机都使用八格，主武器单独选择。确认整备才保存，试飞和试战只使用草稿。
+
+驾驶时按 Tab 换组，4 在主武器和双岚之间切换。观战时 Tab 换飞机，T 接管。自编 Bot（自动驾驶程序）使用[同一套整备](BOT.md)。旧整备不迁移，飞行键位、程序源码与本地曲库各自保留。
+
+### 峡湾低飞与观战
 
 [沿水道低飞](http://127.0.0.1:4179/?tour=fjord&frame=240&view=chase) · [贴近雪峰](http://127.0.0.1:4179/?tour=fjord&route=ridge&frame=300&view=chase) · [主动穿云](http://127.0.0.1:4179/?tour=fjord&route=cloud&frame=90&view=chase) · [六图云量实测](docs/reports/flight-v30-6.md)
 
 霜脊峡湾的厚云移到外侧山脊，主水道和两侧雪坡留出低飞空间。云岬群岛和熔火环礁也减少了常用航线上的厚云。近处云团的颗粒与明暗也已调整，见[同机位对照图，左旧右新](docs/media/cloud-light-v306.png)。以上试飞在指定时刻暂停，点「播放」继续，按 T 自己飞。
 
-打开[双机同框回放](http://127.0.0.1:4179/?watch=duel&physics=realistic&map=coast&jet=falcon&red_jet=falcon&blue=hunter&red=ace&seed=33&frame=3608&view=pair)，画面停在第 3608 帧，点「播放」后沿用游戏声音设置。点底栏「界面」可以单独关闭目标框，保留名称、距离和机况。13 项开关仅用于观战和回放，按 T 接管后使用驾驶仪表。按 H 临时隐藏全部界面，再按一次或点画面恢复。用 − 和 ＋ 逐档调速，点倍率回到 1×。
+打开[双机同框回放](http://127.0.0.1:4179/?watch=duel&physics=realistic&map=caldera&jet=volt&red_jet=wisp&blue=hunter&red=hunter&seed=10&pack=MMMMSSLB&frame=2604&view=pair)，画面停在蓝方逐电剩 10%、红方飞萤剩 76% 的时刻，点「播放」后沿用游戏声音设置。观战点「界面」可以单独关闭目标框，保留名称、距离和机况。按 H 临时隐藏，按 − 和 ＋ 逐档调速，点倍率回到 1×。
 
-[进入大厅](http://127.0.0.1:4179/) · [选择飞行员](http://127.0.0.1:4179/?hangar=match) · [游隼与夜枭的逆转回放](http://127.0.0.1:4179/?watch=duel&physics=realistic&map=coast&jet=falcon&red_jet=falcon&blue=hunter&red=ace&seed=33&frame=3608&view=pair) · [驾驶风格与对局实测](docs/reports/flight-v30-3.md)
+[进入大厅](http://127.0.0.1:4179/) · [选择飞行员](http://127.0.0.1:4179/?hangar=match) · [驾驶风格与对局实测](docs/reports/flight-v30-3.md)
+
+以下试飞资料分版本记录。网页会使用当前版本重新计算，对局和帧号可能变化。
 
 雏燕平缓转弯，游隼贴弯跟飞，夜枭喜欢利用高度差反打。换机后对战和观战说明也会变化。打开上面的回放时，蓝方只剩 6% 机况，按空格继续看，按 T 直接接管。
 
@@ -56,7 +78,7 @@
 
 同一开局试飞　[低 · 雏燕](http://127.0.0.1:4179/?fly=duel&level=rookie&map=coast&physics=realistic&seed=1237) · [中 · 游隼](http://127.0.0.1:4179/?fly=duel&level=hunter&map=coast&physics=realistic&seed=1237) · [高 · 夜枭](http://127.0.0.1:4179/?fly=duel&level=ace&map=coast&physics=realistic&seed=1237)
 
-新版电脑驾驶仅用于双方都是默认挂载的拟真隼影。[霜脊峡湾对战回放](http://127.0.0.1:4179/?watch=duel&blue=ace&red=hunter&seed=2&map=fjord&physics=realistic&view=top&frame=2040) · [三档对战实测](docs/reports/flight-v22-3.md)
+0.22.3 的历史对照只覆盖默认隼影。0.31.0 已覆盖五机和混合整备。见[当时的三档实测](docs/reports/flight-v22-3.md)。
 
 [分项音量](http://127.0.0.1:4179/?settings=voice) · [飞行音效与静音实测](docs/reports/flight-v22-2.md)
 
@@ -127,13 +149,13 @@ npm run dev
 | --- | --- |
 | [自由飞行](http://127.0.0.1:4179/?fly=free&map=coast&jet=falcon) | 鼠标指向、油门保持、机身俯仰、环视 |
 | [斜下拉半速回放](http://127.0.0.1:4179/?tour=coast&route=tracking&part=diagonal&rate=0.5&physics=realistic) | 比较机头十字、指向白圈与实际航迹，按 T 接管 |
-| [赤砂峡谷开局 1](http://127.0.0.1:4179/?watch=duel&map=canyon&physics=realistic&jet=falcon&red_jet=falcon&seed=1&swap=1&view=top&frame=4980) | 夜枭在蓝方，第 83 秒定格。按 Tab 换观察对象 |
+| [熔火环礁开局 10](http://127.0.0.1:4179/?watch=duel&physics=realistic&map=caldera&jet=volt&red_jet=wisp&blue=hunter&red=hunter&seed=10&pack=MMMMSSLB&frame=2604&view=pair) | 双方都是游隼，按 T 从劣势接管逐电 |
 | [天柱峰林对局](http://127.0.0.1:4179/?fly=duel&map=pillars&jet=falcon&red_jet=volt) | 弯谷、山体遮挡、地形小地图 |
 | [电脑对决](http://127.0.0.1:4179/?watch=duel&map=pillars&jet=falcon&red_jet=volt&physics=realistic) | 按 2 看双机全局、Tab 换观察对象、T 接管 |
 | [机库近景](http://127.0.0.1:4179/?hangar=jets&jet=falcon&pose=detail) | 拖动旋转，滚轮缩放，查看座舱和蒙皮 |
 | [高速伴飞慢放](http://127.0.0.1:4179/?tour=coast&route=speed&jet=volt&view=escort&quality=2&rate=0.25) | 机翼凝结、加力和镜头运动 |
 
-默认 **W 俯冲、S 拉起、A/D 滚转、Q/E 偏航**，滚轮调节并保持油门。驾驶时按住 C 环视，按 L 或点右上角按钮锁定鼠标，Esc 释放并暂停。详见[操作速查](docs/PLAYING.md#操作速查)。
+默认 **W 俯冲、S 拉起、按住 A/D 滚转、Q/E 偏航**，滚轮调节并保持油门。驾驶时左右方向键默认空出，回放时仍可用它们逐帧查看。驾驶时按住 C 环视，按 L 或点右上角按钮锁定鼠标，Esc 释放并暂停。详见[操作速查](docs/PLAYING.md#操作速查)。
 
 ## 项目架构
 
@@ -158,9 +180,11 @@ npm run dev
 | [试飞对照页](src/flightLab.ts) · [记录](docs/reports/flight-v18.json) · [试飞脚本](tools/flight-compare.mjs) | 0.18.0 存档。当前操控测试使用 [handoff-review.mjs](tools/handoff-review.mjs) 和 [pointer-run.mjs](tools/pointer-run.mjs)，构建和游玩无需外部仓库 |
 | [输入](src/controls.ts) · [鼠标指向](src/steering.ts) · [按键](src/bindings.ts) · [锁鼠](src/mouseLock.ts) | 将操作转换成飞行输入，处理控制权切换、油门恢复和自由观察 |
 | [手柄](src/gamepad.ts) · [目标视角](src/targetView.ts) | 选择标准设备、等待回中、处理临时油门和长按 Y。目标镜头与模型读取同一帧，失去视线后回到原视角 |
-| [视野](src/sight.ts) · [程序协议](BOT.md#visibility) | 参赛者可见的对手状态、最后位置、由可见运动估算的转弯与回放快照 |
+| [整备规则](src/payload.ts) · [库存](src/stores.ts) · [挂载界面](src/packEditor.ts) · [评测](tools/pack-review.mjs) | 可用卡片、八格校验、数量与首选、耗尽和重飞、换边对照 |
+| [视野](src/sight.ts) · [程序协议](BOT.md#visibility) | 可见状态、最后位置、由可见运动估算的转弯与回放快照 |
 | [对局显示](src/duelHud.ts) · [终场过场](src/duelEnd.ts) | 机况标签、最后 30 秒、终场镜头取帧与到时比较 |
 | [空中碰撞](src/separation.ts) · [终场镜头](src/finaleCamera.ts) · [解体演出](src/wreckage.ts) | 双机接触与部件损伤、镜头避障和可回拨的模型残片 |
+| [赛后复盘](src/debrief.ts) · [战报样式](src/debrief.css) | 机况曲线、关键时刻、逐帧定位、接管后的分段统计 |
 | [终场导播](src/finishStory.ts) · [出局姿态](src/aftermath.ts) | 追击、反向观察、随行、胜方飞越与最后一帧之后的画面 |
 | [视角表](src/replayTools.ts) · [选择菜单](src/reviewMenu.ts) · [拖动观察](src/reviewLook.ts) | 观战、整局回放与终场的选单、视角恢复与缩放 |
 | [地形](src/terrain.ts) · [地图](src/regions.ts) · [峰林](src/pillars.ts) · [碰撞](src/projectiles.ts) | 共用的地形高度、场景障碍和接触判定 |

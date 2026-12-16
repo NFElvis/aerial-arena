@@ -111,12 +111,14 @@ test('默认飞行按键与观战按键分开，按住两个 Shift 均可加力'
   const k=defaults()
   const role=(code,watch=false)=>bindingFor(k,code,watch)
   const pilot={KeyW:'dive',KeyS:'pull',KeyA:'bankLeft',KeyD:'bankRight',KeyQ:'yawLeft',KeyE:'yawRight',
-    ArrowLeft:'flipLeft',ArrowRight:'flipRight',WheelUp:'powerUp',WheelDown:'powerDown',KeyC:'look',
+    WheelUp:'powerUp',WheelDown:'powerDown',KeyC:'look',
     ShiftRight:'boost',ShiftLeft:'boost',Mouse0:'fire',Mouse2:'zoom'}
   for(const [code,id] of Object.entries(pilot))assert.equal(role(code),id)
   assert.equal(role('KeyC',true),'watchCamera')
   assert.equal(role('Digit2'),undefined)
   assert.equal(role('Digit2',true),'map')
+  assert.equal(role('ArrowLeft'),undefined)
+  assert.equal(role('ArrowRight'),undefined)
   assert.equal(role('ArrowLeft',true),'back')
   assert.equal(role('ArrowRight',true),'next')
   assert.equal(role('WheelUp',true),undefined)
@@ -124,6 +126,19 @@ test('默认飞行按键与观战按键分开，按住两个 Shift 均可加力'
     if(!k[id]){assert.equal(id,'rear');assert.equal(role('',watch),undefined);continue}
     const scope=actions[id][2]
     if(scope===2||(scope===3)===watch)assert.equal(role(k[id],watch),id)
+  }
+})
+
+test('旧翻滚键位失效，其他自定义键保留，方向键可改绑且不影响回放逐帧',()=>{
+  const custom={...defaults(),bankLeft:'KeyU',bankRight:'KeyI',look:'KeyO'}
+  const keys=fromSaved(JSON.stringify({...custom,layoutVersion:4,flipLeft:'KeyA',flipRight:'KeyD'}))
+  assert.deepEqual(keys,custom)
+  assert.doesNotMatch(saveBindings(keys),/flipLeft|flipRight/)
+  for(const code of ['KeyA','KeyD','ArrowLeft','ArrowRight'])assert.equal(bindingFor(keys,code,false),undefined)
+  for(const [arrow,bank,watch] of [['ArrowLeft','bankLeft','back'],['ArrowRight','bankRight','next']]){
+    const next=rebind(keys,bank,arrow).map
+    assert.equal(bindingFor(next,arrow,false),bank)
+    assert.equal(bindingFor(next,arrow,true),watch)
   }
 })
 

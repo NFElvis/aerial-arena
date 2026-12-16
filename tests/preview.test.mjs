@@ -26,25 +26,28 @@ function view(s,mode=0){
   }}
 }
 
-test('五种机炮的绿框随横穿和升降方向移动，纵向飞行时回到十字附近',()=>{
+test('各主武器的绿框随横穿和升降方向移动，纵向飞行时回到十字附近',()=>{
   for(const gun of gunIds)for(const side of [-1,1]){
     const s=pair(gun),[a,b]=s.p
-    Object.assign(b,{x:-65*side,yaw:-Math.PI/2*side})
+    const laser=gun==='laser'
+    Object.assign(b,{x:-(laser?9:65)*side,yaw:-Math.PI/2*side})
     step(s,[{},{}])
     const keep=clone(s)
     for(const mode of [0,3,6]){
       const v=view(s,mode),cue=leadCue(a,b,v,mode,false)
       assert.ok(cue)
-      assert.ok((cue.mark.x-cue.target.x)*side>46)
+      assert.ok((cue.mark.x-cue.target.x)*side>(laser?6:46))
       assert.ok(Math.abs(cue.mark.x-640)<26)
     }
     assert.deepEqual(s,keep)
     Object.assign(b,{x:0,vx:0,vy:side*115})
     const v=view(s),cue=leadCue(a,b,v,0,false)
-    assert.ok((cue.target.y-cue.mark.y)*side>26)
+    if(!laser)assert.ok((cue.target.y-cue.mark.y)*side>26)
     b.vy=0
     const centered=leadCue(a,b,v,0,false)
     assert.ok(Math.abs(centered.mark.x-640)<3)
+    // Compare the two projections in the same camera, without the vertical offset of the HUD.
+    if(laser)assert.ok((centered.mark.y-cue.mark.y)*side>3.7)
   }
 })
 
