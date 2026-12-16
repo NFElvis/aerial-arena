@@ -16,6 +16,11 @@ export class Assembly{
   finish=[]
   ids=[]
   vertices=new Map()
+  mounted(matrix,build){
+    const parent=this.frame
+    this.frame=parent?parent.clone().multiply(matrix):matrix
+    try{build()}finally{this.frame=parent}
+  }
   vertex(x,y,z,nx,ny,nz,coat){
     const p=[x,y,z].map(n=>Math.round(n*20000))
     const n=[nx,ny,nz].map(v=>Math.round(v*127))
@@ -29,6 +34,7 @@ export class Assembly{
     return i
   }
   add(coat,shape){
+    if(this.frame)shape.applyMatrix4(this.frame)
     const p=shape.attributes.position,n=shape.attributes.normal
     const indices=[]
     for(let i=0;i<p.count;i++)indices.push(this.vertex(p.getX(i),p.getY(i),p.getZ(i),n.getX(i),n.getY(i),n.getZ(i),coat))

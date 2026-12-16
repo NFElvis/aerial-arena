@@ -86,7 +86,10 @@ export function chase(cam:PerspectiveCamera,a:Plane,t:number,narrow:number,stead
   const gain=steady?0:clamp(intensity,0,1.35)
   const fast=pace(a.speed),precision=1-a.zoom*.93
   const low=1-clamp((a.y-ground(a.x,a.z,a.map)-12)/131,0,1)
-  const base=cockpit?66:56
+  // On a 4:3 display keep the inboard edges and the text on both
+  // shoulder instruments in view. Preserve the original zoom lens.
+  const extra=cockpit?clamp(Math.atan(1.065/cam.aspect)*360/Math.PI-66,0,12):0
+  const base=cockpit?66+extra*(1-a.zoom):56
   // Progressive widening with a short extra impulse when boost spools up.
   // Zoom nearly removes it. The telephoto view should not breathe on thrust.
   // Extend the periphery through the Falcon's normal full-throttle range.

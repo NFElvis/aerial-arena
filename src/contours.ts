@@ -10,23 +10,24 @@ export function chartOffset(dx:number,dz:number,yaw:number){
   return {x:dx*c-dz*s,y:dx*s+dz*c}
 }
 
-const width=256
 export class TerrainChart{
   private ctx:CanvasRenderingContext2D
+  private readonly width:number
   private tile:ImageData
   private x=Infinity
   private z=Infinity
   private band=-Infinity
   private map?:Plane['map']
   private field?:Float32Array
-  constructor(c=document.createElement('canvas')){
-    c.width=c.height=width
+  constructor(c=document.createElement('canvas'),width=256){
+    this.width=c.width=c.height=width
     this.ctx=c.getContext('2d')!
     this.tile=this.ctx.createImageData(width,width)
   }
   // Cache one local cutout of the terrain renderer's 24 km shadow grid.
   // A little hysteresis avoids repainting when hovering at a band boundary.
   private update(a:Plane,field:Float32Array,cell:number){
+    const width=this.width
     this.field=field;this.map=a.map
     this.x=Math.round(a.x/cell)*cell
     this.z=Math.round(a.z/cell)*cell
@@ -68,15 +69,15 @@ export class TerrainChart{
     }
     g.restore()
   }
-  draw(g:CanvasRenderingContext2D,a:Plane,x:number,y:number,r:number,relief:Float32Array){
+  draw(g:CanvasRenderingContext2D,a:Plane,x:number,y:number,r:number,relief:Float32Array,panel=false){
     const cell=24000/Math.sqrt(relief.length),range=chartRange(a.map)
     if(this.map!==a.map||this.field!==relief||Math.abs(a.x-this.x)>680||Math.abs(a.z-this.z)>680||
        Math.abs(this.band-a.y)>56)this.update(a,relief,cell)
     g.save()
     g.translate(x,y)
-    g.beginPath();g.arc(0,0,r-1,0,Math.PI*2);g.clip()
+    if(!panel){g.beginPath();g.arc(0,0,r-1,0,Math.PI*2);g.clip()}
     g.rotate(a.yaw)
-    const scale=r/range,span=cell*width
+    const scale=r/range,span=cell*this.width
     g.scale(scale,scale)
     g.drawImage(this.ctx.canvas,this.x-a.x-.5*span,this.z-a.z-.5*span,span,span)
     g.restore()

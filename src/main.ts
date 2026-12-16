@@ -698,7 +698,7 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
   // Restarts and takeovers always inherit the flight rules of their own match.
   const config=branch!==undefined?setupOf(run.frames[branch]):preview==='compare'?configure():
     selected??(link?fromLink(link):preview?equipment.active():lobbySetup())
-  if(link&&!link.has('physics')&&(preview==='handling'||preview==='survey'||preview==='loop'||preview==='edge'||link.has('fly')))
+  if(link&&!link.has('physics')&&(preview==='handling'||preview==='pedals'||preview==='survey'||preview==='loop'||preview==='edge'||link.has('fly')))
     config.physics='realistic'
   write('loadingName','正在进入'+arenas[config.map].name)
   show('loading');dialog();release();parking.suspend()
@@ -774,6 +774,8 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
       const modes:Record<string,number>={chase:0,film:1,top:2,nose:3,left:4,right:5,cockpit:6,escort:7}
       const mode=link.get('view')??''
       if(Object.hasOwn(modes,mode))camera=modes[mode]
+      if(camera===6&&link.get('look')==='panel')reviewLook.angles=[0,.57]
+      if(camera===6&&link.get('look')==='pedals')reviewLook.angles=[0,.84]
     }
     buildChapters()
     show('lobby',false);show('play');syncBar();draw()
