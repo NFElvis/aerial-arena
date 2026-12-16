@@ -35,13 +35,13 @@ function launch(missile,distance=740){
 test('六张地图、五种主武器与当前启用导弹可自由组合，阵营装备互不影响',()=>{
   const set=new Set()
   for(const map of arenaIds)for(const gun of gunIds)for(const missile of missileIds){
-    const config=configure({map,blue:{gun,missile},red:{gun:'stream',missile:'comet'}})
+    const config=configure({map,blue:{gun,missile},red:{gun:'stream',missile:'horizon'}})
     const s=create(false,1237,config)
     assert.deepEqual(setupOf(s),config)
     assert.equal(s.p[0].ammo,guns[gun].clip)
     assert.equal(sense(s,1).map,map)
     assert.equal(sense(s,0).loadout.rounds,missiles[missile].cost)
-    assert.equal(sense(s,1).loadout.missile,'comet')
+    assert.equal(sense(s,1).loadout.missile,'horizon')
     assert.equal(s.p[0].gunAssist,false)
     set.add(JSON.stringify(config))
   }
@@ -50,8 +50,8 @@ test('六张地图、五种主武器与当前启用导弹可自由组合，阵�
 
 test('配置与链接校验非法值，默认红方跟随蓝方，但不共享可变对象',()=>{
   assert.deepEqual(fromLink(new URLSearchParams('map=__proto__&gun=bad&missile=constructor')),configure())
-  const config=fromLink(new URLSearchParams('map=city&gun=burst&missile=comet&red_missile=swift'))
-  assert.deepEqual(config,{map:'city',blue:{jet:'falcon',gun:'burst',missile:'comet'},red:{jet:'falcon',gun:'burst',missile:'swift'}})
+  const config=fromLink(new URLSearchParams('map=city&gun=burst&missile=horizon&red_missile=swift'))
+  assert.deepEqual(config,{map:'city',blue:{jet:'falcon',gun:'burst',missile:'horizon'},red:{jet:'falcon',gun:'burst',missile:'swift'}})
   const other=configure({blue:config.blue})
   assert.deepEqual(other.blue,other.red)
   assert.notEqual(other.blue,other.red)
@@ -93,7 +93,7 @@ test('各地图独立碰撞，城市建筑挡住游戏标记，接近时有提�
 
 test('每条 30 秒试飞有四个章节，全程不中断，接管帧保留地图和挂载',()=>{
   for(const map of arenaIds){
-    const {frames,chapters}=coastTour({map,blue:{gun:'heavy',missile:'comet'}})
+    const {frames,chapters}=coastTour({map,blue:{gun:'heavy',missile:'horizon'}})
     assert.equal(frames.length,30*HZ+1)
     assert.equal(chapters.length,routeNames[map].length)
     assert.ok(chapters.every((t,i)=>i===0?t===0:t>chapters[i-1]&&t<frames.length))
@@ -102,7 +102,7 @@ test('每条 30 秒试飞有四个章节，全程不中断，接管帧保留地�
       const a=s.p[0]
       assert.ok(skyDist(a,prev)<7)
       assert.equal(a.map,map)
-      assert.equal(a.missile,'comet')
+      assert.equal(a.missile,'horizon')
       assert.ok(a.y>ground(a.x,a.z,map)+5)
       assert.equal(obstacle(a.x,a.y,a.z,map),'')
       prev=a
@@ -147,7 +147,7 @@ test('五种主武器的单次输入、连射和装填分别按所选数值结�
     assert.equal(a.ammo,g.clip)
     assert.equal(a.hits,a.shots)
     assert.equal(b.life,100-g.damage*a.hits)
-    const f=create(true,0,{blue:{gun,missile:'comet'}})
+    const f=create(true,0,{blue:{gun,missile:'swift'}})
     while(f.p[0].reload===0&&f.tick<650)step(f,[{fire:true},{}])
     assert.equal(f.p[0].shots,g.clip)
     assert.equal(f.p[0].ammo,0)
@@ -176,8 +176,8 @@ test('启用导弹沿各自轨迹直接触碰才扣分',()=>{
 })
 
 test('精简后的主流弹体均可单靠机动避开，未开归档开关时旧归档弹种映射为青隼',()=>{
-  for(const id of ['standard','swift','comet']){
-    const s=launch(id,id==='swift'?1700:1350),[a,b]=s.p
+  for(const id of ['standard','swift','horizon']){
+    const s=launch(id,id==='swift'?1500:id==='horizon'?2400:1350),[a,b]=s.p
     for(let j=0;j<missiles[id].flight;j++)
       step(s,[{},{right:1}])
     assert.equal(b.flares,2)
@@ -187,7 +187,7 @@ test('精简后的主流弹体均可单靠机动避开，未开归档开关时�
     assert.equal(b.dodges,1)
   }
   if(!INCLUDE_ARCHIVED_MISSILES){
-    for(const archived of ['nova','twin','pulse']){
+    for(const archived of ['comet','nova','twin','pulse']){
       assert.equal(configure({blue:{missile:archived}}).blue.missile,'standard')
       assert.equal(configure({blue:{missile:'swift'},red:{missile:archived}}).red.missile,'standard')
     }
@@ -227,7 +227,7 @@ test('导弹从翼下挂架按序离开，剩余挂载与回放画面一致',()=
 })
 
 test('地图切换、另开一局和历史分支不会串改装备或地形',()=>{
-  const config=configure({map:'caldera',blue:{gun:'heavy',missile:'comet'},red:{gun:'stream',missile:'swift'}})
+  const config=configure({map:'caldera',blue:{gun:'heavy',missile:'horizon'},red:{gun:'stream',missile:'swift'}})
   const frames=exhibition(1237,config)
   const f=frames.find(s=>s.p.some(a=>a.flight>0))
   assert.ok(f)

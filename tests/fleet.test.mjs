@@ -13,7 +13,7 @@ import {anchors,socket} from '../src/stage.ts'
 import {wingRow} from '../src/airframe.ts'
 import {sectionAt,iconPaths} from '../src/planform.ts'
 
-const mixed=configure({map:'city',blue:{jet:'wisp',gun:'burst'},red:{jet:'volt',missile:'comet'}})
+const mixed=configure({map:'city',blue:{jet:'wisp',gun:'burst'},red:{jet:'volt',missile:'horizon'}})
 const trial=jet=>create(true,0,{blue:{jet}})
 const play=(s,c,n=1)=>{for(let i=0;i<n;i++)step(s,[c,{}]);return s.p[0]}
 
@@ -26,7 +26,7 @@ test('旧配置和非法机型回退到隼影，直达链接可指定双方或�
   assert.deepEqual(link('jet=__proto__&red_jet=constructor'),configure())
   assert.equal(link('jet=orca').red.jet,'orca')
   assert.equal(link('jet=raven&red_jet=bad').red.jet,'raven')
-  assert.deepEqual(link('map=city&jet=wisp&gun=burst&red_jet=volt&red_missile=comet'),mixed)
+  assert.deepEqual(link('map=city&jet=wisp&gun=burst&red_jet=volt&red_missile=horizon'),mixed)
   assert.deepEqual(create(false,32),create(false,32,{blue:{jet:'falcon'},red:{jet:'falcon'}}))
 })
 

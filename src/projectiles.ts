@@ -115,17 +115,17 @@ function sweepScene(from:Vector3,to:Vector3,map:Arena,stop:number){
 export const travel={classic:26,stream:24,burst:28,heavy:22,pod:26}
 export const decoySpan=.25
 const chaseStyle={
-  standard:[22.12,.0117],swift:[20.92,.0145],twin:[20.62,.0113],
+  standard:[22.12,.0117],swift:[20.5,.0142],twin:[20.62,.0113],
   comet:[19.72,.0102],pulse:[21.42,.013],
-  horizon:[23.2,.0098],nova:[20.42,.009]
+  horizon:[23.5,.0100],nova:[20.42,.009]
 }
 // A one-use arcade dash. During the wind-up the piece drifts out beside
 // the avatar. It can spend one curved dash, then coasts on the base move.
 // The entire animation is a function of the replay tick and a spent flag.
 // No player input, screen information, hit lottery or enlarged colliders.
 const dash={
-  standard:1,swift:1.28,twin:.89,comet:.64,pulse:1.04,
-  horizon:.65,nova:.75
+  standard:1,swift:1.24,twin:.89,comet:.64,pulse:1.04,
+  horizon:.66,nova:.75
 }
 function ramp(t:number){
   const x=Math.min(1,Math.max(0,t))
@@ -207,7 +207,7 @@ function nextPoint(s:Match,item:Piece,from:Vector3){
   }
   const motion=arcade?.23*ramp(age/16)+.77*ramp((age-16)/16)+.17*ramp((age-24)/10)*(1-ramp((age-64)/16))
     :Math.min(1,age/22)
-  const coast=arcade&&a.missile==='horizon'?1-.3*ramp((age-92)/68):1
+  const coast=arcade&&a.missile==='horizon'?1-.27*ramp((age-96)/68):1
   const speed=(item.pace+deltaPace*motion)*coast
   return from.clone().addScaledVector(dir,speed)
 }

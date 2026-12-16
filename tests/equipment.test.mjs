@@ -120,9 +120,10 @@ test('双岚有两枚分离的提示点，中心空隙不会凭空补命中',()=
   }
 })
 
-test('吊舱影响滚转和速度，彗星随剩余挂载减轻阻力',()=>{
+test('吊舱影响滚转和速度，彗星归档逻辑直接挂装时仍随剩余挂载减轻阻力',()=>{
   const fly=(gun,m,count)=>{
-    const s=game(m,gun)
+    const s=game('standard',gun)
+    s.p[0].missile=m
     s.p[0].rockets=count
     return run(s,35,{bankKey:1,lever:1}).p[0]
   }
@@ -182,11 +183,11 @@ test('导弹初速继承载机前向速度并全程叠加自身加速，高速�
 })
 
 test('长空在独立的距离区间内可选，最大距离仍小于开局距离，远距掉头加速拉开可逃脱',()=>{
-  for(const [d,expect] of [[1150,false],[1500,true],[3900,true],[4800,true],[4801,false]]){
+  for(const [d,expect] of [[900,false],[1100,true],[3900,true],[4800,true],[4801,false]]){
     const s=game('horizon','classic',d)
     run(s,90)
     assert.equal(sense(s,0).locked,expect)
-    assert.equal(sense(s,0).loadout.minRange,1500)
+    assert.equal(sense(s,0).loadout.minRange,1100)
     assert.equal(sense(s,0).loadout.maxRange,4800)
   }
   assert.equal(sense(run(game('standard','classic',3900),90),0).locked,false)
@@ -217,9 +218,9 @@ test('雨燕的捕获区域更宽，短时跟随和普通挂载的结果可不�
   assert.equal(run(active('swift',1700),155,{},{right:1}).p[0].rocketHits,0)
 })
 
-test('归档弹种配置完整保留在开关后，关闭时默认列表仅暴露 4 种主力弹',()=>{
+test('归档弹种配置完整保留在开关后，关闭时默认列表仅暴露 3 种主力弹',()=>{
   assert.equal(INCLUDE_ARCHIVED_MISSILES,false)
-  assert.deepEqual(missileIds,['standard','swift','horizon','comet'])
+  assert.deepEqual(missileIds,['standard','swift','horizon'])
   for(const id of archivedMissileIds){
     assert.ok(missiles[id].damage>0)
     assert.equal(configure({blue:{missile:id}}).blue.missile,'standard')

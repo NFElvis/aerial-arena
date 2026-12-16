@@ -61,7 +61,7 @@
 | 字段 | 说明 |
 | --- | --- |
 | `view.loadout.capacity` | 初始导弹数，双岚吊舱为 6，其他主武器为 8 |
-| `view.loadout.minRange`、`view.loadout.maxRange` | 所选挂载在游戏里的锁定距离区间。长空为 1500 到 4800，其他型号下限为 0 |
+| `view.loadout.minRange`、`view.loadout.maxRange` | 所选挂载在游戏里的锁定距离区间。长空为 1100 到 4800，其他型号下限为 0 |
 | `view.self.heat`、`view.self.overheat` | 流光的热量百分比和强制冷却剩余步数 |
 | `view.self.charge`、`view.self.chain` | 雷鸣蓄能步数，45 为满。棱镜当前连续命中数，三连中奖励后归零 |
 | `view.self.drain`、`view.self.splashAge` | 本机加力封锁剩余步数，上一次由本机造成近炸损伤后经过的秒数 |
@@ -100,7 +100,7 @@
 | --- | --- |
 | `view.map` | `coast` 云岬群岛、`canyon` 赤砂峡谷、`fjord` 霜脊峡湾、`city` 暮湾新城、`caldera` 熔火环礁、`pillars` 天柱峰林 |
 | `view.loadout.gun` | `classic` 猎隼、`stream` 流光、`burst` 棱镜、`heavy` 雷鸣、`pod` 双岚 |
-| `view.loadout.missile` | 当前主力 4 种：`standard` 青隼、`swift` 雨燕、`horizon` 长空、`comet` 彗星（`nova`/`twin`/`pulse` 归档于开关后，`relay` 已移除并映射为青隼） |
+| `view.loadout.missile` | 当前主力 3 种：`standard` 青隼、`swift` 雨燕、`horizon` 长空（`comet`/`nova`/`twin`/`pulse` 归档于开关后，`relay` 已移除并映射为青隼） |
 | `view.loadout.clip` | 当前机炮满弹量 |
 | `view.loadout.rounds` | 一次导弹动作消耗的枚数。双星是 2，其他为 1 |
 
