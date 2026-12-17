@@ -8,14 +8,14 @@ function setup(){
   const pad={index:1,connected:true,mapping:'standard',axes:[0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))}
   const source={getGamepads:()=>[null,pad]}
   const reader=new FlightPad()
-  const read=(invert=false)=>reader.poll(source,invert)
+  const read=(invert=false,now=0)=>reader.poll(source,invert,.08,now)
   read()
   return {pad,reader,read}
 }
 
-test('方向键只在按下时换组或切换吊舱，接管时按住不重复生效',()=>{
+test('X 和方向键只在按下时换组或切换吊舱，接管时按住不重复生效',()=>{
   const {pad,reader,read}=setup()
-  for(const [index,name] of [[14,'swapPod'],[15,'cycleStore']]){
+  for(const [index,name] of [[2,'cycleStore'],[14,'swapPod'],[15,'cycleStore']]){
     pad.buttons[index].pressed=true
     assert.equal(read()[name],true)
     assert.equal(read()[name],false)
@@ -30,6 +30,17 @@ test('方向键只在按下时换组或切换吊舱，接管时按住不重复�
   }
 })
 
+test('X 和十字键右重叠只换一组，松开再按后可继续切换',()=>{
+  const {pad,read}=setup()
+  for(const [x,right,cycle] of [[true,false,true],[true,true,false],[false,true,false],[false,false,false],[false,true,true]]){
+    pad.buttons[2].pressed=x
+    pad.buttons[15].pressed=right
+    const sample=read()
+    assert.equal(!!sample?.cycleStore,cycle)
+    assert.ok(!sample?.missile&&!sample?.swapPod&&!sample?.flare)
+  }
+})
+
 test('标准手柄忽略漂移和不支持的布局，前推俯冲，反转选项只影响俯仰',()=>{
   const {pad,read,reader}=setup()
   pad.axes=[.07,-.08]
@@ -39,7 +50,8 @@ test('标准手柄忽略漂移和不支持的布局，前推俯冲，反转选�
   assert.equal(read().up,-1)
   assert.equal(read(true).up,1)
   pad.buttons[4].pressed=true
-  assert.equal(read().yaw,-1)
+  assert.equal(read().yaw,0)
+  assert.equal(read(false,60).yaw,-1)
   pad.mapping=''
   assert.equal(read(),undefined)
   assert.equal(reader.poll({},false),undefined)
@@ -70,7 +82,7 @@ test('手柄按钮区分按住和按下，暂停和断连后须先回中',()=>{
 })
 
 test('对向按键相抵、双扳机同时压住或长按观察时，均不算已回中',()=>{
-  for(const buttons of [[6,7],[4,5],[3],[10],[11]]){
+  for(const buttons of [[6,7],[4,5],[2],[3],[9],[10],[11]]){
     const {pad,reader,read}=setup()
     reader.clear()
     for(const i of buttons)Object.assign(pad.buttons[i],{value:1,pressed:true})
@@ -110,10 +122,56 @@ test('单按肩键和 Q/E 一致，带杆偏航仍保留普通转向辅助',()=>
   const c=new FlightControls(),keys=new FlightControls(),a=create(true,0,{physics:'realistic'}).p[0]
   pad.buttons[5].pressed=true
   keys.down('yawRight',false)
-  assert.deepEqual(c.steer(a,false,[0,0],undefined,read()),keys.steer(a,false,[0,0]))
+  assert.equal(read().yaw,0)
+  assert.equal(read(false,59).yaw,0)
+  assert.deepEqual(c.steer(a,false,[0,0],undefined,read(false,60)),keys.steer(a,false,[0,0]))
   pad.axes[0]=.7
-  const combined=c.steer(a,false,[0,0],undefined,read())
+  const combined=c.steer(a,false,[0,0],undefined,read(false,80))
   assert.ok(!combined.bodyAxes&&combined.right>0&&combined.rudder===1)
+  pad.buttons[5].pressed=false
+  assert.equal(read(false,90).yaw,0)
+})
+
+test('双肩键任意顺序回正，判定期间、分开松手和补帧都没有偏航',()=>{
+  for(const [first,last] of [[4,5],[5,4]])for(const delay of [0,59,60]){
+    const {pad,read}=setup()
+    const c=new FlightControls(),s=create(true,0,{physics:'realistic'}),a=s.p[0]
+    a.bank=1
+    pad.buttons[first].pressed=true
+    for(let t=0;t<delay;t++)assert.equal(read(false,t).yaw,0)
+    pad.buttons[last].pressed=true
+    for(let i=0;i<150;i++){
+      const cmd=c.steer(a,true,[0,0],{right:1},read(false,delay))
+      assert.ok(cmd.level&&!cmd.manual&&!c.following)
+      assert.equal(cmd.rudder,0)
+      step(s,[cmd,{}])
+    }
+    assert.ok(Math.abs(a.bank)*toDeg<10)
+    pad.buttons[first].pressed=false
+    assert.equal(read(false,500).level,false)
+    assert.equal(read(false,700).yaw,0)
+    pad.buttons[last].pressed=false
+    assert.equal(read(false,710),undefined)
+  }
+})
+
+test('单肩轻点在松开时偏航一步，断连丢弃未决的轻点',()=>{
+  for(const [index,yaw] of [[4,-1],[5,1]]){
+    const {pad,read}=setup()
+    pad.buttons[index].pressed=true
+    assert.equal(read().yaw,0)
+    pad.buttons[index].pressed=false
+    assert.equal(read(false,30).yaw,yaw)
+    assert.equal(read(false,31),undefined)
+    pad.buttons[index].pressed=true
+    assert.equal(read(false,40).yaw,0)
+    pad.connected=false
+    assert.equal(read(false,45),undefined)
+    pad.connected=true
+    pad.buttons[index].pressed=false
+    assert.equal(read(false,50),undefined)
+    assert.equal(read(false,60),undefined)
+  }
 })
 
 test('轻按扳机只调整临时油门，深按 RT 先推满后加力，松手恢复滚轮设定',()=>{

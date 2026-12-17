@@ -524,7 +524,7 @@ function openMaps(source:string,query?:URLSearchParams){
 }
 let fittingSeat:Slot=0,fittingStores=false
 const prep=preparation(parking,{
-  labels:()=>prefersPad()&&standardPad(navigator)?{cycleStore:'→',swapPod:'←'}:labels,
+  labels:()=>prefersPad()&&standardPad(navigator)?{cycleStore:'X',swapPod:'←'}:labels,
   read:equipment.active,
   cancelExport:studio.cancelExport,
   finish(side,kit){
@@ -587,7 +587,7 @@ const keyPanel=keyEditor(next=>{
   closeDialog()
   say(ok?'键位已保存到本浏览器':'浏览器未开放存储，键位只在当前页生效')
 },closeDialog)
-function editKeys(){dialog('bindings');keyPanel.open(bindings)}
+function editKeys(){dialog('bindings');keyPanel.open(bindings,prefersPad())}
 btn('keySettings',editKeys)
 updateGuide(bindings,labels)
 btn('watchBtn',()=>dialog('match'))
@@ -1344,13 +1344,24 @@ function requestDecoy(){
   else if(a.flareCD)say('诱饵冷却  '+(a.flareCD/HZ).toFixed(1)+' 秒',580)
   else decoy=true
 }
-function manualInput():Action|null{
+// Target selection is separate from changing stores and looking at a rival.
+// In a duel there is no second candidate. Never reset the current lock.
+function requestNextTarget(){
+  say(state.free?'自由飞行没有目标':'当前只有一个目标',850)
+}
+function manualInput(now:number):Action|null{
   const self=state.p[focus]
   const follow=(track||keyset.has('follow'))&&!state.free?followVisible(self,state.p[1-focus]):undefined
   const active=padMode()
-  const controller=active?flightPad.poll(navigator,input('padInvert').checked,deadZone()):undefined
+  const controller=active?flightPad.poll(navigator,input('padInvert').checked,deadZone(),now):undefined
   // Polling can see an unplug before the browser sends its disconnect event.
   if(active&&!padMode())return null
+  if(active){
+    const canLook=flightPad.ready&&!keyset.has('look')&&!keyset.has('rear')
+    targetHold.held(canLook?flightPad.current:undefined,now)
+    if(targetHold.cycleTarget)requestNextTarget()
+  }
+  if(controller?.level&&manual){manual=false;say('辅助回正 · 已退出专家操控',1100)}
   if(controller?.cycleStore)switchEquipment('cycleStore')
   if(controller?.swapPod)switchEquipment('swapPod')
   if(controller?.missile)requestLaunch()
@@ -1387,14 +1398,14 @@ function checkInputs(){
 }
 let frames=0,base=0,fps=0
 function targetHeld(){
-  if(!driving()||state.free||keyset.has('look')||keyset.has('rear')){
+  if(!driving()||keyset.has('look')||keyset.has('rear')){
     pinnedView=false
     targetHold.reset()
     return false
   }
+  if(state.free)return false
   if(pinnedView&&!inSight(state.p[0],state.p[1]))pinnedView=false
-  const pad=flightPad.ready?flightPad.current:undefined
-  return targetHold.held(pad,performance.now())||(input('toggleView').checked?pinnedView:keyset.has('targetView'))
+  return targetHold.active||(input('toggleView').checked?pinnedView:keyset.has('targetView'))
 }
 function draw(){
   if(ending){drawEnd(ending);return}
@@ -1536,7 +1547,7 @@ function advance(time:number,paint:boolean){
         }else{
           if(!checkInputs())break
           if(livePlayer!==null){
-            const inputFrame=manualInput()
+            const inputFrame=manualInput(time)
             if(!inputFrame){pausePilot();return}
             actions[livePlayer]=inputFrame
           }
@@ -1613,7 +1624,7 @@ function pausePilot(){
   if(driving())dialog('paused')
 }
 function pilotHint(){
-  if(padMode())return '松开按键并回中 · → 换组 · ← 双岚 · ↓ 诱饵 · Start 暂停'
+  if(padMode())return '松开按键并回中 · X 换组 · ← 双岚 · ↓ 诱饵 · Start 暂停'
   if(prefersPad())return '未检测到手柄，暂用键鼠  ·  连接后暂停再继续'
   if(mouse.state==='unsupported')return '当前浏览器仅支持窗口内操控'
   if(mouse.state==='failed')return '窗口内可操控  ·  按 '+labels.lock+' 尝试锁定鼠标'
@@ -1761,7 +1772,7 @@ function press(code:string,id:Binding){
     const on=flapToggle?!a.flaps:a.flaps
     say(!on?'襟翼收回':a.speed*3.6>=820?'襟翼待放 · 减速后展开':'襟翼展开 · 转弯更紧，掉速更快',1150)
   }
-  if(id==='expert'){manual=!manual;controls.resetAim();say(manual?'专家操控  ·  '+labels.level+' 回正':padMode()?'手柄 · 辅助转向':'鼠标指向')}
+  if(id==='expert'){manual=!manual;controls.resetAim();say(manual?'专家操控  ·  '+(padMode()?'LB+RB':labels.level)+' 回正':padMode()?'手柄 · 辅助转向':'鼠标指向')}
   if(id==='level'){manual=false;controls.resetAim()}
   if(id==='lock'&&!padMode())mouse.request()
   if(id==='fire')tap=true

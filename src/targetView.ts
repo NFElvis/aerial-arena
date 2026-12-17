@@ -4,25 +4,31 @@ import {inSight} from './sight.ts'
 import {clearBoom} from './chase.ts'
 import {fleet} from './fleet.ts'
 
-// Holding the standard north button changes the view only. Re-arm on
-// release so a paused or newly connected device cannot leave a stuck view.
+// Both Y gestures share one clock. A release after the threshold is never
+// a tap, even when no frame was drawn while the button was held.
+const holdMs=220
 export class ViewHold {
   private pad=-1
   private since:number|null=null
   private ready=false
+  cycleTarget=false
+  active=false
   reset(){
     this.pad=-1
     this.since=null
-    this.ready=false
+    this.ready=this.cycleTarget=this.active=false
   }
   held(pad:Gamepad|null|undefined,now:number){
     if(!pad){this.reset();return false}
     if(this.pad!==pad.index){this.reset();this.pad=pad.index}
+    this.cycleTarget=false
     if(!pad.buttons[3]?.pressed){
+      this.cycleTarget=this.since!==null&&now-this.since<holdMs
       this.ready=true
       this.since=null
     }else if(this.ready)this.since??=now
-    return this.since!==null&&now-this.since>=220
+    this.active=this.since!==null&&now-this.since>=holdMs
+    return this.active
   }
 }
 
