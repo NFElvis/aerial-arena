@@ -123,8 +123,13 @@ export function navigate(screen:string,key?:Command){
   }
   if(key==='Enter'){
     el.click()
-    // Spending the last slot or removing the last copy disables the button.
-    if(el.matches(':disabled'))el.closest('.packRow')?.querySelector('button')?.focus()
+    // Clear disables itself and every socket. A quantity limit only
+    // disables the +/- button, so stay with that part.
+    if(el.matches(':disabled')){
+      const fallback=el.matches('.clearPack')?root.querySelector<HTMLElement>('.packPresets button'):
+        el.closest('.packRow')?.querySelector<HTMLElement>('.partInfo')
+      if(fallback)focus(fallback)
+    }
     return
   }
   if(horizontal&&adjust(el,by))return
@@ -134,7 +139,7 @@ export function navigate(screen:string,key?:Command){
   }
   // Vertical motions skip the rest of a horizontal row. Horizontal motions
   // follow tab order, reaching each preset, option and quantity button.
-  const row='.packRow,.packPresets,.prepTabs,.settingTabs,#bindGroups,.choices,.prepOptions,.formations,.pilotSelectors fieldset'
+  const row='.packMeter,.packPresets,.packPages,.packRow,.prepTabs,.settingTabs,#bindGroups,.choices,.prepOptions,.formations,.pilotSelectors fieldset'
   let next=shift(items,el,by)
   if(!horizontal){
     const group=el.closest(row)
@@ -142,8 +147,11 @@ export function navigate(screen:string,key?:Command){
     const target=next.closest(row)
     if(target){
       const peers=items.filter(b=>target.contains(b))
-      const column=group?.matches('.packRow')?items.filter(b=>group.contains(b)).indexOf(el):0
-      next=peers.find(b=>b.matches('#bindGroups [aria-pressed=true]'))??peers[column]??peers[0]
+      // Disabled +/- controls drop out of the list. Preserve the action
+      // rather than the index, so moving down never turns a minus into a plus.
+      const sameAction=el.matches('.sub')?'.sub':el.matches('.plus')?'.plus':'.partInfo'
+      next=target.matches('.packRow')?peers.find(b=>b.matches(sameAction))??peers[0]:
+        peers.find(b=>b.matches('#bindGroups [aria-pressed=true],.prepTabs [aria-pressed=true],.packPages [aria-pressed=true]'))??peers[0]
     }
     if(el.closest('.piloting')&&next.closest('.piloting')&&
       el.getBoundingClientRect().left!==next.getBoundingClientRect().left)
