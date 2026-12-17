@@ -88,7 +88,7 @@ function play(t){
     if((a.x-b.x)**2+(a.y-b.y)**2+(a.z-b.z)**2<800**2)near++
     for(const [i,p] of s.p.entries()){
       if(p.rockets<before[i])used.add(p.missile)
-      if(p.gun==='pod')seen.add(i)
+      if(p.podShots||p.gun==='pod'&&p.shots)seen.add(i)
       // Credit only unambiguous health changes. Exclude contact, scenery,
       // simultaneous categories and any overkill beyond the opponent's life.
       const other=s.p[1-i]

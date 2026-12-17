@@ -14,12 +14,12 @@ export const arenas={
 export const guns={
   // The four public cards follow #7. Other entries remain available for
   // the paired pod and for isolated trials of the earlier rule set.
-  classic:{name:'猎隼',tag:'标准机炮',note:'点按立即响应，按住匀速连发。松开不续射，适合跟着白圈做细微修正。',clip:90,reload:126,beat:4,damage:2,range:1160,tint:0xffdf89,tone:158},
-  laser:{name:'星弦',tag:'脉冲激光',note:'短光束几乎没有延迟。连续命中会逐段聚焦，移开或停顿后消退。松开自动回充。',clip:160,reload:108,beat:3,damage:1,range:1400,tint:0x6bffea,tone:340},
-  stream:{name:'流光',tag:'高速转膛',note:'按住逐渐提速，松开降温也会慢慢降速。短暂停顿可保留转速，过热则强制停转。',clip:144,reload:117,beat:2,damage:1,range:940,tint:0x70ebff,tone:276},
+  classic:{name:'猎隼',tag:'标准机炮',note:'弹道集中，随按随停。错过一轮也能快速装填，适合中距离持续跟瞄。',clip:90,reload:72,beat:4,damage:2,range:1160,tint:0xffdf89,tone:158},
+  laser:{name:'星弦',tag:'近距脉冲',note:'850 米内连续照准，每三次命中升一档。外圈每次仅 1 点，打空或停顿会失焦。松开回充，过热停火。',clip:48,reload:108,beat:3,damage:1,range:1050,focusRange:850,tint:0x6bffea,tone:340},
+  stream:{name:'流光',tag:'高速转膛',note:'近身提前扣下扳机，满转速每秒 30 发。热量越高弹道越散，过热会长时间停转。',clip:108,reload:117,beat:2,damage:3,range:860,tint:0x70ebff,tone:276},
   burst:{name:'棱镜',tag:'三连回能',note:'点按一组三发，连续命中三次可回充 12 点加力。',clip:54,reload:108,beat:14,damage:3,range:1250,tint:0xbfa0ff,tone:222},
-  heavy:{name:'雷鸣',tag:'蓄能重炮',note:'停火时蓄能。等到蓄满再点按可打出重击，按住则以普通威力接续。',clip:24,reload:144,beat:16,damage:8,range:1390,tint:0xff9267,tone:94},
-  pod:{name:'双岚',tag:'机炮吊舱',note:'两翼各一条弹道，双点预瞄。占两个挂点，滚转更慢。',clip:112,reload:166,beat:5,damage:2,range:1100,tint:0xffd6ab,tone:126}
+  heavy:{name:'雷鸣',tag:'蓄能重炮',note:'慢弹道，远距离需多给提前量。等蓄满再点射可打出重击，抢射会消耗蓄能。',clip:16,reload:162,beat:24,base:6,damage:14,range:1390,tint:0xff9267,tone:94},
+  pod:{name:'双岚',tag:'机炮吊舱',note:'两翼独立弹道，默认随主炮齐射。占两个挂点，滚转更慢。',clip:72,reload:166,beat:5,damage:3,range:900,tint:0xffd6ab,tone:126}
 }
 // Source card copy and roles from the hangar. The 'damage' field here belongs
 // to old single-type clips. Mixed matches snapshot pointsByCard at departure.
@@ -30,11 +30,11 @@ function cardLabel(id:Special){
 export const missiles={
   standard:{...cardLabel('standard'),damage:28,lock:48,range:3050,flight:138,cycle:278,cost:1,tint:0xff9d46},
   relay:{name:'天衡',tag:'雷达续引',note:'目标离开蓝框满半秒后直飞。忽略诱饵。',damage:34,lock:66,range:3640,flight:185,cycle:338,cost:1,tint:0x68c7ff},
-  swift:{...cardLabel('swift'),damage:17,lock:27,range:2180,flight:116,cycle:182,cost:1,tint:0x69edbf},
+  swift:{...cardLabel('swift'),damage:17,lock:30,range:2180,flight:116,cycle:204,cost:1,tint:0x69edbf},
   horizon:{...cardLabel('horizon'),damage:29,lock:80,range:4800,flight:228,cycle:379,cost:1,tint:0xb2bcff},
-  nova:{...cardLabel('nova'),damage:44,lock:64,range:2560,flight:129,cycle:392,cost:1,tint:0xffbf76},
-  twin:{...cardLabel('twin'),damage:38,lock:42,range:2690,flight:137,cycle:313,cost:2,tint:0xff85a1},
-  comet:{...cardLabel('comet'),damage:51,lock:85,range:3400,flight:184,cycle:408,cost:1,tint:0xff7951},
+  nova:{...cardLabel('nova'),damage:44,lock:45,range:2560,flight:129,cycle:290,cost:1,tint:0xffbf76},
+  twin:{...cardLabel('twin'),damage:38,lock:42,range:2690,flight:137,cycle:300,cost:2,tint:0xff85a1},
+  comet:{...cardLabel('comet'),damage:51,lock:62,range:3400,flight:184,cycle:342,cost:1,tint:0xff7951},
   pulse:{name:'极电',tag:'脉冲',note:'命中削减 40 点加力，短暂阻止加力启动。',damage:21,lock:51,range:2850,flight:143,cycle:256,cost:1,tint:0xca9bff}
 }
 export const LINK_TICKS=30
@@ -52,7 +52,8 @@ export const capacity=(gun:Gun)=>gun==='pod'?6:8
 export const NOVA_SPLASH=26
 export const TWIN_BONUS=90
 export const CHARGE_TICKS=45
-export const HEAT_PAUSE=69
+export const HEAT_PAUSE=138
+export const LASER_PAUSE=96
 export type Arena=keyof typeof arenas
 export type Gun=keyof typeof guns
 export type Missile=keyof typeof missiles

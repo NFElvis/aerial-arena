@@ -1,7 +1,7 @@
 import {fleet,jetName} from './fleet.ts'
 import {handlingHint,lowSpeed} from './flight.ts'
 import {damageNotice,partName,statusLine} from './damage.ts'
-import {arenas,missiles,channelWidth,LINK_TICKS} from './catalog.ts'
+import {arenas,guns,missiles,channelWidth,LINK_TICKS} from './catalog.ts'
 import {closingTime,finalClock,hitCaption,rivalReadout,stageText} from './duelHud.ts'
 import {boundaryLabel,boundaryState} from './boundary.ts'
 import {finalDamage,finishingHit} from './hitFeedback.ts'
@@ -114,6 +114,9 @@ export class Hud {
     const {alert,incoming,clearance,hazard,steep,low,stressed}=indicators??cockpitIndicators(s,id)
     const edge=boundaryState(a)
     const cue=layers.aim&&preview&&!s.free&&!masked?leadCue(a,b,view,camera,watch):undefined
+    // The midpoint of a pod-only pair is a drawing anchor, not an aim point.
+    const aimPoints=cue&&!cue.podOnly?[cue.mark]:[]
+    if(cue?.pair)aimPoints.push(...cue.pair)
     const slow=lowSpeed(a)
     const tag=replay?'回放':watch?'观战':control||(a.manual?'专家操控':follow?'辅助跟随':s.free?'自由飞行':'对战')
     const pad=layout.pad
@@ -213,7 +216,7 @@ export class Hud {
         g.lineWidth=relay?1.85:1.2;g.setLineDash(relay?[14,6]:[4,10])
         g.strokeStyle=relay?'#94bcffed':'#a4c3ffa8';g.stroke();g.restore()
       }
-      const crowded=[view.goal,target,cue?.mark]
+      const crowded=[view.goal,target,...aimPoints]
       const tip=watch||this.blind||a.lowAssist||a.returnTurn||a.returnDive?'':handlingHint(a)
       if(layers.flight)for(const sign of [-1,1]){
         if(seat?.glass){
@@ -224,7 +227,7 @@ export class Hud {
         tapes.push({x:xx,y:iy})
         flightTape(g,a,layout,sign,xx,iy,slow,clearance,stressed,tip,strain)
       }
-      const col=cue?((cue.pair??[cue.mark]).some(p=>Math.hypot(p.x-x,p.y-y)<9)?'#ffe089':ice):aim&&!s.free?warm:ice
+      const col=cue?(aimPoints.some(p=>Math.hypot(p.x-x,p.y-y)<9)?'#ffe089':ice):aim&&!s.free?warm:ice
       const noseVisible=layers.aim&&!aimP.back&&x>14&&x<w-14&&y>16&&y<h-16
       if(noseVisible){
         if(seat?.glass)combinerNose(g,x,y,col,seat.scale)
@@ -306,7 +309,7 @@ export class Hud {
         g.restore()
         if(!layers.name&&!showData)return
         const title=!layers.alerts?name:j!==id&&relay&&sight?signal:locked&&j!==id&&camera!==2&&camera!==1?'目标已锁定':name
-        const labels=callout(x,y,size,layout,tapes,layers.aim?[aimP,view.goal,cue?.mark]:[],area.bottom,warning,seat,top)
+        const labels=callout(x,y,size,layout,tapes,layers.aim?[aimP,view.goal,...aimPoints]:[],area.bottom,warning,seat,top)
         const font=layout.dense?12:layout.compact?13:Math.round(14*ui)
         if(labels){
           const {x:tx,y:ty,dir,span,dy}=labels,align=dir>0?'left':'right'
@@ -341,7 +344,6 @@ export class Hud {
     else if(a.y+3*a.vy>CEILING)alarm='接近高度上限  ·  '+CEILING+' m'
     else if(edge.urgent)alarm='即将越界  ·  '+(edge.turn>0?'建议右转':edge.turn<0?'建议左转':'请转向')
     else if(a.drain)alarm='脉冲命中  ·  加力暂停'
-    else if(a.overheat)alarm='流光过热  ·  冷却中'
     else if(a.hitAge<(a.realistic?1.55:.83)){
       if(a.realistic&&a[a.hitPart]>=damageNotice&&a.hitAge<1.15)alarm=statusLine(a,a.hitPart)
       else if(!a.realistic&&a[a.hitPart]>=.13)alarm=(a.hitPart==='engine'?'机身':partName[a.hitPart])+'受损'
@@ -350,6 +352,7 @@ export class Hud {
     // progress is building. Text also distinguishes the two amber states.
     const preparing=!alarm&&(alert.stage==='building'||alert.stage==='locked')
     if(preparing)alarm=alert.stage==='locked'?'本机已被锁定':'对方正在锁定本机'
+    else if(!alarm&&a.overheat)alarm=guns[a.gun].name+'过热  ·  冷却中'
     if(!layers.alerts)alarm=''
     const ay=Math.max(Math.round(h*(small?.245:.196)),top+22)
     const warning=alarm?{y:ay+(incoming?12:0),half:incoming?172:preparing?94:Math.min(165,18+alarm.length*(small?7:8*ui)),height:incoming?28:18}:undefined

@@ -2,7 +2,7 @@
 
 原创的浏览器 3D 飞行对战游戏。可以用键鼠驾驶、试用标准手柄、观看电脑对决，也可以编写 JavaScript 飞行程序，在回放中接管战机。
 
-**0.32.1 · 分区受击、单行命中提示与黑视** · 5 架战机 · 6 张地图 · 3 档对手 · 单文件离线运行
+**0.32.3 · 五机试赛、武器决策和赛后明细** · 5 架战机 · 6 张地图 · 3 档对手 · 单文件离线运行
 
 [新电脑启动](#install) · [开发交接](HANDOFF.md) · [下一位开发者从这里开始](HANDOFF.md#可直接交给新电脑上的-gpt)
 
@@ -20,6 +20,14 @@
 
 在回放中按 Tab 切到红方夜枭，再按 T 接管挑战界鸥。程序接管时会重新加载，部分动作可能与原局不同。标准手柄可操作大厅和战机整备。驾驶前在设置里选择手柄模式，同时按下左右摇杆释放诱饵。
 
+### 0.32.2 至 0.32.3 武器与试赛
+
+[整备与射击](docs/PLAYING.md) · [换装对照与参数](docs/reports/armament-v32-2.md) · [五机试赛](docs/reports/cup-v32-3.md) · [程序接口](BOT.md)
+
+猎隼适合中距离跟瞄，流光近身爆发，雷鸣蓄满打交叉，星弦贴近后连续聚焦。双岚默认和主炮一起开火，按 4 切换联动。赛后在「对局报告 → 武器明细」逐项对照两方的实际收益。内置飞行员在高处会继续跟瞄、错层避碰，游隼与夜枭根据交会条件决定选组和开火。
+
+[看逆翎最后一发逆转](http://127.0.0.1:4179/?watch=duel&blue=hunter&red=hunter&map=pillars&seed=128&gun=stream&pack=PPMMSSSS&missile=standard&jet=raven&red_gun=heavy&red_pack=RRMSLLNB&red_missile=comet&red_jet=falcon&at=49&view=chase) · [对照这一局的武器明细](http://127.0.0.1:4179/?watch=duel&blue=hunter&red=hunter&map=pillars&seed=128&gun=stream&pack=PPMMSSSS&missile=standard&jet=raven&red_gun=heavy&red_pack=RRMSLLNB&red_missile=comet&red_jet=falcon&report=1) · [更多战例](docs/reports/cup-v32-3.md)
+
 ### 0.32.1 受击与黑视
 
 [武器数值和逐件点评](docs/reports/armament-v32.md) · [受击实测和四段静音回放](docs/reports/flight-v32-1.md)。战果保留一行。机翼、尾翼、机身与动力舱有独立的受击声、火星和姿态反馈。个人驾驶时可在设置里开关「过载视野」。
@@ -36,7 +44,7 @@
 
 进入「战机整备 → 挂载」，点选预设后用 − 和 ＋ 调整。炮战方案把 4 格雨燕、2 格青隼和 1 组双岚放在同一架战机上。可以留空，也能把位置换成诱饵或加力储备。五架飞机都使用八格，主武器单独选择。确认整备才保存，试飞和试战只使用草稿。
 
-驾驶时按 Tab 换组，4 在主武器和双岚之间切换。观战时 Tab 换飞机，T 接管。自编 Bot（自动驾驶程序）使用[同一套整备](BOT.md)。0.31 的配置可以继续使用，飞行键位、程序源码与本地曲库各自保留。
+驾驶时按 Tab 换组，4 开关双岚与主武器的联动。观战时 Tab 换飞机，T 接管。自编 Bot（自动驾驶程序）使用[同一套整备](BOT.md)。0.31 的配置可以继续使用，飞行键位、程序源码与本地曲库各自保留。
 
 ### 峡湾低飞与观战
 

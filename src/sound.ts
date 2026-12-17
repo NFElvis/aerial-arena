@@ -99,6 +99,7 @@ export class Sound{
   private building=false
   flares=0
   shots=0
+  podShots=0
   hits=0
   lastLife=100
   lastEvade=20
@@ -438,7 +439,7 @@ export class Sound{
       }
       if(a.drain&&!this.drain)this.emit('latch',take,0,.72)
       if(this.levels.events&&c.state==='running'){
-        const cues=shotGroup(s,id,this.lastTick,this.shots,inside,history)
+        const cues=shotGroup(s,id,this.lastTick,this.shots,inside,history,this.podShots)
         this.playCues(cues)
         const coast=this.rotary.update(c,this.events!,()=>this.sample('rotary',0),a,s.tick,cues.some(e=>e.kind==='stream'),inside)
         if(coast>0)this.emit('brake',take,.06,.78+.23*coast,.5+.95*coast)
@@ -492,6 +493,6 @@ export class Sound{
     this.rockets=a.rockets;this.flares=a.flares;this.lock=a.lock
     this.lastEvade=a.evadeAge;this.heavyHits=a.rocketHits
     this.lastId=id;this.lastTick=s.tick;this.lastLife=a.life
-    this.shots=a.shots;this.hits=a.hits
+    this.shots=a.shots;this.podShots=a.podShots??0;this.hits=a.hits
   }
 }

@@ -9,13 +9,26 @@ import {conditionInk,damageLevel,diagram} from './airframeDiagram.ts'
 import {damageFocus,partName,remaining,statusLine} from './damage.ts'
 import {label,polygon,arc,stroke,segment,amber,white,pale,phosphor,coral,skyBlue,tau,type Context,type Layout} from './hudCanvas.ts'
 
-const seconds=(ticks:number)=>ticks?(ticks/HZ).toFixed(1)+'s':''
+const seconds=(ticks:number)=>ticks?Math.max(.1,ticks/HZ).toFixed(1)+'s':''
+function primaryStatus(a:Plane,preview:boolean){
+  // If the two timers overlap, show the one that actually gates the next shot.
+  if(a.overheat&&a.overheat>=a.reload)return '过热 '+seconds(a.overheat)
+  if(a.reload)return '装填 '+seconds(a.reload)
+  if(a.gun==='heavy')return a.charge===CHARGE_TICKS?'蓄满':'蓄能 '+Math.round(a.charge/CHARGE_TICKS*100)+'%'
+  if(a.gun==='burst')return '连中 '+a.chain+'/3'
+  if(a.gun==='pod')return a.burst?'连放中':'双翼短放'
+  if(a.gun==='stream'||a.gun==='laser'&&a.pack){
+    const heat='热'+Math.min(99,Math.round(a.heat))+'%'
+    if(a.gun==='stream')return (a.spinUp===rampLength?'全速 ':'')+heat
+    if(a.focusHits)return '聚焦'+focusLevel(a)+' '+heat
+    if(a.heat>0)return heat
+    if(a.ammo<guns.laser.clip&&(a.restTicks??0)>restBeforeCharge)return '回充中'
+    return ''
+  }
+  return preview?'预瞄':''
+}
 export function inventory(a:Plane,distance:number|null,preview:boolean){
   const gun=guns[a.gun],m=missiles[a.missile]
-  const mod=a.gun==='stream'?(a.overheat?'过热 '+seconds(a.overheat):(a.spinUp===rampLength?'全速 ':'热量 ')+Math.round(a.heat)+'%'):
-    a.gun==='heavy'?(a.charge===CHARGE_TICKS?'蓄满':'蓄能 '+Math.round(a.charge/CHARGE_TICKS*100)+'%'):
-    a.gun==='burst'?'连中 '+a.chain+'/3':a.gun==='pod'?(a.burst?'连放中':'双翼短放'):
-    a.gun==='laser'&&a.pack?(a.focusHits?'聚焦 '+focusLevel(a):a.ammo<gun.clip&&(a.restTicks??0)>restBeforeCharge?'回充中':''):preview?'预瞄':''
   const distanceBand=distance===null?0:rangeStatus(a.missile,distance),relay=a.missile==='relay'&&a.flight>0
   const locked=distance!==null&&a.lock===m.lock
   const signal=a.channel===LINK_TICKS?'续引中':a.channel?'返回蓝框':'失联直飞'
@@ -24,8 +37,8 @@ export function inventory(a:Plane,distance:number|null,preview:boolean){
     locked?'已锁定':a.followUp?'可补发':distanceBand<0?'过近':distanceBand>0?'过远':''
   const pulse=a.flareAge<decoySpan
   return [
-    {name:gun.name,kind:a.gun==='laser'?'激光':a.gun==='pod'?'吊舱':'机炮',value:a.ammo,full:gun.clip,status:a.reload?'装填 '+seconds(a.reload):mod,
-      color:(a.gun==='stream'&&(a.overheat||a.heat>=75))||a.reload||a.ammo<gun.clip*.2?amber:white},
+    {name:gun.name,kind:a.gun==='laser'?'激光':a.gun==='pod'?'吊舱':'机炮',value:a.ammo,full:gun.clip,status:primaryStatus(a,preview),
+      color:a.overheat||a.heat>=75||a.reload||a.ammo<gun.clip*.2?amber:white},
     {name:a.pack&&!totalStores(a.pack)?'空载':m.name,kind:a.pack?'':m.cost>1?'双联':'导弹',
       value:a.stock?activeCount(a.stock,a.missile):a.rockets/m.cost,
       full:a.pack?activeCount(a.pack,a.missile):capacity(a.gun)/m.cost,
@@ -125,15 +138,17 @@ export function conditionHud(g:Context,a:Plane,layout:Layout,free:boolean,distan
   const {compact,dense,width,right}=layout
   const u=compact?1:layout.unit
   const left=right-width
-  const count=!free?3:a.heat>0||a.reload>0||a.ammo<rows[0].full||hasPod(a.pack)?1:0
+  const count=!free?3:a.heat>0||a.overheat||a.reload>0||a.ammo<rows[0].full||hasPod(a.pack)?1:0
   const other=!free&&a.stock?specials.filter(id=>id!==a.missile&&activeCount(a.stock!,id))
     .map(id=>missiles[id].name+activeCount(a.stock!,id)):[]
-  const spare=a.gun==='pod'?a.initialGun:'pod'
   const hint=(key?:string)=>key?key+'  ':''
-  const extra=[
-    ...(other.length?[hint(keys?.cycleStore)+other.join('  ')]:[]),
-    ...(hasPod(a.pack)&&spare?[hint(keys?.swapPod)+guns[spare].name+'  '+(a.spareReload?seconds(a.spareReload):a.spareAmmo)]:[])
-  ]
+  const extra:{line:string,color:string}[]=[]
+  if(other.length)extra.push({line:hint(keys?.cycleStore)+other.join('  '),color:skyBlue})
+  if(hasPod(a.pack)){
+    const mode=a.podLinked?'联动':a.podBurst?'收尾':'关闭'
+    const supply=a.spareReload?'装填 '+seconds(a.spareReload):a.spareAmmo
+    extra.push({line:hint(keys?.swapPod)+'双岚 '+mode+'  '+supply,color:a.spareReload?amber:a.podLinked?skyBlue:pale})
+  }
   const faults=a.life<100?damageFocus(a).slice(0,compact?1:2):[]
   const spacing=dense?17:compact?19:23*u
   const foot=count?(dense?24:count*spacing+9*u)+extra.length*spacing:0
@@ -179,13 +194,13 @@ export function conditionHud(g:Context,a:Plane,layout:Layout,free:boolean,distan
   }
   if(!count){g.restore();return}
   g.beginPath();segment(g,left,bottom-foot+4*u,right,bottom-foot+4*u);stroke(g,'#e3edff66')
-  extra.forEach((line,i)=>label(g,line,right,bottom-foot+(i+.73)*spacing,compact?11:12*u,skyBlue,'right',false,true,width))
+  extra.forEach(({line,color},i)=>label(g,line,right,bottom-foot+(i+.73)*spacing,compact?11:12*u,color,'right',false,true,width))
   if(dense){
     const visible=rows.slice(0,count)
     label(g,visible.map(row=>row.name+' '+row.value).join('  '),right,
       bottom-6,11,white,'right',false,true,width+5)
-    const warning=visible.find(row=>row.status&&row.color!==white)
-    if(warning)label(g,warning.name+' '+warning.status,right,start-8,11,warning.color,'right')
+    const warning=visible.find(row=>row.status&&row.color!==white)??(a.heat>0?visible[0]:undefined)
+    if(warning)label(g,warning.name+' '+warning.status,right,start-8,11,warning.color,'right',false,true,width)
   }else{
     for(let i=0;i<count;i++){
       const row=rows[i],y=bottom-(count-i-.5)*spacing

@@ -46,7 +46,7 @@ try{
   await focused('#bindGroups [aria-pressed=true]')
   assert.equal(await page.textContent('#bindGroups [aria-pressed=true]'),'手柄')
   const bindings=await page.textContent('#bindList')
-  for(const key of ['X 或 →','LB + RB','短按 Y','长按 Y','L3 + R3','Start'])assert.ok(bindings.includes(key))
+  for(const key of ['X 或 →','双岚联动开关','LB + RB','短按 Y','长按 Y','L3 + R3','Start'])assert.ok(bindings.includes(key))
   assert.equal(await page.isVisible('#saveKeys'),false)
   await press(down)
   await focused('#bindList div:first-child')
@@ -75,6 +75,7 @@ try{
   assert.match(await page.textContent('.packTip'),/首选 青隼/)
   await press(left,left,A)
   await focused('.packMeter [title="右4 双岚"]')
+  assert.match(await page.textContent('#packShortcut'),/← +双岚联动/)
   await press(down,down)
   await focused('.packPages button[aria-pressed=true]')
   await press(down)
@@ -128,9 +129,9 @@ try{
       }
       return messages
     }finally{delete performance.now}
-  },[[40,X],[40,X],[40,X],[40,X],[40,right],[40,left],[40,Y],[40,LB,RB],[250,Y]])
+  },[[40,X],[40,X],[40,X],[40,X],[40,right],[40,left],[40,left],[40,Y],[40,LB,RB],[250,Y]])
   assert.deepEqual(messages,['挂载 · 青隼','挂载 · 碎云','挂载 · 叠羽','挂载 · 岩鹰','挂载 · 青隼',
-    '主武器 · 双岚','当前只有一个目标',
+    '双岚联动 · 关','双岚联动 · 开','当前只有一个目标',
     '回正中 · 松开继续专家操控','回正中 · 松开继续专家操控'])
   assert.equal(await page.locator('#notice.padLaunch').count(),0)
   await press(start,down)

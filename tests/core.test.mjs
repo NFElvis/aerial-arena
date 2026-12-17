@@ -6,6 +6,7 @@ import {SkyCursor} from '../src/steering.ts'
 import {EDGE,angle,CLIP,REARM,MAX_ROCKETS,MAX_DECOYS,LOCK_TICKS,FLIGHT_TICKS,create,clone,sense,bot,STEP,step,HZ,LIMIT,BRAIN,relative,ahead,orientation} from '../src/core.ts'
 import {ground} from '../src/terrain.ts'
 import {compile} from '../src/brain.ts'
+import {matchSetup} from '../src/catalog.ts'
 import {Vector3} from 'three'
 function closeDuel(){
   const s=create()
@@ -103,7 +104,7 @@ test('鼠标停下后追至指定航向，回平并保持，偏航角可越过 �
   }
 })
 test('机炮打空自动装填，提前装填期间无法开火',()=>{
-  const s=create(true),a=s.p[0]
+  const s=create(true,0,matchSetup()),a=s.p[0]
   for(let i=0;i<CLIP*4;i++)step(s,[{fire:true},{}])
   assert.equal(a.ammo,0);assert.ok(a.reload>0);assert.equal(a.shots,CLIP)
   for(let i=0;i<REARM;i++)step(s,[{},{}])

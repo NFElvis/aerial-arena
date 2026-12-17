@@ -26,10 +26,10 @@ test('后台音效清单覆盖全部变体，机械循环首尾连续，各层�
 test('音效按实际发出时的蓄能和弹仓读取，丢帧不改变声源，跳帧不追播',()=>{
   const s=trial('heavy'),history=[clone(s)]
   step(s,[{fire:true},{}]);history.push(clone(s))
-  step(s,[{pod:true},{}]);history.push(clone(s))
+  step(s,[{pod:false},{}]);history.push(clone(s))
   const before=clone(s)
-  assert.equal(s.p[0].gun,'pod')
-  assert.deepEqual(shotGroup(s,0,0,0,false,history).map(x=>x.kind),['heavy','bloom','eject'])
+  assert.equal(s.p[0].gun,'heavy')
+  assert.deepEqual(shotGroup(s,0,0,0,false,history).map(x=>x.kind),['heavy','bloom','eject','pod','pod'])
   assert.deepEqual(shotGroup(s,0,2,0,true,history),[])
   s.tick=27
   assert.deepEqual(shotGroup(s,0,0,0,true,history),[])

@@ -5,6 +5,7 @@ import {create,step,clone,position,orientation,sense,toDeg} from '../src/core.ts
 import {trimStart} from '../src/aero.ts'
 import {matchSetup} from '../src/catalog.ts'
 import {spawnPiece} from '../src/projectiles.ts'
+import {grazePoints} from '../src/payload.ts'
 import {replayBetween} from '../src/interpolate.ts'
 import {Effects} from '../src/effects.ts'
 import {drawLoadVision} from '../src/loadVision.ts'
@@ -68,7 +69,7 @@ test('左右翼沉降对称，可自行收住，同时受击抵消，轻弹与�
   Object.assign(graze.projectiles.at(-1),{x:12,y:1600,z:0})
   empty(graze)
   assert.ok(graze.contacts[0].splash)
-  assert.equal(graze.strikes[0].loss,8)
+  assert.equal(graze.strikes[0].loss,grazePoints)
   assert.deepEqual(graze.strikes[0].sites,{})
   assert.equal(graze.p[1].pitchVelocity,plain.p[1].pitchVelocity)
 })

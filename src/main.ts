@@ -19,7 +19,7 @@ import {keyEditor,updateGuide} from './keyEditor.ts'
 import {pointerBank} from './steering.ts'
 import {FlightMouse,WindowStart,type LockState} from './mouseLock.ts'
 import {flyTour,flightRoute,trackingCue,powerCue,handoffCue,clockCue,diagonalCue,type FlightRoute} from './tour.ts'
-import {rangeStatus,kitCapacity,arenas,arenaIds,fromLink,matchSetup,missiles,configure,kitName,guns,type Setup} from './catalog.ts'
+import {rangeStatus,kitCapacity,arenas,arenaIds,fromLink,matchSetup,missiles,configure,kitName,type Setup} from './catalog.ts'
 import {defaultPack,hasPod,nextType,type Special} from './payload.ts'
 import {originalKit} from './stores.ts'
 import {aircraftStudio} from './hangar.ts'
@@ -96,7 +96,7 @@ const picker=reviewMenu((kind,id)=>{
 })
 let flapToggle=false
 let shoot=false,track=false,decoy=false,refill=false,tap=false,launchTap=false
-let selectedStore:Special|undefined,podToggle=false
+let selectedStore:Special|undefined,selectedPod:boolean|undefined
 let outro=0,suspendOnStart=false
 let ending:Ending|undefined
 let stick:[number,number]=[0,0]
@@ -424,7 +424,7 @@ function release(){
   view?.targetView.reset()
   flapToggle=false
   shoot=track=autoFollow=decoy=refill=tap=launchTap=false;stick=[0,0]
-  selectedStore=undefined;podToggle=false
+  selectedStore=undefined;selectedPod=undefined
   pressed.clear()
   flightPad.clear();controls.clear();mouse.leave()
   if(!game||loading||!watching()){reviewLook.reset();observation.reset()}
@@ -1287,7 +1287,7 @@ function finish(){
     const health='机况 '+(before?before.life+'% → ':'')+p.life+'%'
     const attempts=kitCapacity(p)-p.rockets
     const detail=before?'本段变化 '+(p.life-before.life)+' 个百分点':
-      '命中　主武器 '+(p.shots?p.hits+'/'+p.shots:'—')+'　挂载 '+(attempts?p.rocketHits+'/'+attempts:'—')
+      '命中　主武器'+(p.podShots?'+双岚':'')+' '+(p.shots?p.hits+'/'+p.shots:'—')+'　导弹 '+(attempts?p.rocketHits+'/'+attempts:'—')
     const flight=report?.flight[i]
     const speeds=flight?'　均速 '+flight.mean+' · 峰值 '+flight.peak+' km/h':''
     const activity=flight?(flight.returns?'　回场 '+flight.returns+' 次':'')+(flight.changes?'　换组 '+flight.changes+' 次':''):''
@@ -1324,8 +1324,8 @@ function switchEquipment(id:'cycleStore'|'swapPod'){
     const p=state.p[focus]
     if(!hasPod(p.pack))say('未安装双岚吊舱',720)
     else{
-      podToggle=!podToggle
-      say('主武器 · '+guns[podToggle===(p.gun!=='pod')?'pod':p.initialGun!].name,820)
+      selectedPod=!(selectedPod??p.podLinked)
+      say(selectedPod?'双岚联动 · 开':p.podBurst?'双岚 · 本轮结束后停火':'双岚联动 · 关',820)
     }
   }
 }
@@ -1379,8 +1379,8 @@ function manualInput(now:number):Action|null{
   autoFollow=controls.following
   const a:Action={...guide,flaps:flapToggle?!self.flaps:self.flaps,fire:shoot||tap||keyset.has('fire')||!!controller?.fire,gunAssist:input('gunAssist').checked,
     missile:launchTap,flare:decoy,reload:refill,zoom:keyset.has('zoom'),lowAssist:input('lowAssist').checked,
-    select:selectedStore,pod:podToggle?self.gun!=='pod':undefined}
-  selectedStore=undefined;podToggle=false
+    select:selectedStore,pod:selectedPod}
+  selectedStore=undefined;selectedPod=undefined
   flapToggle=false
   decoy=refill=tap=launchTap=false
   return a
