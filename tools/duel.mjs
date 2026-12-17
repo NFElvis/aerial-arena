@@ -4,7 +4,8 @@ import {jetIds} from '../src/fleet.ts'
 import {installTrial,trialSets,trialSet} from './envelope/trials.mjs'
 import {compile} from '../src/brain.ts'
 import {arenaIds,matchSetup} from '../src/catalog.ts'
-import {parsePack,primaryIds,specials} from '../src/payload.ts'
+import {packed,parsePack,primaryIds,specials} from '../src/payload.ts'
+import {parse} from '../src/pilotFile.ts'
 const [a='examples/pilot.js',b='hunter',count='12',...flags]=process.argv.slice(2)
 const settings=new URLSearchParams()
 const supported={fleet:trialSets,map:arenaIds,jet:jetIds,red_jet:jetIds,gun:primaryIds,missile:specials,red_gun:primaryIds,red_missile:specials,physics:['realistic','classic']}
@@ -25,11 +26,19 @@ installTrial(trial)
 const setup=matchSetup(settings)
 const wins=[0,0,0],n=Number(count)
 if(!Number.isInteger(n)||n<1||n>10000) throw Error('对局数应在 1 到 10000 之间')
-async function load(name){
+const pilots=[null,null]
+async function load(name,i){
   if(['rookie','hunter','ace'].includes(name))
     return ()=>({tick:v=>bot(v,name),dispose(){}})
-  const src=await readFile(name,'utf8')
-  return ()=>compile(src)
+  const {meta,source,identity,sha256,errors}=await parse(await readFile(name,'utf8'))
+  if(errors.length)throw Error(name+' '+errors.join('，'))
+  if(meta){
+    // Apply file settings after CLI defaults so the other pilot never inherits them.
+    const {jet,gun,pack}=meta
+    setup[i===0?'blue':'red']=packed({jet,gun,missile:'standard'},pack)
+    pilots[i]={identity,sha256}
+  }
+  return ()=>compile(source)
 }
 const players=await Promise.all([a,b].map(load))
 let total=0
@@ -58,4 +67,5 @@ for(let j=0;j<n;j++){
  wins[s.winner===2?2:(s.winner^(j%2))]++
 }
 console.log(JSON.stringify({players:[a,b],fleet:setup.physics==='realistic'?trial:null,physics:setup.physics??'classic',
+  pilots:pilots.some(Boolean)?pilots:undefined,
   setup,rounds:n,wins:wins.slice(0,2),draws:wins[2],outcomes,meanTimeSeconds:+(total/HZ/n).toFixed(2)},null,2))
