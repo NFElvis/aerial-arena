@@ -9,7 +9,7 @@ const padBindings=[
   ['主武器','按住 A'],['发射导弹','B'],
   ['切换挂载组','X 或 →'],['主武器 / 双岚','←'],
   ['切换目标','短按 Y'],['目标视角','长按 Y'],
-  ['释放诱饵','↓'],['暂停 / 继续','Start']
+  ['释放诱饵','L3 + R3'],['暂停 / 继续','Start']
 ]
 
 export function keyEditor(onApply:(map:Keymap)=>void,back:()=>void){

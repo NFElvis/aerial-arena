@@ -104,7 +104,8 @@ export class FlightPad {
     const lb=held(4),rb=held(5)
     const lt=trigger(buttons[6]?.value),rt=trigger(buttons[7]?.value)
     const power=rt-lt
-    const fire=held(0),missile=held(1),flare=held(13)
+    // Flares stay on the original L3+R3 chord, the common console convention.
+    const fire=held(0),missile=held(1),flare=held(10)&&held(11)
     const cycleStore=held(2)||held(15),swapPod=held(14)
     const active=!!(right||up||lb||rb||power||fire||missile||flare||cycleStore||swapPod)
     // A held button must not fire on connection, resume or replay takeover.

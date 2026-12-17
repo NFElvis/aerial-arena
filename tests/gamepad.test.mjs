@@ -63,9 +63,10 @@ test('手柄按钮区分按住和按下，暂停和断连后须先回中',()=>{
   for(const i of [0,1,10])pad.buttons[i].pressed=true
   const first=read()
   assert.ok(first.fire&&first.missile&&!first.flare)
-  pad.buttons[11].pressed=true
-  assert.equal(read().flare,false)
+  // L3 alone or the D-pad down does not release flares; the L3+R3 chord does, once.
   pad.buttons[13].pressed=true
+  assert.equal(read().flare,false)
+  pad.buttons[11].pressed=true
   const second=read()
   assert.ok(second.fire&&!second.missile&&second.flare)
   assert.equal(read().flare,false)
