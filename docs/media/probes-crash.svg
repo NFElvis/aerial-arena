@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="604" height="388" viewBox="0 0 604 388" font-family="-apple-system,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif">
+<rect width="604" height="388" fill="#ffffff"/>
+<text x="16" y="28" font-size="16" font-weight="600" fill="#1f1f1d">怪人在各地图的撞地次数</text>
+<text x="16" y="48" font-size="12" fill="#5f5e5a">每格 120 局（合并三档对手） · 用来看地形和低空辅助</text>
+<text x="151.0" y="82" font-size="12" text-anchor="middle" fill="#5f5e5a">云岬</text>
+<text x="229.0" y="82" font-size="12" text-anchor="middle" fill="#5f5e5a">赤砂峡谷</text>
+<text x="307.0" y="82" font-size="12" text-anchor="middle" fill="#5f5e5a">霜脊峡湾</text>
+<text x="385.0" y="82" font-size="12" text-anchor="middle" fill="#5f5e5a">暮湾新城</text>
+<text x="463.0" y="82" font-size="12" text-anchor="middle" fill="#5f5e5a">熔火环礁</text>
+<text x="541.0" y="82" font-size="12" text-anchor="middle" fill="#5f5e5a">天柱峰林</text>
+<text x="104" y="111.0" font-size="12" text-anchor="end" fill="#1f1f1d">胆小鬼</text>
+<g><title>胆小鬼 · 云岬：3</title><rect x="113.0" y="93.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="151.0" y="111.0" font-size="12" text-anchor="middle" fill="#1f1f1d">3</text></g>
+<g><title>胆小鬼 · 赤砂峡谷：0</title><rect x="191.0" y="93.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="229.0" y="111.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0</text></g>
+<g><title>胆小鬼 · 霜脊峡湾：0</title><rect x="269.0" y="93.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="307.0" y="111.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0</text></g>
+<g><title>胆小鬼 · 暮湾新城：0</title><rect x="347.0" y="93.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="385.0" y="111.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0</text></g>
+<g><title>胆小鬼 · 熔火环礁：0</title><rect x="425.0" y="93.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="463.0" y="111.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0</text></g>
+<g><title>胆小鬼 · 天柱峰林：2</title><rect x="503.0" y="93.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="541.0" y="111.0" font-size="12" text-anchor="middle" fill="#1f1f1d">2</text></g>
+<text x="104" y="141.0" font-size="12" text-anchor="end" fill="#1f1f1d">神风快递</text>
+<g><title>神风快递 · 云岬：1</title><rect x="113.0" y="123.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="151.0" y="141.0" font-size="12" text-anchor="middle" fill="#1f1f1d">1</text></g>
+<g><title>神风快递 · 赤砂峡谷：0</title><rect x="191.0" y="123.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="229.0" y="141.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0</text></g>
+<g><title>神风快递 · 霜脊峡湾：1</title><rect x="269.0" y="123.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="307.0" y="141.0" font-size="12" text-anchor="middle" fill="#1f1f1d">1</text></g>
+<g><title>神风快递 · 暮湾新城：0</title><rect x="347.0" y="123.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="385.0" y="141.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0</text></g>
+<g><title>神风快递 · 熔火环礁：0</title><rect x="425.0" y="123.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="463.0" y="141.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0</text></g>
+<g><title>神风快递 · 天柱峰林：3</title><rect x="503.0" y="123.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="541.0" y="141.0" font-size="12" text-anchor="middle" fill="#1f1f1d">3</text></g>
+<text x="104" y="171.0" font-size="12" text-anchor="end" fill="#1f1f1d">地板清洁工</text>
+<g><title>地板清洁工 · 云岬：0</title><rect x="113.0" y="153.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="151.0" y="171.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0</text></g>
+<g><title>地板清洁工 · 赤砂峡谷：0</title><rect x="191.0" y="153.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="229.0" y="171.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0</text></g>
+<g><title>地板清洁工 · 霜脊峡湾：0</title><rect x="269.0" y="153.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="307.0" y="171.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0</text></g>
+<g><title>地板清洁工 · 暮湾新城：0</title><rect x="347.0" y="153.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="385.0" y="171.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0</text></g>
+<g><title>地板清洁工 · 熔火环礁：0</title><rect x="425.0" y="153.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="463.0" y="171.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0</text></g>
+<g><title>地板清洁工 · 天柱峰林：0</title><rect x="503.0" y="153.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="541.0" y="171.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0</text></g>
+<text x="104" y="201.0" font-size="12" text-anchor="end" fill="#1f1f1d">平流层居民</text>
+<g><title>平流层居民 · 云岬：0</title><rect x="113.0" y="183.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="151.0" y="201.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0</text></g>
+<g><title>平流层居民 · 赤砂峡谷：0</title><rect x="191.0" y="183.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="229.0" y="201.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0</text></g>
+<g><title>平流层居民 · 霜脊峡湾：0</title><rect x="269.0" y="183.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="307.0" y="201.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0</text></g>
+<g><title>平流层居民 · 暮湾新城：0</title><rect x="347.0" y="183.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="385.0" y="201.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0</text></g>
+<g><title>平流层居民 · 熔火环礁：0</title><rect x="425.0" y="183.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="463.0" y="201.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0</text></g>
+<g><title>平流层居民 · 天柱峰林：0</title><rect x="503.0" y="183.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="541.0" y="201.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0</text></g>
+<text x="104" y="231.0" font-size="12" text-anchor="end" fill="#1f1f1d">永动机</text>
+<g><title>永动机 · 云岬：0</title><rect x="113.0" y="213.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="151.0" y="231.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0</text></g>
+<g><title>永动机 · 赤砂峡谷：13</title><rect x="191.0" y="213.0" width="76" height="28" rx="3" fill="#fbd3bf"/><text x="229.0" y="231.0" font-size="12" text-anchor="middle" fill="#1f1f1d">13</text></g>
+<g><title>永动机 · 霜脊峡湾：106</title><rect x="269.0" y="213.0" width="76" height="28" rx="3" fill="#6c270e"/><text x="307.0" y="231.0" font-size="12" text-anchor="middle" fill="#ffffff">106</text></g>
+<g><title>永动机 · 暮湾新城：0</title><rect x="347.0" y="213.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="385.0" y="231.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0</text></g>
+<g><title>永动机 · 熔火环礁：0</title><rect x="425.0" y="213.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="463.0" y="231.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0</text></g>
+<g><title>永动机 · 天柱峰林：116</title><rect x="503.0" y="213.0" width="76" height="28" rx="3" fill="#541e0a"/><text x="541.0" y="231.0" font-size="12" text-anchor="middle" fill="#ffffff">116</text></g>
+<text x="104" y="261.0" font-size="12" text-anchor="end" fill="#1f1f1d">杂技演员</text>
+<g><title>杂技演员 · 云岬：0</title><rect x="113.0" y="243.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="151.0" y="261.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0</text></g>
+<g><title>杂技演员 · 赤砂峡谷：1</title><rect x="191.0" y="243.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="229.0" y="261.0" font-size="12" text-anchor="middle" fill="#1f1f1d">1</text></g>
+<g><title>杂技演员 · 霜脊峡湾：1</title><rect x="269.0" y="243.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="307.0" y="261.0" font-size="12" text-anchor="middle" fill="#1f1f1d">1</text></g>
+<g><title>杂技演员 · 暮湾新城：0</title><rect x="347.0" y="243.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="385.0" y="261.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0</text></g>
+<g><title>杂技演员 · 熔火环礁：0</title><rect x="425.0" y="243.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="463.0" y="261.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0</text></g>
+<g><title>杂技演员 · 天柱峰林：0</title><rect x="503.0" y="243.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="541.0" y="261.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0</text></g>
+<text x="104" y="291.0" font-size="12" text-anchor="end" fill="#1f1f1d">和平主义者</text>
+<g><title>和平主义者 · 云岬：5</title><rect x="113.0" y="273.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="151.0" y="291.0" font-size="12" text-anchor="middle" fill="#1f1f1d">5</text></g>
+<g><title>和平主义者 · 赤砂峡谷：1</title><rect x="191.0" y="273.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="229.0" y="291.0" font-size="12" text-anchor="middle" fill="#1f1f1d">1</text></g>
+<g><title>和平主义者 · 霜脊峡湾：3</title><rect x="269.0" y="273.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="307.0" y="291.0" font-size="12" text-anchor="middle" fill="#1f1f1d">3</text></g>
+<g><title>和平主义者 · 暮湾新城：0</title><rect x="347.0" y="273.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="385.0" y="291.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0</text></g>
+<g><title>和平主义者 · 熔火环礁：0</title><rect x="425.0" y="273.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="463.0" y="291.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0</text></g>
+<g><title>和平主义者 · 天柱峰林：16</title><rect x="503.0" y="273.0" width="76" height="28" rx="3" fill="#f8bfa3"/><text x="541.0" y="291.0" font-size="12" text-anchor="middle" fill="#1f1f1d">16</text></g>
+<text x="104" y="321.0" font-size="12" text-anchor="end" fill="#1f1f1d">镜子</text>
+<g><title>镜子 · 云岬：0</title><rect x="113.0" y="303.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="151.0" y="321.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0</text></g>
+<g><title>镜子 · 赤砂峡谷：1</title><rect x="191.0" y="303.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="229.0" y="321.0" font-size="12" text-anchor="middle" fill="#1f1f1d">1</text></g>
+<g><title>镜子 · 霜脊峡湾：0</title><rect x="269.0" y="303.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="307.0" y="321.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0</text></g>
+<g><title>镜子 · 暮湾新城：0</title><rect x="347.0" y="303.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="385.0" y="321.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0</text></g>
+<g><title>镜子 · 熔火环礁：0</title><rect x="425.0" y="303.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="463.0" y="321.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0</text></g>
+<g><title>镜子 · 天柱峰林：0</title><rect x="503.0" y="303.0" width="76" height="28" rx="3" fill="#fde6da"/><text x="541.0" y="321.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0</text></g>
+<text x="16" y="358" font-size="11" fill="#5f5e5a">永动机在峡湾和峰林几乎局局撞地；和平主义者在峰林撞地 16 次；地板清洁工全程贴地仍为 0。</text>
+</svg>

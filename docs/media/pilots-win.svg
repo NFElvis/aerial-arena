@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="370" height="552" viewBox="0 0 370 552" font-family="-apple-system,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif">
+<rect width="370" height="552" fill="#ffffff"/>
+<text x="16" y="28" font-size="16" font-weight="600" fill="#1f1f1d">13 名飞行员对三档内置的胜率</text>
+<text x="16" y="48" font-size="12" fill="#5f5e5a">每格 240 局 · 同机同装（隼影、猎隼、均衡） · 六图换边 · 0.31.1</text>
+<text x="151.0" y="82" font-size="12" text-anchor="middle" fill="#5f5e5a">对雏燕</text>
+<text x="229.0" y="82" font-size="12" text-anchor="middle" fill="#5f5e5a">对游隼</text>
+<text x="307.0" y="82" font-size="12" text-anchor="middle" fill="#5f5e5a">对夜枭</text>
+<text x="104" y="111.0" font-size="12" text-anchor="end" fill="#1f1f1d">胆小鬼</text>
+<g><title>胆小鬼 · 对雏燕：0%</title><rect x="113.0" y="93.0" width="76" height="28" rx="3" fill="#cde2fb"/><text x="151.0" y="111.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0%</text></g>
+<g><title>胆小鬼 · 对游隼：0%</title><rect x="191.0" y="93.0" width="76" height="28" rx="3" fill="#cde2fb"/><text x="229.0" y="111.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0%</text></g>
+<g><title>胆小鬼 · 对夜枭：0%</title><rect x="269.0" y="93.0" width="76" height="28" rx="3" fill="#cde2fb"/><text x="307.0" y="111.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0%</text></g>
+<text x="104" y="141.0" font-size="12" text-anchor="end" fill="#1f1f1d">神风快递</text>
+<g><title>神风快递 · 对雏燕：1%</title><rect x="113.0" y="123.0" width="76" height="28" rx="3" fill="#cde2fb"/><text x="151.0" y="141.0" font-size="12" text-anchor="middle" fill="#1f1f1d">1%</text></g>
+<g><title>神风快递 · 对游隼：0%</title><rect x="191.0" y="123.0" width="76" height="28" rx="3" fill="#cde2fb"/><text x="229.0" y="141.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0%</text></g>
+<g><title>神风快递 · 对夜枭：0%</title><rect x="269.0" y="123.0" width="76" height="28" rx="3" fill="#cde2fb"/><text x="307.0" y="141.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0%</text></g>
+<text x="104" y="171.0" font-size="12" text-anchor="end" fill="#1f1f1d">地板清洁工</text>
+<g><title>地板清洁工 · 对雏燕：7%</title><rect x="113.0" y="153.0" width="76" height="28" rx="3" fill="#b7d3f6"/><text x="151.0" y="171.0" font-size="12" text-anchor="middle" fill="#1f1f1d">7%</text></g>
+<g><title>地板清洁工 · 对游隼：1%</title><rect x="191.0" y="153.0" width="76" height="28" rx="3" fill="#cde2fb"/><text x="229.0" y="171.0" font-size="12" text-anchor="middle" fill="#1f1f1d">1%</text></g>
+<g><title>地板清洁工 · 对夜枭：0%</title><rect x="269.0" y="153.0" width="76" height="28" rx="3" fill="#cde2fb"/><text x="307.0" y="171.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0%</text></g>
+<text x="104" y="201.0" font-size="12" text-anchor="end" fill="#1f1f1d">平流层居民</text>
+<g><title>平流层居民 · 对雏燕：0%</title><rect x="113.0" y="183.0" width="76" height="28" rx="3" fill="#cde2fb"/><text x="151.0" y="201.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0%</text></g>
+<g><title>平流层居民 · 对游隼：0%</title><rect x="191.0" y="183.0" width="76" height="28" rx="3" fill="#cde2fb"/><text x="229.0" y="201.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0%</text></g>
+<g><title>平流层居民 · 对夜枭：0%</title><rect x="269.0" y="183.0" width="76" height="28" rx="3" fill="#cde2fb"/><text x="307.0" y="201.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0%</text></g>
+<text x="104" y="231.0" font-size="12" text-anchor="end" fill="#1f1f1d">永动机</text>
+<g><title>永动机 · 对雏燕：1%</title><rect x="113.0" y="213.0" width="76" height="28" rx="3" fill="#cde2fb"/><text x="151.0" y="231.0" font-size="12" text-anchor="middle" fill="#1f1f1d">1%</text></g>
+<g><title>永动机 · 对游隼：0%</title><rect x="191.0" y="213.0" width="76" height="28" rx="3" fill="#cde2fb"/><text x="229.0" y="231.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0%</text></g>
+<g><title>永动机 · 对夜枭：0%</title><rect x="269.0" y="213.0" width="76" height="28" rx="3" fill="#cde2fb"/><text x="307.0" y="231.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0%</text></g>
+<text x="104" y="261.0" font-size="12" text-anchor="end" fill="#1f1f1d">杂技演员</text>
+<g><title>杂技演员 · 对雏燕：0%</title><rect x="113.0" y="243.0" width="76" height="28" rx="3" fill="#cde2fb"/><text x="151.0" y="261.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0%</text></g>
+<g><title>杂技演员 · 对游隼：0%</title><rect x="191.0" y="243.0" width="76" height="28" rx="3" fill="#cde2fb"/><text x="229.0" y="261.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0%</text></g>
+<g><title>杂技演员 · 对夜枭：0%</title><rect x="269.0" y="243.0" width="76" height="28" rx="3" fill="#cde2fb"/><text x="307.0" y="261.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0%</text></g>
+<text x="104" y="291.0" font-size="12" text-anchor="end" fill="#1f1f1d">和平主义者</text>
+<g><title>和平主义者 · 对雏燕：0%</title><rect x="113.0" y="273.0" width="76" height="28" rx="3" fill="#cde2fb"/><text x="151.0" y="291.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0%</text></g>
+<g><title>和平主义者 · 对游隼：0%</title><rect x="191.0" y="273.0" width="76" height="28" rx="3" fill="#cde2fb"/><text x="229.0" y="291.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0%</text></g>
+<g><title>和平主义者 · 对夜枭：0%</title><rect x="269.0" y="273.0" width="76" height="28" rx="3" fill="#cde2fb"/><text x="307.0" y="291.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0%</text></g>
+<text x="104" y="321.0" font-size="12" text-anchor="end" fill="#1f1f1d">镜子</text>
+<g><title>镜子 · 对雏燕：15%</title><rect x="113.0" y="303.0" width="76" height="28" rx="3" fill="#9ec5f4"/><text x="151.0" y="321.0" font-size="12" text-anchor="middle" fill="#1f1f1d">15%</text></g>
+<g><title>镜子 · 对游隼：2%</title><rect x="191.0" y="303.0" width="76" height="28" rx="3" fill="#cde2fb"/><text x="229.0" y="321.0" font-size="12" text-anchor="middle" fill="#1f1f1d">2%</text></g>
+<g><title>镜子 · 对夜枭：0%</title><rect x="269.0" y="303.0" width="76" height="28" rx="3" fill="#cde2fb"/><text x="307.0" y="321.0" font-size="12" text-anchor="middle" fill="#1f1f1d">0%</text></g>
+<text x="104" y="365.0" font-size="12" text-anchor="end" fill="#1f1f1d">界鸥</text>
+<g><title>界鸥 · 对雏燕：100%</title><rect x="113.0" y="347.0" width="76" height="28" rx="3" fill="#0d366b"/><text x="151.0" y="365.0" font-size="12" text-anchor="middle" fill="#ffffff">100%</text></g>
+<g><title>界鸥 · 对游隼：94%</title><rect x="191.0" y="347.0" width="76" height="28" rx="3" fill="#104281"/><text x="229.0" y="365.0" font-size="12" text-anchor="middle" fill="#ffffff">94%</text></g>
+<g><title>界鸥 · 对夜枭：92%</title><rect x="269.0" y="347.0" width="76" height="28" rx="3" fill="#104281"/><text x="307.0" y="365.0" font-size="12" text-anchor="middle" fill="#ffffff">92%</text></g>
+<text x="104" y="395.0" font-size="12" text-anchor="end" fill="#1f1f1d">礁钟</text>
+<g><title>礁钟 · 对雏燕：98%</title><rect x="113.0" y="377.0" width="76" height="28" rx="3" fill="#0d366b"/><text x="151.0" y="395.0" font-size="12" text-anchor="middle" fill="#ffffff">98%</text></g>
+<g><title>礁钟 · 对游隼：85%</title><rect x="191.0" y="377.0" width="76" height="28" rx="3" fill="#184f95"/><text x="229.0" y="395.0" font-size="12" text-anchor="middle" fill="#ffffff">85%</text></g>
+<g><title>礁钟 · 对夜枭：60%</title><rect x="269.0" y="377.0" width="76" height="28" rx="3" fill="#2a78d6"/><text x="307.0" y="395.0" font-size="12" text-anchor="middle" fill="#ffffff">60%</text></g>
+<text x="104" y="425.0" font-size="12" text-anchor="end" fill="#1f1f1d">剪霞</text>
+<g><title>剪霞 · 对雏燕：98%</title><rect x="113.0" y="407.0" width="76" height="28" rx="3" fill="#0d366b"/><text x="151.0" y="425.0" font-size="12" text-anchor="middle" fill="#ffffff">98%</text></g>
+<g><title>剪霞 · 对游隼：82%</title><rect x="191.0" y="407.0" width="76" height="28" rx="3" fill="#184f95"/><text x="229.0" y="425.0" font-size="12" text-anchor="middle" fill="#ffffff">82%</text></g>
+<g><title>剪霞 · 对夜枭：69%</title><rect x="269.0" y="407.0" width="76" height="28" rx="3" fill="#256abf"/><text x="307.0" y="425.0" font-size="12" text-anchor="middle" fill="#ffffff">69%</text></g>
+<text x="104" y="455.0" font-size="12" text-anchor="end" fill="#1f1f1d">驰笺</text>
+<g><title>驰笺 · 对雏燕：100%</title><rect x="113.0" y="437.0" width="76" height="28" rx="3" fill="#0d366b"/><text x="151.0" y="455.0" font-size="12" text-anchor="middle" fill="#ffffff">100%</text></g>
+<g><title>驰笺 · 对游隼：88%</title><rect x="191.0" y="437.0" width="76" height="28" rx="3" fill="#184f95"/><text x="229.0" y="455.0" font-size="12" text-anchor="middle" fill="#ffffff">88%</text></g>
+<g><title>驰笺 · 对夜枭：69%</title><rect x="269.0" y="437.0" width="76" height="28" rx="3" fill="#256abf"/><text x="307.0" y="455.0" font-size="12" text-anchor="middle" fill="#ffffff">69%</text></g>
+<text x="104" y="485.0" font-size="12" text-anchor="end" fill="#1f1f1d">烛尾</text>
+<g><title>烛尾 · 对雏燕：97%</title><rect x="113.0" y="467.0" width="76" height="28" rx="3" fill="#0d366b"/><text x="151.0" y="485.0" font-size="12" text-anchor="middle" fill="#ffffff">97%</text></g>
+<g><title>烛尾 · 对游隼：83%</title><rect x="191.0" y="467.0" width="76" height="28" rx="3" fill="#184f95"/><text x="229.0" y="485.0" font-size="12" text-anchor="middle" fill="#ffffff">83%</text></g>
+<g><title>烛尾 · 对夜枭：55%</title><rect x="269.0" y="467.0" width="76" height="28" rx="3" fill="#2a78d6"/><text x="307.0" y="485.0" font-size="12" text-anchor="middle" fill="#ffffff">55%</text></g>
+<text x="16" y="522" font-size="11" fill="#5f5e5a">上 8 行为怪人（规则探针），下 5 行为王牌。</text>
+</svg>
