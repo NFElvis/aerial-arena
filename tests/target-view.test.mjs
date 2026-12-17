@@ -71,13 +71,32 @@ test('手柄 Y 短按不切镜头，长按触发，松开、暂停、断连后�
   assert.equal(press(true,20),false)
   assert.equal(press(true,239),false)
   assert.equal(press(true,240),true)
+  assert.equal(input.active,true)
   assert.equal(press(false,250),false)
+  assert.equal(input.cycleTarget,false)
   assert.equal(press(true,260),false)
   assert.equal(press(true,500),true)
   input.reset()
   assert.equal(press(true,800),false)
   assert.equal(input.held(null,900),false)
   assert.equal(press(true,1200),false)
+  assert.equal(press(false,1250),false)
+  assert.equal(input.cycleTarget,false)
+})
+
+test('Y 只在短按松开时请求一次换目标，跨过 220 毫秒的掉帧不会误判',()=>{
+  for(const duration of [30,219,220,400]){
+    const input=new ViewHold(),pad={index:1,buttons:[{},{},{},{pressed:false}]}
+    input.held(pad,0)
+    pad.buttons[3].pressed=true
+    assert.equal(input.held(pad,10),false)
+    assert.equal(input.cycleTarget,false)
+    pad.buttons[3].pressed=false
+    assert.equal(input.held(pad,10+duration),false)
+    assert.equal(input.cycleTarget,duration<220)
+    input.held(pad,11+duration)
+    assert.equal(input.cycleTarget,false)
+  }
 })
 
 test('两机使用同一插值帧，翻滚变速时本机投影稳定、对手居中且不改写快照',()=>{
