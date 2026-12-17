@@ -28,6 +28,7 @@ import {inspection,pauseArrow} from './flightMenus.ts'
 import {preparation} from './preparation.ts'
 import {Parking} from './parking.ts'
 import {clipPosition,crossingClip,difficulties,duelOpening,exhibition,exhibitionPilots,playerOpening} from './exhibition.ts'
+import {aceFrames,aceLink,callsign,isAce,squad,type AceId} from './aceReplay.ts'
 import {pickOverhead} from './overhead.ts'
 import {highlights,practicePoint,type SceneMark} from './chapters.ts'
 import {analyseFlight,drawDebrief} from './debrief.ts'
@@ -58,6 +59,7 @@ const input=(id:string)=>$<HTMLInputElement>(id)
 const read=(key:string,defaultValue:string)=>{try{return localStorage.getItem('aa1.'+key)??defaultValue}catch{return defaultValue}}
 const save=(key:string,v:string)=>{try{localStorage.setItem('aa1.'+key,v);return true}catch{return false}}
 const link=new URLSearchParams(location.search)
+const visitingAce=aceLink(link)
 const blind=link.get('blind')==='1'
 const touch=matchMedia('(pointer:coarse)').matches
 let bindings=fromSaved(read('keys','')),labels=legends(bindings)
@@ -96,7 +98,7 @@ let selectedStore:Special|undefined,podToggle=false
 let outro=0,suspendOnStart=false
 let ending:Ending|undefined
 let stick:[number,number]=[0,0]
-type Choice=Pilot|'customB'
+type Choice=Pilot|'customB'|AceId
 type Slots=[Choice,Choice]
 type RecordGame={frames:Match[],pilots:Slots,seed:number,free:boolean,from:number,source:[string,string],original?:RecordGame,takenAt?:number,crossing?:boolean}
 let run:RecordGame,state:Match,at=0,last:RecordGame|undefined
@@ -136,7 +138,7 @@ function placeBar(){
 const brains:(Program|undefined)[]=[]
 const actions:[Action,Action]=[{},{}]
 const players=difficulties
-const label=(p:Choice)=>p==='customB'?'程序 B':p==='custom'?'程序 A':calls[p]
+const label=(p:Choice)=>isAce(p)?callsign(p):p==='customB'?'程序 B':p==='custom'?'程序 A':calls[p]
 const names=()=>tour?[tour.title,'']:demo?['蓝方','夜枭']:run.crossing?['蓝方试飞','红方试飞']:run.pilots.map(label)
 let level=0
 let cuePreview=false
@@ -802,9 +804,9 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
     resize()
     const source=branch===undefined?[...sources] as [string,string]:run.source
     await Promise.all(pilots.map(async(p,i)=>{
-      if(p!=='custom'&&p!=='customB')return
+      if(p!=='custom'&&p!=='customB'&&!isAce(p))return
       const ai=brains[i]=new Program()
-      await ai.request({source:source[p==='customB'?1:0]})
+      await ai.request({source:isAce(p)?squad[p]:source[p==='customB'?1:0]})
     }))
     if(cycle!==version)return
     const wasDemo=!!demo
@@ -817,7 +819,9 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
     const reportLink=link?.get('watch')==='duel'&&link.get('report')==='1'
     const clip=preview==='trial'||endLink||reportLink||crossing||link?.get('watch')==='duel'&&(link.has('frame')||link.has('at'))
     if(clip){
-      const frames=crossing?crossingClip(bump==='wing'):exhibition(seed,config,link?duelOpening(link).pilots:exhibitionPilots)
+      const frames=isAce(pilots[0])?await aceFrames(seed,config,brains[0]!):
+        crossing?crossingClip(bump==='wing'):exhibition(seed,config,link?duelOpening(link).pilots:exhibitionPilots)
+      if(cycle!==version)return
       state=clone(frames[frames.length-1])
       run={free:false,seed:state.seed,pilots,source,frames,from:0,crossing}
     }else if(tour){
@@ -1887,7 +1891,7 @@ if(blind){
   window.addEventListener('keydown',unlock)
   if(link.get('watch')==='duel'){
     const opening=duelOpening(link)
-    void start([...opening.pilots],false,opening.seed,undefined,undefined,link)
+    void start(visitingAce?[visitingAce,'ace']:[...opening.pilots],false,opening.seed,undefined,undefined,link)
   }
   else if(link.get('watch')==='compare')void start(['user','ace'],false,6,undefined,'compare',link)
   else if(sharedTour)void start(['user','rookie'],true,92,undefined,flightRoute(link.get('route')),link)
