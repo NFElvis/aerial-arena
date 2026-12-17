@@ -2,11 +2,19 @@
 
 原创的浏览器 3D 飞行对战游戏。可以用键鼠驾驶、试用标准手柄、观看电脑对决，也可以编写 JavaScript 飞行程序，在回放中接管战机。
 
-**0.32.4 · 王牌挑战** · 8 名王牌 · 5 架战机 · 6 张地图 · 3 档常规对手 · 单文件离线运行
+**0.32.5 · 裁判试赛** · 8 名王牌 · 5 架战机 · 6 张地图 · 3 档常规对手 · 单文件离线运行
 
 [新电脑启动](#install) · [开发交接](HANDOFF.md) · [下一位开发者从这里开始](HANDOFF.md#可直接交给新电脑上的-gpt)
 
-下面的试玩链接需要先启动本机服务。比赛按当前版本和开局编号重新演算。
+下面的试玩链接需要先启动本机服务。普通回放按当前版本和开局编号重新演算。裁判记录按当场操作和原模拟版本复核。
+
+[开一组换座试赛](http://127.0.0.1:4179/?hangar=referee) · [熔火环礁最后 21 秒](http://127.0.0.1:4179/?watch=ruling&at=132&view=pair) · [比赛规则与 45 分钟选手包](docs/COMPETITION.md) · [裁判和诱饵实测](docs/reports/referee-v325.md)
+
+在「AI 观战 → 裁判试赛」选择王牌、已保存的程序或导入 `.pilot.js`，按同一开局交换红蓝座次。常规时间 150 秒，机况差不超过 10 点且最后 30 秒双方均有武器命中造成损失，才会加时一次。点「核对判罚」查看依据，保存的 `.sortie.json` 可离线回看。另可用 [Windows 试赛入口](tools/试赛.cmd) 对一份提交进行五对手六图测试。
+
+[同一帧切换诱饵时机](http://127.0.0.1:4179/?watch=compare&decoys=standard&frame=75) · [叠羽的第二枚](http://127.0.0.1:4179/?watch=compare&decoys=twin&frame=101) · [碎云擦伤](http://127.0.0.1:4179/?watch=compare&decoys=nova&frame=80)
+
+**王牌挑战与真人练习**
 
 [打开王牌挑战](http://127.0.0.1:4179/?hangar=aces) · [玩法与操控](docs/PLAYING.md) · [八人战例与对比](docs/reports/aces-v32-4.md) · [王牌对位胜率图](docs/reports/aces-v32-4.svg) · [让自编程序参赛](BOT.md)
 
@@ -205,6 +213,9 @@ npm run dev
 
 | 入口 | 负责的内容 |
 | --- | --- |
+| [裁判](src/contest.ts) · [规则](src/contestRules.ts) · [观察](src/contestView.ts) · [指令](src/programAction.ts) | 入场、比赛时钟、分席执行、合法输入与判罚 |
+| [赛程](src/contestSeries.ts) · [记录](src/sortie.ts) · [试赛界面](src/contestPanel.ts) | 换座、补赛与计分、只读复现、选人和文件进出 |
+| [批量裁判](tools/referee.mjs) · [独立试赛](tools/qualify.mjs) · [陪练服务](tools/coach-server.mjs) | 无画面演算、赛后复核以及本机独立选手包 |
 | [src/challengers.ts](src/challengers.ts) · [飞行模板](examples/challenge/flight.template.js) · [赛程工具](tools/challenge-review.mjs) | 八名选手的整备、决策程序和换边评测 |
 | [src/aceBay.ts](src/aceBay.ts) · [src/aceMatch.ts](src/aceMatch.ts) · [src/aceReplay.ts](src/aceReplay.ts) · [src/acePaint.ts](src/acePaint.ts) | 名册、个人战绩、双程序回放、接管和机身标识 |
 | [src/main.ts](src/main.ts) · [index.html](index.html) · [样式](src/style.css) | 大厅、设置、开局、地址参数、对局时钟、暂停和接管 |

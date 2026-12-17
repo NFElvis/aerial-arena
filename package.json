@@ -1,6 +1,6 @@
 {
   "name": "aerial-arena",
-  "version": "0.32.4",
+  "version": "0.32.5",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,7 +9,11 @@
     "start": "node tools/serve.mjs",
     "check": "tsc --noEmit",
     "test": "node --experimental-strip-types --test --test-concurrency=4 tests/*.test.mjs",
-    "duel": "node --experimental-strip-types tools/duel.mjs"
+    "duel": "node --experimental-strip-types tools/duel.mjs",
+    "referee": "node tools/referee.mjs",
+    "qualify": "node tools/qualify.mjs",
+    "coach": "node tools/coach-server.mjs",
+    "pilot-kit": "node tools/make-pilot-kit.mjs"
   },
   "dependencies": {
     "@jitl/quickjs-singlefile-cjs-release-sync": "^0.32.0",

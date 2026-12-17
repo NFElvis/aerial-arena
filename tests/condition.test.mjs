@@ -5,6 +5,7 @@ import {applyWear,components,durability,remaining,statusLine,thrustFraction} fro
 import {flyTour} from '../src/tour.ts'
 import {FlightControls} from '../src/controls.ts'
 import {motorMix} from '../src/engineAudio.ts'
+import {jetIds} from '../src/fleet.ts'
 
 const config={physics:'realistic',blue:{jet:'falcon'}}
 const at=(trip,time)=>trip.frames[Math.round(time*HZ)].p[0]
@@ -63,6 +64,27 @@ test('动力失效后仍能飞行和保持油门，但加力不可用，发动�
   applyWear(s.p[0],{engine:durability.engine})
   assert.equal(s.p[0].surge,0)
   assert.ok(!steer(s,30,{boost:true,lever:1}).boosting)
+})
+test('五机动力舱耐久和可用推力分开显示，最后一点耐久损失也不会让推力反升',()=>{
+  for(const jet of jetIds){
+    const base=create(true,0,{...config,blue:{jet}})
+    let previous=Infinity
+    for(let points=0;points<=durability.engine;points++){
+      const s=clone(base),a=s.p[0]
+      a.throttle=1
+      applyWear(a,{engine:points})
+      const thrust=thrustFraction(a.engine)
+      assert.ok(thrust>=.3 && thrust<=1)
+      if(points===52)assert.equal(statusLine(a,'engine'),'动力舱耐久 10% · 可用推力 39%')
+      if(points===57)assert.equal(statusLine(a,'engine'),'动力舱耐久 2% · 可用推力 32%')
+      if(points===58)assert.equal(statusLine(a,'engine'),'动力舱耐久 0% · 应急推力 30%')
+      step(s,[{lever:1},{}])
+      assert.ok(a.speed<previous)
+      previous=a.speed
+      step(s,[{lever:1,boost:true},{}])
+      assert.equal(a.boosting,points<durability.engine)
+    }
+  }
 })
 test('尾翼受损削弱机身俯仰和偏航，结构受损增加阻力，保留动力与滚转',()=>{
   const good=trip('intact'),tail=trip('tailLoss'),body=trip('hullLoss')

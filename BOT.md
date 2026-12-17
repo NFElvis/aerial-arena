@@ -1,5 +1,14 @@
 # 苍穹竞技场 · 编写飞行程序
 
+## 0.32.5 参赛接口
+
+独立限时参赛者只领取[选手包说明](tools/pilot-kit/README.md)、`PROMPT.txt` 和 `arena.cjs`。本页下方包含现役程序与旧版示例，供开发与普通游玩使用。主办方见[赛制、运行与复核](docs/COMPETITION.md)。
+
+- 正式试赛要求完整 `.pilot.js` 文件，声明 `engine: 0.32.5`、`rules: arena-1v1-r1`。`first` 可指定整备中存在的首选导弹，例如 `first: swift`。正文与注释头合计最多 32768 个 JavaScript 字符单元。文件校验值包含原始字节中的换行和文件头。
+- `view.round` 只在裁判赛中提供。`phase` 为 `regular` 或 `extra`，`remaining` 以秒计，`close` 表示机况差不超过 10 点，`mine` 与 `theirs` 表示双方常规末段有效命中。加时继续原有实例和预算。看不到对方时按公开观察计算，`self.style` 等内部参数不提供。完整字段见 [contestView.ts](src/contestView.ts)。
+- 函数同步返回一个可序列化的操作对象。比赛会拒绝未知操作键和错误类型。`select` 与 `pointer` 允许留空或传 `null`。数值轴限在 −1 至 1。不开放辅助瞄准、编辑比赛状态或读取系统时钟的接口。随机数可用 `Math.random()`，每一席都有独立、可复验的序列。
+- 裁判对两席同一时刻的操作都检查后再推进。启动、单步、全场计算上限分别为 8、10、10800 次解释器轮询。主机超时会重赛。普通编辑器的预检和练习限制见文末。
+
 ## 0.32.4 和现役王牌交手
 
 打开[王牌挑战](http://127.0.0.1:4179/?hangar=aces)，选中一人，点「导出程序」就能拿到含身份和整备的 `.pilot.js` 文件。这个文件可以交给其他人阅读、修改、与自己的程序对打。参加比赛前请换成自己的 `id`、呼号和作者。游戏内「AI 对决」的程序 A 采用「我的战机」的装备，沿用网页编辑器已经保存的代码。普通观战和王牌挑战共用程序 A，进入名册不会改写草稿。
@@ -41,7 +50,7 @@ node tools/duel.mjs examples/aces/falcon.pilot.js ace:gull 2 --map=canyon
 node tools/duel.mjs examples/aces/falcon.pilot.js examples/aces/volt.pilot.js 2 --map=coast
 ```
 
-文件开头的 `@aerial-pilot` 注释块声明 `callsign`、`author`、`jet`、`gun`、`pack` 和 `engine`，另可填写 `id`。文件整备覆盖该席位的命令行默认值。普通脚本仍可参赛。身份由作者填写，`sha256` 标识原文件内容。`engine` 仅声明版本，不能自动切换规则。网页自定义席位仍需手动选择整备。
+文件开头的 `@aerial-pilot` 注释块声明 `callsign`、`author`、`jet`、`gun`、`pack` 和 `engine`，另可填写 `id`。文件整备覆盖该席位的命令行默认值。不带文件头的脚本仍可用于普通练习。身份由作者填写，`sha256` 标识原文件内容。`engine` 仅声明版本，不能自动切换规则。网页自定义席位仍需手动选择整备。
 
 比赛工具可用 [`compile(source, {competition})`](src/brain.ts) 单独启用脚本预算，查看[计数方法与试验值](docs/reports/brain-budget.md)。普通对局沿用现有时间限制。接管会重新创建程序。内置王牌会重新处理已发生的决策，其他自编程序的内部变量无法仅从飞机快照恢复。
 
@@ -98,7 +107,7 @@ node tools/duel.mjs examples/aces/falcon.pilot.js examples/aces/volt.pilot.js 2 
 | --- | --- |
 | `view.visible` 为 `true` | `view.target` 给出当下的相对方向和距离。`view.other` 包含本次可见的运动状态，`view.lastSeen` 是 `null` |
 | `view.visible` 为 `false` 且 `view.lastSeen` 有值 | `view.lastSeen` 包含上次看到的 `x,y,z,vx,vy,vz`，`age` 为之后经过的秒数。`target` 从本机当前位置指向那一个固定地点 |
-| 都看不到 | `view.lastSeen` 是 `null`。为兼容旧程序，`target` 暂时返回 `{right: 0, up: 0, range: 14000}`。这是无有效位置的占位值 |
+| 都看不到 | `view.lastSeen` 是 `null`。为兼容旧程序，`target` 暂时返回 `{right: 0, up: 0, range: 16400}`。这是无有效位置的占位值 |
 
 对手机型、所选配置和公开机况保留在 `other` 的 `map,jet,gun,missile,realistic,life,hitAge`。失去视野后，`x,y,z,vx,vy,vz,speed,yaw,pitch,bank,channel,rockets` 立即变为 `null`，最后记录最多保留 4 秒。代码应明确判断 `visible`，避免把空坐标当作零。自己的状态见 `self`。
 
@@ -268,7 +277,7 @@ node tools/duel.mjs examples/pilot.js examples/rival.js 4 --map=city --jet=wisp 
 
 所有以步数记录的计时，每步等于游戏内 1/60 秒。提示与动作按游戏规则结算，状态可能在两次程序调用之间发生变化。
 
-函数返回普通对象。所有字段可选，默认数值 0、布尔值 false。数值超出范围会被截到边界。返回值须可用 JSON 编码，不得返回异步任务或字符串。
+函数返回普通对象。所有字段可选。省略 `thrust` 对应中位输入，省略 `lowAssist` 默认允许低空辅助，省略 `pod` 保持原联动设置。数值超出范围会被截到边界。返回值须可用 JSON 编码，不得返回异步任务或字符串。
 
 | 输出 | 类型与含义 |
 | --- | --- |
@@ -283,10 +292,10 @@ node tools/duel.mjs examples/pilot.js examples/rival.js 4 --map=city --jet=wisp 
 | `manual`、`level` | 布尔值，启用专家操控或辅助回正 |
 | `lowAssist` | 可选布尔值，设为 `false` 可取消低空辅助。专家操控下停用，主动请求回正时仍会尝试避开地形 |
 
-## 运行限制
+## 普通练习的运行限制
 
 浏览器在独立的后台线程中运行 QuickJS（嵌入式 JavaScript 解释器）。仅支持同步 JavaScript。代码长度上限 32768 个字符，单次返回值最多 1024 个字符。解释器内存预算 8 MiB，栈预算 256 KiB，首次加载整份代码的时间预算约为 80 毫秒，每次调用 `pilot` 仍为约 14 毫秒。设备繁忙时可能提前或延后触发检查。检验使用一次开局输入，后续运行仍可能出现错误。
 
 保存仅写入当前浏览器。建议单独备份你的源文件。程序可以在同一局中用顶层变量保留状态，重开或接管会重置实例。若想重复对照，使用游戏时钟和确定的初始变量，避免依赖系统时间与随机数。
 
-批量对局与网页使用相同的游戏规则和脚本接口。命令行环境缺少网页端的独立线程兜底，建议只在本地运行可信的脚本。详见 [运行说明](./README.md#install)、[示例 A](examples/pilot.js)、[示例 B](examples/rival.js)。
+批量对局与网页使用相同的游戏规则和脚本接口。普通命令行练习缺少网页端的独立线程兜底，建议只在本地运行可信的脚本。详见 [运行说明](./README.md#install)、[示例 A](examples/pilot.js)、[示例 B](examples/rival.js)。
