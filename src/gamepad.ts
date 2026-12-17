@@ -13,9 +13,12 @@ function axis(value=0,dead=.08){
 }
 const trigger=(value=0)=>Number.isFinite(value)?Math.min(1,Math.max(0,value-.05)/.95):0
 
+export function pads(source:Navigator){
+  try{return source.getGamepads?.()??[]}
+  catch{return []}
+}
 export function standardPad(source:Navigator,index=-1){
-  try{return source.getGamepads?.().find(p=>p?.connected&&p.mapping==='standard'&&(index<0||index===p.index))}
-  catch{return undefined}
+  return pads(source).find(p=>p?.connected&&p.mapping==='standard'&&(index<0||index===p.index))
 }
 
 // Shift and full right trigger use the same spool threshold. Preserve the
@@ -72,7 +75,7 @@ export class FlightPad {
     const yaw=Number(held(5))-Number(held(4))
     const lt=trigger(buttons[6]?.value),rt=trigger(buttons[7]?.value)
     const power=rt-lt
-    const fire=held(0),missile=held(1),flare=held(10)&&held(11)
+    const fire=held(0),missile=held(1),flare=held(13)
     const cycleStore=held(15),swapPod=held(14)
     const active=!!(right||up||yaw||power||fire||missile||flare||cycleStore||swapPod)
     // A held button must not fire on connection, resume or replay takeover.

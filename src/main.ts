@@ -9,7 +9,8 @@ import {exampleFor} from './legacy.ts'
 import {FlightControls,followVisible} from './controls.ts'
 import {reviewBlend} from './chase.ts'
 import {inSight} from './sight.ts'
-import {FlightPad,standardPad} from './gamepad.ts'
+import {FlightPad,pads,standardPad} from './gamepad.ts'
+import {MenuPad,navigate} from './padMenu.ts'
 import {ReviewLook,replayAtTop} from './reviewLook.ts'
 import {cameras,endingChoices,linkedView} from './replayTools.ts'
 import {reviewMenu} from './reviewMenu.ts'
@@ -157,11 +158,13 @@ function showDeadZone(){write('deadValue',input('deadZone').value+'%')}
 input('deadZone').oninput=showDeadZone
 input('deadZone').onchange=()=>{showDeadZone();save('deadZone',input('deadZone').value)}
 showDeadZone()
+const layoutWarning='检测到手柄，但布局不是标准，可能无法使用。'
 function showPadStatus(){
   const available=!!standardPad(navigator)
   show('padOptions',prefersPad())
-  write('padStatus',prefersPad()?(available?'已连接。进入游戏前松开按键、扳机并回中。':'未检测到标准手柄，暂用键鼠。接好后按一下手柄按键，再继续飞行。'):
-    available?'可切换至已连接的标准手柄。':'')
+  const warning=pads(navigator).some(p=>p?.connected&&p.mapping!=='standard')?layoutWarning:''
+  write('padStatus',warning+(available?(prefersPad()?'进入游戏前松开按键、扳机并回中。':'手柄可操作菜单。驾驶请先选手柄模式。'):
+    prefersPad()?'暂用键鼠。接好标准手柄后按一下按键，再继续飞行。':''))
 }
 for(const mode of pilotModes)mode.onchange=()=>{
   if(!mode.checked)return
@@ -172,7 +175,11 @@ for(const mode of pilotModes)mode.onchange=()=>{
   controls.resetAim()
   showPadStatus()
 }
-window.addEventListener('gamepadconnected',showPadStatus)
+window.addEventListener('gamepadconnected',e=>{
+  showPadStatus()
+  if(e.gamepad.mapping!=='standard')say(layoutWarning,4500)
+  else if(!game&&!modal)say('A 确认 · B 返回 · LB / RB 切页'+(prefersPad()?'':' · 驾驶请在设置中选择手柄'),4500)
+})
 window.addEventListener('gamepaddisconnected',e=>{
   if(flightPad.index===e.gamepad.index){
     flightPad.clear()
@@ -517,7 +524,7 @@ function openMaps(source:string,query?:URLSearchParams){
 }
 let fittingSeat:Slot=0,fittingStores=false
 const prep=preparation(parking,{
-  labels:()=>labels,
+  labels:()=>prefersPad()&&standardPad(navigator)?{cycleStore:'→',swapPod:'←'}:labels,
   read:equipment.active,
   cancelExport:studio.cancelExport,
   finish(side,kit){
@@ -1448,6 +1455,26 @@ if(bench){
 // The simulation uses wall time in fixed increments. Painting follows display
 // callbacks normally. A visible tab with starved callbacks uses a timed update.
 let lastPaint=0,lastRefresh=0
+const menuPad=new MenuPad()
+let padScreen=''
+const clearPadFocus=()=>document.body.classList.remove('padFocus')
+window.addEventListener('pointerdown',clearPadFocus,true)
+window.addEventListener('keydown',e=>{if(e.isTrusted)clearPadFocus()},true)
+function pollMenu(now:number){
+  const pad=standardPad(navigator,flightPad.index)
+  const screen=!pad||loading||document.hidden||!document.hasFocus()?'':modal||
+    (!game?($('prep').hidden?'lobby':'prep'):picker.active?'reviewMenu':displayMenu.active?'layerMenu':
+      ending?'finale':watching()?'bar':'flight')
+  const key=menuPad.poll(pad,screen,now)
+  if(!screen){
+    if(padScreen)clearPadFocus()
+  }else if(key||screen!==padScreen&&document.body.classList.contains('padFocus')){
+    document.body.classList.add('padFocus')
+    if(screen==='bar')wakeControls()
+    navigate(screen,key)
+  }
+  padScreen=screen
+}
 function loop(){
   const now=performance.now()
   lastRefresh=now;refreshCount++
@@ -1456,6 +1483,7 @@ function loop(){
     refreshStart=now;refreshCount=0
   }
   requestAnimationFrame(loop)
+  pollMenu(now)
   advance(now,true)
 }
 function advance(time:number,paint:boolean){
@@ -1585,7 +1613,7 @@ function pausePilot(){
   if(driving())dialog('paused')
 }
 function pilotHint(){
-  if(padMode())return '按一下手柄按键后松开，摇杆与扳机回中  ·  Esc 暂停'
+  if(padMode())return '松开按键并回中 · → 换组 · ← 双岚 · ↓ 诱饵 · Start 暂停'
   if(prefersPad())return '未检测到手柄，暂用键鼠  ·  连接后暂停再继续'
   if(mouse.state==='unsupported')return '当前浏览器仅支持窗口内操控'
   if(mouse.state==='failed')return '窗口内可操控  ·  按 '+labels.lock+' 尝试锁定鼠标'

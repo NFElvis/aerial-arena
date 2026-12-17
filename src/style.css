@@ -179,3 +179,10 @@ code{font:13px var(--mono);color:#cedcff}
 #blindResult h4{margin:23px 0 8px;color:#8ecce9}
 #blindHistory{font-size:15px;line-height:1.8}
 #blindSave{font-size:12px;color:#a7bdd2;margin-bottom:0}
+
+/* A mouse click can suppress :focus-visible until a real key arrives. */
+body.padFocus :is(button,input,select,summary,a,[role=slider]):focus,
+body.padFocus label:has(input[type=radio]:focus){
+  outline:3px solid #8df5ff!important;outline-offset:-3px!important;
+  box-shadow:inset 0 0 0 5px #071c2b!important
+}
