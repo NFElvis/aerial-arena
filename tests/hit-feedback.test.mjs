@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {create,clone,step,sense} from '../src/core.ts'
+import {Vector3} from 'three'
+import {create,clone,step,sense,position,orientation} from '../src/core.ts'
 import {matchSetup} from '../src/catalog.ts'
 import {spawnPiece} from '../src/projectiles.ts'
 import {applyWear,damageEffect} from '../src/damage.ts'
@@ -18,13 +19,15 @@ function duel(physics='realistic'){
   return s
 }
 function atPart(s,part,points=2,gun=true){
-  const target=s.p[1],[x,y,z]=zones[part]
+  const target=s.p[1]
+  const {x,y,z}=new Vector3(...zones[part]).applyQuaternion(orientation(target)).add(position(target))
   spawnPiece(s,0,gun?-1:0)
-  Object.assign(s.projectiles.at(-1),{x:target.x+x,y:target.y+y,z:target.z+z,power:points})
+  Object.assign(s.projectiles.at(-1),{x,y,z,power:points})
 }
 function hit(s,part,points=2,gun=true){
   atPart(s,part,points,gun)
   step(s,[{},{}])
+  assert.equal(s.strikes[0].tick,s.tick)
   return describeHit(s.strikes[0])
 }
 function wait(s,n){

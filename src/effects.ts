@@ -1,8 +1,10 @@
 import * as T from 'three'
 import {guns,missiles,type Missile} from './catalog.ts'
-import {position,orientation,clamp,HZ,type Match} from './core.ts'
+import {position,orientation,clamp,HZ,type Match,type Plane} from './core.ts'
 import {gameProp,storeSize} from './airframe.ts'
-import {outlet} from './projectiles.ts'
+import type {Scar} from './impactResponse.ts'
+import {sectionAt,wings} from './planform.ts'
+import {outlet,type Contact} from './projectiles.ts'
 import {components,type Component} from './damage.ts'
 import {fragmentPosition,splitAt} from './wreckage.ts'
 import {breaks,pathPose,tornPosition,wingRelease,type FatePair,type FlightPath} from './aftermath.ts'
@@ -15,6 +17,23 @@ const vents:Record<Component,{at:[number,number,number],start:number,frames:numb
   tail:{at:[0,1.02,5.85],start:.32,frames:38},
   hull:{at:[0,1.13,.58],start:.37,frames:42},
   engine:{at:[0,.16,6.43],start:.12,frames:120}
+}
+
+// The nozzle anchors follow variants.ts. A damaged wing or fin vents at
+// the recorded breach, even on forward-swept and single-fin models.
+const outlets={falcon:[1.35,7.27],volt:[1.22,8.31],wisp:[0,6.38],orca:[1.21,7.38],raven:[1.31,7.01]}
+function emission(p:T.Vector3,site:Component,a:Plane,mark?:Scar){
+  if(site==='engine'){
+    const [x,z]=outlets[a.jet]
+    return p.set(Math.sign(mark?.x??0)*x,.09,z+.2)
+  }
+  if(mark)return p.set(mark.x,mark.y,mark.z)
+  if(site==='port'||site==='starboard'){
+    const x=wings[a.jet].at(-1)![0]*.64
+    const [,l,r,y]=sectionAt(a.jet,x)
+    return p.set(site==='port'?-x:x,y+.05,(l+r)*.5)
+  }
+  return p.set(...vents[site].at)
 }
 
 const rng=(n:number)=>{const x=Math.sin(n*162.757+1.74)*7441.392;return x-Math.floor(x)}
@@ -275,6 +294,64 @@ export class Effects {
       this.fog.add(p,9+dt*47,.26,.235,.19,.64-dt)
     }
   }
+  // Reconstruct a short fan of hot metal in the body's frame. The flash
+  // remains at the breach, while free fragments inherit velocity and slow
+  // in the slipstream. No state survives a camera cut or a reverse seek.
+  private strike(hit:Contact,victim:Plane,current:Plane,age:number,camera:T.Camera,px:number,m:T.Object3D){
+    const wing=hit.surface==='wing',tail=hit.part==='tail',motor=hit.part==='engine'
+    const heavy=hit.kind==='chaser',energy=clamp(Math.sqrt((hit.power??2)/34),.21,1.2)
+    const span=(heavy?.32:.16)*(motor?1.4:tail?1.14:1),u=age/span
+    if(u>=1)return
+    const anchor=new V(hit.x,hit.y,hit.z),q=orientation(victim)
+    const pixel=clamp(anchor.distanceTo(camera.position)/px,.015,1.85)
+    const scale=(heavy?1.7:1)*(.52+.63*energy),fade=(1-u)**1.6
+    const p=new V(),v=new V(),next=new V()
+    const color=new T.Color()
+    if(u<.58){
+      p.set(hit.lx!,hit.ly!,hit.lz!).applyQuaternion(orientation(current)).add(position(current))
+      const diameter=Math.max(3.45*scale,pixel*(heavy?17:8))
+      this.light.add(p,diameter*(1+.7*u),1,motor?.49:.78,wing?.68:.34,(1-u/.58)*2.32)
+      if(heavy)this.light.add(anchor,diameter*1.9,1,.31,.07,1.13*fade)
+    }
+    const count=Math.round((wing?10:tail?9:motor?12:7)*scale)
+    const drag=motor?6:wing?9:11
+    for(let j=0;j<count;j++){
+      const seed=hit.id+j*31,side=hit.side
+      const life=.48+.52*rng(seed+3)
+      if(u>life)continue
+      const strength=1-u/life
+      const spread=2*rng(seed)-1,lift=2*rng(seed+1)-1
+      const aft=8+23*rng(seed+2)
+      if(wing)v.set(side*(12+14*spread),lift*8,aft)
+      else if(tail)v.set(spread*12,12+lift*19,aft*.7)
+      else if(motor)v.set(spread*6,lift*5,aft*1.8)
+      else v.set(spread*17,lift*16+3,aft*.55)
+      v.multiplyScalar(scale).applyQuaternion(q)
+      const delay=.5+.9*rng(seed+7)
+      const fall=Math.exp(-age*drag*delay)
+      p.copy(anchor).addScaledVector(v,age)
+      next.set(victim.vx,victim.vy,victim.vz)
+      p.addScaledVector(next,(1-fall)/(drag*delay))
+      p.y-=age*age*13
+      next.multiplyScalar(fall-1).add(v);next.y-=age*26
+      const length=clamp(next.length()*.009,.19,1.84)*strength
+      if(this.embers.count<this.embers.instanceMatrix.count-12){
+        const width=Math.max(.021*scale,.58*pixel)*(.45+.55*strength)
+        m.position.copy(p);m.lookAt(next.normalize().add(p))
+        m.scale.set(width,width,length)
+        m.updateMatrix()
+        const index=this.embers.count++
+        this.embers.setMatrixAt(index,m.matrix)
+        color.setRGB(1,(wing?.84:motor?.37:.65)*strength,wing?.5*strength:.09)
+        this.embers.setColorAt(index,color.multiplyScalar(1.65*strength))
+      }
+      if(j%2===0)this.light.add(p,Math.max(.4*scale,pixel*2.15),1,wing?.78:.4,.14,1.37*strength)
+      if(j%3===0){
+        const grey=wing?.61:tail?.43:motor?.115:.23
+        this.fog.add(p,(.78+4.7*u)*scale,grey,grey,grey+.026,(wing?.25:.46)*fade)
+      }
+    }
+  }
   draw(s:Match,history:Match[],camera:T.PerspectiveCamera|T.OrthographicCamera,height:number,end:number,focus=0,rivalSince=0,paths?:FatePair){
     const {fog,light}=this
     const px=.5*height*camera.projectionMatrix.elements[5]
@@ -377,15 +454,15 @@ export class Effects {
       // Sample the same hit event on each replay frame. No debris is kept
       // after a seek, and a narrow miss never spawns a broken panel.
       if(!top&&k/HZ+end<.96)for(const hit of frame.contacts){
-        if(!hit.side||hit.splash)continue
+        if(!hit.side||hit.splash||hit.owner===focus&&frame.tick<rivalSince)continue
         const victim=frame.p[1-hit.owner],old=history[frame.tick-1]?.p[1-hit.owner]
         const part=hit.side<0?'port':'starboard'
-        const detached=hit.surface==='wing'&&victim[part]>=.6&&(old?.[part]??0)<.6
+        const detached=hit.surface==='wing'&&victim[part]>=.6&&!!old&&old[part]<.6
         const age=k/HZ+end,motion=(1-Math.exp(-age*3.6))/3.6
-        const count=hit.kind==='chaser'?7:detached?4:1,pose=orientation(victim)
+        const count=detached?6:hit.kind==='chaser'?(hit.part==='engine'?3:5):1,pose=orientation(victim)
         for(let j=0;j<count&&this.chips.count<56;j++){
           const seed=hit.id+j*63,large=detached&&!j
-          const radius=(large?1.28:.13+.25*rng(seed)) * Math.min(1,(.96-age)*4)
+          const radius=(large?.88:.084+.22*rng(seed)) * Math.min(1,(.96-age)*4)
           temp.set(hit.side*(5+16*rng(seed+1)),rng(seed+2)*21-6,3+9*rng(seed+3)).applyQuaternion(pose)
           transform.position.set(hit.x+(temp.x+victim.vx)*motion,hit.y+(temp.y+victim.vy)*motion-age*age*17,
             hit.z+(temp.z+victim.vz)*motion)
@@ -403,6 +480,11 @@ export class Effects {
         if(u>=1)continue
         p.set(hit.x,hit.y,hit.z)
         if(!k&&!heavy&&!end)trace(hit.owner,temp.set(hit.fromX,hit.fromY,hit.fromZ),p,hit.gun)
+        if(hit.owner===focus&&hit.side&&frame.tick<rivalSince)continue
+        if(!top&&!hit.splash&&hit.part&&hit.lx!==undefined){
+          this.strike(hit,frame.p[1-hit.owner],s.p[1-hit.owner],k/HZ+end,camera,px,transform)
+          continue
+        }
         if(hit.splash&&frame.p[hit.owner].pack){
           // Keep a graze visually distinct from both a miss and a full hit.
           // A second, fainter pulse rides the affected silhouette. Use the
@@ -508,20 +590,22 @@ export class Effects {
         const stride=budget>145?2:1
         const previous=new V()
         for(const site of components){
-          const {at,start,frames}=vents[site],exhaust=site==='engine'
+          const {start,frames}=vents[site],exhaust=site==='engine'
           if(a[site]<=start)continue
           const seed=site==='port'?17:site==='starboard'?41:73
           for(let j=0;j+end*HZ<frames;j+=stride){
             const b=j?history[s.tick-j]?.p[id]:path?.origin??a
             if(s.tick-j<since||!b||b[site]<=start)break
-            const intensity=(b[site]-start)/(1-start),f=(j+end*HZ)/frames
+            const intensity=Math.sqrt((b[site]-start)/(1-start)),f=(j+end*HZ)/frames
             const smoke=exhaust||site==='hull'
             const wind=rng(s.tick-j+seed)
-            p.set(...at).applyQuaternion(orientation(b)).add(position(b))
+            const mark=(j?history[s.tick-j]:s).strikes?.[id?0:1]?.sites[site]
+            emission(p,site,b,mark).applyQuaternion(orientation(b)).add(position(b))
             p.x+=f*(wind-.5)*(exhaust?14:5)
             p.y+=f*(exhaust?10:2)+(rng(s.tick-j+11)-.5)*f*3
-            const size=(exhaust?2.55+18*f:1.27+6*f)*(.9+.2*wind)
-            const opacity=(1-f)*intensity*(smoke?.32:.19)
+            const size=(exhaust?2.35+17*f:site==='hull'?1.8+8*f:1.16+5.3*f)*(.9+.2*wind)
+            const pulse=site==='tail'?.6+.4*Math.sin((s.tick-j)*.53):exhaust?.83+.17*Math.cos((s.tick-j)*.4):1
+            const opacity=(1-f)*intensity*(exhaust?.47:smoke?.29:.26)*pulse
             // At speed a frame can span several sprite widths. Fill only
             // the near part of that gap, reusing the existing sprite batch.
             const gap=j?previous.distanceTo(p):0
@@ -529,11 +613,28 @@ export class Effects {
             const count=top||j>17||dist>550?1:clamp(Math.ceil(gap/(.53*size)),1,8)
             for(let i=count-1;i>=0;i--){
               temp.copy(p).lerp(previous,i/count)
-              if(smoke)fog.add(temp,size,.135,.144,.16,opacity)
-              else fog.add(temp,size,.56,.62,.67,opacity)
+              if(exhaust)fog.add(temp,size,.087,.08,.078,opacity)
+              else if(smoke)fog.add(temp,size,.24,.25,.265,opacity)
+              else if(site==='tail')fog.add(temp,size,.52,.5,.47,opacity)
+              else fog.add(temp,size,.68,.72,.74,opacity)
             }
             previous.copy(p)
-            if(exhaust&&intensity>.82&&j+end*HZ<3)light.add(p,1.94,1,.33,.04,(1-(j+end*HZ)/3)*(.28+.23*wind))
+            if(exhaust&&b.engine>.27&&j+end*HZ<5){
+              // A short, uneven blow-through at the damaged nozzle. After
+              // the initial cough, only severe damage sustains a flame.
+              const age=mark?s.tick-mark.tick+end*HZ:Infinity
+              const flash=age>=0?clamp(1-age/37,0,1):0
+              const flicker=.52+.31*Math.sin((s.tick-j)*.43)+.17*Math.cos((s.tick-j)*.79)
+              const hot=clamp((b.engine-.27)/.35,0,1)*Math.max(flash,clamp((b.engine-.53)/.41,0,1))
+              const burn=hot*(1-(j+end*HZ)/5)*(.49+.81*flicker)
+              if(burn>0){
+                light.add(p,2.8+1.78*burn,1,.27+.15*wind,.034,burn*2)
+                if(j===0){
+                  temp.set(0,.03,1.05+1.37*flicker).applyQuaternion(orientation(b)).add(p)
+                  light.add(temp,2.2+wind,1,.43,.09,burn*1.6)
+                }
+              }
+            }
           }
         }
       }else if(!end&&!a.realistic&&(a.life<71||a.engine>.13||a.wing>.36||a.tail>.31)){

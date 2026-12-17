@@ -2,6 +2,12 @@
 
 [项目首页与安装](../README.md) · [开发交接](../HANDOFF.md) · [测试记录](reports/README.md)
 
+## 0.32.1 看懂受击
+
+[武器数据与选择](reports/armament-v32.md) · [左翼中弹](http://127.0.0.1:4179/?silent=1&watch=duel&blue=hunter&red=hunter&seed=456&map=coast&jet=falcon&gun=classic&pack=MMMMSSLB&missile=standard&red_gun=classic&red_pack=MMMMSSLB&red_missile=standard&view=chase&at=42.63&rate=0.25&clean=1) · [尾翼中弹](http://127.0.0.1:4179/?silent=1&watch=duel&blue=hunter&red=hunter&seed=446&map=fjord&jet=falcon&gun=classic&pack=MMMMSSLB&missile=standard&red_gun=classic&red_pack=MMMMSSLB&red_missile=standard&view=chase&at=70.23&rate=0.25&clean=1) · [动力舱中弹](http://127.0.0.1:4179/?silent=1&watch=duel&blue=hunter&red=hunter&seed=315&map=city&jet=falcon&gun=classic&pack=MMMMSSLB&missile=standard&red_gun=classic&red_pack=MMMMSSLB&red_missile=standard&view=chase&at=29.55&rate=0.25&clean=1)
+
+回放以四分之一速度静音播放，按 H 恢复界面。单侧机翼受重击会下沉，尾翼受重击时机头可能突然偏转，发动机喷口冒烟时留意推力。轻弹连中仍会累积部件损伤。自己驾驶时，持续拉起会让周边变暗，松杆后恢复。可在设置中关闭「过载视野」。
+
 ## 0.32.0 先看本机，再接管
 
 打开[双发试装](http://127.0.0.1:4179/?hangar=arms&pack=DDDDMSNB&missile=twin)，选「试战」。回放会从本方第一组离架前开始。想看自己驾驶的那一局，按 J 回看最近十秒，在视角菜单选「追弹」。没有在空中的弹体时会回到机侧。按 T 接管，当前的库存、挂载恢复和双发间隔都会保留。
@@ -16,10 +22,10 @@
 
 初次使用时会显示主武器的琥珀色预瞄提示，保留已有的开关选择。Q / E 微调机头，不代替滚转。持续推杆出现红视时，画面上方偏红，过载读数标出红视，松杆可恢复。受击保留瞬间的边缘闪光。打完最后一组后，真人战报提供末枚结算后的对手机况、后续命中数和回看入口。
 
-## 0.31.1 先看比赛，再从关键时刻自己飞
+## 从关键时刻接管
 
-- [打开天柱峰林的翻盘战报](http://127.0.0.1:4179/?watch=duel&report=1&map=pillars&jet=orca&red_jet=volt&blue=hunter&red=hunter&seed=10)。蓝线表示蓝方，红色虚线表示红方。曲线里的台阶对应实际机况变化。把鼠标放上去可读出时间与蓝红双方机况。点选时间，从那里继续观看。键盘选中曲线后，左右方向键逐秒移动，按住 Shift 逐帧，回车播放。
-- 选「红方最大劣势」会从事件前三秒播放。按 T 接管红方逐电。接管练习中按 Esc 打开暂停菜单，点「回看原局」。结束后对局报告只统计接管以后的部分，保留重飞和回看原局的入口。换机键仍是 Tab。控制键可以自行修改。
+- [打开熔火环礁的翻盘战报](http://127.0.0.1:4179/?watch=duel&report=1&map=caldera&jet=volt&red_jet=wisp&blue=hunter&red=hunter&seed=10)。蓝线表示蓝方，红色虚线表示红方。曲线里的台阶对应实际机况变化。把鼠标放上去可读出时间与蓝红双方机况。点选时间，从那里继续观看。键盘选中曲线后，左右方向键逐秒移动，按住 Shift 逐帧，回车播放。
+- 选「蓝方最大劣势」会从事件前三秒播放。按 T 接管蓝方逐电。接管练习中按 Esc 打开暂停菜单，点「回看原局」。结束后对局报告只统计接管以后的部分，保留重飞和回看原局的入口。换机键仍是 Tab。控制键可以自行修改。
 - [夜枭驾驶长航逐电，游隼驾驶双岚飞萤](http://127.0.0.1:4179/?watch=duel&map=fjord&jet=volt&red_jet=wisp&blue=ace&red=hunter&pack=MMSLFFBB&red_pack=PPMMSSSS&seed=42&view=pair&frame=720)。在观战中换机看两名飞行员的转向节奏。结算会显示均速、峰值、机况和切换次数。总爬升可悬停在速度上查看。
 - [逐电自由飞行](http://127.0.0.1:4179/?fly=free&map=coast&jet=volt&pack=MMSLFFBB)。空域半径由 7 公里调至 8.2 公里，高度上限由 3,650 米调至 4,400 米。开局与地标位置保持不变，地图外围的山岭仍会发生碰撞。
 

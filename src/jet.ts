@@ -2,6 +2,8 @@ import {Radiance,reflectionInputs,enamelLight,canopyLight} from './radiance.ts'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {type Plane,clamp} from './core.ts'
+import {components} from './damage.ts'
+import type {Scars} from './impactResponse.ts'
 import {condensation,tailBadges,wingRow,gunPods,storeSize} from './airframe.ts'
 import {missiles} from './catalog.ts'
 import {hasPod,cardFor,reserved} from './payload.ts'
@@ -90,6 +92,7 @@ export class Jet extends T.Group {
   readonly controls:ControlRig
   private wear=new T.Vector4(0,0,0,0)
   private shellDamage={value:0}
+  private breaches=components.map(()=>new T.Vector4(0,0,0,0))
   hotRing:T.MeshBasicMaterial
   hotCenter:T.MeshBasicMaterial
   readonly model:Airframe
@@ -161,6 +164,7 @@ export class Jet extends T.Group {
         shader.uniforms.wear={value:wear}
         shader.uniforms.shellDamage=this.shellDamage
         shader.uniforms.wearBounds={value:bounds}
+        shader.uniforms.breaches={value:this.breaches}
         shader.fragmentShader=wearInputs+shader.fragmentShader
           .replace('#include <color_fragment>','#include <color_fragment>\n'+surfaceWear)
           .replace('#include <roughnessmap_fragment>',
@@ -394,11 +398,29 @@ export class Jet extends T.Group {
     this.airframe.visible=near
     this.distant.visible=!near
   }
-  update(a:Plane,t:number,humidity=.65,light?:T.Color,sheetWeight=1){
+  update(a:Plane,t:number,humidity=.65,light?:T.Color,sheetWeight=1,sites?:Scars){
     this.position.set(a.x,a.y,a.z);this.rotation.set(a.pitch,a.yaw,a.bank+a.spin,'YXZ')
     this.wear.set(a.port,a.starboard,a.engine,a.tail)
     this.shellDamage.value=a.realistic?a.hull:a.engine
+    for(const [i,part] of components.entries()){
+      const mark=sites?.[part],v=this.breaches[i]
+      if(mark)v.set(mark.x,mark.y,mark.z,.23+.061*Math.sqrt(mark.power)+.36*a[part])
+      else v.w=0
+    }
     this.animate(a,t,humidity,a.speed,light,sheetWeight)
+    // A damaged nozzle coughs and loses pressure on the affected side.
+    // animate() resets all values first, even when jumping back in time.
+    if(a.realistic&&a.engine>.08){
+      const side=Math.sign(sites?.engine?.x??0)
+      const surge=.54+.28*Math.sin(29*t)+.18*Math.sin(47*t+1.7)
+      for(const [i,p] of this.plumes.entries()){
+        const near=!side||!p.position.x||Math.sign(p.position.x)===side
+        const fade=1-a.engine*(near?.43+.53*surge:.09)
+        p.material.uniforms.heat.value*=fade
+        p.scale.z*=fade
+        this.glows[i].material.opacity*=fade
+      }
+    }
   }
   animate(a:Pick<Plane,'gun'|'rockets'|'missile'|'lift'|'turn'|'load'|'throttle'|'surge'|'engine'|'stock'>&Deflection,t:number,humidity=.65,speed=220,light?:T.Color,sheetWeight=1){
     this.pods.visible=a.gun==='pod'||hasPod(a.stock)

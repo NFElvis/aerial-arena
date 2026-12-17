@@ -5,6 +5,7 @@ import {CHARGE_TICKS,NOVA_SPLASH,TWIN_BONUS,guns,missiles,type Arena,type Gun,ty
 import {ends,noses,sectionAt,tails,wings,fins,ravenForeplane} from './planform.ts'
 import {jetIds,type Airframe} from './fleet.ts'
 import {focusLevel} from './stores.ts'
+import type {Component} from './damage.ts'
 import {isSpecial,pointsByCard,grazePoints,activeCount} from './payload.ts'
 import {ground,obstacle} from './terrain.ts'
 import {socket,podMount} from './stage.ts'
@@ -19,6 +20,7 @@ export type Piece=Point & {
 export type Contact=Point & {
   id:number,owner:Slot,gun?:Gun,card?:Missile,beat?:number,kind:Piece['kind'],surface:Part|'ground'|'water'|'building',
   fromX:number,fromY:number,fromZ:number,side:number,splash?:boolean
+  part?:Component,power?:number,lx?:number,ly?:number,lz?:number
 }
 export const frameOf=(a:Plane)=>new Quaternion().setFromEuler(new Euler(a.pitch,a.yaw,a.bank+a.spin,'YXZ'))
 export const capturePose=(a:Plane)=>({x:a.x,y:a.y,z:a.z,inverse:frameOf(a).invert()})
@@ -87,7 +89,10 @@ export function sweepHull(from:Vector3,to:Vector3,before:Pose,after:Pose,model:A
   // Subdivide the existing body at the local point of contact. This does
   // not change the outer shape, time of contact or points awarded.
   const powerBay=hit==='body'&&p.z+d.z*time>ends[model]*.35
-  return {hit,time,side:hit&&p.x+d.x*time<0?-1:1,powerBay}
+  // Only a physical touch gets a local scar. Interpolate in the moving
+  // body's frame so a fast crossing never leaves a decal floating behind it.
+  if(hit)p.addScaledVector(d,time)
+  return {hit,time,side:hit&&p.x<0?-1:1,powerBay,lx:p.x,ly:p.y,lz:p.z}
 }
 function surfaceAt(p:Vector3,map:Arena):Contact['surface']|undefined{
   const h=ground(p.x,p.z,map)
@@ -255,9 +260,13 @@ export function advancePieces(s:Match,before:Pose[]){
     const scene=sweepScene(from,to,a.map,Math.min(1,hull?.time??1))
     const surface=scene?.surface??hull?.hit
     const touched=!!hull?.hit&&!scene
+    const points=splash?(a.pack?grazePoints:NOVA_SPLASH):item.power
+    const part:Component|undefined=!touched?undefined:hull!.hit==='wing'?(hull!.side<0?'port':'starboard'):
+      hull!.hit==='tail'?'tail':b.realistic&&!splash&&hull!.powerBay?'engine':'hull'
     if(surface){
       const pos=from.clone().lerp(to,scene?.time??hull!.time)
       s.contacts.push({id:item.id,owner:item.owner,...(item.gun?{gun:item.gun}:{}),...(item.card?{card:id,beat:item.beat}:{}),kind:item.kind,surface,splash:splash&&touched,side:touched?hull!.side:0,
+        ...(part&&b.life&&!b.crashed?{part,power:points,...(!splash?{lx:hull!.lx,ly:hull!.ly,lz:hull!.lz}:{})}:{}),
         x:pos.x,y:pos.y,z:pos.z,fromX:from.x,fromY:from.y,fromZ:from.z})
     }
     if(!surface&&item.remaining>0){
@@ -271,12 +280,8 @@ export function advancePieces(s:Match,before:Pose[]){
     }
     if(item.order!==undefined)finishChain(a,item.order,touched)
     if(item.gun==='laser'&&a.pack)a.focusHits=touched?Math.min(8,(a.focusHits??0)+1):0
-    if(touched){
-      const points=splash?(a.pack?grazePoints:NOVA_SPLASH):item.power
-      const part=hull!.hit!
-      const group=part==='wing'?(hull!.side<0?'port':'starboard'):
-        part==='body'&&b.realistic&&!splash&&hull!.powerBay?'engine':part
-      losses[j][group]+=points
+    if(part){
+      losses[j][part==='hull'?'body':part]+=points
       if(bolt){
         a.tagged=true;a.hits++;losses[j].gun+=points
         continue

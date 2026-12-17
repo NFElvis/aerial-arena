@@ -1431,7 +1431,11 @@ function draw(){
   hud.draw(rendered,view,focus,camera,names(),watching(),replay,clean,run.frames,autoFollow,input('fps').checked?fps:0,touch&&!watching(),controlLabel(),showCue(),tracking||input('flightPath').checked,
     handling,gesture,indicators,padMode(),tour?.comparison?.[s.tick])
   if(bench)stats.textContent='绘制 '+fps+' FPS · 屏幕回调 '+refreshRate+' Hz · 主线程 '+(performance.now()-startFrame).toFixed(1)+' ms · '+view.renderer.info.render.calls+' 调用 · '+view.renderer.info.render.triangles+' 面 · 3D '+Math.round(view.budget.scale*100)+'% · 游戏 '+(s.tick/HZ).toFixed(2)+' s · 空场 '+idleRate+' FPS'
-  if(!modal&&!paused&&!document.hidden&&input('audio').checked)sound.step(s,focus,camera===6&&!orbit,indicators,run.frames)
+  if(!modal&&!paused&&!document.hidden&&input('audio').checked){
+    // Contact, smoke and sound all wait for the same completed replay frame.
+    const audible=replay&&renderTick<s.tick?run.frames[s.tick-1]??s:s
+    sound.step(audible,focus,camera===6&&!orbit,indicators,run.frames)
+  }
 }
 const bench=!blind&&location.search.includes('bench=1')
 const fixedResolution=bench&&new URLSearchParams(location.search).get('fixed')==='1'
@@ -1491,6 +1495,7 @@ function advance(time:number,paint:boolean){
         const crosses=(time:number)=>before<time&&outro>=time
         if(ending.route&&crosses(ending.route.release)&&director(ending,outro,endCamera).film.cut==='shoulder')
           sound.finale('departure')
+        if(crosses(ending.pre))sound.finalImpact(state)
         if(crosses(ending.burst))sound.finale(ending.paths![ending.subject].kind)
         if(crosses(ending.hero)&&director(ending,outro,endCamera).film.cut==='hero')sound.finale('pass')
       }

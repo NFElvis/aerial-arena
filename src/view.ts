@@ -241,7 +241,7 @@ export class View{
         const showMist=this.condensation&&!this.map&&!end&&!lookBack
         const blend=cloud.prepare(unit,t,cam,this.weather,this.air.depth,this.quality,this.budget.scale,showMist,local)
         overlay=overlay||cloud.visible
-        jet.update(unit,t,local.humidity,this.mistColor,showMist?1-blend:0)
+        jet.update(unit,t,local.humidity,this.mistColor,showMist?1-blend:0,s.strikes?.[j?0:1]?.sites)
         const path=paths?.[j]
         if(unit.life<=0&&path&&(breaks(path.kind)&&end>=splitAt||path.kind==='wing'&&end>=wingRelease)){
           // Only the first actual breakup allocates a section index. Both

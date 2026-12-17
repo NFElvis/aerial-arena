@@ -8,6 +8,7 @@ export {effectRate,impactSample}
 const bodies={
   surge:[.86,75,372,.18,.088,.19],vent:[.48,243,949,.102,.028,.08],
   flex:[.39,149,377,.13,.025,.26],panel:[.34,174,813,.224,.004,.31],
+  shear:[.32,211,1314,.238,.0018,.17],fin:[.4,149,945,.222,.002,.18],
   motor:[.48,103,524,.242,.01,.24],shell:[.39,124,653,.224,.023,.25],
   shock:[1.46,68,336,.316,.005,.41],contact:[.14,294,1137,.111,.003,.24],
   latch:[.106,276,808,.078,.003,.165],rush:[.89,136,579,.181,.019,.084]
@@ -84,6 +85,14 @@ export function textureSample(kind:Texture,take:number){
     }else if(kind==='panel'){
       const rattle=bump(.034,.02)+.62*bump(.097,.031)+.26*bump(.158,.036)
       timbre=.8*body+transient+ring(x)*(.23*rattle+.15*Math.exp(-15*t))
+    }else if(kind==='shear'){
+      // A short tear in sheet metal, then two loose tabs striking the skin.
+      const peel=bump(.035,.032)+.54*bump(.085,.033)+.25*bump(.169,.048)
+      timbre=.69*body+transient+.51*air(x)*peel*(.5+ticks)+.21*ring(x)*peel
+    }else if(kind==='fin'){
+      // A thinner, uneven double knock followed by hinge chatter.
+      const flap=bump(.013,.011)+.82*bump(.074,.021)+.34*bump(.159,.032)+.18*bump(.246,.042)
+      timbre=body*.38+transient*.54+(creak(x)*.36+detail(x)*.78+frame(x)*.47)*flap
     }else if(kind==='motor'){
       const judder=.43+bump(.025,.019)+bump(.105,.038)+.81*bump(.206,.042)
       timbre=body*judder+transient*.59+wash

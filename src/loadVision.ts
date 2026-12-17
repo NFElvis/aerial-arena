@@ -28,12 +28,15 @@ export function drawLoadVision(g:CanvasRenderingContext2D,w:number,h:number,effe
     g.save();g.fillStyle=film;g.fillRect(0,0,w,h);g.restore()
     return
   }
-  const shade='2,7,14',alpha=.67*dark
+  // Dim the middle distance progressively. The central sight remains clear
+  // even under a sustained pull, with the same onset and recovery as before.
+  const shade='2,5,10',alpha=.8*dark
   g.save()
   g.translate(w/2,h/2);g.scale(w/2,h/2)
-  const edge=g.createRadialGradient(0,0,.54,0,0,1.27)
+  const edge=g.createRadialGradient(0,0,.48-.18*dark,0,0,1.14)
   edge.addColorStop(0,'rgba('+shade+',0)')
-  edge.addColorStop(.46,'rgba('+shade+','+alpha*.32+')')
+  edge.addColorStop(.36,'rgba('+shade+','+alpha*.23+')')
+  edge.addColorStop(.72,'rgba('+shade+','+alpha*.69+')')
   edge.addColorStop(1,'rgba('+shade+','+alpha+')')
   g.fillStyle=edge;g.fillRect(-1,-1,2,2)
   g.restore()
