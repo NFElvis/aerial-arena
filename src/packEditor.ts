@@ -1,5 +1,22 @@
 import {adjust,copies,describePack,glyph,isSpecial,occupied,packed,recipes,pointsByCard,rows,cardFor,slots,START_EMPTY,units,widthOf,wingOrder,wingName,reserved,maxGroups,grazePoints,type Module,type Special} from './payload.ts'
-import {missiles,type Kit} from './catalog.ts'
+import {guns,minimumRange,missiles,type Kit} from './catalog.ts'
+import {HZ} from './core.ts'
+
+export function packDetail(key:Module){
+  const part=rows.find(r=>r.key===key)!,card=cardFor(key),limit=maxGroups(key)
+  const cost=widthOf(key)+' 格'+(limit<slots?' / 上限 '+limit+' 组':'')
+  const feel=card==='twin'?'两拍各 '+pointsByCard.twin+' 点':
+    card==='nova'?'正中 '+pointsByCard.nova+' / 擦伤 '+grazePoints:
+    card?'单次 '+pointsByCard[card]+' 点':key==='P'?'每对 '+2*guns.pod.damage+' 点':''
+  let note:string=part.note
+  if(card){
+    const m=missiles[card],min=minimumRange(card)
+    const range=min?min+' 至 '+m.range+' 米':m.range+' 米内'
+    const lock=+(m.lock/HZ).toFixed(2)
+    note+=range+'，锁定需 '+lock+' 秒。'
+  }else if(key==='P')note+='射程 '+guns.pod.range+' 米。'
+  return {type:[part.tag,cost,feel].filter(Boolean).join(' · '),note}
+}
 
 export function packEditor(root:HTMLElement,read:()=>Kit,commit:(kit:Kit)=>void,labels:()=>{cycleStore:string,swapPod:string},mark:(key:Module,index:number)=>void){
   let selected:Module='M',pin=-1
@@ -98,14 +115,12 @@ export function packEditor(root:HTMLElement,read:()=>Kit,commit:(kit:Kit)=>void,
       info.setAttribute('aria-pressed',String(first===key))
     })
     const k=labels()
-    root.querySelector('.packTip')!.textContent=first?'首选 '+missiles[kit.missile].name+'　点名称更改，点翼位查看':'可保留空位，主武器始终可用'
+    root.querySelector('.packTip')!.textContent=first?'首选 '+missiles[kit.missile].name+'　点名称更改，点翼位查看':'可保留空位，主武器不占挂载槽'
     document.getElementById('prepTitle')!.textContent=part.name
-    const card=cardFor(part.key),width=widthOf(part.key),limit=maxGroups(part.key)
-    const cost=width+' 格'+(limit<8?'  /  最多 '+limit+' 组':'')
-    const feel=card==='twin'?'两拍各 '+pointsByCard.twin+' 点':card==='nova'?'正中 '+pointsByCard.nova+'  /  擦伤 '+grazePoints:card?'单次 '+pointsByCard[card]+' 点':''
-    document.getElementById('prepType')!.textContent=[part.tag,cost,feel].filter(Boolean).join('    ·    ')
-    document.getElementById('prepNote')!.textContent=part.note
-    document.getElementById('packShortcut')!.textContent=k.cycleStore+'  切换挂载'+(copies(s,'P')||part.key==='P'?'     /     '+k.swapPod+'  切换机炮吊舱':'')
+    const {type,note}=packDetail(part.key)
+    document.getElementById('prepType')!.textContent=type
+    document.getElementById('prepNote')!.textContent=note
+    document.getElementById('packShortcut')!.textContent=k.cycleStore+'  换组'+(copies(s,'P')||part.key==='P'?'   /   '+k.swapPod+'  双岚联动':'')
   }
   return {
     show,

@@ -55,8 +55,7 @@ export function stageText(s:Match,id:0|1){
     if(a.resultHits===2)return name+' · 双枚命中'
     return name+(a.salvoHits===2?' · 次枚命中':' · 首枚命中')
   }
-  if(a.resultHits)return ''
-  return name+(a.followUp?' · 可补发':' · 落空')
+  return ''
 }
 
 // The camera reads the outgoing hit of the viewed aircraft. One short

@@ -1,14 +1,15 @@
 # 苍穹竞技场 · 开发交接
 
-**2026-12-17 · 0.32.1 分区受击与黑视**　[仓库](https://github.com/NFElvis/aerial-arena) · [启动](README.md#install) · [本轮对照与限制](docs/reports/flight-v32-1.md) · [武器数据](docs/reports/armament-v32.md)
+**2026-12-17 · 0.32.3 五机试赛与武器明细**　[仓库](https://github.com/NFElvis/aerial-arena) · [启动](README.md#install) · [武器和高空追击](docs/reports/armament-v32-2.md) · [五机试赛与限制](docs/reports/cup-v32-3.md)
 
 ## 新电脑先看这里
 
-**当前交接版本为 0.32.1 合入版。** 从 [be7b26f](https://github.com/NFElvis/aerial-arena/commit/be7b26fd7826d2e694ff4d7f7193a2e7943ddcb9) 继续，#9、#10、#11、#12 均已进入 `main`。手柄说明已按实际按键校正。先核对 `git status -sb` 和 `git log -1 --oneline`，保留本机尚未提交的内容。
+**接手版本为 0.32.3。** 本轮从合入手柄等改动后的 `b694f80` 继续。先核对 `git status -sb` 和 `git log -1 --oneline`，保留尚未提交的新文件和修改。优先打开[试赛战例](docs/reports/cup-v32-3.md)，在天柱峰林 128 号开局对照双岚联动与关闭时的差别。上一版 0.32.2 的独立网页保存在原机 `versions/0.32.2/index.html`，标准启动页是 `dist/index.html`。
 
-- **这次改了什么**　单行提示只写战果和部位，例如「重创 · 机身」。左翼、右翼、尾翼、动力舱和机身各有受击表现，局部烧痕随模型移动。个人驾驶时，持续正过载使外围变暗，中央瞄准区和仪表仍可见。武器伤害、弹速、锁定和装填沿用 0.32.0。
+- **0.32.2**　高空改平、持续跟瞄和避碰。四种主武器有不同的有效窗口，重新分配挂载的占位收益。双岚默认跟主炮联动，按 4 切换。两仓有独立冷却、预瞄、声源和弹道。程序用 `pod` 请求开关，`gun` 一直是主武器。详见 [BOT.md](BOT.md)。
+- **0.32.3**　游隼和夜枭从实际局面选择挂载和开火节奏。赛后「机况走势」旁增加「武器明细」，核对双方有效伤害、近炸、接管前弹药和无法归属的合击。五机自由整备仍在测试，规则未冻结。
 - **什么会影响旧录像**　八格拟真局的重击改变真实姿态。接触当步记录位置，后续飞行根据转动速度继续，不改写鼠标指向。旧链接会重算交锋与赛果。要复现历史结果请使用对应提交、开局、程序和操控记录。
-- **验收基准**　Node.js 24。合入版共 624 项自动测试。原提交 `be7b26f` 的 588 项、网页大小和校验值只适用于当时构建。见[合并复测与校验值](docs/PLAYTESTS.md)、[受击实测](docs/reports/flight-v32-1.md)和[武器手册](docs/reports/armament-v32.md)。
+- **验证入口**　Node.js 24，0.32.3 共 656 项测试。`npm.cmd run check`、`npm.cmd test`、`npm.cmd run build` 以及[测试与复核命令](docs/PLAYTESTS.md)。`tools/armament-review.mjs` 对比换装，`tools/weapon-range.mjs` 检查武器机制，`tools/altitude-review.mjs` 对抗高空程序，`tools/cup-review.mjs` 检查五机组合和驾驶难度。
 
 [启动与更新](#接手后的前五分钟) · [从哪里改](#代码从哪里读起) · [已合入的改动](#已合入的改动) · [还没解决的事](#下一轮先看什么)
 
@@ -45,7 +46,7 @@ npm.cmd run build
 npm.cmd start
 ```
 
-1. 确认 Node.js 为 24 系列。浏览器标签标题应显示 0.32.1，自动测试共 624 项。终端出现 `AERIAL ARENA http://127.0.0.1:4179/` 后，保持它运行。打开[静音大厅](http://127.0.0.1:4179/?silent=1)并核对版本。玩家想直接试玩，可在 Windows 首次克隆后双击 [启动苍穹竞技场.cmd](启动苍穹竞技场.cmd)。
+1. 确认 Node.js 为 24 系列。浏览器标签标题应显示 0.32.3。终端出现 `AERIAL ARENA http://127.0.0.1:4179/` 后，保持它运行。打开[静音大厅](http://127.0.0.1:4179/?silent=1)并核对版本。玩家想直接试玩，可在 Windows 首次克隆后双击 [启动苍穹竞技场.cmd](启动苍穹竞技场.cmd)。
 2. 服务提供 `dist/index.html`。修改源码后在另一终端运行 `npm.cmd run build` 并刷新。双击启动器遇到已有构建会复用它，根目录的 `index.html` 只是模板。遇到连接被拒绝或 4179 已被占用，请看 [README 排错表](README.md#验证与排错)。
 3. 从[隼影自由飞行](http://127.0.0.1:4179/?silent=1&fly=free&jet=falcon)测微调、水平横拉、反打和斜下拖动。再打开[左翼失效](http://127.0.0.1:4179/?silent=1&tour=coast&route=leftWing&physics=realistic&frame=325)，检查局部烟迹并按 T 接管。在[双机观战](http://127.0.0.1:4179/?silent=1&watch=duel&physics=realistic&map=pillars&jet=falcon&red_jet=volt)里按 2 切换全局、Tab 换机、T 接管。
 4. 无需打开浏览器就能复查输入和程序对战。第一条应报告 `total: 1280`，第二条应完成两局并交换位置。修改飞行、控制或镜头后还要在真实浏览器复查。
@@ -59,7 +60,7 @@ npm.cmd run duel -- examples/pilot.js examples/rival.js 2 --map=pillars --physic
 
 以下链接供开发者在本机后台静音验收，发给玩家时移除 `silent=1`。开局链接会按当前代码重算。长期保存比赛时应另存输入和版本，单靠开局编号无法保证跨版本复现。
 
-| 打开场景 | 0.32.1 应看到的结果 |
+| 打开场景 | 历史验收点，旧局次以 0.32.1 为准 |
 | --- | --- |
 | [扫射造成重创](http://127.0.0.1:4179/?silent=1&watch=duel&blue=hunter&red=hunter&seed=310&map=coast&jet=falcon&gun=classic&pack=RRMSLLNB&missile=comet&red_gun=classic&red_pack=MMMMSSLB&red_missile=standard&view=chase&frame=922&rate=0.5) | 第 922 步只显示「重创 · 机身」，下方没有损失数值或第二行说明。切换到座舱，再缩小窗口核对仪表 |
 | [左翼中弹慢放](http://127.0.0.1:4179/?silent=1&watch=duel&blue=hunter&red=hunter&seed=456&map=coast&jet=falcon&gun=classic&pack=MMMMSSLB&missile=standard&red_gun=classic&red_pack=MMMMSSLB&red_missile=standard&view=chase&at=42.63&rate=0.25&clean=1) | 先看左翼火星、烟迹和下沉。按 H 恢复界面，倒回第 2585 步前，确认没有提前出现的破口或碎片。其余部位见[四段回放](docs/reports/flight-v32-1.md#关闭文字看受击) |
@@ -69,7 +70,7 @@ npm.cmd run duel -- examples/pilot.js examples/rival.js 2 --map=pillars --physic
 | [过载视野](http://127.0.0.1:4179/?silent=1&fly=free&map=coast&jet=falcon) | 打开设置中的「过载视野」，用追尾或座舱视角持续按 S 拉起，松杆后恢复。仅验证本人驾驶，观战、回放和盲飞不显示黑视 |
 | [键位设置](http://127.0.0.1:4179/?silent=1&settings=keys) | 「飞行操控」中仅有手动左右滚转。「观战与回放」保留上一帧和下一帧 |
 | [边界提醒演示](http://127.0.0.1:4179/?silent=1&tour=coast&route=boundary&physics=realistic&frame=457) | 第 457 帧前方约 3.13 公里、约 10 秒。继续播放依次核对预警、转向提示、越界与回场 |
-| [双岚整备](http://127.0.0.1:4179/?silent=1&hangar=arms&pack=PPMMSSSS) | 编辑后试飞不改已保存方案。确认后再开局核对数量。驾驶 Tab 换组、4 切换吊舱，观战 Tab 换机 |
+| [双岚整备](http://127.0.0.1:4179/?silent=1&hangar=arms&pack=PPMMSSSS) | 编辑后试飞不改已保存方案。确认后再开局核对数量。驾驶 Tab 换组、4 开关双岚联动，观战 Tab 换机 |
 
 ## 当前成果与限制
 
@@ -78,7 +79,7 @@ npm.cmd run duel -- examples/pilot.js examples/rival.js 2 --map=pillars --physic
 | 游戏目标 | 浏览器里直接飞、看两名程序飞行员对战、回放中按 T 接管。新手能上手，高手能靠练习拉开差距。先做好单场 1 对 1 |
 | 样机 | A-01 隼影作为参照，五机均有独立性能档案，已在统一的驾驶基础上区分速度、转向与滚转时机 |
 | 正常入口 | 自由飞行、开始对战、AI 观战、战机整备、选择地图。程序 A/B 在「AI 观战 → 自定义程序」。双机观战或回放才用 2 看全局 |
-| 最新实测 | [0.32.1 受击、声音与黑视](docs/reports/flight-v32-1.md) · [武器数据](docs/reports/armament-v32.md) · [验收和复跑](docs/PLAYTESTS.md) |
+| 最新实测 | [五机试赛](docs/reports/cup-v32-3.md) · [武器数据与驾驶](docs/reports/armament-v32-2.md) · [验收和复跑](docs/PLAYTESTS.md) |
 | 仍待验证 | 真人连续观看终场的节奏、穿云和近地镜头遮挡、实体手柄与前台持续锁鼠。重点复查满油门反打、低空辅助和真人接管 |
 | 尚未实装 | 联机、云存档、选择性加时、对局进行中的整翼脱落与后续飞行模拟。0.29.0 已能在终场显示单翼折断 |
 
@@ -107,8 +108,8 @@ npm.cmd run duel -- examples/pilot.js examples/rival.js 2 --map=pillars --physic
 
 以下为制作建议，尚未排入正式版本。优先根据玩家的新反馈决定方向。
 
-1. **优先查高空追击。** 默认隼影、均衡整备，游隼对「平流层居民」，六图十个开局换边共 120 局，106 局双方满机况到时。这 106 局都曾进入 800 米内。只在独立试验中把游隼主动压低机头的高度上界从 3,840 米提高到 4,320 米，无伤到时降到 9 局，但游隼有 66 负。主线保留原规则。下一轮把高空避战、同高度绕圈和持续交锋的长局分开评估。
-2. **再测武器与机体差异。** 优先看流光满转速的收益、星弦连续聚焦上限和碎云擦伤的价值。固定飞行员、机型与地图，每次只换一项并交换座次。真人试玩另记预瞄开关、命中手感与弹尽后的收尾率。旧结果见[0.32.0 对照](docs/reports/flight-v32.md)和[0.31.1 跨机对照](docs/reports/flight-v31-1.md)。
+1. **区分整备和驾驶。** 固定同一架飞机，分别用擅长该武器的自编程序、游戏飞行员和真人对照。把擅长近距跟瞄的打法与远距抢先手的打法互换装备。先查谁真正利用了自己的优势。
+2. **追查残余僵局和机型差异。** 重点看后半程导弹耗尽、只剩长空的近距离追逐、苍鲸的重载转向和夜枭驾驶隼影时的明显优势。保留霜脊峡湾 117 号和云岬群岛 1653 号难度对照作为一次触地和一次擦碰的检查入口。分开记录接触、击毁、满血到时和最后 30 秒无伤害。对比同开局换边，再换一批地图与程序复查。
 3. **补真人验收。** 关闭命中提示辨认受损侧，复查满油门反打、五点钟斜下指向、长时间锁鼠和受击后的可控性。声音只做过离线信号验证，真实耳机听辨、实体手柄与手机操控仍需另测。
 
 <a id="controls"></a>

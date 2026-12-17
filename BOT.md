@@ -1,5 +1,9 @@
 # 苍穹竞技场 · 编写飞行程序
 
+## 0.32.3 复核程序与武器
+
+用 `node tools/armament-review.mjs --table` 做同机换边对照。`--only=heavy,twin` 只测雷鸣与叠羽。`node tools/cup-review.mjs --suite=league` 运行五机八套整备的循环赛，`--suite=tiers` 比较同机同装的不同难度。两者都可加 `--holdout` 更换开局，加 `--out=.cache/sample.json` 保存结果，使用 Node.js 24。内置程序和自编程序的飞行、武器、损伤与视野规则相同。上述批量工具评测内置程序，自己的文件仍用文末的对战命令。
+
 ## 0.32.1 飞行员文件与比赛预算
 
 命令行可直接读取 [王牌](examples/aces/) 与 [策略样例](examples/probes/) 的 `*.pilot.js`。下面这条命令会在云岬群岛打两局，第二局交换出发位置。
@@ -40,7 +44,9 @@ node tools/duel.mjs examples/aces/falcon.pilot.js examples/aces/volt.pilot.js 2 
 
 `selected` 是当前编号，`queued` 是等待中的编号或 `null`。返回 `select` 选择组别，用完会跳过空组。正在进行的动作保留原编号，结束后切换。空组请求忽略。未指定则保留当前选择。
 
-`primary` 是原主武器，`gun` 是当前选中项，`pod` 表示是否携带双岚。返回 `pod: true` 选双岚，`pod: false` 回主武器，省略则保持。同一指令连续传入不会来回切换。`view.self.spareAmmo` 和 `spareReload` 是另一仓的余量和装填剩余帧数。`extraFlares` 和 `boostFactor` 分别是增加的储备次数和容量倍率。
+`primary` 和 `gun` 都是机头主武器。`pod` 表示安装双岚，`podLinked` 是当前联动状态。返回 `pod: true` 开启联动，`pod: false` 关闭，省略则保持。默认开启，`fire` 同时扣下两仓扳机，主炮过热或装填时翼炮仍能发射。不会中断已打出的三对。手动 `reload` 只装主炮，翼炮打空后独立自动装填。
+
+`view.self.spareAmmo` 和 `spareReload` 是双岚余弹与装填剩余步数，`podBurst` 为本轮还要打出的对数，`podCd` 为下次可发射的倒计时。`shots` 含两仓，减去 `podShots` 得主炮累计发射数。流光与星弦都有 `heat` 和 `overheat`，星弦还有 `focusHits`。`extraFlares` 和 `boostFactor` 分别为额外诱饵次数和加力容量倍率。详见[武器数据](docs/reports/armament-v32-2.md)。
 
 不允许程序直接写入库存、修改配置或突破上限。观察对象都是副本。检查视野后再读取对手状态。不可见时只保留对手开局的主武器和首选编号，不发送对手的八格库存。历史脚本可能没有八格字段。
 
@@ -150,7 +156,7 @@ node tools/duel.mjs examples/aces/falcon.pilot.js examples/aces/volt.pilot.js 2 
 | 字段 | 对应内容 |
 | --- | --- |
 | `view.map` | `coast` 云岬群岛、`canyon` 赤砂峡谷、`fjord` 霜脊峡湾、`city` 暮湾新城、`caldera` 熔火环礁、`pillars` 天柱峰林 |
-| `view.loadout.gun` | `classic` 猎隼、`stream` 流光、`heavy` 雷鸣、`laser` 星弦，临时选择双岚为 `pod` |
+| `view.loadout.gun` | `classic` 猎隼、`stream` 流光、`heavy` 雷鸣、`laser` 星弦。双岚的联动状态读 `view.loadout.podLinked` |
 | `view.loadout.missile` | `standard` 青隼、`swift` 雨燕、`horizon` 长空、`nova` 碎云、`twin` 叠羽、`comet` 岩鹰 |
 | `view.loadout.clip` | 当前弹仓容量 |
 | `view.loadout.rounds` | 一组完整动作包含的件数，叠羽为 2，岩鹰为 1 |

@@ -117,7 +117,7 @@ function sweepScene(from:Vector3,to:Vector3,map:Arena,stop:number){
 }
 
 // Relative game pacing per tick. A bolt never changes heading after creation.
-export const travel={classic:26,stream:24,burst:28,heavy:22,pod:26,laser:180}
+export const travel={classic:26,stream:26,burst:28,heavy:19,pod:26,laser:180}
 export const decoySpan=.25
 const chaseStyle={
   standard:[25.2,.0117],swift:[24,.014],twin:[23.7,.0113],
@@ -136,24 +136,45 @@ function ramp(t:number){
   const x=Math.min(1,Math.max(0,t))
   return x*x*(3-2*x)
 }
-export function outlet(a:Plane,lane=-1){
-  if(a.gun==='pod')return podMount(a.jet,lane).add(new V(0,0,-1.7)).applyQuaternion(frameOf(a)).add(point(a))
+const wingMuzzle=(a:Plane,lane:number)=>podMount(a.jet,lane).add(new V(0,0,-1.7))
+export function outlet(a:Plane,lane=-1,gun=a.gun){
+  if(gun==='pod')return wingMuzzle(a,lane).applyQuaternion(frameOf(a)).add(point(a))
   return new V(-1.13,.02,-3.1).applyQuaternion(frameOf(a)).add(point(a))
 }
-export function spawnPiece(s:Match,owner:Slot,lane:number,beat=1){
+export const podZero=430
+export function podDirection(a:Plane,lane:number){
+  const d=new V(0,0,-1)
+  if(a.pack)d.multiplyScalar(podZero).sub(wingMuzzle(a,lane)).normalize()
+  return d.applyQuaternion(frameOf(a))
+}
+// A fixed pattern in aircraft axes. Auxiliary rounds, frame rate, the
+// choice of seat and replay seeks must never change the next primary shot.
+function muzzleDirection(a:Plane,gun:Gun|undefined){
+  const d=new V(0,0,-1)
+  if(gun==='stream'&&a.pack){
+    const n=a.shots-(a.podShots??0)-1
+    const phi=n*2.3999632297
+    const radius=(.0021+.000022*a.heat)*Math.sqrt((n*7%17)/16)
+    d.set(radius*Math.cos(phi),radius*Math.sin(phi),-1).normalize()
+  }
+  return d.applyQuaternion(frameOf(a))
+}
+export function spawnPiece(s:Match,owner:Slot,lane:number,beat=1,gun=s.p[owner].gun){
   const a=s.p[owner],b=s.p[1-owner],bolt=lane<0
-  const p=bolt?outlet(a,lane):socket(a,lane)
-  const dir=new V(0,0,-1).applyQuaternion(frameOf(a))
+  const p=bolt?outlet(a,lane,gun):socket(a,lane)
+  const dir=bolt&&gun==='pod'?podDirection(a,lane):muzzleDirection(a,bolt?gun:undefined)
+  // 0 primary, 1..8 stores, 9..10 independent wing guns.
+  const event=bolt&&gun==='pod'?8-lane:lane+1
   const piece:Piece={
-    id:s.tick*32+owner*16+lane+1,owner,kind:bolt?'bolt':'chaser',lane,born:s.tick,
+    id:s.tick*32+owner*16+event,owner,kind:bolt?'bolt':'chaser',lane,born:s.tick,
     x:p.x,y:p.y,z:p.z,dx:dir.x,dy:dir.y,dz:dir.z,
-    power:bolt?(a.gun==='heavy'&&a.charge<CHARGE_TICKS?4:guns[a.gun].damage):0,
-    remaining:bolt?guns[a.gun].range:missiles[a.missile].flight,
-    pace:bolt?travel[a.gun]:a.speed/60+.69,lured:false,closest:50000,steered:false
+    power:bolt?(gun==='heavy'&&a.charge<CHARGE_TICKS?guns.heavy.base:guns[gun].damage):0,
+    remaining:bolt?guns[gun].range:missiles[a.missile].flight,
+    pace:bolt?travel[gun]:a.speed/60+.69,lured:false,closest:50000,steered:false
   }
   if(bolt&&a.pack){
-    piece.gun=a.gun
-    if(a.gun==='laser')piece.power=focusLevel(a)
+    piece.gun=gun
+    if(gun==='laser')piece.power=focusLevel(a)
   }
   if(!bolt){
     piece.card=a.missile
@@ -161,7 +182,7 @@ export function spawnPiece(s:Match,owner:Slot,lane:number,beat=1){
     const card=missiles[a.missile]
     piece.power=a.pack&&isSpecial(a.missile)?pointsByCard[a.missile]:card.damage/card.cost
   }
-  if(bolt&&a.gun==='burst'){
+  if(bolt&&gun==='burst'){
     piece.order=a.shots
     a.chainPending+='?'
   }
@@ -250,7 +271,7 @@ export function advancePieces(s:Match,before:Pose[]){
       const start=from.clone().sub(point(before[j]))
       const delta=to.clone().sub(point(b)).sub(start)
       const t=Math.max(0,-start.dot(delta)/Math.max(1e-9,delta.lengthSq()))
-      if(t<=1&&start.addScaledVector(delta,t).lengthSq()<=16**2){
+      if(t<=1&&start.addScaledVector(delta,t).lengthSq()<=(a.pack?22:16)**2){
         const center=point(before[j]).lerp(point(b),t)
         if(!sweepScene(from.clone().lerp(to,t),center,a.map,1)){
           splash=true;hull.time=t;hull.hit='body'
@@ -260,7 +281,11 @@ export function advancePieces(s:Match,before:Pose[]){
     const scene=sweepScene(from,to,a.map,Math.min(1,hull?.time??1))
     const surface=scene?.surface??hull?.hit
     const touched=!!hull?.hit&&!scene
-    const points=splash?(a.pack?grazePoints:NOVA_SPLASH):item.power
+    // The travelled length ends at the actual touch, not the end of the
+    // current tick. A laser cannot charge focus on distant targets.
+    const far=item.gun==='laser'&&touched&&guns.laser.range-item.remaining-
+      from.distanceTo(to)*(1-hull!.time)>guns.laser.focusRange
+    const points=splash?(a.pack?grazePoints:NOVA_SPLASH):far?guns.laser.damage:item.power
     const part:Component|undefined=!touched?undefined:hull!.hit==='wing'?(hull!.side<0?'port':'starboard'):
       hull!.hit==='tail'?'tail':b.realistic&&!splash&&hull!.powerBay?'engine':'hull'
     if(surface){
@@ -279,7 +304,7 @@ export function advancePieces(s:Match,before:Pose[]){
       continue
     }
     if(item.order!==undefined)finishChain(a,item.order,touched)
-    if(item.gun==='laser'&&a.pack)a.focusHits=touched?Math.min(8,(a.focusHits??0)+1):0
+    if(item.gun==='laser'&&a.pack)a.focusHits=touched&&!far?Math.min(6,(a.focusHits??0)+1):0
     if(part){
       losses[j][part==='hull'?'body':part]+=points
       if(bolt){
@@ -310,6 +335,9 @@ export function advancePieces(s:Match,before:Pose[]){
       a.resultCard=a.missile
       a.resultHits=a.waveHits
       a.followUp=a.missile==='swift'&&!a.waveHits&&!a.repeatShot&&!!a.stock&&activeCount(a.stock,'swift')>0
+      // A long miss cannot eat the entire recovery. Leave a visible
+      // response window even after waiting for the first shot to expire.
+      if(a.followUp)a.retryRest=36
     }
     if(a.waveHits)continue
     a.diverted=true;a.exitFrame=s.tick

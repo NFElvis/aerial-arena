@@ -2,6 +2,18 @@
 
 [项目首页与安装](../README.md) · [开发交接](../HANDOFF.md) · [测试记录](reports/README.md)
 
+## 0.32.3 选武器，看战果
+
+[从流光加双岚开始](http://127.0.0.1:4179/?hangar=arms&gun=stream&pack=PPMMSSSS)。点「试飞」，先短按开火，右下角两个弹仓都会减少。按 4 解除联动再试一次，只有流光减少。长按过热时，若双岚仍在联动，扳机可以继续打出翼炮。双岚两点在约 430 米交汇。
+
+想练跟瞄用猎隼，错过后换弹快。近处横穿可提前压流光，短扫后松手散热。雷鸣等蓄满再点射，星弦在 850 米内保持连续命中。更多距离和伤害见[武器手册](reports/armament-v32-2.md)。
+
+结算时点「机况走势」旁的「武器明细」，对照双方每件武器的发射数、命中数和实际伤害。最后只剩 5 点机况，命中也只记 5 点。看完切回「机况走势」，点选时间回看当时的机会。手机竖屏可向下滚动查看合计。
+
+[看双岚最后一发](http://127.0.0.1:4179/?watch=duel&blue=hunter&red=hunter&map=pillars&seed=128&gun=stream&pack=PPMMSSSS&missile=standard&jet=raven&red_gun=heavy&red_pack=RRMSLLNB&red_missile=comet&red_jet=falcon&at=49&view=chase) · [直接打开同一局的报告](http://127.0.0.1:4179/?watch=duel&blue=hunter&red=hunter&map=pillars&seed=128&gun=stream&pack=PPMMSSSS&missile=standard&jet=raven&red_gun=heavy&red_pack=RRMSLLNB&red_missile=comet&red_jet=falcon&report=1) · [其他试赛片段](reports/cup-v32-3.md)
+
+以下旧版本的片段、帧号和战果仅对应当时构建。在当前游戏里重放时会按新的飞行员和武器规则重算。
+
 ## 0.32.1 看懂受击
 
 [武器数据与选择](reports/armament-v32.md) · [左翼中弹](http://127.0.0.1:4179/?silent=1&watch=duel&blue=hunter&red=hunter&seed=456&map=coast&jet=falcon&gun=classic&pack=MMMMSSLB&missile=standard&red_gun=classic&red_pack=MMMMSSLB&red_missile=standard&view=chase&at=42.63&rate=0.25&clean=1) · [尾翼中弹](http://127.0.0.1:4179/?silent=1&watch=duel&blue=hunter&red=hunter&seed=446&map=fjord&jet=falcon&gun=classic&pack=MMMMSSLB&missile=standard&red_gun=classic&red_pack=MMMMSSLB&red_missile=standard&view=chase&at=70.23&rate=0.25&clean=1) · [动力舱中弹](http://127.0.0.1:4179/?silent=1&watch=duel&blue=hunter&red=hunter&seed=315&map=city&jet=falcon&gun=classic&pack=MMMMSSLB&missile=standard&red_gun=classic&red_pack=MMMMSSLB&red_missile=standard&view=chase&at=29.55&rate=0.25&clean=1)
@@ -34,7 +46,7 @@
 1. 打开[整备页](http://127.0.0.1:4179/?hangar=arms)，选择整套方案或「清空」。上方八个翼位标签对应八个位置，每一行的数字表示数量。
 2. 点 − 腾位置，点 ＋ 加入。按 ↑ ↓ 浏览，按 − 或 = 也能改数量。点击已有的名称可设为首选。双岚按一组计数，占两格。允许不占满。
 3. 「试飞」自己驾驶，「试战」先看电脑，再按 T 接管。按 Esc 可返回整备继续改。确认后才保存给当前一方。旧版整备和选图单独存放，键位、音乐、程序仍沿用原设置。
-4. 驾驶时 Tab 切换挂载，4 切换主武器与双岚，按键可以改。观战时 Tab 仍是换飞机。标准手柄按 X 或十字键右换组，十字键左切换双岚，触控有同名按键。空组会自动跳过。飞行中的动作结束后才切到下一组，切换不会补回消耗或清除冷却。
+4. 驾驶时 Tab 切换挂载，4 开关双岚联动，按键可以改。观战时 Tab 仍是换飞机。标准手柄按 X 或十字键右换组，十字键左开关双岚联动，触控有同名按键。空组会自动跳过。飞行中的动作结束后才切到下一组，切换不会补回消耗或清除冷却。
 
 [炮战预设](http://127.0.0.1:4179/?hangar=arms&pack=PPMMSSSS) · [试试星弦](http://127.0.0.1:4179/?hangar=arms&gun=laser) · [长航方案](http://127.0.0.1:4179/?hangar=arms&pack=MMSLFFBB) · [实测与取舍](reports/flight-v31.md)
 
@@ -473,7 +485,7 @@
 | 放大 / 辅助跟随 | 按住右键 / 按住 R。对手被地形、拟真天气中的厚云挡住或距离超过 8 公里时，R 和触屏跟随停止辅助转向 |
 | 目标视角 | 对战驾驶时按住 T，或长按当前手柄的 Y 约 0.22 秒。镜头转向可见的对手，飞机仍由你操纵。松开或视线被挡时返回原视角。键盘按键可改绑 |
 | 主武器 / 装填 | 按住左键 / B，打空自动装填 |
-| 切换挂载 / 切换双岚 | 驾驶时 Tab / 4 |
+| 切换挂载 / 开关双岚联动 | 驾驶时 Tab / 4 |
 | 导弹 / 诱饵 | 金色「已锁定」出现后按空格 / G |
 | 油门 / 加力 | 滚轮上下调节，每格 5 个百分点，停止滚动后保持。按住 Shift 临时推满后加力，松开恢复 |
 | 观察与接管 | 开启「点按保持目标视角」可腾出手同时操控俯仰和滚转。观战和回放时 T 用于接管。可在「键位映射」分别修改 |

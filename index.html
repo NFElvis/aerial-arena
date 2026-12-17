@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#061627">
-<title>苍穹竞技场 · 03 号机库 · 0.32.1</title>
+<title>苍穹竞技场 · 03 号机库 · 0.32.3</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23ff612d' d='M20 1 39 34 20 24 1 34Z'/%3E%3C/svg%3E">
 <style>/*STYLES*/</style>
 </head>
@@ -224,7 +224,7 @@
   <header><strong id="pickerTitle"></strong><button id="closePicker" aria-label="关闭选单"><svg viewBox="0 0 20 20"><path d="m5 5 10 10M5 15 15 5"/></svg></button></header>
   <div id="choices" role="menu" aria-labelledby="pickerTitle"></div>
 </aside>
-<div id="touch" hidden><div id="pad"><span></span></div><button id="tb">加速</button><button id="ta">跟随</button><button id="td">诱饵</button><button id="tm">导弹</button><button id="tf">主武器</button><button id="tgroup">换组</button><button id="tswap">吊舱</button></div>
+<div id="touch" hidden><div id="pad"><span></span></div><button id="tb">加速</button><button id="ta">跟随</button><button id="td">诱饵</button><button id="tm">导弹</button><button id="tf">主武器</button><button id="tgroup">换组</button><button id="tswap" aria-label="双岚联动开关">联动</button></div>
 </section>
 <div id="overlay" hidden>
 <div id="sortieArt" aria-hidden="true"></div>
@@ -337,7 +337,8 @@
 <p>受损时，看机况图上变色的部位。单侧机翼受损后急转更容易偏滚，尾翼受损会让抬头和偏航变慢。动力失效后还能用应急推力，无法加力。</p>
 <p>按 <b data-bind="camera"></b> 循环切换驾驶镜头。持续急转会掉速，过载读数变黄时适当放松操纵，或向上滚动滚轮补油。</p>
 <p>观战和回放时，点「视角」或按 <b data-bind="watchCamera"></b> 打开选单。「观察」可拖动画面环视、滚轮缩放、单击回正。「同框」可同时看两架飞机。按 <b data-bind="take"></b> 接管战机。</p>
-<p>每架战机有 8 个通用槽，可混装或留空。驾驶时按 <b data-bind="cycleStore"></b> 切换挂载，带双岚机炮吊舱时按 <b data-bind="swapPod"></b> 在吊舱和主武器间切换。观战时按 <b data-bind="focus"></b> 换机。</p>
+<p>每架战机有 8 个通用槽，可混装或留空。驾驶时按 <b data-bind="cycleStore"></b> 切换导弹组。观战时按 <b data-bind="focus"></b> 换机。</p>
+<p>装上双岚后，按 <b data-bind="fire"></b> 同时发射主武器和两翼机炮。双岚每轮打三对，独立装填，主武器过热或装填时仍可开火。按 <b data-bind="swapPod"></b> 关闭或恢复联动，已经开始的一轮会打完。</p>
 <p>琥珀色预瞄框只作提示，可在设置中关闭。击毁对手获胜，超时按剩余机况判定。自由飞行触地后会重新升空。</p>
 </details>
 <button class="orange wide done">知道了</button>
@@ -370,7 +371,7 @@
 </div>
 <p class="row"><span>低空辅助<small>接近地面时辅助拉起，键盘接管或专家操控时暂停。桥体和楼群需自行避让。</small></span><input type="checkbox" aria-label="低空辅助" id="lowAssist"></p>
 <p class="row"><span>航迹指示<small>浅蓝色带翼小圆圈指向实际飞行方向。转弯或失速时，观察它与机头标记的偏差。</small></span><input type="checkbox" aria-label="航迹指示" id="flightPath"></p>
-<p class="row"><span>主武器提前量预瞄框<small>射程内显示琥珀色方框，虚线连接敌机。双岚显示两个点。仅作提示，仍需手动对准。</small></span><input type="checkbox" aria-label="机炮提前量预瞄框" id="gunAssist"></p>
+<p class="row"><span>武器提前量预瞄<small>主武器看琥珀色方框中心，联动双岚看两个小点。各自进入射程后显示，仍需手动瞄准。</small></span><input type="checkbox" aria-label="武器提前量预瞄" id="gunAssist"></p>
 </div>
 <div id="pictureGroup" hidden>
 <button class="wide" id="full" title="全屏 (N)"><svg><use href="#expand"/></svg>切换全屏</button>
@@ -453,11 +454,11 @@
 <p><code>self.jet / other.jet</code> 双方机型<br><code>self.y / self.z</code> 高度与纵向坐标（米）<br><code>self.speed / self.vy</code> 速度与升降率（米/秒）<br><code>self.pitch</code> 俯仰角（弧度）<br><code>self.stall / self.sustained</code> 失速程度与持续过载<br><code>clearance / terrainAhead</code> 离地高度与前方地面高度<br><code>obstacleAhead</code> 前方障碍或 null<br><code>time</code> 已过秒数</p>
 <h4>返回操作</h4>
 <p><code>pointer</code> 可选的鼠标指向，包含 <code>right</code> 和 <code>up</code> 两个相对角度（弧度）。与手动轴分开使用。</p>
-<p><code>right / up / thrust / roll</code> 取 −1 到 1<br><code>boost / flaps / fire</code> 取 true 或 false<br><code>missile / flare / reload</code> 导弹、诱饵、装填<br><code>select</code> 选择 standard、swift、horizon、nova、twin 或 comet<br><code>pod</code> true 切换到双岚，false 返回主武器</p>
+<p><code>right / up / thrust / roll</code> 取 −1 到 1<br><code>boost / flaps / fire</code> 取 true 或 false<br><code>missile / flare / reload</code> 导弹、诱饵、装填主武器<br><code>select</code> 选择 standard、swift、horizon、nova、twin 或 comet<br><code>pod</code> true 开启双岚联动，false 关闭，省略则保持。装有双岚时默认开启，<code>fire</code> 同时控制两种武器。</p>
 <h4>当前装备</h4>
-<p><code>loadout.remaining</code> 各组余量<br><code>loadout.selected / queued</code> 当前组与待切换组<br><code>loadout.pod</code> 已装备双岚<br><code>self.spareAmmo / spareReload</code> 另一弹仓的余量与装填帧数</p>
+<p><code>loadout.remaining</code> 各组余量<br><code>loadout.selected / queued</code> 当前组与待切换组<br><code>loadout.pod</code> 机上装有双岚<br><code>self.podLinked</code> 双岚联动已开启<br><code>self.spareAmmo / spareReload</code> 双岚余弹和自动装填剩余帧数<br><code>self.podShots</code> 双岚发射数，已计入 <code>self.shots</code></p>
 <h4>对局状态</h4>
-<p><code>self.hitAge / other.hitAge</code> 距上次受损秒数<br><code>locked / incoming / inRange</code> 锁定、来袭、准星提示<br><code>linked / self.channel</code> 续引状态与剩余帧数<br><code>self.heat / self.charge</code> 热量与蓄能帧数<br><code>incomingRange</code> 最近来袭距离或 null</p>
+<p><code>self.hitAge / other.hitAge</code> 距上次受损秒数<br><code>locked / incoming / inRange</code> 锁定、来袭、准星提示<br><code>linked / self.channel</code> 续引状态与剩余帧数<br><code>self.heat / self.overheat</code> 热量与过热剩余帧数<br><code>self.charge</code> 雷鸣蓄能帧数<br><code>incomingRange</code> 最近来袭距离或 null</p>
 </aside></div>
 <div id="workActions">
 <div id="status" aria-live="polite"></div>
@@ -517,7 +518,7 @@
 <button class="wide orange" id="practice" hidden>重飞我的战机</button>
 <div class="flex choices"><button class="retry">同开局重试</button><button id="otherSeed">换个开局</button></div>
 <div class="flex choices"><button id="reviewEnd">回看终场</button><button class="replayBtn">观看回放</button><button id="original" hidden>回看原局</button><button class="quit">返回大厅</button></div></div>
-<section id="flightStory" aria-label="关键时刻" hidden></section></section>
+<section id="flightStory" aria-label="关键时刻与武器明细" hidden></section></section>
 <section id="error" hidden><h2>飞行中断</h2><p id="errorText"></p><button class="wide quit">返回大厅</button></section>
 </article>
 </div>

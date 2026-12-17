@@ -5,6 +5,7 @@ import {recordStrike,type Strikes} from './hitFeedback.ts'
 import {aeroRest,advanceFlight,trimStart,type AeroState} from './aero.ts'
 import {valleyPilot} from './valley.ts'
 import {fleetFlight,searchFlight,type PilotMemory} from './fleetPilot.ts'
+import {combatPilot} from './combatPilot.ts'
 import {cloneSight,observeRival,recordSight,type Sighting} from './sight.ts'
 import {Quaternion,Vector3,Euler} from 'three'
 import {racks} from './stage.ts'
@@ -16,7 +17,7 @@ import {nearPair,separate,type Collision} from './separation.ts'
 import {roof} from './regions.ts'
 import {kitCapacity} from './catalog.ts'
 import {playPrimary,continuePair,canBegin,beginGroup} from './armament.ts'
-import {heavyCount,hasPod,packReserve,packFlares,type Special} from './payload.ts'
+import {heavyCount,hasPod,packReserve,packFlares,pointsByCard,type Special} from './payload.ts'
 import {startStores,originalKit,storeView,setStores,rotateStores,type StoreState} from './stores.ts'
 import {arenas,channelWidth,minimumRange,rangeStatus,LINK_TICKS,CHARGE_TICKS,configure,guns,missiles,type Gun,type Missile,type Arena,type Setup,type Selection,type Kit} from './catalog.ts'
 export const HZ=60, STEP=1/HZ, BRAIN=6, LIMIT=HZ*150, EDGE=8200, CEILING=4400
@@ -142,18 +143,31 @@ export function bot(o:Observation,skill:Pilot):Action{
   const {self:a,time:t,target:r}=o
   const novice=skill==='rookie'
   const gesture=(a.style+.37*(kitCapacity(o.other)-o.other.rockets-1))%1
-  const dance=!novice&&o.incoming&&gesture<(skill==='ace'?(a.flares?.47:.68):.22)
+  const experienced=a.pack&&a.realistic&&(skill==='ace'||skill==='hunter')
+  const long=o.other.missile==='horizon'
+  // Reserve a last decoy for the merge unless the hit could be fatal.
+  // An extra decoy pod makes spending one on the opening practical.
+  const defend=experienced&&long&&a.flares>0&&!a.flareCD&&
+    (a.flares>2||a.life<=pointsByCard.horizon||skill==='ace'||a.rockets===0)
+  const dodge=skill==='ace'?(a.flares?.47:.68):.22
+  const dance=o.incoming&&(novice?!!a.pack&&a.realistic&&gesture<.43:!defend&&gesture<dodge)
   const flight=a.realistic&&(skill==='ace'||skill==='hunter'||skill==='rookie')
     ?fleetFlight(o,skill,dance,gesture):classicPilot(o,skill,dance,gesture)
   const lure=o.other.missile!=='relay'
-  const canFire=(!a.overheat||a.gun==='pod')&&(a.gun!=='heavy'||novice||a.charge>=CHARGE_TICKS)
+  if(experienced){
+    const flare=lure&&!dance&&o.incoming&&o.incomingRange!==null&&o.incomingRange<(skill==='ace'?620:long?790:960)&&
+      (skill==='ace'||defend||Math.cos(t*.91)>.4)
+    return {...flight,...combatPilot(o,skill),flare}
+  }
   const equipment=rotateStores(a,t,novice)
+  const pod=equipment.pod&&!a.spareReload&&r.range<guns.pod.range
+  const canFire=(!a.overheat||pod)&&(a.gun!=='heavy'||novice||a.charge>=CHARGE_TICKS||pod&&!!a.reload)
   if(novice)return {...flight,...equipment,
     fire:canFire&&Math.sin(t*1.83+.4)>.18&&r.range<920&&Math.abs(r.right)<.18&&Math.abs(r.up)<.18,
     missile:t>11&&a.rockets>kitCapacity(a)/2&&Math.sin(t*1.2)>.26,
     flare:lure&&o.incoming&&gesture>.83&&a.flares===MAX_DECOYS+packFlares(a.pack)}
   return {...flight,...equipment,
-    fire:canFire&&r.range<guns[a.gun].range+10&&Math.abs(r.right)<.123&&Math.abs(r.up)<.13,
+    fire:canFire&&(pod||r.range<guns[a.gun].range+10)&&Math.abs(r.right)<.123&&Math.abs(r.up)<.13,
     missile:skill==='ace'||(t>5&&Math.sin(t*1.53)>.12),
     flare:lure&&!dance&&o.incoming&&o.incomingRange!==null&&o.incomingRange<(skill==='ace'?860:1560)&&
       (skill==='ace'||Math.cos(t*.91)>.4)}
@@ -501,16 +515,19 @@ export const LOCK_TICKS=missiles.standard.lock, FLIGHT_TICKS=missiles.standard.f
 export const REARM=guns.classic.reload, RECYCLE=missiles.standard.cycle, DECOY_CD=HZ*6, LOCK_RANGE=missiles.standard.range
 function expire(a:Plane) {
   if(a.reload>0 && --a.reload===0)a.ammo=guns[a.gun].clip
-  if(a.spareReload&&--a.spareReload===0)a.spareAmmo=guns[a.gun==='pod'?a.initialGun!:'pod'].clip
+  if(a.spareReload&&--a.spareReload===0)a.spareAmmo=guns.pod.clip
+  if(a.podCd)a.podCd--
+  if(a.podFlash)a.podFlash--
   if(a.drain>0)a.drain--
   if(a.warming)a.warming--
   if(a.longRest)a.longRest--
   if(a.followUp&&a.recycle<=1)a.followUp=false
+  if(a.retryRest)a.retryRest--
   a.cd=Math.max(0,a.cd-1);a.flash=Math.max(0,a.flash-1)
   a.splashAge+=STEP
   a.touchAge+=STEP
   if(a.overheat)a.overheat--
-  a.heat=Math.max(0,a.heat-(a.overheat?1.55:.83))
+  if(a.heat)a.heat=Math.max(0,a.heat-(a.overheat?1.1:.68))
   a.charge=Math.min(CHARGE_TICKS,a.charge+1)
   a.recycle=Math.max(0,a.recycle-1);a.flareCD=Math.max(0,a.flareCD-1)
   a.hitAge+=STEP;a.evadeAge+=STEP;a.scoreAge+=STEP;a.flareAge+=STEP

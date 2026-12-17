@@ -27,7 +27,7 @@ test('八格可留空，双岚必须成对，储备各至多两舱，安装次�
   assert.equal(adjust('MMMMMMM-','P',1),'MMMMMMM-')
   assert.equal(adjust(custom,'P',-1),'MMSSSS--')
   for(const {pack} of plans)assert.equal(parsePack(pack),pack)
-  assert.deepEqual(specials.map(id=>pointsByCard[id]),[34,26,38,24,22,48])
+  assert.deepEqual(specials.map(id=>pointsByCard[id]),[34,24,38,32,24,56])
 })
 
 test('从空载穷举所有可达整备，任意加减要么合法可撤销，要么保持原状',()=>{
@@ -93,24 +93,26 @@ test('试飞红方只把草案复制到试飞席，取消不写入，保存不�
   assert.deepEqual(desk.active().blue,base.blue)
 })
 
-test('同一操作持续多个模拟步只切换一次，主武器与双岚各自计数和恢复，光迹保留原色',()=>{
+test('同一操作持续多个模拟步只切换一次，主炮装填期间双岚仍可点射，光迹保留原色',()=>{
   const s=create(true,2,mixed()),p=s.p[0]
-  same(s,{fire:true})
+  same(s,{fire:true,pod:false})
   const old=s.projectiles[0]
   assert.equal(old.gun,'laser')
   assert.equal(p.ammo,guns.laser.clip-1)
   same(s,{reload:true})
   same(s,{pod:true},BRAIN)
   assert.equal(old.gun,'laser')
-  assert.equal(p.gun,'pod')
-  assert.equal(p.ammo,guns.pod.clip)
-  assert.equal(p.spareAmmo,guns.laser.clip-1)
-  assert.equal(p.spareReload,guns.laser.reload-BRAIN)
+  assert.equal(p.gun,'laser')
+  assert.equal(p.podLinked,true)
+  assert.equal(p.spareAmmo,guns.pod.clip)
+  assert.equal(p.ammo,guns.laser.clip-1)
+  assert.equal(p.reload,guns.laser.reload-BRAIN)
   same(s,{fire:true,pod:true})
-  assert.equal(p.ammo,guns.pod.clip-2)
+  assert.equal(p.spareAmmo,guns.pod.clip-2)
   same(s,{pod:true},guns.laser.reload)
-  assert.equal(p.spareAmmo,guns.laser.clip)
+  assert.equal(p.ammo,guns.laser.clip)
   same(s,{pod:false},BRAIN)
+  assert.equal(p.podLinked,false)
   assert.equal(p.ammo,guns.laser.clip)
   assert.equal(p.spareAmmo,guns.pod.clip-6)
   assert.deepEqual(originalKit(p),mixed().blue)

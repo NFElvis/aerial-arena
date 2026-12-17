@@ -46,22 +46,28 @@ export function departureCues(a:Plane,take:number,inside:boolean){
   return cues
 }
 
-// When rendering skips several ticks a pilot may already have switched
-// banks. Read the recorded shot itself, including charge/focus at release.
-export function shotGroup(s:Match,id:Slot,prevTick:number,prevShots:number,inside:boolean,history?:Match[]){
+// Use two counters even without history. A wing-only discharge must not
+// start the rotor, nor change the sound of a simultaneous charged shot.
+export function shotGroup(s:Match,id:Slot,prevTick:number,prevShots:number,inside:boolean,history?:Match[],prevPod=history?.[prevTick]?.p[id].podShots??0){
   const a=s.p[id],elapsed=s.tick-prevTick
   if(prevTick<0||elapsed<=0||elapsed>=25||a.shots<=prevShots||a.respawned)return []
   const cues:Cue[]=[]
-  const collect=(frame:Match,previous:number,delta:number,offset:number)=>{
+  const collect=(frame:Match,previous:number,oldPod:number,delta:number,offset:number)=>{
     const p=frame.p[id],kind=p.gun
+    const pod=p.podShots??0
     const power=kind==='heavy'||kind==='laser'?
-      frame.projectiles.find(o=>o.owner===id&&o.kind==='bolt'&&o.born===frame.tick)?.power??guns[kind].damage:0
-    for(const hit of impactEvents(kind,previous,p.shots,delta)){
+      frame.projectiles.find(o=>o.owner===id&&o.kind==='bolt'&&o.gun!=='pod'&&o.born===frame.tick)?.power??guns[kind].damage:0
+    for(const hit of impactEvents(kind,previous-oldPod,p.shots-pod,delta)){
       hit.delay+=offset
       cues.push(...gunCues(kind,power,hit,inside))
     }
+    for(const hit of impactEvents('pod',oldPod,pod,delta)){
+      hit.delay+=offset
+      hit.level*=.78
+      cues.push(...gunCues('pod',0,hit,inside))
+    }
   }
-  if(!history||elapsed===1||!history[prevTick])collect(s,prevShots,elapsed,0)
+  if(!history||elapsed===1||!history[prevTick])collect(s,prevShots,prevPod,elapsed,0)
   else{
     // Don't replay a whole backlog after a slow frame.
     const fired:Match[]=[]
@@ -70,7 +76,10 @@ export function shotGroup(s:Match,id:Slot,prevTick:number,prevShots:number,insid
       if(!frame||!before||frame.tick!==i||before.tick!==i-1)break
       if(frame.p[id].shots>before.p[id].shots)fired.push(frame)
     }
-    for(const [j,frame] of fired.reverse().entries())collect(frame,history[frame.tick-1].p[id].shots,1,j*.014)
+    for(const [j,frame] of fired.reverse().entries()){
+      const p=history[frame.tick-1].p[id]
+      collect(frame,p.shots,p.podShots??0,1,j*.014)
+    }
   }
   return cues
 }

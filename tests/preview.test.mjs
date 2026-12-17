@@ -30,7 +30,7 @@ test('各主武器的绿框随横穿和升降方向移动，纵向飞行时回�
   for(const gun of gunIds)for(const side of [-1,1]){
     const s=pair(gun),[a,b]=s.p
     const laser=gun==='laser'
-    Object.assign(b,{x:-(laser?9:65)*side,yaw:-Math.PI/2*side})
+    Object.assign(b,{x:-(laser?9:gun==='heavy'?85:65)*side,yaw:-Math.PI/2*side})
     step(s,[{},{}])
     const keep=clone(s)
     for(const mode of [0,3,6]){
