@@ -1,4 +1,5 @@
 import type {Arena,Kit,Setup} from './catalog.ts'
+import {edition,rulesId} from './contestRules.ts'
 import {format,type PilotMeta} from './pilotFile.ts'
 import {packed} from './payload.ts'
 
@@ -64,6 +65,6 @@ export function challengeSetup(home:Setup,id:Challenger,map:Arena):Setup{
 }
 export function assemble(id:Challenger,body:string){
   const {callsign,jet,gun,pack}=crew[id]
-  return format({id:'arena.'+id,callsign,author:'Aerial Arena',jet,gun,pack,engine:'0.32.4'},
+  return format({id:'arena.'+id,callsign,author:'Aerial Arena',jet,gun,pack,engine:edition,rules:rulesId},
     "const role = '"+id+"'\n"+body.replaceAll('\r\n','\n'))
 }

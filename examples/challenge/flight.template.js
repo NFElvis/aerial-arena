@@ -30,7 +30,7 @@ function seek(v, flare) {
   } else if (v.edge < 1750 || t-seen > 6 && (seen > 0 || t > 11)) {
     // 失去目视后越过场心再回转。两机都在山后时不要在各自的谷里同向盘旋。
     const high = a.map==='pillars' || a.map==='fjord'
-    h = high ? 2420 + 230*a.style : 1420
+    h = high ? 2420 + 230*tempo : 1420
     const slow = a.speed<127
     const turn = v.edge<1750 || v.edge<6430 && !slow
     x = turn ? clip(home,-.53,.53) : 0
@@ -256,7 +256,10 @@ function approach(v, sight, closing, off, facing, floor) {
   return {x,y,speed,boost,flaps,stick}
 }
 
+// 普通对局沿用原有节奏。比赛只使用本席的随机序列，和双方出生点独立。
+let tempo
 function pilot(v) {
+  tempo ??= v.self.style ?? Math.random()
   const cmd=fly(v), a=v.self
   // 按住已经用尽的加力不会回充。正在使用时不打断，慢速重新点火前先留一段储备。
   if (cmd.boost && !a.boosting && a.boost<13 && a.speed<130) cmd.boost=false
@@ -326,10 +329,10 @@ function fly(v) {
   }
   const arc=Math.max(Math.abs(a.turnArc),Math.abs(v.observed.arc))
   const circling=arc>4.95 || v.closeTime>7 || quiet>24 && t>31
-  if (t>reset+14+(quiet>21?4.5:0) && quiet>6.9+4.3*a.style && d<1790 && (off>.68 || (quiet>16 && d<400 && v.closeTime>6)) && circling &&
+  if (t>reset+14+(quiet>21?4.5:0) && quiet>6.9+4.3*tempo && d<1790 && (off>.68 || (quiet>16 && d<400 && v.closeTime>6)) && circling &&
       v.edge>1550 && a.speed>84 && t>start+3.6) {
     reset=t
-    hold=(quiet>21?3.35:0)+(role==='post'?3.9:role==='bell'?3.45:role==='wick'?1.85:2.65)+a.style*.83
+    hold=(quiet>21?3.35:0)+(role==='post'?3.9:role==='bell'?3.45:role==='wick'?1.85:2.65)+tempo*.83
     rise=floor>780 && (quiet>19||a.y>Math.max(850,b.y+20))?-1:1
   }
   if (t<reset+hold && v.edge>990 && (off>.43 || d<415) && quiet>3 && d<(quiet>22?2420:1830)) {
@@ -363,7 +366,7 @@ function fly(v) {
   if (closing>8 && miss<66 && cpa>0 && (cpa<(steep?1.82:a.jet==='orca'||b.jet==='orca'?1.62:1.47) || d<128)) {
     if (t>split) {
       const future=dy+uy*cpa*.86
-      gap=(Math.abs(future)>1?future<0:a.style>.5)?1:-1
+      gap=(Math.abs(future)>1?future<0:tempo>.5)?1:-1
       bend=sign((dx+ux*cpa)*Math.cos(a.yaw)-(dz+uz*cpa)*Math.sin(a.yaw))
     }
     split=t+.35

@@ -1,5 +1,6 @@
 import {fleet,jetName} from './fleet.ts'
 import {handlingHint,lowSpeed} from './flight.ts'
+import {courtCaption} from './contestRules.ts'
 import {damageNotice,partName,statusLine} from './damage.ts'
 import {arenas,guns,missiles,channelWidth,LINK_TICKS} from './catalog.ts'
 import {closingTime,finalClock,hitCaption,rivalReadout,stageText} from './duelHud.ts'
@@ -99,7 +100,7 @@ export class Hud {
       return
     }
     if(view.map){
-      drawMap(g,s,history,view.map,id,names,replay,clock(s.free?s.tick:LIMIT-s.tick+59),fps,layers)
+      drawMap(g,s,history,view.map,id,names,replay,clock(s.free?s.tick:(s.court?.end??LIMIT)-s.tick+59),fps,layers)
       if(layers.hit&&!s.free)hitCaption(g,layout,s,id,{barHeight:this.barHeight})
       return
     }
@@ -120,9 +121,9 @@ export class Hud {
     const slow=lowSpeed(a)
     const tag=replay?'回放':watch?'观战':control||(a.manual?'专家操控':follow?'辅助跟随':s.free?'自由飞行':'对战')
     const pad=layout.pad
-    const elapsed=clock(s.free?s.tick:LIMIT-s.tick+59)
+    const elapsed=clock(s.free?s.tick:(s.court?.end??LIMIT)-s.tick+59)
     const leftSize=layout.compact?12:14*ui
-    const mode=handling?tag+' / '+(a.realistic?'拟真':'经典'):tag
+    const mode=s.court?(s.court.end>LIMIT?'加时':'试赛')+' / '+tag:handling?tag+' / '+(a.realistic?'拟真':'经典'):tag
     const ending=layers.match&&closingTime(s)
     if(layers.match&&!ending&&!this.blind)text(elapsed,pad,Y,layout.compact?18:23*ui,white,'left',true)
     if(layers.match&&(ending||this.blind))label(g,mode,pad,Y,leftSize,phosphor,'left',false,true,mid-55)
@@ -136,34 +137,35 @@ export class Hud {
     const detail=s.free?arenas[a.map].name+(tiny?'':'  /  '+(camera!==0?views[camera]:this.blind?'盲飞 · Esc 猜机型':jetName(a.jet))):
       (watch?names[id]+'  /  ':tiny?'':arenas[a.map].name+'  /  ')+views[camera]
     if(layers.match)label(g,tiny&&control?control:detail,pad,Y+row,leftSize-1,pale,'left',false,true,cap)
-    const detailRow=layers.match&&(!!comparison||handling&&!tiny)
+    // One vertical stack. In particular, pair view puts speed/height here too.
+    let infoLine=layers.match?2:0
+    const ruling=layers.match&&s.court?courtCaption(s):''
+    if(ruling)label(g,ruling,pad,Y+row*infoLine++,leftSize-1,amber,'left',false,true,cap)
     if(layers.match&&comparison){
-      const y=Y+row*2,u=layout.compact?1:ui
+      const y=Y+row*infoLine++,u=layout.compact?1:ui
       const width=Math.min(216*u,mid-pad-15)
       if(width>0){
         g.fillStyle='#071622b5';g.fillRect(pad,y-10*u,width,20*u)
         g.fillStyle='#98e1f4';g.fillRect(pad,y-10*u,2*u,20*u)
         label(g,comparison,pad+8*u,y,13*u,white,'left',false,false,Math.max(1,width-14*u))
       }
-    }else if(detailRow){
+    }else if(layers.match&&handling&&!tiny){
       const cue=t<1?'平飞':t<1.5?'鼠标向右':t<5?'反向左拉':t<7?'微调':t<11.5?'右翻滚':
         t<12.5?'拉起':t<16?'回正':t<17.5?'鼠标向右':'鼠标下压'
       const deg=Math.round(-a.bank*toDeg)
       const course=Math.round(Math.atan2(a.vx,-a.vz)*toDeg+360)%360
       const bank=deg===0?'平翼':Math.abs(deg)===180?'倒飞 180°':(deg>0?'右倾 ':'左倾 ')+Math.abs(deg)+'°'
-      text((gesture||cue)+'   /   '+bank+'   /   航迹 '+String(course).padStart(3,'0')+'°',pad,Y+row*2,13,blue,'left')
+      text((gesture||cue)+'   /   '+bank+'   /   航迹 '+String(course).padStart(3,'0')+'°',pad,Y+row*infoLine++,13,blue,'left')
     }
-    if(layers.match&&fps)text(fps+' FPS',pad,Y+row*(2+Number(detailRow)),12,blue,'left',true)
+    if(layers.match&&fps)text(fps+' FPS',pad,Y+row*infoLine++,12,blue,'left',true)
     const sight=camera===0||camera===3||camera===6
     if(layers.flight&&(!sight||seat&&view.glance)){
-      const n=layers.match?2+Number(detailRow)+Number(!!fps):0
       const flight=Math.round(a.speed*3.6)+' km/h   /   '+Math.round(a.y)+' m'
-      label(g,flight,pad,Y+row*n,leftSize,phosphor,'left',true,true,cap)
+      label(g,flight,pad,Y+row*infoLine++,leftSize,phosphor,'left',true,true,cap)
     }
     const outbound=layers.hit&&!s.free?stageText(s,id):''
     if(outbound&&!layout.dense){
-      const n=(layers.match?2+Number(detailRow)+Number(!!fps):0)+Number(layers.flight&&(!sight||seat&&view.glance))
-      const y=Y+row*n+6*ui
+      const y=Y+row*infoLine+6*ui
       const width=Math.min(cap,144*ui)
       const dim=!a.flight&&!a.salvo
       box(pad,y-10*ui,width,20*ui,'#071622ad')
@@ -186,7 +188,7 @@ export class Hud {
     const aimP=view.glance||!sight?{x:mid,y:h*.41,back:true}:view.project(position(a).addScaledVector(ahead(a),2000))
     const compass=seat?.glass||!layers.flight?layout.headingY:compassStrip(g,a,layout)
     const bar=this.upperBar
-    const clockTop=ending?finalClock(g,layout,ending,elapsed,Math.max(compass,Y+16*(layout.compact?.84:ui)),bar?.left):compass
+    const clockTop=ending?finalClock(g,layout,ending,elapsed,Math.max(compass,Y+16*(layout.compact?.84:ui)),bar?.left,(s.court?.end??LIMIT)>LIMIT):compass
     const top=bar&&bar.left<mid+101?Math.max(clockTop,bar.bottom):clockTop
     if((layers.flight||layers.aim)&&sight&&!(seat&&view.glance)){
       const x=aimP.x,y=aimP.y
@@ -413,9 +415,8 @@ export class Hud {
       // Narrow portraits also need to clear the replay controls above it.
       let yy=y
       if(layout.dense&&(y<h*.63||tiny&&seat&&!view.glance)){
-        const rows=2+Number(detailRow)+Number(!!fps)+Number(!sight||!!seat&&view.glance)
         const bar=this.upperBar
-        yy=Math.max(Y+row*rows+10,bar&&bar.left<pad+width?bar.bottom+22:0)
+        yy=Math.max(Y+row*infoLine+10,bar&&bar.left<pad+width?bar.bottom+22:0)
       }
       box(pad,yy-14,width,28,'#081323df')
       box(pad,yy-14,3,28,color)

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#061627">
-<title>苍穹竞技场 · 03 号机库 · 0.32.4</title>
+<title>苍穹竞技场 · 03 号机库 · 0.32.5</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23ff612d' d='M20 1 39 34 20 24 1 34Z'/%3E%3C/svg%3E">
 <style>/*STYLES*/</style>
 </head>
@@ -380,7 +380,7 @@
 <p>轻推鼠标可以微调机头，大幅横拉会先压翼再转弯。踩 <b data-bind="yawLeft"></b> / <b data-bind="yawRight"></b> 时机头先偏，实际航迹随后改变。浅蓝色小点和带翼圆圈都指向实际航迹，靠近机头时会与机头标记合并。</p>
 <p>按 <b data-bind="flaps"></b> 放下机动襟翼，再按收回。持续急转会更快掉速。速度超过 560 km/h 时逐渐限制展开，达到 820 km/h 时进入待放状态。</p>
 <p>对战时按住 <b data-bind="targetView"></b> 观察对手，按住 <b data-bind="follow"></b> 辅助转向。被地形遮挡时两者都会停止跟随。按住 <b data-bind="boost"></b> 临时推满油门，达到满油门后加力，松开回到预设档位。</p>
-<p>受损时，看机况图上变色的部位。单侧机翼受损后急转更容易偏滚，尾翼受损会让抬头和偏航变慢。动力失效后还能用应急推力，无法加力。</p>
+<p>受损时，看机况图上变色的部位。单侧机翼受损后急转更容易偏滚，尾翼受损会让抬头和偏航变慢。动力舱耐久反映部件损伤，可用推力表示同油门下还能发挥的普通推力比例。耐久归零时仅保留 30% 应急推力，无法加力。</p>
 <p>按 <b data-bind="camera"></b> 循环切换驾驶镜头。持续急转会掉速，过载读数变黄时适当放松操纵，或向上滚动滚轮补油。</p>
 <p>观战和回放时，点「视角」或按 <b data-bind="watchCamera"></b> 打开选单。「观察」可拖动画面环视、滚轮缩放、单击回正。「同框」可同时看两架飞机。按 <b data-bind="take"></b> 接管战机。</p>
 <p>每架战机有 8 个通用槽，可混装或留空。驾驶时按 <b data-bind="cycleStore"></b> 切换导弹组。观战时按 <b data-bind="focus"></b> 换机。</p>
@@ -482,7 +482,41 @@
     </div>
   </div>
   <footer class="missionFoot"><button id="editorBtn"><svg aria-hidden="true"><use href="#code"/></svg>自定义程序</button>
+    <button id="courtEntry"><svg aria-hidden="true"><use href="#jet"/></svg>裁判试赛</button>
     <button id="watchStart" class="orange" aria-label="开始观战">开始观战 <kbd>Enter</kbd><svg aria-hidden="true"><use href="#go"/></svg></button>
+  </footer>
+</section>
+<section class="mission" id="referee" hidden>
+  <header class="screenHead"><h2>裁判试赛</h2><span>R1 <i>／</i> 双局换座</span></header>
+  <div class="courtBody">
+    <div class="courtPilots">
+      <div class="courtMap"><label for="courtMap">交战空域</label><select id="courtMap"></select></div>
+      <div id="courtEntries"></div>
+      <small>导入 .pilot.js 后先核对装备。开始试赛才运行程序。</small>
+    </div>
+    <aside class="courtBoard" aria-label="比赛结果">
+      <header><h3 id="courtTitle">本场规则</h3><button id="courtExample">观看加时判例</button><button id="courtRules">查看规则</button></header>
+      <div id="courtInfo">
+        <div class="courtBanner"><span><b>150</b> 秒常规</span><span><b>10</b> 点近分线</span><span><b>+30</b> 秒加时</span></div>
+        <p>同一开局各飞一次蓝方与红方。胜 3 分，平 1 分，负 0 分。双方无损平局，各记 0 分。</p>
+        <p>到时机况差超过 10 点，领先方胜。差距较小时，看最后 30 秒的有效命中。</p>
+        <dl>
+          <dt>双方命中</dt><dd>保留飞行状态，加时一次。到点比剩余机况。</dd>
+          <dt>一方命中</dt><dd>按剩余机况判定，同值平局。</dd>
+          <dt>均未命中</dt><dd>平局。相撞、自损与落空不计有效命中。</dd>
+        </dl>
+        <small>程序违规判负，裁判故障重赛。录像记录实际操作，回看不会执行参赛程序。</small>
+      </div>
+      <div id="courtResults" hidden></div>
+    </aside>
+  </div>
+  <footer class="missionFoot">
+    <button id="courtOpen"><svg aria-hidden="true"><use href="#watch"/></svg>打开比赛记录</button>
+    <input type="file" id="courtFile" accept=".json,application/json" hidden>
+    <div id="courtNote" role="status"></div>
+    <button id="courtAgain" hidden>补赛</button>
+    <button class="orange" id="courtRun">开始试赛 <svg aria-hidden="true"><use href="#go"/></svg></button>
+    <button id="courtStop" hidden>取消试赛</button>
   </footer>
 </section>
 <section id="workshop" hidden>
@@ -538,6 +572,7 @@
       <button id="pauseOriginal" hidden><svg aria-hidden="true"><use href="#watch"/></svg>回看原局</button>
       <button id="pauseDare" hidden><svg aria-hidden="true"><use href="#jet"/></svg><span id="dareText"></span></button>
       <button id="pauseAces" hidden><svg aria-hidden="true"><use href="#arrow"/></svg>返回王牌挑战</button>
+      <button id="backCourt" hidden><svg aria-hidden="true"><use href="#arrow"/></svg>返回试赛</button>
       <button class="retry" id="restartMatch"><svg aria-hidden="true"><use href="#again"/></svg><span id="restartText">重新开始</span></button>
       <div class="divide"></div>
       <button id="photoBtn"><svg aria-hidden="true"><use href="#cameraGlyph"/></svg>拍摄当前画面</button>

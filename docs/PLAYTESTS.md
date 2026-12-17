@@ -1,5 +1,15 @@
 # 苍穹竞技场 · 实测与验收清单
 
+## 0.32.5 裁判试赛、原赛复核与动力读数
+
+[详细数据与复现](reports/referee-v325.md) · [主办方说明](COMPETITION.md)。以下直达链接用于开发者后台验收，给玩家时去掉 `silent=1`。
+
+1. [静音进入裁判试赛](http://127.0.0.1:4179/?silent=1&hangar=referee)。检查首选挂载。任意两名王牌换座，双方各飞一次蓝和红。有一方两胜时，A / B 总分应为 6 比 0 或 0 比 6。导入一个返回错误类型的测试文件，检查只有违规一席判负。主机中止和手动取消不应判负。
+2. [最后一步](http://127.0.0.1:4179/?silent=1&watch=ruling&frame=8999&view=pair)按 →。00:01 切换到加时 30 秒，左上角裁判说明与速度高度分行。按空格，原赛在 153.2 秒结束。返回试赛应能看到 19 / 26 到 0 / 26 的变化，展开详情核对两次命中。保存、重新打开同一份记录。原赛不提供 T 接管，普通代表战仍保留。
+3. [部分损伤](http://127.0.0.1:4179/?silent=1&watch=duel&blue=hunter&red=hunter&seed=315&map=city&jet=falcon&gun=classic&pack=MMMMSSLB&missile=standard&red_gun=classic&red_pack=MMMMSSLB&red_missile=standard&view=chase&frame=1860)暂停，右侧应有动力舱耐久 34%、可用推力 58%。[完全损坏](http://127.0.0.1:4179/?silent=1&tour=coast&route=powerLoss&physics=realistic&frame=220)应显示耐久 0%、应急推力 30%，油门仍是 100%。
+4. `node --test tests/contest*.test.mjs tests/sortie.test.mjs tests/referee-files.test.mjs tests/decoy-review.test.mjs`。验证观察字段、开局、计算限额、双方犯规、主机重赛、真实原局、篡改拒绝、60 局试赛和诱饵时机。
+5. 本机通过类型检查、718 项自动测试和单文件构建。已在浏览器核对网页加时逐帧、回放导出再导入、两种动力损伤、选手文件导入、违规换座、取消再开和命令行重判。打开[青隼对照](http://127.0.0.1:4179/?silent=1&watch=compare&decoys=standard&frame=75)切换五个时间，目标机况顺序应为 66%、66%、100%、100%、66%。实机手柄、移动设备及不同浏览器内核的精度边界另验。旧版规则推演见[边界与反例](#clock)。
+
 ## 0.32.4 王牌挑战
 
 [八人战例、比赛统计、复现命令](reports/aces-v32-4.md)。本机开发检查打开[静音名册](http://127.0.0.1:4179/?silent=1&hangar=aces&pilot=gull)。正式试玩和分享不加 `silent=1`。
@@ -171,6 +181,8 @@
 
 <a id="clock"></a>
 ## 裁判试案的边界与反例
+
+下表为早期试案。0.32.5 裁判赛已实现这些边界，并对双方全程无损的平局给出各 0 分。普通对局保持原判定。
 
 参考[标准一对一试案](PLAN.md#rules)。常规 150 秒，差距上限 10 个百分点，观察期 30 秒，最多一次 30 秒加时。以剩余机况为准。先完整结算到点那一步，再检查是否出局、分差和双方贡献。试算窗口为比赛时间 **大于 120 秒且不超过 150 秒**，不计暂停或观战播放速度。
 

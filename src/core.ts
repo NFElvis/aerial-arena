@@ -20,7 +20,9 @@ import {playPrimary,continuePair,canBegin,beginGroup} from './armament.ts'
 import {heavyCount,hasPod,packReserve,packFlares,pointsByCard,type Special} from './payload.ts'
 import {startStores,originalKit,storeView,setStores,rotateStores,type StoreState} from './stores.ts'
 import {arenas,channelWidth,minimumRange,rangeStatus,LINK_TICKS,CHARGE_TICKS,configure,guns,missiles,type Gun,type Missile,type Arena,type Setup,type Selection,type Kit} from './catalog.ts'
-export const HZ=60, STEP=1/HZ, BRAIN=6, LIMIT=HZ*150, EDGE=8200, CEILING=4400
+import {HZ,BRAIN,LIMIT,clockView,judgeStep,type Court} from './contestRules.ts'
+export {HZ,LIMIT,BRAIN} from './contestRules.ts'
+export const STEP=1/HZ, EDGE=8200, CEILING=4400
 export const clamp=(v:number,min=-1,max=1)=>Math.max(min,Math.min(max,v))
 export const angle=(v:number)=>Math.atan2(Math.sin(v),Math.cos(v))
 export const toDeg=180/Math.PI
@@ -40,7 +42,7 @@ export type Plane=Mount&AeroState&PilotMemory&StoreState&{
   engine:number,wing:number,port:number,starboard:number,tail:number,hull:number,hitPart:Component,impact:number,tagged:boolean,scoreAge:number,evadeAge:number,scoreKind:number,
   vx:number,vy:number,vz:number,zoom:number,throttle:number,lookX:number,lookY:number,mouseAim:boolean, surge:number
 }
-export type Match={tick:number,projectiles:Piece[],contacts:Contact[],strikes?:Strikes,collision?:Collision,p:[Plane,Plane],sight:Sighting|null,clarity:number,free:boolean,seed:number,winner:Slot|2|null,reason:string}
+export type Match={tick:number,court?:Court,projectiles:Piece[],contacts:Contact[],strikes?:Strikes,collision?:Collision,p:[Plane,Plane],sight:Sighting|null,clarity:number,free:boolean,seed:number,winner:Slot|2|null,reason:string}
 export type Action=PilotMemory&{right?:number,up?:number,thrust?:number,lever?:number,savedLever?:number,boost?:boolean,fire?:boolean,
   roll?:number,manual?:boolean,level?:boolean,missile?:boolean,flare?:boolean,reload?:boolean,
   lowAssist?:boolean,gunAssist?:boolean,cursorX?:number,cursorY?:number,cursorLimit?:number,skyTarget?:boolean,
@@ -119,7 +121,7 @@ export function sense(s:Match,i:Slot) {
       }
     }
   }
-  return {map:a.map,loadout:{jet:a.jet,gun:a.gun,missile:a.missile,clip:gun.clip,rounds:m.cost,capacity:kitCapacity(a),minRange:minimumRange(a.missile),maxRange:m.range,...storeView(a)},
+  return {...(s.court?{round:clockView(s,i)}:{}),map:a.map,loadout:{jet:a.jet,gun:a.gun,missile:a.missile,clip:gun.clip,rounds:m.cost,capacity:kitCapacity(a),minRange:minimumRange(a.missile),maxRange:m.range,...storeView(a)},
     linked:a.missile==='relay'&&a.flight>0&&a.channel>0,
     time:s.tick/HZ,incoming:!s.free&&!b.diverted&&b.flight>0,locked:rival.visible&&a.lock>=m.lock,
     incomingRange:b.nearest<0?null:b.nearest,evasion:0,inRange:rival.visible&&inZone(a,b),self:{...a},...rival,target:rel,
@@ -640,10 +642,11 @@ export function step(s:Match,inputs:[Action,Action]){
   fire(s,1,inputs[1])
   damage(s,1,losses[0]);damage(s,0,losses[1])
   finishBreak(s)
-  if(a.life<=0||b.life<=0||s.tick>=LIMIT){
+  if(a.life<=0||b.life<=0||!s.court&&s.tick>=LIMIT){
     s.winner=a.life===b.life?2:a.life>b.life?0:1
     const lost=a.crashed?a:b.crashed?b:null
     const hit=lost&&obstacle(lost.x,lost.y,lost.z,lost.map)
     s.reason=collisionEnd?'空中相撞':lost?(hit?'撞上'+hit:lost.map==='pillars'&&lost.y>12?'撞上石峰':'触地坠毁'):a.life*b.life===0?'战机被击毁':'时间结束'
   }
+  if(s.court)judgeStep(s)
 }
