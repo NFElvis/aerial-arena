@@ -1,5 +1,9 @@
 import type {Action} from './core.ts'
 
+// The launch notice, HUD and mapping page describe the same stick clicks.
+export const padFlareChord='同按 L3 + R3'
+export const padLaunchHint='松开按键并回中 · X 换组 · ← 双岚 · '+padFlareChord+' 释放诱饵 · Start 暂停'
+
 // Standard browser mapping only. Unknown controllers keep their own layout.
 export type PadInput={
   right:number,up:number,yaw:number,power:number,

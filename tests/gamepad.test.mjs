@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {FlightPad} from '../src/gamepad.ts'
+import {FlightPad,padFlareChord,padLaunchHint} from '../src/gamepad.ts'
 import {FlightControls} from '../src/controls.ts'
 import {create,step,toDeg} from '../src/core.ts'
 
@@ -56,6 +56,26 @@ test('标准手柄忽略漂移和不支持的布局，前推俯冲，反转选�
   assert.equal(read(),undefined)
   assert.equal(reader.poll({},false),undefined)
   assert.equal(reader.poll({getGamepads(){throw new Error('blocked')}},false),undefined)
+})
+
+test('起飞提示与诱饵输入一致，十字键下或单独按一个摇杆无效，同时按下只触发一次',()=>{
+  assert.equal(padFlareChord,'同按 L3 + R3')
+  assert.ok(padLaunchHint.includes(padFlareChord+' 释放诱饵'))
+  assert.doesNotMatch(padLaunchHint,/↓\s*诱饵/)
+  const {pad,read}=setup()
+  for(const index of [13,10,11]){
+    pad.buttons[index].pressed=true
+    assert.ok(!read()?.flare)
+    pad.buttons[index].pressed=false
+    read()
+  }
+  pad.buttons[10].pressed=pad.buttons[11].pressed=true
+  assert.equal(read().flare,true)
+  assert.equal(read().flare,false)
+  pad.buttons[10].pressed=false
+  read()
+  pad.buttons[10].pressed=true
+  assert.equal(read().flare,true)
 })
 
 test('手柄按钮区分按住和按下，暂停和断连后须先回中',()=>{
