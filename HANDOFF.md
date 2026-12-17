@@ -1,15 +1,19 @@
 # 苍穹竞技场 · 开发交接
 
-**2026-12-17 · 0.32.3 五机试赛与武器明细**　[仓库](https://github.com/NFElvis/aerial-arena) · [启动](README.md#install) · [武器和高空追击](docs/reports/armament-v32-2.md) · [五机试赛与限制](docs/reports/cup-v32-3.md)
+**2026-12-17 · 0.32.4 王牌挑战**　[仓库](https://github.com/NFElvis/aerial-arena) · [标准启动](README.md#install) · [名册和玩法](docs/PLAYING.md) · [战例和实测](docs/reports/aces-v32-4.md) · [上一版武器试赛](docs/reports/cup-v32-3.md)
 
 ## 新电脑先看这里
 
-**接手版本为 0.32.3。** 本轮从合入手柄等改动后的 `b694f80` 继续。先核对 `git status -sb` 和 `git log -1 --oneline`，保留尚未提交的新文件和修改。优先打开[试赛战例](docs/reports/cup-v32-3.md)，在天柱峰林 128 号开局对照双岚联动与关闭时的差别。上一版 0.32.2 的独立网页保存在原机 `versions/0.32.2/index.html`，标准启动页是 `dist/index.html`。
+**接手版本为 0.32.4。** 0.32.3 的武器平衡基线是 [`feature/weapon-balance-0.32.3` 的 `0418536`](https://github.com/NFElvis/aerial-arena/commit/0418536b16de7c59dea925668a16940f014cfd03)。0.32.4 在此提交上另开 `feature/ace-challenge-0.32.4` 开发。先看 `git status -sb`、`git branch -avv` 和 `git log -1 --oneline`，保护本地修改。工作分支可能只在原机。若新电脑只取得了主分支或武器基线，核对版本后再继续，不要误把缺少的 0.32.4 当成已合入。
 
+- **0.32.4**　主菜单增加独立名册。五名初代保留，现役五人重做驾驶与武器运用，新增孤针、回声和并锋。点「观看代表战」看实战，Tab 换机，T 接管作为练习，Esc 可从头挑战当前王牌。AI 对决支持另一位王牌、夜枭或已保存的程序 A。内置王牌接管后恢复决策历史，用户程序仍会重新加载。
+
+- **对照结果**　首批原五人 480 场换边内战，从初代 25 场接触、146 场到时变为现役 0 场接触、12 场到时。同样 720 场对夜枭，从 445 胜升至 638 胜。新旧同名互飞另有一次接触。共用程序的内战不代表真人难度，后续看[完整赛程与限制](docs/reports/aces-v32-4.md)。
+- **下一轮优先看**　八人内战主样本 5,376 场，93 场到时，29 场末段无伤，0 场空中接触，1 场触地。可归属伤害中导弹占 55.2%，主武器加吊舱占 44.8%。长空 8,918 次发射直接命中 26 次，来袭时对手用了 8,845 次诱饵。试验换掉一枚长空会改变后续的锁定和交会，别用这一项直接调整威力。先引入不同防御习惯，复查回声对驰笺、并锋两个极端对位。见[对位胜率图](docs/reports/aces-v32-4.svg)与[数据](docs/reports/aces-v32-4.json)。
 - **0.32.2**　高空改平、持续跟瞄和避碰。四种主武器有不同的有效窗口，重新分配挂载的占位收益。双岚默认跟主炮联动，按 4 切换。两仓有独立冷却、预瞄、声源和弹道。程序用 `pod` 请求开关，`gun` 一直是主武器。详见 [BOT.md](BOT.md)。
 - **0.32.3**　游隼和夜枭从实际局面选择挂载和开火节奏。赛后「机况走势」旁增加「武器明细」，核对双方有效伤害、近炸、接管前弹药和无法归属的合击。五机自由整备仍在测试，规则未冻结。
 - **什么会影响旧录像**　八格拟真局的重击改变真实姿态。接触当步记录位置，后续飞行根据转动速度继续，不改写鼠标指向。旧链接会重算交锋与赛果。要复现历史结果请使用对应提交、开局、程序和操控记录。
-- **验证入口**　Node.js 24，0.32.3 共 656 项测试。`npm.cmd run check`、`npm.cmd test`、`npm.cmd run build` 以及[测试与复核命令](docs/PLAYTESTS.md)。`tools/armament-review.mjs` 对比换装，`tools/weapon-range.mjs` 检查武器机制，`tools/altitude-review.mjs` 对抗高空程序，`tools/cup-review.mjs` 检查五机组合和驾驶难度。
+- **验证入口**　Node.js 24，运行 `npm.cmd run check`、`npm.cmd test` 和 `npm.cmd run build`。用 `node tools/duel.mjs ace:needle ace:forge 2 --map=coast` 验证导出整备与座位交换。用 `tools/challenge-review.mjs` 复测大样本，[命令和已知限制](docs/reports/aces-v32-4.md)。其他评测见[实测与验收清单](docs/PLAYTESTS.md)。
 
 [启动与更新](#接手后的前五分钟) · [从哪里改](#代码从哪里读起) · [已合入的改动](#已合入的改动) · [还没解决的事](#下一轮先看什么) · [可复制的交接语](#可直接交给新电脑上的-gpt)
 
@@ -19,13 +23,15 @@
 
 **换机范围**　Git 包括源码、锁定依赖版本的文件、离线构建需要的图像与材质、示例程序、测试、实机截图和报告。原机的 `node_modules/`、`dist/`、`.cache/`、`tmp/`、`versions/` 不用复制。游戏构建及常规测试无需访问朋友的仓库或安装 C++ 工具。旧版本的完整开发快照和外部参考源码没有随本仓库迁移。
 
-**浏览器数据**　机型、地图、键位和自行保存的程序仅存在原浏览器。要保留自编程序，请在原机用当时的地址打开「AI 观战 → 自定义程序」，依次将程序 A、B 复制为本地文本文件。在新机粘贴并点「检验并保存」。浏览器内的上局回放在刷新后消失。仓库内的 [示例程序](examples/) 可以直接用。
+**浏览器数据**　机型、地图、键位、每位王牌的胜负记录和自行保存的程序仅存在原浏览器。切换本机网址、端口或文件路径时可能使用不同存储。要保留自编程序，请在原机用当时的地址打开「AI 观战 → 自定义程序」，依次将程序 A、B 复制为本地文本文件。在新机粘贴并点「检验并保存」。浏览器内的上局回放在刷新后消失。仓库内的 [示例程序](examples/) 可以直接用。
 
 **本地内容**　公开构建含[四首内置配乐](assets/bgm-masters/README.md)。个人曲库、清单、原始音频和 `dist/personal.html` 只留在获准使用的本机。新机器运行标准版无需这些内容。浏览器里导入的本地音频也不会随 Git 同步。
 
 **后台测试静音，交付回放保留声音。** 开发中不向用户扬声器播放测试声音，不采集系统音频，不改变用户音量。优先用 `node tools/voice-audit.mjs` 生成独立的 `.cache/voice-audit.html`，浏览器打开后只在内存中检测。助手自行测试时用 [静音入口](http://127.0.0.1:4179/?silent=1)，其他测试地址也加 `silent=1`。发给玩家的回放用普通入口，保留原有局次、视角和帧号。首次点击播放或按键后按玩家设置发声。
 
 ## 接手后的前五分钟
+
+**看清分支再更新。** 如果已经位于王牌工作分支，下面的主分支更新步骤不适用。切换到已有工作分支用 `git switch feature/ace-challenge-0.32.4`。需要从 GitHub 获取时先检查远端有无该分支。要复测旧武器版，使用 `feature/weapon-balance-0.32.3`。
 
 本仓库公开可读。全新目录执行第一组命令。已有副本先运行 `git status -sb` 和 `git remote -v` 核对目录、分支和改动。工作区干净且分支为 `main` 时，运行 `git pull --ff-only origin main`，只在本机历史能直接接上远端时更新。若有分叉，先核实双方差异，保留本地工作。
 
@@ -48,7 +54,7 @@ npm.cmd run build
 npm.cmd start
 ```
 
-1. 确认 Node.js 为 24 系列。浏览器标签标题应显示 0.32.3。终端出现 `AERIAL ARENA http://127.0.0.1:4179/` 后，保持它运行。打开[静音大厅](http://127.0.0.1:4179/?silent=1)并核对版本。玩家想直接试玩，可在 Windows 首次克隆后双击 [启动苍穹竞技场.cmd](启动苍穹竞技场.cmd)。
+1. 确认 Node.js 为 24 系列。浏览器标签标题应显示 0.32.4。终端出现 `AERIAL ARENA http://127.0.0.1:4179/` 后，保持它运行。打开[静音大厅](http://127.0.0.1:4179/?silent=1)并核对版本。玩家想直接试玩，可在 Windows 首次克隆后双击 [启动苍穹竞技场.cmd](启动苍穹竞技场.cmd)。
 2. 服务提供 `dist/index.html`。修改源码后在另一终端运行 `npm.cmd run build` 并刷新。双击启动器遇到已有构建会复用它，根目录的 `index.html` 只是模板。遇到连接被拒绝或 4179 已被占用，请看 [README 排错表](README.md#验证与排错)。
 3. 从[隼影自由飞行](http://127.0.0.1:4179/?silent=1&fly=free&jet=falcon)测微调、水平横拉、反打和斜下拖动。再打开[左翼失效](http://127.0.0.1:4179/?silent=1&tour=coast&route=leftWing&physics=realistic&frame=325)，检查局部烟迹并按 T 接管。在[双机观战](http://127.0.0.1:4179/?silent=1&watch=duel&physics=realistic&map=pillars&jet=falcon&red_jet=volt)里按 2 切换全局、Tab 换机、T 接管。
 4. 无需打开浏览器就能复查输入和程序对战。第一条应报告 `total: 1280`，第二条应完成两局并交换位置。修改飞行、控制或镜头后还要在真实浏览器复查。
@@ -61,6 +67,8 @@ npm.cmd run duel -- examples/pilot.js examples/rival.js 2 --map=pillars --physic
 ### 五分钟内值得核对的场景
 
 以下链接供开发者在本机后台静音验收，发给玩家时移除 `silent=1`。开局链接会按当前代码重算。长期保存比赛时应另存输入和版本，单靠开局编号无法保证跨版本复现。
+
+先用[孤针 52 秒暂停点](http://127.0.0.1:4179/?silent=1&watch=aces&pilot=needle&film=1&frame=3120)确认版本。0.32.4 此时应当是 1% 对 42%，结尾处于第 3,496 帧。再开[王牌名册](http://127.0.0.1:4179/?silent=1&hangar=aces&pilot=wick)检查涂装、地图与整备返回、程序 A 对战。接着开[双机回放](http://127.0.0.1:4179/?silent=1&watch=aces&pilot=post&rival=shear&map=coast&seed=51043&frame=1037&view=pair)，在两次决策之间接管，按 Esc 看重飞选项。战绩测试请使用独立端口，避免向玩家常用地址写入测试记录。
 
 | 打开场景 | 历史验收点，旧局次以 0.32.1 为准 |
 | --- | --- |
@@ -80,7 +88,7 @@ npm.cmd run duel -- examples/pilot.js examples/rival.js 2 --map=pillars --physic
 | --- | --- |
 | 游戏目标 | 浏览器里直接飞、看两名程序飞行员对战、回放中按 T 接管。新手能上手，高手能靠练习拉开差距。先做好单场 1 对 1 |
 | 样机 | A-01 隼影作为参照，五机均有独立性能档案，已在统一的驾驶基础上区分速度、转向与滚转时机 |
-| 正常入口 | 自由飞行、开始对战、AI 观战、战机整备、选择地图。程序 A/B 在「AI 观战 → 自定义程序」。双机观战或回放才用 2 看全局 |
+| 正常入口 | 自由飞行、开始对战、王牌挑战、AI 观战、战机整备、选择地图。程序 A/B 在「AI 观战 → 自定义程序」。双机观战或回放才用 2 看全局 |
 | 最新实测 | [五机试赛](docs/reports/cup-v32-3.md) · [武器数据与驾驶](docs/reports/armament-v32-2.md) · [验收和复跑](docs/PLAYTESTS.md) |
 | 仍待验证 | 真人连续观看终场的节奏、穿云和近地镜头遮挡、实体手柄与前台持续锁鼠。重点复查满油门反打、低空辅助和真人接管 |
 | 尚未实装 | 联机、云存档、选择性加时、对局进行中的整翼脱落与后续飞行模拟。0.29.0 已能在终场显示单翼折断 |
@@ -102,7 +110,7 @@ npm.cmd run duel -- examples/pilot.js examples/rival.js 2 --map=pillars --physic
 | [#11 飞行员文件](https://github.com/NFElvis/aerial-arena/pull/11) · `4ae2916` | [命令行](BOT.md)读取身份、整备与文件指纹，换边时跟随程序 | 13 份样例均可解析，声明版本均为 0.31.1。网页导入、预览、导出尚未接入，身份为作者自填 |
 | [#9 比赛算力预算](https://github.com/NFElvis/aerial-arena/pull/9) · `5e044da` | 将程序超限与宿主运行异常分开记录 | 仅在 `compile` 显式启用时计数，普通网页对局保持原行为。[建议额度](docs/reports/brain-budget.md)仍需校准。见[比赛讨论 #8](https://github.com/NFElvis/aerial-arena/issues/8) |
 | [#10 手柄操作](https://github.com/NFElvis/aerial-arena/pull/10) · `04fcad0` | 大厅、整备、飞行、暂停和赛后导航 | L3 + R3 同按释放诱饵，按住不连发。单挑短按 Y 仅提示，长按观察。起飞说明移到下方，实体设备仍需复查 |
-| [#12 十三名飞行员](https://github.com/NFElvis/aerial-arena/pull/12) · `72d7e0c` | 八个测试程序和[五名王牌](docs/reports/aces.md) | [观看界鸥](http://127.0.0.1:4179/?watch=aces&pilot=falcon&seed=7193&map=coast&frame=870&view=pair)，按 Tab 切到红方再按 T 挑战。大厅仍为三档。接管时程序的内部记忆会重置 |
+| [#12 十三名飞行员](https://github.com/NFElvis/aerial-arena/pull/12) · `72d7e0c` | 八个测试程序和[五名王牌](docs/reports/aces.md) | [观看界鸥](http://127.0.0.1:4179/?watch=aces&pilot=falcon&seed=7193&map=coast&frame=870&view=pair)，按 Tab 切到红方再按 T 挑战。常规难度仍为三档。初代文件用于对照，内置王牌接管在 0.32.4 恢复历史决策 |
 
 首次复验用 `node tools/duel.mjs examples/aces/falcon.pilot.js examples/aces/volt.pilot.js 2 --map=coast`。检查两名飞行员的身份、整备、指纹及换边。历史评测使用的规则版本可能与当前不同，不能按旧胜率承诺强度。
 
@@ -110,9 +118,10 @@ npm.cmd run duel -- examples/pilot.js examples/rival.js 2 --map=pillars --physic
 
 以下为制作建议，尚未排入正式版本。优先根据玩家的新反馈决定方向。
 
-1. **区分整备和驾驶。** 固定同一架飞机，分别用擅长该武器的自编程序、游戏飞行员和真人对照。把擅长近距跟瞄的打法与远距抢先手的打法互换装备。先查谁真正利用了自己的优势。
-2. **追查残余僵局和机型差异。** 重点看后半程导弹耗尽、只剩长空的近距离追逐、苍鲸的重载转向和夜枭驾驶隼影时的明显优势。保留霜脊峡湾 117 号和云岬群岛 1653 号难度对照作为一次触地和一次擦碰的检查入口。分开记录接触、击毁、满血到时和最后 30 秒无伤害。对比同开局换边，再换一批地图与程序复查。
-3. **补真人验收。** 关闭命中提示辨认受损侧，复查满油门反打、五点钟斜下指向、长时间锁鼠和受击后的可控性。声音只做过离线信号验证，真实耳机听辨、实体手柄与手机操控仍需另测。
+1. **复查王牌是否好读、好挑战。** 先看[并锋的合刃](http://127.0.0.1:4179/?silent=1&watch=aces&pilot=forge&film=1)，在 3% 对 66% 的局面切到红方接管。再看回声打并锋和驰笺的差异。抽查天柱峰林能否越峰后回到射界。继续核对同一架专机蓝、红换位时的涂装和战损。
+2. **区分整备和驾驶。** 固定同一架飞机，分别用擅长该武器的自编程序、游戏飞行员和真人对照。把擅长近距跟瞄的打法与远距抢先手的打法互换装备。先查谁真正利用了自己的优势。
+3. **追查残余僵局和机型差异。** 重点看后半程导弹耗尽、只剩长空的近距离追逐、苍鲸的重载转向和夜枭驾驶隼影时的明显优势。保留霜脊峡湾 117 号和云岬群岛 1653 号难度对照作为一次触地和一次擦碰的检查入口。分开记录接触、击毁、满血到时和最后 30 秒无伤害。对比同开局换边，再换一批地图与程序复查。
+4. **补真人验收。** 关闭命中提示辨认受损侧，复查满油门反打、五点钟斜下指向、长时间锁鼠和受击后的可控性。声音只做过离线信号验证，真实耳机听辨、实体手柄与手机操控仍需另测。
 
 <a id="controls"></a>
 ## 需要保留的操控行为
@@ -154,6 +163,7 @@ npm.cmd run duel -- examples/pilot.js examples/rival.js 2 --map=pillars --physic
 | 机型和可视外观 | `src/fleet.ts`、`jet.ts`、`airframe.ts`、`sculpt.ts`、`variants.ts`、`finish.ts`、`surfaces.ts`、`distant.ts` | `tests/fleet.test.mjs`、`surfaces.test.mjs`，机库与飞行各看一次 |
 | 近地环境、光照、性能 | `src/view.ts`、`world.ts`、`radiance.ts`、`atmosphere.ts`、`weather.ts`、`littoral.ts`、`budget.ts` | `tests/atmosphere.test.mjs`、`lowpass.test.mjs`、`coast.test.mjs`，同机同航线比较 |
 | 地图、电脑避障 | `src/catalog.ts`、`regions.ts`、`terrain.ts`、`pillars.ts`、`valley.ts`、`contours.ts`、`tour.ts` | `tests/pillars.test.mjs`、`content.test.mjs`、`overhead.test.mjs`，`node tools/valley.mjs` |
+| 王牌挑战 | `src/challengers.ts` 维护名册和装备，`examples/challenge/flight.template.js` 写决策，`aceBay.ts` 控制机库，`acePaint.ts` 画徽记，`aceReplay.ts` 解析链接，`aceMatch.ts` 处理战绩与历史 | `tests/challengers.test.mjs`、`tests/ace-regressions.test.mjs` 和 `tools/challenge-review.mjs`。改动飞行或武器后重新挑代表战 |
 | 程序工坊 | `src/runtime.ts`、`worker.ts`、`brain.ts`、`legacy.ts`、`tools/duel.mjs` | 在网页验证和保存示例，再从命令行执行两局 |
 
 表中省略了同目录内重复的路径前缀。单个测试文件可直接运行，例如 `node --test tests/pillars.test.mjs`。
@@ -170,7 +180,7 @@ npm.cmd run duel -- examples/pilot.js examples/rival.js 2 --map=pillars --physic
 
 ## 可直接交给新电脑上的 GPT
 
-> 请接手原创网页空战游戏[苍穹竞技场](https://github.com/NFElvis/aerial-arena)。交接版本为 0.32.3。先核对本地目录、未提交改动、远端 main 与待审 PR。读 AGENTS.md、HANDOFF.md、docs/PLAN.md、docs/DECISIONS.md、docs/PLAYTESTS.md 和两份最新报告。安装依赖、检查、测试、构建、启动。后台测试静音，给我的回放保留声音，个人歌单留在原机。检查双岚联动、武器明细、高空攻防和五机换边的实际结果，独立决定下一步，首届自由整备规则尚未冻结。
+> 请接手原创网页空战游戏[苍穹竞技场](https://github.com/NFElvis/aerial-arena)。交接版本 0.32.4，工作分支 feature/ace-challenge-0.32.4，武器平衡基线 0418536。先看实际分支与本机版本、未提交改动、远端和待审 PR。读 AGENTS.md、HANDOFF.md、docs/PLAN.md、docs/DECISIONS.md、docs/PLAYTESTS.md 和 docs/reports/aces-v32-4.md。按文档恢复环境。后台测试静音，发给我的回放保留声音，个人歌单留在原机。先看八名王牌的实际打法、接管与异常开局，再以主制作人身份独立判断下一步。首届自由整备赛规则尚未冻结。
 
 ## 历史资料
 

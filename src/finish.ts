@@ -5,6 +5,7 @@ import {exterior,leadingSetback,skinRows,paintExtent} from './outerShape.ts'
 import {inletPatch} from './sculpt.ts'
 import {panels,ridge,keelSheets,shoulders} from './hulls.ts'
 import {hinge,finPatch} from './surfaces.ts'
+import {ownerOf,recognition} from './acePaint.ts'
 import {livery,insignia,wingFlash} from './livery.ts'
 
 // Pigment never embosses markings. Each aircraft shares a second linear
@@ -35,7 +36,8 @@ export function enamel(team:number,id:Airframe,scale=1){
   const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223|0)>>>0)/4294967296
   const paint=livery(id,team)
   const {base,shadow,primer,band,signal,ice}=paint
-  const mark=id==='volt'||id==='raven'?'#c7c9c1':'#253038'
+  const owner=ownerOf(id,team)
+  const mark=owner?(owner==='gull'||owner==='post'?band:ice):id==='volt'||id==='raven'?'#c7c9c1':'#253038'
   g.fillStyle=base;g.fillRect(0,0,1024,1280)
   if(relief){relief.fillStyle='rgb(134,151,67)';relief.fillRect(0,0,1024,1280)}
   // Long, softly oversprayed patches and sun bleaching around the spine.
@@ -149,6 +151,7 @@ export function enamel(team:number,id:Airframe,scale=1){
     const edgeStations=stations.slice(id==='falcon'||id==='raven'?2:1)
     field([...edgeStations.map(p=>W(p,0)),...sweep.slice(stations.length-edgeStations.length).reverse()],primer+'88',169)
     wingFlash(id,paint,W,field)
+    if(owner)recognition(g,owner,s,W)
     if(id==='wisp')field([W(.282,.084),W(.93,.083),W(.84,.17),W(.421,.138)],primer+'8a',167)
     if(id==='orca')wash([W(.47,.51),W(.571,.334),W(.717,.095),W(.773,.637),W(.644,.876),W(.541,.789)],primer,.286,22)
     field([W(.34,.73),W(.59,.74),W(.71,.98),W(.46,1)],'#e8eee916',149)
@@ -174,7 +177,7 @@ export function enamel(team:number,id:Airframe,scale=1){
     for(const t of [0,Math.PI]){
       g.beginPath();g.arc(0,0,20,t+.26,t+2.82);g.stroke()
     }
-    insignia(g,id,mark,signal);g.restore()
+    insignia(g,id,mark,signal,team);g.restore()
     const boom=id==='wisp'?.62:id==='orca'?1.21:id==='raven'?1.31:id==='volt'?1.22:1.35
     // Narrow walkway, installation marks and a pair of reinforced panels.
     const walk=id==='wisp'?1.12:id==='orca'?2.08:1.73

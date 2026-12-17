@@ -1,16 +1,16 @@
-// Only the five bundled sources can be selected by URL. Use the normal
-// program worker for playback, retries and takeovers. Never write a draft.
+// Only bundled sources can be selected by URL. The old jet-named ids
+// keep the original Astra programs, cards and recordings reproducible.
 import falcon from '../examples/aces/falcon.pilot.js' with {type:'text'}
 import wisp from '../examples/aces/wisp.pilot.js' with {type:'text'}
 import volt from '../examples/aces/volt.pilot.js' with {type:'text'}
 import orca from '../examples/aces/orca.pilot.js' with {type:'text'}
 import raven from '../examples/aces/raven.pilot.js' with {type:'text'}
-import {BRAIN,bot,clone,create,sense,step,type Action} from './core.ts'
-import type {Program} from './runtime.ts'
-import type {Setup} from './catalog.ts'
+import body from '../examples/challenge/flight.template.js' with {type:'text'}
+import {assemble,crew,isChallenger,roster,type Challenger} from './challengers.ts'
 import {defaultPack} from './payload.ts'
 
-export const squad={falcon,wisp,volt,orca,raven}
+const active=Object.fromEntries(roster.map(id=>[id,assemble(id,body)])) as Record<Challenger,string>
+export const squad={falcon,wisp,volt,orca,raven,...active}
 export type AceId=keyof typeof squad
 export const isAce=(id:string|null):id is AceId=>id!==null&&Object.hasOwn(squad,id)
 function field(id:AceId,key:string){
@@ -20,24 +20,23 @@ function field(id:AceId,key:string){
 }
 export const callsign=(id:AceId)=>field(id,'callsign')
 
-// Keep the same query as an ordinary exhibition after resolving the card.
-export function aceLink(q:URLSearchParams){
+export function aceLink(q:URLSearchParams):[AceId,AceId|'ace']|undefined{
   const id=q.get('pilot')
   if(q.get('watch')!=='aces'||!isAce(id))return
+  if(q.get('film')==='1'&&isChallenger(id)){
+    const clip=crew[id].showcase
+    q.set('map',clip.map)
+    q.set('seed',String(clip.seed))
+    q.set('rival',clip.rival)
+    if(!q.has('frame')&&!q.has('at'))q.set('at',String(clip.at))
+    if(!q.has('view'))q.set('view','pair')
+  }
+  const rival=q.get('rival')
+  const red=isAce(rival)&&rival!==id?rival:'ace'
   const fixed={watch:'duel',physics:'realistic',jet:field(id,'jet'),gun:field(id,'gun'),pack:field(id,'pack'),
-    red_jet:'falcon',red_gun:'classic',red_pack:defaultPack,missile:'standard',red_missile:'standard'}
+    red_jet:red==='ace'?'falcon':field(red,'jet'),red_gun:red==='ace'?'classic':field(red,'gun'),
+    red_pack:red==='ace'?defaultPack:field(red,'pack'),missile:'standard',red_missile:'standard'}
   for(const [key,value] of Object.entries(fixed))q.set(key,value)
   q.delete('bump')
-  return id
-}
-
-export async function aceFrames(seed:number,setup:Setup,brain:Program){
-  const s=create(false,seed,setup),frames=[clone(s)]
-  let actions:[Action,Action]=[{},{}]
-  while(s.winner===null){
-    if(s.tick%BRAIN===0)actions=[await brain.request({view:sense(s,0)}),bot(sense(s,1),'ace')]
-    step(s,actions)
-    frames.push(clone(s))
-  }
-  return frames
+  return [id,red]
 }

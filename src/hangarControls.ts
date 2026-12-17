@@ -92,6 +92,11 @@ export class HangarControls {
     this.home=preset(edit,gear)
     this.transition(this.home,780)
   }
+  portrait(){
+    this.stop()
+    this.home={angle:-.38,tilt:.345,zoom:.91,edit:.95}
+    this.transition(this.home,590)
+  }
   private transition(to:Pose,duration:number){
     this.start({...this.state},{...to,angle:angleNear(this.state.angle,to.angle)},duration)
   }

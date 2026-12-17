@@ -6,6 +6,7 @@ import {compile} from '../src/brain.ts'
 import {arenaIds,matchSetup} from '../src/catalog.ts'
 import {packed,parsePack,primaryIds,specials} from '../src/payload.ts'
 import {parse} from '../src/pilotFile.ts'
+import {assemble,isChallenger,roster} from '../src/challengers.ts'
 const [a='examples/pilot.js',b='hunter',count='12',...flags]=process.argv.slice(2)
 const settings=new URLSearchParams()
 const supported={fleet:trialSets,map:arenaIds,jet:jetIds,red_jet:jetIds,gun:primaryIds,missile:specials,red_gun:primaryIds,red_missile:specials,physics:['realistic','classic']}
@@ -30,7 +31,13 @@ const pilots=[null,null]
 async function load(name,i){
   if(['rookie','hunter','ace'].includes(name))
     return ()=>({tick:v=>bot(v,name),dispose(){}})
-  const {meta,source,identity,sha256,errors}=await parse(await readFile(name,'utf8'))
+  // Built-ins use the very same header validation, hashes, loadouts and VM
+  // as a .pilot.js exported by the browser. Never evaluate guest code here.
+  const id=name.startsWith('ace:')?name.slice(4):undefined
+  if(id!==undefined&&!isChallenger(id))throw Error('未知王牌，请选 '+roster.join(' / '))
+  const text=id?assemble(id,await readFile(new URL('../examples/challenge/flight.template.js',import.meta.url),'utf8')):
+    await readFile(name,'utf8')
+  const {meta,source,identity,sha256,errors}=await parse(text)
   if(errors.length)throw Error(name+' '+errors.join('，'))
   if(meta){
     // Apply file settings after CLI defaults so the other pilot never inherits them.

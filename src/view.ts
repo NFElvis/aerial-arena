@@ -21,7 +21,6 @@ import {Atmosphere} from './atmosphere.ts'
 import {Weather} from './weather.ts'
 import {WingCloud} from './wingCloud.ts'
 import {Wake} from './airflow.ts'
-import {type Airframe} from './fleet.ts'
 import {Cockpit} from './cockpit.ts'
 import {BoundaryFence} from './boundaryFence.ts'
 const Y=new T.Vector3(0,1,0)
@@ -59,7 +58,8 @@ export class View{
   renderer:T.WebGLRenderer
   jets:Jet[]=[]
   private wrecks=new Map<Jet,Wreckage>()
-  models=[new Map<Airframe,Jet>(),new Map<Airframe,Jet>()]
+  liveries?:[number,number]
+  private models=new Map<string,Jet>()
   glow=haloMap()
   wakes:Wake[]=[]
   world:ReturnType<typeof createWorld>
@@ -104,6 +104,28 @@ export class View{
     if(back)n.z=-Math.max(1,n.z)
     n.applyMatrix4(cam.projectionMatrix)
     return {x:(n.x+1)*.5*this.width,y:(1-n.y)*.5*this.height,back}
+  }
+  // A signature aircraft can change seats when the spectator challenges
+  // its pilot. Detach the old pair before reusing either model on the other
+  // side. The ordinary finishes still have separate keys, even in a mirror.
+  private mountAircraft(s:Match){
+    const count=s.free?1:2
+    if(this.jets.length===count && this.jets[0].model===s.p[0].jet &&
+      this.jets[0].paintId===(this.liveries?.[0]??0) &&
+      (s.free || this.jets[1].model===s.p[1].jet && this.jets[1].paintId===(this.liveries?.[1]??1)))return
+    for(const jet of this.jets)this.scene.remove(jet)
+    this.jets.length=0
+    for(let j=0;j<count;j++){
+      const paint=this.liveries?.[j]??j
+      const model=s.p[j].jet, key=model+paint
+      let jet=this.models.get(key)
+      if(!jet){
+        jet=new Jet(paint,this.glow,model,this.light)
+        this.models.set(key,jet)
+      }
+      this.jets.push(jet)
+      this.scene.add(jet)
+    }
   }
   draw(s:Match,history:Match[],id:Slot,mode:number,orbit:number,steady:boolean,freeLook:ViewAngles=[0,0],outro=0,live?:SkyCursor|null,inMotion=false,renderTick=s.tick,review=0,showGuides=false,held=false,playing=false,close?:CloseUp,film?:Film){
     const end=close?outro:s.winner!==null&&s.p.some(u=>!u.life)?outro:0
@@ -209,23 +231,16 @@ export class View{
     if(inside)this.cockpit.update(s,id,history,freeLook,steady,airAtFocus,t,this.condensation,playing,this.relief)
     this.rush.update(a,inMotion&&!steady&&!end&&!glance&&!orbit&&this.quality>0&&a.zoom<.08&&(mode===0||first),airAtFocus.inside)
     let overlay=this.boundary.visible
+    this.mountAircraft(s)
     for(const pieces of this.wrecks.values())pieces.visible=false
     for(const j of [0,1] as const){
       const cloud=this.wingClouds[j]
       cloud.visible=false
       if(s.free&&j===1){
         this.wakes[2].visible=this.wakes[3].visible=false
-        if(this.jets[j])this.jets[j].visible=false
         continue
       }
       const unit=s.p[j]
-      if(this.jets[j]?.model!==unit.jet){
-        if(this.jets[j])this.scene.remove(this.jets[j])
-        const variants=this.models[j]
-        if(!variants.has(unit.jet))variants.set(unit.jet,new Jet(j,this.glow,unit.jet,this.light))
-        this.jets[j]=variants.get(unit.jet)!
-        this.scene.add(this.jets[j])
-      }
       const jet=this.jets[j]
       // Cloud cover attenuates geometry in the atmospheric pass. Only
       // remove the UI tag, never pop the aircraft off like a terrain mask.
