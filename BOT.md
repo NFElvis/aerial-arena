@@ -1,5 +1,17 @@
 # 苍穹竞技场 · 编写飞行程序
 
+## 0.32.1 飞行员文件与比赛预算
+
+命令行可直接读取 [王牌](examples/aces/) 与 [策略样例](examples/probes/) 的 `*.pilot.js`。下面这条命令会在云岬群岛打两局，第二局交换出发位置。
+
+```powershell
+node tools/duel.mjs examples/aces/falcon.pilot.js examples/aces/volt.pilot.js 2 --map=coast
+```
+
+文件开头的 `@aerial-pilot` 注释块声明 `callsign`、`author`、`jet`、`gun`、`pack` 和 `engine`，另可填写 `id`。文件整备覆盖该席位的命令行默认值。普通脚本仍可参赛。身份由作者填写，`sha256` 标识原文件内容。`engine` 仅声明版本，不能自动切换规则。网页自定义席位仍需手动选择整备。
+
+比赛工具可用 [`compile(source, {competition})`](src/brain.ts) 单独启用脚本预算，查看[计数方法与试验值](docs/reports/brain-budget.md)。普通对局沿用现有时间限制。接管会重新创建程序，内部变量无法从飞机快照恢复。
+
 ## 0.31.1 指向与空域
 
 普通比赛的飞行程序可以返回 `pointer: {right, up}`。它表示飞行员希望把鼠标光标指到机头的哪个相对方向，两个分量都是弧度，正号向右或向上。只读取自己的姿态。程序仍须自己选方向，游戏不会替程序读取对手或预测未来。数值必须有限，每个分量限在 −1 至 1。不能与 `manual: true` 或 `bodyAxes: true` 同时返回。拟真局的指向覆盖当次的普通 `right` 和 `up`，保留油门等其他输入。旧脚本和历史经典局仍可直接给出轴值。

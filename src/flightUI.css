@@ -259,6 +259,8 @@
   text-shadow:0 1px 3px #050915;color:#fffffe;pointer-events:none;padding:.54em 2em;
   background:linear-gradient(90deg,#08132300,#0b1528b5 13%,#0b1528b5 87%,#08132300);border:0;border-radius:0;width:max-content}
 #notice{top:10.6vh;max-width:85vw}
+/* Keep the controller reminder clear of the target visibility and health lines. */
+#notice.padLaunch{top:auto;bottom:max(60px,10.2vh);max-width:54vw;padding-inline:1em}
 #play.closing:not([hidden]) ~ #notice{left:2.1vw;top:clamp(67px,13vh,158px);transform:none;
   max-width:clamp(135px,27vw,415px);padding:.32em .7em;text-align:left;background:#081320ad}
 #windowStart{bottom:10.2vh;max-width:54vw}
