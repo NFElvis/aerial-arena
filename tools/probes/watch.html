@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>苍穹竞技场 · 探针观战</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#09131f;color:#d4e3ef;font:15px system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(960px,96vw);margin:3vh auto}
+header,footer,section{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:19px;margin:8px 0}small,header span{color:#9eb2c8}section{padding:12px 0}
+article{flex:1;min-width:230px;color:#70deff}article+article{color:#ff9479;text-align:right}
+b{font-size:19px}article span{display:block;margin-top:4px}
+canvas{display:block;width:100%;background:#0f2031;border-radius:8px}
+#map{height:clamp(250px,46vh,530px)}#plot{height:94px;margin:8px 0}
+button,select{background:#1a354c;border:1px solid #3a5773;padding:8px 14px;color:white;border-radius:6px;cursor:pointer}
+input{flex:1;min-width:100px;accent-color:#71dbff}output{font:14px monospace}
+small{display:block;margin:12px 0}
+</style>
+<main>
+<header><h1>苍穹竞技场 · 探针观战</h1><span id="status">正在本机重算整局…</span></header>
+<section><article><b></b><span></span></article><article><b></b><span></span></article></section>
+<canvas id="map" aria-label="俯视双机及最近八秒航迹"></canvas>
+<canvas id="plot" aria-label="全局海拔随时间变化"></canvas>
+<footer>
+<button id="toggle" disabled>暂停</button><output></output>
+<input type="range" min="0" step="any" value="0" aria-label="时间">
+<select aria-label="播放速度"><option value=".25">¼ ×</option><option value="1" selected>1 ×</option><option value="3">3 ×</option><option value="8">8 ×</option></select>
+</footer>
+<small>上图为俯视航迹，保留最近 8 秒。下图为整局海拔。图标已放大，重叠时以游戏的接触记录为准。空格暂停或继续。</small>
+</main>
+<script type="module">
+const $=s=>document.querySelector(s)
+const status=$('#status'),slider=$('input'),toggle=$('button')
+const colors=['#70deff','#ff9479']
+const query=new URLSearchParams(location.search)
+function surface(canvas){
+  const d=devicePixelRatio,w=canvas.clientWidth,h=canvas.clientHeight
+  if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){
+    canvas.width=Math.round(w*d)
+    canvas.height=Math.round(h*d)
+  }
+  const c=canvas.getContext('2d')
+  c.setTransform(d,0,0,d,0,0)
+  c.clearRect(0,0,w,h)
+  return {c,w,h}
+}
+function path(c,points,color,width){
+  c.beginPath()
+  for(const p of points)c.lineTo(...p)
+  c.strokeStyle=color
+  c.lineWidth=width
+  c.stroke()
+}
+function replay({frames,names,map,seed,reason,winner}){
+  const end=frames.at(-1).time
+  let time=Math.min(end,Math.max(0,Number(query.get('at'))||0)),paused=time===end
+  const top=Math.max(4400,...frames.flatMap(f=>f.planes.map(p=>p.y)))
+  status.textContent=map+'  /  开局 '+seed+'  /  静音'
+  slider.max=end
+  function draw(){
+    slider.value=time
+    toggle.textContent=time===end?'重播':paused?'继续':'暂停'
+    $('output').textContent=time.toFixed(1)+' / '+end.toFixed(1)+' s'
+    const idx=time===end?frames.length-1:Math.floor(time*10)
+    const {planes,pieces,range,touch}=frames[idx]
+    const [a,b]=planes,{c,w,h}=surface($('#map'))
+    const scale=Math.min((w-66)/(Math.abs(a.x-b.x)+950),(h-80)/(Math.abs(a.z-b.z)+950))
+    const cx=(a.x+b.x)/2,cz=(a.z+b.z)/2
+    const xy=(x,z)=>[w/2+(x-cx)*scale,h/2+(z-cz)*scale]
+    const unit=scale*500>34?500:2000
+    for(let x=Math.floor((cx-w/scale/2)/unit)*unit;x<cx+w/scale/2;x+=unit){
+      const u=xy(x,0)[0]
+      path(c,[[u,0],[u,h]],'#20364b',1)
+    }
+    for(let z=Math.floor((cz-h/scale/2)/unit)*unit;z<cz+h/scale/2;z+=unit){
+      const v=xy(0,z)[1]
+      path(c,[[0,v],[w,v]],'#20364b',1)
+    }
+    const trail=frames.slice(Math.max(0,idx-80),idx+1)
+    for(const [x,z,i,r] of pieces){
+      c.fillStyle=colors[i]
+      c.beginPath()
+      c.arc(...xy(x,z),r,0,Math.PI*2)
+      c.fill()
+    }
+    planes.forEach((p,i)=>{
+      const card=document.querySelectorAll('article')[i]
+      card.querySelector('b').textContent=names[i]+'　'+p.life+'%'
+      card.querySelector('span').textContent='海拔 '+p.y+' m　离地 '+p.clearance+' m　'+p.speed+' km/h'
+      path(c,trail.map(f=>xy(f.planes[i].x,f.planes[i].z)),colors[i],2)
+      c.save()
+      c.translate(...xy(p.x,p.z))
+      c.rotate(-p.yaw)
+      c.fillStyle=colors[i]
+      c.fill(new Path2D('M0 -15 L3 -4 L13 5 L13 7 L3 4 L4 10 L7 13 L0 12 L-7 13 L-4 10 L-3 4 L-13 7 L-13 5 L-3 -4 Z'))
+      c.restore()
+    })
+    c.fillStyle='#c6d9e9'
+    c.font='14px system-ui'
+    c.fillText('间距 '+range+' m'+(touch?'　机体接触':''),14,23)
+    c.fillText('每格 '+unit+' m',14,h-13)
+    if(time===end){
+      c.textAlign='center'
+      c.fillStyle='#ffe291'
+      c.fillText(reason+' · '+(winner===2?'平局':names[winner]+'胜'),w/2,h-13)
+      c.textAlign='left'
+    }
+    const plot=surface($('#plot'))
+    const x=t=>12+t/end*(plot.w-24)
+    for(const i of [0,1])path(plot.c,frames.map(f=>[x(f.time),81-66*f.planes[i].y/top]),colors[i],1.6)
+    path(plot.c,[[x(time),6],[x(time),89]],'white',1)
+  }
+  function flip(){if(time===end){time=0;paused=false}else paused=!paused;draw()}
+  toggle.disabled=false
+  toggle.onclick=flip
+  slider.oninput=()=>{paused=true;time=Number(slider.value);draw()}
+  window.onresize=draw
+  window.onkeydown=e=>{if(e.code==='Space'&&e.target!==toggle){e.preventDefault();flip()}}
+  let prev=performance.now()
+  function advance(now){
+    if(!paused){
+      time=Math.min(end,time+Math.max(0,now-prev)/1000*Number($('select').value))
+      if(time===end)paused=true
+      draw()
+    }
+    prev=now
+    requestAnimationFrame(advance)
+  }
+  draw()
+  requestAnimationFrame(advance)
+}
+try{
+  const res=await fetch('/flight?'+query)
+  if(!res.ok)throw Error(res.status)
+  replay(await res.json())
+}catch(e){status.textContent='重算失败，请检查地图、开局和席位。'+e.message}
+</script>
+</html>
