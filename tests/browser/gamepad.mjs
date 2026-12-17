@@ -95,7 +95,7 @@ try{
     }finally{delete performance.now}
   },[[40,X],[40,right],[40,left],[40,Y],[40,LB,RB],[250,Y]])
   assert.deepEqual(messages,['挂载 · 雨燕','挂载 · 青隼','主武器 · 双岚','当前只有一个目标',
-    '辅助回正 · 已退出专家操控','辅助回正 · 已退出专家操控'])
+    '回正中 · 松开继续专家操控','回正中 · 松开继续专家操控'])
   await press(start,down)
   await focused('#restartMatch')
   await press(B,start)
