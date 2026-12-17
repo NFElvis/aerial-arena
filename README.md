@@ -159,7 +159,7 @@
 
 ### Windows 快速启动
 
-1. 用 GitHub Desktop 克隆[公开仓库](https://github.com/NFElvis/aerial-arena)，或在 PowerShell 执行下面的克隆命令。克隆默认取得 `main` 主分支。开发分支可能领先主分支，先对照 [HANDOFF.md](HANDOFF.md) 和本机 `package.json` 的版本。
+1. 用 GitHub Desktop 克隆[公开仓库](https://github.com/NFElvis/aerial-arena)，或在 PowerShell 执行下面的克隆命令。0.32.5 已汇入 `main` 主分支，直接克隆即可。已有项目先按 [HANDOFF.md](HANDOFF.md) 核对本机改动、分支和 `package.json` 的版本。
 2. 进入 `aerial-arena`，双击本地的 [启动苍穹竞技场.cmd](启动苍穹竞技场.cmd)。全新克隆时脚本会联网安装依赖并打包，然后在默认浏览器打开[游戏大厅](http://127.0.0.1:4179/)。
 3. 看到大厅后，可点「自由飞行」或直接进入[隼影练习](http://127.0.0.1:4179/?fly=free&jet=falcon)。再次双击脚本会检查并复用已有服务。
 
@@ -179,7 +179,7 @@ npm run dev
 - **修改源码后**，在另一个终端执行 `npm run build`，然后刷新游戏页面。服务每次都读取最新文件，当前没有自动构建或热更新。
 - **停止前台服务**，在运行 `npm run dev` 或 `npm start` 的终端按 Ctrl+C。Windows 双击启动器使用后台服务，关闭浏览器后仍会保留。
 - **离线游玩**，构建后双击 `dist/index.html`，也可以只把这个文件复制到其他电脑。根目录 [index.html](index.html) 是构建模板。仓库不提交生成的 `dist/`。
-- 浏览器保存的自编程序和偏好只在原浏览器及对应地址生效。如需带走自编程序，请按[交接说明](HANDOFF.md#新电脑先看这里)在「AI 观战 → 自定义程序」里分别复制程序 A、B。回放只保存在本次页面内存中。
+- 浏览器保存的自编程序和偏好只在原浏览器及对应地址生效。如需带走自编程序，请按[交接说明](HANDOFF.md#新电脑先看这里)在「AI 观战 → 自定义程序」里分别复制程序 A、B。普通上局回放只保存在本次页面内存中。裁判试赛可以另存 `.sortie.json`，换机时请一并保留对应离线网页和比赛记录。
 
 ## 快速体验
 

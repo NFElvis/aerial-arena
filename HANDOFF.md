@@ -1,20 +1,32 @@
 # 苍穹竞技场 · 开发交接
 
-**2026-12-18 · 0.32.5 裁判试赛**　[仓库](https://github.com/NFElvis/aerial-arena) · [标准启动](README.md#install) · [名册和玩法](docs/PLAYING.md) · [战例和实测](docs/reports/aces-v32-4.md) · [上一版武器试赛](docs/reports/cup-v32-3.md)
+**2026-12-18 · 0.32.5 裁判试赛**　[仓库](https://github.com/NFElvis/aerial-arena) · [标准启动](README.md#install) · [裁判与选手包](docs/COMPETITION.md) · [验证报告](docs/reports/referee-v325.md) · [名册和玩法](docs/PLAYING.md)
 
 ## 新电脑先看这里
 
-**接手版本为 0.32.5。** 工作分支 `feature/competition-referee-0.32.5`，基于王牌挑战 `1bf7f21`。先看 `git status -sb`、`git branch -avv` 和 `git log -1 --oneline`，再核对 `package.json`。本机开发分支可能领先远端。保留已有修改。武器基线是 `feature/weapon-balance-0.32.3` 的 `0418536`。
+**交接基线是 `main` 的 0.32.5。** 新电脑直接拉取主分支。这个版本包括下列三个连续的功能提交，无需逐个合并开发分支。后续只更新文档的提交会让分支顶端的编号发生变化。
+
+| 要复现的内容 | 代码提交 | 说明 |
+| --- | --- | --- |
+| 0.32.5 裁判、动力显示、诱饵对照 | [`22b7cda`](https://github.com/NFElvis/aerial-arena/commit/22b7cda9554dd37db96324c7b87ead9175b71b4d) | [比赛说明](docs/COMPETITION.md) · [实测与局限](docs/reports/referee-v325.md) |
+| 0.32.4 八人王牌挑战 | [`1bf7f21`](https://github.com/NFElvis/aerial-arena/commit/1bf7f21f9c647646bc36e726918e4d470aa390f9) | [代表战与对位](docs/reports/aces-v32-4.md) |
+| 0.32.2 至 0.32.3 武器平衡和五机试赛 | [`0418536`](https://github.com/NFElvis/aerial-arena/commit/0418536b16de7c59dea925668a16940f014cfd03) | [武器对照](docs/reports/armament-v32-2.md) · [自由整备试赛](docs/reports/cup-v32-3.md) |
+
+**先跑通，再调参。** 本版在 Windows、Node.js 24.22.2 和 npm 11.19.1 下通过类型检查、718 项测试及单文件构建。944 局裁判样本中，重叠的 472 局在单线程与四线程的逐局输出一致。测试用界鸥代替交卷跑完了 60 局，34 胜 26 负。外部模型的正式成绩仍待收卷后实测。批量比赛的模拟校验值以 `ef60870d7041` 开头，不能用代码提交号代替。
+
+### 本轮交接要点
 
 - **裁判和比赛记录**　先看[运行与复核说明](docs/COMPETITION.md)和[统计与局限](docs/reports/referee-v325.md)。在「AI 观战 → 裁判试赛」换座两局或导入一份 `.sortie.json`。R1 只用于裁判赛和陪练，普通对局继续按原规则。加时判定、座位积分、错误归责、半组不计分有独立测试。裁判记录只读。试赛参数尚未正式冻结。
 - **45 分钟试写**　主办人与选手必须分开。`npm.cmd run coach` 仅在本机 4186 提供界鸥、烛尾、驰笺、两条固定航线与自对战。`npm.cmd run pilot-kit -- "../新目录"` 生成三个参赛文件，勿把主仓库发给选手。不要访问参赛者的工作进度或覆盖其目录。交卷后再用 `tools/试赛.cmd` 或 `node tools/qualify.mjs 文件.pilot.js` 在五名其他王牌和六图上换座试飞。计时和封存由主办方负责。
 - **推力与诱饵**　实战和暂停面板分别显示动力舱耐久、同条件可用常规推力，耐久 0 时标为应急推力 30%。未改动力曲线。当前六种来弹均受短暂诱饵影响，继续按游戏几何接触结算。武器和诱饵机制未改。[对照报告](docs/reports/referee-v325.md#decoys)中 3,378 次完整释放对照，2,235 次将命中变为落空。长空在共同的防御逻辑下几乎只消耗诱饵。下一轮先试防御时机与飞行路线的关系，别用当前数据直接设定真人命中率。
 - **归档**　正式比赛另存原交卷、赛程、记录、运行环境与原离线网页。主机侧使用 `node tools/referee.mjs --verify=目录` 复核。选手文件校验值和记录摘要不能证明发布者身份。不要把真实交卷、比赛目录、赛程编号、个人歌单或本地输出加入公开提交。
 
+### 前两版保留的基线
+
 - **0.32.4**　主菜单增加独立名册。五名初代保留，现役五人重做驾驶与武器运用，新增孤针、回声和并锋。点「观看代表战」看实战，Tab 换机，T 接管作为练习，Esc 可从头挑战当前王牌。AI 对决支持另一位王牌、夜枭或已保存的程序 A。内置王牌接管后恢复决策历史，用户程序仍会重新加载。
 
 - **对照结果**　首批原五人 480 场换边内战，从初代 25 场接触、146 场到时变为现役 0 场接触、12 场到时。同样 720 场对夜枭，从 445 胜升至 638 胜。新旧同名互飞另有一次接触。共用程序的内战不代表真人难度，后续看[完整赛程与限制](docs/reports/aces-v32-4.md)。
-- **下一轮优先看**　八人内战主样本 5,376 场，93 场到时，29 场末段无伤，0 场空中接触，1 场触地。可归属伤害中导弹占 55.2%，主武器加吊舱占 44.8%。长空 8,918 次发射直接命中 26 次，来袭时对手用了 8,845 次诱饵。试验换掉一枚长空会改变后续的锁定和交会，别用这一项直接调整威力。先引入不同防御习惯，复查回声对驰笺、并锋两个极端对位。见[对位胜率图](docs/reports/aces-v32-4.svg)与[数据](docs/reports/aces-v32-4.json)。
+- **0.32.4 历史参照**　八人内战主样本 5,376 场，93 场到时，29 场末段无伤，0 场空中接触，1 场触地。可归属伤害中导弹占 55.2%，主武器加吊舱占 44.8%。长空 8,918 次发射直接命中 26 次，来袭时对手用了 8,845 次诱饵。试验换掉一枚长空会改变后续的锁定和交会，别用这一项直接调整威力。先引入不同防御习惯，复查回声对驰笺、并锋两个极端对位。见[对位胜率图](docs/reports/aces-v32-4.svg)与[数据](docs/reports/aces-v32-4.json)。
 - **0.32.2**　高空改平、持续跟瞄和避碰。四种主武器有不同的有效窗口，重新分配挂载的占位收益。双岚默认跟主炮联动，按 4 切换。两仓有独立冷却、预瞄、声源和弹道。程序用 `pod` 请求开关，`gun` 一直是主武器。详见 [BOT.md](BOT.md)。
 - **0.32.3**　游隼和夜枭从实际局面选择挂载和开火节奏。赛后「机况走势」旁增加「武器明细」，核对双方有效伤害、近炸、接管前弹药和无法归属的合击。五机自由整备仍在测试，规则未冻结。
 - **什么会影响旧录像**　八格拟真局的重击改变真实姿态。接触当步记录位置，后续飞行根据转动速度继续，不改写鼠标指向。旧链接会重算交锋与赛果。要复现历史结果请使用对应提交、开局、程序和操控记录。
@@ -26,9 +38,9 @@
 
 **换机时保留的按键约定**　取消玩家的一键左、右翻滚，按住 A / D 手动滚转。驾驶时 ← / → 默认空出，回放逐帧、菜单导航、手柄摇杆照常。旧键位中的两个废弃操作会被忽略，其他自定义键位保留。脚本的 `roll` 和演示航线仍可用。
 
-**换机范围**　Git 包括源码、锁定依赖版本的文件、离线构建需要的图像与材质、示例程序、测试、实机截图和报告。原机的 `node_modules/`、`dist/`、`.cache/`、`tmp/`、`versions/` 不用复制。游戏构建及常规测试无需访问朋友的仓库或安装 C++ 工具。旧版本的完整开发快照和外部参考源码没有随本仓库迁移。
+**换机范围**　Git 包括源码、锁定依赖版本的文件、离线构建需要的图像与材质、示例程序、测试、实机截图和报告。全新开发环境无需复制原机的 `node_modules/`、`dist/`、`.cache/`、`tmp/`、`versions/`。若要延续已开始的比赛，请私下保留对应的离线网页、已交卷的原文件、完整赛程与比赛记录。未保存的对局无法从 Git 找回。游戏构建及常规测试无需访问朋友的仓库或安装 C++ 工具。旧版本的完整开发快照和外部参考源码没有随本仓库迁移。
 
-**浏览器数据**　机型、地图、键位、每位王牌的胜负记录和自行保存的程序仅存在原浏览器。切换本机网址、端口或文件路径时可能使用不同存储。要保留自编程序，请在原机用当时的地址打开「AI 观战 → 自定义程序」，依次将程序 A、B 复制为本地文本文件。在新机粘贴并点「检验并保存」。浏览器内的上局回放在刷新后消失。仓库内的 [示例程序](examples/) 可以直接用。
+**浏览器数据**　机型、地图、键位、每位王牌的胜负记录和自行保存的程序仅存在原浏览器。切换本机网址、端口或文件路径时可能使用不同存储。要保留自编程序，请在原机用当时的地址打开「AI 观战 → 自定义程序」，依次将程序 A、B 复制为本地文本文件。在新机粘贴并点「检验并保存」。也可在「裁判试赛」选自编程序并导出含整备的 `.pilot.js`。普通上局回放在刷新后消失，已保存的裁判记录可在对应版本重新打开。仓库内的 [示例程序](examples/) 可以直接用。
 
 **本地内容**　公开构建含[四首内置配乐](assets/bgm-masters/README.md)。个人曲库、清单、原始音频和 `dist/personal.html` 只留在获准使用的本机。新机器运行标准版无需这些内容。浏览器里导入的本地音频也不会随 Git 同步。
 
@@ -36,14 +48,23 @@
 
 ## 接手后的前五分钟
 
-**看清分支再更新。** 如果已经位于裁判工作分支，下面的主分支更新步骤不适用。切换到已有工作分支用 `git switch feature/competition-referee-0.32.5`。需要从 GitHub 获取时先检查远端有无该分支。要复测旧武器版，使用 `feature/weapon-balance-0.32.3`。
-
-本仓库公开可读。全新目录执行第一组命令。已有副本先运行 `git status -sb` 和 `git remote -v` 核对目录、分支和改动。工作区干净且分支为 `main` 时，运行 `git pull --ff-only origin main`，只在本机历史能直接接上远端时更新。若有分叉，先核实双方差异，保留本地工作。
+**全新电脑**　先安装 Git 和 Node.js 24，在准备存放项目的目录运行下面的两行命令。已有本地副本时跳过克隆。
 
 ```powershell
 git clone https://github.com/NFElvis/aerial-arena.git
 Set-Location aerial-arena
 ```
+
+**已有副本**　先在仓库根目录检查 `git status -sb`、`git remote -v` 和 `git branch -vv`。确认远端是 `NFElvis/aerial-arena`。工作区干净、当前开发成果已保留时，切换到主分支并更新。
+
+```powershell
+git fetch origin main
+git switch main
+git merge --ff-only origin/main
+git log -1 --oneline
+```
+
+`--ff-only` 只允许直接接上已有提交。如果分支分叉，查看 `git log --oneline --left-right HEAD...origin/main`，保留本地提交再判断。正常开发从最新 `main` 开始。专门复现历史问题时按上表核对代码提交和模拟校验值。
 
 在含有 `package.json` 的仓库根目录运行下列命令。使用 Node.js 24，其他系统把 `npm.cmd` 换成 `npm`。首次安装需要联网，已有目录运行 `npm ci` 会重建依赖目录。
 
@@ -70,6 +91,16 @@ npm.cmd run duel -- examples/pilot.js examples/rival.js 2 --map=pillars --physic
 ```
 
 ### 五分钟内值得核对的场景
+
+在仓库根目录的另一个 PowerShell 窗口运行下面三行。首行新建试赛目录，后两行显示成绩并复核落盘文件。六图各换座一次应有 12 局完成，`pending`（待补赛）为 0，复核时 `verified`（通过场数）为 12。
+
+```powershell
+$trial = node tools/referee.mjs ace:wick ace:post --maps=all --pairs=1 --key=c423d2465ee314a0d31260abea39aeda | ConvertFrom-Json
+$trial | Select-Object dir, scored, pending, players
+node tools/referee.mjs "--verify=$($trial.dir)"
+```
+
+这个公开编号只作验收，0.32.5 的烛尾 5 胜、驰笺 7 胜。独立参赛需要另外的未公开开局。陪练服务按需在另一个终端运行，`node tools/pilot-kit/arena.cjs --check` 应显示 `0.32.5 arena-1v1-r1 gull wick post`。仅游玩或看录像无需启动陪练。
 
 以下链接供开发者在本机后台静音验收，发给玩家时移除 `silent=1`。开局链接会按当前代码重算。长期保存比赛时应另存输入和版本，单靠开局编号无法保证跨版本复现。
 
@@ -98,7 +129,8 @@ npm.cmd run duel -- examples/pilot.js examples/rival.js 2 --map=pillars --physic
 | 正常入口 | 自由飞行、开始对战、王牌挑战、AI 观战、战机整备、选择地图。程序 A/B 在「AI 观战 → 自定义程序」。双机观战或回放才用 2 看全局 |
 | 最新实测 | [裁判和诱饵](docs/reports/referee-v325.md) · [五机试赛](docs/reports/cup-v32-3.md) · [武器数据与驾驶](docs/reports/armament-v32-2.md) · [验收和复跑](docs/PLAYTESTS.md) |
 | 仍待验证 | 真人连续观看终场的节奏、穿云和近地镜头遮挡、实体手柄与前台持续锁鼠。重点复查满油门反打、低空辅助和真人接管 |
-| 尚未实装 | 联机、云存档、选择性加时、对局进行中的整翼脱落与后续飞行模拟。0.29.0 已能在终场显示单翼折断 |
+| 比赛判定 | R1 裁判赛和陪练支持选择性加时。普通对局仍按原有时限结算。裁判原局只读，普通观战和王牌代表战可按 T 接管 |
+| 尚未实装 | 联机、云存档、限时编程自动封盘、对局进行中的整翼脱落与后续飞行模拟。0.29.0 已能在终场显示单翼折断 |
 
 **五机和空域**　六张地图水平半径均为 8,200 米，高度上限 4,400 米。初始位置和已有地标不变。逐电从中心高速直飞多出约 3.1 秒。三名内置飞行员按规则决策。让行与改线意图分别保存在各自的快照里，接管时清除。自编程序可用 `pointer` 指向，详见 [BOT.md](BOT.md)。
 
@@ -110,12 +142,12 @@ npm.cmd run duel -- examples/pilot.js examples/rival.js 2 --map=pillars --physic
 
 ## 已合入的改动
 
-四项合并请求已在 `main` 中。下面按原始贡献的提交号记录，表中说明当前可使用的入口和限制。
+下表追踪 0.32.1 合入的四项贡献及其后续变化。0.32.5 的正式比赛规则以[试赛手册](docs/COMPETITION.md)为准。
 
 | 合并请求与来源 | 用途 | 当前范围 |
 | --- | --- | --- |
-| [#11 飞行员文件](https://github.com/NFElvis/aerial-arena/pull/11) · `4ae2916` | [命令行](BOT.md)读取身份、整备与文件指纹，换边时跟随程序 | 13 份样例均可解析，声明版本均为 0.31.1。网页导入、预览、导出尚未接入，身份为作者自填 |
-| [#9 比赛算力预算](https://github.com/NFElvis/aerial-arena/pull/9) · `5e044da` | 将程序超限与宿主运行异常分开记录 | 仅在 `compile` 显式启用时计数，普通网页对局保持原行为。[建议额度](docs/reports/brain-budget.md)仍需校准。见[比赛讨论 #8](https://github.com/NFElvis/aerial-arena/issues/8) |
+| [#11 飞行员文件](https://github.com/NFElvis/aerial-arena/pull/11) · `4ae2916` | [命令行](BOT.md)读取身份、整备与文件指纹，换边时跟随程序 | 初代样例声明 0.31.1，可用于普通练习。0.32.5 的「裁判试赛」支持网页导入、预览和导出，正式试赛要求匹配的版本及规则。身份为作者自填 |
+| [#9 比赛算力预算](https://github.com/NFElvis/aerial-arena/pull/9) · `5e044da` | 将程序超限与宿主运行异常分开记录 | R1 启用解释器计数，普通网页对局保持原行为。[最初的额度试验](docs/reports/brain-budget.md)保留作对照。见[比赛讨论 #8](https://github.com/NFElvis/aerial-arena/issues/8) |
 | [#10 手柄操作](https://github.com/NFElvis/aerial-arena/pull/10) · `04fcad0` | 大厅、整备、飞行、暂停和赛后导航 | L3 + R3 同按释放诱饵，按住不连发。单挑短按 Y 仅提示，长按观察。起飞说明移到下方，实体设备仍需复查 |
 | [#12 十三名飞行员](https://github.com/NFElvis/aerial-arena/pull/12) · `72d7e0c` | 八个测试程序和[五名王牌](docs/reports/aces.md) | [观看界鸥](http://127.0.0.1:4179/?watch=aces&pilot=falcon&seed=7193&map=coast&frame=870&view=pair)，按 Tab 切到红方再按 T 挑战。常规难度仍为三档。初代文件用于对照，内置王牌接管在 0.32.4 恢复历史决策 |
 
@@ -123,7 +155,12 @@ npm.cmd run duel -- examples/pilot.js examples/rival.js 2 --map=pillars --physic
 
 ## 下一轮先看什么
 
-最有价值的下一步是核对第一批独立提交。优先看陌生对局中的异常判罚、避战与诱饵时机，复现时保留输入和开局。先分清选手决策、规则激励与数值本身，再决定是否调整。以下是其余制作建议。
+**优先处理的两个问题**
+
+1. **核对第一份独立交卷。** 取得选手交付的 `entrant.pilot.js` 和 `REPORT.md` 后，先用原构建跑完 60 局。按对手、地图和座位看稳定性。优先回看程序判负、双方无损、相撞、逆转和加时。记录本轮赛程编号，让后续选手在同样的开局上对照。
+2. **验证诱饵是否过强。** 现役八名王牌都在来弹小于 570 米时尝试释放。1,108 批长空在原时机有 0 批命中，晚 0.2 秒有 728 批，省略诱饵有 1,097 批。该样本限于王牌主动释放的场景。先在[青隼同帧对照](http://127.0.0.1:4179/?silent=1&watch=compare&decoys=standard&frame=75)确认基线，再比较直飞和变向、不同释放习惯与导弹类型。`node tools/referee-review.mjs 2 4 --decoys` 的复现口径见[测试报告](docs/reports/referee-v325.md#decoys)。独立试写和正式计分期间保留相同规则。新机制先单独试验，当前尚未定案。
+
+### 其他待验证项目
 
 1. **复查王牌是否好读、好挑战。** 先看[并锋的合刃](http://127.0.0.1:4179/?silent=1&watch=aces&pilot=forge&film=1)，在 3% 对 66% 的局面切到红方接管。再看回声打并锋和驰笺的差异。抽查天柱峰林能否越峰后回到射界。继续核对同一架专机蓝、红换位时的涂装和战损。
 2. **区分整备和驾驶。** 固定同一架飞机，分别用擅长该武器的自编程序、游戏飞行员和真人对照。把擅长近距跟瞄的打法与远距抢先手的打法互换装备。先查谁真正利用了自己的优势。
@@ -189,7 +226,7 @@ npm.cmd run duel -- examples/pilot.js examples/rival.js 2 --map=pillars --physic
 
 ## 可直接交给新电脑上的 GPT
 
-> 请接手原创网页空战游戏[苍穹竞技场](https://github.com/NFElvis/aerial-arena)。交接版本 0.32.5，工作分支 feature/competition-referee-0.32.5，王牌基线 1bf7f21。核对本机和远端实际版本、未提交修改和待审 PR。读 AGENTS.md、HANDOFF.md、docs/COMPETITION.md、docs/PLAN.md、docs/DECISIONS.md、docs/PLAYTESTS.md 及 docs/reports/referee-v325.md，恢复环境后再做判断。后台测试静音，给玩家的回放保留声音，个人歌单留在原机。独立选手不应看到现役源码。R1 正在试行，先复查独立选手的盲测结果和原局，再以主制作人身份决定下一步。
+> 请接手原创网页 3D 空战游戏[苍穹竞技场](https://github.com/NFElvis/aerial-arena)。从 main 拉取最新版，交接基线是 0.32.5，功能提交 22b7cda。先检查本机分支和未提交修改，保留已有成果，核对 GitHub 最新提交和待审 PR。读 AGENTS.md、HANDOFF.md、docs/COMPETITION.md、docs/PLAN.md、docs/DECISIONS.md、docs/PLAYTESTS.md 和 docs/reports/referee-v325.md，按交接清单恢复环境并验证。后台测试静音，给我的回放保留声音，个人歌单和参赛原件留在本机。独立参赛模型只拿选手包。R1 仍在试行，交接时已有 60 局工具验收，正式独立选手成绩须以实际交卷为准。先看独立试赛与诱饵时机问题，再以主制作人身份决定下一步。我的想法是参考，主动找问题并用实测做判断。
 
 ## 历史资料
 
