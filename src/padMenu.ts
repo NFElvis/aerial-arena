@@ -1,7 +1,17 @@
 // Menus can use a standard controller even when flying with the mouse.
 // Sample outside the simulation so pause, loading and replay share edges.
 type Command='Enter'|'Escape'|'Start'|'Previous'|'Next'|'ArrowLeft'|'ArrowRight'|'ArrowUp'|'ArrowDown'
-function command(p:Gamepad):Command|undefined{
+type Direction=Extract<Command,`Arrow${string}`>
+// A lower release threshold prevents chatter at the dead zone. Retain the
+// current axis through the diagonal until the other axis clearly wins.
+function stickDirection([x,y]:readonly number[],previous?:Direction):Direction|undefined{
+  const along=previous==='ArrowLeft'?-x:previous==='ArrowRight'?x:previous==='ArrowUp'?-y:y
+  const across=previous==='ArrowLeft'||previous==='ArrowRight'?y:x
+  if(previous&&along>=.35&&Math.abs(across)<along+.18)return previous
+  if(Math.max(Math.abs(x),Math.abs(y))>=.55)
+    return Math.abs(x)>Math.abs(y)?x<0?'ArrowLeft':'ArrowRight':y<0?'ArrowUp':'ArrowDown'
+}
+function command(p:Gamepad,stick?:Direction):Command|undefined{
   const down=(i:number)=>p.buttons[i]?.pressed
   if(down(9))return 'Start'
   if(down(1))return 'Escape'
@@ -12,26 +22,31 @@ function command(p:Gamepad):Command|undefined{
   if(down(13))return 'ArrowDown'
   if(down(14))return 'ArrowLeft'
   if(down(15))return 'ArrowRight'
-  const [x,y]=p.axes
-  if(Math.max(Math.abs(x),Math.abs(y))>=.55)
-    return Math.abs(x)>Math.abs(y)?x<0?'ArrowLeft':'ArrowRight':y<0?'ArrowUp':'ArrowDown'
+  return stick
 }
 
 export class MenuPad{
   private index=-1
   private held?:Command
+  private stick?:Direction
   private repeat=0
   private waiting=true
   private screen=''
   poll(p:Gamepad|null|undefined,screen:string,now:number){
-    const key=screen==='flight'?(p?.buttons[9]?.pressed?'Start':undefined):p&&command(p)
     if(!p||p.index!==this.index||screen!==this.screen){
       this.index=p?.index??-1
       this.screen=screen
+      this.stick=undefined
       this.waiting=true
     }
+    this.stick=p&&screen&&screen!=='flight'?stickDirection(p.axes,this.stick):undefined
+    const key=screen==='flight'?(p?.buttons[9]?.pressed?'Start':undefined):p&&command(p,this.stick)
     if(!key){this.waiting=false;this.held=undefined;return}
     if(this.waiting)return
+    if(this.held&&!this.held.startsWith('Arrow')&&key.startsWith('Arrow')){
+      this.waiting=true
+      return
+    }
     if(key!==this.held){
       this.held=key
       this.repeat=now+380
@@ -47,9 +62,9 @@ export class MenuPad{
 const get=(id:string)=>document.getElementById(id)!
 const press=(node:HTMLElement,key:string)=>node.dispatchEvent(new KeyboardEvent('keydown',{key,code:key,bubbles:true,cancelable:true}))
 const controls=(root:HTMLElement)=>Array.from(root.querySelectorAll<HTMLElement>(
-  'button:enabled,input:enabled:not([type=file]),select:enabled,summary,a[href],[role=slider]'
+  'button:enabled,input:enabled:not([type=file]),select:enabled,summary,a[href],[role=slider],#bindList div'
 )).filter(el=>el.getClientRects().length&&!el.closest('[hidden],[inert]')&&getComputedStyle(el).visibility==='visible')
-const preferred='.launchList [aria-current=true],#mapChoices [aria-pressed=true],.prepTabs [aria-pressed=true],.settingTabs [aria-pressed=true],#toggle,#resume,.conditionGraph'
+const preferred='.launchList [aria-current=true],#mapChoices [aria-pressed=true],.prepTabs [aria-pressed=true],.settingTabs [aria-pressed=true],#bindGroups [aria-pressed=true],#toggle,#resume,.conditionGraph'
 function focus(el:HTMLElement){
   el.focus({preventScroll:true})
   el.scrollIntoView({block:'nearest',inline:'nearest'})
@@ -128,7 +143,7 @@ export function navigate(screen:string,key?:Command){
     if(target){
       const peers=items.filter(b=>target.contains(b))
       const column=group?.matches('.packRow')?items.filter(b=>group.contains(b)).indexOf(el):0
-      next=peers[column]??peers[0]
+      next=peers.find(b=>b.matches('#bindGroups [aria-pressed=true]'))??peers[column]??peers[0]
     }
     if(el.closest('.piloting')&&next.closest('.piloting')&&
       el.getBoundingClientRect().left!==next.getBoundingClientRect().left)

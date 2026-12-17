@@ -38,11 +38,25 @@ try{
     },selector)
     assert.equal(id,true,selector+' expected, got '+id)
   }
-  const A=0,B=1,LB=4,RB=5,start=9,up=12,down=13,left=14,right=15
+  const A=0,B=1,X=2,Y=3,LB=4,RB=5,start=9,up=12,down=13,left=14,right=15
   await open()
   await press(right,A,down,down)
   await focused('input[value=pad]')
-  await press(A,RB,down,down,left)
+  await press(A,down,A)
+  await focused('#bindGroups [aria-pressed=true]')
+  assert.equal(await page.textContent('#bindGroups [aria-pressed=true]'),'手柄')
+  const bindings=await page.textContent('#bindList')
+  for(const key of ['X 或 →','LB + RB','短按 Y','长按 Y','Start'])assert.ok(bindings.includes(key))
+  assert.equal(await page.isVisible('#saveKeys'),false)
+  await press(down)
+  await focused('#bindList div:first-child')
+  await press(up)
+  await focused('#bindGroups [aria-pressed=true]')
+  await press(RB)
+  assert.equal(await page.isVisible('#saveKeys'),true)
+  await press(LB,B,down,down,right,A)
+  await focused('input[value=pad-expert]:checked')
+  await press(RB,down,down,left)
   assert.equal(await page.inputValue('#quality'),'2')
   await press(LB,B,'stick',down,down,A)
   await focused('#chooseJet')
@@ -62,17 +76,46 @@ try{
   await press(A)
   await page.waitForFunction(()=>!document.getElementById('play').hidden&&document.getElementById('loading').hidden)
   await page.evaluate(async()=>{await frame();await frame()})
-  for(const [key,name] of [[right,'雨燕'],[left,'双岚']]){
-    await press(key)
-    assert.match(await page.textContent('#notice'),new RegExp(name))
-  }
+  // Software rendering may take longer than a tap. Control only the game's
+  // sampling clock for these gestures, keeping the real animation loop.
+  const messages=await page.evaluate(async gestures=>{
+    let now=performance.now()
+    const pad=navigator.getGamepads()[0],messages=[]
+    Object.defineProperty(performance,'now',{configurable:true,value:()=>now})
+    try{
+      for(const [ms,...keys] of gestures){
+        for(const key of keys)pad.buttons[key].pressed=true
+        now+=40;await frame()
+        now+=ms;await frame()
+        for(const key of keys)pad.buttons[key].pressed=false
+        now+=40;await frame()
+        messages.push(document.getElementById('notice').textContent)
+      }
+      return messages
+    }finally{delete performance.now}
+  },[[40,X],[40,right],[40,left],[40,Y],[40,LB,RB],[250,Y]])
+  assert.deepEqual(messages,['挂载 · 雨燕','挂载 · 青隼','主武器 · 双岚','当前只有一个目标',
+    '辅助回正 · 已退出专家操控','辅助回正 · 已退出专家操控'])
   await press(start,down)
   await focused('#restartMatch')
   await press(B,start)
   await focused('#resume')
-  await press(up,A)
+  await press(start)
+  // End this actual player sortie with a dive, before the fixed replay fixture.
+  await page.evaluate(async()=>{
+    await frame()
+    navigator.getGamepads()[0].axes[1]=-1
+  })
+  await page.waitForSelector('#finale:not([hidden]),#finish:not([hidden])',{timeout:180000})
+  await page.evaluate(async()=>{
+    navigator.getGamepads()[0].axes[1]=0
+    await frame()
+  })
+  if(await page.isVisible('#finale'))await press(A)
+  await page.waitForSelector('#finish')
+  await press(B)
   await page.waitForSelector('#lobby',{state:'visible'})
-  console.log('大厅、设置、整备、选图、对战、暂停通过')
+  console.log('大厅、手柄键位、整备、选图、对战、暂停、终场和报告返回通过')
   await open('&watch=duel&report=1&map=pillars&jet=orca&red_jet=volt&blue=hunter&red=hunter&seed=10')
   await page.waitForSelector('.conditionGraph')
   await press(right)

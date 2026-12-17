@@ -132,7 +132,7 @@ code{font:13px var(--mono);color:#cedcff}
 #keySummary{margin-left:auto;color:#add4e6;font-size:12px}
 #panel:has(#bindings:not([hidden])){width:min(746px,95vw);padding:26px 31px 21px;max-height:95vh;background:linear-gradient(133deg,#153551,#091c32 80%)}
 #bindGroups,#bindList{display:grid;gap:7px}
-#bindGroups{grid-template-columns:repeat(4,1fr);gap:0;border-bottom:var(--line)}
+#bindGroups{grid-template-columns:1fr 1.25fr 1fr 1.25fr .7fr;gap:0;border-bottom:var(--line)}
 #bindGroups button{padding:12px 0;font-size:15px;font-weight:600;border-bottom:2px solid transparent;color:#bcd0e2}
 #bindGroups button:hover,#bindList button:hover{background:#afd8ff16;color:white}
 #bindGroups [aria-pressed=true]{border-color:var(--fire);background:linear-gradient(transparent,#8ecaff14);color:#fff}
@@ -140,12 +140,14 @@ code{font:13px var(--mono);color:#cedcff}
 #bindHelp{margin:13px 0}
 #bindChord{font-size:13px;color:#ffd4a3;background:#091526a3;padding:7px 10px;margin:0 0 10px;border-left:2px solid #f3a168;line-height:1.4}
 #bindList{grid-template-columns:1fr 1fr;gap:7px 14px}
-#bindList button{border:var(--line);border-radius:4px;background:#9ac5ff09;justify-content:space-between;gap:8px;font-size:14px;padding:6px 10px 6px 14px;min-height:43px}
+#bindList button,#bindList div{display:flex;align-items:center;border:var(--line);border-radius:4px;background:#9ac5ff09;justify-content:space-between;gap:8px;font-size:14px;padding:6px 10px 6px 14px;min-height:43px}
+#bindList div kbd{text-align:center;white-space:nowrap}
 #bindList kbd{font:600 14px var(--mono);color:#ccecff;background:#06192ba1;box-shadow:0 2px 0 #041831;padding:4px 8px;border:var(--line);min-width:47px;border-radius:4px}
 #bindList button.custom kbd{color:#ffbf99;border-color:#ff93544a}
 #bindList button[aria-pressed=true]{border-color:#ff9458;background:#ff743216;outline:none}
 #bindList button[aria-pressed=true] kbd,#bindStatus.listening{color:#ffc188}
 #bindFoot{position:sticky;bottom:-21px;padding-bottom:19px;margin-bottom:-19px;background:linear-gradient(#0c253df5,#0a1f35)}
+#bindList:has(div)+#bindFoot{position:static}
 #bindPrompt{display:flex;align-items:center;gap:12px;min-height:52px;margin:9px 0 14px;border-block:var(--line);padding:7px 2px}
 #bindStatus,#resetKeys{margin-right:auto}
 #bindPrompt button{color:#9ee9ff;font-weight:bold;font-size:13px;padding:6px}
@@ -155,7 +157,7 @@ code{font:13px var(--mono);color:#cedcff}
  #panel:has(#bindings:not([hidden])){padding:15px 24px}
  #bindings h2{margin:5px 0 7px;font-size:24px}
  #bindHelp{margin:9px 0}#bindList{gap:5px 12px}
- #bindList button{min-height:35px;padding-block:4px}
+ #bindList button,#bindList div{min-height:35px;padding-block:4px}
  #bindList kbd{font-size:13px;padding:3px 6px}
  #bindFoot{bottom:-15px;padding-bottom:15px;margin-bottom:-15px}#bindPrompt{margin:7px 0 10px;min-height:42px}
 }
@@ -181,6 +183,7 @@ code{font:13px var(--mono);color:#cedcff}
 #blindSave{font-size:12px;color:#a7bdd2;margin-bottom:0}
 
 /* A mouse click can suppress :focus-visible until a real key arrives. */
+body.padFocus #bindList div:focus,
 body.padFocus :is(button,input,select,summary,a,[role=slider]):focus,
 body.padFocus label:has(input[type=radio]:focus){
   outline:3px solid #8df5ff!important;outline-offset:-3px!important;
