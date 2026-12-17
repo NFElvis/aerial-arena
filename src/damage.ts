@@ -7,6 +7,7 @@ export const components=['port','starboard','tail','engine','hull'] as const
 export type Component=typeof components[number]
 export const durability={port:44,starboard:44,tail:50,engine:58,hull:74}
 export const partName={port:'左翼',starboard:'右翼',tail:'尾翼',engine:'动力',hull:'机身'}
+export const damageNotice=.22, severeWear=.6
 const consequence={
   port:['向左偏滚','左副翼失效'],starboard:['向右偏滚','右副翼失效'],
   tail:['俯仰偏航变慢','俯仰偏航受限'],engine:['推力下降','应急推力 30%'],hull:['阻力增大','过载受限']
@@ -18,11 +19,13 @@ export function remaining(a:Wear,part:Component){
 export function worstPart(a:Wear):Component{
   return components.reduce((old,id)=>a[id]>a[old]?id:old)
 }
-export function statusLine(a:Wear,part:Component){
+export function damageEffect(a:Wear,part:Component){
   const wing=part==='port'||part==='starboard'
   const other=part==='port'?a.starboard:a.port
-  const effect=wing&&a[part]<=other&&a[part]<1?'滚转变慢':consequence[part][a[part]>=1?1:0]
-  return partName[part]+' '+remaining(a,part)+'% · '+effect
+  return wing&&a[part]<=other&&a[part]<1?'滚转变慢':consequence[part][a[part]>=1?1:0]
+}
+export function statusLine(a:Wear,part:Component){
+  return partName[part]+' '+remaining(a,part)+'% · '+damageEffect(a,part)
 }
 // The silhouette always shows every section. Use scarce space for the
 // latest change and the most serious remaining faults, never healthy rows.

@@ -7,10 +7,10 @@ import {label,polygon,stroke,white,type Layout,type Context} from './hudCanvas.t
 export function keyHints(g:Context,layout:Layout,time:number,free:boolean,k:Keymap,gamepad=false,manual=false){
   const {w,h,unit,pad,width}=layout
   const groups=gamepad?[
-    ['左摇杆',manual?'滚转俯仰':'转向俯仰'],['LB / RB','偏航'],['LT / RT','调速'],
+    ['左摇杆',manual?'滚转俯仰':'转向俯仰'],['LB / RB','微调机头'],['LT / RT','调速'],
     ...free?[]:[['长按 Y','观察']],[k.level,'回正'],['Esc','暂停']]:
     free?[[k.dive,'俯冲'],[k.pull,'拉起'],[k.bankLeft+' / '+k.bankRight,'滚转'],
-    [k.powerUp+' / '+k.powerDown,'油门'],[k.flaps,'襟翼'],[k.look,'环视'],['Esc','暂停']]:
+    [k.yawLeft+' / '+k.yawRight,'微调机头'],[k.powerUp+' / '+k.powerDown,'油门'],[k.flaps,'襟翼'],[k.look,'环视'],['Esc','暂停']]:
     [[k.fire,'主武器'],[k.zoom,'放大'],[k.missile,'导弹'],[k.cycleStore,'切换'],[k.flare,'诱饵'],[k.flaps,'襟翼'],[k.follow,'跟随'],[k.targetView,'观察'],['Esc','暂停']]
   const keyWidths=groups.map(([key])=>Math.max(24,Array.from(key).reduce((n,c)=>n+(c.charCodeAt(0)>127?13:7),12)))
   const gaps=groups.map(([,name])=>30+name.length*13.5)

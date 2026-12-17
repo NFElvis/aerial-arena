@@ -17,6 +17,7 @@ export function replayBetween(prev:Match|undefined,now:Match,f:number){
   if(!now.contacts.length&&now.collision?.tick!==now.tick&&now.winner===null)return interpolate(prev,now,f)
   const image=interpolate(prev,{...now,winner:null},f)
   image.contacts=[]
+  image.strikes=prev.strikes
   if(prev.collision)image.collision=prev.collision
   else delete image.collision
   image.reason=''
@@ -26,6 +27,15 @@ export function replayBetween(prev:Match|undefined,now:Match,f:number){
       b[k]=a[k]
     b.crashed=a.crashed
     b.hitPart=a.hitPart
+    b.scoreKind=a.scoreKind
+    b.feedback=a.feedback
+    b.splashAge=a.splashAge
+    b.waveHits=a.waveHits
+    b.salvoHits=a.salvoHits
+    b.resultHits=a.resultHits
+    b.resultCard=a.resultCard
+    b.resultTick=a.resultTick
+    b.flight=a.flight
   }
   for(const mark of now.contacts){
     const prior=prev.projectiles.find(p=>p.id===mark.id)

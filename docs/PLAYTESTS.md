@@ -1,5 +1,17 @@
 # 苍穹竞技场 · 实测与验收清单
 
+## 0.32.0 挂载重构
+
+2026-12-17。类型检查、582 项自动测试和标准版构建通过。示例程序换边两场完成。详细数据与实机截图见下方记录。
+
+[记录、已知限制和复现命令](reports/flight-v32.md)。打开[叠羽试战](http://127.0.0.1:4179/?hangar=arms&pack=DDDDMSNB&missile=twin)，确认点翼位不会更改首选，清空后保留当前分类，叠羽按两格增减。试战中选择追弹，先看[双发片段](http://127.0.0.1:4179/?watch=duel&blue=hunter&red=hunter&seed=346&map=caldera&jet=falcon&gun=classic&pack=DDDDMSNB&missile=twin&red_gun=classic&red_pack=MMMMSSLB&red_missile=standard&view=trail&frame=756&rate=0.5)，再在首枚之后按 T 接管。原局与接管局都应继续第二拍，结果按当时姿态独立判定。检查[碎云擦伤](http://127.0.0.1:4179/?watch=duel&blue=hunter&red=hunter&seed=328&map=fjord&jet=falcon&gun=heavy&pack=MMSSNNFB&missile=nova&red_gun=heavy&red_pack=MMMMSSLB&red_missile=standard&view=trail&frame=5039&rate=0.5)里的火星与机体能否同时看清。
+
+命中反馈复测见[逐帧记录](reports/flight-v32.md#命中反馈复测)。打开[左翼与尾翼连中](http://127.0.0.1:4179/?silent=1&watch=duel&blue=hunter&red=hunter&seed=346&map=caldera&jet=falcon&gun=classic&pack=DDDDMSNB&missile=twin&red_gun=classic&red_pack=MMMMSSLB&red_missile=standard&view=chase&frame=981&rate=0.5)，后退到第二发命中前，确认只有左翼。再看[扫射造成重创](http://127.0.0.1:4179/?silent=1&watch=duel&blue=hunter&red=hunter&seed=310&map=coast&jet=falcon&gun=classic&pack=RRMSLLNB&missile=comet&red_gun=classic&red_pack=MMMMSSLB&red_missile=standard&view=chase&frame=922&rate=0.5)，确认连续命中不叠字。[动力舱中弹终场](http://127.0.0.1:4179/?silent=1&watch=duel&blue=hunter&red=hunter&seed=328&map=fjord&jet=falcon&gun=heavy&pack=MMSSNNFB&missile=nova&red_gun=heavy&red_pack=MMMMSSLB&red_missile=standard&ending=1&shot=burst)中确认只写中弹部位与击毁结果，画面不再报扣点。
+
+声音测试使用 `node tools/voice-audit.mjs` 生成离线测试页。此版浏览器显示 57 项通过、准备好 93 段声音。流光还要检查短按、保持、主动松手、过热、切换吊舱、静音与回放拖动。详见[声音复测](reports/flight-v32.md#武器声音复测)。
+
+真人样本按操控设备、预瞄设置和难度分别记录。打完库存后再检查是否收尾，仍在飞行的末枚单独备注。记录首次使用双岚能否理解按一下会打完整轮。电脑对打数据另列。
+
 ## 0.31.1 飞行员、空域与复盘
 
 2026-12-17 实测，类型检查、打包和全部 561 项测试通过。在 Chrome 查看逆转和到时判胜，验证时间线定位、红方接管、原局回看及边界预警。

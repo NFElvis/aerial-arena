@@ -1,46 +1,7 @@
-import {noiseStream} from './audioDsp.ts'
-import {guns,type Gun} from './catalog.ts'
-
-// Short, inharmonic mechanical impacts. Excite two damped resonances with
-// noise, then add a much shorter, rounded click and the housing's tail.
-// Reuse the sample buffers, with small variations in rate on each event.
-const timbres:Record<Gun,[number,number,number,number]>={
-  classic:[122,456,.218,.235],stream:[157,568,.124,.147],burst:[143,493,.182,.195],
-  heavy:[84,252,.33,.313],laser:[228,820,.115,.165],pod:[110,372,.241,.24]
-}
-export const effectRate=32000
-function resonator(hz:number,loss:number){
-  const f=2*Math.sin(Math.PI*hz/effectRate)
-  let band=0,low=0
-  return (n:number)=>{
-    low+=f*band
-    band+=f*(n-low-loss*band)
-    return band
-  }
-}
-export function impactSample(kind:Gun,take:number){
-  const [body,edge,duration,level]=timbres[kind]
-  const random=noiseStream(7129+take*473+edge*31)
-  const samples=new Float32Array(Math.round(duration*effectRate))
-  const hollow=(hz:number,loss:number)=>resonator(hz*(1+random()*.046),loss)
-  const bass=hollow(body,.47),clack=hollow(edge,.58),shell=hollow(body*1.53,.68)
-  const catchSound=hollow(edge*1.67,.31)
-  const catchAt=(.13+.025*random())*duration
-  let dull=0,bright=0
-  for(let i=0;i<samples.length;i++){
-    const t=i/effectRate,n=random(),u=t/duration
-    dull+=.083*(n-dull)
-    bright+=.28*(n-bright)
-    const push=2.22*bass(n)*Math.exp(-4.7*u)
-    const metal=.81*clack(n)*Math.exp(-9.4*u)+.39*(bright-dull)*Math.exp(-t*189)
-    const elapsed=Math.max(0,t-catchAt)
-    const latch=catchSound(n)*.36*Math.min(1,elapsed*860)*Math.exp(-elapsed*135)
-    const tail=shell(random())*Math.exp(-3.2*u)*(1-Math.exp(-t*86))
-    const window=Math.min(1,t/.002,(duration-t)/.019)
-    samples[i]=level*window*Math.tanh((push+metal+latch+.94*tail)*2.5)
-  }
-  return samples
-}
+import {noiseStream,effectRate,resonator} from './audioDsp.ts'
+import {guns,gunIds,type Gun} from './catalog.ts'
+import {accents,accentSample,rotaryBed,impactSample,type Accent} from './weaponAudio.ts'
+export {effectRate,impactSample}
 
 // Different material responses for an air surge, a stressed panel, a hard
 // strike and a loose housing. The delays are irregular echoes, not tones.
@@ -53,9 +14,19 @@ const bodies={
 } as const
 export type Texture=keyof typeof bodies
 export const textures=Object.keys(bodies) as Texture[]
-export function effectSample(kind:Gun|Texture,take:number){
-  return Object.hasOwn(guns,kind)?impactSample(kind as Gun,take):textureSample(kind as Texture,take)
+export type Effect=Gun|Texture|Accent|'rotary'
+export function effectSample(kind:Effect,take:number){
+  if(kind==='rotary')return rotaryBed()
+  if(Object.hasOwn(guns,kind))return impactSample(kind as Gun,take)
+  if(Object.hasOwn(bodies,kind))return textureSample(kind as Texture,take)
+  return accentSample(kind as Accent,take)
 }
+// The same manifest is used for generation and the offline worker audit.
+export const effectBank=Array.from({length:6},(_,take)=>{
+  const kinds:Effect[]=take<4?[...gunIds,...accents,...textures]:[...gunIds]
+  if(take===0)kinds.unshift('rotary')
+  return kinds.map(kind=>({kind,take,key:kind+take}))
+}).flat()
 // Air starts with a pressure change, then spreads out. The smaller release
 // has little low end. None of these sounds should resemble a panel strike.
 function airTexture(kind:'vent'|'surge'|'rush',samples:Float32Array<ArrayBuffer>,noise:()=>number){

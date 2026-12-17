@@ -16,14 +16,15 @@ export const cameras=[
   ['detail','特写','持续跟拍出局机','M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M12 9v6m-3-3h6'],
   ['survivor','胜方','从胜方身后看交会','M4 6l8 7 8-7M4 12l8 7 8-7'],
   ['flight','随行','跟随离架后的轨迹','M3 17L18 5M8 19l12-10M4 10l7-5'],
-  ['reverse','出局方','回望来向和失控经过','M3 5l9 8 9-8M3 19l9-6 9 6M12 13V4']
+  ['reverse','出局方','回望来向和失控经过','M3 5l9 8 9-8M3 19l9-6 9 6M12 13V4'],
+  ['trail','追弹','跟随本方离架，结束后回到机侧','M3 17l10-10 6-1-1 6-10 10M3 12l4-4M12 21l4-4']
 ] as const
 export const views=cameras.map(row=>row[1])
-export const cameraChoices=(solo:boolean)=>[0,8,6,3,7,1,9,2,4,5].filter(v=>!solo||v!==9&&v!==2)
+export const cameraChoices=(solo:boolean)=>[0,8,6,3,7,15,1,9,2,4,5].filter(v=>!solo||v!==9&&v!==2&&v!==15)
 export function linkedView(key:string|null,solo:boolean){
   const id=cameras.findIndex(c=>c[0]===key)
   // Old shared single-aircraft clips can still request an overhead shot.
-  return id<0||id>=10||solo&&id===9?undefined:id
+  return id<0||id>=10&&id!==15||solo&&(id===9||id===15)?undefined:id
 }
 export const endCameras=[10,11,8,9]
 export function endingChoices(won:boolean,flight:boolean){

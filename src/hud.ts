@@ -1,9 +1,10 @@
 import {fleet,jetName} from './fleet.ts'
 import {handlingHint,lowSpeed} from './flight.ts'
-import {partName,statusLine} from './damage.ts'
+import {damageNotice,partName,statusLine} from './damage.ts'
 import {arenas,missiles,channelWidth,LINK_TICKS} from './catalog.ts'
-import {closingTime,finalClock,hitCaption,rivalReadout} from './duelHud.ts'
+import {closingTime,finalClock,hitCaption,rivalReadout,stageText} from './duelHud.ts'
 import {boundaryLabel,boundaryState} from './boundary.ts'
+import {finalDamage,finishingHit} from './hitFeedback.ts'
 import {Radar} from './radar.ts'
 import {loadVision,drawLoadVision} from './loadVision.ts'
 import {keyHints,alertCaption} from './flightHints.ts'
@@ -81,20 +82,25 @@ export class Hud {
     wash.addColorStop(0,'#00152a8a');wash.addColorStop(.15,'#00152a00');wash.addColorStop(.78,'#00152a00')
     if(!seat)wash.addColorStop(1,'#00152a66')
     g.fillStyle=wash;g.fillRect(0,0,w,h)
-    if(this.gEffects&&!watch&&!replay&&!this.blind&&a.realistic&&(camera===0||camera===6))
-      drawLoadVision(g,w,h,loadVision(history,s.tick,id))
+    const stress=this.gEffects&&!watch&&!replay&&!this.blind&&a.realistic&&(camera===0||camera===6)?
+      loadVision(history,s.tick,id):undefined
+    if(stress)drawLoadVision(g,w,h,stress)
+    const strain=stress&&Math.max(stress.red,stress.dark)>.075?(stress.red>stress.dark?-1:1):0
     const Y=layout.headingY
     if(layers.match&&s.winner!==null&&s.p.some(q=>!q.life)){
-      const won=s.winner===2?'双方出局':watch?(s.winner===0?'蓝方':'红方')+'获胜':s.winner===id?'目标击毁':a.crashed?'战机坠毁':'战机损毁'
+      const hit=layers.hit?finishingHit(s):undefined
+      const won=s.winner===2?'双方出局':watch?(s.winner===0?'蓝方':'红方')+'获胜':
+        s.winner===id?(s.reason==='战机被击毁'?'目标击毁':'胜利'):a.crashed?'战机坠毁':'战机损毁'
       const c=s.winner===id?warm:ice
       text(won,mid,h*.218,Math.round(31*ui),c)
       line(mid-68,h*.218+26,mid+68,h*.218+26,c,2)
-      text(clock(s.tick)+'   /   '+s.reason,mid,h*.218+47,13,ice)
+      const reason=hit?(s.winner?'蓝方':'红方')+finalDamage(hit):s.reason
+      text(clock(s.tick)+'   /   '+reason,mid,h*.218+47,13,ice)
       return
     }
     if(view.map){
       drawMap(g,s,history,view.map,id,names,replay,clock(s.free?s.tick:LIMIT-s.tick+59),fps,layers)
-      if(layers.hit&&!s.free)hitCaption(g,layout,a,false,this.barHeight)
+      if(layers.hit&&!s.free)hitCaption(g,layout,s,id,{barHeight:this.barHeight})
       return
     }
     const m=missiles[a.missile]
@@ -151,6 +157,16 @@ export class Hud {
       const flight=Math.round(a.speed*3.6)+' km/h   /   '+Math.round(a.y)+' m'
       label(g,flight,pad,Y+row*n,leftSize,phosphor,'left',true,true,cap)
     }
+    const outbound=layers.hit&&!s.free?stageText(s,id):''
+    if(outbound&&!layout.dense){
+      const n=(layers.match?2+Number(detailRow)+Number(!!fps):0)+Number(layers.flight&&(!sight||seat&&view.glance))
+      const y=Y+row*n+6*ui
+      const width=Math.min(cap,144*ui)
+      const dim=!a.flight&&!a.salvo
+      box(pad,y-10*ui,width,20*ui,'#071622ad')
+      box(pad,y-10*ui,2*ui,20*ui,dim?'#9caeb6':'#f4bf81')
+      label(g,outbound,pad+9*ui,y,leftSize-1,dim?pale:'#ffdbac','left',false,true,width-12)
+    }
     const tapes:Point[]=[]
     function leader(x:number,y:number,tx:number,ty:number,color:string,width:number,dashed=false){
       g.save()
@@ -201,12 +217,12 @@ export class Hud {
       const tip=watch||this.blind||a.lowAssist||a.returnTurn||a.returnDive?'':handlingHint(a)
       if(layers.flight)for(const sign of [-1,1]){
         if(seat?.glass){
-          tapes.push(combinerReadout(g,a,seat,aimP,sign,slow,clearance,stressed,tip,crowded))
+          tapes.push(combinerReadout(g,a,seat,aimP,sign,slow,clearance,stressed,tip,crowded,strain))
           continue
         }
         const xx=mid+sign*u
         tapes.push({x:xx,y:iy})
-        flightTape(g,a,layout,sign,xx,iy,slow,clearance,stressed,tip)
+        flightTape(g,a,layout,sign,xx,iy,slow,clearance,stressed,tip,strain)
       }
       const col=cue?((cue.pair??[cue.mark]).some(p=>Math.hypot(p.x-x,p.y-y)<9)?'#ffe089':ice):aim&&!s.free?warm:ice
       const noseVisible=layers.aim&&!aimP.back&&x>14&&x<w-14&&y>16&&y<h-16
@@ -315,7 +331,7 @@ export class Hud {
     else if(a.lowAssist)alarm='低空辅助  ·  拉起'
     else if(low)alarm='高度过低'
     else if(s.collision&&s.tick-s.collision.tick<1.15*HZ)
-      alarm=partName[s.collision.parts[id]]+'碰撞 · 机况 −'+s.collision.loss[id]
+      alarm=partName[s.collision.parts[id]]+'碰撞'
     else if(slow){
       if(a.stall>.32)alarm=a.mouseAim&&!watch?'失速  ·  下移指向圈，加油门':'失速  ·  松杆加油门'
       else if(a.realistic&&Math.abs(a.alpha)>.25)alarm='迎角过大  ·  放松操纵'
@@ -327,7 +343,7 @@ export class Hud {
     else if(a.drain)alarm='脉冲命中  ·  加力暂停'
     else if(a.overheat)alarm='流光过热  ·  冷却中'
     else if(a.hitAge<(a.realistic?1.55:.83)){
-      if(a.realistic&&a[a.hitPart]>=.22&&a.hitAge<1.15)alarm=statusLine(a,a.hitPart)
+      if(a.realistic&&a[a.hitPart]>=damageNotice&&a.hitAge<1.15)alarm=statusLine(a,a.hitPart)
       else if(!a.realistic&&a[a.hitPart]>=.13)alarm=(a.hitPart==='engine'?'机身':partName[a.hitPart])+'受损'
     }
     // Keep terrain and flight warnings legible while the other pilot's
@@ -375,7 +391,10 @@ export class Hud {
       if(incoming||preparing)text(alarm,mid,ay,small?13:16,incoming?'#fff':warm)
       else alertCaption(g,alarm,mid,ay,small?13:Math.round(16*ui),amber)
     }
-    if(layers.hit&&!s.free)hitCaption(g,layout,a,!!seat?.glass,this.upperBar?0:this.barHeight)
+    if(layers.hit&&!s.free)hitCaption(g,layout,s,id,{
+      cockpit:!!seat,glass:seat?.glass,barHeight:bar?0:this.barHeight,barLeft:bar?.left,
+      top:warning?warning.y+warning.height:masked&&layers.alerts?top+45:top
+    })
     const usable=touch||watch&&w<740?layout.bottom:h
     const monitor=(which:'nav'|'systems')=>seat&&(
       visibleMonitor(which,view.cockpit.matrix,seat.focal,w,h,usable)??

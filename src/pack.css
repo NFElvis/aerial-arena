@@ -66,3 +66,69 @@
   #lobby #prep[data-category=missile] .prepCaption{bottom:46.8%}
   #lobby #packShortcut{margin-top:.18em}
 }
+/* Keep all six combat choices visible on a laptop. The separate equipment
+   page uses the same keyboard order as the continuous list. */
+#lobby #packEditor{gap:clamp(4px,.82vh,14px);padding-top:1.1vh}
+#lobby .packRow[hidden]{display:none}
+#lobby #packEditor .clearPack{font-size:.87em;color:#bfd0db;border-left:var(--hair);padding-left:.87em;min-height:1.7em}
+#lobby .packPages :is(.compactRandom,.compactReset){display:none}
+#lobby .packPages{display:flex;gap:1.2em;border-bottom:var(--hair)}
+#lobby .packPages button{min-height:clamp(26px,3.8vh,48px);font-size:.93em;letter-spacing:.055em;color:#afbecb;border-bottom:2px solid transparent}
+#lobby .packPages [aria-pressed=true]{color:#fff;border-color:var(--hot)}
+#lobby .packRow{max-height:8vh}
+#lobby .packPresets button{min-height:clamp(24px,3.55vh,48px);border-radius:2px}
+#lobby .packRow.picked{background:linear-gradient(90deg,#47657b65,#1c2b3680)}
+
+#lobby #prep[data-category=missile] #prepTitle{font-weight:650}
+#lobby #prep[data-category=missile] #prepNote{max-width:39em}
+@media(max-height:780px) and (min-aspect-ratio:11/10){
+  #lobby #packEditor{gap:4px;padding-top:4px}
+  #lobby .packRow{min-height:34px}
+  #lobby .packTip{display:none}
+  #lobby .packSummary{font-size:.93em}
+}
+@media(max-height:620px) and (min-aspect-ratio:11/10){
+  #lobby .packPresets{grid-template-columns:repeat(8,1fr);gap:2px}
+  #lobby .packPresets button{font-size:11px}
+  #lobby .packRow{min-height:31px}
+  #lobby .packSummary span{display:none}
+}
+@media(max-aspect-ratio:11/10){
+  #lobby #packEditor{gap:4px;padding-top:3px}
+  #lobby .packRow{min-height:35px;max-height:7.5vh}
+  #lobby .packRows{grid-auto-rows:minmax(35px,1fr)}
+  #lobby .packPresets button{min-height:24px}
+  #lobby .packPages button{min-height:24px}
+  #lobby #prep[data-category=missile] #prepType{display:block;font-size:11px}
+  #lobby #prep[data-category=missile] #prepNote{font-size:12px;line-height:1.45}
+}
+#storePins{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#storePins i{display:block;position:absolute;transform:translate(-50%,-50%);height:17px;width:17px;border-radius:50%;
+  background:radial-gradient(circle,#fff 0 15%,#ef934d 17% 27%,#18222b33 30%);border:1.5px solid #ffd090;
+  box-shadow:inset 0 0 0 1px #301900c9,0 0 0 1px #351e0be0,0 0 8px #ffa03e66}
+#lobby .packMeter{grid-template-columns:repeat(4,1fr) .24fr repeat(4,1fr);gap:3px;height:clamp(34px,5.6vh,57px);padding:0}
+#lobby .packMeter button:nth-child(5){grid-column:6}
+#lobby .packMeter button{display:grid;align-content:center;justify-items:center;gap:2px;min-width:0;background:#1a2b39cc;
+ border-top:2px solid var(--chip);font-size:clamp(11px,.8em,17px);line-height:1.23}
+#lobby .packMeter span{color:#b4c6ce;font:500 .95em var(--digits)}
+#lobby .packMeter b{color:var(--chip);font-weight:600;white-space:nowrap}
+#lobby .packMeter [aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--chip);background:#30445a}
+#lobby .packMeter [disabled]{opacity:.54}
+#lobby .packSummary b{white-space:nowrap}
+@media(max-height:690px) and (min-aspect-ratio:11/10){
+ #lobby .packMeter{height:32px}
+ #lobby .packRow{min-height:30px}
+ #lobby .packSummary span{display:none}
+}
+@media(max-aspect-ratio:11/10){
+  #lobby #prep[data-category=missile] .prepList{bottom:10.6%;row-gap:2px;overflow:hidden;grid-template-rows:auto minmax(0,1fr)}
+  #lobby #prep[data-category=missile] .prepOptions{display:none}
+  #lobby .packPages :is(.compactRandom,.compactReset){display:flex;font-size:.84em}
+  #lobby .packPages .compactRandom{margin-left:auto}
+  #lobby #packEditor .packMeter{height:34px}
+  #lobby .packRows{min-height:0;overflow:auto}
+  #lobby #prep[data-category=missile] #packEditor{height:100%;min-height:0}
+  #lobby .packSummary{font-size:12px}
+  #lobby .packPages button{min-height:22px}
+  #lobby #packEditor .packPresets button{min-height:22px}
+}

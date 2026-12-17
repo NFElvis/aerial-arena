@@ -1,3 +1,5 @@
+import {describeHit} from './hitFeedback.ts'
+import {missiles} from './catalog.ts'
 import {HZ,LIMIT,clamp,type Match} from './core.ts'
 import {amber,label,white,type Context,type Layout} from './hudCanvas.ts'
 
@@ -35,34 +37,72 @@ export function finalClock(g:Context,l:Layout,phase:NonNullable<ReturnType<typeo
   return y+17*u
 }
 
-// Age comes from the viewed aircraft's recorded frame. A paused replay
-// holds the same picture and repeated hits refresh a single caption.
-export function hitCaption(g:Context,l:Layout,p:Match['p'][number],glass:boolean,barHeight:number){
-  const age=p.scoreAge,heavy=p.scoreKind>=2,duration=heavy?1.5:1
-  if(age<0||age>=duration||!p.scoreKind)return
-  const combo=p.missile==='twin'&&p.waveHits===2&&heavy
-  const message=combo?'双重命中':p.scoreKind===3?'命中 · 重创':p.splashAge<=age?'近炸命中':heavy?'导弹命中':'命中'
-  const burst=heavy?Math.max(0,1-age/.2)**2:0
-  const u=(l.dense?.76:l.compact?.88:l.unit)*(1+.14*burst)
-  const half=(message==='命中'?56:message.includes('·')?91:78)*u
-  const x=l.w/2,y=Math.min(l.h*(glass?.32:.74),l.h-barHeight-36*u)
-  const ink=heavy?'#ffb356':'#ffe0a2'
-  g.save()
-  g.globalAlpha=clamp((duration-age)/.32,0,1)
-  const wash=g.createLinearGradient(x-half,0,x+half,0)
-  for(const [at,opacity] of [[0,'00'],[.21,'cb'],[.79,'cb'],[1,'00']] as const)
-    wash.addColorStop(at,'#10131d'+opacity)
-  g.fillStyle=wash;g.fillRect(x-half,y-20*u,2*half,40*u)
-  for(const side of [-1,1]){
-    const xx=x+side*(half+burst*11*u)
-    g.beginPath()
-    g.moveTo(xx+side*6*u,y-8*u);g.lineTo(xx-side*2*u,y);g.lineTo(xx+side*6*u,y+8*u)
-    g.strokeStyle='#311b11c9';g.lineWidth=5*u;g.stroke()
-    g.strokeStyle=ink;g.lineWidth=2.6*u;g.stroke()
+// Only name a result once it is real. No target position or predicted
+// outcome is derived from the recorded future, including on a seek.
+export function stageText(s:Match,id:0|1){
+  const a=s.p[id],active=a.flight||a.salvo
+  if(!a.pack)return ''
+  if(active){
+    const name=missiles[a.missile].name
+    if(a.salvo)return name+' · 首枚离架'
+    if(a.missile==='twin')return name+(a.waveHits?' · 已中一枚':' · 次枚在途')
+    const age=s.tick-(a.departure??0)
+    return name+(age<18?' · 离架':' · 追逐中')
   }
-  label(g,message,x,y,(heavy?24:20)*u,heavy?'#ffdb8a':'#fff4d9','center',false,true,half*1.76)
-  g.fillStyle=ink
-  g.fillRect(x-half*.44,y+18*u,half*.88,2*u)
+  if(a.resultTick===undefined||s.tick-a.resultTick>=54||!a.resultCard||a.lock)return ''
+  const name=missiles[a.resultCard].name
+  if(a.resultCard==='twin'&&a.resultHits){
+    if(a.resultHits===2)return name+' · 双枚命中'
+    return name+(a.salvoHits===2?' · 次枚命中':' · 首枚命中')
+  }
+  if(a.resultHits)return ''
+  return name+(a.followUp?' · 可补发':' · 落空')
+}
+
+// The camera reads the outgoing hit of the viewed aircraft. One short
+// line stays on the same anchor during a burst, including a paused replay.
+type CaptionSpace={barHeight:number,top?:number,cockpit?:boolean,glass?:boolean,barLeft?:number}
+export function hitCaption(g:Context,l:Layout,s:Match,id:0|1,space:CaptionSpace){
+  const hit=s.strikes?.[id],age=s.p[id].scoreAge
+  if(!hit||age<0||age>=1.5)return
+  const {result,area,major,change}=describeHit(hit)
+  const duration=major||!hit.gun||change?1.5:1
+  if(age>=duration)return
+  const {top=0,barHeight,barLeft=l.w,glass,cockpit}=space
+  const u=l.dense?.8:l.compact?.9:l.unit
+  // A short cockpit with raised controls has no central gap between
+  // the sight and the instruments. Use the space below the flight name.
+  const left=Math.min(l.w*.36,barLeft)
+  const beside=cockpit&&l.compact&&!l.tiny&&left>=200&&l.h>=310
+  const x=beside?left/2:l.w/2,bottom=l.h-barHeight-(l.dense?42:49)*u
+  // Portrait instruments occupy the full width below the nose. In a
+  // cockpit keep a lane above the projected compass and below alerts.
+  const upper=Math.max(l.h*(glass?.255:.31),top+34*u)
+  const above=(cockpit||l.tiny||l.touch)&&upper<l.h*(glass?.285:.375)
+  const y=beside?Math.max(l.dense?88:118,l.h*.24):Math.min(above?upper:l.h*.79,bottom)
+  const ink=hit.fatal||hit.critical||change===3?'#ff9773':hit.graze?'#b7daf4':major?'#ffc16d':'#ffdf97'
+  const word=(major?22:20)*u,zone=Math.max(1,Math.min(19*u,(2*x-120*u)/area.length))
+  const width=58*u+area.length*zone
+  const half=Math.min(x-10*u,Math.max(92*u,width*.5+40*u))
+  const flash=major&&hit.loss===hit.total?Math.max(0,1-age/.18)**2:0
+  g.save()
+  g.globalAlpha=clamp((duration-age)/.3,0,1)
+  const wash=g.createLinearGradient(x-half,0,x+half,0)
+  for(const [at,opacity] of [[0,'00'],[.2,'db'],[.8,'db'],[1,'00']] as const)
+    wash.addColorStop(at,'#081321'+opacity)
+  g.fillStyle=wash;g.fillRect(x-half,y-18*u,2*half,36*u)
+  // Only the end marks recoil. Text remains still even at high fire rates.
+  for(const side of [-1,1]){
+    const xx=x+side*(half-8*u+flash*8*u)
+    g.beginPath()
+    g.moveTo(xx+side*5*u,y-6*u);g.lineTo(xx-side*u,y);g.lineTo(xx+side*5*u,y+6*u)
+    g.strokeStyle='#081321b8';g.lineWidth=4*u;g.stroke()
+    g.strokeStyle=ink;g.lineWidth=2*u;g.stroke()
+  }
+  const divider=x+(2*word-area.length*zone)*.5
+  label(g,result,divider-9*u,y,word,ink,'right')
+  g.fillStyle=ink;g.fillRect(divider-u,y-1.5*u,3*u,3*u)
+  label(g,area,divider+9*u,y,zone,white,'left')
   g.restore()
 }
 

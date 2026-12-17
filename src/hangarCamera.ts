@@ -14,7 +14,7 @@ export function orbitRadius(localYaw:number,tilt:number,edit:number){
 }
 export function preset(edit:boolean,gear=false):Pose{
   if(!edit)return {angle:-.245,tilt:.043,zoom:1,edit:0}
-  return {angle:gear?-.5:.39,tilt:gear?.025:.286,zoom:1,edit:1}
+  return {angle:gear?-.785:.39,tilt:gear?-.044:.286,zoom:1,edit:1}
 }
 
 // Short isolated hitches (shader warm-up or a model swap) must not resize

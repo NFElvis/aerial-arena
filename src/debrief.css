@@ -80,3 +80,6 @@
   #panel .flightMoment{padding-block:.37em}
   #panel #finish .choices button{padding:.43em .36em}
 }
+#panel #flightStory .closingReview{display:block;background:#abcde50d;border:0;border-left:2px solid #78d6e3;text-align:left;
+ font-size:.85em;color:#c3eefa;min-height:2.1em;line-height:1.5;padding:.3em .7em;width:100%;margin:.5em 0}
+#panel #flightStory .closingReview:hover{background:#9bd7e524;color:white}

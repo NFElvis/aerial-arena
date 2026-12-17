@@ -1,5 +1,5 @@
 import {configure,guns,kitName,type Kit,type Setup} from './catalog.ts'
-import {defaultPack,glyph,isSpecial,packed,primaryIds,specials} from './payload.ts'
+import {defaultPack,singlePack,isSpecial,packed,primaryIds,specials} from './payload.ts'
 import {packEditor} from './packEditor.ts'
 import {fleet,jetIds,jetName,type Airframe} from './fleet.ts'
 import {iconPaths} from './planform.ts'
@@ -26,8 +26,8 @@ type Actions={
 export function preparation(scene:Parking,actions:Actions){
   const panel=el('prep'),lobby=el('lobby'),list=el('prepChoices')
   let base=actions.read().blue,draft={...base},side:Side='blue',tab:Tab='jet',comparing=false
-  const editor=packEditor(el('packEditor'),()=>draft,kit=>{draft=kit;display()},actions.labels)
-  const editKit=(kit:Kit)=>packed(kit,kit.pack??(isSpecial(kit.missile)?glyph[kit.missile].repeat(8):defaultPack))
+  const editor=packEditor(el('packEditor'),()=>draft,kit=>{draft=kit;display()},actions.labels,(key,pin)=>scene.markStores(key,pin))
+  const editKit=(kit:Kit)=>packed(kit,kit.pack??(isSpecial(kit.missile)?singlePack(kit.missile):defaultPack))
   const perf=performancePanel((id:Airframe)=>{draft.jet=id;display()})
   const reveal=()=>{
     if(tab==='missile')return
@@ -46,7 +46,7 @@ export function preparation(scene:Parking,actions:Actions){
     for(const child of list.querySelectorAll('button'))child.setAttribute('aria-pressed',String(child.dataset.id===draft[tab]))
     if(tab==='jet')perf.show(draft.jet,base.jet)
     else{
-      const stats=[['单次',draft.gun==='heavy'?'4 / 8':g.damage],['容量',g.clip],['装填',seconds(g.reload)]]
+      const stats=[['单次',draft.gun==='heavy'?'4 / 8':draft.gun==='laser'?'1 – 3':g.damage],['容量',g.clip],draft.gun==='laser'?['回充','自动']:['装填',seconds(g.reload)]]
       el('gearStats').innerHTML=stats.map(([name,value])=>'<div><span>'+name+'</span><b>'+value+'</b></div>').join('')
     }
   }
@@ -62,6 +62,7 @@ export function preparation(scene:Parking,actions:Actions){
   }
   function page(target:Tab,opening=false){
     if(opening||(target==='jet')!==(tab==='jet'))scene.move(true,target!=='jet')
+    if(target!=='missile')scene.markStores()
     tab=target
     panel.dataset.category=tab
     for(const key of tabs)el(buttons[key]).setAttribute('aria-pressed',String(key===tab))
@@ -92,6 +93,7 @@ export function preparation(scene:Parking,actions:Actions){
   }
   function leave(){
     actions.cancelExport()
+    scene.markStores()
     panel.hidden=true
     lobby.classList.remove('preparing')
     scene.move(false)

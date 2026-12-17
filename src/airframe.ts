@@ -6,10 +6,12 @@ import {fleet,type Airframe} from './fleet.ts'
 import {sectionAt,wings} from './planform.ts'
 import {livery,insignia,serial} from './livery.ts'
 
-// A single painted prop is shared by the wing instances and the departure effect.
-let prop:T.Mesh|undefined
-export function gameProp(){
-  if(prop)return prop
+// Share one mesh per level of detail. Close-up markings are only visible
+// in the hangar and on the few detached pieces, never on all eight in flight.
+const props=new Map<boolean,T.Mesh>()
+export function gameProp(detail=true){
+  const cached=props.get(detail)
+  if(cached)return cached
   const parts:T.BufferGeometry[]=[]
   function add(shape:T.BufferGeometry,color:number){
     const g=shape.index?shape.toNonIndexed():shape
@@ -21,17 +23,37 @@ export function gameProp(){
   }
   const segment=(front:number,back:number,z:number,l:number,col:number)=>
     add(new T.CylinderGeometry(front,back,l,12,1,true).rotateX(-Math.PI/2).translate(0,0,z),col)
-  segment(.01,.137,-1.38,.48,0x536272)
-  segment(.137,.137,.06,2.4,0xe3e7dc)
-  segment(.139,.139,-.97,.14,0xe88029)
+  if(detail){
+    segment(.01,.062,-1.538,.164,0x374354)
+    segment(.062,.137,-1.298,.316,0x687683)
+  }else segment(.01,.137,-1.38,.48,0x536272)
+  segment(.137,.137,.06,2.4,0xd6d9d3)
+  // Painted stripes, recessed seams and a satin graphite rear. Small
+  // differences in rough-looking panels survive the close-up replay lens.
+  segment(.139,.139,-.97,.087,0xb77134)
+  if(detail){
+    for(const [z,w,col] of [[-1.106,.018,0x252e39],[-.883,.024,0x94653d],[-.29,.018,0x586270],
+      [.28,.02,0x909693],[.94,.33,0x909da3],[1.201,.115,0x586575],[1.146,.02,0x2d343c]]){
+      segment(.139,.139,z,w,col)
+    }
+    for(const side of [-1,1]){
+      add(new T.BoxGeometry(.022,.049,1.69).translate(side*.131,-.014,.22),0x768184)
+      for(let i=0;i<4;i++)add(new T.BoxGeometry(.012,.015,.055).translate(side*.135,.041,-.25+i*.079),0x4e5b5e)
+    }
+  }
   segment(.14,.14,.53,.064,0x353e49)
   segment(.14,.102,1.37,.22,0x495363)
   add(new T.CircleGeometry(.105,12).translate(0,0,1.48),0x171e25)
   for(const rot of [0,Math.PI/2]){
-    add(new T.BoxGeometry(.66,.029,.39).translate(0,0,1.02).rotateZ(rot),0x738497)
+    const feather=new T.BoxGeometry(.66,.024,.38,detail?2:1,1,1)
+    const points=feather.attributes.position
+    for(let i=0;i<points.count;i++)if(detail&&Math.abs(points.getX(i))>.2)points.setZ(i,.16+.52*points.getZ(i))
+    feather.computeVertexNormals()
+    add(feather.translate(0,0,.96).rotateZ(rot),0x617181)
     add(new T.BoxGeometry(.46,.016,.21).translate(0,0,-.63).rotateZ(rot),0xb3bbc2)
   }
-  prop=new T.Mesh(mergeGeometries(parts),new T.MeshStandardMaterial({vertexColors:true,metalness:.34,roughness:.34}))
+  const prop=new T.Mesh(mergeGeometries(parts),new T.MeshStandardMaterial({vertexColors:true,metalness:.45,roughness:.52}))
+  props.set(detail,prop)
   return prop
 }
 const shapes:Record<Missile,[number,number]>={
@@ -69,9 +91,9 @@ export function gunPods(id:Airframe){
   group.visible=false
   return group
 }
-export function wingRow(id:Airframe='falcon'){
+export function wingRow(id:Airframe='falcon',detail=false){
   const racks=anchors(id)
-  const icon=gameProp()
+  const icon=gameProp(detail)
   const mesh=new T.InstancedMesh(icon.geometry,icon.material,racks.length)
   const m=new T.Matrix4()
   for(let i=0;i<racks.length;i++){

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {create,setupOf,step,sense,bot,BRAIN,clone,MAX_DECOYS,HZ,LIMIT} from '../src/core.ts'
 import {compile} from '../src/brain.ts'
 import {configure,matchSetup,guns,kitCapacity} from '../src/catalog.ts'
-import {adjust,START_EMPTY,plans,rows,parsePack,units,hasPod,occupied,activeCount,totalStores,
+import {adjust,START_EMPTY,plans,rows,parsePack,units,widthOf,hasPod,occupied,activeCount,totalStores,
   defaultPack,packed,primaryIds,nextType,specials,packReserve,pointsByCard} from '../src/payload.ts'
 import {inventory} from '../src/conditionHud.ts'
 import {originalKit,setStores,takeSlot,rotateStores} from '../src/stores.ts'
@@ -27,7 +27,7 @@ test('八格可留空，双岚必须成对，储备各至多两舱，安装次�
   assert.equal(adjust('MMMMMMM-','P',1),'MMMMMMM-')
   assert.equal(adjust(custom,'P',-1),'MMSSSS--')
   for(const {pack} of plans)assert.equal(parsePack(pack),pack)
-  assert.deepEqual(specials.map(id=>pointsByCard[id]),[34,26,38])
+  assert.deepEqual(specials.map(id=>pointsByCard[id]),[34,26,38,24,22,48])
 })
 
 test('从空载穷举所有可达整备，任意加减要么合法可撤销，要么保持原状',()=>{
@@ -35,7 +35,7 @@ test('从空载穷举所有可达整备，任意加减要么合法可撤销，�
   for(const s of seen){
     assert.equal(s.length,8)
     assert.equal(parsePack(s),s)
-    assert.equal(occupied(s),rows.reduce((sum,r)=>sum+units(s,r.key)*(r.key==='P'?2:1),0))
+    assert.equal(occupied(s),rows.reduce((sum,r)=>sum+units(s,r.key)*widthOf(r.key),0))
     for(const {key} of rows)for(const sign of [-1,1]){
       const t=adjust(s,key,sign)
       if(t===s)continue
@@ -45,7 +45,7 @@ test('从空载穷举所有可达整备，任意加减要么合法可撤销，�
     }
   }
   for(const plan of plans)assert.ok(seen.has(plan.pack))
-  assert.equal(seen.size,1155)
+  assert.equal(seen.size,4814)
 })
 
 test('五机、四张主武器和预设可自由交叉，网址、开局、重试和机库读回一致',()=>{
@@ -63,7 +63,7 @@ test('五机、四张主武器和预设可自由交叉，网址、开局、重�
     assert.equal(s.p[0].spareAmmo,hasPod(pack)?guns.pod.clip:0)
   }
   assert.equal(matchSetup().blue.pack,defaultPack)
-  assert.deepEqual(matchSetup(new URLSearchParams('gun=pod&missile=twin')),matchSetup())
+  assert.deepEqual(matchSetup(new URLSearchParams('gun=pod&missile=twin')).blue,{jet:'falcon',gun:'classic',missile:'twin',pack:'DDDD----'})
   assert.equal(matchSetup().physics,'realistic')
   const q=new URLSearchParams('pack=SSSSMMPP&red_pack=L&red_gun=heavy&missile=swift')
   const cfg=matchSetup(q)
@@ -112,7 +112,7 @@ test('同一操作持续多个模拟步只切换一次，主武器与双岚各�
   assert.equal(p.spareAmmo,guns.laser.clip)
   same(s,{pod:false},BRAIN)
   assert.equal(p.ammo,guns.laser.clip)
-  assert.equal(p.spareAmmo,guns.pod.clip-2)
+  assert.equal(p.spareAmmo,guns.pod.clip-6)
   assert.deepEqual(originalKit(p),mixed().blue)
 })
 

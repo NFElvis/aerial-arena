@@ -92,7 +92,7 @@ export function combinerFlight(g:Context,a:Plane,view:View,seat:SeatLayout,x:num
 // line distinguish the two values without opaque cards or desktop widgets.
 export function combinerReadout(g:Context,a:Plane,seat:SeatLayout,origin:Point,sign:number,
                                   slow:boolean,clearance:number,stressed:boolean,tip:string,
-                                  marks:({x:number,y:number,back?:boolean}|null|undefined)[]){
+                                  marks:({x:number,y:number,back?:boolean}|null|undefined)[],strain=0){
   const speed=sign<0,u=seat.scale
   const x=origin.x+sign*202*u,y=origin.y
   const value=speed?a.speed*3.6:a.y
@@ -134,9 +134,9 @@ export function combinerReadout(g:Context,a:Plane,seat:SeatLayout,origin:Point,s
     polygon(g,[[-sign*53,r],[-sign*61,r-4],[-sign*61,r+4]])
     g.fillStyle=tone;g.fill();stroke(g,'#17202e92',1)
   }
-  if(speed&&a.realistic&&(stressed||Math.abs(a.normalG-1)>.95)){
+  if(speed&&a.realistic&&(strain||stressed||Math.abs(a.normalG-1)>.95)){
     const n=(a.normalG>0?'+':'')+a.normalG.toFixed(1)+' G'
-    label(g,n,0,46,small+1,stressed?amber:phosphor,'center',true)
+    label(g,(strain<0?'红视 ':strain?'黑视 ':'')+n,0,46,small+1,strain<0?'#ffac89':stressed||strain?amber:phosphor,'center',true,false,85)
   }
   const flaps=speed&&flapLabel(a)
   if(flaps)label(g,flaps,0,66,small,skyBlue,'center',false,true,80)

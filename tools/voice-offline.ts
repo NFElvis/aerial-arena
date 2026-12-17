@@ -1,3 +1,4 @@
+import {effectBank} from '../src/impactAudio.ts'
 import {CockpitAudio} from '../src/cockpitAudio.ts'
 import {create} from '../src/core.ts'
 import {gunIds,guns} from '../src/catalog.ts'
@@ -66,7 +67,7 @@ async function renderEffects(){
   const splitter=ctx.createChannelSplitter(2),out=ctx.createChannelMerger(3)
   mix.connect(offline(ctx),splitter)
   const count=await mix.warmEffects()
-  if(count!==70)throw Error('后台音效准备不完整 '+count)
+  if(count!==effectBank.length)throw Error('后台音效准备不完整 '+count)
   log('后台已准备 '+count+' 段短音')
   splitter.connect(out,0,0);splitter.connect(out,1,1)
   out.connect(ctx.destination)
@@ -74,22 +75,22 @@ async function renderEffects(){
   const s=create(true,0,{physics:'realistic'}),a=s.p[0]
   a.throttle=1;a.speed=278
   mix.step(s,0)
-  const stops=Array.from({length:210},(_,i)=>ctx.suspend((i+1)/60))
+  const stops=Array.from({length:216},(_,i)=>ctx.suspend((i+1)/60))
   const wave=ctx.startRendering()
   for(let i=1;i<=stops.length;i++){
     await stops[i-1]
-    if(i===210)mix.mute()
+    if(i===216)mix.mute()
     else{
       s.tick=i
       if(i===8){a.boosting=true;a.surge=.81}
       if(i===35){a.surge=.98;a.load=.86}
       if(i===65){a.boosting=false;a.surge=.64}
       if(i===90){a.load=.35;a.surge=0}
-      if(i>=30&&i<180){
+      if(i>=30&&i<210){
         a.gun=gunIds[Math.floor((i-30)/30)]
-        if((i-30)%30%guns[a.gun].beat===0)a.shots++
+        if((i-30)%30%guns[a.gun].beat===0)a.shots+=a.gun==='pod'?2:1
       }
-      if(i===180){a.life-=12;a.impact=2;a.hitPart='port'}
+      if(i===210){a.life-=12;a.impact=2;a.hitPart='port'}
       mix.step(s,0,i>=120&&i<150)
     }
     await ctx.resume()
@@ -103,7 +104,7 @@ async function renderEffects(){
   for(let channel=0;channel<2;channel++){
     const data=stereo.getChannelData(channel),high=peak(data)
     if(!(high>.05&&high<.98&&peak(data.subarray(hz*3.85))<.0001))throw Error('混音峰值或暂停异常 '+high)
-    log('声道 '+(channel+1)+'　满油门、五种连射、受损、静音　峰值 '+high.toFixed(3))
+    log('声道 '+(channel+1)+'　满油门、各组开火、受损、静音　峰值 '+high.toFixed(3))
   }
 }
 // Subtract two identical, simultaneous mixes. Only one has a constant

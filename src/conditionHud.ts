@@ -1,3 +1,4 @@
+import {readyIn,focusLevel,rampLength,restBeforeCharge} from './armament.ts'
 import {HZ,MAX_DECOYS,type Plane} from './core.ts'
 import {activeCount,packFlares,packReserve,totalStores,hasPod,specials} from './payload.ts'
 import type {Keymap} from './bindings.ts'
@@ -11,14 +12,16 @@ import {label,polygon,arc,stroke,segment,amber,white,pale,phosphor,coral,skyBlue
 const seconds=(ticks:number)=>ticks?(ticks/HZ).toFixed(1)+'s':''
 export function inventory(a:Plane,distance:number|null,preview:boolean){
   const gun=guns[a.gun],m=missiles[a.missile]
-  const mod=a.gun==='stream'?(a.overheat?'过热 '+seconds(a.overheat):'热量 '+Math.round(a.heat)+'%'):
+  const mod=a.gun==='stream'?(a.overheat?'过热 '+seconds(a.overheat):(a.spinUp===rampLength?'全速 ':'热量 ')+Math.round(a.heat)+'%'):
     a.gun==='heavy'?(a.charge===CHARGE_TICKS?'蓄满':'蓄能 '+Math.round(a.charge/CHARGE_TICKS*100)+'%'):
-    a.gun==='burst'?'连中 '+a.chain+'/3':a.gun==='pod'?'双侧':preview?'预瞄':''
+    a.gun==='burst'?'连中 '+a.chain+'/3':a.gun==='pod'?(a.burst?'连放中':'双翼短放'):
+    a.gun==='laser'&&a.pack?(a.focusHits?'聚焦 '+focusLevel(a):a.ammo<gun.clip&&(a.restTicks??0)>restBeforeCharge?'回充中':''):preview?'预瞄':''
   const distanceBand=distance===null?0:rangeStatus(a.missile,distance),relay=a.missile==='relay'&&a.flight>0
   const locked=distance!==null&&a.lock===m.lock
   const signal=a.channel===LINK_TICKS?'续引中':a.channel?'返回蓝框':'失联直飞'
-  const status=relay?signal:a.flight>0&&!a.diverted?'飞行中':a.recycle?seconds(a.recycle):
-    locked?'已锁定':!a.rockets?'用尽':distanceBand<0?'过近':distanceBand>0?'过远':''
+  const recovery=readyIn(a)
+  const status=relay?signal:a.flight>0&&!a.diverted?(a.missile==='twin'&&a.waveHits?'已中一枚':'飞行中'):!a.rockets?'用尽':a.missile==='horizon'&&a.warming?'预热 '+seconds(a.warming):recovery?seconds(recovery):
+    locked?'已锁定':a.followUp?'可补发':distanceBand<0?'过近':distanceBand>0?'过远':''
   const pulse=a.flareAge<decoySpan
   return [
     {name:gun.name,kind:a.gun==='laser'?'激光':a.gun==='pod'?'吊舱':'机炮',value:a.ammo,full:gun.clip,status:a.reload?'装填 '+seconds(a.reload):mod,
@@ -26,8 +29,8 @@ export function inventory(a:Plane,distance:number|null,preview:boolean){
     {name:a.pack&&!totalStores(a.pack)?'空载':m.name,kind:a.pack?'':m.cost>1?'双联':'导弹',
       value:a.stock?activeCount(a.stock,a.missile):a.rockets/m.cost,
       full:a.pack?activeCount(a.pack,a.missile):capacity(a.gun)/m.cost,
-      status:a.queued?'待切 '+missiles[a.queued].name:a.pack&&!totalStores(a.pack)?'':status,
-      color:relay?(a.channel===LINK_TICKS?skyBlue:a.channel?amber:coral):locked?amber:a.rockets?white:coral},
+      status:a.salvo?'等待次枚':a.queued?'待切 '+missiles[a.queued].name:a.pack&&!totalStores(a.pack)?'':status,
+      color:relay?(a.channel===LINK_TICKS?skyBlue:a.channel?amber:coral):a.followUp||locked?amber:a.rockets?white:coral},
     {name:'诱饵',kind:'',value:a.flares,full:MAX_DECOYS+packFlares(a.pack),status:pulse?'释放中':!a.flares?'用尽':seconds(a.flareCD),
       color:pulse?amber:a.flares?white:coral}
   ]

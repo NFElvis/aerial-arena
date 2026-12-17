@@ -109,7 +109,7 @@ export function attitude(g:Context,a:Plane,view:View,layout:Layout,x:number,y:nu
 }
 
 export function flightTape(g:Context,a:Plane,layout:Layout,sign:number,x:number,y:number,
-                           slow:boolean,clearance:number,stressed:boolean,tip:string){
+                           slow:boolean,clearance:number,stressed:boolean,tip:string,strain=0){
   const {unit,compact,dense}=layout
   const u=dense?.76:compact?.86:unit
   const speed=sign<0
@@ -173,17 +173,19 @@ export function flightTape(g:Context,a:Plane,layout:Layout,sign:number,x:number,
     const preset=presetLabel(a)
     if(preset)label(g,preset,x,y-49*u,size,skyBlue,'center',false,true,78*u)
     let row=51
-    if(a.realistic&&(Math.abs(a.normalG-1)>.95||a.sustained>.06||Math.abs(a.alpha)>.18)){
+    if(a.realistic&&(strain||Math.abs(a.normalG-1)>.95||a.sustained>.06||Math.abs(a.alpha)>.18)){
       const gValue=Math.round(a.normalG*10)/10
       let info=(gValue>=0?'+':'')+gValue.toFixed(1)+' G'
-      if(!compact&&Math.abs(a.alpha)>=.18)info+='   迎角 '+(a.alpha*toDeg).toFixed(1)+'°'
+      if(strain)info=(strain<0?'红视 ':'黑视 ')+info
+      else if(!compact&&Math.abs(a.alpha)>=.18)info+='   迎角 '+(a.alpha*toDeg).toFixed(1)+'°'
       // Keep the trailing degree sign to the left of the moving scale.
       const long=info.includes('迎角')
-      label(g,info,long?x-10*u:x,y+row*u,size,stressed?amber:white,'center',false,true,99*u)
+      label(g,info,long?x-10*u:x,y+row*u,size,strain<0?'#ffb493':stressed||strain?amber:white,'center',false,true,99*u)
       row+=20
     }
     const flaps=flapLabel(a)
     if(flaps){label(g,flaps,x,y+row*u,size,skyBlue);row+=20}
+    if(strain&&!tip)tip=strain<0?'负过载 · 松杆恢复':'正过载 · 松杆恢复'
     if(tip)label(g,tip,dense?x:x-9*u,y+row*u,size,amber,'center',false,true,dense?119*u:99*u)
   }
   g.restore()

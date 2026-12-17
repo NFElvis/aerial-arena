@@ -1,21 +1,23 @@
 import {mountRest,moveMount,type Mount} from './ride.ts'
 import {applyWear,type Component} from './damage.ts'
+import {recordStrike,type Strikes} from './hitFeedback.ts'
 import {aeroRest,advanceFlight,trimStart,type AeroState} from './aero.ts'
 import {valleyPilot} from './valley.ts'
 import {fleetFlight,searchFlight,type PilotMemory} from './fleetPilot.ts'
 import {cloneSight,observeRival,recordSight,type Sighting} from './sight.ts'
 import {Quaternion,Vector3,Euler} from 'three'
 import {racks} from './stage.ts'
-import {advancePieces,capturePose,spawnPiece,type Contact,type Piece,type Loss} from './projectiles.ts'
+import {advancePieces,capturePose,type Contact,type Piece,type Loss} from './projectiles.ts'
 import {aboveSkyline,ground,obstacle,obstructionAhead,skyline} from './terrain.ts'
 import {fleet,rollTicks,response,type Airframe} from './fleet.ts'
 import {MIN_SPEED,climbRatio,hardPull,liftLoss,loadScale,pathPitch,settleNose,turnDrag,turningPower} from './flight.ts'
 import {nearPair,separate,type Collision} from './separation.ts'
 import {roof} from './regions.ts'
 import {kitCapacity} from './catalog.ts'
-import {activeCount,hasPod,packReserve,packFlares,type Special} from './payload.ts'
-import {startStores,originalKit,storeView,setStores,takeSlot,rotateStores,type StoreState} from './stores.ts'
-import {arenas,channelWidth,minimumRange,rangeStatus,LINK_TICKS,CHARGE_TICKS,HEAT_PAUSE,configure,guns,missiles,type Gun,type Missile,type Arena,type Setup,type Selection,type Kit} from './catalog.ts'
+import {playPrimary,continuePair,canBegin,beginGroup} from './armament.ts'
+import {heavyCount,hasPod,packReserve,packFlares,type Special} from './payload.ts'
+import {startStores,originalKit,storeView,setStores,rotateStores,type StoreState} from './stores.ts'
+import {arenas,channelWidth,minimumRange,rangeStatus,LINK_TICKS,CHARGE_TICKS,configure,guns,missiles,type Gun,type Missile,type Arena,type Setup,type Selection,type Kit} from './catalog.ts'
 export const HZ=60, STEP=1/HZ, BRAIN=6, LIMIT=HZ*150, EDGE=8200, CEILING=4400
 export const clamp=(v:number,min=-1,max=1)=>Math.max(min,Math.min(max,v))
 export const angle=(v:number)=>Math.atan2(Math.sin(v),Math.cos(v))
@@ -36,7 +38,7 @@ export type Plane=Mount&AeroState&PilotMemory&StoreState&{
   engine:number,wing:number,port:number,starboard:number,tail:number,hull:number,hitPart:Component,impact:number,tagged:boolean,scoreAge:number,evadeAge:number,scoreKind:number,
   vx:number,vy:number,vz:number,zoom:number,throttle:number,lookX:number,lookY:number,mouseAim:boolean, surge:number
 }
-export type Match={tick:number,projectiles:Piece[],contacts:Contact[],collision?:Collision,p:[Plane,Plane],sight:Sighting|null,clarity:number,free:boolean,seed:number,winner:Slot|2|null,reason:string}
+export type Match={tick:number,projectiles:Piece[],contacts:Contact[],strikes?:Strikes,collision?:Collision,p:[Plane,Plane],sight:Sighting|null,clarity:number,free:boolean,seed:number,winner:Slot|2|null,reason:string}
 export type Action=PilotMemory&{right?:number,up?:number,thrust?:number,lever?:number,savedLever?:number,boost?:boolean,fire?:boolean,
   roll?:number,manual?:boolean,level?:boolean,missile?:boolean,flare?:boolean,reload?:boolean,
   lowAssist?:boolean,gunAssist?:boolean,cursorX?:number,cursorY?:number,cursorLimit?:number,skyTarget?:boolean,
@@ -366,7 +368,7 @@ function classicFlight(a:Plane,c:Action,right:number,up:number,manual:boolean,le
   clearance:number,accel:number,weight:number,rollEffort:number,oldSpeed:number){
   const spec=fleet[a.jet]
   const induced=turnDrag(a,weight)
-  const storeDrag=(a.gun==='pod'||hasPod(a.pack)?3.6:0)+(a.missile==='comet'?a.rockets*.58:0)
+  const storeDrag=(a.gun==='pod'||hasPod(a.pack)?3.6:0)+(a.stock?heavyCount(a.stock)*1.36:a.missile==='comet'?a.rockets*.58:0)
   const drag=induced+storeDrag+3.6*rollEffort**2+3.4*a.wing+1.9*a.tail
   const net=accel-46*climbRatio(a)-drag
   // Ease into the numerical lower bound while lift gives way to descent.
@@ -500,6 +502,9 @@ function expire(a:Plane) {
   if(a.reload>0 && --a.reload===0)a.ammo=guns[a.gun].clip
   if(a.spareReload&&--a.spareReload===0)a.spareAmmo=guns[a.gun==='pod'?a.initialGun!:'pod'].clip
   if(a.drain>0)a.drain--
+  if(a.warming)a.warming--
+  if(a.longRest)a.longRest--
+  if(a.followUp&&a.recycle<=1)a.followUp=false
   a.cd=Math.max(0,a.cd-1);a.flash=Math.max(0,a.flash-1)
   a.splashAge+=STEP
   a.touchAge+=STEP
@@ -541,44 +546,30 @@ function inFocus(a:Plane,b:Plane,r=relative(a,b)){
 function fire(s:Match,i:Slot,c:Action) {
   const a=s.p[i],b=s.p[1-i],free=s.free
   if(!a.crashed){
-    const g=guns[a.gun],m=missiles[a.missile]
-    if(c.reload&&a.ammo<g.clip&&!a.reload){a.reload=g.reload;a.burst=0}
-    if((c.fire||a.burst>0)&&a.cd===0&&!a.reload&&(!a.overheat||a.gun==='pod')){
-      if(a.gun==='burst'&&!a.burst)a.burst=Math.min(3,a.ammo)
-      if(a.burst)a.burst--
-      a.cd=a.burst?3:g.beat;a.flash=Math.min(3,a.cd);a.shots++;a.ammo--
-      spawnPiece(s,i,-1)
-      if(a.gun==='pod'&&a.ammo>0){a.shots++;a.ammo--;spawnPiece(s,i,-2)}
-      if(a.gun==='heavy')a.charge=0
-      if(a.gun==='stream'){
-        a.heat=Math.min(100,a.heat+4.8)
-        if(a.heat>=100)a.overheat=HEAT_PAUSE
-      }
-      if(!a.ammo){a.reload=g.reload;a.burst=0}
-    }
-    if(!free&&a.rockets>=m.cost&&!a.recycle&&!a.flight&&(!a.stock||activeCount(a.stock,a.missile)>0)){
-      const r=relative(a,b)
+    playPrimary(s,i,c)
+    if(free||continuePair(s,i))return
+    if(canBegin(a)){
+      const m=missiles[a.missile],r=relative(a,b)
       const seen=rangeStatus(a.missile,r.range)===0&&inFocus(a,b,r)
       a.lock=clamp(a.lock+(seen?1:-4),0,m.lock)
-      if(c.missile&&a.lock===m.lock){
-        const index=takeSlot(a)
-        for(let lane=0;lane<m.cost;lane++)spawnPiece(s,i,index>=0?index:MAX_ROCKETS-a.rockets+lane)
-        a.waveHits=a.missedBy=0;a.exitFrame=0
-        a.channel=a.missile==='relay'?LINK_TICKS:0
-        a.rockets-=m.cost;a.flight=m.flight;a.recycle=m.cycle;a.diverted=false;a.lock=0
-      }
+      if(c.missile&&a.lock===m.lock)beginGroup(s,i)
     }else a.lock=0
   }
 }
-function damage(a:Plane,b:Plane,d:Loss){
-  const loss=d.gun+d.heavy
-  if(loss===0||a.crashed)return
-  const before=a.life
+function damage(s:Match,id:Slot,d:Loss){
+  const a=s.p[1-id],b=s.p[id],loss=d.gun+d.heavy
+  if(loss===0||a.crashed||!a.life)return
+  // Capture after airframe contact, before weapon losses. Classic films
+  // keep their combined engine/body pool.
+  const {life,port,starboard,tail,engine,hull}=a
+  const points={port:d.port,starboard:d.starboard,tail:d.tail,engine:a.realistic?d.engine:d.body,hull:a.realistic?d.body:0}
   a.hitAge=0;a.impact=d.heavy>0?2:1
   b.scoreAge=0;b.scoreKind=a.impact
-  if(a.realistic)applyWear(a,{port:d.port,starboard:d.starboard,tail:d.tail,engine:d.engine,hull:d.body})
+  if(b.pack&&!d.heavy)b.feedback=undefined
+  if(a.realistic)applyWear(a,points)
   else classicDamage(a,d,loss)
-  if(before>35&&a.life<=35)b.scoreKind=3
+  if(life>35&&a.life<=35)b.scoreKind=3
+  recordStrike(s,id,{life,port,starboard,tail,engine,hull},points,!d.heavy,!d.gun&&b.splashAge===0)
 }
 function classicDamage(a:Plane,d:Loss,loss:number){
   // Keep the historical four-zone rules for the authored classic clips.
@@ -623,7 +614,7 @@ export function step(s:Match,inputs:[Action,Action]){
   fire(s,0,inputs[0])
   if(s.free)return
   fire(s,1,inputs[1])
-  damage(a,b,losses[0]);damage(b,a,losses[1])
+  damage(s,1,losses[0]);damage(s,0,losses[1])
   finishBreak(s)
   if(a.life<=0||b.life<=0||s.tick>=LIMIT){
     s.winner=a.life===b.life?2:a.life>b.life?0:1

@@ -1,10 +1,12 @@
 import {HZ,skyDist,type Match,type Slot} from './core.ts'
 import {partName} from './damage.ts'
+import {finalDamage,finishingHit,zoneName} from './hitFeedback.ts'
 
 export type Moment={tick:number,title:string,note:string,seat:Slot,priority:number}
 type Point={tick:number,life:[number,number]}
 export type Report={
   from:number,end:number,headline:string,curve:Point[],moments:Moment[],
+  closing?:{tick:number,opponent:number,hits:number,shots:number,seat:Slot}
   near:number,quiet:number,passes:number,deficit:number,
   flight:{mean:number,peak:number,climb:number,returns:number,changes:number}[]
 }
@@ -27,12 +29,22 @@ export function analyseFlight(frames:Match[],start=0,player:Slot|null=null):Repo
   const winner=last.winner
   const curve:Point[]=[],events:Moment[]=[]
   const flight=[0,1].map(()=>({mean:0,peak:0,climb:0,returns:0,changes:0}))
+  let closing:Report['closing']
   let near=0,passes=0,inside=false,closest=Infinity,meet=from
   let first:Moment|undefined,worst:Moment|undefined,lead:Moment|undefined
   let deficit=0,low=from,most=0,changed=from,leader=0,swaps=0
   for(let tick=from;tick<=end;tick++){
     const s=frames[tick],prev=frames[Math.max(tick-1,from)]
     const [a,b]=s.p
+    // Count only the human branch. The final release is still unresolved
+    // until the last flying piece and any delayed second beat are gone.
+    if(player!==null&&!closing&&frames[from].p[player].rockets>0){
+      const own=s.p[player]
+      if(!own.rockets&&!own.flight&&!own.salvo){
+        const final=last.p[player]
+        closing={tick,seat:player,opponent:s.p[1-player].life,hits:final.hits-own.hits,shots:final.shots-own.shots}
+      }
+    }
     const range=skyDist(a,b)
     if(range<closest){closest=range;meet=tick}
     if(tick>from&&range<800)near++
@@ -66,7 +78,9 @@ export function analyseFlight(frames:Match[],start=0,player:Slot|null=null):Repo
       const loss=q.life-p.life
       if(loss<=0)continue
       const touch=s.collision?.tick===tick
-      const zone=p.crashed?(s.reason.includes('撞上')?s.reason:'触地'):touch?'相撞':p.hitPart?partName[p.hitPart]:'受损'
+      const hit=s.strikes?.[i?0:1]
+      const zone=p.crashed?(s.reason.includes('撞上')?s.reason:'触地'):touch?'相撞':
+        hit?.tick===tick?zoneName(hit):p.hitPart?partName[p.hitPart]:'受损'
       const note=side(i)+' '+q.life+'% → '+p.life+'% · '+zone
       if(!first)first={tick,seat:i,title:'首次受损',note,priority:45}
       if(!touch&&(player===null||player===i)&&loss>=most){
@@ -95,7 +109,9 @@ export function analyseFlight(frames:Match[],start=0,player:Slot|null=null):Repo
     note:'此后 '+quiet+' 秒双方机况未变',seat:player??0,priority:91})
   const [blue,red]=last.p
   const score='蓝方 '+blue.life+'% · 红方 '+red.life+'%'
-  events.push({tick:end,title:last.reason==='时间结束'?'时间到':'终局',note:score,seat:player??(winner===2?0:winner),priority:58})
+  const strike=finishingHit(last)
+  const finalNote=strike?side(winner?0:1)+'被击毁 · '+finalDamage(strike):score
+  events.push({tick:end,title:last.reason==='时间结束'?'时间到':'终局',note:finalNote,seat:player??(winner===2?0:winner),priority:58})
   const moments:Moment[]=[]
   for(const e of events.sort((a,b)=>b.priority-a.priority)){
     if(!moments.some(m=>Math.abs(m.tick-e.tick)<2.5*HZ))moments.push(e)
@@ -110,7 +126,7 @@ export function analyseFlight(frames:Match[],start=0,player:Slot|null=null):Repo
     last.p[winner===0?1:0].crashed?side(winner===0?1:0)+'撞击地形，比赛结束':
     swaps?side(winner)+'在 '+stamp(lead!.tick)+' 反超并获胜':
     side(winner)+'获胜，剩余机况 '+last.p[winner].life+'%'
-  return {from,end,curve,headline,moments,near:near/HZ,passes,quiet,deficit,flight}
+  return {from,end,curve,headline,moments,closing,near:near/HZ,passes,quiet,deficit,flight}
 }
 
 // The step chart emits coordinates only for actual changes. No smoothing
@@ -205,5 +221,15 @@ export function drawDebrief(root:HTMLElement,r:Report|undefined,seek:(frame:numb
   const summary=document.createElement('div')
   summary.className='flightFacts'
   summary.textContent='相距 800 米内 '+r.near.toFixed(1)+' 秒　·　'+(r.quiet>=30?'末段 '+r.quiet+' 秒机况未变':'近距交汇 '+r.passes+' 次')
-  root.append(title,summary,key,graph,range,marks)
+  root.append(title,summary)
+  if(r.closing){
+    const c=r.closing
+    const rewind=document.createElement('button')
+    rewind.className='closingReview'
+    rewind.textContent=stamp(c.tick)+'　末枚结算后对手机况 '+c.opponent+'%'+(c.opponent?'　其后命中 '+c.hits+' 发':'')+'　回看 ›'
+    rewind.title='回看最后一次挂载结算。之后共开火 '+c.shots+' 发，含双岚。'
+    rewind.onclick=()=>seek(momentStart(r,c.tick),c.seat)
+    root.append(rewind)
+  }
+  root.append(key,graph,range,marks)
 }

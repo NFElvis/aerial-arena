@@ -1,3 +1,4 @@
+import {trailCamera} from './trailView.ts'
 import {Radiance} from './radiance.ts'
 import * as T from 'three'
 import {Jet,haloMap} from './jet.ts'
@@ -146,6 +147,9 @@ export class View{
       chase(cam,a.zoom?{...a,zoom:0}:a,t,narrow,true,false,false,0,0,this.height,review)
       cam.position.sub(p).multiplyScalar(freeLook.distance??1).add(p)
       glanceFrom(cam,a,freeLook,false)
+      this.glance=true
+    }else if(mode===15&&!s.free&&!orbit&&!end){
+      if(!trailCamera(cam,s,history,id,narrow))escort(cam,a,t,narrow,steady)
       this.glance=true
     }else if(mode===9&&!s.free&&!orbit){
       pairView(cam,a,s.p[1-id],narrow)

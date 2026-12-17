@@ -1,5 +1,5 @@
 import type {Plane} from './core.ts'
-import type {Component} from './damage.ts'
+import {severeWear,type Component} from './damage.ts'
 import {jetIds,type Airframe} from './fleet.ts'
 import {noses,ends,tails,wings,ravenForeplane} from './planform.ts'
 
@@ -12,7 +12,7 @@ export function damageLevel(a:Wear,key:Component){
   return a[key]
 }
 export const conditionInk=(damage:number,ok='#f6f7ff')=>
-  damage>=.6?'#ff745b':damage>0?'#ffc169':ok
+  damage>=severeWear?'#ff745b':damage>0?'#ffc169':ok
 
 // The five silhouettes use their actual wing and tail stations. One set of
 // polygons drives the selection screen, pause inspection and live display.

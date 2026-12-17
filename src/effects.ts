@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {guns,missiles} from './catalog.ts'
+import {guns,missiles,type Missile} from './catalog.ts'
 import {position,orientation,clamp,HZ,type Match} from './core.ts'
 import {gameProp,storeSize} from './airframe.ts'
 import {outlet} from './projectiles.ts'
@@ -19,7 +19,20 @@ const vents:Record<Component,{at:[number,number,number],start:number,frames:numb
 
 const rng=(n:number)=>{const x=Math.sin(n*162.757+1.74)*7441.392;return x-Math.floor(x)}
 const V=T.Vector3
-const cap=1300
+const cap=1450
+// Exposure curves are for the camera only. Group colour stays in the
+// hangar. In the air use white-hot centres and different densities of smoke.
+const plume:Record<Missile,{width:number,life:number,tone:number}>={
+  standard:{width:1,life:51,tone:.64},swift:{width:.64,life:32,tone:.79},
+  horizon:{width:.95,life:59,tone:.83},twin:{width:.78,life:43,tone:.67},
+  nova:{width:1.07,life:39,tone:.55},comet:{width:1.42,life:59,tone:.46},
+  pulse:{width:.66,life:35,tone:.71},relay:{width:.98,life:51,tone:.74}
+}
+function firelight(kind:Missile,t:number){
+  const start=clamp((t-1)/5,0,1)
+  if(kind==='horizon')return start*(.91-.75*clamp((t-22)/11,0,1)+.83*clamp((t-44)/8,0,1))
+  return start*(.98-.56*clamp((t-(kind==='swift'?30:57))/35,0,1))
+}
 // Two batched particle draws, reconstructed from game time so rewinding also
 // rewinds smoke, flashes and embers. No GPU simulation or persistent particles.
 class Layer {
@@ -117,15 +130,17 @@ class VapourPath extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial>{
       if(!frame)break
       for(const item of frame.projectiles){
         if(item.kind!=='chaser'||frame.tick-item.born<2)continue
+        const id=item.card??frame.p[item.owner].missile,style=plume[id]
+        if(k>=style.life)continue
         const next=ends.get(item.id)
         if(next&&next.tick===frame.tick+1){
           p.set(item.x,item.y,item.z)
           direction.subVectors(next.p,p)
           this.across.subVectors(p,camera.position).cross(direction).normalize()
           for(const end of [next.p,p]){
-            const age=(k-(end===p?0:1))/58
-            const width=clamp(end.distanceTo(camera.position)*.0012,.5,4.2)+age*3.6
-            const strength=(1-age)**1.45*(.43+.09*rng(frame.tick+item.id))*Math.min(1,(frame.tick-item.born-1)/6)
+            const age=(k-(end===p?0:1))/style.life
+            const width=(clamp(end.distanceTo(camera.position)*.00132,.32,4.2)+age*3.6)*style.width
+            const strength=(1-age)**1.45*(.48+.13*rng(frame.tick+item.id))*firelight(id,frame.tick-item.born)
             const i=count*6+(end===p?3:0)
             for(let j=-1;j<=1;j++){
               const span=width*j
@@ -311,22 +326,37 @@ export class Effects {
         const prev=history[s.tick-1]?.projectiles.find(o=>o.id===item.id)
         if(prev){
           temp.set(prev.x,prev.y,prev.z)
-          trace(item.owner,temp.lerp(p,item.gun==='laser'?0:.27),p,item.gun)
+          trace(item.owner,temp.lerp(p,item.gun==='laser'?0:item.gun==='stream'?.49:.27),p,item.gun)
           const c=new T.Color(guns[item.gun??s.p[item.owner].gun].tint)
-          if(!top)light.add(p,clamp(camera.position.distanceTo(p)*.011,.58,12),c.r,c.g,c.b,.94)
+          if(!top)light.add(p,clamp(camera.position.distanceTo(p)*.011,.58,12)*(item.gun==='laser'?.72+item.power*.25:1),c.r,c.g,c.b,.94)
         }
         continue
       }
       const m=this.streaks[item.owner*2+item.lane%2]
-      const tint=new T.Color(missiles[s.p[item.owner].missile].tint)
-      m.visible=true;m.position.copy(p);m.scale.copy(storeSize(s.p[item.owner].missile))
+      const id=item.card??s.p[item.owner].missile,style=plume[id]
+      const tint=new T.Color(missiles[id].tint)
+      m.visible=true;m.position.copy(p);m.scale.copy(storeSize(id))
       m.lookAt(temp.copy(p).sub(unit))
-      ;(m.material as T.MeshStandardMaterial).color.setHex(0xffffff).lerp(tint,.18)
-      const bright=clamp((age-2)/6,0,1)
-      temp.copy(p).addScaledVector(unit,-1.47*m.scale.z)
+      ;(m.material as T.MeshStandardMaterial).color.setHex(0xf1f2ed).lerp(tint,.13)
+      const bright=firelight(id,age)*(.94+.09*rng(s.tick+item.id))
+      temp.copy(p).addScaledVector(unit,-1.54*m.scale.z-.07)
       const size=top?clamp(14/px,4,100):clamp(temp.distanceTo(camera.position)*.022,3.7,68)
-      light.add(temp,size*1.2,tint.r,tint.g,tint.b,1.36*bright)
-      light.add(temp,size*.39,1,.92,.7,1.95*bright)
+      const d=camera.position.distanceTo(temp)
+      const glow=style.width*size*(top?1:.68+.32*clamp(d/80,0,1))
+      light.add(temp,glow*1.22,1,style.tone,.29,1.09*bright)
+      light.add(temp,glow*.39,1,.94,.79,1.88*bright)
+      if(!top&&d<460){
+        for(let j=1;j<=9;j++){
+          const f=j/10
+          temp.copy(p).addScaledVector(unit,-1.47*m.scale.z-f*(1.78+style.width)*bright)
+          light.add(temp,(.94-.6*f)*style.width,1,style.tone+.11,.42,(1-f)*bright)
+        }
+      }
+      if(age<12&&!top){
+        const a=age/12
+        temp.copy(p).addScaledVector(unit,-1.6-3*a)
+        fog.add(temp,1.6+5*a,.71,.71,.68,(1-a)*.38)
+      }
     }
     // When a piece ends, keep its final segment and place the flash on the
     // actual contact point, including a wing tip, water or a wall.
@@ -335,11 +365,14 @@ export class Effects {
       if(!frame)continue
       if(k>0&&!end)for(const item of frame.projectiles){
         if(item.kind!=='chaser'||frame.tick-item.born<4)continue
-        const r=k/58,seed=item.id+frame.tick
+        const kind=item.card??frame.p[item.owner].missile,style=plume[kind]
+        if(k>=style.life)continue
+        const r=k/style.life,seed=item.id+frame.tick
+        const fire=firelight(kind,frame.tick-item.born)
         p.set(item.x+r*(rng(seed)-.5)*3,item.y+r*(rng(seed+54)-.4)*3,item.z)
-        const radius=top?clamp(3/px,1.3,12):clamp(p.distanceTo(camera.position)*.007,1.5,13)
-        fog.add(p,(.86+1.38*r)*radius+9*r,.8,.82,.83,(top?.59:.29)*(1-r)*Math.min(1,(frame.tick-item.born-3)/8))
-        if(k<6)light.add(p,1.92*radius,1,.63,.24,.42*(1-k/6))
+        const radius=top?clamp(3/px,1.3,12):clamp(p.distanceTo(camera.position)*.006,.9,13)*style.width
+        fog.add(p,(.97+1.8*r)*radius+8*r,.83,.84,.84,(top?.59:.31)*(1-r)*fire)
+        if(k<5)light.add(p,1.69*radius,1,style.tone,.24,.36*fire*(1-k/5))
       }
       // Sample the same hit event on each replay frame. No debris is kept
       // after a seek, and a narrow miss never spawns a broken panel.
@@ -370,7 +403,35 @@ export class Effects {
         if(u>=1)continue
         p.set(hit.x,hit.y,hit.z)
         if(!k&&!heavy&&!end)trace(hit.owner,temp.set(hit.fromX,hit.fromY,hit.fromZ),p,hit.gun)
-        const size=hit.splash?3.5:heavy?2.7:1
+        if(hit.splash&&frame.p[hit.owner].pack){
+          // Keep a graze visually distinct from both a miss and a full hit.
+          // A second, fainter pulse rides the affected silhouette. Use the
+          // contact frame's pose, then carry it with the displayed airframe.
+          if(u<.42){
+            const victim=s.p[1-hit.owner]
+            const past=frame.p[1-hit.owner]
+            temp.subVectors(p,position(past)).applyQuaternion(orientation(past).invert()).normalize()
+              .multiplyScalar(1.7).applyQuaternion(orientation(victim)).add(position(victim))
+            const flash=clamp(camera.position.distanceTo(temp)*.008,2.2,8)
+            light.add(temp,flash,1,.68,.31,1.26-2.8*u)
+            fog.add(temp,1.7+u*5,.55,.49,.45,.27-.59*u)
+          }
+          if(u<.55)for(let j=0;j<12;j++){
+            const seed=hit.id+j*47
+            temp.set(rng(seed)-.5,rng(seed+6)-.39,rng(seed+8)-.5).multiplyScalar(.6+u*24).add(p)
+            const pixel=clamp(camera.position.distanceTo(p)*.003,.21,6)
+            light.add(temp,pixel,1,.73,.41,1.3-2.25*u)
+            if(!top&&this.embers.count<164){
+              transform.position.copy(temp);transform.lookAt(p)
+              transform.scale.set(.039,.028,.22+.39*rng(seed+4))
+              transform.updateMatrix()
+              this.embers.setMatrixAt(this.embers.count,transform.matrix)
+              this.embers.setColorAt(this.embers.count++,new T.Color(1,.56,.22).multiplyScalar(1.9-3.35*u))
+            }
+          }
+          continue
+        }
+        const size=hit.splash?3.5:hit.card==='comet'?3.24:hit.card==='twin'?2.2:heavy?2.7:1
         if(hit.splash&&u<.7)for(let j=0;j<20;j++){
           const seed=hit.id+13*j
           const phi=j*Math.PI/10+rng(seed)*.24
@@ -379,7 +440,7 @@ export class Effects {
           fog.add(temp,4+u*8,.77,.68,.56,(.71-u)*.4)
           light.add(temp,2+rng(seed+32)*4,1,.52,.21,(.76-u)*.64)
         }
-        const count=heavy?25:10
+        const count=hit.card==='comet'?42:heavy?25:10
         const near=top?0:clamp(1-camera.position.distanceTo(p)/92,0,1)
         const flashSize=Math.max(size*(5.6-2.4*near),top?10/px:camera.position.distanceTo(p)*.028)
         if(!water&&u<.48)light.add(p,flashSize*(1+u),1,.69,.36,(1-u*2)*(2.52-1.02*near))
@@ -548,6 +609,7 @@ export class Effects {
           transform.lookAt(temp)
           transform.scale.set(width,width,length)
           transform.updateMatrix()
+          if(this.embers.count>=this.embers.instanceMatrix.count)break
           this.embers.setMatrixAt(this.embers.count,transform.matrix)
           colour.setRGB(1,.13+.46*fade,.039+.15*fade).multiplyScalar(fade*1.75)
           this.embers.setColorAt(this.embers.count++,colour)

@@ -1,3 +1,5 @@
+import {anchors} from './stage.ts'
+import {reserved} from './payload.ts'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {Jet,haloMap} from './jet.ts'
@@ -130,6 +132,8 @@ export class Parking {
   private nextUpload=0
   private kit?:Kit
   private team=0
+  private markKey?:string
+  private markIndex=-1
   private suspended=false
   private failed=false
   private dirty=false
@@ -223,6 +227,34 @@ export class Parking {
   resume(){this.suspended=false;this.cache.resume()}
   reset(){this.controls.reset()}
   move(edit:boolean,gear=false){this.controls.move(edit,gear)}
+  markStores(key?:string,index=-1){
+    if(this.markKey===key&&index===this.markIndex)return
+    this.markKey=key;this.markIndex=index
+    const pins=document.getElementById('storePins')
+    if(!pins)return
+    pins.replaceChildren()
+    this.lastPose.w=-1
+    this.draw()
+  }
+  private updatePins(cam:T.PerspectiveCamera,opacity:number){
+    if(!this.markKey||!this.plane)return
+    const box=document.getElementById('storePins')
+    if(!box)return
+    const pack=this.kit?.pack??'',jet=this.plane.jet
+    const locations=anchors(jet.model)
+    let index=0
+    for(const [i,v] of locations.entries()){
+      if(pack[i]!==this.markKey||this.markKey==='R'&&reserved(i))continue
+      if(this.markIndex>=0&&this.markIndex!==i&&!(this.markKey==='R'&&(i>>1)===(this.markIndex>>1)))continue
+      const p=this.tmp.set(v.x,v.y,v.z).applyMatrix4(jet.matrixWorld).project(cam)
+      const tag=(box.children.item(index++) as HTMLElement|null)??document.createElement('i')
+      tag.style.left=(50+50*p.x)+'%'
+      tag.style.top=(50-50*p.y)+'%'
+      if(!tag.parentNode)box.append(tag)
+    }
+    while(box.children.length>index)box.lastElementChild!.remove()
+    box.style.opacity=String(opacity)
+  }
   show(kit:Kit,red=false){
     if(this.team===+red&&this.kit&&this.kit.jet===kit.jet&&this.kit.gun===kit.gun&&this.kit.missile===kit.missile&&this.kit.pack===kit.pack)return
     this.team=+red;this.kit={...kit};this.dirty=true;this.draw()
@@ -396,6 +428,7 @@ export class Parking {
       const p=cam.projectionMatrix.elements
       p[8]=(x0+x1)*.5*cam.zoom-(narrow?0:shift)
       p[9]=(y0+y1)*.5*cam.zoom-(narrow?(.39+.012*e)*reserved:(.076*e-.011)*reserved)
+      this.updatePins(cam,reserved)
       this.sampling.offset(p,vw,vh)
       cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()
       r.shadowMap.needsUpdate=this.shadowDirty;this.shadowDirty=false
