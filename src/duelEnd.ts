@@ -2,6 +2,7 @@ import {HZ,clamp,skyDist,type Match,type Slot} from './core.ts'
 import {replayBetween} from './interpolate.ts'
 import {aftermath,breaks,lastContact} from './aftermath.ts'
 import {filmedFlight} from './finishStory.ts'
+import {finalDamage,finishingHit} from './hitFeedback.ts'
 import {fleet} from './fleet.ts'
 import {framing,type CloseUp} from './finaleCamera.ts'
 export type {CloseUp} from './finaleCamera.ts'
@@ -42,9 +43,11 @@ export function endingPlan(last:Match,from:number,player:Slot|null,frames?:Match
   const verdict=winner===2?'平局':player===null?(winner===0?'蓝方获胜':'红方获胜'):
     winner===player?'胜利':'落败'
   const gap=Math.abs(p[0].life-p[1].life)
+  const strike=finishingHit(last)
+  const side=subject?'红方':'蓝方'
   const detail=timed?(gap?'剩余机况相差 '+gap+' 个百分点':'双方剩余机况相同'):
     last.reason==='空中相撞'&&winner===2?'空中相撞 · 双方出局':
-    winner===2?'双方同时出局':(subject?'红方':'蓝方')+' · '+last.reason
+    winner===2?'双方同时出局':strike?side+'被击毁  /  '+finalDamage(strike):side+' · '+last.reason
   const violent=!!fate&&breaks(fate)
   const burst=pre+(p[subject].crashed?.045:violent?.135:.056)
   const stop=screenTime(paths?.[subject].limit??Infinity)

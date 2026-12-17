@@ -1,10 +1,10 @@
 # 苍穹竞技场 · 开发交接
 
-**2026-12-17 · 0.31.1**　[仓库](https://github.com/NFElvis/aerial-arena) · [启动](README.md#install) · [本轮对照与限制](docs/reports/flight-v31-1.md)
+**2026-12-17 · 0.32.0 单行命中反馈**　[仓库](https://github.com/NFElvis/aerial-arena) · [启动](README.md#install) · [本轮对照与限制](docs/reports/flight-v32.md)
 
 ## 新电脑先看这里
 
-**交接版本为 0.31.1，分支为 `main`。** 上一次同步是 [0.30.6（a66dcf5）](https://github.com/NFElvis/aerial-arena/commit/a66dcf5c85fc14e5e2e3c6e1bc92f40fbdf25267)。这次一起提交了 0.31.0 的混合整备和 0.31.1 的驾驶、空域、复盘与按键调整。0.31.0 是中途的本机版本，仓库没有单独的 0.31.0 提交。后续接手以实际分支、`package.json` 和工作区为准。
+**当前版本为 0.32.0，基于 0.31.1（0837243）。** 开发前先看 `git status -sb`。本轮新增模块和测试包括 `src/armament.ts`、`src/trailView.ts`、`tests/armament32.test.mjs`、`tools/stores-review.mjs`，以及 `src/weaponAudio.ts`、`src/weaponMix.ts`、`tests/weapon-audio.test.mjs`、`tools/weapon-check.mjs`、`src/hitFeedback.ts`、`tests/hit-feedback.test.mjs`。 [双发整备](http://127.0.0.1:4179/?hangar=arms&pack=DDDDMSNB&missile=twin)和[追弹镜头](http://127.0.0.1:4179/?watch=duel&blue=hunter&red=hunter&seed=346&map=caldera&jet=falcon&gun=classic&pack=DDDDMSNB&missile=twin&red_gun=classic&red_pack=MMMMSSLB&red_missile=standard&view=trail&frame=756&rate=0.5)可以快速复现。正式赛接口讨论见 [#8](https://github.com/NFElvis/aerial-arena/issues/8)，本次没有改比赛算力预算。
 
 [启动与更新](#接手后的前五分钟) · [从哪里改](#代码从哪里读起) · [还没解决的事](#下一轮先看什么) · [可复制的交接语](#可直接交给新电脑上的-gpt)
 
@@ -43,7 +43,7 @@ npm.cmd run build
 npm.cmd start
 ```
 
-1. 确认 Node.js 为 24 系列。此版本应显示 0.31.1，自动测试共 561 项。终端出现 `AERIAL ARENA http://127.0.0.1:4179/` 后，保持它运行。打开[静音大厅](http://127.0.0.1:4179/?silent=1)并核对右下角版本。玩家想直接试玩，可在 Windows 首次克隆后双击 [启动苍穹竞技场.cmd](启动苍穹竞技场.cmd)。
+1. 确认 Node.js 为 24 系列。标准版应显示 0.32.0，自动测试共 582 项。终端出现 `AERIAL ARENA http://127.0.0.1:4179/` 后，保持它运行。打开[静音大厅](http://127.0.0.1:4179/?silent=1)并核对右下角版本。玩家想直接试玩，可在 Windows 首次克隆后双击 [启动苍穹竞技场.cmd](启动苍穹竞技场.cmd)。
 2. 服务提供 `dist/index.html`。修改源码后在另一终端运行 `npm.cmd run build` 并刷新。双击启动器遇到已有构建会复用它，根目录的 `index.html` 只是模板。遇到连接被拒绝或 4179 已被占用，请看 [README 排错表](README.md#验证与排错)。
 3. 从[隼影自由飞行](http://127.0.0.1:4179/?silent=1&fly=free&jet=falcon)测微调、水平横拉、反打和斜下拖动。再打开[左翼失效](http://127.0.0.1:4179/?silent=1&tour=coast&route=leftWing&physics=realistic&frame=325)，检查局部烟迹并按 T 接管。在[双机观战](http://127.0.0.1:4179/?silent=1&watch=duel&physics=realistic&map=pillars&jet=falcon&red_jet=volt)里按 2 切换全局、Tab 换机、T 接管。
 4. 无需打开浏览器就能复查输入和程序对战。第一条应报告 `total: 1280`，第二条应完成两局并交换位置。修改飞行、控制或镜头后还要在真实浏览器复查。
@@ -121,7 +121,7 @@ npm.cmd run duel -- examples/pilot.js examples/rival.js 2 --map=pillars --physic
 | 赛后复盘与接管 | `src/debrief.ts`、`debrief.css`、`main.ts`。接管用 `takenAt` 限定统计起点 | `tests/debrief.test.mjs`。按事件回看、按曲线定位、返回原局后再核对分段成绩 |
 | 玩家键位 | `src/bindings.ts`、`keyEditor.ts`、`controls.ts`、`main.ts` | `tests/steering.test.mjs`、`controls.test.mjs`、`gamepad.test.mjs` |
 | 鼠标指向与飞行动力 | `src/steering.ts` 的 `SkyCursor`、`aero.ts` 的 `aimRequest` 与 `instructor`、`airdata.ts`、`rigidBody.ts` | `tests/falcon.test.mjs`、`lower-turn.test.mjs`、`coordination.test.mjs`、`rigid-body.test.mjs`、`realistic.test.mjs` |
-| 机况与反馈 | `src/damage.ts`、`aero.ts`、`hud.ts`、`effects.ts`、`jet.ts`、`surfaces.ts` | `tests/condition.test.mjs`、`falcon.test.mjs`，对照完好机与受损机的同一段输入 |
+| 机况与反馈 | `src/damage.ts`、`hitFeedback.ts`、`duelHud.ts`、`aero.ts`、`hud.ts`、`effects.ts`、`jet.ts`、`surfaces.ts` | `tests/condition.test.mjs`、`falcon.test.mjs`，对照完好机与受损机的同一段输入 |
 | 控制与镜头 | `src/controls.ts`、`steering.ts`、`mouseLock.ts`、`chase.ts`、`ride.ts`、`bindings.ts` | `tests/controls.test.mjs`、`steering.test.mjs`、`body.test.mjs`、`ride.test.mjs`，另用独立浏览器实测 |
 | 终场回放 | `src/duelEnd.ts` 取时间，`finishStory.ts` 选镜头，`finaleCamera.ts` 取景，`aftermath.ts`、`wreckage.ts`、`effects.ts` 绘制出局后的姿态和烟迹 | `tests/finish-story.test.mjs`、`duel-presentation.test.mjs`、`finale-camera.test.mjs`，复查片尾回拨和切换视角 |
 | 双机接触 | `src/separation.ts`、`core.ts`、`interpolate.ts` | `tests/airframe-contact.test.mjs`，检查轻擦、正撞、分离后再次接触和回放接管 |
@@ -160,7 +160,7 @@ npm.cmd run duel -- examples/pilot.js examples/rival.js 2 --map=pillars --physic
 
 **近云复查**　0.30.6 发布前第二轮调整只改绘制。先修放大网格，再去掉会粘在屏幕上的随机颗粒，保留风吹着云体移动的细节。见[同机位左右对照](docs/media/cloud-light-v306.png)。云岬横移、熔火逆光和霜脊低飞都要看。不要只看截图中心或只用特意钻云的试飞评估普通对局。
 
-**观战**　0.30.5。[当前观战复测](http://127.0.0.1:4179/?watch=duel&physics=realistic&map=coast&jet=falcon&red_jet=falcon&blue=hunter&red=ace&seed=33&frame=3608&view=pair)可以在同一帧检查目标框、机况和命中反馈。`src/reviewInterface.ts` 管 13 项观战显示偏好和五档双向调速。`src/hud.ts` 和 `src/mapHud.ts` 只在观战、回放时读取这些偏好。H 临时隐藏整套界面，不改选择，提示仅放在「界面」二级菜单。`src/duelHud.ts` 按录制的游戏时间绘制命中提示。清理了未命中、脱险等事后文字，保留来袭告警、声音和统计数据。回放章节中的对应定位点保留，改名为「机动」。
+**观战**　0.30.5。[当前观战复测](http://127.0.0.1:4179/?watch=duel&physics=realistic&map=coast&jet=falcon&red_jet=falcon&blue=hunter&red=ace&seed=33&frame=3608&view=pair)可以在同一帧检查目标框、机况和命中反馈。`src/reviewInterface.ts` 管 13 项观战显示偏好和五档双向调速。`src/hud.ts` 和 `src/mapHud.ts` 只在观战、回放时读取这些偏好。H 临时隐藏整套界面，不改选择，提示仅放在「界面」二级菜单。0.32.0 起由 `src/hitFeedback.ts` 记录实际损失、部位与伤情变化，`src/duelHud.ts` 按录制的游戏时间绘制单行战果和部位，不叠加扣点数字。详见[战果复测](docs/reports/flight-v32.md#命中反馈复测)。清理了未命中、脱险等事后文字，保留来袭告警、声音和统计数据。回放章节中的对应定位点保留，改名为「机动」。
 
 **配乐**　0.30.5 把选曲、试听、连播、导入和移除合并到[大厅音乐栏](http://127.0.0.1:4179/?settings=music)。声音设置保留总开关、座舱语音和音效。`src/hangarMusic.ts` 管大厅控制与面板开合，`src/librarySettings.ts` 管共享曲目、战斗选曲和导入。沿用已有存储，无需重新导入。单曲与连播切换只改变播完时的行为。
 

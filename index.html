@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#061627">
-<title>苍穹竞技场 · 03 号机库 · 0.31.1</title>
+<title>苍穹竞技场 · 03 号机库 · 0.32.0</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23ff612d' d='M20 1 39 34 20 24 1 34Z'/%3E%3C/svg%3E">
 <style>/*STYLES*/</style>
 </head>
@@ -130,6 +130,7 @@
     <h2 id="prepHeading">战机整备</h2>
     <button id="copyKit" hidden>沿用我的配置</button>
   </div>
+  <div id="storePins" aria-hidden="true"></div>
   <div class="prepList">
     <div class="prepTabs" role="group" aria-label="整备项目">
       <button id="chooseJet">战机</button><button id="chooseGun">主武器</button><button id="chooseMissile">挂载</button>
@@ -329,15 +330,15 @@
 <details><summary>转弯、回正与飞行提示</summary>
 <p>在「战机整备」中选飞机和挂载，回到大厅后点「选择地图」更换空域。驾驶时，右下角显示你正在驾驶的战机。第一次玩可以先选「自由飞行」练习转弯，或在「AI 观战」中按 <b data-bind="take"></b> 接管。</p>
 <p>右上角显示「鼠标已锁定」后可连续转向。按 Esc 释放并暂停。窗口内先把鼠标移到中央或单击画面启用操控。开始操控后左键执行绑定动作，按 <b data-bind="lock"></b> 或点右上角「锁定鼠标」可重试锁定。</p>
-<p>移动鼠标控制空心圆，机头标记会追上它。按住 <b data-bind="dive"></b> 向机腹压杆，<b data-bind="pull"></b> 向座舱顶拉起。倒飞时拉起会向地面转。按住 <b data-bind="look"></b>、俯仰或偏航键时可移动鼠标环视。单独滚转仍可用鼠标指向。</p>
+<p>移动鼠标控制空心圆，机头标记会追上它。按住 <b data-bind="dive"></b> 向机腹压杆，<b data-bind="pull"></b> 向座舱顶拉起。倒飞时拉起会向地面转。按住 <b data-bind="look"></b>、俯仰或偏航键时可移动鼠标环视。<b data-bind="yawLeft"></b> / <b data-bind="yawRight"></b> 用于左右微调机头，大幅转弯用滚转配合拉起。单独滚转仍可用鼠标指向。</p>
 <p>轻推鼠标可以微调机头，大幅横拉会先压翼再转弯。踩 <b data-bind="yawLeft"></b> / <b data-bind="yawRight"></b> 时机头先偏，实际航迹随后改变。浅蓝色小点和带翼圆圈都指向实际航迹，靠近机头时会与机头标记合并。</p>
 <p>按 <b data-bind="flaps"></b> 放下机动襟翼，再按收回。持续急转会更快掉速。速度超过 560 km/h 时逐渐限制展开，达到 820 km/h 时进入待放状态。</p>
 <p>对战时按住 <b data-bind="targetView"></b> 观察对手，按住 <b data-bind="follow"></b> 辅助转向。被地形遮挡时两者都会停止跟随。按住 <b data-bind="boost"></b> 临时推满油门，达到满油门后加力，松开回到预设档位。</p>
 <p>受损时，看机况图上变色的部位。单侧机翼受损后急转更容易偏滚，尾翼受损会让抬头和偏航变慢。动力失效后还能用应急推力，无法加力。</p>
 <p>按 <b data-bind="camera"></b> 循环切换驾驶镜头。持续急转会掉速，过载读数变黄时适当放松操纵，或向上滚动滚轮补油。</p>
 <p>观战和回放时，点「视角」或按 <b data-bind="watchCamera"></b> 打开选单。「观察」可拖动画面环视、滚轮缩放、单击回正。「同框」可同时看两架飞机。按 <b data-bind="take"></b> 接管战机。</p>
-<p>每架战机有 8 个通用槽，可混装或留空。驾驶时按 <b data-bind="cycleStore"></b> 切换挂载，带双岚时按 <b data-bind="swapPod"></b> 在吊舱和主武器间切换。观战时按 <b data-bind="focus"></b> 换机。</p>
-<p>设置里可开启主武器预瞄框。击毁对手获胜，超时按剩余机况判定。自由飞行触地后会重新升空。</p>
+<p>每架战机有 8 个通用槽，可混装或留空。驾驶时按 <b data-bind="cycleStore"></b> 切换挂载，带双岚机炮吊舱时按 <b data-bind="swapPod"></b> 在吊舱和主武器间切换。观战时按 <b data-bind="focus"></b> 换机。</p>
+<p>琥珀色预瞄框只作提示，可在设置中关闭。击毁对手获胜，超时按剩余机况判定。自由飞行触地后会重新升空。</p>
 </details>
 <button class="orange wide done">知道了</button>
 </section>
@@ -384,7 +385,7 @@
 <p class="row"><span>自动环视时居中<small>点「环视一周」时将飞机移到画面中央。手动拖动保持原构图。</small></span><input type="checkbox" aria-label="自动环视时居中" id="centerTour"></p>
 <p class="row">减少镜头晃动<input type="checkbox" aria-label="减少镜头晃动" id="stable"></p>
 <p class="row"><span>镜头动感　<output id="rideValue">100%</output><small>调整飞行时的追尾惯性、加速视野和气流颠簸。</small></span><input aria-label="镜头动感" id="ride" type="range" min="0" max="1.35" step="0.05" value="1"></p>
-<p class="row"><span>过载视野<small>持续拉起时边缘变暗，向下推时泛红。仅限自己驾驶，保留中央视野和仪表。</small></span><input type="checkbox" aria-label="过载视野" id="gEffects"></p>
+<p class="row"><span>过载视野<small>持续拉起时边缘变暗，向下推时视野偏红，松杆后恢复。仅限自己驾驶，保留中央视野和仪表。</small></span><input type="checkbox" aria-label="过载视野" id="gEffects"></p>
 <p class="row"><span>近地动感<small>高速飞行时，视野边缘出现细小水汽和轻微拖影。</small></span><input type="checkbox" aria-label="近地动感" id="groundMotion"></p>
 </div>
 <div id="audioGroup" hidden>
@@ -452,7 +453,7 @@
 <p><code>self.jet / other.jet</code> 双方机型<br><code>self.y / self.z</code> 高度与纵向坐标（米）<br><code>self.speed / self.vy</code> 速度与升降率（米/秒）<br><code>self.pitch</code> 俯仰角（弧度）<br><code>self.stall / self.sustained</code> 失速程度与持续过载<br><code>clearance / terrainAhead</code> 离地高度与前方地面高度<br><code>obstacleAhead</code> 前方障碍或 null<br><code>time</code> 已过秒数</p>
 <h4>返回操作</h4>
 <p><code>pointer</code> 可选的鼠标指向，包含 <code>right</code> 和 <code>up</code> 两个相对角度（弧度）。与手动轴分开使用。</p>
-<p><code>right / up / thrust / roll</code> 取 −1 到 1<br><code>boost / flaps / fire</code> 取 true 或 false<br><code>missile / flare / reload</code> 导弹、诱饵、装填<br><code>select</code> 选择编号 standard、swift 或 horizon<br><code>pod</code> true 切换到双岚，false 返回主武器</p>
+<p><code>right / up / thrust / roll</code> 取 −1 到 1<br><code>boost / flaps / fire</code> 取 true 或 false<br><code>missile / flare / reload</code> 导弹、诱饵、装填<br><code>select</code> 选择 standard、swift、horizon、nova、twin 或 comet<br><code>pod</code> true 切换到双岚，false 返回主武器</p>
 <h4>当前装备</h4>
 <p><code>loadout.remaining</code> 各组余量<br><code>loadout.selected / queued</code> 当前组与待切换组<br><code>loadout.pod</code> 已装备双岚<br><code>self.spareAmmo / spareReload</code> 另一弹仓的余量与装填帧数</p>
 <h4>对局状态</h4>

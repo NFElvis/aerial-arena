@@ -1,3 +1,4 @@
+import {readyIn} from './armament.ts'
 import {fleet,jetName} from './fleet.ts'
 import {flyingStyles,type BuiltinPilot} from './pilotProfile.ts'
 import {blindPanel,blindView,drawJet} from './blindTrial.ts'
@@ -181,7 +182,7 @@ window.addEventListener('gamepaddisconnected',e=>{
   showPadStatus()
 })
 const silentVisit=blind||link.get('silent')==='1'
-const enabledByDefault=['audio','rawMouse','lowAssist','heatHaze','condensation','groundMotion','gEffects','adaptive','flightPath','centerTour']
+const enabledByDefault=['gunAssist','audio','rawMouse','lowAssist','heatHaze','condensation','groundMotion','gEffects','adaptive','flightPath','centerTour']
 // A single set of flight rules for every new lobby session. Old links
 // and replays choose their own rules when they are explicitly opened.
 function lobbySetup():Setup{
@@ -514,6 +515,7 @@ function openMaps(source:string,query?:URLSearchParams){
   dialog('maps')
   maps.open(linkMap&&query?.get('map')===linkMap?linkMap:equipment.active().map)
 }
+let fittingSeat:Slot=0,fittingStores=false
 const prep=preparation(parking,{
   labels:()=>labels,
   read:equipment.active,
@@ -529,6 +531,8 @@ const prep=preparation(parking,{
   fly(kit,side,duel){
     const config=equipment.preview(side,kit,duel)
     fitting=duel
+    fittingSeat=side==='red'?1:0
+    fittingStores=$('prep').dataset.category==='missile'
     if(duel)void start([...exhibitionPilots],false,1237,undefined,'trial',undefined,config)
     else void start(['user','rookie'],true,92,undefined,undefined,undefined,config)
   }
@@ -849,12 +853,16 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
       replay=openedLast=true;livePlayer=null
       const part=tour?.keys.indexOf(link?.get('part')||'')??-1
       const rate=Number(link?.get('rate'))
-      if(tour&&(rate===.25||rate===.5))speed=rate
+      if((tour||clip)&&(rate===.25||rate===.5))speed=rate
       const pos=clipPosition(link,tour&&part>=0?tour.chapters[part]:0,run.frames.length-1)
       at=pos.tick;paused=pos.paused
       if(preview==='trial'){
-        const first=run.frames.findIndex(f=>f.p.some(p=>p.shots||p.rockets<kitCapacity(p)))
-        at=Math.max(0,first-2*HZ);camera=0
+        focus=fittingSeat
+        const first=run.frames.findIndex(f=>f.p[focus].shots||f.p[focus].rockets<kitCapacity(f.p[focus]))
+        const departure=fittingStores?run.frames.findIndex(f=>f.p[focus].departure===f.tick):-1
+        if(departure>0){
+          at=Math.max(0,departure-42);camera=15;speed=.5
+        }else{at=Math.max(0,first-2*HZ);camera=0}
       }
     }
     cuePreview=clip&&link?.get('cue')==='1'
@@ -1296,7 +1304,7 @@ function switchEquipment(id:'cycleStore'|'swapPod'){
     if(!choice||choice===p.missile&&!(p.queued||selectedStore))say(p.rockets?'仅剩一种挂载':'没有可切换的挂载',760)
     else{
       selectedStore=choice;launchTap=false
-      say((p.flight&&choice!==p.missile?'下一组 · ':'挂载 · ')+missiles[choice].name,860)
+      say(((p.flight||p.salvo)&&choice!==p.missile?'下一组 · ':'挂载 · ')+missiles[choice].name,860)
     }
   }
   if(id==='swapPod'){
@@ -1311,8 +1319,11 @@ function switchEquipment(id:'cycleStore'|'swapPod'){
 function requestLaunch(){
   if(run.free||watching()||modal||!game||ending||loading)return
   const a=state.p[focus],b=state.p[1-focus]
-  if(a.rockets===0)say(kitCapacity(a)?'导弹已耗尽':'本局未携带导弹',680)
-  else if(a.recycle>0)say('导弹装填中',550)
+  if(a.salvo)say('叠羽第二枚即将离架',460)
+  else if(a.flight)say('当前挂载仍在飞行',520)
+  else if(a.rockets===0)say(kitCapacity(a)?'导弹已耗尽':'本局未携带导弹',680)
+  else if(a.missile==='horizon'&&a.warming)say('长空预热中，可换组',550)
+  else if(readyIn(a)>0)say(a.missile==='horizon'?'长空恢复中，可换组':'挂载恢复中',550)
   else if(!inSight(a,b))say('对手不在视野内',720)
   else if(a.lock===missiles[a.missile].lock)launchTap=true
   else if(rangeStatus(a.missile,relative(a,b).range)<0)say('长空 · 目标过近',720)
@@ -1420,7 +1431,7 @@ function draw(){
   hud.draw(rendered,view,focus,camera,names(),watching(),replay,clean,run.frames,autoFollow,input('fps').checked?fps:0,touch&&!watching(),controlLabel(),showCue(),tracking||input('flightPath').checked,
     handling,gesture,indicators,padMode(),tour?.comparison?.[s.tick])
   if(bench)stats.textContent='绘制 '+fps+' FPS · 屏幕回调 '+refreshRate+' Hz · 主线程 '+(performance.now()-startFrame).toFixed(1)+' ms · '+view.renderer.info.render.calls+' 调用 · '+view.renderer.info.render.triangles+' 面 · 3D '+Math.round(view.budget.scale*100)+'% · 游戏 '+(s.tick/HZ).toFixed(2)+' s · 空场 '+idleRate+' FPS'
-  if(!modal&&!paused&&!document.hidden&&input('audio').checked)sound.step(s,focus,camera===6&&!orbit,indicators)
+  if(!modal&&!paused&&!document.hidden&&input('audio').checked)sound.step(s,focus,camera===6&&!orbit,indicators,run.frames)
 }
 const bench=!blind&&location.search.includes('bench=1')
 const fixedResolution=bench&&new URLSearchParams(location.search).get('fixed')==='1'

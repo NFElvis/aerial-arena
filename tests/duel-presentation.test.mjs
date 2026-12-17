@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {HZ,LIMIT,clone,create,step} from '../src/core.ts'
+import {spawnPiece} from '../src/projectiles.ts'
 import {closingTime} from '../src/duelHud.ts'
 import {advanceEnding,endingOffset,endingPlan,endingShot,practiceDuration} from '../src/duelEnd.ts'
 import {edgeMarkerY} from '../src/flightLabels.ts'
@@ -133,18 +134,34 @@ test('只提示命中，移除未命中和脱险文字，倒回、停止及独�
     Object.assign(pilot,{evadeAge:.1,evadeKind,diverted:true,recycle:20,exitFrame:s.tick})
     for(const watch of [true,false])assert.doesNotMatch(draw(watch),/机动摆脱|来袭结束|干扰后脱险|撞击地形|未命中/)
   }
-  Object.assign(pilot,{scoreKind:2,scoreAge:1.24,splashAge:30})
-  assert.match(draw(),/导弹命中/)
+  spawnPiece(s,0,0)
+  const target=s.p[1]
+  Object.assign(s.projectiles[0],{x:target.x,y:target.y,z:target.z})
+  step(s,[{},{}])
+  pilot.scoreAge=1.24
+  assert.match(draw(),/命中 机身受损/)
+  assert.doesNotMatch(draw(),/机况.*−|阻力增大/)
   hud.review.alerts=false
-  assert.match(draw(true),/导弹命中/)
+  assert.match(draw(true),/命中 机身/)
   hud.review.hit=false
-  assert.doesNotMatch(draw(true),/导弹命中/)
-  assert.match(draw(),/导弹命中/)
+  assert.doesNotMatch(draw(true),/命中 机身|机况 −28/)
+  assert.match(draw(),/命中 机身/)
   hud.review.hit=true
-  for(const [kind,age,visible] of [[2,1.5,false],[1,.85,true],[1,1.02,false],[2,.4,true],[3,1.24,true]]){
-    Object.assign(pilot,{scoreKind:kind,scoreAge:age})
-    assert.equal(draw(true).includes('命中'),visible)
+  const original=s.strikes
+  for(const [age,visible] of [[1.5,false],[.85,true],[.4,true],[1.24,true]]){
+    pilot.scoreAge=age
+    assert.equal(draw(true).includes('命中 机身'),visible)
   }
+  spawnPiece(s,0,-1)
+  Object.assign(s.projectiles[0],{x:target.x,y:target.y,z:target.z})
+  step(s,[{},{}])
+  pilot.scoreAge=.85
+  assert.match(draw(true),/命中 机身/)
+  assert.doesNotMatch(draw(true),/机况.*−/)
+  pilot.scoreAge=1.02
+  assert.doesNotMatch(draw(true),/命中 机身/)
+  s.strikes=original
+  assert.match(draw(true),/命中 机身受损/)
 })
 test('上方画外箭头、下方读数和飞行警告不叠在一起',()=>{
   const lane={top:99,bottom:360}

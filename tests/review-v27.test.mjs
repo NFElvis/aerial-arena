@@ -11,9 +11,11 @@ test('视角直选保留旧链接，单机隐藏双机镜头，终场镜头独�
   assert.equal(linkedView('observe',true),8)
   assert.equal(linkedView('pair',true),undefined)
   assert.equal(linkedView('director',false),undefined)
+  assert.equal(linkedView('trail',false),15)
+  assert.equal(linkedView('trail',true),undefined)
   assert.deepEqual(cameraChoices(false).map(id=>views[id]),
-    ['追尾','观察','座舱','机首','伴飞','电影','同框','俯视','左翼下','右翼下'])
-  assert.deepEqual(cameraChoices(true),cameraChoices(false).filter(id=>![9,2].includes(id)))
+    ['追尾','观察','座舱','机首','伴飞','追弹','电影','同框','俯视','左翼下','右翼下'])
+  assert.deepEqual(cameraChoices(true),cameraChoices(false).filter(id=>![9,2,15].includes(id)))
   assert.deepEqual(endCameras.map(id=>views[id]),['导播','特写','观察','同框'])
 })
 

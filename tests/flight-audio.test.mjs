@@ -10,7 +10,7 @@ import {gunIds} from '../src/catalog.ts'
 import {effectRate,impactSample,impactEvents,textureSample} from '../src/impactAudio.ts'
 import {flightAssets} from '../tools/flight-assets.mjs'
 
-test('五种短促音效各有六个不同版本，不削顶，首尾淡出，同一版本可重建',()=>{
+test('各款主武器短音各有六个不同版本，不削顶，首尾淡出，同一版本可重建',()=>{
   for(const id of gunIds){
     const seen=new Set()
     for(let i=0;i<6;i++){

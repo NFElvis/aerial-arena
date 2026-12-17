@@ -1,7 +1,8 @@
 import {fleet} from './fleet.ts'
 import {engineBed,motorMix,recording,windBed} from './engineAudio.ts'
-import {missiles,type Gun} from './catalog.ts'
-import {effectRate,impactEvents,effectSample,type Texture} from './impactAudio.ts'
+import {missiles} from './catalog.ts'
+import {effectRate,effectSample,type Effect} from './impactAudio.ts'
+import {RotarySound,shotGroup,departureCues,type Cue} from './weaponMix.ts'
 import {mixDefaults,outputGraph,type Group} from './mixer.ts'
 import {clamp,type Match,type Slot} from './core.ts'
 import {inSight} from './sight.ts'
@@ -70,6 +71,7 @@ export class Sound{
   private nextFlex=0
   private nextContact=0
   private tones=new Map<AudioScheduledSourceNode,GainNode>()
+  private rotary=new RotarySound()
   private impacts=new Map<string,AudioBuffer>()
   private warming?:Promise<number>
   private passing?:{jet:AudioBufferSourceNode,pan:StereoPannerNode,level:GainNode,eq:BiquadFilterNode}
@@ -112,6 +114,7 @@ export class Sound{
     // A silent input may leave target smoothing idle until the next clip.
     // Give every fader an explicit end time, including exact zero.
     const gain=this.output.groups[group].gain,t=this.ctx.currentTime,v=gain.value
+    if(group==='events'&&!this.levels.events)this.rotary.stop(t)
     gain.cancelScheduledValues(t)
     gain.setValueAtTime(v,t)
     gain.linearRampToValueAtTime(this.levels[group]/100,t+.024)
@@ -275,11 +278,17 @@ export class Sound{
     amp.gain.exponentialRampToValueAtTime(.0001,t+duration)
     o.connect(amp);o.start(t);this.playOnce(o,amp,0,t+duration+.006,alert)
   }
-  private emit(kind:Texture|Gun,take:number,pan=0,rate=1,level=1,delay=0){
+  private sample(kind:Effect,take:number){
+    const key=kind+take
+    return this.impacts.get(key)??this.cache(key,effectSample(kind,take))
+  }
+  private playCues(cues:Cue[]){
+    for(const e of cues)this.emit(e.kind,e.take,e.pan,e.rate,e.level,e.delay)
+  }
+  private emit(kind:Effect,take:number,pan=0,rate=1,level=1,delay=0){
     const c=this.ctx
     if(!c||c.state!=='running'||!this.levels.events)return
-    const key=kind+take
-    const buffer=this.impacts.get(key)??this.cache(key,effectSample(kind,take))
+    const buffer=this.sample(kind,take)
     const src=c.createBufferSource(),amp=c.createGain(),at=c.currentTime+delay
     src.buffer=buffer;src.playbackRate.value=rate
     amp.gain.value=0;amp.gain.setValueAtTime(level,at)
@@ -306,6 +315,7 @@ export class Sound{
     this.emit('shock',2,.26,.84,.49,.19)
   }
   private hush(t:number){
+    this.rotary.stop(t)
     this.cockpit?.stop()
     this.building=false;this.lastWarn=-1;this.nextFlex=0;this.nextContact=0
     // Pause, seek and global mute also fade scheduled warnings, not just
@@ -345,14 +355,14 @@ export class Sound{
       this.passing!.level,this.air!.volume,this.pass!.volume,this.tail!.volume])
       fader.gain.setTargetAtTime(0,t,.015)
   }
-  step(s:Match,id:Slot,inside=false,indicators?:CockpitIndicators){
+  step(s:Match,id:Slot,inside=false,indicators?:CockpitIndicators,history?:Match[]){
     this.carryMusic=false
     const c=this.ctx
     if(!c)return
     if(this.lastTick<0)this.wake()
     if(!this.engine)this.buildBeds(c,this.output!.groups.flight)
     const t=c.currentTime,a=s.p[id]
-    if(id!==this.lastId||s.tick<this.lastTick)this.hush(t)
+    if(id!==this.lastId||s.tick<this.lastTick||this.lastTick>=0&&s.tick-this.lastTick>=25)this.hush(t)
     const live=a.life>0&&s.winner===null&&this.levels.alerts>0?indicators:undefined
     const callout=this.cockpit?.flight(live,this.language)
     const quiet=callout
@@ -415,19 +425,28 @@ export class Sound{
       if(this.channel&&!a.channel&&a.flight)this.tone(610,421,.025,.14)
       if(a.overheat&&!this.overheat){
         this.emit('latch',take)
-        this.emit('vent',take,0,.77,1,.03)
+        this.emit('vent',take,0,.79,.66,.036)
       }
       if(a.drain&&!this.drain)this.emit('latch',take,0,.72)
-      for(const hit of impactEvents(a.gun,this.shots,a.shots,s.tick-this.lastTick)){
-        this.emit(a.gun,hit.take,hit.pan,hit.rate,hit.level,hit.delay)
+      if(this.levels.events&&c.state==='running'){
+        const cues=shotGroup(s,id,this.lastTick,this.shots,inside,history)
+        this.playCues(cues)
+        const coast=this.rotary.update(c,this.events!,()=>this.sample('rotary',0),a,s.tick,cues.some(e=>e.kind==='stream'),inside)
+        if(coast>0)this.emit('brake',take,.06,.78+.23*coast,.5+.95*coast)
       }
       if(a.hits>this.hits&&t>=this.nextContact){
         this.emit('contact',take,0,1,.85)
         this.nextContact=t+.093
       }
       if(a.rocketHits>this.heavyHits){
-        this.emit('shell',take,mix.pan,.85,.87)
-        this.emit('shock',take,mix.pan,1.12,a.splashAge<.42?.89:.51,.032)
+        if(a.feedback==='graze'){
+          this.emit('contact',take,mix.pan,1.16,.66)
+          this.emit('panel',take,mix.pan,1.12,.46,.012)
+        }else{
+          const mass=a.feedback==='heavy'
+          this.emit('shell',take,mix.pan,mass?.71:.85,.87)
+          this.emit('shock',take,mix.pan,mass?.88:1.12,mass?.77:a.splashAge<.42?.89:.51,.032)
+        }
       }
       if(a.evadeAge<this.lastEvade&&a.evadeKind===1)this.emit('rush',take,mix.pan,1.36,.85)
       if(a.life<this.lastLife&&!a.crashed){
@@ -438,8 +457,17 @@ export class Sound{
         else this.emit('flex',take,side*.66,.88,.59,.037)
       }
       if(a.rockets<this.rockets){
-        this.emit('latch',take,0,.88)
-        this.emit('rush',take,0,missiles[a.missile].cost===2?.81:1,.98,.018)
+        // The two beats may straddle a dropped frame. Keep both wing cues.
+        if(history&&s.tick-this.lastTick>1&&this.rockets-a.rockets===2&&a.pack){
+          for(let j=this.lastTick+1;j<=s.tick;j++){
+            const p=history[j]?.p[id]
+            if(p?.departure===j){
+              const cues=departureCues(p,j%4,inside)
+              if(!p.salvo)for(const cue of cues)cue.delay+=.055
+              this.playCues(cues)
+            }
+          }
+        }else this.playCues(departureCues(a,take,inside))
       }
       if(a.flares<this.flares)this.emit('vent',take,0,1.2)
       if(a.lock===missiles[a.missile].lock&&this.lock<missiles[a.missile].lock)this.tone(680,842,.029,.135)

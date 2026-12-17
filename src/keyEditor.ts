@@ -140,7 +140,7 @@ export function updateGuide(map:Keymap,k:Keymap){
   for(const el of document.querySelectorAll<HTMLElement>('.sound'))el.title='切换声音 ('+k.audio+')'
   const items=[
     ['俯冲 / 拉起',k.dive+' / '+k.pull],['左右滚转',k.bankLeft+' / '+k.bankRight],
-    ['左右偏航',k.yawLeft+' / '+k.yawRight],
+    ['偏航微调机头',k.yawLeft+' / '+k.yawRight],
     ['增加 / 减少油门',k.powerUp+' / '+k.powerDown],['推满加力 / 回正',k.boost+' / '+k.level],
     ['收放机动襟翼',k.flaps],
     ['主武器 / 装填',k.fire+' / '+k.reload],['锁定后发射导弹',k.missile],

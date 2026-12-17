@@ -4,7 +4,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {type Plane,clamp} from './core.ts'
 import {condensation,tailBadges,wingRow,gunPods,storeSize} from './airframe.ts'
 import {missiles} from './catalog.ts'
-import {hasPod} from './payload.ts'
+import {hasPod,cardFor,reserved} from './payload.ts'
 import {anchors,racks} from './stage.ts'
 import {fleet,type Airframe} from './fleet.ts'
 import {fins,sectionAt} from './planform.ts'
@@ -97,7 +97,7 @@ export class Jet extends T.Group {
       prepared?:ParkedParts,capture?:(parts:ParkedParts)=>void){
     super()
     this.model=id
-    this.stores=wingRow(id)
+    this.stores=wingRow(id,mode!=='flight')
     const spec=fleet[id]
     this.pods=gunPods(id)
     this.add(this.airframe)
@@ -415,10 +415,10 @@ export class Jet extends T.Group {
             this.collars.setMatrixAt(this.collars.count++,mat)
             this.collars.setColorAt(i,new T.Color(tile==='B'?0xe3b14f:0xc05436))
           }
-          if(tile!=='M'&&tile!=='S'&&tile!=='L')continue
-          const id=tile==='M'?'standard':tile==='S'?'swift':'horizon'
+          const id=cardFor(tile)
+          if(!id||tile==='R'&&reserved(slot))continue
           const size=storeSize(id),i=this.stores.count++
-          this.stores.setColorAt(i,new T.Color(0xffffff).lerp(new T.Color(missiles[id].tint),.42))
+          this.stores.setColorAt(i,new T.Color(0xf1f2ed).lerp(new T.Color(missiles[id].tint),.13))
           this.stores.setMatrixAt(i,mat.makeScale(size.x,size.y,size.z).setPosition(r.x,r.y,r.z))
         }
         for(const mesh of [this.reserves,this.collars,this.stores]){

@@ -19,8 +19,16 @@ export function loadVision(history:Match[],tick:number,id:Slot){
 export function drawLoadVision(g:CanvasRenderingContext2D,w:number,h:number,effect:ReturnType<typeof loadVision>){
   const {dark,red}=effect
   if(!dark&&!red)return
-  const shade=red>dark?'121,12,17':'2,7,14'
-  const alpha=Math.max(.52*red,.67*dark)
+  // An exposure change from the top, not a second copy of the impact flash.
+  if(red>dark){
+    const film=g.createLinearGradient(0,0,0,h)
+    film.addColorStop(0,'rgba(98,19,30,'+.49*red+')')
+    film.addColorStop(.58,'rgba(133,41,42,'+.18*red+')')
+    film.addColorStop(1,'rgba(99,20,41,'+.09*red+')')
+    g.save();g.fillStyle=film;g.fillRect(0,0,w,h);g.restore()
+    return
+  }
+  const shade='2,7,14',alpha=.67*dark
   g.save()
   g.translate(w/2,h/2);g.scale(w/2,h/2)
   const edge=g.createRadialGradient(0,0,.54,0,0,1.27)

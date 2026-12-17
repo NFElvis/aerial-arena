@@ -2,7 +2,7 @@
 
 原创的浏览器 3D 飞行对战游戏。可以用键鼠驾驶、试用标准手柄、观看电脑对决，也可以编写 JavaScript 飞行程序，在回放中接管战机。
 
-**0.31.1 · 飞行员与赛后复盘** · 5 架战机 · 6 张地图 · 3 档对手 · 单文件离线运行
+**0.32.0 · 混合挂载与追弹回放** · 5 架战机 · 6 张地图 · 3 档对手 · 单文件离线运行
 
 [新电脑启动](#install) · [开发交接](HANDOFF.md) · [下一位开发者从这里开始](HANDOFF.md#可直接交给新电脑上的-gpt)
 
@@ -14,13 +14,19 @@
 
 空域半径 8.2 公里，高度上限 4,400 米，出生点不变。逐电在有余量的直线段恢复速度，飞萤偏好短弯，重载时留更多滚转时间。程序可以用 `pointer` 发送自己计算的鼠标指向，见[接口文档](BOT.md)。
 
+### 0.32.0 新挂载与追弹
+
+[整备叠羽](http://127.0.0.1:4179/?hangar=arms&pack=DDDDMSNB&missile=twin) · [隼影单挑](http://127.0.0.1:4179/?fly=duel&jet=falcon&gun=classic&pack=DDDDMSNB&missile=twin&red_jet=falcon&red_gun=classic&red_pack=MMMMSSLB&red_missile=standard&map=caldera&level=hunter&seed=346) · [看一次错拍双发](http://127.0.0.1:4179/?watch=duel&blue=hunter&red=hunter&seed=346&map=caldera&jet=falcon&gun=classic&pack=DDDDMSNB&missile=twin&red_gun=classic&red_pack=MMMMSSLB&red_missile=standard&view=trail&frame=756&rate=0.5) · [看岩鹰离架后](http://127.0.0.1:4179/?watch=duel&blue=hunter&red=hunter&seed=310&map=coast&jet=falcon&gun=classic&pack=RRMSLLNB&missile=comet&red_gun=classic&red_pack=MMMMSSLB&red_missile=standard&view=trail&frame=640&rate=0.5) · [看碎云擦伤](http://127.0.0.1:4179/?watch=duel&blue=hunter&red=hunter&seed=328&map=fjord&jet=falcon&gun=heavy&pack=MMSSNNFB&missile=nova&red_gun=heavy&red_pack=MMMMSSLB&red_missile=standard&view=trail&frame=5039&rate=0.5)
+
+机库按机头朝向玩家时的左右顺序排列翼位。点翼位，在模型上看对应挂载。点列表中的已装弹种设为首选。「试战」优先回看本方第一次离架。观战和回放可从视角菜单选「追弹」，按 T 接管后回到驾驶镜头。详见[选择与取舍](docs/PLAYING.md#选择地图和整备)和[测试记录](docs/reports/flight-v32.md)。
+
 ### 混合挂载
 
 [直接整备双岚](http://127.0.0.1:4179/?hangar=arms&pack=PPMMSSSS) · [隼影试战](http://127.0.0.1:4179/?fly=duel&physics=realistic&map=coast&level=hunter&seed=1237&jet=falcon&gun=laser&pack=PPMMSSSS&red_gun=classic&red_pack=MMMMSSLB) · [逐电从 10% 开始逆转](http://127.0.0.1:4179/?watch=duel&physics=realistic&map=caldera&jet=volt&red_jet=wisp&blue=hunter&red=hunter&seed=10&pack=MMMMSSLB&frame=2604&view=pair) · [整备规则与验证](docs/reports/flight-v31.md)
 
-进入「战机整备 → 挂载」，点选预设后用 − 和 ＋ 调整。双岚方案把 4 格雨燕、2 格青隼和 1 组双岚放在同一架战机上。可以留空，也能把位置换成诱饵或加力储备。五架飞机都使用八格，主武器单独选择。确认整备才保存，试飞和试战只使用草稿。
+进入「战机整备 → 挂载」，点选预设后用 − 和 ＋ 调整。炮战方案把 4 格雨燕、2 格青隼和 1 组双岚放在同一架战机上。可以留空，也能把位置换成诱饵或加力储备。五架飞机都使用八格，主武器单独选择。确认整备才保存，试飞和试战只使用草稿。
 
-驾驶时按 Tab 换组，4 在主武器和双岚之间切换。观战时 Tab 换飞机，T 接管。自编 Bot（自动驾驶程序）使用[同一套整备](BOT.md)。旧整备不迁移，飞行键位、程序源码与本地曲库各自保留。
+驾驶时按 Tab 换组，4 在主武器和双岚之间切换。观战时 Tab 换飞机，T 接管。自编 Bot（自动驾驶程序）使用[同一套整备](BOT.md)。0.31 的配置可以继续使用，飞行键位、程序源码与本地曲库各自保留。
 
 ### 峡湾低飞与观战
 
@@ -180,7 +186,7 @@ npm run dev
 | [试飞对照页](src/flightLab.ts) · [记录](docs/reports/flight-v18.json) · [试飞脚本](tools/flight-compare.mjs) | 0.18.0 存档。当前操控测试使用 [handoff-review.mjs](tools/handoff-review.mjs) 和 [pointer-run.mjs](tools/pointer-run.mjs)，构建和游玩无需外部仓库 |
 | [输入](src/controls.ts) · [鼠标指向](src/steering.ts) · [按键](src/bindings.ts) · [锁鼠](src/mouseLock.ts) | 将操作转换成飞行输入，处理控制权切换、油门恢复和自由观察 |
 | [手柄](src/gamepad.ts) · [目标视角](src/targetView.ts) | 选择标准设备、等待回中、处理临时油门和长按 Y。目标镜头与模型读取同一帧，失去视线后回到原视角 |
-| [整备规则](src/payload.ts) · [库存](src/stores.ts) · [挂载界面](src/packEditor.ts) · [评测](tools/pack-review.mjs) | 可用卡片、八格校验、数量与首选、耗尽和重飞、换边对照 |
+| [整备规则](src/payload.ts) · [库存](src/stores.ts) · [开火与离架](src/armament.ts) · [挂载界面](src/packEditor.ts) · [评测](tools/pack-review.mjs) | 可用卡片、八格校验、数量与首选、耗尽和重飞、换边对照 |
 | [视野](src/sight.ts) · [程序协议](BOT.md#visibility) | 可见状态、最后位置、由可见运动估算的转弯与回放快照 |
 | [对局显示](src/duelHud.ts) · [终场过场](src/duelEnd.ts) | 机况标签、最后 30 秒、终场镜头取帧与到时比较 |
 | [空中碰撞](src/separation.ts) · [终场镜头](src/finaleCamera.ts) · [解体演出](src/wreckage.ts) | 双机接触与部件损伤、镜头避障和可回拨的模型残片 |

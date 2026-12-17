@@ -15,3 +15,14 @@ export function joinLoop(channel:Float32Array,rate:number){
     channel[j]+=((i?channel[j+1]:v)-t)*u
   }
 }
+
+export const effectRate=32000
+export function resonator(hz:number,loss:number){
+  const f=2*Math.sin(Math.PI*hz/effectRate)
+  let band=0,low=0
+  return (n:number)=>{
+    low+=f*band
+    band+=f*(n-low-loss*band)
+    return band
+  }
+}

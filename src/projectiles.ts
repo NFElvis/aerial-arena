@@ -1,10 +1,11 @@
 // Arcade pieces move in fixed game ticks. No camera, frame rate or display
 // magnification participates in the world-space contact tests.
 import {Euler,Quaternion,Vector3} from 'three'
-import {CHARGE_TICKS,NOVA_SPLASH,TWIN_BONUS,guns,missiles,type Arena,type Gun} from './catalog.ts'
+import {CHARGE_TICKS,NOVA_SPLASH,TWIN_BONUS,guns,missiles,type Arena,type Gun,type Missile} from './catalog.ts'
 import {ends,noses,sectionAt,tails,wings,fins,ravenForeplane} from './planform.ts'
 import {jetIds,type Airframe} from './fleet.ts'
-import {isSpecial,pointsByCard} from './payload.ts'
+import {focusLevel} from './stores.ts'
+import {isSpecial,pointsByCard,grazePoints,activeCount} from './payload.ts'
 import {ground,obstacle} from './terrain.ts'
 import {socket,podMount} from './stage.ts'
 import type {Match,Plane,Slot} from './core.ts'
@@ -12,11 +13,11 @@ import type {Match,Plane,Slot} from './core.ts'
 type Point={x:number,y:number,z:number}
 type Part='body'|'wing'|'tail'
 export type Piece=Point & {
-  id:number,owner:Slot,gun?:Gun,kind:'bolt'|'chaser',lane:number,born:number,
+  id:number,owner:Slot,gun?:Gun,card?:Missile,beat?:number,kind:'bolt'|'chaser',lane:number,born:number,
   dx:number,dy:number,dz:number,remaining:number,pace:number,power:number,order?:number,lured:boolean,closest:number,steered:boolean
 }
 export type Contact=Point & {
-  id:number,owner:Slot,gun?:Gun,kind:Piece['kind'],surface:Part|'ground'|'water'|'building',
+  id:number,owner:Slot,gun?:Gun,card?:Missile,beat?:number,kind:Piece['kind'],surface:Part|'ground'|'water'|'building',
   fromX:number,fromY:number,fromZ:number,side:number,splash?:boolean
 }
 export const frameOf=(a:Plane)=>new Quaternion().setFromEuler(new Euler(a.pitch,a.yaw,a.bank+a.spin,'YXZ'))
@@ -134,7 +135,7 @@ export function outlet(a:Plane,lane=-1){
   if(a.gun==='pod')return podMount(a.jet,lane).add(new V(0,0,-1.7)).applyQuaternion(frameOf(a)).add(point(a))
   return new V(-1.13,.02,-3.1).applyQuaternion(frameOf(a)).add(point(a))
 }
-export function spawnPiece(s:Match,owner:Slot,lane:number){
+export function spawnPiece(s:Match,owner:Slot,lane:number,beat=1){
   const a=s.p[owner],b=s.p[1-owner],bolt=lane<0
   const p=bolt?outlet(a,lane):socket(a,lane)
   const dir=new V(0,0,-1).applyQuaternion(frameOf(a))
@@ -145,7 +146,16 @@ export function spawnPiece(s:Match,owner:Slot,lane:number){
     remaining:bolt?guns[a.gun].range:missiles[a.missile].flight,
     pace:bolt?travel[a.gun]:a.speed/60+.69,lured:false,closest:50000,steered:false
   }
-  if(bolt&&a.pack)piece.gun=a.gun
+  if(bolt&&a.pack){
+    piece.gun=a.gun
+    if(a.gun==='laser')piece.power=focusLevel(a)
+  }
+  if(!bolt){
+    piece.card=a.missile
+    piece.beat=beat
+    const card=missiles[a.missile]
+    piece.power=a.pack&&isSpecial(a.missile)?pointsByCard[a.missile]:card.damage/card.cost
+  }
   if(bolt&&a.gun==='burst'){
     piece.order=a.shots
     a.chainPending+='?'
@@ -167,27 +177,28 @@ function nextPoint(s:Match,item:Piece,from:Vector3){
   }
   const age=s.tick-item.born
   const a=s.p[item.owner],b=s.p[1-item.owner]
-  const [pace,swing]=chaseStyle[a.missile]
+  const id=item.card??a.missile
+  const [pace,swing]=chaseStyle[id]
   const arcade=a.realistic
   item.remaining--
   // Used for the end-of-round description only. Steering and changing
   // direction do not cancel or skip a collision.
   if(Math.abs(b.lift)+Math.abs(b.rudder)+(b.manual?0:Math.abs(b.turn))>.001)item.steered=true
   const ease=arcade?ramp((age-16)/10):Math.min(1,Math.max(0,(age-16)/20))
-  if(ease>0&&(a.missile!=='relay'||a.channel>0)){
+  if(ease>0&&(id!=='relay'||a.channel>0)){
     const next=point(b).sub(from).normalize()
     // A short-lived game effect. Only the event log remembers an old
     // pulse. Steering always resumes when the visible pulse fades.
-    const pulse=a.missile!=='relay'&&b.flareAge<decoySpan
+    const pulse=id!=='relay'&&b.flareAge<decoySpan
     if(pulse){
       item.lured=true
       next.set(item.lane%2?1:-1,.74,0).applyQuaternion(frameOf(b))
     }
-    const bonus=arcade&&!item.lured?dash[a.missile]*(1-ramp((age-34)/25)):0
+    const bonus=arcade&&!item.lured?dash[id]*(1-ramp((age-34)/25)):0
     const turn=new V().crossVectors(dir,next)
     if(turn.lengthSq()>1e-12){
-      const arc=ease*swing*(a.missile==='swift'&&age<73?1.28:1)*(pulse?1.25:1)
-      const recovery=arcade?1-(a.missile==='horizon'?.26:a.missile==='relay'?.38:.52)*ramp((age-54)/30):1
+      const arc=ease*swing*(id==='swift'&&age<73?1.28:1)*(pulse?1.25:1)
+      const recovery=arcade?1-(id==='horizon'?.26:id==='relay'?.38:.52)*ramp((age-54)/30):1
       dir.applyAxisAngle(turn.normalize(),Math.min(dir.angleTo(next),arc*(recovery+.72*bonus)))
       item.dx=dir.x;item.dy=dir.y;item.dz=dir.z
     }
@@ -221,7 +232,7 @@ export function advancePieces(s:Match,before:Pose[]){
   let kept=0
   for(const item of s.projectiles){
     const i=item.owner,j=1-i,a=s.p[i],b=s.p[j]
-    const bolt=item.kind==='bolt'
+    const bolt=item.kind==='bolt',id=item.card??a.missile
     const from=point(item),to=nextPoint(s,item,from)
     const distance=to.distanceTo(point(b))
     item.closest=Math.min(item.closest,distance)
@@ -230,7 +241,7 @@ export function advancePieces(s:Match,before:Pose[]){
     // Nova has one small arcade trigger zone. A direct touch wins, then
     // check the closest point of this frame, including between-frame passes.
     let splash=false
-    if(!bolt&&!s.free&&a.missile==='nova'&&hull&&!hull.hit){
+    if(!bolt&&!s.free&&id==='nova'&&hull&&!hull.hit){
       const start=from.clone().sub(point(before[j]))
       const delta=to.clone().sub(point(b)).sub(start)
       const t=Math.max(0,-start.dot(delta)/Math.max(1e-9,delta.lengthSq()))
@@ -246,7 +257,7 @@ export function advancePieces(s:Match,before:Pose[]){
     const touched=!!hull?.hit&&!scene
     if(surface){
       const pos=from.clone().lerp(to,scene?.time??hull!.time)
-      s.contacts.push({id:item.id,owner:item.owner,...(item.gun?{gun:item.gun}:{}),kind:item.kind,surface,splash:splash&&touched,side:touched?hull!.side:0,
+      s.contacts.push({id:item.id,owner:item.owner,...(item.gun?{gun:item.gun}:{}),...(item.card?{card:id,beat:item.beat}:{}),kind:item.kind,surface,splash:splash&&touched,side:touched?hull!.side:0,
         x:pos.x,y:pos.y,z:pos.z,fromX:from.x,fromY:from.y,fromZ:from.z})
     }
     if(!surface&&item.remaining>0){
@@ -259,10 +270,9 @@ export function advancePieces(s:Match,before:Pose[]){
       continue
     }
     if(item.order!==undefined)finishChain(a,item.order,touched)
+    if(item.gun==='laser'&&a.pack)a.focusHits=touched?Math.min(8,(a.focusHits??0)+1):0
     if(touched){
-      const m=missiles[a.missile]
-      const points=bolt?item.power:splash?NOVA_SPLASH:
-        a.pack&&isSpecial(a.missile)?pointsByCard[a.missile]:m.damage/m.cost
+      const points=splash?(a.pack?grazePoints:NOVA_SPLASH):item.power
       const part=hull!.hit!
       const group=part==='wing'?(hull!.side<0?'port':'starboard'):
         part==='body'&&b.realistic&&!splash&&hull!.powerBay?'engine':part
@@ -273,9 +283,13 @@ export function advancePieces(s:Match,before:Pose[]){
       }
       if(splash)a.splashAge=0
       a.rocketHits++;a.waveHits++
-      if(a.missile==='twin'&&a.waveHits===2)a.recycle=Math.max(0,a.recycle-TWIN_BONUS)
+      if(a.pack){
+        a.salvoHits=(a.salvoHits??0)|(item.beat===2?2:1)
+        a.feedback=splash?'graze':id==='twin'?(a.waveHits===2?'both':item.beat===2?'second':'first'):id==='comet'?'heavy':'single'
+      }
+      if(!a.pack&&id==='twin'&&a.waveHits===2)a.recycle=Math.max(0,a.recycle-TWIN_BONUS)
       losses[j].heavy+=points
-      if(a.missile==='pulse'){b.boost=Math.max(0,b.boost-40);b.drain=72}
+      if(id==='pulse'){b.boost=Math.max(0,b.boost-40);b.drain=72}
     }else if(!bolt){
       const pass=item.steered&&distance>item.closest
       a.missedBy=Math.max(a.missedBy,scene?3:item.lured?2:pass?1:0)
@@ -285,7 +299,14 @@ export function advancePieces(s:Match,before:Pose[]){
   for(const i of [0,1] as const){
     const a=s.p[i],b=s.p[1-i]
     if(!a.flight)a.channel=0
-    if(!previous[i]||a.flight||a.waveHits)continue
+    if(!previous[i]||a.flight||a.salvo)continue
+    if(a.pack){
+      a.resultTick=s.tick
+      a.resultCard=a.missile
+      a.resultHits=a.waveHits
+      a.followUp=a.missile==='swift'&&!a.waveHits&&!a.repeatShot&&!!a.stock&&activeCount(a.stock,'swift')>0
+    }
+    if(a.waveHits)continue
     a.diverted=true;a.exitFrame=s.tick
     b.evadeAge=0;b.evadeKind=a.missedBy
     if(b.evadeKind===1)b.dodges++
