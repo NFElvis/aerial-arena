@@ -4,7 +4,7 @@ const byId=(id:string)=>document.getElementById(id)!
 const button=(id:string)=>byId(id) as HTMLButtonElement
 const padBindings=[
   ['转向 / 专家滚转','左摇杆 ↔'],['俯冲 / 拉起','左摇杆 ↕'],
-  ['向左 / 向右偏航','LB / RB'],['按住回正，松开继续专家操控','LB + RB'],
+  ['偏航微调机头','LB / RB'],['按住回正，松开继续专家操控','LB + RB'],
   ['减速 / 加速','LT / RT'],['推满后加力','深按 RT'],
   ['主武器','按住 A'],['发射导弹','B'],
   ['切换挂载组','X 或 →'],['主武器 / 双岚','←'],
