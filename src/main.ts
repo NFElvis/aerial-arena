@@ -141,6 +141,7 @@ const players=difficulties
 const label=(p:Choice)=>p==='customB'?'程序 B':p==='custom'?'程序 A':calls[p]
 const names=()=>tour?[tour.title,'']:demo?['蓝方','夜枭']:run.crossing?['蓝方试飞','红方试飞']:run.pilots.map(label)
 let level=0
+let padLevelShown=false
 let cuePreview=false
 const showCue=()=>cuePreview||input('gunAssist').checked
 const buttons=['padInvert','rawMouse','toggleView','gunAssist','lowAssist','flightPath','stable','heatHaze','condensation','groundMotion','gEffects','adaptive','fps','audio','centerTour']
@@ -1361,7 +1362,10 @@ function manualInput(now:number):Action|null{
     targetHold.held(canLook?flightPad.current:undefined,now)
     if(targetHold.cycleTarget)requestNextTarget()
   }
-  if(controller?.level&&manual){manual=false;say('辅助回正 · 已退出专家操控',1100)}
+  // LB+RB levels only while held. Expert control resumes on release so the
+  // pilot can recover attitude and keep manoeuvring without re-entering it.
+  if(controller?.level&&manual&&!padLevelShown){padLevelShown=true;say('回正中 · 松开继续专家操控',900)}
+  if(!controller?.level)padLevelShown=false
   if(controller?.cycleStore)switchEquipment('cycleStore')
   if(controller?.swapPod)switchEquipment('swapPod')
   if(controller?.missile)requestLaunch()
