@@ -1,0 +1,303 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {readFileSync} from 'node:fs'
+import {execFile} from 'node:child_process'
+import {promisify} from 'node:util'
+import {build} from 'esbuild'
+import {crew,isChallenger,roster,assigned,legacyCrew,challengeSetup} from '../src/challengers.ts'
+import {aceFrames,scorebook,recordLine,recoverPilot,featureChapter} from '../src/aceMatch.ts'
+import {ownerOf,paintNumber,badge,recognition,drawBadge} from '../src/acePaint.ts'
+import {livery,serial} from '../src/livery.ts'
+import {parse} from '../src/pilotFile.ts'
+import {parsePack,defaultPack} from '../src/payload.ts'
+import {matchSetup,arenaIds} from '../src/catalog.ts'
+import {BRAIN,clone,create,sense,step} from '../src/core.ts'
+import {compile} from '../src/brain.ts'
+
+// Exercise the exact text-import path in the standalone build, including
+// carriage returns from a Windows checkout. No globals or page code needed.
+const bundled=await build({entryPoints:['src/aceReplay.ts'],write:false,bundle:true,format:'esm',target:'es2022'})
+const {squad,isAce,aceLink,callsign}=await import('data:text/javascript;base64,'+Buffer.from(bundled.outputFiles[0].contents).toString('base64'))
+
+test('历史五人继续读取原始程序，现役五人和三名新人各有独立身份',()=>{
+  assert.equal(roster.length,8)
+  assert.equal(new Set(roster.map(callsign)).size,8)
+  assert.equal(Object.keys(legacyCrew).length,5)
+  for(const [id,old] of Object.entries(legacyCrew)){
+    assert.equal(squad[old],readFileSync('examples/aces/'+old+'.pilot.js','utf8'))
+    assert.equal(callsign(old),crew[id].callsign)
+    assert.notEqual(squad[old],squad[id])
+    const p=new URLSearchParams('watch=aces&pilot='+old+'&map=fjord&frame=0')
+    assert.deepEqual(aceLink(p),[old,'ace'])
+    assert.equal(matchSetup(p).red.pack,defaultPack)
+    assert.equal(p.get('frame'),'0')
+  }
+  for(const bad of [null,'__proto__','constructor','custom','../pilot.js','toString']){
+    assert.equal(isAce(bad),false)
+    assert.equal(isChallenger(bad),false)
+    assert.equal(aceLink(new URLSearchParams({watch:'aces',pilot:bad})),undefined)
+  }
+  const q=new URLSearchParams({watch:'aces',pilot:'gull',rival:'__proto__',red_jet:'volt',bump:'head'})
+  assert.deepEqual(aceLink(q),['gull','ace'])
+  assert.equal(q.has('bump'),false)
+  assert.equal(matchSetup(q).red.jet,'falcon')
+})
+
+for(const id of roster)test('现役王牌 · '+crew[id].callsign+' 整备、导出、视野和决策',async()=>{
+  const p=crew[id], file=await parse(squad[id])
+  assert.deepEqual(file.errors,[])
+  assert.deepEqual(file.warnings,[])
+  assert.equal(file.identity,'id:arena.'+id)
+  assert.equal(file.meta.callsign,p.callsign)
+  assert.equal(file.meta.engine,'0.32.4')
+  assert.equal(file.meta.gun,p.gun)
+  assert.equal(file.meta.jet,p.jet)
+  assert.equal(parsePack(p.pack),p.pack)
+  assert.equal(p.pack.includes('-'),false)
+  assert.ok(crew[p.showcase.rival] && p.showcase.rival!==id)
+  assert.ok(arenaIds.includes(p.showcase.map))
+  const link=new URLSearchParams({watch:'aces',pilot:id,rival:p.showcase.rival,jet:'wisp',red_gun:'classic',
+    pack:'MMMMMMMM',red_pack:'MMMMMMMM',physics:'classic',map:p.showcase.map})
+  assert.deepEqual(aceLink(link),[id,p.showcase.rival])
+  const setup=matchSetup(link)
+  assert.deepEqual(setup.blue,assigned(id))
+  assert.deepEqual(setup.red,assigned(p.showcase.rival))
+  assert.equal(setup.physics,'realistic')
+  const player=matchSetup(), snapshot=structuredClone(player)
+  const match=challengeSetup(player,id,'city')
+  assert.deepEqual(player,snapshot)
+  assert.deepEqual(match.blue,player.blue)
+  assert.notEqual(match.blue,player.blue)
+  assert.deepEqual(match.red,assigned(id))
+  assert.equal(match.map,'city')
+  const ai=await compile(file.source)
+  try{
+    const hidden=sense(create(false,0,{...setup,map:'pillars'}),0)
+    assert.equal(hidden.visible,false)
+    const unseen=ai.tick(hidden)
+    assert.ok(Number.isFinite(unseen.thrust))
+    assert.ok(!unseen.fire&&!unseen.missile)
+    // Use open water for the trigger test. A passive plane in the pillars
+    // can fly straight into stone without offering a legal shot.
+    const s=create(false,p.showcase.seed,{...setup,map:'coast'})
+    let action
+    for(let i=0;i<18*60 && s.winner===null;i++){
+      if(i%BRAIN===0)action=ai.tick(sense(s,0))
+      step(s,[action,{}])
+    }
+    assert.ok(s.p[0].shots>0 || s.p[0].departure)
+    assert.ok(Number.isFinite(s.p[0].x+s.p[0].speed+s.p[0].bank))
+  }finally{ai.dispose()}
+})
+
+test('八套识别涂装共用机翼与尾徽图样，不挤占常规红蓝涂装',()=>{
+  const serials=new Set(),icons=new Set()
+  for(const [i,id] of roster.entries()){
+    const {jet,paint}=crew[id],n=paintNumber(id)
+    assert.equal(n,paintNumber(id,1))
+    assert.equal(n,2+i)
+    assert.equal(ownerOf(jet,n),id)
+    assert.equal(livery(jet,n).base,paint[0])
+    assert.equal(livery(jet,n).signal,paint[2])
+    assert.ok(![0,1].some(side=>serial(jet,side)===serial(jet,n)))
+    serials.add(serial(jet,n))
+    icons.add(badge(id))
+    let cuts=0, stripes=0
+    drawBadge(id,points=>{
+      assert.ok(points.length>=3 && points.flat().every(x=>Number.isFinite(x)&&Math.abs(x)<=22))
+      cuts++
+    },paint[2])
+    const canvas={beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){stripes++}}
+    for (const side of [-1,1])recognition(canvas,id,side,(s,t)=>{
+      assert.ok(Math.min(s,t)>=0&&Math.max(s,t)<=1)
+      return [s,t]
+    })
+    assert.ok(cuts>=2&&stripes>=2)
+  }
+  assert.equal(serials.size,8)
+  assert.equal(icons.size,8)
+  assert.equal(paintNumber('user',0),0)
+  assert.equal(paintNumber('ace',1),1)
+  assert.equal(paintNumber('falcon',1),1)
+})
+
+test('挑战只记完整真人局，结算重看、接管练习和 AI 互飞均不记分',()=>{
+  const saved=new Map(),book=scorebook((k,s)=>saved.get(k)??s,(k,v)=>!!saved.set(k,v))
+  const duel={challenge:'gull',pilots:['user','gull']}
+  for(const kind of [{takenAt:0},{takenAt:804},{pilots:['wick','gull']},{pilots:['user','post']},{challenge:undefined}])
+    assert.equal(book.award({...duel,...kind},1),undefined)
+  assert.equal(saved.size,0)
+  for(const winner of [0,1,2,0]){
+    const round={...duel}
+    assert.equal(book.award(round,null),undefined)
+    assert.ok(book.award(round,winner))
+    assert.equal(book.award(round,winner),undefined)
+  }
+  assert.equal(recordLine(book.score('gull')),'2 胜　1 负　1 平')
+  assert.equal(recordLine(book.score('post')),'0 胜　0 负　0 平')
+  const temp=scorebook(()=>'{',()=>false)
+  temp.award({...duel},2)
+  temp.award({...duel},0)
+  assert.ok(temp.volatile())
+  assert.deepEqual(temp.score('gull'),{wins:1,draws:1,losses:0})
+})
+
+test('同一地形扫描对所有程序开放，左右跟随机头，失去目视不会透露对手',()=>{
+  const game=create(false,51043,{physics:'realistic',map:'pillars'})
+  const a=game.p[0]
+  Object.assign(a,{x:400,z:520,y:1600,yaw:0,vx:0,vz:-190,speed:190})
+  const first=sense(game,0)
+  assert.ok(first.terrainLanes.left>600 && first.terrainLanes.right<2)
+  assert.ok(first.terrainAhead>=Math.max(...Object.values(first.terrainLanes)))
+  first.terrainLanes.left=-1
+  assert.ok(sense(game,0).terrainLanes.left>600)
+  Object.assign(a,{yaw:Math.PI/2,vx:-190,vz:0})
+  const second=sense(game,0)
+  assert.ok(second.terrainLanes.right>850 && second.terrainLanes.left<1)
+  game.p[1].x=16000
+  const hidden=sense(game,0)
+  assert.equal(hidden.visible,false)
+  assert.deepEqual(hidden.terrainLanes,second.terrainLanes)
+  assert.equal(sense(create(false,0,{map:'coast'}),0).terrainLanes,null)
+})
+
+test('命令行直取王牌和网页导出的选手文件哈希一致，装备不串座',async()=>{
+  const {stdout}=await promisify(execFile)(process.execPath,['tools/duel.mjs','ace:needle','ace:echo','2','--map=city'])
+  const result=JSON.parse(stdout)
+  const files=await Promise.all(['needle','echo'].map(id=>parse(squad[id])))
+  assert.deepEqual(result.pilots.map(p=>p.sha256),files.map(p=>p.sha256))
+  assert.deepEqual(result.setup.blue,assigned('needle'))
+  assert.deepEqual(result.setup.red,assigned('echo'))
+  assert.equal(result.draws+result.wins[0]+result.wins[1],2)
+})
+
+test('代表战入口锁定原局、保留手动帧号，招牌书签不写入其他场次',()=>{
+  for(const id of roster){
+    const {showcase:clip,signature}=crew[id]
+    const q=new URLSearchParams({watch:'aces',pilot:id,film:'1',map:'city',seed:'88888',rival:id})
+    const pair=aceLink(q)
+    assert.deepEqual(pair,[id,clip.rival])
+    assert.equal(q.get('map'),clip.map)
+    assert.equal(q.get('seed'),String(clip.seed))
+    assert.equal(q.get('view'),'pair')
+    assert.equal(q.get('at'),String(clip.at))
+    const fixed=new URLSearchParams({watch:'aces',pilot:id,film:'1',frame:'0',view:'cockpit'})
+    aceLink(fixed)
+    assert.equal(fixed.get('frame'),'0')
+    assert.equal(fixed.has('at'),false)
+    assert.equal(fixed.get('view'),'cockpit')
+    const s=create(false,clip.seed,matchSetup(q))
+    s.tick=9000
+    const before=[{label:'机动',at:101},{label:'终局',at:8800}]
+    const marks=featureChapter(before,pair,s)
+    assert.equal(marks[0].label,signature)
+    assert.equal(marks[0].at,Math.round(clip.at*60))
+    assert.equal(marks[0].focus,0)
+    assert.equal(before[0].label,'机动')
+    assert.equal(featureChapter(before,[id,'user'],s),before)
+    assert.equal(featureChapter(before,pair,{...s,seed:s.seed+1}),before)
+    assert.equal(featureChapter(before,pair,{...s,tick:0}),before)
+  }
+})
+
+function bridge(ai){
+  return {async request({view,history}){
+    if(view)return ai.tick(view)
+    let result
+    for(const frame of history)result=ai.tick(frame)
+    return result
+  }}
+}
+
+test('双程序回放与实时步进逐帧一致，任意帧接管不重置另一位王牌的战术记忆',async()=>{
+  const pilots=['post','shear'],map='coast',seed=51043
+  const config={blue:assigned(pilots[0]),red:assigned(pilots[1]),map,physics:'realistic'}
+  const open=()=>Promise.all(pilots.map(id=>compile(squad[id])))
+  const vms=await open()
+  let frames
+  try{
+    frames=await aceFrames(seed,config,...vms.map(bridge))
+  }finally{vms.forEach(p=>p.dispose())}
+  const s=create(false,seed,config),fresh=await open(),actions=[]
+  try{
+    while(s.winner===null){
+      if(s.tick%BRAIN===0)actions.push(fresh.map((ai,i)=>ai.tick(sense(s,i))))
+      step(s,actions.at(-1))
+      const frame=frames[s.tick]
+      for(const i of [0,1]){
+        assert.equal(frame.p[i].x,s.p[i].x)
+        assert.equal(frame.p[i].life,s.p[i].life)
+        assert.equal(frame.p[i].stock,s.p[i].stock)
+      }
+    }
+    assert.deepEqual(frames.at(-1),clone(s))
+  }finally{fresh.forEach(p=>p.dispose())}
+  for(const at of [0,1,368,960,1037,1122]){
+    assert.ok(at<frames.length-1)
+    const bots=await open()
+    try{
+      const index=Math.floor(at/BRAIN)
+      for(const [i,ai]of bots.entries()){
+        const command=await recoverPilot(bridge(ai),frames,i,at)
+        assert.deepEqual(command,at%BRAIN?actions[index][i]:undefined)
+        const next=Math.ceil(at/BRAIN)
+        for(let j=next;j<Math.min(actions.length,next+16);j++)
+          assert.deepEqual(ai.tick(sense(frames[j*BRAIN],i)),actions[j][i])
+      }
+    }finally{bots.forEach(p=>p.dispose())}
+  }
+})
+
+test('加力用尽时先松开回充，已经点火的短冲不截断',async()=>{
+  const ai=await compile(squad.wick)
+  try{
+    const s=create(false,0,{map:'coast',physics:'realistic',blue:assigned('wick')})
+    const [a,b]=s.p
+    Object.assign(a,{x:0,y:1600,z:0,yaw:0,pitch:0,vx:0,vy:0,vz:-106,speed:106})
+    Object.assign(b,{x:0,y:1600,z:-2450,vx:0,vy:0,vz:-142,speed:142,yaw:0,pitch:0})
+    for(const [boost,boosting,wanted] of [[0,false,false],[9,false,false],[24,false,true],[5,true,true]]){
+      Object.assign(a,{boost,boosting})
+      assert.equal(ai.tick(sense(s,0)).boost,wanted)
+    }
+  }finally{ai.dispose()}
+})
+
+test('个人整备遵循射程、重炮蓄能、吊舱交汇及叠羽第二拍',async()=>{
+  for(const id of ['post','needle','forge','echo','bell']){
+    const ai=await compile(squad[id])
+    try{
+      const s=create(false,0,{physics:'realistic',blue:assigned(id),map:'coast'})
+      const [a,b]=s.p
+      Object.assign(a,{x:0,y:1500,z:0,yaw:0,pitch:0,vx:0,vy:0,vz:-160,speed:160})
+      Object.assign(b,{x:0,y:1500,z:-430,vx:0,vy:0,vz:-140,speed:140,yaw:0,pitch:0})
+      const act=(d,extra={})=>{
+        b.z=-d
+        Object.assign(a,extra)
+        const v=sense(s,0)
+        assert.equal(v.visible,true)
+        return ai.tick(v)
+      }
+      if(id==='post'){
+        assert.equal(act(1200).fire,false)
+        assert.equal(act(800).fire,true)
+        assert.equal(act(720,{overheat:50}).fire,false)
+      }else if(id==='needle'){
+        assert.equal(act(700,{charge:12}).fire,false)
+        assert.equal(act(700,{charge:45}).fire,true)
+        const near=act(145)
+        assert.ok(near.thrust<0 && near.flaps && !near.boost,'同向追得过近时收油放襟翼')
+      }else if(id==='forge'){
+        const pod=act(430,{reload:35})
+        assert.ok(pod.pod&&pod.fire)
+        assert.equal(act(1040).pod,false)
+      }else if(id==='echo'){
+        assert.equal(act(1840,{departure:1}).select,'twin')
+        b.life=12
+        assert.equal(act(1350).select,'nova')
+      }else if(id==='bell'){
+        assert.equal(act(3350,{warming:0}).select,'horizon')
+        assert.equal(act(1600,{departure:1}).select,'comet')
+      }
+    }finally{ai.dispose()}
+  }
+})

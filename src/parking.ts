@@ -1,3 +1,5 @@
+import {ownerOf} from './acePaint.ts'
+import {crew} from './challengers.ts'
 import {anchors} from './stage.ts'
 import {reserved} from './payload.ts'
 import * as T from 'three'
@@ -255,7 +257,7 @@ export class Parking {
     while(box.children.length>index)box.lastElementChild!.remove()
     box.style.opacity=String(opacity)
   }
-  show(kit:Kit,red=false){
+  show(kit:Kit,red:boolean|number=false){
     if(this.team===+red&&this.kit&&this.kit.jet===kit.jet&&this.kit.gun===kit.gun&&this.kit.missile===kit.missile&&this.kit.pack===kit.pack)return
     this.team=+red;this.kit={...kit};this.dirty=true;this.draw()
   }
@@ -350,7 +352,8 @@ export class Parking {
     }
     this.scene.updateMatrixWorld(true)
     this.canvas.removeAttribute('aria-busy')
-    this.canvas.setAttribute('aria-label',(this.team?'红方':'')+fleet[kit.jet].name+'，拖动环视，滚轮缩放，双击复位')
+    const pilot=ownerOf(kit.jet,this.team)
+    this.canvas.setAttribute('aria-label',(pilot?crew[pilot].callsign+' · ':this.team?'红方':'')+fleet[kit.jet].name+'，拖动环视，滚轮缩放，双击复位')
     this.dirty=false;this.shadowDirty=true;this.lastMove=0
   }
   private frame=(now:number)=>{

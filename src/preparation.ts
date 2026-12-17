@@ -105,8 +105,8 @@ export function preparation(scene:Parking,actions:Actions){
   }
   function end(commit=false){
     leave()
-    actions.finish(side,commit?{...draft}:undefined)
     scene.show(actions.read().blue)
+    actions.finish(side,commit?{...draft}:undefined)
   }
   function inspect(query?:URLSearchParams){
     actions.cancelExport()

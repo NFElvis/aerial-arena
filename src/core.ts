@@ -102,7 +102,8 @@ export function sense(s:Match,i:Slot) {
   let terrainAhead=Math.max(ground(a.x+d.x*185,a.z+d.z*185,a.map),ground(a.x+d.x*340,a.z+d.z*340,a.map))
   // On steep courses, sample across the path too. This keeps a controller
   // aware of the inside of a turn even when the nose points almost down.
-  if(a.map!=='coast'){
+  const terrainLanes=a.map==='coast'?null:{left:0,center:0,right:0}
+  if(terrainLanes){
     const yaw=a.yaw,dx=-Math.sin(yaw),dz=-Math.cos(yaw)
     const look=a.realistic&&a.map==='fjord'?[.45,1.1,1.85,2.48,3.24,4.1]:[.45,1.1,1.85,2.48]
     for(const t of look){
@@ -110,7 +111,11 @@ export function sense(s:Match,i:Slot) {
       for(const side of [-1,0,1]){
         const offset=side*(a.map==='city'?50:lead*.38)
         const x=a.x+dx*lead+dz*offset,z=a.z+dz*lead-dx*offset
-        terrainAhead=Math.max(terrainAhead,ground(x,z,a.map),a.map==='city'?roof(x,z,5):0)
+        const height=Math.max(ground(x,z,a.map),a.map==='city'?roof(x,z,5):0)
+        terrainAhead=Math.max(terrainAhead,height)
+        // dz is -1 for a northbound pilot, so a positive offset is port.
+        const lane=side>0?'left':side<0?'right':'center'
+        terrainLanes[lane]=Math.max(terrainLanes[lane],height)
       }
     }
   }
@@ -119,7 +124,7 @@ export function sense(s:Match,i:Slot) {
     time:s.tick/HZ,incoming:!s.free&&!b.diverted&&b.flight>0,locked:rival.visible&&a.lock>=m.lock,
     incomingRange:b.nearest<0?null:b.nearest,evasion:0,inRange:rival.visible&&inZone(a,b),self:{...a},...rival,target:rel,
     clearance:a.y-ground(a.x,a.z,a.map),edge:EDGE-Math.hypot(a.x,a.z),obstacleAhead:obstructionAhead(a),
-    terrainAhead}
+    terrainAhead,terrainLanes}
 }
 export type Observation=ReturnType<typeof sense>
 export type VisibleObservation=Extract<Observation,{visible:true}>

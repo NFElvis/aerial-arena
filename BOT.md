@@ -1,5 +1,34 @@
 # 苍穹竞技场 · 编写飞行程序
 
+## 0.32.4 和现役王牌交手
+
+打开[王牌挑战](http://127.0.0.1:4179/?hangar=aces)，选中一人，点「导出程序」就能拿到含身份和整备的 `.pilot.js` 文件。这个文件可以交给其他人阅读、修改、与自己的程序对打。参加比赛前请换成自己的 `id`、呼号和作者。游戏内「AI 对决」的程序 A 采用「我的战机」的装备，沿用网页编辑器已经保存的代码。普通观战和王牌挑战共用程序 A，进入名册不会改写草稿。
+
+命令行也可直接用 `ace:` 加下表的编号。八人通过同一个隔离环境运行，程序自己报方向、选挂载。和下载文件一样，先校验文件头，再应用对应装备。以下第一条让示例程序和并锋对战，第二条让界鸥与烛尾互换座位复飞，第三条使用旧版界鸥和新版界鸥做比较。
+
+```powershell
+node tools/duel.mjs examples/pilot.js ace:forge 2 --map=coast
+node tools/duel.mjs ace:gull ace:wick 4 --map=fjord
+node tools/duel.mjs examples/aces/falcon.pilot.js ace:gull 2 --map=canyon
+```
+
+| 呼号 | 编号 | 呼号 | 编号 |
+| --- | --- | --- | --- |
+| 界鸥 | `gull` | 烛尾 | `wick` |
+| 驰笺 | `post` | 礁钟 | `bell` |
+| 剪霞 | `shear` | 孤针 | `needle` |
+| 回声 | `echo` | 并锋 | `forge` |
+
+[机体与整备](src/challengers.ts)和[程序模板](examples/challenge/flight.template.js)共同生成八名选手。模板依赖注入的 `role`，直接运行请使用名册导出的完整文件或上面的命令。旧版五人文件保留在 [examples/aces/](examples/aces/)。
+
+**新增观测**　`view.terrainLanes` 把既有前方采样按机头方向分成左前 `left`、正前 `center`、右前 `right`，各值是该组样点最高处的海拔米数，城区包含屋顶。云岬群岛没有三向采样，返回 `null`。这是稀疏采样，两点之间仍然可能撞山。原 `terrainAhead` 还包括其他前向样点，保留它做总体预警。两项只用本机和地形数据。别从样点数值推断后方敌机。
+
+**指定回放**　[现役界鸥的代表战](http://127.0.0.1:4179/?watch=aces&pilot=gull&film=1) 用 `film=1` 载入记录的对手、地图、开局和起播位置。可加 `frame=0` 从头暂停。自选组合用 [界鸥对烛尾](http://127.0.0.1:4179/?watch=aces&pilot=gull&rival=wick&seed=51043&map=coast&view=pair)。不填 `rival` 时由夜枭驾驶均衡配置隼影。链接只接受内置选手编号，不会自动执行外部代码。
+
+**单人换装对照**　命令 `node tools/challenge-review.mjs bench 1 3 51043 shear raven --gun=laser --pack=MMSSSLFF` 让新剪霞拿初代的星弦、八格整备，与原版自己对打。只修改这一轮的被测者。单独使用 `--gun` 或 `--pack` 也可以。赛程加 `--lobby` 会把起始编号折回大厅能抽到的 0 至 2,999。评测的程序标识以变更后的文件头重新计算，避免把不同装备的成绩混在一起。
+
+**批量复核**　[0.32.4 复测与战例](docs/reports/aces-v32-4.md)提供赛程、样本和局限。隔离环境下每秒做 10 次决策，物理每秒推进 60 步。观看或练习接管时，游戏重新向留下的内置王牌提供此前每个决策时刻的可见信息，保留正在执行的动作。玩家自行编写的程序仍按原来方式重新加载。
+
 ## 0.32.3 复核程序与武器
 
 用 `node tools/armament-review.mjs --table` 做同机换边对照。`--only=heavy,twin` 只测雷鸣与叠羽。`node tools/cup-review.mjs --suite=league` 运行五机八套整备的循环赛，`--suite=tiers` 比较同机同装的不同难度。两者都可加 `--holdout` 更换开局，加 `--out=.cache/sample.json` 保存结果，使用 Node.js 24。内置程序和自编程序的飞行、武器、损伤与视野规则相同。上述批量工具评测内置程序，自己的文件仍用文末的对战命令。
@@ -14,7 +43,7 @@ node tools/duel.mjs examples/aces/falcon.pilot.js examples/aces/volt.pilot.js 2 
 
 文件开头的 `@aerial-pilot` 注释块声明 `callsign`、`author`、`jet`、`gun`、`pack` 和 `engine`，另可填写 `id`。文件整备覆盖该席位的命令行默认值。普通脚本仍可参赛。身份由作者填写，`sha256` 标识原文件内容。`engine` 仅声明版本，不能自动切换规则。网页自定义席位仍需手动选择整备。
 
-比赛工具可用 [`compile(source, {competition})`](src/brain.ts) 单独启用脚本预算，查看[计数方法与试验值](docs/reports/brain-budget.md)。普通对局沿用现有时间限制。接管会重新创建程序，内部变量无法从飞机快照恢复。
+比赛工具可用 [`compile(source, {competition})`](src/brain.ts) 单独启用脚本预算，查看[计数方法与试验值](docs/reports/brain-budget.md)。普通对局沿用现有时间限制。接管会重新创建程序。内置王牌会重新处理已发生的决策，其他自编程序的内部变量无法仅从飞机快照恢复。
 
 ## 0.31.1 指向与空域
 
@@ -106,7 +135,7 @@ node tools/duel.mjs examples/aces/falcon.pilot.js examples/aces/volt.pilot.js 2 
 
 程序 A 演示持续急转后减小水平输入、低速补油。程序 B 在长时间盘旋中短暂拉平恢复速度，下降时提前给地面留出余量。「检验并保存」会用独立实例试飞开局前 2 秒，检查从第 0 秒到第 2 秒的 21 次返回值。试飞时另一架飞机直飞。实际对局仍可能出现试飞没覆盖到的错误，界面会报告程序名、阵营和时间。
 
-重飞沿用原局的飞机状态及对局时钟，自编程序会重新初始化。依赖内部变量的程序可能与原局出现分歧。要做重复性比较，请从同一个开局完整运行，使用 `view.time` 计时，避免依赖系统时间或随机数。
+重飞沿用原局的飞机状态及对局时钟。内置王牌会恢复接管前的决策记忆。自编程序会重新初始化。依赖内部变量的程序可能与原局出现分歧。要做重复性比较，请从同一个开局完整运行，使用 `view.time` 计时，避免依赖系统时间或随机数。
 
 ## 0.9.0 的挂载状态（历史记录）
 

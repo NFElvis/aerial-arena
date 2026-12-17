@@ -1,0 +1,161 @@
+/* Use the hangar's real, rotatable model and its normal exposure. All free
+   pixels over the apron still accept pointer gestures. */
+#lobby.challenging :is(#homeUI,.orbitTools,#viewHelp){display:none}
+#aceBay{
+  --gutter:clamp(24px,3.85vw,96px);--left:clamp(220px,21.8vw,430px);
+  position:absolute;inset:0;display:grid;grid-template-columns:var(--left) 1fr;
+  column-gap:var(--gutter);padding:5.8vh var(--gutter) 5.35vh;
+  background:radial-gradient(ellipse 35% 33% at 100% 8%,#0613208a,transparent),
+    linear-gradient(90deg,#040b14f5,#07131fee calc(var(--left) + 1vw),#0a1928a6 calc(var(--left) + 7vw),#0a172200 48%),
+    linear-gradient(180deg,#05101bdc,#0b1b294d 18%,transparent 37%,transparent 57%,#08131bbf 75%,#07121efc 100%);
+  font-size:clamp(14px,min(1.14vw,2.08vh),24px);font-variant-numeric:tabular-nums
+}
+#lobby #aceBay h2,#lobby #aceBay h3,#aceBay p{margin:0;line-height:1.24;letter-spacing:.04em}
+#aceBay small{color:#bac8d4;font-size:.88em}
+#aceBay .aceRail,#aceBay .aceStage{display:flex;flex-direction:column;min-width:0;min-height:0}
+#aceBay .aceHead,#aceBay .aceProgress,#aceBay .aceTop,#aceBay .aceLoad,#aceBay .aceLaunch{display:flex;align-items:center}
+#aceBay .aceHead{gap:1em}
+#lobby #aceBay h2{font-size:clamp(23px,2.05vw,44px);font-weight:650}
+#lobby #leaveAces{width:2.7em;height:2.7em;border:var(--hair);background:#adcaed0c;border-radius:2px}
+#leaveAces svg,#pauseAces svg{transform:rotate(180deg)}
+#lobby #leaveAces:hover{background:#ffffff16}
+#aceBay .aceProgress{justify-content:space-between;margin:5.7vh 0 1.25vh;color:#b4c6d4;font-size:.92em;letter-spacing:.11em}
+#aceProgress{letter-spacing:.04em}
+#aceList{overflow-y:auto;display:grid;grid-template-rows:repeat(8,minmax(2.98em,1fr));height:62.4vh;
+  padding:3px;min-height:0;gap:.38vh;scrollbar-width:thin;pointer-events:auto;overscroll-behavior:contain}
+#lobby #aceList button{position:relative;display:grid;grid-template-columns:2.8em 1fr auto 1.35em;
+  align-items:center;text-align:left;gap:.68em;padding:0 .8em;border-left:3px solid transparent;
+  color:#d6e0e7;background:linear-gradient(90deg,#95abc315,#9fb5cc04);border-radius:1px}
+#lobby #aceList button:hover{background-color:#cde5f411;color:#fff}
+#lobby #aceList button[aria-pressed=true]{border-color:var(--paint);color:#fff;
+  background:linear-gradient(96deg,color-mix(in srgb,var(--paint) 19%,#182b3d),#24374880)}
+#lobby #aceList button:focus-visible{outline-offset:-2px;outline-color:#fffb}
+#lobby #aceList svg{width:2.14em;height:2.14em;stroke:none;fill:none;justify-self:center}
+#aceList button strong{font-size:1.24em;font-weight:600;letter-spacing:.105em}
+#aceList button span{color:#aec1d0;font-size:.87em}
+#aceList button[aria-pressed=true] span{color:var(--paint)}
+#aceList i{font:600 .98em var(--sans);text-align:center;color:#93eac7}
+#aceBay .aceKeys{margin-top:auto;padding-top:1.65vh;letter-spacing:.05em}
+#aceBay .aceTop{align-items:start;justify-content:space-between;gap:1em;text-shadow:0 1px 4px #000a}
+#aceNumber{font:.95em var(--digits);letter-spacing:.1em;color:#e7eef5}
+#aceNumber:before{content:'';display:inline-block;vertical-align:middle;width:2em;height:2px;background:var(--pilot);margin-right:.72em}
+#lobby #aceName{font-size:clamp(33px,min(3.6vw,6.55vh),86px);font-weight:650;margin:.14em 0 .12em;letter-spacing:.12em}
+#aceJet{font:500 1.06em var(--digits);letter-spacing:.085em;color:#edf4f8}
+#aceBay .aceRecord{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:.4em}
+#aceBay .aceRecord strong{font:600 1.15em var(--digits);letter-spacing:.04em}
+#aceBay .aceTools{display:flex;align-items:center;gap:1em;margin-top:.3em}
+#lobby #aceFile{font-size:.89em;color:#e7f1fa;text-shadow:0 1px 3px #061322}
+#lobby #aceFile:hover{color:white;text-decoration:underline}
+#lobby #aceFilm{font-size:.96em;color:#f0f5fc;border:1px solid #e7f6ff63;padding:.5em .92em;gap:.49em;background:#08192775}
+#lobby #aceFilm:hover{color:#ffcaa9;background:#081927b3}
+#lobby #aceFilm svg{width:1.08em;height:1.08em}
+#aceBay .aceBrief{margin-top:auto;padding-top:.5em}
+#aceBay .aceLoad{gap:1em;color:#e6eef2;flex-wrap:wrap;row-gap:.3em}
+#aceGun{font-size:1.035em;color:color-mix(in srgb,var(--pilot) 76%,white);font-weight:600;letter-spacing:.05em}
+#aceStores{padding-left:1.12em;border-left:1px solid #c1d7e77a;font-size:.94em}
+#aceBay .aceNotes{display:grid;gap:.38em;margin:1.6vh 0 2.25vh}
+#aceBay .aceNotes p{display:flex;gap:1.34em;color:#f3f6f8;line-height:1.52;letter-spacing:.024em}
+#aceBay .aceNotes p+p{color:#c3d2dd}
+#aceBay .aceNotes b{letter-spacing:.18em;flex-shrink:0;color:color-mix(in srgb,var(--pilot) 76%,white)}
+#aceBay .aceNotes p+p b{color:#cedce6}
+#aceBay .aceLaunch{gap:1.5vw;border-top:1px solid #c1d7e74a;padding-top:2.15vh}
+#aceBay .aceTabs{display:flex;gap:.45em;align-self:stretch}
+#lobby #aceBay .aceTabs button{position:relative;padding:0 .74em;font-size:1.02em;color:#b8c8d3}
+#lobby #aceBay .aceTabs button[aria-pressed=true]{color:#fff;font-weight:650;background:#c3daef10;box-shadow:inset 0 -2px var(--hot)}
+#lobby #aceBay .aceTabs button:hover,#lobby #aceBay .acePicker:hover{background:#d1e6fb18;color:#ffd1b3}
+#lobby #aceBay .acePicker{
+  padding:0 1em;align-items:start;justify-content:center;flex-direction:column;gap:.22em;
+  display:flex;position:relative;pointer-events:auto;cursor:pointer;min-height:3.7em;min-width:0;border-left:var(--hair)
+}
+#lobby #aceBay .acePicker span,#aceRival{font-weight:550}
+#acePlayer,#aceRivalPicker{flex:1.28}
+#aceArea,#acePlayerName{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#aceMap{flex:1}
+#aceRival{max-width:100%;background:#0d1a27;color:white;border:0;cursor:pointer}
+#lobby #aceLaunch{border-radius:2px;background:linear-gradient(110deg,#ffae72,var(--primary));
+  color:#161b20;font-weight:700;font-size:1.18em;letter-spacing:.12em;text-shadow:none;
+  padding:0 2.15em;min-height:3em;align-self:stretch}
+#lobby #aceLaunch:hover{background:#ffc092}
+#aceResult{color:#fec091;margin-bottom:1.15em;letter-spacing:.04em}
+#finish .choices:has(#backAces:not([hidden])){flex-wrap:wrap}
+#finish .choices #backAces{color:#ffc499}
+#lobby .launchMenu h1{margin-bottom:4.25vh}
+#lobby .launchList button{height:clamp(31px,6.2vh,88px)}
+
+@media(max-width:1170px),(max-height:645px){
+  #aceBay{--gutter:3vw;--left:clamp(193px,23vw,260px);font-size:clamp(12px,1.36vw,14px)}
+  #lobby #aceBay .acePicker{padding:0 .64em}
+  #lobby #aceBay .aceTabs button{padding:0 .42em}
+  #aceBay .aceLaunch{gap:1vw}
+  #lobby #aceLaunch{padding:0 1.3em}
+  #lobby #aceList button{padding:0 .4em;gap:.5em}
+  #aceBay .aceProgress{margin-top:3vh}
+  #aceBay .aceNotes{margin:1vh 0 1.4vh;gap:.16em}
+}
+@media (max-height:570px) and (min-aspect-ratio:11/10){
+  #aceBay{padding-block:3.3vh;--left:clamp(158px,22vw,209px);font-size:12px}
+  #aceBay .aceKeys,#aceBay .aceProgress>span:first-child{display:none}
+  #aceBay .aceProgress{margin:1vh 0}
+  #aceList{height:100%;grid-template-rows:repeat(8,minmax(2.7em,1fr))}
+  #lobby #aceList button{grid-template-columns:2.2em 1fr auto 1em}
+  #lobby #aceList svg{width:1.85em;height:1.85em}
+  #lobby #aceBay h2{font-size:20px}
+  #lobby #aceName{font-size:27px}
+  #aceBay .aceNotes{font-size:.94em;gap:.15em}
+  #aceBay .aceNotes p{gap:.6em;line-height:1.34}
+  #aceBay .aceLoad{gap:.5em;font-size:.95em}
+  #aceStores{padding-left:.6em}
+  #lobby #aceBay .aceTabs{flex-direction:column;gap:0}
+  #lobby #aceBay .aceTabs button{padding:.16em .45em}
+  #aceBay .aceLaunch{padding-top:1.25vh}
+  #lobby #aceLaunch{padding:0 1.1em}
+  #lobby .launchList button{height:7.6vh;min-height:23px}
+  #lobby .launchMenu h1{margin-bottom:3vh}
+}
+@media (max-aspect-ratio:11/10){
+  #aceBay{display:flex;flex-direction:column;gap:1.3vh;padding:3.2vh 5vw;font-size:clamp(12px,2.35vw,18px);
+    background:linear-gradient(180deg,#030b15d6,transparent 24%,transparent 32%,#07111ece 49%,#091322f7 72%)}
+  #aceBay .aceHead{position:absolute;top:3.2vh;left:5vw}
+  #aceBay .aceStage{display:contents}
+  #aceBay .aceTop{order:-1;align-items:flex-start}
+  #aceBay .aceRail{margin-top:auto;gap:.46em}
+  #aceBay .aceName{padding-top:5.8vh}
+  #lobby #aceName{font-size:2.35em}
+  #aceBay .aceRecord{gap:.25em}
+  #aceBay .aceTools{gap:.6em}
+  #lobby #aceFilm{padding:.5em .57em}
+  #aceBay .aceBrief{margin:0}
+  #aceBay .aceProgress{margin:0}
+  #aceBay .aceKeys{display:none}
+  #aceList{height:auto;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(3.8em,1fr));gap:.32em}
+  #lobby #aceList button{display:grid;grid-template-columns:1fr auto;grid-template-rows:1fr 1fr;
+    column-gap:.24em;row-gap:0;position:relative;border-width:2px;padding:.25em .42em .25em .24em;min-height:42px}
+  #lobby #aceList svg{grid-row:1/3;width:2em;height:2em}
+  #aceList button strong{align-self:end;font-size:1.11em}
+  #aceList button span{align-self:start;font-size:.82em}
+  #aceList i{position:absolute;left:0;bottom:0;font-size:.8em}
+  #aceBay .aceLoad{gap:.45em}
+  #aceStores{font-size:.94em;border:0;padding:0}
+  #aceBay .aceNotes{margin:.5em 0 .2em}
+  #aceBay .aceNotes p{gap:.78em;line-height:1.42}
+  #aceBay .aceLaunch{display:grid;grid-template-columns:1fr 1fr;gap:.7em;padding-top:1vh}
+  #aceBay .aceTabs{grid-row:2;gap:.15em}
+  #lobby #aceBay .aceTabs button{flex:1;padding:0 .17em}
+  #lobby #aceBay .acePicker{padding-left:.85em;gap:.16em}
+  #lobby #aceLaunch{font-size:1.2em;padding:0}
+  #lobby .launchMenu{top:46%}
+  #lobby .launchMenu h1{margin-bottom:1.6vh}
+  #lobby .launchList button{height:5.2vh;min-height:25px}
+}
+@media(max-width:360px),(max-height:620px) and (max-aspect-ratio:11/10){
+  #aceBay{padding:2vh 3.5vw;gap:.6vh}
+  #aceBay .aceHead{top:2vh;left:3.5vw;gap:.75em}
+  #lobby #aceBay h2{font-size:1.6em}
+  #lobby #aceList svg{width:1.55em;height:1.55em}
+  #aceNumber{font-size:.89em;letter-spacing:.026em;white-space:nowrap}
+  #aceNumber:before{display:none}
+  #aceBay .aceTop{gap:.4em}
+  #aceBay .aceName{padding-top:max(36px,5.8vh)}
+  #aceBay .aceTools{gap:.46em}
+}
+@media (pointer:coarse){#aceBay .aceKeys{display:none}}

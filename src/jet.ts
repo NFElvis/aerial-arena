@@ -96,10 +96,12 @@ export class Jet extends T.Group {
   hotRing:T.MeshBasicMaterial
   hotCenter:T.MeshBasicMaterial
   readonly model:Airframe
+  readonly paintId:number
   constructor(team:number,glow:T.Texture,id:Airframe='falcon',light=new Radiance(),mode:'flight'|'studio'|'parked'='flight',
       prepared?:ParkedParts,capture?:(parts:ParkedParts)=>void){
     super()
     this.model=id
+    this.paintId=team
     this.stores=wingRow(id,mode!=='flight')
     const spec=fleet[id]
     this.pods=gunPods(id)

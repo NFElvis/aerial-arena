@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#061627">
-<title>苍穹竞技场 · 03 号机库 · 0.32.3</title>
+<title>苍穹竞技场 · 03 号机库 · 0.32.4</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23ff612d' d='M20 1 39 34 20 24 1 34Z'/%3E%3C/svg%3E">
 <style>/*STYLES*/</style>
 </head>
@@ -106,6 +106,7 @@
     <div class="launchList">
       <button id="freeBtn" aria-current="true"><span>自由飞行</span></button>
       <button id="duelBtn" aria-haspopup="dialog"><span>开始对战</span></button>
+      <button id="acesBtn"><span>王牌挑战</span></button>
       <button id="watchBtn" aria-haspopup="dialog"><span>AI 观战</span></button>
       <button id="fleetBtn"><span>战机整备</span></button>
       <button id="mapSelectBtn" aria-haspopup="dialog"><span>选择地图</span></button>
@@ -120,6 +121,51 @@
     </div>
   </footer>
 </div>
+<section id="aceBay" aria-labelledby="aceTitle" hidden>
+  <div class="aceRail">
+    <div class="aceHead">
+      <button id="leaveAces" aria-label="返回大厅" title="返回大厅 (Esc)"><svg><use href="#arrow"/></svg></button>
+      <h2 id="aceTitle">王牌挑战</h2>
+    </div>
+    <div class="aceProgress"><span>选择对手</span><span id="aceProgress"></span></div>
+    <div id="aceList" role="group" aria-label="王牌名册"></div>
+    <small class="aceKeys"><kbd>↑</kbd> <kbd>↓</kbd> 选择　<kbd>Enter</kbd> 出击</small>
+  </div>
+  <div class="aceStage">
+    <div class="aceTop">
+      <div class="aceName" aria-live="polite">
+        <span id="aceNumber"></span>
+        <h3 id="aceName"></h3>
+        <div id="aceJet"></div>
+      </div>
+      <div class="aceRecord">
+        <small id="aceScope">我的战绩 · 本机</small>
+        <strong id="aceScore"></strong>
+        <div class="aceTools">
+          <button id="aceFile" title="下载当前王牌的完整 .pilot.js 文件">导出程序</button>
+          <button id="aceFilm"><svg><use href="#watch"/></svg>观看代表战</button>
+        </div>
+      </div>
+    </div>
+    <div class="aceBrief">
+      <div class="aceLoad"><b id="aceGun"></b><span id="aceStores"></span></div>
+      <div class="aceNotes">
+        <p><b id="aceMove"></b><span id="aceStyle"></span></p>
+        <p><b>应对</b><span id="aceHint"></span></p>
+      </div>
+    </div>
+    <div class="aceLaunch">
+      <div class="aceTabs" role="group" aria-label="出击方式">
+        <button id="aceDuel" aria-pressed="true">亲自挑战</button>
+        <button id="aceWatch" aria-pressed="false">AI 对决</button>
+      </div>
+      <button id="acePlayer" class="acePicker" title="整备我的战机"><small>我的战机</small><span id="acePlayerName"></span></button>
+      <label class="acePicker" id="aceRivalPicker" hidden><small>对阵</small><select id="aceRival" aria-label="观战对手"></select></label>
+      <button id="aceMap" class="acePicker"><small>作战空域</small><span id="aceArea"></span></button>
+      <button id="aceLaunch">开始挑战</button>
+    </div>
+  </div>
+</section>
 <div class="orbitTools" aria-label="机库镜头" role="group">
   <button id="tour" title="绕机一周，单击或按 Esc 停止 (R)" aria-keyshortcuts="R"><svg><use href="#orbit"/></svg><span>环视一周</span></button>
   <button id="homeCamera" aria-label="复位镜头" title="双击画面或按 Home 复位" aria-keyshortcuts="Home"><svg><use href="#recenter"/></svg></button>
@@ -490,6 +536,8 @@
       <button id="resumePrep" hidden><svg aria-hidden="true"><use href="#jet"/></svg>返回整备</button>
       <button id="pausePractice" hidden><svg aria-hidden="true"><use href="#again"/></svg><span id="practiceText">从接管时刻重飞</span></button>
       <button id="pauseOriginal" hidden><svg aria-hidden="true"><use href="#watch"/></svg>回看原局</button>
+      <button id="pauseDare" hidden><svg aria-hidden="true"><use href="#jet"/></svg><span id="dareText"></span></button>
+      <button id="pauseAces" hidden><svg aria-hidden="true"><use href="#arrow"/></svg>返回王牌挑战</button>
       <button class="retry" id="restartMatch"><svg aria-hidden="true"><use href="#again"/></svg><span id="restartText">重新开始</span></button>
       <div class="divide"></div>
       <button id="photoBtn"><svg aria-hidden="true"><use href="#cameraGlyph"/></svg>拍摄当前画面</button>
@@ -514,10 +562,12 @@
 <div class="flex"><button id="overlayImage">隐藏仪表</button><button class="done">返回</button><a class="orange" id="saveImage" download="云岬群岛.jpg">保存照片</a></div>
 </section>
 <section id="finish" hidden><div class="debrief"><div class="flightStamp">对局报告</div><h2 id="outcome"></h2><p id="summary"></p>
+<div id="aceResult" hidden></div>
 <div id="stats"></div>
+<button class="wide orange" id="finishDare" hidden></button>
 <button class="wide orange" id="practice" hidden>重飞我的战机</button>
 <div class="flex choices"><button class="retry">同开局重试</button><button id="otherSeed">换个开局</button></div>
-<div class="flex choices"><button id="reviewEnd">回看终场</button><button class="replayBtn">观看回放</button><button id="original" hidden>回看原局</button><button class="quit">返回大厅</button></div></div>
+<div class="flex choices"><button id="reviewEnd">回看终场</button><button class="replayBtn">观看回放</button><button id="original" hidden>回看原局</button><button id="backAces" hidden>返回王牌挑战</button><button class="quit">返回大厅</button></div></div>
 <section id="flightStory" aria-label="关键时刻与武器明细" hidden></section></section>
 <section id="error" hidden><h2>飞行中断</h2><p id="errorText"></p><button class="wide quit">返回大厅</button></section>
 </article>

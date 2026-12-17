@@ -1,4 +1,6 @@
 import type {Airframe} from './fleet.ts'
+import {crew} from './challengers.ts'
+import {ownerOf,drawBadge,tailNumber} from './acePaint.ts'
 
 type Point=[number,number]
 type Paint={base:string,shadow:string,primer:string,band:string,signal:string,ice:string}
@@ -16,21 +18,30 @@ const schemes:Record<Airframe,Scheme>={
 }
 export function livery(id:Airframe,team:number):Paint{
   const [base,red,shadow,primer,band,signal,ice]=schemes[id]
+  const owner=ownerOf(id,team)
+  if(owner){
+    const [base,band,signal]=crew[owner].paint
+    return {base,shadow:band,primer,band,signal,ice:'#ecf1e9'}
+  }
   return team?{base:red,shadow:'#63434a',primer,band:'#552635',signal:'#ff6043',ice:'#ffebcc'}:
     {base,shadow,primer,band,signal,ice}
 }
 
-export const serial=(id:Airframe,team:number)=>(team?'82':'51')+
-  ['wisp','orca','volt','falcon','raven'].indexOf(id)
+export function serial(id:Airframe,team:number){
+  const owner=ownerOf(id,team)
+  return owner?tailNumber(owner):(team?'82':'51')+['wisp','orca','volt','falcon','raven'].indexOf(id)
+}
 
 // A cut stencil for each aircraft. Centred at (0,0), with room for a
 // different registration on the wings and on both outside fin faces.
-export function insignia(g:CanvasRenderingContext2D,id:Airframe,ink:string,spot:string){
+export function insignia(g:CanvasRenderingContext2D,id:Airframe,ink:string,spot:string,team=0){
   function cut(points:Point[],tone=ink){
     g.fillStyle=tone;g.beginPath()
     points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y))
     g.closePath();g.fill()
   }
+  const owner=ownerOf(id,team)
+  if(owner)return drawBadge(owner,cut,spot)
   if(id==='volt'){
     cut([[-13,-7],[6,-18],[0,-4],[12,-7],[-10,17],[-4,2],[-12,5]])
     cut([[1,10],[17,-7],[8,9]],spot)
