@@ -46,7 +46,7 @@ try{
   await focused('#bindGroups [aria-pressed=true]')
   assert.equal(await page.textContent('#bindGroups [aria-pressed=true]'),'手柄')
   const bindings=await page.textContent('#bindList')
-  for(const key of ['X 或 →','LB + RB','短按 Y','长按 Y','Start'])assert.ok(bindings.includes(key))
+  for(const key of ['X 或 →','LB + RB','短按 Y','长按 Y','L3 + R3','Start'])assert.ok(bindings.includes(key))
   assert.equal(await page.isVisible('#saveKeys'),false)
   await press(down)
   await focused('#bindList div:first-child')
@@ -107,6 +107,10 @@ try{
   await press(A)
   await page.waitForFunction(()=>!document.getElementById('play').hidden&&document.getElementById('loading').hidden)
   await page.evaluate(async()=>{await frame();await frame()})
+  const launchHint=await page.textContent('#notice')
+  assert.match(launchHint,/同按 L3 \+ R3 释放诱饵/)
+  assert.doesNotMatch(launchHint,/↓\s*诱饵/)
+  assert.ok(await page.locator('#notice.padLaunch').count())
   // Software rendering may take longer than a tap. Control only the game's
   // sampling clock for these gestures, keeping the real animation loop.
   const messages=await page.evaluate(async gestures=>{
@@ -128,6 +132,7 @@ try{
   assert.deepEqual(messages,['挂载 · 青隼','挂载 · 碎云','挂载 · 叠羽','挂载 · 岩鹰','挂载 · 青隼',
     '主武器 · 双岚','当前只有一个目标',
     '回正中 · 松开继续专家操控','回正中 · 松开继续专家操控'])
+  assert.equal(await page.locator('#notice.padLaunch').count(),0)
   await press(start,down)
   await focused('#restartMatch')
   await press(B,start)
