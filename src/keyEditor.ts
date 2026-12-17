@@ -2,6 +2,15 @@ import {actions,bindingFor,defaults,groups,ids,isPower,keyName,rebind,type Bindi
 
 const byId=(id:string)=>document.getElementById(id)!
 const button=(id:string)=>byId(id) as HTMLButtonElement
+const padBindings=[
+  ['转向 / 专家滚转','左摇杆 ↔'],['俯冲 / 拉起','左摇杆 ↕'],
+  ['向左 / 向右偏航','LB / RB'],['按住回正并退出专家','LB + RB'],
+  ['减速 / 加速','LT / RT'],['推满后加力','深按 RT'],
+  ['主武器','按住 A'],['发射导弹','B'],
+  ['切换挂载组','X 或 →'],['主武器 / 双岚','←'],
+  ['切换目标','短按 Y'],['目标视角','长按 Y'],
+  ['释放诱饵','↓'],['暂停 / 继续','Start']
+]
 
 export function keyEditor(onApply:(map:Keymap)=>void,back:()=>void){
   let draft:Keymap,tab=0
@@ -17,15 +26,29 @@ export function keyEditor(onApply:(map:Keymap)=>void,back:()=>void){
   const tip='选择一项，再按新键。Esc 取消录入，保存后生效。'
 
   function render(message=tip){
-    held.clear();chord.hidden=!!capture||!!proposal
+    const pad=tab===groups.length
+    held.clear();chord.hidden=pad||!!capture||!!proposal
     chordLabel()
-    note.textContent=message
+    note.textContent=pad?'标准手柄键位固定。单挑时短按 Y 只提示，长按约 0.22 秒观察可见对手。':message
     note.classList.toggle('listening',!!capture||!!proposal)
     swap.hidden=!proposal
     cancel.hidden=!proposal&&!capture
+    button('saveKeys').hidden=button('resetKeys').hidden=pad
     button('saveKeys').disabled=!!proposal||!!capture
     for(const [i,b] of Array.from(tabs.children).entries())b.setAttribute('aria-pressed',String(i===tab))
     list.replaceChildren()
+    if(pad){
+      byId('bindHelp').textContent='菜单用左摇杆或十字键移动，A 确认，B 返回，LB / RB 翻页。驾驶前请选择手柄普通或手柄专家。'
+      for(const [name,key] of padBindings){
+        const row=document.createElement('div'),value=document.createElement('kbd')
+        // The pad can scroll through the guide without adding keyboard stops.
+        row.tabIndex=-1
+        value.textContent=key
+        row.append(name,value)
+        list.append(row)
+      }
+      return
+    }
     for(const id of ids){
       const [name,base,group]=actions[id]
       if(group!==tab)continue
@@ -71,7 +94,7 @@ export function keyEditor(onApply:(map:Keymap)=>void,back:()=>void){
     render('「'+actions[id][0]+'」已设为 '+keyName(draft[id])+'，保存后生效')
     list.querySelector<HTMLButtonElement>('[data-action='+id+']')?.focus({preventScroll:true})
   }
-  for(const [i,title] of groups.entries()){
+  for(const [i,title] of [...groups,'手柄'].entries()){
     const b=document.createElement('button')
     b.textContent=title
     b.onclick=()=>{tab=i;abort()}
@@ -106,10 +129,11 @@ export function keyEditor(onApply:(map:Keymap)=>void,back:()=>void){
     accept(e.deltaY<0?'WheelUp':'WheelDown')
   },{passive:false})
   return {
-    open(map:Keymap){
-      draft={...map};tab=0;abort()
+    open(map:Keymap,pad=false){
+      draft={...map};tab=pad?groups.length:0;abort()
     },
     key(e:KeyboardEvent){
+      if(tab===groups.length)return false
       if(!capture&&!proposal){
         const id=bindingFor(draft,e.code,false)
         if(!id||e.altKey||e.ctrlKey||e.metaKey||e.code==='Enter'||e.code==='Space')return false

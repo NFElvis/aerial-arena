@@ -39,6 +39,29 @@ test('左摇杆过滤漂移，斜推只走主轴，回中后可以再移',()=>{
   assert.equal(poll(),'ArrowDown')
 })
 
+test('摇杆临界抖动与斜向摆动不会跳格，持续推杆按 380 / 135 毫秒连发',()=>{
+  const {pad,poll}=setup()
+  const move=(x,y,t)=>{pad.axes=[x,y];return poll('lobby',t)}
+  assert.equal(move(0,.54,0),undefined)
+  assert.equal(move(0,.56,10),'ArrowDown')
+  for(const t of [26,42,58,74])assert.equal(move(0,t===42?.56:.54,t),undefined)
+  assert.equal(move(.69,.65,100),undefined)
+  assert.equal(move(.62,.71,200),undefined)
+  assert.equal(move(0,.9,389),undefined)
+  assert.equal(move(0,.9,390),'ArrowDown')
+  assert.equal(move(0,.9,524),undefined)
+  assert.equal(move(0,.9,525),'ArrowDown')
+  assert.equal(move(0,.3,550),undefined)
+  assert.equal(move(0,.9,560),'ArrowDown')
+  pad.buttons[0].pressed=true
+  assert.equal(poll('lobby',570),'Enter')
+  pad.buttons[0].pressed=false
+  assert.equal(poll('lobby',580),undefined)
+  assert.equal(move(0,.9,1200),undefined)
+  move(0,0,1220)
+  assert.equal(move(-.9,0,1240),'ArrowLeft')
+})
+
 test('飞行、暂停、断连和切页之间按住的键不穿透，非标准布局不触发',()=>{
   const {pad,poll}=setup()
   pad.buttons[9].pressed=true
