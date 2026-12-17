@@ -2,17 +2,21 @@
 
 原创的浏览器 3D 飞行对战游戏。可以用键鼠驾驶、试用标准手柄、观看电脑对决，也可以编写 JavaScript 飞行程序，在回放中接管战机。
 
-**0.32.0 · 混合挂载与追弹回放** · 5 架战机 · 6 张地图 · 3 档对手 · 单文件离线运行
+**0.32.1 · 分区受击、单行命中提示与黑视** · 5 架战机 · 6 张地图 · 3 档对手 · 单文件离线运行
 
 [新电脑启动](#install) · [开发交接](HANDOFF.md) · [下一位开发者从这里开始](HANDOFF.md#可直接交给新电脑上的-gpt)
 
 下面的试玩链接需要先启动本机服务。比赛按当前版本和开局编号重新演算。
 
-[翻盘战报](http://127.0.0.1:4179/?watch=duel&report=1&map=pillars&jet=orca&red_jet=volt&blue=hunter&red=hunter&seed=10) · [从最后七秒接管](http://127.0.0.1:4179/?watch=duel&map=pillars&jet=orca&red_jet=volt&blue=hunter&red=hunter&seed=10&frame=2897&view=pair) · [逐电自由飞行](http://127.0.0.1:4179/?fly=free&map=coast&jet=volt&pack=MMSLFFBB) · [夜枭和游隼的跨机对决](http://127.0.0.1:4179/?watch=duel&map=fjord&jet=volt&red_jet=wisp&blue=ace&red=hunter&pack=MMSLFFBB&red_pack=PPMMSSSS&seed=42&view=pair&frame=720) · [本版测试](docs/reports/flight-v31-1.md)
+[熔火环礁翻盘战报](http://127.0.0.1:4179/?watch=duel&report=1&map=caldera&jet=volt&red_jet=wisp&blue=hunter&red=hunter&seed=10) · [从最后七秒接管](http://127.0.0.1:4179/?watch=duel&map=caldera&jet=volt&red_jet=wisp&blue=hunter&red=hunter&seed=10&frame=4892&view=pair) · [逐电自由飞行](http://127.0.0.1:4179/?fly=free&map=coast&jet=volt&pack=MMSLFFBB) · [夜枭和游隼的跨机对决](http://127.0.0.1:4179/?watch=duel&map=fjord&jet=volt&red_jet=wisp&blue=ace&red=hunter&pack=MMSLFFBB&red_pack=PPMMSSSS&seed=42&view=pair&frame=720) · [本版测试](docs/reports/flight-v32-1.md)
 
-报告中的蓝色实线与红色虚线是两架飞机的真实机况。悬停看当时的比分，单击跳转，点关键时刻会从事发前三秒开始。观战按 Tab 换机，按 T 接管。想重飞红方逐电的翻盘，从战报里点「红方最大劣势」再按 T。接管后只统计自己参与的那一段，原局仍可回看。
+报告中的蓝色实线与红色虚线是两架飞机的真实机况。悬停看当时的比分，单击跳转，点关键时刻会从事发前三秒开始。观战按 Tab 换机，按 T 接管。想重飞蓝方逐电的翻盘，从战报里点「蓝方最大劣势」再按 T。接管后只统计自己参与的那一段，原局仍可回看。
 
 空域半径 8.2 公里，高度上限 4,400 米，出生点不变。逐电在有余量的直线段恢复速度，飞萤偏好短弯，重载时留更多滚转时间。程序可以用 `pointer` 发送自己计算的鼠标指向，见[接口文档](BOT.md)。
+
+### 0.32.1 受击与黑视
+
+[武器数值和逐件点评](docs/reports/armament-v32.md) · [受击实测和四段静音回放](docs/reports/flight-v32-1.md)。战果保留一行。机翼、尾翼、机身与动力舱有独立的受击声、火星和姿态反馈。个人驾驶时可在设置里开关「过载视野」。
 
 ### 0.32.0 新挂载与追弹
 

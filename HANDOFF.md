@@ -1,16 +1,20 @@
 # 苍穹竞技场 · 开发交接
 
-**2026-12-17 · 0.32.0 单行命中反馈**　[仓库](https://github.com/NFElvis/aerial-arena) · [启动](README.md#install) · [本轮对照与限制](docs/reports/flight-v32.md)
+**2026-12-17 · 0.32.1 分区受击与黑视**　[仓库](https://github.com/NFElvis/aerial-arena) · [启动](README.md#install) · [本轮对照与限制](docs/reports/flight-v32-1.md) · [武器数据](docs/reports/armament-v32.md)
 
 ## 新电脑先看这里
 
-**当前版本为 0.32.0，基于 0.31.1（0837243）。** 开发前先看 `git status -sb`。本轮新增模块和测试包括 `src/armament.ts`、`src/trailView.ts`、`tests/armament32.test.mjs`、`tools/stores-review.mjs`，以及 `src/weaponAudio.ts`、`src/weaponMix.ts`、`tests/weapon-audio.test.mjs`、`tools/weapon-check.mjs`、`src/hitFeedback.ts`、`tests/hit-feedback.test.mjs`。 [双发整备](http://127.0.0.1:4179/?hangar=arms&pack=DDDDMSNB&missile=twin)和[追弹镜头](http://127.0.0.1:4179/?watch=duel&blue=hunter&red=hunter&seed=346&map=caldera&jet=falcon&gun=classic&pack=DDDDMSNB&missile=twin&red_gun=classic&red_pack=MMMMSSLB&red_missile=standard&view=trail&frame=756&rate=0.5)可以快速复现。正式赛接口讨论见 [#8](https://github.com/NFElvis/aerial-arena/issues/8)，本次没有改比赛算力预算。
+**当前交接版本为 0.32.1。** 基于 [0.32.0 · 22cc5e0](https://github.com/NFElvis/aerial-arena/commit/22cc5e08a5ad18467faf5aa1978216333872969a)。合并请求 #9 至 #12 仅在独立副本里做过兼容性检查，均未合入此版本。开工前先看 `git status -sb` 和 `git log -1 --oneline`，保留本机尚未提交的内容。
 
-[启动与更新](#接手后的前五分钟) · [从哪里改](#代码从哪里读起) · [还没解决的事](#下一轮先看什么) · [可复制的交接语](#可直接交给新电脑上的-gpt)
+- **这次改了什么**　单行提示只写战果和部位，例如「重创 · 机身」。左翼、右翼、尾翼、动力舱和机身各有受击表现，局部烧痕随模型移动。个人驾驶时，持续正过载使外围变暗，中央瞄准区和仪表仍可见。武器伤害、弹速、锁定和装填沿用 0.32.0。
+- **什么会影响旧录像**　八格拟真局的重击改变真实姿态。接触当步记录位置，后续飞行根据转动速度继续，不改写鼠标指向。旧链接会重算交锋与赛果。要复现历史结果请使用对应提交、开局、程序和操控记录。
+- **验收基准**　Node.js 24.24.0、npm 11.21.3。标准版 588 项自动测试、62 项离线声音检查、1,280 组鼠标输入检查和示例换边两局。数字只对应本版。独立目录按锁文件重装后，构建与开发目录一致。见[换机复验与校验值](docs/PLAYTESTS.md)、[实测报告](docs/reports/flight-v32-1.md)和[武器手册](docs/reports/armament-v32.md)。
+
+[启动与更新](#接手后的前五分钟) · [从哪里改](#代码从哪里读起) · [未合入的改动](#待审合并请求) · [还没解决的事](#下一轮先看什么) · [可复制的交接语](#可直接交给新电脑上的-gpt)
 
 目标是一场值得看、值得亲自重飞的 1 对 1。玩家能直接上手，高手能靠操控拉开差距，程序作者能用相同规则写出有个人风格的飞行员。以后可组织限时编程赛，让真人挑战同一位选手。优先验证单局体验，按证据决定取舍。详见[设计讨论纪要](docs/DECISIONS.md)和[制作规划](docs/PLAN.md)。
 
-**这次最容易漏掉的改动**　取消玩家的一键左、右翻滚，按住 A / D 手动滚转。驾驶时 ← / → 默认空出，回放逐帧、菜单导航、手柄摇杆照常。旧键位中的两个废弃操作会被忽略，其他自定义键位保留。脚本的 `roll` 和演示航线仍可用。
+**换机时保留的按键约定**　取消玩家的一键左、右翻滚，按住 A / D 手动滚转。驾驶时 ← / → 默认空出，回放逐帧、菜单导航、手柄摇杆照常。旧键位中的两个废弃操作会被忽略，其他自定义键位保留。脚本的 `roll` 和演示航线仍可用。
 
 **换机范围**　Git 包括源码、锁定依赖版本的文件、离线构建需要的图像与材质、示例程序、测试、实机截图和报告。原机的 `node_modules/`、`dist/`、`.cache/`、`tmp/`、`versions/` 不用复制。游戏构建及常规测试无需访问朋友的仓库或安装 C++ 工具。旧版本的完整开发快照和外部参考源码没有随本仓库迁移。
 
@@ -43,7 +47,7 @@ npm.cmd run build
 npm.cmd start
 ```
 
-1. 确认 Node.js 为 24 系列。标准版应显示 0.32.0，自动测试共 582 项。终端出现 `AERIAL ARENA http://127.0.0.1:4179/` 后，保持它运行。打开[静音大厅](http://127.0.0.1:4179/?silent=1)并核对右下角版本。玩家想直接试玩，可在 Windows 首次克隆后双击 [启动苍穹竞技场.cmd](启动苍穹竞技场.cmd)。
+1. 确认 Node.js 为 24 系列。浏览器标签标题应显示 0.32.1，自动测试共 588 项。终端出现 `AERIAL ARENA http://127.0.0.1:4179/` 后，保持它运行。打开[静音大厅](http://127.0.0.1:4179/?silent=1)并核对版本。玩家想直接试玩，可在 Windows 首次克隆后双击 [启动苍穹竞技场.cmd](启动苍穹竞技场.cmd)。
 2. 服务提供 `dist/index.html`。修改源码后在另一终端运行 `npm.cmd run build` 并刷新。双击启动器遇到已有构建会复用它，根目录的 `index.html` 只是模板。遇到连接被拒绝或 4179 已被占用，请看 [README 排错表](README.md#验证与排错)。
 3. 从[隼影自由飞行](http://127.0.0.1:4179/?silent=1&fly=free&jet=falcon)测微调、水平横拉、反打和斜下拖动。再打开[左翼失效](http://127.0.0.1:4179/?silent=1&tour=coast&route=leftWing&physics=realistic&frame=325)，检查局部烟迹并按 T 接管。在[双机观战](http://127.0.0.1:4179/?silent=1&watch=duel&physics=realistic&map=pillars&jet=falcon&red_jet=volt)里按 2 切换全局、Tab 换机、T 接管。
 4. 无需打开浏览器就能复查输入和程序对战。第一条应报告 `total: 1280`，第二条应完成两局并交换位置。修改飞行、控制或镜头后还要在真实浏览器复查。
@@ -57,11 +61,15 @@ npm.cmd run duel -- examples/pilot.js examples/rival.js 2 --map=pillars --physic
 
 以下链接供开发者在本机后台静音验收，发给玩家时移除 `silent=1`。开局链接会按当前代码重算。长期保存比赛时应另存输入和版本，单靠开局编号无法保证跨版本复现。
 
-| 打开场景 | 0.31.1 应看到的结果 |
+| 打开场景 | 0.32.1 应看到的结果 |
 | --- | --- |
+| [扫射造成重创](http://127.0.0.1:4179/?silent=1&watch=duel&blue=hunter&red=hunter&seed=310&map=coast&jet=falcon&gun=classic&pack=RRMSLLNB&missile=comet&red_gun=classic&red_pack=MMMMSSLB&red_missile=standard&view=chase&frame=922&rate=0.5) | 第 922 步只显示「重创 · 机身」，下方没有损失数值或第二行说明。切换到座舱，再缩小窗口核对仪表 |
+| [左翼中弹慢放](http://127.0.0.1:4179/?silent=1&watch=duel&blue=hunter&red=hunter&seed=456&map=coast&jet=falcon&gun=classic&pack=MMMMSSLB&missile=standard&red_gun=classic&red_pack=MMMMSSLB&red_missile=standard&view=chase&at=42.63&rate=0.25&clean=1) | 先看左翼火星、烟迹和下沉。按 H 恢复界面，倒回第 2585 步前，确认没有提前出现的破口或碎片。其余部位见[四段回放](docs/reports/flight-v32-1.md#关闭文字看受击) |
+| [熔火环礁翻盘战报](http://127.0.0.1:4179/?silent=1&watch=duel&report=1&map=caldera&jet=volt&red_jet=wisp&blue=hunter&red=hunter&seed=10) · [最后七秒](http://127.0.0.1:4179/?silent=1&watch=duel&map=caldera&jet=volt&red_jet=wisp&blue=hunter&red=hunter&seed=10&frame=4892&view=pair) | 第 2604 步蓝方逐电 10%、红方飞萤 76%。点「蓝方最大劣势」从事件前三秒同框回看。按 T 接管，Esc 暂停后选「回看原局」。原局第 5312 步蓝方以 10% 对 0% 获胜 |
+| [云岬群岛到时战报](http://127.0.0.1:4179/?silent=1&watch=duel&report=1&map=coast&jet=falcon&red_jet=falcon&pack=MMSLFFBB&red_pack=MMSLFFBB&blue=rookie&red=rookie&seed=0) | 两架隼影都用长航整备，02:30 蓝方 36%、红方 30%。点曲线定位。选中曲线后，左右键逐秒，Shift 加左右键逐帧，回车回看 |
+| [叠羽双发](http://127.0.0.1:4179/?silent=1&watch=duel&blue=hunter&red=hunter&seed=346&map=caldera&jet=falcon&gun=classic&pack=DDDDMSNB&missile=twin&red_gun=classic&red_pack=MMMMSSLB&red_missile=standard&view=trail&frame=756&rate=0.5) | 两次离架相隔 22 步，中间按 T 接管后应继续第二拍。原局第 838 步已双中，接管后的命中结果按新姿态独立计算 |
+| [过载视野](http://127.0.0.1:4179/?silent=1&fly=free&map=coast&jet=falcon) | 打开设置中的「过载视野」，用追尾或座舱视角持续按 S 拉起，松杆后恢复。仅验证本人驾驶，观战、回放和盲飞不显示黑视 |
 | [键位设置](http://127.0.0.1:4179/?silent=1&settings=keys) | 「飞行操控」中仅有手动左右滚转。「观战与回放」保留上一帧和下一帧 |
-| [天柱峰林翻盘](http://127.0.0.1:4179/?silent=1&watch=duel&report=1&map=pillars&jet=orca&red_jet=volt&blue=hunter&red=hunter&seed=10) | 51 秒蓝方 66%、红方 16%。点「红方最大劣势」提前三秒进入同框。按 T 接管红方，按 Esc 选「回看原局」，原局红方仍剩 6% 获胜 |
-| [熔火环礁到时](http://127.0.0.1:4179/?silent=1&watch=duel&report=1&map=caldera&jet=volt&red_jet=wisp&blue=hunter&red=hunter&seed=10) | 02:30 蓝方 8%、红方 4%。点曲线定位，选中曲线后左右键逐秒、Shift 加左右键逐帧、回车回看 |
 | [边界提醒演示](http://127.0.0.1:4179/?silent=1&tour=coast&route=boundary&physics=realistic&frame=457) | 第 457 帧前方约 3.13 公里、约 10 秒。继续播放依次核对预警、转向提示、越界与回场 |
 | [双岚整备](http://127.0.0.1:4179/?silent=1&hangar=arms&pack=PPMMSSSS) | 编辑后试飞不改已保存方案。确认后再开局核对数量。驾驶 Tab 换组、4 切换吊舱，观战 Tab 换机 |
 
@@ -72,7 +80,7 @@ npm.cmd run duel -- examples/pilot.js examples/rival.js 2 --map=pillars --physic
 | 游戏目标 | 浏览器里直接飞、看两名程序飞行员对战、回放中按 T 接管。新手能上手，高手能靠练习拉开差距。先做好单场 1 对 1 |
 | 样机 | A-01 隼影作为参照，五机均有独立性能档案，已在统一的驾驶基础上区分速度、转向与滚转时机 |
 | 正常入口 | 自由飞行、开始对战、AI 观战、战机整备、选择地图。程序 A/B 在「AI 观战 → 自定义程序」。双机观战或回放才用 2 看全局 |
-| 最新实测 | [0.31.1 复盘与程序对照](docs/reports/flight-v31-1.md) · [验收和复跑](docs/PLAYTESTS.md) |
+| 最新实测 | [0.32.1 受击、声音与黑视](docs/reports/flight-v32-1.md) · [武器数据](docs/reports/armament-v32.md) · [验收和复跑](docs/PLAYTESTS.md) |
 | 仍待验证 | 真人连续观看终场的节奏、穿云和近地镜头遮挡、实体手柄与前台持续锁鼠。重点复查满油门反打、低空辅助和真人接管 |
 | 尚未实装 | 联机、云存档、选择性加时、对局进行中的整翼脱落与后续飞行模拟。0.29.0 已能在终场显示单翼折断 |
 
@@ -84,13 +92,26 @@ npm.cmd run duel -- examples/pilot.js examples/rival.js 2 --map=pillars --physic
 
 **飞行规则**　大厅和普通对战链接、`tools/duel.mjs` 使用 `matchSetup` 的拟真默认值。底层 `create` 直接调用时保留旧规则，新测试优先用 `matchSetup()` 或显式传入 `{physics:'realistic'}`。旧版样片与指定经典规则的测试单独看。游戏画面、无画面对局和接管共用固定步长模拟。
 
+## 待审合并请求
+
+以下是 2026-12-17 查看 GitHub 时的记录。合并请求（PR）是贡献者提交、等待项目采纳的改动。表中提交号标记审查时的代码，重新处理前查看最新差异与测试结果。此版本没有启用这些功能。
+
+| 请求与审查版本 | 价值 | 整合前要核实 |
+| --- | --- | --- |
+| [#11 飞行员文件](https://github.com/NFElvis/aerial-arena/pull/11) · `4ae2916` | 自编程序可携带身份与整备。文件指纹用于区分提交内容 | 13 份样例均可解析，声明版本均为 0.31.1。网页导入、预览、导出尚未接入，身份为作者自填 |
+| [#9 比赛算力预算](https://github.com/NFElvis/aerial-arena/pull/9) · `5e044da` | 将程序超限与宿主运行异常分开记录 | 保持普通对局行为，先用多种程序和完整长局验证。作者提供的额度属于试案。见[比赛讨论 #8](https://github.com/NFElvis/aerial-arena/issues/8) |
+| [#10 手柄操作](https://github.com/NFElvis/aerial-arena/pull/10) · `1bad92b` | 大厅、整备、飞行、暂停和赛后导航 | 模拟输入确认起飞提示误写「↓ 诱饵」，实际是同时按下左右摇杆（L3 + R3）。核对提示、键位表和实机操作。单挑中短按 Y 的提示仍可精简 |
+| [#12 十三名飞行员](https://github.com/NFElvis/aerial-arena/pull/12) · `72d7e0c` | 八个极端策略样例测试规则，五名王牌供设计参考 | 用 0.32.1 重测，先分开看测试工具与正式难度。接管会重建自编程序实例，有记忆的飞行员可能改选动作。未加入正式难度菜单 |
+
+四项一起放入 0.32.1 的临时副本，文件可合并，类型检查、网页脚本打包和 51 项相关测试通过。该副本未跑完整测试、整套浏览器流程或实体手柄验收。它不随仓库迁移。上表记录的是评审结果，主分支的 588 项测试不涵盖这四份改动。
+
 ## 下一轮先看什么
 
-下面是基于测试的制作建议，尚未作为 0.31.2 实装。玩家最新反馈和新证据优先。
+以下为制作建议，尚未排入正式版本。优先根据玩家的新反馈决定方向。
 
-1. **继续消除无进展的绕圈，保留有交锋的长局。** 每版 2,880 局跨机对照中，末段 30 秒无机况变化从 27 降至 16，末段 60 秒从 9 降至 2。先重看[冰峡开局 0](http://127.0.0.1:4179/?silent=1&watch=duel&report=1&map=fjord&jet=raven&red_jet=falcon&blue=hunter&red=hunter&seed=0)和[峡谷开局 1888](http://127.0.0.1:4179/?silent=1&watch=duel&report=1&map=canyon&jet=raven&red_jet=volt&blue=hunter&red=hunter&seed=1888)。不要把「时间到」自动算成僵持。
-2. **把机型、整备和驾驶员拆开对照。** 雏燕同机的 120 局中，到时从 8 增至 14。长航配置的 120 局中，到时从 0 增至 5。城区两份示例互换飞机与整备后，比分从 19∶1 变为 11∶9。先单独替换一个变量，再换边。内置对手的 3,960 局样本没有机体接触，不能据此认为撞机已经消失。[分组、命令与反例](docs/reports/flight-v31-1.md)
-3. **检查观战和真人体验。** 用同一段回放比较自动选镜、同框和手动跟随，特别看交汇、过云、山峰遮挡及反超。真人再核对扩大空域后高速飞行的自由度、雏燕难度、实体手柄与持续锁鼠。后续挑战赛优先考虑保存程序、版本和完整输入，让另一台电脑能重放并接管。当前仍无联机、正式赛制或持久录像。
+1. **先查电脑拒绝交战与追击。** 在带 #12 样例的副本中，固定开局编号 42、默认隼影和均衡整备，让「平流层居民」与游隼在六图各换边一次。12 局中 10 局双方满机况到时，另两局游隼在暮湾新城和天柱峰林获胜。只有一个开局编号，不能外推整体平局率。下一轮换一批开局，分别记录首次有效命中、最长无交锋时段、双方满机况到时次数及撞地数。把高空拒战、重复绕圈和有交锋的长局分开。
+2. **再测武器与机体差异。** 优先看流光满转速的收益、星弦连续聚焦上限和碎云擦伤的价值。固定飞行员、机型与地图，每次只换一项并交换座次。真人试玩另记预瞄开关、命中手感与弹尽后的收尾率。旧结果见[0.32.0 对照](docs/reports/flight-v32.md)和[0.31.1 跨机对照](docs/reports/flight-v31-1.md)。
+3. **补真人验收。** 关闭命中提示辨认受损侧，复查满油门反打、五点钟斜下指向、长时间锁鼠和受击后的可控性。声音只做过离线信号验证，真实耳机听辨、实体手柄与手机操控仍需另测。
 
 <a id="controls"></a>
 ## 需要保留的操控行为
@@ -106,7 +127,7 @@ npm.cmd run duel -- examples/pilot.js examples/rival.js 2 --map=pillars --physic
 - 键盘 T 和手柄长按 Y 只转镜头。R 和触屏跟随会改变转向。均需对手可见。拟真局的可见距离随云量变化。手柄不自动抢控制权，失联暂停，恢复时先回中。无标准设备时保留键鼠。
 - 驾驶时 V 循环切换镜头，T 按住观察或开启「点按保持目标视角」。观战与回放用 T 接管。移除原来的 T 缓转，旧版「看向机身」默认留空，可改绑。旧存档只更新原默认键。调试三键冲突先打开[组合测试](http://127.0.0.1:4179/?silent=1&settings=keys)，不要据模拟输入推断实体键盘。
 - 鼠标锁定依赖浏览器允许。L 或右上角按钮可重试，Esc 释放并暂停。窗口内首次定位可以用一次左键，移到中心已经激活后不再拦截左键。切出窗口再回来时要检查按键是否残留。
-- 俯仰、倒飞和回放期间保留速度、高度、油门等仪表。默认关闭预瞄提示，开启后只显示标记。俯视画面中检查模型、航迹、标签和选中目标是否一致。
+- 俯仰、倒飞和回放期间保留速度、高度、油门等仪表。首次使用默认开启主武器预瞄，保留玩家已有开关。预瞄只画标记。俯视画面中检查模型、航迹、标签和选中目标是否一致。
 - 自编脚本、电脑飞行员和玩家共用模拟。程序接口见 [BOT.md](BOT.md)。游戏设置和工坊脚本由浏览器 `localStorage`（按地址隔离的本机存储）保存，键名前缀为 `aa1.`，两份代码是 `code0` 和 `code1`。换电脑不能从 Git 恢复浏览器里未导出的内容。
 - 玩家要求油门、速度、高度、过载仪表的位置保持固定，白圈、对手与预瞄标记不挤动它们。优先让引导虚线在数字后方断开，在空白处安排对手机名。
 
@@ -121,7 +142,10 @@ npm.cmd run duel -- examples/pilot.js examples/rival.js 2 --map=pillars --physic
 | 赛后复盘与接管 | `src/debrief.ts`、`debrief.css`、`main.ts`。接管用 `takenAt` 限定统计起点 | `tests/debrief.test.mjs`。按事件回看、按曲线定位、返回原局后再核对分段成绩 |
 | 玩家键位 | `src/bindings.ts`、`keyEditor.ts`、`controls.ts`、`main.ts` | `tests/steering.test.mjs`、`controls.test.mjs`、`gamepad.test.mjs` |
 | 鼠标指向与飞行动力 | `src/steering.ts` 的 `SkyCursor`、`aero.ts` 的 `aimRequest` 与 `instructor`、`airdata.ts`、`rigidBody.ts` | `tests/falcon.test.mjs`、`lower-turn.test.mjs`、`coordination.test.mjs`、`rigid-body.test.mjs`、`realistic.test.mjs` |
-| 机况与反馈 | `src/damage.ts`、`hitFeedback.ts`、`duelHud.ts`、`aero.ts`、`hud.ts`、`effects.ts`、`jet.ts`、`surfaces.ts` | `tests/condition.test.mjs`、`falcon.test.mjs`，对照完好机与受损机的同一段输入 |
+| 命中记录和机体反应 | `src/projectiles.ts` 记录接触位置，`core.ts`、`damage.ts` 结算，`impactResponse.ts` 写入角速度与烧痕位置，`hitFeedback.ts`、`duelHud.ts` 生成单行提示 | `tests/impact-response.test.mjs`、`hit-feedback.test.mjs`、`condition.test.mjs`。用同一组输入对比完好机和受损机 |
+| 烟迹、烧痕和黑视 | `src/effects.ts`、`jet.ts`、`skinWear.ts`、`view.ts`、`loadVision.ts`、`hud.ts` | `tests/falcon.test.mjs`、`flaps.test.mjs`。前后拖动录像，确认烟迹和烧痕不会提前出现 |
+| 开火与受击声音 | `src/weaponAudio.ts`、`weaponMix.ts`、`impactAudio.ts`、`strikeAudio.ts`、`sound.ts` | `tests/weapon-audio.test.mjs`、`flight-audio.test.mjs`。运行 `node tools/voice-audit.mjs`，静音打开生成的 `.cache/voice-audit.html` 查看 62 项检查 |
+| 挂载节奏和追弹 | `src/armament.ts`、`payload.ts`、`stores.ts`、`projectiles.ts`、`trailView.ts` | `tests/armament32.test.mjs`、`tools/stores-review.mjs`。核对叠羽两拍之间的接管、切换和库存 |
 | 控制与镜头 | `src/controls.ts`、`steering.ts`、`mouseLock.ts`、`chase.ts`、`ride.ts`、`bindings.ts` | `tests/controls.test.mjs`、`steering.test.mjs`、`body.test.mjs`、`ride.test.mjs`，另用独立浏览器实测 |
 | 终场回放 | `src/duelEnd.ts` 取时间，`finishStory.ts` 选镜头，`finaleCamera.ts` 取景，`aftermath.ts`、`wreckage.ts`、`effects.ts` 绘制出局后的姿态和烟迹 | `tests/finish-story.test.mjs`、`duel-presentation.test.mjs`、`finale-camera.test.mjs`，复查片尾回拨和切换视角 |
 | 双机接触 | `src/separation.ts`、`core.ts`、`interpolate.ts` | `tests/airframe-contact.test.mjs`，检查轻擦、正撞、分离后再次接触和回放接管 |
@@ -140,12 +164,12 @@ npm.cmd run duel -- examples/pilot.js examples/rival.js 2 --map=pillars --physic
 - 峰林近景网格与碰撞共享三角形。`src/pillars.ts` 缓存峰体高度并按区域查找。`src/contours.ts` 的小地图复用较粗的高度数据，只作方向参考。遮挡后主画面和程序失去对手的实时运动信息。最后坐标在 `lastSeen` 中冻结 4 秒，小地图用虚线圈表示。`target` 此时指向最后坐标。
 - 构建把图像、示例、样式、脚本线程和运行环境全部写入 `dist/index.html`。新增资源时检查离线打开能否正常工作。`tools/serve.mjs` 提供 `/` 和 `/index.html`，按本机清单处理 `/flight-music/` 请求，不会单独提供 `assets/` 路径。
 - `tools/soundcheck.mjs` 是可选的离线混音工具，额外依赖和安装命令在文件开头。它从隼影时速 1000 公里的平飞开始，写出 `.cache/soundcheck.wav`，不接入播放设备，普通构建和测试不需要运行。
-- 新版本应同步检查 `package.json`、`package-lock.json` 和 `index.html` 页脚。自动化测试放 `tests/`，版本记录和实机媒体分别放 `docs/reports/`、`docs/media/`。
+- 新版本应同步检查 `package.json`、`package-lock.json` 和 `index.html` 的标题。自动化测试放 `tests/`，版本记录和实机媒体分别放 `docs/reports/`、`docs/media/`。
 - `tests/fixtures/flight-v310.json` 保留部分旧局状态，`endings-v310.json` 保留旧终场动作和镜头验证输入。改驾驶逻辑时要同时跑旧片段和整局，不能只靠某个开局的旧赢家判断镜头是否正确。
 
 ## 可直接交给新电脑上的 GPT
 
-> 请接手[苍穹竞技场](https://github.com/NFElvis/aerial-arena)。先检查本地工作区和远端 main，保留未提交的修改。先读 AGENTS.md、HANDOFF.md 的当前部分、docs/DECISIONS.md 和 docs/PLAN.md，按需查 README.md、BOT.md 与 docs/reports/flight-v31-1.md。完成安装、检查、测试、打包和启动，给我可玩的本机入口。后台测试静音，发给我的回放保留声音，个人歌单留在原机。先重放天柱峰林翻盘，验证接管、回看原局及键位，再从已记录的反例中独立判断下一步。用制作人和玩家的视角区分实测结果、遗留问题和建议。
+> 请接手原创网页空战游戏[苍穹竞技场](https://github.com/NFElvis/aerial-arena)。交接版本为 0.32.1。核对本地目录、未提交改动、远端 main 分支与待审 PR，保留本机工作。先读 AGENTS.md、HANDOFF.md 的当前进度、README.md、docs/DECISIONS.md、docs/PLAN.md、docs/PLAYTESTS.md 和 docs/reports/flight-v32-1.md。武器参数见 docs/reports/armament-v32.md。安装依赖、检查、测试、构建、启动并给我本机入口。后台全程静音，不改系统音量，个人曲库留在原机。先检查单行命中提示、分区受击、黑视和熔火环礁翻盘接管，再结合当前版本独立判断开发优先级。区分已实装功能、待审贡献和设计建议。
 
 ## 历史资料
 

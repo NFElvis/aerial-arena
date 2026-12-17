@@ -1,5 +1,6 @@
 import {mountRest,moveMount,type Mount} from './ride.ts'
 import {applyWear,type Component} from './damage.ts'
+import {respondToImpact} from './impactResponse.ts'
 import {recordStrike,type Strikes} from './hitFeedback.ts'
 import {aeroRest,advanceFlight,trimStart,type AeroState} from './aero.ts'
 import {valleyPilot} from './valley.ts'
@@ -568,6 +569,7 @@ function damage(s:Match,id:Slot,d:Loss){
   if(b.pack&&!d.heavy)b.feedback=undefined
   if(a.realistic)applyWear(a,points)
   else classicDamage(a,d,loss)
+  respondToImpact(a,id,s.contacts)
   if(life>35&&a.life<=35)b.scoreKind=3
   recordStrike(s,id,{life,port,starboard,tail,engine,hull},points,!d.heavy,!d.gun&&b.splashAge===0)
 }

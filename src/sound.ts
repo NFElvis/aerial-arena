@@ -3,6 +3,7 @@ import {engineBed,motorMix,recording,windBed} from './engineAudio.ts'
 import {missiles} from './catalog.ts'
 import {effectRate,effectSample,type Effect} from './impactAudio.ts'
 import {RotarySound,shotGroup,departureCues,type Cue} from './weaponMix.ts'
+import {contactTake,recentContact,strikeCues} from './strikeAudio.ts'
 import {mixDefaults,outputGraph,type Group} from './mixer.ts'
 import {clamp,type Match,type Slot} from './core.ts'
 import {inSight} from './sight.ts'
@@ -69,7 +70,7 @@ export class Sound{
   private eventFilter?:BiquadFilterNode
   private lastLoad=0
   private nextFlex=0
-  private nextContact=0
+  private nextContact=[0,0]
   private tones=new Map<AudioScheduledSourceNode,GainNode>()
   private rotary=new RotarySound()
   private impacts=new Map<string,AudioBuffer>()
@@ -298,6 +299,14 @@ export class Sound{
   click(){
     this.emit('latch',0,0,1,.73)
   }
+  finalImpact(s:Match){
+    if(s.winner===null||s.winner===2||s.reason!=='战机被击毁')return
+    const h=recentContact(s,s.winner,s.tick-1)
+    if(!h?.part)return
+    const cues=strikeCues({part:h.part,side:h.side,power:h.power!,heavy:false,graze:!!h.splash},
+      contactTake(h.id),false,0,false)
+    this.playCues(cues)
+  }
   finale(kind:import('./aftermath.ts').Fate|'departure'){
     if(kind==='breakup'||kind==='ground'){this.explosion();return}
     if(kind==='pass'||kind==='departure'){
@@ -317,7 +326,7 @@ export class Sound{
   private hush(t:number){
     this.rotary.stop(t)
     this.cockpit?.stop()
-    this.building=false;this.lastWarn=-1;this.nextFlex=0;this.nextContact=0
+    this.building=false;this.lastWarn=-1;this.nextFlex=0;this.nextContact.fill(0)
     // Pause, seek and global mute also fade scheduled warnings, not just
     // the continuous beds. A new UI click can still play after pause.
     for(const [src,gain] of this.tones){
@@ -433,29 +442,28 @@ export class Sound{
         this.playCues(cues)
         const coast=this.rotary.update(c,this.events!,()=>this.sample('rotary',0),a,s.tick,cues.some(e=>e.kind==='stream'),inside)
         if(coast>0)this.emit('brake',take,.06,.78+.23*coast,.5+.95*coast)
-      }
-      if(a.hits>this.hits&&t>=this.nextContact){
-        this.emit('contact',take,0,1,.85)
-        this.nextContact=t+.093
-      }
-      if(a.rocketHits>this.heavyHits){
-        if(a.feedback==='graze'){
-          this.emit('contact',take,mix.pan,1.16,.66)
-          this.emit('panel',take,mix.pan,1.12,.46,.012)
-        }else{
-          const mass=a.feedback==='heavy'
-          this.emit('shell',take,mix.pan,mass?.71:.85,.87)
-          this.emit('shock',take,mix.pan,mass?.88:1.12,mass?.77:a.splashAge<.42?.89:.51,.032)
+        for(const owner of [0,1] as const){
+          const received=id!==owner
+          if(received?a.life>=this.lastLife||a.crashed:a.hits<=this.hits&&a.rocketHits<=this.heavyHits)continue
+          const hit=recentContact(s,owner,this.lastTick,history)
+          if(!hit?.part){
+            // Standalone older clips and airframe collisions can lack an
+            // individual projectile. A collision already has a contact cue.
+            if(received&&s.collision?.tick!==s.tick&&t>=this.nextContact[owner]){
+              this.playCues(strikeCues({part:a.hitPart,power:this.lastLife-a.life,side:0,
+                heavy:a.impact===2,graze:false},take,true,0,inside))
+              this.nextContact[owner]=t+.09
+            }
+            continue
+          }
+          const heavy=hit.kind==='chaser'
+          if(!heavy&&t<this.nextContact[owner])continue
+          this.playCues(strikeCues({part:hit.part,power:hit.power!,side:hit.side,heavy,
+            graze:!!hit.splash},contactTake(hit.id),received,mix.pan,inside))
+          this.nextContact[owner]=t+(heavy?.13:.084)
         }
       }
       if(a.evadeAge<this.lastEvade&&a.evadeKind===1)this.emit('rush',take,mix.pan,1.36,.85)
-      if(a.life<this.lastLife&&!a.crashed){
-        const side=a.hitPart==='port'?-.69:a.hitPart==='starboard'?.69:0
-        const material=side?'panel':a.hitPart==='engine'?'motor':'shell'
-        this.emit(material,take,side,1,1.06)
-        if(a.impact===2)this.emit('shock',take,side*.46,1.18,.83,.034)
-        else this.emit('flex',take,side*.66,.88,.59,.037)
-      }
       if(a.rockets<this.rockets){
         // The two beats may straddle a dropped frame. Keep both wing cues.
         if(history&&s.tick-this.lastTick>1&&this.rockets-a.rockets===2&&a.pack){

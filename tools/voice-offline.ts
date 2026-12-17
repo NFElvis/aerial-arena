@@ -1,6 +1,9 @@
 import {effectBank} from '../src/impactAudio.ts'
 import {CockpitAudio} from '../src/cockpitAudio.ts'
-import {create} from '../src/core.ts'
+import {create,step,position,orientation} from '../src/core.ts'
+import {Vector3} from 'three'
+import {matchSetup} from '../src/catalog.ts'
+import {spawnPiece} from '../src/projectiles.ts'
 import {gunIds,guns} from '../src/catalog.ts'
 import {Sound} from '../src/sound.ts'
 import {outputGraph,type Group} from '../src/mixer.ts'
@@ -171,6 +174,39 @@ async function sliders(){
   }
   log('飞行、动作、告警独立调节、归零静音和恢复均通过')
 }
+// Fire five isolated test contacts into a moving aircraft. Read both channels
+// after the actual event filter and compressor. Nothing reaches a sound card.
+async function strikeBalance(){
+  const hz=48000,ctx=new OfflineAudioContext(2,hz*4,hz)
+  const sound=new Sound()
+  sound.setMix('flight',0);sound.setMix('alerts',0);sound.setVoice('off')
+  sound.connect(offline(ctx),ctx.destination)
+  const s=create(false,0,matchSetup()),a=s.p[0]
+  const points=[[-5,.16,2],[5,.16,2],[2.6,2.4,5],[.65,0,5],[0,0,-4]] as const
+  const zones=['port','starboard','tail','engine','hull']
+  const stops=points.map((_,i)=>ctx.suspend(.25+.7*i))
+  sound.step(s,0)
+  const audio=ctx.startRendering()
+  for(const [i,point] of points.entries()){
+    await stops[i]
+    const {x,y,z}=position(a).add(new Vector3(...point).applyQuaternion(orientation(a)))
+    spawnPiece(s,1,-1)
+    Object.assign(s.projectiles.at(-1)!,{x,y,z,power:4})
+    step(s,[{},{}])
+    if(a.hitPart!==zones[i])throw Error('音效复测部位不符 '+a.hitPart)
+    sound.step(s,0,true)
+    await ctx.resume()
+  }
+  const wave=await audio
+  for(const [i,zone] of zones.entries()){
+    const start=Math.round((.25+.7*i)*hz)
+    const parts=[0,1].map(c=>wave.getChannelData(c).subarray(start,start+hz*.38))
+    const [left,right]=parts.map(p=>Math.sqrt(p.reduce((n,x)=>n+x*x,0)/p.length))
+    if(Math.max(left,right)<.004||parts.some(p=>!p.every(Number.isFinite)||peak(p)>.94))throw Error('受击响度异常 '+zone)
+    if(i===0&&left<right*1.7||i===1&&right<left*1.7||i===4&&Math.abs(left-right)>.003)throw Error('受击方向错误 '+zone)
+    log('受击 '+zone+'　左右能量均方根 '+left.toFixed(4)+' / '+right.toFixed(4))
+  }
+}
 async function check(){
   let spoken=0
   for(const id of packIds){
@@ -189,6 +225,7 @@ async function check(){
   await renderEffects()
   await isolation()
   await sliders()
-  result.textContent=(spoken+9)+' 项检查通过'
+  await strikeBalance()
+  result.textContent=(spoken+14)+' 项检查通过'
 }
 void check().catch(error=>{result.textContent='检查失败 '+String(error)})

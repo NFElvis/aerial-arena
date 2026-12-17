@@ -1,3 +1,4 @@
+import {hitSites,type Scars} from './impactResponse.ts'
 import type {Match,Plane,Slot} from './core.ts'
 import {components,damageNotice,partName,severeWear,type Component} from './damage.ts'
 
@@ -7,7 +8,7 @@ type Zone=Readonly<{part:Component,points:number,change:number}>
 type Wear=Pick<Plane,Component|'life'>
 export type Strike=Readonly<{
   tick:number,gun:boolean,graze:boolean,critical:boolean,fatal:boolean,classic:boolean,
-  loss:number,total:number,part:Component,zones:readonly Zone[]
+  loss:number,total:number,part:Component,zones:readonly Zone[],sites:Scars
 }>
 export type Strikes=Readonly<Partial<Record<Slot,Strike>>>
 const level=(wear:number)=>wear>=1?3:wear>=severeWear?2:wear>=damageNotice?1:0
@@ -32,7 +33,8 @@ export function recordStrike(s:Match,id:Slot,before:Wear,points:Record<Component
   const hit:Strike=Object.freeze({
     tick:s.tick,gun,graze,critical:!!burst?.critical||s.p[id].scoreKind===3,
     fatal:target.life===0,classic:!target.realistic,part:target.hitPart,
-    loss,total:(burst?.total??0)+loss,zones:Object.freeze(zones)
+    loss,total:(burst?.total??0)+loss,zones:Object.freeze(zones),
+    sites:hitSites(previous?.sites,s.contacts,id,s.tick)
   })
   s.strikes=Object.freeze({...s.strikes,[id]:hit})
 }

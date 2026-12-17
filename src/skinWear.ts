@@ -13,6 +13,7 @@ export const wearInputs=`
 uniform vec4 wear;
 uniform float shellDamage;
 uniform vec4 wearBounds;
+uniform vec4 breaches[5];
 float paintHash(vec2 p){
   vec3 h=fract(p.xyx*vec3(.1031,.11369,.13787));
   h+=dot(h,h.yzx+19.19);
@@ -63,6 +64,21 @@ if(dot(wear,vec4(1.))+shellDamage>0.){
   float detail=1.-smoothstep(.028,.112,length(fwidth(p)));
   bare=outside*smoothstep(.36,.96,loss)*smoothstep(.45,.92,spot)*
        smoothstep(.57,.76,.36*grain+.64*flecks)*detail;
+  // Char travels aft from the actual breach. Work in undeformed skin
+  // coordinates so a line on a hinged part follows the hinge on rewind.
+  float burn=0.,lip=0.;
+  for(int i=0;i<5;i++){
+    vec4 hit=breaches[i];
+    if(hit.w<=0.)continue;
+    vec3 v=(q-hit.xyz)/hit.w;
+    float aftTrail=clamp(v.z,0.,2.);
+    float r=length(vec3(v.xy/(1.+.17*aftTrail),v.z*(v.z<0.?1.48:.46)));
+    float fracture=r+.31*(grain-.5)+.42*(broad-.5);
+    burn=max(burn,1.-smoothstep(.42,1.22,fracture));
+    lip=max(lip,smoothstep(.45,.56,fracture)*(1.-smoothstep(.62,.86,fracture)));
+  }
+  soot=max(soot,outside*burn*.94);
+  bare=max(bare,outside*detail*lip*smoothstep(.33,.76,flecks));
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.025,.019,.015)+.018*grain,soot);
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.26,.245,.22)*(.51+.45*grain),bare);
 }`
