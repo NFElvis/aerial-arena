@@ -9,7 +9,7 @@ import {exampleFor} from './legacy.ts'
 import {FlightControls,followVisible} from './controls.ts'
 import {reviewBlend} from './chase.ts'
 import {inSight} from './sight.ts'
-import {FlightPad,pads,standardPad} from './gamepad.ts'
+import {FlightPad,padLaunchHint,pads,standardPad} from './gamepad.ts'
 import {MenuPad,navigate} from './padMenu.ts'
 import {ReviewLook,replayAtTop} from './reviewLook.ts'
 import {cameras,endingChoices,linkedView} from './replayTools.ts'
@@ -353,6 +353,7 @@ const toggleAudio=()=>{
 onClass('sound',toggleAudio)
 window.addEventListener('resize',resize)
 function say(msg:string,ms=1950){
+  $('notice').classList.toggle('padLaunch',msg===padLaunchHint)
   clearTimeout(noticeJob);write('notice',msg);show('notice')
   noticeJob=window.setTimeout(()=>show('notice',false),ms)
 }
@@ -1632,7 +1633,7 @@ function pausePilot(){
   if(driving())dialog('paused')
 }
 function pilotHint(){
-  if(padMode())return '松开按键并回中 · X 换组 · ← 双岚 · ↓ 诱饵 · Start 暂停'
+  if(padMode())return padLaunchHint
   if(prefersPad())return '未检测到手柄，暂用键鼠  ·  连接后暂停再继续'
   if(mouse.state==='unsupported')return '当前浏览器仅支持窗口内操控'
   if(mouse.state==='failed')return '窗口内可操控  ·  按 '+labels.lock+' 尝试锁定鼠标'
