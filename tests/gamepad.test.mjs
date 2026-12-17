@@ -52,6 +52,8 @@ test('手柄按钮区分按住和按下，暂停和断连后须先回中',()=>{
   const first=read()
   assert.ok(first.fire&&first.missile&&!first.flare)
   pad.buttons[11].pressed=true
+  assert.equal(read().flare,false)
+  pad.buttons[13].pressed=true
   const second=read()
   assert.ok(second.fire&&!second.missile&&second.flare)
   assert.equal(read().flare,false)
