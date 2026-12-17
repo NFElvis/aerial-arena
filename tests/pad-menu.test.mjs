@@ -1,7 +1,10 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {MenuPad} from '../src/padMenu.ts'
-import {standardPad} from '../src/gamepad.ts'
+import {FlightPad,standardPad} from '../src/gamepad.ts'
+import {create} from '../src/core.ts'
+import {activeCount,nextType,recipes,specials} from '../src/payload.ts'
+import {setStores} from '../src/stores.ts'
 
 function setup(){
   const menu=new MenuPad()
@@ -92,4 +95,40 @@ test('飞行中带杆或持续按 A 仍能按 Start 暂停，松开前不重复'
   assert.equal(poll('flight'),'Start')
   assert.equal(poll('flight',600),undefined)
   assert.equal(poll('paused',610),undefined)
+})
+
+test('整备确认不穿透到飞行，X 在所有预设和混合挂载中跳过空组',()=>{
+  const {pad,poll}=setup(),reader=new FlightPad()
+  const sample=()=>reader.poll({getGamepads:()=>[pad]},false)
+  poll('prep')
+  for(const [i,key] of [[5,'Next'],[13,'ArrowDown'],[15,'ArrowRight'],[0,'Enter']]){
+    pad.buttons[i].pressed=true
+    assert.equal(poll('prep'),key)
+    assert.equal(poll('prep',100),undefined)
+    pad.buttons[i].pressed=false
+    poll('prep')
+  }
+  pad.buttons[0].pressed=true
+  assert.equal(poll('prep'),'Enter')
+  assert.equal(poll('flight'),undefined)
+  assert.equal(sample(),undefined)
+  pad.buttons[0].pressed=false
+  sample()
+  for(const {pack} of [...recipes,{pack:'PPDDRRMN'}]){
+    const groups=specials.filter(id=>activeCount(pack,id))
+    for(const [start,missile] of groups.entries()){
+      const plane=create(false,0,{blue:{pack,missile}}).p[0]
+      for(let i=1;i<=groups.length;i++){
+        pad.buttons[2].pressed=true
+        assert.equal(poll('flight'),undefined)
+        assert.equal(sample().cycleStore,true)
+        setStores(plane,{select:nextType(plane.stock,plane.missile)})
+        assert.equal(plane.missile,groups[(start+i)%groups.length])
+        assert.equal(plane.stock,pack)
+        assert.equal(sample().cycleStore,false)
+        pad.buttons[2].pressed=false
+        sample()
+      }
+    }
+  }
 })
