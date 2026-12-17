@@ -3,7 +3,7 @@ import type {Action} from './core.ts'
 // Standard browser mapping only. Unknown controllers keep their own layout.
 export type PadInput={
   right:number,up:number,yaw:number,power:number,
-  fire:boolean,missile:boolean,flare:boolean,cycleStore:boolean,swapPod:boolean
+  fire:boolean,missile:boolean,flare:boolean,cycleStore:boolean,swapPod:boolean,level:boolean
 }
 
 function axis(value=0,dead=.08){
@@ -13,9 +13,12 @@ function axis(value=0,dead=.08){
 }
 const trigger=(value=0)=>Number.isFinite(value)?Math.min(1,Math.max(0,value-.05)/.95):0
 
+export function pads(source:Navigator){
+  try{return source.getGamepads?.()??[]}
+  catch{return []}
+}
 export function standardPad(source:Navigator,index=-1){
-  try{return source.getGamepads?.().find(p=>p?.connected&&p.mapping==='standard'&&(index<0||index===p.index))}
-  catch{return undefined}
+  return pads(source).find(p=>p?.connected&&p.mapping==='standard'&&(index<0||index===p.index))
 }
 
 // Shift and full right trigger use the same spool threshold. Preserve the
@@ -40,10 +43,39 @@ export class FlightPad {
   private flare=false
   private cycleStore=false
   private swapPod=false
+  private shoulder=0
+  private yawAt=0
+  private chord=false
+
+  // Use wall time: a batch of catch-up steps must not spend the chord window.
+  // Suppress the trailing shoulder until both buttons are released.
+  private pedals(left:boolean,right:boolean,now:number){
+    const side=Number(right)-Number(left)
+    if(this.chord||left&&right){
+      this.shoulder=this.yawAt=0
+      this.chord=left||right
+      return 0
+    }
+    if(!side){
+      // A single quick tap still gets one step, like a tapped Q/E.
+      const tap=this.yawAt?this.shoulder:0
+      this.shoulder=this.yawAt=0
+      return tap
+    }
+    if(side!==this.shoulder){
+      this.shoulder=side
+      this.yawAt=now+60
+    }
+    if(now<this.yawAt)return 0
+    this.yawAt=0
+    return side
+  }
 
   clear(){
     this.index=-1
     this.current=undefined
+    this.shoulder=this.yawAt=0
+    this.chord=false
     this.ready=this.missile=this.flare=this.cycleStore=this.swapPod=false
   }
 
@@ -57,7 +89,7 @@ export class FlightPad {
 
   // Read once per human simulation step. An unavailable API (including a
   // blocked iframe) must leave keyboard, mouse and touch controls usable.
-  poll(source:Navigator,invert:boolean,deadZone=.08){
+  poll(source:Navigator,invert:boolean,deadZone=.08,now=performance.now()){
     const pad=standardPad(source,this.index)
     if(!pad){this.clear();return}
     if(pad.index!==this.index){
@@ -69,24 +101,26 @@ export class FlightPad {
     const held=(i:number)=>!!buttons[i]?.pressed
     const dead=Number.isFinite(deadZone)?Math.min(.3,Math.max(.02,deadZone)):.08
     const right=axis(pad.axes[0],dead),up=axis(pad.axes[1],dead)*(invert?-1:1)
-    const yaw=Number(held(5))-Number(held(4))
+    const lb=held(4),rb=held(5)
     const lt=trigger(buttons[6]?.value),rt=trigger(buttons[7]?.value)
     const power=rt-lt
+    // Flares stay on the original L3+R3 chord, the common console convention.
     const fire=held(0),missile=held(1),flare=held(10)&&held(11)
-    const cycleStore=held(15),swapPod=held(14)
-    const active=!!(right||up||yaw||power||fire||missile||flare||cycleStore||swapPod)
+    const cycleStore=held(2)||held(15),swapPod=held(14)
+    const active=!!(right||up||lb||rb||power||fire||missile||flare||cycleStore||swapPod)
     // A held button must not fire on connection, resume or replay takeover.
     if(!this.ready){
       // Opposing inputs can cancel numerically without either being neutral.
-      this.ready=!(active||lt||rt||held(3)||held(4)||held(5)||held(10)||held(11))
+      this.ready=!(active||lt||rt||held(3)||held(9)||held(10)||held(11))
       return
     }
-    const sample={right,up,yaw,power,fire,missile:missile&&!this.missile,flare:flare&&!this.flare,
+    const yaw=this.pedals(lb,rb,now)
+    const sample={right,up,yaw,power,level:lb&&rb,fire,missile:missile&&!this.missile,flare:flare&&!this.flare,
       cycleStore:cycleStore&&!this.cycleStore,swapPod:swapPod&&!this.swapPod}
     this.cycleStore=cycleStore
     this.swapPod=swapPod
     this.missile=missile
     this.flare=flare
-    return active?sample:undefined
+    return active||yaw?sample:undefined
   }
 }

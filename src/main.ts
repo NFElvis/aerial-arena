@@ -9,7 +9,8 @@ import {exampleFor} from './legacy.ts'
 import {FlightControls,followVisible} from './controls.ts'
 import {reviewBlend} from './chase.ts'
 import {inSight} from './sight.ts'
-import {FlightPad,standardPad} from './gamepad.ts'
+import {FlightPad,pads,standardPad} from './gamepad.ts'
+import {MenuPad,navigate} from './padMenu.ts'
 import {ReviewLook,replayAtTop} from './reviewLook.ts'
 import {cameras,endingChoices,linkedView} from './replayTools.ts'
 import {reviewMenu} from './reviewMenu.ts'
@@ -142,6 +143,7 @@ const players=difficulties
 const label=(p:Choice)=>isAce(p)?callsign(p):p==='customB'?'程序 B':p==='custom'?'程序 A':calls[p]
 const names=()=>tour?[tour.title,'']:demo?['蓝方','夜枭']:run.crossing?['蓝方试飞','红方试飞']:run.pilots.map(label)
 let level=0
+let padLevelShown=false
 let cuePreview=false
 const showCue=()=>cuePreview||input('gunAssist').checked
 const buttons=['padInvert','rawMouse','toggleView','gunAssist','lowAssist','flightPath','stable','heatHaze','condensation','groundMotion','gEffects','adaptive','fps','audio','centerTour']
@@ -159,11 +161,13 @@ function showDeadZone(){write('deadValue',input('deadZone').value+'%')}
 input('deadZone').oninput=showDeadZone
 input('deadZone').onchange=()=>{showDeadZone();save('deadZone',input('deadZone').value)}
 showDeadZone()
+const layoutWarning='检测到手柄，但布局不是标准，可能无法使用。'
 function showPadStatus(){
   const available=!!standardPad(navigator)
   show('padOptions',prefersPad())
-  write('padStatus',prefersPad()?(available?'已连接。进入游戏前松开按键、扳机并回中。':'未检测到标准手柄，暂用键鼠。接好后按一下手柄按键，再继续飞行。'):
-    available?'可切换至已连接的标准手柄。':'')
+  const warning=pads(navigator).some(p=>p?.connected&&p.mapping!=='standard')?layoutWarning:''
+  write('padStatus',warning+(available?(prefersPad()?'进入游戏前松开按键、扳机并回中。':'手柄可操作菜单。驾驶请先选手柄模式。'):
+    prefersPad()?'暂用键鼠。接好标准手柄后按一下按键，再继续飞行。':''))
 }
 for(const mode of pilotModes)mode.onchange=()=>{
   if(!mode.checked)return
@@ -174,7 +178,11 @@ for(const mode of pilotModes)mode.onchange=()=>{
   controls.resetAim()
   showPadStatus()
 }
-window.addEventListener('gamepadconnected',showPadStatus)
+window.addEventListener('gamepadconnected',e=>{
+  showPadStatus()
+  if(e.gamepad.mapping!=='standard')say(layoutWarning,4500)
+  else if(!game&&!modal)say('A 确认 · B 返回 · LB / RB 切页'+(prefersPad()?'':' · 驾驶请在设置中选择手柄'),4500)
+})
 window.addEventListener('gamepaddisconnected',e=>{
   if(flightPad.index===e.gamepad.index){
     flightPad.clear()
@@ -519,7 +527,7 @@ function openMaps(source:string,query?:URLSearchParams){
 }
 let fittingSeat:Slot=0,fittingStores=false
 const prep=preparation(parking,{
-  labels:()=>labels,
+  labels:()=>prefersPad()&&standardPad(navigator)?{cycleStore:'X',swapPod:'←'}:labels,
   read:equipment.active,
   cancelExport:studio.cancelExport,
   finish(side,kit){
@@ -582,7 +590,7 @@ const keyPanel=keyEditor(next=>{
   closeDialog()
   say(ok?'键位已保存到本浏览器':'浏览器未开放存储，键位只在当前页生效')
 },closeDialog)
-function editKeys(){dialog('bindings');keyPanel.open(bindings)}
+function editKeys(){dialog('bindings');keyPanel.open(bindings,prefersPad())}
 btn('keySettings',editKeys)
 updateGuide(bindings,labels)
 btn('watchBtn',()=>dialog('match'))
@@ -1341,13 +1349,27 @@ function requestDecoy(){
   else if(a.flareCD)say('诱饵冷却  '+(a.flareCD/HZ).toFixed(1)+' 秒',580)
   else decoy=true
 }
-function manualInput():Action|null{
+// Target selection is separate from changing stores and looking at a rival.
+// In a duel there is no second candidate. Never reset the current lock.
+function requestNextTarget(){
+  say(state.free?'自由飞行没有目标':'当前只有一个目标',850)
+}
+function manualInput(now:number):Action|null{
   const self=state.p[focus]
   const follow=(track||keyset.has('follow'))&&!state.free?followVisible(self,state.p[1-focus]):undefined
   const active=padMode()
-  const controller=active?flightPad.poll(navigator,input('padInvert').checked,deadZone()):undefined
+  const controller=active?flightPad.poll(navigator,input('padInvert').checked,deadZone(),now):undefined
   // Polling can see an unplug before the browser sends its disconnect event.
   if(active&&!padMode())return null
+  if(active){
+    const canLook=flightPad.ready&&!keyset.has('look')&&!keyset.has('rear')
+    targetHold.held(canLook?flightPad.current:undefined,now)
+    if(targetHold.cycleTarget)requestNextTarget()
+  }
+  // LB+RB levels only while held. Expert control resumes on release so the
+  // pilot can recover attitude and keep manoeuvring without re-entering it.
+  if(controller?.level&&manual&&!padLevelShown){padLevelShown=true;say('回正中 · 松开继续专家操控',900)}
+  if(!controller?.level)padLevelShown=false
   if(controller?.cycleStore)switchEquipment('cycleStore')
   if(controller?.swapPod)switchEquipment('swapPod')
   if(controller?.missile)requestLaunch()
@@ -1384,14 +1406,14 @@ function checkInputs(){
 }
 let frames=0,base=0,fps=0
 function targetHeld(){
-  if(!driving()||state.free||keyset.has('look')||keyset.has('rear')){
+  if(!driving()||keyset.has('look')||keyset.has('rear')){
     pinnedView=false
     targetHold.reset()
     return false
   }
+  if(state.free)return false
   if(pinnedView&&!inSight(state.p[0],state.p[1]))pinnedView=false
-  const pad=flightPad.ready?flightPad.current:undefined
-  return targetHold.held(pad,performance.now())||(input('toggleView').checked?pinnedView:keyset.has('targetView'))
+  return targetHold.active||(input('toggleView').checked?pinnedView:keyset.has('targetView'))
 }
 function draw(){
   if(ending){drawEnd(ending);return}
@@ -1452,6 +1474,26 @@ if(bench){
 // The simulation uses wall time in fixed increments. Painting follows display
 // callbacks normally. A visible tab with starved callbacks uses a timed update.
 let lastPaint=0,lastRefresh=0
+const menuPad=new MenuPad()
+let padScreen=''
+const clearPadFocus=()=>document.body.classList.remove('padFocus')
+window.addEventListener('pointerdown',clearPadFocus,true)
+window.addEventListener('keydown',e=>{if(e.isTrusted)clearPadFocus()},true)
+function pollMenu(now:number){
+  const pad=standardPad(navigator,flightPad.index)
+  const screen=!pad||loading||document.hidden||!document.hasFocus()?'':modal||
+    (!game?($('prep').hidden?'lobby':'prep'):picker.active?'reviewMenu':displayMenu.active?'layerMenu':
+      ending?'finale':watching()?'bar':'flight')
+  const key=menuPad.poll(pad,screen,now)
+  if(!screen){
+    if(padScreen)clearPadFocus()
+  }else if(key||screen!==padScreen&&document.body.classList.contains('padFocus')){
+    document.body.classList.add('padFocus')
+    if(screen==='bar')wakeControls()
+    navigate(screen,key)
+  }
+  padScreen=screen
+}
 function loop(){
   const now=performance.now()
   lastRefresh=now;refreshCount++
@@ -1460,6 +1502,7 @@ function loop(){
     refreshStart=now;refreshCount=0
   }
   requestAnimationFrame(loop)
+  pollMenu(now)
   advance(now,true)
 }
 function advance(time:number,paint:boolean){
@@ -1512,7 +1555,7 @@ function advance(time:number,paint:boolean){
         }else{
           if(!checkInputs())break
           if(livePlayer!==null){
-            const inputFrame=manualInput()
+            const inputFrame=manualInput(time)
             if(!inputFrame){pausePilot();return}
             actions[livePlayer]=inputFrame
           }
@@ -1589,7 +1632,7 @@ function pausePilot(){
   if(driving())dialog('paused')
 }
 function pilotHint(){
-  if(padMode())return '按一下手柄按键后松开，摇杆与扳机回中  ·  Esc 暂停'
+  if(padMode())return '松开按键并回中 · X 换组 · ← 双岚 · ↓ 诱饵 · Start 暂停'
   if(prefersPad())return '未检测到手柄，暂用键鼠  ·  连接后暂停再继续'
   if(mouse.state==='unsupported')return '当前浏览器仅支持窗口内操控'
   if(mouse.state==='failed')return '窗口内可操控  ·  按 '+labels.lock+' 尝试锁定鼠标'
@@ -1737,7 +1780,7 @@ function press(code:string,id:Binding){
     const on=flapToggle?!a.flaps:a.flaps
     say(!on?'襟翼收回':a.speed*3.6>=820?'襟翼待放 · 减速后展开':'襟翼展开 · 转弯更紧，掉速更快',1150)
   }
-  if(id==='expert'){manual=!manual;controls.resetAim();say(manual?'专家操控  ·  '+labels.level+' 回正':padMode()?'手柄 · 辅助转向':'鼠标指向')}
+  if(id==='expert'){manual=!manual;controls.resetAim();say(manual?'专家操控  ·  '+(padMode()?'LB+RB':labels.level)+' 回正':padMode()?'手柄 · 辅助转向':'鼠标指向')}
   if(id==='level'){manual=false;controls.resetAim()}
   if(id==='lock'&&!padMode())mouse.request()
   if(id==='fire')tap=true
