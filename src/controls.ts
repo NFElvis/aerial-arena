@@ -147,7 +147,8 @@ export class FlightControls {
     const rudder=clamp(this.axis('yawRight','yawLeft')+(pad?.yaw??0))
     const vertical=this.axis('pull','dive')
     const bankKey=this.axis('bankRight','bankLeft')
-    const level=this.keys.has('level')
+    const level=this.keys.has('level')||!!pad?.level
+    if(level)expert=false
     const keyboard=this.override(expert)||(!expert&&this.axisTaps.size>0&&directionKeys.some(k=>this.axisTaps.has(k)))
     this.axisTaps.clear()
     this.following=!!follow&&!keyboard&&!level&&!steering
