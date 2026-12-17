@@ -8,7 +8,7 @@ const padBindings=[
   ['偏航微调机头','LB / RB'],['按住回正，松开继续专家操控','LB + RB'],
   ['减速 / 加速','LT / RT'],['推满后加力','深按 RT'],
   ['主武器','按住 A'],['发射导弹','B'],
-  ['切换挂载组','X 或 →'],['主武器 / 双岚','←'],
+  ['切换挂载组','X 或 →'],['双岚联动开关','←'],
   ['目标提示','短按 Y'],['目标视角','长按 Y'],
   ['释放诱饵',padFlareChord],['暂停 / 继续','Start']
 ]
@@ -169,7 +169,7 @@ export function updateGuide(map:Keymap,k:Keymap){
     ['增加 / 减少油门',k.powerUp+' / '+k.powerDown],['推满加力 / 回正',k.boost+' / '+k.level],
     ['收放机动襟翼',k.flaps],
     ['主武器 / 装填',k.fire+' / '+k.reload],['锁定后发射导弹',k.missile],
-    ['切换挂载 / 吊舱',k.cycleStore+' / '+k.swapPod],
+    ['换组 / 双岚联动',k.cycleStore+' / '+k.swapPod],
     ['放大 / 跟随',k.zoom+' / '+k.follow],['释放诱饵',k.flare],
     ['目标视角',k.targetView],
     ['环视 / 切镜头',k.look+' / '+k.camera],['座舱 / 追尾',k.cockpit],

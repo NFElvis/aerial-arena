@@ -64,7 +64,7 @@ const press=(node:HTMLElement,key:string)=>node.dispatchEvent(new KeyboardEvent(
 const controls=(root:HTMLElement)=>Array.from(root.querySelectorAll<HTMLElement>(
   'button:enabled,input:enabled:not([type=file]),select:enabled,summary,a[href],[role=slider],#bindList div'
 )).filter(el=>el.getClientRects().length&&!el.closest('[hidden],[inert]')&&getComputedStyle(el).visibility==='visible')
-const preferred='.launchList [aria-current=true],#mapChoices [aria-pressed=true],.prepTabs [aria-pressed=true],.settingTabs [aria-pressed=true],#bindGroups [aria-pressed=true],#toggle,#resume,.conditionGraph'
+const preferred='#aceList [aria-pressed=true],.launchList [aria-current=true],#mapChoices [aria-pressed=true],.prepTabs [aria-pressed=true],.settingTabs [aria-pressed=true],#bindGroups [aria-pressed=true],#toggle,#resume,.conditionGraph'
 function focus(el:HTMLElement){
   el.focus({preventScroll:true})
   el.scrollIntoView({block:'nearest',inline:'nearest'})
@@ -106,6 +106,12 @@ export function navigate(screen:string,key?:Command){
   if(el!==current)focus(el)
   if(!key)return
   const by=key==='Previous'||key==='ArrowLeft'||key==='ArrowUp'?-1:1
+  if(screen==='aceBay'&&el.closest('#aceList')){
+    if(key==='ArrowLeft')return focus(get('leaveAces'))
+    if(key==='ArrowRight')return focus(get('aceFilm'))
+    press(el,key==='Previous'?'ArrowUp':key==='Next'?'ArrowDown':key)
+    return
+  }
   if(key==='Previous'||key==='Next'){
     const tabs=items.filter(b=>b.matches('.prepTabs button,.settingTabs button,#bindGroups button'))
     const selected=tabs.find(b=>b.matches('[aria-pressed=true]'))

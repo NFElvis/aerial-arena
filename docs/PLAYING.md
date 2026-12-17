@@ -2,6 +2,43 @@
 
 [项目首页与安装](../README.md) · [开发交接](../HANDOFF.md) · [测试记录](reports/README.md)
 
+## 0.32.5 裁判试赛、推力与诱饵
+
+**想看比赛怎么判**　进入「AI 观战 → [裁判试赛](http://127.0.0.1:4179/?hangar=referee)」。左边选择两位选手或导入 `.pilot.js`，点「开始试赛」打同一开局的两个座次。按 A、B 看总积分，按每一局的蓝、红看谁坐在哪边。看完记得点「保存」。[判罚和独立试赛说明](COMPETITION.md)
+
+[常规最后 18 秒和加时](http://127.0.0.1:4179/?watch=ruling&at=132&view=pair) · [在进入加时前一帧暂停](http://127.0.0.1:4179/?watch=ruling&frame=8999&view=pair)。按 → 跨过到点那一步。原比赛记录只供回看。想亲自飞可去王牌名册的代表战按 T 接管。
+
+**看懂动力**　动力舱耐久表示部件还能承受多少损伤。可用推力表示同一高度、同一油门下还能保留多少常规推力，不计加力和空气阻力。按 Esc 在右侧看两项读数。[部分受损](http://127.0.0.1:4179/?watch=duel&blue=hunter&red=hunter&seed=315&map=city&jet=falcon&gun=classic&pack=MMMMSSLB&missile=standard&red_gun=classic&red_pack=MMMMSSLB&red_missile=standard&view=chase&frame=1860)时耐久 34%，可用推力 58%。[完全失效](http://127.0.0.1:4179/?tour=coast&route=powerLoss&physics=realistic&frame=220)时耐久 0%，应急推力 30%，加力无法使用。油门依然可调。推力从完好到损坏连续下降。
+
+**G 释放诱饵**　起飞带 2 次，每个 F 储备舱多 1 次，最多 4 次。间隔 6 秒，弹药用完不会恢复。当前六种比赛导弹都受影响。短暂的约 0.25 秒里，正在制导的来弹会往机身侧上方偏转，并失去剩余的初段追踪强化。随后仍会重新追踪。诱饵不会阻止对手锁定，也不提供无敌时间。
+
+来弹刚离架时尚未开始转弯，太早释放可能整段错过。太晚释放即使骗开弹头，也可能来不及偏离机身。结合变向给对手制造修正困难。叠羽两枚间隔约 0.37 秒，逐枚计算。碎云即使偏离也可能在近旁炸出 16 点擦伤。详见[同一操作只撤掉诱饵的对照](reports/referee-v325.md#decoys)。
+
+**自己切时机**　打开[青隼第 75 帧](http://127.0.0.1:4179/?watch=compare&decoys=standard&frame=75)，保持暂停，切「不放」「0.7 秒」「1.2 秒」。底栏是目标机的机况，右边是试射机。按钮上的秒数从离架算起。再试[叠羽第 101 帧](http://127.0.0.1:4179/?watch=compare&decoys=twin&frame=101)和[碎云第 80 帧](http://127.0.0.1:4179/?watch=compare&decoys=nova&frame=80)。播放中按不同时间会从离架重新开始。按 Tab 换到目标机，按 T 后可以自己练习。
+
+## 0.32.4 王牌挑战
+
+[打开王牌名册](http://127.0.0.1:4179/?hangar=aces)。八人都能直接选。名册上的徽记会出现在同一位飞行员的机翼和垂尾上。拖动飞机能绕机观察，双击复位。
+
+1. **想亲自打**　选一个呼号，点下方「我的战机」改整备，点「作战空域」选地图。确认后会回到同一个人，点「开始挑战」出击。方向键 ↑ ↓ 切换选手，焦点在名册时按 Enter 出击。按 Esc 返回。
+2. **想先看打法**　点「观看代表战」。演示用固定地图、对手和开局，直接从招牌动作附近开始。点进度条上方的动作名可以重看，也可以拖回最前。点「AI 对决」则能自由选对手和地图。Tab 换机，T 从当前时刻接管，H 隐藏界面。想用自己的整备重新开局，按 Esc 选「从头挑战」。此时你驾驶蓝方战机，所选王牌驾驶红方专机。
+3. **想让自己的程序打**　从「AI 观战」进入程序编辑器，检验并保存程序 A。在「王牌挑战」里先整备你的蓝方飞机，再切到「AI 对决」，从「对阵」中选程序 A。新浏览器里程序 A 默认是示例。也能从名册导出对手的完整程序，详见[程序指南](../BOT.md)。
+4. **看战绩**　完整挑战在胜负确定时记一次。中途返回不计分，重看终局或回放也不重复计分。接管、从中间重飞和 AI 互打只作练习。在正式挑战的结算页点「同开局重试」，新一局会单独计分。战绩保存在当前浏览器和访问地址。浏览器拒绝存储时只保留到本页关闭。
+
+**试一次逆转。** 打开[孤针的最后六秒](http://127.0.0.1:4179/?watch=aces&pilot=needle&film=1&frame=3120)。画面会停在剩 1% 机况的隼影后方，导弹和诱饵已经打光。按空格先看它怎么赢，再点「穿线」回到刚才的窗口。若想自己来，重新打开这条链接，按 T 接管隼影，或者先按 Tab 换到驰笺再按 T，试着守住 42% 对 1% 的优势。这两种接管都不影响个人战绩。
+
+## 0.32.3 选武器，看战果
+
+[从流光加双岚开始](http://127.0.0.1:4179/?hangar=arms&gun=stream&pack=PPMMSSSS)。点「试飞」，先短按开火，右下角两个弹仓都会减少。按 4 解除联动再试一次，只有流光减少。长按过热时，若双岚仍在联动，扳机可以继续打出翼炮。双岚两点在约 430 米交汇。
+
+想练跟瞄用猎隼，错过后换弹快。近处横穿可提前压流光，短扫后松手散热。雷鸣等蓄满再点射，星弦在 850 米内保持连续命中。更多距离和伤害见[武器手册](reports/armament-v32-2.md)。
+
+结算时点「机况走势」旁的「武器明细」，对照双方每件武器的发射数、命中数和实际伤害。最后只剩 5 点机况，命中也只记 5 点。看完切回「机况走势」，点选时间回看当时的机会。手机竖屏可向下滚动查看合计。
+
+[看双岚最后一发](http://127.0.0.1:4179/?watch=duel&blue=hunter&red=hunter&map=pillars&seed=128&gun=stream&pack=PPMMSSSS&missile=standard&jet=raven&red_gun=heavy&red_pack=RRMSLLNB&red_missile=comet&red_jet=falcon&at=49&view=chase) · [直接打开同一局的报告](http://127.0.0.1:4179/?watch=duel&blue=hunter&red=hunter&map=pillars&seed=128&gun=stream&pack=PPMMSSSS&missile=standard&jet=raven&red_gun=heavy&red_pack=RRMSLLNB&red_missile=comet&red_jet=falcon&report=1) · [其他试赛片段](reports/cup-v32-3.md)
+
+以下旧版本的片段、帧号和战果仅对应当时构建。在当前游戏里重放时会按新的飞行员和武器规则重算。
+
 ## 0.32.1 看懂受击
 
 [武器数据与选择](reports/armament-v32.md) · [左翼中弹](http://127.0.0.1:4179/?silent=1&watch=duel&blue=hunter&red=hunter&seed=456&map=coast&jet=falcon&gun=classic&pack=MMMMSSLB&missile=standard&red_gun=classic&red_pack=MMMMSSLB&red_missile=standard&view=chase&at=42.63&rate=0.25&clean=1) · [尾翼中弹](http://127.0.0.1:4179/?silent=1&watch=duel&blue=hunter&red=hunter&seed=446&map=fjord&jet=falcon&gun=classic&pack=MMMMSSLB&missile=standard&red_gun=classic&red_pack=MMMMSSLB&red_missile=standard&view=chase&at=70.23&rate=0.25&clean=1) · [动力舱中弹](http://127.0.0.1:4179/?silent=1&watch=duel&blue=hunter&red=hunter&seed=315&map=city&jet=falcon&gun=classic&pack=MMMMSSLB&missile=standard&red_gun=classic&red_pack=MMMMSSLB&red_missile=standard&view=chase&at=29.55&rate=0.25&clean=1)
@@ -34,7 +71,7 @@
 1. 打开[整备页](http://127.0.0.1:4179/?hangar=arms)，选择整套方案或「清空」。上方八个翼位标签对应八个位置，每一行的数字表示数量。
 2. 点 − 腾位置，点 ＋ 加入。按 ↑ ↓ 浏览，按 − 或 = 也能改数量。点击已有的名称可设为首选。双岚按一组计数，占两格。允许不占满。
 3. 「试飞」自己驾驶，「试战」先看电脑，再按 T 接管。按 Esc 可返回整备继续改。确认后才保存给当前一方。旧版整备和选图单独存放，键位、音乐、程序仍沿用原设置。
-4. 驾驶时 Tab 切换挂载，4 切换主武器与双岚，按键可以改。观战时 Tab 仍是换飞机。标准手柄按 X 或十字键右换组，十字键左切换双岚，触控有同名按键。空组会自动跳过。飞行中的动作结束后才切到下一组，切换不会补回消耗或清除冷却。
+4. 驾驶时 Tab 切换挂载，4 开关双岚联动，按键可以改。观战时 Tab 仍是换飞机。标准手柄按 X 或十字键右换组，十字键左开关双岚联动，触控有同名按键。空组会自动跳过。飞行中的动作结束后才切到下一组，切换不会补回消耗或清除冷却。
 
 [炮战预设](http://127.0.0.1:4179/?hangar=arms&pack=PPMMSSSS) · [试试星弦](http://127.0.0.1:4179/?hangar=arms&gun=laser) · [长航方案](http://127.0.0.1:4179/?hangar=arms&pack=MMSLFFBB) · [实测与取舍](reports/flight-v31.md)
 
@@ -222,7 +259,7 @@
 - [逐电垂直回环](http://127.0.0.1:4179/?tour=coast&route=loop&jet=volt&physics=realistic)从 820 米、900 公里/小时开始。按 T 接管后按住 S 继续沿机身方向拉起。连续压弯消耗速度，地形和起始高度仍然影响结果。
 - [暮湾高空俯冲](http://127.0.0.1:4179/?tour=city&route=survey&physics=realistic)从 3550 米进入。暂停后按左右方向键逐帧看两岸。将链接里的 `city` 换为 `coast`、`fjord`、`canyon`、`pillars` 或 `caldera` 可以复查其他图。
 
-短距离横移鼠标时，方向舵先修正机头。继续横移才会逐渐加大侧倾，Q/E 仍能手动偏航。拟真对局里的导弹离架后有一次加强追逐，随后减弱。受诱饵干扰会失去这次强化，干扰过后依然有可能追上。天衡保留续引规则。所有命中都需要游戏中的实际接触或碎云的擦伤判定。
+短距离横移鼠标时，方向舵先修正机头。继续横移才会逐渐加大侧倾，Q/E 仍能手动偏航。拟真对局里的导弹离架后有一次加强追逐，随后减弱。受诱饵干扰会失去这次强化，干扰过后依然有可能追上。历史挂载天衡保留续引规则，当前八格比赛不含天衡。所有命中都需要游戏中的实际接触或碎云的擦伤判定。
 
 打开[隼影演示](http://127.0.0.1:4179/?tour=coast&route=handling&jet=falcon&physics=realistic)。同一段鼠标和键盘操作会依次演示反向、微调、翻滚、拉起和右转下压。点「暂停」和「切至经典」可逐帧对比。切换演示不改变大厅的飞行规则。按 T 接管所见版本。
 
@@ -473,7 +510,7 @@
 | 放大 / 辅助跟随 | 按住右键 / 按住 R。对手被地形、拟真天气中的厚云挡住或距离超过 8 公里时，R 和触屏跟随停止辅助转向 |
 | 目标视角 | 对战驾驶时按住 T，或长按当前手柄的 Y 约 0.22 秒。镜头转向可见的对手，飞机仍由你操纵。松开或视线被挡时返回原视角。键盘按键可改绑 |
 | 主武器 / 装填 | 按住左键 / B，打空自动装填 |
-| 切换挂载 / 切换双岚 | 驾驶时 Tab / 4 |
+| 切换挂载 / 开关双岚联动 | 驾驶时 Tab / 4 |
 | 导弹 / 诱饵 | 金色「已锁定」出现后按空格 / G |
 | 油门 / 加力 | 滚轮上下调节，每格 5 个百分点，停止滚动后保持。按住 Shift 临时推满后加力，松开恢复 |
 | 观察与接管 | 开启「点按保持目标视角」可腾出手同时操控俯仰和滚转。观战和回放时 T 用于接管。可在「键位映射」分别修改 |

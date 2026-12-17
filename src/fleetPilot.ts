@@ -50,7 +50,16 @@ function passing(o:VisibleObservation,horizon:number,alignment:number){
 function splitLane(o:VisibleObservation,alignment:number,closing:number){
   const {self:a,other:b,target:r,time:t}=o
   if(a.leg==='split'&&r.range<320&&(t<(a.legEnd??0)||r.range<115&&closing>0))return a.legSide??0
-  if(r.range>91||alignment<.53||closing<0)return 0
+  if(alignment<.15||closing<0)return 0
+  // Nearly a second can go into levelling two opposing banks. When the
+  // projected tracks converge, 91 m may be too late to change altitude.
+  // Use the same relative geometry from either seat, including in valleys.
+  if(r.range>91||alignment<.53){
+    if(!a.pack||r.range>Math.min(215,1.42*closing))return 0
+    const speed2=(a.vx-b.vx)**2+(a.vy-b.vy)**2+(a.vz-b.vz)**2
+    const closest2=r.range**2*(1-closing**2/Math.max(1,speed2))
+    if(closest2>42**2)return 0
+  }
   const dy=a.y-b.y
   if(Math.abs(dy)>52&&dy*(a.vy-b.vy)>0)return 0
   // Keep opposite roles even if the lower lane cannot descend. Re-electing
@@ -65,7 +74,12 @@ function steer(o:VisibleObservation,skill:Level,alignment:number,settling:boolea
   // +179 to -179 must not trigger another complete roll reversal.
   const committed=Math.abs(a.turn)>.37?a.turn:Math.abs(a.bank)>.63?-Math.sin(a.bank):0
   const h=handling[a.jet]
-  const d=(p.look+h.look)*clamp((r.range-80)/380,.14,1)
+  const normal=(p.look+h.look)*clamp((r.range-80)/380,.14,1)
+  // Near the sight the pulse needs much less lead than a shell. Fade the
+  // adjustment out before any route selection or a high-angle break.
+  const precision=skill==='rookie'||!a.pack?0:clamp((1450-r.range)/450,0,1)*clamp(1-Math.abs(r.right)/.45,0,1)
+  const d=normal+(a.gun==='laser'?(.16+r.range/10800-normal)*precision:
+    a.gun==='heavy'?.05*precision:0)
   // Vary the approach through a broad lane. Blend the offset out with
   // distance so a new contact never causes a scripted snap back to centre.
   const lane=clamp((r.range-1590)/3020,0,1)*clamp(-alignment*1.7,0,1)
@@ -160,7 +174,7 @@ function route(o:VisibleObservation,skill:Level,alignment:number,lull:number):Pi
 function spacing(o:VisibleObservation,skill:Level,lull:number,clear:boolean,alignment:number):PilotMemory|undefined{
   const {self:a,time:t,target:r}=o
   const h=handling[a.jet]
-  if(!clear||a.returnDive||a.returnTurn||o.edge<1200||a.y>CEILING-520||r.range<245||r.range>2520)return
+  if(!clear||a.returnDive||a.returnTurn||o.edge<1200||r.range<245||r.range>2520)return
   if(a.leg==='space'&&t<(a.legEnd??0)&&lull>1.5)
     return {leg:'space',legSide:a.legSide,legEnd:a.legEnd,restUntil:a.restUntil}
   if((a.restUntil??0)>t)return
@@ -169,14 +183,16 @@ function spacing(o:VisibleObservation,skill:Level,lull:number,clear:boolean,alig
   // One of the two seats makes room. The other pilot has time to finish
   // its bend before the next decision. No private rival state is read.
   const late=t>95
-  const interval=late?15:20.5
+  const stretch=!!a.pack&&a.realistic&&a.y<CEILING-900&&
+    (!a.rockets||!/[MSNDR]/.test(a.stock??'')||lull>16&&a.hitAge>16)
+  const interval=stretch?(late?10:15):late?15:20.5
   const takesRoom=skill==='rookie'||Math.abs(a.life-o.other.life)<8?a.style<.5:a.life>o.other.life
   const idle=gameGap>interval&&Math.floor((gameGap-interval)/10)%2===Number(!takesRoom)
   const curved=Math.abs(a.recentTurn)>1.35||Math.abs(a.turnArc)>3.05
   const spend=fast&&gameGap>16&&curved&&a.speed<145&&Math.abs(r.right)>1.72&&a.engine<.45
   if(Math.abs(r.right)<.85||!spend&&!(idle&&(curved||alignment>.38||gameGap>24)))return
   const straight=fast?2.85:h.patience>.5?1.7:2.1+.32*h.carry
-  const duration=straight+.45*a.style+.38*a.wing
+  const duration=straight+.45*a.style+.38*a.wing+(stretch?1.8:0)
   const rise=a.y<1320||skill==='ace'&&a.y<2350
   return {leg:'space',legSide:rise?1:-1,legEnd:t+duration,restUntil:t+duration+15+4*a.style}
 }
@@ -246,25 +262,34 @@ export function fleetFlight(o:VisibleObservation,skill:Level,dance:boolean,gestu
     goal=Math.max(goal,Math.min(287,b.speed+Math.min(52,(r.range-370)*.11)))
   if(r.range<810&&alignment>.4&&abs<1&&closing>0)
     goal-=Math.min(38,closing*.53)*p.brake*(1-r.range/850)
+  if(a.pack&&a.gun==='laser'&&alignment>.52&&abs<.7&&r.range>435&&closing<30)
+    goal=Math.max(goal,Math.min(287,b.speed+36))
   const lull=Math.min(a.hitAge,b.hitAge)
   // Extra room only for very fast crossings. An equally long buffer
   // while both are slow would make them peel off on every encounter.
   const buffer=(skill==='rookie'?.34*(a.style-.5)+.24*clamp((closing-395)/95,0,1):0)+(pods?.18:0)
-  const escape=passing(o,p.pass+buffer+h.pass+.45*a.wing*h.pass,alignment)
+  const high=clear&&a.y>CEILING-650&&b.y>CEILING-650
+  // Opposing banks can put two curving paths across one another. Leave
+  // the lower pilot time to roll level before pushing down out of the way.
+  const duck=high&&alignment>.15&&a.y<=b.y
+  const escape=passing(o,p.pass+buffer+h.pass+.45*a.wing*h.pass+(duck?.5:0),alignment)
   const recover=(a.lowEnergy||h.sprint>.5&&a.speed<135&&a.speedRate<-7)&&(clear||gap>reserve+158)
   const floor=reserve+148+Math.max(0,a.speed-185)*.67
   const hazard=gap<floor||a.y<400||!!o.obstacleAhead
   const split=o.obstacleAhead||o.clearance<185?0:splitLane(o,alignment,closing)
+  // After a hit in thin air, repeated changes of direction give away the
+  // angle just earned. Sustain the bend, then allow a separation leg even
+  // at the top of the arena. Collision and energy recovery still come first.
   const memory:PilotMemory=split?{leg:'split',legSide:split,legEnd:a.leg==='split'&&t<(a.legEnd??0)?a.legEnd:t+1.42}:
-    escape?{leg:'pass',legSide:escape,legEnd:t+.38}:recover||dance?{}:
+    escape?{leg:'pass',legSide:escape,legEnd:t+.38}:recover||dance||high&&lull<35?{}:
       spacing(o,skill,lull,clear,alignment)??route(o,skill,alignment,lull)
   if(!memory.restUntil&&(a.restUntil??0)>t)memory.restUntil=a.restUntil
   const space=memory.leg==='space'
   const widen=memory.leg==='open',reverse=memory.leg==='reverse'
   const practice=skill==='rookie'&&t>20&&lull>3
-  // A ridge can lift both aircraft well above the old central cloud deck.
-  // Keep steering in that layer while terrain clearance remains adequate.
-  const upper=Math.min(CEILING-560,Math.max(2520,b.y+410,o.terrainAhead+840))
+  // Keep fine aim at the target's height. Treat the actual ceiling
+  // separately, using the climb rate instead of a fixed no-fly layer.
+  const upper=Math.max(2520,b.y+410,o.terrainAhead+840)
   const track=steer(o,skill,alignment,practice)
   let {right,up}=track
   const focus=p.focus+(practice?.19:0)
@@ -291,8 +316,13 @@ export function fleetFlight(o:VisibleObservation,skill:Level,dance:boolean,gestu
     goal=193
   }
   if(escape){
-    right=escape
-    up=clamp((alignment>.15&&escape<0&&clear?-.28:.23)-a.pitch*1.3,-.48,.73)
+    if(duck){
+      right=0
+      up=clamp((-.42-a.pitch)*2.2,-.83,.4)
+    }else{
+      right=escape
+      up=clamp((alignment>.15&&escape<0&&clear?-.28:.23)-a.pitch*1.3,-.48,.73)
+    }
   }
   if(space){
     right=0
@@ -313,6 +343,15 @@ export function fleetFlight(o:VisibleObservation,skill:Level,dance:boolean,gestu
     fine=false
   }
   if(a.y>upper&&clear&&!split){up=clamp((-.27-a.pitch)*1.54,-.69,.78);fine=false}
+  // Estimate the climb left during roll-out and a roughly 2 g push.
+  // Unload the bank on steep ascents. Keep turning in level pursuit.
+  const rise=Math.max(0,a.vy)
+  const top=CEILING-28
+  if(clear&&!split&&a.y+rise*(.88+rise/41)>top){
+    if(!escape)right*=clamp(1-rise/48,0,1)
+    up=Math.min(up,clamp(((top-a.y)*.0016-a.pitch)*2.8,-.85,.14))
+    fine=false
+  }
   let diverted=false
   const weak=a.lowEnergy&&(a.engine>.5||a.speed<114)
   // At a fjord wall a straight climb can put both pilots above the
@@ -360,17 +399,26 @@ export function fleetFlight(o:VisibleObservation,skill:Level,dance:boolean,gestu
     memory.lastTurn=strong?sign:prev
     memory.swapUntil=strong&&sign*prev<0?t+Math.max(.56,h.rollIn+.22*a.wing):a.swapUntil
   }
+  // Recover airspeed through the bend. Wait for a usable reserve before
+  // relighting the boost so it can recharge between runs.
+  const turnHard=high&&!escape&&!split&&!recover&&!dance&&o.edge>edgeRoom&&abs>.42&&a.speed<180
+  if(turnHard)goal=Math.max(goal,205)
   const thrust=clamp(.08+(goal-a.speed)*.027-.018*a.speedRate+.37*a.load+.38*a.engine)
   const chase=alignment>.6&&abs<.77&&goal>a.speed+(a.boosting?18:34)&&
     closing<(a.boosting?22:9)&&r.range>635&&clear
-  const boost=a.speed<149+16*h.sprint&&(recover||!clear)||widen&&a.speed<195+29*h.sprint||chase||
+  // The light jet bleeds speed quickly under Night Owl's tighter inputs.
+  // Trade reserve for a sustained turn instead of repeatedly dumping speed
+  // on flaps. Keep a gap between flap entry and the next boost request.
+  const light=skill==='ace'&&a.jet==='wisp'&&!!a.pack
+  const sustain=light&&abs>.6&&a.speed<187&&(a.boosting||a.boost>18)
+  const boost=sustain||turnHard&&(a.boosting||a.boost>12)||a.speed<149+16*h.sprint&&(recover||!clear)||widen&&a.speed<195+29*h.sprint||chase||
     (space||chasingScore||reserveLeg&&away>.7&&abs<.5&&clear&&a.boost>50)&&a.speed<goal-7&&a.boost>(skill==='rookie'?24:14)-18*extra
   // A short, loaded bend can spend surplus speed. Separate entry and
   // release points prevent the switch from chattering at cruising speed.
   const spend=skill!=='rookie'&&clear&&!diverted&&!escape&&!recover&&!dance&&!widen&&!reverse&&!space&&!split&&
     !chase&&!o.obstacleAhead&&o.edge>1250&&a.speed<220&&a.wing<.6&&a.engine<.65&&
     a.normalG>(a.flaps?2:4)&&abs>(a.flaps?.48:.95)&&Math.abs(a.bank)>.7&&
-    a.speed>corner+(a.flaps?-5:16)+h.sprint
+    a.speed>Math.max(corner+(a.flaps?-5:16)+h.sprint,light?(a.flaps?187:196):0)
   const power={thrust,boost,flaps:spend,...(diverted&&!split?{restUntil:a.restUntil}:memory)}
   if(fine&&!diverted)return {...aimRequest(a,track.x,track.y,true),cursorLimit:practice?.79:p.limit,...power}
   return {right,up,...power}

@@ -5,6 +5,7 @@ import {recordStrike,type Strikes} from './hitFeedback.ts'
 import {aeroRest,advanceFlight,trimStart,type AeroState} from './aero.ts'
 import {valleyPilot} from './valley.ts'
 import {fleetFlight,searchFlight,type PilotMemory} from './fleetPilot.ts'
+import {combatPilot} from './combatPilot.ts'
 import {cloneSight,observeRival,recordSight,type Sighting} from './sight.ts'
 import {Quaternion,Vector3,Euler} from 'three'
 import {racks} from './stage.ts'
@@ -16,10 +17,12 @@ import {nearPair,separate,type Collision} from './separation.ts'
 import {roof} from './regions.ts'
 import {kitCapacity} from './catalog.ts'
 import {playPrimary,continuePair,canBegin,beginGroup} from './armament.ts'
-import {heavyCount,hasPod,packReserve,packFlares,type Special} from './payload.ts'
+import {heavyCount,hasPod,packReserve,packFlares,pointsByCard,type Special} from './payload.ts'
 import {startStores,originalKit,storeView,setStores,rotateStores,type StoreState} from './stores.ts'
 import {arenas,channelWidth,minimumRange,rangeStatus,LINK_TICKS,CHARGE_TICKS,configure,guns,missiles,type Gun,type Missile,type Arena,type Setup,type Selection,type Kit} from './catalog.ts'
-export const HZ=60, STEP=1/HZ, BRAIN=6, LIMIT=HZ*150, EDGE=8200, CEILING=4400
+import {HZ,BRAIN,LIMIT,clockView,judgeStep,type Court} from './contestRules.ts'
+export {HZ,LIMIT,BRAIN} from './contestRules.ts'
+export const STEP=1/HZ, EDGE=8200, CEILING=4400
 export const clamp=(v:number,min=-1,max=1)=>Math.max(min,Math.min(max,v))
 export const angle=(v:number)=>Math.atan2(Math.sin(v),Math.cos(v))
 export const toDeg=180/Math.PI
@@ -39,7 +42,7 @@ export type Plane=Mount&AeroState&PilotMemory&StoreState&{
   engine:number,wing:number,port:number,starboard:number,tail:number,hull:number,hitPart:Component,impact:number,tagged:boolean,scoreAge:number,evadeAge:number,scoreKind:number,
   vx:number,vy:number,vz:number,zoom:number,throttle:number,lookX:number,lookY:number,mouseAim:boolean, surge:number
 }
-export type Match={tick:number,projectiles:Piece[],contacts:Contact[],strikes?:Strikes,collision?:Collision,p:[Plane,Plane],sight:Sighting|null,clarity:number,free:boolean,seed:number,winner:Slot|2|null,reason:string}
+export type Match={tick:number,court?:Court,projectiles:Piece[],contacts:Contact[],strikes?:Strikes,collision?:Collision,p:[Plane,Plane],sight:Sighting|null,clarity:number,free:boolean,seed:number,winner:Slot|2|null,reason:string}
 export type Action=PilotMemory&{right?:number,up?:number,thrust?:number,lever?:number,savedLever?:number,boost?:boolean,fire?:boolean,
   roll?:number,manual?:boolean,level?:boolean,missile?:boolean,flare?:boolean,reload?:boolean,
   lowAssist?:boolean,gunAssist?:boolean,cursorX?:number,cursorY?:number,cursorLimit?:number,skyTarget?:boolean,
@@ -101,7 +104,8 @@ export function sense(s:Match,i:Slot) {
   let terrainAhead=Math.max(ground(a.x+d.x*185,a.z+d.z*185,a.map),ground(a.x+d.x*340,a.z+d.z*340,a.map))
   // On steep courses, sample across the path too. This keeps a controller
   // aware of the inside of a turn even when the nose points almost down.
-  if(a.map!=='coast'){
+  const terrainLanes=a.map==='coast'?null:{left:0,center:0,right:0}
+  if(terrainLanes){
     const yaw=a.yaw,dx=-Math.sin(yaw),dz=-Math.cos(yaw)
     const look=a.realistic&&a.map==='fjord'?[.45,1.1,1.85,2.48,3.24,4.1]:[.45,1.1,1.85,2.48]
     for(const t of look){
@@ -109,16 +113,20 @@ export function sense(s:Match,i:Slot) {
       for(const side of [-1,0,1]){
         const offset=side*(a.map==='city'?50:lead*.38)
         const x=a.x+dx*lead+dz*offset,z=a.z+dz*lead-dx*offset
-        terrainAhead=Math.max(terrainAhead,ground(x,z,a.map),a.map==='city'?roof(x,z,5):0)
+        const height=Math.max(ground(x,z,a.map),a.map==='city'?roof(x,z,5):0)
+        terrainAhead=Math.max(terrainAhead,height)
+        // dz is -1 for a northbound pilot, so a positive offset is port.
+        const lane=side>0?'left':side<0?'right':'center'
+        terrainLanes[lane]=Math.max(terrainLanes[lane],height)
       }
     }
   }
-  return {map:a.map,loadout:{jet:a.jet,gun:a.gun,missile:a.missile,clip:gun.clip,rounds:m.cost,capacity:kitCapacity(a),minRange:minimumRange(a.missile),maxRange:m.range,...storeView(a)},
+  return {...(s.court?{round:clockView(s,i)}:{}),map:a.map,loadout:{jet:a.jet,gun:a.gun,missile:a.missile,clip:gun.clip,rounds:m.cost,capacity:kitCapacity(a),minRange:minimumRange(a.missile),maxRange:m.range,...storeView(a)},
     linked:a.missile==='relay'&&a.flight>0&&a.channel>0,
     time:s.tick/HZ,incoming:!s.free&&!b.diverted&&b.flight>0,locked:rival.visible&&a.lock>=m.lock,
     incomingRange:b.nearest<0?null:b.nearest,evasion:0,inRange:rival.visible&&inZone(a,b),self:{...a},...rival,target:rel,
     clearance:a.y-ground(a.x,a.z,a.map),edge:EDGE-Math.hypot(a.x,a.z),obstacleAhead:obstructionAhead(a),
-    terrainAhead}
+    terrainAhead,terrainLanes}
 }
 export type Observation=ReturnType<typeof sense>
 export type VisibleObservation=Extract<Observation,{visible:true}>
@@ -142,18 +150,31 @@ export function bot(o:Observation,skill:Pilot):Action{
   const {self:a,time:t,target:r}=o
   const novice=skill==='rookie'
   const gesture=(a.style+.37*(kitCapacity(o.other)-o.other.rockets-1))%1
-  const dance=!novice&&o.incoming&&gesture<(skill==='ace'?(a.flares?.47:.68):.22)
+  const experienced=a.pack&&a.realistic&&(skill==='ace'||skill==='hunter')
+  const long=o.other.missile==='horizon'
+  // Reserve a last decoy for the merge unless the hit could be fatal.
+  // An extra decoy pod makes spending one on the opening practical.
+  const defend=experienced&&long&&a.flares>0&&!a.flareCD&&
+    (a.flares>2||a.life<=pointsByCard.horizon||skill==='ace'||a.rockets===0)
+  const dodge=skill==='ace'?(a.flares?.47:.68):.22
+  const dance=o.incoming&&(novice?!!a.pack&&a.realistic&&gesture<.43:!defend&&gesture<dodge)
   const flight=a.realistic&&(skill==='ace'||skill==='hunter'||skill==='rookie')
     ?fleetFlight(o,skill,dance,gesture):classicPilot(o,skill,dance,gesture)
   const lure=o.other.missile!=='relay'
-  const canFire=(!a.overheat||a.gun==='pod')&&(a.gun!=='heavy'||novice||a.charge>=CHARGE_TICKS)
+  if(experienced){
+    const flare=lure&&!dance&&o.incoming&&o.incomingRange!==null&&o.incomingRange<(skill==='ace'?620:long?790:960)&&
+      (skill==='ace'||defend||Math.cos(t*.91)>.4)
+    return {...flight,...combatPilot(o,skill),flare}
+  }
   const equipment=rotateStores(a,t,novice)
+  const pod=equipment.pod&&!a.spareReload&&r.range<guns.pod.range
+  const canFire=(!a.overheat||pod)&&(a.gun!=='heavy'||novice||a.charge>=CHARGE_TICKS||pod&&!!a.reload)
   if(novice)return {...flight,...equipment,
     fire:canFire&&Math.sin(t*1.83+.4)>.18&&r.range<920&&Math.abs(r.right)<.18&&Math.abs(r.up)<.18,
     missile:t>11&&a.rockets>kitCapacity(a)/2&&Math.sin(t*1.2)>.26,
     flare:lure&&o.incoming&&gesture>.83&&a.flares===MAX_DECOYS+packFlares(a.pack)}
   return {...flight,...equipment,
-    fire:canFire&&r.range<guns[a.gun].range+10&&Math.abs(r.right)<.123&&Math.abs(r.up)<.13,
+    fire:canFire&&(pod||r.range<guns[a.gun].range+10)&&Math.abs(r.right)<.123&&Math.abs(r.up)<.13,
     missile:skill==='ace'||(t>5&&Math.sin(t*1.53)>.12),
     flare:lure&&!dance&&o.incoming&&o.incomingRange!==null&&o.incomingRange<(skill==='ace'?860:1560)&&
       (skill==='ace'||Math.cos(t*.91)>.4)}
@@ -501,16 +522,19 @@ export const LOCK_TICKS=missiles.standard.lock, FLIGHT_TICKS=missiles.standard.f
 export const REARM=guns.classic.reload, RECYCLE=missiles.standard.cycle, DECOY_CD=HZ*6, LOCK_RANGE=missiles.standard.range
 function expire(a:Plane) {
   if(a.reload>0 && --a.reload===0)a.ammo=guns[a.gun].clip
-  if(a.spareReload&&--a.spareReload===0)a.spareAmmo=guns[a.gun==='pod'?a.initialGun!:'pod'].clip
+  if(a.spareReload&&--a.spareReload===0)a.spareAmmo=guns.pod.clip
+  if(a.podCd)a.podCd--
+  if(a.podFlash)a.podFlash--
   if(a.drain>0)a.drain--
   if(a.warming)a.warming--
   if(a.longRest)a.longRest--
   if(a.followUp&&a.recycle<=1)a.followUp=false
+  if(a.retryRest)a.retryRest--
   a.cd=Math.max(0,a.cd-1);a.flash=Math.max(0,a.flash-1)
   a.splashAge+=STEP
   a.touchAge+=STEP
   if(a.overheat)a.overheat--
-  a.heat=Math.max(0,a.heat-(a.overheat?1.55:.83))
+  if(a.heat)a.heat=Math.max(0,a.heat-(a.overheat?1.1:.68))
   a.charge=Math.min(CHARGE_TICKS,a.charge+1)
   a.recycle=Math.max(0,a.recycle-1);a.flareCD=Math.max(0,a.flareCD-1)
   a.hitAge+=STEP;a.evadeAge+=STEP;a.scoreAge+=STEP;a.flareAge+=STEP
@@ -618,10 +642,11 @@ export function step(s:Match,inputs:[Action,Action]){
   fire(s,1,inputs[1])
   damage(s,1,losses[0]);damage(s,0,losses[1])
   finishBreak(s)
-  if(a.life<=0||b.life<=0||s.tick>=LIMIT){
+  if(a.life<=0||b.life<=0||!s.court&&s.tick>=LIMIT){
     s.winner=a.life===b.life?2:a.life>b.life?0:1
     const lost=a.crashed?a:b.crashed?b:null
     const hit=lost&&obstacle(lost.x,lost.y,lost.z,lost.map)
     s.reason=collisionEnd?'空中相撞':lost?(hit?'撞上'+hit:lost.map==='pillars'&&lost.y>12?'撞上石峰':'触地坠毁'):a.life*b.life===0?'战机被击毁':'时间结束'
   }
+  if(s.court)judgeStep(s)
 }

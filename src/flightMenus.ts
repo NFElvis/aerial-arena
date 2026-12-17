@@ -1,7 +1,7 @@
 import type {Plane} from './core.ts'
 import {arenas} from './catalog.ts'
 import {jetName} from './fleet.ts'
-import {components,damageFocus,partName,remaining,statusLine} from './damage.ts'
+import {components,availableThrust,damageFocus,partName,remaining,statusLine} from './damage.ts'
 import {conditionInk,diagramSvg} from './airframeDiagram.ts'
 import {throttlePercent} from './flightInstruments.ts'
 
@@ -14,15 +14,16 @@ export function inspection(a:Plane,time:string,mode:string){
   get('inspectLife').style.color=conditionInk(1-a.life/100)
   const parts=components.filter(id=>a.realistic||id!=='hull')
   const stats=parts.map(id=>{
-    const name=id==='engine'&&!a.realistic?'机身与动力':partName[id]
+    const name=id==='engine'?(a.realistic?'动力舱耐久':'机身与动力'):partName[id]
     return '<div><span>'+name+'</span><b style="color:'+conditionInk(a[id])+'">'+remaining(a,id)+'%</b></div>'
   })
   get('inspectParts').innerHTML='<div class="airframePlot">'+diagramSvg(a.jet,a)+'</div><div class="partStats">'+stats.join('')+'</div>'
-  const faults=a.realistic?damageFocus(a).map(id=>statusLine(a,id)):[]
+  const faults=a.realistic?damageFocus(a).filter(id=>id!=='engine').map(id=>statusLine(a,id)):[]
   get('inspectFaults').textContent=faults.join('\n')
-  const speed=Math.round(a.speed*3.6),height=Math.round(a.y),thrust=throttlePercent(a)
+  const speed=Math.round(a.speed*3.6),height=Math.round(a.y),throttle=throttlePercent(a)
   const stat=(label:string,value:number,unit:string)=>'<span>'+label+'<b>'+value+' <small>'+unit+'</small></b></span>'
-  get('inspectData').innerHTML=stat('速度',speed,'km/h')+stat('高度',height,'m')+stat('油门',thrust,'%')
+  get('inspectData').innerHTML=stat('速度',speed,'km/h')+stat('高度',height,'m')+stat('油门',throttle,'%')+
+    (a.realistic?stat(a.engine>=1?'应急推力':'可用推力',availableThrust(a),'%'):'')
 }
 
 // Keep native Tab and Enter behaviour, including on remapped keyboards.

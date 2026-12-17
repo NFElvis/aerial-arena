@@ -10,7 +10,7 @@ export const actions={
   flaps:['收放机动襟翼','KeyF',0],expert:['切换专家操控','KeyX',0],
   fire:['主武器','Mouse0',1],zoom:['放大','Mouse2',1],
   missile:['发射导弹','Space',1],flare:['释放诱饵','KeyG',1],
-  cycleStore:['切换挂载','Tab',1],swapPod:['主武器 / 吊舱','Digit4',1],
+  cycleStore:['切换挂载','Tab',1],swapPod:['双岚联动开关','Digit4',1],
   reload:['装填主武器','KeyB',1],follow:['辅助跟随','KeyR',1],
   look:['自由观察','KeyC',1],camera:['切换驾驶镜头','KeyV',1],
   targetView:['目标视角','KeyT',1],lock:['锁定鼠标','KeyL',1],

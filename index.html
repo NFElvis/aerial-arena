@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#061627">
-<title>苍穹竞技场 · 03 号机库 · 0.32.1</title>
+<title>苍穹竞技场 · 03 号机库 · 0.32.5</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23ff612d' d='M20 1 39 34 20 24 1 34Z'/%3E%3C/svg%3E">
 <style>/*STYLES*/</style>
 </head>
@@ -106,6 +106,7 @@
     <div class="launchList">
       <button id="freeBtn" aria-current="true"><span>自由飞行</span></button>
       <button id="duelBtn" aria-haspopup="dialog"><span>开始对战</span></button>
+      <button id="acesBtn"><span>王牌挑战</span></button>
       <button id="watchBtn" aria-haspopup="dialog"><span>AI 观战</span></button>
       <button id="fleetBtn"><span>战机整备</span></button>
       <button id="mapSelectBtn" aria-haspopup="dialog"><span>选择地图</span></button>
@@ -120,6 +121,51 @@
     </div>
   </footer>
 </div>
+<section id="aceBay" aria-labelledby="aceTitle" hidden>
+  <div class="aceRail">
+    <div class="aceHead">
+      <button id="leaveAces" aria-label="返回大厅" title="返回大厅 (Esc)"><svg><use href="#arrow"/></svg></button>
+      <h2 id="aceTitle">王牌挑战</h2>
+    </div>
+    <div class="aceProgress"><span>选择对手</span><span id="aceProgress"></span></div>
+    <div id="aceList" role="group" aria-label="王牌名册"></div>
+    <small class="aceKeys"><kbd>↑</kbd> <kbd>↓</kbd> 选择　<kbd>Enter</kbd> 出击</small>
+  </div>
+  <div class="aceStage">
+    <div class="aceTop">
+      <div class="aceName" aria-live="polite">
+        <span id="aceNumber"></span>
+        <h3 id="aceName"></h3>
+        <div id="aceJet"></div>
+      </div>
+      <div class="aceRecord">
+        <small id="aceScope">我的战绩 · 本机</small>
+        <strong id="aceScore"></strong>
+        <div class="aceTools">
+          <button id="aceFile" title="下载当前王牌的完整 .pilot.js 文件">导出程序</button>
+          <button id="aceFilm"><svg><use href="#watch"/></svg>观看代表战</button>
+        </div>
+      </div>
+    </div>
+    <div class="aceBrief">
+      <div class="aceLoad"><b id="aceGun"></b><span id="aceStores"></span></div>
+      <div class="aceNotes">
+        <p><b id="aceMove"></b><span id="aceStyle"></span></p>
+        <p><b>应对</b><span id="aceHint"></span></p>
+      </div>
+    </div>
+    <div class="aceLaunch">
+      <div class="aceTabs" role="group" aria-label="出击方式">
+        <button id="aceDuel" aria-pressed="true">亲自挑战</button>
+        <button id="aceWatch" aria-pressed="false">AI 对决</button>
+      </div>
+      <button id="acePlayer" class="acePicker" title="整备我的战机"><small>我的战机</small><span id="acePlayerName"></span></button>
+      <label class="acePicker" id="aceRivalPicker" hidden><small>对阵</small><select id="aceRival" aria-label="观战对手"></select></label>
+      <button id="aceMap" class="acePicker"><small>作战空域</small><span id="aceArea"></span></button>
+      <button id="aceLaunch">开始挑战</button>
+    </div>
+  </div>
+</section>
 <div class="orbitTools" aria-label="机库镜头" role="group">
   <button id="tour" title="绕机一周，单击或按 Esc 停止 (R)" aria-keyshortcuts="R"><svg><use href="#orbit"/></svg><span>环视一周</span></button>
   <button id="homeCamera" aria-label="复位镜头" title="双击画面或按 Home 复位" aria-keyshortcuts="Home"><svg><use href="#recenter"/></svg></button>
@@ -224,7 +270,7 @@
   <header><strong id="pickerTitle"></strong><button id="closePicker" aria-label="关闭选单"><svg viewBox="0 0 20 20"><path d="m5 5 10 10M5 15 15 5"/></svg></button></header>
   <div id="choices" role="menu" aria-labelledby="pickerTitle"></div>
 </aside>
-<div id="touch" hidden><div id="pad"><span></span></div><button id="tb">加速</button><button id="ta">跟随</button><button id="td">诱饵</button><button id="tm">导弹</button><button id="tf">主武器</button><button id="tgroup">换组</button><button id="tswap">吊舱</button></div>
+<div id="touch" hidden><div id="pad"><span></span></div><button id="tb">加速</button><button id="ta">跟随</button><button id="td">诱饵</button><button id="tm">导弹</button><button id="tf">主武器</button><button id="tgroup">换组</button><button id="tswap" aria-label="双岚联动开关">联动</button></div>
 </section>
 <div id="overlay" hidden>
 <div id="sortieArt" aria-hidden="true"></div>
@@ -334,10 +380,11 @@
 <p>轻推鼠标可以微调机头，大幅横拉会先压翼再转弯。踩 <b data-bind="yawLeft"></b> / <b data-bind="yawRight"></b> 时机头先偏，实际航迹随后改变。浅蓝色小点和带翼圆圈都指向实际航迹，靠近机头时会与机头标记合并。</p>
 <p>按 <b data-bind="flaps"></b> 放下机动襟翼，再按收回。持续急转会更快掉速。速度超过 560 km/h 时逐渐限制展开，达到 820 km/h 时进入待放状态。</p>
 <p>对战时按住 <b data-bind="targetView"></b> 观察对手，按住 <b data-bind="follow"></b> 辅助转向。被地形遮挡时两者都会停止跟随。按住 <b data-bind="boost"></b> 临时推满油门，达到满油门后加力，松开回到预设档位。</p>
-<p>受损时，看机况图上变色的部位。单侧机翼受损后急转更容易偏滚，尾翼受损会让抬头和偏航变慢。动力失效后还能用应急推力，无法加力。</p>
+<p>受损时，看机况图上变色的部位。单侧机翼受损后急转更容易偏滚，尾翼受损会让抬头和偏航变慢。动力舱耐久反映部件损伤，可用推力表示同油门下还能发挥的普通推力比例。耐久归零时仅保留 30% 应急推力，无法加力。</p>
 <p>按 <b data-bind="camera"></b> 循环切换驾驶镜头。持续急转会掉速，过载读数变黄时适当放松操纵，或向上滚动滚轮补油。</p>
 <p>观战和回放时，点「视角」或按 <b data-bind="watchCamera"></b> 打开选单。「观察」可拖动画面环视、滚轮缩放、单击回正。「同框」可同时看两架飞机。按 <b data-bind="take"></b> 接管战机。</p>
-<p>每架战机有 8 个通用槽，可混装或留空。驾驶时按 <b data-bind="cycleStore"></b> 切换挂载，带双岚机炮吊舱时按 <b data-bind="swapPod"></b> 在吊舱和主武器间切换。观战时按 <b data-bind="focus"></b> 换机。</p>
+<p>每架战机有 8 个通用槽，可混装或留空。驾驶时按 <b data-bind="cycleStore"></b> 切换导弹组。观战时按 <b data-bind="focus"></b> 换机。</p>
+<p>装上双岚后，按 <b data-bind="fire"></b> 同时发射主武器和两翼机炮。双岚每轮打三对，独立装填，主武器过热或装填时仍可开火。按 <b data-bind="swapPod"></b> 关闭或恢复联动，已经开始的一轮会打完。</p>
 <p>琥珀色预瞄框只作提示，可在设置中关闭。击毁对手获胜，超时按剩余机况判定。自由飞行触地后会重新升空。</p>
 </details>
 <button class="orange wide done">知道了</button>
@@ -370,7 +417,7 @@
 </div>
 <p class="row"><span>低空辅助<small>接近地面时辅助拉起，键盘接管或专家操控时暂停。桥体和楼群需自行避让。</small></span><input type="checkbox" aria-label="低空辅助" id="lowAssist"></p>
 <p class="row"><span>航迹指示<small>浅蓝色带翼小圆圈指向实际飞行方向。转弯或失速时，观察它与机头标记的偏差。</small></span><input type="checkbox" aria-label="航迹指示" id="flightPath"></p>
-<p class="row"><span>主武器提前量预瞄框<small>射程内显示琥珀色方框，虚线连接敌机。双岚显示两个点。仅作提示，仍需手动对准。</small></span><input type="checkbox" aria-label="机炮提前量预瞄框" id="gunAssist"></p>
+<p class="row"><span>武器提前量预瞄<small>主武器看琥珀色方框中心，联动双岚看两个小点。各自进入射程后显示，仍需手动瞄准。</small></span><input type="checkbox" aria-label="武器提前量预瞄" id="gunAssist"></p>
 </div>
 <div id="pictureGroup" hidden>
 <button class="wide" id="full" title="全屏 (N)"><svg><use href="#expand"/></svg>切换全屏</button>
@@ -435,7 +482,41 @@
     </div>
   </div>
   <footer class="missionFoot"><button id="editorBtn"><svg aria-hidden="true"><use href="#code"/></svg>自定义程序</button>
+    <button id="courtEntry"><svg aria-hidden="true"><use href="#jet"/></svg>裁判试赛</button>
     <button id="watchStart" class="orange" aria-label="开始观战">开始观战 <kbd>Enter</kbd><svg aria-hidden="true"><use href="#go"/></svg></button>
+  </footer>
+</section>
+<section class="mission" id="referee" hidden>
+  <header class="screenHead"><h2>裁判试赛</h2><span>R1 <i>／</i> 双局换座</span></header>
+  <div class="courtBody">
+    <div class="courtPilots">
+      <div class="courtMap"><label for="courtMap">交战空域</label><select id="courtMap"></select></div>
+      <div id="courtEntries"></div>
+      <small>导入 .pilot.js 后先核对装备。开始试赛才运行程序。</small>
+    </div>
+    <aside class="courtBoard" aria-label="比赛结果">
+      <header><h3 id="courtTitle">本场规则</h3><button id="courtExample">观看加时判例</button><button id="courtRules">查看规则</button></header>
+      <div id="courtInfo">
+        <div class="courtBanner"><span><b>150</b> 秒常规</span><span><b>10</b> 点近分线</span><span><b>+30</b> 秒加时</span></div>
+        <p>同一开局各飞一次蓝方与红方。胜 3 分，平 1 分，负 0 分。双方无损平局，各记 0 分。</p>
+        <p>到时机况差超过 10 点，领先方胜。差距较小时，看最后 30 秒的有效命中。</p>
+        <dl>
+          <dt>双方命中</dt><dd>保留飞行状态，加时一次。到点比剩余机况。</dd>
+          <dt>一方命中</dt><dd>按剩余机况判定，同值平局。</dd>
+          <dt>均未命中</dt><dd>平局。相撞、自损与落空不计有效命中。</dd>
+        </dl>
+        <small>程序违规判负，裁判故障重赛。录像记录实际操作，回看不会执行参赛程序。</small>
+      </div>
+      <div id="courtResults" hidden></div>
+    </aside>
+  </div>
+  <footer class="missionFoot">
+    <button id="courtOpen"><svg aria-hidden="true"><use href="#watch"/></svg>打开比赛记录</button>
+    <input type="file" id="courtFile" accept=".json,application/json" hidden>
+    <div id="courtNote" role="status"></div>
+    <button id="courtAgain" hidden>补赛</button>
+    <button class="orange" id="courtRun">开始试赛 <svg aria-hidden="true"><use href="#go"/></svg></button>
+    <button id="courtStop" hidden>取消试赛</button>
   </footer>
 </section>
 <section id="workshop" hidden>
@@ -453,11 +534,11 @@
 <p><code>self.jet / other.jet</code> 双方机型<br><code>self.y / self.z</code> 高度与纵向坐标（米）<br><code>self.speed / self.vy</code> 速度与升降率（米/秒）<br><code>self.pitch</code> 俯仰角（弧度）<br><code>self.stall / self.sustained</code> 失速程度与持续过载<br><code>clearance / terrainAhead</code> 离地高度与前方地面高度<br><code>obstacleAhead</code> 前方障碍或 null<br><code>time</code> 已过秒数</p>
 <h4>返回操作</h4>
 <p><code>pointer</code> 可选的鼠标指向，包含 <code>right</code> 和 <code>up</code> 两个相对角度（弧度）。与手动轴分开使用。</p>
-<p><code>right / up / thrust / roll</code> 取 −1 到 1<br><code>boost / flaps / fire</code> 取 true 或 false<br><code>missile / flare / reload</code> 导弹、诱饵、装填<br><code>select</code> 选择 standard、swift、horizon、nova、twin 或 comet<br><code>pod</code> true 切换到双岚，false 返回主武器</p>
+<p><code>right / up / thrust / roll</code> 取 −1 到 1<br><code>boost / flaps / fire</code> 取 true 或 false<br><code>missile / flare / reload</code> 导弹、诱饵、装填主武器<br><code>select</code> 选择 standard、swift、horizon、nova、twin 或 comet<br><code>pod</code> true 开启双岚联动，false 关闭，省略则保持。装有双岚时默认开启，<code>fire</code> 同时控制两种武器。</p>
 <h4>当前装备</h4>
-<p><code>loadout.remaining</code> 各组余量<br><code>loadout.selected / queued</code> 当前组与待切换组<br><code>loadout.pod</code> 已装备双岚<br><code>self.spareAmmo / spareReload</code> 另一弹仓的余量与装填帧数</p>
+<p><code>loadout.remaining</code> 各组余量<br><code>loadout.selected / queued</code> 当前组与待切换组<br><code>loadout.pod</code> 机上装有双岚<br><code>self.podLinked</code> 双岚联动已开启<br><code>self.spareAmmo / spareReload</code> 双岚余弹和自动装填剩余帧数<br><code>self.podShots</code> 双岚发射数，已计入 <code>self.shots</code></p>
 <h4>对局状态</h4>
-<p><code>self.hitAge / other.hitAge</code> 距上次受损秒数<br><code>locked / incoming / inRange</code> 锁定、来袭、准星提示<br><code>linked / self.channel</code> 续引状态与剩余帧数<br><code>self.heat / self.charge</code> 热量与蓄能帧数<br><code>incomingRange</code> 最近来袭距离或 null</p>
+<p><code>self.hitAge / other.hitAge</code> 距上次受损秒数<br><code>locked / incoming / inRange</code> 锁定、来袭、准星提示<br><code>linked / self.channel</code> 续引状态与剩余帧数<br><code>self.heat / self.overheat</code> 热量与过热剩余帧数<br><code>self.charge</code> 雷鸣蓄能帧数<br><code>incomingRange</code> 最近来袭距离或 null</p>
 </aside></div>
 <div id="workActions">
 <div id="status" aria-live="polite"></div>
@@ -489,6 +570,9 @@
       <button id="resumePrep" hidden><svg aria-hidden="true"><use href="#jet"/></svg>返回整备</button>
       <button id="pausePractice" hidden><svg aria-hidden="true"><use href="#again"/></svg><span id="practiceText">从接管时刻重飞</span></button>
       <button id="pauseOriginal" hidden><svg aria-hidden="true"><use href="#watch"/></svg>回看原局</button>
+      <button id="pauseDare" hidden><svg aria-hidden="true"><use href="#jet"/></svg><span id="dareText"></span></button>
+      <button id="pauseAces" hidden><svg aria-hidden="true"><use href="#arrow"/></svg>返回王牌挑战</button>
+      <button id="backCourt" hidden><svg aria-hidden="true"><use href="#arrow"/></svg>返回试赛</button>
       <button class="retry" id="restartMatch"><svg aria-hidden="true"><use href="#again"/></svg><span id="restartText">重新开始</span></button>
       <div class="divide"></div>
       <button id="photoBtn"><svg aria-hidden="true"><use href="#cameraGlyph"/></svg>拍摄当前画面</button>
@@ -513,11 +597,13 @@
 <div class="flex"><button id="overlayImage">隐藏仪表</button><button class="done">返回</button><a class="orange" id="saveImage" download="云岬群岛.jpg">保存照片</a></div>
 </section>
 <section id="finish" hidden><div class="debrief"><div class="flightStamp">对局报告</div><h2 id="outcome"></h2><p id="summary"></p>
+<div id="aceResult" hidden></div>
 <div id="stats"></div>
+<button class="wide orange" id="finishDare" hidden></button>
 <button class="wide orange" id="practice" hidden>重飞我的战机</button>
 <div class="flex choices"><button class="retry">同开局重试</button><button id="otherSeed">换个开局</button></div>
-<div class="flex choices"><button id="reviewEnd">回看终场</button><button class="replayBtn">观看回放</button><button id="original" hidden>回看原局</button><button class="quit">返回大厅</button></div></div>
-<section id="flightStory" aria-label="关键时刻" hidden></section></section>
+<div class="flex choices"><button id="reviewEnd">回看终场</button><button class="replayBtn">观看回放</button><button id="original" hidden>回看原局</button><button id="backAces" hidden>返回王牌挑战</button><button class="quit">返回大厅</button></div></div>
+<section id="flightStory" aria-label="关键时刻与武器明细" hidden></section></section>
 <section id="error" hidden><h2>飞行中断</h2><p id="errorText"></p><button class="wide quit">返回大厅</button></section>
 </article>
 </div>

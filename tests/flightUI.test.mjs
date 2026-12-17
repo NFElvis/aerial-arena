@@ -9,6 +9,9 @@ import {hudLayout} from '../src/hudCanvas.ts'
 import {headingOf,pitchMarks,flightPathMark} from '../src/flightInstruments.ts'
 import {replayAtTop} from '../src/reviewLook.ts'
 import {inventory} from '../src/conditionHud.ts'
+import {gunStats} from '../src/preparation.ts'
+import {packDetail} from '../src/packEditor.ts'
+import {glyph,grazePoints,pointsByCard,primaryIds,specials} from '../src/payload.ts'
 import {callout,markerArea} from '../src/flightLabels.ts'
 import {chartOffset,chartRange,TerrainChart} from '../src/contours.ts'
 import {Radar,contact} from '../src/radar.ts'
@@ -174,6 +177,59 @@ test('机体图下方的容量、双联组数和冷却从当前挂载读取',()=
     assert.equal(update[0].status,'装填 2.0s')
     assert.equal(update[1].status,'3.0s')
     assert.equal(update[2].status,'1.0s')
+  }
+})
+
+test('整备卡读取八格实际伤害、射程和锁定时间，明确双发、擦伤和吊舱的计算单位',()=>{
+  for(const id of primaryIds){
+    const stats=Object.fromEntries(gunStats(id))
+    assert.equal(stats.射程,guns[id].range+' m')
+    assert.equal(stats.容量,guns[id].clip)
+    if(id==='heavy')assert.equal(stats.单发,guns.heavy.base+' / '+guns.heavy.damage)
+    else if(id!=='laser')assert.equal(stats.单发,guns[id].damage)
+  }
+  for(const id of specials){
+    const {type,note}=packDetail(glyph[id]),m=missiles[id]
+    assert.ok(type.includes(String(pointsByCard[id])))
+    assert.ok(note.includes(String(m.range))&&note.includes(Number((m.lock/HZ).toFixed(2))+' 秒'))
+  }
+  assert.ok(packDetail('N').type.includes('擦伤 '+grazePoints))
+  assert.ok(packDetail('D').type.includes('两拍各 '+pointsByCard.twin))
+  assert.ok(packDetail('P').type.includes('每对 '+2*guns.pod.damage))
+})
+
+test('星弦与流光分别显示热量和过热时长，主炮冷却不盖住敌方锁定，双岚显示自己的开关与装填',()=>{
+  const gradient=()=>({addColorStop(){}})
+  const lines=[]
+  const g=new Proxy({createLinearGradient:gradient,createRadialGradient:gradient,fillText:(...line)=>lines.push(line)},
+    {get:(o,k)=>o[k]??(()=>{})})
+  const hud=new Hud({getContext:()=>g},legends({...defaults(),swapPod:'KeyU'}))
+  for(const gun of ['laser','stream']){
+    const s=create(false,0,{physics:'realistic',blue:{gun,pack:'PPMMSSLB'}})
+    const [a,b]=s.p
+    const draw=(width=1280,height=720,touch=false)=>{
+      lines.length=0
+      const view={width,height,glance:false,project:()=>({x:width*.5,y:height*.41,back:false})}
+      hud.draw(s,view,0,0,['你','雏燕'],false,false,false,[],false,0,touch)
+      return lines.map(([text])=>text).join('|')
+    }
+    Object.assign(a,{heat:80,focusHits:4,podLinked:true})
+    const row=inventory(a,null,false)[0]
+    assert.match(row.status,/热80%/)
+    if(gun==='laser')assert.match(row.status,/聚焦2/)
+    assert.ok(draw().includes('U  双岚 联动  '+guns.pod.clip))
+    Object.assign(a,{overheat:HZ*2,spareReload:HZ,podLinked:false})
+    const text=draw()
+    assert.ok(text.includes(guns[gun].name+'过热'))
+    assert.ok(text.includes('过热 2.0s')&&text.includes('双岚 关闭  装填 1.0s'))
+    b.lock=missiles[b.missile].lock
+    assert.ok(draw().includes('本机已被锁定'))
+    for(const [w,h] of [[320,640],[540,360],[844,390]]){
+      draw(w,h,true)
+      const [,x,y,maxWidth]=lines.find(([text])=>text.startsWith('双岚 关闭'))
+      const layout=hudLayout(w,h,false,true)
+      assert.ok(maxWidth<=layout.width&&x-maxWidth>=0&&x<=w&&y>0&&y<=layout.bottom)
+    }
   }
 })
 

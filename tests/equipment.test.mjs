@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Vector3} from 'three'
 import {create,step,clone,sense,position,HZ} from '../src/core.ts'
-import {missiles,capacity,CHARGE_TICKS,LINK_TICKS,HEAT_PAUSE,NOVA_SPLASH,TWIN_BONUS,fromLink} from '../src/catalog.ts'
+import {guns,missiles,capacity,CHARGE_TICKS,LINK_TICKS,HEAT_PAUSE,NOVA_SPLASH,TWIN_BONUS,fromLink} from '../src/catalog.ts'
 import {jetIds} from '../src/fleet.ts'
 import {socket,podMount} from '../src/stage.ts'
 import {outlet} from '../src/projectiles.ts'
@@ -52,16 +52,16 @@ test('流光过热期间停火，冷却完成后恢复，主动停火能降温',
 })
 
 test('蓄能在发射时记录，后续充能不会修改路上的弹体',()=>{
-  const s=game('standard','heavy'),[a,b]=s.p
-  run(s,17,{fire:true})
-  assert.deepEqual(s.projectiles.map(p=>p.power),[8,4])
+  const s=game('standard','heavy',600),[a,b]=s.p
+  run(s,guns.heavy.beat+1,{fire:true})
+  assert.deepEqual(s.projectiles.map(p=>p.power),[guns.heavy.damage,guns.heavy.base])
   assert.equal(a.charge,0)
   run(s,CHARGE_TICKS)
-  assert.equal(b.life,88)
+  assert.equal(b.life,100-guns.heavy.damage-guns.heavy.base)
   assert.equal(a.charge,CHARGE_TICKS)
   run(s,1,{fire:true})
   run(s,48)
-  assert.equal(b.life,80)
+  assert.equal(b.life,100-2*guns.heavy.damage-guns.heavy.base)
 })
 
 test('棱镜连中三次回能，任一枚落空都会中断连击',()=>{
@@ -270,9 +270,9 @@ test('发动机双声道不完全相同，无削波，座舱外部声压低，�
 })
 
 test('固定分享的续引、近炸、过热片段不随重新播放改变',()=>{
-  for(const [spec,tick] of [['jet=orca&gun=pod&missile=relay',590],['jet=falcon&gun=stream&missile=nova',1081]]){
+  for(const [spec,seed,tick] of [['jet=orca&gun=pod&missile=relay',1237,590],['jet=falcon&gun=stream&missile=nova',4,1263]]){
     const cfg=fromLink(new URLSearchParams(spec+'&red_jet=falcon&red_gun=classic&red_missile=swift'))
-    const frame=exhibition(1237,cfg)[tick]
+    const frame=exhibition(seed,cfg)[tick]
     const a=frame.p[0]
     assert.ok(position(a).length()>0)
     if(tick===590){
@@ -282,6 +282,6 @@ test('固定分享的续引、近炸、过热片段不随重新播放改变',()=
       assert.ok(a.overheat>0)
       assert.ok(a.splashAge<.1)
     }
-    assert.deepEqual(frame,exhibition(1237,cfg)[tick])
+    assert.deepEqual(frame,exhibition(seed,cfg)[tick])
   }
 })

@@ -1,9 +1,17 @@
 import {compile} from './brain.ts'
+import {recordContest} from './sortie.ts'
 let brain:Awaited<ReturnType<typeof compile>>
 self.onmessage=async e=>{
   try {
+    if(e.data.contest){
+      const {players,leg,judge}=e.data.contest
+      const record=await recordContest(players,leg.map,leg.draw,judge,tick=>self.postMessage({tick}))
+      self.postMessage({record})
+      return
+    }
     if (typeof e.data.source==='string') brain=await compile(e.data.source)
-    const result=e.data.view?brain.tick(e.data.view):{}
+    let result=e.data.view?brain.tick(e.data.view):{}
+    if(e.data.history)for(const view of e.data.history)result=brain.tick(view)
     self.postMessage({result})
   }catch(err){self.postMessage({error:String(err).slice(0,190)})}
 }
