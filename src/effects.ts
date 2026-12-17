@@ -556,6 +556,10 @@ export class Effects {
           light.add(p,a.gun==='heavy'?8.1:a.gun==='pod'?4.2:5.3,c.r,c.g,c.b,.98)
         }
       }
+      if(a.podFlash&&a.life>0&&!end){
+        const c=new T.Color(guns.pod.tint)
+        for(const side of [-1,-2])light.add(outlet(a,side,'pod'),4.2,c.r,c.g,c.b,.98)
+      }
       if(!end&&a.drain>24){
         const f=1-(a.drain-24)/48
         for(let j=0;j<40;j++){

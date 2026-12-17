@@ -4,6 +4,7 @@ import {Vector3} from 'three'
 import {create,clone,step,sense,position,orientation} from '../src/core.ts'
 import {matchSetup} from '../src/catalog.ts'
 import {spawnPiece} from '../src/projectiles.ts'
+import {grazePoints} from '../src/payload.ts'
 import {applyWear,damageEffect} from '../src/damage.ts'
 import {describeHit,finishingHit,zoneName} from '../src/hitFeedback.ts'
 import {hudLayout} from '../src/hudCanvas.ts'
@@ -108,7 +109,7 @@ test('擦伤只看真实近炸，落空无提示，接触前的慢放不预告�
   const info=describeHit(s.strikes[0])
   assert.equal(info.result,'擦伤')
   assert.equal(info.area,'机身')
-  assert.equal(s.strikes[0].loss,8)
+  assert.equal(s.strikes[0].loss,grazePoints)
   assert.ok(!replayBetween(prior,s,.999).strikes)
   assert.equal(hit(s,'tail').result,'命中')
   const miss=duel()

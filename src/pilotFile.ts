@@ -1,10 +1,10 @@
 import {guns} from './catalog.ts'
 import {jetIds,jetName,type Airframe} from './fleet.ts'
-import {describePack,parsePack,primaryIds} from './payload.ts'
+import {describePack,parsePack,primaryIds,specials,glyph,type Special} from './payload.ts'
 
-const fields=['id','callsign','author','jet','gun','pack','engine'] as const
+const fields=['id','callsign','author','jet','gun','pack','first','engine','rules'] as const
 export type PilotMeta={
-  id?:string,callsign:string,author:string,jet:Airframe,gun:typeof primaryIds[number],pack:string,engine:string
+  id?:string,callsign:string,author:string,jet:Airframe,gun:typeof primaryIds[number],pack:string,first?:Special,engine:string,rules?:string
 }
 export type PilotFile={
   meta:PilotMeta|null,source:string,identity:string|null,sha256:string,warnings:string[],errors:string[]
@@ -30,7 +30,11 @@ function validate(values:Fields):PilotMeta{
   if(!gun)throw Error('无效主武器 gun')
   if(!pack)throw Error('无效整备 pack')
   if(!/^\d+\.\d+\.\d+$/.test(engine))throw Error('无效版本 engine')
-  return {...(id?{id}:{}),callsign,author,jet,gun,pack,engine}
+  const first=specials.find(m=>m===values.first)
+  if(values.first!==undefined&&(!first||!pack.includes(glyph[first])))throw Error('首选挂载 first 必须在整备中')
+  const rules=values.rules===undefined?undefined:field('rules')
+  if(rules&&!/^[a-zA-Z0-9._-]{1,48}$/.test(rules))throw Error('无效规则标识 rules')
+  return {...(id?{id}:{}),callsign,author,jet,gun,pack,...(first?{first}:{}),engine,...(rules?{rules}:{})}
 }
 
 function readHeader(body:string){
@@ -89,5 +93,6 @@ export async function parse(text:string):Promise<PilotFile>{
 export function preview({meta,identity,sha256,warnings,errors}:PilotFile){
   return {identity,callsign:meta?.callsign,author:meta?.author,engine:meta?.engine,
     jet:meta&&jetName(meta.jet),gun:meta&&guns[meta.gun].name,pack:meta&&describePack(meta.pack),
+    ...(meta?.first?{first:meta.first}:{}),...(meta?.rules?{rules:meta.rules}:{}),
     shortHash:sha256.slice(0,12),warnings,errors}
 }

@@ -13,7 +13,8 @@ function setup(){
   return {pad,reader,read}
 }
 
-test('X 和方向键只在按下时换组或切换吊舱，接管时按住不重复生效',()=>{
+test('X 和方向键只在按下时换组或开关双岚联动，接管时按住不重复生效',()=>{
+  assert.match(padLaunchHint,/← 双岚联动/)
   const {pad,reader,read}=setup()
   for(const [index,name] of [[2,'cycleStore'],[14,'swapPod'],[15,'cycleStore']]){
     pad.buttons[index].pressed=true

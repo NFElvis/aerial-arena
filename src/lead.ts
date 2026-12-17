@@ -1,18 +1,19 @@
-import {HZ,position,openView,type Plane} from './core.ts'
+import {Quaternion} from 'three'
+import {HZ,position,openView,ahead,type Plane} from './core.ts'
 import {guns} from './catalog.ts'
-import {outlet,travel} from './projectiles.ts'
+import {outlet,travel,podDirection} from './projectiles.ts'
 import type {View} from './view.ts'
 
 type Pixel={x:number,y:number,back:boolean}
-export type Cue={target:Pixel,mark:Pixel,pair?:Pixel[]}
+export type Cue={target:Pixel,mark:Pixel,pair?:Pixel[],podOnly?:boolean}
 
 // Display only. Walk a ghost of the game avatar along its current motion,
 // one game frame at a time. Never peek into the future frames of a replay.
-export function previewFrame(a:Plane,b:Plane,lane=0){
+export function previewFrame(a:Plane,b:Plane,lane=0,gun=a.gun){
   if(!a.life||!b.life)return
-  const origin=outlet(a,lane),ghost=position(b),limit=guns[a.gun].range
+  const origin=outlet(a,lane,gun),ghost=position(b),limit=guns[gun].range
   if(ghost.distanceToSquared(origin)>limit*limit||!openView(a,b))return
-  const stride=travel[a.gun]
+  const stride=travel[gun]
   let gap=ghost.distanceTo(origin)
   for(let spent=0;spent<limit;spent+=stride){
     const n=Math.min(1,(limit-spent)/stride)
@@ -26,6 +27,8 @@ export function previewFrame(a:Plane,b:Plane,lane=0){
       // Match the HUD's sight plane, including its camera parallax.
       const offset=ghost.sub(origin)
       if(offset.lengthSq()<1)return
+      if(gun==='pod'&&a.pack)
+        offset.applyQuaternion(new Quaternion().setFromUnitVectors(podDirection(a,lane),ahead(a)))
       return position(a).addScaledVector(offset.normalize(),2000)
     }
     gap=left
@@ -33,20 +36,23 @@ export function previewFrame(a:Plane,b:Plane,lane=0){
 }
 export function leadCue(a:Plane,b:Plane,view:Pick<View,'glance'|'width'|'height'|'project'>,mode:number,watch:boolean):Cue|undefined{
   if(view.glance||![0,3,6].includes(mode))return
-  const p=previewFrame(a,b)
+  const linked=a.gun==='pod'||a.podLinked&&!a.spareReload
+  const primary=a.gun==='pod'?undefined:previewFrame(a,b)
+  const p=primary??(linked?previewFrame(a,b,0,'pod'):undefined)
   if(!p)return
   const target=view.project(position(b)),mark=view.project(p)
   const bottom=view.height-(watch?Math.min(view.height*.4,155):Math.min(view.height*.2,80))
   if([target,mark].some(v=>v.back||v.x<32||v.x>view.width-32||v.y<Math.min(84,view.height*.18)||v.y>bottom))return
-  if(a.gun==='pod'){
+  if(linked){
     const pair:Pixel[]=[]
     for(const lane of [-1,-2]){
-      const p=previewFrame(a,b,lane)
+      const p=previewFrame(a,b,lane,'pod')
       if(!p)continue
       const dot=view.project(p)
       if(!dot.back&&dot.x>8&&dot.x<view.width-8&&dot.y>20&&dot.y<bottom)pair.push(dot)
     }
-    if(pair.length===2)return {target,mark,pair}
+    if(pair.length===2)return {target,mark,pair,podOnly:!primary}
+    if(!primary)return
   }
   return {target,mark}
 }
@@ -65,15 +71,18 @@ export function drawLead(g:CanvasRenderingContext2D,cue:Cue,small:boolean){
     g.strokeStyle='#ffdeb0ed';g.lineWidth=1.4;g.stroke()
     g.setLineDash([])
   }
-  g.beginPath()
-  for(const sx of [-1,1])for(const sy of [-1,1]){
-    g.moveTo(sx*size*.42,sy*size);g.lineTo(sx*size,sy*size);g.lineTo(sx*size,sy*size*.42)
+  if(!cue.podOnly){
+    g.beginPath()
+    for(const sx of [-1,1])for(const sy of [-1,1]){
+      g.moveTo(sx*size*.42,sy*size);g.lineTo(sx*size,sy*size);g.lineTo(sx*size,sy*size*.42)
+    }
+    g.strokeStyle='#1b1730de';g.lineWidth=4.2;g.stroke()
+    g.strokeStyle='#ffd17d';g.lineWidth=2.1;g.stroke()
   }
-  g.strokeStyle='#1b1730de';g.lineWidth=4.2;g.stroke()
-  g.strokeStyle='#ffd17d';g.lineWidth=2.1;g.stroke()
-  for(const p of cue.pair??[mark]){
-    g.beginPath();g.arc(p.x-mark.x,p.y-mark.y,cue.pair?2.8:2,0,Math.PI*2)
-    g.fillStyle='#fff4d6';g.fill();g.strokeStyle='#241c2b';g.lineWidth=1;g.stroke()
+  for(const p of [mark,...(cue.pair??[])]){
+    if(cue.podOnly&&p===mark)continue
+    g.beginPath();g.arc(p.x-mark.x,p.y-mark.y,p===mark?2:2.8,0,Math.PI*2)
+    g.fillStyle=p===mark?'#fff4d6':'#ffc184';g.fill();g.strokeStyle='#241c2b';g.lineWidth=1;g.stroke()
   }
   g.restore()
 }

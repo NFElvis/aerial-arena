@@ -7,10 +7,15 @@ import {reserved,activeCount,glyph,hasPod,isSpecial,nextType,packFlares,packRese
 export type StoreState={
   // All transient state belongs to a simulation frame, never the renderer.
   salvo?:number
-  queuedPod?:boolean
+  podLinked?:boolean
+  podCd?:number
+  podBurst?:number
+  podShots?:number
+  podFlash?:number
   warming?:number
   longRest?:number
   followUp?:boolean
+  retryRest?:number
   repeatShot?:boolean
   spinUp?:number
   focusHits?:number
@@ -32,10 +37,11 @@ export type StoreState={
 }
 // Pre-match ready check and later recovery run in the background.
 export const horizonWarmup=9*60
-export const focusLevel=(a:Plane)=>1+Math.min(2,Math.floor((a.focusHits??0)/4))
+export const focusLevel=(a:Plane)=>1+Math.min(2,Math.floor((a.focusHits??0)/3))
 export function startStores(kit:Kit):StoreState{
   if(!kit.pack)return {}
   return {pack:kit.pack,stock:kit.pack,warming:kit.pack.includes('L')?horizonWarmup:0,initialGun:kit.gun,initialType:kit.missile,queued:undefined,
+    podLinked:hasPod(kit.pack),podCd:0,podBurst:0,podShots:0,podFlash:0,
     spareAmmo:hasPod(kit.pack)?guns.pod.clip:0,spareReload:0}
 }
 export function originalKit(a:Plane):Kit{
@@ -49,17 +55,12 @@ export function storeView(a:Plane){
     remaining:{standard:activeCount(stock,'standard'),swift:activeCount(stock,'swift'),horizon:activeCount(stock,'horizon'),
       nova:activeCount(stock,'nova'),twin:activeCount(stock,'twin'),comet:activeCount(stock,'comet')},
     pending:a.salvo??0,retry:!!a.followUp,horizonWait:Math.max(a.warming??0,a.longRest??0),
-    pod:hasPod(a.pack),extraFlares:packFlares(a.pack),boostFactor:packReserve(a.pack)}
+    pod:hasPod(a.pack),podLinked:!!a.podLinked,extraFlares:packFlares(a.pack),boostFactor:packReserve(a.pack)}
 }
 export function setStores(a:Plane,c:Action){
   if(!a.pack||!a.stock)return
 
-  if(c.pod!==undefined&&hasPod(a.pack))a.queuedPod=c.pod
-  if(!a.burst&&a.queuedPod!==undefined){
-    const next=a.queuedPod
-    a.queuedPod=undefined
-    if(next!==(a.gun==='pod'))swapBank(a)
-  }
+  if(c.pod!==undefined&&hasPod(a.pack))a.podLinked=c.pod
   if(!a.rockets){a.queued=undefined;return}
   if(c.select&&isSpecial(c.select)&&activeCount(a.stock,c.select)>0)
     a.queued=c.select===a.missile?undefined:c.select
@@ -70,16 +71,8 @@ export function setStores(a:Plane,c:Action){
     a.missile=choice
     a.lock=0
     a.followUp=false
+    a.retryRest=0
   }
-}
-function swapBank(a:Plane){
-  const ammo=a.ammo,reload=a.reload
-  a.ammo=a.spareAmmo!
-  a.reload=a.spareReload!
-  a.spareAmmo=ammo
-  a.spareReload=reload
-  a.gun=a.gun==='pod'?a.initialGun!:'pod'
-  a.burst=0
 }
 // Return the exact slot to remove. An empty spot remains empty until restart.
 export function takeSlot(a:Plane){
@@ -95,7 +88,7 @@ export function takeSlot(a:Plane){
 // metronome. Start on the requested card and never interrupt an active move.
 export function rotateStores(a:Plane,time:number,novice=false):Pick<Action,'select'|'pod'>{
   if(!a.stock||!a.pack)return {}
-  const pod=hasPod(a.pack)&&(a.gun==='pod'?!!a.spareReload:!!a.reload)
+  const pod=hasPod(a.pack)
   if(!a.rockets||a.flight||a.salvo||a.lock||a.recycle||a.followUp)return {pod}
   if(a.longRest&&a.missile==='horizon')return {pod,select:nextType(a.stock,'horizon')}
   const priority=specials.filter(id=>activeCount(a.pack!,id)>0)

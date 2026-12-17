@@ -16,6 +16,7 @@ export function replayBetween(prev:Match|undefined,now:Match,f:number){
   if(f===0)return prev
   if(!now.contacts.length&&now.collision?.tick!==now.tick&&now.winner===null)return interpolate(prev,now,f)
   const image=interpolate(prev,{...now,winner:null},f)
+  if(prev.court)image.court=prev.court
   image.contacts=[]
   image.strikes=prev.strikes
   if(prev.collision)image.collision=prev.collision
@@ -53,6 +54,7 @@ export function replayBetween(prev:Match|undefined,now:Match,f:number){
 export function interpolate(prev:Match|undefined,now:Match,f:number):Match{
   if(!prev||prev.tick+1!==now.tick||now.winner!==null||f>=1||f<0)return now
   const s=clone(now)
+  if(prev.court)s.court=prev.court
   for(const i of [0,1] as const){
     const a=prev.p[i],b=s.p[i]
     if(Math.abs(a.y-b.y)>60||a.manual!==b.manual)continue

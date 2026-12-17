@@ -1,0 +1,1827 @@
+{
+  "version": "0.32.4",
+  "seedStarts": {
+    "league": [
+      51043,
+      159731,
+      331751,
+      602171
+    ],
+    "bench": [
+      51043,
+      159731,
+      331751
+    ],
+    "return": [
+      51043
+    ],
+    "lobby": [
+      2419
+    ]
+  },
+  "original": {
+    "games": 480,
+    "seconds": 88.7,
+    "limit": 146,
+    "quiet": 59,
+    "touch": 25,
+    "collision": 13,
+    "ground": 1,
+    "intact": 0,
+    "draws": 5,
+    "under20": 0
+  },
+  "same": {
+    "games": 480,
+    "seconds": 70.8,
+    "limit": 12,
+    "quiet": 3,
+    "touch": 0,
+    "collision": 0,
+    "ground": 0,
+    "intact": 0,
+    "leads": 342,
+    "draws": 0,
+    "under20": 0,
+    "gaps30": 103
+  },
+  "league": {
+    "games": 5376,
+    "seconds": 67,
+    "limit": 93,
+    "quiet": 29,
+    "touch": 0,
+    "collision": 0,
+    "ground": 1,
+    "intact": 0,
+    "leads": 3941,
+    "draws": 5,
+    "under20": 20,
+    "gaps30": 1335,
+    "noLaunchSeats": 38
+  },
+  "owl": {
+    "wins": 1558,
+    "games": 1728,
+    "seconds": 54.2,
+    "limit": 18,
+    "quiet": 3,
+    "touch": 1,
+    "collision": 0,
+    "ground": 0,
+    "intact": 0,
+    "leads": 971,
+    "draws": 0,
+    "under20": 8,
+    "gaps30": 184
+  },
+  "paired": {
+    "wins": 638,
+    "games": 720,
+    "seconds": 58.1,
+    "limit": 11,
+    "quiet": 1,
+    "touch": 0,
+    "collision": 0,
+    "ground": 0,
+    "intact": 0,
+    "leads": 401,
+    "draws": 0,
+    "under20": 1,
+    "gaps30": 93
+  },
+  "night": {
+    "wins": 445,
+    "games": 720,
+    "seconds": 76.5,
+    "limit": 89,
+    "quiet": 23,
+    "touch": 6,
+    "collision": 4,
+    "ground": 0,
+    "intact": 0,
+    "draws": 1,
+    "under20": 0
+  },
+  "splits": {
+    "league": {
+      "games": 1344,
+      "seconds": 67.5,
+      "limit": 29,
+      "quiet": 9,
+      "touch": 0,
+      "collision": 0,
+      "ground": 0,
+      "intact": 0,
+      "leads": 984,
+      "draws": 1,
+      "under20": 3,
+      "gaps30": 334,
+      "wins": 661
+    },
+    "old": {
+      "games": 360,
+      "seconds": 67.4,
+      "limit": 24,
+      "quiet": 9,
+      "touch": 1,
+      "collision": 0,
+      "ground": 0,
+      "intact": 0,
+      "leads": 214,
+      "draws": 0,
+      "under20": 0,
+      "gaps30": 126,
+      "wins": 309
+    },
+    "owl": {
+      "games": 576,
+      "seconds": 53.9,
+      "limit": 7,
+      "quiet": 1,
+      "touch": 0,
+      "collision": 0,
+      "ground": 0,
+      "intact": 0,
+      "leads": 325,
+      "draws": 0,
+      "under20": 2,
+      "gaps30": 68,
+      "wins": 521
+    },
+    "fresh-owl": {
+      "games": 576,
+      "seconds": 54.6,
+      "limit": 6,
+      "quiet": 1,
+      "touch": 0,
+      "collision": 0,
+      "ground": 0,
+      "intact": 0,
+      "leads": 319,
+      "draws": 0,
+      "under20": 2,
+      "gaps30": 65,
+      "wins": 517
+    },
+    "fresh-league": {
+      "games": 1344,
+      "seconds": 67.1,
+      "limit": 23,
+      "quiet": 8,
+      "touch": 0,
+      "collision": 0,
+      "ground": 0,
+      "intact": 0,
+      "leads": 984,
+      "draws": 1,
+      "under20": 7,
+      "gaps30": 345,
+      "wins": 703
+    },
+    "proof": {
+      "games": 1344,
+      "seconds": 66.6,
+      "limit": 27,
+      "quiet": 7,
+      "touch": 0,
+      "collision": 0,
+      "ground": 0,
+      "intact": 0,
+      "leads": 981,
+      "draws": 1,
+      "under20": 5,
+      "gaps30": 332,
+      "wins": 668
+    },
+    "proof-owl": {
+      "games": 576,
+      "seconds": 54,
+      "limit": 5,
+      "quiet": 1,
+      "touch": 1,
+      "collision": 0,
+      "ground": 0,
+      "intact": 0,
+      "leads": 327,
+      "draws": 0,
+      "under20": 4,
+      "gaps30": 51,
+      "wins": 520
+    },
+    "audit": {
+      "games": 1344,
+      "seconds": 66.8,
+      "limit": 14,
+      "quiet": 5,
+      "touch": 0,
+      "collision": 0,
+      "ground": 1,
+      "intact": 0,
+      "leads": 992,
+      "draws": 2,
+      "under20": 5,
+      "gaps30": 324,
+      "wins": 686
+    }
+  },
+  "byMap": {
+    "coast": {
+      "games": 896,
+      "seconds": 67.4,
+      "limit": 10,
+      "quiet": 3,
+      "touch": 0,
+      "collision": 0,
+      "ground": 0,
+      "intact": 0,
+      "leads": 697,
+      "draws": 0,
+      "under20": 1,
+      "gaps30": 241,
+      "noLaunchSeats": 0
+    },
+    "canyon": {
+      "games": 896,
+      "seconds": 64.3,
+      "limit": 9,
+      "quiet": 4,
+      "touch": 0,
+      "collision": 0,
+      "ground": 0,
+      "intact": 0,
+      "leads": 684,
+      "draws": 0,
+      "under20": 4,
+      "gaps30": 174,
+      "noLaunchSeats": 0
+    },
+    "fjord": {
+      "games": 896,
+      "seconds": 67.3,
+      "limit": 20,
+      "quiet": 8,
+      "touch": 0,
+      "collision": 0,
+      "ground": 1,
+      "intact": 0,
+      "leads": 675,
+      "draws": 1,
+      "under20": 3,
+      "gaps30": 244,
+      "noLaunchSeats": 3
+    },
+    "city": {
+      "games": 896,
+      "seconds": 66,
+      "limit": 11,
+      "quiet": 5,
+      "touch": 0,
+      "collision": 0,
+      "ground": 0,
+      "intact": 0,
+      "leads": 708,
+      "draws": 1,
+      "under20": 11,
+      "gaps30": 210,
+      "noLaunchSeats": 0
+    },
+    "caldera": {
+      "games": 896,
+      "seconds": 67.5,
+      "limit": 16,
+      "quiet": 6,
+      "touch": 0,
+      "collision": 0,
+      "ground": 0,
+      "intact": 0,
+      "leads": 719,
+      "draws": 3,
+      "under20": 1,
+      "gaps30": 209,
+      "noLaunchSeats": 0
+    },
+    "pillars": {
+      "games": 896,
+      "seconds": 69.4,
+      "limit": 27,
+      "quiet": 3,
+      "touch": 0,
+      "collision": 0,
+      "ground": 0,
+      "intact": 0,
+      "leads": 458,
+      "draws": 0,
+      "under20": 0,
+      "gaps30": 257,
+      "noLaunchSeats": 35
+    }
+  },
+  "pilots": {
+    "gull": {
+      "name": "界鸥",
+      "wins": 604,
+      "games": 1344,
+      "seconds": 66.2,
+      "limit": 18,
+      "quiet": 2,
+      "touch": 0,
+      "collision": 0,
+      "ground": 1,
+      "intact": 0,
+      "leads": 763,
+      "draws": 2,
+      "under20": 3,
+      "gaps30": 243,
+      "meanGap": -8,
+      "noLaunch": 0,
+      "winPct": 44.9,
+      "fast": 0,
+      "flap": 46.7,
+      "close": 45.9,
+      "overheat": 0,
+      "distance": 572,
+      "gun": 47.1,
+      "msl": 52.8,
+      "fired": {
+        "horizon": 1283,
+        "swift": 3511,
+        "classic": 87897,
+        "standard": 1772
+      },
+      "landed": {
+        "classic": 20058,
+        "standard": 746,
+        "swift": 876,
+        "horizon": 1
+      },
+      "damage": {
+        "classic": 40102,
+        "standard": 24140,
+        "swift": 20766,
+        "joint": 134,
+        "horizon": 38
+      },
+      "relative": {
+        "wick": [
+          51,
+          192
+        ],
+        "post": [
+          56,
+          192
+        ],
+        "bell": [
+          151,
+          192
+        ],
+        "shear": [
+          108,
+          192
+        ],
+        "needle": [
+          104,
+          192
+        ],
+        "echo": [
+          45,
+          192
+        ],
+        "forge": [
+          89,
+          192
+        ]
+      },
+      "owl": {
+        "wins": 207,
+        "games": 216,
+        "seat": [
+          103,
+          104
+        ]
+      },
+      "original": {
+        "h2h": [
+          49,
+          0,
+          72
+        ],
+        "before": 108,
+        "after": 137
+      },
+      "decoys": {
+        "horizon": 1279,
+        "swift": 1946,
+        "standard": 378
+      }
+    },
+    "wick": {
+      "name": "烛尾",
+      "wins": 881,
+      "games": 1344,
+      "seconds": 70.9,
+      "limit": 43,
+      "quiet": 18,
+      "touch": 0,
+      "collision": 0,
+      "ground": 0,
+      "intact": 0,
+      "leads": 1087,
+      "draws": 1,
+      "under20": 7,
+      "gaps30": 317,
+      "meanGap": 18.6,
+      "noLaunch": 1,
+      "winPct": 65.6,
+      "fast": 0,
+      "flap": 18.9,
+      "close": 58.1,
+      "overheat": 8.5,
+      "distance": 467,
+      "gun": 42.4,
+      "msl": 57.6,
+      "fired": {
+        "horizon": 1309,
+        "swift": 5921,
+        "stream": 160846
+      },
+      "landed": {
+        "swift": 2759,
+        "stream": 16428,
+        "horizon": 4
+      },
+      "damage": {
+        "swift": 64836,
+        "stream": 47821,
+        "joint": 29,
+        "horizon": 145
+      },
+      "relative": {
+        "post": [
+          112,
+          192
+        ],
+        "bell": [
+          164,
+          192
+        ],
+        "shear": [
+          125,
+          192
+        ],
+        "needle": [
+          167,
+          192
+        ],
+        "echo": [
+          22,
+          192
+        ],
+        "forge": [
+          150,
+          192
+        ],
+        "gull": [
+          141,
+          192
+        ]
+      },
+      "owl": {
+        "wins": 200,
+        "games": 216,
+        "seat": [
+          100,
+          100
+        ]
+      },
+      "original": {
+        "h2h": [
+          53,
+          0,
+          72
+        ],
+        "before": 133,
+        "after": 136
+      },
+      "decoys": {
+        "horizon": 1303,
+        "swift": 2558
+      }
+    },
+    "post": {
+      "name": "驰笺",
+      "wins": 802,
+      "games": 1344,
+      "seconds": 71.3,
+      "limit": 14,
+      "quiet": 2,
+      "touch": 0,
+      "collision": 0,
+      "ground": 0,
+      "intact": 0,
+      "leads": 913,
+      "draws": 2,
+      "under20": 1,
+      "gaps30": 181,
+      "meanGap": 11.8,
+      "noLaunch": 8,
+      "winPct": 59.7,
+      "fast": 31.1,
+      "flap": 23.5,
+      "close": 22.4,
+      "overheat": 2.4,
+      "distance": 768,
+      "gun": 44.6,
+      "msl": 55.2,
+      "fired": {
+        "horizon": 1270,
+        "standard": 1700,
+        "swift": 3674,
+        "laser": 60596
+      },
+      "landed": {
+        "standard": 789,
+        "laser": 34018,
+        "swift": 1687,
+        "horizon": 1
+      },
+      "damage": {
+        "standard": 23216,
+        "laser": 51044,
+        "swift": 39953,
+        "joint": 252,
+        "horizon": 12
+      },
+      "relative": {
+        "bell": [
+          109,
+          192
+        ],
+        "shear": [
+          120,
+          192
+        ],
+        "needle": [
+          122,
+          192
+        ],
+        "echo": [
+          139,
+          192
+        ],
+        "forge": [
+          97,
+          192
+        ],
+        "gull": [
+          135,
+          192
+        ],
+        "wick": [
+          80,
+          192
+        ]
+      },
+      "owl": {
+        "wins": 157,
+        "games": 216,
+        "seat": [
+          81,
+          76
+        ]
+      },
+      "original": {
+        "h2h": [
+          70,
+          0,
+          72
+        ],
+        "before": 73,
+        "after": 106
+      },
+      "decoys": {
+        "horizon": 1269,
+        "swift": 1795,
+        "standard": 716
+      }
+    },
+    "bell": {
+      "name": "礁钟",
+      "wins": 423,
+      "games": 1344,
+      "seconds": 65.8,
+      "limit": 21,
+      "quiet": 6,
+      "touch": 0,
+      "collision": 0,
+      "ground": 0,
+      "intact": 0,
+      "leads": 1061,
+      "draws": 1,
+      "under20": 0,
+      "gaps30": 346,
+      "meanGap": -17.2,
+      "noLaunch": 6,
+      "winPct": 31.5,
+      "fast": 0,
+      "flap": 49.7,
+      "close": 44.4,
+      "overheat": 1.2,
+      "distance": 743,
+      "gun": 27,
+      "msl": 72.9,
+      "fired": {
+        "horizon": 1279,
+        "comet": 1273,
+        "laser": 39868,
+        "swift": 2827
+      },
+      "landed": {
+        "comet": 927,
+        "laser": 17578,
+        "swift": 595,
+        "horizon": 7
+      },
+      "damage": {
+        "comet": 51823,
+        "laser": 24235,
+        "swift": 13264,
+        "horizon": 234,
+        "joint": 79
+      },
+      "relative": {
+        "shear": [
+          62,
+          192
+        ],
+        "needle": [
+          87,
+          192
+        ],
+        "echo": [
+          46,
+          192
+        ],
+        "forge": [
+          77,
+          192
+        ],
+        "gull": [
+          41,
+          192
+        ],
+        "wick": [
+          28,
+          192
+        ],
+        "post": [
+          82,
+          192
+        ]
+      },
+      "owl": {
+        "wins": 187,
+        "games": 216,
+        "seat": [
+          96,
+          91
+        ]
+      },
+      "original": {
+        "h2h": [
+          70,
+          0,
+          72
+        ],
+        "before": 66,
+        "after": 125
+      },
+      "decoys": {
+        "horizon": 1264,
+        "swift": 1729,
+        "comet": 40
+      }
+    },
+    "shear": {
+      "name": "剪霞",
+      "wins": 557,
+      "games": 1344,
+      "seconds": 71.9,
+      "limit": 33,
+      "quiet": 10,
+      "touch": 0,
+      "collision": 0,
+      "ground": 0,
+      "intact": 0,
+      "leads": 1055,
+      "draws": 1,
+      "under20": 2,
+      "gaps30": 510,
+      "meanGap": -7.5,
+      "noLaunch": 8,
+      "winPct": 41.4,
+      "fast": 0,
+      "flap": 53.3,
+      "close": 45.1,
+      "overheat": 2.1,
+      "distance": 590,
+      "gun": 38,
+      "msl": 61.9,
+      "fired": {
+        "horizon": 1271,
+        "twin": 2354,
+        "swift": 3234,
+        "stream": 60322
+      },
+      "landed": {
+        "twin": 1657,
+        "swift": 844,
+        "stream": 12470,
+        "horizon": 1
+      },
+      "damage": {
+        "twin": 39520,
+        "swift": 19763,
+        "stream": 36437,
+        "joint": 81,
+        "horizon": 38
+      },
+      "relative": {
+        "needle": [
+          61,
+          192
+        ],
+        "echo": [
+          61,
+          192
+        ],
+        "forge": [
+          83,
+          192
+        ],
+        "gull": [
+          84,
+          192
+        ],
+        "wick": [
+          66,
+          192
+        ],
+        "post": [
+          72,
+          192
+        ],
+        "bell": [
+          130,
+          192
+        ]
+      },
+      "owl": {
+        "wins": 204,
+        "games": 216,
+        "seat": [
+          103,
+          101
+        ]
+      },
+      "original": {
+        "h2h": [
+          67,
+          0,
+          72
+        ],
+        "before": 65,
+        "after": 134
+      },
+      "decoys": {
+        "horizon": 1260,
+        "swift": 1898,
+        "twin": 113
+      }
+    },
+    "needle": {
+      "name": "孤针",
+      "wins": 542,
+      "games": 1344,
+      "seconds": 71,
+      "limit": 28,
+      "quiet": 11,
+      "touch": 0,
+      "collision": 0,
+      "ground": 1,
+      "intact": 0,
+      "leads": 1008,
+      "draws": 2,
+      "under20": 8,
+      "gaps30": 461,
+      "meanGap": -14.5,
+      "noLaunch": 5,
+      "winPct": 40.3,
+      "fast": 0,
+      "flap": 20.2,
+      "close": 41.8,
+      "overheat": 0,
+      "distance": 775,
+      "gun": 33,
+      "msl": 67,
+      "fired": {
+        "horizon": 1265,
+        "standard": 2822,
+        "heavy": 9332,
+        "swift": 2195
+      },
+      "landed": {
+        "standard": 1354,
+        "heavy": 2224,
+        "swift": 551,
+        "horizon": 10
+      },
+      "damage": {
+        "standard": 45042,
+        "heavy": 28914,
+        "swift": 13210,
+        "horizon": 362
+      },
+      "relative": {
+        "echo": [
+          30,
+          192
+        ],
+        "forge": [
+          94,
+          192
+        ],
+        "gull": [
+          87,
+          192
+        ],
+        "wick": [
+          25,
+          192
+        ],
+        "post": [
+          70,
+          192
+        ],
+        "bell": [
+          105,
+          192
+        ],
+        "shear": [
+          131,
+          192
+        ]
+      },
+      "owl": {
+        "wins": 192,
+        "games": 216,
+        "seat": [
+          100,
+          92
+        ]
+      },
+      "original": null,
+      "decoys": {
+        "horizon": 1249,
+        "swift": 1413,
+        "standard": 737
+      }
+    },
+    "echo": {
+      "name": "回声",
+      "wins": 995,
+      "games": 1344,
+      "seconds": 56,
+      "limit": 15,
+      "quiet": 4,
+      "touch": 0,
+      "collision": 0,
+      "ground": 0,
+      "intact": 0,
+      "leads": 947,
+      "draws": 0,
+      "under20": 0,
+      "gaps30": 226,
+      "meanGap": 26.7,
+      "noLaunch": 1,
+      "winPct": 74,
+      "fast": 0,
+      "flap": 18.7,
+      "close": 47.8,
+      "overheat": 3.1,
+      "distance": 471,
+      "gun": 69,
+      "msl": 30.9,
+      "fired": {
+        "standard": 1324,
+        "swift": 2548,
+        "laser": 69907,
+        "twin": 2259,
+        "nova": 1305
+      },
+      "landed": {
+        "laser": 40806,
+        "swift": 487,
+        "twin": 507,
+        "nova": 415,
+        "standard": 6
+      },
+      "damage": {
+        "laser": 76426,
+        "swift": 11521,
+        "twin": 12097,
+        "nova": 10389,
+        "joint": 176,
+        "standard": 204
+      },
+      "relative": {
+        "forge": [
+          186,
+          192
+        ],
+        "gull": [
+          147,
+          192
+        ],
+        "wick": [
+          170,
+          192
+        ],
+        "post": [
+          53,
+          192
+        ],
+        "bell": [
+          146,
+          192
+        ],
+        "shear": [
+          131,
+          192
+        ],
+        "needle": [
+          162,
+          192
+        ]
+      },
+      "owl": {
+        "wins": 216,
+        "games": 216,
+        "seat": [
+          108,
+          108
+        ]
+      },
+      "original": null,
+      "decoys": {
+        "standard": 1321,
+        "swift": 1530,
+        "twin": 562,
+        "nova": 304
+      }
+    },
+    "forge": {
+      "name": "并锋",
+      "wins": 567,
+      "games": 1344,
+      "seconds": 62.8,
+      "limit": 14,
+      "quiet": 5,
+      "touch": 0,
+      "collision": 0,
+      "ground": 0,
+      "intact": 0,
+      "leads": 1048,
+      "draws": 1,
+      "under20": 19,
+      "gaps30": 386,
+      "meanGap": -9.9,
+      "noLaunch": 9,
+      "winPct": 42.2,
+      "fast": 0,
+      "flap": 42.3,
+      "close": 43.3,
+      "overheat": 0,
+      "distance": 674,
+      "gun": 51.5,
+      "msl": 48.1,
+      "fired": {
+        "horizon": 1241,
+        "standard": 1147,
+        "classic": 63859,
+        "pod": 35328,
+        "swift": 2911
+      },
+      "landed": {
+        "standard": 774,
+        "pod": 5834,
+        "classic": 15562,
+        "swift": 790,
+        "horizon": 2
+      },
+      "damage": {
+        "standard": 26116,
+        "pod": 16984,
+        "classic": 30868,
+        "swift": 18532,
+        "joint": 305,
+        "horizon": 69
+      },
+      "relative": {
+        "gull": [
+          103,
+          192
+        ],
+        "wick": [
+          42,
+          192
+        ],
+        "post": [
+          95,
+          192
+        ],
+        "bell": [
+          115,
+          192
+        ],
+        "shear": [
+          109,
+          192
+        ],
+        "needle": [
+          97,
+          192
+        ],
+        "echo": [
+          6,
+          192
+        ]
+      },
+      "owl": {
+        "wins": 195,
+        "games": 216,
+        "seat": [
+          100,
+          95
+        ]
+      },
+      "original": null,
+      "decoys": {
+        "horizon": 1221,
+        "swift": 1712,
+        "standard": 180
+      }
+    }
+  },
+  "sha256": {
+    "gull": "144f237549c778d291e90aaf83b8cc3afcf0c840086b301a16e9f78c6f132242",
+    "wick": "7b22e9bdec6f66274f2f820a0ccedc7be11380b62f23e05a9c67d1b59ac28880",
+    "post": "eda8aec2e7ea692f3370723c7d0161c05f099f69ffa688a22db2f83de6a6de40",
+    "bell": "c2a2633927ba60bd8a64f36e24c1834b9162bb153fe04e93eff3baece4505f7a",
+    "shear": "2c716cf3353e74e0c072058a9ecc9574b86f17c6d9dec04c61ad6435e5c91c5b",
+    "needle": "d7e0882b117bf4be0bf784f47446d0c35d13e25af144993f935a6205d7e1c08e",
+    "echo": "547d734797853b67d98226837a5f2df3f54402bbcaab3227ad40c4b1fb666272",
+    "forge": "ad07203085b309531c6be0f37701b2d2b40821713fe12066627aa85fd96b717a"
+  },
+  "lobby": {
+    "games": 1344,
+    "meanSeconds": 65.9,
+    "timeLimit": 19,
+    "quietEnd": 3,
+    "noLoss": 0,
+    "contact": 0,
+    "collisionEnd": 0,
+    "terrain": 1,
+    "leadChanged": 982,
+    "longGap": 304,
+    "draws": 1,
+    "noLaunchSeats": 16,
+    "byMap": {
+      "coast": {
+        "games": 224,
+        "meanSeconds": 61.8,
+        "timeLimit": 1,
+        "quietEnd": 0,
+        "noLoss": 0,
+        "contact": 0,
+        "collisionEnd": 0,
+        "terrain": 0,
+        "leadChanged": 180,
+        "longGap": 40,
+        "draws": 0,
+        "noLaunchSeats": 0
+      },
+      "canyon": {
+        "games": 224,
+        "meanSeconds": 66.2,
+        "timeLimit": 2,
+        "quietEnd": 1,
+        "noLoss": 0,
+        "contact": 0,
+        "collisionEnd": 0,
+        "terrain": 0,
+        "leadChanged": 165,
+        "longGap": 47,
+        "draws": 0,
+        "noLaunchSeats": 0
+      },
+      "fjord": {
+        "games": 224,
+        "meanSeconds": 69.8,
+        "timeLimit": 3,
+        "quietEnd": 2,
+        "noLoss": 0,
+        "contact": 0,
+        "collisionEnd": 0,
+        "terrain": 0,
+        "leadChanged": 166,
+        "longGap": 53,
+        "draws": 0,
+        "noLaunchSeats": 0
+      },
+      "city": {
+        "games": 224,
+        "meanSeconds": 64.6,
+        "timeLimit": 3,
+        "quietEnd": 0,
+        "noLoss": 0,
+        "contact": 0,
+        "collisionEnd": 0,
+        "terrain": 1,
+        "leadChanged": 179,
+        "longGap": 47,
+        "draws": 1,
+        "noLaunchSeats": 0
+      },
+      "caldera": {
+        "games": 224,
+        "meanSeconds": 66,
+        "timeLimit": 4,
+        "quietEnd": 0,
+        "noLoss": 0,
+        "contact": 0,
+        "collisionEnd": 0,
+        "terrain": 0,
+        "leadChanged": 179,
+        "longGap": 51,
+        "draws": 0,
+        "noLaunchSeats": 0
+      },
+      "pillars": {
+        "games": 224,
+        "meanSeconds": 67,
+        "timeLimit": 6,
+        "quietEnd": 0,
+        "noLoss": 0,
+        "contact": 0,
+        "collisionEnd": 0,
+        "terrain": 0,
+        "leadChanged": 113,
+        "longGap": 66,
+        "draws": 0,
+        "noLaunchSeats": 16
+      }
+    },
+    "standings": {
+      "gull": {
+        "wins": 150,
+        "games": 336,
+        "draws": 0,
+        "winPct": 44.6
+      },
+      "wick": {
+        "wins": 208,
+        "games": 336,
+        "draws": 0,
+        "winPct": 61.9
+      },
+      "post": {
+        "wins": 199,
+        "games": 336,
+        "draws": 1,
+        "winPct": 59.2
+      },
+      "bell": {
+        "wins": 109,
+        "games": 336,
+        "draws": 0,
+        "winPct": 32.4
+      },
+      "shear": {
+        "wins": 150,
+        "games": 336,
+        "draws": 1,
+        "winPct": 44.6
+      },
+      "needle": {
+        "wins": 144,
+        "games": 336,
+        "draws": 0,
+        "winPct": 42.9
+      },
+      "echo": {
+        "wins": 247,
+        "games": 336,
+        "draws": 0,
+        "winPct": 73.5
+      },
+      "forge": {
+        "wins": 136,
+        "games": 336,
+        "draws": 0,
+        "winPct": 40.5
+      }
+    }
+  },
+  "showcase": {
+    "gull": {
+      "opponent": "bell",
+      "map": "canyon",
+      "seed": 60572,
+      "hp": 6,
+      "tick": 3283
+    },
+    "wick": {
+      "opponent": "echo",
+      "map": "caldera",
+      "seed": 67169,
+      "hp": 22,
+      "tick": 4204
+    },
+    "post": {
+      "opponent": "shear",
+      "map": "coast",
+      "seed": 51043,
+      "hp": 4,
+      "tick": 5120
+    },
+    "bell": {
+      "opponent": "wick",
+      "map": "pillars",
+      "seed": 54708,
+      "hp": 7,
+      "tick": 5246
+    },
+    "shear": {
+      "opponent": "post",
+      "map": "city",
+      "seed": 57640,
+      "hp": 7,
+      "tick": 3698
+    },
+    "needle": {
+      "opponent": "post",
+      "map": "canyon",
+      "seed": 341280,
+      "hp": 1,
+      "tick": 3496
+    },
+    "echo": {
+      "opponent": "gull",
+      "map": "coast",
+      "seed": 59839,
+      "hp": 66,
+      "tick": 3119
+    },
+    "forge": {
+      "opponent": "bell",
+      "map": "fjord",
+      "seed": 61305,
+      "hp": 3,
+      "tick": 4639
+    }
+  },
+  "sameGear": {
+    "gull": {
+      "games": 72,
+      "wins": 39,
+      "draws": 0,
+      "withNewKit": 49,
+      "touch": 0,
+      "limit": 0,
+      "quiet": 0,
+      "ground": 0,
+      "pack": "MMSSSLBB",
+      "gun": "classic"
+    },
+    "wick": {
+      "games": 72,
+      "wins": 53,
+      "draws": 0,
+      "withNewKit": 53,
+      "touch": 1,
+      "limit": 4,
+      "quiet": 1,
+      "ground": 0,
+      "pack": "SSSSSLFB",
+      "gun": "stream"
+    },
+    "post": {
+      "games": 72,
+      "wins": 70,
+      "draws": 0,
+      "withNewKit": 70,
+      "touch": 0,
+      "limit": 1,
+      "quiet": 1,
+      "ground": 0,
+      "pack": "MSSSLFBB",
+      "gun": "laser"
+    },
+    "bell": {
+      "games": 72,
+      "wins": 68,
+      "draws": 0,
+      "withNewKit": 70,
+      "touch": 0,
+      "limit": 5,
+      "quiet": 1,
+      "ground": 0,
+      "pack": "MMSSLLFF",
+      "gun": "laser"
+    },
+    "shear": {
+      "games": 72,
+      "wins": 68,
+      "draws": 0,
+      "withNewKit": 67,
+      "touch": 0,
+      "limit": 23,
+      "quiet": 11,
+      "ground": 0,
+      "pack": "MMSSSLFF",
+      "gun": "laser"
+    },
+    "total": {
+      "games": 360,
+      "wins": 298,
+      "draws": 0,
+      "touch": 1,
+      "limit": 33,
+      "quiet": 14,
+      "ground": 0,
+      "collision": 0
+    }
+  },
+  "tuning": {
+    "stage": "孤针改用三枚青隼并收紧开炮条件前的单格换装试验",
+    "reference": {
+      "gull": {
+        "jet": "falcon",
+        "gun": "classic",
+        "pack": "MMSSSLFB",
+        "sha256": "395b97bc29cdd4f459719f3f655c4a99596f23cd46d6c45de272cbcc25ab0750"
+      },
+      "wick": {
+        "jet": "wisp",
+        "gun": "stream",
+        "pack": "SSSSSLFB",
+        "sha256": "a48bcc1d02cde1e719450288b602960ebf5e4510906134cd86908deebc2cbd14"
+      },
+      "post": {
+        "jet": "volt",
+        "gun": "laser",
+        "pack": "MMSSSLBB",
+        "sha256": "058ec7699e45a1a2c2036fd61848de3b7822aea411a392a93d96bb7c21c5f706"
+      },
+      "bell": {
+        "jet": "orca",
+        "gun": "laser",
+        "pack": "RRSSSLFF",
+        "sha256": "00245c972de5dacd213531108d2e90d83c57a65d125c5f702fb61b3f8761c2e2"
+      },
+      "shear": {
+        "jet": "raven",
+        "gun": "stream",
+        "pack": "DDSSSLFF",
+        "sha256": "9afb0d573ac4d797166493d3b934c003d784275cd6f961de863518657f2aa99a"
+      },
+      "needle": {
+        "jet": "falcon",
+        "gun": "heavy",
+        "pack": "MMSSLLFB",
+        "sha256": "095e0a818d8e12e581aac41bdc3708951b767cd313028d14c7f22c12d767a02c"
+      },
+      "echo": {
+        "jet": "wisp",
+        "gun": "laser",
+        "pack": "DDMSSNNF",
+        "sha256": "9ce71c25c921dbd25fa370eced0b8a10e8c459c015bf15da891fa759b252885b"
+      },
+      "forge": {
+        "jet": "raven",
+        "gun": "classic",
+        "pack": "PPMSSSLF",
+        "sha256": "f2371c28ddb3f7d175a8953c07ed335f9fee519d6d3b5ae94325bb4d85b3ff2e"
+      }
+    },
+    "replacementByPilot": {
+      "gull": "MMMSSSFB",
+      "wick": "MSSSSSFB",
+      "post": "MMMSSSBB",
+      "bell": "RRMSSSFF",
+      "shear": "DDMSSSFF",
+      "needle": "MMMSSLFB",
+      "forge": "PPMMSSSF"
+    },
+    "longVsMedium": {
+      "gull": {
+        "games": 168,
+        "before": {
+          "wins": 73,
+          "draws": 0,
+          "launched": 163,
+          "landed": 1,
+          "drawFlares": 162,
+          "allFlares": 464,
+          "stdHits": 99,
+          "meanGap": -12.4,
+          "time": 4,
+          "quiet": 1,
+          "touch": 0,
+          "ground": 0
+        },
+        "after": {
+          "wins": 62,
+          "draws": 0,
+          "launched": 0,
+          "landed": 0,
+          "drawFlares": 0,
+          "allFlares": 448,
+          "stdHits": 48,
+          "meanGap": -29.5,
+          "time": 4,
+          "quiet": 0,
+          "touch": 0,
+          "ground": 0
+        },
+        "wonOnlyBefore": 35,
+        "wonOnlyAfter": 24
+      },
+      "wick": {
+        "games": 168,
+        "before": {
+          "wins": 113,
+          "draws": 0,
+          "launched": 166,
+          "landed": 0,
+          "drawFlares": 166,
+          "allFlares": 496,
+          "stdHits": 0,
+          "meanGap": 21.5,
+          "time": 8,
+          "quiet": 3,
+          "touch": 0,
+          "ground": 0
+        },
+        "after": {
+          "wins": 111,
+          "draws": 1,
+          "launched": 0,
+          "landed": 0,
+          "drawFlares": 0,
+          "allFlares": 479,
+          "stdHits": 1,
+          "meanGap": 17.7,
+          "time": 8,
+          "quiet": 3,
+          "touch": 0,
+          "ground": 0
+        },
+        "wonOnlyBefore": 22,
+        "wonOnlyAfter": 20
+      },
+      "post": {
+        "games": 168,
+        "before": {
+          "wins": 114,
+          "draws": 0,
+          "launched": 163,
+          "landed": 0,
+          "drawFlares": 163,
+          "allFlares": 482,
+          "stdHits": 92,
+          "meanGap": 23.7,
+          "time": 2,
+          "quiet": 0,
+          "touch": 0,
+          "ground": 0
+        },
+        "after": {
+          "wins": 71,
+          "draws": 0,
+          "launched": 0,
+          "landed": 0,
+          "drawFlares": 0,
+          "allFlares": 449,
+          "stdHits": 40,
+          "meanGap": -7.8,
+          "time": 2,
+          "quiet": 0,
+          "touch": 0,
+          "ground": 0
+        },
+        "wonOnlyBefore": 59,
+        "wonOnlyAfter": 16
+      },
+      "bell": {
+        "games": 168,
+        "before": {
+          "wins": 52,
+          "draws": 0,
+          "launched": 162,
+          "landed": 0,
+          "drawFlares": 160,
+          "allFlares": 375,
+          "stdHits": 0,
+          "meanGap": -20.1,
+          "time": 2,
+          "quiet": 0,
+          "touch": 0,
+          "ground": 0
+        },
+        "after": {
+          "wins": 38,
+          "draws": 1,
+          "launched": 0,
+          "landed": 0,
+          "drawFlares": 0,
+          "allFlares": 378,
+          "stdHits": 1,
+          "meanGap": -40.5,
+          "time": 1,
+          "quiet": 0,
+          "touch": 0,
+          "ground": 0
+        },
+        "wonOnlyBefore": 34,
+        "wonOnlyAfter": 20
+      },
+      "shear": {
+        "games": 168,
+        "before": {
+          "wins": 74,
+          "draws": 0,
+          "launched": 161,
+          "landed": 0,
+          "drawFlares": 160,
+          "allFlares": 421,
+          "stdHits": 0,
+          "meanGap": -5.8,
+          "time": 5,
+          "quiet": 2,
+          "touch": 0,
+          "ground": 0
+        },
+        "after": {
+          "wins": 45,
+          "draws": 0,
+          "launched": 0,
+          "landed": 0,
+          "drawFlares": 0,
+          "allFlares": 388,
+          "stdHits": 1,
+          "meanGap": -36.1,
+          "time": 5,
+          "quiet": 5,
+          "touch": 0,
+          "ground": 0
+        },
+        "wonOnlyBefore": 45,
+        "wonOnlyAfter": 16
+      },
+      "needle": {
+        "games": 168,
+        "before": {
+          "wins": 56,
+          "draws": 0,
+          "launched": 195,
+          "landed": 8,
+          "drawFlares": 166,
+          "allFlares": 431,
+          "stdHits": 62,
+          "meanGap": -22.4,
+          "time": 1,
+          "quiet": 1,
+          "touch": 0,
+          "ground": 0
+        },
+        "after": {
+          "wins": 72,
+          "draws": 0,
+          "launched": 159,
+          "landed": 0,
+          "drawFlares": 158,
+          "allFlares": 441,
+          "stdHits": 172,
+          "meanGap": -11.4,
+          "time": 3,
+          "quiet": 1,
+          "touch": 0,
+          "ground": 0
+        },
+        "wonOnlyBefore": 14,
+        "wonOnlyAfter": 30
+      },
+      "forge": {
+        "games": 168,
+        "before": {
+          "wins": 66,
+          "draws": 0,
+          "launched": 153,
+          "landed": 0,
+          "drawFlares": 151,
+          "allFlares": 386,
+          "stdHits": 88,
+          "meanGap": -13,
+          "time": 2,
+          "quiet": 0,
+          "touch": 0,
+          "ground": 0
+        },
+        "after": {
+          "wins": 42,
+          "draws": 0,
+          "launched": 0,
+          "landed": 0,
+          "drawFlares": 0,
+          "allFlares": 334,
+          "stdHits": 11,
+          "meanGap": -39.6,
+          "time": 1,
+          "quiet": 0,
+          "touch": 0,
+          "ground": 0
+        },
+        "wonOnlyBefore": 43,
+        "wonOnlyAfter": 19
+      },
+      "all": {
+        "games": 1176,
+        "before": {
+          "wins": 548,
+          "draws": 0,
+          "launched": 1163,
+          "landed": 9,
+          "drawFlares": 1128,
+          "allFlares": 3055,
+          "stdHits": 341,
+          "meanGap": -4.1,
+          "time": 24,
+          "quiet": 7,
+          "touch": 0,
+          "ground": 0
+        },
+        "after": {
+          "wins": 441,
+          "draws": 2,
+          "launched": 159,
+          "landed": 0,
+          "drawFlares": 158,
+          "allFlares": 2917,
+          "stdHits": 274,
+          "meanGap": -21,
+          "time": 24,
+          "quiet": 9,
+          "touch": 0,
+          "ground": 0
+        },
+        "wonOnlyBefore": 252,
+        "wonOnlyAfter": 145
+      }
+    },
+    "needlePaired": [
+      {
+        "games": 1344,
+        "wins": 437,
+        "draws": 4,
+        "meanGap": -23.5,
+        "limit": 24,
+        "quiet": 7,
+        "contacts": 0,
+        "terrain": 0,
+        "meanSeconds": 71.8,
+        "heavy": 32064,
+        "swift": 27806,
+        "standard": 17496,
+        "horizon": 2022,
+        "hits": 2399,
+        "noFire": 4,
+        "reversals": 986
+      },
+      {
+        "games": 1344,
+        "wins": 534,
+        "draws": 3,
+        "meanGap": -16.4,
+        "limit": 24,
+        "quiet": 7,
+        "contacts": 1,
+        "terrain": 0,
+        "meanSeconds": 71.9,
+        "heavy": 28208,
+        "swift": 13334,
+        "standard": 44886,
+        "horizon": 190,
+        "hits": 2179,
+        "noFire": 4,
+        "reversals": 979
+      }
+    ],
+    "needleAgainstOwl": [
+      {
+        "games": 216,
+        "wins": 183,
+        "draws": 0,
+        "meanGap": 53.2,
+        "limit": 1,
+        "quiet": 0,
+        "contacts": 0,
+        "terrain": 0,
+        "meanSeconds": 57.5,
+        "heavy": 8212,
+        "swift": 5280,
+        "standard": 6132,
+        "horizon": 52,
+        "hits": 620,
+        "noFire": 0,
+        "reversals": 123
+      },
+      {
+        "games": 216,
+        "wins": 193,
+        "draws": 0,
+        "meanGap": 57.9,
+        "limit": 0,
+        "quiet": 0,
+        "contacts": 0,
+        "terrain": 0,
+        "meanSeconds": 55.1,
+        "heavy": 7342,
+        "swift": 3398,
+        "standard": 9312,
+        "horizon": 0,
+        "hits": 566,
+        "noFire": 0,
+        "reversals": 74
+      }
+    ]
+  },
+  "cards": {
+    "gull": {
+      "jet": "falcon",
+      "gun": "classic",
+      "pack": "MMSSSLFB",
+      "sha256": "144f237549c778d291e90aaf83b8cc3afcf0c840086b301a16e9f78c6f132242"
+    },
+    "wick": {
+      "jet": "wisp",
+      "gun": "stream",
+      "pack": "SSSSSLFB",
+      "sha256": "7b22e9bdec6f66274f2f820a0ccedc7be11380b62f23e05a9c67d1b59ac28880"
+    },
+    "post": {
+      "jet": "volt",
+      "gun": "laser",
+      "pack": "MMSSSLBB",
+      "sha256": "eda8aec2e7ea692f3370723c7d0161c05f099f69ffa688a22db2f83de6a6de40"
+    },
+    "bell": {
+      "jet": "orca",
+      "gun": "laser",
+      "pack": "RRSSSLFF",
+      "sha256": "c2a2633927ba60bd8a64f36e24c1834b9162bb153fe04e93eff3baece4505f7a"
+    },
+    "shear": {
+      "jet": "raven",
+      "gun": "stream",
+      "pack": "DDSSSLFF",
+      "sha256": "2c716cf3353e74e0c072058a9ecc9574b86f17c6d9dec04c61ad6435e5c91c5b"
+    },
+    "needle": {
+      "jet": "falcon",
+      "gun": "heavy",
+      "pack": "MMMSSLFB",
+      "sha256": "d7e0882b117bf4be0bf784f47446d0c35d13e25af144993f935a6205d7e1c08e"
+    },
+    "echo": {
+      "jet": "wisp",
+      "gun": "laser",
+      "pack": "DDMSSNNF",
+      "sha256": "547d734797853b67d98226837a5f2df3f54402bbcaab3227ad40c4b1fb666272"
+    },
+    "forge": {
+      "jet": "raven",
+      "gun": "classic",
+      "pack": "PPMSSSLF",
+      "sha256": "ad07203085b309531c6be0f37701b2d2b40821713fe12066627aa85fd96b717a"
+    }
+  },
+  "ledger": {
+    "league": 5376,
+    "lobby": 1344,
+    "bench": 1728,
+    "return": 360,
+    "total": 8808
+  }
+}

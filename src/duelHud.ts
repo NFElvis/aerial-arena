@@ -5,12 +5,12 @@ import {amber,label,white,type Context,type Layout} from './hudCanvas.ts'
 
 // Use match time, including on pause, seek and takeover. No wall timers.
 export function closingTime(s:Match){
-  const ticks=LIMIT-s.tick
+  const ticks=(s.court?.end??LIMIT)-s.tick
   if(s.free||ticks>30*HZ||ticks<0)return null
   return {ticks,entering:ticks>28*HZ,urgent:ticks<=10*HZ}
 }
 
-export function finalClock(g:Context,l:Layout,phase:NonNullable<ReturnType<typeof closingTime>>,time:string,top:number,barLeft?:number){
+export function finalClock(g:Context,l:Layout,phase:NonNullable<ReturnType<typeof closingTime>>,time:string,top:number,barLeft?:number,extra=false){
   const u=l.compact?.86:l.unit
   const {urgent,entering,ticks}=phase
   const pulse=urgent?(ticks%HZ/HZ)**5:0
@@ -25,7 +25,7 @@ export function finalClock(g:Context,l:Layout,phase:NonNullable<ReturnType<typeo
   g.fillStyle=wash
   g.fillRect(-w*.5,-16*u,w,32*u)
   if(entering){
-    label(g,'最后',-33*u,0,14*u,tint,'center',false,false)
+    label(g,extra?'加时':'最后',-33*u,0,14*u,tint,'center',false,false)
     label(g,'秒',33*u,0,14*u,tint,'center',false,false)
   }
   label(g,entering?String(Math.ceil(ticks/HZ)):time,0,0,(urgent?24+pulse*2:21)*u,urgent?'#ffb59b':white,'center',true,false)
@@ -55,8 +55,7 @@ export function stageText(s:Match,id:0|1){
     if(a.resultHits===2)return name+' · 双枚命中'
     return name+(a.salvoHits===2?' · 次枚命中':' · 首枚命中')
   }
-  if(a.resultHits)return ''
-  return name+(a.followUp?' · 可补发':' · 落空')
+  return ''
 }
 
 // The camera reads the outgoing hit of the viewed aircraft. One short

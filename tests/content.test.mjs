@@ -7,6 +7,7 @@ import {ground,obstacle,obstructionAhead,crossing} from '../src/terrain.ts'
 import {buildings,roof} from '../src/regions.ts'
 import {coastTour,routeNames} from '../src/tour.ts'
 import {socket} from '../src/stage.ts'
+import {primaryReload} from '../src/armament.ts'
 import {exhibition} from '../src/exhibition.ts'
 import {interpolate} from '../src/interpolate.ts'
 
@@ -142,13 +143,13 @@ test('全部主武器的单次输入、连射和装填分别按所选数值结�
     for(let i=0;i<8;i++)step(s,[{},{}])
     assert.equal(a.shots,gun==='burst'?3:count)
     step(s,[{reload:true},{}])
-    assert.equal(a.reload,g.reload)
-    for(let i=0;i<g.reload;i++)step(s,[{},{}])
+    assert.equal(a.reload,primaryReload(a))
+    for(let i=0;i<primaryReload(a);i++)step(s,[{},{}])
     assert.equal(a.ammo,g.clip)
     assert.equal(a.hits,a.shots)
     assert.equal(b.life,100-g.damage*a.hits)
     const f=create(true,0,{blue:{gun,missile:'pulse'}})
-    while(f.p[0].reload===0&&f.tick<650)step(f,[{fire:true},{}])
+    while(f.p[0].reload===0&&f.tick<1200)step(f,[{fire:true},{}])
     assert.equal(f.p[0].shots,g.clip)
     assert.equal(f.p[0].ammo,0)
     assert.equal(f.p[0].burst,0)

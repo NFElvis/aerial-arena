@@ -1,5 +1,47 @@
 # 苍穹竞技场 · 编写飞行程序
 
+## 0.32.5 参赛接口
+
+独立限时参赛者只领取[选手包说明](tools/pilot-kit/README.md)、`PROMPT.txt` 和 `arena.cjs`。本页下方包含现役程序与旧版示例，供开发与普通游玩使用。主办方见[赛制、运行与复核](docs/COMPETITION.md)。
+
+- 正式试赛要求完整 `.pilot.js` 文件，声明 `engine: 0.32.5`、`rules: arena-1v1-r1`。`first` 可指定整备中存在的首选导弹，例如 `first: swift`。正文与注释头合计最多 32768 个 JavaScript 字符单元。文件校验值包含原始字节中的换行和文件头。
+- `view.round` 只在裁判赛中提供。`phase` 为 `regular` 或 `extra`，`remaining` 以秒计，`close` 表示机况差不超过 10 点，`mine` 与 `theirs` 表示双方常规末段有效命中。加时继续原有实例和预算。看不到对方时按公开观察计算，`self.style` 等内部参数不提供。完整字段见 [contestView.ts](src/contestView.ts)。
+- 函数同步返回一个可序列化的操作对象。比赛会拒绝未知操作键和错误类型。`select` 与 `pointer` 允许留空或传 `null`。数值轴限在 −1 至 1。不开放辅助瞄准、编辑比赛状态或读取系统时钟的接口。随机数可用 `Math.random()`，每一席都有独立、可复验的序列。
+- 裁判对两席同一时刻的操作都检查后再推进。启动、单步、全场计算上限分别为 8、10、10800 次解释器轮询。主机超时会重赛。普通编辑器的预检和练习限制见文末。
+
+## 0.32.4 和现役王牌交手
+
+打开[王牌挑战](http://127.0.0.1:4179/?hangar=aces)，选中一人，点「导出程序」就能拿到含身份和整备的 `.pilot.js` 文件。这个文件可以交给其他人阅读、修改、与自己的程序对打。参加比赛前请换成自己的 `id`、呼号和作者。游戏内「AI 对决」的程序 A 采用「我的战机」的装备，沿用网页编辑器已经保存的代码。普通观战和王牌挑战共用程序 A，进入名册不会改写草稿。
+
+命令行也可直接用 `ace:` 加下表的编号。八人通过同一个隔离环境运行，程序自己报方向、选挂载。和下载文件一样，先校验文件头，再应用对应装备。以下第一条让示例程序和并锋对战，第二条让界鸥与烛尾互换座位复飞，第三条使用旧版界鸥和新版界鸥做比较。
+
+```powershell
+node tools/duel.mjs examples/pilot.js ace:forge 2 --map=coast
+node tools/duel.mjs ace:gull ace:wick 4 --map=fjord
+node tools/duel.mjs examples/aces/falcon.pilot.js ace:gull 2 --map=canyon
+```
+
+| 呼号 | 编号 | 呼号 | 编号 |
+| --- | --- | --- | --- |
+| 界鸥 | `gull` | 烛尾 | `wick` |
+| 驰笺 | `post` | 礁钟 | `bell` |
+| 剪霞 | `shear` | 孤针 | `needle` |
+| 回声 | `echo` | 并锋 | `forge` |
+
+[机体与整备](src/challengers.ts)和[程序模板](examples/challenge/flight.template.js)共同生成八名选手。模板依赖注入的 `role`，直接运行请使用名册导出的完整文件或上面的命令。旧版五人文件保留在 [examples/aces/](examples/aces/)。
+
+**新增观测**　`view.terrainLanes` 把既有前方采样按机头方向分成左前 `left`、正前 `center`、右前 `right`，各值是该组样点最高处的海拔米数，城区包含屋顶。云岬群岛没有三向采样，返回 `null`。这是稀疏采样，两点之间仍然可能撞山。原 `terrainAhead` 还包括其他前向样点，保留它做总体预警。两项只用本机和地形数据。别从样点数值推断后方敌机。
+
+**指定回放**　[现役界鸥的代表战](http://127.0.0.1:4179/?watch=aces&pilot=gull&film=1) 用 `film=1` 载入记录的对手、地图、开局和起播位置。可加 `frame=0` 从头暂停。自选组合用 [界鸥对烛尾](http://127.0.0.1:4179/?watch=aces&pilot=gull&rival=wick&seed=51043&map=coast&view=pair)。不填 `rival` 时由夜枭驾驶均衡配置隼影。链接只接受内置选手编号，不会自动执行外部代码。
+
+**单人换装对照**　命令 `node tools/challenge-review.mjs bench 1 3 51043 shear raven --gun=laser --pack=MMSSSLFF` 让新剪霞拿初代的星弦、八格整备，与原版自己对打。只修改这一轮的被测者。单独使用 `--gun` 或 `--pack` 也可以。赛程加 `--lobby` 会把起始编号折回大厅能抽到的 0 至 2,999。评测的程序标识以变更后的文件头重新计算，避免把不同装备的成绩混在一起。
+
+**批量复核**　[0.32.4 复测与战例](docs/reports/aces-v32-4.md)提供赛程、样本和局限。隔离环境下每秒做 10 次决策，物理每秒推进 60 步。观看或练习接管时，游戏重新向留下的内置王牌提供此前每个决策时刻的可见信息，保留正在执行的动作。玩家自行编写的程序仍按原来方式重新加载。
+
+## 0.32.3 复核程序与武器
+
+用 `node tools/armament-review.mjs --table` 做同机换边对照。`--only=heavy,twin` 只测雷鸣与叠羽。`node tools/cup-review.mjs --suite=league` 运行五机八套整备的循环赛，`--suite=tiers` 比较同机同装的不同难度。两者都可加 `--holdout` 更换开局，加 `--out=.cache/sample.json` 保存结果，使用 Node.js 24。内置程序和自编程序的飞行、武器、损伤与视野规则相同。上述批量工具评测内置程序，自己的文件仍用文末的对战命令。
+
 ## 0.32.1 飞行员文件与比赛预算
 
 命令行可直接读取 [王牌](examples/aces/) 与 [策略样例](examples/probes/) 的 `*.pilot.js`。下面这条命令会在云岬群岛打两局，第二局交换出发位置。
@@ -8,9 +50,9 @@
 node tools/duel.mjs examples/aces/falcon.pilot.js examples/aces/volt.pilot.js 2 --map=coast
 ```
 
-文件开头的 `@aerial-pilot` 注释块声明 `callsign`、`author`、`jet`、`gun`、`pack` 和 `engine`，另可填写 `id`。文件整备覆盖该席位的命令行默认值。普通脚本仍可参赛。身份由作者填写，`sha256` 标识原文件内容。`engine` 仅声明版本，不能自动切换规则。网页自定义席位仍需手动选择整备。
+文件开头的 `@aerial-pilot` 注释块声明 `callsign`、`author`、`jet`、`gun`、`pack` 和 `engine`，另可填写 `id`。文件整备覆盖该席位的命令行默认值。不带文件头的脚本仍可用于普通练习。身份由作者填写，`sha256` 标识原文件内容。`engine` 仅声明版本，不能自动切换规则。网页自定义席位仍需手动选择整备。
 
-比赛工具可用 [`compile(source, {competition})`](src/brain.ts) 单独启用脚本预算，查看[计数方法与试验值](docs/reports/brain-budget.md)。普通对局沿用现有时间限制。接管会重新创建程序，内部变量无法从飞机快照恢复。
+比赛工具可用 [`compile(source, {competition})`](src/brain.ts) 单独启用脚本预算，查看[计数方法与试验值](docs/reports/brain-budget.md)。普通对局沿用现有时间限制。接管会重新创建程序。内置王牌会重新处理已发生的决策，其他自编程序的内部变量无法仅从飞机快照恢复。
 
 ## 0.31.1 指向与空域
 
@@ -40,7 +82,9 @@ node tools/duel.mjs examples/aces/falcon.pilot.js examples/aces/volt.pilot.js 2 
 
 `selected` 是当前编号，`queued` 是等待中的编号或 `null`。返回 `select` 选择组别，用完会跳过空组。正在进行的动作保留原编号，结束后切换。空组请求忽略。未指定则保留当前选择。
 
-`primary` 是原主武器，`gun` 是当前选中项，`pod` 表示是否携带双岚。返回 `pod: true` 选双岚，`pod: false` 回主武器，省略则保持。同一指令连续传入不会来回切换。`view.self.spareAmmo` 和 `spareReload` 是另一仓的余量和装填剩余帧数。`extraFlares` 和 `boostFactor` 分别是增加的储备次数和容量倍率。
+`primary` 和 `gun` 都是机头主武器。`pod` 表示安装双岚，`podLinked` 是当前联动状态。返回 `pod: true` 开启联动，`pod: false` 关闭，省略则保持。默认开启，`fire` 同时扣下两仓扳机，主炮过热或装填时翼炮仍能发射。不会中断已打出的三对。手动 `reload` 只装主炮，翼炮打空后独立自动装填。
+
+`view.self.spareAmmo` 和 `spareReload` 是双岚余弹与装填剩余步数，`podBurst` 为本轮还要打出的对数，`podCd` 为下次可发射的倒计时。`shots` 含两仓，减去 `podShots` 得主炮累计发射数。流光与星弦都有 `heat` 和 `overheat`，星弦还有 `focusHits`。`extraFlares` 和 `boostFactor` 分别为额外诱饵次数和加力容量倍率。详见[武器数据](docs/reports/armament-v32-2.md)。
 
 不允许程序直接写入库存、修改配置或突破上限。观察对象都是副本。检查视野后再读取对手状态。不可见时只保留对手开局的主武器和首选编号，不发送对手的八格库存。历史脚本可能没有八格字段。
 
@@ -63,7 +107,7 @@ node tools/duel.mjs examples/aces/falcon.pilot.js examples/aces/volt.pilot.js 2 
 | --- | --- |
 | `view.visible` 为 `true` | `view.target` 给出当下的相对方向和距离。`view.other` 包含本次可见的运动状态，`view.lastSeen` 是 `null` |
 | `view.visible` 为 `false` 且 `view.lastSeen` 有值 | `view.lastSeen` 包含上次看到的 `x,y,z,vx,vy,vz`，`age` 为之后经过的秒数。`target` 从本机当前位置指向那一个固定地点 |
-| 都看不到 | `view.lastSeen` 是 `null`。为兼容旧程序，`target` 暂时返回 `{right: 0, up: 0, range: 14000}`。这是无有效位置的占位值 |
+| 都看不到 | `view.lastSeen` 是 `null`。为兼容旧程序，`target` 暂时返回 `{right: 0, up: 0, range: 16400}`。这是无有效位置的占位值 |
 
 对手机型、所选配置和公开机况保留在 `other` 的 `map,jet,gun,missile,realistic,life,hitAge`。失去视野后，`x,y,z,vx,vy,vz,speed,yaw,pitch,bank,channel,rockets` 立即变为 `null`，最后记录最多保留 4 秒。代码应明确判断 `visible`，避免把空坐标当作零。自己的状态见 `self`。
 
@@ -100,7 +144,7 @@ node tools/duel.mjs examples/aces/falcon.pilot.js examples/aces/volt.pilot.js 2 
 
 程序 A 演示持续急转后减小水平输入、低速补油。程序 B 在长时间盘旋中短暂拉平恢复速度，下降时提前给地面留出余量。「检验并保存」会用独立实例试飞开局前 2 秒，检查从第 0 秒到第 2 秒的 21 次返回值。试飞时另一架飞机直飞。实际对局仍可能出现试飞没覆盖到的错误，界面会报告程序名、阵营和时间。
 
-重飞沿用原局的飞机状态及对局时钟，自编程序会重新初始化。依赖内部变量的程序可能与原局出现分歧。要做重复性比较，请从同一个开局完整运行，使用 `view.time` 计时，避免依赖系统时间或随机数。
+重飞沿用原局的飞机状态及对局时钟。内置王牌会恢复接管前的决策记忆。自编程序会重新初始化。依赖内部变量的程序可能与原局出现分歧。要做重复性比较，请从同一个开局完整运行，使用 `view.time` 计时，避免依赖系统时间或随机数。
 
 ## 0.9.0 的挂载状态（历史记录）
 
@@ -150,7 +194,7 @@ node tools/duel.mjs examples/aces/falcon.pilot.js examples/aces/volt.pilot.js 2 
 | 字段 | 对应内容 |
 | --- | --- |
 | `view.map` | `coast` 云岬群岛、`canyon` 赤砂峡谷、`fjord` 霜脊峡湾、`city` 暮湾新城、`caldera` 熔火环礁、`pillars` 天柱峰林 |
-| `view.loadout.gun` | `classic` 猎隼、`stream` 流光、`heavy` 雷鸣、`laser` 星弦，临时选择双岚为 `pod` |
+| `view.loadout.gun` | `classic` 猎隼、`stream` 流光、`heavy` 雷鸣、`laser` 星弦。双岚的联动状态读 `view.loadout.podLinked` |
 | `view.loadout.missile` | `standard` 青隼、`swift` 雨燕、`horizon` 长空、`nova` 碎云、`twin` 叠羽、`comet` 岩鹰 |
 | `view.loadout.clip` | 当前弹仓容量 |
 | `view.loadout.rounds` | 一组完整动作包含的件数，叠羽为 2，岩鹰为 1 |
@@ -233,7 +277,7 @@ node tools/duel.mjs examples/pilot.js examples/rival.js 4 --map=city --jet=wisp 
 
 所有以步数记录的计时，每步等于游戏内 1/60 秒。提示与动作按游戏规则结算，状态可能在两次程序调用之间发生变化。
 
-函数返回普通对象。所有字段可选，默认数值 0、布尔值 false。数值超出范围会被截到边界。返回值须可用 JSON 编码，不得返回异步任务或字符串。
+函数返回普通对象。所有字段可选。省略 `thrust` 对应中位输入，省略 `lowAssist` 默认允许低空辅助，省略 `pod` 保持原联动设置。数值超出范围会被截到边界。返回值须可用 JSON 编码，不得返回异步任务或字符串。
 
 | 输出 | 类型与含义 |
 | --- | --- |
@@ -248,10 +292,10 @@ node tools/duel.mjs examples/pilot.js examples/rival.js 4 --map=city --jet=wisp 
 | `manual`、`level` | 布尔值，启用专家操控或辅助回正 |
 | `lowAssist` | 可选布尔值，设为 `false` 可取消低空辅助。专家操控下停用，主动请求回正时仍会尝试避开地形 |
 
-## 运行限制
+## 普通练习的运行限制
 
 浏览器在独立的后台线程中运行 QuickJS（嵌入式 JavaScript 解释器）。仅支持同步 JavaScript。代码长度上限 32768 个字符，单次返回值最多 1024 个字符。解释器内存预算 8 MiB，栈预算 256 KiB，首次加载整份代码的时间预算约为 80 毫秒，每次调用 `pilot` 仍为约 14 毫秒。设备繁忙时可能提前或延后触发检查。检验使用一次开局输入，后续运行仍可能出现错误。
 
 保存仅写入当前浏览器。建议单独备份你的源文件。程序可以在同一局中用顶层变量保留状态，重开或接管会重置实例。若想重复对照，使用游戏时钟和确定的初始变量，避免依赖系统时间与随机数。
 
-批量对局与网页使用相同的游戏规则和脚本接口。命令行环境缺少网页端的独立线程兜底，建议只在本地运行可信的脚本。详见 [运行说明](./README.md#install)、[示例 A](examples/pilot.js)、[示例 B](examples/rival.js)。
+批量对局与网页使用相同的游戏规则和脚本接口。普通命令行练习缺少网页端的独立线程兜底，建议只在本地运行可信的脚本。详见 [运行说明](./README.md#install)、[示例 A](examples/pilot.js)、[示例 B](examples/rival.js)。

@@ -8,6 +8,9 @@ node_modules/
 # belong to this workstation and are intentionally kept out of Git.
 /dist/
 /versions/
+# A match can disclose a private draw and participant identities.
+*.sortie.json
+/entrant.pilot.js
 # Original local voice pack. Only selected, processed speech goes in assets.
 /vws/
 # Player-provided soundtrack files are for local playback on this machine.

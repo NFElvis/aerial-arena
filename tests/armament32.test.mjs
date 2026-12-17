@@ -6,10 +6,10 @@ import {maxRollRate} from '../src/aero.ts'
 import {matchSetup,guns} from '../src/catalog.ts'
 import {takeSlot,setStores,storeView} from '../src/stores.ts'
 import {parsePack,recipes,totalStores,secondBeat,grazePoints,pointsByCard,wingOrder,wingName,reserved} from '../src/payload.ts'
-import {canBegin,beginGroup,focusLevel,readyIn,rampLength} from '../src/armament.ts'
+import {canBegin,beginGroup,focusLevel,readyIn,rampLength,rapidGap} from '../src/armament.ts'
 import {trailCamera,trailShot} from '../src/trailView.ts'
 import {analyseFlight} from '../src/debrief.ts'
-import {exhibition} from '../src/exhibition.ts'
+import {readFile} from 'node:fs/promises'
 import {compile} from '../src/brain.ts'
 import {socket} from '../src/stage.ts'
 import {inventory} from '../src/conditionHud.ts'
@@ -73,12 +73,12 @@ test('岩鹰负担只由剩余库存决定，选中其他组不会卸重，离�
   for(const jet of jetIds){
     const s=game('RRRRM','standard','classic',jet),a=s.p[0]
     const base=maxRollRate({...a,stock:'--------'})
-    assert.ok(Math.abs(maxRollRate(a)/base-.92)<1e-10)
+    assert.ok(Math.abs(maxRollRate(a)/base-.95)<1e-10)
     setStores(a,{select:'comet'})
     beginGroup(s,0)
     assert.equal(a.rockets,totalStores(a.stock))
     assert.equal(a.rockets,2)
-    assert.ok(Math.abs(maxRollRate(a)/base-.96)<1e-10)
+    assert.ok(Math.abs(maxRollRate(a)/base-.975)<1e-10)
     assert.equal(s.projectiles[0].power,pointsByCard.comet)
     takeSlot(a)
     assert.equal(maxRollRate(a),base)
@@ -86,7 +86,9 @@ test('岩鹰负担只由剩余库存决定，选中其他组不会卸重，离�
 })
 test('雨燕只在首次落空后允许一次补发，换组不能借用窗口，长空有独立恢复',()=>{
   const s=game('SSSM','swift'),a=s.p[0]
-  beginGroup(s,0);seal(s);advance(s,36)
+  beginGroup(s,0);seal(s);advance(s,rapidGap-2)
+  assert.equal(canBegin(a),false)
+  advance(s)
   assert.equal(canBegin(a),true)
   assert.equal(a.followUp,true)
   const b=clone(s).p[0]
@@ -108,17 +110,19 @@ test('雨燕只在首次落空后允许一次补发，换组不能借用窗口�
   setStores(p,{select:'horizon'})
   assert.ok(readyIn(p)>0)
 })
-test('双岚点一次打完三对，切回请求跨拍保存，旧机炮余量不串仓',()=>{
+test('双岚和主炮同时开火，解除联动不打断已经扣下的三对，余量不串仓',()=>{
   const s=game('PPM'),a=s.p[0]
   advance(s,1,{pod:true,fire:true})
   advance(s,1,{pod:false})
-  assert.equal(a.gun,'pod')
+  assert.equal(a.gun,'classic')
+  assert.equal(a.podLinked,false)
   advance(s,5)
-  assert.equal(a.shots,6)
-  assert.equal(a.ammo,guns.pod.clip-6)
+  assert.equal(a.shots,7)
+  assert.equal(a.podShots,6)
+  assert.equal(a.ammo,guns.classic.clip-1)
   advance(s)
   assert.equal(a.gun,'classic')
-  assert.equal(a.ammo,guns.classic.clip)
+  assert.equal(a.ammo,guns.classic.clip-1)
   assert.equal(a.spareAmmo,guns.pod.clip-6)
 })
 test('流光保留短暂停顿的转速，星弦停火回充不重写旧弹，雷鸣保留蓄能',()=>{
@@ -138,8 +142,8 @@ test('流光保留短暂停顿的转速，星弦停火回充不重写旧弹，�
   assert.equal(p.ammo,guns.laser.clip)
   assert.equal(focusLevel(p),1)
   const h=game('M','standard','heavy')
-  advance(h,1,{fire:true});advance(h,16,{fire:true})
-  assert.deepEqual(h.projectiles.map(p=>p.power),[8,4])
+  advance(h,1,{fire:true});advance(h,guns.heavy.beat,{fire:true})
+  assert.deepEqual(h.projectiles.map(p=>p.power),[guns.heavy.damage,guns.heavy.base])
 })
 test('自编程序读到的是副本，三种新选择都可提交，不修改底层库存',async()=>{
   const s=game('DDRRMNN')
@@ -148,13 +152,22 @@ test('自编程序读到的是副本，三种新选择都可提交，不修改�
     try{assert.deepEqual(vm.tick(sense(s,0)),{select})}finally{vm.dispose()}
   }
 })
-test('追弹从当前帧还原，拖动前后不改原局，独立区分两拍和擦伤',()=>{
-  for(const [map,seed,pack,missile,gun,result] of [
-    ['caldera',346,'DDDDMSNB','twin','classic','both'],['fjord',328,'MMSSNNFB','nova','heavy','graze']]){
-    const cfg=matchSetup(new URLSearchParams({map,pack,missile,gun,red_pack:'MMMMSSLB',red_missile:'standard'}))
-    const frames=exhibition(seed,cfg,['hunter','hunter'])
-    const mark=frames.find(s=>s.p[0].resultTick===s.tick&&s.p[0].feedback===result&&s.p[0].resultCard===missile)
-    assert.ok(mark,result)
+test('追弹从当前帧还原，拖动前后不改原局，独立区分两拍和擦伤',async()=>{
+  // Replay the last decisions of two 0.32.2 flights. New pilots are free
+  // to dodge those shots, but scrubbing must still use real collisions.
+  const clips=JSON.parse(await readFile(new URL('./fixtures/weapon-views-322.json',import.meta.url)))
+  assert.deepEqual(clips.map(c=>c.result),['both','graze'])
+  for(const {start,inputs,missile,result,end} of clips){
+    const s=clone(start),frames=[]
+    frames[s.tick]=clone(s)
+    for(const act of inputs)for(let j=0;j<6;j++){
+      step(s,act)
+      frames[s.tick]=clone(s)
+    }
+    const mark=frames[end]
+    assert.equal(mark.p[0].resultTick,end)
+    assert.equal(mark.p[0].feedback,result)
+    assert.equal(mark.p[0].resultCard,missile)
     if(result==='graze'){
       assert.equal(frames[mark.tick-1].p[1].life-mark.p[1].life,grazePoints)
       assert.equal(mark.contacts.some(c=>c.splash),true)
@@ -179,7 +192,7 @@ test('追弹从当前帧还原，拖动前后不改原局，独立区分两拍�
     assert.deepEqual(pose(now),before)
     assert.deepEqual(now,original)
     assert.ok(trailShot(mark,frames,0).tail)
-    assert.ok(!trailShot(frames[0],frames,0))
+    assert.ok(!trailShot(frames[start.tick],frames,0))
   }
 })
 test('真人收尾以最后一件真正结算为准，不计入接管前的耗尽',()=>{

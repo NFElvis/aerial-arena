@@ -1,6 +1,7 @@
 import {HZ,skyDist,type Match,type Slot} from './core.ts'
 import {partName} from './damage.ts'
 import {finalDamage,finishingHit,zoneName} from './hitFeedback.ts'
+import {weaponLedger,weaponTable,type WeaponReport} from './weaponReport.ts'
 
 export type Moment={tick:number,title:string,note:string,seat:Slot,priority:number}
 type Point={tick:number,life:[number,number]}
@@ -8,6 +9,7 @@ export type Report={
   from:number,end:number,headline:string,curve:Point[],moments:Moment[],
   closing?:{tick:number,opponent:number,hits:number,shots:number,seat:Slot}
   near:number,quiet:number,passes:number,deficit:number,
+  weapons:WeaponReport
   flight:{mean:number,peak:number,climb:number,returns:number,changes:number}[]
 }
 
@@ -27,6 +29,7 @@ export function analyseFlight(frames:Match[],start=0,player:Slot|null=null):Repo
   while(from>start&&frames[from-1]?.tick===from-1)from--
   if(from>=end)return
   const winner=last.winner
+  const weapons=weaponLedger(frames[from])
   const curve:Point[]=[],events:Moment[]=[]
   const flight=[0,1].map(()=>({mean:0,peak:0,climb:0,returns:0,changes:0}))
   let closing:Report['closing']
@@ -36,6 +39,7 @@ export function analyseFlight(frames:Match[],start=0,player:Slot|null=null):Repo
   for(let tick=from;tick<=end;tick++){
     const s=frames[tick],prev=frames[Math.max(tick-1,from)]
     const [a,b]=s.p
+    if(tick>from)weapons.record(s,prev)
     // Count only the human branch. The final release is still unresolved
     // until the last flying piece and any delayed second beat are gone.
     if(player!==null&&!closing&&frames[from].p[player].rockets>0){
@@ -126,7 +130,7 @@ export function analyseFlight(frames:Match[],start=0,player:Slot|null=null):Repo
     last.p[winner===0?1:0].crashed?side(winner===0?1:0)+'撞击地形，比赛结束':
     swaps?side(winner)+'在 '+stamp(lead!.tick)+' 反超并获胜':
     side(winner)+'获胜，剩余机况 '+last.p[winner].life+'%'
-  return {from,end,curve,headline,moments,closing,near:near/HZ,passes,quiet,deficit,flight}
+  return {from,end,curve,headline,moments,closing,near:near/HZ,passes,quiet,deficit,flight,weapons:weapons.sides}
 }
 
 // The step chart emits coordinates only for actual changes. No smoothing
@@ -154,7 +158,25 @@ export function drawDebrief(root:HTMLElement,r:Report|undefined,seek:(frame:numb
   graph.className='conditionGraph'
   const key=document.createElement('div')
   key.className='conditionKey'
-  key.innerHTML='<b>机况走势</b><span>蓝方</span><span>红方</span>'
+  const history=document.createElement('div'),weapons=document.createElement('div')
+  history.id='reportCurve'
+  weapons.id='reportWeapons'
+  weapons.hidden=true
+  key.innerHTML='<button aria-controls="reportCurve" aria-pressed="true">机况走势</button>'+
+    '<button aria-controls="reportWeapons" aria-pressed="false">武器明细</button><span>蓝方</span><span>红方</span>'
+  const [curveButton,weaponButton]=key.querySelectorAll('button')
+  function page(detail:boolean){
+    if(detail===history.hidden)return
+    if(detail&&!weapons.childElementCount)weapons.innerHTML=weaponTable(r!.weapons,r!.from>0)
+    history.hidden=detail
+    weapons.hidden=!detail
+    curveButton.setAttribute('aria-pressed',String(!detail))
+    weaponButton.setAttribute('aria-pressed',String(detail))
+    for(const chip of key.querySelectorAll('span'))chip.hidden=detail
+    root.scrollIntoView({block:'nearest'})
+  }
+  curveButton.onclick=()=>page(false)
+  weaponButton.onclick=()=>page(true)
   const x=(t:number)=>100*(t-r.from)/(r.end-r.from)
   graph.innerHTML='<svg viewBox="0 0 540 100" preserveAspectRatio="none" aria-hidden="true">'+
     '<path class="grid" d="M0 8H540 M0 50H540 M0 92H540"/>'+
@@ -231,5 +253,6 @@ export function drawDebrief(root:HTMLElement,r:Report|undefined,seek:(frame:numb
     rewind.onclick=()=>seek(momentStart(r,c.tick),c.seat)
     root.append(rewind)
   }
-  root.append(key,graph,range,marks)
+  history.append(graph,range,marks)
+  root.append(key,history,weapons)
 }

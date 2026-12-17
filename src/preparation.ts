@@ -1,4 +1,5 @@
-import {configure,guns,kitName,type Kit,type Setup} from './catalog.ts'
+import {configure,guns,kitName,type Gun,type Kit,type Setup} from './catalog.ts'
+import {HZ} from './core.ts'
 import {defaultPack,singlePack,isSpecial,packed,primaryIds,specials} from './payload.ts'
 import {packEditor} from './packEditor.ts'
 import {fleet,jetIds,jetName,type Airframe} from './fleet.ts'
@@ -13,7 +14,12 @@ type Tab=typeof tabs[number]
 const ids={jet:jetIds,gun:primaryIds,missile:specials}
 const buttons={jet:'chooseJet',gun:'chooseGun',missile:'chooseMissile'}
 const sample=<T>(items:T[])=>items[Math.floor(Math.random()*items.length)]
-const seconds=(frames:number)=>+(frames/60).toFixed(2)+' 秒'
+export function gunStats(id:Gun){
+  const g=guns[id]
+  const damage=id==='heavy'?guns.heavy.base+' / '+guns.heavy.damage:id==='laser'?'1 → 3':g.damage
+  return [['单发',damage],['射程',g.range+' m'],['容量',g.clip],
+    id==='laser'?['回充','自动']:['装填',+(g.reload/HZ).toFixed(2)+' 秒']]
+}
 type Actions={
   labels:()=>{cycleStore:string,swapPod:string}
   read:()=>Setup
@@ -46,8 +52,7 @@ export function preparation(scene:Parking,actions:Actions){
     for(const child of list.querySelectorAll('button'))child.setAttribute('aria-pressed',String(child.dataset.id===draft[tab]))
     if(tab==='jet')perf.show(draft.jet,base.jet)
     else{
-      const stats=[['单次',draft.gun==='heavy'?'4 / 8':draft.gun==='laser'?'1 – 3':g.damage],['容量',g.clip],draft.gun==='laser'?['回充','自动']:['装填',seconds(g.reload)]]
-      el('gearStats').innerHTML=stats.map(([name,value])=>'<div><span>'+name+'</span><b>'+value+'</b></div>').join('')
+      el('gearStats').innerHTML=gunStats(draft.gun).map(([name,value])=>'<div><span>'+name+'</span><b>'+value+'</b></div>').join('')
     }
   }
   function compare(on:boolean){
@@ -100,8 +105,8 @@ export function preparation(scene:Parking,actions:Actions){
   }
   function end(commit=false){
     leave()
-    actions.finish(side,commit?{...draft}:undefined)
     scene.show(actions.read().blue)
+    actions.finish(side,commit?{...draft}:undefined)
   }
   function inspect(query?:URLSearchParams){
     actions.cancelExport()
