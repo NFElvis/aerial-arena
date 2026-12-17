@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="526" height="298" viewBox="0 0 526 298" font-family="-apple-system,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif">
+<rect width="526" height="298" fill="#ffffff"/>
+<text x="16" y="28" font-size="16" font-weight="600" fill="#1f1f1d">王牌换机后对夜枭的胜率</text>
+<text x="16" y="48" font-size="12" fill="#5f5e5a">每格 72 局 · 保留各自的主武器和八格 · 对角线为专属机型</text>
+<text x="151.0" y="82" font-size="12" text-anchor="middle" fill="#5f5e5a">隼影</text>
+<text x="229.0" y="82" font-size="12" text-anchor="middle" fill="#5f5e5a">飞萤</text>
+<text x="307.0" y="82" font-size="12" text-anchor="middle" fill="#5f5e5a">逐电</text>
+<text x="385.0" y="82" font-size="12" text-anchor="middle" fill="#5f5e5a">苍鲸</text>
+<text x="463.0" y="82" font-size="12" text-anchor="middle" fill="#5f5e5a">逆翎</text>
+<text x="104" y="111.0" font-size="12" text-anchor="end" fill="#1f1f1d">界鸥</text>
+<g><title>界鸥 · 隼影：97%</title><rect x="113.0" y="93.0" width="76" height="28" rx="3" fill="#0d366b"/><text x="151.0" y="111.0" font-size="12" text-anchor="middle" fill="#ffffff">97%</text></g>
+<g><title>界鸥 · 飞萤：100%</title><rect x="191.0" y="93.0" width="76" height="28" rx="3" fill="#0d366b"/><text x="229.0" y="111.0" font-size="12" text-anchor="middle" fill="#ffffff">100%</text></g>
+<g><title>界鸥 · 逐电：92%</title><rect x="269.0" y="93.0" width="76" height="28" rx="3" fill="#104281"/><text x="307.0" y="111.0" font-size="12" text-anchor="middle" fill="#ffffff">92%</text></g>
+<g><title>界鸥 · 苍鲸：65%</title><rect x="347.0" y="93.0" width="76" height="28" rx="3" fill="#256abf"/><text x="385.0" y="111.0" font-size="12" text-anchor="middle" fill="#ffffff">65%</text></g>
+<g><title>界鸥 · 逆翎：93%</title><rect x="425.0" y="93.0" width="76" height="28" rx="3" fill="#104281"/><text x="463.0" y="111.0" font-size="12" text-anchor="middle" fill="#ffffff">93%</text></g>
+<text x="104" y="141.0" font-size="12" text-anchor="end" fill="#1f1f1d">烛尾</text>
+<g><title>烛尾 · 隼影：64%</title><rect x="113.0" y="123.0" width="76" height="28" rx="3" fill="#256abf"/><text x="151.0" y="141.0" font-size="12" text-anchor="middle" fill="#ffffff">64%</text></g>
+<g><title>烛尾 · 飞萤：94%</title><rect x="191.0" y="123.0" width="76" height="28" rx="3" fill="#104281"/><text x="229.0" y="141.0" font-size="12" text-anchor="middle" fill="#ffffff">94%</text></g>
+<g><title>烛尾 · 逐电：74%</title><rect x="269.0" y="123.0" width="76" height="28" rx="3" fill="#1c5cab"/><text x="307.0" y="141.0" font-size="12" text-anchor="middle" fill="#ffffff">74%</text></g>
+<g><title>烛尾 · 苍鲸：21%</title><rect x="347.0" y="123.0" width="76" height="28" rx="3" fill="#9ec5f4"/><text x="385.0" y="141.0" font-size="12" text-anchor="middle" fill="#1f1f1d">21%</text></g>
+<g><title>烛尾 · 逆翎：68%</title><rect x="425.0" y="123.0" width="76" height="28" rx="3" fill="#256abf"/><text x="463.0" y="141.0" font-size="12" text-anchor="middle" fill="#ffffff">68%</text></g>
+<text x="104" y="171.0" font-size="12" text-anchor="end" fill="#1f1f1d">驰笺</text>
+<g><title>驰笺 · 隼影：86%</title><rect x="113.0" y="153.0" width="76" height="28" rx="3" fill="#184f95"/><text x="151.0" y="171.0" font-size="12" text-anchor="middle" fill="#ffffff">86%</text></g>
+<g><title>驰笺 · 飞萤：85%</title><rect x="191.0" y="153.0" width="76" height="28" rx="3" fill="#184f95"/><text x="229.0" y="171.0" font-size="12" text-anchor="middle" fill="#ffffff">85%</text></g>
+<g><title>驰笺 · 逐电：93%</title><rect x="269.0" y="153.0" width="76" height="28" rx="3" fill="#104281"/><text x="307.0" y="171.0" font-size="12" text-anchor="middle" fill="#ffffff">93%</text></g>
+<g><title>驰笺 · 苍鲸：32%</title><rect x="347.0" y="153.0" width="76" height="28" rx="3" fill="#6da7ec"/><text x="385.0" y="171.0" font-size="12" text-anchor="middle" fill="#1f1f1d">32%</text></g>
+<g><title>驰笺 · 逆翎：68%</title><rect x="425.0" y="153.0" width="76" height="28" rx="3" fill="#256abf"/><text x="463.0" y="171.0" font-size="12" text-anchor="middle" fill="#ffffff">68%</text></g>
+<text x="104" y="201.0" font-size="12" text-anchor="end" fill="#1f1f1d">礁钟</text>
+<g><title>礁钟 · 隼影：83%</title><rect x="113.0" y="183.0" width="76" height="28" rx="3" fill="#184f95"/><text x="151.0" y="201.0" font-size="12" text-anchor="middle" fill="#ffffff">83%</text></g>
+<g><title>礁钟 · 飞萤：96%</title><rect x="191.0" y="183.0" width="76" height="28" rx="3" fill="#104281"/><text x="229.0" y="201.0" font-size="12" text-anchor="middle" fill="#ffffff">96%</text></g>
+<g><title>礁钟 · 逐电：61%</title><rect x="269.0" y="183.0" width="76" height="28" rx="3" fill="#2a78d6"/><text x="307.0" y="201.0" font-size="12" text-anchor="middle" fill="#ffffff">61%</text></g>
+<g><title>礁钟 · 苍鲸：78%</title><rect x="347.0" y="183.0" width="76" height="28" rx="3" fill="#1c5cab"/><text x="385.0" y="201.0" font-size="12" text-anchor="middle" fill="#ffffff">78%</text></g>
+<g><title>礁钟 · 逆翎：71%</title><rect x="425.0" y="183.0" width="76" height="28" rx="3" fill="#256abf"/><text x="463.0" y="201.0" font-size="12" text-anchor="middle" fill="#ffffff">71%</text></g>
+<text x="104" y="231.0" font-size="12" text-anchor="end" fill="#1f1f1d">剪霞</text>
+<g><title>剪霞 · 隼影：83%</title><rect x="113.0" y="213.0" width="76" height="28" rx="3" fill="#184f95"/><text x="151.0" y="231.0" font-size="12" text-anchor="middle" fill="#ffffff">83%</text></g>
+<g><title>剪霞 · 飞萤：93%</title><rect x="191.0" y="213.0" width="76" height="28" rx="3" fill="#104281"/><text x="229.0" y="231.0" font-size="12" text-anchor="middle" fill="#ffffff">93%</text></g>
+<g><title>剪霞 · 逐电：79%</title><rect x="269.0" y="213.0" width="76" height="28" rx="3" fill="#184f95"/><text x="307.0" y="231.0" font-size="12" text-anchor="middle" fill="#ffffff">79%</text></g>
+<g><title>剪霞 · 苍鲸：75%</title><rect x="347.0" y="213.0" width="76" height="28" rx="3" fill="#1c5cab"/><text x="385.0" y="231.0" font-size="12" text-anchor="middle" fill="#ffffff">75%</text></g>
+<g><title>剪霞 · 逆翎：85%</title><rect x="425.0" y="213.0" width="76" height="28" rx="3" fill="#184f95"/><text x="463.0" y="231.0" font-size="12" text-anchor="middle" fill="#ffffff">85%</text></g>
+<text x="16" y="268" font-size="11" fill="#5f5e5a">专属机型依次为隼影、飞萤、逐电、苍鲸、逆翎。只有烛尾换机后明显变弱；多数王牌换飞萤反而更强。</text>
+</svg>

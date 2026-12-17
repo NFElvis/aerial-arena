@@ -16,7 +16,7 @@ const {values:q}=parseArgs({options:{
 if(q.help){
   console.log(`node tools/probes.mjs [--rounds=20] [--offset=200] [--workers=12]
   每轮六图换边，每图一个新开局。--jet=falcon --gun=classic --pack=MMMMSSLB 两边同配
-  --aces=<本地提交或分支> 默认锁定 astra/aces 的 4e46466。files 读取 examples/aces，none 跳过王牌
+  --aces=<本地提交或分支> 默认读取 examples/aces；也可传提交号或分支锁定某一版，none 跳过王牌
   --direct 仅加测胆小鬼、平流层居民直接对五名王牌
   --save=文件.json 保存逐局统计与分类特征，--read=文件.json 复算表格
   --watch 仅启动本机静音观战服务，详见 docs/reports/probes.md`)
@@ -35,8 +35,8 @@ function integer(v,min,max){
   return n
 }
 function defaultAces(){
-  if(spawnSync('git',['cat-file','-e',aceRef],{stdio:'ignore'}).status===0)return aceRef
   if(aces.every(id=>existsSync('examples/aces/'+id+'.pilot.js')))return 'files'
+  if(spawnSync('git',['cat-file','-e',aceRef],{stdio:'ignore'}).status===0)return aceRef
   console.error('缺少王牌提交和本地文件，本次仅比较三档内置与八个探针。')
   return 'none'
 }
