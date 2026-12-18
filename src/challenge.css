@@ -62,19 +62,15 @@
 #aceBay .aceNotes b{letter-spacing:.18em;flex-shrink:0;color:color-mix(in srgb,var(--pilot) 76%,white)}
 #aceBay .aceNotes p+p b{color:#cedce6}
 #aceBay .aceLaunch{gap:1.5vw;border-top:1px solid #c1d7e74a;padding-top:2.15vh}
-#aceBay .aceTabs{display:flex;gap:.45em;align-self:stretch}
-#lobby #aceBay .aceTabs button{position:relative;padding:0 .74em;font-size:1.02em;color:#b8c8d3}
-#lobby #aceBay .aceTabs button[aria-pressed=true]{color:#fff;font-weight:650;background:#c3daef10;box-shadow:inset 0 -2px var(--hot)}
-#lobby #aceBay .aceTabs button:hover,#lobby #aceBay .acePicker:hover{background:#d1e6fb18;color:#ffd1b3}
+#lobby #aceBay .acePicker:hover{background:#d1e6fb18;color:#ffd1b3}
 #lobby #aceBay .acePicker{
   padding:0 1em;align-items:start;justify-content:center;flex-direction:column;gap:.22em;
   display:flex;position:relative;pointer-events:auto;cursor:pointer;min-height:3.7em;min-width:0;border-left:var(--hair)
 }
-#lobby #aceBay .acePicker span,#aceRival{font-weight:550}
-#acePlayer,#aceRivalPicker{flex:1.28}
+#lobby #aceBay .acePicker span{font-weight:550}
+#acePlayer{flex:1.28}
 #aceArea,#acePlayerName{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #aceMap{flex:1}
-#aceRival{max-width:100%;background:#0d1a27;color:white;border:0;cursor:pointer}
 #lobby #aceLaunch{border-radius:2px;background:linear-gradient(110deg,#ffae72,var(--primary));
   color:#161b20;font-weight:700;font-size:1.18em;letter-spacing:.12em;text-shadow:none;
   padding:0 2.15em;min-height:3em;align-self:stretch}
@@ -88,7 +84,6 @@
 @media(max-width:1170px),(max-height:645px){
   #aceBay{--gutter:3vw;--left:clamp(193px,23vw,260px);font-size:clamp(12px,1.36vw,14px)}
   #lobby #aceBay .acePicker{padding:0 .64em}
-  #lobby #aceBay .aceTabs button{padding:0 .42em}
   #aceBay .aceLaunch{gap:1vw}
   #lobby #aceLaunch{padding:0 1.3em}
   #lobby #aceList button{padding:0 .4em;gap:.5em}
@@ -108,8 +103,6 @@
   #aceBay .aceNotes p{gap:.6em;line-height:1.34}
   #aceBay .aceLoad{gap:.5em;font-size:.95em}
   #aceStores{padding-left:.6em}
-  #lobby #aceBay .aceTabs{flex-direction:column;gap:0}
-  #lobby #aceBay .aceTabs button{padding:.16em .45em}
   #aceBay .aceLaunch{padding-top:1.25vh}
   #lobby #aceLaunch{padding:0 1.1em}
   #lobby .launchList button{height:7.6vh;min-height:23px}
@@ -142,10 +135,8 @@
   #aceBay .aceNotes{margin:.5em 0 .2em}
   #aceBay .aceNotes p{gap:.78em;line-height:1.42}
   #aceBay .aceLaunch{display:grid;grid-template-columns:1fr 1fr;gap:.7em;padding-top:1vh}
-  #aceBay .aceTabs{grid-row:2;gap:.15em}
-  #lobby #aceBay .aceTabs button{flex:1;padding:0 .17em}
   #lobby #aceBay .acePicker{padding-left:.85em;gap:.16em}
-  #lobby #aceLaunch{font-size:1.2em;padding:0}
+  #lobby #aceLaunch{grid-column:1/-1;font-size:1.2em;padding:0}
   #lobby .launchMenu{top:46%}
   #lobby .launchMenu h1{margin-bottom:1.6vh}
   #lobby .launchList button{height:5.2vh;min-height:25px}

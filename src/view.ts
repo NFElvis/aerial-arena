@@ -1,3 +1,6 @@
+import {airCamera} from './airCamera.ts'
+import {crossingCamera} from './crossingCamera.ts'
+import type {Shot} from './broadcast.ts'
 import {trailCamera} from './trailView.ts'
 import {Radiance} from './radiance.ts'
 import * as T from 'three'
@@ -36,6 +39,7 @@ export function flightNear(y:number,inside:boolean,boom:number){
   return .35+Math.min(3.65,Math.max(0,(y-380)*.00175),Math.max(0,(boom-12)*.45))
 }
 export class View{
+  broadcastShot?:Shot
   private light=new Radiance()
   scene=new T.Scene()
   fx=new Effects(this.scene)
@@ -219,7 +223,9 @@ export class View{
     this.map=mode===2&&!orbit&&!end?overview(s,history,this.width,this.height,this.wideMap):null
     this.boundary.update(a,showGuides&&!this.map&&!end)
     cam.up.copy(Y)
-    if(film&&storyCamera(cam,s,id,narrow,film)){
+    if(!film&&!orbit&&this.broadcastShot?.lens&&airCamera(cam,s,history,this.broadcastShot,narrow,renderTick)){
+      this.glance=true
+    }else if(film&&storyCamera(cam,s,id,narrow,film)){
       // No new cut or timer. The farewell may start wide only if a real
       // wreck remains in frame. The observer and quiet pass stay native.
       if(finale&&portrait&&!portrait.quiet&&film.cut==='hero')
@@ -235,10 +241,12 @@ export class View{
       glanceFrom(cam,a,freeLook,false)
       this.glance=true
     }else if(mode===15&&!s.free&&!orbit&&!end){
-      if(!trailCamera(cam,s,history,id,narrow))escort(cam,a,t,narrow,steady)
+      if(!trailCamera(cam,s,history,id,narrow,this.broadcastShot?.missile))escort(cam,a,t,narrow,steady)
       this.glance=true
     }else if(mode===9&&!s.free&&!orbit){
-      pairView(cam,a,s.p[1-id],narrow)
+      const cross=this.broadcastShot?.cross
+      if(cross!==undefined&&history[cross])crossingCamera(cam,s,history[cross],narrow)
+      else pairView(cam,a,s.p[1-id],narrow)
       this.glance=true
     }else if(end){
       const lost=s.p[0].life<=0?s.p[0]:s.p[1],center=position(lost)

@@ -1,17 +1,11 @@
-import {squad} from './aceReplay.ts'
-import {crew,isOpponent,opponents} from './challengers.ts'
-import {diagramSvg} from './airframeDiagram.ts'
 import {showAirspace} from './arenaPicker.ts'
-import {arenaIds,arenas,guns,missiles,type Arena,type Setup} from './catalog.ts'
-import {jetName} from './fleet.ts'
-import {describePack,isSpecial,parsePack,activeCount} from './payload.ts'
-import {type Slot} from './core.ts'
-import {register,failureText,type Entry} from './contest.ts'
-import {HZ,LIMIT,sides,edition,rulesId,type Pair} from './contestRules.ts'
+import {arenas,type Arena} from './catalog.ts'
+import {failureText,type Entry} from './contest.ts'
+import {HZ,LIMIT,sides,type Pair} from './contestRules.ts'
+import {download,readText} from './browserFiles.ts'
 import {seats,schedule,playLeg,standings,type Played} from './contestSeries.ts'
 import {umpire} from './runtime.ts'
 import {decodeSortie,encodeSortie,maxSortieBytes,reviewSortie,type Build,type Sortie} from './sortie.ts'
-import {format,parse} from './pilotFile.ts'
 
 declare const REFEREE_BUILD:Build
 declare const COURT_EXAMPLE:string
@@ -21,46 +15,17 @@ const node=<K extends keyof HTMLElementTagNameMap>(tag:K,text?:string)=>{
   if(text!==undefined)n.textContent=text
   return n
 }
-const readText=async(file:File,limit:number)=>{
-  if(file.size>limit)throw Error('文件太大，限 '+(limit/1024)+' KiB')
-  return new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(await file.arrayBuffer())
-}
-function download(filename:string,text:string){
-  const url=URL.createObjectURL(new Blob([text],{type:filename.endsWith('.json')?'application/json':'text/plain;charset=utf-8'}))
-  const a=node('a')
-  a.href=url;a.download=filename
-  document.body.append(a);a.click();a.remove()
-  setTimeout(()=>URL.revokeObjectURL(url),30000)
-}
 export const courtBuild=()=>REFEREE_BUILD
 const errText=(e:unknown)=>e instanceof Error?e.message:'读取失败'
-const names=['A','B']
 
-// A plain editor draft gets the current hangar kit at registration. A
-// submitted file is always used verbatim, including its equipment and hash.
-export async function localEntry(i:Slot,source:string,config:Setup){
-  const file=await parse(source)
-  if(file.errors.length)throw Error(file.errors[0])
-  if(file.meta)return source
-  const {jet,gun,pack,missile}=i?config.red:config.blue
-  if(!parsePack(pack)||gun==='burst'||gun==='pod')throw Error('请先在机库选择八格整备')
-  const first=isSpecial(missile)&&activeCount(pack!,missile)?missile:undefined
-  return format({callsign:'程序 '+names[i],id:'local.'+names[i],author:'本机',jet,gun,pack:pack!,first,
-    engine:edition,rules:rulesId},source)
-}
-
-export function contestPanel(config:()=>Setup,sources:Pair<string>,open:(r:Sortie,options?:URLSearchParams)=>void){
-  const map=el<HTMLSelectElement>('courtMap')
+export function contestPanel(open:(r:Sortie,options?:URLSearchParams)=>void){
   const note=el('courtNote')
   const info=el('courtInfo'),board=el('courtResults'),rules=el<HTMLButtonElement>('courtRules')
-  const go=el<HTMLButtonElement>('courtRun'),stop=el<HTMLButtonElement>('courtStop')
+  const back=el<HTMLButtonElement>('courtBack'),stop=el<HTMLButtonElement>('courtStop')
   const demo=el<HTMLButtonElement>('courtExample')
   const load=el<HTMLButtonElement>('courtOpen'),file=el<HTMLInputElement>('courtFile')
-  const entries:Pair<Entry|undefined>=[undefined,undefined]
-  let running:AbortController|undefined,revision=0,viewing=false,initial=true,resultTitle=''
+  let running:AbortController|undefined,revision=0,viewing=false,resultTitle=''
   const notify=(s:string,error=false)=>{note.textContent=s;note.title='';note.classList.toggle('courtError',error)}
-  for(const id of arenaIds)map.add(new Option(arenas[id].name,id))
-  map.onchange=()=>showAirspace(map.value as Arena)
   function toggleInfo(show:boolean){
     info.hidden=!show;board.hidden=show;demo.hidden=!show
     rules.hidden=!resultTitle
@@ -69,78 +34,11 @@ export function contestPanel(config:()=>Setup,sources:Pair<string>,open:(r:Sorti
   }
   rules.onclick=()=>toggleInfo(!!info.hidden)
   function lock(busy:boolean){
-    go.hidden=!!running;stop.hidden=!running
-    go.disabled=busy||!entries[0]||!entries[1]
-    map.disabled=load.disabled=demo.disabled=busy
-    for(const n of el('courtEntries').querySelectorAll<HTMLButtonElement|HTMLSelectElement>('button,select'))n.disabled=busy
+    back.hidden=!!running;stop.hidden=!running
+    load.disabled=demo.disabled=busy
     el<HTMLButtonElement>('courtAgain').disabled=busy
     for(const b of board.querySelectorAll('button'))b.disabled=busy
   }
-  const configs=sides.map(i=>{
-    const side=names[i],box=node('section'),top=node('div'),line=node('div')
-    box.className='courtPilot';top.className='courtPick';line.className='courtDetails'
-    const label=node('label','选手 '+side),pick=node('select')
-    pick.id='courtSlot'+side;label.htmlFor=pick.id
-    for(const id of opponents)pick.add(new Option(crew[id].callsign+' · '+crew[id].signature,id))
-    for(const j of sides)pick.add(new Option('自编程序 '+names[j],'local'+j))
-    const upload=node('button','导入'),save=node('button','导出')
-    upload.setAttribute('aria-label','导入选手 '+side+' 的飞行员文件')
-    save.setAttribute('aria-label','导出选手 '+side+' 的飞行员文件')
-    const input=node('input')
-    input.id='courtImport'+side;input.type='file';input.accept='.js';input.hidden=true
-    top.append(label,pick,upload,input)
-    box.append(top,line);el('courtEntries').append(box)
-    let imported:string|undefined
-    function render(entry:Entry,text:string){
-      entries[i]=entry
-      const {kit,callsign,author,sha256}=entry.card
-      const icon=node('div'),data=node('div')
-      icon.className='courtSilhouette';icon.innerHTML=diagramSvg(kit.jet)
-      const first=kit.pack?.match(/[MSLNDR]/)?' · 首选'+missiles[kit.missile].name:''
-      const a=node('b',jetName(kit.jet)+' · '+guns[kit.gun].name)
-      const b=node('span',describePack(kit.pack!)+first)
-      const c=node('small',author+'  /  '+sha256.slice(0,10))
-      c.title=callsign+' · '+sha256
-      data.append(a,b,c)
-      line.replaceChildren(icon,data,save)
-      save.onclick=()=>download('pilot-'+sha256.slice(0,10)+'.pilot.js',text)
-    }
-    async function select(){
-      const value=pick.value
-      const raw=isOpponent(value)?squad[value]:value==='file'?imported!:
-        await localEntry(value==='local0'?0:1,sources[value==='local0'?0:1],config())
-      render(await register(raw),raw)
-    }
-    async function choose(f?:File){
-      const stamp=revision,prev=pick.value
-      lock(true)
-      try{
-        if(!f)await select()
-        else{
-          const raw=await readText(f,131072),entry=await register(raw)
-          if(stamp!==revision)return
-          imported=raw
-          pick.querySelector('option[value="file"]')?.remove()
-          pick.add(new Option('文件 · '+entry.card.callsign,'file'))
-          pick.value='file'
-          render(entry,raw)
-        }
-        if(stamp===revision)notify(f?'已读取 '+side+'，核对后再开赛。':'')
-      }catch(e){
-        if(stamp!==revision)return
-        if(!f){
-          entries[i]=undefined
-          line.replaceChildren(node('span','请重新选择选手'))
-        }else pick.value=prev
-        notify('选手 '+side+' · '+errText(e),true)
-      }finally{if(stamp===revision)lock(false)}
-    }
-    pick.value=i?'post':'wick'
-    pick.onchange=()=>void choose()
-    upload.onclick=()=>input.click()
-    input.onchange=()=>{const f=input.files?.[0];input.value='';if(f)void choose(f)}
-    return {pick,select}
-  })
   function showRound(r:Sortie,index:number,aborts:number){
     const {score,failures,usage}=r.decision,p=r.fixture.players
     const row=node('div'),buttons=node('div'),body=node('div')
@@ -186,7 +84,7 @@ export function contestPanel(config:()=>Setup,sources:Pair<string>,open:(r:Sorti
     const head=node('div')
     head.className='courtScore'
     if(t.scored===2){
-      for(const i of sides)head.append(node('span',names[i]+'　'+players[i].card.callsign),
+      for(const i of sides)head.append(node('span',(i?'先红':'先蓝')+'　'+players[i].card.callsign),
         node('b',String(t.players[i].points)))
     }else head.append(node('span',t.pending?'尚有待重赛场次，本组暂不计分':'等待换座完成'))
     board.replaceChildren(head)
@@ -202,18 +100,18 @@ export function contestPanel(config:()=>Setup,sources:Pair<string>,open:(r:Sorti
   function retryControl(){
     const button=el<HTMLButtonElement>('courtAgain')
     button.hidden=!retry||!!running;button.disabled=!!running
-    button.onclick=()=>{if(retry)void start(retry)}
+    button.onclick=()=>{if(retry)void start(retry.legs[0].map,retry.players,retry)}
   }
-  async function start(pending?:NonNullable<typeof retry>){
-    if(running||!entries[0]||!entries[1])return
-    const players:Pair<Entry>=pending?.players??[entries[0],entries[1]]
+  async function start(map:Arena,players:Pair<Entry>,pending?:NonNullable<typeof retry>){
+    if(running)return
+    showAirspace(map)
     const rounds:Played[]=pending?.legs.slice()??[]
     const controller=running=new AbortController()
     lock(true);retryControl()
     const judge={...courtBuild(),runtime:navigator.userAgent.slice(0,250)||'Web'}
     const signal=controller.signal
     try{
-      const legs=pending?.legs??await schedule([map.value as Arena],1)
+      const legs=pending?.legs??await schedule([map],1)
       signal.throwIfAborted()
       if(!pending){retry=undefined;resultTitle='';board.replaceChildren();toggleInfo(true)}
       for(const [i,leg] of legs.entries()){
@@ -241,7 +139,6 @@ export function contestPanel(config:()=>Setup,sources:Pair<string>,open:(r:Sorti
     notify('试赛已取消，不计入积分。')
     lock(false);retryControl()
   }
-  go.onclick=()=>void start()
   stop.onclick=stopGame
   load.onclick=()=>file.click()
   async function inspect(text:()=>Promise<string>,options?:URLSearchParams){
@@ -285,26 +182,12 @@ export function contestPanel(config:()=>Setup,sources:Pair<string>,open:(r:Sorti
   demo.onclick=()=>void example()
   toggleInfo(true);retryControl()
   return {
-    async enter(clip?:URLSearchParams){
-      const stamp=++revision
-      viewing=true
-      if(initial){
-        initial=false
-        // The exhibition has its own recorded pilots and map. Keep the
-        // current contestants and their equipment independent of that film.
-        map.value=config().map
-      }
-      showAirspace(map.value as Arena)
-      lock(true)
-      try{
-        await Promise.all(configs.map(async (c,i)=>{
-          if(!c.pick.value.startsWith('local')&&entries[i])return
-          entries[i]=undefined
-          await c.select()
-        }))
-        if(clip&&stamp===revision)await example(clip)
-      }catch(e){if(stamp===revision)notify(errText(e),true)}
-      finally{if(stamp===revision)lock(false)}
+    start,
+    enter(map:Arena,clip?:URLSearchParams){
+      revision++;viewing=true
+      showAirspace(map)
+      lock(false)
+      if(clip)void example(clip)
     },
     leave(){if(viewing){viewing=false;revision++;stopGame()}},
     error(e:unknown){notify(errText(e),true)}

@@ -364,10 +364,15 @@ export function apron(){
           if(p.y< -19.){
             // The raised door shades the first slabs beyond the threshold.
             float overhang=smoothstep(26.,26.52,-p.y+p.x*.16);
-            vec3 slab=vec3(.63,.65,.655)*(.8+.135*stone+.13*clouds);
-            slab=mix(slab,vec3(.91,.58,.136),ochre*.8);
-            result=mix(slab*.73,slab*1.78,overhang);
-            result=mix(result,vec3(.85,.89,.9),smoothstep(49.,82.,-p.y)*.27);
+            float taxi=abs(length(vec2(abs(p.x)-16.,p.y+36.))-16.);
+            if(p.y< -52.||abs(p.x)>16.)taxi=abs(p.y+52.);
+            if(p.y> -36.)taxi=10.;
+            float paint=max(ochre*(1.-smoothstep(36.,37.,-p.y)),1.-smoothstep(.09,.11+fwidth(taxi)*.6,taxi));
+            vec3 slab=vec3(.46,.45,.424)*(.68+.22*stone+.19*clouds+.048*grain);
+            slab*=1.-.16*tracks-.34*smoothstep(7.95,8.1,abs(p.y+52.))*smoothstep(58.,65.,-p.y);
+            slab=mix(slab,vec3(.92,.55,.074),paint*.86);
+            result=mix(slab*vec3(.33,.4,.49),slab*1.54,overhang);
+            result=mix(result,vec3(.64,.65,.66),smoothstep(55.,82.,-p.y)*.23);
           }
           result*=mix(.6,1.,seam)*(1.-.23*exp(-.011*dot(p,p)));
           gl_FragColor=vec4(result,1.);

@@ -320,6 +320,15 @@ export class Sound{
   click(){
     this.emit('latch',0,0,1,.73)
   }
+  broadcastCue(phase:'intro'|'score'){
+    // Short, low register station ident through the existing events bus.
+    // Never opens an audio device, touches music gain or uses a voice alert.
+    if(!this.ctx||this.ctx.state!=='running'||!this.levels.events)return
+    this.emit('rush',2,phase==='intro'?-.3:.23,.9,.27)
+    this.tone(phase==='intro'?149:98,73,.11,.54)
+    this.tone(220,phase==='intro'?147:220,.048,.42,false,.14)
+    if(phase==='score')this.tone(330,330,.035,.73,false,-.21)
+  }
   finalImpact(s:Match){
     if(s.winner===null||s.winner===2||s.reason!=='战机被击毁')return
     const h=recentContact(s,s.winner,s.tick-1)

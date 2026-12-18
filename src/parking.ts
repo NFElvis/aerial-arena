@@ -9,6 +9,7 @@ import {Radiance} from './radiance.ts'
 import {exterior} from './outerShape.ts'
 import {fleet,type Airframe} from './fleet.ts'
 import {kitCapacity,type Kit} from './catalog.ts'
+import {airfield} from './airfield.ts'
 import {bayAngle,building,apron} from './bay.ts'
 import {orbitRadius,OrbitBudget,WakeBudget} from './hangarCamera.ts'
 import {ParkedCache} from './parkedCache.ts'
@@ -16,7 +17,7 @@ import type {ParkedParts} from './parkedParts.ts'
 import {HangarControls} from './hangarControls.ts'
 import {HangarSampling} from './hangarSampling.ts'
 
-declare const PARK_PARTS:string,AIRFIELD:string,HANGAR_OUTLINES:Record<Airframe,number[]>
+declare const PARK_PARTS:string,HANGAR_OUTLINES:Record<Airframe,number[]>
 
 // Offsets are local to the game's artwork. The underside and wing roots
 // differ on each mesh. The Blender objects share a ground-level origin.
@@ -270,26 +271,13 @@ export class Parking {
     const r=this.renderer=new T.WebGLRenderer({canvas:this.canvas,antialias:false,alpha:false})
     r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=.91
     r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;r.shadowMap.autoUpdate=false
-    const [glb,sky]=await Promise.all([
+    const [glb,field]=await Promise.all([
       new GLTFLoader().parseAsync(Uint8Array.from(atob(PARK_PARTS),c=>c.charCodeAt(0)).buffer,''),
-      new T.TextureLoader().loadAsync(AIRFIELD)
+      airfield()
     ])
     scene.background=new T.Color(0xd5e6f5)
     scene.fog=new T.Fog(0x8c9ea7,26,116)
-    sky.colorSpace=T.SRGBColorSpace
-    // Bend the panorama around the apron so even a low, oblique view
-    // through the open door never reaches the side of a flat picture.
-    sky.wrapS=T.MirroredRepeatWrapping
-    const screen=new T.PlaneGeometry(576,110.25,128,1)
-    const pos=screen.attributes.position,uv=screen.attributes.uv
-    for(let i=0;i<pos.count;i++){
-      const x=pos.getX(i),a=x/136+.79
-      uv.setX(i,.5+(x+33)/229)
-      pos.setXYZ(i,136*Math.sin(a),pos.getY(i),-136*Math.cos(a))
-    }
-    const horizon=new T.Mesh(screen,new T.MeshBasicMaterial({map:sky,toneMapped:false,fog:false}))
-    horizon.material.color.multiplyScalar(1.66)
-    horizon.position.y=27.28;scene.add(horizon)
+    field.rotation.y=bayAngle;scene.add(field)
     const lamp=(color:number,i:number,x:number,y:number,z:number)=>{
       const l=new T.DirectionalLight(color,i);l.position.set(x,y,z);scene.add(l);return l
     }
