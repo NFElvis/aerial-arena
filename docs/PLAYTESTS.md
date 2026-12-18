@@ -1,5 +1,18 @@
 # 苍穹竞技场 · 实测与验收清单
 
+## 0.34.0 维港与王牌战术
+
+以下链接默认静音，用独立浏览器档案测试，给玩家时移除 `silent=1`。[战术报告](reports/tactics-v340.md) · [维港图集和性能](reports/harbour-v340.md)
+
+1. [选择地图](http://127.0.0.1:4179/?silent=1&hangar=maps&map=city)确认第 4 项「维港」，检查预览、海图和确认后的空域名。在[会展附近](http://127.0.0.1:4179/?silent=1&tour=city&physics=realistic&jet=falcon&quality=2&clean=1&frame=740)按 H、T 转入驾驶。查看双岸轮廓、水面倒影、楼体遮挡、山坡与前方预警。回拖后车灯与水纹应按模拟时间恢复。
+2. 在[王牌挑战](http://127.0.0.1:4179/?silent=1&hangar=aces&pilot=shear)核对九个入口，常驻进度上限 8。旧成绩只出现在「上期」，鹞子仍保留独立成绩。确认维港后点「开始挑战」，暂停返回，地图和对手仍在。320 × 568 竖屏、844 × 390 横屏和桌面都要能看清名册、选中机型和主要按钮。
+3. [剪霞破招](http://127.0.0.1:4179/?silent=1&watch=aces&pilot=shear&drill=1)从第 720 步红方隼影暂停，播放原局默认半速。点击「破招起点」回到第 720 步，T 接管，实际速度恢复。暂停可回原局或从接手处重飞。按原起点接管红方，结算显示翻盘、平局或相差秒数，不增加挑战成绩。换座、拖动后接管不应冒出原起点比较。
+4. [孤针代表战](http://127.0.0.1:4179/?silent=1&watch=aces&pilot=needle&film=1)看最后两发千米重炮。[回声的复盘](http://127.0.0.1:4179/?silent=1&watch=aces&pilot=echo&film=1&report=1)核对「咬尾命中」和回看焦点。换座和分支后，检查反咬的前一段追击必须发生在接管后。用 `node --test tests/ace-regressions.test.mjs tests/ace-drills.test.mjs tests/pursuit.test.mjs` 复核招牌动作、实际战果和败方逃脱。
+5. [加时前一步](http://127.0.0.1:4179/?silent=1&watch=ruling&view=pair&frame=8999)按 →。初代礁钟 14% 对初代驰笺 4%，加时打满后为 14% 对 3%。按 T 仍留在原局，返回试赛后可查看命中与判罚。检查命令行写出的换座记录也能在浏览器复核。禁止通过删除校验或放宽碰撞误差让回放通过。
+6. [固定比例 1080p 首局](http://127.0.0.1:4179/?silent=1&watch=duel&seed=11&map=city&physics=realistic&jet=falcon&quality=2&bench=1&fixed=1)同时观察飞过楼群、开火与首轮受击。重新打开前记录画面尺寸、画质、实际显卡和载入耗时，分开统计最慢帧与平均帧率。
+
+下方旧版的示例链接会根据本机当前版本重算。核对历史数字时请使用对应提交。
+
 ## 0.33.0 导弹攻防、练习接管与比赛复核
 
 [攻防报告](reports/defense-v330.md) · [正面接管实机图](media/v330-defense.jpg) · [双箭头与双发](media/v330-rear.jpg) · [座舱提示](media/v330-cockpit.jpg)。本节是开发验收用的静音链接，交给玩家时移除 `silent=1`。
