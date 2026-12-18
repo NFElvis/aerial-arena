@@ -1,4 +1,25 @@
 import {HZ,skyDist,type Match,type Slot} from './core.ts'
+import {missiles} from './catalog.ts'
+
+// Prefer a scored hit on the player's aircraft. A doublet belongs to the
+// first departure. A takeover may never rewind into someone else's segment.
+export function defensePoint(frames:Match[],from:number,player:Slot|null){
+  for(let t=frames.length-1;t>from;t--){
+    const s=frames[t]
+    if(!s||s.court||s.free)continue
+    const c=s.contacts.find(x=>x.kind==='chaser'&&x.part&&x.card&&(player===null||x.owner!==player))
+    if(!c?.card)continue
+    const previous=frames[t-1]?.projectiles.find(p=>p.id===c.id)
+    if(!previous)continue
+    let launch=previous.born
+    if(c.beat===2){
+      while(launch>from&&frames[launch-1]?.p[c.owner].salvo)launch--
+    }
+    const at=Math.max(from,launch)
+    if(at>=t||!frames[at]||frames[at].winner!==null)continue
+    return {at,seat:(1-c.owner) as Slot,name:missiles[c.card].name,hit:t}
+  }
+}
 
 export type SceneMark={label:string,at:number,focus?:Slot}
 // Use the last of equally costly mistakes. Branch from a stored frame,

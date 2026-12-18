@@ -2,17 +2,23 @@
 
 原创的浏览器 3D 飞行对战游戏。可以用键鼠驾驶、试用标准手柄、观看电脑对决，也可以编写 JavaScript 飞行程序，在回放中接管战机。
 
-**0.32.5 · 裁判试赛** · 8 名王牌 · 5 架战机 · 6 张地图 · 3 档常规对手 · 单文件离线运行
+**0.33.0 · 导弹攻防** · 8 名王牌 · 1 名特邀挑战者 · 5 架战机 · 6 张地图 · 3 档常规对手 · 单文件离线运行
 
 [新电脑启动](#install) · [开发交接](HANDOFF.md) · [下一位开发者从这里开始](HANDOFF.md#可直接交给新电脑上的-gpt)
 
 下面的试玩链接需要先启动本机服务。普通回放按当前版本和开局编号重新演算。裁判记录按当场操作和原模拟版本复核。
 
-[开一组换座试赛](http://127.0.0.1:4179/?hangar=referee) · [熔火环礁最后 21 秒](http://127.0.0.1:4179/?watch=ruling&at=132&view=pair) · [比赛规则与 45 分钟选手包](docs/COMPETITION.md) · [裁判和诱饵实测](docs/reports/referee-v325.md)
+**本轮推荐**　[挑战特邀飞行员鹞子](http://127.0.0.1:4179/?hangar=aces&pilot=yaozi) · [霜脊峡湾近距战](http://127.0.0.1:4179/?watch=aces&pilot=yaozi&film=1) · [暮湾新城沿港试飞](http://127.0.0.1:4179/?tour=city&physics=realistic&jet=falcon&clean=1) · [终场画面与本版实测](docs/reports/closing-v330.md)
+
+**先飞一次防御。** 进入「开始对战 → 防御试飞」，或打开[青隼迎头](http://127.0.0.1:4179/?watch=compare&decoys=standard&approach=head&frame=1)。看准星外侧的弧线，先变向，弧线收紧变红再按 G 放诱饵。双箭头表示来弹在镜头后方。暂停后可在同一时刻比较五种操作。按 T 接管，或点「看追弹」从另一端重看。赛后有来弹命中时可选「防御重飞」。
+
+[开一组换座试赛](http://127.0.0.1:4179/?hangar=referee) · [云岬群岛加时](http://127.0.0.1:4179/?watch=ruling&at=132&view=pair) · [比赛规则与 45 分钟选手包](docs/COMPETITION.md) · [导弹攻防实测](docs/reports/defense-v330.md)
 
 在「AI 观战 → 裁判试赛」选择王牌、已保存的程序或导入 `.pilot.js`，按同一开局交换红蓝座次。常规时间 150 秒，机况差不超过 10 点且最后 30 秒双方均有武器命中造成损失，才会加时一次。点「核对判罚」查看依据，保存的 `.sortie.json` 可离线回看。另可用 [Windows 试赛入口](tools/试赛.cmd) 对一份提交进行五对手六图测试。
 
-[同一帧切换诱饵时机](http://127.0.0.1:4179/?watch=compare&decoys=standard&frame=75) · [叠羽的第二枚](http://127.0.0.1:4179/?watch=compare&decoys=twin&frame=101) · [碎云擦伤](http://127.0.0.1:4179/?watch=compare&decoys=nova&frame=80)
+[青隼同帧对照](http://127.0.0.1:4179/?watch=compare&decoys=standard&frame=126) · [叠羽两拍](http://127.0.0.1:4179/?watch=compare&decoys=twin&frame=82) · [碎云近炸对照](http://127.0.0.1:4179/?watch=compare&decoys=nova&frame=172) · [防御重飞战报](http://127.0.0.1:4179/?watch=duel&blue=hunter&red=ace&map=coast&jet=falcon&seed=1237&report=1)
+
+[赤砂峡谷 · 导弹命中后解体](http://127.0.0.1:4179/?watch=duel&ending=1&physics=realistic&map=canyon&seed=21) · [云岬群岛 · 动力舱带火下坠](http://127.0.0.1:4179/?watch=duel&ending=1&physics=realistic&map=coast&seed=5) · [外部挑战者鹞子与六图实测](docs/reports/branch-review-v330.md)
 
 **王牌挑战与真人练习**
 
@@ -20,11 +26,11 @@
 
 在主菜单点「王牌挑战」。想看高速穿插就找驰笺，想试试能不能抢赢第一圈就选烛尾。每个人都有专机、挂载、涂装、应对提示和一场可接管的代表战。按 Esc 可用自己的整备从头挑战正在观察的王牌，按 T 直接接管当前战机进行练习。名册统计本浏览器内从头打完的真人挑战。
 
-[孤针 · 1% 机况下的三发重炮](http://127.0.0.1:4179/?watch=aces&pilot=needle&film=1) · [并锋 · 受损逆翎反攻](http://127.0.0.1:4179/?watch=aces&pilot=forge&film=1) · [驰笺 · 借速度脱离后折返](http://127.0.0.1:4179/?watch=aces&pilot=post&film=1)
+[孤针 · 一公里外三发重炮](http://127.0.0.1:4179/?watch=aces&pilot=needle&film=1) · [并锋 · 双岚与机炮合击](http://127.0.0.1:4179/?watch=aces&pilot=forge&film=1) · [驰笺 · 借速度脱离后折返](http://127.0.0.1:4179/?watch=aces&pilot=post&film=1)
 
 切到「AI 对决」可以指定另一位王牌、夜枭或程序 A。名册还能导出完整的飞行程序。想在命令行看一次重炮对吊舱，用 `node tools/duel.mjs ace:needle ace:forge 2 --map=coast`，两位会在同一开局交换位置。
 
-[熔火环礁翻盘战报](http://127.0.0.1:4179/?watch=duel&report=1&map=caldera&jet=volt&red_jet=wisp&blue=hunter&red=hunter&seed=10) · [从最后七秒接管](http://127.0.0.1:4179/?watch=duel&map=caldera&jet=volt&red_jet=wisp&blue=hunter&red=hunter&seed=10&frame=4892&view=pair) · [逐电自由飞行](http://127.0.0.1:4179/?fly=free&map=coast&jet=volt&pack=MMSLFFBB) · [夜枭和游隼的跨机对决](http://127.0.0.1:4179/?watch=duel&map=fjord&jet=volt&red_jet=wisp&blue=ace&red=hunter&pack=MMSLFFBB&red_pack=PPMMSSSS&seed=42&view=pair&frame=720) · [0.32.1 测试](docs/reports/flight-v32-1.md)
+[斜向来袭 · 长空座舱](http://127.0.0.1:4179/?watch=compare&decoys=horizon&approach=cross&view=cockpit&frame=1) · [叠羽交叉来袭](http://127.0.0.1:4179/?watch=compare&decoys=twin&approach=cross&frame=60) · [逐电自由飞行](http://127.0.0.1:4179/?fly=free&map=coast&jet=volt&pack=MMSLFFBB) · [夜枭和游隼的跨机对决](http://127.0.0.1:4179/?watch=duel&map=fjord&jet=volt&red_jet=wisp&blue=ace&red=hunter&pack=MMSLFFBB&red_pack=PPMMSSSS&seed=42&view=pair&frame=720) · [0.32.1 测试](docs/reports/flight-v32-1.md)
 
 报告中的蓝色实线与红色虚线是两架飞机的真实机况。悬停看当时的比分，单击跳转，点关键时刻会从事发前三秒开始。观战按 Tab 换机，按 T 接管。想重飞蓝方逐电的翻盘，从战报里点「蓝方最大劣势」再按 T。接管后只统计自己参与的那一段，原局仍可回看。
 
@@ -159,7 +165,7 @@
 
 ### Windows 快速启动
 
-1. 用 GitHub Desktop 克隆[公开仓库](https://github.com/NFElvis/aerial-arena)，或在 PowerShell 执行下面的克隆命令。0.32.5 已汇入 `main` 主分支，直接克隆即可。已有项目先按 [HANDOFF.md](HANDOFF.md) 核对本机改动、分支和 `package.json` 的版本。
+1. 用 GitHub Desktop 克隆[公开仓库](https://github.com/NFElvis/aerial-arena)，或在 PowerShell 执行下面的克隆命令。克隆后先核对版本，未发布的本地修改不会随主分支下载。已有项目先按 [HANDOFF.md](HANDOFF.md) 核对本机改动、分支和 `package.json` 的版本。
 2. 进入 `aerial-arena`，双击本地的 [启动苍穹竞技场.cmd](启动苍穹竞技场.cmd)。全新克隆时脚本会联网安装依赖并打包，然后在默认浏览器打开[游戏大厅](http://127.0.0.1:4179/)。
 3. 看到大厅后，可点「自由飞行」或直接进入[隼影练习](http://127.0.0.1:4179/?fly=free&jet=falcon)。再次双击脚本会检查并复用已有服务。
 

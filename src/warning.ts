@@ -1,5 +1,14 @@
-import {missiles} from './catalog.ts'
+import {missiles,type Missile} from './catalog.ts'
+import {inbound} from './inbound.ts'
 import type {Match,Slot} from './core.ts'
+
+// Allow time to read the cue. A shorter afterimage needs a later signal.
+// The bar, sight and cockpit audio all use the same clock and current card.
+export function warningBand(seconds:number,id?:Missile){
+  const signal=id==='horizon'?.64:id==='twin'?.68:id==='swift'?.74:.82
+  const turn=id==='nova'?1.72:id==='horizon'?1.55:1.35
+  return seconds>turn?'far':seconds>signal?'turn':seconds>signal*.36?'break':'close'
+}
 
 // Presentation only. Reconstruct from the displayed frame so changing the
 // viewing seat or seeking backwards cannot carry a warning into another clip.
@@ -8,6 +17,9 @@ export function warning(s:Match,id:Slot):{stage:WarningStage,amount:number}{
   const other=s.p[1-id]
   if(s.free||s.winner!==null)return {stage:'clear',amount:0}
   if(other.flight&&!other.diverted){
+    const risk=inbound(s,id)
+    if(risk)return {stage:'incoming',amount:1-Math.min(1,risk.time/1.65)}
+    if(s.projectiles.some(p=>p.modern&&p.owner!==id&&p.passed))return {stage:'clear',amount:0}
     const near=other.nearest<0?0:1-Math.min(1,other.nearest/1400)
     return {stage:'incoming',amount:near}
   }

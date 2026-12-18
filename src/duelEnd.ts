@@ -37,7 +37,9 @@ export function endingPlan(last:Match,from:number,player:Slot|null,frames?:Match
   const lead=route?tick-route.start:Math.min(available,tail+Math.round(wide*HZ*.7))
   // Reserve a readable beat at the slowest speed before contact. Integrate
   // the speed ramp so the cut, the final frame and scrubbing all agree.
-  const slow=Math.min(6,lead),rate=wide?.04:.1,linger=wide?.4:0
+  const direct=mark?.kind==='chaser'&&!mark.splash
+  const rupture=direct&&fate==='breakup'
+  const slow=Math.min(6,lead),rate=wide?(direct?.115:.04):.1,linger=wide?(direct?.115:.4):0
   const ramp=(slow/HZ-linger*rate)/((.4+rate)*.5)
   const run=wide+(tail-slow)/(HZ*.4),pre=run+ramp+linger
   const verdict=winner===2?'平局':player===null?(winner===0?'蓝方获胜':'红方获胜'):
@@ -49,7 +51,7 @@ export function endingPlan(last:Match,from:number,player:Slot|null,frames?:Match
     last.reason==='空中相撞'&&winner===2?'空中相撞 · 双方出局':
     winner===2?'双方同时出局':strike?side+'被击毁  /  '+finalDamage(strike):side+' · '+last.reason
   const violent=!!fate&&breaks(fate)
-  const burst=pre+(p[subject].crashed?.045:violent?.135:.056)
+  const burst=pre+(p[subject].crashed?.045:rupture?.035:violent?.135:.056)
   const stop=screenTime(paths?.[subject].limit??Infinity)
   const lingerAfter=violent?2.04:clamp(stop+.39,1,2.46)
   const salute=!!frames&&!timed&&winner!==2&&!defending&&available>=42&&
@@ -66,7 +68,7 @@ export function endingPlan(last:Match,from:number,player:Slot|null,frames?:Match
   const survivor=winner===2?'':fleet[p[winner].jet].name+'  ·  剩余机况 '+p[winner].life+'%'
   const closing=(deficit>=20?'曾落后 '+deficit+' 点  /  ':'')+survivor
   return {timed,subject,winner,paths,route,near,defending,tail,pre,lead,wide,run,ramp,rate,burst,tick,verdict,
-    detail,duration,hero,closing,deficit,violent,
+    detail,duration,hero,closing,deficit,violent,rupture,
     ...framing(last,subject)}
 }
 export type Ending=ReturnType<typeof endingPlan>
@@ -95,6 +97,15 @@ export function advanceEnding(plan:Ending,t:number,delta:number){
   return next
 }
 
+// A sharp first movement opens up the fracture in the hit beat. Rejoin
+// the normal fall clock before the camera hands off to the survivor.
+export function debrisTime(t:number,rupture:boolean){
+  if(t<=0)return 0
+  if(!rupture||t>=.86)return motionTime(t)
+  const u=clamp((t-.18)/.68,0,1)
+  return motionTime(t)+.109*(1-Math.exp(-t/.10))*(1-u*u*(3-2*u))
+}
+
 export function endingShot(plan:Ending,frames:Match[],elapsed:number){
   const {tick,lead,pre,timed,heading,side,subject,run,ramp,rate,burst,wide,tilt,pair}=plan
   const age=elapsed-pre
@@ -117,5 +128,5 @@ export function endingShot(plan:Ending,frames:Match[],elapsed:number){
   const at=Math.ceil(renderTick)
   const image=renderTick===at?frames[at]:replayBetween(frames[at-1],frames[at],renderTick-at+1)
   return {image,renderTick,close,subject,establish:elapsed<wide,reveal:timed||after>=.34,
-    effect:timed||after<=0?0:motionTime(after)}
+    effect:timed?0:debrisTime(after,plan.rupture)}
 }

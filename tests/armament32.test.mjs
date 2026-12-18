@@ -9,7 +9,7 @@ import {parsePack,recipes,totalStores,secondBeat,grazePoints,pointsByCard,wingOr
 import {canBegin,beginGroup,focusLevel,readyIn,rampLength,rapidGap} from '../src/armament.ts'
 import {trailCamera,trailShot} from '../src/trailView.ts'
 import {analyseFlight} from '../src/debrief.ts'
-import {readFile} from 'node:fs/promises'
+import {comparison} from '../src/compare.ts'
 import {compile} from '../src/brain.ts'
 import {socket} from '../src/stage.ts'
 import {inventory} from '../src/conditionHud.ts'
@@ -153,17 +153,19 @@ test('自编程序读到的是副本，三种新选择都可提交，不修改�
   }
 })
 test('追弹从当前帧还原，拖动前后不改原局，独立区分两拍和擦伤',async()=>{
-  // Replay the last decisions of two 0.32.2 flights. New pilots are free
-  // to dodge those shots, but scrubbing must still use real collisions.
-  const clips=JSON.parse(await readFile(new URL('./fixtures/weapon-views-322.json',import.meta.url)))
-  assert.deepEqual(clips.map(c=>c.result),['both','graze'])
-  for(const {start,inputs,missile,result,end} of clips){
-    const s=clone(start),frames=[]
-    frames[s.tick]=clone(s)
-    for(const act of inputs)for(let j=0;j<6;j++){
-      step(s,act)
-      frames[s.tick]=clone(s)
+  // Use current collisions. Swap the two seats so the shooter is blue,
+  // just as in the original tracking-camera regression.
+  for(const [missile,result] of [['twin','both'],['nova','graze']]){
+    const clip=comparison(missile)
+    const s=clone(clip.turn[0])
+    s.p.reverse()
+    const frames=[clone(s)],start=frames[0]
+    while(s.tick<clip.turn.length-1){
+      const pull=missile==='nova'&&s.tick>=clip.turnAt&&s.tick<clip.turnAt+65
+      step(s,[{missile:s.tick===0},{up:pull?1:0,bodyAxes:pull}])
+      frames.push(clone(s))
     }
+    const end=missile==='twin'?153:168
     const mark=frames[end]
     assert.equal(mark.p[0].resultTick,end)
     assert.equal(mark.p[0].feedback,result)

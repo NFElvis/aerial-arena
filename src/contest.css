@@ -4,6 +4,7 @@
   linear-gradient(90deg,#04111ded 0%,#061521a8 45%,#0d1b295e 76%),
   linear-gradient(0deg,#020c17ef 0%,#0a151c49 58%,#051019ac)}
 #panel #referee{min-height:100%;height:auto}
+#referee .courtDraft{color:#ffbe8e;display:block;font-size:.92em;letter-spacing:.12em;margin-bottom:.7em}
 #panel #match .missionFoot{justify-content:flex-start}
 #panel #watchStart{margin-left:auto}
 #panel #courtEntry{color:#ffb683}

@@ -1,4 +1,4 @@
-import {crew,roster,isChallenger,assigned,type Challenger} from './challengers.ts'
+import {crew,roster,opponents,isOpponent,assigned,type Opponent} from './challengers.ts'
 import {badge,paintNumber,tailNumber} from './acePaint.ts'
 import {recordLine,type scorebook} from './aceMatch.ts'
 import {arenas,guns,kitName,type Setup} from './catalog.ts'
@@ -6,21 +6,25 @@ import {fleet,jetName} from './fleet.ts'
 import {describePack} from './payload.ts'
 import type {Parking} from './parking.ts'
 
-type Rival=Challenger|'ace'|'custom'
+type Rival=Opponent|'ace'|'custom'
 const get=(id:string)=>document.getElementById(id)!
 const text=(id:string,value:string)=>get(id).textContent=value
 const focus=(id:string)=>get(id).focus({preventScroll:true})
 
 export function aceBay(parking:Parking,book:ReturnType<typeof scorebook>,setup:()=>Setup,
-  launch:(id:Challenger,rival?:Rival,film?:boolean)=>void,sourceFor:(id:Challenger)=>string){
+  launch:(id:Opponent,rival?:Rival,film?:boolean)=>void,sourceFor:(id:Opponent)=>string){
   const root=get('aceBay'),list=get('aceList'),rival=get('aceRival') as HTMLSelectElement
-  let current:Challenger=roster[0],watch=false
-  const rows=roster.map(id=>{
+  let current:Opponent=opponents[0],watch=false
+  const rows=opponents.map(id=>{
     const entry=document.createElement('button'),p=crew[id]
     entry.type='button'
     entry.dataset.pilot=id
     entry.style.setProperty('--paint',p.paint[2])
     entry.innerHTML=badge(id)+'<strong>'+p.callsign+'</strong><span>'+fleet[p.jet].name+'</span><i></i>'
+    if(id==='yaozi'){
+      const guest=document.createElement('small')
+      guest.textContent='特邀';entry.querySelector('strong')!.append(guest)
+    }
     entry.onclick=()=>select(id,true)
     list.append(entry)
     return entry
@@ -33,7 +37,7 @@ export function aceBay(parking:Parking,book:ReturnType<typeof scorebook>,setup:(
     get('aceRivalPicker').hidden=!watch
     text('aceLaunch',watch?'开始观战':'开始挑战')
   }
-  function select(id:Challenger,move=false){
+  function select(id:Opponent,move=false){
     const other=rival.value,previous=current
     current=id
     const p=crew[id],map=setup().map
@@ -56,17 +60,18 @@ export function aceBay(parking:Parking,book:ReturnType<typeof scorebook>,setup:(
     text('aceStyle',p.move)
     text('aceHint',p.counter)
     text('aceScore',recordLine(book.score(id)))
+    text('aceScope',(id==='yaozi'?'特邀战绩':'我的战绩')+(book.volatile()?' · 仅本页':' · 本机'))
     text('aceArea',arenas[map].name)
     text('acePlayerName',fleet[setup().blue.jet].name+' · '+guns[setup().blue.gun].name)
     get('acePlayer').title='整备我的战机 · '+kitName(setup().blue)
     get('aceFilm').title=arenas[p.showcase.map].name+' · '+p.callsign+' 对 '+crew[p.showcase.rival].callsign+'　'+p.showcase.hint
-    rival.replaceChildren(...roster.filter(k=>k!==id).map(k=>new Option(crew[k].callsign+' · '+fleet[crew[k].jet].name,k)),
+    rival.replaceChildren(...opponents.filter(k=>k!==id).map(k=>new Option(crew[k].callsign+' · '+fleet[crew[k].jet].name,k)),
       new Option('夜枭 · 隼影','ace'),new Option('程序 A · '+fleet[setup().blue.jet].name,'custom'))
     rival.value=other && other!==id ? other : other===id && previous!==id ? previous : p.showcase.rival
     parking.show(assigned(id),paintNumber(id))
   }
   function open(id?:string){
-    if(isChallenger(id)&&current!==id){
+    if(isOpponent(id)&&current!==id){
       current=id
       rival.replaceChildren()
     }
@@ -75,12 +80,11 @@ export function aceBay(parking:Parking,book:ReturnType<typeof scorebook>,setup:(
     get('lobby').classList.add('challenging')
     const total=roster.filter(k=>book.score(k).wins).length
     text('aceProgress','已战胜 '+total+' / '+roster.length)
-    text('aceScope',book.volatile()?'我的战绩 · 仅本页':'我的战绩 · 本机')
     rows.forEach((el,i)=>{
-      const s=book.score(roster[i])
+      const s=book.score(opponents[i])
       const mark=el.querySelector('i')!
       mark.textContent=s.wins?'✓':''
-      el.setAttribute('aria-label',crew[roster[i]].callsign+' · '+fleet[crew[roster[i]].jet].name+(s.wins?' · 已战胜':''))
+      el.setAttribute('aria-label',(opponents[i]==='yaozi'?'特邀 · ':'')+crew[opponents[i]].callsign+' · '+fleet[crew[opponents[i]].jet].name+(s.wins?' · 已战胜':''))
     })
     mode(watch)
     select(current,true)
@@ -95,7 +99,7 @@ export function aceBay(parking:Parking,book:ReturnType<typeof scorebook>,setup:(
       focus('acesBtn')
     }
   }
-  const next=(delta:number)=>select(roster[(roster.indexOf(current)+delta+roster.length)%roster.length],true)
+  const next=(delta:number)=>select(opponents[(opponents.indexOf(current)+delta+opponents.length)%opponents.length],true)
   function key(e:KeyboardEvent){
     if(root.hidden||e.metaKey||e.altKey||e.ctrlKey)return false
     const code=e.code,el=document.activeElement
@@ -116,7 +120,7 @@ export function aceBay(parking:Parking,book:ReturnType<typeof scorebook>,setup:(
   get('aceWatch').onclick=()=>mode(true)
   get('aceLaunch').onclick=()=>{
     const id=rival.value
-    launch(current,watch?(isChallenger(id)||id==='custom'?id:'ace'):undefined)
+    launch(current,watch?(isOpponent(id)||id==='custom'?id:'ace'):undefined)
   }
   get('aceFile').onclick=()=>{
     const a=document.createElement('a')

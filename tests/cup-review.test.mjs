@@ -113,19 +113,34 @@ test('天柱峰林两组斜向交叉在机翼拉平前就错层，保留地形�
     [130,'volt','stream','MMSSSSNF','swift','wisp','heavy','RRMSLLNB','comet'],
     [131,'volt','laser','MMSLFFBB','standard','orca','stream','MMSSSSNF','swift']
   ]
+  // The new missile timing changes the route long before these crossings.
+  // Exercise the exact closing velocities and attitudes from the old near
+  // misses as well as replaying both seeds in full under the new rules.
+  const entries=[
+    [[869.435,1864.213,-97.662,-34.864,10.827,164.959,.084,.086,2.937],
+     [684.529,1875.439,1.132,133.042,.432,69.535,-.968,.088,-2.148]],
+    [[-1684.768,1499.775,811.531,-55.647,-3.932,-111.465,1.069,.015,.580],
+     [-1843.656,1512.801,883.230,55.644,-13.195,-165.577,-1.082,-.064,-.341]]]
   for(const [seed,jet,gun,pack,missile,red_jet,red_gun,red_pack,red_missile] of events){
     const setup=g.matchSetup(new URLSearchParams({map:'pillars',jet,gun,pack,missile,red_jet,red_gun,red_pack,red_missile}))
+    const close=g.create(false,seed,setup)
+    for(const [i,[x,y,z,vx,vy,vz,bank,pitch,yaw]] of entries[seed-130].entries()){
+      const p=close.p[i]
+      Object.assign(p,{x,y,z,bank,pitch,yaw,speed:Math.hypot(vx,vy,vz)})
+      trimStart(p)
+      Object.assign(p,{vx,vy,vz,leg:'pass'})
+    }
+    assert.ok(g.skyDist(...close.p)>91)
+    const response=[0,1].map(i=>g.bot(g.sense(close,i),'hunter'))
+    assert.deepEqual(response.map(a=>a.leg),['split','split'])
+    assert.equal(response[0].legSide,-response[1].legSide)
     const s=g.create(false,seed,setup)
-    let actions,early=false
+    let actions
     while(s.winner===null){
-      if(s.tick%g.BRAIN===0){
-        actions=[0,1].map(i=>g.bot(g.sense(s,i),'hunter'))
-        if(g.skyDist(...s.p)>91&&actions.some(a=>a.leg==='split'))early=true
-      }
+      if(s.tick%g.BRAIN===0)actions=[0,1].map(i=>g.bot(g.sense(s,i),'hunter'))
       g.step(s,actions)
       assert.ok(!s.collision&&!s.p.some(p=>p.crashed))
     }
-    assert.ok(early)
   }
 })
 

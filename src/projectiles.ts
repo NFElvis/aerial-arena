@@ -9,6 +9,7 @@ import type {Component} from './damage.ts'
 import {isSpecial,pointsByCard,grazePoints,activeCount} from './payload.ts'
 import {ground,obstacle} from './terrain.ts'
 import {socket,podMount} from './stage.ts'
+import {blend,runPace,runs} from './inbound.ts'
 import type {Match,Plane,Slot} from './core.ts'
 
 type Point={x:number,y:number,z:number}
@@ -16,6 +17,8 @@ type Part='body'|'wing'|'tail'
 export type Piece=Point & {
   id:number,owner:Slot,gun?:Gun,card?:Missile,beat?:number,kind:'bolt'|'chaser',lane:number,born:number,
   dx:number,dy:number,dz:number,remaining:number,pace:number,power:number,order?:number,lured:boolean,closest:number,steered:boolean
+  modern?:boolean,passed?:boolean
+  echo?:Readonly<Point & {tick:number,vx:number,vy:number,vz:number}>
 }
 export type Contact=Point & {
   id:number,owner:Slot,gun?:Gun,card?:Missile,beat?:number,kind:Piece['kind'],surface:Part|'ground'|'water'|'building',
@@ -178,6 +181,10 @@ export function spawnPiece(s:Match,owner:Slot,lane:number,beat=1,gun=s.p[owner].
   }
   if(!bolt){
     piece.card=a.missile
+    if(a.pack&&a.realistic&&isSpecial(a.missile)){
+      piece.modern=true
+      piece.remaining=runs[a.missile].ticks
+    }
     piece.beat=beat
     const card=missiles[a.missile]
     piece.power=a.pack&&isSpecial(a.missile)?pointsByCard[a.missile]:card.damage/card.cost
@@ -192,6 +199,39 @@ export function spawnPiece(s:Match,owner:Slot,lane:number,beat=1,gun=s.p[owner].
     a.nearest=a.nearest<0?d:Math.min(a.nearest,d)
   }
   s.projectiles.push(piece)
+}
+
+// The flare stays on the old flight path. It cannot follow later turns.
+// Its anchor is immutable, including in a replay fork.
+function pursuit(s:Match,p:Piece,from:Vector3,dir:Vector3){
+  if(!p.card||!isSpecial(p.card))throw Error('无效的追踪弹种')
+  const b=s.p[1-p.owner],spec=runs[p.card],age=s.tick-p.born
+  if(!p.passed){
+    if(!p.lured&&b.flareAge<decoySpan){
+      p.echo=Object.freeze({tick:s.tick,x:b.x,y:b.y,z:b.z,vx:b.vx,vy:b.vy,vz:b.vz})
+      p.lured=true
+    }
+    const goal=point(b)
+    let grip=1
+    const f=p.echo
+    if(f){
+      const k=s.tick-f.tick
+      const fade=blend((k-spec.hold+7)/15)
+      const drift=k/60*(.76-.49*blend(k/36))
+      const ghost=new V(f.x+f.vx*drift,f.y+f.vy*drift-.4*blend(k/24),f.z+f.vz*drift)
+      if(ghost.sub(from).dot(dir)>0)goal.lerp(ghost.add(from),1-fade)
+      grip=.05+.95*fade
+      if(fade>=1)delete p.echo
+    }
+    const next=goal.sub(from).normalize()
+    const ease=blend((age-8)/12)
+    const bonus=!p.lured?dash[p.card]*(1-blend((age-29)/31)):0
+    const arc=spec.turn*ease*grip*(1+.6*bonus-(p.card==='horizon'?.26:.43)*blend((age-55)/40))
+    const turn=new V().crossVectors(dir,next)
+    if(turn.lengthSq()>1e-12)dir.applyAxisAngle(turn.normalize(),Math.min(dir.angleTo(next),arc))
+    p.dx=dir.x;p.dy=dir.y;p.dz=dir.z
+  }
+  return from.clone().addScaledVector(dir,runPace(p,age))
 }
 
 function nextPoint(s:Match,item:Piece,from:Vector3){
@@ -210,6 +250,7 @@ function nextPoint(s:Match,item:Piece,from:Vector3){
   // Used for the end-of-round description only. Steering and changing
   // direction do not cancel or skip a collision.
   if(Math.abs(b.lift)+Math.abs(b.rudder)+(b.manual?0:Math.abs(b.turn))>.001)item.steered=true
+  if(item.modern)return pursuit(s,item,from,dir)
   const ease=arcade?ramp((age-16)/10):Math.min(1,Math.max(0,(age-16)/20))
   if(ease>0&&(id!=='relay'||a.channel>0)){
     const next=point(b).sub(from).normalize()
@@ -261,6 +302,11 @@ export function advancePieces(s:Match,before:Pose[]){
     const bolt=item.kind==='bolt',id=item.card??a.missile
     const from=point(item),to=nextPoint(s,item,from)
     const distance=to.distanceTo(point(b))
+    if(item.modern&&!item.passed&&distance>item.closest+2&&
+       (item.closest<90||s.tick-item.born>8&&to.clone().sub(from).dot(point(b).sub(to))<0)){
+      item.passed=true
+      item.remaining=Math.min(item.remaining,12)
+    }
     item.closest=Math.min(item.closest,distance)
     const hull=!s.free&&distance<32+from.distanceTo(to)?
       sweepHull(from,to,before[j],current[j],b.jet,bolt?.1:.33):undefined
@@ -299,7 +345,7 @@ export function advancePieces(s:Match,before:Pose[]){
       s.projectiles[kept++]=item
       if(!bolt){
         a.flight=Math.max(a.flight,item.remaining)
-        a.nearest=a.nearest<0?distance:Math.min(distance,a.nearest)
+        if(!item.passed)a.nearest=a.nearest<0?distance:Math.min(distance,a.nearest)
       }
       continue
     }

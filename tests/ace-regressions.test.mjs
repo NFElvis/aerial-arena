@@ -26,7 +26,7 @@ for(const [title,map,seed,blue,red,until] of cases)test('王牌回归 · '+title
   const jets=[blue,red]
   const pilots=await Promise.all(jets.map(id=>compile(assemble(id,body))))
   const s=create(false,seed,{physics:'realistic',map,blue:assigned(blue),red:assigned(red)})
-  let commands,firstSeen=Infinity,firstLoss=Infinity
+  let commands,firstSeen=Infinity,firstLoss=Infinity,firstEngagement=Infinity
   try{
     while(s.winner===null&&s.tick<HZ*until){
       if(s.tick%BRAIN===0){
@@ -38,13 +38,16 @@ for(const [title,map,seed,blue,red,until] of cases)test('王牌回归 · '+title
       }
       step(s,commands)
       assert.equal(s.collision,undefined,'接触发生在 '+s.tick)
+      if(s.projectiles.length)firstEngagement=Math.min(firstEngagement,s.tick)
       if(s.p[0].life+s.p[1].life<200)firstLoss=Math.min(firstLoss,s.tick)
     }
   }finally{for(const p of pilots)p.dispose()}
   assert.ok(!s.p.some(p=>p.crashed),'地形撞击发生在 '+s.tick)
   if(seed===163396){
     assert.ok(firstSeen>0&&firstSeen<22*HZ)
-    assert.ok(firstLoss<38*HZ)
+    // A missed opening no longer counts as failing to return to combat.
+    assert.ok(firstEngagement<38*HZ)
+    assert.ok(firstLoss<45*HZ)
     assert.ok(s.p.every(p=>p.y<4100))
   }
 })
@@ -88,8 +91,8 @@ for(const id of roster)test('代表战片段 · '+crew[id].signature,async()=>{
     post:()=>extended,
     bell:()=>first('comet').length,
     shear:()=>reverse&&first('twin').some(h=>h.beat===2),
-    needle:()=>atOpening?.[0]===1 && atOpening[1]===42 && first('heavy').filter(h=>h.d>1000).length>=3,
-    echo:()=>first('twin').some(h=>h.beat===2)&&hits.some(h=>h.group==='nova'&&h.splash),
+    needle:()=>atOpening?.[0]===42 && atOpening[1]===42 && first('heavy').filter(h=>h.d>1000).length===3 && s.winner===0,
+    echo:()=>first('twin').some(h=>h.beat===1)&&hits.some(h=>h.group==='nova'&&h.splash&&hits.some(c=>c.group==='laser'&&c.age===h.age)),
     forge:()=>first('pod').length&&first('classic').length
   }
   assert.ok(check[id](),'复查代表战和起播时刻 '+id+' / '+seed)

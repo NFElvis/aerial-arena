@@ -128,7 +128,9 @@ test('过热强制冷却不可被换弹或开关联动绕开，雷鸣抢射重�
 test('长时间追丢后雨燕仍留下一段响应时间，未命中才可补射，碎云的近炸不足以取代正中',()=>{
   const s=game('classic','SSS'),a=s.p[0]
   beginGroup(s,0)
-  while(a.flight&&s.tick<180)run(s,1)
+  const duration=a.flight
+  while(a.flight&&s.tick<duration)run(s,1)
+  assert.equal(a.flight,0)
   assert.equal(a.followUp,true)
   assert.equal(readyIn(a),36)
   run(s,35)
