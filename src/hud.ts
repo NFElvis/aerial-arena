@@ -19,7 +19,7 @@ import {callout,edgeMarkerY,markerArea,type Point} from './flightLabels.ts'
 import {compassStrip,attitude,flightTape,flightSight,flightPathMark,steering} from './flightInstruments.ts'
 import {seatLayout,combinerFlight,combinerReadout,combinerNose} from './combinerHud.ts'
 import {ahead,clamp,orientation,position,relative,inZone,toDeg,HZ,LIMIT,CEILING,type Match,type Slot} from './core.ts'
-import {inSight,lastContact} from './sight.ts'
+import {inSight,lastContact,sightRange} from './sight.ts'
 import {cockpitIndicators,type CockpitIndicators} from './cockpitAlerts.ts'
 import {type View,views} from './view.ts'
 import {drawMap} from './mapHud.ts'
@@ -376,7 +376,8 @@ export class Hud {
     }
     if(cue)drawLead(g,cue,small)
     if(layers.alerts&&masked&&!alarm){
-      const status=a.clouded?'云中视距不足':last?'失去视野':'未发现对手'
+      const terrain=last&&(watch||replay)&&Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)<sightRange-200
+      const status=a.clouded?'云中视距不足':terrain?'地形遮挡':last?'失去视野':'未发现对手'
       const y=top+(small?18:23)
       const age=last?'  ·  '+last.age.toFixed(1)+' 秒':''
       text(status+age,mid,y,small?12:14,'#ffd9a4')

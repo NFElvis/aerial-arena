@@ -1,6 +1,7 @@
 import {detonation} from './detonation.ts'
 import {contactPoint,placeRound} from './contactArt.ts'
 import {EndInk} from './endInk.ts'
+import {paintKillFire} from './killFire.ts'
 import {damagedSpiral,endContact,paintEndContact,paintEndWake,type EndExposure} from './endGlow.ts'
 import * as T from 'three'
 import {guns,missiles,type Missile} from './catalog.ts'
@@ -380,7 +381,8 @@ export class Effects {
     const px=.5*height*camera.projectionMatrix.elements[5]
     const top=camera instanceof T.OrthographicCamera
     this.vapour.visible=!top&&!end
-    const subject=portrait&&!top?endContact(s,portrait)[0]:undefined
+    const losses=portrait&&!top?endContact(s,portrait):undefined
+    const subject=losses?.[0]
     let ink=subject?(this.ink??=new EndInk(this.scene,camera)).start(camera,px,height):undefined
     if(this.vapour.visible)this.vapour.draw(s,history,camera,subject?.hit.id,
       portrait?1-T.MathUtils.smoothstep(portrait.age,.004,.059):1)
@@ -539,7 +541,7 @@ export class Effects {
         // Keep native component response for every contact except the
         // one fatal receipt. In particular do not overpaint simultaneous
         // hits, warning sparkles or a different jet's exhaust.
-        if(!k&&subject&&portrait&&ink&&subject.hit===hit){
+        if(!k&&!hit.splash&&subject&&portrait&&ink&&subject.hit===hit){
           paintEndContact(subject.p,hit,portrait,ink,end)
           continue
         }
@@ -611,10 +613,16 @@ export class Effects {
       const past=(k:number)=>(history[s.tick-k]??s).p[id]
       const q=orientation(a)
       const path=paths?.[id]
-      const painted=subject?.id===id
-      if(painted&&path&&ink&&portrait)
-        paintEndWake(path,end,s.seed*7+id*577,portrait.quiet,ink,damagedSpiral(path,subject.hit),portrait.age,
-          portrait.stain,portrait.seam?.track===path?portrait.seam.sources:undefined)
+      const loss=losses?.find(entry=>entry.id===id)
+      const painted=!!loss
+      if(loss&&ink&&portrait){
+        const track=loss.p,ex=loss===subject?portrait:{...portrait,stain:track.side}
+        const rear=damagedSpiral(track,loss.hit)
+        if(track.kind==='breakup'||track.kind==='burn'||rear&&track.sever===undefined)
+          paintEndWake(track,end,s.seed*7+id*577,portrait.quiet,ink,rear,portrait.age,
+            ex.stain,portrait.seam?.track===track?portrait.seam.sources:undefined)
+        paintKillFire(track,loss.hit,ex,end,ink)
+      }
       if(a.flash&&a.life>0&&!end){
         const c=new T.Color(guns[a.gun].tint)
         for(const lane of a.gun==='pod'?[-1,-2]:[-1]){

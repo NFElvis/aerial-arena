@@ -1,8 +1,10 @@
 import {arenas,arenaIds,type Arena} from './catalog.ts'
+import {approaches} from './approaches.ts'
+import {type entryProfile,profileStrip} from './entryProfile.ts'
 import {climateBands} from './weather.ts'
 import {EDGE,CEILING} from './core.ts'
 
-declare const CARD_PHOTOS:Record<Arena,{photo:string,chart:string}>
+declare const CARD_PHOTOS:Record<Arena,{photo:string,chart:string,profiles:ReturnType<typeof entryProfile>[]}>
 const artwork=CARD_PHOTOS
 export const airspacePhoto=(id:Arena)=>artwork[id].photo
 const el=(id:string)=>document.getElementById(id)!
@@ -27,6 +29,27 @@ export function showAirspace(id:Arena){
 
 export function arenaPicker(confirm:(id:Arena)=>void){
   let picked:Arena=arenaIds[0]
+  let preview=0
+  // An illustrated briefing only. No route or end is passed to the match.
+  function previewCourse(index:number){
+    const lanes=approaches[picked],n=lanes.length
+    preview=(index+n)%n
+    const [x,z,u,w,h]=lanes[preview]
+    const a=Math.atan2(w-z,u-x)*180/Math.PI
+    const arrow=(x:number,z:number,angle:number)=>
+      '<path transform="translate('+x+' '+z+') rotate('+angle+')" d="M-487 -405 L540 0 L-487 405 L-288 0 Z"/>'
+    const path='<line x1="'+x+'" y1="'+z+'" x2="'+u+'" y2="'+w+'"/>'
+    el('zonePrint').innerHTML='<svg viewBox="'+[-EDGE,-EDGE,2*EDGE,2*EDGE].join(' ')+'" aria-hidden="true">'+
+      path+arrow(x,z,a)+arrow(u,w,a+180)+'</svg>'
+    el('courseNumber').textContent='航线预览　'+(preview+1)+' / '+n
+    el('courseLevel').textContent='约 '+h+' m　·　开局随机'
+    const profile=artwork[picked].profiles[preview]
+    el('courseProfile').innerHTML=profileStrip(profile)
+    el('profileSight').textContent=profile.blocked?'地形遮挡':'视线畅通'
+    el('profileSight').classList.toggle('blocked',profile.blocked)
+  }
+  el('prevCourse').onclick=()=>previewCourse(preview-1)
+  el('nextCourse').onclick=()=>previewCourse(preview+1)
   const list=el('mapChoices')
   const cards=arenaIds.map((id,i)=>{
     const spec=arenas[id],card=document.createElement('button')
@@ -54,7 +77,9 @@ export function arenaPicker(confirm:(id:Arena)=>void){
     el('mapNote').textContent=arenas[id].note
     const ordinal=(i:number)=>String(i).padStart(2,'0')
     el('mapCount').textContent=ordinal(arenaIds.indexOf(id)+1)+'  /  '+ordinal(arenaIds.length)
-    el('mapInfo').textContent=arenas[id].tag+'　 /　起飞 '+arenas[id].alt+' m　 /　云底 '+climateBands[id].base+' m'
+    const lanes=approaches[id],heights=lanes.map(r=>r[4])
+    el('mapInfo').textContent=lanes.length+' 组航线　/　入场 '+(Math.min(...heights)-31)+'–'+(Math.max(...heights)+31)+' m　/　云底 '+climateBands[id].base+' m'
+    previewCourse(0)
     el('zonePrint').style.backgroundImage='url("'+artwork[id].chart+'")'
     el('zonePrint').title='空域半径 '+EDGE/1000+' 公里 · 高度上限 '+CEILING+' 米'
   }

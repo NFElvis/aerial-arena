@@ -1,28 +1,40 @@
 # 苍穹竞技场 · 开发交接
 
-**2026-12-18 · 0.34.0 维港与王牌战术**　[仓库](https://github.com/NFElvis/aerial-arena) · [标准启动](README.md#install) · [玩法](docs/PLAYING.md) · [战术实测](docs/reports/tactics-v340.md) · [维港实机与地形来源](docs/reports/harbour-v340.md) · [裁判与选手包](docs/COMPETITION.md)
+**2026-12-18 · 0.35.0 地形交战、击毁镜头与锦标赛转播**　[仓库](https://github.com/NFElvis/aerial-arena) · [启动](README.md#install) · [评测记录](docs/reports/terrain-v350.md) · [玩家说明](docs/PLAYING.md) · [比赛规则](docs/COMPETITION.md)
+
+## 新电脑先看这里
+
+**从 `main` 接手。** 先检查本机分支、未提交修改、远端更新和待审 PR。[第 20 号提案](https://github.com/NFElvis/aerial-arena/pull/20)起于 0.34.0，已在 0.35.0 地形交战（`a981ba5`）与终场演出（`a2725c2`）上复核。程序赛和回放兼容性看规则指纹，当前以 `8a290f2f42ef` 开头。旧版录制的 0.34.0 赛事请用对应版本打开。
+
+[本轮验收](docs/PLAYTESTS.md#0350-锦标赛与导播合入复查)涵盖 862 项自动测试、静音实机四人循环赛、双局转播与普通接管。先跑 `npm.cmd run check`、`npm.cmd test`、`npm.cmd run build`。页面无自动刷新，涉及存档的测试换独立浏览器档案或端口。新旧电脑上的 `dist/`、个人歌单与本机赛事不随 Git 迁移。
+
+1. **先看一次真的遮挡。** 在[维港战报](http://127.0.0.1:4179/?silent=1&watch=duel&map=city&seed=597&blue=hunter&red=ace&report=1)点「地形遮挡」，预期回到第 807 步。第 927 步起蓝方有 75 步没有目视，锁定进度归零。另在[峡湾](http://127.0.0.1:4179/?silent=1&watch=duel&map=fjord&seed=585&blue=hunter&red=ace&frame=459&view=pair)核对红方视角。验收链接静音，发给玩家的试玩或回放移除 `silent=1`。
+2. **核对入场和地图。** [切换航线预览](http://127.0.0.1:4179/?silent=1&hangar=maps&map=canyon)只改示意图。正式开局在每图四组航线中随机抽一组，双方等高同速，地理两端与蓝红随机对应。普通对局和程序赛用同一几何。裁判同组交换选手，场内各席的位置和随机源保留。用 `tools/seat-review.mjs` 区分地形差异和处理顺序，用 `tools/theatre-review.mjs` 分开测镜像、鹞子、内战和换机。
+3. **核对机体与驾驶。** [机库五机对比](http://127.0.0.1:4179/?silent=1&hangar=chart)上表由 `docs/reports/flight-v350.json` 生成，导出图片使用相同数据。下方保持基础参数。气动表 C1、八名常驻王牌与地图一同评测。修改机体后重做千米实测、九段代表战及九段破招。特邀鹞子只更新参赛声明，保留原程序、武器和战绩。常驻进度使用 `aa1.ace350.*`，旧成绩仅供对照。
+4. **程序赛按版本复核。** 规则 `arena-1v1-r3`，引擎 `0.35.0`。新观察量 `terrainFan` 只用自身与地形，未见目标时不提供其坐标。判胜、计算额度不变。第 8999 步的[加时判例](http://127.0.0.1:4179/?silent=1&watch=ruling&frame=8999&view=pair)按 → 后初代礁钟 25%，初代驰笺 24%。旧比赛配原版本。独立参赛者只领取 `npm.cmd run pilot-kit` 生成的三个文件。主仓库、现役源码、未公开开局、私人曲库、浏览器记录和原始比赛文件留在主办侧。
+5. **看真实转播和击毁回看。** [维港反超前一步](http://127.0.0.1:4179/?silent=1&watch=cast&frame=1007)按 → 后才有反超字幕。局后关键回放按 K 应拍到当前镜头。转播的尾声从接触开始，使用普通终场的爆燃、断件与掠过时序，不能改变回放滑块上的比赛时间。
 
 ## 赛事解说 · 第一阶段
 
 在 [维港表演赛](http://127.0.0.1:4179/?watch=cast) 底栏选择「解说」。[使用说明](docs/TOURNAMENT.md#赛事解说) · [选句与排期](src/commentary.ts) · [本机语音和设置](src/announcer.ts) · [专项测试](tests/commentary.test.mjs)。字幕默认开。播音只在当前页面主动启用，只用本机中文音色。测试使用独立档案和静音环境，浏览器的系统语音独立于网页混音，测试发声调用务必使用模拟接口。系统音色的自然度与实际响度需单独听评。
 
-选句内容仅用当前及过去的真实记录，精编和原速各按实际播放时长排期。收尾判词在战报时才放出。手动倍率、暂停、隐藏界面、换局和退出导播都要核对停止播报。比赛模拟、裁判及选手包保持 0.34.0。
+选句内容仅用当前及过去的真实记录，精编和原速各按实际播放时长排期。收尾判词在战报时才放出。手动倍率、暂停、隐藏界面、换局和退出导播都要核对停止播报。当前规则为 `arena-1v1-r3`，参赛引擎为 `0.35.0`。
 
 ## 暂停菜单换曲
 
-暂停后点击「战斗音乐」，与大厅共用 [战斗曲库](src/librarySettings.ts) 和原播放器，离开子菜单归还控件并停止试听。大厅播放位置单独保留。[玩法](docs/PLAYING.md#飞行中换音乐) · [音乐测试](tests/library.test.mjs)。个人歌单仍限本机。当前版本包含机库、AI 观战大厅、锦标赛、导播精编与暂停换曲，沿用 0.34.0 模拟版本。
+暂停后点击「战斗音乐」，与大厅共用 [战斗曲库](src/librarySettings.ts) 和原播放器，离开子菜单归还控件并停止试听。大厅播放位置单独保留。[玩法](docs/PLAYING.md#飞行中换音乐) · [音乐测试](tests/library.test.mjs)。个人歌单仍限本机。正式赛与普通对局的音乐控件共用同一个播放器。
 
 ## 赛事节目 · 精编与全程
 
-[双局精编](http://127.0.0.1:4179/?watch=cast)和[原速对照](http://127.0.0.1:4179/?watch=cast&pace=full)使用同一份裁判记录，保持模拟与计分版本 0.34.0。[airEdit.ts](src/airEdit.ts)按模拟步骤分配播放时间，手动倍率与全程原速优先。长空白段复用俯视相机和真实历史航迹。[airCamera.ts](src/airCamera.ts)处理长焦、对向拍摄和胜方特写。[airGraphics.ts](src/airGraphics.ts)绘制航迹和机况曲线。最后的回看在原始终局后另走展示时钟，保存收藏时一并记住节目模式和回看位置。颁奖依据全届成绩，切勿用末局胜者代替总冠军。不要向参赛程序提供比赛未来信息。
+[双局精编](http://127.0.0.1:4179/?watch=cast)和[原速对照](http://127.0.0.1:4179/?watch=cast&pace=full)使用同一份 0.35.0 裁判记录。[airEdit.ts](src/airEdit.ts)按模拟步骤分配播放时间，手动倍率与全程原速优先。长空白段复用俯视相机和真实历史航迹。[airCamera.ts](src/airCamera.ts)处理长焦、对向拍摄和胜方特写。[airGraphics.ts](src/airGraphics.ts)绘制航迹和机况曲线。最后的回看在原始终局后另走展示时钟，保存收藏时一并记住节目模式和回看位置。颁奖依据全届成绩，切勿用末局胜者代替总冠军。不要向参赛程序提供比赛未来信息。
 
 ## 智能导播 · 锦标赛转播
 
-[表演赛](http://127.0.0.1:4179/?watch=cast) · [控件与续播](docs/TOURNAMENT.md#看一场智能转播)。沿用 0.34.0 模拟和裁判版本。[转播计划](src/broadcast.ts)只读实际回放，生成镜头区间、慢放与事件字幕。[选镜界面](src/broadcastDesk.ts)显示开场、机况、战术和局间战报。[连播](src/cupCast.ts)跟随当局座次重排已得积分，完成该局后展示结果。转场只解压下一局，不重新执行参赛者。击坠近景沿用终场系统，接触前必须使用时间轴上的实际画面。
+[表演赛](http://127.0.0.1:4179/?watch=cast) · [控件与续播](docs/TOURNAMENT.md#看一场智能转播)。[转播计划](src/broadcast.ts)只读实际回放，生成镜头区间、慢放与事件字幕。[选镜界面](src/broadcastDesk.ts)显示开场、机况、战术和局间战报。[连播](src/cupCast.ts)跟随当局座次重排已得积分，完成该局后展示结果。转场只解压下一局，不重新执行参赛者。击坠近景沿用终场系统，接触前必须使用时间轴上的实际画面。
 
 [表演赛生成器](tools/court-example.mjs)在构建时复飞两份当前参赛程序并校验动作。修改飞行、选手或导弹后复查[导播测试](tests/broadcast.test.mjs)与镜头样片。后台用独立档案和 `?silent=1&watch=cast`，玩家链接移除静音参数。直接链接不更改存档。普通完整对局回放支持导播开关，分享链接可加 `director=1`。导播目前不包含自动录屏。
 
-## 锦标赛 · 0.34.0 模拟版本上的新增模式
+## 锦标赛
 
 入口为「AI 观战 → [锦标赛](http://127.0.0.1:4179/?hangar=cup)」。[玩法与赛制](docs/TOURNAMENT.md) · [验收](docs/PLAYTESTS.md)。赛事沿用现行模拟、裁判和 `.sortie.json`，没有改程序接口。开赛时冻结名单、装备和地图。循环赛双局都完成才计分。淘汰赛同分追加一组，仍同分依次按违规、净机况和预抽签位。三档普通 AI 继续只参加自由观战。
 
@@ -31,13 +43,22 @@
 
 ## 机库与 AI 观战界面更新
 
-保留 0.34.0 模拟和计分版本。[AI 观战](http://127.0.0.1:4179/?hangar=match)负责全部自由配对。「裁判试赛」复用同一套名单，比赛记录和判例在「赛果与规则」。三档普通 AI 只飞自由观战，八位王牌、鹞子、编辑器程序和导入文件两种模式都可选。文件只保留到刷新。程序正文仅在启动后交给隔离运行环境。观战临时整备与真人机库分开，地图共用。王牌挑战保留真人对局、代表战与破招，不再提供另一套配对入口。
+[AI 观战](http://127.0.0.1:4179/?hangar=match)负责全部自由配对。「裁判试赛」复用同一套名单，比赛记录和判例在「赛果与规则」。三档普通 AI 只飞自由观战，八位王牌、鹞子、编辑器程序和导入文件两种模式都可选。文件只保留到刷新。程序正文仅在启动后交给隔离运行环境。观战临时整备与真人机库分开，地图共用。王牌挑战保留真人对局、代表战与破招，不再提供另一套配对入口。
 
 入口逻辑见 [watchLobby.ts](src/watchLobby.ts) 和 [watchRoster.ts](src/watchRoster.ts)。[机场外景](src/airfield.ts)由机库坐标下的静态几何体构成，天空与飞行共用素材，构建不再内嵌旧机场全景。参见[实测清单](docs/PLAYTESTS.md)。
 
-## 新电脑先看这里
+### 本轮结果与下一轮优先级
 
-**当前交接基线为 0.34.0，起点是 0.33.0 的 `11a344c`。** 先保护本地修改，再检查 GitHub 主分支、合并请求和问题。以实际拉到的代码为准。游戏没有把个人曲库、挑战记录或试赛原件写进仓库。终端和网页的裁判需使用同一模拟版本。旧比赛请保留对应引擎、选手和原始操作文件。
+- **终场演出。** 在 0.35.0 规则上补了[击落回看与拍照](docs/PLAYING.md#回看最后一击)，[验收清单](docs/PLAYTESTS.md#0350-终场镜头复查)有典型局和实机图。命中时序由 `src/duelEnd.ts` 控制，`src/aftermath.ts` 单独采样失控和断件，镜头由 `src/finishStory.ts`、`src/endPortrait.ts` 与 `src/finaleCamera.ts` 取景。火光由 `src/killFire.ts` 与 `src/endInk.ts` 绘制。外观和音效只读原局，不能给比赛新增伤害事件。普通导播、手动观察、减弱晃动与倒放分别验收。
+
+- **先试群岛 935。** 在[来弹时接管](http://127.0.0.1:4179/?silent=1&watch=aces&pilot=yaozi&rival=bell&seed=935&map=coast&frame=630&view=pair)，用同一对手对照[峰林 935](http://127.0.0.1:4179/?silent=1&watch=aces&pilot=yaozi&rival=bell&seed=935&map=pillars&frame=960&view=pair)。旧版群岛只改鹞子放诱饵的时机，128 局仍只有 18 胜。只改迎头侧切有 83 到 85 胜。特邀鹞子保留原操纵。看[试飞记录](docs/reports/terrain-v350.md)再决定是否要邀请其他程序参加换座赛。
+- **拆开看颜色和地形。** 常驻联赛 2,688 局，蓝 1,352 胜、红 1,334 胜、平 2 局。96 组调换处理次序逐步一致。环礁与峰林各换了一条航线。群岛第二条等入口在同程序对飞时仍有偏向。正式赛继续同一开局换座，勿凭单局或总数判定公平。
+- **改版后的代价。** 六图常驻联赛开场 12 秒后处于中央高空的时间占比从 54.7% 降到 31%。0 场机体接触、7 场撞地、20 场到时。独立开局的 768 场鹞子对局仍有 16 场接触、8 场撞地、69 场到时。优先复查外部程序不主动让行时的交会，观察孤针在峰林与苍鲸在通用挂载下的弱点，保留地形偷袭、高速折返与真人反打空间。
+- **实际验收。** Node.js 24.22.2，类型检查、822 项测试、单文件构建、1,280 组鼠标改向、12 局裁判换座、60 局鹞子资格赛及记录复核通过。浏览器检查航线预览与地形侧视、五机对比与图片导出、遮挡后收起敌机标记、破招与回放接管、R3 换座及记录导入。跨环境复核有微小数值校准。普通模式名册内置程序现在使用正式比赛的计算量限额，普通自编入口的耗时限制不变。未做真人平衡与低配置帧率评估。
+
+### 0.34.0 历史基线
+
+以下入口、开局和数字按旧引擎复现。0.34.0 从 0.33.0 的 `11a344c` 开始。[维港实机与地形来源](docs/reports/harbour-v340.md) · [战术实测](docs/reports/tactics-v340.md)
 
 - **先飞维港。** [沿港观光](http://127.0.0.1:4179/?silent=1&tour=city&physics=realistic&jet=falcon&clean=1)看九龙、港岛和水面倒影，再开[真人入口](http://127.0.0.1:4179/?silent=1&fly=free&map=city&physics=realistic&jet=falcon)检查塔楼近距遮挡。新图替换第 4 张暮湾新城，保留 `city` 编号。它以小 D 的 Z4 原型为基础，地标下方开放空间按实体处理。保留[地形出处、授权说明和重建命令](docs/reports/harbour-v340.md)。常规构建不要求下载源压缩包。
 - **试一局破招。** [剪霞对孤针](http://127.0.0.1:4179/?silent=1&watch=aces&pilot=shear&drill=1)应停在维港第 720 步。红方隼影对蓝方逆翎。先点播放再回到「破招起点」，按 T 接管，核对原局回看、重飞、结算对比及返回名册。九位都能练。真人完整挑战才计分。常驻八人新成绩用 `aa1.ace340.*`，名片的上期成绩和特邀鹞子继续读 `aa1.ace324.*`，不迁移或清空。测试只用临时浏览器档案和模拟数据。
@@ -134,7 +155,7 @@ npm.cmd run build
 npm.cmd start
 ```
 
-1. 确认 Node.js 为 24 系列。浏览器标签标题应显示 0.34.0。终端出现 `AERIAL ARENA http://127.0.0.1:4179/` 后，保持它运行。打开[静音大厅](http://127.0.0.1:4179/?silent=1)并核对版本。玩家想直接试玩，可在 Windows 首次克隆后双击 [启动苍穹竞技场.cmd](启动苍穹竞技场.cmd)。
+1. 确认 Node.js 为 24 系列。浏览器标签标题应显示 0.35.0。终端出现 `AERIAL ARENA http://127.0.0.1:4179/` 后，保持它运行。打开[静音大厅](http://127.0.0.1:4179/?silent=1)并核对版本。玩家想直接试玩，可在 Windows 首次克隆后双击 [启动苍穹竞技场.cmd](启动苍穹竞技场.cmd)。
 2. 服务提供 `dist/index.html`。修改源码后在另一终端运行 `npm.cmd run build` 并刷新。双击启动器遇到已有构建会复用它，根目录的 `index.html` 只是模板。遇到连接被拒绝或 4179 已被占用，请看 [README 排错表](README.md#验证与排错)。
 3. 从[隼影自由飞行](http://127.0.0.1:4179/?silent=1&fly=free&jet=falcon)测微调、水平横拉、反打和斜下拖动。再打开[左翼失效](http://127.0.0.1:4179/?silent=1&tour=coast&route=leftWing&physics=realistic&frame=325)，检查局部烟迹并按 T 接管。在[双机观战](http://127.0.0.1:4179/?silent=1&watch=duel&physics=realistic&map=pillars&jet=falcon&red_jet=volt)里按 2 切换全局、Tab 换机、T 接管。
 4. 无需打开浏览器就能复查输入和程序对战。第一条应报告 `total: 1280`，第二条应完成两局并交换位置。修改飞行、控制或镜头后还要在真实浏览器复查。
@@ -154,9 +175,9 @@ $trial | Select-Object dir, scored, pending, players
 node tools/referee.mjs "--verify=$($trial.dir)"
 ```
 
-这个公开编号只作验收。独立参赛需要另外的未公开开局。陪练服务按需在另一个终端运行，`node tools/pilot-kit/arena.cjs --check` 应显示 `0.34.0 arena-1v1-r2 gull wick post`。仅游玩或看录像无需启动陪练。
+这个公开编号只作验收。独立参赛需要另外的未公开开局。陪练服务按需在另一个终端运行，`node tools/pilot-kit/arena.cjs --check` 应显示 `0.35.0 arena-1v1-r3 gull wick post`。仅游玩或看录像无需启动陪练。
 
-以下链接供开发者在本机后台静音验收，发给玩家时移除 `silent=1`。开局链接会按当前代码重算。长期保存比赛时应另存输入和版本，单靠开局编号无法保证跨版本复现。
+下表保留早期版本的开发者检查点，当前数据先看[本版验收](docs/PLAYTESTS.md)。发给玩家时移除 `silent=1`。开局链接会按当前代码重算。长期保存比赛时应另存输入和版本，单靠开局编号无法保证跨版本复现。
 
 先看[开发用加时判例](http://127.0.0.1:4179/?silent=1&watch=ruling&frame=8999&view=pair)。按 →，初代礁钟 14% 对初代驰笺 4%，时间应进入加时。点击「返回试赛」，核对判罚，另选两位王牌试赛。普通对战不加时。
 
@@ -181,12 +202,12 @@ node tools/referee.mjs "--verify=$($trial.dir)"
 | 游戏目标 | 浏览器里直接飞、看两名程序飞行员对战、回放中按 T 接管。新手能上手，高手能靠练习拉开差距。先做好单场 1 对 1 |
 | 样机 | A-01 隼影作为参照，五机均有独立性能档案，已在统一的驾驶基础上区分速度、转向与滚转时机 |
 | 正常入口 | 自由飞行、开始对战、王牌挑战、AI 观战、战机整备、选择地图。程序 A/B 在「AI 观战 → 编写程序」。双机观战或回放才用 2 看全局 |
-| 最新实测 | [0.34.0 战术和比赛复核](docs/reports/tactics-v340.md) · [维港与首局性能](docs/reports/harbour-v340.md) · [导弹攻防](docs/reports/defense-v330.md) · [验收和复跑](docs/PLAYTESTS.md) |
+| 最新实测 | [0.35.0 地形与机型](docs/reports/terrain-v350.md) · [0.34.0 战术和比赛复核](docs/reports/tactics-v340.md) · [维港与首局性能](docs/reports/harbour-v340.md) · [导弹攻防](docs/reports/defense-v330.md) · [验收和复跑](docs/PLAYTESTS.md) |
 | 仍待验证 | 真人连续观看终场的节奏、穿云和近地镜头遮挡、实体手柄与前台持续锁鼠。重点复查满油门反打、低空辅助和真人接管 |
-| 比赛判定 | R2 裁判赛和陪练支持选择性加时。普通对局仍按原有时限结算。裁判原局只读，普通观战和王牌代表战可按 T 接管 |
+| 比赛判定 | R3 裁判赛和陪练支持选择性加时。普通对局仍按原有时限结算。裁判原局只读，普通观战和王牌代表战可按 T 接管 |
 | 尚未实装 | 联机、云存档、限时编程自动封盘、对局进行中的整翼脱落与后续飞行模拟。0.29.0 已能在终场显示单翼折断 |
 
-**五机和空域**　六张地图水平半径均为 8,200 米，高度上限 4,400 米。维港沿水道相向进入，起飞基准高度为 590 米。三名内置飞行员按规则决策。让行与改线意图分别保存在各自的快照里，接管时清除。自编程序可用 `pointer` 指向，详见 [BOT.md](BOT.md)。
+**五机和空域**　六张地图水平半径均为 8,200 米，高度上限 4,400 米。维港对战在海拔 244 到 381 米之间入场，自由试飞从原先的 590 米起飞。三名内置飞行员按规则决策。让行与改线意图分别保存在各自的快照里，接管时清除。自编程序可用 `pointer` 指向，详见 [BOT.md](BOT.md)。
 
 **整备和存储**　五机共用八格，主武器单选。初始配置保存在 `pack`，当前库存保存在 `stock`。重试读取 `setupOf`，接管复制当时快照。新版用浏览器的 `aa1.setup31` 保存机型、挂载和地图，不迁移旧整备。只给与旧默认示例相同的栏位展示新示例，用户修改过的源码保留。参见 [0.31.0 评测](docs/reports/flight-v31.md)。
 
@@ -209,7 +230,7 @@ node tools/referee.mjs "--verify=$($trial.dir)"
 
 ## 下一轮先看什么
 
-**先看真实挑战有没有可读的克制关系。** 建议从烛尾、驰笺、剪霞、特邀鹞子各挑一种节奏，比较真人第一次遇到与练习后重试。先核对玩家能否看懂对手的起手、何时主动放弃炮线、何时重新取得后位，再决定是否调整机体或弹药。飞萤近距优势、逐电对长距离重炮的弱点、普通对手面对持续满油门时的交会间距仍值得复查。不要直接按内战胜率给机体加减伤害。见[实测](docs/reports/tactics-v340.md)和[规划](docs/PLAN.md)。
+**先看真实挑战有没有可读的克制关系。** 建议从烛尾、驰笺、剪霞、特邀鹞子各挑一种节奏，比较真人第一次遇到与练习后重试。先核对玩家能否看懂对手的起手、何时主动放弃炮线、何时重新取得后位，再决定是否调整机体或弹药。飞萤近距优势、逐电对长距离重炮的弱点、普通对手面对持续满油门时的交会间距仍值得复查。不要直接按内战胜率给机体加减伤害。见[实测](docs/reports/terrain-v350.md)和[规划](docs/PLAN.md)。
 
 **并行关注**
 
@@ -249,6 +270,7 @@ node tools/referee.mjs "--verify=$($trial.dir)"
 
 | 任务 | 先读的文件 | 建议验证 |
 | --- | --- | --- |
+| 入场、弯道地形与战报 | `src/approaches.ts`、`terrainFan.ts`、`terrainBreak.ts`、`arenaPicker.ts`、`contest.ts` | `tests/approaches.test.mjs`、`tests/terrain-break.test.mjs`，检查换座和丢失视野 |
 | 维港地形、街区与遮挡 | `src/victoria/`、`terrain.ts`、`realismCity.ts`、`harbourFront.ts`、`world.ts` | `tests/harbour.test.mjs`、`tests/sight.test.mjs`、`tests/realismSettlement.test.mjs` |
 | 破招练习与追击复盘 | `src/aceReplay.ts`、`aceMatch.ts`、`pursuit.ts`、`chapters.ts`、`debrief.ts`、`main.ts` | `tests/ace-drills.test.mjs`、`tests/pursuit.test.mjs`、`tests/challengers.test.mjs` |
 | 首局绘制与加时判例 | `src/view.ts`、`atmosphere.ts`、`effects.ts`、`tools/court-example.mjs`、`src/aero.ts` | `tests/combat-warmup.test.mjs`、`tests/court-example.test.mjs`、`tests/body.test.mjs`，加上真实浏览器回放 |
@@ -285,7 +307,7 @@ node tools/referee.mjs "--verify=$($trial.dir)"
 
 ## 可直接交给新电脑上的 GPT
 
-> 请接手原创网页 3D 空战游戏[苍穹竞技场](https://github.com/NFElvis/aerial-arena)。交接版本 0.34.0。保护本地未提交修改，核对 GitHub 主分支、待审分支和问题。先读 AGENTS.md、HANDOFF.md、README.md、BOT.md、docs/PLAN.md、docs/DECISIONS.md、docs/COMPETITION.md、docs/PLAYTESTS.md，以及 docs/reports/tactics-v340.md 和 docs/reports/harbour-v340.md。恢复开发环境，完成检查、自动测试、构建和比赛复核，启动 4179。后台测试静音，发给我的试玩和回放保留正常声音。个人精选曲库、浏览器记录与比赛原件留在本机。独立参赛者只能获得三文件选手包。先验证维港低空、王牌破招和原局回看，再根据实测与我讨论下一步。
+> 请接手原创网页 3D 空战游戏[苍穹竞技场](https://github.com/NFElvis/aerial-arena)。交接版本 0.35.0。保护本地未提交修改，核对 GitHub 主分支、待审分支和问题。先读 AGENTS.md、HANDOFF.md、README.md、BOT.md、docs/PLAN.md、docs/DECISIONS.md、docs/COMPETITION.md、docs/PLAYTESTS.md，以及 docs/reports/terrain-v350.md 和 docs/reports/harbour-v340.md。恢复开发环境，完成检查、自动测试、构建和比赛复核，启动 4179。后台测试静音，发给我的试玩和回放保留正常声音。个人精选曲库、浏览器记录与比赛原件留在本机。独立参赛者只能获得三文件选手包。先验证地形遮挡战报、五机实测、王牌破招和原局回看，再根据实测与我讨论下一步。
 
 ## 历史资料
 

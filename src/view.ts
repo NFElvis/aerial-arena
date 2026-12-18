@@ -22,6 +22,8 @@ import {TargetView} from './targetView.ts'
 import {chase,escort,pairView,clearBoom,glanceFrom,sightReturning,type ViewAngles} from './chase.ts'
 import {fitReturningCue,steeringCue,type SkyCursor} from './steering.ts'
 import {Effects} from './effects.ts'
+import {endContact} from './endGlow.ts'
+import {fireLight} from './killFire.ts'
 import {ground} from './terrain.ts'
 import {Atmosphere} from './atmosphere.ts'
 import {Weather} from './weather.ts'
@@ -66,8 +68,14 @@ export class View{
   private contextGeneration=0
   private primed=-1
   get paintGeneration(){return this.contextGeneration}
-  warmPortrait(){
+  warmPortrait(plan?:Ending){
     this.fx.warmPortrait(this.renderer,this.camera,this.air.worldTarget,this.contextGeneration)
+    if(plan?.paths)for(const id of [0,1] as const){
+      const track=plan.paths[id],jet=this.jets[id]
+      if(!jet||jet.model!==track.origin.jet)continue
+      if(track.kind==='breakup'||track.kind==='wing'||track.sever!==undefined)
+        this.wreckFor(jet).prepare(track)
+    }
   }
   // Submit the effects that are invisible at spawn while the opening screen
   // is still up. Both the colour target and the display have distinct shader
@@ -111,6 +119,16 @@ export class View{
   }
   jets:Jet[]=[]
   private wrecks=new Map<Jet,Wreckage>()
+  private wreckFor(jet:Jet){
+    let parts=this.wrecks.get(jet)
+    if(!parts){
+      parts=new Wreckage(jet)
+      parts.visible=false
+      this.wrecks.set(jet,parts)
+      this.scene.add(parts)
+    }
+    return parts
+  }
   liveries?:[number,number]
   private models=new Map<string,Jet>()
   glow=haloMap()
@@ -193,6 +211,10 @@ export class View{
     const recorded=s
     let artwork=portrait
     const end=close?outro:s.winner!==null&&s.p.some(u=>!u.life)?outro:0
+    const lamp=this.light.uniforms.fireSource.value
+    const loss=portrait&&endContact(recorded,portrait)[0]
+    if(loss&&portrait)fireLight(lamp,loss.p,loss.hit,portrait,end)
+    else lamp.set(0,0,0,0)
     const paths=end>0?film?.paths??aftermath(s):undefined
     if(paths)s=screenMatch(s,paths,end)
     const a=s.p[id],t=renderTick/HZ+end
@@ -209,7 +231,10 @@ export class View{
       this.targetView.reset()
     }
     const seat=!s.free&&!end&&(!!live||mode===0||mode===3||mode===6)
-    this.rivalVisible=!seat||inSight(a,s.p[1-id])
+    // External cameras may see over a ridge. The target box and the
+    // little radar always describe what the selected pilot can see.
+    this.rivalVisible=s.free||!!end||inSight(a,s.p[1-id])
+    const drawRival=!seat||this.rivalVisible
     const tracking=held&&this.rivalVisible||this.targetView.active
     // On reacquisition no part of a ribbon may retrace a hidden flight.
     const rivalSince=!seat?0:this.rivalVisible?s.sight?.since??s.tick:Infinity
@@ -316,7 +341,7 @@ export class View{
       const jet=this.jets[j]
       // Cloud cover attenuates geometry in the atmospheric pass. Only
       // remove the UI tag, never pop the aircraft off like a terrain mask.
-      const visible=j===id||this.rivalVisible||unit.clouded
+      const visible=j===id||drawRival||unit.clouded
       const local=j===id?airAtFocus:this.weather.sample(unit),sky=this.weather.uniforms
       this.mistColor.copy(sky.cloudTop.value).lerp(sky.cloudShade.value,.13+.53*local.shade)
       const lookBack=inside&&j===id&&Math.abs(freeLook[0])>.31
@@ -330,16 +355,12 @@ export class View{
         overlay=overlay||cloud.visible
         jet.update(unit,t,local.humidity,this.mistColor,showMist?1-blend:0,s.strikes?.[j?0:1]?.sites)
         const path=paths?.[j]
-        if(unit.life<=0&&path&&(breaks(path.kind)&&end>=splitAt||path.kind==='wing'&&end>=wingRelease)){
-          // Only the first actual breakup allocates a section index. Both
-          // seats and all five models retain independent materials on rewind.
-          let parts=this.wrecks.get(jet)
-          if(!parts){
-            parts=new Wreckage(jet)
-            this.wrecks.set(jet,parts)
-            this.scene.add(parts)
-          }
-          if(path.kind==='wing')parts.peel(unit,path,end)
+        const peel=path?.kind==='wing'?wingRelease:path?.sever
+        if(unit.life<=0&&path&&(breaks(path.kind)&&end>=splitAt||peel!==undefined&&peel<path.limit&&end>=peel)){
+          // Direct seeks can arrive here without a lead-in to prepare
+          // the cut. Materials are independent for both seats on rewind.
+          const parts=this.wreckFor(jet)
+          if(peel!==undefined)parts.peel(unit,path,end,!!portrait&&!portrait.quiet)
           else{
             const sculpt=!!portrait&&!portrait.quiet&&path.kind==='breakup'
             parts.pose(unit,end,sculpt)
@@ -355,7 +376,7 @@ export class View{
       if(this.map)jet.position.y+=this.map.lift
       for(let i=0;i<2;i++){
         const wake=this.wakes[j*2+i],sign=i===0?1:-1
-        wake.visible=this.condensation&&jet.visible&&!end&&!this.map&&(j===id||this.rivalVisible)
+        wake.visible=this.condensation&&jet.visible&&!end&&!this.map&&(j===id||drawRival)
         if(wake.visible)wake.trace(history,s,j,sign,cam,this.weather,renderTick,j===id?0:rivalSince)
       }
     }

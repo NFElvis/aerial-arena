@@ -13,7 +13,7 @@ export class Program{
     script??=URL.createObjectURL(new Blob([WORKER_CODE],{type:'text/javascript'}))
     this.worker=new Worker(script)
   }
-  request(data:{source?:string,view?:Observation,history?:Observation[]}):Promise<Action>{
+  request(data:{source?:string,builtIn?:boolean,view?:Observation,history?:Observation[]}):Promise<Action>{
     return new Promise((resolve,reject)=>{
       const timer=window.setTimeout(()=>{this.worker.terminate();reject(Error('计算超时，请检查循环和内存使用'))},data.source?8000:1200)
       const finish=()=>{clearTimeout(timer);this.reject=undefined}

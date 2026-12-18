@@ -385,6 +385,7 @@ export class Jet extends T.Group {
   get skinPanels():readonly {readonly full:T.BufferGeometry,readonly mesh:T.Mesh}[]{
     return [...this.panels,{mesh:this.controls,full:this.controls.geometry}]
   }
+  get mountedStores(){return {rows:[this.stores,this.reserves,this.collars],pods:this.pods}}
   fromSeat(active:boolean){
     if(this.partial===active)return
     this.partial=active

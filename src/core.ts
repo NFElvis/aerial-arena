@@ -13,6 +13,8 @@ import {racks} from './stage.ts'
 import {advancePieces,capturePose,type Contact,type Piece,type Loss} from './projectiles.ts'
 import {aboveSkyline,ground,obstacle,obstructionAhead,skyline,visibleAcrossHarbour} from './terrain.ts'
 import {fleet,rollTicks,response,type Airframe} from './fleet.ts'
+import {playStart} from './approaches.ts'
+import {terrainFan} from './terrainFan.ts'
 import {MIN_SPEED,climbRatio,hardPull,liftLoss,loadScale,pathPitch,settleNose,turnDrag,turningPower} from './flight.ts'
 import {nearPair,separate,type Collision} from './separation.ts'
 import {roof} from './regions.ts'
@@ -79,6 +81,13 @@ export function create(free=false,seed=0,config:Selection={}):Match {
   const variation=seed===0?0:Math.sin(seed*37.12)
   const blue=spawn(0,alt,free?(map==='pillars'?2900:1370):3370,0,map,left)
   const red=spawn(-265+variation*670,alt+120+variation*185,-3520+variation*310,Math.PI+.115*variation,map,right)
+  // Match the tournament geometry in all live board matches. Free flight and
+  // single-store training scenes keep their explicitly authored approach.
+  if(!free&&physics==='realistic'&&left.pack&&right.pack){
+    const pair=playStart(map,seed)
+    Object.assign(blue,pair[0])
+    Object.assign(red,pair[1])
+  }
   if(physics==='realistic'){trimStart(blue);trimStart(red)}
   const mix=.5+.5*Math.sin((1+seed)*137.19)
   blue.style=mix;red.style=1-mix
@@ -130,7 +139,7 @@ export function sense(s:Match,i:Slot) {
     incomingType:threat?.piece.card??null,
     incomingRange:b.nearest<0?null:b.nearest,evasion:0,inRange:rival.visible&&inZone(a,b),self:{...a},...rival,target:rel,
     clearance:a.y-ground(a.x,a.z,a.map),edge:EDGE-Math.hypot(a.x,a.z),obstacleAhead:obstructionAhead(a),
-    terrainAhead,terrainLanes}
+    terrainAhead,terrainLanes,terrainFan:terrainFan(a)}
 }
 export type Observation=ReturnType<typeof sense>
 export type VisibleObservation=Extract<Observation,{visible:true}>
@@ -553,11 +562,11 @@ export function openView(a:Plane,b:Plane){
   if(a.clouded||b.clouded)return false
   if(a.map==='city')return visibleAcrossHarbour(a,b)
   const low=a.map==='pillars'||Math.min(a.y,b.y)<310
-  const n=low?Math.max(15,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/15)):15
+  const n=Math.max(15,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/(low?15:32)))
   const cells=skyline(a.map)
   for(let j=1;j<n;j++){
     const f=j/n,x=a.x+(b.x-a.x)*f,z=a.z+(b.z-a.z)*f,y=a.y+(b.y-a.y)*f
-    if(cells&&aboveSkyline(cells,x,y,z))continue
+    if(aboveSkyline(cells,x,y,z))continue
     if(ground(x,z,a.map)>y||(low&&obstacle(x,y,z,a.map)))return false
   }
   return true

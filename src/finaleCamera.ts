@@ -4,6 +4,8 @@ import {fleet} from './fleet.ts'
 import {ground,obstacle} from './terrain.ts'
 import {roof} from './regions.ts'
 import {lastContact} from './aftermath.ts'
+import {fins,tails,wings} from './planform.ts'
+import {exterior} from './outerShape.ts'
 
 // Lift only as far as required by the tallest intervening slope. Sampling
 // the whole boom keeps the subject visible across the lip of a ridge.
@@ -67,10 +69,33 @@ export function framing(last:Match,subject:Slot){
       if(score>best){best=score;heading=az;side=sign;tilt=slope}
     }
   }
-  return {at,side,heading,tilt,pair}
+  return {at,side,heading,tilt,pair,airburst:!!mark?.splash}
 }
 
 export type CloseUp=ReturnType<typeof framing>&{pan:number,after:number,falling?:boolean}
+
+// Protect the actual photographed outline, especially a vertical nose
+// against the top strip. Grow the field of view without moving the boom
+// through a ridge. The far side of the review bar needs extra clearance.
+export function fitSilhouette(cam:PerspectiveCamera,a:Plane){
+  const jet=a.jet,shape=exterior[jet]
+  const inverse=cam.quaternion.clone().invert()
+  const centre=position(a).sub(cam.position).applyQuaternion(inverse)
+  const rotation=inverse.multiply(orientation(a)),p=new V()
+  let slope=Math.tan(cam.fov*Math.PI/360)
+  function include(x:number,y:number,z:number){
+    p.set(x,y,z).applyQuaternion(rotation).add(centre)
+    if(p.z>=-1)return
+    slope=Math.max(slope,Math.abs(p.x)/(-p.z*.87*cam.aspect),Math.abs(p.y)/(-p.z*(p.y>0?.76:.735)))
+  }
+  include(0,0,shape.nose);include(0,0,shape.tail)
+  for(const s of [-1,1]){
+    for(const [x,y,z] of fins[jet])include(s*x,y,z)
+    for(const [x,z] of tails[jet])include(s*x,0,z)
+    for(const [x,z,w,y] of wings[jet]){include(s*x,y,z);include(s*x,y,w)}
+  }
+  cam.fov=Math.max(cam.fov,Math.min(94,Math.atan(slope)*360/Math.PI))
+}
 
 export function placeClose(cam:PerspectiveCamera,a:Plane,b:Plane,narrow:number,shot:CloseUp){
   const {heading,side,pan,tilt,pair}=shot
@@ -78,16 +103,20 @@ export function placeClose(cam:PerspectiveCamera,a:Plane,b:Plane,narrow:number,s
   const angle=heading+side*pan*(shot.falling?.22:.16)
   const retreat=1-Math.exp(-after*after*1.1)
   const centre=position(a),aim=centre.clone()
+  const outside=shot.airburst?Math.exp(-pan*pan*3):0
   const separation=pair?position(b).sub(centre).multiplyScalar(shot.falling?Math.exp(-after*after*3):1):new V()
   // Compose a collision around the midpoint without moving either aircraft.
   if(pair){
     centre.addScaledVector(separation,.5)
     aim.copy(centre)
+  }else if(outside){
+    aim.addScaledVector(new V(...shot.at),.45*outside)
   }else{
     aim.addScaledVector(new V(...shot.at).clampLength(0,6),.38*Math.exp(-pan*pan*2))
   }
   const span=pair?Math.max(fleet[a.jet].distance,fleet[b.jet].distance):fleet[a.jet].distance
-  const distance=((32+Math.min(pan,0)**2*3.3)*span+retreat*(shot.falling?25:53)+separation.length()*1.58)*narrow
+  const distance=((32+Math.min(pan,0)**2*3.3)*span+retreat*(shot.falling?25:53)+
+    separation.length()*1.58+outside*Math.hypot(...shot.at)*1.03)*narrow
   cam.fov=38+retreat*6
   const arm=new V(Math.sin(angle),tilt+.045*pan,Math.cos(angle)).normalize()
   cam.position.copy(centre).addScaledVector(arm,distance)
@@ -108,4 +137,5 @@ export function placeClose(cam:PerspectiveCamera,a:Plane,b:Plane,narrow:number,s
     aim.addScaledVector(incoming,-4.6*retreat)
   }
   cam.lookAt(aim.add(new V(0,-.45+retreat*3,0)))
+  if(!pair)fitSilhouette(cam,a)
 }

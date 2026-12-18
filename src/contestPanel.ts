@@ -1,7 +1,7 @@
 import {showAirspace} from './arenaPicker.ts'
 import {arenas,type Arena} from './catalog.ts'
 import {failureText,type Entry} from './contest.ts'
-import {HZ,LIMIT,sides,type Pair} from './contestRules.ts'
+import {HZ,LIMIT,rulesId,sides,type Pair} from './contestRules.ts'
 import {download,readText} from './browserFiles.ts'
 import {seats,schedule,playLeg,standings,type Played} from './contestSeries.ts'
 import {umpire} from './runtime.ts'
@@ -19,6 +19,7 @@ export const courtBuild=()=>REFEREE_BUILD
 const errText=(e:unknown)=>e instanceof Error?e.message:'读取失败'
 
 export function contestPanel(open:(r:Sortie,options?:URLSearchParams)=>void){
+  el('courtRevision').textContent=rulesId.slice(rulesId.lastIndexOf('-')+1).toUpperCase()
   const note=el('courtNote')
   const info=el('courtInfo'),board=el('courtResults'),rules=el<HTMLButtonElement>('courtRules')
   const back=el<HTMLButtonElement>('courtBack'),stop=el<HTMLButtonElement>('courtStop')

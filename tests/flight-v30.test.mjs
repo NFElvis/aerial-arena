@@ -85,7 +85,7 @@ test('盲飞统一显示试飞机，保留读数，不泄露机型或开局计�
 })
 
 test('五机档案与正常游戏逐帧实飞一致，发动机与左翼损伤有各自可测的代价',async()=>{
-  const record=JSON.parse(await readFile(new URL('../docs/reports/flight-v30.json',import.meta.url),'utf8'))
+  const record=JSON.parse(await readFile(new URL('../docs/reports/flight-v350.json',import.meta.url),'utf8'))
   assert.equal(record.revision,flightRevision)
   assert.equal(record.samples.length,jetIds.length*3)
   for(const jet of jetIds)for(const y of [1000,2250,3000]){

@@ -4,7 +4,7 @@ import {readyIn} from './armament.ts'
 import {fleet,jetName} from './fleet.ts'
 import {broadcastDesk} from './broadcastDesk.ts'
 import {booth} from './announcer.ts'
-import {cameraAt,playThrough} from './airEdit.ts'
+import {advanceCredits,cameraAt,playThrough,type StudioShot} from './airEdit.ts'
 import {cupPanel} from './cupPanel.ts'
 import type {Reel} from './cupViews.ts'
 import type {Moment} from './cupMoments.ts'
@@ -54,8 +54,7 @@ import {ViewHold} from './targetView.ts'
 import {Hud,clock} from './hud.ts'
 import {reviewInterface,reviewLayers,stepRate} from './reviewInterface.ts'
 import {advanceEnding,endingOffset,endingPlan,endingShot,practiceDuration,type Ending} from './duelEnd.ts'
-import {director} from './finishStory.ts'
-import {labelFor} from './aftermath.ts'
+import {director,endingCaption} from './finishStory.ts'
 import {closingTime} from './duelHud.ts'
 import {Sound} from './sound.ts'
 import {mixDefaults,type Group} from './mixer.ts'
@@ -747,14 +746,15 @@ function releasePhoto(){
   dirty=true
 }
 function makePrint(){
-  if(!photoData||!photoHud)return
+  if(!photoData)return
   const print=document.createElement('canvas')
   print.width=photoData.width;print.height=photoData.height
   const ctx=print.getContext('2d')!
   ctx.drawImage(photoData,0,0)
-  if(photoInstruments)ctx.drawImage(photoHud,0,0,print.width,print.height)
+  if(photoInstruments&&photoHud)ctx.drawImage(photoHud,0,0,print.width,print.height)
   const version=++photoVersion
   const link=$<HTMLAnchorElement>('saveImage')
+  $('still').style.aspectRatio=print.width+' / '+print.height
   link.removeAttribute('href')
   link.textContent='正在生成…'
   print.toBlob(blob=>{
@@ -766,35 +766,56 @@ function makePrint(){
     link.href=photoURL
     link.textContent='保存照片'
   },'image/jpeg',.955)
+  show('overlayImage',!!photoHud)
   write('overlayImage',photoInstruments?'隐藏仪表':'显示仪表')
 }
 function photo(){
-  photoReturn=modal;photoInstruments=!clean
+  const film=ending
+  if(film){
+    if(film.timed||$('endReview').hidden)return
+    seekEnd(outro)
+  }
+  photoReturn=modal;photoInstruments=!film&&!air&&!clean
   const s=replay?run.frames[at]:state
+  let subject=focus,tick=s.tick
   const reduced=view.budget.scale<1
   if(reduced)view.rescale(1)
   const width=Math.max(view.renderer.domElement.width,hud.ctx.canvas.width)
   const height=Math.round(width*view.height/view.width)
   photoData=document.createElement('canvas')
   photoData.width=width;photoData.height=height
-  photoHud=document.createElement('canvas')
-  const g=new Hud(photoHud,labels);g.resize()
-  g.review=hud.review
+  photoHud=undefined
   // Capture WebGL before the browser clears the drawing buffer.
   try{
-    view.draw(s,run.frames,focus,camera,keyset.has('rear')?Math.PI:0,input('stable').checked,gaze(s),replay?.53:0)
+    if(film)subject=paintFinish(film,outro,endCamera).id
+    else if(air){
+      cutToShot()
+      const studio=s.winner===null?undefined:air.studio()
+      const {rendered,renderTick}=displayFrame(s)
+      const shot=paintBroadcast(rendered,renderTick,studio)
+      subject=shot?.id??focus;tick=studio?.tick??renderTick
+      if(!shot)view.draw(rendered,run.frames,focus,camera,0,input('stable').checked,gaze(rendered),.53,null,false,renderTick)
+    }
+    else view.draw(s,run.frames,focus,camera,keyset.has('rear')?Math.PI:0,input('stable').checked,gaze(s),replay?.53:0)
     photoData.getContext('2d')!.drawImage(view.renderer.domElement,0,0,width,height)
   }finally{
     if(reduced){view.rescale();dirty=true}
   }
-  g.draw(s,view,focus,camera,names(),watching(),replay,false,run.frames,autoFollow,0,false,'',showCue(),input('flightPath').checked)
+  if(!film&&!air){
+    photoHud=document.createElement('canvas')
+    const g=new Hud(photoHud,labels);g.resize()
+    g.review=hud.review
+    g.draw(s,view,focus,camera,names(),watching(),replay,false,run.frames,autoFollow,0,false,'',showCue(),input('flightPath').checked)
+  }
   makePrint()
-  const model=fleet[s.p[focus].jet]
-  write('photoZone',arenas[s.p[0].map].name+' · '+model.name)
-  $<HTMLAnchorElement>('saveImage').download=arenas[s.p[0].map].name+'-'+model.code+'-'+run.seed+'-'+s.tick+'.jpg'
+  const model=fleet[s.p[subject].jet]
+  const stamp=film?'-终场-'+endCamera+'-'+Math.round(outro*1000)+'ms':air?'-转播-'+Math.round(air.phase.elapsed*1000)+'ms':''
+  write('photoZone',arenas[s.p[0].map].name+' · '+model.name+(film?' · 终场':air?' · 转播':''))
+  $<HTMLAnchorElement>('saveImage').download=arenas[s.p[0].map].name+'-'+model.code+'-'+run.seed+'-'+Math.round(tick)+stamp+'.jpg'
   show('notice',false);dialog('photo')
 }
 btn('photoBtn',photo)
+btn('endPhoto',photo)
 btn('overlayImage',()=>{photoInstruments=!photoInstruments;makePrint()})
 onClass('quit',()=>home())
 btn('resumePrep',()=>home(true))
@@ -881,6 +902,7 @@ function goAir(){
   displayMenu.close();picker.close()
   controls.resetLook()
   air=broadcastDesk(run.frames,run.from,names(),run.reel?.list,run.liveries)
+  if(air.finish&&at<air.finish.tick-HZ)warmEnd(air.finish,10)
   $('play').classList.add('onAir')
   show('notice',false)
 }
@@ -944,20 +966,20 @@ function cutToShot(){
   const shot=cameraAt(air.plan,air.edit,at,autoPace(),air.second)
   view.broadcastShot=shot
   focus=shot.focus;camera=shot.mode
-  const label='视角 · '+(shot.lens||shot.cross!==undefined?shot.label:views[camera])
+  const post=at===run.frames.length-1
+  const title=post&&air.phase.elapsed>=air.after?(air.phase.elapsed<air.resultsAt()?'关键回放':'战报'):
+    post&&air.finish?'终场':shot.lens||shot.cross!==undefined?shot.label:views[camera]
+  const label='视角 · '+title
   if($('cam').textContent!==label)write('cam',label)
 }
 function rollCredits(dt:number){
   const desk=air!
   const {phase,finish}=desk
   const before=phase.elapsed
-  phase.elapsed=Math.min(desk.duration(),before+Math.min(dt,.12)*Math.min(speed,2))
-  if(finish&&input('audio').checked&&!document.hidden){
-    if(!before)sound.finalImpact(state)
-    if(before<finish.burst-finish.pre&&phase.elapsed>=finish.burst-finish.pre)
-      sound.finale(finish.paths![finish.subject].kind)
-  }
+  phase.elapsed=Math.min(desk.duration(),advanceCredits(finish,before,Math.min(dt,.12)*Math.min(speed,2)))
   if(input('audio').checked&&!document.hidden){
+    if(finish&&before<desk.after&&phase.elapsed>before)
+      soundFinish(finish,finish.pre+before,finish.pre+phase.elapsed,10,before===0)
     if(before<desk.resultsAt()&&phase.elapsed>=desk.resultsAt()){
       sound.endScene(true,true);sound.broadcastCue('score')
     }
@@ -1102,7 +1124,7 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
     if(!official)await Promise.all(pilots.map(async(p,i)=>{
       if(p!=='custom'&&p!=='customB'&&!isAce(p))return
       const ai=brains[i]=new Program()
-      try{await ai.request({source:isAce(p)?squad[p]:source[p==='customB'?1:0]})}
+      try{await ai.request(isAce(p)?{source:squad[p],builtIn:true}:{source:source[p==='customB'?1:0]})}
       catch(e){throw Error((i?'红方':'蓝方')+' · '+(lineup?.names[i]??label(p))+' 的程序无法启动。请检查代码或重新换人。'+errorDetail(e))}
       if(branch!==undefined&&(isAce(p)||run.lineup)&&cycle===version){
         const saved=await recoverPilot(ai,run.frames,i as Slot,branch)
@@ -1213,7 +1235,7 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
         if(mark.tail)air.phase.elapsed=Math.min(mark.tail,air.duration())
       }
     }
-    else if(link?.get('director')==='1')goAir()
+    else if(!endLink&&!reportLink&&link?.get('director')==='1')goAir()
     buildChapters()
     show('lobby',false);show('play')
     if(reportLink&&state.winner!==null){replay=openedLast=false;syncBar();finish()}
@@ -1390,7 +1412,8 @@ function syncBar(){
     show('tgroup',!run.free&&!!p.pack&&nextType(p.pack,p.missile)!==p.missile&&kitCapacity(p)>0)
   }
   document.querySelector<HTMLElement>('.tools')!.hidden=clean
-  write('toggle',paused?'播放':'暂停');write('rateNormal',speed+'×');write('cam','视角 · '+views[camera])
+  write('toggle',paused?'播放':'暂停');write('rateNormal',speed+'×')
+  if(!air)write('cam','视角 · '+views[camera])
   $<HTMLButtonElement>('rateDown').disabled=stepRate(speed,-1)===speed
   $<HTMLButtonElement>('rateUp').disabled=stepRate(speed,1)===speed
   $('toggle').classList.toggle('playing',!paused)
@@ -1545,12 +1568,15 @@ function beginEnd(review=false,stop?:string|null,angle?:string|null){
   $('skipEnd').querySelector('kbd')!.textContent=review?'Esc':'空格'
   $('skipEnd').setAttribute('aria-keyshortcuts',review?'Escape':'Escape Enter Space')
   show('endReview',review&&!plan.timed)
+  $('endPhoto').title='拍摄终场画面（'+labels.photo+'）'
   show('endProgress',!review)
   input('endSeek').max=String(Math.round(plan.duration*1000))
   $('endTrack').style.setProperty('--mark',String(plan.pre/plan.duration))
-  const stops:Record<string,number>={approach:Math.max(0,plan.pre-.115),contact:plan.pre,burst:plan.burst+.58,
+  const stops:Record<string,number>={start:0,approach:Math.max(0,plan.pre-.115),contact:plan.pre,burst:plan.burst+.58,
     wide:(plan.route?.first??plan.wide)*.45,debris:plan.burst+1.43,fall:plan.burst+1.87}
   if(plan.route)stops.ride=plan.route.first+plan.route.travel*.55
+  if(Number.isFinite(plan.flare))stops.flare=plan.flare
+  if(Number.isFinite(plan.tear))stops.tear=plan.tear+.155
   if(Number.isFinite(plan.hero))stops.hero=plan.hero+.65
   if(review&&!plan.timed&&stop&&Object.hasOwn(stops,stop)){
     outro=Math.min(plan.duration,stops[stop])
@@ -1587,20 +1613,29 @@ function beginEnd(review=false,stop?:string|null,angle?:string|null){
   show('finale')
   lastTime=performance.now();dirty=true
   // Warm both actual output variants during a real lead-in. Direct seeks
-  // stay lazy; no preflight on time decisions, collisions or glancing blows.
-  if(!paused&&plan.lead>0&&plan.pre-outro>.22){
-    const final=run.frames[plan.tick]
-    if(final&&endPortrait(final,director(plan,plan.pre,endCamera).film,0,false,false)){
-      requestAnimationFrame(()=>setTimeout(()=>{
-        if(ending===plan&&!paused&&!document.hidden&&outro<plan.pre-.12){
-          try{view.warmPortrait()}catch{/* A lazy draw is still possible. */}
-        }
-      },0))
-    }
-  }
+  // stay lazy; no preflight on time decisions or collisions.
+  if(plan.lead>0&&plan.pre-outro>.22)warmEnd(plan,endCamera)
+}
+function warmEnd(plan:Ending,angle:number){
+  const final=run.frames[plan.tick]
+  if(!final||!endPortrait(final,director(plan,plan.pre,angle).film,0,false,false))return
+  requestAnimationFrame(()=>setTimeout(()=>{
+    if(document.hidden||!(ending===plan&&outro<plan.pre-.12||air?.finish===plan&&at<plan.tick))return
+    try{view.warmPortrait(input('stable').checked||lowerFlash.matches?undefined:plan)}catch{/* Direct drawing is still possible. */}
+  },0))
+}
+function soundFinish(plan:Ending,before:number,now:number,angle:number,contact=false){
+  const crosses=(time:number)=>before<time&&now>=time
+  if(plan.route&&crosses(plan.route.release)&&director(plan,now,angle).film.cut==='shoulder')
+    sound.finale('departure')
+  if(contact||crosses(plan.pre))sound.finalImpact(state)
+  const path=plan.paths![plan.subject]
+  if(crosses(plan.burst))sound.finale(path.kind,plan.ignition,path.side)
+  if(crosses(plan.tear))sound.finale('tear',false,path.side)
+  if(crosses(plan.hero)&&director(plan,now,angle).film.cut==='hero')sound.finale('pass')
 }
 const lowerFlash=matchMedia('(prefers-reduced-motion: reduce)')
-lowerFlash.addEventListener('change',()=>{if(ending)dirty=true})
+lowerFlash.addEventListener('change',()=>{if(ending||air?.finish)dirty=true})
 function paintFinish(plan:Ending,outro:number,endCamera:number,actual?:{image:Match,renderTick:number}){
   const shot=endingShot(plan,run.frames,outro)
   // During the replay approach only borrow the framing. Never substitute
@@ -1618,15 +1653,13 @@ function paintFinish(plan:Ending,outro:number,endCamera:number,actual?:{image:Ma
   return {shot,film,mode,id}
 }
 function drawEnd(plan:Ending){
-  const {shot,film,mode}=paintFinish(plan,outro,endCamera)
+  const start=performance.now()
+  const {shot,film}=paintFinish(plan,outro,endCamera)
+  if(bench)stats.textContent='终场 '+fps+' FPS · 主线程 '+(performance.now()-start).toFixed(1)+' ms · '+
+    view.renderer.info.render.calls+' 调用 · 3D '+Math.round(view.budget.scale*100)+'% · '+outro.toFixed(2)+' s'
   filmWindow.submitted(performance.now())
   if(!plan.timed){
-    const phase=film.cut==='hero'?(plan.deficit>=20?'逆转取胜':'胜方脱离'):
-      outro>=plan.burst?labelFor[plan.paths![plan.subject].kind]:outro>=plan.pre?'出局瞬间':
-      film.cut==='ride'?'追随航迹':film.cut==='shoulder'?(plan.pair?'交会':'最后追击'):
-      film.cut==='reverse'?'迫近':film.cut==='pair'?'双机同框':
-      mode===8?'观察 · 拖动环视':outro>=plan.run?'最后一刻':'近景跟拍'
-    const caption='终场  /  '+phase
+    const caption='终场  /  '+endingCaption(plan,outro,film.cut)
     if($('endCaption').textContent!==caption)write('endCaption',caption)
     const line=film.cut==='hero'?plan.closing:plan.detail
     if($('endDetail').textContent!==line)write('endDetail',line)
@@ -1857,6 +1890,28 @@ function targetHeld(){
   if(pinnedView&&!inSight(state.p[0],state.p[1]))pinnedView=false
   return targetHold.active||(input('toggleView').checked?pinnedView:keyset.has('targetView'))
 }
+function displayFrame(s:Match){
+  const fraction=accumulator/STEP,post=!!air&&s.winner!==null
+  const rendered=paused||modal||loading||post?s:(replay?replayBetween:interpolate)(run.frames[s.tick-1],s,fraction)
+  return {post,rendered,renderTick:rendered===s?s.tick:s.tick-1+fraction}
+}
+// The broadcast and the shutter must render the same scene, including
+// review shots whose clock differs from the official end-of-match tick.
+function paintBroadcast(rendered:Match,renderTick:number,studio?:StudioShot){
+  if(studio){
+    const {tick,shot:cut}=studio,n=Math.ceil(tick)
+    const image=replayBetween(run.frames[n-1],run.frames[n],tick-n+1)
+    view.broadcastShot=cut
+    view.draw(image,run.frames,cut.focus,cut.mode,0,true,[0,0],0,null,false,tick,0,false,false,false)
+    return {id:cut.focus}
+  }
+  if(air?.finish&&air.finish.tick-renderTick<Math.min(air.finish.tail,13)){
+    const plan=air.finish,post=rendered.winner!==null
+    const when=post?Math.min(plan.duration,plan.pre+air.phase.elapsed):
+      Math.max(plan.wide,plan.pre-(plan.tick-renderTick)/(HZ*.4))
+    return paintFinish(plan,when,10,post?undefined:{image:rendered,renderTick})
+  }
+}
 function draw(){
   if(ending){drawEnd(ending);return}
   if(air)cutToShot()
@@ -1881,10 +1936,7 @@ function draw(){
   }else ($('take') as HTMLButtonElement).disabled=false
   const orbit=keyset.has('rear')?Math.PI:0
   const startFrame=performance.now()
-  const fraction=accumulator/STEP
-  const post=!!air&&s.winner!==null
-  const rendered=paused||modal||loading||post?s:(replay?replayBetween:interpolate)(run.frames[s.tick-1],s,fraction)
-  const renderTick=rendered===s?s.tick:s.tick-1+fraction
+  const {post,rendered,renderTick}=displayFrame(s)
   const tracking=tour?.route==='tracking'||tour?.route==='bank'||tour?.route==='power'||tour?.route==='ridge'||tour?.route==='handoff'||tour?.route==='clock'||tour?.route==='diagonal'
   const gesture=tour?.route==='ridge'?(s.tick<15*HZ?'快速上下拉':s.tick<16.25*HZ?'向下拉':'鼠标静止'):
     tour?.route==='diagonal'?diagonalCue(s.tick):tour?.route==='clock'?clockCue(s.tick,rendered.p[0].rollVelocity):
@@ -1899,21 +1951,12 @@ function draw(){
     const skip=studio?.kind==='review'
     if($('airSkip').hidden===skip)show('airSkip',skip)
   }
-  if(studio){
-    const tick=studio.tick,n=Math.ceil(tick)
-    const image=replayBetween(run.frames[n-1],run.frames[n],tick-n+1)
-    const cut=studio.shot
-    view.broadcastShot=cut
-    view.draw(image,run.frames,cut.focus,cut.mode,0,true,[0,0],0,null,false,tick,0,false,false,false)
-    if(studio.kind==='review'&&!modal&&!paused&&!document.hidden&&input('audio').checked){
-      sound.step(run.frames[Math.floor(tick)],cut.focus,false,undefined,run.frames)
+  const broadcast=air&&paintBroadcast(rendered,renderTick,studio)
+  if(broadcast){
+    focus=broadcast.id
+    if(studio?.kind==='review'&&!modal&&!paused&&!document.hidden&&input('audio').checked){
+      sound.step(run.frames[Math.floor(studio.tick)],focus,false,undefined,run.frames)
     }
-  }else if(air?.finish&&air.finish.tick-renderTick<Math.min(air.finish.tail,13)){
-    const plan=air.finish
-    const when=post?Math.min(plan.duration,plan.pre+air.phase.elapsed):
-      Math.max(plan.wide,plan.pre-(plan.tick-renderTick)/(HZ*.4))
-    const shot=paintFinish(plan,when,10,post?undefined:{image:rendered,renderTick})
-    focus=shot.id
   }else view.draw(blind?blindView(rendered):rendered,run.frames,focus,camera,orbit,input('stable').checked,gaze(rendered),replay?.53:0,driving()?dest:recordedCursor?undefined:null,
     !paused&&!loading&&!modal&&input('groundMotion').checked,renderTick,reviewBlend(watching(),clean,(renderTick-chaseEntry)/HZ),
     !air&&!clean&&(!watching()||hud.review.guides),targetHeld(),!paused&&!loading&&!modal)
@@ -2014,14 +2057,7 @@ function advance(time:number,paint:boolean){
         if($('endReview').hidden){finish();return}
         seekEnd(ending.duration)
       }
-      if(!ending.timed&&input('audio').checked&&!paused){
-        const crosses=(time:number)=>before<time&&outro>=time
-        if(ending.route&&crosses(ending.route.release)&&director(ending,outro,endCamera).film.cut==='shoulder')
-          sound.finale('departure')
-        if(crosses(ending.pre))sound.finalImpact(state)
-        if(crosses(ending.burst))sound.finale(ending.paths![ending.subject].kind)
-        if(crosses(ending.hero)&&director(ending,outro,endCamera).film.cut==='hero')sound.finale('pass')
-      }
+      if(!ending.timed&&input('audio').checked&&!paused)soundFinish(ending,before,outro,endCamera)
     }else if(air&&at===run.frames.length-1){
       if(!paused)rollCredits(dt)
     }else if(air&&!paused){
@@ -2359,6 +2395,7 @@ window.addEventListener('keydown',e=>{
   }
   if(ending){
     if(!$('endReview').hidden){
+      if(id==='photo'&&!e.ctrlKey){e.preventDefault();if(!e.repeat)photo();return}
       if(bindingFor(bindings,c,true)==='watchCamera'){e.preventDefault();if(!e.repeat)$('endCam').click();return}
       if(c==='Enter'&&(e.target as Element)?.closest('#endReview button,#skipEnd'))return
       if(c==='Space'){e.preventDefault();if(!e.repeat)$('holdEnd').click();return}

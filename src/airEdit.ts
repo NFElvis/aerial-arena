@@ -4,6 +4,7 @@ import {behindTarget,pursuitMoment} from './pursuit.ts'
 import {missiles} from './catalog.ts'
 import {paceAt,shotAt,type Rundown,type Shot} from './broadcast.ts'
 import {zoneName} from './hitFeedback.ts'
+import {advanceEnding,type Ending} from './duelEnd.ts'
 
 export type Passage={start:number,stop:number,rate:number,chart:boolean}
 export type Insert={start:number,stop:number,beat:number,focus:Slot,title:string,caption:string,missile?:number}
@@ -11,6 +12,13 @@ export type Edit={passages:Passage[],insert?:Insert,beats:Float32Array,comment:M
 const ease=(v:number)=>{const t=clamp(v,0,1);return t*t*(3-2*t)}
 const opposite=(i:Slot):Slot=>i?0:1
 export const replayLength=5.2
+
+// The broadcast clock starts at impact. Retain the same key frames as
+// the interactive ending even when an entire flash fits inside one frame.
+export function advanceCredits(finish:Ending|undefined,elapsed:number,delta:number){
+  if(!finish||elapsed>=finish.duration-finish.pre)return elapsed+delta
+  return advanceEnding(finish,finish.pre+elapsed,delta)-finish.pre
+}
 
 // Do not fast-forward through a scoring opportunity. Leave lead-in before
 // each release, establish the initial merge, and protect the overtime bell.
