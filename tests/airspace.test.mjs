@@ -7,8 +7,7 @@ import {flyTour} from '../src/tour.ts'
 import {jetIds} from '../src/fleet.ts'
 import {arenaIds,missiles} from '../src/catalog.ts'
 import {flightNear} from '../src/view.ts'
-import {districts} from '../src/regions.ts'
-import {quayMask} from '../src/realismCity.ts'
+import {harbourHeight} from '../src/victoria/ground.ts'
 
 const physics='realistic'
 const owns=a=>!!(a.returnTurn||a.returnDive)
@@ -159,8 +158,8 @@ test('拟真局的追逐有离架、追冲和收尾，轻推、持续大动作�
   assert.equal(pulse.p[1].flares,1)
   assert.equal(pulse.p[0].rocketHits,0)
 })
-test('高空俯冲覆盖六图，码头遮罩随各区边界生成，近距离与座舱镜头不截掉前景',()=>{
-  for(const b of districts)assert.ok(quayMask.includes('vec2('+b.x.toFixed(1)+','+b.z.toFixed(1)+')'))
+test('高空俯冲覆盖六图，维港两岸围绕水面，近距离与座舱镜头不截掉前景',()=>{
+  assert.ok(harbourHeight(-390,0)>0&&harbourHeight(0,0)<0&&harbourHeight(1150,0)>0)
   for(const map of arenaIds){
     const tour=flyTour('survey',{physics,map})
     assert.equal(tour.frames[0].p[0].map,map)

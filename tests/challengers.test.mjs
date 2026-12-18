@@ -5,7 +5,7 @@ import {execFile} from 'node:child_process'
 import {promisify} from 'node:util'
 import {build} from 'esbuild'
 import {crew,isChallenger,isOpponent,opponents,roster,assigned,legacyCrew,challengeSetup} from '../src/challengers.ts'
-import {aceFrames,scorebook,recordLine,recoverPilot,featureChapter} from '../src/aceMatch.ts'
+import {aceFrames,scorebook,recordLine,recoverPilot,featureChapter,drillResult} from '../src/aceMatch.ts'
 import {ownerOf,paintNumber,badge,recognition,drawBadge} from '../src/acePaint.ts'
 import {livery,serial} from '../src/livery.ts'
 import {parse} from '../src/pilotFile.ts'
@@ -49,7 +49,7 @@ for(const id of roster)test('现役王牌 · '+crew[id].callsign+' 整备、导�
   assert.deepEqual(file.warnings,[])
   assert.equal(file.identity,'id:arena.'+id)
   assert.equal(file.meta.callsign,p.callsign)
-  assert.equal(file.meta.engine,'0.33.0')
+  assert.equal(file.meta.engine,'0.34.0')
   assert.equal(file.meta.rules,'arena-1v1-r2')
   assert.equal(file.meta.gun,p.gun)
   assert.equal(file.meta.jet,p.jet)
@@ -110,6 +110,21 @@ test('特邀鹞子采用外部原驾驶程序，徽章、代表战和真人战�
   book.award({challenge:'yaozi',pilots:['user','yaozi']},0)
   assert.equal(book.score('yaozi').wins,1)
   for(const id of roster)assert.equal(saved.get('ace324.'+id),'{"wins":1}')
+})
+
+test('重训后单列上期记录，不覆盖原八人通关和特邀进度',()=>{
+  const old=JSON.stringify({wins:8,draws:2,losses:1})
+  const saved=new Map([['ace324.yaozi',old],['ace324.needle',old]])
+  const book=()=>scorebook((k,s)=>saved.get(k)??s,(k,v)=>!!saved.set(k,v))
+  assert.deepEqual(book().previous('needle'),JSON.parse(old))
+  assert.equal(book().previous('yaozi'),undefined)
+  assert.equal(book().previous('gull'),undefined)
+  assert.equal(book().score('needle').wins,0)
+  assert.equal(book().score('yaozi').wins,8)
+  book().award({challenge:'needle',pilots:['user','needle']},0)
+  assert.equal(book().score('needle').wins,1)
+  assert.equal(saved.get('ace324.needle'),old)
+  assert.equal(saved.get('ace324.yaozi'),old)
 })
 
 test('名册九套识别涂装共用机翼与尾徽图样，不挤占常规红蓝涂装',()=>{
@@ -220,6 +235,41 @@ test('代表战入口锁定原局、保留手动帧号，招牌书签不写入�
     assert.equal(featureChapter(before,pair,{...s,seed:s.seed+1}),before)
     assert.equal(featureChapter(before,pair,{...s,tick:0}),before)
   }
+})
+
+test('破招练习以九段代表战的败方开场，固定双方整备和时刻，普通回放仍可指定镜头',()=>{
+  for(const id of opponents){
+    const {showcase:s}=crew[id]
+    const q=new URLSearchParams({watch:'aces',pilot:id,drill:'1',frame:'1',at:'10',report:'1',
+      clean:'1',view:'cockpit',ending:'1',map:'coast',pack:'LLLLLLLL',rival:id})
+    assert.deepEqual(aceLink(q),[id,s.rival])
+    const config=matchSetup(q)
+    assert.equal(q.get('film'),'1')
+    assert.equal(q.get('view'),'chase')
+    assert.equal(q.get('frame'),String(s.at*60))
+    assert.ok(['ending','report','at','clean'].every(k=>!q.has(k)))
+    assert.equal(config.map,s.map)
+    assert.deepEqual(config.blue,assigned(id))
+    assert.deepEqual(config.red,assigned(s.rival))
+    assert.ok(s.drill.length>8&&s.drill.length<=32)
+  }
+})
+
+test('破招前后只在原始起点接管红方才比较，重飞、观战和换座不记通关',()=>{
+  const id='shear',t=crew[id].showcase.at*60
+  const original={winner:0,tick:t+600}
+  const compare=(winner,tick)=>drillResult(id,1,t,{winner,tick},original)
+  assert.equal(compare(1,t+200),'反败为胜')
+  assert.equal(compare(2,t+600),'扳成平局')
+  assert.equal(compare(0,t+720),'比原局多飞 2.0 秒')
+  assert.equal(compare(0,t+540),'比原局早出局 1.0 秒')
+  assert.equal(compare(0,t+602),'与原局几乎同时出局')
+  for(const seat of [0,null])assert.equal(drillResult(id,seat,t,original,original),undefined)
+  assert.equal(drillResult(id,1,t+1,original,original),undefined)
+  assert.equal(drillResult(id,1,t,original),undefined)
+  const book=scorebook(()=>'',()=>assert.fail('练习不应入账'))
+  assert.equal(book.award({pilots:[id,'user'],takenAt:t,drill:id},1),undefined)
+  assert.equal(book.score(id).wins,0)
 })
 
 function bridge(ai){

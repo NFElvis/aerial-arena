@@ -11,7 +11,7 @@ import {cloneSight,observeRival,recordSight,type Sighting} from './sight.ts'
 import {Quaternion,Vector3,Euler} from 'three'
 import {racks} from './stage.ts'
 import {advancePieces,capturePose,type Contact,type Piece,type Loss} from './projectiles.ts'
-import {aboveSkyline,ground,obstacle,obstructionAhead,skyline} from './terrain.ts'
+import {aboveSkyline,ground,obstacle,obstructionAhead,skyline,visibleAcrossHarbour} from './terrain.ts'
 import {fleet,rollTicks,response,type Airframe} from './fleet.ts'
 import {MIN_SPEED,climbRatio,hardPull,liftLoss,loadScale,pathPitch,settleNose,turnDrag,turningPower} from './flight.ts'
 import {nearPair,separate,type Collision} from './separation.ts'
@@ -323,6 +323,7 @@ function fly(a:Plane,c:Action,free:boolean) {
   // Scalar notes travel with this seat's recording. They never modify
   // the controls here. Live takeover and custom inputs clear them.
   if(c.restUntil!==undefined||a.restUntil!==undefined)a.restUntil=c.restUntil
+  if(c.track||a.track)a.track=c.track
   if(c.leg||a.leg){
     a.leg=c.leg;a.legEnd=c.legEnd;a.legSide=c.legSide
   }
@@ -550,9 +551,9 @@ function expire(a:Plane) {
 // Visibility and reticle hints are evaluated separately from contacts.
 export function openView(a:Plane,b:Plane){
   if(a.clouded||b.clouded)return false
-  const city=a.map==='city'
-  const low=a.map==='pillars'||Math.min(a.y,b.y)<(city?780:310)
-  const n=low?Math.max(15,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/(city?30:15))):15
+  if(a.map==='city')return visibleAcrossHarbour(a,b)
+  const low=a.map==='pillars'||Math.min(a.y,b.y)<310
+  const n=low?Math.max(15,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/15)):15
   const cells=skyline(a.map)
   for(let j=1;j<n;j++){
     const f=j/n,x=a.x+(b.x-a.x)*f,z=a.z+(b.z-a.z)*f,y=a.y+(b.y-a.y)*f

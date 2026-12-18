@@ -428,7 +428,13 @@ function instructor(a:Plane,c:Request,dt:number){
   // A low sweep already describes the destination on the far side of
   // inverted. Wrapping that angle now would discard the chosen direction.
   const unwrapped=a.cursorPass!==0||Math.abs(a.bank)<2.2&&!rollingThrough
-  const bankError=unwrapped?-bankGoal-a.bank:wrap(-bankGoal-a.bank)
+  const error=-bankGoal-a.bank
+  let bankError=unwrapped?error:wrap(error)
+  // At exactly 180 degrees, an uncommanded roll-out has two equally short
+  // paths. Keep real roll momentum, or choose a fixed side at rest. Rounding
+  // in the vertical loop must never decide between opposite full inputs.
+  if(!unwrapped&&Math.abs(Math.abs(bankError)-Math.PI)<1e-10)
+    bankError=a.rollVelocity>1e-6?-Math.PI:Math.PI
   let rollRate=hands?(a.manual?c.right:c.bank)*maxRoll:clip(-bankError*6.8,-maxRoll,maxRoll)
   if(cursor&&rollRate*a.bank>0){
     // A loaded wing rolling out of a dive can consume all yaw authority.

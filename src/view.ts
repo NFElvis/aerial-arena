@@ -60,9 +60,50 @@ export class View{
   cockpit:Cockpit
   renderer:T.WebGLRenderer
   private contextGeneration=0
+  private primed=-1
   get paintGeneration(){return this.contextGeneration}
   warmPortrait(){
     this.fx.warmPortrait(this.renderer,this.camera,this.air.worldTarget,this.contextGeneration)
+  }
+  // Submit the effects that are invisible at spawn while the opening screen
+  // is still up. Both the colour target and the display have distinct shader
+  // variants. No mock shots, layer changes or extra renders enter the film.
+  private prepareCombat(){
+    const renderer=this.renderer
+    if(this.primed===this.contextGeneration||renderer.getContext().isContextLost())return
+    const jet=this.jets[0],world=this.air.worldTarget
+    const previous=renderer.getRenderTarget()
+    const face=renderer.getActiveCubeFace(),mip=renderer.getActiveMipmapLevel()
+    try{
+      this.warmPortrait()
+      this.air.prepare(renderer)
+      const lens=new T.PerspectiveCamera()
+      const trails=[this.wakes[0],jet.plumes[0]]
+      for(const mask of [0,1]){
+        lens.layers.set(mask)
+        renderer.setRenderTarget(mask?null:world)
+        const objects=mask?[...trails,this.wingClouds[0]]:[...trails,jet.mist[0],...this.fx.combatMaterials()]
+        // Queue whole batches. The renderer walks the lights of the target
+        // scene on each compile call. Never reparent the live scene objects.
+        const batch=new T.Group()
+        for(const obj of objects)if(obj)batch.children.push(obj)
+        if(mask===0){
+          // Queue visible materials together. Waiting for each tower or
+          // aircraft program on its first draw would serialize the cold start.
+          const seen=new Set<T.Material|T.Material[]>()
+          this.scene.traverseVisible(obj=>{
+            if(!obj.layers.test(lens.layers)||!(obj instanceof T.Mesh||obj instanceof T.Points||obj instanceof T.Sprite))return
+            if(seen.has(obj.material))return
+            seen.add(obj.material)
+            batch.children.push(obj)
+          })
+        }
+        renderer.compile(batch,lens,this.scene)
+      }
+      this.primed=this.contextGeneration
+    }finally{
+      renderer.setRenderTarget(previous,face,mip)
+    }
   }
   jets:Jet[]=[]
   private wrecks=new Map<Jet,Wreckage>()
@@ -71,6 +112,7 @@ export class View{
   glow=haloMap()
   wakes:Wake[]=[]
   world:ReturnType<typeof createWorld>
+  readonly skyReady:Promise<void>
   relief?:Float32Array
   width=1;height=1;quality=1
   constructor(canvas:HTMLCanvasElement,onEnvironmentReady?:()=>void){
@@ -87,7 +129,9 @@ export class View{
     this.renderer.toneMapping=T.ACESFilmicToneMapping
     this.renderer.toneMappingExposure=.96
     this.renderer.info.autoReset=false
-    this.world=createWorld(this.scene,this.weather,this.renderer,this.light,onEnvironmentReady)
+    let skySettled!:()=>void
+    this.skyReady=new Promise<void>(done=>{skySettled=done})
+    this.world=createWorld(this.scene,this.weather,this.renderer,this.light,onEnvironmentReady,skySettled)
     this.cockpit=new Cockpit(this.light,onEnvironmentReady)
     this.cockpit.visible=false
     this.camera.add(this.cockpit)
@@ -311,7 +355,14 @@ export class View{
     if(this.map)this.renderer.render(this.scene,lens)
     else{
       const flow=inMotion&&!steady&&!end&&!this.glance&&a.zoom<.02&&(mode===0||first)&&this.quality>0
+      const opening=!s.free&&this.primed!==this.contextGeneration
+      if(opening)this.prepareCombat()
       this.air.draw(this.renderer,this.scene,cam,this.jets,s,t,this.heatHaze&&this.quality>0&&!steady,flow?a:undefined,overlay||foreground,this.wakes,id)
+      // Three defers the driver checks and location lookup until a shader
+      // is actually used. Finish that work for invisible effects too, once,
+      // while the opening curtain still covers the first frame.
+      if(opening&&this.primed===this.contextGeneration)
+        for(const program of this.renderer.info.programs??[])program.getUniforms()
     }
   }
 }

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {crew,roster,assemble,assigned} from '../src/challengers.ts'
+import {crew,opponents,assemble,assigned} from '../src/challengers.ts'
 import {BRAIN,HZ,create,sense,step} from '../src/core.ts'
 import {compile} from '../src/brain.ts'
 
@@ -20,7 +20,14 @@ const cases=[
   ['飞萤慢速低加力避山','fjord',603637,'wick','needle',180],
   ['逆翎高速转弯越过岛峰','coast',610967,'forge','shear',180],
   ['同向慢速追近，避免同时向下让路','fjord',333217,'needle','forge',60],
-  ['大仰角交会提前错开','pillars',348610,'shear','needle',45]
+  ['大仰角交会提前错开','pillars',348610,'shear','needle',45],
+  // The projected height order changed inside a single 0.1 s decision.
+  // Different stick response times must not make both aircraft dive.
+  ['水道交会前高度顺序翻转','city',2914,'wick','forge',24],
+  ['群岛贴近时双方不同步拉杆','coast',2317,'wick','forge',24],
+  ['红岩上空近乎同高迎头','canyon',50,'wick','forge',24],
+  ['第二次接近时不双双下压','coast',2317,'gull','forge',56],
+  ['一升一降的交点避开尾翼','canyon',1448,'needle','echo',26]
 ]
 for(const [title,map,seed,blue,red,until] of cases)test('王牌回归 · '+title,async()=>{
   const jets=[blue,red]
@@ -54,46 +61,55 @@ for(const [title,map,seed,blue,red,until] of cases)test('王牌回归 · '+title
 
 // The named chapters are curated. Warn the editor if a change to pilots,
 // terrain or weapons invalidates the on-screen hint; never force the result.
-for(const id of roster)test('代表战片段 · '+crew[id].signature,async()=>{
+for(const id of opponents)test('代表战片段 · '+crew[id].signature,async()=>{
   const {seed,map,rival,at}=crew[id].showcase
-  const pilots=await Promise.all([id,rival].map(key=>compile(assemble(key,body))))
+  const pilots=await Promise.all([id,rival].map(key=>compile(key==='yaozi'?
+    readFileSync('examples/challengers/yaozi.pilot.js','utf8'):assemble(key,body))))
   const s=create(false,seed,{map,blue:assigned(id),red:assigned(rival),physics:'realistic'})
-  const [a,b]=s.p, fired=new Map(), hits=[]
-  let actions,flap=false,passed=false,extended=false,bank=0,reverse=false,atOpening
+  const [a,b]=s.p, fired=new Map(),hits=[]
+  let actions,slowFlap,hook,passed,extended,bank=0,reversed,atOpening,decoy,low=false
   try{
     while(s.winner===null){
       if(s.tick%BRAIN===0)actions=pilots.map((p,i)=>p.tick(sense(s,i)))
+      const before=b.flares
       step(s,actions)
       const age=s.tick/HZ-at
+      if(age<0)continue
       const range=Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
       if(age===0)atOpening=[a.life,b.life]
-      if(age>0 && age<10){
-        if(a.flapPosition>.12 && range<850)flap=true
+      if(age<11){
+        if(b.flares<before)decoy??=age
+        if(a.flapPosition>.5 && a.speed<132 && range<460)slowFlap??=age
+        if(a.flapPosition>.6 && a.speed<120 && range<1050 && Math.abs(a.bank)>1.1)hook??=age
         if(Math.abs(a.bank)>.55){
-          if(bank*a.bank<0)reverse=true
+          if(bank*a.bank<0)reversed??=age
           bank=a.bank
         }
-        if(range<640)passed=true
+        if(range<180)passed??=a.y
+        if(a.y<480)low=true
       }
-      if(passed && range>1650 && a.speed>250)extended=true
+      if(passed && range>1650 && a.speed>250 && a.y>passed+220)extended??=age
       for(const p of s.projectiles)
-        if(p.owner===0 && p.born===s.tick)fired.set(p.id,range)
+        if(p.owner===0 && p.born===s.tick)fired.set(p.id,{range,age})
       for(const c of s.contacts)
-        if(c.owner===0 && c.part && age>=0)
-          hits.push({group:c.gun??c.card,age,d:fired.get(c.id),splash:c.splash,beat:c.beat})
+        if(c.owner===0 && c.part && c.power)
+          hits.push({group:c.gun??c.card,age,d:fired.get(c.id)?.range,shot:fired.get(c.id)?.age,splash:c.splash,beat:c.beat})
     }
   }finally{pilots.forEach(p=>p.dispose())}
   const first=group=>hits.filter(h=>h.group===group&&h.age<12)
-  assert.ok(s.tick>at*HZ)
+  const behind=atOpening?.[0]<atOpening?.[1]
+  assert.ok(s.tick>at*HZ && s.winner===0 && b.life===0 && !s.collision && !b.crashed)
   const check={
-    gull:()=>reverse&&first('classic').length,
-    wick:()=>flap&&first('stream').length,
-    post:()=>extended,
-    bell:()=>first('comet').length,
-    shear:()=>reverse&&first('twin').some(h=>h.beat===2),
-    needle:()=>atOpening?.[0]===42 && atOpening[1]===42 && first('heavy').filter(h=>h.d>1000).length===3 && s.winner===0,
-    echo:()=>first('twin').some(h=>h.beat===1)&&hits.some(h=>h.group==='nova'&&h.splash&&hits.some(c=>c.group==='laser'&&c.age===h.age)),
-    forge:()=>first('pod').length&&first('classic').length
+    gull:()=>behind&&first('classic').filter(h=>h.shot>reversed).length>=5,
+    wick:()=>first('stream').some(h=>h.shot>slowFlap&&h.d<400),
+    post:()=>extended<14&&hits.some(h=>h.group==='laser'&&h.shot>extended&&h.age<26),
+    bell:()=>first('horizon').length&&first('comet').some(h=>h.d<1050&&h.shot>decoy&&!h.splash),
+    shear:()=>low&&reversed&&[1,2].every(k=>first('twin').some(h=>h.beat===k)),
+    needle:()=>hits.slice(-2).length===2&&hits.slice(-2).every(h=>h.age<10&&h.group==='heavy'&&h.d>1000),
+    echo:()=>behind&&first('nova').some(h=>h.splash&&first('laser').some(c=>c.age===h.age)),
+    forge:()=>behind&&first('pod').some(h=>h.d<500&&first('classic').some(c=>c.age===h.age)),
+    yaozi:()=>first('swift').some(h=>h.shot>hook&&h.d>460&&h.d<560&&
+      first('stream').some(c=>c.d<300&&c.age>h.age&&c.age-h.age<1))
   }
   assert.ok(check[id](),'复查代表战和起播时刻 '+id+' / '+seed)
 })

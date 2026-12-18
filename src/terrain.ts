@@ -1,6 +1,8 @@
 import {peakHeight,spatialBins} from './pillars.ts'
 import type {Arena} from './catalog.ts'
-import {buildings,quay,regions,roof} from './regions.ts'
+import {buildings,regions,roof,type Building} from './regions.ts'
+import {across,type Point} from './victoria/sight.ts'
+import {harbourHeight,terrainBounds} from './victoria/ground.ts'
 // The displayed meshes and ground checks use the same island height field.
 export const islands = [
   [-2740,-1070,2040,2800,990,3], [2530,-2300,1880,3260,1250,7],
@@ -23,21 +25,31 @@ const nearby=spatialBins(landscapes.pillars)
 const tileSize=128,gridWidth=160
 const tileIndex=(v:number)=>Math.floor(v/tileSize)+gridWidth/2
 const skylines:Partial<Record<Arena,Uint16Array>>={}
+const cityObstacles:(Building[]|undefined)[]=[]
+let cityRelief:Uint16Array
+export function visibleAcrossHarbour(a:Point,b:Point){
+  return across(a,b,skyline('city')!,cityRelief,cityObstacles,gridWidth,tileSize)
+}
 export function skyline(map:Arena){
   if(map!=='city'&&map!=='pillars')return
   if(skylines[map])return skylines[map]
   const cells=new Uint16Array(gridWidth**2)
-  function cover(x:number,z:number,rx:number,rz:number,top:number){
+  function cover(x:number,z:number,rx:number,rz:number,top:number,b?:Building){
     const left=Math.max(0,tileIndex(x-rx)),right=Math.min(gridWidth-1,tileIndex(x+rx))
     const near=Math.max(0,tileIndex(z-rz)),far=Math.min(gridWidth-1,tileIndex(z+rz))
     for(let j=near;j<=far;j++)for(let i=left;i<=right;i++){
       const k=j*gridWidth+i
       cells[k]=Math.max(cells[k],Math.ceil(top)+1)
+      if(b)(cityObstacles[k]??=[]).push(b)
     }
   }
   if(map==='city'){
-    cells.fill(8) // highest quay
-    for(const b of buildings)cover(b.x,b.z,b.w/2+5,b.d/2+5,b.h+5)
+    terrainBounds(cover,gridWidth*tileSize/2)
+    cityRelief=cells.slice()
+    for(const b of buildings())
+      cover(b.x,b.z,Math.max(b.w/2,b.rx)+8,Math.max(b.d/2,b.rz)+8,b.h+5,b)
+    skylines[map]=cells
+    return cells
   }
   // The stone profile is bounded by its cap (< .87) and apron (< .28).
   // The outer ridges use a rim below one and a height multiplier <= 2.04.
@@ -62,6 +74,7 @@ export function noise(x:number,y:number) {
 }
 export function hill(i:number[],x:number,z:number) {
   if(i[6]===4)return peakHeight(i,x,z)
+  if(i[6]===5)return harbourHeight(x,z)
   const dx=(x-i[0])/i[2], dz=(z-i[1])/i[3],r2=dx*dx+dz*dz
   if (r2>1) return -90
   let u=dx*2.67+i[5],v=dz*2.67+7.4,f=0,a=.49
@@ -91,7 +104,8 @@ export function hill(i:number[],x:number,z:number) {
   return Math.max(-90,rim*i[4]*erosion)
 }
 export function ground(x:number,z:number,map:Arena='coast') {
-  let h=map==='city'?quay(x,z):0
+  if(map==='city')return Math.max(0,harbourHeight(x,z))
+  let h=0
   for (const i of map==='pillars'?nearby(x,z):landscapes[map]){
     if(Math.abs(x-i[0])>i[2]||Math.abs(z-i[1])>i[3])continue
     h=Math.max(h,hill(i,x,z))
@@ -135,7 +149,12 @@ export function obstructionAhead(a:{x:number,y:number,z:number,vx:number,vy:numb
   if(map==='coast'&&Math.abs(a.z-crossing.z)>630&&Math.abs(a.z-beacon.z)>630)return null
   for(let i=1;i<=90;i++){
     const seconds=i*.02
-    const name=obstacle(a.x+a.vx*seconds,a.y+a.vy*seconds,a.z+a.vz*seconds,map)
+    const x=a.x+a.vx*seconds,y=a.y+a.vy*seconds,z=a.z+a.vz*seconds
+    const name=obstacle(x,y,z,map)
+    if(!name&&map==='city'&&y<780){
+      const elevation=ground(x,z,map)
+      if(elevation>20&&y<elevation+9)return {name:'山脊',seconds}
+    }
     if(name)return {name,seconds}
   }
   return null
