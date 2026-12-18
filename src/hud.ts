@@ -7,6 +7,9 @@ import {closingTime,finalClock,hitCaption,rivalReadout,stageText} from './duelHu
 import {boundaryLabel,boundaryState} from './boundary.ts'
 import {finalDamage,finishingHit} from './hitFeedback.ts'
 import {Radar} from './radar.ts'
+import {drawIncoming} from './threatHud.ts'
+import {inbound} from './inbound.ts'
+import {warningBand} from './warning.ts'
 import {loadVision,drawLoadVision} from './loadVision.ts'
 import {keyHints,alertCaption} from './flightHints.ts'
 import {conditionHud} from './conditionHud.ts'
@@ -326,7 +329,8 @@ export class Hud {
       }
     }
     let alarm=''
-    if(incoming)alarm=missiles[b.missile].name+'来袭'
+    const threat=incoming&&layers.alerts?inbound(s,id):undefined
+    if(incoming)alarm=missiles[b.missile].name+'来袭'+(threat&&threat.count>1?' ×'+threat.count:'')
     else if(hazard)alarm='前方  ·  '+hazard.name
     else if(steep)alarm='下降过快  ·  拉起余量不足'
     else if(a.returnTurn)alarm=(edge.outside?'越界  ·  ':a.returnDive?'超高  ·  ':'')+(a.returnTurn>0?'自动右转回场':'自动左转回场')
@@ -357,7 +361,10 @@ export class Hud {
     else if(!alarm&&a.overheat)alarm=guns[a.gun].name+'过热  ·  冷却中'
     if(!layers.alerts)alarm=''
     const ay=Math.max(Math.round(h*(small?.245:.196)),top+22)
-    const warning=alarm?{y:ay+(incoming?12:0),half:incoming?172:preparing?94:Math.min(165,18+alarm.length*(small?7:8*ui)),height:incoming?28:18}:undefined
+    const warning=alarm?{y:ay,half:incoming?127:preparing?94:Math.min(165,18+alarm.length*(small?7:8*ui)),height:18}:undefined
+    if(threat&&camera!==15){
+      drawIncoming(g,view,a,threat,aimP,sight,gamepad?'L3+R3':touch?'点按':this.keys.flare,watch||replay,s)
+    }
     if(!s.free){
       if(!masked){
         g.save()
@@ -382,19 +389,17 @@ export class Hud {
         box(mid-94,ay+14,188,3,'#ffdc8c38')
         box(mid-94,ay+14,188*alert.amount,3,tint)
       }else if(incoming){
-        const pulse=.62+.18*alert.amount+.1*Math.cos(t*12)
-        box(mid-113,ay-15,226,31,'rgba(156,29,14,'+pulse+')')
-        const inset=118+(1-alert.amount)*Math.min(w*.052,54)
-        for(const side of [-1,1]){
-          const x=mid+side*inset
-          line(x+side*7,ay-8,x,ay,red,3);line(x,ay,x+side*7,ay+8,red,3)
-        }
-        box(mid-113,ay+16,226,24,'#051625ae')
-        text('来袭距离',mid-101,ay+28,12,ice,'left')
-        text(b.nearest<0?'—':Math.round(b.nearest)+' m',mid+101,ay+28,14,ice,'right',true)
+        const phase=threat&&warningBand(threat.time,threat.piece.card)
+        const tint=phase==='turn'||phase==='far'?warm:'#ff8261'
+        const span=small?90:110
+        box(mid-span,ay-15,span*2,30,'#121921d9')
+        box(mid-span,ay+13,span*2,2,'#ffffff35')
+        box(mid-span,ay+13,2*span*alert.amount,2,tint)
+        text(alarm,mid-span+10,ay,small?12:15,tint,'left')
+        text(b.nearest<0?'—':Math.round(threat?.range??b.nearest)+' m',mid+span-10,ay,small?12:15,ice,'right',true)
       }
-      if(incoming||preparing)text(alarm,mid,ay,small?13:16,incoming?'#fff':warm)
-      else alertCaption(g,alarm,mid,ay,small?13:Math.round(16*ui),amber)
+      if(preparing)text(alarm,mid,ay,small?13:16,warm)
+      else if(!incoming)alertCaption(g,alarm,mid,ay,small?13:Math.round(16*ui),amber)
     }
     if(layers.hit&&!s.free)hitCaption(g,layout,s,id,{
       cockpit:!!seat,glass:seat?.glass,barHeight:bar?0:this.barHeight,barLeft:bar?.left,

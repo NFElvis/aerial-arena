@@ -6,7 +6,10 @@ import {FrameBudget} from './budget.ts'
 import {createWorld} from './world.ts'
 import {ahead,position,orientation,HZ,type Match,type Slot} from './core.ts'
 import {inSight} from './sight.ts'
-import {placeClose,type CloseUp} from './finaleCamera.ts'
+import type {CloseUp} from './finaleCamera.ts'
+import {endingShot,type Ending} from './duelEnd.ts'
+import {placeAfterimage} from './afterimage.ts'
+import {placePortrait,type EndPortrait} from './endPortrait.ts'
 import {Wreckage,splitAt} from './wreckage.ts'
 import {aftermath,breaks,screenMatch,wingRelease} from './aftermath.ts'
 import {storyCamera,type Film} from './finishStory.ts'
@@ -56,6 +59,11 @@ export class View{
   wideMap=false
   cockpit:Cockpit
   renderer:T.WebGLRenderer
+  private contextGeneration=0
+  get paintGeneration(){return this.contextGeneration}
+  warmPortrait(){
+    this.fx.warmPortrait(this.renderer,this.camera,this.air.worldTarget,this.contextGeneration)
+  }
   jets:Jet[]=[]
   private wrecks=new Map<Jet,Wreckage>()
   liveries?:[number,number]
@@ -67,6 +75,12 @@ export class View{
   width=1;height=1;quality=1
   constructor(canvas:HTMLCanvasElement,onEnvironmentReady?:()=>void){
     this.renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
+    canvas.addEventListener('webglcontextrestored',()=>{
+      // A paused view otherwise has no reason to repaint the blank buffer.
+      // Schedule a fresh picture, without moving the recording or camera.
+      this.contextGeneration++
+      onEnvironmentReady?.()
+    })
     this.renderer.setClearColor(0x6199bd)
     this.renderer.shadowMap.enabled=true
     this.renderer.shadowMap.type=T.PCFShadowMap
@@ -127,7 +141,9 @@ export class View{
       this.scene.add(jet)
     }
   }
-  draw(s:Match,history:Match[],id:Slot,mode:number,orbit:number,steady:boolean,freeLook:ViewAngles=[0,0],outro=0,live?:SkyCursor|null,inMotion=false,renderTick=s.tick,review=0,showGuides=false,held=false,playing=false,close?:CloseUp,film?:Film){
+  draw(s:Match,history:Match[],id:Slot,mode:number,orbit:number,steady:boolean,freeLook:ViewAngles=[0,0],outro=0,live?:SkyCursor|null,inMotion=false,renderTick=s.tick,review=0,showGuides=false,held=false,playing=false,close?:CloseUp,film?:Film,portrait?:EndPortrait,meter=0,finale?:Ending){
+    const recorded=s
+    let artwork=portrait
     const end=close?outro:s.winner!==null&&s.p.some(u=>!u.life)?outro:0
     const paths=end>0?film?.paths??aftermath(s):undefined
     if(paths)s=screenMatch(s,paths,end)
@@ -160,9 +176,13 @@ export class View{
     this.boundary.update(a,showGuides&&!this.map&&!end)
     cam.up.copy(Y)
     if(film&&storyCamera(cam,s,id,narrow,film)){
+      // No new cut or timer. The farewell may start wide only if a real
+      // wreck remains in frame. The observer and quiet pass stay native.
+      if(finale&&portrait&&!portrait.quiet&&film.cut==='hero')
+        placeAfterimage(cam,finale,recorded,s,id,film,end,d=>endingShot(finale,history,finale.hero+d).effect)
       this.glance=true
     }else if(close){
-      placeClose(cam,a,s.p[1-id],narrow,close)
+      placePortrait(cam,a,s.p[1-id],id,narrow,close,portrait,end)
     }else if(mode===8&&!orbit){
       // The spectator owns the orbit and zoom, even when the recorded
       // pilot changed the lens. The same drag axes as a live C glance.
@@ -268,7 +288,11 @@ export class View{
             this.scene.add(parts)
           }
           if(path.kind==='wing')parts.peel(unit,path,end)
-          else parts.pose(unit,end)
+          else{
+            const sculpt=!!portrait&&!portrait.quiet&&path.kind==='breakup'
+            parts.pose(unit,end,sculpt)
+            if(sculpt&&parts.seams.length)artwork={...portrait,seam:{track:path,sources:parts.seams}}
+          }
           jet.visible=false
         }
         if(lookBack&&steady)jet.rotation.z=unit.horizon
@@ -283,11 +307,11 @@ export class View{
         if(wake.visible)wake.trace(history,s,j,sign,cam,this.weather,renderTick,j===id?0:rivalSince)
       }
     }
-    this.fx.draw(s,history,lens,this.renderer.domElement.height,end,id,rivalSince,paths)
+    const foreground=this.fx.draw(s,history,lens,this.renderer.domElement.height,end,id,rivalSince,paths,artwork,meter,steady)
     if(this.map)this.renderer.render(this.scene,lens)
     else{
       const flow=inMotion&&!steady&&!end&&!this.glance&&a.zoom<.02&&(mode===0||first)&&this.quality>0
-      this.air.draw(this.renderer,this.scene,cam,this.jets,s,t,this.heatHaze&&this.quality>0&&!steady,flow?a:undefined,overlay,this.wakes,id)
+      this.air.draw(this.renderer,this.scene,cam,this.jets,s,t,this.heatHaze&&this.quality>0&&!steady,flow?a:undefined,overlay||foreground,this.wakes,id)
     }
   }
 }

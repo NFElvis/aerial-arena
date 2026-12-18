@@ -1,6 +1,7 @@
 import {adjust,copies,describePack,glyph,isSpecial,occupied,packed,recipes,pointsByCard,rows,cardFor,slots,START_EMPTY,units,widthOf,wingOrder,wingName,reserved,maxGroups,grazePoints,type Module,type Special} from './payload.ts'
 import {guns,minimumRange,missiles,type Kit} from './catalog.ts'
 import {HZ} from './core.ts'
+import {runs} from './inbound.ts'
 
 export function packDetail(key:Module){
   const part=rows.find(r=>r.key===key)!,card=cardFor(key),limit=maxGroups(key)
@@ -13,7 +14,7 @@ export function packDetail(key:Module){
     const m=missiles[card],min=minimumRange(card)
     const range=min?min+' 至 '+m.range+' 米':m.range+' 米内'
     const lock=+(m.lock/HZ).toFixed(2)
-    note+=range+'，锁定需 '+lock+' 秒。'
+    note+=range+'，锁定需 '+lock+' 秒。巡航 '+runs[card].pace*HZ+' 米/秒。'
   }else if(key==='P')note+='射程 '+guns.pod.range+' 米。'
   return {type:[part.tag,cost,feel].filter(Boolean).join(' · '),note}
 }

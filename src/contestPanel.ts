@@ -1,5 +1,5 @@
 import {squad} from './aceReplay.ts'
-import {crew,isChallenger,roster} from './challengers.ts'
+import {crew,isOpponent,opponents} from './challengers.ts'
 import {diagramSvg} from './airframeDiagram.ts'
 import {showAirspace} from './arenaPicker.ts'
 import {arenaIds,arenas,guns,missiles,type Arena,type Setup} from './catalog.ts'
@@ -81,7 +81,7 @@ export function contestPanel(config:()=>Setup,sources:Pair<string>,open:(r:Sorti
     box.className='courtPilot';top.className='courtPick';line.className='courtDetails'
     const label=node('label','选手 '+side),pick=node('select')
     pick.id='courtSlot'+side;label.htmlFor=pick.id
-    for(const id of roster)pick.add(new Option(crew[id].callsign+' · '+crew[id].signature,id))
+    for(const id of opponents)pick.add(new Option(crew[id].callsign+' · '+crew[id].signature,id))
     for(const j of sides)pick.add(new Option('自编程序 '+names[j],'local'+j))
     const upload=node('button','导入'),save=node('button','导出')
     upload.setAttribute('aria-label','导入选手 '+side+' 的飞行员文件')
@@ -107,7 +107,7 @@ export function contestPanel(config:()=>Setup,sources:Pair<string>,open:(r:Sorti
     }
     async function select(){
       const value=pick.value
-      const raw=isChallenger(value)?squad[value]:value==='file'?imported!:
+      const raw=isOpponent(value)?squad[value]:value==='file'?imported!:
         await localEntry(value==='local0'?0:1,sources[value==='local0'?0:1],config())
       render(await register(raw),raw)
     }
@@ -258,7 +258,7 @@ export function contestPanel(config:()=>Setup,sources:Pair<string>,open:(r:Sorti
         retry=undefined;retryControl()
         board.replaceChildren()
         showRound(r,0,0)
-        resultTitle=arenas[r.fixture.map].name+(options?' · 加时判例':' · 单场记录')
+        resultTitle=arenas[r.fixture.map].name+(options?' · 加时判例':' · 导入记录')
       }
       toggleInfo(false)
       notify('回放校验通过 · 不运行参赛程序')
@@ -290,7 +290,7 @@ export function contestPanel(config:()=>Setup,sources:Pair<string>,open:(r:Sorti
       viewing=true
       if(initial){
         initial=false
-        if(clip){map.value='caldera';configs[0].pick.value='gull';configs[1].pick.value='wick'}
+        if(clip){map.value='coast';configs[0].pick.value='shear';configs[1].pick.value='wick'}
         else map.value=config().map
       }
       showAirspace(map.value as Arena)

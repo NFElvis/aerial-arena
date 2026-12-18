@@ -302,6 +302,7 @@ export function cloudResolution(w:number,h:number,level:number){
   return [Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k))]
 }
 export class Atmosphere {
+  get worldTarget(){return this.color}
   private color=new T.WebGLRenderTarget(1,1,{colorSpace:T.SRGBColorSpace,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)})
   private clouds=new T.WebGLRenderTarget(1,1,{depthBuffer:false})
   private camera=new T.OrthographicCamera(-1,1,1,-1,0,2)

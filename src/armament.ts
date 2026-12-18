@@ -95,7 +95,7 @@ function release(s:Match,i:Slot,second=false){
     a.salvo=delayed&&!second?secondBeat:0
   }
   a.rockets-=count
-  a.flight=card.flight
+  a.flight=s.projectiles[s.projectiles.length-1].remaining
   a.diverted=false
   a.lock=0
 }

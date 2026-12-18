@@ -1,3 +1,4 @@
+import {contactPoint} from '../src/contactArt.ts'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {HZ,LIMIT,clone,create,step} from '../src/core.ts'
@@ -248,13 +249,14 @@ test('云岬群岛实录在最后两帧之间连续变化，接触后才出现�
   const baseline=structuredClone(frames.slice(-2))
   const mark=final.contacts.find(m=>1-m.owner===plan.subject)
   assert.ok(mark)
+  const anchor=contactPoint(mark,final.p[plan.subject])
   const d=[]
   for(const offset of [-.075,-.05,-.025,-.002]){
     const shot=endingShot(plan,frames,plan.pre+offset)
     assert.equal(shot.image.contacts.length,0)
     assert.ok(!shot.effect&&shot.image.p[plan.subject].life>0)
     const point=shot.image.projectiles.find(p=>p.id===mark.id)
-    d.push(Math.hypot(point.x-mark.x,point.y-mark.y,point.z-mark.z))
+    d.push(Math.hypot(point.x-anchor.x,point.y-anchor.y,point.z-anchor.z))
   }
   assert.ok(d.every((v,i)=>v>0&&(!i||v<d[i-1])))
   const impact=endingShot(plan,frames,plan.pre)

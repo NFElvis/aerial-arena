@@ -1,14 +1,14 @@
 import {BRAIN,HZ,bot,clone,create,sense,step,type Action,type Match,type Slot} from './core.ts'
 import type {Setup} from './catalog.ts'
 import type {Program} from './runtime.ts'
-import {crew,isChallenger,type Challenger} from './challengers.ts'
+import {crew,isOpponent,type Opponent} from './challengers.ts'
 import type {SceneMark} from './chapters.ts'
 
 // Only label an action in its verified flight. No guessed commentary for a
 // practice branch, a different opponent, another map or an ordinary duel.
 export function featureChapter(marks:SceneMark[],pilots:[string,string],s:Match){
   const [id,rival]=pilots
-  if(!isChallenger(id))return marks
+  if(!isOpponent(id))return marks
   const {showcase:clip,signature}=crew[id]
   const at=Math.round(clip.at*HZ)
   if(clip.rival!==rival||s.seed!==clip.seed||s.p[0].map!==clip.map||at>=s.tick)return marks
@@ -47,12 +47,12 @@ export async function aceFrames(seed:number,setup:Setup,blue:Brain,red?:Brain){
 }
 
 type Score={wins:number,losses:number,draws:number}
-type RatedRun={challenge?:Challenger,pilots:[string,string],takenAt?:number,scored?:boolean}
+type RatedRun={challenge?:Opponent,pilots:[string,string],takenAt?:number,scored?:boolean}
 const clean=(n:unknown)=>typeof n==='number' && Number.isSafeInteger(n) && n>=0 && n<1e9?n:0
-const key=(id:Challenger)=>'ace324.'+id
+const key=(id:Opponent)=>'ace324.'+id
 export function scorebook(read:(key:string,fallback:string)=>string,save:(key:string,value:string)=>boolean){
-  const local=new Map<Challenger,Score>()
-  function score(id:Challenger){
+  const local=new Map<Opponent,Score>()
+  function score(id:Opponent){
     const memory=local.get(id)
     if(memory)return {...memory}
     try{
@@ -62,7 +62,7 @@ export function scorebook(read:(key:string,fallback:string)=>string,save:(key:st
   }
   function award(run:RatedRun,winner:Match['winner']){
     const id=run.challenge
-    if(!isChallenger(id)||run.scored||winner===null||run.takenAt!==undefined||
+    if(!isOpponent(id)||run.scored||winner===null||run.takenAt!==undefined||
         run.pilots[0]!=='user'||run.pilots[1]!==id)return
     run.scored=true
     const result=score(id)

@@ -21,6 +21,7 @@ export function contestView(v:Observation){
     locked,inRange,incoming,incomingRange,clearance,terrainAhead,terrainLanes,obstacleAhead,edge}=v
   // other and loadout are already projections, not simulation objects.
   return {map,time,round,self,other,loadout,visible,lastSeen,observed,closeTime,target,
+    incomingTime:v.incomingTime,incomingCount:v.incomingCount,incomingType:v.incomingType,
     locked,inRange,incoming,incomingRange,clearance,terrainAhead,terrainLanes,obstacleAhead,edge}
 }
 
