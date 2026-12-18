@@ -6,11 +6,12 @@ import volt from '../examples/aces/volt.pilot.js' with {type:'text'}
 import orca from '../examples/aces/orca.pilot.js' with {type:'text'}
 import raven from '../examples/aces/raven.pilot.js' with {type:'text'}
 import body from '../examples/challenge/flight.template.js' with {type:'text'}
-import {assemble,crew,isChallenger,roster,type Challenger} from './challengers.ts'
+import yaozi from '../examples/challengers/yaozi.pilot.js' with {type:'text'}
+import {assemble,crew,isOpponent,roster,type Challenger} from './challengers.ts'
 import {defaultPack} from './payload.ts'
 
 const active=Object.fromEntries(roster.map(id=>[id,assemble(id,body)])) as Record<Challenger,string>
-export const squad={falcon,wisp,volt,orca,raven,...active}
+export const squad={falcon,wisp,volt,orca,raven,...active,yaozi}
 export type AceId=keyof typeof squad
 export const isAce=(id:string|null):id is AceId=>id!==null&&Object.hasOwn(squad,id)
 function field(id:AceId,key:string){
@@ -23,7 +24,7 @@ export const callsign=(id:AceId)=>field(id,'callsign')
 export function aceLink(q:URLSearchParams):[AceId,AceId|'ace']|undefined{
   const id=q.get('pilot')
   if(q.get('watch')!=='aces'||!isAce(id))return
-  if(q.get('film')==='1'&&isChallenger(id)){
+  if(q.get('film')==='1'&&isOpponent(id)){
     const clip=crew[id].showcase
     q.set('map',clip.map)
     q.set('seed',String(clip.seed))

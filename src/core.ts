@@ -1,4 +1,5 @@
 import {mountRest,moveMount,type Mount} from './ride.ts'
+import {inbound} from './inbound.ts'
 import {applyWear,type Component} from './damage.ts'
 import {respondToImpact} from './impactResponse.ts'
 import {recordStrike,type Strikes} from './hitFeedback.ts'
@@ -121,9 +122,12 @@ export function sense(s:Match,i:Slot) {
       }
     }
   }
+  const threat=inbound(s,i)
   return {...(s.court?{round:clockView(s,i)}:{}),map:a.map,loadout:{jet:a.jet,gun:a.gun,missile:a.missile,clip:gun.clip,rounds:m.cost,capacity:kitCapacity(a),minRange:minimumRange(a.missile),maxRange:m.range,...storeView(a)},
     linked:a.missile==='relay'&&a.flight>0&&a.channel>0,
-    time:s.tick/HZ,incoming:!s.free&&!b.diverted&&b.flight>0,locked:rival.visible&&a.lock>=m.lock,
+    time:s.tick/HZ,incoming:!s.free&&!b.diverted&&b.flight>0&&(!b.pack||!b.realistic||b.nearest>=0),locked:rival.visible&&a.lock>=m.lock,
+    incomingTime:threat?Math.round(threat.time*20)/20:null,incomingCount:threat?.count??0,
+    incomingType:threat?.piece.card??null,
     incomingRange:b.nearest<0?null:b.nearest,evasion:0,inRange:rival.visible&&inZone(a,b),self:{...a},...rival,target:rel,
     clearance:a.y-ground(a.x,a.z,a.map),edge:EDGE-Math.hypot(a.x,a.z),obstacleAhead:obstructionAhead(a),
     terrainAhead,terrainLanes}
@@ -157,12 +161,16 @@ export function bot(o:Observation,skill:Pilot):Action{
   const defend=experienced&&long&&a.flares>0&&!a.flareCD&&
     (a.flares>2||a.life<=pointsByCard.horizon||skill==='ace'||a.rockets===0)
   const dodge=skill==='ace'?(a.flares?.47:.68):.22
-  const dance=o.incoming&&(novice?!!a.pack&&a.realistic&&gesture<.43:!defend&&gesture<dodge)
+  const eta=o.incomingTime??Infinity
+  const modern=experienced&&o.incomingTime!=null
+  const dance=modern?eta<(skill==='ace'?1.26:1.03)&&(!defend||eta<1.08)&&(skill==='ace'||gesture<.63):
+    o.incoming&&(novice?!!a.pack&&a.realistic&&gesture<.43:!defend&&gesture<dodge)
   const flight=a.realistic&&(skill==='ace'||skill==='hunter'||skill==='rookie')
     ?fleetFlight(o,skill,dance,gesture):classicPilot(o,skill,dance,gesture)
   const lure=o.other.missile!=='relay'
   if(experienced){
-    const flare=lure&&!dance&&o.incoming&&o.incomingRange!==null&&o.incomingRange<(skill==='ace'?620:long?790:960)&&
+    const flare=modern?eta<(skill==='ace'?.65:.81)&&a.flares>0&&!a.flareCD&&(skill==='ace'||defend||gesture<.72):
+      lure&&!dance&&o.incoming&&o.incomingRange!==null&&o.incomingRange<(skill==='ace'?620:long?790:960)&&
       (skill==='ace'||defend||Math.cos(t*.91)>.4)
     return {...flight,...combatPilot(o,skill),flare}
   }
@@ -528,7 +536,7 @@ function expire(a:Plane) {
   if(a.drain>0)a.drain--
   if(a.warming)a.warming--
   if(a.longRest)a.longRest--
-  if(a.followUp&&a.recycle<=1)a.followUp=false
+  if(a.followUp&&a.recycle<=1&&!a.retryRest)a.followUp=false
   if(a.retryRest)a.retryRest--
   a.cd=Math.max(0,a.cd-1);a.flash=Math.max(0,a.flash-1)
   a.splashAge+=STEP

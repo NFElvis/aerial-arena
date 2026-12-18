@@ -9,6 +9,8 @@ import {clamp,type Match,type Slot} from './core.ts'
 import {inSight} from './sight.ts'
 import {crossing,ground} from './terrain.ts'
 import {CockpitAudio,type AlertStatus} from './cockpitAudio.ts'
+import {inbound} from './inbound.ts'
+import {warningBand} from './warning.ts'
 import {LibraryPlayer} from './localPlayback.ts'
 import type {AlertCue,CockpitIndicators,VoiceLanguage} from './cockpitAlerts.ts'
 
@@ -44,9 +46,9 @@ export function passMix(s:Match,id:Slot){
     if(item.owner===id)continue
     const dx=item.x-a.x,dy=item.y-a.y,dz=item.z-a.z
     const distance=Math.max(1,Math.hypot(dx,dy,dz))
-    const heavy=item.kind==='chaser',reach=heavy?220:116
+    const heavy=item.kind==='chaser',reach=heavy?(item.modern?430:220):116
     if(distance>=reach)continue
-    const loudness=(1-distance/reach)**1.35*(heavy?.32:.128)
+    const loudness=(1-distance/reach)**1.35*(heavy?(item.modern?.38:.32):.128)
     if(loudness<=volume)continue
     const sweep=(dx*item.dx+dy*item.dy+dz*item.dz)/distance
     pan=clamp(1.8*(dx*Math.cos(a.yaw)-dz*Math.sin(a.yaw))/distance)
@@ -65,6 +67,8 @@ export class Sound{
   private language:VoiceLanguage='zh'
   alertStatus:(status:AlertStatus)=>void=()=>{}
   private idleTimer=0
+  private replayEffects=false
+  private get holdsReplayAudio(){return this.replayEffects&&this.levels.events>0}
   private output?:ReturnType<typeof outputGraph>
   private levels={...mixDefaults}
   private eventFilter?:BiquadFilterNode
@@ -97,6 +101,7 @@ export class Sound{
   lock=0
   lastWarn=-1
   private building=false
+  private warnedPiece=-1
   flares=0
   shots=0
   podShots=0
@@ -120,6 +125,10 @@ export class Sound{
     gain.cancelScheduledValues(t)
     gain.setValueAtTime(v,t)
     gain.linearRampToValueAtTime(this.levels[group]/100,t+.024)
+    if(group==='events'&&this.replayEffects){
+      if(this.holdsReplayAudio)this.wake(true)
+      else this.rest()
+    }
   }
   setVoice(language:VoiceLanguage){
     if(language===this.language)return
@@ -146,21 +155,32 @@ export class Sound{
   private rest(){
     const c=this.ctx
     if(!c||typeof window.setTimeout!=='function')return
-    if(this.idleTimer)window.clearTimeout(this.idleTimer)
+    if(this.idleTimer){window.clearTimeout(this.idleTimer);this.idleTimer=0}
+    if(this.holdsReplayAudio)return
     this.idleTimer=window.setTimeout(()=>{
       this.idleTimer=0
-      if(this.lastTick<0&&!this.cockpit?.playing&&c.state==='running'){
+      if(this.lastTick<0&&!this.holdsReplayAudio&&!this.cockpit?.playing&&c.state==='running'){
         if(this.library.playing||this.hangar.playing)this.rest()
-        else void c.suspend().catch(()=>{})
+        else void c.suspend().then(()=>{
+          // A review may have started just as the idle suspend was queued.
+          if(c===this.ctx&&(this.holdsReplayAudio||this.lastTick>=0))this.wake(this.holdsReplayAudio)
+        }).catch(()=>{})
       }
     },1700)
   }
-  private wake(){
+  private wake(replay=false){
     if(this.idleTimer){window.clearTimeout(this.idleTimer);this.idleTimer=0}
     const c=this.ctx
-    if(c&&c.state!=='running')void c.resume().catch(()=>{
-      if(this.cockpit?.playing){this.mute();this.alertStatus('unavailable')}
-    })
+    if(c&&c.state!=='running'){
+      const pending=c.resume()
+      if(replay)void pending.then(()=>{
+        // The idle check can have elapsed while a review resume was pending.
+        if(c===this.ctx&&!this.holdsReplayAudio&&this.lastTick<0&&!this.idleTimer)this.rest()
+      },()=>{})
+      void pending.catch(()=>{
+        if(this.cockpit?.playing){this.mute();this.alertStatus('unavailable')}
+      })
+    }
   }
   // Also used by the silent browser audit with an offline destination.
   connect(c:AudioContext,destination:AudioNode){
@@ -271,14 +291,14 @@ export class Sound{
     src.onended=()=>{this.tones.delete(src);src.disconnect();amp.disconnect();stereo?.disconnect()}
     src.stop(end)
   }
-  private tone(freq:number,end:number,vol:number,duration:number,alert=false){
+  private tone(freq:number,end:number,vol:number,duration:number,alert=false,pan=0){
     const c=this.ctx
     if(!c||c.state!=='running'||!this.levels[alert?'alerts':'events'])return
     const o=c.createOscillator(),amp=c.createGain(),t=c.currentTime
     o.type='sine';o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(end,t+duration)
     amp.gain.setValueAtTime(0,t);amp.gain.linearRampToValueAtTime(vol,t+.012)
     amp.gain.exponentialRampToValueAtTime(.0001,t+duration)
-    o.connect(amp);o.start(t);this.playOnce(o,amp,0,t+duration+.006,alert)
+    o.connect(amp);o.start(t);this.playOnce(o,amp,pan,t+duration+.006,alert)
   }
   private sample(kind:Effect,take:number){
     const key=kind+take
@@ -337,10 +357,17 @@ export class Sound{
     }
     this.tones.clear()
   }
+  // Automatic and manual non-timed endings share the same effect markers.
+  // The score screen may carry music, but has no markers of its own.
+  presentEnding(audible:boolean,paused:boolean,modal:string,plan?:{timed:boolean}){
+    const playing=!!plan&&!paused&&!modal
+    this.endScene(audible&&(playing||modal==='finish'),playing&&!plan.timed)
+  }
   private carryMusic=false
   // End of simulation and end of presentation are separate events. An
   // already running track can outlive the flight sounds and the results UI.
-  endScene(active:boolean){
+  endScene(active:boolean,playingReview=false){
+    this.replayEffects=active&&playingReview
     if(this.library.waiting||this.library.playing&&!this.library.previewing)this.carryMusic=true
     if(!active||!this.carryMusic)this.library.stop()
     else if(!this.library.playing&&this.ctx){
@@ -348,8 +375,11 @@ export class Sound{
       this.library.flight()
     }
     this.stopEffects()
+    // Reviews have no flight ticks. Wake only an already unlocked context.
+    if(this.holdsReplayAudio)this.wake(true)
   }
   mute(){
+    this.replayEffects=false
     this.carryMusic=false
     this.library.stop()
     this.stopEffects()
@@ -366,6 +396,7 @@ export class Sound{
       fader.gain.setTargetAtTime(0,t,.015)
   }
   step(s:Match,id:Slot,inside=false,indicators?:CockpitIndicators,history?:Match[]){
+    this.replayEffects=false
     this.carryMusic=false
     const c=this.ctx
     if(!c)return
@@ -378,6 +409,8 @@ export class Sound{
     const quiet=callout
     this.library.flight()
     const building=live?.alert.stage==='building'
+    const threat=live?.incoming?inbound(s,id):undefined
+    if(!threat)this.warnedPiece=-1
     const m=motorMix(a,inside),alive=a.life>0
     this.events!.gain.setTargetAtTime((inside?.67:.88)*(quiet?.84:1),t,.034)
     this.eventFilter!.frequency.setTargetAtTime(inside?1370:4720,t,.051)
@@ -480,6 +513,14 @@ export class Sound{
       }
       if(a.flares<this.flares)this.emit('vent',take,0,1.2)
       if(a.lock===missiles[a.missile].lock&&this.lock<missiles[a.missile].lock)this.tone(680,842,.029,.135)
+      // One soft directional cue at the red arc, including the second
+      // member of a pair. Rewinding and spectator mode are silent here.
+      if(threat&&warningBand(threat.time,threat.piece.card)==='break'&&this.warnedPiece!==threat.piece.id){
+        const p=threat.piece
+        const side=((p.x-a.x)*Math.cos(a.yaw)-(p.z-a.z)*Math.sin(a.yaw))/Math.max(1,threat.range)
+        if(!live?.['pull-up'])this.tone(1080,620,callout?.017:.032,.115,true,.65*clamp(side*2))
+        this.warnedPiece=p.id
+      }
       // The cockpit owns all spoken alerts and their matching beeps.
       // Only a brief early indication precedes the confirmed states.
       if(building&&!this.building&&!callout&&t-this.lastWarn>.55){

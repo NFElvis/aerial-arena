@@ -1,9 +1,11 @@
+import {FilmWindow} from './filmWindow.ts'
+import {crossExposure,endPortrait} from './endPortrait.ts'
 import {readyIn} from './armament.ts'
 import {fleet,jetName} from './fleet.ts'
 import {flyingStyles,type BuiltinPilot} from './pilotProfile.ts'
 import {blindPanel,blindView,drawJet} from './blindTrial.ts'
 import {HZ,STEP,BRAIN,setupOf,create,clone,bot,sense,relative,step,clamp,calls,type Pilot,type Slot,type Match,type Action} from './core.ts'
-import {comparison,examples,pulseTimes} from './compare.ts'
+import {comparison,examples,maneuvers} from './compare.ts'
 import {decoySpan} from './projectiles.ts'
 import {interpolate,replayBetween} from './interpolate.ts'
 import {exampleFor} from './legacy.ts'
@@ -35,9 +37,9 @@ import {aceLink,callsign,isAce,squad,type AceId} from './aceReplay.ts'
 import {aceFrames,recoverPilot,scorebook,recordLine,featureChapter} from './aceMatch.ts'
 import {aceBay} from './aceBay.ts'
 import {paintNumber} from './acePaint.ts'
-import {crew,isChallenger,challengeSetup,type Challenger} from './challengers.ts'
+import {crew,isOpponent,challengeSetup,type Opponent} from './challengers.ts'
 import {pickOverhead} from './overhead.ts'
-import {highlights,practicePoint,type SceneMark} from './chapters.ts'
+import {highlights,practicePoint,defensePoint,type SceneMark} from './chapters.ts'
 import {analyseFlight,drawDebrief} from './debrief.ts'
 import {View,views} from './view.ts'
 import {ViewHold} from './targetView.ts'
@@ -110,7 +112,7 @@ let stick:[number,number]=[0,0]
 type Choice=Pilot|'customB'|AceId
 type Slots=[Choice,Choice]
 type RecordGame={frames:Match[],pilots:Slots,seed:number,free:boolean,from:number,source:[string,string],original?:RecordGame,takenAt?:number,crossing?:boolean,
-  official?:Sortie,challenge?:Challenger,scored?:boolean,liveries?:[number,number],featured?:Challenger}
+  official?:Sortie,challenge?:Opponent,scored?:boolean,liveries?:[number,number],featured?:Opponent}
 let run:RecordGame,state:Match,at=0,last:RecordGame|undefined
 let livePlayer:Slot|null=null
 let demo:ReturnType<typeof comparison>|undefined
@@ -156,7 +158,7 @@ function names(){
   if(run.official)return run.official.fixture.players.map(p=>p.callsign)
   const names=run.pilots.map(label)
   if(names[0]===names[1]&&run.featured)
-    return names.map((name,i)=>isChallenger(run.pilots[i])?name:name+'（初代）')
+    return names.map((name,i)=>isOpponent(run.pilots[i])?name:name+'（初代）')
   return names
 }
 let level=0
@@ -360,12 +362,12 @@ for(const id of [...buttons,'quality','sens','ride','hangarMotion'])input(id).on
   changeSettings()
   if(id==='quality'||id==='heatHaze'||id==='adaptive')resize()
   if(id==='gunAssist')cuePreview=false
-  if(id==='audio'&&input('audio').checked)sound.kick()
+  if(id==='audio'&&input('audio').checked&&canWakeEndAudio())sound.kick()
 }
 const toggleAudio=()=>{
   if(silentVisit)return
   input('audio').checked=!input('audio').checked;changeSettings()
-  if(input('audio').checked){sound.kick();sound.click()}
+  if(input('audio').checked&&canWakeEndAudio()){sound.kick();sound.click()}
 }
 onClass('sound',toggleAudio)
 window.addEventListener('resize',resize)
@@ -558,7 +560,7 @@ btn('acesBtn',()=>{library.collapse();bay.open()})
 function dareTarget(){
   if(!run.featured||run.pilots.includes('user'))return
   const target=run.pilots[focus]
-  return isChallenger(target)?target:run.featured
+  return isOpponent(target)?target:run.featured
 }
 function dare(){
   const id=dareTarget()
@@ -689,13 +691,29 @@ const compareButtons=examples.map(key=>{
   btn(key+'Clip',()=>changeClip(key))
   return {key,button,text,title}
 })
+btn('switchApproach',()=>{
+  if(!demo?.decoys||!replay)return
+  const current=demo,mode=examples.find(k=>run.frames===current[k])??'straight'
+  const next=current.approach==='head'?'cross':current.approach==='cross'?'tail':'head'
+  demo=comparison(current.decoys,next)
+  run.frames=demo[mode]
+  state=clone(run.frames[run.frames.length-1])
+  at=demo.launch;accumulator=0;paused=true
+  sound.mute();buildChapters();syncBar();dirty=true
+})
 btn('inspectClip',()=>{
   if(!demo||!replay)return
+  if(demo.decoys){focus=focus?0:1;camera=focus?15:0;at=demo.launch;paused=true;accumulator=0;sound.mute();syncBar();return}
   focus=1;camera=4;at=demo.launch+3;paused=true;accumulator=0;sound.mute();syncBar()
   say('离机画面  ·  '+labels.back+' '+labels.next+' 逐帧  ·  '+labels.focus+' 换机',1900)
 })
 btn('duelBtn',()=>dialog('difficulty'))
 btn('launchDuel',()=>start(['user',players[level]],false))
+btn('defenseDemo',()=>{
+  const key=lobbySetup().blue.missile
+  const link=new URLSearchParams({decoys:key,approach:'head',frame:'1'})
+  void start(['user','ace'],false,6,undefined,'compare',link)
+})
 btn('freeBtn',()=>start(['user','rookie'],true))
 btn('watchStart',()=>start([selectedPilot('blue'),selectedPilot('red')],false))
 btn('pauseButton',()=>{if(ending)finish();else dialog('paused')});btn('resume',()=>dialog())
@@ -873,7 +891,7 @@ function fail(e:unknown){
   write('errorText',errorDetail(e));dialog('error')
 }
 const frame=()=>new Promise<void>(r=>{requestAnimationFrame(()=>r());setTimeout(r,80)})
-async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*3000),branch?:number,preview?:'compare'|FlightRoute|'trial',link?:URLSearchParams,selected?:Setup,challenge?:Challenger,official?:Sortie){
+async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*3000),branch?:number,preview?:'compare'|FlightRoute|'trial',link?:URLSearchParams,selected?:Setup,challenge?:Opponent,official?:Sortie){
   if(loading)return
   chaseEntry=branch!==undefined&&watching()&&camera===0&&!clean?branch:-Infinity
   if(branch!==undefined)fitting=false
@@ -887,7 +905,7 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
     selected??(link?(preview?fromLink(link):matchSetup(link)):preview?equipment.active():lobbySetup())
   if(link&&!link.has('physics')&&(preview==='handling'||preview==='pedals'||preview==='survey'||preview==='loop'||preview==='edge'||link.has('fly')))
     config.physics='realistic'
-  const ace=pilots.find(isChallenger)
+  const ace=pilots.find(isOpponent)
   const where=arenas[config.map].name
   write('loadingName',ace&&link?.get('film')==='1'?'正在准备'+crew[ace].callsign+'的代表战 · '+where:
     ace&&branch!==undefined?'正在恢复对局 · '+where:
@@ -922,7 +940,9 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
     if(cycle!==version)return
     const wasDemo=!!demo
     const mySlot=branch===undefined?-1:run.pilots.indexOf('user')
-    demo=preview==='compare'?comparison(link?link.get('decoys'):demo?.decoys):undefined
+    const approach=link?link.get('approach'):demo?.approach
+    demo=preview==='compare'?comparison(link?link.get('decoys'):demo?.decoys,
+      approach==='head'||approach==='cross'?approach:'tail'):undefined
     tour=preview&&preview!=='compare'&&preview!=='trial'?flyTour(preview,config):undefined
     const bump=link?.get('watch')==='duel'?link.get('bump'):null
     const crossing=bump==='head'||bump==='wing'
@@ -972,7 +992,7 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
       if(demo.decoys){
         const pos=clipPosition(link,demo.from,run.frames.length-1)
         at=Math.max(demo.from,pos.tick);paused=pos.paused
-        speed=.25;focus=1;camera=15
+        speed=link?.get('rate')==='1'?1:.5;focus=link?.get('view')==='trail'?1:0;camera=focus?15:0
       }
     }
     if(tour||clip){
@@ -1005,11 +1025,12 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
     if(reportLink&&state.winner!==null){replay=openedLast=false;syncBar();finish()}
     else if(endLink&&state.winner!==null){replay=openedLast=false;beginEnd(true,link?.get('shot'),link?.get('endView'))}
     else syncBar()
-    draw()
+    if(ending&&!screenReady(performance.now()))dirty=true
+    else draw()
     await frame()
     loading=false;show('loading',false);lastTime=base=performance.now();frames=0;fps=0
     if(livePlayer!==null&&(suspendOnStart||document.hidden)){dialog('paused');return}
-    if(input('audio').checked)sound.click()
+    if(input('audio').checked&&canWakeEndAudio())sound.click()
     if(blind)say('统一外形 · 试试连续压弯和反打 · 按 Esc 或暂停猜机型',4200)
     else if(official)say('试赛原局 · 只读回放，未运行参赛代码',2200)
     else if(tour){if(!paused&&!clean&&at===0)say(arenas[config.map].name+'  ·  可随时接管战机',1750)}
@@ -1018,7 +1039,7 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
       say(ace.callsign+' · '+ace.signature+'　'+ace.showcase.hint,3200)
     }
     else if(preview==='trial')say('挂载试战  ·  '+labels.take+' 接管  ·  '+labels.focus+' 换机',1620)
-    else if(demo&&!clean)say(demo.decoys?'选择离架后几秒释放诱饵 · 暂停可同帧对照':'同一开局  ·  暂停后切换分支可逐帧比较',1900)
+    else if(demo&&!clean)say(demo.decoys?'先变向，再放诱饵 · 暂停可同帧对照':'同一开局  ·  暂停后切换分支可逐帧比较',1900)
     else if(branch!==undefined)say('已接管'+(focus?'红方':'蓝方')+'战机')
     else if(livePlayer!==null){
       if(touch)say(free?'拖动左侧摇杆控制飞行':'按住跟随，金色框可发射导弹',3500)
@@ -1116,12 +1137,15 @@ function syncBar(){
   write('mapRange',view.wideMap?'广域':'自动')
   show('chapters',replay&&!!chapters.length)
   show('comparison',!!demo&&replay)
+  show('switchApproach',!!demo?.decoys)
+  if(demo?.decoys)write('switchApproach',({head:'迎头',cross:'斜向',tail:'尾追'}[demo.approach])+' ⇄')
+  write('inspectClip',demo?.decoys?(focus?'看防守':'看追弹'):'看离机')
   if(demo){
     for(const {key,button,text,title} of compareButtons){
-      const t=pulseTimes[key],seconds=(t/HZ).toFixed(1)
+      const caption=maneuvers[key]
       button.setAttribute('aria-pressed',String(run.frames===demo[key]))
-      button.textContent=demo.decoys?(t?seconds+' 秒':'不放'):text
-      button.title=demo.decoys?(t?'离架 '+seconds+' 秒后释放一次':'保持直飞，不放诱饵'):title
+      button.textContent=demo.decoys?caption:text
+      button.title=demo.decoys?'相同开局 · '+caption:title
     }
   }
   show('bar',watch&&!clean&&!folded);show('scrub',replay)
@@ -1264,16 +1288,21 @@ for(const [name,step] of [['rateDown',-1],['rateNormal',0],['rateUp',1]] as cons
   btn(name,()=>{speed=stepRate(speed,step);syncBar()})
 }
 input('slider').oninput=()=>{at=Number(input('slider').value);paused=true;sound.mute();syncBar()}
+const filmWindow=new FilmWindow()
+const screenReady=(now:number)=>filmWindow.canPaint(view.renderer.getContext(),view.paintGeneration,now)
 function clearEnd(){
+  filmWindow.resetClock()
   picker.close()
   ending=undefined;outro=0
   show('finale',false)
   $('play').classList.remove('ending')
 }
+function canWakeEndAudio(){return !document.hidden&&(!ending||!paused||modal==='finish')}
 function syncEndMusic(){
-  sound.endScene(input('audio').checked&&!document.hidden&&(modal==='finish'||!paused))
+  sound.presentEnding(input('audio').checked&&!document.hidden,paused,modal,ending)
 }
 function beginEnd(review=false,stop?:string|null,angle?:string|null){
+  filmWindow.resetClock()
   const plan=ending=endingPlan(state,run.from,livePlayer,run.frames)
   outro=0;accumulator=0;paused=review&&plan.timed
   release();show('notice',false);show('windowStart',false)
@@ -1330,13 +1359,33 @@ function beginEnd(review=false,stop?:string|null,angle?:string|null){
   $('play').classList.toggle('ui-hidden',clean)
   show('finale')
   lastTime=performance.now();dirty=true
+  // Warm both actual output variants during a real lead-in. Direct seeks
+  // stay lazy; no preflight on time decisions, collisions or glancing blows.
+  if(!paused&&plan.lead>0&&plan.pre-outro>.22){
+    const final=run.frames[plan.tick]
+    if(final&&endPortrait(final,director(plan,plan.pre,endCamera).film,0,false,false)){
+      requestAnimationFrame(()=>setTimeout(()=>{
+        if(ending===plan&&!paused&&!document.hidden&&outro<plan.pre-.12){
+          try{view.warmPortrait()}catch{/* A lazy draw is still possible. */}
+        }
+      },0))
+    }
+  }
 }
+const lowerFlash=matchMedia('(prefers-reduced-motion: reduce)')
+lowerFlash.addEventListener('change',()=>{if(ending)dirty=true})
 function drawEnd(plan:Ending){
   const shot=endingShot(plan,run.frames,outro)
   const scene=director(plan,outro,endCamera),{film}=scene
   const mode=plan.timed?camera:scene.mode,id=plan.timed?focus:scene.id
+  // The recorded impact happens before the post-roll starts. Its light
+  // must advance on the existing display clock, also while motion is held.
+  const age=outro-plan.pre,auto=endCamera===10
+  const portrait=endPortrait(shot.image,film,age,auto,input('stable').checked||lowerFlash.matches)
+  const meter=crossExposure(run.frames[plan.tick],film,age,auto)
   view.draw(shot.image,run.frames,id,mode,0,true,mode===8?endLook.pose:[0,0],shot.effect,null,
-    false,shot.renderTick,0,false,false,false,mode===1?shot.close:undefined,film)
+    false,shot.renderTick,0,false,false,false,mode===1?shot.close:undefined,film,portrait,meter,auto?plan:undefined)
+  filmWindow.submitted(performance.now())
   if(!plan.timed){
     const phase=film.cut==='hero'?(plan.deficit>=20?'逆转取胜':'胜方脱离'):
       outro>=plan.burst?labelFor[plan.paths![plan.subject].kind]:outro>=plan.pre?'出局瞬间':
@@ -1362,8 +1411,11 @@ btn('skipEnd',()=>{if(ending)finish()})
 btn('reviewEnd',()=>{dialog();beginEnd(true)})
 function seekEnd(t:number,hold=true){
   if(!ending||$('endReview').hidden)return
+  filmWindow.resetClock()
   outro=Math.min(ending.duration,Math.max(0,t))
   paused=hold
+  // This branch is reached only by the play/restart controls, never a seek.
+  if(!hold&&navigator.userActivation?.isActive&&canWakeEndAudio()&&input('audio').checked&&!sound.ctx)sound.kick(false)
   syncEndMusic()
   lastTime=performance.now();dirty=true
   write('holdEnd',paused?outro===ending.duration?'播放':'继续':'暂停')
@@ -1392,6 +1444,15 @@ function reviewMoment(tick:number,seat?:Slot){
   accumulator=0;dirty=true
   syncBar()
 }
+btn('defensePractice',()=>{
+  if(run.official||state.winner===null)return
+  const point=defensePoint(run.frames,run.takenAt??run.from,livePlayer)
+  if(!point)return
+  reviewMoment(point.at,point.seat)
+  camera=0;speed=.5;paused=true
+  syncBar()
+  say(point.name+'来袭 · '+labels.take+' 接管练习 · 空格 慢放',2800)
+})
 function finish(){
   clearEnd()
   const w=state.winner,ns=names()
@@ -1415,6 +1476,9 @@ function finish(){
     write('aceResult','王牌挑战　/　'+crew[id].callsign+'　·　'+kind)
   }
   show('practice',point!==undefined)
+  const defense=!run.official&&defensePoint(run.frames,run.takenAt??run.from,livePlayer)
+  show('defensePractice',!!defense)
+  if(defense)write('defensePractice','防御重飞　'+defense.name+' · '+clock(defense.at))
   if(point!==undefined)write('practice','从 '+clock(point)+' 重飞我的战机')
   show('original',!!run.original)
   $('stats').replaceChildren()
@@ -1565,7 +1629,7 @@ function draw(){
   if(replay){
     if(demo){
       const blue=s.p[0]
-      const status=demo.decoys?missiles[demo.decoys].name+'  /  目标 '+blue.life+'%  ·  '+(blue.flareAge<decoySpan?'干扰中':blue.flares<run.frames[0].p[0].flares?'已释放':'未释放'):
+      const status=demo.decoys?missiles[demo.decoys].name+'  /  目标 '+blue.life+'%  ·  '+(blue.flareAge<decoySpan?'释放中':blue.flares<run.frames[0].p[0].flares?'已释放':'未释放'):
         '蓝方   机况 '+blue.life+'%   ·   剩余诱饵 '+blue.flares
       if($('compareStatus').textContent!==status)write('compareStatus',status)
     }
@@ -1655,6 +1719,7 @@ function advance(time:number,paint:boolean){
     // A resize clears both drawing buffers. Paint the held frame once, without
     // stepping the simulation, consuming input or keeping the GPU active.
     if(game&&!loading&&modal&&modal!=='error'&&dirty&&paint&&!document.hidden){
+      if(ending&&!screenReady(time))return
       dirty=false
       try{draw();lastPaint=time}catch(e){fail(e)}
     }
@@ -1676,7 +1741,11 @@ function advance(time:number,paint:boolean){
     if(ending){
       if(!paint||time-lastPaint<3)return
       const before=outro
-      if(!paused)outro=advanceEnding(ending,outro,dt)
+      if(!paused){
+        const elapsed=filmWindow.advance(view.renderer.getContext(),view.paintGeneration,time,dt,!!$('endReview').hidden)
+        if(elapsed===undefined)return
+        outro=advanceEnding(ending,outro,elapsed)
+      }
       if(outro>=ending.duration&&!paused){
         if($('endReview').hidden){finish();return}
         seekEnd(ending.duration)
@@ -1719,6 +1788,9 @@ function advance(time:number,paint:boolean){
       }
     }
     if(paint&&time-lastPaint>=3&&(!paused||dirty)){
+      // Admission also applies to a seek or the first picture of a newly
+      // finished match. Leave dirty set until a drawing can actually begin.
+      if(ending&&!screenReady(time))return
       frames++
       if(time-base>650){
         const elapsed=time-base
@@ -2056,6 +2128,7 @@ function syncLobbyMusic(){
   library.lobby(!game&&!loading&&modal!=='error'&&!document.hidden)
 }
 document.addEventListener('visibilitychange',()=>{
+  filmWindow.resetClock()
   if(!game)syncLobbyMusic()
   if(document.hidden&&modal==='settings')sound.stopPreview()
   if(ending||modal==='finish'){
@@ -2086,13 +2159,18 @@ if(blind){
   void launch(drawJet(),true)
 }else if(sharedTour||['duel','compare','ruling'].includes(link.get('watch')??'')||['free','duel'].includes(link.get('fly')??'')){
   // A shared replay opens silently. Start audio only on a guest's own input.
-  const unlock=()=>{
+  const unlock=(event:Event)=>{
+    if(!event.isTrusted||!input('audio').checked||!canWakeEndAudio())return
     window.removeEventListener('pointerdown',unlock)
     window.removeEventListener('keydown',unlock)
-    if(input('audio').checked)sound.kick()
+    window.removeEventListener('click',unlock)
+    if(!sound.ctx)sound.kick()
   }
   window.addEventListener('pointerdown',unlock)
   window.addEventListener('keydown',unlock)
+  // A resume button updates playback in its click handler. Defer unlocking
+  // a held film until that click has actually left the paused state.
+  window.addEventListener('click',unlock)
   if(link.get('watch')==='ruling')dialog('referee',link)
   else if(link.get('watch')==='duel'){
     const opening=duelOpening(link)

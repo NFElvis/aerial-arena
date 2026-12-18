@@ -6,6 +6,8 @@ import {matchSetup} from '../src/catalog.ts'
 import {spawnPiece} from '../src/projectiles.ts'
 import {gunIds,guns} from '../src/catalog.ts'
 import {Sound} from '../src/sound.ts'
+import {comparison} from '../src/compare.ts'
+import {cockpitIndicators} from '../src/cockpitAlerts.ts'
 import {outputGraph,type Group} from '../src/mixer.ts'
 import {alertLabels as labels,type AlertCue,type CockpitIndicators,type VoiceLanguage} from '../src/cockpitAlerts.ts'
 import {packIds,voicePacks,voiceNames,type SpokenVoice} from '../src/voicePacks.ts'
@@ -207,6 +209,27 @@ async function strikeBalance(){
     log('受击 '+zone+'　左右能量均方根 '+left.toFixed(4)+' / '+right.toFixed(4))
   }
 }
+async function closingCue(){
+  // Isolate the short direction cue between two existing alert pulses.
+  // Read only the in-memory stereo bus. No physical audio context.
+  const hz=48000,ctx=new OfflineAudioContext(2,hz,hz)
+  const mix=new Sound()
+  mix.setMix('flight',0);mix.setMix('events',0);mix.setMix('alerts',100);mix.setVoice('off')
+  mix.connect(offline(ctx),ctx.destination)
+  const clip=comparison('standard','cross').turn
+  const advance=(i:number)=>mix.step(clip[i],0,false,cockpitIndicators(clip[i],0))
+  advance(40)
+  const cue=ctx.suspend(.32),next=ctx.suspend(.52)
+  const render=ctx.startRendering()
+  await cue;advance(59);await ctx.resume()
+  await next;advance(65);await ctx.resume()
+  const buffer=await render
+  const channels=[0,1].map(i=>buffer.getChannelData(i))
+  const [left,right]=channels.map(data=>peak(data.subarray(.32*hz,.48*hz)))
+  if(!(left>.002&&left>right&&left<.5)||channels.some(data=>peak(data.subarray(.53*hz))>.0001))
+    throw Error('来弹提示方向或重复触发异常 '+left+' / '+right)
+  log('斜向来弹的提示方向与单次触发通过')
+}
 async function check(){
   let spoken=0
   for(const id of packIds){
@@ -226,6 +249,7 @@ async function check(){
   await isolation()
   await sliders()
   await strikeBalance()
-  result.textContent=(spoken+14)+' 项检查通过'
+  await closingCue()
+  result.textContent=(spoken+15)+' 项检查通过'
 }
 void check().catch(error=>{result.textContent='检查失败 '+String(error)})

@@ -1,22 +1,22 @@
-import {crew,roster,isChallenger,type Challenger} from './challengers.ts'
+import {crew,opponents,isOpponent,type Opponent} from './challengers.ts'
 import type {Airframe} from './fleet.ts'
 
 // Parked workers and in-flight meshes both index their existing texture cache
 // by a paint number. 0 and 1 remain the original blue and red finishes.
 export function paintNumber(pilot:string,seat=0){
-  return isChallenger(pilot)?roster.indexOf(pilot)+2:seat
+  return isOpponent(pilot)?opponents.indexOf(pilot)+2:seat
 }
 export function ownerOf(jet:Airframe,number:number){
-  const id=roster[number-2]
+  const id=opponents[number-2]
   return id && crew[id].jet===jet ? id : undefined
 }
-export const tailNumber=(id:Challenger)=>'9'+String(roster.indexOf(id)+1).padStart(2,'0')
+export const tailNumber=(id:Opponent)=>'9'+String(opponents.indexOf(id)+1).padStart(2,'0')
 
 type Point=[number,number]
 type Crest=[ink:Point[][],accent:Point[][]]
 // The same cuts appear on the wing, fin and roster. No image downloads or
 // extra draw calls. Keep the negative spaces open at a 24 px display size.
-const crests:Record<Challenger,Crest>={
+const crests:Record<Opponent,Crest>={
   gull:[[[[-18,-7],[-5,-6],[0,-1],[5,-6],[18,-7],[8,-1],[0,9],[-8,-1]]],
     [[[-10,9],[0,13],[10,9],[0,16]],[[-4,-10],[0,-15],[4,-10],[0,-6]]]],
   wick:[[[[-3,-17],[9,-5],[12,3],[9,9],[4,13],[6,3],[2,-5]],
@@ -38,20 +38,22 @@ const crests:Record<Challenger,Crest>={
     [[4,-6],[8,0],[4,6],[7,10],[13,0],[7,-10]]],
     [[[0,-7],[4,0],[0,7],[-4,0]],[[-16,-10],[-14,-6],[-17,0],[-14,6],[-16,10],[-21,0]],
     [[16,-10],[14,-6],[17,0],[14,6],[16,10],[21,0]]]],
+  yaozi:[[[[-19,-11],[-4,-6],[0,0],[4,-6],[19,-11],[11,2],[0,9],[-11,2]]],
+    [[[-4,-10],[0,-16],[4,-10],[0,-3]],[[-5,10],[0,13],[5,10],[0,19]]]],
   forge:[[[[-16,-13],[-6,-6],[-2,13],[-9,6]],[[16,-13],[6,-6],[2,13],[9,6]]],
     [[[0,-15],[4,-10],[0,5],[-4,-10]],[[-5,14],[0,10],[5,14],[0,17]]]]
 }
-export function badge(id:Challenger) {
+export function badge(id:Opponent) {
   const layers=crests[id].map((paths,i)=>'<path fill="'+(i?crew[id].paint[2]:'currentColor')+
     '" d="'+paths.map(p=>'M'+p.join('L')+'Z').join('')+'"/>')
   return '<svg aria-hidden="true" viewBox="-22 -21 44 42">'+layers.join('')+'</svg>'
 }
-export function drawBadge(id:Challenger,cut:(points:Point[],color?:string)=>void,spot:string){
+export function drawBadge(id:Opponent,cut:(points:Point[],color?:string)=>void,spot:string){
   for(const path of crests[id][0])cut(path)
   for(const path of crests[id][1])cut(path,spot)
 }
 
-export function recognition(g:CanvasRenderingContext2D,id:Challenger,side:number,project:(s:number,t:number)=>Point){
+export function recognition(g:CanvasRenderingContext2D,id:Opponent,side:number,project:(s:number,t:number)=>Point){
   const [,dark,signal]=crew[id].paint
   function stroke(ink:string,p:Point[]){
     g.beginPath()
@@ -85,6 +87,9 @@ export function recognition(g:CanvasRenderingContext2D,id:Challenger,side:number
       stroke(signal,[[.39,.92],[.911,.097],[.837,.51]]);band(.932,.018,0);break
     case 'echo':
       for(const p of [.714,.801,.888])band(p,.034,.043);break
+    case 'yaozi':
+      stroke(signal,[[.32,.15],[.89,.85],[.95,.82],[.91,.72],[.44,.15]])
+      band(.806,.07,.104);band(.754,.021,.104);break
     case 'forge':
       band(.826,.054,-.157);band(.928,.044,-.161)
       stroke(signal,[[.38,.87],[.642,.73],[.617,.92]]);break

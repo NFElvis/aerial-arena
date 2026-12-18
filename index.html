@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#061627">
-<title>苍穹竞技场 · 03 号机库 · 0.32.5</title>
+<title>苍穹竞技场 · 03 号机库 · 0.33.0</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23ff612d' d='M20 1 39 34 20 24 1 34Z'/%3E%3C/svg%3E">
 <style>/*STYLES*/</style>
 </head>
@@ -243,7 +243,7 @@
 </nav>
 <div id="bar" hidden>
 <div id="chapters" hidden></div>
-<div id="comparison" hidden><span id="compareStatus"></span><button id="turnClip">机动</button><button id="slightClip">微调</button><button id="straightClip">直飞</button><button id="firstPulseClip" title="直飞途中较早释放一次诱饵">诱饵 A</button><button id="secondPulseClip" title="直飞途中较晚释放一次诱饵">诱饵 B</button><button id="inspectClip">看离机</button></div>
+<div id="comparison" hidden><span id="compareStatus"></span><button id="switchApproach" title="切换来向，从离架时重看" hidden>迎头 ⇄</button><button id="turnClip">机动</button><button id="slightClip">微调</button><button id="straightClip">直飞</button><button id="firstPulseClip" title="直飞途中较早释放一次诱饵">诱饵 A</button><button id="secondPulseClip" title="直飞途中较晚释放一次诱饵">诱饵 B</button><button id="inspectClip">看离机</button></div>
 <div id="scrub" hidden><span id="elapsed"></span><input type="range" min="0" max="1" value="0" aria-label="回放进度" id="slider"><span id="duration"></span></div>
 <div class="flex">
 <button id="toggle">暂停</button>
@@ -308,6 +308,7 @@
     </div>
   </div>
   <footer class="missionFoot"><span class="navHint"><kbd>↑</kbd><kbd>↓</kbd> 选择难度</span>
+    <button id="defenseDemo" title="用所选导弹试飞，比较变向与诱饵，按 T 接管">防御试飞</button>
     <button class="orange" id="launchDuel" aria-label="进入对战">进入对战 <kbd>Enter</kbd><svg aria-hidden="true"><use href="#go"/></svg></button>
   </footer>
 </section>
@@ -347,6 +348,7 @@
 </section>
 <section id="help">
 <h2>操作指南</h2>
+<p>在「开始对战 → 防御试飞」练习躲弹。准星外的弧线指向来弹，双箭头代表后方。琥珀色时开始变向，弧线收紧变红时配合诱饵。保持直飞仍可能中弹。</p>
 <p>第一次玩先选「自由飞行」。把白圈移到想去的地方，然后停手，等机头追上来。</p>
 <div class="guide">
 <div>锁定鼠标<span data-bind="lock"></span></div>
@@ -487,9 +489,10 @@
   </footer>
 </section>
 <section class="mission" id="referee" hidden>
-  <header class="screenHead"><h2>裁判试赛</h2><span>R1 <i>／</i> 双局换座</span></header>
+  <header class="screenHead"><h2>裁判试赛</h2><span>R2 <i>／</i> 双局换座</span></header>
   <div class="courtBody">
     <div class="courtPilots">
+      <small class="courtDraft">下一场设置</small>
       <div class="courtMap"><label for="courtMap">交战空域</label><select id="courtMap"></select></div>
       <div id="courtEntries"></div>
       <small>导入 .pilot.js 后先核对装备。开始试赛才运行程序。</small>
@@ -601,6 +604,7 @@
 <div id="stats"></div>
 <button class="wide orange" id="finishDare" hidden></button>
 <button class="wide orange" id="practice" hidden>重飞我的战机</button>
+<button class="wide" id="defensePractice" hidden>防御重飞</button>
 <div class="flex choices"><button class="retry">同开局重试</button><button id="otherSeed">换个开局</button></div>
 <div class="flex choices"><button id="reviewEnd">回看终场</button><button class="replayBtn">观看回放</button><button id="original" hidden>回看原局</button><button id="backAces" hidden>返回王牌挑战</button><button class="quit">返回大厅</button></div></div>
 <section id="flightStory" aria-label="关键时刻与武器明细" hidden></section></section>

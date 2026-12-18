@@ -3,6 +3,7 @@ import {mountRest,type Mount} from './ride.ts'
 import {Euler,Vector3} from 'three'
 import {exportPose} from './rigidBody.ts'
 
+import {contactPoint} from './contactArt.ts'
 import {socket} from './stage.ts'
 import {outlet} from './projectiles.ts'
 
@@ -41,10 +42,11 @@ export function replayBetween(prev:Match|undefined,now:Match,f:number){
   for(const mark of now.contacts){
     const prior=prev.projectiles.find(p=>p.id===mark.id)
     if(!prior||image.projectiles.some(p=>p.id===mark.id))continue
+    const endpoint=contactPoint(mark,now.p[1-mark.owner])
     image.projectiles.push({...prior,
-      x:mark.fromX+(mark.x-mark.fromX)*f,
-      y:mark.fromY+(mark.y-mark.fromY)*f,
-      z:mark.fromZ+(mark.z-mark.fromZ)*f})
+      x:mark.fromX+(endpoint.x-mark.fromX)*f,
+      y:mark.fromY+(endpoint.y-mark.fromY)*f,
+      z:mark.fromZ+(endpoint.z-mark.fromZ)*f})
   }
   return image
 }

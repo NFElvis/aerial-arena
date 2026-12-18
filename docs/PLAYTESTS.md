@@ -1,6 +1,19 @@
 # 苍穹竞技场 · 实测与验收清单
 
-## 0.32.5 裁判试赛、原赛复核与动力读数
+## 0.33.0 导弹攻防、练习接管与比赛复核
+
+[攻防报告](reports/defense-v330.md) · [正面接管实机图](media/v330-defense.jpg) · [双箭头与双发](media/v330-rear.jpg) · [座舱提示](media/v330-cockpit.jpg)。本节是开发验收用的静音链接，交给玩家时移除 `silent=1`。
+
+1. [青隼同帧](http://127.0.0.1:4179/?silent=1&watch=compare&decoys=standard&frame=126)暂停切五项。目标机况应为 66%、66%、100%、66%、66%。刚进入时默认是「变向＋诱饵」。点「尾追 ⇄」切换迎头、斜向，检查换来向会重新定位到第一枚离架。点「看追弹」后再切回。按 T 进入驾驶，准星附近出现本人改键后的诱饵提示。
+2. [斜向长空](http://127.0.0.1:4179/?silent=1&watch=compare&decoys=horizon&approach=cross&view=cockpit&frame=1)和[叠羽尾追](http://127.0.0.1:4179/?silent=1&watch=compare&decoys=twin&frame=82)核对前后方向、弧线收紧、第二枚计数和飞越后的消警。逆光场景可用[第 2820 帧](http://127.0.0.1:4179/?silent=1&watch=duel&map=coast&jet=falcon&blue=rookie&red=hunter&seed=35&view=chase&frame=2820)。浏览器静音检查覆盖 1440 × 900、390 × 844 和 844 × 390 窗口。小窗口检查不代表实体手机、手柄或真人反应测试。
+3. [战报防御重飞](http://127.0.0.1:4179/?silent=1&watch=duel&blue=hunter&red=ace&map=coast&jet=falcon&seed=1237&report=1)点击「防御重飞」，确认定位青隼第 3530 帧，按 T 接管。暂停退回原回放，原局最后一帧仍是 3603。[孤针](http://127.0.0.1:4179/?silent=1&watch=aces&pilot=needle&film=1&frame=3120)双方各 42%，最后一帧为 3520。
+4. [加时判例](http://127.0.0.1:4179/?silent=1&watch=ruling&frame=8999&view=pair)按 → 进入加时，T 无法接管。剪霞 1% 对烛尾 7%。加时后第 9241 步红胜。导出后重新导入，两端复核末段有效命中都在第 7861 步。正式系统复跑 12 局、界鸥代测 60 局均通过，陪练连接返回 `0.33.0 arena-1v1-r2 gull wick post`。
+5. 在 Node.js 24.22.1 下完成类型检查、单文件网页构建、775 项自动测试和 63 项离线音频检查。用 `node tools/defense-review.mjs`、`node --test tests/inbound.test.mjs` 复验 54 个开局、三种来向、双弹、过早与晚放、提示后的模拟反应延迟、回放分支。主机音量不变。待实测真人持续追瞄时能否及时读懂方向和时机。
+
+6. 选取[赤砂峡谷](http://127.0.0.1:4179/?silent=1&watch=duel&ending=1&physics=realistic&map=canyon&seed=21&shot=contact)定格，检查解体节奏、倒放与火光时刻。云岬 5 号的弹头在接触前 1 毫秒须贴近受损喷口，暮湾 11 号的尾翼受创后须能看见动力损伤后果。见[三段实测](reports/closing-v330.md)和[暮湾同帧对照](reports/harbour-v330.md)。
+7. 在独立的临时浏览器档案里打开[特邀鹞子](http://127.0.0.1:4179/?silent=1&hangar=aces&pilot=yaozi)。核对九个入口、八人的原进度、特邀战绩，开始挑战后暂停返回，不记分。从[代表战](http://127.0.0.1:4179/?silent=1&watch=aces&pilot=yaozi&film=1&frame=1560)接管检查从第 26 秒重飞，原局末帧 2219。网页裁判试赛可直接选鹞子或导入文件，裁判原局只读。
+
+## 0.32.5 历史验收 · 裁判试赛、原赛复核与动力读数
 
 [详细数据与复现](reports/referee-v325.md) · [主办方说明](COMPETITION.md)。以下直达链接用于开发者后台验收，给玩家时去掉 `silent=1`。
 
