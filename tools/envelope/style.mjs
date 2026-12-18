@@ -2,7 +2,7 @@
 // Subject jet vs 隼影 (identical in every fleet set), both flown by the same
 // built-in pilot. Only the subject's airframe changes between fleet sets, so a
 // shift in how it fights comes from the airframe, not from the pilot.
-// Usage: node tools/envelope/style.mjs [--fleets=original,B1] [--seeds=12] [--skill=hunter] [--out=.cache/fleet]
+// Usage: node tools/envelope/style.mjs [--fleets=original,C1] [--seeds=12] [--skill=hunter] [--out=.cache/fleet]
 // Child mode: node tools/envelope/style.mjs --one=fleet,jet,map,seeds,skill
 import {execFile} from 'node:child_process'
 import {promisify,parseArgs} from 'node:util'
@@ -16,7 +16,7 @@ import {installTrial,trialSets} from './trials.mjs'
 import {arenaIds,fromLink} from '../../src/catalog.ts'
 
 const {values:opt}=parseArgs({options:{
-  one:{type:'string'},fleets:{type:'string',default:'original,B1'},seeds:{type:'string',default:'12'},
+  one:{type:'string'},fleets:{type:'string',default:'original,C1'},seeds:{type:'string',default:'12'},
   skill:{type:'string',default:'hunter'},out:{type:'string',default:'.cache/fleet'}
 }})
 

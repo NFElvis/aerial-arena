@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {PerspectiveCamera,Quaternion,Scene,Vector3 as V} from 'three'
-import {create,orientation,position,clone,step,BRAIN} from '../src/core.ts'
+import {recorded} from './fixtures/recorded-ending.mjs'
+import {create,orientation,position} from '../src/core.ts'
 import {readFile} from 'node:fs/promises'
 import {configure} from '../src/catalog.ts'
 import {exhibition,crossingClip} from '../src/exhibition.ts'
@@ -16,17 +17,6 @@ import {fleet} from '../src/fleet.ts'
 // Preserve the six recorded camera scenarios independently of future steering.
 // Replay the final 39 decisions with the actual simulation and collision code.
 const endings=JSON.parse(await readFile(new URL('./fixtures/endings-v310.json',import.meta.url)))
-function recorded(clip){
-  const s=clone(clip.state),frames=[]
-  frames[s.tick]=clone(s)
-  for(const action of clip.inputs)for(let i=0;i<BRAIN&&s.winner===null;i++){
-    step(s,action)
-    frames[s.tick]=clone(s)
-  }
-  assert.equal(s.tick,clip.end)
-  assert.notEqual(s.winner,null)
-  return frames
-}
 function film(map,seed,blue='falcon',pilots){
   const setup=configure({map,physics:'realistic',blue:{jet:blue},red:{jet:'falcon'}})
   const clip=endings[map+'-'+seed]

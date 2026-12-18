@@ -62,7 +62,7 @@ type RatedRun={challenge?:Opponent,pilots:[string,string],takenAt?:number,scored
 const clean=(n:unknown)=>typeof n==='number' && Number.isSafeInteger(n) && n>=0 && n<1e9?n:0
 // Only the eight permanent pilots changed. A previous clear stays on the
 // card as history, but never marks a newly trained adversary as defeated.
-const key=(id:Opponent)=>id==='yaozi'?'ace324.yaozi':'ace340.'+id
+const key=(id:Opponent)=>id==='yaozi'?'ace324.yaozi':'ace350.'+id
 export function scorebook(read:(key:string,fallback:string)=>string,save:(key:string,value:string)=>boolean){
   const local=new Map<Opponent,Score>()
   function stored(name:string):Score{
@@ -77,6 +77,8 @@ export function scorebook(read:(key:string,fallback:string)=>string,save:(key:st
   }
   function previous(id:Opponent){
     if(id==='yaozi')return
+    const recent=stored('ace340.'+id)
+    if(recent.wins+recent.losses+recent.draws)return recent
     const p=stored('ace324.'+id)
     if(p.wins+p.losses+p.draws)return p
   }

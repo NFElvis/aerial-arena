@@ -46,7 +46,8 @@ test('城区和峰林的高度缓存只跳过空白区域，包含楼顶、格�
     const x=b.x+sign*(b.w/2+4.99),z=b.z+sign*(b.d/2+4.99)
     assert.equal(aboveSkyline(city,x,b.h+4.99,z),false)
   }
-  assert.equal(skyline('coast'),undefined)
+  // The coast now skips empty cells too, but never either bridge tower.
+  assert.equal(aboveSkyline(skyline('coast'),470,296,-1680),false)
 })
 const keys=['x','y','z','vx','vy','vz','speed','bank','yaw','pitch','rockets','channel']
 const hidden=(s,seat)=>{
@@ -89,6 +90,7 @@ test('看得见也读不到对手的输入和内部记忆，外部程序修改�
 
 test('双方在可见边缘共享同一规则，丢失后固定世界坐标，4 秒后不保留方位',()=>{
   const s=game(),[a,b]=s.p
+  a.y=3600 // isolate the 8 km boundary from intervening headlands
   Object.assign(b,{x:a.x+sightRange,y:a.y,z:a.z})
   recordSight(s)
   assert.ok(inSight(a,b)&&inSight(b,a)&&sense(s,1).visible)
@@ -163,13 +165,13 @@ test('一段石峰对局从观测快照重算，额外读视野与交换读取�
   assert.ok(lost&&found)
 })
 
-function instruments(s){
+function instruments(s,camera=0,watch=false){
   const marks=[],labels=[],gradient=()=>({addColorStop(){}})
   const ctx=new Proxy({createLinearGradient:gradient,createRadialGradient:gradient,
     fillText:(...t)=>labels.push(t),arc:(...xy)=>marks.push(xy)},{get:(o,k)=>o[k]??(()=>{})})
   const hud=new Hud({getContext:()=>ctx},legends(defaults()))
   const view={width:1280,height:720,goal:null,glance:false,project:()=>({x:640,y:317,back:false})}
-  hud.draw(s,view,0,0,['你','对手'],false,false,false,[],false,0,false)
+  hud.draw(s,view,0,camera,['你','对手'],watch,watch,false,[],false,0,false)
   return {marks,labels}
 }
 
@@ -186,4 +188,26 @@ test('改变看不到的对手时仪表和小地图逐项相同，最后位置�
   const gone=instruments(a)
   assert.ok(gone.labels.some(([t])=>t==='未发现对手'))
   assert.ok(gone.marks.length<shown.marks.length)
+})
+
+test('同框观战 · 外部镜头不把石柱后的目标重新标成可见，遮挡不混淆云和超距',()=>{
+  const s=game('canyon'),[a,b]=s.p
+  Object.assign(a,{x:335,y:810,z:910})
+  Object.assign(b,{x:335,y:810,z:320})
+  recordSight(s)
+  assert.ok(inSight(a,b))
+  const tags=()=>instruments(s,9,true).labels.map(([text])=>text)
+  assert.ok(tags().some(t=>t.startsWith('对手 ')))
+  a.y=b.y=323
+  s.tick=20
+  recordSight(s)
+  assert.equal(inSight(a,b),false)
+  const lost=tags()
+  assert.ok(lost.some(t=>t.includes('地形遮挡')))
+  assert.ok(!lost.some(t=>t.startsWith('对手 ')))
+  a.clouded=b.clouded=true
+  assert.ok(tags().some(t=>t.includes('云中视距不足')))
+  b.z=-9000
+  recordSight(s)
+  assert.ok(!tags().some(t=>t.includes('地形遮挡')))
 })

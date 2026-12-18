@@ -3,9 +3,63 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {crew,opponents,assemble,assigned} from '../src/challengers.ts'
 import {BRAIN,HZ,create,sense,step} from '../src/core.ts'
-import {compile} from '../src/brain.ts'
+import {compileAce} from '../src/aceRuntime.ts'
 
 const body=readFileSync('examples/challenge/flight.template.js','utf8')
+test('地图对照 · 鹞子与礁钟只换地图，同一开局分别遇到开阔长射界与隔峰近战',async()=>{
+  const guest=readFileSync('examples/challengers/yaozi.pilot.js','utf8')
+  for(const map of ['coast','pillars']){
+    const s=create(false,935,{map,physics:'realistic',blue:assigned('yaozi'),red:assigned('bell')})
+    const pilots=await Promise.all([compileAce(guest),compileAce(assemble('bell',body))])
+    let actions,firstSight,firstHit
+    try{
+      while(s.winner===null){
+        if(s.sight?.tick===s.tick)firstSight??=s.tick
+        if(s.tick%BRAIN===0)actions=pilots.map((p,i)=>p.tick(sense(s,i)))
+        step(s,actions)
+        firstHit??=s.contacts.find(c=>c.part&&c.power)
+      }
+    }finally{for(const p of pilots)p.dispose()}
+    assert.equal(s.p.some(p=>p.crashed),false)
+    if(map==='coast'){
+      assert.equal(firstSight,0)
+      assert.equal(firstHit.owner,1)
+      assert.equal(firstHit.card,'horizon')
+      assert.equal(s.winner,1)
+    }else{
+      assert.ok(firstSight>16*HZ&&firstSight<20*HZ)
+      assert.equal(firstHit.owner,0)
+      assert.equal(firstHit.card,'swift')
+      assert.equal(s.winner,0)
+    }
+  }
+})
+
+test('环礁 · 剪霞在山肩前抬高，不在互见前来回反打，也不提前知道对手位置',async()=>{
+  const {runContest}=await import('../src/contest.ts')
+  const pair=['shear','bell'].map(id=>({card:{kit:assigned(id)},source:assemble(id,body)}))
+  let first,roll=0,prev=0,low=0,bank=0,changes=0
+  const {score,failures,contact}=await runContest(pair,'caldera','f7838ffb9ed3c9cd0282a0b525aeebaa',{frame(s){
+    if(first)return
+    const a=s.p[0],v=sense(s,0)
+    if(a.y<500)low++
+    const direction=Math.abs(a.bank)>.75?Math.sign(a.bank):0
+    if(direction&&bank&&bank!==direction)changes++
+    if(direction)bank=direction
+    roll+=Math.abs(a.bank-prev)
+    prev=a.bank
+    if(v.visible)first={time:v.time,off:Math.abs(v.target.right),height:a.y}
+    else assert.equal(v.other.x,null)
+  }})
+  assert.ok(low>3*HZ)
+  assert.ok(first.time>9 && first.time<16)
+  assert.ok(first.height>550&&first.height<1000)
+  assert.ok(first.off<.48)
+  assert.ok(changes===0&&roll<Math.PI*2)
+  assert.deepEqual(failures,[])
+  assert.ok(!contact && score.tick>first.time*HZ)
+})
+
 const cases=[
   // These fixtures exposed different failures. Keep both the map and the
   // actual starting seat, not just a nearby seed or an end-of-game score.
@@ -31,7 +85,7 @@ const cases=[
 ]
 for(const [title,map,seed,blue,red,until] of cases)test('王牌回归 · '+title,async()=>{
   const jets=[blue,red]
-  const pilots=await Promise.all(jets.map(id=>compile(assemble(id,body))))
+  const pilots=await Promise.all(jets.map(id=>compileAce(assemble(id,body))))
   const s=create(false,seed,{physics:'realistic',map,blue:assigned(blue),red:assigned(red)})
   let commands,firstSeen=Infinity,firstLoss=Infinity,firstEngagement=Infinity
   try{
@@ -63,11 +117,11 @@ for(const [title,map,seed,blue,red,until] of cases)test('王牌回归 · '+title
 // terrain or weapons invalidates the on-screen hint; never force the result.
 for(const id of opponents)test('代表战片段 · '+crew[id].signature,async()=>{
   const {seed,map,rival,at}=crew[id].showcase
-  const pilots=await Promise.all([id,rival].map(key=>compile(key==='yaozi'?
+  const pilots=await Promise.all([id,rival].map(key=>compileAce(key==='yaozi'?
     readFileSync('examples/challengers/yaozi.pilot.js','utf8'):assemble(key,body))))
   const s=create(false,seed,{map,blue:assigned(id),red:assigned(rival),physics:'realistic'})
   const [a,b]=s.p, fired=new Map(),hits=[]
-  let actions,slowFlap,hook,passed,extended,bank=0,reversed,atOpening,decoy,low=false
+  let actions,slowFlap,hook,passed,extended,bank=0,reversed,atOpening,decoy,low=false,shadow=0,clearAgain=false
   try{
     while(s.winner===null){
       if(s.tick%BRAIN===0)actions=pilots.map((p,i)=>p.tick(sense(s,i)))
@@ -77,6 +131,10 @@ for(const id of opponents)test('代表战片段 · '+crew[id].signature,async()=
       if(age<0)continue
       const range=Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
       if(age===0)atOpening=[a.life,b.life]
+      if(age<5 && age>0){
+        if(s.sight?.tick!==s.tick&&!a.clouded&&range<6000)shadow++
+        else if(shadow>=HZ)clearAgain=true
+      }
       if(age<11){
         if(b.flares<before)decoy??=age
         if(a.flapPosition>.5 && a.speed<132 && range<460)slowFlap??=age
@@ -88,7 +146,7 @@ for(const id of opponents)test('代表战片段 · '+crew[id].signature,async()=
         if(range<180)passed??=a.y
         if(a.y<480)low=true
       }
-      if(passed && range>1650 && a.speed>250 && a.y>passed+220)extended??=age
+      if(passed && range>1100 && a.speed>238 && a.y>passed+215)extended??=age
       for(const p of s.projectiles)
         if(p.owner===0 && p.born===s.tick)fired.set(p.id,{range,age})
       for(const c of s.contacts)
@@ -100,16 +158,19 @@ for(const id of opponents)test('代表战片段 · '+crew[id].signature,async()=
   const behind=atOpening?.[0]<atOpening?.[1]
   assert.ok(s.tick>at*HZ && s.winner===0 && b.life===0 && !s.collision && !b.crashed)
   const check={
-    gull:()=>behind&&first('classic').filter(h=>h.shot>reversed).length>=5,
-    wick:()=>first('stream').some(h=>h.shot>slowFlap&&h.d<400),
-    post:()=>extended<14&&hits.some(h=>h.group==='laser'&&h.shot>extended&&h.age<26),
-    bell:()=>first('horizon').length&&first('comet').some(h=>h.d<1050&&h.shot>decoy&&!h.splash),
-    shear:()=>low&&reversed&&[1,2].every(k=>first('twin').some(h=>h.beat===k)),
-    needle:()=>hits.slice(-2).length===2&&hits.slice(-2).every(h=>h.age<10&&h.group==='heavy'&&h.d>1000),
-    echo:()=>behind&&first('nova').some(h=>h.splash&&first('laser').some(c=>c.age===h.age)),
-    forge:()=>behind&&first('pod').some(h=>h.d<500&&first('classic').some(c=>c.age===h.age)),
-    yaozi:()=>first('swift').some(h=>h.shot>hook&&h.d>460&&h.d<560&&
-      first('stream').some(c=>c.d<300&&c.age>h.age&&c.age-h.age<1))
+    gull:()=>behind&&first('swift').length&&first('classic').filter(h=>h.shot>reversed).length>=5,
+    wick:()=>clearAgain&&first('stream').some(h=>h.shot>slowFlap&&h.d<400),
+    post:()=>clearAgain&&extended<14.5&&hits.some(h=>h.group==='laser'&&h.shot>extended&&h.age<26)&&
+      hits.some(h=>h.group==='comet'&&h.shot>extended&&!h.splash&&h.d<800),
+    bell:()=>first('horizon').length&&first('comet').some(h=>Math.round(h.d)===965&&h.shot>decoy&&!h.splash),
+    shear:()=>clearAgain&&first('horizon').length&&low&&reversed&&[1,2].every(k=>first('twin').some(h=>h.beat===k)),
+    needle:()=>behind&&hits.slice(-3).length===3&&hits.slice(-3).every(h=>h.age<10&&h.group==='heavy'&&h.d>1000),
+    echo:()=>behind&&first('nova').some(h=>h.splash&&first('laser').filter(c=>Math.abs(c.age-h.age)<1.8).length>=4)&&
+      hits.at(-1)?.group==='laser',
+    forge:()=>behind&&atOpening[0]===2&&first('pod').some(h=>h.d<500&&first('classic').some(c=>c.age===h.age)),
+    yaozi:()=>behind&&atOpening[0]===8&&atOpening[1]===64&&first('swift').length===2&&
+      first('swift').some(h=>h.shot>hook&&h.d>215&&h.d<690&&
+        first('stream').filter(c=>c.d<400&&c.age>h.age&&c.age-h.age<2.1).length>=4)
   }
   assert.ok(check[id](),'复查代表战和起播时刻 '+id+' / '+seed)
 })

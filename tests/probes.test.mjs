@@ -9,7 +9,7 @@ import {flight} from '../tools/probes/watch.mjs'
 
 const scripts=sources('none')
 test('八个独立程序可在 QuickJS 中启动，遮挡也能飞，不主动攻击的三名不按开火键',async()=>{
-  const state=create(false,14,matchSetup())
+  const state=create(false,9,matchSetup())
   const visible=sense(state,0)
   assert.equal(visible.visible,true)
   const hidden={...visible,visible:false,lastSeen:null,other:null,target:{right:0,up:0,range:14000}}

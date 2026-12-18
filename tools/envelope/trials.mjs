@@ -3,13 +3,19 @@
 // production table first so the previous run cannot leak into the next.
 import {airframes} from '../../src/airdata.ts'
 
-export const trialSets=['original','A','B','B1']
+export const trialSets=['original','A','B','B1','C1']
 export function trialSet(value){
-  if(value==null)return 'B1'
+  if(value==null)return 'C1'
   if(!trialSets.includes(value))throw Error('Unknown fleet '+value)
   return value
 }
 const current=structuredClone(airframes)
+const prior={
+  wisp:{area:43,roll:1.37,pitch:1.24,drag:2.3},
+  volt:{pullDrag:.11},
+  orca:{area:60,roll:.71},
+  raven:{area:38,roll:1.58,pitch:1.16,extraLoad:0}
+}
 const original={
   wisp:{area:35,roll:1.19,pitch:1,drag:1.54},
   volt:{thrust:164400,pullDrag:.034,roll:.94,drag:.84},
@@ -23,11 +29,12 @@ const A={
   raven:{roll:1.96,moments:[1120000,1610000,1530000]}
 }
 const B={orca:{roll:.64},raven:{roll:3.2,pitch:1.25,quickReversal:false}}
-export function installTrial(set='B1'){
+export function installTrial(set='C1'){
   trialSet(set)
-  for(const id of Object.keys(original)){
-    const values=set==='B1'?current[id]:set==='B'?{...current[id],...B[id]}
-      :{...current[id],...original[id],...(set==='A'?A[id]:{})}
+  for(const [id,live] of Object.entries(current)){
+    const previous={...live,baseLoad:9.3,loadFade:.17,...prior[id]}
+    const values=set==='C1'?live:set==='B1'?previous:set==='B'?{...previous,...B[id]}
+      :{...previous,...original[id],...(set==='A'?A[id]:{})}
     Object.assign(airframes[id],structuredClone(values))
   }
 }

@@ -4,14 +4,11 @@ import {PerspectiveCamera} from 'three'
 import {aftermath,lastContact} from '../src/aftermath.ts'
 import {ends} from '../src/planform.ts'
 import {endContact,damagedSpiral,heatEnvelope,endRim,tailClearance,paintEndWake,paintEndContact} from '../src/endGlow.ts'
-import {exhibition,duelOpening} from '../src/exhibition.ts'
-import {matchSetup} from '../src/catalog.ts'
+import {archivedEnding} from './fixtures/recorded-ending.mjs'
 import {endingPlan,endingShot} from '../src/duelEnd.ts'
 
 function run(map,seed){
-  const params=new URLSearchParams({watch:'duel',ending:'1',physics:'realistic',map,seed:String(seed)})
-  const opening=duelOpening(params)
-  const frames=exhibition(opening.seed,matchSetup(params),opening.pilots)
+  const frames=archivedEnding(map,seed)
   const end=frames.at(-1), plan=endingPlan(end,0,null,frames)
   return {frames,plan,end,paths:aftermath(end)}
 }

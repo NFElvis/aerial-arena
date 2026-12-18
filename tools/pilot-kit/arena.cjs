@@ -23,7 +23,7 @@ function run(){
  const body=info?undefined:JSON.stringify({file:load(file),other:self?load(opts.vs):undefined,
    vs:self?'self':opts.vs,map:opts.map,pairs:+opts.pairs,seed:+opts.seed,trace:opts.trace==='1'})
  const req=request({host:'127.0.0.1',port:4186,path:info?'/info':'/practice',method:info?'GET':'POST',
-   headers:{'x-arena':'arena-1v1-r2','content-type':'application/json'}},res=>{
+   headers:{'x-arena':'arena-1v1-r3','content-type':'application/json'}},res=>{
     let text='';res.setEncoding('utf8')
     res.on('data',s=>text+=s)
     res.on('end',()=>{

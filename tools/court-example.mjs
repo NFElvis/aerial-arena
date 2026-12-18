@@ -17,7 +17,7 @@ async function veteran(jet){
 
 export async function courtExample(build){
   const pilots=await Promise.all(['orca','volt'].map(veteran))
-  const r=await recordContest(pilots,'fjord','01924fe9a2067e1b5f4e94cd534dadb3',
+  const r=await recordContest(pilots,'fjord','7d66e286fa33e153b1eeb4341ed2c1ef',
     {...build,runtime:'Node '+process.version+' · '+process.platform+' '+process.arch})
   if(r.decision.failures.length)throw Error('裁判示例试赛未能完成')
   if(r.decision.score.tick<=LIMIT||r.decision.score.end!==LIMIT+EXTRA)throw Error('需要重新选择真实的加时判例')

@@ -1,11 +1,10 @@
 import {jetIds,fleet,type Airframe} from './fleet.ts'
 import {iconPaths} from './planform.ts'
-import {readout,ratingLimits} from './ratings.ts'
+import {flightComparison} from './flightComparison.ts'
 
 // The printable comparison and the inline table use the same measurements.
 // Generate the photographic tiles only when the player requests a download.
-export function lineup(out:HTMLCanvasElement,render?:(id:Airframe)=>HTMLCanvasElement|undefined,realistic=false){
-  const maxima=ratingLimits(realistic)
+export function lineup(out:HTMLCanvasElement,render?:(id:Airframe)=>HTMLCanvasElement|undefined){
   const W=out.width=1800,H=out.height=968
   const g=out.getContext('2d')!
   const sans='"Microsoft YaHei UI","PingFang SC",Arial,sans-serif'
@@ -20,7 +19,7 @@ export function lineup(out:HTMLCanvasElement,render?:(id:Airframe)=>HTMLCanvasEl
   const white='#f2f8ff',hint='#a8c2d8'
   g.fillStyle='#ff7841';g.fillRect(47,43,6,45)
   type('苍穹竞技场',74,84,47,white,900)
-  type('战机性能对比 · '+(realistic?'拟真飞行':'经典飞行'),360,83,30,hint)
+  type('机动实测 · 海拔 1,000 米',360,83,30,hint)
   type('AERIAL ARENA    /    FLEET '+String(jetIds.length).padStart(2,'0'),1754,81,24,'#adc5d9',700,'right',mono)
   for(const [i,id] of jetIds.entries()){
     const spec=fleet[id],color=spec.color
@@ -52,15 +51,15 @@ export function lineup(out:HTMLCanvasElement,render?:(id:Airframe)=>HTMLCanvasEl
     type(spec.role,x+310,527,26,color,700,'right')
     type(spec.design,x+23,569,22,hint,500)
     g.fillStyle='#ffffff21';g.fillRect(x+22,594,288,1)
-    for(const [j,row] of readout(id,realistic).entries()){
+    for(const [j,row] of flightComparison(id).entries()){
       const y=638+j*64
       type(row.label,x+22,y,22,'#bfd4e6',500)
-      type(row.value+' '+row.unit,x+309,y,24,white,700,'right',mono)
+      type(row.text+' '+row.unit,x+309,y,24,row.peak?'#ffb68b':white,700,'right',mono)
       g.fillStyle='#314d63';g.fillRect(x+22,y+13,288,5)
-      g.fillStyle=color;g.fillRect(x+22,y+13,288*row.value/maxima[j],5)
+      g.fillStyle=color;g.fillRect(x+22,y+13,288*row.ratio,5)
     }
     g.restore()
   }
-  type('初始挂载，666 km/h 平飞。分别测量首秒机头转角和专家操控滚转速度。各机型单独缩放。',46,929,21,hint,500)
+  type('无加力，全油门。低速掉头从 450 km/h 开始，其余从 666 km/h 开始。掉头和出弯均转 180°，反向压坡从右倾 45° 到左倾 45°。',46,929,21,hint,500)
   type('游戏内测试数据',1752,929,21,hint,600,'right')
 }

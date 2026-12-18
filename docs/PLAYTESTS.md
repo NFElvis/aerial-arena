@@ -1,5 +1,19 @@
 # 苍穹竞技场 · 实测与验收清单
 
+## 0.35.0 地形交会与五机对照
+
+[本版对照、开局编号和复跑命令](reports/terrain-v350.md) · [机库测试方法](../tools/envelope/README.md) · [裁判说明](COMPETITION.md)
+
+1. 从[地图选择](http://127.0.0.1:4179/?silent=1&hangar=maps&map=canyon)逐条预览。箭头由两端指向对方。换图以后航线从第一组开始，预览不会指定正式开局。赤砂第一条约 560 米可通视，第二条约 410 米被岩柱挡住。查看峰林第三条和环礁第四条的侧视图，分别为 1,340 米和 550 米。侧视按中线采样，实际偏移可能改变结果。用键盘在卡片上确认和取消，核对实际回到原入口。窄屏沿用精简布局。
+2. 在[五机实测](http://127.0.0.1:4179/?silent=1&hangar=chart)依次选逐电、飞萤、苍鲸、逆翎，核对三秒增速 139 km/h、低速掉头 6.52 秒、出弯 749 km/h 和反打 0.60 秒的高亮。切回列表时仍有基础四项，导出的图片应与表格相同。运行 `node tools/pointer-run.mjs --full` 和 `node --test tests/approaches.test.mjs`。
+3. 在[维港战报](http://127.0.0.1:4179/?silent=1&watch=duel&map=city&seed=597&blue=hunter&red=ace&report=1)点「地形遮挡」。第 807 步开始回看，927 至 1001 步看不到对手，蓝方锁定进度归零。峡湾的[第 459 步](http://127.0.0.1:4179/?silent=1&watch=duel&map=fjord&seed=585&blue=hunter&red=ace&frame=459&view=pair)则看红方。接管后的片段不应继承分支前的遮挡。云层、超距和开局未发现目标都不算。运行 `node --test tests/terrain-break.test.mjs`。
+4. 在[王牌名册](http://127.0.0.1:4179/?silent=1&hangar=aces&pilot=post)逐项检查代表战与破招。看[鹞子对界鸥](http://127.0.0.1:4179/?silent=1&watch=aces&pilot=yaozi&film=1&frame=1020)起播时 8% 对 64%，播放后核对两次雨燕与流光。用[剪霞的破招练习](http://127.0.0.1:4179/?silent=1&watch=aces&pilot=shear&drill=1)检查红方视角、回到起点和按 T 接管。九场都要有真实战果和可改写的原局。运行 `node --test tests/ace-regressions.test.mjs tests/ace-drills.test.mjs`。
+5. 在[常规时间最后一步](http://127.0.0.1:4179/?silent=1&watch=ruling&frame=8999&view=pair)按 →，两机 25% 对 24%，第 9000 步加时。运行 `node tools/seat-review.mjs 2 order-a`，完整交换模拟席位后应通过 96 组。用同版选手包、两个席位和六张图生成裁判记录，再从目录复核。不要拿历史引擎的操作当本版成绩。
+6. 复查当期终局，同时让 `tests/fixtures/recorded-ending.mjs` 在测试进程用 B1 重放历史终场镜头。存档只含场景状态和最后 39 个决策步，测试完成必须恢复 C1。当前比赛、普通代表战、网页加时均不调用旧档。
+7. 旧版归因与新版对照分开看。对照普通观战的同一局号，先在[云岬群岛](http://127.0.0.1:4179/?silent=1&watch=aces&pilot=yaozi&rival=bell&seed=935&map=coast&frame=530&view=pair)确认红方长空先中，再在[天柱峰林](http://127.0.0.1:4179/?silent=1&watch=aces&pilot=yaozi&rival=bell&seed=935&map=pillars&frame=960&view=pair)确认蓝方雨燕先中。维港 597 号的第 970 步同框视角不显示红方实时标记，按 2 的全局镜头保留两机位置。
+
+以下为历史检查点。普通链接随当前引擎重算，复现当时的时刻和数值须使用对应提交。
+
 ## 0.34.0 维港与王牌战术
 
 以下链接默认静音，用独立浏览器档案测试，给玩家时移除 `silent=1`。[战术报告](reports/tactics-v340.md) · [维港图集和性能](reports/harbour-v340.md)

@@ -2,15 +2,17 @@
 
 原创的浏览器 3D 飞行对战游戏。可以用键鼠驾驶、试用标准手柄、观看电脑对决，也可以编写 JavaScript 飞行程序，在回放中接管战机。
 
-**0.34.0 · 维港与王牌战术** · 8 名王牌 · 1 名特邀挑战者 · 5 架战机 · 6 张地图 · 3 档常规对手 · 单文件离线运行
+**0.35.0 · 地形交战与五机分工** · 8 名王牌 · 1 名特邀挑战者 · 5 架战机 · 6 张地图 · 3 档常规对手 · 单文件离线运行
 
 [新电脑启动](#install) · [开发交接](HANDOFF.md) · [下一位开发者从这里开始](HANDOFF.md#可直接交给新电脑上的-gpt)
 
 下面的试玩链接需要先启动本机服务。普通回放按当前版本和开局编号重新演算。裁判记录按当场操作和原模拟版本复核。
 
-**本轮推荐**　[驾驶隼影自由飞越维港](http://127.0.0.1:4179/?fly=free&map=city&physics=realistic&jet=falcon) · [沿港观光](http://127.0.0.1:4179/?tour=city&physics=realistic&jet=falcon&clean=1) · [剪霞的低空双折](http://127.0.0.1:4179/?watch=aces&pilot=shear&film=1) · [挑战烛尾](http://127.0.0.1:4179/?hangar=aces&pilot=wick) · [王牌实测](docs/reports/tactics-v340.md) · [维港实机照片和地形来源](docs/reports/harbour-v340.md)
+**本轮推荐**　[看五机实测](http://127.0.0.1:4179/?hangar=chart) · [预览峡谷航线](http://127.0.0.1:4179/?hangar=maps&map=canyon) · [驾驶隼影自由飞越维港](http://127.0.0.1:4179/?fly=free&map=city&physics=realistic&jet=falcon) · [沿港观光](http://127.0.0.1:4179/?tour=city&physics=realistic&jet=falcon&clean=1) · [剪霞的低空双折](http://127.0.0.1:4179/?watch=aces&pilot=shear&film=1) · [挑战烛尾](http://127.0.0.1:4179/?hangar=aces&pilot=wick) · [本版实测](docs/reports/terrain-v350.md) · [维港实机照片和地形来源](docs/reports/harbour-v340.md)
 
-沿水道飞到会展中心附近，港岛一侧的塔群能遮住对手。准备借楼脱离时先留好转弯空间。重训后的八名常驻王牌另计本轮成绩，之前的成绩留在各自名片上。特邀[鹞子](http://127.0.0.1:4179/?hangar=aces&pilot=yaozi)保留原驾驶程序和战绩。回放有实际咬尾或反咬命中时，可从战报重看形成优势的过程。
+每图四组航线，两端随机分配。爬升抢视野、贴海掩护和绕峰近战会改变第一轮交火。试试[驰笺的折返](http://127.0.0.1:4179/?watch=aces&pilot=post&film=1)或[鹞子的近战](http://127.0.0.1:4179/?watch=aces&pilot=yaozi&film=1)。准备借楼脱离时先留好转弯空间。重训后的八名常驻王牌另计本轮成绩，之前的成绩留在各自名片上。特邀[鹞子](http://127.0.0.1:4179/?hangar=aces&pilot=yaozi)保留原驾驶程序和战绩。回放有实际咬尾或反咬命中时，可从战报重看形成优势的过程。
+
+**同一对手，换个战场。** 蓝方鹞子对红方礁钟，双方程序、武器和开局编号 935 都相同。先看[云岬群岛的第一轮导弹](http://127.0.0.1:4179/?watch=aces&pilot=yaozi&rival=bell&seed=935&map=coast&frame=530&view=pair)，再看[天柱峰林绕峰接敌](http://127.0.0.1:4179/?watch=aces&pilot=yaozi&rival=bell&seed=935&map=pillars&frame=960&view=pair)。按空格播放，留意双方第一次互相看见时相距多远。
 
 **先飞一次防御。** 进入「开始对战 → 防御试飞」，或打开[青隼迎头](http://127.0.0.1:4179/?watch=compare&decoys=standard&approach=head&frame=1)。看准星外侧的弧线，先变向，弧线收紧变红再按 G 放诱饵。双箭头表示来弹在镜头后方。暂停后可在同一时刻比较五种操作。按 T 接管，或点「看追弹」从另一端重看。赛后有来弹命中时可选「防御重飞」。
 
@@ -20,17 +22,17 @@
 
 [青隼同帧对照](http://127.0.0.1:4179/?watch=compare&decoys=standard&frame=126) · [叠羽两拍](http://127.0.0.1:4179/?watch=compare&decoys=twin&frame=82) · [碎云近炸对照](http://127.0.0.1:4179/?watch=compare&decoys=nova&frame=172) · [防御重飞战报](http://127.0.0.1:4179/?watch=duel&blue=hunter&red=ace&map=coast&jet=falcon&seed=1237&report=1)
 
-[赤砂峡谷 · 导弹命中后解体](http://127.0.0.1:4179/?watch=duel&ending=1&physics=realistic&map=canyon&seed=21) · [云岬群岛 · 动力舱带火下坠](http://127.0.0.1:4179/?watch=duel&ending=1&physics=realistic&map=coast&seed=5) · [外部挑战者鹞子与六图实测](docs/reports/branch-review-v330.md)
+[维港 · 锁定进度归零的战报](http://127.0.0.1:4179/?watch=duel&map=city&seed=597&blue=hunter&red=ace&report=1) · [霜脊峡湾 · 雪脊遮挡前两秒](http://127.0.0.1:4179/?watch=duel&map=fjord&seed=585&blue=hunter&red=ace&frame=459&view=pair) · [外部挑战者鹞子与六图实测](docs/reports/branch-review-v330.md)
 
 **王牌挑战与真人练习**
 
-**[破招练习 · 隼影对剪霞](http://127.0.0.1:4179/?watch=aces&pilot=shear&drill=1)**　进入维港第 12 秒，按 T 接管原本会被击落的红方。可以先按空格看原局，再点「破招起点」重来。想练重炮脱离或近距交会，分别试试[孤针](http://127.0.0.1:4179/?watch=aces&pilot=needle&drill=1)和[烛尾](http://127.0.0.1:4179/?watch=aces&pilot=wick&drill=1)。九名对手都支持破招练习，练习不计胜负。
+**[破招练习 · 飞萤对剪霞](http://127.0.0.1:4179/?watch=aces&pilot=shear&drill=1)**　进入维港第 7 秒，按 T 接管原本会被击落的红方。可以先按空格看原局，再点「破招起点」重来。想练重炮脱离或近距交会，分别试试[孤针](http://127.0.0.1:4179/?watch=aces&pilot=needle&drill=1)和[烛尾](http://127.0.0.1:4179/?watch=aces&pilot=wick&drill=1)。九名对手都支持破招练习，练习不计胜负。
 
 [打开王牌挑战](http://127.0.0.1:4179/?hangar=aces) · [玩法与操控](docs/PLAYING.md) · [0.32.4 八人战例与对比](docs/reports/aces-v32-4.md) · [0.32.4 王牌对位胜率图](docs/reports/aces-v32-4.svg) · [让自编程序参赛](BOT.md)
 
 在主菜单点「王牌挑战」。想看高速穿插就找驰笺，想试试能不能抢赢第一圈就选烛尾。每个人都有专机、挂载、涂装、应对提示和一场可接管的代表战。按 Esc 可用自己的整备从头挑战正在观察的王牌，按 T 直接接管当前战机进行练习。名册统计本浏览器内从头打完的真人挑战。
 
-[孤针 · 一公里外连续两炮](http://127.0.0.1:4179/?watch=aces&pilot=needle&film=1) · [并锋 · 双岚与机炮合击](http://127.0.0.1:4179/?watch=aces&pilot=forge&film=1) · [驰笺 · 借速度脱离后折返](http://127.0.0.1:4179/?watch=aces&pilot=post&film=1)
+[孤针 · 一公里外连续三炮](http://127.0.0.1:4179/?watch=aces&pilot=needle&film=1) · [并锋 · 双岚与机炮合击](http://127.0.0.1:4179/?watch=aces&pilot=forge&film=1) · [驰笺 · 借速度脱离后折返](http://127.0.0.1:4179/?watch=aces&pilot=post&film=1)
 
 切到「AI 对决」可以指定另一位王牌、夜枭或程序 A。名册还能导出完整的飞行程序。想在命令行看一次重炮对吊舱，用 `node tools/duel.mjs ace:needle ace:forge 2 --map=coast`，两位会在同一开局交换位置。
 
@@ -90,7 +92,7 @@
 
 按 F 收放机动襟翼。短时间转向更紧，放久了会持续消耗速度。在试飞里按空格播放，按 T 接管。默认全屏改到 N。设置 → 镜头 → 过载视野可关闭正负过载的边缘效果。
 
-[五机盲飞](http://127.0.0.1:4179/?silent=1&blind=1) · [五机试飞报告](docs/reports/flight-v30.md) · [性能图表生成方法](tools/envelope/README.md) · [机背战损对照](docs/reports/flight-v30.md#wear)
+[五机盲飞](http://127.0.0.1:4179/?silent=1&blind=1) · [本轮机动实测](docs/reports/terrain-v350.md) · [0.30 五机试飞报告](docs/reports/flight-v30.md) · [性能图表生成方法](tools/envelope/README.md) · [机背战损对照](docs/reports/flight-v30.md#wear)
 
 [随行定格](http://127.0.0.1:4179/?watch=duel&map=city&physics=realistic&seed=0&ending=1&shot=ride) · [单翼脱落](http://127.0.0.1:4179/?watch=duel&map=fjord&physics=realistic&jet=wisp&red_jet=falcon&blue=hunter&red=hunter&seed=2&ending=1&shot=burst) · [从出局方回看](http://127.0.0.1:4179/?watch=duel&map=city&physics=realistic&seed=3&ending=1&endView=reverse) · [雪山逆转](http://127.0.0.1:4179/?watch=duel&map=fjord&physics=realistic&jet=wisp&red_jet=falcon&blue=ace&red=ace&seed=0&ending=1&shot=hero) · [终场实测](docs/reports/flight-v29.md)
 
