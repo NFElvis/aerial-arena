@@ -247,8 +247,10 @@
   <div id="airTempo" hidden></div>
   <div id="airScore"><div class="airBlue"></div><div id="airClock"><b></b><small></small></div><div class="airRed"></div></div>
   <div id="airTarget" hidden></div>
-  <div id="airTicker"><div id="airLens"></div><div id="airAction"></div></div>
-  <div id="airIntro"><div class="airBlue"></div><strong>VS</strong><div class="airRed"></div></div>
+  <div id="airTicker"><div id="airLens"></div><div id="airAction"></div>
+    <div id="airCall" hidden><b></b><span></span></div>
+  </div>
+  <div id="airIntro"><div class="airBlue"></div><strong>VS</strong><div class="airRed"></div><p id="airGreeting" hidden></p></div>
   <div id="airReplay" hidden><div><b>关键回放</b><time></time></div><strong></strong><small></small><i></i></div>
   <div id="airAward" hidden>
     <div id="airMedal"><svg aria-hidden="true" viewBox="0 0 208 152" id="airLaurel"></svg><div id="airCrest"></div></div>
@@ -279,6 +281,7 @@
 <button id="cam" class="picker" aria-haspopup="menu" aria-controls="reviewMenu" aria-expanded="false">视角 · 追尾</button>
 <button id="airMedals" hidden>本局战报</button>
 <button id="airFormat" title="切换精编或全程原速" hidden>精编</button>
+<button id="airTalk" aria-haspopup="dialog" aria-controls="booth" title="选择赛事解说字幕与本机中文语音" hidden>解说 · 字幕</button>
 <button id="airSkip" hidden>跳过回看</button>
 <button id="airToggle" aria-pressed="false" hidden>智能导播</button>
 <button id="openLayers" class="picker" aria-expanded="false" aria-controls="layerMenu" aria-haspopup="dialog">界面</button>
@@ -713,6 +716,20 @@
 <button class="wide blindExit">退出盲飞</button>
 <h4>本方案最近五次　·　猜测 → 实际</h4>
 <div id="blindHistory"></div><p id="blindSave"></p>
+</section>
+<section id="booth" hidden>
+  <h2>赛事解说</h2>
+  <div class="talkModes" role="group" aria-label="解说模式">
+    <button id="talkOff">关闭</button><button id="talkText">字幕</button><button id="talkOn">语音和字幕</button>
+  </div>
+  <div class="talkLine">
+    <label for="talkVoice">本机音色</label><select id="talkVoice"></select><button id="talkTest">试听一句</button>
+  </div>
+  <div class="talkLine">
+    <label for="talkVolume">解说音量</label><input type="range" min="0" max="100" id="talkVolume"><output for="talkVolume" id="talkPercent"></output>
+  </div>
+  <p id="talkNote" role="status"></p>
+  <button class="done orange wide">返回转播</button>
 </section>
 <section id="sortieMusic" hidden>
   <h2>战斗音乐</h2>
