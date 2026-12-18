@@ -1,5 +1,6 @@
 import {fleet,jetIds,jetName,type Airframe} from './fleet.ts'
 import {readout,ratingLimits} from './ratings.ts'
+import {flightComparison} from './flightComparison.ts'
 
 export function differences(jet:Airframe,base:Airframe){
   const selected=readout(jet,true),reference=readout(base,true),limits=ratingLimits(true)
@@ -21,13 +22,19 @@ export function performancePanel(pick:(id:Airframe)=>void){
       row.innerHTML='<span>'+label+'</span><i><em></em><s></s></i><strong></strong><small>'+unit+'</small><b></b>'
       bars.append(row)
     }
-    const limits=ratingLimits(true)
+    const head=el('testColumns')
+    for(const {heading,unit,hint} of flightComparison('falcon')){
+      const title=document.createElement('span')
+      title.title='海拔 1,000 米，全油门、不开加力。'+hint
+      title.innerHTML=heading+'<small>'+unit+(unit==='秒'?' ↓':' ↑')+'</small>'
+      head.append(title)
+    }
     for(const id of jetIds){
       const row=document.createElement('button')
-      const stats=readout(id,true)
+      const stats=flightComparison(id)
       row.dataset.id=id
-      row.innerHTML='<span>'+fleet[id].name+'</span>'+stats.map(({value},i)=>
-        '<span'+(value===limits[i]?' class="peak"':'')+'>'+value+'</span>').join('')
+      row.innerHTML='<span>'+fleet[id].name+'</span>'+stats.map(({text,peak,hint})=>
+        '<span title="'+hint+'"'+(peak?' class="peak"':'')+'>'+text+'</span>').join('')
       row.setAttribute('aria-label',jetName(id)+'，'+stats.map(v=>v.label+v.value+v.unit).join('，'))
       row.onclick=()=>pick(id)
       table.append(row)

@@ -34,7 +34,7 @@ test('入场要求现行规则与版本，首选必须存在，裸程序可用�
   const empty=await register(fmt(source,{...meta,first:undefined,pack:'-'}))
   assert.deepEqual(empty.card.kit,packed({jet:'volt',gun:'laser',missile:'standard'},'--------'))
 })
-test('双方开局位置与随机源互相独立。隐藏目标不会留下旧开局记忆或内部字段',async()=>{
+test('同一航线两端的私人偏移与随机源互相独立，遮挡时不泄露位置',async()=>{
   const own=new Set(),other=new Set(),hidden=[]
   for(let n=0;n<256;n++){
     const part=(n*9876543>>>0).toString(16).padStart(8,'0')
@@ -52,7 +52,7 @@ test('双方开局位置与随机源互相独立。隐藏目标不会留下旧�
   }
   assert.equal(own.size,1);assert.ok(other.size>100)
   assert.ok(hidden.length>100);assert.equal(new Set(hidden).size,1)
-  const bump=opening({...fixture,draw:'01234567'+draw.slice(8)})
+  const bump=opening({...fixture,draw:draw.slice(0,2)+'234567'+draw.slice(8)})
   const base=opening(fixture)
   assert.notEqual(bump.p[0].x,base.p[0].x);assert.deepEqual(bump.p[1],base.p[1])
   const otherRandom=opening({...fixture,draw:draw.slice(0,16)+'ffffffffffffffff'})

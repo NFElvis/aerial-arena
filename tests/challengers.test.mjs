@@ -49,8 +49,8 @@ for(const id of roster)test('现役王牌 · '+crew[id].callsign+' 整备、导�
   assert.deepEqual(file.warnings,[])
   assert.equal(file.identity,'id:arena.'+id)
   assert.equal(file.meta.callsign,p.callsign)
-  assert.equal(file.meta.engine,'0.34.0')
-  assert.equal(file.meta.rules,'arena-1v1-r2')
+  assert.equal(file.meta.engine,'0.35.0')
+  assert.equal(file.meta.rules,'arena-1v1-r3')
   assert.equal(file.meta.gun,p.gun)
   assert.equal(file.meta.jet,p.jet)
   assert.equal(parsePack(p.pack),p.pack)
@@ -80,7 +80,7 @@ for(const id of roster)test('现役王牌 · '+crew[id].callsign+' 整备、导�
     assert.ok(!unseen.fire&&!unseen.missile)
     // Use open water for the trigger test. A passive plane in the pillars
     // can fly straight into stone without offering a legal shot.
-    const s=create(false,p.showcase.seed,{...setup,map:'coast'})
+    const s=create(false,9,{...setup,map:'coast'})
     let action
     for(let i=0;i<18*60 && s.winner===null;i++){
       if(i%BRAIN===0)action=ai.tick(sense(s,0))
@@ -98,7 +98,8 @@ test('特邀鹞子采用外部原驾驶程序，徽章、代表战和真人战�
   const {meta}=await parse(squad.yaozi),guest=crew.yaozi
   for(const field of ['gun','jet','pack','callsign'])assert.equal(meta[field],guest[field])
   const query=new URLSearchParams('watch=aces&pilot=yaozi&film=1')
-  assert.deepEqual(aceLink(query),['yaozi','echo'])
+  assert.deepEqual(aceLink(query),['yaozi','gull'])
+  assert.equal(query.get('map'),'city')
   const start=matchSetup(query)
   assert.deepEqual(start.blue,assigned('yaozi'))
   const home=matchSetup(new URLSearchParams('jet=falcon&map=coast'))
@@ -119,6 +120,8 @@ test('重训后单列上期记录，不覆盖原八人通关和特邀进度',()=
   assert.deepEqual(book().previous('needle'),JSON.parse(old))
   assert.equal(book().previous('yaozi'),undefined)
   assert.equal(book().previous('gull'),undefined)
+  saved.set('ace340.needle',JSON.stringify({wins:2,losses:3,draws:0}))
+  assert.deepEqual(book().previous('needle'),{wins:2,losses:3,draws:0})
   assert.equal(book().score('needle').wins,0)
   assert.equal(book().score('yaozi').wins,8)
   book().award({challenge:'needle',pilots:['user','needle']},0)

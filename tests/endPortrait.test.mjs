@@ -5,17 +5,14 @@ import {EndInk} from '../src/endInk.ts'
 import {endPortrait,placePortrait} from '../src/endPortrait.ts'
 import {screenMatch} from '../src/aftermath.ts'
 import {placeClose} from '../src/finaleCamera.ts'
-import {matchSetup} from '../src/catalog.ts'
-import {exhibition,duelOpening} from '../src/exhibition.ts'
+import {archivedEnding} from './fixtures/recorded-ending.mjs'
 import {endingPlan,endingShot} from '../src/duelEnd.ts'
 import {director} from '../src/finishStory.ts'
 import {position,orientation} from '../src/core.ts'
 import {noses,ends,wings,tails,fins} from '../src/planform.ts'
 
-function take(map,seed,more={}){
-  const q=new URLSearchParams({watch:'duel',ending:'1',physics:'realistic',map,seed:String(seed),...more})
-  const native=duelOpening(q)
-  const frames=exhibition(native.seed,matchSetup(q),native.pilots)
+function take(map,seed){
+  const frames=archivedEnding(map,seed)
   const image=frames.at(-1)
   const plan=endingPlan(image,0,null,frames)
   return {frames,plan,image}
@@ -82,9 +79,8 @@ function points(plane){
 function same(a,b){return a.position.equals(b.position)&&a.quaternion.equals(b.quaternion)&&a.fov===b.fov}
 
 test('directed detail keeps the penumbra, model and skyline moving inside the original shot',()=>{
-  const duo={jet:'falcon',red_jet:'volt',pack:'MMMMSSLB',red_pack:'MMSLFFBB',gun:'classic',red_gun:'stream'}
-  for(const [map,seed,more] of [['coast',5],['coast',31,duo],['city',11]]){
-    const {image,frames,plan}=take(map,seed,more)
+  for(const [map,seed] of [['coast',5],['coast',31],['city',11]]){
+    const {image,frames,plan}=take(map,seed)
     const original=JSON.stringify(image)
     let changes=0
     for(const aspect of [16/9,4/3,1,320/840]){
@@ -118,8 +114,9 @@ test('directed detail keeps the penumbra, model and skyline moving inside the or
         prior={q:render.quaternion.clone(),fov:render.fov}
       }
     }
-    if(map==='city')assert(changes>10)
-    else assert.equal(changes,0)
+    // All confirmed losses receive a damped impulse and room for the
+    // departing wreck. Manual and reduced-motion views stay native.
+    assert(changes>10)
     assert.equal(JSON.stringify(image),original)
   }
 })

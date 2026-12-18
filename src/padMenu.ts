@@ -73,6 +73,27 @@ function shift<T extends HTMLElement>(items:T[],from:T,by:number){
   return items[(items.indexOf(from)+by+items.length)%items.length]
 }
 
+// The roster reflows from three columns to two on narrow screens. Follow
+// the visible grid instead of skipping all nine aces with one down press.
+function moveInLobby(items:HTMLElement[],from:HTMLElement,key:Direction){
+  const across=key==='ArrowLeft'||key==='ArrowRight'
+  const dir=key==='ArrowLeft'||key==='ArrowUp'?-1:1
+  const box=from.getBoundingClientRect()
+  let best=Infinity,next=from
+  for(const item of items){
+    const target=item.getBoundingClientRect()
+    const gap=across?(dir>0?target.left-box.right:box.left-target.right):
+      dir>0?target.top-box.bottom:box.top-target.bottom
+    if(gap< -1)continue
+    const offset=across?Math.abs(box.top+box.height/2-target.top-target.height/2):
+      Math.abs(box.left+box.width/2-target.left-target.width/2)
+    const miss=offset-(across?target.height:target.width)/2
+    const score=gap+Math.max(0,miss)*2+offset*.22
+    if(score<best){best=score;next=item}
+  }
+  focus(next)
+}
+
 function adjust(el:HTMLElement,by:number){
   if(el instanceof HTMLInputElement&&el.type==='range'){
     el.stepUp(by*(el.id==='slider'?60:1))
@@ -106,6 +127,8 @@ export function navigate(screen:string,key?:Command){
   if(el!==current)focus(el)
   if(!key)return
   const by=key==='Previous'||key==='ArrowLeft'||key==='ArrowUp'?-1:1
+  if(screen==='cup'&&el instanceof HTMLSelectElement&&(key==='ArrowLeft'||key==='ArrowRight')){adjust(el,by);return}
+  if((screen==='match'||screen==='cup')&&key!=='Enter'&&key!=='Previous'&&key!=='Next')return moveInLobby(items,el,key)
   if(screen==='aceBay'&&el.closest('#aceList')){
     if(key==='ArrowLeft')return focus(get('leaveAces'))
     if(key==='ArrowRight')return focus(get('aceFilm'))
@@ -113,7 +136,7 @@ export function navigate(screen:string,key?:Command){
     return
   }
   if(key==='Previous'||key==='Next'){
-    const tabs=items.filter(b=>b.matches('.prepTabs button,.settingTabs button,#bindGroups button'))
+    const tabs=items.filter(b=>b.matches('.prepTabs button,.settingTabs button,#bindGroups button,#watchModes [aria-pressed]'))
     const selected=tabs.find(b=>b.matches('[aria-pressed=true]'))
     if(selected){const next=shift(tabs,selected,by);next.click();focus(next)}
     return
@@ -145,7 +168,7 @@ export function navigate(screen:string,key?:Command){
   }
   // Vertical motions skip the rest of a horizontal row. Horizontal motions
   // follow tab order, reaching each preset, option and quantity button.
-  const row='.packMeter,.packPresets,.packPages,.packRow,.prepTabs,.settingTabs,#bindGroups,.choices,.prepOptions,.formations,.pilotSelectors fieldset'
+  const row='.packMeter,.packPresets,.packPages,.packRow,.prepTabs,.settingTabs,#bindGroups,.choices,.prepOptions,.formations'
   let next=shift(items,el,by)
   if(!horizontal){
     const group=el.closest(row)

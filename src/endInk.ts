@@ -32,7 +32,7 @@ class InkLayer {
           vec4 q=modelViewMatrix*vec4(position,1.);
           gl_Position=projectionMatrix*q;
           float depth=projectionMatrix[3][3]>.5?1.:max(1.,-q.z);
-          gl_PointSize=clamp(diameter*px/depth,1.5,318.);
+          gl_PointSize=clamp(diameter*px/depth,1.5,brushShape.x>=9.?512.:318.);
           tint=colour; phase=diameter; brush=brushShape;
           nearPart=1.-smoothstep(68.,104.,length(q.xyz));
         }`,
@@ -58,7 +58,31 @@ class InkLayer {
             float curve=uv.y+.21*sin(3.6*x+seed)*(.5+x*.32);
             float shape=abs(curve)/max(.16,(.52-.28*x));
             float teardrop=sqrt(x*x*.87+shape*shape);
-            if(brush.x>=7.5){
+            if(brush.x>=9.){
+              // A rolling pocket of fuel. Each parcel has a fixed seed,
+              // evolving surface, projected aspect and thermal age. Its
+              // perimeter cools into the same soot that carries it away.
+              float age=tint.g;
+              vec2 p=vec2(uv.x,uv.y*tint.b);
+              vec2 flow=p*(2.66-.79*age)+vec2(seed,17.3-seed+age*.95);
+              vec2 fold=vec2(n(flow),n(flow+vec2(6.11,-3.51)))-.5;
+              flow+=.95*fold+vec2(age*.45,.48*q);
+              float a=n(flow*1.49);
+              float b=n(flow*3.16+a*.71+age);
+              float c=n(flow*6.72+b*.91-age*.76);
+              float grain=.48*a+.29*b+.15*c+.08*q;
+              float edge=length(p+fold*.24)+.49*(grain-.5)+.11*(c-.5);
+              float mask=(1.-smoothstep(.63,.92,edge))*(1.-smoothstep(.69,1.,r));
+              float cell=1.-smoothstep(.02,.19,abs(a-.53+.18*(c-.5)));
+              float fuel=tint.r+.57*(.53-edge)+.85*(.5-grain)+.23*cell+.21*(c-.53);
+              vec3 charred=mix(vec3(.009,.007,.009),vec3(.127,.116,.111),
+                 clamp(.24+.49*grain-.30*p.y+.89*fold.x,0.,1.));
+              vec3 fire=mix(charred,vec3(.43,.028,.004),smoothstep(.15,.52,fuel));
+              fire=mix(fire,vec3(1.16,.158,.008),smoothstep(.48,.76,fuel));
+              fire=mix(fire,vec3(1.56,.56,.046),smoothstep(.75,.98,fuel));
+              fire=mix(fire,vec3(1.85,1.14,.56),smoothstep(.95,1.27,fuel));
+              gl_FragColor=vec4(fire,tint.a*mask*(.84+.16*c));
+            }else if(brush.x>=7.5){
               float hot=exp(-6.4*r)*(1.-smoothstep(.54,.99,r));
               gl_FragColor=vec4(tint.rgb,tint.a*hot);
             }else if(brush.x>=7.){

@@ -6,15 +6,14 @@ import {fleet,jetName} from './fleet.ts'
 import {describePack} from './payload.ts'
 import type {Parking} from './parking.ts'
 
-type Rival=Opponent|'ace'|'custom'
 const get=(id:string)=>document.getElementById(id)!
 const text=(id:string,value:string)=>get(id).textContent=value
 const focus=(id:string)=>get(id).focus({preventScroll:true})
 
 export function aceBay(parking:Parking,book:ReturnType<typeof scorebook>,setup:()=>Setup,
-  launch:(id:Opponent,rival?:Rival,film?:'watch'|'drill')=>void,sourceFor:(id:Opponent)=>string){
-  const root=get('aceBay'),list=get('aceList'),rival=get('aceRival') as HTMLSelectElement
-  let current:Opponent=opponents[0],watch=false
+  launch:(id:Opponent,film?:'watch'|'drill')=>void,sourceFor:(id:Opponent)=>string){
+  const root=get('aceBay'),list=get('aceList')
+  let current:Opponent=opponents[0]
   const rows=opponents.map(id=>{
     const entry=document.createElement('button'),p=crew[id]
     entry.type='button'
@@ -29,16 +28,7 @@ export function aceBay(parking:Parking,book:ReturnType<typeof scorebook>,setup:(
     list.append(entry)
     return entry
   })
-  function mode(duo:boolean){
-    watch=duo
-    get('aceDuel').setAttribute('aria-pressed',String(!watch))
-    get('aceWatch').setAttribute('aria-pressed',String(watch))
-    get('acePlayer').hidden=watch
-    get('aceRivalPicker').hidden=!watch
-    text('aceLaunch',watch?'开始观战':'开始挑战')
-  }
   function select(id:Opponent,move=false){
-    const other=rival.value,previous=current
     current=id
     const p=crew[id],map=setup().map
     root.style.setProperty('--pilot',p.paint[2])
@@ -70,16 +60,10 @@ export function aceBay(parking:Parking,book:ReturnType<typeof scorebook>,setup:(
     get('aceFilm').title=arenas[p.showcase.map].name+' · '+p.callsign+' 对 '+crew[p.showcase.rival].callsign+'　'+p.showcase.hint
     get('aceDrill').title='接管'+crew[p.showcase.rival].callsign+'的'+fleet[crew[p.showcase.rival].jet].name+
       '，试着破解「'+p.signature+'」 · 不计战绩'
-    rival.replaceChildren(...opponents.filter(k=>k!==id).map(k=>new Option(crew[k].callsign+' · '+fleet[crew[k].jet].name,k)),
-      new Option('夜枭 · 隼影','ace'),new Option('程序 A · '+fleet[setup().blue.jet].name,'custom'))
-    rival.value=other && other!==id ? other : other===id && previous!==id ? previous : p.showcase.rival
     parking.show(assigned(id),paintNumber(id))
   }
   function open(id?:string){
-    if(isOpponent(id)&&current!==id){
-      current=id
-      rival.replaceChildren()
-    }
+    if(isOpponent(id))current=id
     if(root.hidden)parking.controls.portrait()
     root.hidden=false
     get('lobby').classList.add('challenging')
@@ -91,7 +75,6 @@ export function aceBay(parking:Parking,book:ReturnType<typeof scorebook>,setup:(
       mark.textContent=s.wins?'✓':''
       el.setAttribute('aria-label',(opponents[i]==='yaozi'?'特邀 · ':'')+crew[opponents[i]].callsign+' · '+fleet[crew[opponents[i]].jet].name+(s.wins?' · 已战胜':''))
     })
-    mode(watch)
     select(current,true)
   }
   function close(home=true){
@@ -108,25 +91,16 @@ export function aceBay(parking:Parking,book:ReturnType<typeof scorebook>,setup:(
   function key(e:KeyboardEvent){
     if(root.hidden||e.metaKey||e.altKey||e.ctrlKey)return false
     const code=e.code,el=document.activeElement
-    if(el===rival&&code!=='Escape')return true
     if(code==='Escape'){if(!e.repeat)close()}
     else if(code==='ArrowDown'||code==='ArrowUp')next(code==='ArrowDown'?1:-1)
-    else if((code==='ArrowLeft'||code==='ArrowRight')&&el?.closest('.aceTabs')){
-      mode(code==='ArrowRight')
-      focus(watch?'aceWatch':'aceDuel')
-    }else if((code==='Enter'||code==='NumpadEnter')&&(el===document.body||el?.closest('#aceList'))){
+    else if((code==='Enter'||code==='NumpadEnter')&&(el===document.body||el?.closest('#aceList'))){
       if(!e.repeat)get('aceLaunch').click()
     }else return false
     e.preventDefault()
     return true
   }
   get('leaveAces').onclick=()=>close()
-  get('aceDuel').onclick=()=>mode(false)
-  get('aceWatch').onclick=()=>mode(true)
-  get('aceLaunch').onclick=()=>{
-    const id=rival.value
-    launch(current,watch?(isOpponent(id)||id==='custom'?id:'ace'):undefined)
-  }
+  get('aceLaunch').onclick=()=>launch(current)
   get('aceFile').onclick=()=>{
     const a=document.createElement('a')
     const file=new Blob([sourceFor(current)],{type:'text/plain;charset=utf-8'})
@@ -135,7 +109,7 @@ export function aceBay(parking:Parking,book:ReturnType<typeof scorebook>,setup:(
     a.click()
     window.setTimeout(()=>URL.revokeObjectURL(a.href),1000)
   }
-  get('aceFilm').onclick=()=>launch(current,crew[current].showcase.rival,'watch')
-  get('aceDrill').onclick=()=>launch(current,crew[current].showcase.rival,'drill')
+  get('aceFilm').onclick=()=>launch(current,'watch')
+  get('aceDrill').onclick=()=>launch(current,'drill')
   return {open,close,key,get active(){return !root.hidden}}
 }

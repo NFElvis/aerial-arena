@@ -213,6 +213,22 @@ function spacing(o:VisibleObservation,skill:Level,lull:number,clear:boolean,alig
 // This input type deliberately excludes any live rival motion. The last
 // seen point expires normally. Once level, fly a short leg instead of
 // toggling back into the same turn as soon as the rolling average decays.
+// Keep the entry on the channel the match actually started in. A heading
+// into an offset harbour or a volcano flank is not a bearing to (0,0).
+// No enemy data is needed to decide which side of a ridge is open.
+const cruiseBand={coast:245,canyon:310,fjord:465,city:248,caldera:535,pillars:1120}
+function approach(o:Observation,level:Level){
+  const {self:a,terrainFan:fan}=o
+  if(!fan||o.time>18||o.edge<1350||a.engine>.38||a.wing>.36||a.speed<121||a.map==='pillars')return
+  const high=level==='rookie'||a.jet==='volt'||a.jet==='orca'
+  const h=cruiseBand[a.map]+(high?165:level==='ace'?95*(a.style-.25):0)
+  const side=fan.left.crest>fan.right.crest?1:-1
+  const bend=fan.center.eta&&fan.center.eta>2&&fan.center.crest>Math.min(fan.left.crest,fan.right.crest)+80
+  const altitude=clamp((h-a.y)/950,-.29,.33)
+  const pad=(a.map==='fjord'?186:125)+(high?45:0)+Math.max(0,a.speed-175)*.7
+  return {turn:bend?side*.54:0,up:clamp((altitude-a.pitch)*1.85,-.52,.64),pad}
+}
+
 export function searchFlight(o:Extract<Observation,{visible:false}>,pilot:Pilot):Action{
   const a=o.self,point=o.lastSeen,h=handling[a.jet]
   const skill=pilot==='rookie'||pilot==='ace'?pilot:'hunter'
@@ -234,10 +250,15 @@ export function searchFlight(o:Extract<Observation,{visible:false}>,pilot:Pilot)
   const lift=a.realistic&&forest&&dest===home?(skill==='ace'?260:skill==='rookie'?-100:60):0
   const height=clamp(dest.y+130+lift,1150,a.realistic?2180:1920)
   let up=clamp((height-a.y)*.0015-1.65*a.pitch,-.4,.56)
+  const routeIn=approach(o,skill)
+  if(routeIn&&!point&&!o.incoming){
+    right=routeIn.turn
+    up=routeIn.up
+  }
   if(forest){
     const route=valleyPilot(a,right,up)
     right=route.right;up=route.up
-  }else if(o.obstacleAhead||Math.min(o.clearance,a.y-o.terrainAhead)<345+Math.max(0,-a.vy)*1.8){
+  }else if(o.obstacleAhead||Math.min(o.clearance,a.y-o.terrainAhead,a.y-(o.terrainFan?.center.near??0))<(routeIn?.pad??345)+Math.max(0,-a.vy)*1.8){
     right*=.1;up=1
   }
   const speed=a.realistic?styles[skill].cruise+h.cruise:204
@@ -270,7 +291,8 @@ export function fleetFlight(o:VisibleObservation,skill:Level,dance:boolean,gestu
   const running=clamp((t-16)/4,0,1)*clamp((a.straightTime-1.2)/1.6,0,1)
   const cruise=p.cruise+h.cruise-slow*(36*a.style+3)+(skill==='rookie'?0:32*h.sprint*running)-Number(pods)*4
   const abs=Math.abs(r.right),sink=Math.max(0,-a.vy)
-  const gap=Math.min(o.clearance,a.y-o.terrainAhead)
+  const entry=approach(o,skill)
+  const gap=Math.min(o.clearance,a.y-o.terrainAhead,a.y-(o.terrainFan?.center.near??0))
   const reserve=148+sink*(.86+Math.abs(a.bank)/maxRollRate(a)+sink/72)
   const clear=gap>reserve+270
   const alignment=(a.vx*b.vx+a.vz*b.vz)/Math.max(1,a.speed*b.speed)
@@ -303,8 +325,8 @@ export function fleetFlight(o:VisibleObservation,skill:Level,dance:boolean,gestu
   const rush=skill==='ace'&&a.pack&&b.speed>218&&closing>330&&alignment<-.48
   const escape=passing(o,p.pass+buffer+(rush?.32:0)+h.pass+.45*a.wing*h.pass+(duck?.5:0),alignment)
   const recover=(a.lowEnergy||h.sprint>.5&&a.speed<135&&a.speedRate<-7)&&(clear||gap>reserve+158)
-  const floor=reserve+148+Math.max(0,a.speed-185)*.67
-  const hazard=gap<floor||a.y<400||!!o.obstacleAhead
+  const floor=entry?reserve-148+entry.pad:reserve+148+Math.max(0,a.speed-185)*.67
+  const hazard=gap<floor||!entry&&a.y<400||!!o.obstacleAhead
   const split=o.obstacleAhead||o.clearance<185?0:splitLane(o,alignment,closing)
   // After a hit in thin air, repeated changes of direction give away the
   // angle just earned. Sustain the bend, then allow a separation leg even
@@ -379,6 +401,12 @@ export function fleetFlight(o:VisibleObservation,skill:Level,dance:boolean,gestu
   if(clear&&!split&&a.y+rise*(.88+rise/41)>top){
     if(!escape)right*=clamp(1-rise/48,0,1)
     up=Math.min(up,clamp(((top-a.y)*.0016-a.pitch)*2.8,-.85,.14))
+    fine=false
+  }
+  if(entry && !escape && !dance && !split && !recover && closing>135 && r.range>2430 && abs<.85){
+    const amount=clamp((r.range-2430)/1300,0,1)
+    up+=(entry.up-up)*amount
+    if(entry.turn)right+=(entry.turn-right)*amount
     fine=false
   }
   let diverted=false

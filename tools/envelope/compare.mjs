@@ -10,7 +10,7 @@ const sets=await Promise.all(trialSets.map(async id=>{
   if(data.set!==id)throw Error('Wrong dataset in '+id)
   return data
 }))
-const headings=['旧版','A','B','B1'],colors=['#596e81','#007a78','#bf4918','#205fc8']
+const headings=['旧版','A','B','B1','C1'],colors=['#596e81','#007a78','#bf4918','#205fc8','#a33477']
 const charts=[
   ['直线加速','666 km/h 起步 · 3 秒增速（km/h）',60,150,0,p=>p.full.gain],
   ['连续压弯','666 km/h 入弯 · 同向转过 180° 的速度变化（km/h）',-100,100,0,p=>p.double.exit-666],
@@ -19,7 +19,7 @@ const charts=[
   ['鼠标反打','666 km/h · 右倾 45° 到左倾 45°（帧）',30,90,0,p=>p.mouseReverse],
   ['云岬群岛 · 13 环','持续按住 Shift · 首环到末环（秒）',55,70,2,(_,low,lap)=>lap]
 ]
-const title='五机试飞 · 0.29 参数、A、B 与当前 B1'
+const title='五机试飞 · 0.29 参数、A、B、B1 与当前 C1'
 let svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1038" width="1200" height="1038">
 <title>${title}</title>
 <style>text{font-family:'Microsoft YaHei','Noto Sans CJK SC',sans-serif;font-variant-numeric:tabular-nums}</style>
@@ -40,7 +40,7 @@ for(const [i,[name,sub,min,max,digits,metric]] of charts.entries()){
     svg+=`<path d="M${x(v)} 97v173" stroke="#c8d6de" stroke-dasharray="4 3"/>`
     text(x(v),88,v,14,'#5e7483','middle')
   }
-  headings.forEach((s,k)=>text(378+59*k,88,s,15,colors[k],'end',700))
+  headings.forEach((s,k)=>text(367+49*k,88,s,15,colors[k],'end',700))
   jetIds.forEach((jet,j)=>{
     const y=114+j*36
     text(22,y+5,fleet[jet].name)
@@ -51,8 +51,8 @@ for(const [i,[name,sub,min,max,digits,metric]] of charts.entries()){
       const lap=laps.find(l=>l.jet===jet&&l.mode==='shift').splits.at(-1)
       const v=metric(at(666),at(450),lap)
       if(!(v>=min&&v<=max))throw Error('Update scale for '+name)
-      svg+=`<circle cx="${x(v)}" cy="${y+7*(k-1.5)}" r="4" fill="${colors[k]}"/>`
-      text(378+59*k,y+5,(min<0&&v>0?'+':'')+v.toFixed(digits),16,colors[k],'end',600)
+      svg+=`<circle cx="${x(v)}" cy="${y+6*(k-2)}" r="4" fill="${colors[k]}"/>`
+      text(367+49*k,y+5,(min<0&&v>0?'+':'')+v.toFixed(digits),16,colors[k],'end',600)
     })
   })
   svg+='</g>\n'
@@ -63,8 +63,8 @@ await writeFile(join(dir,'compare.svg'),svg+'</svg>\n')
 // until after the player has tried the blind flights.
 const game=relative(dir,'dist/index.html').split(sep).map(encodeURIComponent).join('/')
 const links=trialSets.map((id,i)=>`<article>
-  <h2>${['0.29 参数','方案 A','原案 B','当前 B1'][i]}</h2>
-  ${id==='B1'?`<a href="${game}?silent=1&amp;blind=1">开始盲飞</a>`:''}
+  <h2>${['0.29 参数','方案 A','原案 B','原版 B1','当前 C1'][i]}</h2>
+  ${id==='C1'?`<a href="${game}?silent=1&amp;blind=1">开始盲飞</a>`:''}
   <a href="${id}/index.html">包线与竞速</a>
 </article>`).join('\n')
 await writeFile(join(dir,'index.html'),`<!doctype html>
@@ -80,5 +80,5 @@ summary{cursor:pointer;font-weight:bold;padding:20px 0}img{width:100%}
 </style>
 <h1>五机盲飞</h1><p>云岬群岛 · 静音 · 统一外形。试试连续压弯和反打，按 Esc 或点暂停猜机型。</p>
 <nav>${links}</nav>
-<details><summary>飞完再看 · 四组指标对照</summary><img src="compare.svg" alt="五机的加速、转弯、反打与 13 环用时"></details>
+<details><summary>飞完再看 · 五组指标对照</summary><img src="compare.svg" alt="五机的加速、转弯、反打与 13 环用时"></details>
 </html>\n`)

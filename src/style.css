@@ -22,6 +22,7 @@ label{font:bold 12px var(--mono);letter-spacing:.22em;color:#bbd5e7}
 #panel:has(#help:not([hidden])){width:min(670px,94vw)}
 #panel:has(#photo:not([hidden])){width:min(1080px,95vw)}
 #still{display:block;margin:18px auto;max-height:62vh;width:100%;object-fit:contain;user-select:auto}
+#still:not([src]){visibility:hidden}
 #saveImage{color:white;text-decoration:none;margin-left:auto;font-weight:600;padding:12px 20px;font-size:15px}
 #closeBtn{position:absolute;right:18px;top:17px}
 #panel label{color:#8ecce9;font-size:11px}

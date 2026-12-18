@@ -79,14 +79,28 @@
 .zoneChart:before,.zoneChart:after{position:absolute;content:"";border-radius:100%;inset:23%;border:1px solid #d4e2ff33}
 .zoneChart:after{content:"N";inset:auto 0 100%;border:0;transform:translateY(-9px);text-align:center;font:600 12px var(--digits)}
 #zonePrint{position:absolute;inset:0;background-size:cover;border-radius:100%;overflow:hidden}
+#zonePrint svg{display:block;width:100%;height:100%;fill:#ffb57d;stroke:#402317;stroke-width:88;filter:drop-shadow(0 1px 1px #000a)}
+#zonePrint line{stroke:#ffd4a6;stroke-width:110;stroke-dasharray:300 280}
+#panel .coursePeek{margin-top:.82em;display:flex;align-items:center;gap:.33em;font-size:.95em;color:#e3eaf0;flex-wrap:wrap}
+#panel .coursePeek button{width:2.3em;height:2.3em;min-height:30px;padding:0;border-radius:3px;background:#b6d3e91f}
+#panel .coursePeek button:hover{background:#cce1ff38;color:#ffb68b}
+.coursePeek svg{width:1.2em}
+#prevCourse svg{transform:rotate(180deg)}
+#courseNumber{font-family:var(--digits);padding:0 .4em}
+#courseLevel{color:#ced7df;margin-left:.4em}
+#panel .reliefRow{display:flex;align-items:center;max-width:34em;margin-top:.64em;gap:1em}
+#courseProfile{flex:1;min-width:0;background:linear-gradient(0deg,#071925a8,#0719253d)}
+#courseProfile svg{display:block;width:100%;height:clamp(42px,6.5vh,80px)}
+.reliefRow span{font-size:.86em;line-height:1.7;color:#bed0d9;letter-spacing:.05em}
+#profileSight{display:block;color:#afe5e6}
+#profileSight.blocked{color:#ffb784}
+@media(max-width:875px),(max-height:580px){#panel .reliefRow{display:none}}
 .zoneChart i{position:absolute;inset:-6%;background:linear-gradient(#dee8ff39 0 0) center/1px 100% no-repeat,linear-gradient(#dee8ff39 0 0) center/100% 1px no-repeat}
 .zoneChart i:before{content:"";position:absolute;inset:5%;border-radius:100%;
   background:repeating-conic-gradient(#f1f6ff8c 0deg 1deg,transparent 1deg 10deg);
   mask:radial-gradient(closest-side,transparent 94%,black 95% 99%,transparent 100%)}
-.zoneChart i:after{content:"";position:absolute;width:8px;height:8px;top:50%;left:50%;translate:-50% -50%;
-  border:1.5px solid #ffb68f;transform:rotate(45deg);background:#613420ba}
-/* Difficulty and spectator setups share the selected airspace and wing pair. */
-.rivals,.pilotSelectors{display:grid;gap:1.2vh}
+/* Player difficulty and equipment. */
+.rivals{display:grid;gap:1.2vh}
 #panel .rivals button{display:grid;grid-template-columns:3.5em 1fr auto;height:clamp(78px,14vh,160px);gap:1.08em;white-space:normal}
 .rivals b{font-weight:600;font-size:1.32em;letter-spacing:.07em}
 .rivals em{font-size:.94em;font-style:normal;margin-left:.8em;color:#c9d3db}
@@ -114,29 +128,6 @@
 .planeText small{display:block;color:#d5dde3;font:400 .68em/1.55 var(--sans);letter-spacing:.07em}
 .sortiePlane .arrowIcon{margin-left:auto;width:1em;margin-right:.32em;flex:none}
 .sortiePlane:hover .arrowIcon{color:var(--hot)}
-.pilotSelectors fieldset{min-width:0;padding:0;border:0;margin:0 0 .8em}
-.pilotSelectors legend{padding:0 0 .56em;color:var(--team);font-size:.94em;letter-spacing:.085em}
-.pilotSelectors fieldset>small{display:block;min-height:1.45em;color:#e0e6ed;font:.86em/1.45 var(--sans);margin-top:.54em;text-wrap:pretty}
-@media(max-height:570px),(max-width:479px){
-  .pilotSelectors fieldset>small{font-size:11px;line-height:1.25;margin-top:.25em}
-}
-.pilotSelectors fieldset>div{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
-#panel .pilotSelectors label{display:grid;position:relative;place-items:center;align-content:center;gap:.1em;
-  height:clamp(91px,14vh,166px);cursor:pointer;background:linear-gradient(180deg,#7189a022,#879eaf0a);
-  font-size:1em;color:#d2dce4;border-bottom:2px solid #e2eafd30;transition:background .15s,color .15s}
-.pilotSelectors input{position:absolute;inset:0;width:100%;height:100%;cursor:pointer;opacity:0;margin:0}
-.pilotSelectors .wingBadge{width:2.75em;color:inherit;margin-bottom:.18em}
-.pilotSelectors em{font-weight:550;font-style:normal;letter-spacing:.12em}
-.pilotSelectors b{font:500 .82em var(--sans);color:#b4c4d1}
-#panel .pilotSelectors label:hover{background:#d7e9ff25;color:white}
-#panel .pilotSelectors label:has(:checked){color:var(--team);border-color:var(--team);
-  background:linear-gradient(180deg,#16222da1,color-mix(in srgb,var(--team) 25%,#0c1621a6))}
-.pilotSelectors :checked~em{color:white;font-weight:650}
-.pilotSelectors :checked~b{color:var(--team)}
-.pilotSelectors label:has(:focus-visible){outline:2px solid white;outline-offset:2px}
-.pilotSelectors label:has(:checked):after{content:"";position:absolute;top:.6em;right:.58em;
-  width:.28em;height:.57em;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(42deg);pointer-events:none}
-#panel .pilotSelectors p{font-size:.94em;margin:0;color:var(--dim)}
 @media(max-width:1030px){
   #overlay{--gutter:3.7vw}
   .missionBody{grid-template-columns:minmax(263px,33%) minmax(0,1fr);column-gap:4.5vw}
@@ -149,7 +140,7 @@
   .mapDescription{gap:1.5em}
 }
 @media(max-width:875px){
-  .zoneChart{display:none}
+  .zoneChart,#panel .coursePeek{display:none}
   .sortiePlane .arrowIcon{display:none}
   .planeText b{font-size:1.1em}
   .formations{gap:.7em}
@@ -169,11 +160,6 @@
   #panel .missionFoot .orange{min-height:39px}
   .missionScene{gap:.65em}
   .zoneChart{width:min(23vh,130px)}
-  .pilotSelectors fieldset{margin:0}
-  .pilotSelectors legend{padding-bottom:.24em}
-  #panel .pilotSelectors label{height:clamp(50px,15vh,81px);font-size:.92em}
-  .pilotSelectors .wingBadge{width:1.91em;margin:0}
-  .pilotSelectors b{display:none}
 }
 @media(max-width:700px) and (orientation:portrait), (max-width:479px){
   #overlay{--gutter:5vw;--mast:clamp(51px,8.8vh,75px);--foot:clamp(58px,9.5vh,86px)}
@@ -204,12 +190,6 @@
   .rivals small{font-size:.84em;line-height:1.4;margin-top:.1em}
   #panel .missionFoot button{font-size:.96em}
   #panel .missionFoot .orange{font-size:1.04em;padding:0 1.3em;margin-left:auto}
-  #panel .pilotSelectors{gap:.58em}
-  .pilotSelectors fieldset{margin:0}
-  .pilotSelectors legend{padding-bottom:.38em}
-  #panel .pilotSelectors label{height:clamp(53px,8.7vh,80px);grid-template-columns:auto auto;justify-content:center;gap:0 .55em}
-  .pilotSelectors .wingBadge{grid-row:1/3;width:2.08em;margin:0}
-  .pilotSelectors label:has(:checked):after{top:.39em;right:.44em;font-size:.74em}
 }
 @media(orientation:landscape) and (min-width:480px) and (max-width:980px) and (max-height:570px){
   #panel #mapChoices button{gap:.57em;padding:0 .58em}
