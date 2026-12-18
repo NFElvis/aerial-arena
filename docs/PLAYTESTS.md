@@ -1,5 +1,24 @@
 # 苍穹竞技场 · 实测与验收清单
 
+## 0.35.0 终场镜头复查
+
+游戏内相机原图　[断翼与剩余挂载](media/v350-finale-wing.jpg) · [机身断裂](media/v350-finale-tail.jpg) · [导弹爆燃](media/v350-finale-burst.jpg)
+
+在 [玩家入口](PLAYING.md#回看最后一击)看完整片段。后台检查加 `silent=1`。终场链接使用 `watch=duel&ending=1`，其中 `shot=start` 停在开头，`contact` 停在命中，`flare` 看爆燃，`tear` 看断件，`debris` 看余波。断件停点只适用于实际有延迟结构分离的片段。
+
+| 对局 | 要看什么 |
+| --- | --- |
+| [群岛 0](http://127.0.0.1:4179/?silent=1&watch=duel&ending=1&map=coast&seed=0&shot=tear) | 近距机炮。先看追击者打中，再看机身起火与尾段分离。来回拖动，未用挂载随机翼走，命中前无余火。 |
+| [群岛 1](http://127.0.0.1:4179/?silent=1&watch=duel&ending=1&map=coast&seed=1&shot=burst) | 左翼断开，机身和翼片各自带火。相机图标、K、H、C 和返回原进度。 |
+| [峰林 2](http://127.0.0.1:4179/?silent=1&watch=duel&ending=1&map=pillars&seed=2&shot=flare) | 导弹直击，四部分沿不同轨迹解体。看后段镜头随残骸下移和胜方飞越。 |
+| [峡谷 6](http://127.0.0.1:4179/?silent=1&watch=duel&ending=1&map=canyon&seed=6&shot=flare) 和 [环礁 35](http://127.0.0.1:4179/?silent=1&watch=duel&ending=1&map=caldera&seed=35&shot=flare) | 大仰角时按实际机鼻留空，避免字幕条盖住。 |
+| [峡湾 16](http://127.0.0.1:4179/?silent=1&watch=duel&ending=1&map=fjord&seed=16&jet=wisp&red_jet=volt&gun=classic&red_gun=classic&pack=DDDDMSNB&red_pack=DDDDMSNB&shot=flare) | 碎云在机外引爆，飞萤飞离爆点后起火，不能给机身添加虚构的直击。 |
+| [维港 37](http://127.0.0.1:4179/?silent=1&watch=duel&ending=1&map=city&seed=37&jet=volt&red_jet=orca&gun=laser&red_gun=laser&pack=DDDDMSNB&red_pack=DDDDMSNB&shot=debris) | 同时击毁，镜头回到双机，结果为平局。无胜方镜头。 |
+
+运行 `node --test tests/kill-fire.test.mjs tests/finale-audio-lifecycle.test.mjs tests/endPortrait.test.mjs tests/tornSkin.test.mjs` 检查时间轴、倒放、灯光、断口、余弹和音效。用 `node tools/voice-audit.mjs --serve` 检查内存混音。性能诊断可在静音链接末尾加 `&bench=1&fixed=1`，只看连续播放中的读数，暂停和拖动会影响统计。
+
+六图默认游隼对夜枭，每图开局 0 到 79。480 场有 463 次武器击毁、16 次到时和 1 次撞地。按原先的演出分流，有 135 次滑坠、16 次折翼、46 次翻滚缺少持续火焰。另用五机混合整备 240 场，199 场由武器结束。两批中共 662 场武器终局按 16∶9、4∶3 和 0.48 宽高比采样。特写段的主要机体和残片中心没有出框，近景相机没有进入地形。几何检查不判断透明火焰是否遮住细节，仍要打开浏览器看。
+
 ## 0.35.0 地形交会与五机对照
 
 [本版对照、开局编号和复跑命令](reports/terrain-v350.md) · [机库测试方法](../tools/envelope/README.md) · [裁判说明](COMPETITION.md)

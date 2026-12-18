@@ -21,7 +21,7 @@ export class Radiance{
   readonly uniforms={
     skyline:{value:this.profile},zenithTint:{value:new T.Color(0xb7d3e8)},
     bounceTint:{value:new T.Color(0x756f66)},directTint:{value:new T.Color(0xffdfb9)},
-    lightVector:{value:sun.clone()},skyStrength:{value:1}
+    lightVector:{value:sun.clone()},skyStrength:{value:1},fireSource:{value:new T.Vector4(0,0,0,0)}
   }
   direct=1
   openSky=1
@@ -76,6 +76,17 @@ export const reflectionInputs=`
 uniform sampler2D skyline;
 uniform vec3 zenithTint,bounceTint,directTint,lightVector;
 uniform float skyStrength;
+uniform vec4 fireSource;
+vec3 fireBounce(vec3 eye,vec3 n,vec3 r){
+  if(fireSource.w<=0.)return vec3(0.);
+  vec3 delta=(viewMatrix*vec4(fireSource.xyz,1.)).xyz+eye;
+  float r2=dot(delta,delta);
+  vec3 l=delta*inversesqrt(max(r2,.001));
+  float diffuse=.14+.86*max(0.,dot(n,l));
+  float specular=pow(max(0.,dot(l,r)),12.);
+  float heat=fireSource.w*(1.-smoothstep(55.,240.,r2))/(1.+.13*r2);
+  return heat*(diffuse*vec3(1.1,.194,.022)+specular*vec3(1.81,.67,.21));
+}
 vec3 environmentBand(vec3 r,float spread){
   float u=atan(r.x,-r.z)*.15915494;
   vec2 field=texture2D(skyline,vec2(u,.5)).rg;
@@ -102,6 +113,7 @@ export const enamelLight=`
   // Restrict the warm streak to sun-facing edges and bare alloy.
   float glint=pow(max(0.,dot(bounce,lightVector)),mix(36.,148.,polish));
   outgoingLight+=directTint*glint*polish*(.055+.24*metalnessFactor);
+  outgoingLight+=fireBounce(vViewPosition,normal,reflect(-eyeN,normal));
   #include <opaque_fragment>
 `
 export const canopyLight=`
@@ -122,6 +134,7 @@ export const canopyLight=`
   vec3 sheen=film*directTint*(.13*haze+.29*line);
   outgoingLight=outgoingLight*.52+diffuseColor.rgb*(.21+edge*.42)
     +band*coat*(.104+.68*edge)+sheen*skyStrength+directTint*gleam*1.61;
+  outgoingLight+=fireBounce(vViewPosition,normal,reflect(-eyeN,normal))*.63;
   diffuseColor.a=clamp(.296+.69*edge+.12*haze+dot(outgoingLight,vec3(.26,.42,.13)),.31,.982);
   #include <opaque_fragment>
 `

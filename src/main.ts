@@ -46,8 +46,7 @@ import {ViewHold} from './targetView.ts'
 import {Hud,clock} from './hud.ts'
 import {reviewInterface,reviewLayers,stepRate} from './reviewInterface.ts'
 import {advanceEnding,endingOffset,endingPlan,endingShot,practiceDuration,type Ending} from './duelEnd.ts'
-import {director} from './finishStory.ts'
-import {labelFor} from './aftermath.ts'
+import {director,endingCaption} from './finishStory.ts'
 import {closingTime} from './duelHud.ts'
 import {Sound} from './sound.ts'
 import {mixDefaults,type Group} from './mixer.ts'
@@ -730,12 +729,12 @@ function releasePhoto(){
   dirty=true
 }
 function makePrint(){
-  if(!photoData||!photoHud)return
+  if(!photoData)return
   const print=document.createElement('canvas')
   print.width=photoData.width;print.height=photoData.height
   const ctx=print.getContext('2d')!
   ctx.drawImage(photoData,0,0)
-  if(photoInstruments)ctx.drawImage(photoHud,0,0,print.width,print.height)
+  if(photoInstruments&&photoHud)ctx.drawImage(photoHud,0,0,print.width,print.height)
   const version=++photoVersion
   const link=$<HTMLAnchorElement>('saveImage')
   link.removeAttribute('href')
@@ -749,10 +748,16 @@ function makePrint(){
     link.href=photoURL
     link.textContent='保存照片'
   },'image/jpeg',.955)
+  show('overlayImage',!!photoHud)
   write('overlayImage',photoInstruments?'隐藏仪表':'显示仪表')
 }
 function photo(){
-  photoReturn=modal;photoInstruments=!clean
+  const film=ending
+  if(film){
+    if(film.timed||$('endReview').hidden)return
+    seekEnd(outro)
+  }
+  photoReturn=modal;photoInstruments=!film&&!clean
   const s=replay?run.frames[at]:state
   const reduced=view.budget.scale<1
   if(reduced)view.rescale(1)
@@ -760,24 +765,30 @@ function photo(){
   const height=Math.round(width*view.height/view.width)
   photoData=document.createElement('canvas')
   photoData.width=width;photoData.height=height
-  photoHud=document.createElement('canvas')
-  const g=new Hud(photoHud,labels);g.resize()
-  g.review=hud.review
+  photoHud=undefined
   // Capture WebGL before the browser clears the drawing buffer.
   try{
-    view.draw(s,run.frames,focus,camera,keyset.has('rear')?Math.PI:0,input('stable').checked,gaze(s),replay?.53:0)
+    if(film)renderEnd(film)
+    else view.draw(s,run.frames,focus,camera,keyset.has('rear')?Math.PI:0,input('stable').checked,gaze(s),replay?.53:0)
     photoData.getContext('2d')!.drawImage(view.renderer.domElement,0,0,width,height)
   }finally{
     if(reduced){view.rescale();dirty=true}
   }
-  g.draw(s,view,focus,camera,names(),watching(),replay,false,run.frames,autoFollow,0,false,'',showCue(),input('flightPath').checked)
+  if(!film){
+    photoHud=document.createElement('canvas')
+    const g=new Hud(photoHud,labels);g.resize()
+    g.review=hud.review
+    g.draw(s,view,focus,camera,names(),watching(),replay,false,run.frames,autoFollow,0,false,'',showCue(),input('flightPath').checked)
+  }
   makePrint()
-  const model=fleet[s.p[focus].jet]
-  write('photoZone',arenas[s.p[0].map].name+' · '+model.name)
-  $<HTMLAnchorElement>('saveImage').download=arenas[s.p[0].map].name+'-'+model.code+'-'+run.seed+'-'+s.tick+'.jpg'
+  const model=fleet[s.p[film?director(film,outro,endCamera).id:focus].jet]
+  const stamp=film?'-终场-'+endCamera+'-'+Math.round(outro*1000)+'ms':''
+  write('photoZone',arenas[s.p[0].map].name+' · '+model.name+(film?' · 终场':''))
+  $<HTMLAnchorElement>('saveImage').download=arenas[s.p[0].map].name+'-'+model.code+'-'+run.seed+'-'+s.tick+stamp+'.jpg'
   show('notice',false);dialog('photo')
 }
 btn('photoBtn',photo)
+btn('endPhoto',photo)
 btn('overlayImage',()=>{photoInstruments=!photoInstruments;makePrint()})
 onClass('quit',()=>home())
 btn('resumePrep',()=>home(true))
@@ -1338,12 +1349,15 @@ function beginEnd(review=false,stop?:string|null,angle?:string|null){
   $('skipEnd').querySelector('kbd')!.textContent=review?'Esc':'空格'
   $('skipEnd').setAttribute('aria-keyshortcuts',review?'Escape':'Escape Enter Space')
   show('endReview',review&&!plan.timed)
+  $('endPhoto').title='拍摄终场画面（'+labels.photo+'）'
   show('endProgress',!review)
   input('endSeek').max=String(Math.round(plan.duration*1000))
   $('endTrack').style.setProperty('--mark',String(plan.pre/plan.duration))
-  const stops:Record<string,number>={approach:Math.max(0,plan.pre-.115),contact:plan.pre,burst:plan.burst+.58,
+  const stops:Record<string,number>={start:0,approach:Math.max(0,plan.pre-.115),contact:plan.pre,burst:plan.burst+.58,
     wide:(plan.route?.first??plan.wide)*.45,debris:plan.burst+1.43,fall:plan.burst+1.87}
   if(plan.route)stops.ride=plan.route.first+plan.route.travel*.55
+  if(Number.isFinite(plan.flare))stops.flare=plan.flare
+  if(Number.isFinite(plan.tear))stops.tear=plan.tear+.155
   if(Number.isFinite(plan.hero))stops.hero=plan.hero+.65
   if(review&&!plan.timed&&stop&&Object.hasOwn(stops,stop)){
     outro=Math.min(plan.duration,stops[stop])
@@ -1380,13 +1394,13 @@ function beginEnd(review=false,stop?:string|null,angle?:string|null){
   show('finale')
   lastTime=performance.now();dirty=true
   // Warm both actual output variants during a real lead-in. Direct seeks
-  // stay lazy; no preflight on time decisions, collisions or glancing blows.
-  if(!paused&&plan.lead>0&&plan.pre-outro>.22){
+  // stay lazy; no preflight on time decisions or collisions.
+  if(plan.lead>0&&plan.pre-outro>.22){
     const final=run.frames[plan.tick]
     if(final&&endPortrait(final,director(plan,plan.pre,endCamera).film,0,false,false)){
       requestAnimationFrame(()=>setTimeout(()=>{
-        if(ending===plan&&!paused&&!document.hidden&&outro<plan.pre-.12){
-          try{view.warmPortrait()}catch{/* A lazy draw is still possible. */}
+        if(ending===plan&&!document.hidden&&outro<plan.pre-.12){
+          try{view.warmPortrait(input('stable').checked||lowerFlash.matches?undefined:plan)}catch{/* Direct drawing is still possible. */}
         }
       },0))
     }
@@ -1394,7 +1408,7 @@ function beginEnd(review=false,stop?:string|null,angle?:string|null){
 }
 const lowerFlash=matchMedia('(prefers-reduced-motion: reduce)')
 lowerFlash.addEventListener('change',()=>{if(ending)dirty=true})
-function drawEnd(plan:Ending){
+function renderEnd(plan:Ending){
   const shot=endingShot(plan,run.frames,outro)
   const scene=director(plan,outro,endCamera),{film}=scene
   const mode=plan.timed?camera:scene.mode,id=plan.timed?focus:scene.id
@@ -1405,14 +1419,16 @@ function drawEnd(plan:Ending){
   const meter=crossExposure(run.frames[plan.tick],film,age,auto)
   view.draw(shot.image,run.frames,id,mode,0,true,mode===8?endLook.pose:[0,0],shot.effect,null,
     false,shot.renderTick,0,false,false,false,mode===1?shot.close:undefined,film,portrait,meter,auto?plan:undefined)
+  return {shot,film}
+}
+function drawEnd(plan:Ending){
+  const start=performance.now()
+  const {shot,film}=renderEnd(plan)
+  if(bench)stats.textContent='终场 '+fps+' FPS · 主线程 '+(performance.now()-start).toFixed(1)+' ms · '+
+    view.renderer.info.render.calls+' 调用 · 3D '+Math.round(view.budget.scale*100)+'% · '+outro.toFixed(2)+' s'
   filmWindow.submitted(performance.now())
   if(!plan.timed){
-    const phase=film.cut==='hero'?(plan.deficit>=20?'逆转取胜':'胜方脱离'):
-      outro>=plan.burst?labelFor[plan.paths![plan.subject].kind]:outro>=plan.pre?'出局瞬间':
-      film.cut==='ride'?'追随航迹':film.cut==='shoulder'?(plan.pair?'交会':'最后追击'):
-      film.cut==='reverse'?'迫近':film.cut==='pair'?'双机同框':
-      mode===8?'观察 · 拖动环视':outro>=plan.run?'最后一刻':'近景跟拍'
-    const caption='终场  /  '+phase
+    const caption='终场  /  '+endingCaption(plan,outro,film.cut)
     if($('endCaption').textContent!==caption)write('endCaption',caption)
     const line=film.cut==='hero'?plan.closing:plan.detail
     if($('endDetail').textContent!==line)write('endDetail',line)
@@ -1776,7 +1792,9 @@ function advance(time:number,paint:boolean){
         if(ending.route&&crosses(ending.route.release)&&director(ending,outro,endCamera).film.cut==='shoulder')
           sound.finale('departure')
         if(crosses(ending.pre))sound.finalImpact(state)
-        if(crosses(ending.burst))sound.finale(ending.paths![ending.subject].kind)
+        const path=ending.paths![ending.subject]
+        if(crosses(ending.burst))sound.finale(path.kind,ending.ignition,path.side)
+        if(crosses(ending.tear))sound.finale('tear',false,path.side)
         if(crosses(ending.hero)&&director(ending,outro,endCamera).film.cut==='hero')sound.finale('pass')
       }
     }else if(!paused){
@@ -2107,6 +2125,7 @@ window.addEventListener('keydown',e=>{
   }
   if(ending){
     if(!$('endReview').hidden){
+      if(id==='photo'&&!e.ctrlKey){e.preventDefault();if(!e.repeat)photo();return}
       if(bindingFor(bindings,c,true)==='watchCamera'){e.preventDefault();if(!e.repeat)$('endCam').click();return}
       if(c==='Enter'&&(e.target as Element)?.closest('#endReview button,#skipEnd'))return
       if(c==='Space'){e.preventDefault();if(!e.repeat)$('holdEnd').click();return}

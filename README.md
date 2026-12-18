@@ -8,6 +8,8 @@
 
 下面的试玩链接需要先启动本机服务。普通回放按当前版本和开局编号重新演算。裁判记录按当场操作和原模拟版本复核。
 
+**回看最后一击**　[群岛断翼](http://127.0.0.1:4179/?watch=duel&ending=1&map=coast&seed=1&shot=start) · [峰林空中解体](http://127.0.0.1:4179/?watch=duel&ending=1&map=pillars&seed=2&shot=start)。按空格开始，按 K 保存无界面的画面。详见[终场回放与拍照](docs/PLAYING.md#回看最后一击)。
+
 **本轮推荐**　[看五机实测](http://127.0.0.1:4179/?hangar=chart) · [预览峡谷航线](http://127.0.0.1:4179/?hangar=maps&map=canyon) · [驾驶隼影自由飞越维港](http://127.0.0.1:4179/?fly=free&map=city&physics=realistic&jet=falcon) · [沿港观光](http://127.0.0.1:4179/?tour=city&physics=realistic&jet=falcon&clean=1) · [剪霞的低空双折](http://127.0.0.1:4179/?watch=aces&pilot=shear&film=1) · [挑战烛尾](http://127.0.0.1:4179/?hangar=aces&pilot=wick) · [本版实测](docs/reports/terrain-v350.md) · [维港实机照片和地形来源](docs/reports/harbour-v340.md)
 
 每图四组航线，两端随机分配。爬升抢视野、贴海掩护和绕峰近战会改变第一轮交火。试试[驰笺的折返](http://127.0.0.1:4179/?watch=aces&pilot=post&film=1)或[鹞子的近战](http://127.0.0.1:4179/?watch=aces&pilot=yaozi&film=1)。准备借楼脱离时先留好转弯空间。重训后的八名常驻王牌另计本轮成绩，之前的成绩留在各自名片上。特邀[鹞子](http://127.0.0.1:4179/?hangar=aces&pilot=yaozi)保留原驾驶程序和战绩。回放有实际咬尾或反咬命中时，可从战报重看形成优势的过程。
