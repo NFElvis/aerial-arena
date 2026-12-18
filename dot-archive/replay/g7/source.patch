@@ -1,0 +1,3261 @@
+diff --git a/src/afterimage.ts b/src/afterimage.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..ccdaf20265e74d834caf5ac09a176feee928c8d6
+--- /dev/null
++++ b/src/afterimage.ts
+@@ -0,0 +1,163 @@
++import {ashCentre} from './lastLight.ts'
++import {PerspectiveCamera,Vector3 as V} from 'three'
++import {ahead,clamp,orientation,position,type Match,type Plane,type Slot} from './core.ts'
++import {lastContact,screenMatch} from './aftermath.ts'
++import {fleet} from './fleet.ts'
++import {lensLift} from './finaleCamera.ts'
++import {storyCamera,type Film} from './finishStory.ts'
++import {ends,fins,noses,tails,wings} from './planform.ts'
++import {fragmentPosition} from './wreckage.ts'
++import type {Ending} from './duelEnd.ts'
++
++const Y=new V(0,1,0)
++const LOOK=.42                         // favor the survivor, never a midpoint wide
++const RETURN=1.31                     // seconds within the existing hero shot
++const cues=new WeakMap<Ending,Map<string,{side:number; tele:number}>>() // fixed before frame one; 0 means native
++const smooth=(a:number,b:number,t:number)=>{const u=clamp((t-a)/(b-a),0,1);return u*u*(3-2*u)}
++// The camera measures the same rising centre as the crew of drifting embers.
++const cue=ashCentre
++function points(a:Plane){
++  const k=a.jet,p=position(a),q=orientation(a),s=fleet[k].distance
++  const local=[new V(0,0,noses[k]),new V(0,0,ends[k])]
++  for(const side of [-1,1]){
++    for(const [x,f,b,h] of wings[k]) local.push(new V(x*side,h,f),new V(x*side,h,b))
++    for(const [x,y,z] of fins[k]) local.push(new V(x*side,y,z))
++    for(const [x,z] of tails[k]) local.push(new V(x*side,0,z))
++  }
++  return local.map(v=>v.multiplyScalar(s).applyQuaternion(q).add(p))
++}
++function toScreen(camera:PerspectiveCamera,v:V){
++  const p=v.clone().applyMatrix4(camera.matrixWorldInverse)
++  if(p.z>=-camera.near)return
++  return p.applyMatrix4(camera.projectionMatrix)
++}
++function project(camera:PerspectiveCamera,pts:V[]){
++  return pts.map(p=>toScreen(camera,p))
++}
++function maxEdge(pts:ReturnType<typeof project>){
++  return Math.max(...pts.map(p=>p?Math.max(Math.abs(p.x),Math.abs(p.y)):Infinity))
++}
++function ready(c:PerspectiveCamera){c.updateProjectionMatrix();c.updateMatrixWorld(true)}
++
++function sketch(c:PerspectiveCamera,s:Match,id:Slot,d:number,effect:number,side:number,tele=0){
++  const a=s.p[id],l=s.p[1-id],front=position(a),wreck=position(l),smoke=cue(l,effect)
++  const flat=wreck.clone().sub(front);flat.y=0
++  if(flat.length()<70||Math.abs(wreck.y-front.y)>flat.length()*.55)return false
++  flat.normalize()
++  const lateral=new V().crossVectors(flat,Y).multiplyScalar(side)
++  const cap=Math.min(1,c.aspect),scl=fleet[a.jet].distance
++  const nativeEye=c.position.clone(),nativeFov=c.fov
++  const nativeAim=new V(0,0,-1).applyQuaternion(c.quaternion)
++    .multiplyScalar(nativeEye.distanceTo(front)).add(nativeEye)
++  // Let the viewer register a true two-subject shot, then pan before
++  // transferring the boom. This keeps the wreck exiting on one side.
++  const travel=smooth(.46,RETURN,d),look=smooth(.26,.95,d)
++  const back=(33+30*(1-cap))*scl,lane=(9+16*cap)*scl
++  // Compress two *actual* depths for the opening beat. Back off the
++  // boom but keep the survivor's apparent scale with the optical zoom.
++  const compression=tele*(1-smooth(.22,.86,d))
++  const extra=Math.min(170,wreck.distanceTo(front)*.32,back*2.65)*compression
++  const artEye=front.clone().addScaledVector(flat,-(back+extra))
++    .addScaledVector(lateral,lane*(1+.10*compression)).addScaledVector(Y,(10+4*compression)*scl)
++  // Arc in polar space; Cartesian chords can squeeze inside the safe
++  // viewing distance and cause an abrupt reversal in a narrow viewport.
++  const r0=artEye.clone().sub(front),r1=nativeEye.clone().sub(front)
++  const theta=Math.atan2(r0.x,r0.z),angle=Math.atan2(r1.x,r1.z)-theta
++  const az=theta+Math.atan2(Math.sin(angle),Math.cos(angle))*travel
++  const radius=Math.hypot(r0.x,r0.z)*(1-travel)+Math.hypot(r1.x,r1.z)*travel
++  c.position.copy(front).add(new V(Math.sin(az)*radius,r0.y+(r1.y-r0.y)*travel,Math.cos(az)*radius))
++  const lift=lensLift(a,c.position)
++  if(lift>Math.min(5,c.position.distanceTo(front)*.09))return false
++  c.position.y+=lift*(1-travel)
++  const win=front.clone().sub(c.position).normalize(),far=smoke.clone().sub(c.position).normalize()
++  c.up.copy(Y)
++  const away=nativeAim.sub(c.position).normalize()
++  c.lookAt(win.lerp(far,(LOOK*(.78+.22*cap)+compression*.09)*(1-look)).lerp(away,travel).normalize().add(c.position))
++  const normal=43+37*(1-cap)**.35
++  const baselineRange=Math.hypot(back,lane,10*scl)
++  const range=artEye.distanceTo(front)
++  const wide=2*Math.atan(Math.tan(normal*Math.PI/360)*baselineRange/range)*180/Math.PI
++  c.fov=wide+(nativeFov-wide)*travel
++  ready(c)
++  // Fit the real planform plus margin rather than assuming a desktop crop.
++  // Do not override the untouched hero class once the transition ends.
++  const geometry=points(a)
++  const bound=maxEdge(project(c,geometry))
++  const goal=.84+.15*travel
++  if(!Number.isFinite(bound))return false
++  if(bound>goal){
++    const need=2*Math.atan(Math.tan(c.fov*Math.PI/360)*bound/goal)*180/Math.PI
++    if(need>92||travel>.92&&need>nativeFov+3)return false
++    c.fov=need;ready(c)
++  }
++  if(Math.abs(new V(0,0,-1).applyQuaternion(c.quaternion).y)>.68)return false
++  return true
++}
++
++function validate(template:PerspectiveCamera,plan:Ending,last:Match,id:Slot,film:Film,side:number,ageAt:(delta:number)=>number,tele=0){
++  const c=template.clone()
++  let prev:V|undefined,previousNose:V|undefined,previousQ=c.quaternion.clone(),sign=0
++  for(let i=0;i<=24;i++){
++    const d=RETURN*i/24,effect=ageAt(d),s=screenMatch(last,film.paths!,effect),winner=s.p[id],wreck=s.p[1-id]
++    storyCamera(c,s,id,Math.max(1,1.34/c.aspect),{...film,progress:d/(plan.duration-plan.hero)})
++    if(i<24&&!sketch(c,s,id,d,effect,side,tele))return false
++    ready(c)
++    const front=position(winner),p=toScreen(c,front)
++    const n=toScreen(c,front.clone().addScaledVector(ahead(winner),6))
++    if(!p||!n)return false
++    const nose=n.sub(p)
++    if(i>0&&(prev!.distanceTo(p)>.16||previousNose!.angleTo(nose)>.48||previousQ.angleTo(c.quaternion)>.18))return false
++    prev=p;previousNose=nose;previousQ.copy(c.quaternion)
++    if(d<=.32){
++      const smoke=cue(wreck,effect),q=orientation(wreck)
++      if(lensLift({...wreck,x:smoke.x,y:smoke.y,z:smoke.z},c.position)>1)return false
++      const debris=Array.from({length:4},(_,j)=>fragmentPosition(new V(),wreck,q,j,effect))
++      // Use the actual visible debris anchors, never a fabricated wreck position.
++      if(debris.some(v=>lensLift({...wreck,x:v.x,y:v.y,z:v.z},c.position)>1))return false
++      const refs=project(c,[smoke,...debris]), plume=refs[0]
++      if(!plume||maxEdge(refs)>.89||Math.abs(plume.x-p.x)<.45)return false
++      // The entire solid silhouette stays away from the plume. The 0.12
++      // gap also provides enough thumbnail contrast at narrow widths.
++      const axis=Math.sign(plume.x-p.x)
++      if(sign&&axis!==sign)return false
++      sign=axis
++      if(project(c,points(winner)).some(v=>!v||axis*(plume.x-v.x)<.12))return false
++    }
++  }
++  return true
++}
++
++// Call AFTER native storyCamera. 'last' is the untouched Match, 'screen'
++// is the existing visual Match. No changes to either or to Film.
++// 'ageAt' must be the same mapping as endingShot (seconds since hero -> effect).
++export function placeAfterimage(camera:PerspectiveCamera,plan:Ending,last:Match,screen:Match,id:Slot,
++  film:Film,effect:number,ageAt:(delta:number)=>number){
++  const d=film.progress*(plan.duration-plan.hero)
++  if(film.cut!=='hero'||!film.paths||!(d>=0&&d<RETURN)||plan.duration-plan.hero<RETURN||
++    film.paths[1-id].kind!=='breakup'||film.paths[id].kind!=='pass')return false
++  const impact=lastContact(last,id===0?1:0)
++  if(!impact||impact.splash||impact.owner!==id)return false
++  let variants=cues.get(plan)
++  if(!variants){variants=new Map();cues.set(plan,variants)}
++  const key=String(camera.aspect)
++  let recipe=variants.get(key)
++  if(recipe===undefined){
++    const first=screenMatch(last,film.paths,ageAt(0)),w=first.p[id],l=first.p[1-id]
++    const native=camera.clone()
++    storyCamera(native,first,id,Math.max(1,1.34/native.aspect),{...film,progress:0})
++    const offset=position(l).sub(position(w)).cross(Y)
++    const fallback=offset.dot(native.position.clone().sub(position(w)))<0?-1:1
++    const side=[fallback,-fallback].find(sign=>validate(camera,plan,last,id,film,sign,ageAt))??0
++    const tele=side?([1,.65,.35].find(amount=>validate(camera,plan,last,id,film,side,ageAt,amount))??0):0
++    recipe={side,tele}
++    if(variants.size>=8)variants.clear()
++    variants.set(key,recipe)
++  }
++  const {side,tele}=recipe
++  if(!side)return false
++  const candidate=camera.clone()
++  if(!sketch(candidate,screen,id,d,effect,side,tele))return false
++  camera.position.copy(candidate.position);camera.quaternion.copy(candidate.quaternion);camera.up.copy(Y)
++  camera.fov=candidate.fov
++  return true
++}
+diff --git a/src/atmosphere.ts b/src/atmosphere.ts
+index 0d83075ba9c53ce754045b3925b423b189a2959a..6658c84952eca8a779931247e02430c530b13eaf 100644
+--- a/src/atmosphere.ts
++++ b/src/atmosphere.ts
+@@ -302,6 +302,7 @@ export function cloudResolution(w:number,h:number,level:number){
+   return [Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k))]
+ }
+ export class Atmosphere {
++  get worldTarget(){return this.color}
+   private color=new T.WebGLRenderTarget(1,1,{colorSpace:T.SRGBColorSpace,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)})
+   private clouds=new T.WebGLRenderTarget(1,1,{depthBuffer:false})
+   private camera=new T.OrthographicCamera(-1,1,1,-1,0,2)
+diff --git a/src/effects.ts b/src/effects.ts
+index 919bddcb34475a2e862e6c4652940bc86a616c48..c1f29c061a59f609b81eab163b2d593326b8906d 100644
+--- a/src/effects.ts
++++ b/src/effects.ts
+@@ -1,3 +1,5 @@
++import {EndInk} from './endInk.ts'
++import {damagedSpiral,endContact,paintEndContact,paintEndWake,type EndExposure} from './endGlow.ts'
+ import * as T from 'three'
+ import {guns,missiles,type Missile} from './catalog.ts'
+ import {position,orientation,clamp,HZ,type Match,type Plane} from './core.ts'
+@@ -139,7 +141,7 @@ class VapourPath extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial>{
+     super(g,new T.MeshBasicMaterial({vertexColors:true,transparent:true,side:T.DoubleSide,depthWrite:false,toneMapped:false}))
+     this.frustumCulled=false;this.renderOrder=3
+   }
+-  draw(s:Match,history:Match[],camera:T.Camera){
++  draw(s:Match,history:Match[],camera:T.Camera,closing?:number,fade=1){
+     const {position,color}=this.geometry.attributes
+     const direction=new V(),p=new V()
+     const ends=new Map<number,PathEnd>()
+@@ -159,7 +161,7 @@ class VapourPath extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial>{
+           for(const end of [next.p,p]){
+             const age=(k-(end===p?0:1))/style.life
+             const width=(clamp(end.distanceTo(camera.position)*.00132,.32,4.2)+age*3.6)*style.width
+-            const strength=(1-age)**1.45*(.48+.13*rng(frame.tick+item.id))*firelight(id,frame.tick-item.born)
++            const strength=(closing===item.id?fade:1)*(1-age)**1.45*(.48+.13*rng(frame.tick+item.id))*firelight(id,frame.tick-item.born)
+             const i=count*6+(end===p?3:0)
+             for(let j=-1;j<=1;j++){
+               const span=width*j
+@@ -196,7 +198,14 @@ export class Effects {
+     new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}),176)
+   traces=new T.InstancedMesh(new T.CylinderGeometry(1,1,1,6).rotateX(Math.PI/2),
+     new T.MeshBasicMaterial({transparent:true,opacity:.95,depthWrite:false,blending:T.AdditiveBlending}),96)
++  private ink?:EndInk
++  private scene:T.Scene
++  warmPortrait(renderer:T.WebGLRenderer,camera:T.Camera,world:T.WebGLRenderTarget,generation:number){
++    const ink=this.ink??=new EndInk(this.scene,camera)
++    ink.warm(renderer,this.scene,world,generation)
++  }
+   constructor(scene:T.Scene){
++    this.scene=scene
+     this.traces.frustumCulled=false
+     this.chips.frustumCulled=false
+     this.embers.frustumCulled=false
+@@ -206,7 +215,7 @@ export class Effects {
+   }
+   // Every puff and loose panel comes from the moving shell at its own
+   // release time. A reverse seek therefore has no lingering future trail.
+-  private descent(path:FlightPath,age:number,seed:number){
++  private descent(path:FlightPath,age:number,seed:number,painted=false){
+     const {kind,side,origin:a}=path,fire=kind==='burn',torn=kind==='wing'
+     const pass=kind==='pass'
+     const wear=Math.max(a.engine-vents.engine.start,a.hull-vents.hull.start)
+@@ -241,11 +250,11 @@ export class Effects {
+         if(torn&&life<.07&&age<.52)this.light.add(p,2.7,1,.29,.046,(1-life/.07)*(.54-age))
+       }
+     }
+-    plume(false)
++    if(!painted)plume(false)
+     if(pass)return
+     // Sample the hot core much more finely than the soot. Three uneven
+     // tongues curl around one another and stay attached to the rolling jet.
+-    if(fire){
++    if(fire&&!painted){
+       const phase=age*39+seed
+       for(let strand=0;strand<3;strand++){
+         const r=phase+strand*5.5
+@@ -264,7 +273,7 @@ export class Effects {
+         }
+       }
+     }
+-    if(torn&&age>wingRelease)plume(true)
++    if(!painted&&torn&&age>wingRelease)plume(true)
+     // A scrape sheds a handful of flecks. A broken surface sheds a fan
+     // of sheet metal with a second, finer stream from the exposed edge.
+     const count=fire?38:torn?44:kind==='spiral'?21:8
+@@ -286,7 +295,7 @@ export class Effects {
+       m.rotation.set(key+dt*11,key*.15+dt*17,key*.4-dt*7)
+       m.updateMatrix()
+       this.chips.setMatrixAt(this.chips.count++,m.matrix)
+-      if((fire||torn)&&dt<.24)this.light.add(m.position,1.34,1,.31,.025,(1-dt/.24)*1.2)
++      if(!painted&&(fire||torn)&&dt<.24)this.light.add(m.position,1.34,1,.31,.025,(1-dt/.24)*1.2)
+     }
+     if(age>path.limit&&age<path.limit+.65){
+       const dt=age-path.limit
+@@ -352,12 +361,15 @@ export class Effects {
+       }
+     }
+   }
+-  draw(s:Match,history:Match[],camera:T.PerspectiveCamera|T.OrthographicCamera,height:number,end:number,focus=0,rivalSince=0,paths?:FatePair){
++  draw(s:Match,history:Match[],camera:T.PerspectiveCamera|T.OrthographicCamera,height:number,end:number,focus=0,rivalSince=0,paths?:FatePair,portrait?:EndExposure,meter=0){
+     const {fog,light}=this
+     const px=.5*height*camera.projectionMatrix.elements[5]
+     const top=camera instanceof T.OrthographicCamera
+     this.vapour.visible=!top&&!end
+-    if(this.vapour.visible)this.vapour.draw(s,history,camera)
++    const subject=portrait&&!top?endContact(s,portrait)[0]:undefined
++    const ink=subject?(this.ink??=new EndInk(this.scene,camera)).start(camera,px,height):undefined
++    if(this.vapour.visible)this.vapour.draw(s,history,camera,subject?.hit.id,
++      portrait?1-T.MathUtils.smoothstep(portrait.age,.004,.059):1)
+     const p=new V(),temp=new V()
+     for(const m of this.streaks)m.visible=false
+     const bump=s.collision
+@@ -379,7 +391,7 @@ export class Effects {
+     // reconstruct a path by connecting the two avatars when rendering.
+     const traces=this.traces,transform=new T.Object3D()
+     traces.count=0;this.chips.count=0;this.embers.count=0;this.embers.visible=false
+-    const trace=(owner:number,start:T.Vector3,finish:T.Vector3,kind=s.p[owner].gun)=>{
++    const trace=(owner:number,start:T.Vector3,finish:T.Vector3,kind=s.p[owner].gun,exposure=0)=>{
+       const length=start.distanceTo(finish)
+       if(length<.01||traces.count>=96||top)return
+       const spec=guns[kind]
+@@ -389,7 +401,7 @@ export class Effects {
+       transform.scale.set(w,w,length)
+       transform.updateMatrix()
+       traces.setMatrixAt(traces.count,transform.matrix)
+-      traces.setColorAt(traces.count++,new T.Color(owner===1?0xff7447:spec.tint).multiplyScalar(1.8))
++      traces.setColorAt(traces.count++,new T.Color(owner===1?0xff7447:spec.tint).multiplyScalar(1.8*(1-.84*exposure)))
+     }
+     const unit=new V()
+     for(const item of s.projectiles){
+@@ -403,9 +415,13 @@ export class Effects {
+         const prev=history[s.tick-1]?.projectiles.find(o=>o.id===item.id)
+         if(prev){
+           temp.set(prev.x,prev.y,prev.z)
+-          trace(item.owner,temp.lerp(p,item.gun==='laser'?0:item.gun==='stream'?.49:.27),p,item.gun)
++          // On a frontal close-up, shorten only the outgoing additive
++          // brush. Its world space head stays exactly where it was filmed.
++          const exposure=focus===item.owner?meter:0
++          const crop=item.gun==='laser'?0:item.gun==='stream'?.49:.27
++          trace(item.owner,temp.lerp(p,crop+(1-crop)*.84*exposure),p,item.gun,exposure)
+           const c=new T.Color(guns[item.gun??s.p[item.owner].gun].tint)
+-          if(!top)light.add(p,clamp(camera.position.distanceTo(p)*.011,.58,12)*(item.gun==='laser'?.72+item.power*.25:1),c.r,c.g,c.b,.94)
++          if(!top)light.add(p,clamp(camera.position.distanceTo(p)*.011,.58,12)*(item.gun==='laser'?.72+item.power*.25:1),c.r,c.g,c.b,.94*(1-.79*exposure))
+         }
+         continue
+       }
+@@ -481,6 +497,13 @@ export class Effects {
+         p.set(hit.x,hit.y,hit.z)
+         if(!k&&!heavy&&!end)trace(hit.owner,temp.set(hit.fromX,hit.fromY,hit.fromZ),p,hit.gun)
+         if(hit.owner===focus&&hit.side&&frame.tick<rivalSince)continue
++        // Keep native component response for every contact except the
++        // one fatal receipt. In particular do not overpaint simultaneous
++        // hits, warning sparkles or a different jet's exhaust.
++        if(!k&&subject&&portrait&&ink&&subject.hit===hit){
++          paintEndContact(subject.p,hit,portrait,ink,end)
++          continue
++        }
+         if(!top&&!hit.splash&&hit.part&&hit.lx!==undefined){
+           this.strike(hit,frame.p[1-hit.owner],s.p[1-hit.owner],k/HZ+end,camera,px,transform)
+           continue
+@@ -549,6 +572,10 @@ export class Effects {
+       const past=(k:number)=>(history[s.tick-k]??s).p[id]
+       const q=orientation(a)
+       const path=paths?.[id]
++      const painted=subject?.id===id
++      if(painted&&path&&ink&&portrait)
++        paintEndWake(path,end,s.seed*7+id*577,portrait.quiet,ink,damagedSpiral(path,subject.hit),portrait.age,
++          portrait.stain,portrait.seam?.track===path?portrait.seam.sources:undefined)
+       if(a.flash&&a.life>0&&!end){
+         const c=new T.Color(guns[a.gun].tint)
+         for(const lane of a.gun==='pod'?[-1,-2]:[-1]){
+@@ -582,7 +609,7 @@ export class Effects {
+         }
+       }
+       // The smoke thins as it diffuses and persists briefly behind the jet.
+-      if((!end||path)&&a.realistic&&a.life<100){
++      if((!end||path)&&a.realistic&&a.life<100&&!(painted&&end)){
+         // Read each site's historical wear. Never backfill a new trail into
+         // earlier frames, or stack missing frames on a stationary exhaust.
+         let budget=0
+@@ -619,7 +646,7 @@ export class Effects {
+               else fog.add(temp,size,.68,.72,.74,opacity)
+             }
+             previous.copy(p)
+-            if(exhaust&&b.engine>.27&&j+end*HZ<5){
++            if(!painted&&exhaust&&b.engine>.27&&j+end*HZ<5){
+               // A short, uneven blow-through at the damaged nozzle. After
+               // the initial cough, only severe damage sustains a flame.
+               const age=mark?s.tick-mark.tick+end*HZ:Infinity
+@@ -653,10 +680,10 @@ export class Effects {
+         }
+       }
+       if(end&&path&&!breaks(path.kind)){
+-        this.descent(path,end,s.seed*7+id*577)
++        this.descent(path,end,s.seed*7+id*577,painted)
+         continue
+       }
+-      if(a.life<=0&&end>0){
++      if(!painted&&a.life<=0&&end>0){
+         // Stable, staggered plumes. Rewinding to an instant must reproduce
+         // both the silhouette of the smoke and the individual embers.
+         const u=end,seed=id*577
+@@ -725,5 +752,6 @@ export class Effects {
+       this.embers.instanceColor!.needsUpdate=true
+     }
+     fog.flush(px);light.flush(px)
++    return this.ink?.flush()??false
+   }
+ }
+diff --git a/src/endGlow.ts b/src/endGlow.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..390fa4698a9a34bb83e1d34aeca901a0c2fd3ed2
+--- /dev/null
++++ b/src/endGlow.ts
+@@ -0,0 +1,666 @@
++import {Quaternion,Vector3 as V,type Camera} from 'three'
++import {lastContact,pathPose,tornPosition,wingRelease,type FatePair,type FlightPath} from './aftermath.ts'
++import {fleet,type Airframe} from './fleet.ts'
++import {ends,fins,tails} from './planform.ts'
++import {fragmentPosition,splitAt} from './wreckage.ts'
++import type {Match} from './core.ts'
++import {applyFragmentRotation} from './fragmentRotation.ts'
++import {ashCentre,paintSeamSmoke,type SeamSource} from './lastLight.ts'
++
++export type EndExposure={paths:FatePair,age:number,quiet:boolean,stain?:number,seam?:{track:FlightPath,sources:readonly SeamSource[]}}
++type Hit=Match['contacts'][number]
++type Brush=(p:V,d:number,r:number,g:number,b:number,a:number,form:number,theta:number)=>void
++type Art={smoke:Brush,light:Brush,camera:Camera,px:number,height:number}
++const clamp=(x:number)=>Math.max(0,Math.min(1,x))
++const ramp=(a:number,b:number,x:number)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)}
++const rnd=(x:number)=>{const a=Math.sin(x*138.912+.974)*7714.781;return a-Math.floor(a)}
++const rims:Record<Airframe,readonly [number,number,number]>={
++  falcon:[1.35,7.27,.76],wisp:[0,6.38,.88],volt:[1.22,8.31,.81],orca:[1.21,7.38,.84],raven:[1.31,7.01,.78]
++}
++const hullEdges=Object.fromEntries(Object.entries(rims).map(([jet])=>{
++  const id=jet as Airframe,strips=[tails[id].map(([x,z])=>[Math.abs(x),z]),fins[id].map(([x,,z])=>[Math.abs(x),z])]
++  if(id==='orca')strips.push([[2.51,7.46],[3.3,7.46],[3.31,8.12],[2.52,8.12]])
++  return [jet,strips.flatMap(poly=>poly.map(([x,z],i)=>[x,z,...poly[(i+1)%poly.length]]))]
++})) as Record<Airframe,number[][]>
++export function endRim(zero:Airframe,x:number,width:number){
++  const [centre,z,r]=rims[zero]
++  const lo=Math.max(0,Math.abs(x)-width*.5),hi=Math.abs(x)+width*.5
++  let back=lo<centre+r&&hi>centre-r?z+.04:ends[zero]-.17
++  for(const [a,z0,b,z1] of hullEdges[zero]){
++    if(Math.min(a,b)>hi||Math.max(a,b)<lo)continue
++    if(Math.abs(a-b)<.0001){back=Math.max(back,z0,z1);continue}
++    back=Math.max(back,z0+(z1-z0)*clamp((lo-a)/(b-a)),z0+(z1-z0)*clamp((hi-a)/(b-a)))
++  }
++  return back
++}
++const UP=new V(0,1,0)
++
++// The selected grade uses matte copper and charcoal, not white bloom.
++export function endContact(s:Match,x:EndExposure|undefined){
++  if(!x||!Number.isFinite(x.age)||x.age<0||s.winner===null)return []
++  // A late exchange can have two contacts at the same tick. Only the
++  // aircraft ruled out by the recorded result gets terminal artwork.
++  return ([0,1] as const).flatMap(id=>{
++    if(id===s.winner||s.winner===2)return []
++    const p=x.paths[id]
++    if(p.kind==='pass'||p.kind==='ground'||p.kind==='glide')return []
++    const hit=lastContact(s,id)
++    return hit&&!hit.splash?[{id,p,hit}]:[]
++  })
++}
++// Roll direction is an animation choice. It does not indicate which tail
++// surface was actually struck. Use the signed point in the original skin.
++export function scarSide(path:FlightPath,hit?:Hit){
++  if(hit?.surface==='tail'&&!hit.splash&&(path.kind==='spiral'||path.kind==='burn')){
++    const {p,q}=path.samples[0]
++    const x=new V(hit.x,hit.y,hit.z).sub(p).dot(new V(1,0,0).applyQuaternion(q))
++    if(Math.abs(x)>.38)return Math.sign(x)
++  }
++  return path.side
++}
++export function damagedSpiral(path:FlightPath,hit:Hit){
++  return path.kind==='spiral'&&hit.kind==='chaser'&&hit.surface==='tail'&&!hit.splash&&
++    path.origin.tail>=.65&&path.origin.engine>=.52
++}
++export function heatEnvelope(age:number,quiet:boolean){
++  if(!Number.isFinite(age)||age<0)return 0
++  return (quiet?.32:1)*(.82+.18*ramp(0,.027,age))*(1-ramp(.034,.186,age))
++}
++const angle=(from:V,to:V,camera:Camera)=>{
++  const p=from.clone().project(camera),q=to.clone().project(camera)
++  const matrix=camera.projectionMatrix.elements
++  return Math.atan2(p.y-q.y,(q.x-p.x)*matrix[5]/matrix[0])
++}
++// Point sprites carry centre depth, not per-pixel depth. The projected size
++// cap protects the silhouette in tight lenses. On the moving tail a second
++// cap keeps the entire sprite sphere aft of the visible model envelope.
++function diameter(p:V,width:number,limit:number,a:Art){
++  const m=a.camera.matrixWorldInverse.elements
++  const depth=-(m[2]*p.x+m[6]*p.y+m[10]*p.z+m[14])
++  return Math.min(width,limit*a.height*Math.max(1,depth)/a.px)
++}
++export function tailClearance(model:Airframe,z:number,width:number,x?:number){
++  const aft=x===undefined?ends[model]:endRim(model,x,width)
++  return Math.max(0,Math.min(width,(z-aft-.05)*1.81))
++}
++// The contact supplies the footprint, the renderer supplies the shape.
++// A local pressure fold expands only on open side of the already-contacted
++// shell, in recording space. Its motion is not the motion of a projectile.
++function peak(path:FlightPath,hit:Hit,ex:EndExposure,a:Art,start:V,normal:V,up:V,aft:V,side:V,end:number){
++  const t=ex.age, breakup=path.kind==='breakup',tail=damagedSpiral(path,hit)
++  if(t<0||t>=(tail?.132:.34)||(!breakup&&!tail&&path.kind!=='burn'))return
++  const grow=ramp(0,tail?.08:.13,t),leave=ramp(.071,.34,t)
++  const open=((breakup?.56:.32)+(breakup?.44:.68)*ramp(.012,tail?.05:.069,t))*(1-ramp(tail?.073:.142,tail?.131:.26,t))
++  const current=(ex.quiet?.35:1)*open
++  const smoke=ramp(.009,tail?.057:.088,t)*(1-ramp(tail?.072:.18,tail?.135:.34,t))
++  const [hot,scale]=tail?[ex.quiet?.69:.84,ex.quiet?.55:.69]:breakup?[ex.quiet?.73:.993,ex.quiet?.74:.88]:[1,1]
++  const p=new V(),tip=new V(),mass=new V()
++  const bow=breakup&&normal.dot(aft)<-.58
++  const carry=path.kind==='burn'&&!ex.quiet
++  const away=new V().copy(normal).multiplyScalar(breakup?.89:tail?.77:.66)
++    .addScaledVector(aft,breakup?.29:.82).addScaledVector(side,breakup?.19:.30).normalize()
++  if(bow)away.copy(aft).addScaledVector(up,.26).addScaledVector(side,.17).normalize()
++  const roll=new V().crossVectors(away,up).normalize()
++  if(roll.lengthSq()<.15)roll.copy(side)
++  const scaleM=fleet[path.origin.jet].distance
++  const push=(bow?.29+1.95*grow+.78*leave:tail&&!ex.quiet?.26+.55*grow:1.07+grow*(tail?1.04:2.51)+leave*(tail?.61:1.13))*scaleM
++  mass.copy(start).addScaledVector(away,push).addScaledVector(up,(bow?.15+.52*grow:.27+.53*grow)*scaleM)
++  if(tail&&!ex.quiet){
++    // Keep the first fold on the visible side of the photographed notch.
++    mass.addScaledVector(up,-(.26+.27*grow)*scaleM)
++  }
++  // On engine-loss shots the source of the rolling heat is the moving
++  // damaged nacelle, not a second luminous ball stranded over the scenery.
++  // Keep the initial flare fixed to the contact. Then feed the same fold
++  // from the already-rendered wake. Nothing here changes the time of a pose.
++  if(carry&&end>0){
++    const nozzle=ex.stain??path.side,jet=path.origin.jet,x=nozzle*rims[jet][0]
++    const release=Math.max(0,end-(.002+.012*ramp(.083,.259,t)))
++    const q=new Quaternion()
++    pathPose(path,release,p,q)
++    p.add(tip.set(x+.16*nozzle,.34+grow*.71,endRim(jet,x,.91)+.59+grow*1.23).multiplyScalar(scaleM).applyQuaternion(q))
++    mass.lerp(p,ramp(.047,.104,t)*ramp(0,.009,end))
++    away.lerp(aft,ramp(.071,.15,t)*.53).normalize()
++  }
++  // Deep moving folds pass behind the light and leave the far side of the
++  // silhouette intact. Asymmetry comes from offset and life, not random flashes.
++  for(let i=0;i<8;i++){
++    const key=hit.id*173+i*113,r=rnd(key+8),f=i/7
++    const slide=(i<3?-.43:.76)*(i%3===0?-1:1)+(r-.5)*.36
++    p.copy(mass).addScaledVector(away,(.37+1.85*f+grow*.79+leave*2.5)*scaleM)
++      .addScaledVector(roll,slide*(.57+3.01*grow+.76*f)*scaleM)
++      .addScaledVector(up,(-.48+f*1.56+(rnd(key+4)-.25)*1.6*grow+leave*1.97)*scaleM)
++    tip.copy(p).addScaledVector(away,.82).addScaledVector(up,.36+grow*.91)
++    const d=diameter(p,(2.75+f*2.95+grow*3.05)*(1+r*.36)*scale*scaleM,.163,a)
++    const ink=(.065+r*.09+leave*.037)*(breakup?.73:1),weight=breakup?.74:(i<3?.80:.65)
++    a.smoke(p,d,ink*(1.22+open*.36),ink*.89,ink*.81,smoke*weight,2,angle(p,tip,a.camera))
++  }
++  // One body hosts three connected folds in its texture. Secondary
++  // shapes peel along the outer edge; they never start another white core.
++  const mainWidth=diameter(mass,(5.46+grow*(tail||breakup?4.62:7.44))*scale*scaleM*(carry?1-.28*ramp(.098,.23,t):1),tail?(ex.quiet?.108:.146):breakup&&!ex.quiet?.265:breakup?.211:.298,a)
++  tip.copy(mass).addScaledVector(away,.96).addScaledVector(up,.32+grow*.64)
++  const turn=angle(mass,tip,a.camera)
++  a.smoke(mass,mainWidth,1,tail?.24:breakup?.145:.245,tail?.23:.048,Math.min(1,current*hot*1.02),ex.quiet?1:3+.31*grow+.136*leave,turn)
++  if(!ex.quiet&&!tail)a.light(mass,mainWidth*(breakup?.53:.39),1,.57,.15,(breakup?.45:.29)*current,1,turn)
++  for(let i=0;i<4;i++){
++    const key=hit.id*107+i*157,r=rnd(key+2)
++    const along=(i===0?-.37:i===1?.23:i===2?.81:1.07)+leave*(i<2?.11:.75)
++    p.copy(mass).addScaledVector(away,along*scaleM)
++      .addScaledVector(roll,((i%2?1:-1)*(.49+.50*grow)+.53*(r-.5))*scaleM)
++      .addScaledVector(up,(-.62+i*.35+.53*r+grow*(r-.53))*scaleM)
++    tip.copy(p).addScaledVector(away,.96).addScaledVector(up,r*.67)
++    const d=diameter(p,(2.95+.7*r+grow*(.52+1.19*r))*scale*scaleM,.106,a)
++    a.smoke(p,d,1,(breakup?.08:.19)+.29*r,.24,current*hot*(i<2?.64:.38),ex.quiet?1:i===0?1:3,angle(p,tip,a.camera))
++  }
++  // Sheds a short, irregular tear fan, with fewer visible sparks by the time
++  // smoke is the subject. No round highlights and nothing in reduced flash.
++  const spark=1-ramp(.14,.30,t)
++  if(ex.quiet||spark<.005)return
++  for(let j=0;j<(tail?8:breakup?14:23);j++){
++    const k=hit.id*631+j*67,grain=rnd(k+72)
++    const birth=rnd(k+5)*.062,life=t-birth
++    if(life<=0)continue
++    const u=1-Math.exp(-life*3.3)
++    const speed=(3.5+grain*10.0)*scaleM
++    const dir=away.clone().addScaledVector(roll,(rnd(k+8)-.49)*1.42)
++      .addScaledVector(up,(rnd(k+6)-.35)*1.07).normalize()
++    p.copy(start).addScaledVector(dir,(1.1+u*speed)*(j%3?1:.70)).addScaledVector(up,-2.9*t*t)
++    tip.copy(p).addScaledVector(dir,1.2).addScaledVector(up,-.31*t)
++    a.light(p,diameter(p,(.29+.53*grain)*(1+.36*u),.026,a),1,.33+.29*grain,.085,
++      spark*(.45+.75*grain)*(1-.37*u),4,angle(p,tip,a.camera))
++  }
++}
++
++// A single one-sided fold carries the normal-flash nose shot. The thin
++// crescent starts partly below the ridge, so it reads as attached even when
++// its tip is the only part visible on the exact receipt frame.
++function peakNose(path:FlightPath,hit:Hit,t:number,a:Art,start:V,up:V,aft:V,side:V,end:number){
++  if(t>=.69)return
++  const size=fleet[path.origin.jet].distance
++  const build=ramp(0,.148,t),roll=ramp(.047,.428,t),peel=ramp(.245,.599,t)
++  const heat=(.75+.24*build)*(1-.62*ramp(.187,.52,t))*(1-ramp(.484,.676,t))
++  const char=ramp(.026,.141,t)*(1-ramp(.499,.69,t))
++  const {p:origin,q}=path.samples[0]
++  const point=new V(),tip=new V(),pivot=new V(),turn=new Quaternion()
++  const move=ramp(splitAt,splitAt+.080,end)
++  // Take the diminishing root with the existing forward piece, not with a
++  // linger at the old world-space receipt. The overlap starts at zero.
++  if(move>0){
++    fragmentPosition(pivot,path.origin,q,0,end)
++    pivot.sub(origin).addScaledVector(aft,.5*size)
++    applyFragmentRotation(turn,q,0,end,true)
++    turn.multiply(q.clone().invert())
++  }
++  const sample=(p:V,z:number,y:number,x:number,attach:number)=>{
++    p.copy(start).addScaledVector(aft,z*size).addScaledVector(up,y*size).addScaledVector(side,x*size)
++    if(move>0&&attach>0){
++      const follow=p.clone().sub(origin).addScaledVector(aft,.5*size).applyQuaternion(turn)
++        .add(origin).addScaledVector(aft,-.5*size).add(pivot)
++      p.lerp(follow,move*attach)
++    }
++    return p
++  }
++  const rootZ=-.21+roll*7.36
++  const rootY=.86+.63*build+.19*roll-.27*peel
++  const rootX=.13+.28*build+.42*roll
++  const lip=ramp(0,.094,t)*(1-ramp(.169,.322,t))
++  // Light spills over one side in a single accelerating roll. At the
++  // split the nearest fold travels with the torn body; the outer lobes
++  // are already losing their heat and folding back into their own smoke.
++  const advance=ramp(.008,.434,t),inflate=ramp(.004,.115,t)
++  const charge=(.38+.62*inflate)*(1-.26*advance)*(1-ramp(.374,.638,t))
++  const pull=ramp(.031,.35,t)*(1-ramp(.443,.643,t))
++  const press=1-ramp(.037,.167,t)
++  // Keep the exact-contact highlight on the shoulder, not ahead of the mark.
++  // The copper crest remains above the silhouette; only the hot toe tucks in.
++  const seat=1-ramp(.057,.148,t)
++  if(press>.001){
++    const z=-.23+2.67*roll+.52*seat
++    sample(point,z,.39+.06*seat,.29-.31*seat,1)
++    sample(tip,z+1.1,.72-.12*seat,.34-.23*seat,1)
++    const d=diameter(point,(3.83+4.17*inflate)*size,.164,a)
++    a.light(point,d,1,.69-.09*seat,.19-.043*seat,(.96-.17*seat)*press,1,angle(point,tip,a.camera))
++    a.smoke(point,d*(.67-.043*seat),1,.48,.049,.91*press,3.41+.12*inflate,angle(point,tip,a.camera))
++  }
++  for(let i=4;i>=0&&charge>.005;i--){
++    const k=hit.id*337+i*131,g=rnd(k+8)
++    const left=i<3?1:-1
++    const z=rootZ+(.08+i*.7)*inflate-.49*peel+(i===3?1.19:0)
++    const y=rootY+.21+inflate*(i===1?1.23:.37+.32*g)+advance*(i===2?.79:.25)
++    const x=left*(.22+inflate*(i===1?1.15:i===2?2.19:.50)+.53*roll)
++    const attach=(1-.093*i)*(1-.38*peel)
++    sample(point,z,y,x,attach)
++    sample(tip,z+1.2,y+.66*g+.38*pull,x+.41*left,attach)
++    const breadth=(3.69+inflate*5.54+advance*1.41)*(1-.082*i)
++    const d=diameter(point,breadth*size,(i===0?.255:.206),a)
++    const theta=angle(point,tip,a.camera)
++    const form=i===2?6.18+.28*roll:3.04+.137*i+.27*roll
++    const glow=charge*(i===0?1:.87-.052*i)
++    a.smoke(point,d,1,.22+.132*g,.036,glow,form,theta)
++    if(i<2){
++      a.light(point,d*.63,1,.395+.23*inflate,.081,glow*.57,1,theta)
++      a.smoke(point,d*.62,.99,.41,.071,glow*.67,6.23+.52*peel,theta)
++    }
++  }
++  for(let i=3;i>=0;i--){
++    // Earlier sections drift out of the crest and flatten into broken
++    // charcoal tongues. Never fill the whole fuselage with one grey mass.
++    const g=rnd(hit.id*17+i*97),trail=(i+1)/4
++    const shed=ramp(.015+.025*i,.115+.041*i,t)
++    if(char* shed<=.001)continue
++    const z=rootZ+(1.24+trail*2.86)*roll+(g-.5)*.84
++    const y=rootY+(.82+1.56*trail)*shed+(.49+1.87*trail)*peel
++    const x=rootX+(.12+.65*trail)*shed
++    sample(point,z,y,x,.31);sample(tip,z+1.17,y+.31+.4*trail,x+.21,.31)
++    const d=diameter(point,(3.16+trail*2.82+1.78*roll)*size,.159,a)
++    a.smoke(point,d,.092,.048,.032,char*shed*(.59-.24*trail),5.12+.74*g,angle(point,tip,a.camera))
++  }
++  if(heat>.001){
++    // Shoulder and moving crest share one connected root. The lower
++    // copper edge is broader, with only the narrow ridge at amber.
++    for(let i=0;i<3;i++){
++      const z=rootZ+[-.34,.07+1.06*build,-.46-1.15*build+.19*seat][i]
++      const y=rootY+[-.23,.49+.30*build,.20+.34*build][i]
++      const x=rootX+[0,.24,-.15][i]
++      sample(point,z,y,x,1);sample(tip,z+(i===2?-.86:1.04),y+(i===2?.65:.29+.67*lip),x+.16,1)
++      const width=[3.42+2.21*build,2.51+2.17*build,1.58+1.02*build][i]*(1-.26*peel)
++      const d=diameter(point,width*size,[.132,.116,.078][i],a)
++      const theta=angle(point,tip,a.camera)
++      a.smoke(point,d,1,[.235,.32,.285][i],.031,heat*[.89,1,.76][i],i===0?3.08+.29*build+.07*peel:6.12+.35*roll+.08*i,theta)
++      if(i===1)a.light(point,d*.46,1,.43,.046,.30*heat,1,theta)
++    }
++  }
++  const sparks=1-ramp(.263,.528,t)
++  for(let i=0;i<21;i++){
++    const k=hit.id*37+i*103,g=rnd(k+2),u=(t-(.003+rnd(k)*.172))/(.182+.185*g)
++    if(u<=0||u>=1)continue
++    const reach=u*(2-u),z=rootZ+(rnd(k+3)*10-2.75)*reach
++    const y=rootY+.27+(.71+g*5.43)*reach
++    const x=rootX+(rnd(k+4)-.36)*reach*5.36
++    sample(point,z,y,x,.48);sample(tip,z+(z>rootZ?.76:-.68),y+.47,x+.25,.48)
++    const d=diameter(point,(.72+g*.93)*size,.048,a)
++    a.light(point,d,1,.34+.22*g,.057,sparks*ramp(0,.16,u)*(1-ramp(.46,1,u))*(.84+.15*g),4,angle(point,tip,a.camera))
++  }
++}
++
++export function paintEndContact(path:FlightPath,hit:Hit,ex:EndExposure,a:Art,end=0){
++  const h=ex.age
++  if(h<0||!Number.isFinite(h)||h>=.69)return
++  const start=new V(hit.x,hit.y,hit.z),p=new V(),tip=new V()
++  const startPose=path.samples[0]
++  const normal=start.clone().sub(startPose.p)
++  if(normal.lengthSq()<.1)normal.set(.31*path.side,.86,.3).applyQuaternion(startPose.q)
++  normal.normalize()
++  const up=new V(0,1,0).applyQuaternion(startPose.q),aft=new V(0,0,1).applyQuaternion(startPose.q)
++  const side=new V(ex.stain??path.side,0,0).applyQuaternion(startPose.q)
++  if(!ex.quiet&&path.kind==='breakup'&&!hit.splash&&hit.kind==='chaser'&&
++     hit.surface==='body'&&normal.dot(aft)<-.58&&start.clone().sub(startPose.p).dot(aft)<-4&&h<.69){
++    peakNose(path,hit,h,a,start,up,aft,side,end)
++    return
++  }
++  if(h>.5)return
++  peak(path,hit,ex,a,start,normal,up,aft,side,end)
++  if(!ex.quiet&&damagedSpiral(path,hit)&&h<.48&&end<path.limit){
++    // A small lick travels with the edge, not the old contact in the air.
++    const edge=start.clone().sub(startPose.p).applyQuaternion(startPose.q.clone().invert())
++    const size=fleet[path.origin.jet].distance,orientation=new Quaternion()
++    const charge=(.45+.55*ramp(.01,.051,h))*(1-ramp(.165,.434,h))
++    for(let j=0;j<6;j++){
++      const age=j*.00187
++      if(age>end)continue
++      pathPose(path,end-age,p,orientation)
++      const gain=charge*(1-.132*j)
++      const arc=Math.sin(19.7*h+.83*j+.2*hit.id)
++      p.add(tip.copy(edge).addScaledVector(new V(0,.07+.081*j*arc,.17+j*.27),size).applyQuaternion(orientation))
++      tip.set(.31*arc,.29+.32*arc,1.12).applyQuaternion(orientation).add(p)
++      const d=diameter(p,(2.86+.42*arc+.21*j)*size,.098,a)
++      a.smoke(p,d,.98,.29,.044,gain*.94,6.14+.46*j/6,angle(p,tip,a.camera))
++      if(j===0)a.light(p,.62*d,1,.375,.116,.49*gain,1,angle(p,tip,a.camera))
++    }
++  }
++  // Only the photographed body mark starts this thin, rolling sleeve.
++  // The exposure clock begins at contact while the first posed movement
++  // may be held. Keep the canopy legible; the light follows the shoulder
++  // and hands off to the torn skin before any of the four pieces move.
++  const bow=path.kind==='breakup'&&hit.surface==='body'&&normal.dot(aft)<-.58
++  if(bow&&!ex.quiet&&h>.021&&h<.40){
++    const size=fleet[path.origin.jet].distance
++    const edge=startPose.p.clone().addScaledVector(aft,4.09*size)
++    for(let i=0;i<9;i++){
++      const far=i>=6,j=far?i-6:i
++      const r=rnd(hit.id*91+i*17),u=(h-.021-.018*j-(far?.026:0))/.276
++      if(u<=0||u>=1.05)continue
++      const t=Math.min(1,u),angleToWind=Math.sin(t*Math.PI)
++      const peak=ramp(0,.16,t)*(1-ramp(.79,1.05,u))
++      const f=far?-1:1,bend=.31+angleToWind*(1.58+.32*r)+t*.92
++      p.copy(start).lerp(edge,t)
++        .addScaledVector(side,f*bend*size)
++        .addScaledVector(up,(.24+.93*angleToWind+.22*t+.35*r)*size)
++      tip.copy(p).addScaledVector(aft,1.2).addScaledVector(up,.2-.39*t)
++        .addScaledVector(side,f*.31*(1.12-2*t))
++      const theta=angle(p,tip,a.camera)
++      const d=diameter(p,(4.01+2.52*angleToWind+r*.51)*(far?.77:1)*size,far?.124:.18,a)
++      if(j===0||j===2){
++        a.smoke(p,d,1,.20+r*.14,.045,peak*(far?.72:.99),6.14+.28*u+.08*j,theta)
++        if(!far)a.light(p,d*.73,1,.37,.046,.37*peak,1,theta)
++      }else if(j===1||j===3){
++        a.smoke(p,d*.95,.94,.13+.17*r,.013,peak*(far?.48:.89),1,theta)
++      }else{
++        a.smoke(p,d*1.24,.106,.084,.076,peak*(j===4?.55:.35),5+.47*r,theta)
++      }
++    }
++    for(let j=0;j<16;j++){
++      const seed=hit.id*43+j*173,u=(h-.031-rnd(seed)*.127)/(.204+.096*rnd(seed+3))
++      if(u<=0||u>=1)continue
++      const heat=ramp(0,.15,u)*(1-ramp(.72,1,u))
++      const r=rnd(seed+35),face=j%3===2?-1:1,wave=Math.sin(u*Math.PI)
++      p.copy(start).lerp(edge,u)
++        .addScaledVector(side,face*(.62+wave*(2.24+r*1.21))*size)
++        .addScaledVector(up,(.38+wave*(rnd(seed+1)-.26)*2.08)*size)
++      tip.copy(p).addScaledVector(aft,1.17).addScaledVector(up,.18-r*.34)
++      a.light(p,diameter(p,(.47+r*.7)*size,.042,a),1,.28+.24*r,.035,heat*(.61+r*.41),4,angle(p,tip,a.camera))
++    }
++  }
++  // Keep the hot fold readable as it leaves the photographed nose and
++  // reaches the upper shoulder. No second flash at the split: edge heat
++  // takes over from the same decaying mark on the moving skin.
++  if(bow&&!ex.quiet&&h>.172&&h<.499){
++    const size=fleet[path.origin.jet].distance
++    const heat=ramp(.172,.278,h)*(1-ramp(.385,.499,h))
++    const curl=ramp(.17,.46,h)
++    for(let j=0;j<4;j++){
++      const k=rnd(hit.id+j*33)
++      const s=clamp((h-.156-j*.016)/.241)
++      const u=s*(2-s)
++      p.copy(startPose.p).addScaledVector(aft,(-3.1+7.59*u+.35*k)*size)
++        .addScaledVector(side,(1.14+.65*Math.sin(3.1*s)-.47*j)*size)
++        .addScaledVector(up,(.82+.13*k+.35*curl+.19*j)*size)
++      tip.copy(p).addScaledVector(aft,1.26).addScaledVector(up,.04+curl*.37).addScaledVector(side,.35*k)
++      const d=diameter(p,(4.0+.79*k+1.61*curl)*size,.151,a),theta=angle(p,tip,a.camera)
++      if(j===0||j===1){
++        a.smoke(p,d,1,.24+.12*k,.033,heat*(1-.22*j),6.03+.54*curl+j*.26,theta)
++        a.light(p,.71*d,1,.31,.042,heat*(.45-.11*j),1,theta)
++      }else a.smoke(p,d*1.23,.136,.098,.083,heat*.49,5.33+j*.15,theta)
++    }
++  }
++  const power=path.kind==='breakup'?1:path.kind==='burn'?.86:hit.kind==='chaser'?.69:.50
++  const heat=heatEnvelope(h,ex.quiet)*power
++  const shear=ramp(.018,.23,h)
++  const soot=power*ramp(.017,.105,h)*(1-ramp(.16,.40,h))
++  for(let i=0;i<6;i++){
++    const k=hit.id*15+i*39,grain=rnd(k+3),reach=(i+.5)/6
++    p.copy(start).addScaledVector(bow?aft:normal,.56+reach*(2.4+shear*4.9))
++      .addScaledVector(up,.33+reach*(grain-.19+shear*2.1))
++      .addScaledVector(aft,.19+shear*(.35+reach*4.2))
++      .addScaledVector(side,(rnd(k+7)-.42)*(1+2.7*shear))
++    tip.copy(p).addScaledVector(normal,.9).addScaledVector(up,.19+grain*.6).addScaledVector(aft,shear*.7)
++    const theta=angle(p,tip,a.camera)
++    const d=diameter(p,1.55+reach*1.68+2.4*shear,.095,a)
++    // Matte red-orange outer fold and a much smaller amber ridge. They move
++    // apart in a single outward fan, then dissolve to smoke.
++    a.smoke(p,d,1,.15+.29*grain,.026,heat*(.92-.45*reach),1,theta)
++    if(i<3&&!ex.quiet)a.light(p,d*.63,1,.50+.16*grain,.12,heat*.82,1,theta)
++    if(i>=2)a.smoke(p,d*1.18,.25,.20,.17,soot*(.23+.19*grain),2,theta)
++  }
++}
++
++export function paintEndWake(track:FlightPath,end:number,seed:number,quiet:boolean,a:Art,tailFire=false,filmAge=Infinity,stain?:number,seams?:readonly SeamSource[]){
++  if(end<=0||!Number.isFinite(end)||end>5)return
++  const {kind,origin}=track,side=stain??track.side
++  const size=fleet[origin.jet].distance,burning=kind==='burn',broken=kind==='breakup',wing=kind==='wing'
++  if(!burning&&!broken&&!wing&&kind!=='spiral')return
++  const p=new V(),local=new V(),old=new V(),q=new Quaternion(),pivot=new V(),iq=new Quaternion()
++  const {jet}=origin,[rimX]=rims[jet],back=ends[jet]*size
++  if(!broken){
++    pathPose(track,end,pivot,iq);iq.invert()
++  }
++  if(broken&&seams?.length&&!quiet){
++    // Inspect the actual cut, never the screen-space midpoint of two
++    // panels: that midpoint is quickly empty air.
++    const centre=new V(),tip=new V(),turn=new Quaternion(),base=track.samples[0].q
++    const sample=(src:SeamSource,born:number,out:V,axis:V)=>{
++      fragmentPosition(centre,origin,base,src.part,born)
++      applyFragmentRotation(turn,base,src.part,born,true)
++      out.copy(src.local).applyQuaternion(turn).add(centre)
++      axis.copy(src.tangent).applyQuaternion(turn)
++    }
++    paintSeamSmoke(seams,end,splitAt,size,quiet,sample,a.smoke,
++      (p,d,max)=>diameter(p,d,max,a),(p,tip)=>angle(p,tip,a.camera))
++    // The wake separates from the fragments: carry a soft, asymmetrical
++    // tear in the sky across the existing cut. No bright halo on the winner.
++    const plume=ramp(.18,.48,end)*(1-ramp(1.77,2.97,end))
++    if(plume>0){
++      const ash=ashCentre(origin,end),split=track.samples[0].q
++      const wind=new V(0,.10,-1).applyQuaternion(split)
++      wind.y=0
++      if(wind.lengthSq()<.01)wind.set(1,0,0)
++      wind.normalize()
++      const across=wind.clone().cross(UP)
++      const lean=2.69+2.98*end
++      for(let i=0;i<13;i++){
++        const k=seed*11+i*139,v=rnd(k),grain=rnd(k+5),curl=rnd(k+6)
++        const t=i/12,bow=Math.sin(2.46*t)
++        const left=(t<.49?-1:1)*(.4+.6*bow)
++        p.copy(ash).addScaledVector(wind,lean*(v*.94+.88*t-.53))
++          .addScaledVector(across,lean*(left*(.38+curl*.54)+.3*Math.sin(1.22*end+t*6)))
++        p.y+=(-.92+1.55*grain+.63*bow)*lean
++        p.addScaledVector(wind,(t-.6)*lean*.98)
++        tip.copy(p).addScaledVector(wind,.5+grain).addScaledVector(across,left*(.25+curl*.21))
++        tip.y+=.64+.48*bow
++        const grey=.045+.06*grain+.058*t
++        const d=diameter(p,(7.6+3.89*end)*(1.01+v*.68)*size,.187,a)
++        const density=(.26+.23*grain)*plume*(.66+.34*bow)
++        a.smoke(p,d,grey,grey*.85,grey*.76,density,5.12+.68*curl,angle(p,tip,a.camera))
++      }
++    }
++    // Pin a sooty contrail to the *sampled broken edge* at every emission.
++    // Its remaining height gives the eye a ruler for how far the iron fell.
++    const changeDirection=new V()
++    for(const src of seams){
++      const main=src.part===0,delta=main?.026:.035,life=main?.79:.57
++      const last=Math.floor(end/delta)
++      for(let i=Math.ceil(life/delta);i>=0;i--){
++        const key=seed+src.part*667+(last-i)*137,r=rnd(key)
++        const born=(last-i-.24*r)*delta,t=end-born,u=t/life
++        if(born<=splitAt+.044||born>=2.04||u<0||u>=1)continue
++        const weight=ramp(.13,.32,born)*(1-ramp(main?1.46:1.04,2.04,born))*(1-ramp(.37,1,u))
++        if(weight<.003)continue
++        sample(src,born,p,old)
++        sample(src,Math.max(splitAt,born-.035),tip,changeDirection)
++        const curl=Math.sin(born*12+u*3+src.part)
++        p.addScaledVector(old,.09+.24*u)
++        p.y+=.24+t*(main?4.28:5.56)+.24*curl*u
++        p.x+=t*(curl*.92+r-.42)
++        p.z+=(r-.4)*t*1.02
++        tip.sub(p).multiplyScalar(.23).add(p)
++        tip.y+=.83+u+.34*curl
++        const width=(main?2.65:2.33)+(main?5.6:4.9)*u
++        const d=diameter(p,width*size*(.89+.25*r),main?.082:.069,a)
++        const c=.039+.059*r+.085*u
++        const theta=angle(p,tip,a.camera)
++        a.smoke(p,d,c,c*.84,c*.74,weight*(main?.50:.39),5.047+.82*r,theta)
++        if(u<.173&&t<.082){
++          const energy=weight*(1-ramp(.68,1.83,born))*(1-u/.173)
++          if(energy>.005){
++            a.smoke(p,d*.88,.89,.16+.13*r,.022,.93*energy,6.18+.59*r,theta)
++            if(main)a.light(p,d*.5,1,.246,.064,.43*energy,1,theta)
++          }
++        }
++      }
++    }
++    const contact=new V(),face=new V(),oldFace=new V(),change=new V()
++    for(const src of seams){
++      const rear=src.part===3,h=end-splitAt
++      const heat=ramp(.030,.079,h)*(1-ramp(rear?.26:.39,rear?.87:1.06,h))
++      if(heat<.005)continue
++      sample(src,end,contact,face)
++      sample(src,Math.max(splitAt,end-.066),old,oldFace)
++      change.subVectors(old,contact).addScaledVector(UP,.36)
++      if(change.lengthSq()<.005)change.copy(face)
++      change.normalize()
++      const grain=rnd(seed+src.part*47)
++      for(let i=0;i<(rear?4:3);i++){
++        const lag=i*.026
++        sample(src,Math.max(splitAt,end-lag),p,face)
++        p.y+=.41+lag*4
++        tip.copy(p).add(change).addScaledVector(face,.19)
++        const theta=angle(p,tip,a.camera)
++        const sway=Math.sin(11*h+1.52*i+5*grain)
++        const w=(rear?5.94:3.94)*(1+.12*sway-.08*i)*size
++        const d=diameter(p,w,rear?.126:.105,a)
++        a.smoke(p,d,1,rear?.26:.195,.026,heat*(.97-.18*i),i===1?1:6.08+i*.14+.24*h,theta)
++        if(!i)a.light(p,d*.65,1,.44,.061,heat*(rear?.72:.52),1,theta)
++      }
++      // Age-ordered wisps sampled from the same rotating torn edge.
++      // Emission can never hop from one piece to another in a pull-back.
++      const step=.041,last=Math.floor(h/step)
++      for(let i=7;i>=0;i--){
++        const k=seed+(last-i)*13+src.part*197,born=splitAt+(last-i+.25*rnd(k))*step
++        const u=(end-born)/.312
++        if(born<splitAt+.01||u<=0||u>=1)continue
++        sample(src,born,p,face)
++        p.addScaledVector(face,(rnd(k+2)-.46)*u*size)
++        p.y+=(.53+2.71*u+.37*rnd(k+3))*size
++        tip.copy(p).add(change);tip.y+=u*.65
++        const d=diameter(p,(2.99+5.7*u)*(rear?1:.7)*size,rear?.135:.089,a)
++        const c=.061+.044*rnd(k+8)+.11*u
++        a.smoke(p,d,c,c*.87,c*.79,heat*ramp(.03,.19,u)*(1-ramp(.26,1,u))*(rear?.51:.38),
++          5.06+.86*rnd(k+13),angle(p,tip,a.camera))
++      }
++    }
++    return
++  }
++  // Age the presentation of a continuous damaged wake without changing
++  // which poses feed its envelope or the clocks that govern it.
++  const coal=burning&&!quiet&&Number.isFinite(filmAge)?ramp(.57,1.13,filmAge):0
++  const sootLife=broken?1.15:tailFire?.97:burning?.66:wing?.64:.68, step=broken?.031:tailFire?.0064:burning?.0085:.016
++  const cell=Math.floor(end/step)
++  for(let i=Math.ceil(sootLife/step);i>=0;i--){
++    const key=seed+(cell-i)*139
++    const born=(cell-i-(tailFire?.49:.27)*rnd(key))*step,age=end-born,grain=rnd(key+2),u=age/sootLife
++    const min=broken?splitAt:0
++    if(born<min||born>track.limit||u<0||u>=1)continue
++    const strength=ramp(0,tailFire?.013:.029,age)*(1-ramp(.26,1,u))*(.39+.61*grain)
++    if(broken){
++      // Only the two largest masses are allowed to trail residual smoke.
++      // The detached wing panels retain their gap and readable profiles.
++      const aft=i%5===1, part=aft?3:0
++      const emit=1-ramp(.58,1.65,born)
++      for(let b=0;b<(aft?1:2);b++){
++        fragmentPosition(p,origin,track.samples[0].q,part,born)
++        fragmentPosition(old,origin,track.samples[0].q,part,Math.max(splitAt,born-.031))
++        p.add(local.set((1.10+b*.75)*side,1.5+(4.8+5.1*b)*u,2.4+u*7+b*1.2).applyQuaternion(track.samples[0].q))
++        p.y+=(b?.96:.35)+age*(b?9:5)
++        old.set(p.x+(old.x-p.x)*.2+side*.84,p.y+.95+u*1.2,p.z+(old.z-p.z)*.2+1.6)
++        const d=diameter(p,(1.4+u*6.7)*(1+grain*.42),.122,a)
++        const c=.125+u*.14+b*.083
++        a.smoke(p,d,c,c*.91,c*.80,.43*strength*emit*(b?.49:1),2,angle(p,old,a.camera))
++      }
++      continue
++    }
++    const peel=wing&&born>wingRelease&&i%4===0
++    if(peel){tornPosition(p,q,track,born);p.add(local.set(side*.55,.47,.79).applyQuaternion(q))}
++    else{
++      pathPose(track,born,p,q)
++      local.set(side*(rimX*size+.13+u*(1.6+grain*1.9)),.35+u*(.62+grain*2.5),back+.69)
++      p.add(local.applyQuaternion(q))
++    }
++    p.y+=age*(3+grain*8);p.x+=(grain-.41)*age*5.8
++    const knot=coal?Math.sin(15.1*born+1.07*Math.sin(8.73*born+.11*seed)):0
++    const curl=coal*ramp(.11,.55,u)*knot
++    if(coal)p.add(local.set(side*curl*.92,Math.abs(curl)*.76,0).applyQuaternion(q))
++    old.copy(p).add(local.set(side*(.27+grain*.41+.74*curl),.55+u*.6+.83*Math.abs(curl),1.66+u).applyQuaternion(q))
++    const p0=p.clone()
++    const colour=((tailFire?.031:burning?.037:wing?.30:.26)+grain*(tailFire?.069:.115)+u*(tailFire?.148:.13))*
++      (1-coal*(.29+.17*Math.abs(knot)))
++    const width=(tailFire?5.61:burning?5.33:2.92)+u*(tailFire?19.3:burning?17.1:11.65)
++    const d=diameter(p,width*(.72+grain*.5),.125,a)
++    a.smoke(p,d,colour,colour*(tailFire?.92:burning?.88:.99),colour*(tailFire?.86:burning?.77:1.04),
++      Math.min(.95,strength*(tailFire?.97:burning?.92:wing?.52:.57)*(1+coal*(.05+.23*Math.abs(knot)))),
++      tailFire||burning?5+.92*grain:2,angle(p,old,a.camera))
++    // A displaced, less dense lifted shoulder leaves open negative space,
++    // rather than an evenly mirrored or continuous grey strip.
++    if((tailFire?i%2===0:i%3===0)&&grain>.22){
++      p.copy(p0)
++      if(tailFire){
++        // The thinner plume curls above the dark roll on one side only,
++        // then sheds little wisps farther from the surviving outline.
++        p.add(local.set(side*(.8+u*(2.9+grain*1.2)),.39+u*(2+grain*3.3),.77+u*2.85).applyQuaternion(q))
++        p.y+=.55+u*(.66+grain*.86)
++      }else {p.y+=.42+u*(2.7+grain*1.3);p.x+=side*u*2.8}
++      if(coal)p.add(local.set(side*(.33+curl)*u,.81*Math.abs(curl),0).applyQuaternion(q))
++      const m=tailFire?1.24:1.42-.48*coal
++      a.smoke(p,d*(tailFire?.69:.77),colour*m,colour*(m-.08-.04*coal),colour*(m-.18-.06*coal),
++        strength*(tailFire?.54:.29+.17*coal),coal?5.12+.72*grain:2,angle(p,old,a.camera))
++    }
++  }
++  if(broken)return
++  if((!burning&&!tailFire)||end>track.limit+.033)return
++  const tailFuel=tailFire?ramp(.008,.057,end)*(1-ramp(.80,1.26,end))*(quiet?.61:.72+.28*Math.sin(end*13.0+seed*.065)**2):1
++  if(tailFuel<.008)return
++  const carry=burning&&!quiet?ramp(.096,.165,filmAge)*(1-ramp(.262,.68,filmAge)):0
++  const nozzle=side*rimX
++  if(end<=track.limit){
++    const rise=ramp(0,.022,end)
++    pathPose(track,end,p,q)
++    for(let i=0;i<4;i++){
++      const g=rnd(seed+29*i),x=nozzle+side*(.07+g*.23)
++      const z=endRim(jet,x,.63)+.21+i*.135
++      const y=(-.22+i*.17+(g-.5)*.2)*size
++      p.copy(pivot).add(local.set(x*size,y,z*size).applyQuaternion(q))
++      old.copy(p).add(local.set(side*.16,.23,.97).applyQuaternion(q))
++      const d=diameter(p,tailClearance(jet,z,1.0,x)*size,.05,a)
++      if(d<.13)continue
++      const ember=coal*(.22+.13*i+.11*g)
++      a.smoke(p,d,tailFire?.92:1,(tailFire?.21:.38)+g*.17-.15*ember,.06,
++        rise*(.90-i*.11)*(quiet?.77:1)*tailFuel*(1-ember),1,angle(p,old,a.camera))
++    }
++  }
++  // Narrow, interrupted ribbons, fixed to the real accessory envelope,
++  // not a high-alpha core made by repeatedly adding the same yellow spot.
++  const burn=burning&&!quiet
++  const eddy=burn?.5+.5*Math.sin(24*end+.14*seed+1.79*Math.cos(12*end)):0
++  const reach=(tailFire?.020:quiet?.024:.016+.011*eddy)+.007*carry,delta=.0036,last=Math.floor(end/delta)
++  for(let branch=0;branch<(tailFire?2:3);branch++)for(let i=Math.ceil(reach/delta);i>=0;i--){
++    const key=seed+branch*107+(last-i)*127
++    const grain=rnd(key+11),born=(last-i-.25*grain)*delta,h=(end-born)/reach
++    if(born<0||born>track.limit||h<0||h>=1)continue
++    const pulse=quiet?.63:.64+.36*Math.sin(11*born+seed*.021+1.47*branch)**2
++    const strength=ramp(0,.026,end)*(1-ramp(.29,1,h))*pulse*(branch===0?1:.69)*tailFuel
++    const tumble=burn?Math.sin(36*born+branch*1.63+1.19*Math.sin(13*born))*h:0
++    const folded=coal*Math.sin(21*born+2.2*Math.sin(7.9*born+branch)+1.7*branch+7.1*h)
++    const fan=(branch===0?.06:branch===1?-.39:.44)+(burn?h*.6+tumble*.93+folded*h*.48:0)
++    const x=nozzle+side*fan*(.47+.49*h),root=endRim(jet,x,.79)
++    pathPose(track,born,p,q)
++    p.add(local.set(x*size,
++      (.10+(branch-1)*.29+.56*h+(grain-.5)*h+(burn?h*1.06-.84*tumble+folded*h*.64:0))*size,(root+.49+1.43*h)*size).applyQuaternion(q))
++    old.copy(p).add(local.set(side*(fan*.54-.34*folded*h),.34+folded*h*.52,.95).applyQuaternion(q))
++    const at=local.copy(p).sub(pivot).applyQuaternion(iq).divideScalar(size)
++    const flare=burn?(2.48+h*(3.55+.61*eddy)+tumble*.38)*(1-coal*(.20+.16*h)):tailFire?1.41+h*1.74:1.68+h*2.92
++    const d=diameter(p,tailClearance(jet,at.z,flare/size,at.x)*size,burn?.114:.073,a)
++    if(d<.2)continue
++    const theta=angle(p,old,a.camera), warmth=1-ramp(.07,.69,h)
++    if(burn){
++      const heat=.179+.14*eddy+.127*warmth-coal*(.038+.052*h)
++      const veiled=1-coal*(.29+.26*h+.19*(1-folded)*.5)
++      a.smoke(p,d,1,heat,.048,strength*.96*veiled,6.04+.29*branch+.22*h+.06*folded*h,theta)
++      if(branch===1&&i%2===0)a.smoke(p,d*.81,1,heat,.068,strength*.86*(1-.86*coal),3.12+.21*h,theta)
++    }else a.smoke(p,d,tailFire?.96:1,.12+(tailFire?.25:.45)*warmth,.028+.08*warmth,strength*.91,1,theta)
++    if(!quiet&&!tailFire&&branch===0&&i<3)a.light(p,d*.51,1,.55,.15,strength*.28*(1-.91*coal),1,theta)
++  }
++  if(carry<=.005)return
++  // One wider, wind-swept fold runs into the established ribbons.
++  // Both samples come from the wake, even when the camera is moving.
++  const turn=Math.sin(22*end+seed*.13)
++  const birth=end-(.009+.001*turn)*(.86+.14*carry)
++  if(birth<0||birth>track.limit)return
++  pathPose(track,birth,p,q)
++  const x=nozzle+side*(.015+.16*turn)
++  const y=(.18+.14*turn)*size,z=(endRim(jet,x,1.26)+.67)*size
++  p.add(local.set(x*size,y,z).applyQuaternion(q))
++  pathPose(track,Math.max(0,birth-.005),old,q)
++  old.add(local.set(x*size,y+.07,z+.39).applyQuaternion(q))
++  const at=local.copy(p).sub(pivot).applyQuaternion(iq).divideScalar(size)
++  const d=diameter(p,tailClearance(jet,at.z,5.78+.47*turn,at.x)*size,.153,a)
++  if(d>=.24)a.smoke(p,d,1,.35,.089,carry*.98,6.06+Math.min(.76,end*.98),angle(p,old,a.camera))
++}
+diff --git a/src/endInk.ts b/src/endInk.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..9ce5077b709cc561a23a5592e6e76273d4ca1993
+--- /dev/null
++++ b/src/endInk.ts
+@@ -0,0 +1,243 @@
++import * as T from 'three'
++
++// Only terminal presentation allocates these batches. Ordinary combat keeps
++// its original two draws and shader. One dense wake is below 300 samples.
++const cap=384
++
++class InkLayer {
++  points:T.Points
++  xyz=new Float32Array(cap*3)
++  rgba=new Float32Array(cap*4)
++  diam=new Float32Array(cap)
++  brush=new Float32Array(cap*2)
++  geom=new T.BufferGeometry()
++  mat:T.ShaderMaterial
++  used=0
++  constructor(scene:T.Scene,add:boolean,front:boolean){
++    const g=this.geom
++    for(const [k,a,n] of [['position',this.xyz,3],['colour',this.rgba,4],['diameter',this.diam,1],['brushShape',this.brush,2]] as const)
++      g.setAttribute(k,new T.BufferAttribute(a,n).setUsage(T.DynamicDrawUsage))
++    const mat=this.mat=new T.ShaderMaterial({
++      transparent:true,depthWrite:false,blending:add?T.AdditiveBlending:T.NormalBlending,
++      uniforms:{px:{value:1}},defines:{...(front?{FOREGROUND:1}:{}),...(add?{ADD_INK:1}:{})},
++      vertexShader:`
++        attribute vec4 colour;
++        attribute float diameter;
++        attribute vec2 brushShape;
++        varying vec2 brush; varying float nearPart;
++        uniform float px;
++        varying vec4 tint;
++        varying float phase;
++        void main(){
++          vec4 q=modelViewMatrix*vec4(position,1.);
++          gl_Position=projectionMatrix*q;
++          float depth=projectionMatrix[3][3]>.5?1.:max(1.,-q.z);
++          gl_PointSize=clamp(diameter*px/depth,1.5,318.);
++          tint=colour; phase=diameter; brush=brushShape;
++          nearPart=1.-smoothstep(68.,104.,length(q.xyz));
++        }`,
++      fragmentShader:`
++        varying vec4 tint; varying float phase; varying vec2 brush; varying float nearPart;
++        float rand(vec2 p){return fract(sin(dot(p,vec2(14.21,47.33)))*746.251);}
++        float n(vec2 p){
++          vec2 i=floor(p),f=fract(p);
++          f=f*f*(3.-2.*f);
++          return mix(mix(rand(i),rand(i+vec2(1,0)),f.x),mix(rand(i+vec2(0,1)),rand(i+vec2(1,1)),f.x),f.y);
++        }
++        void main(){
++          vec2 d=gl_PointCoord*2.-1.;float r=dot(d,d);if(r>1.)discard;
++          {
++            float c=cos(brush.y),s=sin(brush.y);
++            vec2 uv=vec2(c*d.x+s*d.y,-s*d.x+c*d.y);
++            // Optical age and the puff's own grain drive these two brushes.
++            // Neither changes shape just because the camera has moved.
++            float seed=brush.x>4.5?fract(brush.x)*35.:
++              (brush.x>2.5&&brush.x<3.5?5.38+fract(brush.x)*1.37:phase*.93);
++            float q=n(uv*4.2+seed)*.61+n(uv*10.0-seed)*.24+n(uv*21.+seed)*.15;
++            float x=uv.x;
++            float curve=uv.y+.21*sin(3.6*x+seed)*(.5+x*.32);
++            float shape=abs(curve)/max(.16,(.52-.28*x));
++            float teardrop=sqrt(x*x*.87+shape*shape);
++            if(brush.x>=6.){
++              // Narrow hot folds that ride an existing wake. Break the tip
++              // into fine strands rather than shedding whole round puffs.
++              float f=smoothstep(-.93,.91,x);
++              float y=uv.y+.044*sin(3.86*x+seed)+.29*(q-.5);
++              float curl=n(vec2(x*2.37+seed,y*8.32-q*.73));
++              float fil=n(vec2(x*3.11-seed,y*15.2+q));
++              float width=.63-.41*f+.47*(curl-.51)+.35*(q-.51);
++              float shape=1.-smoothstep(.34,1.11,abs(y)/max(.05,width));
++              float skirt=smoothstep(-.99,-.42,x)*(1.-smoothstep(.37,.97,x));
++              float glow=clamp(.17+.68*curl+.37*fil-.37*f-.39*abs(y),.0,1.);
++              vec3 fire=mix(vec3(.34,.044,.012),vec3(1.,tint.g,.026),smoothstep(.13,.57,glow));
++              fire=mix(fire,vec3(1.,.78,.4),smoothstep(.53,.92,glow));
++              gl_FragColor=vec4(fire,tint.a*shape*skirt*(.73+.27*q));
++            }else if(brush.x>4.5){
++              // An advected soot core is denser in the curled middle.
++              // Preserve continuous density where the ragged edges overlap.
++              float billow=uv.y+.11*sin(x*3.0+seed)+.12*(q-.5);
++              float profile=length(vec2(x*.93,billow*1.77));
++              float veil=1.-smoothstep(.25,.94,profile+(q-.48)*.34);
++              float pocket=smoothstep(.17,.73,q)*.49+.51;
++              vec3 coal=tint.rgb*(.51+.78*q+.38*abs(billow));
++              gl_FragColor=vec4(coal,tint.a*veil*pocket);
++            }else if(brush.x>3.5){
++              // Thin, tapering hot splinters, not the round glow particles.
++              float taper=.09*(.67-.58*uv.x);
++              float ray=(1.-smoothstep(taper*.29,taper,abs(uv.y)))
++                 *(1.-smoothstep(.24,.97,abs(uv.x)))*smoothstep(-1.,-.18,uv.x);
++              gl_FragColor=vec4(tint.rgb+vec3(.07,.22,.24)*ray,tint.a*ray);
++            }else if(brush.x>2.5){
++              // A hot fold has charcoal in its troughs, low red on the shoulder
++              // and a tiny pale centre inside, rather than a white uniform ellipse.
++              float twist=.10*sin(x*5.2+seed);
++              vec2 p=vec2(x,uv.y+twist);
++              float belly=.78-length((p-vec2(-.10,.02))*vec2(.98,1.10));
++              float high=.49-length((p-vec2(.27,-.29))*vec2(1.18,1.));
++              float hooked=.42-length((p-vec2(.30,.35))*vec2(.99,1.31));
++              float shell=max(belly,max(high,hooked));
++              float bulge=sqrt(max(0.,shell*1.28));
++              vec2 contour=p*3.24+vec2(seed,seed*.72)+bulge*vec2(.43,.59);
++              float surface=n(contour);
++              float curl=n(contour*2.33+vec2(surface,-q));
++              float rough=.66*surface+.34*curl;
++              float bound=shell+(rough-.51)*.64;
++              float mask=smoothstep(-.105,.13,bound)*(1.-smoothstep(.70,1.,r));
++              float bevel=n(contour+vec2(.26,-.23))-surface;
++              float bright=smoothstep(-.06,.20,bevel);
++              float shade=smoothstep(.02,.22,-bevel);
++              float fold=n(contour*4.25+vec2(curl,-surface));
++              float strands=(1.-smoothstep(.025,.105,abs(fold-.50)))*smoothstep(.34,.64,rough);
++              vec2 crinkle=contour*5.37+vec2(curl+.7*fold,surface-.6*curl);
++              float wisp=n(crinkle+vec2(.28,.89)*fract(brush.x));
++              float coolSkin=smoothstep(.37,.79,1.-fold)*smoothstep(.29,.71,1.-wisp);
++              float heat=.60*bulge+.67*rough+.19*bright-.33*shade+.13*strands
++                 +.24*(wisp-.45)-.33*coolSkin;
++              float rim=smoothstep(-.1,.43,bound);
++              float orange=smoothstep(.30,.87,heat);
++              float white=smoothstep(.81,1.23,heat)*smoothstep(.09,.43,bound)
++                *(1.-smoothstep(.12,.22,tint.b));
++              vec3 cool=mix(vec3(.31,.058,.019),vec3(.12,.026,.017),shade);
++              vec3 fire=mix(cool,vec3(1.,tint.g,.033),orange)*( .48+.52*rim);
++              fire=mix(fire,vec3(1.,.93,.71),white);
++              fire+=vec3(.10,.061,.014)*strands*orange;
++              fire*=.79+.26*wisp;
++              fire=mix(fire,vec3(.117,.048,.022),coolSkin*(1.-white)*.66);
++              mask*=smoothstep(-.19,.05,bound+(wisp-.52)*.21);
++              gl_FragColor=vec4(fire,mask*tint.a*(.83+.17*rough));
++            }else if(brush.x>1.5){
++              float slip=length(vec2(x*.89,(uv.y+.17*sin(4.*x+seed))*1.64));
++              float film=1.-smoothstep(.29,.97,slip+(q-.48)*.55);
++              film*=smoothstep(.15,.81,q)*1.31;
++              gl_FragColor=vec4(tint.rgb*(.74+.46*q-.13*uv.y),tint.a*film);
++            }else{
++              float body=(1.-smoothstep(.33,.93,teardrop+(q-.48)*.58))*(.33+.67*q);
++              float ridge=pow(max(0.,1.-shape),2.6)*max(0.,1.-abs(x))*smoothstep(.26,.71,q);
++              gl_FragColor=vec4(tint.rgb+vec3(.08,.30,.13)*ridge,tint.a*body);
++            }
++
++          }
++          // Blend after the irregular mask. Applying this to the
++          // unmasked sprite opacity makes wispy edges darker at midrange.
++          #ifdef FOREGROUND
++            gl_FragColor.a*=nearPart;
++            // Match the shoulder of the atmospheric composite before
++            // presenting the near ink to the display's colour space.
++            vec3 c=gl_FragColor.rgb;
++            vec3 excess=max(c-.67,vec3(0.));
++            c=min(c,vec3(.67))+excess/(1.+2.45*excess);
++            gl_FragColor.rgb=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,.943);
++            #include <colorspace_fragment>
++          #else
++            float amount=gl_FragColor.a;
++            gl_FragColor.a=amount*(1.-nearPart);
++            #ifndef ADD_INK
++              gl_FragColor.a/=max(1.-nearPart*amount,.000001);
++            #endif
++          #endif
++        }`
++    })
++    const points=new T.Points(g,mat);points.frustumCulled=false;points.renderOrder=add?6:5
++    points.visible=false
++    if(front)points.layers.set(1)
++    this.points=points
++    scene.add(points)
++  }
++  add(p:T.Vector3,size:number,r:number,g:number,b:number,a:number,shape=0,theta=0){
++    if(this.used>=cap||a<=.001)return
++    const i=this.used++
++    this.xyz[i*3]=p.x;this.xyz[i*3+1]=p.y;this.xyz[i*3+2]=p.z
++    this.diam[i]=size;this.brush[i*2]=shape;this.brush[i*2+1]=theta
++    this.rgba[i*4]=r;this.rgba[i*4+1]=g;this.rgba[i*4+2]=b;this.rgba[i*4+3]=a
++  }
++  flush(px:number){
++    this.points.visible=this.used>0
++    if(!this.used)return
++    this.mat.uniforms.px.value=px
++    for(const a of Object.values(this.geom.attributes)){
++      if(!(a instanceof T.BufferAttribute))continue
++      a.clearUpdateRanges()
++      a.addUpdateRange(0,a.itemSize*this.used)
++      a.needsUpdate=true
++    }
++    this.geom.setDrawRange(0,this.used);this.used=0
++  }
++}
++
++
++// Translucent strokes have no depth of their own in the world colour pass.
++// A cloud kilometres behind a jet could therefore erase its exhaust at a
++// horizon crossing. Use the existing depth-preserving foreground pass, like
++// native exhaust, for nearby ink only. Distant particles stay in the world.
++// In the transition band preserve the composited alpha of the pair.
++export class EndInk {
++  private warmGeneration=-1
++  private back:InkLayer[]
++  private front:InkLayer[]
++  camera:T.Camera
++  px=0;height=0
++  constructor(scene:T.Scene,camera:T.Camera){
++    this.back=[new InkLayer(scene,false,false),new InkLayer(scene,true,false)]
++    this.front=[new InkLayer(scene,false,true),new InkLayer(scene,true,true)]
++    this.camera=camera
++  }
++  // Use actual materials and both output contexts, but no draw, clear,
++  // render-target readback, or visibility changes to the live particle batches.
++  warm(renderer:T.WebGLRenderer,scene:T.Scene,world:T.WebGLRenderTarget,generation:number){
++    if(this.warmGeneration===generation||renderer.getContext().isContextLost())return
++    const previous=renderer.getRenderTarget()
++    const face=renderer.getActiveCubeFace(),mip=renderer.getActiveMipmapLevel()
++    const camera=new T.PerspectiveCamera()
++    try{
++      for(const [layers,target,mask] of [[this.back,world,0],[this.front,null,1]] as const){
++        const group=new T.Group()
++        for(const layer of layers)
++          group.add(new T.Points(layer.geom,layer.mat))
++        camera.layers.set(mask)
++        renderer.setRenderTarget(target)
++        // Three selects the render-target colour/tone-mapping variant
++        // synchronously in compileAsync; readiness polls afterwards.
++        void renderer.compileAsync(group,camera,scene).catch(()=>{})
++      }
++      this.warmGeneration=generation
++    }finally{
++      renderer.setRenderTarget(previous,face,mip)
++    }
++  }
++  start(camera:T.Camera,px:number,height:number){
++    this.camera=camera;this.px=px;this.height=height
++    return this
++  }
++  private lay=(i:number)=>(p:T.Vector3,d:number,r:number,g:number,b:number,a:number,form:number,turn:number)=>{
++    const r2=this.camera.position.distanceToSquared(p)
++    if(r2>68*68)this.back[i].add(p,d,r,g,b,a,form,turn)
++    if(r2<104*104)this.front[i].add(p,d,r,g,b,a,form,turn)
++  }
++  smoke=this.lay(0)
++  light=this.lay(1)
++  flush(){
++    for(const layer of this.back)layer.flush(this.px)
++    for(const layer of this.front)layer.flush(this.px)
++    return this.front.some(layer=>layer.points.visible)
++  }
++}
+diff --git a/src/endPortrait.ts b/src/endPortrait.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..4da65a21c359f1e897a96a3deacd61a299f6d88f
+--- /dev/null
++++ b/src/endPortrait.ts
+@@ -0,0 +1,105 @@
++import {Vector3,type PerspectiveCamera} from 'three'
++import {clamp,type Match,type Plane,type Slot} from './core.ts'
++import {finishingHit} from './hitFeedback.ts'
++import {placeClose,type CloseUp} from './finaleCamera.ts'
++import {fragmentPosition,splitAt} from './wreckage.ts'
++import type {Film} from './finishStory.ts'
++import {lastContact} from './aftermath.ts'
++import {scarSide,type EndExposure} from './endGlow.ts'
++
++export type EndPortrait=EndExposure&{director:boolean,site?:Vector3}
++
++// This is the native event receipt, not an inference from a damaged model.
++// Never turn a prior wound, timeout, glancing score or crash into a new hit.
++export function endPortrait(image:Match,film:Film,age:number,director:boolean,quiet:boolean):EndPortrait|undefined{
++  if(!Number.isFinite(age)||age<0||!film.paths)return
++  const receipt=finishingHit(image)
++  if(!receipt||receipt.graze)return
++  const id=image.winner===0?1:0
++  const path=film.paths[id],hit=lastContact(image,id)
++  if(!hit||hit.splash||path.kind==='pass'||path.kind==='ground'||path.kind==='glide')return
++  // A lighter blow can land across the centreline from the dominant
++  // breach. Keep its flash at the new contact, but never swap the hot
++  // engine. The model and its original damaged plume use this scar too.
++  const motor=path.kind==='burn'?receipt.sites?.engine:undefined
++  const stain=motor&&motor.x!==0?Math.sign(motor.x):scarSide(path,hit)
++  let site:Vector3|undefined
++  if(path.kind==='breakup'&&hit.surface==='body'){
++    const {p,q}=path.samples[0]
++    site=new Vector3(hit.x,hit.y,hit.z).sub(p).applyQuaternion(q.clone().invert())
++  }
++  return {paths:film.paths,age,quiet,stain,site,director:director&&film.cut==='detail'}
++}
++
++// With a steep downward view a roll can read as a still cutout on a street
++// plan. Bring in the horizon continuously. The contact, manual views and
++// survivor handoff keep their original camera. Terrain clearance still goes
++// through the native lens routine after the revised elevation is selected.
++export function placePortrait(cam:PerspectiveCamera,a:Plane,b:Plane,id:Slot,narrow:number,shot:CloseUp,x?:EndPortrait,rollAge=0){
++  const track=x?.paths[id]
++  if(x?.director&&!x.quiet&&x.site&&x.site.z< -4&&track?.kind==='breakup'
++      &&!shot.pair&&shot.tilt>=.5&&shot.after>.04&&track.origin.y>=890){
++    // High, square-on impressions make separated panels look like a parts
++    // catalogue. Continue the native arc and keep the distant land moving
++    // below the rotating silhouette. No override for an observer's orbit.
++    const u=clamp((shot.after-.04)/1.55,0,1),t=u*u*(3-2*u)
++    const slope=Math.tan(Math.atan(shot.tilt)*(1-t)-.235*t)
++    placeClose(cam,a,b,narrow,{...shot,tilt:slope,heading:shot.heading+shot.side*t*.33})
++    if(rollAge>splitAt){
++      // The exposure clock decelerates independently from the existing
++      // four-piece motion. Follow their visible weight instead of looking
++      // back at an empty origin once the pieces have started to fall.
++      const centre=new Vector3(),p=new Vector3(),axis=cam.getWorldDirection(new Vector3())
++      for(let i=0;i<4;i++){
++        fragmentPosition(p,track.origin,track.samples[0].q,i,rollAge)
++        centre.addScaledVector(p,i===0?.44:i===3?.26:.15)
++      }
++      const catchUp=clamp((rollAge-splitAt)/.86,0,1)
++      axis.lerp(centre.sub(cam.position).normalize(),.71*catchUp*catchUp*(3-2*catchUp))
++      // The measured centre rolls through the sky as the horizon enters.
++      // Protect the lower third for the falling mass; do not chase its
++      // vertical motion so tightly that it appears to hover.
++      const fall=clamp((shot.after-.56)/1.34,0,1)
++      // A wide frame fills vertically as it pushes in. Leave space
++      // for the review strip below the lowest piece, even one frame
++      // before the handoff. Ease over the whole fall, not just the
++      // final tip (which would make the pilot's view bob on each roll).
++      const wide=clamp((cam.aspect-.97)/.435,0,1)
++      const margin=.056+.029*clamp((cam.aspect-.89)/.73,0,1)-.208*wide*wide*(3-2*wide)
++      // Let gravity carry the foreground through the composition instead
++      // of locking the fold to a constant row as the camera pulls back.
++      const early=clamp((shot.after-.265)/.61,0,1),late=clamp((shot.after-.85)/1.08,0,1)
++      const lead=early*early*(3-2*early)*(1-late*late*(3-2*late))
++      const rise=(.122+.079*clamp((cam.aspect-.71)/.78,0,1))*lead
++      axis.y+=Math.tan(cam.fov*Math.PI/360)*(margin*fall*fall*(3-2*fall)-rise)
++      cam.lookAt(axis.add(cam.position))
++    }
++    const zoom=1+clamp((cam.aspect-.83)/.74,0,1)*.285*(1-Math.exp(-1.6*(shot.after-.04)**2))
++    cam.fov=360/Math.PI*Math.atan(Math.tan(cam.fov*Math.PI/360)/zoom)
++    return
++  }
++  if(!x?.director||x.quiet||shot.pair||shot.after<=.045||shot.tilt<.55||
++     !track||track.kind!=='spiral'||track.origin.y<720){
++    placeClose(cam,a,b,narrow,shot)
++    return
++  }
++  const u=clamp((shot.after-.045)/1.39,0,1),t=u*u*(3-2*u)
++  const slope=Math.tan(Math.atan(shot.tilt)*(1-t)-.235*t)
++  placeClose(cam,a,b,narrow,{...shot,tilt:slope})
++  const scale=1+.29*t*clamp((cam.aspect-.74)/.75,0,1)
++  cam.fov=360/Math.PI*Math.atan(Math.tan(cam.fov*Math.PI/360)/scale)
++}
++
++
++// Only a frontal loss can put the held, outgoing highlight directly
++// over the approach on the same cut. Meter that extra stroke like a short
++// photographic exposure. No hidden shot, changed endpoint or new path.
++export function crossExposure(image:Match,film:Film,age:number,director:boolean){
++  if(!director||film.cut!=='detail'||!Number.isFinite(age)||age<=-.48||age>.24)return 0
++  const portrait=endPortrait(image,film,0,true,false)
++  if(!portrait?.site||portrait.site.z>=-4)return 0
++  const hit=lastContact(image,image.winner===0?1:0)
++  if(!hit||hit.kind!=='chaser')return 0
++  const t=clamp((age+.48)/.26,0,1)
++  return t*t*(3-2*t)
++}
+diff --git a/src/filmWindow.ts b/src/filmWindow.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..e7c88c3aefe3d69d792494414e60db88ebc2e5e4
+--- /dev/null
++++ b/src/filmWindow.ts
+@@ -0,0 +1,76 @@
++// Film work is submitted asynchronously. A requestAnimationFrame callback
++// is not proof the preceding image was drawn. Keep two GPU batches at most,
++// without polling in a loop, reading pixels, or blocking simulation input.
++type FilmGL=WebGL2RenderingContext
++type Stamp={id:WebGLSync,wall:number}
++export class FilmWindow {
++ private target?:FilmGL
++ private generation=-1
++ private pending:Stamp[]=[]
++ private debt=0
++ private fallback=false
++ private lastSubmission=-Infinity
++
++ // A seek, restart, or hidden tab is a new clock origin, not a GPU reset:
++ // deleting syncs doesn't cancel the already submitted pictures.
++ resetClock(){this.debt=0}
++ private discard(){
++  const gl=this.target
++  if(gl&&!gl.isContextLost())for(const x of this.pending)gl.deleteSync(x.id)
++  this.pending.length=0
++ }
++ private guard(now:number){
++  this.discard()
++  this.fallback=true
++  return now-this.lastSubmission>=100
++ }
++ private retire(now:number){
++  const gl=this.target
++  if(!gl)return true
++  if(gl.isContextLost()){this.pending.length=0;this.resetClock();return false}
++  if(this.fallback)return now-this.lastSubmission>=100
++  if(this.pending.length<2)return true
++  const x=this.pending[0]
++  const result=gl.clientWaitSync(x.id,0,0)
++  if(result===gl.ALREADY_SIGNALED||result===gl.CONDITION_SATISFIED){
++   gl.deleteSync(x.id);this.pending.shift()
++   return true
++  }
++  if(result===gl.TIMEOUT_EXPIRED&&now-x.wall<12000)return false
++  return this.guard(now)
++ }
++ canPaint(gl:WebGLRenderingContext|FilmGL,generation:number,now:number){
++  if(!('fenceSync' in gl))return !gl.isContextLost()&&now-this.lastSubmission>=100
++  if(gl!==this.target||generation!==this.generation){
++   // The browser may restore a context into the same JS object. Its old
++   // sync identities are then invalid and must never be polled/deleted.
++   if(gl!==this.target)this.discard()
++   this.pending.length=0;this.target=gl;this.generation=generation
++   this.fallback=false;this.lastSubmission=-Infinity
++   this.resetClock()
++  }
++  return this.retire(now)
++ }
++ advance(gl:WebGLRenderingContext|FilmGL,generation:number,now:number,dt:number,automatic=false){
++  const ready=this.canPaint(gl,generation,now)
++  if(!ready){
++   // An automatic ending must still reach the existing results screen
++   // on a lost surface. A manual review instead waits at its current pose.
++   if(gl.isContextLost()){this.resetClock();return automatic?dt:undefined}
++   this.debt=Math.min(.75,this.debt+dt)
++   return
++  }
++  const elapsed=Math.min(.75,this.debt+dt)
++  this.resetClock()
++  return elapsed
++ }
++ submitted(now:number){
++  this.lastSubmission=now
++  const gl=this.target
++  if(!gl||this.fallback||gl.isContextLost())return
++  const id=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
++  if(!id){this.guard(now);return}
++  this.pending.push({id,wall:now})
++  gl.flush()
++ }
++}
+diff --git a/src/fragmentRotation.ts b/src/fragmentRotation.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..28c9a42d22799030f32feb3f40c13b0868e6d091
+--- /dev/null
++++ b/src/fragmentRotation.ts
+@@ -0,0 +1,71 @@
++import {Euler,Quaternion,Vector3} from 'three'
++
++// Pass the same splitAt as fragmentPosition by re-exporting this constant
++// from wreckage.ts. Spin values are original quiet/default local XYZ rates.
++export const splitAt=.105
++const spin=[
++  [-.52,.38,.86],
++  [1.5,-1,3.2],
++  [-2,1.1,-2.7],
++  [2.7,.61,-.85]
++] as const
++type Key=readonly [h:number,x:number,y:number,z:number]
++// Local XYZ poses: one offbeat turn followed by a smaller correction.
++// Preserve the first peel. Then the left panel broadens into view before
++// folding over, the right makes a delayed sweep, and the tail rocks once
++// across its earlier pitch. Stagger the reversals through the downward beat.
++const keys:readonly (readonly Key[])[]=[
++  [[.10,0,0,0],[.27,.03,.04,.10],[.52,.21,.04,.45],[.89,.29,-.11,.55],[1.21,.24,-.13,.44],[1.71,.18,-.18,.23],[2.35,.15,-.18,.11]],
++  [[.075,0,0,0],[.24,.39,-.22,1.14],[.39,.50,-.36,1.23],[.64,.48,-.31,.56],[.98,.21,-.02,.22],[1.36,.34,.22,.47],[1.91,.68,.05,.90],[2.55,.78,-.08,.96]],
++  [[.13,0,0,0],[.29,-.23,.17,-.24],[.49,-.83,.50,-1.06],[.67,-.94,.42,-1.15],[1.02,-.78,.41,-1.04],[1.34,-.57,.61,-.71],[1.78,-.42,.56,-.37],[2.42,-.54,.43,-.41]],
++  [[.085,0,0,0],[.27,1.22,-.31,.19],[.43,1.28,-.51,.25],[.72,1.04,-.38,.19],[1.10,.84,-.43,-.15],[1.48,1.02,-.60,-.42],[1.94,1.31,-.49,-.53],[2.55,1.33,-.42,-.52]]
++]
++const euler=new Euler()
++const alias=new Quaternion()
++const turn=new Quaternion()
++const nose=new Vector3(),axis=new Vector3()
++const smooth=(t:number)=>t*t*(3-2*t)
++
++// Mutates only out; base may alias out. No pose depends on the prior frame,
++// so seeking and all draw passes sample identical rotations.
++export function applyFragmentRotation(out:Quaternion,base:Quaternion,id:number,age:number,sculpt:boolean){
++  const h=Math.max(0,age-splitAt)
++  const [sx,sy,sz]=spin[id]
++  let x=sx*h,y=sy*h,z=sz*h
++  if(sculpt){
++    // Start with the original angular derivative at separation. Its free
++    // drift eases into the bounded offbeat pose, not a continuous full turn.
++    const clock=.12*(1-Math.exp(-h/.12))
++    x=sx*clock;y=sy*clock;z=sz*clock
++    const track=keys[id]
++    if(h>track[0][0]){
++      let lo=track[0],hi=lo
++      for(let k=1;k<track.length;k++){
++        hi=track[k]
++        if(h<=hi[0])break
++        lo=hi
++      }
++      const w=hi===lo?0:smooth((h-lo[0])/(hi[0]-lo[0]))
++      x+=lo[1]+(hi[1]-lo[1])*w
++      y+=lo[2]+(hi[2]-lo[2])*w
++      z+=lo[3]+(hi[3]-lo[3])*w
++    }
++  }
++  if(out===base)base=alias.copy(base)
++  out.setFromEuler(euler.set(x,y,z,'XYZ')).premultiply(base)
++  if(!sculpt||id!==0||h<=.21)return out
++  // Pitch the visible nose about a WORLD horizontal axis, not the
++  // airframe right axis: that would lift it in a banked/inverted shot.
++  // Do not pull an already steeply falling nose back toward the horizon.
++  nose.set(0,0,-1).applyQuaternion(out)
++  const across=Math.hypot(nose.x,nose.z)
++  const elevation=Math.atan2(nose.y,across)
++  const target=-.35-.57*(1-Math.exp(-1.40*(h-.21)))
++  const onset=smooth(Math.min(1,(h-.21)/.38))
++  // Exact vertical is degenerate and has no stable heading. Fade the
++  // extra correction at this pole; extreme angles are otherwise bounded.
++  const heading=smooth(Math.min(1,across/.115))
++  const pitch=Math.max(-1.84,Math.min(0,target-elevation))*onset*heading
++  if(pitch<0)out.premultiply(turn.setFromAxisAngle(axis.set(-nose.z,0,nose.x).divideScalar(across),pitch))
++  return out
++}
+diff --git a/src/lastLight.ts b/src/lastLight.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..bea6e1dce535b7a888c721ef90c29fe852655b51
+--- /dev/null
++++ b/src/lastLight.ts
+@@ -0,0 +1,139 @@
++import {position,type Plane} from './core.ts'
++import {BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Mesh, MeshBasicMaterial, Vector3 as V} from 'three'
++
++export type LightPart=0|3
++export type SeamSource={local:V,tangent:V,part:LightPart}
++export type SeamGlow={mesh:Mesh<BufferGeometry,MeshBasicMaterial>,source:SeamSource}
++const clamp=(x:number)=>Math.max(0,Math.min(1,x))
++const ease=(a:number,b:number,x:number)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)}
++
++export function seamHeat(h:number, part:LightPart,quiet:boolean){
++  if(!Number.isFinite(h)||h<=0||quiet)return 0
++  // h is elapsed render time since split, not the director's slowed clock.
++  // Rear loses the bright copper first. Belly holds a dim rust-red scar.
++  return part===3?
++    .78*ease(.033,.15,h)*(1-ease(.21,.89,h)):
++    .54*ease(.103,.31,h)*(1-ease(.45,1.26,h))
++}
++
++// Feed only the generated cut mesh, in the fragment group's local space.
++// Its non-indexed triangles are already wholly inside existing folds.
++export function buildSeamGlow(rim:BufferGeometry, part:LightPart,size:number):SeamGlow|undefined{
++  const attr=rim.getAttribute('position')
++  if(rim.index||!attr||!Number.isFinite(size)||size<=0)return
++  const points=[new V(),new V(),new V()],mid=new V(),ab=new V(),ac=new V()
++  const best=[new V(),new V(),new V()]
++  const candidates:{corners:V[],center:V,grade:number}[]=[]
++  let high=0
++  for(let i=0;i+2<attr.count;i+=3){
++    for(let j=0;j<3;j++)points[j].fromBufferAttribute(attr,i+j)
++    const [a,b,c]=points
++    mid.copy(a).add(b).add(c).multiplyScalar(1/3)
++    // Part zero also borders its wings. Reject those seams: keep the back
++    // cut as the only warm area on the middle, and leave detached wings dim.
++    if(part===0&&(mid.z<3.9*size||Math.abs(mid.x)>2.0*size))continue
++    if(part===3&&Math.abs(mid.x)>1.6*size)continue
++    const cross=ab.subVectors(b,a).cross(ac.subVectors(c,a))
++    const area=cross.length()
++    if(!Number.isFinite(area)||area<.016*size*size)continue
++    // Favour a broad visible fold, mildly biased to opposite sides.
++    const grade=area*(.65+.35*Math.abs(cross.y)/area)*(1+.16*clamp((part===3?mid.x:-mid.x)/size+.45))
++    candidates.push({corners:points.map(v=>v.clone()),center:mid.clone(),grade})
++    if(grade>high){high=grade;for(let j=0;j<3;j++)best[j].copy(points[j])}
++  }
++  if(high<=0)return
++  const center=best[0].clone().add(best[1]).add(best[2]).multiplyScalar(1/3)
++  // Gently shade from one brighter corner. All vertices stay barycentrically
++  // inside the selected metal triangle, with one dim contrast vein.
++  const amounts=part===3?[.82,.78,.52]:[.83,.51,.75]
++  const inset=best.map((v,i)=>center.clone().lerp(v,amounts[i]))
++  const tangent=new V(),edge=new V()
++  for(let i=0;i<3;i++)if(edge.subVectors(inset[(i+1)%3],inset[i]).lengthSq()>tangent.lengthSq())tangent.copy(edge)
++  tangent.normalize()
++  const colors=(part===3?[0xc45e32,0x6b2116,0x9b321b]:[0xa65329,0x8a301d,0x602b21]).map(c=>new Color(c))
++  const geometry=new BufferGeometry()
++  const pos=inset.flatMap(v=>v.toArray()),rgb=colors.flatMap(c=>c.toArray())
++  // Light can cross adjacent tooth facets, but never jump to another
++  // disconnected edge. Pick only triangles geometrically touching the
++  // primary triangle (edge or vertex), in a single batched mesh.
++  const near=candidates.filter(v=>v.grade!==high&&v.center.distanceTo(center)<.66*size&&
++    v.corners.some(p=>best.some(q=>p.distanceToSquared(q)<1e-10*size*size)))
++  near.sort((a,b)=>b.grade-a.grade)
++  for(const [j,face] of near.slice(0,3).entries()){
++    const reach=.91-j*.11,f=.72-j*.11
++    for(let i=0;i<3;i++){
++      pos.push(...face.center.clone().lerp(face.corners[i],reach).toArray())
++      rgb.push(...colors[(i+j)%3].clone().multiplyScalar(f).toArray())
++    }
++  }
++  geometry.setAttribute('position',new Float32BufferAttribute(pos,3))
++  geometry.setAttribute('color',new Float32BufferAttribute(rgb,3))
++  geometry.computeBoundingSphere()
++  const mesh=new Mesh(geometry,new MeshBasicMaterial({
++    transparent:true,opacity:0,vertexColors:true,side:DoubleSide,depthWrite:false,depthTest:true,
++    polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2
++  }))
++  mesh.visible=false
++  return {mesh,source:{local:center,tangent,part}}
++}
++
++// Even if a stale cached group is visible unexpectedly, an inactive
++// endpoint does not leave a transparent draw in the scene.
++export function updateSeamGlow(glow:SeamGlow|undefined,h:number,sculpt:boolean){
++  if(!glow)return
++  const alpha=sculpt?seamHeat(h,glow.source.part,false):0
++  glow.mesh.visible=alpha>.008
++  glow.mesh.material.opacity=alpha
++}
++
++type Brush=(p:V,d:number,r:number,g:number,b:number,a:number,form:number,theta:number)=>void
++type Sample=(source:SeamSource,time:number,out:V,tangent:V)=>void
++type Width=(p:V,d:number,limit:number)=>number
++type Angle=(p:V,tip:V)=>number
++
++// Historical points are drawn entirely from the recorded transform, no
++// frame-to-frame accumulator. Current-root attachment is only smoke, never
++// emissive. Two slightly overlapped brush silhouettes at most per source.
++export function paintSeamSmoke(
++  sources:readonly SeamSource[],end:number,split:number,size:number,quiet:boolean,
++  sample:Sample,smoke:Brush,width:Width,angle:Angle
++){
++  const h=end-split
++  if(quiet||!Number.isFinite(h)||h<.035||h>1.63||sources.length===0)return
++  const p=new V(),tip=new V(),tangent=new V(),now=new V(),axis=new V(),next=new V()
++  for(const source of sources){
++    const rear=source.part===3
++    sample(source,end,now,tangent)
++    if(rear)sample(source,Math.max(split,end-.094),next,axis)
++    else sample(source,Math.max(split,end-.057),next,axis)
++    axis.subVectors(next,now)
++    if(axis.lengthSq()<1e-7)axis.copy(tangent)
++    if(axis.lengthSq()<1e-7)continue
++    axis.normalize()
++    for(let i=0;i<(rear?2:1);i++){
++      const lag=rear?(i?.147:.044):.052
++      const birth=end-lag
++      if(birth<=split)continue
++      const older=birth-split
++      const power=rear?ease(.035,.21,older)*(1-ease(.71,1.39,older)):
++        ease(.15,.31,older)*(1-ease(.75,1.57,older))
++      if(power<=.006)continue
++      sample(source,birth,p,tangent)
++      p.addScaledVector(tangent,(rear?-.16:.14)*size)
++      p.y+=(rear?(i?.64:.19):.14)*size
++      tip.copy(p).add(axis);tip.y+=rear?.24:.18
++      const d=width(p,(rear?(i?2.9:2.06):1.68)*size,rear?.045:.029)
++      if(d<=0)continue
++      const c=rear?(i?.092:.054):.074
++      smoke(p,d,c,c*.86,c*.81,power*(rear?(i?.26:.39):.24),rear?(i?5.62:5.43):5.25,angle(p,tip))
++    }
++  }
++}
++
++// Smoke lingers where separation began; unlike the four tumbling panels,
++// it need not follow the subject down. The lens uses this same reference.
++export function ashCentre(a:Plane,t:number){
++  const p=position(a),u=Math.max(0,t-.16)
++  p.y+=1.1+u*(4.3+1.8*u)
++  return p
++}
+diff --git a/src/main.ts b/src/main.ts
+index b5d758eb95680d44dd5b49a5faea2ee81a0330e2..ba95f2be1d4f0218707ccb8b6e2bacfe3ff183c0 100644
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -1,3 +1,5 @@
++import {FilmWindow} from './filmWindow.ts'
++import {crossExposure,endPortrait} from './endPortrait.ts'
+ import {readyIn} from './armament.ts'
+ import {fleet,jetName} from './fleet.ts'
+ import {flyingStyles,type BuiltinPilot} from './pilotProfile.ts'
+@@ -243,8 +245,19 @@ const packSelect=$<HTMLSelectElement>('alertPack')
+ const language=$<HTMLSelectElement>('alertLanguage')
+ let voicePack=savedPack(read('voicePack','standard'))
+ const rememberedVoices=new Map(packIds.map(id=>[id,savedVoice(id,read(voicePacks[id].key,''))]))
+-for(const id of packIds)packSelect.add(new Option(voicePacks[id].name,id))
++// The optional electronic-only print removes the recordings at build time.
++// It must not overwrite a preference from a regular copy on the same origin.
++declare const TONES_ONLY:boolean
++const tonesOnly=typeof TONES_ONLY!=='undefined'&&TONES_ONLY
++if(!tonesOnly)for(const id of packIds)packSelect.add(new Option(voicePacks[id].name,id))
+ function applyVoicePack(){
++  if(tonesOnly){
++    packSelect.disabled=language.disabled=true
++    packSelect.closest<HTMLElement>('.row')!.hidden=true
++    language.add(new Option('仅提示音 · 试映版','off'))
++    sound.setVoice('off')
++    return
++  }
+   packSelect.value=voicePack
+   const voice=rememberedVoices.get(voicePack)!
+   language.replaceChildren()
+@@ -304,6 +317,7 @@ for(const group of Object.keys(mixDefaults) as Group[]){
+   }
+ }
+ packSelect.onchange=()=>{
++  if(tonesOnly)return
+   sound.stopPreview()
+   voicePack=savedPack(packSelect.value)
+   applyVoicePack()
+@@ -311,6 +325,7 @@ packSelect.onchange=()=>{
+   if(!save('voicePack',voicePack))write('alertHint','设置仅在本页生效。')
+ }
+ language.onchange=()=>{
++  if(tonesOnly)return
+   const voice=savedVoice(voicePack,language.value)
+   rememberedVoices.set(voicePack,voice)
+   sound.setVoice(voice)
+@@ -343,12 +358,12 @@ for(const id of [...buttons,'quality','sens','ride','hangarMotion'])input(id).on
+   changeSettings()
+   if(id==='quality'||id==='heatHaze'||id==='adaptive')resize()
+   if(id==='gunAssist')cuePreview=false
+-  if(id==='audio'&&input('audio').checked)sound.kick()
++  if(id==='audio'&&input('audio').checked&&canWakeEndAudio())sound.kick()
+ }
+ const toggleAudio=()=>{
+   if(silentVisit)return
+   input('audio').checked=!input('audio').checked;changeSettings()
+-  if(input('audio').checked){sound.kick();sound.click()}
++  if(input('audio').checked&&canWakeEndAudio()){sound.kick();sound.click()}
+ }
+ onClass('sound',toggleAudio)
+ window.addEventListener('resize',resize)
+@@ -892,11 +907,12 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
+     if(reportLink&&state.winner!==null){replay=openedLast=false;syncBar();finish()}
+     else if(endLink&&state.winner!==null){replay=openedLast=false;beginEnd(true,link?.get('shot'),link?.get('endView'))}
+     else syncBar()
+-    draw()
++    if(ending&&!screenReady(performance.now()))dirty=true
++    else draw()
+     await frame()
+     loading=false;show('loading',false);lastTime=base=performance.now();frames=0;fps=0
+     if(livePlayer!==null&&(suspendOnStart||document.hidden)){dialog('paused');return}
+-    if(input('audio').checked)sound.click()
++    if(input('audio').checked&&canWakeEndAudio())sound.click()
+     if(blind)say('统一外形 · 试试连续压弯和反打 · 按 Esc 或暂停猜机型',4200)
+     else if(tour){if(!paused&&!clean&&at===0)say(arenas[config.map].name+'  ·  可随时接管战机',1750)}
+     else if(preview==='trial')say('挂载试战  ·  '+labels.take+' 接管  ·  '+labels.focus+' 换机',1620)
+@@ -1134,16 +1150,22 @@ for(const [name,step] of [['rateDown',-1],['rateNormal',0],['rateUp',1]] as cons
+   btn(name,()=>{speed=stepRate(speed,step);syncBar()})
+ }
+ input('slider').oninput=()=>{at=Number(input('slider').value);paused=true;sound.mute();syncBar()}
++const filmWindow=new FilmWindow()
++const screenReady=(now:number)=>filmWindow.canPaint(view.renderer.getContext(),view.paintGeneration,now)
+ function clearEnd(){
++  filmWindow.resetClock()
+   picker.close()
+   ending=undefined;outro=0
+   show('finale',false)
+   $('play').classList.remove('ending')
+ }
++function canWakeEndAudio(){return !document.hidden&&(!ending||!paused||modal==='finish')}
+ function syncEndMusic(){
+-  sound.endScene(input('audio').checked&&!document.hidden&&(modal==='finish'||!paused))
++  const active=input('audio').checked&&!document.hidden&&(modal==='finish'||!paused)
++  sound.endScene(active,!!ending&&!ending.timed&&!paused&&!modal)
+ }
+ function beginEnd(review=false,stop?:string|null,angle?:string|null){
++  filmWindow.resetClock()
+   const plan=ending=endingPlan(state,run.from,livePlayer,run.frames)
+   outro=0;accumulator=0;paused=review&&plan.timed
+   release();show('notice',false);show('windowStart',false)
+@@ -1200,13 +1222,33 @@ function beginEnd(review=false,stop?:string|null,angle?:string|null){
+   $('play').classList.toggle('ui-hidden',clean)
+   show('finale')
+   lastTime=performance.now();dirty=true
++  // Warm both actual output variants during a real lead-in. Direct seeks
++  // stay lazy; no preflight on time decisions, collisions or glancing blows.
++  if(!paused&&plan.lead>0&&plan.pre-outro>.22){
++    const final=run.frames[plan.tick]
++    if(final&&endPortrait(final,director(plan,plan.pre,endCamera).film,0,false,false)){
++      requestAnimationFrame(()=>setTimeout(()=>{
++        if(ending===plan&&!paused&&!document.hidden&&outro<plan.pre-.12){
++          try{view.warmPortrait()}catch{/* A lazy draw is still possible. */}
++        }
++      },0))
++    }
++  }
+ }
++const lowerFlash=matchMedia('(prefers-reduced-motion: reduce)')
++lowerFlash.addEventListener('change',()=>{if(ending)dirty=true})
+ function drawEnd(plan:Ending){
+   const shot=endingShot(plan,run.frames,outro)
+   const scene=director(plan,outro,endCamera),{film}=scene
+   const mode=plan.timed?camera:scene.mode,id=plan.timed?focus:scene.id
++  // The recorded impact happens before the post-roll starts. Its light
++  // must advance on the existing display clock, also while motion is held.
++  const age=outro-plan.pre,auto=endCamera===10
++  const portrait=endPortrait(shot.image,film,age,auto,input('stable').checked||lowerFlash.matches)
++  const meter=crossExposure(run.frames[plan.tick],film,age,auto)
+   view.draw(shot.image,run.frames,id,mode,0,true,mode===8?endLook.pose:[0,0],shot.effect,null,
+-    false,shot.renderTick,0,false,false,false,mode===1?shot.close:undefined,film)
++    false,shot.renderTick,0,false,false,false,mode===1?shot.close:undefined,film,portrait,meter,auto?plan:undefined)
++  filmWindow.submitted(performance.now())
+   if(!plan.timed){
+     const phase=film.cut==='hero'?(plan.deficit>=20?'逆转取胜':'胜方脱离'):
+       outro>=plan.burst?labelFor[plan.paths![plan.subject].kind]:outro>=plan.pre?'出局瞬间':
+@@ -1232,8 +1274,11 @@ btn('skipEnd',()=>{if(ending)finish()})
+ btn('reviewEnd',()=>{dialog();beginEnd(true)})
+ function seekEnd(t:number,hold=true){
+   if(!ending||$('endReview').hidden)return
++  filmWindow.resetClock()
+   outro=Math.min(ending.duration,Math.max(0,t))
+   paused=hold
++  // This branch is reached only by the play/restart controls, never a seek.
++  if(!hold&&navigator.userActivation?.isActive&&canWakeEndAudio()&&input('audio').checked&&!sound.ctx)sound.kick(false)
+   syncEndMusic()
+   lastTime=performance.now();dirty=true
+   write('holdEnd',paused?outro===ending.duration?'播放':'继续':'暂停')
+@@ -1513,6 +1558,7 @@ function advance(time:number,paint:boolean){
+     // A resize clears both drawing buffers. Paint the held frame once, without
+     // stepping the simulation, consuming input or keeping the GPU active.
+     if(game&&!loading&&modal&&modal!=='error'&&dirty&&paint&&!document.hidden){
++      if(ending&&!screenReady(time))return
+       dirty=false
+       try{draw();lastPaint=time}catch(e){fail(e)}
+     }
+@@ -1534,7 +1580,11 @@ function advance(time:number,paint:boolean){
+     if(ending){
+       if(!paint||time-lastPaint<3)return
+       const before=outro
+-      if(!paused)outro=advanceEnding(ending,outro,dt)
++      if(!paused){
++        const elapsed=filmWindow.advance(view.renderer.getContext(),view.paintGeneration,time,dt,!!$('endReview').hidden)
++        if(elapsed===undefined)return
++        outro=advanceEnding(ending,outro,elapsed)
++      }
+       if(outro>=ending.duration&&!paused){
+         if($('endReview').hidden){finish();return}
+         seekEnd(ending.duration)
+@@ -1576,6 +1626,9 @@ function advance(time:number,paint:boolean){
+       }
+     }
+     if(paint&&time-lastPaint>=3&&(!paused||dirty)){
++      // Admission also applies to a seek or the first picture of a newly
++      // finished match. Leave dirty set until a drawing can actually begin.
++      if(ending&&!screenReady(time))return
+       frames++
+       if(time-base>650){
+         const elapsed=time-base
+@@ -1912,6 +1965,7 @@ function syncLobbyMusic(){
+   library.lobby(!game&&!loading&&modal!=='error'&&!document.hidden)
+ }
+ document.addEventListener('visibilitychange',()=>{
++  filmWindow.resetClock()
+   if(!game)syncLobbyMusic()
+   if(document.hidden&&modal==='settings')sound.stopPreview()
+   if(ending||modal==='finish'){
+@@ -1942,13 +1996,18 @@ if(blind){
+   void launch(drawJet(),true)
+ }else if(sharedTour||['duel','compare'].includes(link.get('watch')??'')||['free','duel'].includes(link.get('fly')??'')){
+   // A shared replay opens silently. Start audio only on a guest's own input.
+-  const unlock=()=>{
++  const unlock=(event:Event)=>{
++    if(!event.isTrusted||!input('audio').checked||!canWakeEndAudio())return
+     window.removeEventListener('pointerdown',unlock)
+     window.removeEventListener('keydown',unlock)
+-    if(input('audio').checked)sound.kick()
++    window.removeEventListener('click',unlock)
++    if(!sound.ctx)sound.kick()
+   }
+   window.addEventListener('pointerdown',unlock)
+   window.addEventListener('keydown',unlock)
++  // A resume button updates playback in its click handler. Defer unlocking
++  // a held film until that click has actually left the paused state.
++  window.addEventListener('click',unlock)
+   if(link.get('watch')==='duel'){
+     const opening=duelOpening(link)
+     void start(visitingAce?[visitingAce,'ace']:[...opening.pilots],false,opening.seed,undefined,undefined,link)
+diff --git a/src/sound.ts b/src/sound.ts
+index a19dfb3c5e7bf29129a4fe81f047cc41d5c53a51..92aa5873ed0f19b2603ffc2ff613fe31e5caef4d 100644
+--- a/src/sound.ts
++++ b/src/sound.ts
+@@ -65,6 +65,7 @@ export class Sound{
+   private language:VoiceLanguage='zh'
+   alertStatus:(status:AlertStatus)=>void=()=>{}
+   private idleTimer=0
++  private filmActive=false
+   private output?:ReturnType<typeof outputGraph>
+   private levels={...mixDefaults}
+   private eventFilter?:BiquadFilterNode
+@@ -119,6 +120,10 @@ export class Sound{
+     gain.cancelScheduledValues(t)
+     gain.setValueAtTime(v,t)
+     gain.linearRampToValueAtTime(this.levels[group]/100,t+.024)
++    if(group==='events'&&this.filmActive){
++      if(this.levels.events)this.wake()
++      else this.rest()
++    }
+   }
+   setVoice(language:VoiceLanguage){
+     if(language===this.language)return
+@@ -145,10 +150,11 @@ export class Sound{
+   private rest(){
+     const c=this.ctx
+     if(!c||typeof window.setTimeout!=='function')return
+-    if(this.idleTimer)window.clearTimeout(this.idleTimer)
++    if(this.idleTimer){window.clearTimeout(this.idleTimer);this.idleTimer=0}
++    if(this.filmActive&&this.levels.events)return
+     this.idleTimer=window.setTimeout(()=>{
+       this.idleTimer=0
+-      if(this.lastTick<0&&!this.cockpit?.playing&&c.state==='running'){
++      if(this.lastTick<0&&!(this.filmActive&&this.levels.events)&&!this.cockpit?.playing&&c.state==='running'){
+         if(this.library.playing||this.hangar.playing)this.rest()
+         else void c.suspend().catch(()=>{})
+       }
+@@ -339,7 +345,8 @@ export class Sound{
+   private carryMusic=false
+   // End of simulation and end of presentation are separate events. An
+   // already running track can outlive the flight sounds and the results UI.
+-  endScene(active:boolean){
++  endScene(active:boolean,playingFilm=false){
++    this.filmActive=active&&playingFilm
+     if(this.library.waiting||this.library.playing&&!this.library.previewing)this.carryMusic=true
+     if(!active||!this.carryMusic)this.library.stop()
+     else if(!this.library.playing&&this.ctx){
+@@ -347,8 +354,12 @@ export class Sound{
+       this.library.flight()
+     }
+     this.stopEffects()
++    // The cinematic has no flight ticks to hold the context open. Wake
++    // only an existing context and let future markers schedule normally.
++    if(this.filmActive&&this.levels.events)this.wake()
+   }
+   mute(){
++    this.filmActive=false
+     this.carryMusic=false
+     this.library.stop()
+     this.stopEffects()
+@@ -365,6 +376,7 @@ export class Sound{
+       fader.gain.setTargetAtTime(0,t,.015)
+   }
+   step(s:Match,id:Slot,inside=false,indicators?:CockpitIndicators,history?:Match[]){
++    this.filmActive=false
+     this.carryMusic=false
+     const c=this.ctx
+     if(!c)return
+diff --git a/src/tornSkin.ts b/src/tornSkin.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..85d45c9c19a2e6af01b4ed8ad63c4f2126f9c4e4
+--- /dev/null
++++ b/src/tornSkin.ts
+@@ -0,0 +1,122 @@
++import {
++  BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Mesh,
++  MeshStandardMaterial, Vector3 as V
++} from 'three'
++
++type Section={part:number,geometry:BufferGeometry}
++type Rim={a:V,b:V,c:V}
++const tooth=[.18,.42,.56,.75,.91]
++const soot=new Color(0x34393d), crease=new Color(0x606b70), scrape=new Color(0x969b99)
++let material:MeshStandardMaterial|undefined
++const ab=new V(),ac=new V()
++const faceArea=(a:V,b:V,c:V)=>ab.subVectors(b,a).cross(ac.subVectors(c,a)).lengthSq()
++
++// Find only actual split borders, even when two paint batches duplicate the
++// same vertices. Existing open edges, trailing edges and panel seams alone
++// do not qualify. This runs once, only when the replay treatment is enabled.
++export function tornSkin(sections:readonly Section[],anchors:readonly V[],size:number){
++  const edges=new Map<number,Map<number,Rim>>()
++  const grid=1000/size
++  const points=new Map<number,number>()
++  const key=(v:V)=>{
++    // The mesh coordinates are expressed in scaled, aircraft-local units.
++    const quant=Math.round(v.x*grid)+32768*Math.round(v.y*grid)+1073741824*Math.round(v.z*grid)
++    let id=points.get(quant)
++    if(id===undefined){id=points.size;points.set(quant,id)}
++    return id
++  }
++  for(const {part,geometry} of sections){
++    const p=geometry.attributes.position,i=geometry.index!
++    const cache=new Map<number,{v:V,key:number}>()
++    const read=(n:number)=>{
++      let entry=cache.get(n)
++      if(!entry){
++        const v=new V().fromBufferAttribute(p,n)
++        entry={v,key:key(v)}
++        cache.set(n,entry)
++      }
++      return entry
++    }
++    const edge=(ai:number,bi:number,ci:number)=>{
++      // Only decorate edges close to the cut. Long faces elsewhere may
++      // span a classification line but should not grow metal teeth.
++      const ax=p.getX(ai),az=p.getZ(ai),bx=p.getX(bi),bz=p.getZ(bi)
++      const x=Math.abs(ax+bx)/(2*size),z=(az+bz)/(2*size)
++      if(Math.abs(x-2.34)>.56&&Math.abs(z-4.3-.16*x)>.48)return
++      const dy=p.getY(ai)-p.getY(bi)
++      if((ax-bx)**2+dy**2+(az-bz)**2<(.115*size)**2)return
++      if(Math.abs(x-2.34-.12*Math.sin(z*3))>.44&&Math.abs(z-4.3-.16*x)>.48)return
++      const a=read(ai),b=read(bi)
++      if(a.key===b.key)return
++      const id=Math.min(a.key,b.key)*1048576+Math.max(a.key,b.key)
++      let byPart=edges.get(id)
++      if(!byPart)edges.set(id,byPart=new Map())
++      const old=byPart.get(part),c=read(ci).v
++      // Coincident skins can have several source faces. Choose the one
++      // with most area to keep the fold well-defined.
++      if(!old||faceArea(a.v,b.v,c)>faceArea(a.v,b.v,old.c))byPart.set(part,{a:a.v,b:b.v,c})
++    }
++    for(let t=0;t<i.count;t+=3){
++      const a=i.getX(t),b=i.getX(t+1),c=i.getX(t+2)
++      edge(a,b,c);edge(b,c,a);edge(c,a,b)
++    }
++  }
++  const buffers=anchors.map(()=>({position:[] as number[],color:[] as number[]}))
++  for(const byPart of edges.values()){
++    if(byPart.size<2)continue
++    for(const [part,{a,b,c}] of byPart){
++      const run=new V().subVectors(b,a),length=run.length()
++      const tangent=run.clone().divideScalar(length)
++      const inside=new V().subVectors(c,a).addScaledVector(tangent,-new V().subVectors(c,a).dot(tangent))
++      if(inside.length()<.018*size)continue
++      inside.normalize()
++      const normal=tangent.clone().cross(inside)
++      const mid=a.clone().lerp(b,.5)
++      // Fold toward the local panel centre in depth, not along the
++      // existing skin. No added piece can leave its own section.
++      if(normal.dot(anchors[part].clone().multiplyScalar(size).sub(mid))<0)normal.negate()
++      const depth=Math.min(.24*size,.37*length)
++      const offset=anchors[part].clone().multiplyScalar(size)
++      const {position,color}=buffers[part]
++      const tri=(x:V,y:V,z:V,m:Color,n:Color,o:Color)=>{
++        for(const v of [x,y,z])position.push(v.x-offset.x,v.y-offset.y,v.z-offset.z)
++        for(const v of [m,n,o])color.push(v.r,v.g,v.b)
++      }
++
++      // Long borders break into uneven, folded teeth. The root exactly
++      // follows the source cut; the asymmetric lip overlaps no other object.
++      const count=length>.82*size?3:1
++      let low=a,high=a
++      for(let j=0;j<=count;j++){
++        const tip=j===count
++        const t=tip?1:tooth[j+((5-count)>>1)]
++        const next=a.clone().lerp(b,t)
++        const n=tip?next:next.clone().addScaledVector(inside,-depth*(j%2===0?.67:.24))
++          .addScaledVector(normal,depth*(j%2===0?-.44:.05))
++        const r=tip?next:next.clone().addScaledVector(inside,depth*(j%2===0?.36:.55)).addScaledVector(normal,depth)
++        if(j>0){
++          tri(low,next,high,crease,soot,scrape)
++          if(!tip)tri(high,next,n,scrape,crease,scrape)
++          tri(low,r,next,soot,soot,crease)
++          if(!tip)tri(low,low.clone().lerp(r,.43).addScaledVector(normal,depth*.15),r,soot,crease,soot)
++        }else{
++          tri(low,next,n,crease,soot,scrape)
++          tri(low,r,next,soot,soot,crease)
++        }
++        low=next;high=n
++      }
++    }
++  }
++  return buffers.map(({position,color})=>{
++    if(!position.length)return undefined
++    const geometry=new BufferGeometry()
++    geometry.setAttribute('position',new Float32BufferAttribute(position,3))
++    geometry.setAttribute('color',new Float32BufferAttribute(color,3))
++    geometry.computeVertexNormals()
++    geometry.computeBoundingSphere()
++    material??=new MeshStandardMaterial({side:DoubleSide,vertexColors:true,metalness:.29,roughness:.69})
++    const mesh=new Mesh(geometry,material)
++    mesh.visible=false
++    return mesh
++  })
++}
+diff --git a/src/view.ts b/src/view.ts
+index 38cfd157424eb91f013528e7a67330c419636051..8e423424881744c865f6ccdc4f2d81d3ddbb0bae 100644
+--- a/src/view.ts
++++ b/src/view.ts
+@@ -6,7 +6,10 @@ import {FrameBudget} from './budget.ts'
+ import {createWorld} from './world.ts'
+ import {ahead,position,orientation,HZ,type Match,type Slot} from './core.ts'
+ import {inSight} from './sight.ts'
+-import {placeClose,type CloseUp} from './finaleCamera.ts'
++import type {CloseUp} from './finaleCamera.ts'
++import {endingShot,type Ending} from './duelEnd.ts'
++import {placeAfterimage} from './afterimage.ts'
++import {placePortrait,type EndPortrait} from './endPortrait.ts'
+ import {Wreckage,splitAt} from './wreckage.ts'
+ import {aftermath,breaks,screenMatch,wingRelease} from './aftermath.ts'
+ import {storyCamera,type Film} from './finishStory.ts'
+@@ -57,6 +60,11 @@ export class View{
+   wideMap=false
+   cockpit:Cockpit
+   renderer:T.WebGLRenderer
++  private contextGeneration=0
++  get paintGeneration(){return this.contextGeneration}
++  warmPortrait(){
++    this.fx.warmPortrait(this.renderer,this.camera,this.air.worldTarget,this.contextGeneration)
++  }
+   jets:Jet[]=[]
+   private wrecks=new Map<Jet,Wreckage>()
+   models=[new Map<Airframe,Jet>(),new Map<Airframe,Jet>()]
+@@ -67,6 +75,12 @@ export class View{
+   width=1;height=1;quality=1
+   constructor(canvas:HTMLCanvasElement,onEnvironmentReady?:()=>void){
+     this.renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
++    canvas.addEventListener('webglcontextrestored',()=>{
++      // A paused view otherwise has no reason to repaint the blank buffer.
++      // Schedule a fresh picture, without moving the recording or camera.
++      this.contextGeneration++
++      onEnvironmentReady?.()
++    })
+     this.renderer.setClearColor(0x6199bd)
+     this.renderer.shadowMap.enabled=true
+     this.renderer.shadowMap.type=T.PCFShadowMap
+@@ -105,7 +119,9 @@ export class View{
+     n.applyMatrix4(cam.projectionMatrix)
+     return {x:(n.x+1)*.5*this.width,y:(1-n.y)*.5*this.height,back}
+   }
+-  draw(s:Match,history:Match[],id:Slot,mode:number,orbit:number,steady:boolean,freeLook:ViewAngles=[0,0],outro=0,live?:SkyCursor|null,inMotion=false,renderTick=s.tick,review=0,showGuides=false,held=false,playing=false,close?:CloseUp,film?:Film){
++  draw(s:Match,history:Match[],id:Slot,mode:number,orbit:number,steady:boolean,freeLook:ViewAngles=[0,0],outro=0,live?:SkyCursor|null,inMotion=false,renderTick=s.tick,review=0,showGuides=false,held=false,playing=false,close?:CloseUp,film?:Film,portrait?:EndPortrait,meter=0,finale?:Ending){
++    const recorded=s
++    let artwork=portrait
+     const end=close?outro:s.winner!==null&&s.p.some(u=>!u.life)?outro:0
+     const paths=end>0?film?.paths??aftermath(s):undefined
+     if(paths)s=screenMatch(s,paths,end)
+@@ -138,9 +154,13 @@ export class View{
+     this.boundary.update(a,showGuides&&!this.map&&!end)
+     cam.up.copy(Y)
+     if(film&&storyCamera(cam,s,id,narrow,film)){
++      // No new cut or timer. The farewell may start wide only if a real
++      // wreck remains in frame. The observer and quiet pass stay native.
++      if(finale&&portrait&&!portrait.quiet&&film.cut==='hero')
++        placeAfterimage(cam,finale,recorded,s,id,film,end,d=>endingShot(finale,history,finale.hero+d).effect)
+       this.glance=true
+     }else if(close){
+-      placeClose(cam,a,s.p[1-id],narrow,close)
++      placePortrait(cam,a,s.p[1-id],id,narrow,close,portrait,end)
+     }else if(mode===8&&!orbit){
+       // The spectator owns the orbit and zoom, even when the recorded
+       // pilot changed the lens. The same drag axes as a live C glance.
+@@ -253,7 +273,11 @@ export class View{
+             this.scene.add(parts)
+           }
+           if(path.kind==='wing')parts.peel(unit,path,end)
+-          else parts.pose(unit,end)
++          else{
++            const sculpt=!!portrait&&!portrait.quiet&&path.kind==='breakup'
++            parts.pose(unit,end,sculpt)
++            if(sculpt&&parts.seams.length)artwork={...portrait,seam:{track:path,sources:parts.seams}}
++          }
+           jet.visible=false
+         }
+         if(lookBack&&steady)jet.rotation.z=unit.horizon
+@@ -268,11 +292,11 @@ export class View{
+         if(wake.visible)wake.trace(history,s,j,sign,cam,this.weather,renderTick,j===id?0:rivalSince)
+       }
+     }
+-    this.fx.draw(s,history,lens,this.renderer.domElement.height,end,id,rivalSince,paths)
++    const foreground=this.fx.draw(s,history,lens,this.renderer.domElement.height,end,id,rivalSince,paths,artwork,meter)
+     if(this.map)this.renderer.render(this.scene,lens)
+     else{
+       const flow=inMotion&&!steady&&!end&&!this.glance&&a.zoom<.02&&(mode===0||first)&&this.quality>0
+-      this.air.draw(this.renderer,this.scene,cam,this.jets,s,t,this.heatHaze&&this.quality>0&&!steady,flow?a:undefined,overlay,this.wakes,id)
++      this.air.draw(this.renderer,this.scene,cam,this.jets,s,t,this.heatHaze&&this.quality>0&&!steady,flow?a:undefined,overlay||foreground,this.wakes,id)
+     }
+   }
+ }
+diff --git a/src/wreckage.ts b/src/wreckage.ts
+index b155c170064073df92380cd755b380346156bbc4..296170170ca714929625c48389cdf17fd981314a 100644
+--- a/src/wreckage.ts
++++ b/src/wreckage.ts
+@@ -3,15 +3,18 @@ import {orientation,type Plane} from './core.ts'
+ import {fleet} from './fleet.ts'
+ import type {Jet} from './jet.ts'
+ import {tornPosition,type FlightPath} from './aftermath.ts'
++import {tornSkin} from './tornSkin.ts'
++import {applyFragmentRotation,splitAt} from './fragmentRotation.ts'
++import {buildSeamGlow,updateSeamGlow,type SeamGlow,type SeamSource} from './lastLight.ts'
++export {splitAt}
+ 
+ // Replay-only poses, sampled analytically. No force, fragment or detached
+ // surface is added to the match, so a seek back restores the complete model.
+-export const splitAt=.105
+ const pieces=[
+-  {anchor:new V(0,0,-.5),drift:new V(.7,-1,-7),spin:new V(-.52,.38,.86)},
+-  {anchor:new V(-4.1,0,1.6),drift:new V(-16,4,-3),spin:new V(1.5,-1,3.2)},
+-  {anchor:new V(4.1,0,1.6),drift:new V(14,-3,-1),spin:new V(-2,1.1,-2.7)},
+-  {anchor:new V(0,.5,5.8),drift:new V(3,7,13),spin:new V(2.7,.61,-.85)}
++  {anchor:new V(0,0,-.5),drift:new V(.7,-1,-7)},
++  {anchor:new V(-4.1,0,1.6),drift:new V(-16,4,-3)},
++  {anchor:new V(4.1,0,1.6),drift:new V(14,-3,-1)},
++  {anchor:new V(0,.5,5.8),drift:new V(3,7,13)}
+ ]
+ 
+ // Anchor the coloured streaks and smoke to the same tumbling panels.
+@@ -31,10 +34,14 @@ export function fragmentPosition(out:V,a:Plane,q:Quaternion,id:number,age:number
+ 
+ export class Wreckage extends Group{
+   readonly parts=pieces.map(()=>new Group())
++  private rims?:ReturnType<typeof tornSkin>
++  readonly seams:SeamSource[]=[]
++  private glows:SeamGlow[]=[]
++  private readonly size:number
+   constructor(jet:Pick<Jet,'skinPanels'|'model'>){
+     super()
+     this.add(...this.parts)
+-    const size=fleet[jet.model].distance
++    const size=this.size=fleet[jet.model].distance
+     for(const {mesh,full} of jet.skinPanels){
+       // The hot exhaust rings are light sources, not airframe skin.
+       if(mesh.material instanceof MeshBasicMaterial)continue
+@@ -60,20 +67,39 @@ export class Wreckage extends Group{
+       }
+     }
+   }
+-  pose(a:Plane,age:number){
++  private showRims(active:boolean){
++    if(active&&!this.rims){
++      const sections=this.parts.flatMap((group,part)=>group.children.flatMap(child=>
++        child instanceof Mesh?[{part,geometry:child.geometry as BufferGeometry}]:[]))
++      this.rims=tornSkin(sections,pieces.map(p=>p.anchor),this.size)
++      this.rims.forEach((mesh,id)=>{if(mesh)this.parts[id].add(mesh)})
++      for(const part of [0,3] as const){
++        const rim=this.rims[part]
++        if(!rim)continue
++        const glow=buildSeamGlow(rim.geometry,part,this.size)
++        if(!glow)continue
++        this.glows.push(glow);this.seams.push(glow.source)
++        this.parts[part].add(glow.mesh)
++      }
++    }
++    this.rims?.forEach(mesh=>{if(mesh)mesh.visible=active})
++  }
++  pose(a:Plane,age:number,sculpt=false){
+     const q=orientation(a),h=Math.max(0,age-splitAt)
+     this.visible=age>=splitAt
++    this.showRims(sculpt&&h>.032)
++    for(const glow of this.glows)updateSeamGlow(glow,h,sculpt)
+     for(const [id,part] of this.parts.entries()){
+-      const {spin}=pieces[id]
+       fragmentPosition(part.position,a,q,id,age)
+-      part.rotation.set(spin.x*h,spin.y*h,spin.z*h)
+-      part.quaternion.premultiply(q)
++      applyFragmentRotation(part.quaternion,q,id,age,sculpt)
+     }
+   }
+   peel(a:Plane,track:FlightPath,age:number){
+     const q=orientation(a),centre=new V(a.x,a.y,a.z)
+     const missing=track.side<0?1:2
+     this.visible=true
++    this.showRims(false)
++    for(const glow of this.glows)updateSeamGlow(glow,0,false)
+     for(const [id,part] of this.parts.entries()){
+       if(id===missing)tornPosition(part.position,part.quaternion,track,age)
+       else{
+diff --git a/tests/afterimage.test.mjs b/tests/afterimage.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..3b30b323538ad5832b64a305cea41de775fbef08
+--- /dev/null
++++ b/tests/afterimage.test.mjs
+@@ -0,0 +1,62 @@
++import {test} from 'node:test'
++import {createHash} from 'node:crypto'
++import assert from 'node:assert/strict'
++import {PerspectiveCamera} from 'three'
++import {exhibition,duelOpening} from '../src/exhibition.ts'
++import {matchSetup} from '../src/catalog.ts'
++import {endingPlan,endingShot} from '../src/duelEnd.ts'
++import {director,storyCamera} from '../src/finishStory.ts'
++import {screenMatch,lastContact} from '../src/aftermath.ts'
++import {finishingHit} from '../src/hitFeedback.ts'
++import {endPortrait} from '../src/endPortrait.ts'
++import {placeAfterimage} from '../src/afterimage.ts'
++const sha=f=>createHash('sha256').update(f.map(s=>JSON.stringify(s)+'\n').join('')).digest('hex')
++const specs=[['canyon',4],['coast',18],['city',40]]
++for(const [map,seed] of specs)test('a shared view is reversible and selective: '+map+' '+seed,()=>{
++  const q=new URLSearchParams({watch:'duel',ending:'1',physics:'realistic',map,seed:String(seed)})
++  const opening=duelOpening(q),frames=exhibition(opening.seed,matchSetup(q),opening.pilots),last=frames.at(-1)
++  const digest=sha(frames),plan=endingPlan(last,0,null,frames),age=d=>endingShot(plan,frames,plan.hero+d).effect
++  const receipt=finishingHit(last)
++  assert(receipt?.fatal)
++  const role=endPortrait(last,director(plan,plan.pre,10).film,0,true,false)
++  assert(role)
++  if(map==='coast'){
++    // The largest recorded burn and the last flash lie on opposite
++    // sides of the same nozzle pair in this 0.32.1 recording.
++    const ray=lastContact(last,plan.subject),mark=receipt.sites.engine
++    assert.notEqual(Math.sign(ray.lx),Math.sign(mark.x))
++    assert.equal(role.stain,Math.sign(mark.x))
++  }
++  const frozen=JSON.stringify(last),path=JSON.stringify(plan)
++  for(const [w,h] of [[800,450],[390,844],[320,840]]){
++    function at(d,mode,fixture=plan,record=last){
++      const t=plan.hero+d,{id,film}=director(plan,t,mode),shot=endingShot(plan,frames,t)
++      const s=screenMatch(last,film.paths,shot.effect),base=new PerspectiveCamera(57,w/h,.35,48000)
++      storyCamera(base,s,id,Math.max(1,1.34/base.aspect),film)
++      const actual=base.clone(),changed=mode===10&&placeAfterimage(actual,fixture,record,s,id,film,shot.effect,age)
++      if(!changed)assert(actual.position.equals(base.position)&&actual.quaternion.equals(base.quaternion)&&actual.fov===base.fov)
++      return {pose:[...actual.position.toArray(),...actual.quaternion.toArray(),actual.fov],changed}
++    }
++    const duration=plan.duration-plan.hero
++    const t=i=>duration*i/88
++    const coldSeek={...plan}
++    const fromLater=at(.76,10,coldSeek)
++    const result=Array.from({length:89},(_,i)=>at(t(i),10))
++    const count=result.filter(r=>r.changed).length
++    if(map==='canyon'){
++      assert.ok(count>36&&count<result.length)
++      assert(result[0].changed)
++      assert(!result.at(-1).changed)
++      const native=result.findIndex(row=>!row.changed)
++      assert(result.slice(native).every(row=>!row.changed))
++    }else assert.equal(count,0)
++    assert.deepEqual(fromLater,at(.76,10))
++    for(let i=result.length-1;i>=0;i--)assert.deepEqual(at(t(i),10),result[i])
++    const splash={...last,contacts:last.contacts.map(hit=>({...hit,splash:true}))}
++    assert(!at(0,10,plan,splash).changed)
++    assert(!at(-.1,10).changed&&!at(0,12).changed&&!at(1.38,10).changed)
++  }
++  assert.equal(JSON.stringify(last),frozen)
++  assert.equal(JSON.stringify(plan),path)
++  assert.equal(sha(frames),digest)
++})
+diff --git a/tests/endGlow.test.mjs b/tests/endGlow.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..6f013cd668dd4f2debc076fc1e9f7448e696dda3
+--- /dev/null
++++ b/tests/endGlow.test.mjs
+@@ -0,0 +1,102 @@
++import {test} from 'node:test'
++import assert from 'node:assert/strict'
++import {PerspectiveCamera} from 'three'
++import {aftermath,lastContact} from '../src/aftermath.ts'
++import {ends} from '../src/planform.ts'
++import {endContact,damagedSpiral,heatEnvelope,endRim,tailClearance,paintEndWake,paintEndContact} from '../src/endGlow.ts'
++import {exhibition,duelOpening} from '../src/exhibition.ts'
++import {matchSetup} from '../src/catalog.ts'
++import {endingPlan,endingShot} from '../src/duelEnd.ts'
++
++function run(map,seed){
++  const params=new URLSearchParams({watch:'duel',ending:'1',physics:'realistic',map,seed:String(seed)})
++  const opening=duelOpening(params)
++  const frames=exhibition(opening.seed,matchSetup(params),opening.pilots)
++  const end=frames.at(-1), plan=endingPlan(end,0,null,frames)
++  return {frames,plan,end,paths:aftermath(end)}
++}
++
++function ink(path){
++  const camera=new PerspectiveCamera(46,848/478,.2,2000),out=[]
++  camera.position.set(path.origin.x+23,path.origin.y+11,path.origin.z+22)
++  camera.lookAt(path.origin.x,path.origin.y,path.origin.z);camera.updateMatrixWorld()
++  return {out,art:{camera,px:488,height:478,
++    smoke:(p,...seq)=>out.push(['smoke',p.toArray(),...seq]),
++    light:(p,...seq)=>out.push(['light',p.toArray(),...seq])}}
++}
++
++test('the terminal ink is gated by presentation contact, never by motion age alone',()=>{
++  const {frames,plan,end,paths}=run('coast',18)
++  const prior=endingShot(plan,frames,plan.pre-.01),first=endingShot(plan,frames,plan.pre+.05)
++  assert.equal(first.effect,0)
++  assert.deepEqual(endContact(prior.image,{paths,age:-.01,quiet:false}),[])
++  assert.deepEqual(endContact(end,{paths,age:NaN,quiet:false}),[])
++  assert.deepEqual(endContact(end,undefined),[])
++  const [terminal,...rest]=endContact(first.image,{paths,age:.05,quiet:false})
++  assert.deepEqual(rest,[])
++  assert.equal(terminal.p.kind,'burn')
++  assert.equal(terminal.hit.id,lastContact(end,plan.subject).id)
++  assert.deepEqual(endContact({...end,contacts:end.contacts.map(h=>({...h,splash:true}))},{paths,age:.05,quiet:false}),[])
++  assert.deepEqual(endContact({...end,winner:null},{paths,age:.05,quiet:false}),[])
++  assert.deepEqual(endContact({...end,reason:'空中相撞'},{paths,age:.05,quiet:false}),[])
++  const normal=ink(terminal.p), quiet=ink(terminal.p)
++  paintEndContact(terminal.p,terminal.hit,{paths,age:.05,quiet:false},normal.art)
++  paintEndContact(terminal.p,terminal.hit,{paths,age:.05,quiet:true},quiet.art)
++  assert.ok(normal.out.some(mark=>mark[0]==='light'))
++  assert.ok(quiet.out.length>0&&quiet.out.every(mark=>mark[0]!=='light'))
++  assert.ok(heatEnvelope(.05,true)<heatEnvelope(.05,false)*.33)
++  assert.equal(heatEnvelope(.186,false),0)
++})
++
++test('replay ink does not mutate paths and is deterministic after reverse seeks',()=>{
++  for(const [map,seed,kind] of [['coast',18,'burn'],['city',40,'spiral'],['canyon',4,'breakup']]){
++    const {paths,plan,end}=run(map,seed)
++    const track=paths[plan.subject]
++    assert.equal(track.kind,kind)
++    assert.equal(endContact(end,{paths,age:.05,quiet:false})[0].p,track)
++    const b=JSON.stringify(paths)
++    const stroke=(age,quiet=false)=>{
++      const {out,art}=ink(track)
++      paintEndWake(track,age,seed,quiet,art)
++      for(const mark of out)assert.ok(mark.slice(1).flat().every(Number.isFinite))
++      return out
++    }
++    const first=stroke(.19),later=stroke(.94)
++    assert.ok(first.length>0&&later.length>0)
++    assert.deepEqual(first,stroke(.19))
++    assert.deepEqual(stroke(0),[])
++    assert.deepEqual(stroke(-.2),[])
++    assert.ok(stroke(.19,true).every(mark=>mark[0]!=='light'))
++    assert.equal(JSON.stringify(paths),b)
++  }
++})
++
++test('thermal footprint remains behind the aircraft planform for every silhouette',()=>{
++  for(const [jet,z] of Object.entries(ends)){
++    assert.equal(tailClearance(jet,z,4),0)
++    assert.equal(tailClearance(jet,z+.02,3),0)
++    for(const x of [0,.35,.85,1.22,-1.35,2.6,3.8,4.1]){
++      const width=1.2,aft=endRim(jet,x,width)
++      assert.equal(tailClearance(jet,aft-.02,width,x),0)
++      const centre=aft+.60,d=tailClearance(jet,centre,width,x)
++      assert.ok(d>0&&centre-d/2>aft)
++    }
++    for(const d of [.2,.4,1,2,3,5]){
++      const width=tailClearance(jet,z+d,6)
++      assert.ok(z+d-width/2>z)
++    }
++  }
++})
++
++test('only a recorded serious rear strike opens the spiral flame journal',()=>{
++  for(const [map,seed,expected] of [['city',40,true],['coast',1,false],['canyon',9,true]]){
++    const {end,paths,plan}=run(map,seed)
++    const path=paths[plan.subject],hit=lastContact(end,plan.subject)
++    assert.equal(path.kind,'spiral')
++    assert.equal(damagedSpiral(path,hit),expected)
++    const i=ink(path)
++    paintEndWake(path,.18,seed,false,i.art,damagedSpiral(path,hit))
++    assert.equal(i.out.some(mark=>mark[6]>1),false) // opacity stays bounded
++    assert.equal(i.out.some(mark=>mark[7]===1),expected) // matte fire style
++  }
++})
+diff --git a/tests/endPortrait.test.mjs b/tests/endPortrait.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..78003ed0dc522cbadfa507d678801a1f2b26a6f2
+--- /dev/null
++++ b/tests/endPortrait.test.mjs
+@@ -0,0 +1,252 @@
++import {test} from 'node:test'
++import assert from 'node:assert/strict'
++import {Scene,PerspectiveCamera,Vector3} from 'three'
++import {EndInk} from '../src/endInk.ts'
++import {endPortrait,placePortrait} from '../src/endPortrait.ts'
++import {screenMatch} from '../src/aftermath.ts'
++import {placeClose} from '../src/finaleCamera.ts'
++import {matchSetup} from '../src/catalog.ts'
++import {exhibition,duelOpening} from '../src/exhibition.ts'
++import {endingPlan,endingShot} from '../src/duelEnd.ts'
++import {director} from '../src/finishStory.ts'
++import {position,orientation} from '../src/core.ts'
++import {noses,ends,wings,tails,fins} from '../src/planform.ts'
++
++function take(map,seed,more={}){
++  const q=new URLSearchParams({watch:'duel',ending:'1',physics:'realistic',map,seed:String(seed),...more})
++  const native=duelOpening(q)
++  const frames=exhibition(native.seed,matchSetup(q),native.pilots)
++  const image=frames.at(-1)
++  const plan=endingPlan(image,0,null,frames)
++  return {frames,plan,image}
++}
++
++test('a stale, glancing or unrelated result never receives finishing light',()=>{
++  const {image,plan}=take('coast',18)
++  const {film}=director(plan,plan.pre,10)
++  const expose=(s,age=0)=>endPortrait(s,film,age,true,false)
++  assert.equal(expose(image).director,true)
++  for(const age of [-.001,NaN,Infinity])assert.equal(expose(image,age),undefined)
++  for(const change of [{winner:2},{winner:null},{reason:'时间结束'},{reason:'空中相撞'},{strikes:undefined},{tick:image.tick+1}])
++    assert.equal(expose({...image,...change}),undefined)
++  for(const tag of [{graze:true},{fatal:false}]){
++    const strikes={...image.strikes}
++    strikes[image.winner]={...strikes[image.winner],...tag}
++    assert.equal(expose({...image,strikes}),undefined)
++  }
++  assert.equal(endPortrait(image,{...film,paths:undefined},0,true,false),undefined)
++  assert.equal(endPortrait(image,{...film,cut:'pair'},0,true,false).director,false)
++})
++
++test('soft masks keep full source opacity until the fragment pass, not a pre-divided sprite value',()=>{
++  const scene=new Scene(),cam=new PerspectiveCamera(55,16/9,.1,1e4)
++  const ink=new EndInk(scene,cam).start(cam,430,460)
++  ink.smoke(new Vector3(0,0,-86),9,.92,.51,.12,.9,3,0)
++  assert(ink.flush())
++  const drawings=scene.children.filter(m=>m.visible)
++  assert.equal(drawings.length,2)
++  for(const p of drawings)assert(Math.abs(p.geometry.attributes.colour.getW(0)-.9)<1e-6)
++})
++
++test('depth-tested foreground strokes cannot leak after a seek or a change of mode',()=>{
++  const scene=new Scene(),cam=new PerspectiveCamera(53,16/9,.1,1e4)
++  const ink=new EndInk(scene,cam)
++  const visible=()=>scene.children.filter(p=>p.visible)
++  for(const distance of [30,180,86,60,30,500]){
++    const art=ink.start(cam,420,480)
++    for(const layer of [art.smoke,art.light])layer(new Vector3(0,0,-distance),2,.9,.6,.2,.8,1,0)
++    assert.equal(ink.flush(),distance<104)
++    assert.equal(visible().length,distance===86?4:2)
++    for(const p of visible()){
++      assert.equal(p.geometry.drawRange.count,1)
++      assert(p.material.depthTest&&!p.material.depthWrite)
++      if(distance<=68)assert(p.layers.isEnabled(1)&&!p.layers.isEnabled(0))
++      if(distance>=104)assert(p.layers.isEnabled(0)&&!p.layers.isEnabled(1))
++    }
++    assert.equal(ink.flush(),false)
++    assert.equal(visible().length,0)
++  }
++})
++
++function points(plane){
++  const id=plane.jet,p=position(plane),q=orientation(plane)
++  const cloud=[new Vector3(0,0,noses[id]),new Vector3(0,0,ends[id])]
++  for(const sign of [1,-1]){
++    for(const [x,z] of tails[id])cloud.push(new Vector3(sign*x,0,z))
++    for(const [x,y,z] of fins[id])cloud.push(new Vector3(sign*x,y,z))
++    for(const [x,z,w,y] of wings[id])
++      for(const edge of [z,w])cloud.push(new Vector3(sign*x,y,edge))
++  }
++  return cloud.map(v=>v.applyQuaternion(q).add(p))
++}
++function same(a,b){return a.position.equals(b.position)&&a.quaternion.equals(b.quaternion)&&a.fov===b.fov}
++
++test('directed detail keeps the penumbra, model and skyline moving inside the original shot',()=>{
++  const duo={jet:'falcon',red_jet:'volt',pack:'MMMMSSLB',red_pack:'MMSLFFBB',gun:'classic',red_gun:'stream'}
++  for(const [map,seed,more] of [['coast',18],['coast',31,duo],['city',40]]){
++    const {image,frames,plan}=take(map,seed,more)
++    const original=JSON.stringify(image)
++    let changes=0
++    for(const aspect of [16/9,4/3,1,320/840]){
++      const narrow=Math.max(1,1.34/aspect)
++      const cameras=Array.from({length:4},()=>new PerspectiveCamera(57,aspect,.35,48000))
++      const [reference,render,stable,manual]=cameras
++      let prior
++      for(let ms=0;ms<(map==='city'?2450:700);ms+=10){
++        const t=plan.pre+ms/1000
++        const {film,id}=director(plan,t,10)
++        const shot=endingShot(plan,frames,t),x=endPortrait(shot.image,film,ms/1000,true,false)
++        if(!x?.director||!shot.close)continue
++        const state=screenMatch(shot.image,film.paths,shot.effect)
++        const a=state.p[id],b=state.p[1-id]
++        placeClose(reference,a,b,narrow,shot.close)
++        placePortrait(render,a,b,id,narrow,shot.close,x)
++        placePortrait(stable,a,b,id,narrow,shot.close,{...x,quiet:true})
++        placePortrait(manual,a,b,id,narrow,shot.close,{...x,director:false})
++        assert(same(stable,reference)&&same(manual,reference))
++        if(!ms)assert(same(reference,render))
++        if(!same(reference,render))changes++
++        render.updateProjectionMatrix();render.updateMatrixWorld(true)
++        for(const pt of points(a)){
++          const projected=pt.project(render)
++          assert(Math.abs(projected.x)<.98&&Math.abs(projected.y)<.98)
++        }
++        if(prior){
++          assert(render.quaternion.angleTo(prior.q)<1.5*Math.PI/180)
++          assert(Math.abs(render.fov-prior.fov)<1.2)
++        }
++        prior={q:render.quaternion.clone(),fov:render.fov}
++      }
++    }
++    if(map==='city')assert(changes>10)
++    else assert.equal(changes,0)
++    assert.equal(JSON.stringify(image),original)
++  }
++})
++
++
++test('a failing tail rolls one way but the stain stays on the struck side in every view',async()=>{
++  const {lastContact}=await import('../src/aftermath.ts')
++  const {scarSide}=await import('../src/endGlow.ts')
++  const {image,plan}=take('city',40)
++  const mark=lastContact(image,plan.subject),path=plan.paths[plan.subject]
++  const side=scarSide(path,mark)
++  assert.equal(path.kind,'spiral');assert.equal(mark.surface,'tail')
++  assert.equal(side,-path.side)
++  const {p,q}=path.samples[0]
++  const local=new Vector3(mark.x,mark.y,mark.z).sub(p).applyQuaternion(q.clone().invert())
++  assert.equal(side,Math.sign(local.x))
++  assert.equal(scarSide(path,{...mark,splash:true}),path.side)
++  assert.equal(scarSide(path,undefined),path.side)
++  for(const cam of [8,10,11,12,13,14]){
++    const {film}=director(plan,plan.pre+1.34,cam)
++    const {stain,site}=endPortrait(image,film,1.34,cam===10,false)
++    assert.equal(stain,side)
++    assert.equal(site,undefined)
++  }
++})
++
++test('the rolling shot follows existing separated panels without touching the controls, frame data or contact',async()=>{
++  const {fragmentPosition,splitAt}=await import('../src/wreckage.ts')
++  const {image,frames,plan}=take('canyon',4)
++  const source=JSON.stringify(image)
++  const path=plan.paths[plan.subject]
++  assert.equal(path.kind,'breakup')
++  for(const aspect of [16/9,4/3,1,390/844,320/840]){
++    const span=Math.max(1,1.34/aspect)
++    const [base,lens,manual,safe]=Array.from({length:4},()=>new PerspectiveCamera(57,aspect,.35,48000))
++    let previous,advanced=0
++    for(let n=0;n<=220;n++){
++      const t=plan.pre+n/100
++      if(t>=plan.hero||t>=plan.duration)break
++      const shot=endingShot(plan,frames,t),d=director(plan,t,10)
++      if(!shot.close||d.film.cut!=='detail')continue
++      const id=d.id,portrait=endPortrait(shot.image,d.film,t-plan.pre,true,false)
++      const shown=shot.effect>0?screenMatch(shot.image,d.film.paths,shot.effect):shot.image
++      const a=shown.p[id],b=shown.p[1-id]
++      placeClose(base,a,b,span,shot.close)
++      placePortrait(lens,a,b,id,span,shot.close,portrait,shot.effect)
++      placePortrait(manual,a,b,id,span,shot.close,{...portrait,director:false},shot.effect)
++      placePortrait(safe,a,b,id,span,shot.close,{...portrait,quiet:true},shot.effect)
++      assert(same(base,manual)&&same(base,safe))
++      if(n===0)assert(same(base,lens))
++      if(!same(base,lens))advanced++
++      if(previous){
++        assert(previous.q.angleTo(lens.quaternion)<1.5*Math.PI/180)
++        assert(Math.abs(previous.f-lens.fov)<1.2)
++      }
++      previous={q:lens.quaternion.clone(),f:lens.fov}
++      if(shot.effect<splitAt)continue
++      lens.updateProjectionMatrix();lens.updateMatrixWorld(true)
++      for(let i=0;i<4;i++){
++        const p=fragmentPosition(new Vector3(),path.origin,path.samples[0].q,i,shot.effect).project(lens)
++        assert(p.z>-1&&p.z<1&&Math.abs(p.x)<.9&&Math.abs(p.y)<.9)
++      }
++    }
++    assert(advanced>110)
++  }
++  assert.equal(JSON.stringify(image),source)
++})
++
++test('extra highlights are metered only on a frontal terminal detail and never change recorded markers',async()=>{
++  const {crossExposure}=await import('../src/endPortrait.ts')
++  const {image,plan}=take('canyon',4),original=JSON.stringify(image)
++  const film=director(plan,plan.pre,10).film
++  assert.equal(crossExposure(image,film,-.25,false),0)
++  for(const t of [-.5,.4,NaN])assert.equal(crossExposure(image,film,t,true),0)
++  for(const cut of ['hero','ride','orbit','shoulder'])assert.equal(crossExposure(image,{...film,cut},0,true),0)
++  assert.equal(crossExposure(image,film,0,true),1)
++  assert.equal(crossExposure(image,film,-.20,true),1)
++  assert.equal(crossExposure({...image,winner:2},film,0,true),0)
++  assert.equal(crossExposure(image,{...film,paths:undefined},0,true),0)
++  assert.equal(JSON.stringify(image),original)
++})
++
++// The progress strip starts at 98vh - 33px here. A panel's anchor being
++// on-screen is insufficient: the rotating outer edge can still disappear.
++test('667×375: the actual falling mesh clears the review strip through the last millisecond',async t=>{
++  const {Jet,haloMap}=await import('../src/jet.ts')
++  const {Wreckage}=await import('../src/wreckage.ts')
++  const {Matrix4}=await import('three')
++  const noop=()=>{},gradient=()=>({addColorStop:noop})
++  globalThis.Path2D=class{moveTo(){}lineTo(){}}
++  globalThis.document={createElement(){
++    const canvas={},ctx=new Proxy({canvas,createLinearGradient:gradient,createRadialGradient:gradient},
++      {get:(obj,k)=>obj[k]??noop})
++    canvas.getContext=()=>ctx
++    return canvas
++  }}
++  t.after(()=>{delete globalThis.Path2D;delete globalThis.document})
++  const halo=haloMap(),width=667,height=375,top=height*.98-33
++  const camera=new PerspectiveCamera(57,width/height,.35,48000)
++  for(const seed of [4,11]){
++    const {frames,plan,image}=take('canyon',seed)
++    const unit=image.p[plan.subject],jet=new Jet(plan.subject,halo,unit.jet)
++    jet.update(unit,1)
++    const wreck=new Wreckage(jet)
++    for(const lead of [.28,.14,.072,.041,.012,.001]){
++      const now=plan.hero-lead,shot=endingShot(plan,frames,now)
++      const {film,id}=director(plan,now,10)
++      assert.equal(film.cut,'detail')
++      const p=endPortrait(shot.image,film,now-plan.pre,true,false)
++      const s=screenMatch(shot.image,film.paths,shot.effect)
++      placePortrait(camera,s.p[id],s.p[1-id],id,1,shot.close,p,shot.effect)
++      camera.updateProjectionMatrix();camera.updateMatrixWorld(true)
++      const vp=new Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
++      wreck.pose(s.p[id],shot.effect,true);wreck.updateMatrixWorld(true)
++      const point=new Vector3(),m=new Matrix4()
++      let bottom=0
++      for(const part of wreck.parts)for(const panel of part.children){
++        if(!panel.visible)continue
++        const g=panel.geometry
++        m.multiplyMatrices(vp,panel.matrixWorld)
++        const indices=g.index?new Set(g.index.array):Array.from({length:g.attributes.position.count},(_,i)=>i)
++        for(const i of indices){
++          point.fromBufferAttribute(g.attributes.position,i).applyMatrix4(m)
++          bottom=Math.max(bottom,height*(1-point.y)*.5)
++        }
++      }
++      assert(bottom>height/2&&bottom<=top-10,`seed ${seed}: ${lead}s before handoff, ${top-bottom}px clearance`)
++    }
++  }
++})
+diff --git a/tests/filmWindow.test.mjs b/tests/filmWindow.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..9e6d2f067cefb1f8fb5e0e8b9e430671fd803b2c
+--- /dev/null
++++ b/tests/filmWindow.test.mjs
+@@ -0,0 +1,116 @@
++import {test} from 'node:test'
++import assert from 'node:assert/strict'
++import {FilmWindow} from '../src/filmWindow.ts'
++function model(service,refresh){
++ const line=new FilmWindow()
++ const live=new Map(),polls=[],deleted=[],timeline=[]
++ let next=0,tail=0,now=0,miss=false,lost=false,failure=false
++ const period=1000/refresh
++ const gl={
++  SYNC_GPU_COMMANDS_COMPLETE:1,TIMEOUT_EXPIRED:2,WAIT_FAILED:3,CONDITION_SATISFIED:4,ALREADY_SIGNALED:5,
++  isContextLost:()=>lost,
++  flush(){},
++  fenceSync(key,flags){
++   assert(!lost);assert.equal(key,1);assert.equal(flags,0)
++   const id=++next
++   if(miss)return null
++   live.set(id,tail=Math.max(now,tail)+service)
++   assert(live.size<=2);return id
++  },
++  clientWaitSync(id,flags,n){
++   assert(!lost);assert.equal(flags,0);assert.equal(n,0);assert(live.has(id))
++   polls.push(id);return failure?3:live.get(id)>now?2:id%2?4:5
++  },
++  deleteSync(id){assert(!lost);assert(live.delete(id));deleted.push(id)}
++ }
++ let generation=0
++ return {
++  gl,line,timeline,live,deleted,polls,
++  lose(){live.clear();lost=true},
++  restore(){generation++;lost=false;tail=now},
++  fault(which){miss=which==='null';failure=which==='failed'},
++  update(advance=true,delay=period){
++   now+=delay
++   const t=advance?line.advance(gl,generation,now,delay/1000):line.canPaint(gl,generation,now)?0:undefined
++   if(t===undefined)return
++   line.submitted(now);timeline.push([now,t]);return t
++  }
++ }
++}
++test('normal 60/144 Hz films keep every update and original per-frame delta',()=>{
++ for(const hz of [60,144]){
++  const m=model(5,hz)
++  for(let i=0;i<hz*8;i++)assert.equal(m.update(),(1000/hz)/1000)
++  assert.equal(m.timeline.length,hz*8)
++  assert.equal(m.live.size,2)
++ }
++})
++test('oversubscription preserves elapsed time and caps outstanding batches',()=>{
++ const m=model(50,60)
++ for(let i=0;i<360;i++)m.update()
++ assert(m.timeline.length<129&&m.timeline.length>115)
++ assert(Math.abs(m.timeline.reduce((s,[_,t])=>s+t,0)-6)<.061)
++ assert.equal(m.live.size,2)
++ assert(m.polls.length<=360)
++})
++test('only newest manual pose is admitted after a drag; paused time never enters playback',()=>{
++ const m=model(100,60)
++ m.update();m.update()
++ assert.equal(m.update(),undefined)
++ m.line.resetClock()
++ for(let j=0;j<3;j++)assert.equal(m.update(false,15),undefined)
++ assert.equal(m.update(false,40),0)
++ m.line.resetClock()
++ assert.equal(m.update(true,125),.125)
++ assert.equal(m.live.size,2)
++})
++test('a skip and immediate reopen retain valid queue work without old elapsed time',()=>{
++ const m=model(250,60)
++ m.update();m.update()
++ for(let i=0;i<3;i++)assert.equal(m.update(),undefined)
++ m.line.resetClock()
++ assert.equal(m.update(),undefined)
++ assert.equal(m.live.size,2)
++ m.line.resetClock()
++ assert.equal(m.update(true,250),.25)
++ assert.equal(m.live.size,2)
++})
++test('restoring the same native context never reuses a pre-loss sync or carries a hidden-tab jump',()=>{
++ const m=model(150,60)
++ m.update();m.update();m.update()
++ const n=m.polls.length
++ m.lose();assert.equal(m.update(true,2000),undefined);assert.equal(m.polls.length,n)
++ m.restore();m.line.resetClock()
++ assert.equal(m.update(true,20),.02);assert.equal(m.polls.length,n)
++ assert.equal(m.live.size,1);assert.equal(m.deleted.length,0)
++})
++test('null and failed fences degrade to a bounded cadence instead of hanging or flooding',()=>{
++ for(const cause of ['null','failed']){
++  const m=model(50,60);m.fault(cause)
++  for(let i=0;i<60;i++)m.update()
++  assert(m.timeline.length>=8&&m.timeline.length<=12)
++  assert.equal(m.live.size,0)
++ }
++})
++test('a stuck driver cannot freeze the interaction forever or exceed inherited .75 second clamp',()=>{
++ const m=model(50000,60)
++ m.update();m.update()
++ for(let j=0;j<50;j++)assert.equal(m.update(),undefined)
++ assert.equal(m.update(true,13000),.75)
++ assert.equal(m.live.size,0)
++})
++test('a lost surface can never strand an automatic ending before results',()=>{
++ const m=model(250,60)
++ m.update();m.update();assert.equal(m.update(),undefined)
++ m.lose()
++ const polled=m.polls.length
++ for(let i=0;i<10;i++){
++  assert.equal(m.line.advance(m.gl,0,170+i*200,.2,true),.2)
++  assert(!m.line.canPaint(m.gl,0,170+i*200))
++ }
++ assert.equal(m.polls.length,polled)
++ assert.equal(m.line.advance(m.gl,0,2200,.17,false),undefined)
++ m.restore()
++ assert.equal(m.line.advance(m.gl,1,2400,.014,true),.014)
++ assert.equal(m.polls.length,polled)
++})
+diff --git a/tests/finale-audio-lifecycle.test.mjs b/tests/finale-audio-lifecycle.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..63c10ad38085626ca04c172f7e51484be6718f9c
+--- /dev/null
++++ b/tests/finale-audio-lifecycle.test.mjs
+@@ -0,0 +1,113 @@
++import assert from 'node:assert/strict'
++import {test} from 'node:test'
++import {Sound} from '../src/sound.ts'
++export function fixture(Sound,{withContext=true,playing=false}={}){
++ let now=0,id=0
++ const timers=new Map(),starts=[],stops=[],transitions=[],music=[]
++ globalThis.window={setTimeout(fn,ms){timers.set(++id,{fn,at:now+ms});return id},clearTimeout(key){timers.delete(key)}}
++ const f={gain:{value:0,setValueAtTime(){},cancelScheduledValues(){},linearRampToValueAtTime(){}},connect(){return f},disconnect(){}}
++ const c={state:'running',get currentTime(){return now/1000},
++  suspend(){transitions.push(['suspend',now]);this.state='suspended';return Promise.resolve()},
++  resume(){transitions.push(['resume',now]);this.state='running';return Promise.resolve()},
++  createGain(){return f},createStereoPanner(){return {...f,pan:{value:0}}},
++  createBufferSource(){return {...f,playbackRate:{value:1},
++    start(at){if(c.state==='running')starts.push([this.buffer.kind,Number((at*1000).toFixed(3))])},
++    stop(at){stops.push([this.buffer.kind,Number((at*1000).toFixed(3))])}
++  }}
++ }
++ const s=new Sound()
++ if(withContext)s.ctx=c
++ s.events=f
++ // Metadata only. No PCM, real context, devices, or media.
++ s.sample=kind=>({kind,duration:.3})
++ let hasMusic=playing
++ s.library={get playing(){return hasMusic},stop(){music.push(['stop',now]);hasMusic=false},
++  flight(){music.push(['flight',now]);hasMusic=true}}
++ s.hangar={stop(){},playing:false}
++ function advance(to){
++  if(to<now)throw Error('wall time must be monotonic')
++  const next=()=>Array.from(timers).sort((a,b)=>a[1].at-b[1].at)[0]
++  let e
++  while((e=next())&&e[1].at<=to){now=e[1].at;timers.delete(e[0]);e[1].fn()}
++  now=to
++ }
++ return {s,c,advance,starts,stops,transitions,music,timers}
++}
++export function hit(winner,part){
++ return {winner,tick:200,reason:'战机被击毁',contacts:[{id:1,owner:winner,part,side:1,power:22}]}
++}
++test('无配乐片尾跨过闲置阈值后，正碰、余响和胜机三段分别实际提交到可运行声图',()=>{
++ const {s,advance,starts,transitions,timers}=fixture(Sound)
++ s.endScene(true,true)
++ advance(3266)
++ s.finalImpact(hit(1,'engine'))
++ assert.deepEqual(starts.map(x=>x[0]),['motor','vent'])
++ advance(3322)
++ s.finale('burn')
++ assert.deepEqual(starts.slice(2).map(x=>x[0]),['motor','flex','rush'])
++ advance(5782)
++ s.finale('pass')
++ assert.deepEqual(starts.slice(5).map(x=>x[0]),['rush','vent'])
++ assert.deepEqual(transitions,[])
++ assert.equal(timers.size,0)
++ advance(7242)
++ s.endScene(true)
++ assert.equal(s.tones.size,0)
++ assert.equal(timers.size,1)
++ advance(9000)
++ assert.deepEqual(transitions,[['suspend',8942]])
++ assert.equal(timers.size,0)
++})
++test('没有授权上下文，播放终局不能创建或请求恢复，也不能安排短音',()=>{
++ const {s,advance,starts,transitions,timers}=fixture(Sound,{withContext:false})
++ window.AudioContext=()=>assert.fail('must not create an AudioContext')
++ s.endScene(true,true)
++ advance(3266);s.finalImpact(hit(1,'engine'))
++ advance(3322);s.finale('burn')
++ advance(5782);s.finale('pass')
++ assert.equal(s.ctx,undefined)
++ assert.deepEqual(starts,[])
++ assert.deepEqual(transitions,[])
++ assert.equal(timers.size,0)
++})
++test('暂停、后台或主静音统一结束持有，清掉挂起音源；恢复不补发',()=>{
++ const {s,advance,starts,stops,transitions,timers}=fixture(Sound)
++ s.endScene(true,true)
++ advance(3266);s.finalImpact(hit(1,'engine'))
++ assert.equal(s.tones.size,2)
++ advance(3270);s.endScene(false,true)
++ assert.equal(s.tones.size,0)
++ assert.ok(stops.filter(x=>x[1]===3290).length===2)
++ advance(5200)
++ assert.deepEqual(transitions,[['suspend',4970]])
++ assert.equal(timers.size,0)
++ // The main render gate does not call marker handlers during this interval.
++ advance(5400)
++ s.endScene(true,true)
++ assert.deepEqual(transitions,[['suspend',4970],['resume',5400]])
++ assert.equal(starts.length,2)
++ advance(5782);s.finale('pass')
++ assert.deepEqual(starts.slice(2).map(x=>x[0]),['rush','vent'])
++ s.mute()
++ advance(7800)
++ assert.equal(s.tones.size,0)
++ assert.deepEqual(transitions.at(-1),['suspend',7482])
++ assert.equal(timers.size,0)
++})
++test('结算照常保留已播放音乐，音乐停止之后最终休眠且不留下定时器',()=>{
++ const {s,advance,starts,transitions,music,timers}=fixture(Sound,{playing:true})
++ s.endScene(true,true)
++ advance(3053);s.finale('breakup')
++ assert.equal(starts.length,3)
++ advance(6553);s.endScene(true,false)
++ assert.equal(s.library.playing,true)
++ assert.deepEqual(music,[])
++ assert.equal(s.tones.size,0)
++ advance(8300)
++ assert.deepEqual(transitions,[])
++ assert.equal(timers.size,1)
++ s.library.stop()
++ advance(10000)
++ assert.deepEqual(transitions,[['suspend',9953]])
++ assert.equal(timers.size,0)
++})
+diff --git a/tests/fragmentRotation.test.mjs b/tests/fragmentRotation.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..4a498aaeb1bae31b037d58a13b5a5235747fe746
+--- /dev/null
++++ b/tests/fragmentRotation.test.mjs
+@@ -0,0 +1,55 @@
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import {Euler,Quaternion,Vector3} from 'three'
++import {applyFragmentRotation,splitAt} from '../src/fragmentRotation.ts'
++const spin=[[-.52,.38,.86],[1.5,-1,3.2],[-2,1.1,-2.7],[2.7,.61,-.85]]
++const local=new Quaternion(), world=new Quaternion().setFromEuler(new Euler(.81,.36,.40))
++const at=(id,h,sculpt=true,body=local)=>applyFragmentRotation(new Quaternion(),body,id,splitAt+h,sculpt)
++test('quiet is bit-for-bit identical, and split/seek/alias are deterministic',()=>{
++  for(let id=0;id<4;id++){
++    for(let i=-3;i<=600;i++){
++      const age=i*.003, h=Math.max(0,age-splitAt)
++      const expected=new Quaternion().setFromEuler(new Euler(...spin[id].map(s=>s*h))).premultiply(world)
++      assert.deepEqual(applyFragmentRotation(new Quaternion(),world,id,age,false).toArray(),expected.toArray())
++    }
++    assert.deepEqual(at(id,0,true,world).toArray(),at(id,0,false,world).toArray())
++    const input=world.clone()
++    const snapshot=at(id,.48,true,input).toArray()
++    at(id,1.85,true,input)
++    assert.deepEqual(at(id,.48,true,input).toArray(),snapshot)
++    assert.deepEqual(input.toArray(),world.toArray())
++    assert.deepEqual(applyFragmentRotation(input,input,id,splitAt+.48,true).toArray(),snapshot)
++  }
++})
++test('the centre tips down while the panels continue arriving on different beats, without spin or snap',t=>{
++  for(let id=0;id<4;id++){
++    let last=at(id,0),peak=0,peakAt=0
++    for(let i=1;i<=480;i++){
++      const h=i/240,q=at(id,h),step=last.angleTo(q)
++      assert.ok(Math.abs(q.lengthSq()-1)<1e-12)
++      assert.ok(q.angleTo(local)<2.2)
++      assert.ok(step<.062, id+' '+h+' '+step)
++      if(step>peak){peak=step;peakAt=h}
++      last=q
++    }
++    t.diagnostic(`piece ${id}: peak ${(peak*240).toFixed(2)} rad/s at split+${peakAt.toFixed(3)} s`)
++    assert.ok(at(id,2.8).angleTo(at(id,3.8))<.08)
++  }
++  // Measure the projected normal of a flat panel under an oblique look.
++  // This is a lightweight silhouette proxy, not a rendered camera verdict.
++  const eye=new Vector3(.38,.86,.34).normalize(), up=new Vector3(0,1,0)
++  for(const h of [.425,.55,.70,.85,1.02,1.22]){
++    const areas=spin.map((_,id)=>Math.abs(up.clone().applyQuaternion(at(id,h)).dot(eye)))
++    assert.ok(areas.filter(a=>a>.24).length>=2)
++  }
++})
++
++test('a fallen silhouette keeps its weight across an inverted or strongly banked pose',()=>{
++  for(const pitch of [-1,-.4,0,.4,1])for(const bank of [0,1.36,Math.PI,-1.4]){
++    const base=new Quaternion().setFromEuler(new Euler(pitch,-.37,bank,'YXZ'))
++    for(const h of [.82,1.05,1.35,1.70]){
++      const forward=new Vector3(0,0,-1).applyQuaternion(at(0,h,true,base))
++      assert(forward.y<-.43)
++    }
++  }
++})
+diff --git a/tests/lastLight.test.mjs b/tests/lastLight.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..3566bffeb3e4981e6972018426e580de48c7d99e
+--- /dev/null
++++ b/tests/lastLight.test.mjs
+@@ -0,0 +1,46 @@
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import { BufferGeometry, Float32BufferAttribute } from 'three'
++import {buildSeamGlow,paintSeamSmoke,seamHeat,updateSeamGlow} from '../src/lastLight.ts'
++
++test('seam heat stays inside a real fold, is deterministic and is absent in quiet mode',()=>{
++  const mk=()=>new BufferGeometry()
++  const geom=mk()
++  assert.equal(buildSeamGlow(geom,0,1),undefined)
++  const raw=[-.5,0,4.3,.6,0,4.4,0,.3,4.8]
++  geom.setAttribute('position',new Float32BufferAttribute([...raw,2.6,0,5.0,4,0,5,2.9,1,5.9],3))
++  const glow=buildSeamGlow(geom,0,1)
++  assert.ok(glow)
++  assert.ok(glow.source.local.x<.1&&glow.source.local.z>4.3)
++  let inset=glow.mesh.geometry.getAttribute('position')
++  const a=[raw.slice(0,3),raw.slice(3,6),raw.slice(6,9)]
++  for(let i=0;i<3;i++){
++    const f=[.83,.51,.75][i]
++    for(let j=0;j<3;j++)assert.ok(Math.abs(inset.array[3*i+j]-((1-f)*(a[0][j]+a[1][j]+a[2][j])/3+f*a[i][j]))<1e-6)
++  }
++  for(const p of [0,3])for(let i=0;i<1500;i++){
++    const h=i/1000,b=seamHeat(h,p,false)
++    assert.ok(b>=0&&b<=.8)
++    assert.equal(seamHeat(h,p,true),0)
++    assert.ok(Math.abs(b-seamHeat(h+.001,p,false))<.02)
++  }
++  assert.ok(seamHeat(.24,3,false)>seamHeat(.24,0,false))
++  assert.ok(seamHeat(.93,0,false)>0&&seamHeat(.93,3,false)===0)
++  updateSeamGlow(glow,.47,true);assert.ok(glow.mesh.visible)
++  updateSeamGlow(glow,.02,true);assert.ok(!glow.mesh.visible)
++  updateSeamGlow(glow,.47,false);assert.ok(!glow.mesh.visible)
++  const draw=(t,quiet=false,sources=[glow.source,{...glow.source,part:3}])=>{
++    const samples=[]
++    paintSeamSmoke(sources,t,.105,1,quiet,(source,when,p,tangent)=>{
++      p.copy(source.local).addScalar(when);tangent.copy(source.tangent)
++    },(p,d,r,g,b,a,f,theta)=>samples.push([...p.toArray(),d,r,g,b,a,f,theta]),(_p,w,l)=>Math.min(w,l*45),()=>0.4)
++    return samples
++  }
++  assert.equal(draw(.103).length,0)
++  assert.equal(draw(.8,true).length,0)
++  assert.equal(draw(.8,false,[]).length,0)
++  assert.equal(draw(2).length,0)
++  const capture=draw(.62)
++  assert.ok(capture.length>0&&capture.length<=3)
++  draw(.902);assert.deepEqual(draw(.62),capture)
++})
+diff --git a/tests/tornSkin.test.mjs b/tests/tornSkin.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..e2f55072acb6244fe34c4e04913a01bb08df9b1b
+--- /dev/null
++++ b/tests/tornSkin.test.mjs
+@@ -0,0 +1,91 @@
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import {BufferGeometry,Float32BufferAttribute,Vector3 as V} from 'three'
++import {create,orientation,position} from '../src/core.ts'
++import {Jet,haloMap} from '../src/jet.ts'
++import {jetIds} from '../src/fleet.ts'
++import {fragmentPosition,splitAt,Wreckage} from '../src/wreckage.ts'
++import {tornSkin} from '../src/tornSkin.ts'
++
++test('断边只跟随两片共同的实际边，不给本来就敞开的边或只碰顶点的面加碎屑',()=>{
++  function section(part,values){
++    const geometry=new BufferGeometry()
++    geometry.setAttribute('position',new Float32BufferAttribute(values,3))
++    geometry.setIndex([0,1,2])
++    return {part,geometry}
++  }
++  const anchors=[new V(),new V(),new V()]
++  const x=2.34
++  const a=section(0,[x,0,-1, x,0,1, x-1,0,0])
++  const b=section(1,[x,0,1, x,0,-1, x+1,0,0])
++  const c=section(2,[x,0,1, x+1,0,1, x+1,0,2])
++  assert.deepEqual(tornSkin([a,c],anchors,1),[undefined,undefined,undefined])
++  const out=tornSkin([a,b,c],anchors,1)
++  assert.ok(out[0]&&out[1]&&!out[2])
++  for(const mesh of out.slice(0,2)){
++    assert.equal(mesh.visible,false)
++    assert.ok(mesh.geometry.boundingSphere.radius<1.1)
++    const pos=mesh.geometry.attributes.position
++    assert.ok([...pos.array].every(Number.isFinite))
++    assert.ok([...mesh.geometry.attributes.normal.array].every(Number.isFinite))
++    assert.equal(pos.count,mesh.geometry.attributes.color.count)
++    // Every triangle is attached to the known border (x=2.34, y=0).
++    for(let j=0;j<pos.count;j+=3){
++      assert.ok([j,j+1,j+2].some(i=>Math.abs(pos.getX(i)-x)<1e-6&&pos.getY(i)===0))
++    }
++  }
++})
++
++test('五机均为原四片；中心不变、附加翻转可见且回拨、关闭或仅折翼恢复',t=>{
++  const noop=()=>{},gradient=()=>({addColorStop:noop})
++  globalThis.Path2D=class{moveTo(){}lineTo(){}}
++  globalThis.document={createElement(){
++    const canvas={},ctx=new Proxy({canvas,createLinearGradient:gradient,createRadialGradient:gradient},
++      {get:(obj,k)=>obj[k]??noop})
++    canvas.getContext=()=>ctx
++    return canvas
++  }}
++  const glow=haloMap(),at=splitAt+.72
++  for(const id of jetIds){
++    const a=create().p[0],jet=new Jet(0,glow,id)
++    Object.assign(a,{jet:id,bank:.81,pitch:.4,life:0,vz:-170})
++    jet.update(a,1)
++    const w=new Wreckage(jet),base=new Wreckage(jet)
++    const snap=obj=>obj.parts.map(p=>[p.position.toArray(),p.quaternion.toArray()])
++    const original=base.parts.map(p=>p.children.length)
++    const added=obj=>obj.parts.flatMap((p,i)=>p.children.slice(original[i]))
++    const rims=obj=>added(obj).filter(m=>!m.material.transparent)
++    const heat=obj=>added(obj).filter(m=>m.material.transparent)
++    const path={kind:'wing',side:1,origin:a,samples:[{p:position(a),q:orientation(a)}],limit:Infinity}
++    w.pose(a,0,true)
++    assert.equal(w.visible,false)
++    assert.equal(rims(w).length,0)
++    w.pose(a,splitAt,true);base.pose(a,splitAt)
++    assert.deepEqual(snap(w),snap(base))
++    assert.equal(rims(w).length,0)
++    const timer=performance.now()
++    w.pose(a,at,true)
++    t.diagnostic(id+' '+(performance.now()-timer).toFixed(1)+' ms '+rims(w).map(x=>x.geometry.attributes.position.count/3).join('/')+' rim triangles')
++    assert.equal(w.parts.length,4)
++    assert.equal(rims(w).length,4)
++    assert.deepEqual(w.seams.map(s=>s.part),[0,3])
++    assert.equal(heat(w).length,2)
++    assert(heat(w).every(x=>x.visible&&x.geometry.attributes.position.count<=18))
++    assert.ok(rims(w).every(x=>x.visible&&x.geometry.attributes.position.count<7200))
++    base.pose(a,at)
++    for(const [i,p] of w.parts.entries()){
++      assert.deepEqual(p.position.toArray(),fragmentPosition(new V(),a,orientation(a),i,at).toArray())
++      const angle=p.quaternion.angleTo(base.parts[i].quaternion)
++      assert.ok(angle>(i===0?.24:.7)&&angle<1.6,id+' '+i+' '+angle)
++    }
++    const first=snap(w)
++    w.pose(a,1.3,true);w.pose(a,at,true)
++    assert.deepEqual(snap(w),first)
++    w.pose(a,at,false)
++    assert.deepEqual(snap(w),snap(base))
++    assert.ok(added(w).every(x=>!x.visible))
++    w.pose(a,at,true);w.peel(a,path,at);base.peel(a,path,at)
++    assert.deepEqual(snap(w),snap(base))
++    assert.ok(added(w).every(x=>!x.visible))
++  }
++})
+diff --git a/tools/build.mjs b/tools/build.mjs
+index 29f7ae4f0bc934ac7fd8ac088def5eefe4dfd32f..cb07f244127a1f98e7f334e20e4b428801f6bab4 100644
+--- a/tools/build.mjs
++++ b/tools/build.mjs
+@@ -8,6 +8,10 @@ import {hangarGeometry} from './hangar-geometry.mjs'
+ import {overviewPrint} from './airspace.mjs'
+ import {packedCabin} from './cabinBake.mjs'
+ import {soundtrackBlocks} from './soundtrack.mjs'
++// The normal game keeps its voice selection. The opt-in preview is a
++// separate, speech-free artifact, never a replacement for dist/index.html.
++const tonesOnly=process.argv.includes('--tones-only')
++const output=tonesOnly?'dist/tones':'dist'
+ const text=path=>readFile(path,'utf8')
+ const image=async(path,quality)=>'data:image/webp;base64,'+(await sharp(path).webp({quality,effort:5}).toBuffer()).toString('base64')
+ const bundle=async(entry,define={})=>(await build({
+@@ -58,7 +62,7 @@ for(const group of (await dir(realismRoot)).filter(d=>d.isDirectory()).sort((a,b
+ }
+ if(realismBytes>5*1024*1024)throw new Error('Embedded realism texture budget exceeds 5 MiB; resize or prune unused variants')
+ // Keep the spoken warnings local to the same single-file game.
+-const [cockpitVoice,air,music]=await Promise.all([readVoices(),flightAssets(),soundtrackBlocks()])
++const [cockpitVoice,air,music]=await Promise.all([tonesOnly?undefined:readVoices(),flightAssets(),soundtrackBlocks()])
+ const js=await bundle('src/main.ts',{
+   ...await packedCabin(),
+   HANGAR_OUTLINES:JSON.stringify(await hangarGeometry()),
+@@ -66,7 +70,8 @@ const js=await bundle('src/main.ts',{
+   AIRFIELD:JSON.stringify(await image('assets/airfield.png',95)),
+   PARK_PARTS:JSON.stringify((await readFile('assets/dusk-gear.glb')).toString('base64')),
+   JET_BEDS:JSON.stringify(air),EFFECT_WORKER:JSON.stringify(effects),
+-  COCKPIT_VOICE:JSON.stringify(cockpitVoice),REALISM_MAP_TILES:JSON.stringify(realism),TERRAIN_SOURCE:JSON.stringify(terrain),CARD_PHOTOS:JSON.stringify(cards),SKY_SOURCE:JSON.stringify(sky),WORKER_CODE:JSON.stringify(worker),EXAMPLE:JSON.stringify(example),RIVAL:JSON.stringify(rival)})
++  TONES_ONLY:JSON.stringify(tonesOnly),COCKPIT_VOICE:tonesOnly?'undefined':JSON.stringify(cockpitVoice),
++  REALISM_MAP_TILES:JSON.stringify(realism),TERRAIN_SOURCE:JSON.stringify(terrain),CARD_PHOTOS:JSON.stringify(cards),SKY_SOURCE:JSON.stringify(sky),WORKER_CODE:JSON.stringify(worker),EXAMPLE:JSON.stringify(example),RIVAL:JSON.stringify(rival)})
+ // The optional read-only flight recorder ships with the offline page. It
+ // uses saved numeric samples and never needs the external engine or its code.
+ const [records,labStyle]=await Promise.all([text('docs/reports/flight-v18.json'),text('src/flightLab.css')])
+@@ -74,6 +79,7 @@ const lab=await bundle('src/flightLab.ts',{LAB_DATA:records,LAB_CSS:JSON.stringi
+ const launch="if(new URLSearchParams(location.search).get('lab')==='flight'){"+lab+"}else{"+js+"}"
+ const html=shell.replace('/*STYLES*/',()=>css).replace('<!--SOUNDTRACK-->',()=>music)
+   .replace('/*SCRIPT*/',()=>launch.replace(/<\/script/gi,'<\\/script'))+'\n<!--\n'+licenses.join('\n')+'\n-->'
+-await mkdir('dist',{recursive:true})
+-await writeFile('dist/index.html',html)
+-console.log('dist/index.html · '+(Buffer.byteLength(html)/1048576).toFixed(2)+' MiB · standalone')
++await mkdir(output,{recursive:true})
++await writeFile(output+'/index.html',html)
++if(tonesOnly)await writeFile(output+'/先看终局.html',await text('tools/screening-0321.html'))
++console.log(output+'/index.html · '+(Buffer.byteLength(html)/1048576).toFixed(2)+' MiB · standalone')
+diff --git a/tools/screening-0321.html b/tools/screening-0321.html
+new file mode 100644
+index 0000000000000000000000000000000000000000..eb8ef2cad57e0e8c84fbd74cc3d3b0d3f5d104f0
+--- /dev/null
++++ b/tools/screening-0321.html
+@@ -0,0 +1,23 @@
++<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>终局放映室 · 苍穹竞技场</title>
++<style>
++:root{color-scheme:dark;--ink:#f4f1e9;--mute:#bac3cc;--line:#3c4855;--gold:#ffd190}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse 62rem 26rem at 82% 0%,#2b333d,transparent),#101419;color:var(--ink);font:16px/1.55 system-ui,"Microsoft YaHei",sans-serif}a{color:inherit;text-decoration:none}a:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:4px}.shell{max-width:1240px;padding:0 40px;margin:auto}header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:21px 0;border-bottom:1px solid var(--line)}header b{letter-spacing:.08em}header b span{margin-right:8px;color:var(--gold)}header small{color:var(--mute)}.hero{padding:43px 0 32px;overflow:hidden;position:relative}.hero:after{content:"";position:absolute;pointer-events:none;width:33%;height:68%;right:0;top:13%;background:repeating-linear-gradient(-25deg,transparent 0 15px,#688298 16px,transparent 17px 31px);mask-image:radial-gradient(ellipse,#000,transparent 68%);opacity:.4}.kicker,.reel{font:12px/1.5 ui-monospace,monospace;letter-spacing:.15em;color:var(--gold)}h1{font-size:clamp(2.5rem,6vw,5rem);letter-spacing:-.045em;line-height:1.12;margin:.05em 0 .08em;font-weight:850}.hero p,.desc{color:var(--mute);margin:8px 0 0;position:relative;z-index:1}.items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}article{border:1px solid var(--line);border-radius:12px;background:#191f26;min-width:0;overflow:hidden}.art{position:relative;aspect-ratio:1.85;background:#263743}.art svg,.art img{display:block;width:100%;height:100%;object-fit:cover}.reel{position:absolute;top:11px;left:12px;border-radius:3px;background:#101419ee;padding:4px 8px;color:var(--ink)}.body{padding:16px}.desc{font-size:.9rem;margin:5px 0 15px}h2{font-size:1.52rem;line-height:1.2;margin:0}.actions{display:flex;flex-wrap:wrap;gap:8px}.button{display:inline-flex;justify-content:center;align-items:center;gap:8px;padding:7px 11px;border:1px solid #596775;border-radius:6px;min-height:44px;font-size:.9rem;font-weight:650}.button:hover{background:#303b46}.play{background:var(--gold);color:#24190c;border-color:var(--gold)}.play:hover{background:#ffe4b8}nav{margin-top:20px;display:grid;align-items:start;grid-template-columns:1fr auto;gap:10px 16px}summary{padding:9px 0;min-height:44px;cursor:pointer;color:var(--mute);width:max-content;max-width:100%}footer{border-top:1px solid var(--line);margin-top:23px;padding:15px 0 22px;color:var(--mute);font-size:.84rem}footer p{margin:0 0 5px}.defs{position:absolute;width:0;height:0;overflow:hidden}
++@media(max-width:780px){.shell{padding-inline:20px}.hero{padding-block:33px 23px}.items{grid-template-columns:1fr;gap:12px}article{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}.art{min-height:144px;aspect-ratio:auto}.art svg,.art img{position:absolute;inset:0}.body{padding:13px}.desc{margin-bottom:10px}}
++@media(max-width:470px){.shell{padding-inline:14px}header{padding-block:14px}header small{font-size:.72rem}.hero:after{display:none}article{grid-template-columns:1fr}.art{aspect-ratio:2.4;min-height:0}nav{grid-template-columns:1fr}nav>.button{justify-self:start}}
++</style></head><body>
++<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
++<linearGradient id="sea" x2="0" y2="1"><stop stop-color="#26445e"/><stop offset=".63" stop-color="#a5b4b0"/><stop offset="1" stop-color="#25404a"/></linearGradient>
++<linearGradient id="night" x2="0" y2="1"><stop stop-color="#202741"/><stop offset=".66" stop-color="#6e728c"/><stop offset="1" stop-color="#202535"/></linearGradient>
++<linearGradient id="dusk" x2="0" y2="1"><stop stop-color="#49354e"/><stop offset=".57" stop-color="#d69a71"/><stop offset="1" stop-color="#54352d"/></linearGradient>
++<pattern id="windows" width="10" height="9" patternUnits="userSpaceOnUse"><path d="M2 2h2v1H2zm4 0h2v1H6z" fill="#f9bc80" opacity=".73"/></pattern>
++<path id="skyline" d="M95 137h10v-27h9v-6h9v32h9v-16h15V96h18V77h9v-8h3v8h9v58h12v-23h14v19h13V94h12V65h5V49h6v16h5v19h8v48h12v-17h9v-9h12v27h8V90l18-10v54h9v-16h16v16h8v-30h13v34z"/>
++<g id="plane"><path d="M-61 1-38-4-27-27l9-4 2 25 24-3 23-8 13 2L57-9l13 5 2 4-12 4-29 2-22 1-32 9-17 19-15 3 8-23-13-8z" fill="#141f29" stroke="#d1ddd9" stroke-width="1.2"/><path d="M-56 3-19-1l34-6 14-5 17 0 9 5-27 3L5 0l-27 7-29 0z" fill="#657889"/><path d="m36-11 11 2 8 4-17 1-7-2z" fill="#172a39"/><path d="M-57 7-38 8m15 3 23-6m-43 26 19-22" stroke="#9daeb4" opacity=".8"/></g>
++</defs></svg>
++<div class="shell"><header><b><span aria-hidden="true">△</span>苍穹竞技场</b><small>G7 · v0.32.1 · b694f80</small></header><main>
++<section class="hero" aria-labelledby="title"><div class="kicker">FLIGHT REELS / 01—03</div><h1 id="title">终局放映室</h1><p>每场在新标签页播放。切回本页，就能换场。</p></section>
++<section class="items" aria-label="三场终局">
++<article aria-labelledby="coast"><div class="art" data-card-art="coast"><svg viewBox="0 0 400 216" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="216" fill="url(#sea)"/><path d="M0 84h157l38 4h-37l-31 5H0zm273-38h59l42 5h26v6h-66l-31-5h-30zM50 59l29-8h46l24 6h-32l-12 5H50z" fill="#cad2cb" opacity=".6"/><path d="M0 134l37-12 37-16 17 8 16-13 38 9 29 25 20 15H0zm246 12 35-28 40-6 22 8 25-13 32 10v42z" fill="#4c6666"/><path d="M0 162l61-11 39-15 57 11 37 28-55 4-33 12L0 204zm252-9 52-10 18-13 46-7 32 13v49l-62-9-48-1z" fill="#253b42"/><path d="M5 211c98-6 171-34 238-40 54-5 105 4 155 19m-285 15 151-18 110 7" stroke="#a5bdba" stroke-opacity=".4" fill="none"/><path d="M290 158h64m-58 3v-22m50 22v-22m-50 1q24 26 50 0" fill="none" stroke="#c1b9a6"/><use href="#plane" transform="translate(222 107) rotate(-12) scale(.92)"/></svg><span class="reel">01 / 海峡</span></div><div class="body"><h2 id="coast">云岬群岛</h2><p class="desc">层云之下，是海峡与群岛。</p><div class="actions"><a class="button play" aria-label="播放云岬群岛终局" target="_blank" rel="noopener noreferrer" href="index.html?watch=duel&amp;ending=1&amp;physics=realistic&amp;map=coast&amp;seed=18"><span aria-hidden="true">▶</span> 播放终局</a><a class="button" aria-label="云岬群岛直达定格" target="_blank" rel="noopener noreferrer" href="index.html?watch=duel&amp;ending=1&amp;physics=realistic&amp;map=coast&amp;seed=18&amp;shot=contact">直达定格</a></div></div></article>
++<article aria-labelledby="city"><div class="art" data-card-art="city"><svg viewBox="0 0 400 216" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="216" fill="url(#night)"/><path d="M0 125 65 105l38 13 45-15 43 6 62-28 48 5 32 18 67-9v50H0z" fill="#3a465a"/><path d="m0 149 41-17 115-5 156 2 88 11v12H0z" fill="#182534"/><use href="#skyline" fill="#273445"/><use href="#skyline" fill="url(#windows)"/><path d="M0 157h400m-385 33 81-4m10-13 50-4m18 16 33-1m50-16 67 2m-18 24 66 1m-191 9 92-5" stroke="#c6a697" stroke-opacity=".55"/><path d="M0 195 76 154l38 5-63 54L0 216zm400 21-56-62 25-3 31 18z" fill="#172430"/><use href="#plane" transform="translate(149 96) rotate(12) scale(.8)"/></svg><span class="reel">02 / 港湾</span></div><div class="body"><h2 id="city">暮湾新城</h2><p class="desc">蓝调天光里，天际线沿港湾展开。</p><div class="actions"><a class="button play" aria-label="播放暮湾新城终局" target="_blank" rel="noopener noreferrer" href="index.html?watch=duel&amp;ending=1&amp;physics=realistic&amp;map=city&amp;seed=40"><span aria-hidden="true">▶</span> 播放终局</a><a class="button" aria-label="暮湾新城直达定格" target="_blank" rel="noopener noreferrer" href="index.html?watch=duel&amp;ending=1&amp;physics=realistic&amp;map=city&amp;seed=40&amp;shot=contact">直达定格</a></div></div></article>
++<article aria-labelledby="canyon"><div class="art" data-card-art="canyon"><svg viewBox="0 0 400 216" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="216" fill="url(#dusk)"/><circle cx="301" cy="85" r="29" fill="#ffc28c" opacity=".86"/><path d="M0 130 49 108l47 9 38-23 52 25 39-7 34 14 33-8 50-20 58 17v45H0z" fill="#885c51"/><path d="M0 97l48 4 19 15 29 9 14 27 42 6 28 16 18 42H0zM400 88l-49 15-21 24-37 5-13 18-44 17-10 49h174z" fill="#704334"/><path d="m0 137 54-6 32 19 29 14 39 6 29 17 12 29H0zM400 118l-46 11-30 24-43 9-45 15-28 39h192z" fill="#4f352e"/><path d="m0 149 59-6 32 17 56 18m253-48-40 13-31 23-72 13m-14 16 73-17 18-10 66-11" fill="none" stroke="#c57f5f" stroke-opacity=".7"/><path d="m219 166-19 14 13 13-20 23h12l22-20-14-17 10-11z" fill="#b9a18c" opacity=".55"/><use href="#plane" transform="translate(200 117) rotate(-7) scale(.84)"/></svg><span class="reel">03 / 河谷</span></div><div class="body"><h2 id="canyon">赤砂峡谷</h2><p class="desc">斜阳落在层叠的岩壁上。</p><div class="actions"><a class="button play" aria-label="播放赤砂峡谷终局" target="_blank" rel="noopener noreferrer" href="index.html?watch=duel&amp;ending=1&amp;physics=realistic&amp;map=canyon&amp;seed=4"><span aria-hidden="true">▶</span> 播放终局</a><a class="button" aria-label="赤砂峡谷直达定格" target="_blank" rel="noopener noreferrer" href="index.html?watch=duel&amp;ending=1&amp;physics=realistic&amp;map=canyon&amp;seed=4&amp;shot=contact">直达定格</a></div></div></article>
++</section>
++<nav aria-label="其他入口"><details><summary>更多终场片段</summary><div class="actions"><a class="button" target="_blank" rel="noopener noreferrer" href="index.html?watch=duel&amp;ending=1&amp;physics=classic&amp;map=coast&amp;seed=3">超时结算</a><a class="button" target="_blank" rel="noopener noreferrer" href="index.html?watch=duel&amp;ending=1&amp;physics=realistic&amp;map=coast&amp;seed=0&amp;bump=head&amp;shot=contact">碰撞定格</a></div></details><a class="button" target="_blank" rel="noopener noreferrer" href="index.html">进入正常游戏 <span aria-hidden="true">↗</span></a></nav>
++</main><footer><p>「直达定格」停在关键一刻。回看时，空格继续或暂停，H 隐藏界面，Esc 返回结算。看完可关闭游戏标签页。</p><p>离线播放 · 座舱语音改为提示音 · 卡图为场景插画</p></footer></div></body></html>

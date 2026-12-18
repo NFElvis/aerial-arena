@@ -1,0 +1,4 @@
+edition	base_commit	target_tree	verification
+G4	083724321f86175f8bad764c4a787ac975e5274f	79c29e2e368e97ece149887bb06ec84b25e03188	matches original release manifest
+G5	083724321f86175f8bad764c4a787ac975e5274f	80255fb68ca8b9af679e6ca21af71b49528da760	matches original release manifest
+G7	b694f80759966e766b6d8f5aa609600f6ce0b26d	0b1f7751174cbffc34f111d82ac6d932d3d089e7	independently reconstructed; original README does not declare a tree
