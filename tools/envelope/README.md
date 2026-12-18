@@ -1,6 +1,6 @@
 # 五机飞行包线
 
-在仓库根目录使用 Node 24 和已安装的项目依赖。工具只在进程内选择机体表，不改游戏存档。省略 `--fleet` 与当前游戏一致，使用 B1。
+在仓库根目录使用 Node 24 和已安装的项目依赖。工具只在进程内选择机体表，不改游戏存档。省略 `--fleet` 与当前游戏一致，使用 C1。
 
 ```sh
 node --test tests/envelope.test.mjs
@@ -13,17 +13,18 @@ node tools/envelope/run.mjs --out .cache/after
 
 ## 五机试案
 
-生成四套离线图表和入口页。游戏另用 `npm run build` 生成，双击 `.cache/fleet/index.html` 可进入盲飞，或在同一页展开六张指标对照图。
+生成五套离线图表和入口页。游戏另用 `npm run build` 生成，双击 `.cache/fleet/index.html` 可进入盲飞，或在同一页展开六张指标对照图。
 
 ```sh
 node tools/envelope/run.mjs --fleet original --out .cache/fleet/original
 node tools/envelope/run.mjs --fleet A --out .cache/fleet/A
 node tools/envelope/run.mjs --fleet B --out .cache/fleet/B
 node tools/envelope/run.mjs --fleet B1 --out .cache/fleet/B1
+node tools/envelope/run.mjs --fleet C1 --out .cache/fleet/C1
 node tools/envelope/compare.mjs
 ```
 
-`original` 是 0.29 机体参数，`A` 和 `B` 来自第 6 号提案，`B1` 是修订后采用的参数。各组都在当前引擎下运行。网页固定使用 B1，`?silent=1&blind=1` 进入盲飞。变更和对照结果见[五机试飞报告](../../docs/reports/flight-v30.md)。
+`original` 是 0.29 机体参数，`A` 和 `B` 来自第 6 号提案，`B1` 是 0.30 至 0.34 的参数，`C1` 是 0.35 的五机参数。各组都在当前引擎下运行。网页固定使用 C1，`?silent=1&blind=1` 进入盲飞。变更和对照结果见[本轮实测](../../docs/reports/terrain-v350.md)，[0.30 初次试飞报告](../../docs/reports/flight-v30.md)保留作历史记录。修改气动参数后，把 C1 输出目录里的 `profile.json` 更新到 `docs/reports/flight-v350.json`，再运行 `node --test tests/approaches.test.mjs`。机库对比和导出卡片使用其中的千米实测数据。
 
 ```sh
 node tools/envelope/duels.mjs --fleet original

@@ -1,0 +1,172 @@
+/* One airspace, one roster. Keep clear sky between the map and the two seats. */
+#overlay[data-screen=match] #sortieArt:after{background:
+  linear-gradient(90deg,#040e1da8,transparent 68%),linear-gradient(0deg,#050f1b 1%,#091727dd 21%,#13263a36 66%,#091623cc)}
+#overlay[data-screen=match]:has(#watchRoster:not([hidden])) #sortieArt:after{
+  background:linear-gradient(100deg,#06111dea,#0a1929cf 55%,#06111ded)}
+#panel #match,#panel #referee{grid-template-columns:minmax(0,1fr);grid-template-rows:var(--mast) 1fr minmax(var(--foot),auto)}
+#watchModes{display:flex;align-items:stretch;border:var(--hair);background:#07182791}
+#panel #watchModes button{font-weight:550;letter-spacing:.05em;padding:.72em 1.64em;color:#d5dee6;border-radius:0}
+#watchModes button:hover,#panel #match button:not(:disabled):is(.watchKit,.watchPilot):hover{background:#cee8ff12}
+#panel #watchModes [aria-pressed=true]{box-shadow:inset 0 -3px var(--hot);color:#fff;background:#ddeeff20}
+#watchSetup{display:grid;grid-template-rows:minmax(7.3em,1fr) auto auto;min-width:0}
+.watchLocation{display:flex;align-items:end;justify-content:space-between;gap:1em;padding:1em 0 clamp(1.3em,4.4vh,4em)}
+.watchGuide{align-self:end;font-size:1em;letter-spacing:.027em;text-shadow:0 2px 5px #021123,0 0 10px #041222;padding:.45em 0}
+.watchGuide kbd{background:#0f233d91;color:white;border:1px solid #dceaf999;display:inline-block}
+.watchPair{display:grid;grid-template-columns:minmax(0,1fr) clamp(5em,8vw,10em) minmax(0,1fr);align-items:stretch;min-width:0}
+.watchSeat{--accent:#93d9ff;--wash:#226da246;--pad:clamp(.9em,1.66vw,2em);display:flex;flex-direction:column;
+  border-top:2px solid var(--accent);background:linear-gradient(120deg,var(--wash),transparent 79%),#071727ec;
+  position:relative;box-shadow:0 1.2em 3em #0002;min-width:0}
+.watchSeat:before{content:'';position:absolute;top:-2px;left:0;background:var(--accent);width:13%;height:5px;transform:skew(-28deg);transform-origin:0 0}
+#seatRed{--accent:#ff9f83;--wash:#ad423c40}
+.watchSeat.dragging{outline:3px dashed #fff2ce;outline-offset:3px}
+.watchSeat header{display:flex;align-items:center;padding:.78em var(--pad) 0;gap:.83em;color:#cedae8}
+.watchSeat header strong{font-size:1.07em;letter-spacing:.12em;color:var(--accent)}
+.watchSeat header span{margin-right:auto;font-size:.88em}
+.watchSeat header button{color:#f1f6fa;gap:.5em;font-size:.93em;min-height:2.5em;min-width:2.2em}
+.watchSeat header button:last-of-type,#panel #rosterImport{border:1px solid #d4e9f851;padding:.43em .82em;background:#c0dff10c}
+#panel #match header button:hover,#panel #rosterImport:hover{background:#bfdffa27;color:#fff}
+#panel #match :is(.watchPilot,.watchKit){padding:0 var(--pad);display:grid;grid-template-columns:4.8em minmax(0,1fr) auto;
+  justify-items:start;align-items:center;gap:1.24em;border-radius:0;text-align:left;white-space:normal}
+#panel #match .watchPilot{min-height:clamp(7em,15.3vh,10.6em);padding-block:.65em;flex:1}
+.watchBadge{width:100%;aspect-ratio:1;display:grid;place-items:center;filter:drop-shadow(0 .4em 1.1em #0005)}
+.watchBadge svg,#watchRoster [data-pilot] svg{width:100%;height:100%;color:#dcebf6;stroke:none}
+.watchBadge svg:has(use),#watchRoster [data-pilot] svg:has(use){width:75%;stroke:var(--accent,#bedaf3);stroke-width:1.45}
+.watchBio,.watchGear,#watchRoster [data-pilot] span{min-width:0;max-width:100%;display:grid;gap:.32em}
+.watchBio b{font:700 clamp(24px,min(3.05vw,5.4vh),64px)/1.22 var(--sans);letter-spacing:.035em}
+.watchBio b,.watchBio small,.watchGear b,#watchRoster [data-pilot] :is(b,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.watchBio small,.watchGear small{color:#cedde9;font-size:.94em;line-height:1.5}
+.pickLink,.gearLink{color:var(--accent);font-size:.95em;display:flex;align-items:center;white-space:nowrap}
+.pickLink svg{width:1.1em;height:1.1em}
+.watchSeat.blocked .pickLink{color:#161c24;background:#ffc291;padding:.36em .58em}
+#panel #match .watchKit{min-height:clamp(5.5em,11.6vh,8em);padding-block:.65em;background:#020f1b43;border-top:var(--hair)}
+#panel #match .watchKit:disabled{opacity:1}
+.watchKit:disabled .gearLink{color:#a8baca;font-size:.87em}
+.watchKit .miniJet{width:100%;height:4em;color:var(--accent)}
+.watchGear b{font:600 1.24em/1.28 var(--digits);letter-spacing:.06em}
+.watchGear small{font-size:.87em;overflow-wrap:anywhere}
+.watchVersus{display:grid;align-content:center;justify-items:center;gap:.8em}
+.watchVersus b{font:italic 750 2.05em/1.1 var(--digits);letter-spacing:.02em;color:#f1f6fd}
+#panel #swapSeats{border-radius:50%;width:2.85em;aspect-ratio:1;border:1px solid #dfefff55;background:#091a2f8a}
+#panel #swapSeats:hover{background:#335578;color:#fff}
+#watchNotice{display:grid;place-items:center;min-height:clamp(3.7em,8.8vh,6.4em);padding-block:.75em;
+  text-wrap:pretty;text-align:center;color:#c1d1de;font-size:.9em;overflow-wrap:anywhere;letter-spacing:.03em}
+#watchNotice.invalid,#panel #rosterHelp.invalid{color:#ffbc88}
+#panel #watchActions{justify-content:start;gap:2.44em}
+#watchActions :is(#editorBtn,#courtEntry){color:#e2edf6}
+#watchActions :is(#editorBtn,#courtEntry):hover,#rosterBack:hover{color:#ffbf91}
+#panel #watchStart{margin-left:auto}
+#panel #watchStart:disabled{opacity:.6;background:#b3b8b9}
+#watchRoster{display:grid;grid-template-columns:minmax(0,2.54fr) minmax(16em,1fr);align-content:center;gap:4vw;padding-block:2vh}
+#panel #watchRoster h3{display:flex;align-items:baseline;gap:.9em;font:600 1.22em var(--sans);letter-spacing:.06em;color:#fff;margin:0 0 1.8vh}
+#panel #watchRoster h3 small{font-size:.69em;color:#c4d1dc;letter-spacing:.01em;font-weight:400}
+#aceRoster,#nativeRoster,#localRoster{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55em}
+#aceRoster{margin-bottom:3.2vh}
+#watchRoster [data-pilot]{display:grid;grid-template-columns:2.82em minmax(0,1fr);gap:1em;position:relative;
+  text-align:left;min-width:0;background:#b2d6ff0e;border:1px solid #c9dffa20;border-radius:1px;min-height:clamp(5.4em,11.8vh,8em);padding:.73em 1em}
+#watchRoster [data-pilot] b{font-size:1.28em;letter-spacing:.05em}
+#watchRoster [data-pilot] span:first-child{aspect-ratio:1;width:100%;place-items:center}
+#watchRoster [data-pilot] small{font-size:.83em;color:#c4d4e3}
+#watchRoster [data-pilot]:enabled:hover{background:#deeaff21;border-color:#c3d7ed6b}
+#watchRoster [data-pilot][aria-pressed=true]{background:linear-gradient(105deg,#ff863b43,#de895616);border-color:#ffa269c9;box-shadow:inset 3px 0 var(--hot)}
+#watchRoster [data-pilot][aria-pressed=true]:after{content:'';position:absolute;top:0;right:0;border:6px solid transparent;border-top-color:var(--hot);border-right-color:var(--hot)}
+#localRoster{grid-template-columns:minmax(0,1fr) auto;gap:.55em 0;max-height:43vh;overflow:auto;padding:3px;margin:-3px}
+#localRoster [data-pilot]{min-height:4.5em;grid-column:1/-1}
+#localRoster [data-pilot]:has(+.discardBot){grid-column:1}
+#localRoster .discardBot{font-size:1.5em;background:#b2d6ff0e;width:1.64em;color:#cfdee9}
+#rosterImport{width:100%;min-height:3em;margin-top:1em;color:#ffbf90}
+#panel #rosterHelp{color:#c1d3df;font-size:.92em;line-height:1.74;margin-top:1.28em;overflow-wrap:anywhere}
+#rosterActions span{color:#c1d3df;font-size:.94em;overflow-wrap:anywhere;text-align:right;padding:.65em 0}
+#rosterBack{flex-shrink:0}
+@media(max-width:1090px){
+  #watchRoster{gap:2vw}
+  #watchRoster [data-pilot]{grid-template-columns:2.15em minmax(0,1fr);gap:.55em;padding:.55em}
+  #watchRoster [data-pilot] small{font-size:.81em}
+  #panel #match :is(.watchPilot,.watchKit){grid-template-columns:3.85em minmax(0,1fr) auto;gap:.92em}
+}
+@media(max-height:620px) and (min-width:701px){
+  #watchSetup{grid-template-rows:minmax(4.8em,1fr) auto auto}
+  .watchLocation{padding:.5em 0 .8em}
+  #watchMap b{font-size:2em}
+  .watchSeat header{padding-top:.24em}
+  .watchSeat header button{min-height:2.1em}
+  #panel #match .watchPilot{min-height:5.3em;padding-block:.31em}
+  #panel #match .watchKit{min-height:4.55em;padding-block:.35em}
+  .watchKit .miniJet{height:3.05em}
+  #watchNotice{min-height:2.63em;padding:.4em 0}
+  #watchRoster [data-pilot]{min-height:4.1em;padding-block:.37em}
+  #watchRoster [data-pilot] b{font-size:1.12em}
+  #aceRoster{margin-bottom:1.6vh}
+}
+@media(max-width:895px){
+  #watchRoster{grid-template-columns:1fr;align-content:start;gap:1.56em}
+  #localRoster{grid-template-columns:1fr auto;max-height:none}
+  .watchPair{grid-template-columns:minmax(0,1fr) 4.3em minmax(0,1fr)}
+  .watchSeat{--pad:.75em}
+  .watchSeat header{gap:.55em}
+  .watchSeat header button:last-of-type{padding:.34em .48em}
+  #panel #match :is(.watchPilot,.watchKit){grid-template-columns:3.14em minmax(0,1fr) auto;gap:.63em}
+  .watchBio small,.watchGear small{font-size:.85em}
+  .watchGuide{font-size:.9em}
+  .watchGear b{font-size:1.07em}
+}
+@media(max-width:700px){
+  #panel #match .screenHead{gap:.36em}
+  #panel #watchModes button{padding:.67em .73em;font-size:.92em;letter-spacing:0}
+  #watchSetup{grid-template-rows:1fr auto auto}
+  .watchLocation{display:grid;align-content:center;gap:.42em;padding:1.25em 0}
+  .watchGuide{font-size:.89em;padding:0}
+  .watchPair{grid-template-columns:1fr;gap:.29em}
+  .watchVersus{display:flex;align-items:center;justify-content:center;gap:.85em}
+  .watchVersus b{font-size:1.26em}
+  #panel #swapSeats{width:2.48em}
+  #swapSeats svg{transform:rotate(90deg)}
+  .watchSeat header{padding-top:.29em}
+  .watchSeat header button{min-height:2.28em}
+  #panel #match .watchPilot,#panel #match .watchKit{min-height:4.45em;padding-block:.43em}
+  .watchKit .miniJet{height:2.85em}
+  .watchBio{gap:.17em}
+  .watchBio b{font-size:1.58em}
+  .watchGear{gap:.16em}
+  #watchNotice{min-height:3.2em;font-size:.83em}
+  #watchRoster [data-pilot]{min-height:4.67em}
+  #aceRoster,#nativeRoster{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #panel #watchActions{gap:1em}
+  #panel #watchActions button{padding:.4em 0;font-size:.97em;letter-spacing:0}
+  #panel #match .missionFoot svg,#panel #watchStart kbd{display:none}
+  #panel #watchActions #watchStart{padding-inline:1em}
+}
+@media(max-width:410px){
+  #panel #match .screenHead h2{margin-left:4em;font-size:1.06em}
+  #panel #watchModes button{padding:.72em .48em;font-size:.84em}
+  #panel #watchRoster h3 small{font-size:.75em}
+  #aceRoster,#nativeRoster{gap:.48em}
+  #watchRoster [data-pilot]{font-size:.9em;padding:.48em .38em}
+}
+@media(max-height:440px) and (min-width:650px){
+  #panel #match{grid-template-rows:var(--mast) 1fr auto}
+  #panel #watchModes button{padding:.47em 1.3em}
+  #watchSetup{grid-template-rows:minmax(3.4em,1fr) auto auto}
+  .watchLocation{padding:.3em 0 .65em;display:flex;align-items:center}
+  .watchLocation .sceneName{display:flex;align-items:center;gap:.92em}
+  .watchLocation .sceneTag small,.watchLocation .sceneTag:before{display:none}
+  .watchGuide{padding:0;align-self:center}
+  #watchMap b{font-size:1.6em}
+  #watchNotice{min-height:2.23em}
+  .watchPair{grid-template-columns:minmax(0,1fr) 4.3em minmax(0,1fr)}
+  .watchVersus{display:grid}
+  #panel #swapSeats{width:2.55em}
+  #swapSeats svg{transform:none}
+  .watchSeat header button:last-of-type{padding:.28em .48em}
+  #panel #match .watchPilot{min-height:4.2em;padding-block:.22em}
+  #panel #match .watchKit{min-height:4.25em;padding-block:.22em}
+  #panel #watchActions{padding:.36em 0}
+  #panel #watchActions button{min-height:36px}
+}
+@media(max-height:440px) and (min-width:800px){
+  #watchRoster{grid-template-columns:minmax(0,2.5fr) minmax(15.3em,1fr);align-content:center}
+  #watchRoster [data-pilot]{font-size:.87em;gap:.34em}
+  #watchRoster{padding-block:1vh}
+  #panel #watchRoster h3{font-size:1.05em}
+  #localRoster{max-height:39vh}
+  #panel #rosterHelp{font-size:.82em;line-height:1.43}
+}

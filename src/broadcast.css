@@ -1,0 +1,268 @@
+/* Flight information belongs to the jet. Programme graphics occupy the
+   perimeter instead, leaving the line of flight clear. */
+#cup #cupBroadcast{color:#ffc083;gap:.54em}
+#cup #cupBroadcast:hover{color:white}
+#panel #cupDetail .cupRow button{color:#ffca93;font-size:.88em;padding:.32em .63em;min-height:2em}
+#bar #airToggle[aria-pressed=true]{background:#ff954524;color:#ffbf87;box-shadow:inset 0 -2px var(--hot)}
+#bar #airFormat,#bar #airNext,#bar #airSkip{color:#ffc18e}
+#bar #airFormat:after{content:'⇄';font:500 .95em var(--digits);margin-left:.12em}
+#play.onAir #bar{max-width:min(96vw,75em);min-width:min(76vw,56em);border-top-color:#fcad71ab}
+#play.onAir .tools{transition:opacity .2s}
+#play.onAir:has(#bar.idle:not(:hover)):not(:has(#bar :focus-visible)) .tools{opacity:0;pointer-events:none}
+#broadcast{position:absolute;inset:0;overflow:hidden;pointer-events:none;--ink:#051324ef;--gold:#ffb371;--trim:#ffe2bc;
+  color:#f7fbff;font:550 clamp(13px,min(1.12vw,1.86vh),27px)/1.36 var(--sans);text-shadow:0 1px 5px #0311247d;
+  background:linear-gradient(180deg,#03122473,transparent 19%,transparent 70%,#0313245e)}
+.airBlue{--team:#83d9ff;--wash:#135883}
+.airRed{--team:#ffa38b;--wash:#9a402d}
+#airStamp{position:absolute;left:2.7vw;top:3.5vh;max-width:24vw;display:flex;gap:.84em;align-items:center;
+  filter:drop-shadow(0 1px 5px #01112199)}
+#airStamp>svg{width:2.73em;height:2.03em;color:var(--gold)}
+#airStamp>div{display:grid;gap:.18em;border-left:1px solid #fff7;padding-left:.87em}
+#airStamp b{font-size:1.08em;letter-spacing:.12em}
+#airStage{color:#e5edf6;font-size:.83em;font-weight:500;letter-spacing:.04em}
+#airScore{position:absolute;top:2.65vh;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:minmax(0,1fr) 6.2em minmax(0,1fr);
+  width:min(47.5vw,44em);filter:drop-shadow(0 .28em .55em #08132455);align-items:start;font-variant-numeric:tabular-nums}
+#airScore>div:not(#airClock){position:relative;display:flex;min-width:0;align-items:center;gap:.82em;padding:.51em 1.3em;
+  background:linear-gradient(108deg,var(--wash),var(--ink) 82%);border-top:1px solid #fff2}
+#airScore>div.airBlue{clip-path:polygon(.7em 0,100% 0,100% 100%,0 100%)}
+#airScore>div.airRed{flex-direction:row-reverse;clip-path:polygon(0 0,calc(100% - .7em) 0,100% 100%,0 100%);background:linear-gradient(252deg,var(--wash),var(--ink) 82%)}
+#airScore>div:not(#airClock) b{font-size:1.19em;min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:.07em}
+#airScore .airRed b{text-align:right}
+#airScore .airFollow:before{content:'';position:absolute;top:.65em;left:.68em;height:1.42em;width:.19em;background:white;transform:skew(-13deg)}
+#airScore .airRed.airFollow:before{left:auto;right:.68em;transform:skew(13deg)}
+#airScore span{width:1.85em;height:1.85em;display:grid;place-items:center;font:italic 650 1em var(--digits);color:#dcecfb}
+#airScore span svg{width:100%;height:100%;stroke:none}
+#airScore strong{color:var(--team);font:650 1.05em var(--digits)}
+#airScore i{position:absolute;background:var(--team);height:3px;left:0;right:0;bottom:0;transform-origin:left center}
+#airScore .airRed i{transform-origin:right center}
+#airClock{display:grid;place-items:center;background:#040f1ff7;padding:.32em 0 .38em;gap:.11em;
+  clip-path:polygon(0 0,100% 0,100% 83%,88% 100%,12% 100%,0 83%)}
+#airClock b{font:650 1.35em var(--digits);letter-spacing:.06em}
+#airClock small{font:550 .82em/1.44 var(--digits);color:var(--gold);white-space:nowrap}
+#airTempo{position:absolute;left:50%;transform:translateX(-50%);top:calc(2.65vh + 4.25em);font:600 .9em var(--digits);
+  letter-spacing:.08em;background:#06162acf;padding:.3em .9em;color:var(--trim);white-space:nowrap}
+#airTarget{position:absolute;transform:translate(-50%,1.52em);color:var(--team);font-weight:600;letter-spacing:.06em;
+  padding:.22em .65em;background:#041324b8;border-radius:2px;font-size:.91em;white-space:nowrap;max-width:16em;overflow-wrap:anywhere}
+#airTarget:before{content:'';position:absolute;bottom:calc(100% + .51em);left:50%;transform:translateX(-50%) rotate(45deg);
+  width:.64em;height:.64em;border:2px solid;box-shadow:1px 1px 3px #04132499}
+#airIntro{position:absolute;left:50%;bottom:17.4%;width:min(87vw,74em);transform:translateX(-50%);
+  display:grid;grid-template-columns:minmax(0,1fr) 5.1em minmax(0,1fr);filter:drop-shadow(0 .5em .92em #0113228c)}
+#airIntro>div{position:relative;display:grid;grid-template-columns:5.6em minmax(0,1fr);padding:1em 1.68em;align-items:center;gap:1.4em;
+  background:linear-gradient(117deg,var(--wash) -3%,#091b2fee 49%,#061529ef);border-top:2px solid var(--team);border-bottom:1px solid #deebf436}
+#airIntro>div:after{content:'';position:absolute;inset:-2px auto auto 0;width:17%;height:.31em;background:var(--team);transform:skew(-26deg)}
+#airIntro>div.airRed{grid-template-columns:minmax(0,1fr) 5.6em;background:linear-gradient(243deg,var(--wash) -3%,#091b2fee 49%,#061529ef);text-align:right}
+#airIntro .airRed>div:first-child{order:1}
+#airIntro>div.airRed:after{left:auto;right:0;transform:skew(26deg)}
+#airIntro .planView{width:100%;height:5.35em;display:block;color:var(--team)}
+#airIntro>strong{display:grid;place-items:center;font:italic 700 1.82em var(--digits);background:#020e1edb;color:var(--trim)}
+#airIntro em{font:550 .92em/1.25 var(--digits);color:var(--team);letter-spacing:.08em;display:block}
+#airIntro b{display:block;font-size:1.7em;letter-spacing:.07em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-block:.08em}
+#airIntro small{display:block;color:#d9eaf6;font-size:.88em;font-weight:450;overflow-wrap:anywhere}
+#airIntro>div:last-child,#airIntro>div:first-child{animation:airPlate .42s ease-out both}
+@keyframes airPlate{from{opacity:0;translate:0 .8em}}
+#airTicker,#airReplay{position:absolute;left:3.15vw;bottom:17.3%;display:grid;gap:.37em;border-left:.27em solid var(--team);
+  padding:.72em 2.42em .82em 1.14em;background:linear-gradient(107deg,#051323ee 0%,#041225b8 78%,transparent);
+  max-width:72vw;transition:bottom .19s}
+#play:has(#bar.idle:not(:hover)):not(:has(#bar :focus-visible)) :is(#airTicker,#airReplay){bottom:6.4%}
+#airLens{color:var(--team);font-size:.94em;letter-spacing:.07em}
+#airAction{font:600 1.18em/1.38 var(--sans);letter-spacing:.045em}
+#airTicker:has(#airAction.airRed){border-left-color:#ffa38b}
+#airTicker:has(#airAction.airBlue){border-left-color:#83d9ff}
+#airChart{position:absolute;inset:0;width:100%;height:100%}
+#airReplay{border-color:var(--gold);background:linear-gradient(110deg,#061325ef,#091b2fe6);min-width:19em;padding:1em 1.37em}
+#airReplay div{display:flex;align-items:center;justify-content:space-between;gap:.7em;color:var(--gold);letter-spacing:.1em}
+#airReplay b:before{content:'◀◀';font:600 .72em var(--sans);padding-right:.8em}
+#airReplay strong{font-size:1.48em}
+#airReplay small{color:#dce9f7;font-size:.94em}
+#airReplay i{position:absolute;bottom:0;left:0;width:100%;height:3px;transform-origin:left;background:var(--gold);transform:scaleX(var(--progress))}
+#broadcast.reprise:after{position:absolute;content:'';inset:0;border-block:.62vh solid #101928;box-shadow:inset 0 0 4vw #02132859;animation:airReveal .3s ease-out}
+#airReport{display:flex;position:absolute;inset:0;align-items:center;padding:4vh 0 8vh 5vw;
+  background:linear-gradient(90deg,#021024fa 0%,#08182deb 37%,#07152893 51%,#06182a12 72%),linear-gradient(0deg,#04112499,transparent 40%);animation:airReveal .42s ease-out}
+#airReport.solo{justify-content:center;background:#031429dc;padding-left:0}
+#airPanel{width:min(42vw,46em);display:grid;align-content:center;max-height:100%;animation:airPlate .38s ease-out}
+#airResult{font:500 .95em/1.62 var(--sans);letter-spacing:.12em;color:#d5e3ef}
+#airWinner{color:var(--end,white);font:700 clamp(27px,min(3.15vw,5.58vh),94px)/1.28 var(--sans);letter-spacing:.075em;margin:.24em 0 .12em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#airReport[data-winner=blue]{--end:#94deff}
+#airReport[data-winner=red]{--end:#ffac96}
+#airReport.crowned{--end:#ffcd86}
+#airRecap{color:#ffbf89;font-size:1.02em;letter-spacing:.045em;overflow-wrap:anywhere}
+#airComparison{display:grid;grid-template-columns:minmax(0,1fr) 8.9em minmax(0,1fr);width:100%;text-align:center;margin:2.2vh 0 1.1vh}
+#airComparison>*{padding:.45em .33em;border-bottom:1px solid #e6f1ff30}
+#airComparison b{font:600 1.1em/1.2 var(--digits);text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+#airComparison b:nth-child(3n+1){background:linear-gradient(90deg,#287bc307,#287bc338)}
+#airComparison b:nth-child(3n){background:linear-gradient(270deg,#cc4a3107,#cc4a313a)}
+#airComparison b:first-child{border-top:3px solid #86d9ff;color:#a2e4ff}
+#airComparison b:nth-child(3){border-top:3px solid #ff9f86;color:#ffae97}
+#airComparison span{color:#ceddea;letter-spacing:.1em}
+#airGraph{padding:.9vh 0 1.25vh}
+#airGraph div{display:flex;align-items:center;justify-content:space-between;font-size:.87em;color:#ccdeec}
+#airGraphNote{color:#ffca9e;font-size:1em}
+#airTrace{display:block;position:relative;width:100%;height:7.85vh;margin-top:.4em}
+#airAdvance{font-weight:600;font-size:1.23em;color:#ffcb97;max-width:100%;overflow-wrap:anywhere;border-top:1px solid #d5eaff42;padding-top:.64em}
+#airAdvance:empty{display:none}
+#airTease{margin-top:.56em;letter-spacing:.055em;color:#dae7f2;font-size:.92em;overflow-wrap:anywhere}
+#airPortrait{position:absolute;bottom:21%;right:6%;display:flex;align-items:center;gap:1em;border-right:3px solid var(--end);padding:.66em 1em .7em 2em;
+  text-align:right;background:linear-gradient(90deg,transparent,#08182dc9)}
+#airPortrait b,#airPortrait small{display:block}
+#airPortrait small{color:#ffe0bd;letter-spacing:.1em;font-size:.9em}
+#airPortrait b{font-size:1.64em;letter-spacing:.08em;max-width:30vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#airPortrait svg{width:3.4em;height:3.4em;color:var(--gold);stroke-width:1.4}
+#airReport:not(.crowned) #airPortrait svg{display:none}
+#loading.nextBroadcast{background:linear-gradient(120deg,#09192b,#102a41 55%,#071729)}
+#loading.nextBroadcast .loadmark{padding:1.3em 2em;border-block:1px solid #f4b17451;letter-spacing:.055em;color:#f1f7fb}
+@keyframes airReveal{from{opacity:0}}
+@media(max-width:1000px){
+  #airScore{width:49vw;grid-template-columns:minmax(0,1fr) 5.16em minmax(0,1fr)}
+  #airStamp{left:1.85vw;max-width:22vw;gap:.52em}
+  #airStamp>svg{width:1.94em}
+  #airStamp>div{padding-left:.48em}
+  #airStage{font-size:.79em}
+  #airIntro{width:94vw;grid-template-columns:minmax(0,1fr) 3.62em minmax(0,1fr)}
+  #airIntro>div{padding:.64em 1em;gap:.72em}
+  #airIntro b{font-size:1.35em}
+  #airScore>div:not(#airClock){padding:.49em .91em;gap:.46em}
+  #airScore>div:not(#airClock) b{font-size:1.07em}
+  #airScore .airFollow:before{left:.38em}
+  #airScore .airRed.airFollow:before{left:auto;right:.38em}
+  #airScore strong{font-size:.94em}
+  #airScore span{width:1.46em;height:1.53em}
+  #airTicker,#airReplay{bottom:22%}
+  #play.onAir #bar{font-size:12px;min-width:94vw}
+}
+@media(max-width:730px){
+  #airScore{top:4.4em;width:89vw}
+  #airTempo{top:9.08em}
+  #airStamp{max-width:51vw;top:1.12em}
+  #airStamp b{font-size:.95em}
+  #airIntro{bottom:25%;grid-template-columns:1fr;gap:.21em}
+  #airIntro>strong{display:none}
+  #airIntro .planView{height:3.35em}
+  #airIntro b{font-size:1.12em}
+  #airIntro .airRed>div:first-child{order:0}
+  #airIntro>div,#airIntro>div.airRed{grid-template-columns:4.21em minmax(0,1fr);text-align:left}
+  #airIntro em,#airIntro small{font-size:.8em}
+  #airTicker,#airReplay{bottom:27%;max-width:94vw}
+  #airTicker{font-size:.89em}
+  #cup .missionFoot #cupBroadcast{font-size:.91em}
+}
+@media(max-aspect-ratio:11/10){
+  #airReport{align-items:flex-end;padding:0 5vw 19vh;background:linear-gradient(0deg,#051325fa 0%,#051325f2 52%,transparent 83%)}
+  #airPanel{width:90vw;font-size:clamp(10px,1.56vh,16px)}
+  #airWinner{font-size:2.18em}
+  #airPortrait{display:none}
+  #airGraph{display:none}
+  #airComparison>*{padding:.4em}
+  #airComparison{grid-template-columns:minmax(0,1fr) 6.8em minmax(0,1fr);margin-top:1vh}
+  #airReport.solo{padding-left:5vw}
+}
+@media(max-height:560px){
+  #airReport{font-size:clamp(9px,2.8vh,12px);padding-bottom:14vh}
+  #airGraph{display:none}
+  #airWinner{font-size:5.3vh}
+  #airComparison{margin-block:1.42vh}
+  #airComparison>*{padding:.23em 0}
+  #airTicker,#airReplay{bottom:27%}
+  #airIntro{bottom:25%;font-size:11px}
+  #airStamp{font-size:.88em}
+  #airStamp b{letter-spacing:.03em}
+  #airPortrait{bottom:28%}
+  #airTempo{font-size:10px;top:4.92em}
+}
+@media(prefers-reduced-motion:reduce){#airReport,#airIntro>div,#airPanel,#broadcast.reprise:after{animation:none}}
+#cup.preparingCast .missionFoot{visibility:hidden}
+#cupPreparing{align-self:center;justify-self:center;width:min(92%,38em);text-align:center;padding:2.75em 1.5em;border-block:var(--hair);
+  background:linear-gradient(95deg,#00132655,#071727dc,#04142160)}
+#cupPreparing>svg{width:4em;height:4em;stroke-width:1.4;color:var(--gold)}
+#panel #cupPreparing h3{font:650 1.78em var(--sans);letter-spacing:.08em;margin:.63em 0;color:#f8fcff}
+#cupPrepared{display:block;color:#ffc48d;font:600 1.21em var(--digits)}
+#cupStopPreparing{background:#cedef513;border:var(--hair);margin-top:2em;padding:.7em 1em}
+#cupStopPreparing:hover{color:#ffc28d}
+#airClock small{white-space:nowrap}
+@media(max-width:600px){
+  #cup .missionFoot #cupExample{order:1}
+  #cup .missionFoot #cupStart{order:2}
+  #cup .missionFoot #cupBroadcast{padding-inline:.2em}
+}
+#airAward{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;
+  background-position:center;background-size:cover;padding-bottom:9vh;animation:airReveal .52s ease-out}
+#airAward:after{content:'';position:absolute;inset:2.7vh 2vw 14vh;pointer-events:none;
+  background:linear-gradient(90deg,transparent,#ffce8f77,transparent) top center/76% 1px no-repeat,
+  linear-gradient(90deg,transparent,#ffce8f77,transparent) bottom center/76% 1px no-repeat}
+#airMedal{width:min(24vw,34vh);position:relative;aspect-ratio:208/152;display:grid;place-items:center;margin-bottom:1.6vh}
+#airLaurel{position:absolute;inset:0;width:100%;height:100%;fill:#edb674;color:#f9c386;stroke:none;filter:drop-shadow(0 0 1.25em #ff9a4840)}
+#airCrest{width:46%;height:70%;color:#e9f4ff;display:grid;place-items:center;filter:drop-shadow(0 .2em 1.1em #ff984222)}
+#airCrest svg{width:100%;height:100%;stroke:none}
+#airCrest svg:has(use){stroke:var(--gold);stroke-width:1.4}
+#airAwardField{color:#e1e8f0;letter-spacing:.23em;font-size:.96em}
+#airAwardTitle{font:600 min(3vh,2em) var(--sans);letter-spacing:.5em;padding-left:.5em;color:#ffce91;margin-top:2vh}
+#airChampion{font:800 clamp(27px,min(6vw,9.25vh),128px)/1.32 var(--sans);letter-spacing:.095em;margin:.15em 0;max-width:88vw;overflow-wrap:anywhere;text-wrap:balance}
+#airAwardJet{color:#cbdde8;font:600 1.15em var(--digits);letter-spacing:.11em}
+#airAwardRecord{border-top:1px solid #fac58e57;letter-spacing:.1em;padding:.93em 1.8em 0;color:#ffe1c1;margin-top:1.95vh;font-size:1.25em}
+#bar #airMedals{color:#ffca8a}
+@media(prefers-reduced-motion:no-preference){
+  #airMedal,#airChampion{animation:airPlate .7s ease-out both}
+}
+@media(max-width:600px){
+  #airMedal{width:49vw}
+  #airChampion{font-size:clamp(26px,10vw,66px)}
+  #airAwardRecord{font-size:1.07em}
+}
+@media(max-height:480px){
+  #airAward{padding-bottom:17vh}
+  #airMedal{width:26vh;margin-bottom:.65vh}
+  #airAwardRecord,#airAwardField,#airAwardJet{font-size:.86em}
+  #airAward:after{bottom:22vh}
+}
+#airChampion.longTitle{font-size:clamp(18px,min(3vw,4.5vh),54px);max-height:24vh;overflow:auto;letter-spacing:.045em}
+#airPanel{grid-template-columns:minmax(0,1fr)}
+#airTarget{max-width:21em}
+@media(max-height:480px){#airPortrait{display:none}}
+@media(prefers-reduced-motion:reduce){#airTicker,#airReplay{transition:none}}
+
+/* The announcer shares one lower third with the live instruments. */
+#bar #airTalk{color:#ffcca0}
+#airTicker:has(#airCall:not([hidden])){
+  grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:.42em .9em;
+  padding:.79em 1.45em .86em 1.1em;max-width:min(86vw,44em);
+  background:linear-gradient(104deg,#051323f5 0%,#041225dd 90%,#0412259c);
+  border-block:1px solid #afdbff24;box-shadow:0 .48em 1.3em #020a1924}
+#airTicker:has(#airCall:not([hidden])) :is(#airLens,#airAction){
+  font:550 .89em/1.4 var(--sans);letter-spacing:.045em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#airTicker:has(#airCall:not([hidden])) #airAction{color:#ecf1fc;border-left:1px solid #eef6ff54;padding-left:.9em}
+#airCall{display:flex;align-items:baseline;gap:.71em;grid-column:1/-1;border-top:1px solid #ceeeff30;padding-top:.5em}
+#airCall.neutral{--team:var(--gold)}
+#airCall b{flex:none;color:var(--team);font:650 .9em var(--sans);letter-spacing:.1em}
+#airCall b:before{content:'';display:inline-block;width:1.05em;height:.9em;vertical-align:-.04em;margin-right:.5em;
+  background:currentColor;clip-path:polygon(0 35%,12% 35%,12% 65%,0 65%,0 35%,22% 35%,22% 9%,34% 9%,34% 91%,22% 91%,22% 35%,44% 35%,44% 19%,56% 19%,56% 81%,44% 81%,44% 35%,66% 35%,66% 0,78% 0,78% 100%,66% 100%,66% 35%,88% 35%,88% 29%,100% 29%,100% 71%,88% 71%,88% 35%)}
+#airCall span,#airGreeting{font:600 1.2em/1.46 var(--sans);letter-spacing:.037em;text-wrap:pretty;overflow-wrap:anywhere}
+#airGreeting{position:absolute;bottom:calc(100% + .62em);left:50%;transform:translateX(-50%);text-align:center;
+  margin:0;padding:.37em 1.52em;color:#ffedda;white-space:nowrap;background:linear-gradient(90deg,transparent,#051325dc 12% 88%,transparent)}
+#panel:has(#booth:not([hidden])){width:min(490px,94vw)}
+#booth .talkModes,#booth .talkLine{display:flex;gap:.53em;align-items:center}
+#booth .talkModes button,#booth #talkTest{flex:1;white-space:nowrap;background:#c6e4ff0c;border:var(--hair);
+  font:550 .97em var(--sans);letter-spacing:.025em;min-height:2.75em;padding:0 .65em}
+#booth .talkModes button:not(:disabled):hover,#booth #talkTest:not(:disabled):hover{border-color:#ffbd93}
+#booth .talkModes button[aria-pressed=true]{background:#ff894621;border-color:#ffac779c;color:#ffc18e}
+#booth .talkLine{margin-top:1.24em;gap:.78em}
+#booth .talkLine label{flex:none}
+#booth .talkLine :is(select,input){flex:1;max-width:none;min-width:0;text-overflow:ellipsis}
+#booth #talkTest{flex:none;font-size:.89em;color:#ffd5ae}
+#booth output{font:1em var(--digits);width:3em;text-align:right}
+#panel #talkNote{font-size:.89em;line-height:1.45;margin:1.3em 0 1.15em;border-top:var(--hair);padding-top:1em}
+@media(max-width:730px){
+  #airTicker:has(#airCall:not([hidden])){max-width:94vw;width:94vw;padding-inline:.8em}
+  #airCall span,#airGreeting{font-size:1.1em}
+  #airGreeting{white-space:normal;width:90vw}
+  #airCall{gap:.45em}
+  #airCall b:before{display:none}
+  #booth .talkModes button{font-size:.88em;padding:0 .4em}
+}
+@media(max-height:510px){
+  #airTicker:has(#airCall:not([hidden])){padding-block:.45em;gap:.18em .72em;bottom:29%}
+  #airCall{padding-top:.24em}
+  #airCall span,#airGreeting{font-size:1.06em}
+  #booth .talkLine{margin-top:.74em}
+  #panel #talkNote{padding-top:.6em;margin:.8em 0}
+  #panel #booth h2{margin-bottom:.5em}
+}

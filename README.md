@@ -2,37 +2,45 @@
 
 原创的浏览器 3D 飞行对战游戏。可以用键鼠驾驶、试用标准手柄、观看电脑对决，也可以编写 JavaScript 飞行程序，在回放中接管战机。
 
-**0.34.0 · 维港与王牌战术** · 8 名王牌 · 1 名特邀挑战者 · 5 架战机 · 6 张地图 · 3 档常规对手 · 单文件离线运行
+**0.35.0 · 地形交战、击毁回看与锦标赛转播** · 8 名王牌 · 1 名特邀挑战者 · 5 架战机 · 6 张地图 · 3 档常规对手 · 单文件离线运行
 
 [新电脑启动](#install) · [开发交接](HANDOFF.md) · [下一位开发者从这里开始](HANDOFF.md#可直接交给新电脑上的-gpt)
 
 下面的试玩链接需要先启动本机服务。普通回放按当前版本和开局编号重新演算。裁判记录按当场操作和原模拟版本复核。
 
-**本轮推荐**　[驾驶隼影自由飞越维港](http://127.0.0.1:4179/?fly=free&map=city&physics=realistic&jet=falcon) · [沿港观光](http://127.0.0.1:4179/?tour=city&physics=realistic&jet=falcon&clean=1) · [剪霞的低空双折](http://127.0.0.1:4179/?watch=aces&pilot=shear&film=1) · [挑战烛尾](http://127.0.0.1:4179/?hangar=aces&pilot=wick) · [王牌实测](docs/reports/tactics-v340.md) · [维港实机照片和地形来源](docs/reports/harbour-v340.md)
+**回看最后一击**　[群岛断翼](http://127.0.0.1:4179/?watch=duel&ending=1&map=coast&seed=1&shot=start) · [峰林空中解体](http://127.0.0.1:4179/?watch=duel&ending=1&map=pillars&seed=2&shot=start)。按空格开始，按 K 保存无界面的画面。详见[终场回放与拍照](docs/PLAYING.md#回看最后一击)。
 
-沿水道飞到会展中心附近，港岛一侧的塔群能遮住对手。准备借楼脱离时先留好转弯空间。重训后的八名常驻王牌另计本轮成绩，之前的成绩留在各自名片上。特邀[鹞子](http://127.0.0.1:4179/?hangar=aces&pilot=yaozi)保留原驾驶程序和战绩。回放有实际咬尾或反咬命中时，可从战报重看形成优势的过程。
+**本轮推荐**　[看五机实测](http://127.0.0.1:4179/?hangar=chart) · [预览峡谷航线](http://127.0.0.1:4179/?hangar=maps&map=canyon) · [驾驶隼影自由飞越维港](http://127.0.0.1:4179/?fly=free&map=city&physics=realistic&jet=falcon) · [沿港观光](http://127.0.0.1:4179/?tour=city&physics=realistic&jet=falcon&clean=1) · [剪霞的低空双折](http://127.0.0.1:4179/?watch=aces&pilot=shear&film=1) · [挑战烛尾](http://127.0.0.1:4179/?hangar=aces&pilot=wick) · [本版实测](docs/reports/terrain-v350.md) · [维港实机照片和地形来源](docs/reports/harbour-v340.md)
+
+每图四组航线，两端随机分配。爬升抢视野、贴海掩护和绕峰近战会改变第一轮交火。试试[驰笺的折返](http://127.0.0.1:4179/?watch=aces&pilot=post&film=1)或[鹞子的近战](http://127.0.0.1:4179/?watch=aces&pilot=yaozi&film=1)。准备借楼脱离时先留好转弯空间。重训后的八名常驻王牌另计本轮成绩，之前的成绩留在各自名片上。特邀[鹞子](http://127.0.0.1:4179/?hangar=aces&pilot=yaozi)保留原驾驶程序和战绩。回放有实际咬尾或反咬命中时，可从战报重看形成优势的过程。
+
+**同一对手，换个战场。** 蓝方鹞子对红方礁钟，双方程序、武器和开局编号 935 都相同。先看[云岬群岛的第一轮导弹](http://127.0.0.1:4179/?watch=aces&pilot=yaozi&rival=bell&seed=935&map=coast&frame=530&view=pair)，再看[天柱峰林绕峰接敌](http://127.0.0.1:4179/?watch=aces&pilot=yaozi&rival=bell&seed=935&map=pillars&frame=960&view=pair)。按空格播放，留意双方第一次互相看见时相距多远。
 
 **先飞一次防御。** 进入「开始对战 → 防御试飞」，或打开[青隼迎头](http://127.0.0.1:4179/?watch=compare&decoys=standard&approach=head&frame=1)。看准星外侧的弧线，先变向，弧线收紧变红再按 G 放诱饵。双箭头表示来弹在镜头后方。暂停后可在同一时刻比较五种操作。按 T 接管，或点「看追弹」从另一端重看。赛后有来弹命中时可选「防御重飞」。
 
+**[维港双局赛事节目](http://127.0.0.1:4179/?watch=cast)**　烛尾与回声换边交锋。默认精编，包含关键回看、机况走势和颁奖。也可选 [全程原速](http://127.0.0.1:4179/?watch=cast&pace=full) 或 [看霜脊峡湾的战术俯瞰](http://127.0.0.1:4179/?watch=ruling&director=1&at=45)。抽签后可选「无剧透转播」。[导播控制](docs/TOURNAMENT.md#看一场智能转播)
+
+**[开办锦标赛](http://127.0.0.1:4179/?hangar=cup)**　从 AI 观战进入，2 至 16 人可选循环积分赛或单败淘汰赛。支持多份程序一起导入、换边、晋级图、断点续赛、精彩回看和收藏。[办赛和保存录像](docs/TOURNAMENT.md)
+
 [开一组换座试赛](http://127.0.0.1:4179/?hangar=referee) · [霜脊峡湾加时](http://127.0.0.1:4179/?watch=ruling&at=122&view=pair) · [比赛规则与 45 分钟选手包](docs/COMPETITION.md) · [导弹攻防实测](docs/reports/defense-v330.md)
 
-在「AI 观战 → 裁判试赛」选择王牌、已保存的程序或导入 `.pilot.js`，按同一开局交换红蓝座次。常规时间 150 秒，机况差不超过 10 点且最后 30 秒双方均有武器命中造成损失，才会加时一次。点「核对判罚」查看依据，保存的 `.sortie.json` 可离线回看。另可用 [Windows 试赛入口](tools/试赛.cmd) 对一份提交进行五对手六图测试。
+从[AI 观战](http://127.0.0.1:4179/?hangar=match)进入。点击蓝方或红方的「换人」选普通 AI、八名王牌、特邀鹞子或程序 A / B，也能把 `.js` 或 `.pilot.js` 直接拖到对应一侧。自由观战可接管。切换到「裁判试赛」保留地图和名单，用同一开局交换红蓝座次。三档普通 AI 仅支持自由观战。常规时间 150 秒，机况差不超过 10 点且最后 30 秒双方均有武器命中造成损失，才会加时一次。点「核对判罚」查看依据，保存的 `.sortie.json` 可离线回看。另可用 [Windows 试赛入口](tools/试赛.cmd) 对一份提交进行五对手六图测试。
 
 [青隼同帧对照](http://127.0.0.1:4179/?watch=compare&decoys=standard&frame=126) · [叠羽两拍](http://127.0.0.1:4179/?watch=compare&decoys=twin&frame=82) · [碎云近炸对照](http://127.0.0.1:4179/?watch=compare&decoys=nova&frame=172) · [防御重飞战报](http://127.0.0.1:4179/?watch=duel&blue=hunter&red=ace&map=coast&jet=falcon&seed=1237&report=1)
 
-[赤砂峡谷 · 导弹命中后解体](http://127.0.0.1:4179/?watch=duel&ending=1&physics=realistic&map=canyon&seed=21) · [云岬群岛 · 动力舱带火下坠](http://127.0.0.1:4179/?watch=duel&ending=1&physics=realistic&map=coast&seed=5) · [外部挑战者鹞子与六图实测](docs/reports/branch-review-v330.md)
+[维港 · 锁定进度归零的战报](http://127.0.0.1:4179/?watch=duel&map=city&seed=597&blue=hunter&red=ace&report=1) · [霜脊峡湾 · 雪脊遮挡前两秒](http://127.0.0.1:4179/?watch=duel&map=fjord&seed=585&blue=hunter&red=ace&frame=459&view=pair) · [外部挑战者鹞子与六图实测](docs/reports/branch-review-v330.md)
 
 **王牌挑战与真人练习**
 
-**[破招练习 · 隼影对剪霞](http://127.0.0.1:4179/?watch=aces&pilot=shear&drill=1)**　进入维港第 12 秒，按 T 接管原本会被击落的红方。可以先按空格看原局，再点「破招起点」重来。想练重炮脱离或近距交会，分别试试[孤针](http://127.0.0.1:4179/?watch=aces&pilot=needle&drill=1)和[烛尾](http://127.0.0.1:4179/?watch=aces&pilot=wick&drill=1)。九名对手都支持破招练习，练习不计胜负。
+**[破招练习 · 飞萤对剪霞](http://127.0.0.1:4179/?watch=aces&pilot=shear&drill=1)**　进入维港第 7 秒，按 T 接管原本会被击落的红方。可以先按空格看原局，再点「破招起点」重来。想练重炮脱离或近距交会，分别试试[孤针](http://127.0.0.1:4179/?watch=aces&pilot=needle&drill=1)和[烛尾](http://127.0.0.1:4179/?watch=aces&pilot=wick&drill=1)。九名对手都支持破招练习，练习不计胜负。
 
 [打开王牌挑战](http://127.0.0.1:4179/?hangar=aces) · [玩法与操控](docs/PLAYING.md) · [0.32.4 八人战例与对比](docs/reports/aces-v32-4.md) · [0.32.4 王牌对位胜率图](docs/reports/aces-v32-4.svg) · [让自编程序参赛](BOT.md)
 
 在主菜单点「王牌挑战」。想看高速穿插就找驰笺，想试试能不能抢赢第一圈就选烛尾。每个人都有专机、挂载、涂装、应对提示和一场可接管的代表战。按 Esc 可用自己的整备从头挑战正在观察的王牌，按 T 直接接管当前战机进行练习。名册统计本浏览器内从头打完的真人挑战。
 
-[孤针 · 一公里外连续两炮](http://127.0.0.1:4179/?watch=aces&pilot=needle&film=1) · [并锋 · 双岚与机炮合击](http://127.0.0.1:4179/?watch=aces&pilot=forge&film=1) · [驰笺 · 借速度脱离后折返](http://127.0.0.1:4179/?watch=aces&pilot=post&film=1)
+[孤针 · 一公里外连续三炮](http://127.0.0.1:4179/?watch=aces&pilot=needle&film=1) · [并锋 · 双岚与机炮合击](http://127.0.0.1:4179/?watch=aces&pilot=forge&film=1) · [驰笺 · 借速度脱离后折返](http://127.0.0.1:4179/?watch=aces&pilot=post&film=1)
 
-切到「AI 对决」可以指定另一位王牌、夜枭或程序 A。名册还能导出完整的飞行程序。想在命令行看一次重炮对吊舱，用 `node tools/duel.mjs ace:needle ace:forge 2 --map=coast`，两位会在同一开局交换位置。
+「王牌挑战」用于亲自驾驶、观看代表战和破招。自由配对请回大厅进入「AI 观战」。两个界面都能导出完整的王牌程序。想在命令行看一次重炮对吊舱，用 `node tools/duel.mjs ace:needle ace:forge 2 --map=coast`，两位会在同一开局交换位置。
 
 [斜向来袭 · 长空座舱](http://127.0.0.1:4179/?watch=compare&decoys=horizon&approach=cross&view=cockpit&frame=1) · [叠羽交叉来袭](http://127.0.0.1:4179/?watch=compare&decoys=twin&approach=cross&frame=60) · [逐电自由飞行](http://127.0.0.1:4179/?fly=free&map=coast&jet=volt&pack=MMSLFFBB) · [夜枭和游隼的跨机对决](http://127.0.0.1:4179/?watch=duel&map=fjord&jet=volt&red_jet=wisp&blue=ace&red=hunter&pack=MMSLFFBB&red_pack=PPMMSSSS&seed=42&view=pair&frame=720) · [0.32.1 测试](docs/reports/flight-v32-1.md)
 
@@ -90,7 +98,7 @@
 
 按 F 收放机动襟翼。短时间转向更紧，放久了会持续消耗速度。在试飞里按空格播放，按 T 接管。默认全屏改到 N。设置 → 镜头 → 过载视野可关闭正负过载的边缘效果。
 
-[五机盲飞](http://127.0.0.1:4179/?silent=1&blind=1) · [五机试飞报告](docs/reports/flight-v30.md) · [性能图表生成方法](tools/envelope/README.md) · [机背战损对照](docs/reports/flight-v30.md#wear)
+[五机盲飞](http://127.0.0.1:4179/?silent=1&blind=1) · [本轮机动实测](docs/reports/terrain-v350.md) · [0.30 五机试飞报告](docs/reports/flight-v30.md) · [性能图表生成方法](tools/envelope/README.md) · [机背战损对照](docs/reports/flight-v30.md#wear)
 
 [随行定格](http://127.0.0.1:4179/?watch=duel&map=city&physics=realistic&seed=0&ending=1&shot=ride) · [单翼脱落](http://127.0.0.1:4179/?watch=duel&map=fjord&physics=realistic&jet=wisp&red_jet=falcon&blue=hunter&red=hunter&seed=2&ending=1&shot=burst) · [从出局方回看](http://127.0.0.1:4179/?watch=duel&map=city&physics=realistic&seed=3&ending=1&endView=reverse) · [雪山逆转](http://127.0.0.1:4179/?watch=duel&map=fjord&physics=realistic&jet=wisp&red_jet=falcon&blue=ace&red=ace&seed=0&ending=1&shot=hero) · [终场实测](docs/reports/flight-v29.md)
 
@@ -189,7 +197,7 @@ npm run dev
 - **修改源码后**，在另一个终端执行 `npm run build`，然后刷新游戏页面。服务每次都读取最新文件，当前没有自动构建或热更新。
 - **停止前台服务**，在运行 `npm run dev` 或 `npm start` 的终端按 Ctrl+C。Windows 双击启动器使用后台服务，关闭浏览器后仍会保留。
 - **离线游玩**，构建后双击 `dist/index.html`，也可以只把这个文件复制到其他电脑。根目录 [index.html](index.html) 是构建模板。仓库不提交生成的 `dist/`。
-- 浏览器保存的自编程序和偏好只在原浏览器及对应地址生效。如需带走自编程序，请按[交接说明](HANDOFF.md#新电脑先看这里)在「AI 观战 → 自定义程序」里分别复制程序 A、B。普通上局回放只保存在本次页面内存中。裁判试赛可以另存 `.sortie.json`，换机时请一并保留对应离线网页和比赛记录。
+- 浏览器保存的自编程序和偏好只在原浏览器及对应地址生效。如需带走自编程序，请按[交接说明](HANDOFF.md#新电脑先看这里)在「AI 观战 → 编写程序」里分别复制程序 A、B。普通上局回放只保存在本次页面内存中。裁判试赛可以另存 `.sortie.json`，换机时请一并保留对应离线网页和比赛记录。
 
 ## 快速体验
 
@@ -224,7 +232,13 @@ npm run dev
 | 入口 | 负责的内容 |
 | --- | --- |
 | [裁判](src/contest.ts) · [规则](src/contestRules.ts) · [观察](src/contestView.ts) · [指令](src/programAction.ts) | 入场、比赛时钟、分席执行、合法输入与判罚 |
-| [赛程](src/contestSeries.ts) · [记录](src/sortie.ts) · [试赛界面](src/contestPanel.ts) | 换座、补赛与计分、只读复现、选人和文件进出 |
+| [赛程](src/contestSeries.ts) · [记录](src/sortie.ts) · [试赛界面](src/contestPanel.ts) | 换座、补赛与计分、记录导入导出和只读复现 |
+| [赛事解说](docs/TOURNAMENT.md#赛事解说) · [选句](src/commentary.ts) · [本机语音](src/announcer.ts) | 按实际战术事件和播放时间安排字幕，观众可主动开启本机中文语音 |
+| [节目编排](src/airEdit.ts) · [转播机位](src/airCamera.ts) · [辅助图形](src/airGraphics.ts) | 空白段提速、长焦和反拍、局后回看、航迹与机况走势 |
+| [导播脚本](src/broadcast.ts) · [转播画面](src/broadcastDesk.ts) · [连播](src/cupCast.ts) | 交战取景、字幕与局间战报，按实际座次连续播放 |
+| [锦标赛](src/tournament.ts) · [赛程执行](src/cupRunner.ts) · [存档](src/cupArchive.ts) · [精选](src/cupMoments.ts) | 赛制与排名、逐局提交、录像与收藏 |
+| [观战选人](src/watchLobby.ts) · [程序与整备](src/watchRoster.ts) | 同一名单配置自由观战或裁判试赛，导入程序只留在本页 |
+| [机库](src/parking.ts) · [停机坪](src/bay.ts) · [机场外景](src/airfield.ts) | 展示战机、地坪反射和门外立体场景 |
 | [批量裁判](tools/referee.mjs) · [独立试赛](tools/qualify.mjs) · [陪练服务](tools/coach-server.mjs) | 无画面演算、赛后复核以及本机独立选手包 |
 | [src/challengers.ts](src/challengers.ts) · [飞行模板](examples/challenge/flight.template.js) · [赛程工具](tools/challenge-review.mjs) | 八名选手的整备、决策程序和换边评测 |
 | [src/aceBay.ts](src/aceBay.ts) · [src/aceMatch.ts](src/aceMatch.ts) · [src/aceReplay.ts](src/aceReplay.ts) · [src/acePaint.ts](src/acePaint.ts) | 名册、个人战绩、双程序回放、接管和机身标识 |

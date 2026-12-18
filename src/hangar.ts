@@ -80,7 +80,7 @@ export function aircraftStudio(){
       try{partial.set(id,viewer().portrait(id));progress()}catch{partial.clear();break}
     }
     save.textContent='正在生成图片'
-    lineup(poster,id=>partial.get(id),true)
+    lineup(poster,id=>partial.get(id))
     partial.clear()
     poster.toBlob(blob=>{
       if(current!==revision)return

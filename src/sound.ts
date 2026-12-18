@@ -320,6 +320,15 @@ export class Sound{
   click(){
     this.emit('latch',0,0,1,.73)
   }
+  broadcastCue(phase:'intro'|'score'){
+    // Short, low register station ident through the existing events bus.
+    // Never opens an audio device, touches music gain or uses a voice alert.
+    if(!this.ctx||this.ctx.state!=='running'||!this.levels.events)return
+    this.emit('rush',2,phase==='intro'?-.3:.23,.9,.27)
+    this.tone(phase==='intro'?149:98,73,.11,.54)
+    this.tone(220,phase==='intro'?147:220,.048,.42,false,.14)
+    if(phase==='score')this.tone(330,330,.035,.73,false,-.21)
+  }
   finalImpact(s:Match){
     if(s.winner===null||s.winner===2||s.reason!=='战机被击毁')return
     const h=recentContact(s,s.winner,s.tick-1)
@@ -328,7 +337,25 @@ export class Sound{
       contactTake(h.id),false,0,false)
     this.playCues(cues)
   }
-  finale(kind:import('./aftermath.ts').Fate|'departure'){
+  finale(kind:import('./aftermath.ts').Fate|'departure'|'tear',ignition=false,side=1){
+    // All delays here are short reflections of a marker already reached.
+    // A later structural break has its own marker so seeking cannot cue it.
+    if(kind==='tear'){
+      this.emit('shear',3,.39*side,.78,.91)
+      this.emit('panel',2,-.21*side,.71,.58,.051)
+      this.emit('vent',2,.61*side,.89,.52,.083)
+      return
+    }
+    if(ignition){
+      const split=kind==='breakup',burn=kind==='burn'
+      const take=split?3:burn?0:kind==='wing'?1:2
+      this.emit('shock',take,.07*side,split?.86:burn?.92:1.04,split?1:.88)
+      this.emit('fire',take,.24*side,split?1.2:burn?.86:.98,split?.78:1.04,.024)
+      this.emit('rush',1,-.23*side,.76,.57,.09)
+      if(split)this.emit('shock',2,-.28*side,.78,.57,.17)
+      if(burn)this.emit('motor',1,.17*side,.78,.67,.16)
+      return
+    }
     if(kind==='breakup'||kind==='ground'){this.explosion();return}
     if(kind==='pass'||kind==='departure'){
       this.emit('rush',kind==='pass'?2:1,-.22,kind==='pass'?.81:1.08,.72)

@@ -102,11 +102,12 @@ export function maxRollRate(a:Plane,full=false){
 }
 
 export function loadEnvelope(a:Plane){
-  const sprint=airframes[a.jet].extraLoad*smooth((a.speed-201)/129)
+  const spec=airframes[a.jet]
+  const sprint=spec.extraLoad*smooth((a.speed-201)/129)
   const fast=a.jet==='falcon'?smooth((a.speed-204)/65):0
   const structure=(1-.32*a.wing)*(1-.22*a.tail)*(1-.28*a.hull)
   return {
-    limit:(9.3+.8*(airframes[a.jet].pitch-1)+sprint+1.55*fast+1.15*flapLift(a))*(1-.17*a.sustained)*structure,
+    limit:(spec.baseLoad+.8*(spec.pitch-1)+sprint+1.55*fast+1.15*flapLift(a))*(1-spec.loadFade*a.sustained)*structure,
     negative:-(3.75+1.15*fast)*(1-.12*a.sustained)*structure
   }
 }

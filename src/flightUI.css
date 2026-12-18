@@ -45,6 +45,7 @@
 #endReview button{background:none;color:inherit;min-height:30px;padding:.42em .5em;font-size:inherit;white-space:nowrap}
 #endReview button:hover,#endReview button[aria-expanded=true]{background:#b7cbe82b;color:#ffc8a4}
 #endReview #endContact{color:#ffb98e}
+#endPhoto svg{display:block;width:1.34em;height:1.34em;stroke:currentColor;fill:none;stroke-width:1.65}
 #endTrack{position:relative;min-width:50px;flex:1;display:flex;align-items:center}
 #endSeek{margin:0;min-width:0;width:100%;height:24px;accent-color:#ffac76;cursor:pointer}
 #endTrack:before{content:"";position:absolute;top:-1px;width:6px;height:6px;pointer-events:none;
@@ -155,6 +156,37 @@
   border-color:var(--hot);color:#fff;font-weight:650}
 .pauseActions:not(:has(button:hover)) button:focus :is(svg,kbd),.pauseActions button:hover :is(svg,kbd){color:#ffb587;border-color:#ffb58770}
 .pauseActions .quit svg{transform:rotate(180deg)}
+#panel #pauseMusic{min-width:0;white-space:nowrap}
+#pauseMusic svg{flex:none}
+#pauseSong{margin-left:auto;overflow:hidden;text-overflow:ellipsis;font-size:.76em;letter-spacing:.01em;
+  font-weight:450;color:#c1d5df;max-width:10em}
+#panel:has(#sortieMusic:not([hidden])){width:min(532px,94vw)}
+#panel #sortieMusic h2{margin-bottom:.62em}
+#sortieMusic .deckZone{padding:0}
+#sortieMusic .deckHeading{display:none}
+#panel #sortieMusic select{width:100%;max-width:100%;min-height:2.85em;text-overflow:ellipsis;
+  font:550 1em/1.5 var(--sans);color:#fff7e9;background:#273b49;border-color:#aecbde58}
+#sortieMusic :is(.deckTrack,#battleSteps,.deckVolume,.musicReturn,.deckOrder){display:flex;align-items:center;gap:.6em}
+#sortieMusic .deckTrack{margin:.64em 0 1.28em;flex-wrap:wrap}
+#sortieMusic #battleMeta{flex:1 1 100%;font-size:.85em;color:#b8cbd8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sortieMusic button:not(.orange){background:#829cb316;border:var(--hair);font-size:.91em;min-height:2.65em;padding:0 .85em}
+#sortieMusic button:not(.orange):enabled:hover,#sortieMusic #musicPreview[aria-pressed=true]{background:#ef823623;color:#ffbd90;border-color:#ffac7470}
+#sortieMusic #battleSteps button{width:2.7em;padding:0}
+#sortieMusic #battleSteps svg{width:1.24em;height:1.24em}
+#sortieMusic #musicPreview{margin-left:auto;color:#ffbc90}
+#sortieMusic #battleLevel{flex:1;min-width:0;max-width:none}
+#sortieMusic output{font:1em var(--digits);width:3em;text-align:right}
+#sortieMusic .deckOrder{justify-content:space-between;flex-direction:row-reverse;margin-top:1em;cursor:pointer}
+#panel #sortieNote{margin:1em 0;padding-top:.92em;border-top:var(--hair);font-size:.86em}
+#sortieMusic .musicReturn button{flex:1;min-height:42px;font-size:.95em}
+@media(max-height:510px){
+  #panel #sortieMusic h2{margin-bottom:.32em;font-size:1.35em}
+  #sortieMusic .deckTrack{margin:.38em 0 .65em}
+  #sortieMusic .deckOrder{margin-top:.58em}
+  #panel #sortieNote{margin:.54em 0;padding-top:.54em}
+  #panel #sortieMusic .musicReturn button{min-height:2.5em}
+  #pauseSong{max-width:7em}
+}
 #inspection{color:#f0f4ff;width:clamp(265px,23vw,448px);padding:1.18em 1.35em 1.3em;border-top:1px solid #d2edf456;
   background:linear-gradient(145deg,#08131dc4,#0c1a23af);box-shadow:0 1.2em 3em #020f191b}
 #inspection header,#inspectData,#inspectParts,.partStats>div{display:flex;align-items:center;justify-content:space-between}

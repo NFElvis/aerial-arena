@@ -10,7 +10,7 @@ import {trialSets} from './trials.mjs'
 import {arenaIds} from '../../src/catalog.ts'
 
 const {values:{fleet,out,seeds,skill}}=parseArgs({options:{
-  fleet:{type:'string',default:'B1'},out:{type:'string',default:'.cache/fleet'},
+  fleet:{type:'string',default:'C1'},out:{type:'string',default:'.cache/fleet'},
   seeds:{type:'string',default:'12'},skill:{type:'string',default:'hunter'}
 }})
 if(!trialSets.includes(fleet)||!['hunter','rookie','ace'].includes(skill)||!Number.isInteger(+seeds)||+seeds<1||+seeds>5000)

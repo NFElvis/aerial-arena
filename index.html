@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#061627">
-<title>苍穹竞技场 · 03 号机库 · 0.34.0</title>
+<title>苍穹竞技场 · 03 号机库 · 0.35.0</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23ff612d' d='M20 1 39 34 20 24 1 34Z'/%3E%3C/svg%3E">
 <style>/*STYLES*/</style>
 </head>
@@ -15,6 +15,9 @@
 <symbol id="jet" viewBox="0 0 24 24"><path d="M12 2q1.5 0 1.5 4v3l8 6v1.5l-8-2.2v4l2.5 2.4V22l-4-1-4 1v-1.3l2.5-2.4v-4l-8 2.2V15l8-6V6Q10.5 2 12 2Z"/></symbol>
 <symbol id="duel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/><circle cx="12" cy="12" r="1"/></symbol>
 <symbol id="watch" viewBox="0 0 24 24"><path d="M1.5 12s3.2-7 10.5-7 10.5 7 10.5 7-3.2 7-10.5 7S1.5 12 1.5 12Z"/><circle cx="12" cy="12" r="3.5"/></symbol>
+<symbol id="pilotLoad" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M3 15v6h18v-6"/></symbol>
+<symbol id="pilotSave" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M3 15v6h18v-6"/></symbol>
+<symbol id="trophy" viewBox="0 0 32 32"><path d="M8 5h16v6c0 6-4.5 10-8 10s-8-4-8-10zm0 2H3c0 6 2 9 7 9m14-9h5c0 6-2 9-7 9m-7 5v4l-4 2h10l-4-2v-4"/><path d="m12 13 4-5 4 5-4-2z" fill="currentColor" stroke="none"/></symbol>
 <symbol id="code" viewBox="0 0 24 24"><path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></symbol>
 <symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3ZM16 8q4 4 0 8M19 4q7 8 0 16"/></symbol>
 <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3ZM16 9l6 6m-6 0 6-6"/></symbol>
@@ -63,7 +66,7 @@
           <input id="lobbyLevel" type="range" min="0" max="100" aria-label="大厅音乐音量"><output id="lobbyPercent" for="lobbyLevel"></output></div>
         <label id="lobbyOrder" class="deckOrder" hidden><input type="checkbox" id="lobbyQueue" aria-label="大厅歌单连播">歌单连播</label>
       </div>
-      <div class="deckZone">
+      <div class="deckZone" id="battleDeck">
         <div class="deckHeading"><label for="battleSong">战斗音乐</label><small>飞行 · 观战 · 回放</small></div>
         <select id="battleSong"></select>
         <div id="battleControls">
@@ -81,7 +84,7 @@
           <label id="battleOrder" class="deckOrder" hidden><input type="checkbox" id="battleQueue" aria-label="战斗歌单连播">歌单连播</label>
         </div>
       </div>
-      <div class="deckZone">
+      <div class="deckZone" id="musicImports">
         <div class="deckActions">
           <button id="addMusic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>导入本地音频</button>
           <input type="file" multiple id="musicFiles" hidden>
@@ -157,12 +160,7 @@
       </div>
     </div>
     <div class="aceLaunch">
-      <div class="aceTabs" role="group" aria-label="出击方式">
-        <button id="aceDuel" aria-pressed="true">亲自挑战</button>
-        <button id="aceWatch" aria-pressed="false">AI 对决</button>
-      </div>
       <button id="acePlayer" class="acePicker" title="整备我的战机"><small>我的战机</small><span id="acePlayerName"></span></button>
-      <label class="acePicker" id="aceRivalPicker" hidden><small>对阵</small><select id="aceRival" aria-label="观战对手"></select></label>
       <button id="aceMap" class="acePicker"><small>作战空域</small><span id="aceArea"></span></button>
       <button id="aceLaunch">开始挑战</button>
     </div>
@@ -186,9 +184,9 @@
     <div id="prepChoices" role="group" aria-label="可选配置"></div>
     <div id="packEditor" role="group" aria-label="混合挂载" hidden></div>
     <div id="compareSheet" hidden>
-      <div class="sheetHead"><span>机型</span><span>速度<small>km/h</small></span><span>转向<small>°</small></span><span>滚转<small>°/s</small></span><span>加力<small>秒</small></span></div>
+      <div class="sheetHead" id="testColumns"><span>机型</span></div>
       <div id="fleetRows" role="group" aria-label="全机型性能，选择一行预览战机"></div>
-      <div class="sheetTail"><span>橙色为单项最高值</span><button id="saveChart" aria-live="polite">保存对比图</button></div>
+      <div class="sheetTail"><span title="全油门、不开加力。悬停查看各项测试方法。">千米实测 · 橙色为单项最佳</span><button id="saveChart" aria-live="polite">保存对比图</button></div>
     </div>
     <div id="performance" aria-label="机型性能">
       <div class="perfHead"><span id="baseline"></span><button id="compareFleet" aria-controls="compareSheet" aria-keyshortcuts="C" title="切换五机对比 (C)"><span id="compareLabel">五机对比</span><svg aria-hidden="true"><use href="#arrow"/></svg></button></div>
@@ -230,6 +228,7 @@
     <div id="endTrack"><input id="endSeek" type="range" min="0" step="1" value="0" aria-label="终场进度"></div>
     <output id="endOffset" for="endSeek"></output>
     <button id="endContact" type="button" title="停在出局瞬间">定格</button>
+    <button id="endPhoto" type="button" aria-label="拍摄终场画面"><svg aria-hidden="true"><use href="#cameraGlyph"/></svg></button>
     <button id="restartEnd" type="button">重播</button>
   </div>
   <i id="endProgress"></i>
@@ -243,6 +242,31 @@
 <button title="切换声音 (M)" class="sound" aria-label="切换声音"><svg><use href="#sound"/></svg></button>
 <button title="对局菜单 (Esc)" aria-label="对局菜单" id="pauseButton"><svg><use href="#pause"/></svg></button>
 </nav>
+<section id="broadcast" aria-label="智能导播" hidden>
+  <canvas id="airChart" hidden aria-hidden="true"></canvas>
+  <div id="airStamp"><svg aria-hidden="true"><use href="#mark"/></svg><div><b id="airShow"></b><span id="airStage"></span></div></div>
+  <div id="airTempo" hidden></div>
+  <div id="airScore"><div class="airBlue"></div><div id="airClock"><b></b><small></small></div><div class="airRed"></div></div>
+  <div id="airTarget" hidden></div>
+  <div id="airTicker"><div id="airLens"></div><div id="airAction"></div>
+    <div id="airCall" hidden><b></b><span></span></div>
+  </div>
+  <div id="airIntro"><div class="airBlue"></div><strong>VS</strong><div class="airRed"></div><p id="airGreeting" hidden></p></div>
+  <div id="airReplay" hidden><div><b>关键回放</b><time></time></div><strong></strong><small></small><i></i></div>
+  <div id="airAward" hidden>
+    <div id="airMedal"><svg aria-hidden="true" viewBox="0 0 208 152" id="airLaurel"></svg><div id="airCrest"></div></div>
+    <div id="airAwardField"></div><strong id="airAwardTitle"></strong><b id="airChampion"></b>
+    <div id="airAwardJet"></div><div id="airAwardRecord"></div>
+  </div>
+  <div id="airReport" hidden><div id="airPanel">
+    <div id="airResult"></div><h2 id="airWinner"></h2><div id="airRecap"></div>
+    <div id="airComparison"></div>
+    <div id="airGraph"><div><span>机况走势</span><small id="airGraphNote"></small></div><canvas id="airTrace" aria-label="蓝红双方机况随比赛时间变化"></canvas></div>
+    <div id="airAdvance"></div>
+    <div id="airTease"></div>
+    </div><div id="airPortrait"><svg aria-hidden="true"><use href="#trophy"/></svg><div><small></small><b></b></div></div>
+  </div>
+</section>
 <div id="bar" hidden>
 <div id="drillBrief" hidden><b id="drillTitle"></b><span id="drillTip"></span></div>
 <div id="chapters" hidden></div>
@@ -256,9 +280,14 @@
   <button id="rateUp" aria-label="加速" title="加速">＋</button>
 </div>
 <button id="cam" class="picker" aria-haspopup="menu" aria-controls="reviewMenu" aria-expanded="false">视角 · 追尾</button>
+<button id="airMedals" hidden>本局战报</button>
+<button id="airFormat" title="切换精编或全程原速" hidden>精编</button>
+<button id="airTalk" aria-haspopup="dialog" aria-controls="booth" title="选择赛事解说字幕与本机中文语音" hidden>解说 · 字幕</button>
+<button id="airSkip" hidden>跳过回看</button>
+<button id="airToggle" aria-pressed="false" hidden>智能导播</button>
 <button id="openLayers" class="picker" aria-expanded="false" aria-controls="layerMenu" aria-haspopup="dialog">界面</button>
 <div class="reviewActions">
-  <button id="swapFlight" hidden>切换飞行</button><button id="escortBtn" hidden>切到伴飞</button><button id="focus">切换战机</button><button id="take" class="orange">接管战机</button><button id="backLive" hidden>返回现场</button>
+  <button id="swapFlight" hidden>切换飞行</button><button id="escortBtn" hidden>切到伴飞</button><button id="focus">切换战机</button><button id="take" class="orange">接管战机</button><button id="airNext" hidden>下一局</button><button id="cupPin" hidden>☆ 收藏此刻</button><button id="backLive" hidden>返回现场</button>
 </div>
 </div>
 </div>
@@ -321,7 +350,18 @@
     <div id="mapChoices" class="missionRail" role="group" aria-label="可选地图"></div>
     <div class="missionScene">
       <div class="mapDescription" aria-live="polite">
-        <div><span class="sceneTag" id="mapInfo"></span><h3 id="mapName"></h3><p id="mapNote"></p></div>
+        <div><span class="sceneTag" id="mapInfo"></span><h3 id="mapName"></h3><p id="mapNote"></p>
+          <div class="coursePeek" role="group" aria-label="预览入场方向，开局随机">
+            <button id="prevCourse" aria-label="预览上一条航线"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+            <span id="courseNumber"></span>
+            <button id="nextCourse" aria-label="预览下一条航线"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+            <span id="courseLevel"></span>
+          </div>
+          <div class="reliefRow" title="沿两个入口的连线看地形。虚线代表入场高度，橙色为高出虚线的部分。实际位置会有偏移。">
+            <div id="courseProfile"></div>
+            <span>航线侧视<b id="profileSight"></b></span>
+          </div>
+        </div>
         <div class="zoneChart" aria-hidden="true"><div id="zonePrint"></div><i></i></div>
       </div>
     </div>
@@ -376,10 +416,12 @@
 </div>
 <p>左边看速度和油门，右边看海拔和升降速度。接近地面时，高度下方会改为显示离地距离。</p>
 </details>
-<details><summary>机库操作</summary><p>在飞机上拖动可连续转圈，滚轮或双指缩放，双击或按 Home 复位。轻按 Q 或 E 微调，按住连续旋转。按 R 环视一周，单击画面或按 Esc 停止。转动时菜单自动淡出，停下后恢复。</p><p>整备时用 ← → 切换分类，↑ ↓ 选择。按 C 展开五机对比，点击某一行即可预览。橙色刻度表示已装备机型的数值，右侧数字显示差值。Enter 保存，Esc 依次关闭对比、取消整备。</p></details>
+<details><summary>机库操作</summary><p>在飞机上拖动可连续转圈，滚轮或双指缩放，双击或按 Home 复位。轻按 Q 或 E 微调，按住连续旋转。按 R 环视一周，单击画面或按 Esc 停止。转动时菜单自动淡出，停下后恢复。</p><p>整备时用 ← → 切换分类，↑ ↓ 选择。按 C 展开五机对比，点击某一行即可预览。表格橙色为单项最佳，指向表头可看测法。下方橙色刻度表示已装备机型的数值，右侧数字显示差值。Enter 保存，Esc 依次关闭对比、取消整备。</p></details>
 <details><summary>全部按键</summary><div class="guide" id="guideKeys"></div></details>
 <details><summary>转弯、回正与飞行提示</summary>
 <p>在「战机整备」中选飞机和挂载，回到大厅后点「选择地图」更换空域。驾驶时，右下角显示你正在驾驶的战机。第一次玩可以先选「自由飞行」练习转弯，或在「AI 观战」中按 <b data-bind="take"></b> 接管。</p>
+<p>想看完整赛事，进入「AI 观战 → 锦标赛」排赛后选择「无剧透转播」。导播的「精编」会加快空白段，在赛后换角度回看一次关键交锋。点「精编」切换为「全程」，保留原始比赛节奏。手动选镜可退出智能导播。</p>
+<p>真人迎战王牌，请选「王牌挑战」。看两架飞机对战，请选「AI 观战」。点击任一方的「换人」挑选普通 AI、王牌或本机程序，也可以直接导入自己的 .js 文件。「裁判试赛」让双方换座各打一局，赛后能保存录像。</p>
 <p>右上角显示「鼠标已锁定」后可连续转向。按 Esc 释放并暂停。窗口内先把鼠标移到中央或单击画面启用操控。开始操控后左键执行绑定动作，按 <b data-bind="lock"></b> 或点右上角「锁定鼠标」可重试锁定。</p>
 <p>移动鼠标控制空心圆，机头标记会追上它。按住 <b data-bind="dive"></b> 向机腹压杆，<b data-bind="pull"></b> 向座舱顶拉起。倒飞时拉起会向地面转。按住 <b data-bind="look"></b>、俯仰或偏航键时可移动鼠标环视。<b data-bind="yawLeft"></b> / <b data-bind="yawRight"></b> 用于左右微调机头，大幅转弯用滚转配合拉起。单独滚转仍可用鼠标指向。</p>
 <p>轻推鼠标可以微调机头，大幅横拉会先压翼再转弯。踩 <b data-bind="yawLeft"></b> / <b data-bind="yawRight"></b> 时机头先偏，实际航迹随后改变。浅蓝色小点和带翼圆圈都指向实际航迹，靠近机头时会与机头标记合并。</p>
@@ -471,36 +513,155 @@
 <div class="flex"><button id="resetKeys">恢复默认</button><button id="backKeys">返回</button><button id="saveKeys" class="orange">保存键位</button></div>
 </div></section>
 <section class="mission" id="match" hidden>
-  <header class="screenHead"><h2>AI 观战</h2><span>1 <i>VS</i> 1</span></header>
-  <div class="missionBody">
-    <div class="missionRail pilotSelectors">
-      <h3>选择飞行员</h3>
-      <fieldset class="own" id="blue"><legend>蓝方飞行员</legend><div></div><small id="blueStyle" aria-live="polite"></small></fieldset>
-      <fieldset class="other" id="red"><legend>红方飞行员</legend><div></div><small id="redStyle" aria-live="polite"></small></fieldset>
-      <p>观战时按 <kbd data-bind="take"></kbd> 接管当前战机。</p>
+  <header class="screenHead"><h2>AI 观战</h2>
+    <div id="watchModes" role="group" aria-label="比赛方式">
+      <button id="watchLive" aria-pressed="true">自由观战</button>
+      <button id="watchTrial" aria-pressed="false">裁判试赛</button>
+      <button id="cupEntry"><svg aria-hidden="true"><use href="#trophy"/></svg>锦标赛</button>
     </div>
-    <div class="missionScene">
-      <button class="sceneName" id="watchMap"><span class="sceneTag"><svg aria-hidden="true"><use href="#pin"/></svg> 地图 <small></small></span><span><b id="watchMapLabel"></b><svg class="arrowIcon" aria-hidden="true"><use href="#arrow"/></svg></span></button>
-      <div class="formations">
-        <button id="watchBlue" class="sortiePlane own"><span class="miniJet" aria-hidden="true"></span><span class="planeText"><span>蓝方战机</span><b id="watchBlueLabel"></b></span><svg class="arrowIcon" aria-hidden="true"><use href="#arrow"/></svg></button>
-        <button id="watchRed" class="sortiePlane other"><span class="miniJet" aria-hidden="true"></span><span class="planeText"><span>红方战机</span><b id="watchRedLabel"></b></span><svg class="arrowIcon" aria-hidden="true"><use href="#arrow"/></svg></button>
+    <span id="rosterHeading" hidden></span>
+  </header>
+  <div id="watchSetup">
+    <div class="watchLocation">
+      <button class="sceneName" id="watchMap"><span class="sceneTag"><svg aria-hidden="true"><use href="#pin"/></svg> 更换地图 <small></small></span><span><b id="watchMapLabel"></b><svg class="arrowIcon" aria-hidden="true"><use href="#arrow"/></svg></span></button>
+      <div class="watchGuide">
+        <span id="liveGuide">单局实时观战　·　按 <kbd data-bind="take"></kbd> 接管当前战机</span>
+        <span id="trialGuide" hidden>同一开局交换蓝红方　·　自动打完两局后计分，可回放</span>
       </div>
     </div>
+    <div class="watchPair">
+      <article class="watchSeat" id="seatBlue" aria-label="蓝方">
+        <header>
+          <strong>蓝方</strong><span id="kindBlue"></span>
+          <button id="exportBlue" title="导出飞行员文件" aria-label="导出蓝方飞行员"><svg aria-hidden="true"><use href="#pilotSave"/></svg></button>
+          <button id="importBlue" aria-label="蓝方导入 Bot"><svg aria-hidden="true"><use href="#pilotLoad"/></svg>导入 Bot</button>
+          <input id="fileBlue" type="file" hidden accept=".js">
+        </header>
+        <button class="watchPilot" id="pickBlue" aria-controls="watchRoster">
+          <span class="watchBadge" aria-hidden="true"></span>
+          <span class="watchBio"><b></b><small></small></span>
+          <span class="pickLink">换人<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+        </button>
+        <button class="watchKit" id="watchBlue">
+          <span class="miniJet" aria-hidden="true"></span>
+          <span class="watchGear"><b></b><small></small></span>
+          <span class="gearLink"></span>
+        </button>
+      </article>
+      <div class="watchVersus"><b>VS</b><button id="swapSeats" aria-label="交换双方" title="交换飞行员和战机"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h17l-5-5M21 16H4l5 5"/></svg></button></div>
+      <article class="watchSeat" id="seatRed" aria-label="红方">
+        <header>
+          <strong>红方</strong><span id="kindRed"></span>
+          <button id="exportRed" title="导出飞行员文件" aria-label="导出红方飞行员"><svg aria-hidden="true"><use href="#pilotSave"/></svg></button>
+          <button id="importRed" aria-label="红方导入 Bot"><svg aria-hidden="true"><use href="#pilotLoad"/></svg>导入 Bot</button>
+          <input id="fileRed" type="file" hidden accept=".js">
+        </header>
+        <button class="watchPilot" id="pickRed" aria-controls="watchRoster">
+          <span class="watchBadge" aria-hidden="true"></span>
+          <span class="watchBio"><b></b><small></small></span>
+          <span class="pickLink">换人<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+        </button>
+        <button class="watchKit" id="watchRed">
+          <span class="miniJet" aria-hidden="true"></span>
+          <span class="watchGear"><b></b><small></small></span>
+          <span class="gearLink"></span>
+        </button>
+      </article>
+    </div>
+    <div id="watchNotice" role="status"></div>
   </div>
-  <footer class="missionFoot"><button id="editorBtn"><svg aria-hidden="true"><use href="#code"/></svg>自定义程序</button>
-    <button id="courtEntry"><svg aria-hidden="true"><use href="#jet"/></svg>裁判试赛</button>
-    <button id="watchStart" class="orange" aria-label="开始观战">开始观战 <kbd>Enter</kbd><svg aria-hidden="true"><use href="#go"/></svg></button>
+  <div id="watchRoster" hidden>
+    <div class="rosterHouse">
+      <h3>王牌飞行员 <small>专属战机与挂载</small></h3><div id="aceRoster"></div>
+      <h3>普通 AI <small id="nativeNote">可自由整备</small></h3><div id="nativeRoster"></div>
+    </div>
+    <div class="rosterLocal">
+      <h3>本机程序 <small>可自由整备或使用文件配置</small></h3>
+      <div id="localRoster"></div>
+      <button id="rosterImport"><svg aria-hidden="true"><use href="#pilotLoad"/></svg>从本机导入 Bot</button>
+      <p id="rosterHelp" role="status"></p>
+    </div>
+  </div>
+  <footer class="missionFoot" id="watchActions">
+    <button id="editorBtn"><svg aria-hidden="true"><use href="#code"/></svg>编写程序</button>
+    <button id="courtEntry"><svg aria-hidden="true"><use href="#watch"/></svg>赛果与规则</button>
+    <button id="watchStart" class="orange"><span id="startTitle">开始观战</span> <kbd>Enter</kbd><svg aria-hidden="true"><use href="#go"/></svg></button>
+  </footer>
+  <footer class="missionFoot" id="rosterActions" hidden><button id="rosterBack">取消选择</button><span id="rosterBrief"></span></footer>
+</section>
+<section class="mission" id="cup" hidden>
+  <header class="screenHead">
+    <h2>锦标赛</h2>
+    <div class="cupSwitch">
+      <button id="cupEvent" aria-pressed="true">本届赛事</button>
+      <button id="cupStars" aria-pressed="false">精彩收藏 <span id="cupStarCount">0</span></button>
+    </div>
+  </header>
+  <div id="cupPreparing" hidden><svg aria-hidden="true"><use href="#trophy"/></svg><h3>正在准备整届转播</h3>
+    <p>赛果将在每局结束后揭晓</p><b id="cupPrepared"></b><button id="cupStopPreparing">暂停并返回赛程</button>
+  </div>
+  <div id="cupSetup" class="cupBody">
+    <div class="cupFormat">
+      <div class="cupEmblem"><svg aria-hidden="true"><use href="#trophy"/></svg>创建赛事</div>
+      <div id="cupEstimate"></div>
+      <div class="cupSwitch" role="group" aria-label="赛制">
+        <button id="cupLeague" aria-pressed="true">循环积分赛</button>
+        <button id="cupKnockout" aria-pressed="false">单败淘汰赛</button>
+      </div>
+      <p id="cupExplanation"></p>
+      <label class="cupAirspace">比赛地图<select id="cupVenue"></select></label>
+      <small id="cupMapHint"></small>
+    </div>
+    <div class="cupRegister">
+      <div class="cupRow"><h3>参赛飞行员 <span id="cupCount"></span></h3><button id="cupAll">全选王牌</button><button id="cupClear">清空</button></div>
+      <div id="cupAces" class="cupPilots"></div>
+      <div class="cupRow"><h3>本机程序</h3><button id="cupBatch"><svg aria-hidden="true"><use href="#pilotLoad"/></svg>批量导入 Bot</button></div>
+      <div id="cupLocals" class="cupPilots"></div>
+      <small id="cupFileHelp"></small>
+    </div>
+  </div>
+  <div class="cupBody" id="cupBoard" hidden>
+    <div id="cupHeadline">
+      <span id="cupBadge"><svg aria-hidden="true"><use href="#trophy"/></svg></span>
+      <div><small id="cupPhase"></small><h3 id="cupLeader"></h3></div>
+      <div class="cupMeter"><b id="cupStatus"></b><progress id="cupProgress" max="1"></progress></div>
+    </div>
+    <div class="cupStage">
+      <div class="cupRow">
+        <div class="cupSwitch">
+          <button id="cupRanks">积分榜</button><button id="cupFixtures">全部赛程</button>
+        </div>
+        <button id="cupLocate">定位当前</button>
+      </div>
+      <div id="cupList" tabindex="0"></div>
+      <small id="cupRankNote"></small>
+    </div>
+    <aside id="cupDetail" aria-label="对阵详情"></aside>
+  </div>
+  <div id="cupCollection" class="cupBody" hidden>
+    <div id="cupPickGroup" hidden><div class="cupRow"><h3>本届精选</h3><span>回看关键交锋</span></div><div id="cupPicks"></div></div>
+    <div class="cupRow"><h3>我的收藏</h3><span>本机收藏 · 新建赛事后保留</span></div>
+    <div id="cupClips"></div>
+  </div>
+  <input id="cupFiles" type="file" accept=".js" multiple hidden>
+  <footer class="missionFoot">
+    <button id="cupExample"><svg aria-hidden="true"><use href="#watch"/></svg>观看转播示例</button>
+    <button id="cupNew" hidden>新建一届</button>
+    <button id="cupCancel" hidden>返回本届</button>
+    <button id="cupExport" hidden><svg aria-hidden="true"><use href="#pilotSave"/></svg>导出战报</button>
+    <div id="cupMessage" role="status"></div>
+    <button id="cupBroadcast" hidden><svg aria-hidden="true"><use href="#watch"/></svg>整届转播</button>
+    <button id="cupSupply" hidden>补充原文件</button>
+    <button id="cupNext" hidden>只赛一组</button>
+    <button id="cupRun" class="orange" hidden>自动完赛</button>
+    <button id="cupStop" class="orange" hidden>暂停赛事</button>
+    <button id="cupStart" class="orange">抽签排赛 <svg aria-hidden="true"><use href="#go"/></svg></button>
+    <button id="cupReturn" hidden>返回观战</button>
   </footer>
 </section>
 <section class="mission" id="referee" hidden>
-  <header class="screenHead"><h2>裁判试赛</h2><span>R2 <i>／</i> 双局换座</span></header>
+  <header class="screenHead"><h2>赛果与规则</h2><span><span id="courtRevision"></span> <i>／</i> 双局换座</span></header>
   <div class="courtBody">
-    <div class="courtPilots">
-      <small class="courtDraft">下一场设置</small>
-      <div class="courtMap"><label for="courtMap">交战空域</label><select id="courtMap"></select></div>
-      <div id="courtEntries"></div>
-      <small>导入 .pilot.js 后先核对装备。开始试赛才运行程序。</small>
-    </div>
     <aside class="courtBoard" aria-label="比赛结果">
       <header><h3 id="courtTitle">本场规则</h3><button id="courtExample" title="初代礁钟对初代驰笺 · 按现行规则重赛">观看加时判例</button><button id="courtRules">查看规则</button></header>
       <div id="courtInfo">
@@ -522,12 +683,12 @@
     <input type="file" id="courtFile" accept=".json,application/json" hidden>
     <div id="courtNote" role="status"></div>
     <button id="courtAgain" hidden>补赛</button>
-    <button class="orange" id="courtRun">开始试赛 <svg aria-hidden="true"><use href="#go"/></svg></button>
+    <button class="orange" id="courtBack">返回观战设置</button>
     <button id="courtStop" hidden>取消试赛</button>
   </footer>
 </section>
 <section id="workshop" hidden>
-<h2>自定义程序</h2>
+<h2>编写程序</h2>
 <div class="tabs"><button id="slotA">程序 A</button><button id="slotB">程序 B</button><button id="fieldsBtn" aria-controls="fields" aria-pressed="false">速查</button><button id="example">载入示例</button></div>
 <div class="grid">
 <textarea spellcheck="false" autocapitalize="off" autocomplete="off" wrap="soft" aria-label="Bot 代码" id="source"></textarea>
@@ -549,7 +710,7 @@
 </aside></div>
 <div id="workActions">
 <div id="status" aria-live="polite"></div>
-<div class="flex"><button id="testBtn">检验并保存</button><button id="testFly">我来挑战</button><button id="testPair" class="orange">A 对战 B</button></div>
+<div class="flex"><button id="testBtn">检验并保存</button><button id="testFly">我来挑战</button><button id="testPair" class="orange">保存并配置对战</button></div>
 </div>
 </section>
 <section id="blindGuess" hidden>
@@ -568,6 +729,29 @@
 <h4>本方案最近五次　·　猜测 → 实际</h4>
 <div id="blindHistory"></div><p id="blindSave"></p>
 </section>
+<section id="booth" hidden>
+  <h2>赛事解说</h2>
+  <div class="talkModes" role="group" aria-label="解说模式">
+    <button id="talkOff">关闭</button><button id="talkText">字幕</button><button id="talkOn">语音和字幕</button>
+  </div>
+  <div class="talkLine">
+    <label for="talkVoice">本机音色</label><select id="talkVoice"></select><button id="talkTest">试听一句</button>
+  </div>
+  <div class="talkLine">
+    <label for="talkVolume">解说音量</label><input type="range" min="0" max="100" id="talkVolume"><output for="talkVolume" id="talkPercent"></output>
+  </div>
+  <p id="talkNote" role="status"></p>
+  <button class="done orange wide">返回转播</button>
+</section>
+<section id="sortieMusic" hidden>
+  <h2>战斗音乐</h2>
+  <div id="sortieSlot"></div>
+  <p id="sortieNote" role="status"></p>
+  <div class="musicReturn">
+    <button class="done">返回暂停菜单</button>
+    <button class="orange" id="resumeMusic">继续飞行</button>
+  </div>
+</section>
 <section id="paused" hidden>
   <div class="pauseMenu">
     <div class="flightStamp"><span id="pauseZone"></span><time id="pauseTime"></time></div>
@@ -578,14 +762,15 @@
       <button id="pausePractice" hidden><svg aria-hidden="true"><use href="#again"/></svg><span id="practiceText">从接管时刻重飞</span></button>
       <button id="pauseOriginal" hidden><svg aria-hidden="true"><use href="#watch"/></svg>回看原局</button>
       <button id="pauseDare" hidden><svg aria-hidden="true"><use href="#jet"/></svg><span id="dareText"></span></button>
-      <button id="pauseAces" hidden><svg aria-hidden="true"><use href="#arrow"/></svg>返回王牌挑战</button>
-      <button id="backCourt" hidden><svg aria-hidden="true"><use href="#arrow"/></svg>返回试赛</button>
+      <button id="pauseAces" hidden><svg aria-hidden="true"><use href="#arrow"/></svg><span id="pauseBayTitle">返回王牌挑战</span></button>
+      <button id="backCourt" hidden><svg aria-hidden="true"><use href="#arrow"/></svg><span id="courtBackTitle">返回试赛</span></button>
       <button class="retry" id="restartMatch"><svg aria-hidden="true"><use href="#again"/></svg><span id="restartText">重新开始</span></button>
       <div class="divide"></div>
       <button id="photoBtn"><svg aria-hidden="true"><use href="#cameraGlyph"/></svg>拍摄当前画面</button>
       <button id="instant"><svg aria-hidden="true"><use href="#orbit"/></svg>回看 10 秒<kbd data-bind="recent"></kbd></button>
       <button class="replayBtn"><svg aria-hidden="true"><use href="#watch"/></svg>观看回放</button>
       <div class="divide"></div>
+      <button id="pauseMusic" aria-controls="sortieMusic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4m4-9v14m4-11v8m4-13v18m4-12v6"/></svg>战斗音乐<small id="pauseSong"></small></button>
       <button id="helpIn"><svg aria-hidden="true"><use href="#keys"/></svg>操作指南</button>
       <button id="settingsIn"><svg aria-hidden="true"><use href="#settingsGlyph"/></svg>游戏设置</button>
       <button class="quit"><svg aria-hidden="true"><use href="#arrow"/></svg>返回大厅</button>
@@ -612,7 +797,7 @@
 <div class="flex choices"><button class="retry">同开局重试</button><button id="otherSeed">换个开局</button></div>
 <div class="flex choices"><button id="reviewEnd">回看终场</button><button class="replayBtn">观看回放</button><button id="original" hidden>回看原局</button><button id="backAces" hidden>返回王牌挑战</button><button class="quit">返回大厅</button></div></div>
 <section id="flightStory" aria-label="关键时刻与武器明细" hidden></section></section>
-<section id="error" hidden><h2>飞行中断</h2><p id="errorText"></p><button class="wide quit">返回大厅</button></section>
+<section id="error" hidden><h2>飞行中断</h2><p id="errorText"></p><button id="watchErrorBack" class="wide" hidden>返回 AI 观战</button><button class="wide quit">返回大厅</button></section>
 </article>
 </div>
 <div id="loading" hidden><div class="loadmark"><svg><use href="#mark"/></svg><span id="loadingName">正在进入云岬群岛</span></div></div>

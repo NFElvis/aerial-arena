@@ -1,4 +1,5 @@
 import {compile} from './brain.ts'
+import {compileAce} from './aceRuntime.ts'
 import {recordContest} from './sortie.ts'
 let brain:Awaited<ReturnType<typeof compile>>
 self.onmessage=async e=>{
@@ -9,7 +10,10 @@ self.onmessage=async e=>{
       self.postMessage({record})
       return
     }
-    if (typeof e.data.source==='string') brain=await compile(e.data.source)
+    // Only the host chooses a built-in. Neither a callsign nor the contents
+    // of an imported .pilot.js can select a different execution budget.
+    if (typeof e.data.source==='string')
+      brain=await (e.data.builtIn===true?compileAce:compile)(e.data.source)
     let result=e.data.view?brain.tick(e.data.view):{}
     if(e.data.history)for(const view of e.data.history)result=brain.tick(view)
     self.postMessage({result})

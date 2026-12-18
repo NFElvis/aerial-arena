@@ -1,6 +1,7 @@
 import {create,sense,step,type Match,type Slot,type Action,type Observation} from './core.ts'
 import {type Kit,type Arena,arenas} from './catalog.ts'
 import {trimStart} from './aero.ts'
+import {startPair} from './approaches.ts'
 import {recordSight} from './sight.ts'
 import {compile,PilotTimeout,type BudgetEvent} from './brain.ts'
 import {PilotError} from './programAction.ts'
@@ -32,8 +33,8 @@ export async function register(text:string):Promise<Entry>{
   return {card:{callsign,author,engine,rules:rulesId,identity,sha256,kit},source}
 }
 
-// Independent 32-bit words for blue and red positions and two private pilot
-// streams. Keep the draw private until both seats of a fixture have flown.
+// One shared course byte, private position offsets and two independent
+// pilot streams. Keep the draw private until both seats have flown.
 export function randomDraw(){
   return Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('')
 }
@@ -47,14 +48,11 @@ export const word=(draw:string,index:number)=>Number.parseInt(draw.slice(8*index
 export function opening({map,players,draw}:Fixture){
   if(!validDraw(draw)||!Object.hasOwn(arenas,map))throw Error('开局编号或地图无效')
   const s=create(false,0,{map,blue:players[0].kit,red:players[1].kit,physics:'realistic'})
+  const pair=startPair(map,word(draw,0),word(draw,1))
   for(const id of sides){
-    const plane=s.p[id],n=word(draw,id)
-    const unit=(k:number)=>((n>>>(8*k))&255)/255
-    plane.x=640*unit(0)-320
-    plane.y=arenas[map].alt+10+120*unit(1)
-    plane.z=(id?-1:1)*(3390+160*unit(2))
-    plane.yaw=(id?Math.PI:0)+.12*(unit(3)-.5)
+    const plane=Object.assign(s.p[id],pair[id])
     plane.style=.5
+    plane.clouded=false
     trimStart(plane)
   }
   // Never inherit a contact or a remembered position from the default spawn.

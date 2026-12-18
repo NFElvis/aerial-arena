@@ -1,39 +1,18 @@
-/* The trial desk uses the same airspace photographs as the ordinary
-   duel. The two slots keep their identity when the seat colours swap. */
+/* Trial results share the spectator lobby's airspace and return path. */
 #overlay[data-screen=referee] #sortieArt:after{background:
   linear-gradient(90deg,#04111ded 0%,#061521a8 45%,#0d1b295e 76%),
   linear-gradient(0deg,#020c17ef 0%,#0a151c49 58%,#051019ac)}
 #panel #referee{min-height:100%;height:auto}
-#referee .courtDraft{color:#ffbe8e;display:block;font-size:.92em;letter-spacing:.12em;margin-bottom:.7em}
-#panel #match .missionFoot{justify-content:flex-start}
-#panel #watchStart{margin-left:auto}
-#panel #courtEntry{color:#ffb683}
 #courtEntry svg,#editorBtn svg,#courtOpen svg{width:1.32em;height:1.32em}
-.courtBody{display:grid;grid-template-columns:minmax(21em,.94fr) minmax(26em,1.12fr);align-items:center;gap:clamp(1.5em,5.4vw,8em);padding-block:2.2em;min-height:0}
-#referee :is(select,button,summary){font:inherit}
+.courtBody{width:min(49em,100%);margin:auto;padding:2em 0;min-width:0}
+#referee :is(button,summary){font:inherit}
 #referee button{border-radius:2px}
 #referee button:disabled{opacity:.5;cursor:default}
-#referee select{box-sizing:border-box;color:#f4f8fa;background:#122333ea;border:1px solid #d0e5ef57;border-radius:2px;
-  min-width:0;max-width:100%;padding:.51em .68em;font-weight:600;letter-spacing:.02em}
-#referee select:focus-visible,#referee button:focus-visible{outline:2px solid #ffac76;outline-offset:3px}
-#referee .courtMap,#referee .courtPick{display:grid;grid-template-columns:5em minmax(0,1fr) auto;align-items:center;gap:.72em}
-#referee .courtMap{grid-template-columns:5em minmax(0,1fr);margin-bottom:1.15em}
-#referee label{letter-spacing:.05em;font-size:.97em;color:#dce7eb}
-#courtEntries{display:grid;gap:.85em}
-.courtPilot{--stamp:#8fdaf9;padding:.9em 1.05em;background:linear-gradient(90deg,#0c1d2ce6,#0a1828bd);border-left:3px solid var(--stamp)}
-.courtPilot:nth-child(2){--stamp:#ffab87}
-#referee .courtPick label{font:600 1.06em var(--digits);color:var(--stamp)}
-.courtDetails{display:grid;grid-template-columns:5em minmax(0,1fr) auto;gap:.72em;align-items:center;margin-top:.68em}
-.courtSilhouette{color:var(--stamp);aspect-ratio:1;display:grid;place-items:center}
-.courtDetails>div:nth-child(2){display:grid;font-size:.9em;gap:.14em;line-height:1.55;color:#d2dfe9;overflow-wrap:anywhere}
-.courtDetails b{color:#fff;font-size:1.07em;letter-spacing:.022em}
-#referee .courtPilot button,#referee .courtBoard button{padding:.42em .82em;min-width:0;min-height:2.35em;
+#referee .courtBoard button{padding:.42em .82em;min-width:0;min-height:2.35em;
   background:#bedff311;color:#e8f3fa;border:1px solid #e6f3ff3d;font-size:.9em;white-space:nowrap}
-#referee .courtPilot button:hover,#referee .courtBoard button:hover{color:#ffc29c;background:#345168}
+#referee .courtBoard button:hover{color:#ffc29c;background:#345168}
 #referee #courtExample{color:#ffbe91;border-color:#ffb89065}
-#referee .courtDetails button{background:transparent;color:#c7d6e0}
 #referee small{color:#bed0da;font-size:.82em;line-height:1.6;display:block}
-.courtPilots>small{margin-top:1em}
 .courtBoard{background:linear-gradient(126deg,#0c1d2ef2,#071622df);border-top:2px solid #ff9957;padding:1.3em 1.55em;box-shadow:0 1em 5em #0002;min-width:0}
 .courtBoard>header{display:flex;align-items:center;justify-content:space-between;gap:.55em;margin-bottom:1.2em}
 #referee h3{font-size:1.23em;font-weight:650;letter-spacing:.045em;color:#fff;margin:0}
@@ -66,9 +45,6 @@
 #inspection .partStats span{white-space:nowrap}
 @media(max-height:720px){
   .courtBody{padding-block:1.1em}
-  .courtPilot{padding:.63em .9em}
-  .courtDetails{margin-top:.37em}
-  .courtSilhouette{width:4.15em}
   .courtBoard{padding:1em 1.27em}
   .courtBoard>header{margin-bottom:.72em}
   .courtBanner{padding:.45em 0}
@@ -77,22 +53,15 @@
 }
 @media(max-width:830px){
   #panel #referee{grid-template-rows:var(--mast) 1fr auto}
-  .courtBody{grid-template-columns:minmax(0,1fr);align-content:start;gap:1.15em;padding-block:1.3em}
+  .courtBody{padding-block:1.3em}
   #referee .missionFoot{flex-wrap:wrap}
   #courtNote{order:3;width:100%}
   #courtNote:empty{display:none}
-  .courtPilot{padding:.6em .8em}
-  .courtDetails{margin-top:.5em}
 }
 @media(max-width:580px){
-  #panel #match .missionFoot{gap:.45em}
-  #panel #match .missionFoot button{font-size:.93em;padding:.45em .5em;letter-spacing:0}
-  #panel #match .missionFoot svg,#panel #referee .screenHead>span,#referee .missionFoot svg{display:none}
+  #panel #referee .screenHead>span,#referee .missionFoot svg{display:none}
   #panel #referee .missionFoot button{font-size:.94em;padding:.54em .7em}
   .courtBoard{padding:.9em}
-  #referee .courtPick,.courtDetails{grid-template-columns:3.6em minmax(0,1fr) auto;gap:.4em}
-  .courtSilhouette{width:100%}
   .courtResult>div+div{flex-direction:column}
   .courtBanner span{font-size:.84em}
-  #referee .courtPick label{font-size:.94em}
 }

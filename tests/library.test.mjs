@@ -172,9 +172,42 @@ test('大厅单曲自动启播、菜单不中断、战斗三曲独立轮转，�
   assert.equal(sound.hangar.playing,false)
 })
 
-test('音乐控件只在大厅音乐栏出现一次，设置不再保留重复控件',async()=>{
+test('暂停菜单借用同一组战斗音乐控件，试听不占用正片进度，返回后大厅曲不变',async t=>{
+  const {ui,sound,get,pending,elements,prefs}=musicPage(t)
+  await ui.ready
+  const controls=get('battleDeck')
+  let returned
+  get('musicImports').before=el=>{returned=el}
+  pending[0].resolve();await flush()
+  elements[0].currentTime=29;ui.lobby(false)
+  sound.library.flight();pending.at(-1).resolve();await flush()
+  elements.at(-1).currentTime=13;sound.library.stop()
+  ui.inFlight(true)
+  assert.equal(get('sortieSlot').children[0],controls)
+  get('musicPreview').onclick()
+  assert.ok(sound.library.previewing)
+  ui.inFlight(false)
+  assert.equal(returned,controls)
+  assert.ok(!sound.library.playing&&!sound.hangar.playing)
+  sound.library.flight()
+  assert.equal(pending.at(-1).at,13)
+  sound.library.stop();ui.inFlight(true)
+  get('nextPick').onclick()
+  assert.equal(prefs.get('localTrack'),'score:battle-theme-a')
+  assert.equal(get('pauseSong').textContent,builtins.find(x=>x.id==='score:battle-theme-a').name)
+  ui.inFlight(false)
+  sound.library.flight()
+  assert.equal(pending.at(-1).at,0)
+  sound.library.stop();ui.lobby(true)
+  assert.equal(get('lobbySong').value,'score:field-of-dreams')
+  assert.equal(pending.at(-1).at,29)
+})
+
+test('大厅和暂停菜单共用一组战斗曲库控件，设置不保留重复控件',async()=>{
   const html=await readFile(new URL('../index.html',import.meta.url),'utf8')
   const drawer=html.slice(html.indexOf('id="deckSettings"'),html.indexOf('class="launchMenu"'))
+  assert.match(html,/id="pauseMusic" aria-controls="sortieMusic"/)
+  assert.match(html,/id="sortieSlot"/)
   for(const key of ['lobbySong','lobbyLevel','lobbyQueue','battleSong','battleLevel','battleQueue','musicPreview',
     'deckReset','addMusic','musicFiles','importedSongs','removeCopy','cancelMusic']){
     const tag='id="'+key+'"'

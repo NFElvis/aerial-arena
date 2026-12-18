@@ -1,13 +1,15 @@
 import { readFile,writeFile,mkdir,readdir } from 'node:fs/promises'
 import { build } from 'esbuild'
 import { ruleBuild } from './rule-build.mjs'
-import { courtExample } from './court-example.mjs'
+import { courtExample,broadcastExample } from './court-example.mjs'
 import sharp from 'sharp'
 import {arenaIds} from '../src/catalog.ts'
 import {readVoices} from './voice-assets.mjs'
 import {flightAssets} from './flight-assets.mjs'
 import {hangarGeometry} from './hangar-geometry.mjs'
 import {overviewPrint} from './airspace.mjs'
+import {approaches} from '../src/approaches.ts'
+import {entryProfile} from '../src/entryProfile.ts'
 import {packedCabin} from './cabinBake.mjs'
 import {soundtrackBlocks} from './soundtrack.mjs'
 const text=path=>readFile(path,'utf8')
@@ -17,14 +19,17 @@ const bundle=async(entry,define={})=>(await build({
   external:['fs','path','crypto','node:*','module'],define
 })).outputFiles[0].text
 const [shell,css,sky,worker,example,rival,licenses,effects]=await Promise.all([
-  text('index.html'),Promise.all(['style','hangar','panels','mission','flightUI','pack','debrief','challenge','contest'].map(key=>text('src/'+key+'.css'))).then(styles=>styles.join('\n')),image('assets/sky.png',93),
+  text('index.html'),Promise.all(['style','hangar','panels','mission','flightUI','pack','debrief','challenge','watch','contest','cup','broadcast'].map(key=>text('src/'+key+'.css'))).then(styles=>styles.join('\n')),image('assets/sky.png',93),
   bundle('src/worker.ts'),text('examples/pilot.js'),text('examples/rival.js'),Promise.all(['three','quickjs-emscripten-core','@jitl/quickjs-singlefile-cjs-release-sync'].map(p=>text('node_modules/'+p+'/LICENSE'))),
   bundle('src/effectWorker.ts')
 ])
 const cards={}
 for(const map of arenaIds){
   const path=map==='coast'||map==='canyon'?'assets/'+map+'-v11.jpg':'assets/course-'+map+'.jpg'
-  cards[map]={photo:await image(path,88),chart:await overviewPrint(map)}
+  // The short profile is static. Don't load harbour collision geometry
+  // or sample mountain spires in response to a player's menu click.
+  const profiles=approaches[map].map((_,index)=>entryProfile(map,index))
+  cards[map]={photo:await image(path,88),chart:await overviewPrint(map),profiles}
 }
 // Split the material atlas before mip generation so that neighbouring biomes
 // never bleed across the edges of a distant, steeply inclined rock face.
@@ -65,10 +70,9 @@ const refereeBuild=await ruleBuild()
 const js=await bundle('src/main.ts',{
   ...await packedCabin(),
   REFEREE_BUILD:JSON.stringify(refereeBuild),
-  COURT_EXAMPLE:JSON.stringify(await courtExample(refereeBuild)),
+  COURT_EXAMPLE:JSON.stringify(await courtExample(refereeBuild)),CAST_EXAMPLE:JSON.stringify(await broadcastExample(refereeBuild)),
   HANGAR_OUTLINES:JSON.stringify(await hangarGeometry()),
   PARKED_WORKER:JSON.stringify(await bundle('src/parkedWorker.ts')),
-  AIRFIELD:JSON.stringify(await image('assets/airfield.png',95)),
   PARK_PARTS:JSON.stringify((await readFile('assets/dusk-gear.glb')).toString('base64')),
   JET_BEDS:JSON.stringify(air),EFFECT_WORKER:JSON.stringify(effects),
   COCKPIT_VOICE:JSON.stringify(cockpitVoice),REALISM_MAP_TILES:JSON.stringify(realism),TERRAIN_SOURCE:JSON.stringify(terrain),CARD_PHOTOS:JSON.stringify(cards),SKY_SOURCE:JSON.stringify(sky),WORKER_CODE:JSON.stringify(worker),EXAMPLE:JSON.stringify(example),RIVAL:JSON.stringify(rival)})
