@@ -1,4 +1,5 @@
 import {warning} from './warning.ts'
+import {inbound} from './inbound.ts'
 import {inSight} from './sight.ts'
 import {recoveryMargin,type Match,type Slot} from './core.ts'
 import {ground,obstructionAhead} from './terrain.ts'
@@ -31,7 +32,7 @@ export function cockpitIndicators(s:Match,id:Slot){
     traffic:!s.free&&b.life>0&&d2<260**2&&closing>Math.max(20*Math.sqrt(d2),d2*.8)&&inSight(a,b),
     engine:a.engine>=1,
     locked:alert.stage==='locked',
-    incoming,near:incoming&&b.nearest>=0&&b.nearest<500
+    incoming,near:incoming&&((inbound(s,id)?.time??Infinity)<=.86||b.nearest>=0&&b.nearest<500)
   }
 }
 export type CockpitIndicators=ReturnType<typeof cockpitIndicators>

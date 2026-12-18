@@ -278,7 +278,10 @@ function fly(v) {
   const low=floor<pad+down*(1.52+down/85)+
     (rocks?Math.max(0,a.speed-150)*1.12+a.wing*204:0) || !!v.obstacleAhead
   const threat=v.incoming && v.incomingRange!==null ? v.incomingRange : Infinity
-  const flare=threat<570 && !a.flareCD && a.flares>0
+  const eta=v.incomingTime??Infinity
+  const heavy=v.incomingType==='nova'||v.incomingType==='horizon'
+  const release=v.incomingCount>1?.46:heavy?.71:role==='echo'||role==='shear'?.5:role==='bell'?.66:.58
+  const flare=(eta<Infinity?eta<=release:threat<570) && !a.flareCD && a.flares>0
   const crossing=v.visible && r.range<240 && !v.obstacleAhead && floor>105+down*1.6 && v.clearance>290
   if ((low && !crossing) || t<cliffUntil) {
     prev=null
@@ -344,15 +347,18 @@ function fly(v) {
     boost=a.boost>8 && a.speed<speed
   }
 
-  // 诱饵有限。没有下一次可放时保留足够侧向运动，不和来弹同线。
-  if (threat<2100 && threat>275 && !a.salvo && ((a.flareCD>12 && a.flareAge>.68) || !a.flares) &&
-      t>breakAt+2.7 && off<.56 && d>600) {
+  // 只用公开警报。高速机先脱离，重炮手愿意多抢一拍，失去诱饵后提前让出准线。
+  const dry=!a.flares || a.flareCD>12 && a.flareAge>.68
+  const early=dry?1.63:heavy?1.28:role==='post'||role==='bell'?1.19:role==='needle'?.83:1.06
+  if (eta<early && eta>.21 && !a.salvo && t>breakAt+2.1 &&
+      off<.91 && d>565 && floor>260 && !v.obstacleAhead) {
     breakAt=t
     breakSide=sign(Math.abs(a.bank)>.3?-a.bank:x)
   }
-  if (t<breakAt+.96 && d>435) {
-    x=breakSide*.91
-    y=(floor>620?-.31:.26)-a.pitch
+  if (t<breakAt+1.08 && d>435) {
+    x=breakSide*(role==='post'?.95:.68)
+    y=(floor>730 && a.pitch<-.12?-.49:.52)-a.pitch
+    stick=false
     flaps=a.speed>155
     boost=a.speed<159
   }

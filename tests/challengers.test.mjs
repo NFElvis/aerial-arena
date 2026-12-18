@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import {execFile} from 'node:child_process'
 import {promisify} from 'node:util'
 import {build} from 'esbuild'
-import {crew,isChallenger,roster,assigned,legacyCrew,challengeSetup} from '../src/challengers.ts'
+import {crew,isChallenger,isOpponent,opponents,roster,assigned,legacyCrew,challengeSetup} from '../src/challengers.ts'
 import {aceFrames,scorebook,recordLine,recoverPilot,featureChapter} from '../src/aceMatch.ts'
 import {ownerOf,paintNumber,badge,recognition,drawBadge} from '../src/acePaint.ts'
 import {livery,serial} from '../src/livery.ts'
@@ -49,8 +49,8 @@ for(const id of roster)test('现役王牌 · '+crew[id].callsign+' 整备、导�
   assert.deepEqual(file.warnings,[])
   assert.equal(file.identity,'id:arena.'+id)
   assert.equal(file.meta.callsign,p.callsign)
-  assert.equal(file.meta.engine,'0.32.5')
-  assert.equal(file.meta.rules,'arena-1v1-r1')
+  assert.equal(file.meta.engine,'0.33.0')
+  assert.equal(file.meta.rules,'arena-1v1-r2')
   assert.equal(file.meta.gun,p.gun)
   assert.equal(file.meta.jet,p.jet)
   assert.equal(parsePack(p.pack),p.pack)
@@ -91,9 +91,30 @@ for(const id of roster)test('现役王牌 · '+crew[id].callsign+' 整备、导�
   }finally{ai.dispose()}
 })
 
-test('八套识别涂装共用机翼与尾徽图样，不挤占常规红蓝涂装',()=>{
+test('特邀鹞子采用外部原驾驶程序，徽章、代表战和真人战绩都独立于八名现役',async()=>{
+  assert.deepEqual(opponents,[...roster,'yaozi'])
+  assert.ok(!isChallenger('yaozi')&&isOpponent('yaozi')&&isAce('yaozi'))
+  assert.equal(squad.yaozi,readFileSync('examples/challengers/yaozi.pilot.js','utf8'))
+  const {meta}=await parse(squad.yaozi),guest=crew.yaozi
+  for(const field of ['gun','jet','pack','callsign'])assert.equal(meta[field],guest[field])
+  const query=new URLSearchParams('watch=aces&pilot=yaozi&film=1')
+  assert.deepEqual(aceLink(query),['yaozi','echo'])
+  const start=matchSetup(query)
+  assert.deepEqual(start.blue,assigned('yaozi'))
+  const home=matchSetup(new URLSearchParams('jet=falcon&map=coast'))
+  const match=challengeSetup(home,'yaozi','coast')
+  assert.deepEqual(match.red,start.blue);assert.deepEqual(match.blue,home.blue)
+  const saved=new Map(roster.map(id=>['ace324.'+id,'{"wins":1}']))
+  const book=scorebook((k,s)=>saved.get(k)??s,(k,v)=>!!saved.set(k,v))
+  assert.equal(book.score('yaozi').wins,0)
+  book.award({challenge:'yaozi',pilots:['user','yaozi']},0)
+  assert.equal(book.score('yaozi').wins,1)
+  for(const id of roster)assert.equal(saved.get('ace324.'+id),'{"wins":1}')
+})
+
+test('名册九套识别涂装共用机翼与尾徽图样，不挤占常规红蓝涂装',()=>{
   const serials=new Set(),icons=new Set()
-  for(const [i,id] of roster.entries()){
+  for(const [i,id] of opponents.entries()){
     const {jet,paint}=crew[id],n=paintNumber(id)
     assert.equal(n,paintNumber(id,1))
     assert.equal(n,2+i)
@@ -115,8 +136,8 @@ test('八套识别涂装共用机翼与尾徽图样，不挤占常规红蓝涂�
     })
     assert.ok(cuts>=2&&stripes>=2)
   }
-  assert.equal(serials.size,8)
-  assert.equal(icons.size,8)
+  assert.equal(serials.size,9)
+  assert.equal(icons.size,9)
   assert.equal(paintNumber('user',0),0)
   assert.equal(paintNumber('ace',1),1)
   assert.equal(paintNumber('falcon',1),1)
@@ -173,7 +194,7 @@ test('命令行直取王牌和网页导出的选手文件哈希一致，装备�
 })
 
 test('代表战入口锁定原局、保留手动帧号，招牌书签不写入其他场次',()=>{
-  for(const id of roster){
+  for(const id of opponents){
     const {showcase:clip,signature}=crew[id]
     const q=new URLSearchParams({watch:'aces',pilot:id,film:'1',map:'city',seed:'88888',rival:id})
     const pair=aceLink(q)

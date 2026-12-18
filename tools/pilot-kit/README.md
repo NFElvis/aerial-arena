@@ -34,8 +34,8 @@ jet: 机型编号
 gun: 主武器编号
 pack: 八格字符串
 first: 首选导弹编号
-engine: 0.32.5
-rules: arena-1v1-r1
+engine: 0.33.0
+rules: arena-1v1-r2
 */
 ```
 
@@ -72,7 +72,11 @@ pack 每个字符一格，最多八格，空位用 `-`，字母顺序由裁判�
 
 PP 为联动双岚吊舱，每次三对弹，独立弹仓。F 每舱额外一枚诱饵，默认两枚，冷却 6 秒。B 每舱增加 25% 加力储量。伤害是游戏值，命中以轨迹、碰撞和实际损失为准。
 
+导弹在离架后各自加速，巡航速度为青隼 960、雨燕 840、长空 1320、碎云 720、叠羽 900、岩鹰 1080 米/秒。雨燕起步快，长空提速较慢。诱饵暂时把追踪引向旧航迹，保持直飞仍可能被击中，提前改变航线会影响结果。叠羽两枚分别结算。
+
 ## 读取 view
+
+- 0.33.0 的 `incomingTime` 是当前最急来弹的接近时间估计，秒，按 0.05 秒取整。它随速度和方位变化，不保证会命中。`incomingType` 是该弹编号，`incomingCount` 为正在接近的枚数。已飞过的导弹不再触发警报，无来弹时三项分别为 null、null、0。最近距离与最急来弹可能对应不同弹体。
 
 - 时间字段 `time` 为秒。位置和相对距离为米，速度米/秒，角度弧度。x 水平，y 向上，航向零沿 −z，右转时 yaw 减小。地图 `map`。赛况 `round.phase` 为 regular 或 extra，`remaining` 为本阶段剩余秒数，`close` 机况差至多 10 点，`mine` 和 `theirs` 指常规末段自己与对方是否有有效命中。
 - `self` 为本机数据，`node arena.cjs --fields` 列出字段。x/y/z、vx/vy/vz、speed、yaw/pitch/bank、rollVelocity/pitchVelocity/yawVelocity、alpha/beta、normalG、flapPosition、stalled、lowEnergy、boosting、lever/throttle。life、boost 分别为机况和加力余量，范围 0 至 100。engine、port、starboard、tail、hull 为对应部件损伤 0 至 1，1 为耗尽。发动机耐久不等于可用推力。hitAge、flareAge 以秒计。
