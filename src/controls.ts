@@ -1,6 +1,5 @@
 import {Euler,Quaternion} from 'three'
-import {angle,assist,clamp,orientation,relative,type Action,type Plane} from './core.ts'
-import {inSight} from './sight.ts'
+import {angle,clamp,orientation,type Action,type Plane} from './core.ts'
 import {pointerBank,SkyCursor} from './steering.ts'
 import {centerFraction,centerLook,type ViewAngles} from './chase.ts'
 import {applyTriggers,type PadInput} from './gamepad.ts'
@@ -9,12 +8,6 @@ import type {Binding} from './bindings.ts'
 type Pair=[number,number]
 const directionKeys:Binding[]=['pull','dive','yawLeft','yawRight']
 
-// Both the follow button and the target camera require line of sight.
-// Steering reads a simulation step, the camera reads its interpolated pair.
-export function followVisible(a:Plane,b:Plane){
-  return b.life>0&&inSight(a,b)?assist(relative(a,b)):undefined
-}
-
 // Human controls only. The sky target, viewing angles and stored throttle
 // have independent lifetimes. Program inputs go straight to the simulation.
 export class FlightControls {
@@ -22,27 +15,29 @@ export class FlightControls {
   cursor=new SkyCursor()
   direct:Pair=[0,0]
   look:Pair=[0,0]
+  touchLook=false
+  touchBoost=false
   private anchor?:Quaternion
   private relative?:Quaternion
   private returningView=false
   private axisTaps=new Set<Binding>()
-  following=false
   lever=0
   private taps=0
 
   clear(){
     this.keys.clear()
+    this.touchBoost=false
     this.axisTaps.clear()
     this.resetAim()
     this.resetLook()
     this.taps=0
-    this.following=false
   }
   resetAim(){
     this.cursor.reset()
     this.direct=[0,0]
   }
   resetLook(){
+    this.touchLook=false
     this.anchor=this.relative=undefined
     this.returningView=false
     this.look=[0,0]
@@ -63,9 +58,8 @@ export class FlightControls {
   override(expert:boolean){
     return !expert&&directionKeys.some(k=>this.keys.has(k))
   }
-  looking(expert:boolean){
-    return this.keys.has('look')||this.override(expert)
-  }
+  get freeLook(){return this.touchLook||this.keys.has('look')}
+  looking(expert:boolean){return this.freeLook||this.override(expert)}
   down(code:Binding,expert:boolean){
     if(this.keys.has(code))return
     this.keys.add(code)
@@ -90,30 +84,28 @@ export class FlightControls {
     if(up!==down)this.lever=clamp(this.lever+(up ? .02 : -.02))
     return this.lever
   }
+  // Only the camera reads a glance. Wrap at the rear instead of hitting a
+  // hard stop. Hold a sky direction through a turn in the chase view.
+  glance(a:Plane,horizontal:number,vertical:number,chase:boolean){
+    if(chase&&!this.anchor){
+      this.anchor=orientation(a,a.horizon)
+      if(this.relative)this.anchor.multiply(this.relative)
+      this.look=[0,0]
+    }
+    this.returningView=false
+    const limit=chase?1.555:1.49
+    this.look[0]=angle(this.look[0]-horizontal)
+    this.look[1]=clamp(this.look[1]+vertical,-limit,limit)
+    if(chase)this.viewAngles(a)
+  }
   pointer(a:Plane,dx:number,dy:number,height:number,sens:number,bank:number,expert:boolean,chase=true,width=height*16/9){
     if(!dx&&!dy)return
     if(this.looking(expert)){
-      // A rightward drag looks right. Wrap at the rear instead of hitting
-      // a hard stop. Keep the vertical axis just short of the poles.
       const scale=3.95*sens/Math.max(440,height)
-      if(chase){
-        // Hold the observed direction in the sky, even while the pilot is
-        // pulling up. With no mouse movement the normal chase view remains.
-        if(!this.anchor){
-          this.anchor=orientation(a,a.horizon)
-          if(this.relative)this.anchor.multiply(this.relative)
-          this.look=[0,0]
-        }
-        this.look[0]=angle(this.look[0]-dx*scale)
-        this.look[1]=clamp(this.look[1]+dy*scale,-1.555,1.555)
-        this.viewAngles(a)
-      }else{
-        this.look[0]=angle(this.look[0]-dx*scale)
-        this.look[1]=clamp(this.look[1]+dy*scale,-1.49,1.49)
-      }
+      this.glance(a,dx*scale,dy*scale,chase)
       return
     }
-    if(a.returnTurn||a.returnDive||this.keys.has('level')||(this.keys.has('follow')&&this.following))return
+    if(a.returnTurn||a.returnDive||this.keys.has('level'))return
     // A new mouse sample after a sub-tick key tap wins. A tap that has
     // no later steering input still reaches one simulation step.
     if(!expert&&this.axisTaps.size)for(const k of directionKeys)this.axisTaps.delete(k)
@@ -136,9 +128,9 @@ export class FlightControls {
     if(this.look[0]||this.look[1])this.look=centerLook(this.look,dt,steering)
     this.returningView=!!(this.relative||this.look[0]||this.look[1])
   }
-  steer(a:Plane,expert:boolean,stick:Pair,follow?:Action,pad?:PadInput):Action{
+  steer(a:Plane,expert:boolean,stick:Pair,pad?:PadInput):Action{
     // Stick movement or yaw takes over steering. Triggers and face buttons
-    // alone leave the sky cursor and assisted follow untouched.
+    // alone leave the sky cursor untouched.
     const steering=!!pad&&!!(pad.right||pad.up||pad.yaw)
     if(steering){
       this.resetAim()
@@ -151,22 +143,19 @@ export class FlightControls {
     if(level)expert=false
     const keyboard=this.override(expert)||(!expert&&this.axisTaps.size>0&&directionKeys.some(k=>this.axisTaps.has(k)))
     this.axisTaps.clear()
-    this.following=!!follow&&!keyboard&&!level&&!steering
     const returning=a.returnTurn||a.returnDive
-    if(this.following||level||keyboard||returning)this.resetAim()
+    if(level||keyboard||returning)this.resetAim()
     else if(expert||stick[0]||stick[1])this.cursor.reset()
     let guide:Action
-    if(this.following)guide=follow!
-    else if(expert){
+    if(expert){
       guide={right:bankKey+stick[0]+this.direct[0],up:vertical+stick[1]+this.direct[1]}
       this.direct[0]*=.89;this.direct[1]*=.89
     }else if(this.cursor.active)guide=this.cursor.guide(a)
     else guide={right:stick[0],up:vertical+stick[1]}
-    const manual=expert&&!this.following
-    let yaw=this.following?0:rudder
+    let yaw=rudder
     // Classic flight applies yaw directly. Split only a player's pointer
     // command here so that the original authored tours retain their timing.
-    if(!a.realistic&&this.cursor.active&&!this.following&&!bankKey&&guide.cursorX!==undefined){
+    if(!a.realistic&&this.cursor.active&&!bankKey&&guide.cursorX!==undefined){
       const t=clamp((Math.abs(guide.cursorX)-.017)/.38,0,1)
       const bank=t*t*(3-2*t)
       const effort=guide.right??0
@@ -176,9 +165,9 @@ export class FlightControls {
     // A shoulder button alone behaves like Q/E, even while banked. Do
     // not take away assisted steering when the left stick is also in use.
     const pedalsOnly=!!pad?.yaw&&!pad.right&&!pad.up
-    const action:Action={...guide,bankKey,rudder:yaw,bodyAxes:keyboard||(!expert&&pedalsOnly),level,manual,
+    const action:Action={...guide,bankKey,rudder:yaw,bodyAxes:keyboard||(!expert&&pedalsOnly),level,manual:expert,
       lever:this.throttle(),boost:false}
-    applyTriggers(action,this.keys.has('boost')?1:pad?.power??0,a.throttle)
+    applyTriggers(action,this.touchBoost||this.keys.has('boost')?1:pad?.power??0,a.throttle)
     return action
   }
 }

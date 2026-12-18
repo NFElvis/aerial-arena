@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#061627">
-<title>苍穹竞技场 · 03 号机库 · 0.35.0</title>
+<title>苍穹竞技场 · 03 号机库 · {{VERSION}}</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23ff612d' d='M20 1 39 34 20 24 1 34Z'/%3E%3C/svg%3E">
 <style>/*STYLES*/</style>
 </head>
@@ -37,12 +37,29 @@
 <symbol id="dice" viewBox="0 0 24 24"><path d="M3 6h4c4 0 6 12 10 12h4m-3-3 3 3-3 3M3 18h4q1.5 0 3-3M14 9q1.5-3 3-3h4m-3-3 3 3-3 3"/></symbol>
 </defs>
 </svg>
+<section id="landscapeGate" role="dialog" aria-modal="true" aria-labelledby="landscapeTitle" aria-describedby="landscapeTip" tabindex="-1">
+  <div class="turnBrand"><svg aria-hidden="true"><use href="#mark"/></svg>苍穹竞技场</div>
+  <svg class="turnPhone" viewBox="0 0 124 100" aria-hidden="true">
+    <g stroke="#90b3d1" stroke-dasharray="4 5" opacity=".6"><rect x="40" y="8" width="44" height="84" rx="7"/></g>
+    <path stroke="#ff935b" d="M94 10q17 6 20 24l-8-6m8 6 5-9M30 90Q13 84 10 66l8 6m-8-6-5 9"/>
+    <rect x="20" y="28" width="84" height="44" rx="7" fill="#102739"/>
+    <path d="M26 47v6"/>
+    <use href="#mark" x="46" y="39" width="32" height="22" color="#ff9956"/>
+  </svg>
+  <h2 id="landscapeTitle">请横屏游玩</h2>
+  <p id="landscapeTip">将手机横过来。若画面没有转动，<br>请关闭竖屏锁定，开启自动旋转。</p>
+  <button id="landscapeLock" class="orange" hidden><svg aria-hidden="true"><use href="#expand"/></svg>全屏并锁定横屏</button>
+</section>
+<div id="arenaSurface">
 <main id="lobby">
 <div id="hangarPlate"><canvas id="parkedJet" role="img" aria-label="三维机库"></canvas></div>
 <div id="hangarUI" class="chrome">
 <div id="homeUI">
   <header>
-    <div class="brand"><svg><use href="#mark"/></svg><strong>AERIAL ARENA</strong></div>
+    <div class="brand">
+      <svg aria-hidden="true"><use href="#mark"/></svg><strong>AERIAL ARENA</strong>
+      <small id="gameVersion" title="{{BUILD_DETAIL}}">v{{VERSION}} <span>{{BUILD_LABEL}}</span></small>
+    </div>
     <nav aria-label="游戏选项">
       <button id="guide" aria-label="操作指南" title="操作指南"><svg><use href="#keys"/></svg><span>操作指南</span></button>
       <button id="settingsButton" aria-label="设置" title="设置"><svg><use href="#settingsGlyph"/></svg><span>设置</span></button>
@@ -245,9 +262,11 @@
 <section id="broadcast" aria-label="智能导播" hidden>
   <canvas id="airChart" hidden aria-hidden="true"></canvas>
   <div id="airStamp"><svg aria-hidden="true"><use href="#mark"/></svg><div><b id="airShow"></b><span id="airStage"></span></div></div>
-  <div id="airTempo" hidden></div>
-  <div id="airScore"><div class="airBlue"></div><div id="airClock"><b></b><small></small></div><div class="airRed"></div></div>
-  <div id="airTarget" hidden></div>
+  <div id="airScore">
+    <div class="airBlue"></div><div id="airClock"><b></b><small></small></div><div class="airRed"></div>
+    <small id="airTempo" hidden></small>
+  </div>
+  <div id="airTarget" hidden><span></span></div>
   <div id="airTicker"><div id="airLens"></div><div id="airAction"></div>
     <div id="airCall" hidden><b></b><span></span></div>
   </div>
@@ -302,7 +321,15 @@
   <header><strong id="pickerTitle"></strong><button id="closePicker" aria-label="关闭选单"><svg viewBox="0 0 20 20"><path d="m5 5 10 10M5 15 15 5"/></svg></button></header>
   <div id="choices" role="menu" aria-labelledby="pickerTitle"></div>
 </aside>
-<div id="touch" hidden><div id="pad"><span></span></div><button id="tb">加速</button><button id="ta">跟随</button><button id="td">诱饵</button><button id="tm">导弹</button><button id="tf">主武器</button><button id="tgroup">换组</button><button id="tswap" aria-label="双岚联动开关">联动</button></div>
+<div id="touch" hidden>
+  <div id="pad"><span id="stickKnob"></span></div>
+  <div id="touchPower" role="slider" tabindex="0" aria-label="油门" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+    油门
+    <div id="powerRail" aria-hidden="true"><span id="powerThumb">50%</span></div>
+  </div>
+  <button id="tb">加速</button><button id="td">诱饵</button><button id="tm">导弹</button>
+  <button id="tf">主武器</button><button id="tgroup">换组</button><button id="tswap" aria-label="双岚联动开关">联动</button>
+</div>
 </section>
 <div id="overlay" hidden>
 <div id="sortieArt" aria-hidden="true"></div>
@@ -391,7 +418,20 @@
 </section>
 <section id="help">
 <h2>操作指南</h2>
+<div id="touchGuide" hidden>
+  <p>横屏驾驶时，左手控制飞机，右手拖动画面环视。即使回头看，左摇杆也能继续转弯。</p>
+  <div class="guide">
+    <div>转向和俯仰<span>左摇杆</span></div>
+    <div>环视后回正<span>松开画面</span></div>
+    <div>保持油门<span>上下滑动后松手</span></div>
+    <div>临时推满并加力<span>按住加速</span></div>
+    <div>射击<span>按住主武器</span></div>
+    <div>发射导弹<span>金框时点导弹</span></div>
+  </div>
+  <p>滑杆上的数字是预设油门。按住「加速」时，速度表下显示实际油门，松手恢复预设。</p>
+</div>
 <p>在「开始对战 → 防御试飞」练习躲弹。准星外的弧线指向来弹，双箭头代表后方。琥珀色时开始变向，弧线收紧变红时配合诱饵。保持直飞仍可能中弹。</p>
+<div id="mouseGuide">
 <p>第一次玩先选「自由飞行」。把白圈移到想去的地方，然后停手，等机头追上来。</p>
 <div class="guide">
 <div>锁定鼠标<span data-bind="lock"></span></div>
@@ -400,6 +440,7 @@
 <div>减少油门<span data-bind="powerDown"></span></div>
 <div>按住环视<span data-bind="look"></span></div>
 <div>暂停并释放鼠标<span>Esc</span></div>
+</div>
 </div>
 <details id="readInstruments"><summary>看懂飞行仪表</summary>
 <div class="instrumentKey">
@@ -426,7 +467,7 @@
 <p>移动鼠标控制空心圆，机头标记会追上它。按住 <b data-bind="dive"></b> 向机腹压杆，<b data-bind="pull"></b> 向座舱顶拉起。倒飞时拉起会向地面转。按住 <b data-bind="look"></b>、俯仰或偏航键时可移动鼠标环视。<b data-bind="yawLeft"></b> / <b data-bind="yawRight"></b> 用于左右微调机头，大幅转弯用滚转配合拉起。单独滚转仍可用鼠标指向。</p>
 <p>轻推鼠标可以微调机头，大幅横拉会先压翼再转弯。踩 <b data-bind="yawLeft"></b> / <b data-bind="yawRight"></b> 时机头先偏，实际航迹随后改变。浅蓝色小点和带翼圆圈都指向实际航迹，靠近机头时会与机头标记合并。</p>
 <p>按 <b data-bind="flaps"></b> 放下机动襟翼，再按收回。持续急转会更快掉速。速度超过 560 km/h 时逐渐限制展开，达到 820 km/h 时进入待放状态。</p>
-<p>对战时按住 <b data-bind="targetView"></b> 观察对手，按住 <b data-bind="follow"></b> 辅助转向。被地形遮挡时两者都会停止跟随。按住 <b data-bind="boost"></b> 临时推满油门，达到满油门后加力，松开回到预设档位。</p>
+<p>对战时按住 <b data-bind="targetView"></b> 观察对手，机身仍由你操控。目标被遮挡时镜头回正。按 <b data-bind="reload"></b> 提前装填主武器。按住 <b data-bind="boost"></b> 临时推满油门，达到满油门后加力，松开回到预设档位。</p>
 <p>受损时，看机况图上变色的部位。单侧机翼受损后急转更容易偏滚，尾翼受损会让抬头和偏航变慢。动力舱耐久反映部件损伤，可用推力表示同油门下还能发挥的普通推力比例。耐久归零时仅保留 30% 应急推力，无法加力。</p>
 <p>按 <b data-bind="camera"></b> 循环切换驾驶镜头。持续急转会掉速，过载读数变黄时适当放松操纵，或向上滚动滚轮补油。</p>
 <p>观战和回放时，点「视角」或按 <b data-bind="watchCamera"></b> 打开选单。「观察」可拖动画面环视、滚轮缩放、单击回正。「同框」可同时看两架飞机。按 <b data-bind="take"></b> 接管战机。</p>
@@ -802,6 +843,7 @@
 </div>
 <div id="loading" hidden><div class="loadmark"><svg><use href="#mark"/></svg><span id="loadingName">正在进入云岬群岛</span></div></div>
 <div id="notice" hidden role="status"></div>
+</div>
 <!--SOUNDTRACK-->
 <script>/*SCRIPT*/</script>
 </body></html>

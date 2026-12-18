@@ -39,13 +39,21 @@ export function trailCamera(cam:PerspectiveCamera,s:Match,history:Match[],id:Slo
   const separation=point.distanceTo(subject)
   const approach=Math.max(0,Math.min(1,(125-separation)/103))
   const frame=shot.impact?1:tail?0:approach*approach*(3-2*approach)
-  const back=(8+ease*3+drift*23+frame*(16+Math.min(26,separation*.66)))*narrow
-  const lift=-2.9+ease*5.2+drift*9
+  // Hold the rear quarter while tracking so the seeker, fins and nozzle
+  // read as separate shapes. Ease back onto the line of flight for contact.
+  const quarter=(1-frame)*ease
+  // In portrait use the height for separation. Pulling straight back
+  // both foreshortens the casing and leaves the target on the side rail.
+  const slim=Math.min(1,Math.max(0,(narrow-1)/1.38))
+  const vertical=quarter*slim*slim*(3-2*slim)
+  const depth=narrow-(narrow-1)*.78*vertical
+  const back=(8+ease*3-1.65*quarter+drift*23+frame*(16+Math.min(26,separation*.66)))*depth
+  const lift=-2.9+ease*5.2+quarter*.62+1.72*vertical+drift*9
   cam.position.copy(point).addScaledVector(axis,-back)
-    .addScaledVector(right,side*(5.1-2.65*ease+drift*11)).addScaledVector(up,lift)
+    .addScaledVector(right,side*(5.1-2.65*ease+3.15*quarter-3.87*vertical+drift*11)).addScaledVector(up,lift)
   cam.position.y=Math.max(cam.position.y,ground(cam.position.x,cam.position.z,s.p[id].map)+2.1)
   cam.up.copy(up)
   cam.fov=51-ease*10+drift*12+frame*9
-  cam.lookAt(point.addScaledVector(axis,(2.5+ease*6)*(1-drift)*(1-frame)).lerp(subject,frame*.55))
+  cam.lookAt(point.addScaledVector(axis,(2.5+ease*6-1.16*quarter)*(1-drift)*(1-frame)).lerp(subject,frame*.55))
   return true
 }

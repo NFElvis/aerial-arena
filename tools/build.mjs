@@ -1,6 +1,7 @@
 import { readFile,writeFile,mkdir,readdir } from 'node:fs/promises'
 import { build } from 'esbuild'
 import { ruleBuild } from './rule-build.mjs'
+import {webRevision,stampShell} from './web-version.mjs'
 import { courtExample,broadcastExample } from './court-example.mjs'
 import sharp from 'sharp'
 import {arenaIds} from '../src/catalog.ts'
@@ -18,10 +19,10 @@ const bundle=async(entry,define={})=>(await build({
   entryPoints:[entry],bundle:true,write:false,platform:'browser',format:'iife',target:['es2022'],minify:true,
   external:['fs','path','crypto','node:*','module'],define
 })).outputFiles[0].text
-const [shell,css,sky,worker,example,rival,licenses,effects]=await Promise.all([
+const [shell,css,sky,worker,example,rival,licenses,effects,pkg]=await Promise.all([
   text('index.html'),Promise.all(['style','hangar','panels','mission','flightUI','pack','debrief','challenge','watch','contest','cup','broadcast'].map(key=>text('src/'+key+'.css'))).then(styles=>styles.join('\n')),image('assets/sky.png',93),
   bundle('src/worker.ts'),text('examples/pilot.js'),text('examples/rival.js'),Promise.all(['three','quickjs-emscripten-core','@jitl/quickjs-singlefile-cjs-release-sync'].map(p=>text('node_modules/'+p+'/LICENSE'))),
-  bundle('src/effectWorker.ts')
+  bundle('src/effectWorker.ts'),text('package.json')
 ])
 const cards={}
 for(const map of arenaIds){
@@ -81,7 +82,8 @@ const js=await bundle('src/main.ts',{
 const [records,labStyle]=await Promise.all([text('docs/reports/flight-v18.json'),text('src/flightLab.css')])
 const lab=await bundle('src/flightLab.ts',{LAB_DATA:records,LAB_CSS:JSON.stringify(labStyle)})
 const launch="if(new URLSearchParams(location.search).get('lab')==='flight'){"+lab+"}else{"+js+"}"
-const html=shell.replace('/*STYLES*/',()=>css).replace('<!--SOUNDTRACK-->',()=>music)
+const page=stampShell(shell,JSON.parse(pkg).version,webRevision(refereeBuild.commit),[css,launch,music])
+const html=page.replace('/*STYLES*/',()=>css).replace('<!--SOUNDTRACK-->',()=>music)
   .replace('/*SCRIPT*/',()=>launch.replace(/<\/script/gi,'<\\/script'))+'\n<!--\n'+licenses.join('\n')+'\n-->'
 await mkdir('dist',{recursive:true})
 await writeFile('dist/index.html',html)

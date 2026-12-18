@@ -227,7 +227,7 @@ export class Parking {
     this.nextUpload=0
     this.uploads.clear()
   }
-  resume(){this.suspended=false;this.cache.resume()}
+  resume(){this.suspended=false;this.cache.resume();this.draw()}
   reset(){this.controls.reset()}
   move(edit:boolean,gear=false){this.controls.move(edit,gear)}
   markStores(key?:string,index=-1){

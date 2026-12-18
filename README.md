@@ -2,9 +2,11 @@
 
 原创的浏览器 3D 飞行对战游戏。可以用键鼠驾驶、试用标准手柄、观看电脑对决，也可以编写 JavaScript 飞行程序，在回放中接管战机。
 
-**0.35.0 · 地形交战、击毁回看与锦标赛转播** · 8 名王牌 · 1 名特邀挑战者 · 5 架战机 · 6 张地图 · 3 档常规对手 · 单文件离线运行
+**0.35.0 · 横屏驾驶、击毁回看与锦标赛转播** · 8 名王牌 · 1 名特邀挑战者 · 5 架战机 · 6 张地图 · 3 档常规对手 · 单文件离线运行
 
 [新电脑启动](#install) · [开发交接](HANDOFF.md) · [下一位开发者从这里开始](HANDOFF.md#可直接交给新电脑上的-gpt)
+
+**核对版本**　在大厅左上角的 AERIAL ARENA 旁查看版本号和短提交号。含未提交改动的网页会标「本地」，没有 Git 信息时显示「构建」编号。这里显示当前打开的文件。拉取代码后运行 `npm.cmd run build` 并刷新页面，双击旧的离线文件仍会打开原来的版本。
 
 下面的试玩链接需要先启动本机服务。普通回放按当前版本和开局编号重新演算。裁判记录按当场操作和原模拟版本复核。
 
@@ -34,7 +36,7 @@
 
 **[破招练习 · 飞萤对剪霞](http://127.0.0.1:4179/?watch=aces&pilot=shear&drill=1)**　进入维港第 7 秒，按 T 接管原本会被击落的红方。可以先按空格看原局，再点「破招起点」重来。想练重炮脱离或近距交会，分别试试[孤针](http://127.0.0.1:4179/?watch=aces&pilot=needle&drill=1)和[烛尾](http://127.0.0.1:4179/?watch=aces&pilot=wick&drill=1)。九名对手都支持破招练习，练习不计胜负。
 
-[打开王牌挑战](http://127.0.0.1:4179/?hangar=aces) · [玩法与操控](docs/PLAYING.md) · [0.32.4 八人战例与对比](docs/reports/aces-v32-4.md) · [0.32.4 王牌对位胜率图](docs/reports/aces-v32-4.svg) · [让自编程序参赛](BOT.md)
+[打开王牌挑战](http://127.0.0.1:4179/?hangar=aces) · [玩法与操控](docs/PLAYING.md) · [0.35.0 九人排名与六图对阵](docs/reports/aces-v350.md) · [0.32.4 八人战例与对比](docs/reports/aces-v32-4.md) · [0.32.4 王牌对位胜率图](docs/reports/aces-v32-4.svg) · [让自编程序参赛](BOT.md)
 
 在主菜单点「王牌挑战」。想看高速穿插就找驰笺，想试试能不能抢赢第一圈就选烛尾。每个人都有专机、挂载、涂装、应对提示和一场可接管的代表战。按 Esc 可用自己的整备从头挑战正在观察的王牌，按 T 直接接管当前战机进行练习。名册统计本浏览器内从头打完的真人挑战。
 
@@ -128,7 +130,9 @@
 
 键鼠交接试飞中看白色指向圈、机头十字和青色航迹标记。先向右横拉再下压，接着从倒飞反向拉回。键盘下压时白圈退场，松键后从当下机头重新指向。观战和回放按 T 接管，驾驶时按住 T 观察对手，按 V 循环切换镜头。
 
-短按 Q / E 时，留意白色机头十字和青色航迹圈的先后变化。Shift 临时推满再加力，松开回到滚轮档位。双机对战按住 T 看对手，按住 R 辅助转向。相距超过 8 公里、被地形挡住或在拟真局因云量和距离失去目标时，两者都停止跟随。小地图用琥珀色虚线圈保留最后位置 4 秒。自编程序先看 [`view.visible`](BOT.md#visibility)。手柄在飞行设置里选用，实体设备体验待验证。
+[手机横屏驾驶](docs/PLAYING.md#手机横屏驾驶)使用左摇杆和右侧油门滑杆。按住「加速」临时推满，松开恢复预设。拖动画面环视，松开镜头回正。
+
+短按 Q / E 时，留意白色机头十字和青色航迹圈的先后变化。Shift 临时推满再加力，松开回到滚轮档位。R 装填主武器，按住 T 看对手，按住 C 自由环视。观察时仍需自行转向。相距超过 8 公里、被地形挡住或在拟真局因云量和距离失去目标时，目标视角退出。小地图用琥珀色虚线圈保留最后位置 4 秒。自编程序先看 [`view.visible`](BOT.md#visibility)。手柄在飞行设置里选用，实体设备体验待验证。
 
 [隼影边界试飞，按 T 接管](http://127.0.0.1:4179/?tour=coast&route=boundary&physics=realistic&frame=360) · [俯视看越界](http://127.0.0.1:4179/?tour=coast&route=boundary&physics=realistic&view=top&frame=765) · [边界实测](docs/reports/flight-v22-5.md)
 
@@ -247,6 +251,8 @@ npm run dev
 | [src/aero.ts](src/aero.ts) · [src/flight.ts](src/flight.ts) · [src/separation.ts](src/separation.ts) | 拟真飞行的气动力、过载与辅助操控，经典转向、速度预警和双机接触后的分离 |
 | [刚体运动](src/rigidBody.ts) · [机体参数](src/airdata.ts) · [部件损伤](src/damage.ts) | 三轴运动、操纵力矩、部件耐久与性能变化 |
 | [试飞对照页](src/flightLab.ts) · [记录](docs/reports/flight-v18.json) · [试飞脚本](tools/flight-compare.mjs) | 0.18.0 存档。当前操控测试使用 [handoff-review.mjs](tools/handoff-review.mjs) 和 [pointer-run.mjs](tools/pointer-run.mjs)，构建和游玩无需外部仓库 |
+| [横屏限制](src/landscape.ts) · [触控](src/touchFlight.ts) | 手机横屏入口、转屏暂停与恢复、摇杆、保持油门、独立环视和战斗按钮 |
+| [导弹尾焰](src/missileExhaust.ts) · [追弹镜头](src/trailView.ts) | 喷口、点火和熄火、双弹跟拍与撞击收镜 |
 | [输入](src/controls.ts) · [鼠标指向](src/steering.ts) · [按键](src/bindings.ts) · [锁鼠](src/mouseLock.ts) | 将操作转换成飞行输入，处理控制权切换、油门恢复和自由观察 |
 | [手柄](src/gamepad.ts) · [目标视角](src/targetView.ts) | 选择标准设备、等待回中、处理临时油门和长按 Y。目标镜头与模型读取同一帧，失去视线后回到原视角 |
 | [整备规则](src/payload.ts) · [库存](src/stores.ts) · [开火与离架](src/armament.ts) · [挂载界面](src/packEditor.ts) · [评测](tools/pack-review.mjs) | 可用卡片、八格校验、数量与首选、耗尽和重飞、换边对照 |
@@ -265,7 +271,7 @@ npm run dev
 | [涂装](src/livery.ts) · [场景动态](src/landscapeMotion.ts) · [引擎声](src/engineAudio.ts) | 机型标志、地图中的运动细节和飞行音效 |
 | [试飞](src/tour.ts) · [预演](src/exhibition.ts) · [插值](src/interpolate.ts) | 可复现航线、指定时刻的对局和流畅回放 |
 | [程序入口](src/runtime.ts) · [后台线程](src/worker.ts) · [脚本环境](src/brain.ts) | 在独立线程中用 QuickJS（嵌入式脚本解释器）运行 `pilot(view)`，每秒决策 10 次 |
-| [tools/build.mjs](tools/build.mjs) · [tools/serve.mjs](tools/serve.mjs) | 用 esbuild 打包代码，用 sharp 压缩图片。把页面、脚本、示例和图片合并进 `dist/index.html`，服务仅监听本机 |
+| [tools/build.mjs](tools/build.mjs) · [版本显示](tools/web-version.mjs) · [tools/serve.mjs](tools/serve.mjs) | 用 esbuild 打包代码，用 sharp 压缩图片。把页面、脚本、示例和图片合并进 `dist/index.html`，服务仅监听本机 |
 
 [assets/](assets/) 只放构建输入和美术说明。[examples/](examples/) 收录网页示例、初代王牌、现役程序模板与其他测试选手。[tests/](tests/) 放自动化测试和统计脚本。[tools/](tools/) 放打包、启动及批量验证工具。[docs/](docs/) 放玩家指南、实机素材和历史报告。
 

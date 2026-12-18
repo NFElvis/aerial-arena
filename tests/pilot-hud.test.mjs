@@ -19,7 +19,7 @@ test('大过载时宽屏和窄屏去掉急转耗速建议，保留过载和受�
     const view={width,height,glance:false,project:()=>({x:width/2,y:height*.42,back:false})}
     const draw=()=>{
       texts.length=0
-      hud.draw(s,view,0,0,['你','雏燕'],false,false,false,[],false,0,false)
+      hud.draw(s,view,0,0,['你','雏燕'],false,false,false,[],0,false)
       return texts.join('|')
     }
     const clean=draw()

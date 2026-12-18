@@ -1,5 +1,5 @@
 // Compare the same scripted input over fixed starting positions.
-// This measures one beginner shortcut, not human win rates.
+// Historical scripted pursuit baseline. Live player controls no longer steer toward the rival.
 import {create,bot,sense,step,relative,assist,inZone,BRAIN,HZ} from '../src/core.ts'
 for(const level of ['rookie','hunter','ace']){
   for(const mode of [0,1,2]){

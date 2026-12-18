@@ -93,7 +93,7 @@ export function evidence(frames:Match[],from:number,names:string[],prior?:Pair<n
       // about a miss, and a second missile might still be guiding.
       const dodged=p.dodges>old.dodges
       const lured=p.evadeAge===0&&old.evadeAge!==0&&p.evadeKind===2
-      if((dodged||lured)&&r.flight===0&&!r.waveHits){
+      if((dodged||lured)&&r.flight===0&&!r.salvo&&!r.waveHits){
         evade[i]=t
         const start=frames[Math.max(from,t-3*HZ,launch[j])]
         const loss=round10((start.p[i].speed-p.speed)*3.6)
@@ -171,12 +171,16 @@ export function evidence(frames:Match[],from:number,names:string[],prior?:Pair<n
 function arrange(events:Evidence[],from:number,end:number,beats?:Float32Array){
   const time=new Float64Array(end+1)
   for(let t=from;t<end;t++)time[t+1]=time[t]+1/(HZ*(beats?.[t]||1))
+  // An evasion belongs to the preceding exchange. Leave it out when
+  // there is no time to read it before the next salvo leaves the rails.
+  const launches=events.filter(e=>e.topic==='发射').map(e=>time[e.tick])
   const lines:Line[]=[]
   for(const e of events){
     const {tick,topic,text,side}=e
     const at=time[tick],chars=Array.from(text).length
     const length=Math.min(5,Math.max(2.35,.38+chars*.172))
     if(at+length>time[end]-.45)continue
+    if(topic==='规避'&&launches.some(t=>t>=at&&t<at+length))continue
     if(lines.some(c=>{
       const after=tick>c.tick
       const gap=after?at-time[c.stop]:time[c.tick]-at-length

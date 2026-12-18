@@ -170,7 +170,7 @@ export function updateGuide(map:Keymap,k:Keymap){
     ['收放机动襟翼',k.flaps],
     ['主武器 / 装填',k.fire+' / '+k.reload],['锁定后发射导弹',k.missile],
     ['换组 / 双岚联动',k.cycleStore+' / '+k.swapPod],
-    ['放大 / 跟随',k.zoom+' / '+k.follow],['释放诱饵',k.flare],
+    ['放大',k.zoom],['释放诱饵',k.flare],
     ['目标视角',k.targetView],
     ['环视 / 切镜头',k.look+' / '+k.camera],['座舱 / 追尾',k.cockpit],
     ['专家操控 / 锁鼠',k.expert+' / '+k.lock],['暂停菜单','Esc / '+k.pause],

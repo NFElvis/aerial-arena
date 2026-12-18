@@ -1,5 +1,5 @@
 import {airCamera} from '../src/airCamera.ts'
-import {advanceCredits,cameraAt,playThrough,programmeEdit,replayLength,replayTick,studioShot} from '../src/airEdit.ts'
+import {advanceCredits,cameraAt,playThrough,programmeEdit,replayLength,replayTick,studioShot,targetOpacity} from '../src/airEdit.ts'
 import {endingPlan} from '../src/duelEnd.ts'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
@@ -113,6 +113,25 @@ test('同时在空的两枚弹，追踪指定弹直到实际接触，远失不�
   assert.equal(trailShot(frames[250],frames,0,2).impact,true)
   assert.equal(trailShot(frames[250],frames,0,2).piece.id,2)
   assert.ok(!rundown(frames).shots.some(s=>s.missile===1))
+})
+
+test('转播追弹与来弹按弹目距离淡出，命中后不把标记跳回远处战机',()=>{
+  const frames=legs[0].frames,plan=rundown(frames),edit=programmeEdit(frames,0,plan)
+  const trail=plan.shots.find(s=>s.missile!==undefined)
+  const incoming=cameraAt(plan,edit,trail.start+6,true,true)
+  const pair=plan.shots.find(s=>s.mode===9)
+  assert.equal(incoming.lens,'incoming')
+  for(const shot of [trail,incoming]){
+    const alphas=[800,230,190,160,65,0,undefined].map(gap=>targetOpacity(shot,2000,gap))
+    assert.equal(alphas[0],1)
+    for(let i=1;i<=3;i++)assert.ok(alphas[i]>0&&alphas[i]<alphas[i-1])
+    assert.deepEqual(alphas.slice(4),[0,0,0])
+    assert.equal(targetOpacity(shot,2000,190),alphas[2])
+  }
+  assert.equal(targetOpacity(pair,330),0)
+  assert.equal(targetOpacity(pair,400),1)
+  assert.equal(targetOpacity(trail,200,450),0)
+  assert.equal(targetOpacity(incoming,200,450),1)
 })
 
 test('交会固定在同侧，横屏与竖屏都为两架战机保留可见空间',()=>{

@@ -5,7 +5,6 @@ import {inSight,lastContact,recordSight,sightRange} from '../src/sight.ts'
 import {cloudDensity,cloudClarity,climateBands,coverage,Weather} from '../src/weather.ts'
 import {fjordAxis} from '../src/regions.ts'
 import {ground} from '../src/terrain.ts'
-import {followVisible} from '../src/controls.ts'
 
 function pair(width=2200,physics='realistic'){
   const s=create(false,0,{map:'coast',physics}),[a,b]=s.p
@@ -102,7 +101,7 @@ test('薄云边缘不反复闪烁，进入厚云时双方同时失去实时视�
     assert.equal(seen.other.x,null)
     assert.equal(seen.other.life,100)
     assert.equal(seen.lastSeen.x,last.p[1-i].x)
-    assert.equal(followVisible(s.p[i],s.p[1-i]),undefined)
+    assert.equal(inSight(s.p[i],s.p[1-i]),false)
   }
   a.x+=420;b.x-=420;s.tick++
   recordSight(s)

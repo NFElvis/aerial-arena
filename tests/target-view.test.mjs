@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {PerspectiveCamera,Vector3} from 'three'
 import {clone,create,HZ,openView,position,step} from '../src/core.ts'
 import {chase} from '../src/chase.ts'
-import {FlightControls,followVisible} from '../src/controls.ts'
+import {FlightControls} from '../src/controls.ts'
 import {interpolate} from '../src/interpolate.ts'
 import {bindingFor,defaults,fromSaved,rebind,saveBindings} from '../src/bindings.ts'
 import {TargetView,ViewHold} from '../src/targetView.ts'
@@ -121,19 +121,19 @@ test('两机使用同一插值帧，翻滚变速时本机投影稳定、对手�
   assert.ok(peak<.1&&centre<.1,JSON.stringify({peak,centre}))
 })
 
-test('R 或触屏辅助跟随在遮挡时交还方向，同按 Y 也不读取山后位置',()=>{
+test('T 观察对手不改变操纵，丢失目视或重见对手时也不打杆',()=>{
   const [a,b]=create(false,0,{physics:'realistic',map:'pillars'}).p
   const input=new FlightControls()
   input.down('targetView',false)
-  input.down('follow',false)
-  const steer=()=>input.steer(a,false,[0,0],followVisible(a,b))
+  const steer=()=>input.steer(a,false,[0,0])
   const first=steer()
-  assert.equal(input.following,false)
+  assert.equal(openView(a,b),false)
   assert.equal(first.right,0)
   b.x+=400
   assert.deepEqual(steer(),first)
   b.y=3100
-  assert.ok(steer().right>0&&input.following)
+  assert.ok(openView(a,b))
+  assert.deepEqual(steer(),first)
   b.life=0
   assert.deepEqual(steer(),first)
 })

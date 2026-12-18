@@ -53,6 +53,9 @@
 #panel .missionFoot .orange:has(kbd) svg{display:none}
 .missionFoot button:not(.orange):hover{color:#ffab80}
 .navHint{color:var(--dim);display:flex;align-items:center;gap:.52em;font-size:.95em}
+@media(pointer:coarse){
+  #confirmMenu,#difficulty .navHint,#launchDuel kbd{display:none}
+}
 #panel .navHint kbd{font-size:1em;min-width:2em;text-align:center;border-color:#c0d0dc63}
 /* Each choice is a single keyboard stop, including its thumbnail. */
 #mapChoices{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(4px,1vh,13px)}
@@ -219,6 +222,12 @@
   #panel .missionFoot kbd{display:none}
   .mapPicture{width:43px}
   #panel #mapNote{font-size:.96em}
+}
+@media(orientation:landscape) and (max-height:350px){
+  #difficulty .missionBody{padding-block:.55vh}
+  #panel #difficulty .missionRail>h3{font-size:1em;margin-bottom:1vh}
+  #panel #difficulty .rivals button{height:clamp(52px,16.8vh,57px)}
+  #difficulty .rivals small{font-size:11px}
 }
 @media(prefers-reduced-motion:reduce){
   #sortieArt img{transition:none}

@@ -77,7 +77,7 @@ test('盲飞统一显示试飞机，保留读数，不泄露机型或开局计�
     const s=create(true,0,{physics:'realistic',blue:{jet}}),copy=clone(s)
     const view={width:1280,height:720,glance:false,project:()=>({x:640,y:310,back:false})}
     text.length=0
-    hud.draw(s,view,0,camera,['你',''],false,false,false,[],false,0,false)
+    hud.draw(s,view,0,camera,['你',''],false,false,false,[],0,false)
     assert.ok(text.includes('试飞机')&&text.includes('100%'))
     assert.ok(!text.some(t=>/\d\d:\d\d/.test(t)||jetIds.some(j=>String(t).includes(jetName(j)))))
     assert.deepEqual(s,copy)

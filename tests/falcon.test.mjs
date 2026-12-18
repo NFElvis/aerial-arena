@@ -41,7 +41,7 @@ test('白圈和对手标记扫过两侧时，油门、速度、高度、过载�
       function draw(goal,other){
         labels.length=rings.length=clips.length=ticks.length=0
         const v={width,height,goal,glance:false,project:p=>p.z===s.p[1].z?other:middle}
-        hud.draw(s,v,0,camera,['你','对手'],false,false,false,[],false,0,false)
+        hud.draw(s,v,0,camera,['你','对手'],false,false,false,[],0,false)
         return {labels:[...labels],ticks:[...ticks]}
       }
       const fixed=draw(null,middle)
@@ -144,7 +144,7 @@ test('平飞只在需要时显示额外仪表，小窗口故障提示避开中�
   function draw(width,height,watch=false){
     rows.length=0
     const v={width,height,glance:false,project:()=>({x:width/2,y:height*.41,back:false})}
-    hud.draw(s,v,0,0,['你',''],watch,watch,false,[],false,0,false)
+    hud.draw(s,v,0,0,['你',''],watch,watch,false,[],0,false)
     return rows.map(r=>r.text).join(' / ')
   }
   s.tick=12*HZ

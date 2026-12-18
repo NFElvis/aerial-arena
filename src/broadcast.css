@@ -39,12 +39,15 @@
   clip-path:polygon(0 0,100% 0,100% 83%,88% 100%,12% 100%,0 83%)}
 #airClock b{font:650 1.35em var(--digits);letter-spacing:.06em}
 #airClock small{font:550 .82em/1.44 var(--digits);color:var(--gold);white-space:nowrap}
-#airTempo{position:absolute;left:50%;transform:translateX(-50%);top:calc(2.65vh + 4.25em);font:600 .9em var(--digits);
+#airTempo{position:absolute;left:50%;transform:translateX(-50%);top:calc(100% + .21em);font:600 .9em var(--digits);
   letter-spacing:.08em;background:#06162acf;padding:.3em .9em;color:var(--trim);white-space:nowrap}
-#airTarget{position:absolute;transform:translate(-50%,1.52em);color:var(--team);font-weight:600;letter-spacing:.06em;
-  padding:.22em .65em;background:#041324b8;border-radius:2px;font-size:.91em;white-space:nowrap;max-width:16em;overflow-wrap:anywhere}
-#airTarget:before{content:'';position:absolute;bottom:calc(100% + .51em);left:50%;transform:translateX(-50%) rotate(45deg);
-  width:.64em;height:.64em;border:2px solid;box-shadow:1px 1px 3px #04132499}
+/* Centre the diamond on the projected aircraft or missile. Only the callsign drops below it. */
+#airTarget{position:absolute;width:.64em;height:.64em;transform:translate(-50%,-50%);color:var(--team);font-size:.91em}
+#airTarget:before{content:'';position:absolute;inset:-2px;transform:rotate(45deg);
+  border:2px solid;box-shadow:1px 1px 3px #04132499}
+#airTarget>span{position:absolute;left:50%;top:calc(50% + 1.52em);transform:translateX(-50%);width:max-content;
+  padding:.22em .65em;background:#041324b8;border-radius:2px;font-weight:600;letter-spacing:.06em;
+  white-space:nowrap;max-width:21em;overflow:hidden;text-overflow:ellipsis}
 #airIntro{position:absolute;left:50%;bottom:17.4%;width:min(87vw,74em);transform:translateX(-50%);
   display:grid;grid-template-columns:minmax(0,1fr) 5.1em minmax(0,1fr);filter:drop-shadow(0 .5em .92em #0113228c)}
 #airIntro>div{position:relative;display:grid;grid-template-columns:5.6em minmax(0,1fr);padding:1em 1.68em;align-items:center;gap:1.4em;
@@ -132,7 +135,6 @@
 }
 @media(max-width:730px){
   #airScore{top:4.4em;width:89vw}
-  #airTempo{top:9.08em}
   #airStamp{max-width:51vw;top:1.12em}
   #airStamp b{font-size:.95em}
   #airIntro{bottom:25%;grid-template-columns:1fr;gap:.21em}
@@ -167,7 +169,17 @@
   #airStamp{font-size:.88em}
   #airStamp b{letter-spacing:.03em}
   #airPortrait{bottom:28%}
-  #airTempo{font-size:10px;top:4.92em}
+  #airTempo{font-size:10px}
+}
+@media(orientation:landscape) and (max-width:730px){
+  #airScore{top:2.65vh;width:51vw;font-size:11px;grid-template-columns:minmax(0,1fr) 5.6em minmax(0,1fr)}
+  #airStamp{top:2.65vh;left:max(1.85vw,env(safe-area-inset-left));max-width:21vw;font-size:10.5px}
+  #airStamp>svg{display:none}
+  #airStamp>div{min-width:0}
+  #airStamp b,#airStage{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #airScore>div:not(#airClock){padding-inline:.85em;gap:.34em}
+  #airScore span{display:none}
+  #airTempo{padding:.21em .68em}
 }
 @media(prefers-reduced-motion:reduce){#airReport,#airIntro>div,#airPanel,#broadcast.reprise:after{animation:none}}
 #cup.preparingCast .missionFoot{visibility:hidden}
@@ -216,7 +228,6 @@
 }
 #airChampion.longTitle{font-size:clamp(18px,min(3vw,4.5vh),54px);max-height:24vh;overflow:auto;letter-spacing:.045em}
 #airPanel{grid-template-columns:minmax(0,1fr)}
-#airTarget{max-width:21em}
 @media(max-height:480px){#airPortrait{display:none}}
 @media(prefers-reduced-motion:reduce){#airTicker,#airReplay{transition:none}}
 
@@ -259,10 +270,20 @@
   #booth .talkModes button{font-size:.88em;padding:0 .4em}
 }
 @media(max-height:510px){
-  #airTicker:has(#airCall:not([hidden])){padding-block:.45em;gap:.18em .72em;bottom:29%}
+  #airTicker:has(#airCall:not([hidden])){padding-block:.45em;gap:.18em .72em}
   #airCall{padding-top:.24em}
   #airCall span,#airGreeting{font-size:1.06em}
   #booth .talkLine{margin-top:.74em}
   #panel #talkNote{padding-top:.6em;margin:.8em 0}
   #panel #booth h2{margin-bottom:.5em}
+}
+/* The transport can wrap onto a second line in landscape. Use its measured
+   edge and let the call take priority when two lines would cover the fight. */
+@media(orientation:landscape) and (max-height:510px){
+  #airTicker,#airReplay,#airTicker:has(#airCall:not([hidden])){bottom:calc(var(--transport-inset,21vh) + 2.1vh)}
+  #airTicker:has(#airCall:not([hidden])){width:max-content;max-width:93vw}
+}
+@media(orientation:landscape) and (max-height:365px) and (max-width:730px){
+  #airTicker:has(#airCall:not([hidden])) :is(#airLens,#airAction){display:none}
+  #airCall{border:0;padding-top:0}
 }
