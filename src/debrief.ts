@@ -1,6 +1,7 @@
 import {HZ,skyDist,type Match,type Slot} from './core.ts'
 import {partName} from './damage.ts'
 import {pursuitMoment} from './pursuit.ts'
+import {terrainBreak} from './terrainBreak.ts'
 import {finalDamage,finishingHit,zoneName} from './hitFeedback.ts'
 import {weaponLedger,weaponTable,type WeaponReport} from './weaponReport.ts'
 
@@ -102,6 +103,13 @@ export function analyseFlight(frames:Match[],start=0,player:Slot|null=null):Repo
   if(first)events.push(first)
   if(lead)events.push(lead)
   if(worst)events.push(worst)
+  const cover=terrainBreak(frames,from)
+  if(cover){
+    const {tick,at:rewind,duration,range,reset}=cover
+    events.push({tick,rewind,seat:player??reset??0,title:'地形遮挡',priority:reset===undefined?56:76,
+      note:'失去目视 '+(duration/HZ).toFixed(1)+' 秒 · '+
+        (reset===undefined?'重见时相距 '+range+' 米':side(reset)+'锁定进度归零')})
+  }
   const chase=pursuitMoment(frames,from)
   if(chase)events.push({tick:chase.tick,seat:chase.seat,rewind:chase.at,
     title:chase.reversed?'反咬命中':'咬尾命中',priority:chase.reversed?88:70,

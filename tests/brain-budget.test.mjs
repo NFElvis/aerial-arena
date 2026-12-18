@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {compile,PilotTimeout} from '../src/brain.ts'
+import {compileAce} from '../src/aceRuntime.ts'
 import {create,sense,step,BRAIN} from '../src/core.ts'
 import {matchSetup} from '../src/catalog.ts'
 
@@ -30,6 +31,20 @@ test('普通模式仍在超过 80 / 14 ms 时中断，公开接口和报错保�
     assert.throws(()=>p.tick(view),plain)
     assert.equal(clock.mock.callCount(),3)
   }finally{p.dispose()}
+})
+
+test('内置王牌 · 主机短暂繁忙仍保留普通观测，失控循环会按实际计算量中断',async t=>{
+  const active=await compileAce('function pilot(v){let x=0;for(let i=0;i<23500;i++)x+=i;return {up:v.self.style}}')
+  const stuck=await compileAce(loop)
+  try{
+    // Simulate a 36 ms scheduling pause at the first interpreter poll.
+    let now=0
+    t.mock.method(performance,'now',()=>{const n=now;now=36;return n})
+    assert.equal(active.tick(view).up,view.self.style)
+    assert.ok(active.usage().tick>0)
+    assert.throws(()=>stuck.tick(view),e=>e instanceof PilotTimeout&&
+      e.event.type==='pilot_limit'&&e.event.scope==='tick')
+  }finally{active.dispose();stuck.dispose()}
 })
 
 test('同一开局逐次计数相同，决策单独计量，启动不占整局额度',async()=>{

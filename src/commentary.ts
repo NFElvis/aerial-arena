@@ -200,9 +200,9 @@ function closeMatch(last:Match,names:string[]):Line|undefined{
   const text=verdict==='doubleFault'?'双方程序违规，本局各记零分。':
     verdict==='forfeit'?'裁判判罚，'+label+'获胜。':
     i===2?last.reason+'，本局战平。':
-    hit?'最后一击命中'+zoneName(hit)+'，'+label+'拿下本局！':
     verdict==='extra'?'加时结束，'+label+'凭剩余机况取胜。':
     verdict==='lead'||verdict==='oneSide'?'时间到，'+label+'凭剩余机况取胜。':
+    hit?(last.court&&last.tick>LIMIT?'加时绝杀！':'')+'最后一击命中'+zoneName(hit)+'，'+label+'拿下本局！':
     last.reason==='空中相撞'?'两机相撞，'+label+'赢得这一局。':
     label+'赢得这一局。'
   return {tick:last.tick,stop:last.tick+5*HZ,topic:'终场',text,side:i===2?undefined:i}

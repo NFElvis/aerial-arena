@@ -15,19 +15,42 @@ const bodies={
 } as const
 export type Texture=keyof typeof bodies
 export const textures=Object.keys(bodies) as Texture[]
-export type Effect=Gun|Texture|Accent|'rotary'
+export type Effect=Gun|Texture|Accent|'rotary'|'fire'
 export function effectSample(kind:Effect,take:number){
   if(kind==='rotary')return rotaryBed()
+  if(kind==='fire')return rushingFire(take)
   if(Object.hasOwn(guns,kind))return impactSample(kind as Gun,take)
   if(Object.hasOwn(bodies,kind))return textureSample(kind as Texture,take)
   return accentSample(kind as Accent,take)
 }
 // The same manifest is used for generation and the offline worker audit.
 export const effectBank=Array.from({length:6},(_,take)=>{
-  const kinds:Effect[]=take<4?[...gunIds,...accents,...textures]:[...gunIds]
+  const kinds:Effect[]=take<4?[...gunIds,...accents,...textures,'fire']:[...gunIds]
   if(take===0)kinds.unshift('rotary')
   return kinds.map(kind=>({kind,take,key:kind+take}))
 }).flat()
+
+// Unpitched, turbulent roar following the pressure transient. Sparse short
+// cracks ride a slower, filtered wash and taper off before the fly-past.
+function rushingFire(take:number){
+  const noise=noiseStream(0x7325+take*8317),n=Math.round(effectRate*1.84)
+  const dst=new Float32Array(n)
+  const body=resonator(131,1.12),mid=resonator(408,.79),tear=resonator(1680,.62)
+  let roll=0,air=0,snap=0
+  for(let i=0;i<n;i++){
+    const t=i/effectRate,u=i/n,r=noise()
+    roll+=.0025*(noise()-roll)
+    air+=(.122-.083*u)*(r-air)
+    snap*=.987
+    if(noise()>.9973)snap=Math.max(snap,.08+.53*noise()**4)
+    const turbulence=(.71+.27*Math.tanh(27*roll))
+    const mass=(body(r)*2.94+mid(r)*1.36+air*.68)*turbulence
+    const spray=tear(r)*snap*(1-u)*2.35
+    const gate=Math.min(1,t*23,(1-u)*6)*Math.exp(-1.68*u)
+    dst[i]=.26*gate*Math.tanh(2.23*(mass+spray))
+  }
+  return dst
+}
 // Air starts with a pressure change, then spreads out. The smaller release
 // has little low end. None of these sounds should resemble a panel strike.
 function airTexture(kind:'vent'|'surge'|'rush',samples:Float32Array<ArrayBuffer>,noise:()=>number){

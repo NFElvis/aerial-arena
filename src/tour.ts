@@ -191,7 +191,7 @@ export function cloudTour(options?:Selection){
 // a rolling descent and a climbing return. No forced cloud or camera cues.
 export function speedTour(options?:Selection){
   const s=create(true,113,configure(options)),a=s.p[0],cursor=new SkyCursor()
-  Object.assign(a,{x:a.map==='pillars'?-4480:48,y:864,z:3640,yaw:-.02,pitch:-.075,speed:194,throttle:.33,lever:.33})
+  Object.assign(a,{x:a.map==='pillars'?-4480:48,y:a.map==='canyon'?972:864,z:3640,yaw:-.02,pitch:-.075,speed:194,throttle:.33,lever:.33})
   const frames=[clone(s)]
   cursor.active=true
   for(let i=0;i<30*HZ;i++){

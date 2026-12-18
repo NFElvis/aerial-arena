@@ -209,6 +209,30 @@ async function strikeBalance(){
     log('受击 '+zone+'　左右能量均方根 '+left.toFixed(4)+' / '+right.toFixed(4))
   }
 }
+async function finishAudio(){
+  for(const kind of ['glide','wing','burn','breakup'] as const){
+    const hz=48000,ctx=new OfflineAudioContext(2,3*hz,hz)
+    const mix=new Sound()
+    mix.connect(offline(ctx),ctx.destination)
+    const final=create(false,0,matchSetup())
+    final.tick=1620;final.winner=0;final.reason='战机被击毁'
+    final.contacts=[{owner:0,id:37,kind:'bolt',part:kind==='wing'?'port':kind==='burn'?'engine':'hull',
+      power:kind==='breakup'?44:6,surface:kind==='wing'?'wing':'body',side:-1,x:0,y:0,z:0,fromX:0,fromY:0,fromZ:1}]
+    mix.finalImpact(final)
+    const hit=ctx.suspend(kind==='breakup'?.035:.056)
+    const torn=kind==='wing'||kind==='glide'?ctx.suspend(kind==='wing'?.254:.50):undefined
+    const wave=ctx.startRendering()
+    await hit;mix.finale(kind,true,-1);await ctx.resume()
+    if(torn){await torn;mix.finale('tear',false,-1);await ctx.resume()}
+    const audio=await wave
+    const samples=[0,1].map(c=>audio.getChannelData(c))
+    const highest=Math.max(...samples.map(peak))
+    if(!samples.every(s=>s.every(Number.isFinite)&&peak(s.subarray(0,.07*hz))>.012&&
+        peak(s.subarray(.59*hz,1.29*hz))>.01&&peak(s.subarray(2.6*hz))<.0001)||highest>.95)
+      throw Error('终场冲击、尾音或限幅异常 '+kind+' '+highest)
+    log('终场 '+kind+'　接触、爆燃、尾音通过　峰值 '+highest.toFixed(3))
+  }
+}
 async function closingCue(){
   // Isolate the short direction cue between two existing alert pulses.
   // Read only the in-memory stereo bus. No physical audio context.
@@ -250,6 +274,7 @@ async function check(){
   await sliders()
   await strikeBalance()
   await closingCue()
-  result.textContent=(spoken+15)+' 项检查通过'
+  await finishAudio()
+  result.textContent=(spoken+19)+' 项检查通过'
 }
 void check().catch(error=>{result.textContent='检查失败 '+String(error)})

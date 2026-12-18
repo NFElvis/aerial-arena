@@ -79,12 +79,26 @@
 .zoneChart:before,.zoneChart:after{position:absolute;content:"";border-radius:100%;inset:23%;border:1px solid #d4e2ff33}
 .zoneChart:after{content:"N";inset:auto 0 100%;border:0;transform:translateY(-9px);text-align:center;font:600 12px var(--digits)}
 #zonePrint{position:absolute;inset:0;background-size:cover;border-radius:100%;overflow:hidden}
+#zonePrint svg{display:block;width:100%;height:100%;fill:#ffb57d;stroke:#402317;stroke-width:88;filter:drop-shadow(0 1px 1px #000a)}
+#zonePrint line{stroke:#ffd4a6;stroke-width:110;stroke-dasharray:300 280}
+#panel .coursePeek{margin-top:.82em;display:flex;align-items:center;gap:.33em;font-size:.95em;color:#e3eaf0;flex-wrap:wrap}
+#panel .coursePeek button{width:2.3em;height:2.3em;min-height:30px;padding:0;border-radius:3px;background:#b6d3e91f}
+#panel .coursePeek button:hover{background:#cce1ff38;color:#ffb68b}
+.coursePeek svg{width:1.2em}
+#prevCourse svg{transform:rotate(180deg)}
+#courseNumber{font-family:var(--digits);padding:0 .4em}
+#courseLevel{color:#ced7df;margin-left:.4em}
+#panel .reliefRow{display:flex;align-items:center;max-width:34em;margin-top:.64em;gap:1em}
+#courseProfile{flex:1;min-width:0;background:linear-gradient(0deg,#071925a8,#0719253d)}
+#courseProfile svg{display:block;width:100%;height:clamp(42px,6.5vh,80px)}
+.reliefRow span{font-size:.86em;line-height:1.7;color:#bed0d9;letter-spacing:.05em}
+#profileSight{display:block;color:#afe5e6}
+#profileSight.blocked{color:#ffb784}
+@media(max-width:875px),(max-height:580px){#panel .reliefRow{display:none}}
 .zoneChart i{position:absolute;inset:-6%;background:linear-gradient(#dee8ff39 0 0) center/1px 100% no-repeat,linear-gradient(#dee8ff39 0 0) center/100% 1px no-repeat}
 .zoneChart i:before{content:"";position:absolute;inset:5%;border-radius:100%;
   background:repeating-conic-gradient(#f1f6ff8c 0deg 1deg,transparent 1deg 10deg);
   mask:radial-gradient(closest-side,transparent 94%,black 95% 99%,transparent 100%)}
-.zoneChart i:after{content:"";position:absolute;width:8px;height:8px;top:50%;left:50%;translate:-50% -50%;
-  border:1.5px solid #ffb68f;transform:rotate(45deg);background:#613420ba}
 /* Player difficulty and equipment. */
 .rivals{display:grid;gap:1.2vh}
 #panel .rivals button{display:grid;grid-template-columns:3.5em 1fr auto;height:clamp(78px,14vh,160px);gap:1.08em;white-space:normal}
@@ -126,7 +140,7 @@
   .mapDescription{gap:1.5em}
 }
 @media(max-width:875px){
-  .zoneChart{display:none}
+  .zoneChart,#panel .coursePeek{display:none}
   .sortiePlane .arrowIcon{display:none}
   .planeText b{font-size:1.1em}
   .formations{gap:.7em}

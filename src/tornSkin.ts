@@ -14,7 +14,7 @@ const faceArea=(a:V,b:V,c:V)=>ab.subVectors(b,a).cross(ac.subVectors(c,a)).lengt
 // Find only actual split borders, even when two paint batches duplicate the
 // same vertices. Existing open edges, trailing edges and panel seams alone
 // do not qualify. This runs once, only when the replay treatment is enabled.
-export function tornSkin(sections:readonly Section[],anchors:readonly V[],size:number){
+export function tornSkin(sections:readonly Section[],anchors:readonly V[],size:number,separated?:number){
   const edges=new Map<number,Map<number,Rim>>()
   const grid=1000/size
   const points=new Map<number,number>()
@@ -26,7 +26,7 @@ export function tornSkin(sections:readonly Section[],anchors:readonly V[],size:n
     return id
   }
   for(const {part,geometry} of sections){
-    const p=geometry.attributes.position,i=geometry.index!
+    const p=geometry.attributes.restPoint??geometry.attributes.position,i=geometry.index!
     const cache=new Map<number,{v:V,key:number}>()
     const read=(n:number)=>{
       let entry=cache.get(n)
@@ -63,7 +63,7 @@ export function tornSkin(sections:readonly Section[],anchors:readonly V[],size:n
   }
   const buffers=anchors.map(()=>({position:[] as number[],color:[] as number[]}))
   for(const byPart of edges.values()){
-    if(byPart.size<2)continue
+    if(byPart.size<2||separated!==undefined&&!byPart.has(separated))continue
     for(const [part,{a,b,c}] of byPart){
       const run=new V().subVectors(b,a),length=run.length()
       const tangent=run.clone().divideScalar(length)

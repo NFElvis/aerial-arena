@@ -17,9 +17,9 @@ export const islands = [
   [-12400,6800,3070,5700,1720,36], [11500,9300,2860,4310,2110,46]
 ]
 export const landscapes=regions(islands)
-const nearby=spatialBins(landscapes.pillars)
+const bins=new Map<Arena,ReturnType<typeof spatialBins>>()
 
-// Cheap conservative height bounds for the two densely sampled scenes.
+// Conservative height bounds for each course, built on first use.
 // Only skip empty air. A cell containing a possible surface always uses
 // the original terrain and roof queries, as does anything outside the grid.
 const tileSize=128,gridWidth=160
@@ -28,10 +28,9 @@ const skylines:Partial<Record<Arena,Uint16Array>>={}
 const cityObstacles:(Building[]|undefined)[]=[]
 let cityRelief:Uint16Array
 export function visibleAcrossHarbour(a:Point,b:Point){
-  return across(a,b,skyline('city')!,cityRelief,cityObstacles,gridWidth,tileSize)
+  return across(a,b,skyline('city'),cityRelief,cityObstacles,gridWidth,tileSize)
 }
 export function skyline(map:Arena){
-  if(map!=='city'&&map!=='pillars')return
   if(skylines[map])return skylines[map]
   const cells=new Uint16Array(gridWidth**2)
   function cover(x:number,z:number,rx:number,rz:number,top:number,b?:Building){
@@ -53,7 +52,12 @@ export function skyline(map:Arena){
   }
   // The stone profile is bounded by its cap (< .87) and apron (< .28).
   // The outer ridges use a rim below one and a height multiplier <= 2.04.
-  for(const [x,z,w,d,h,,type] of landscapes[map])cover(x,z,w,d,h*(type===4?1.2:2.1))
+  for(const [x,z,w,d,h,,type] of landscapes[map])
+    cover(x,z,w,d,h*(type===4||type===1?1.2:type===3?1.3:2.1))
+  if(map==='coast'){
+    cover(0,crossing.z,1500,38,crossing.top+6)
+    cover(beacon.x,beacon.z,17,17,beacon.y+60)
+  }
   skylines[map]=cells
   return cells
 }
@@ -106,7 +110,9 @@ export function hill(i:number[],x:number,z:number) {
 export function ground(x:number,z:number,map:Arena='coast') {
   if(map==='city')return Math.max(0,harbourHeight(x,z))
   let h=0
-  for (const i of map==='pillars'?nearby(x,z):landscapes[map]){
+  let nearby=bins.get(map)
+  if(!nearby){nearby=spatialBins(landscapes[map]);bins.set(map,nearby)}
+  for (const i of nearby(x,z)){
     if(Math.abs(x-i[0])>i[2]||Math.abs(z-i[1])>i[3])continue
     h=Math.max(h,hill(i,x,z))
   }

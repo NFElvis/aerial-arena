@@ -1,5 +1,6 @@
 import {airCamera} from '../src/airCamera.ts'
-import {cameraAt,playThrough,programmeEdit,replayLength,replayTick,studioShot} from '../src/airEdit.ts'
+import {advanceCredits,cameraAt,playThrough,programmeEdit,replayLength,replayTick,studioShot} from '../src/airEdit.ts'
+import {endingPlan} from '../src/duelEnd.ts'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {gunzipSync} from 'node:zlib'
@@ -47,6 +48,8 @@ test('导播可识别连续机炮中的真实反超，预判机位不提前显�
   assert.ok(plan.turn)
   const t=plan.turn.tick
   const a=plan.turn.side,b=1-a
+  assert.ok(frames[t].strikes[a].gun)
+  assert.ok(plan.deficit>0)
   assert.ok(frames[t].p[a].life>frames[t].p[b].life)
   assert.ok(frames[t-1].p[a].life<=frames[t-1].p[b].life)
   assert.equal(cueAt(plan,frames.length-1).title,'击毁')
@@ -80,7 +83,7 @@ test('精编与全程为解说留出可读时间，反超和致命命中只取�
   for(const [leg,{record,frames}] of legs.entries()){
     const names=record.fixture.players.map(p=>p.callsign)
     const plan=rundown(frames),edit=programmeEdit(frames,0,plan,!!leg)
-    const prior=leg?[0,3]:[0,0]
+    const prior=leg?[...legs[0].record.decision.score.points].reverse():[0,0]
     const script=callMatch(frames,0,names,edit.beats,prior)
     validateScript(script,edit.beats,frames.length-1)
     assert.ok(script.edited.length>=3)
@@ -187,8 +190,10 @@ test('精编只压缩平淡区间，换挡不改变真实的导弹、命中、�
   assert.equal(script.edited.find(c=>c.topic==='加时').tick,9000)
   assert.equal(script.full.find(c=>c.topic==='加时').tick,9000)
   assert.ok(script.edited.some(c=>c.text.includes('双方互相命中')))
-  assert.match(script.closing.text,/加时结束/)
-  assert.doesNotMatch(script.closing.text,/最后一击/)
+  assert.equal(r.decision.score.verdict,'elimination')
+  assert.ok(r.decision.score.tick>9000&&r.decision.score.tick<r.decision.score.end)
+  assert.match(script.closing.text,/加时绝杀.*最后一击.*驰笺/)
+  assert.doesNotMatch(script.closing.text,/加时结束|剩余机况/)
   for(const p of edit.passages.filter(p=>p.chart)){
     assert.equal(cameraAt(plan,edit,p.start+10,true,false).mode,2)
     assert.notEqual(cameraAt(plan,edit,p.start+10,false,false).mode,2)
@@ -207,6 +212,28 @@ test('不同显示帧率跨越慢动作边界时进度相同，拖动回原位�
     assert.ok(Math.abs(advance(p,100)-playThrough(edit,p,12))<1e-5)
   }
   assert.equal(playThrough(edit,0,2000),frames.length-1)
+})
+
+test('转播终场在掉帧和倍速下保留爆燃、断件与胜方掠过，战报照常推进',()=>{
+  assert.equal(advanceCredits(undefined,1,.2),1.2)
+  for(const {frames} of legs){
+    const last=frames.at(-1),finish=endingPlan(last,0,null,frames)
+    assert.ok(finish.ignition)
+    const after=finish.duration-finish.pre
+    const times=[]
+    let t=0
+    while(t<after){
+      const next=advanceCredits(finish,t,.24)
+      assert.ok(next>t)
+      times.push(next+finish.pre)
+      t=next
+    }
+    for(const moment of [finish.burst,finish.flare,finish.tear+.155,finish.hero]){
+      if(moment<finish.duration)assert.equal(times.filter(time=>Math.abs(time-moment)<1e-8).length,1)
+    }
+    assert.equal(advanceCredits(finish,t,.24),t+.24)
+    assert.equal(last.tick,frames.length-1)
+  }
 })
 
 test('局后换角度回看只播放真实交战，原速直接进入胜方镜头',()=>{

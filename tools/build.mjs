@@ -8,6 +8,8 @@ import {readVoices} from './voice-assets.mjs'
 import {flightAssets} from './flight-assets.mjs'
 import {hangarGeometry} from './hangar-geometry.mjs'
 import {overviewPrint} from './airspace.mjs'
+import {approaches} from '../src/approaches.ts'
+import {entryProfile} from '../src/entryProfile.ts'
 import {packedCabin} from './cabinBake.mjs'
 import {soundtrackBlocks} from './soundtrack.mjs'
 const text=path=>readFile(path,'utf8')
@@ -24,7 +26,10 @@ const [shell,css,sky,worker,example,rival,licenses,effects]=await Promise.all([
 const cards={}
 for(const map of arenaIds){
   const path=map==='coast'||map==='canyon'?'assets/'+map+'-v11.jpg':'assets/course-'+map+'.jpg'
-  cards[map]={photo:await image(path,88),chart:await overviewPrint(map)}
+  // The short profile is static. Don't load harbour collision geometry
+  // or sample mountain spires in response to a player's menu click.
+  const profiles=approaches[map].map((_,index)=>entryProfile(map,index))
+  cards[map]={photo:await image(path,88),chart:await overviewPrint(map),profiles}
 }
 // Split the material atlas before mip generation so that neighbouring biomes
 // never bleed across the edges of a distant, steeply inclined rock face.

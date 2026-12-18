@@ -4,12 +4,12 @@ import {defaultPack,describePack,packed,parsePack,primaryIds,specials,totalStore
 // All balance values below are game counters, measured in simulation ticks.
 // No loadout is tied to a player, camera, difficulty, or pilot implementation.
 export const arenas={
-  coast:{name:'云岬群岛',tag:'海峡 · 积云',note:'海风推着成团的白云越过群岛。穿过双塔大桥，沿灯塔贴海飞行。',alt:820},
-  canyon:{name:'赤砂峡谷',tag:'斜阳 · 高云',note:'高空只有几绺薄云，河谷开阔明亮。低飞时留意前方的独立岩柱。',alt:710},
-  fjord:{name:'霜脊峡湾',tag:'极光 · 雪岭',note:'沿峡湾低飞，穿过两侧雪峰间的山口。爬上外侧山脊，可以钻进成片的云团。',alt:890},
-  city:{name:'维港',tag:'蓝调 · 双岸',note:'九龙与港岛隔海相望。沿湾低飞可借楼群脱离追踪，转弯时留意半山和塔冠。',alt:590},
-  caldera:{name:'熔火环礁',tag:'火山 · 厚云',note:'高耸云团沿环形山聚集。下方是喷烟的火山口与黑沙海岸。',alt:890},
-  pillars:{name:'天柱峰林',tag:'双谷 · 碎云',note:'碎云绕过石峰，西谷沿溪蜿蜒，东谷较宽。小地图上橙色区域是接近或高于当前高度的山体。',alt:695}
+  coast:{name:'云岬群岛',tag:'海峡 · 积云',note:'海峡适合加速穿插。看见桥塔时可沿海面拉开，绕到岛背后再折返。',alt:820},
+  canyon:{name:'赤砂峡谷',tag:'斜阳 · 高云',note:'贴着河谷切进弯心，用独立岩柱挡住追兵。出弯前先看对岸的台地。',alt:710},
+  fjord:{name:'霜脊峡湾',tag:'极光 · 雪岭',note:'峡湾沿雪脊弯曲。沿水面反打，或越过矮鞍部换边。重机转身要早留余量。',alt:890},
+  city:{name:'维港',tag:'蓝调 · 双岸',note:'沿港湾贴水接近，借两岸高楼断开锁定。楼后很快就到半山，转弯时别只盯目标。',alt:590},
+  caldera:{name:'熔火环礁',tag:'火山 · 厚云',note:'火山锥挡在航线之间。爬高可以抢先发现敌机，绕过火山侧翼则能把交会拖到近距。',alt:890},
+  pillars:{name:'天柱峰林',tag:'双谷 · 碎云',note:'石峰会挡住视线和导弹。西谷窄，东谷宽。小地图的橙色区域接近或高于当前高度。',alt:695}
 }
 export const guns={
   // The four public cards follow #7. Other entries remain available for

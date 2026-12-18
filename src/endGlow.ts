@@ -1,5 +1,5 @@
 import {Quaternion,Vector3 as V,type Camera} from 'three'
-import {lastContact,pathPose,tornPosition,wingRelease,type FatePair,type FlightPath} from './aftermath.ts'
+import {confirmedLoss,pathPose,tornPosition,wingRelease,type FatePair,type FlightPath} from './aftermath.ts'
 import {fleet,type Airframe} from './fleet.ts'
 import {ends,fins,tails} from './planform.ts'
 import {fragmentPosition,splitAt} from './wreckage.ts'
@@ -37,17 +37,16 @@ export function endRim(zero:Airframe,x:number,width:number){
 }
 const UP=new V(0,1,0)
 
-// The selected grade uses matte copper and charcoal, not white bloom.
+// Both the score and the saved receipt have to identify a real loss.
 export function endContact(s:Match,x:EndExposure|undefined){
   if(!x||!Number.isFinite(x.age)||x.age<0||s.winner===null)return []
   // A late exchange can have two contacts at the same tick. Only the
   // aircraft ruled out by the recorded result gets terminal artwork.
   return ([0,1] as const).flatMap(id=>{
-    if(id===s.winner||s.winner===2)return []
     const p=x.paths[id]
-    if(p.kind==='pass'||p.kind==='ground'||p.kind==='glide')return []
-    const hit=lastContact(s,id)
-    return hit&&!hit.splash?[{id,p,hit}]:[]
+    if(p.kind==='pass'||p.kind==='ground')return []
+    const loss=confirmedLoss(s,id)
+    return loss?[{id,p,hit:loss.hit}]:[]
   })
 }
 // Roll direction is an animation choice. It does not indicate which tail
@@ -478,16 +477,16 @@ export function paintEndWake(track:FlightPath,end:number,seed:number,quiet:boole
         p.z+=(r-.4)*t*1.02
         tip.sub(p).multiplyScalar(.23).add(p)
         tip.y+=.83+u+.34*curl
-        const width=(main?2.65:2.33)+(main?5.6:4.9)*u
-        const d=diameter(p,width*size*(.89+.25*r),main?.082:.069,a)
+        const width=(main?3.28:2.91)+(main?6.3:5.6)*u
+        const d=diameter(p,width*size*(.89+.25*r),main?.103:.085,a)
         const c=.039+.059*r+.085*u
         const theta=angle(p,tip,a.camera)
-        a.smoke(p,d,c,c*.84,c*.74,weight*(main?.50:.39),5.047+.82*r,theta)
-        if(u<.173&&t<.082){
-          const energy=weight*(1-ramp(.68,1.83,born))*(1-u/.173)
+        a.smoke(p,d,c,c*.84,c*.74,weight*(main?.71:.58),5.047+.82*r,theta)
+        if(u<.26&&t<.154){
+          const energy=weight*(1-ramp(1.23,2.08,born))*(1-u/.26)
           if(energy>.005){
-            a.smoke(p,d*.88,.89,.16+.13*r,.022,.93*energy,6.18+.59*r,theta)
-            if(main)a.light(p,d*.5,1,.246,.064,.43*energy,1,theta)
+            a.smoke(p,d*1.15,.65+.16*r-1.9*u,u*3,1.26,.96*energy,9.05+.82*r,theta)
+            if(main)a.light(p,d*.71,1,.246,.064,.53*energy,8,theta)
           }
         }
       }
@@ -495,7 +494,7 @@ export function paintEndWake(track:FlightPath,end:number,seed:number,quiet:boole
     const contact=new V(),face=new V(),oldFace=new V(),change=new V()
     for(const src of seams){
       const rear=src.part===3,h=end-splitAt
-      const heat=ramp(.030,.079,h)*(1-ramp(rear?.26:.39,rear?.87:1.06,h))
+      const heat=ramp(.030,.079,h)*(1-ramp(rear?.70:.92,rear?1.75:2.13,h))
       if(heat<.005)continue
       sample(src,end,contact,face)
       sample(src,Math.max(splitAt,end-.066),old,oldFace)

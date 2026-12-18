@@ -64,6 +64,18 @@ test('截断的录像不重报开场或先前离架的导弹，判罚和撞机�
   assert.doesNotMatch(zero.closing.text,/击毁|反超|最后一击/)
 })
 
+test('加时耗尽按机况结算时不报击毁，平局不宣布胜者',()=>{
+  const last=film(1)[0]
+  last.winner=0;last.p[1].life=64
+  last.court={verdict:'extra'}
+  const closing=()=>callMatch([last],0,names,new Float32Array([1])).closing.text
+  assert.match(closing(),/加时结束.*试飞甲.*剩余机况/)
+  assert.doesNotMatch(closing(),/绝杀|最后一击/)
+  last.p[0].life=64;last.winner=2;last.reason='加时结束，按剩余机况判定'
+  assert.match(closing(),/战平/)
+  assert.doesNotMatch(closing(),/获胜|取胜|最后一击/)
+})
+
 test('语音只使用本机中文，跨帧不重复，拖到半句不补播，取消的旧回调不会关闭下一句',t=>{
   const spoken=[],errors=[]
   let cancelled=0

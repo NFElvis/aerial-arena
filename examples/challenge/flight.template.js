@@ -10,7 +10,7 @@ const plan={
   gull:   {lane:.12,  pitch:.025, run:194, corner:151, gap:480, gate:980,  leave:3.5},
   wick:   {lane:0,    pitch:0,    run:196, corner:119, gap:282, gate:0,    leave:1.9},
   post:   {lane:-.13, pitch:.185, run:205, corner:160, gap:610, gate:1040, leave:13.2},
-  bell:   {lane:-.09, pitch:.035, run:176, corner:154, gap:625, gate:1000, leave:4.7},
+  bell:   {lane:-.09, pitch:.035, run:180, corner:129, gap:475, gate:1000, leave:4.7},
   shear:  {lane:-.17, pitch:-.03, run:201, corner:144, gap:305, gate:0,    leave:2.6},
   needle: {lane:.055, pitch:.225, run:175, corner:156, gap:830, gate:1030, leave:4.7},
   echo:   {lane:0,    pitch:0,    run:196, corner:123, gap:538, gate:0,    leave:2.2},
@@ -19,7 +19,119 @@ const plan={
 const post=role==='post', wide=role==='bell'||role==='needle'
 const slash=role==='shear'||role==='forge', light=role==='wick'||role==='echo'
 const station=wide || post
-let tempo, prev, seen=-50, cliffUntil=-1, channel=0, returnSide=0
+// 公开航图上的谷底巡航高度和越岭高度。按当前视线和实际净空选层。
+// 烛尾、剪霞借山脚缩短交会，孤针从上方找长射界，重机留退出通道。
+const bands={
+  coast:[215,560,1040], canyon:[235,455,815], fjord:[240,445,1180],
+  city:[215,350,640], caldera:[355,705,1410], pillars:[1040,1250,1770]
+}
+let initial, corridor=0, holdLane=0, routeHeight=0, recover=0, climbTurn=0
+function readMap(v) {
+  const {self:a,time:t}=v
+  const beam={crest:v.terrainAhead,near:v.terrainAhead,eta:null}
+  const f=v.terrainFan || {left:beam,center:beam,right:beam}
+  initial ??= a.yaw
+  const [low,mid,top]=bands[a.map]
+  const high=role==='needle' || role==='bell' && a.map!=='city' ||
+    post && (a.map==='caldera'||a.map==='pillars')
+  routeHeight=high?top:role==='shear' || light?low:mid
+  const extra=a.jet==='orca'?75:post?45:0
+  const reserved=(a.map==='pillars'?214:a.map==='fjord'?144:a.map==='canyon'?182:125)+extra+Math.max(0,a.speed-175)*.7+115*a.wing
+  const margin=Math.max(0,-a.vy)*1.5
+  const front=f.center
+  // 投影本机速度方向，旁侧石柱不会把整条河谷当成死路。
+  // 峡湾的侧向探针常扫到水道外的雪脊。平飞先看航迹正前方，
+  // 大坡度、俯冲或接近山崖时才把两侧高度也算进拉起余量。
+  const steep=a.map==='pillars'||a.map==='canyon'||a.map==='fjord' &&
+    (a.vy< -36||Math.abs(a.bank)>1.07||(front.eta??9)<2.5)
+  const ridge=steep?v.terrainAhead:a.map==='fjord'?Math.min(v.terrainLanes.center,front.crest):0
+  const clear=Math.min(v.clearance,a.y-front.near,a.y-ridge)
+  const wall=front.crest>0 && front.crest+reserved+margin>a.y
+  const score=path=>Math.max(0,path.crest+reserved-a.y)+.33*path.near+
+    (path.eta?85*(5.2-path.eta):0)
+  const l=score(f.left),r=score(f.right)
+  const safe=l>r?1:-1
+  const blocked=front.eta && front.eta<=2.25 || v.obstacleAhead
+  if (wall && t>=holdLane && score(front)>Math.min(l,r)+32) {
+    corridor=safe
+    holdLane=t+(a.map==='pillars'?1.95:1.36)
+  }
+  // 有坡度时，前一秒已经选定的转弯可能不再安全。
+  if(t<holdLane && (corridor>0?r-l:l-r)>455 && front.eta && front.eta<2)holdLane=t
+  // 已经压坡后，弯道内侧也可能被下一座峰堵死。在能飞直线时
+  // 提前卸掉旧坡度，避免为了坚持原选线冲向落差数百米的峰肩。
+  if(a.map==='pillars' && t<holdLane){
+    const inner=corridor>0?f.right:f.left
+    if(inner.eta && inner.eta<4.1 && inner.crest>a.y+140 && (!front.eta || front.eta>inner.eta+.4)){
+      const outer=corridor>0?f.left:f.right
+      // 两边都堵住时，不在每个决策步来回反转。
+      if(outer.eta && outer.eta<inner.eta+.4)holdLane=t
+      else {holdLane=t+.61;corridor=-corridor}
+    }
+  }
+  const flank=t<holdLane?corridor:0
+  const next=flank>0?f.right:flank<0?f.left:front
+  const evade=flank && (!next.eta || next.eta>2.6)
+  const course=clip(wrap(a.yaw-initial),-.31,.31)
+  const pad=reserved+margin+Math.max(0,-a.vy)**2/88+(a.map==='pillars'?Math.max(0,-a.vy-60)*4:0)
+  // 在峰林俯冲时，拉起会迅速增加水平速度。不要等预警指向脚下的
+  // 谷底才反应，正前方的峰肩会先进入拉起弧线。
+  const dive=a.map==='pillars' && a.vy< -115 && a.y<1850-2.65*a.vy &&
+    Math.max(v.terrainAhead,front.crest,f.left.near,f.right.near)>90
+  const urgent=!!blocked || dive || clear<pad || a.speed<126 && clear<pad+90
+  const climb=wall && !evade && front.crest>a.y+80 && (front.eta??9)<4.25
+  return {clear,urgent,climb,evade,course,high,safe,wall,flank}
+}
+// 火山的外坡比较平缓。记住已看到的最高山肩，别因为一瞬间扫到
+// 空隙就立刻下压反打。过肩时沿最初的进场方向收弯，不猜敌机位置。
+let shoulderHeight=0
+function slopeJoin(v,path) {
+  const {self:a}=v
+  const h=v.terrainFan.center.crest
+  const margin=Math.max(0,-a.vy)*1.6
+  shoulderHeight=Math.max(shoulderHeight,Math.min(1140,h+215+margin))
+  let x=clip(.86*wrap(a.yaw-initial),-.60,.60)+plan.lane*.42
+  if(path.evade && h>a.y+160)x=path.flank*.38
+  const altitude=Math.max(routeHeight,shoulderHeight)
+  return {x,y:clip((altitude-a.y)/640,-.19,.41)-a.pitch}
+}
+
+function ingress(v,path,flare) {
+  const {self:a,time:t}=v
+  // 只知道自己的入场航向。沿谷进场，在接近遮挡物时先选侧面再决定爬升。
+  let x=path.evade?path.flank*.61:path.course+plan.lane*.65
+  let y=clip((routeHeight-a.y)/930,-.28,.48)-a.pitch
+  if(a.map==='caldera' && (role==='gull' || role==='echo' || role==='shear') && v.terrainFan){
+    const join=slopeJoin(v,path)
+    x=join.x
+    y=join.y
+  }
+  const speed=post?216:plan.run
+  return {pointer:{right:x,up:y},thrust:clip(.25+.033*(speed-a.speed)+.45*a.load),
+    boost:post?a.speed<215&&a.boost>52:a.speed<143,flare}
+}
+function terrainPlay(v,g,p,path) {
+  const {self:a,target:r,other:b,time:t}=v
+  const d=r.range
+  if(!v.incoming && !a.departure && g.closing>115 && d>3430 && t<15) {
+    const bias=clip((d-3430)/1450,0,1)
+    const flank=path.evade?path.flank*.46:plan.lane*(a.map==='city'?1.42:1)
+    const alt=clip((routeHeight-a.y)/970,-.31,.42)
+    p.x=r.right+flank*bias
+    p.y=r.up+(alt-a.pitch-r.up)*bias
+    if(post){p.speed=210;p.boost=a.speed<200 && a.boost>70}
+  }
+  // 有地形切断追击才压低绕障。近距开火与紧急分离优先。
+  if(d>430 && !path.high && path.evade && (g.off>.43 || d>2050 || g.nose>.83 && b.speed>a.speed)) {
+    p.x=path.flank*(slash?.69:.54)
+    p.y=clip((routeHeight-a.y)/1180,-.22,.29)-a.pitch
+    p.speed=plan.run
+    p.flaps=false
+    p.boost=a.speed<153
+  }
+}
+
+let tempo, prev, seen=-50, returnSide=0
 let meeting=-1, split=-1, gap=1, bend=1, lastShot=-50, breakAt=-50, breakSide=1, breakUp=1, breakHold=0
 let leg='join', started=-50, duration=0, nextTurn=-1, rise=1, side=1
 let pressure=0, repeat=0, lost=0
@@ -29,15 +141,15 @@ function seek(v, flare) {
   const {self:a, time:t, lastSeen:p} = v
   const home = wrap(a.yaw - Math.atan2(a.x, a.z))
   prev = null
-  let x = 0, h = a.map === 'pillars' ? 1830 : 1270
+  let x = 0, h = routeHeight
   if (p) {
     const dt = Math.min(2.8, p.age + .55)
     x = wrap(a.yaw - Math.atan2(a.x-p.x-p.vx*dt, a.z-p.z-p.vz*dt))
-    h = clip(p.y + p.vy*dt + 90, 600, 3220)
+    h = clip(p.y + p.vy*dt + 45, Math.min(520,routeHeight), 3140)
   } else if (v.edge < 1750 || t-seen > 6 && (seen > 0 || t > 11)) {
     // 失去目视后越过场心再回转。两机都在山后时不要在各自的谷里同向盘旋。
     const high = a.map==='pillars' || a.map==='fjord'
-    h = high ? 2420 + 230*tempo : 1420
+    h = high ? 1950 + 200*tempo : a.map==='city'?810:1380
     const slow = a.speed<127
     const turn = v.edge<1750 || v.edge<6430 && !slow
     x = turn ? clip(home,-.53,.53) : 0
@@ -82,7 +194,7 @@ function line(v, dx, dy, dz) {
   const cross=Math.hypot((x+tau*driftX)*m,y+tau*driftY)
   prev={t,x,y,pitch,yaw,vx:b.vx,vy:b.vy,vz:b.vz}
   const lag=(a.jet==='falcon'||a.jet==='raven'?.233:.276)*clip(1.21-error,.2,1)
-  const gain=laser?1.72:heavy?1.38:1.32
+  const gain=laser?1.72:heavy?1.53:1.32
   const right=x*gain+wx*lag,up=y*gain+wy*lag
   return {right,up,error,cross,driftX,driftY,dt}
 }
@@ -96,11 +208,12 @@ function weapon(v,off,closing) {
   const long=n.horizon && l.horizonWait<9 && soon>1780 && d<4940
   if (l.retry && n.swift && d<2360) return 'swift'
   if (a.lock && !(a.missile==='horizon' && soon<1570)) return a.missile
-  if (role==='echo' && n.twin && !a.departure) return 'twin'
+  if (role==='echo' && n.twin && !n.horizon && !a.departure) return 'twin'
   if (n.nova && d<2520 && b.life<=16) return 'nova'
   if (long && (d>2990 || post && d>2300)) return 'horizon'
   const elapsed=t-lastShot
   if (n.comet) {
+    if((post||role==='needle') && d<1880 && d>720 && off<.29)return 'comet'
     if (d<2300 && d>800 && elapsed<5) return 'comet'
     if (d<3420 && off<.26 && (elapsed<6 && d>780 || d>670 && d<1650 || b.life<=56 && d>930))return 'comet'
   }
@@ -132,7 +245,7 @@ function trigger(v, sight, closing, off) {
   const pod = !!v.loadout.pod && d<=880 && lead<.053+margin
   let fire = lead<.085+margin
   if (laser) fire = lead<(a.heat>68?.008:.029)+margin
-  if (heavy) fire = (a.charge>=44 || b.life<=6) && lead<.0018+margin*.69
+  if (heavy) fire = (a.charge>=44 || b.life<=6) && lead<.0031+margin*.8
     && (sight.error<.003+margin*.6 || sight.error<lead+.004)
   if (rotary) fire = lead<(a.heat>70?.036:.096)+margin
   const reload = !laser && (d>limit+475 || off>1.8 && closing<0)
@@ -162,11 +275,11 @@ function geometry(a,b,d,r) {
 function track(v,g,sight) {
   const {self:a,other:b,target:r}=v
   const {off,facing,closing}=g, d=r.range, s=a.speed
-  const near=role==='forge'||role==='bell'?161:157
+  const near=role==='bell'?137:role==='forge'?161:role==='needle'?168:157
   let x=sight.right, y=sight.up, speed=d>1900?(post?196:plan.run):near
   let boost=s<129, flaps=false
   if (off>.30 && d<2950) {
-    speed=plan.corner+14
+    speed=role==='needle'?147:plan.corner+14
     flaps=s>plan.corner-(a.flaps?19:6)
     boost=s<plan.corner
     if(Math.abs(x)>1.03) y=clip(g.y/790,-.27,.26)-a.pitch
@@ -181,8 +294,8 @@ function track(v,g,sight) {
     boost=s<speed-9 && (a.boost>18 || a.boosting && s<130)
   }
   if (post && closing>170 && d<2760 && d>425 && off<.64) {
-    speed=279
-    boost=s<262 && a.boost>33
+    speed=231
+    boost=s<226 && a.boost>47
   }
   if (d<176 && facing<-.18 && closing>3 && closing<86 && off<1.37 && v.clearance>310) {
     speed=96
@@ -205,16 +318,50 @@ function track(v,g,sight) {
       y=r.up+plan.pitch*.31
     }
   }
-  // 剪霞在港区入口沿净空下降。前方高楼、来弹或视线丢失会立即中断。
-  if (role==='shear' && a.map==='city' && !a.departure && !v.incoming && closing>130 && d>3570 &&
-      v.terrainAhead<120 && v.clearance>275 && !v.obstacleAhead) {
-    x=clip(r.right,-.12,.12)
-    y=clip((v.terrainAhead+212-a.y)/890,-.25,.11)-a.pitch
-  }
   return {x,y,speed,boost,flaps}
 }
 
 // 四种意图：跟进、加速拉开、抢先压坡、反向剪切。每次决策都重查距离与安全余量。
+// 逐电借垂直面折返。高速时先离开原射线，再用爬升减速缩短半径；
+// 掠过后对方若已咬住，先侧切躲开，不把尾部留在炮线上。
+function pitchBack(v,g,p,eta,floor) {
+  const {self:a,target:r,time:t,other:b}=v
+  const d=r.range, age=t-started
+  const danger=g.nose>.87 && d<1130 && g.off>1.47
+  if(leg==='run'){
+    // 交错后先延伸爬升，过早回头会在高速下把转弯半径送给追兵。
+    if(eta>1.48 && age<3.95 && (!danger || age<1.53)){
+      p.x=side*(age<2?.083:.21)
+      p.y=(a.y>2650?-.16:d<610?.31:.53)-a.pitch
+      p.speed=310
+      p.boost=a.boost>16&&a.speed<288
+    }else if(danger || eta<1.6){
+      p.x=side*.77
+      p.y=(floor>620&&a.vy>12?-.48:.51)-a.pitch
+      p.boost=true
+    }else{
+      p.x=side*(d<620?.075:.31)
+      p.y=(a.y>2650?-.22:d<680?.26:.48)-a.pitch
+      p.speed=310
+      p.boost=a.boost>16&&a.speed<294
+    }
+    p.flaps=false
+    if(d>1750 || (age>1.82 && d>520 && (g.nose>.81 || a.y>b.y+460)) || age>5.25){
+      leg='rejoin'
+      started=t
+      duration=6.3
+      side=sign(Math.abs(a.bank)>.59?-a.bank:r.right)
+    }
+  }
+  if(leg==='rejoin'){
+    if(g.off<.74 || d<500 || floor<326){leg='join';return}
+    p.x=Math.abs(r.right)>2.22?side:sign(r.right)
+    p.y=(a.speed>214 && a.y<b.y+760?.41:clip((b.y-a.y)/1070,-.6,.21))-a.pitch
+    p.speed=152
+    p.flaps=a.speed>157
+    p.boost=a.speed<144
+  }
+}
 function maneuver(v,g,p,floor,eta) {
   const {self:a,other:b,time:t,target:r}=v
   const {off,facing,closing,nose}=g
@@ -228,7 +375,7 @@ function maneuver(v,g,p,floor,eta) {
   // 两机确实打不出战果才破圈。刚取得后位时不为了定时动作扔掉准线。
   const slow=quiet>6.8+tempo*4 && (v.closeTime>5.5 || Math.abs(a.turnArc)>4.5 || quiet>16)
   const stuck=slow && off>.48 && d<1580 && lost>3.2
-  const fastPass=post && d<460 && closing>164 && s>167 && v.edge>3000
+  const fastPass=post && d<545 && closing>155 && s>211 && v.edge>2360 && (s>216 || a.boost>20)
   const force=rear && (d<412 && closing>12 && pressure>1.04 || pressure>4.2 && d<660)
   const finish=s<=b.speed+80 && b.life<=(a.gun==='heavy'?22:26) && off<.22 && d>256
   const lead=light?1.36:role==='forge'||role==='needle'?1.56:1.13
@@ -239,7 +386,7 @@ function maneuver(v,g,p,floor,eta) {
     started=t
     side=sign(Math.abs(a.bank)>.54?-a.bank:r.right)
     rise=floor>690 && a.y>b.y+35?-1:1
-    if (fastPass || stuck && !force && !light && (station||repeat%2)) {
+    if (fastPass || stuck && !force && !light && role!=='bell' && (station||repeat%2)) {
       leg='run'
       duration=clip((v.edge-1280)/310,1.8,plan.leave)+tempo
       if(a.y>2540 || stuck && floor>760)rise=-1
@@ -289,38 +436,37 @@ function pilot(v) {
 
 function fly(v) {
   const {self:a, other:b, time:t, target:r} = v
-  const floor=Math.min(v.clearance,a.y-v.terrainAhead)
+  const path=readMap(v)
+  const floor=path.clear
   const down=Math.max(0,-a.vy)
-  const rocks=a.map==='pillars'||a.map==='fjord'
-  // 慢机绕开山脊需要更多余量。群岛高速大弯会把盲侧的山头迅速带到机头前。
-  const ridge=a.map==='fjord' && a.speed<132 && (a.boost<18 || a.engine>.45)
-  const island=a.map==='coast' && v.terrainAhead>150 && a.speed>155 && Math.abs(a.bank)>.48
-  const pad=ridge?390:island?245:a.map==='fjord'?355:rocks?306:a.map==='canyon'||a.map==='city'?245:189
-  const low=floor<pad+down*(1.52+down/85)+
-    (rocks?Math.max(0,a.speed-150)*1.12+a.wing*204:0) || !!v.obstacleAhead
   const threat=v.incoming && v.incomingRange!==null ? v.incomingRange : Infinity
   const eta=v.incomingTime??Infinity
   const heavy=v.incomingType==='nova'||v.incomingType==='horizon'
-  const release=v.incomingCount>1?.46:heavy?(light||slash?.71:.47):role==='echo'||role==='shear'?.5:role==='bell'?.66:.58
+  const release=v.incomingCount>1?.46:heavy?(light||slash?.71:post?.59:.47):role==='echo'||role==='shear'?.5:role==='bell'?.66:.58
   const flare=(eta<Infinity?eta<=release:threat<570) && !a.flareCD && a.flares>0
-  const crossing=v.visible && r.range<240 && !v.obstacleAhead && floor>105+down*1.6 && v.clearance>290
-  if ((low && !crossing) || t<cliffUntil) {
+  // 迎头双方都不够高度下压时，各自向右错过。不要在上下分离和避地
+  // 之间反复换向。陡降中按下降速度预留拉起空间。
+  const crossing=v.visible && r.range<260 && !v.obstacleAhead && floor>106+down*(1.88+down/80) && v.clearance>180
+  // 已经选定上下错开时不再因为一个山肩进出探针而反复改成横向避让。
+  if(v.visible && t>=split && r.range<590 && floor>83 && floor<236 && down<28 && !v.obstacleAhead){
+    const pass=geometry(a,b,Math.max(.1,r.range),r)
+    if(pass.closing>160 && pass.cpa<1.58 && pass.miss<63 && pass.facing>.65){
+      prev=null
+      return {right:.78,up:clip(.51-a.pitch),thrust:.88,boost:a.speed<142,flare}
+    }
+  }
+  if ((path.urgent || path.climb) && t>=recover) {
+    climbTurn=down>74?0:path.evade?path.flank*.75:path.wall&&floor<80?path.safe*.22:0
+    recover=t+(a.map==='pillars'?1.22:a.map==='canyon'?.91:.53)
+  }
+  if ((path.urgent || path.climb || t<recover) && !crossing) {
     prev=null
     leg='join'
-    // 峡湾的外侧山脊高度会超过受损机的爬升能力，爬不动就往谷心转。
-    const home=wrap(a.yaw-Math.atan2(a.x,a.z))
-    const slow=a.speed<118 && a.vy>=0
-    const climb=slow?clip((.2-a.pitch)*2.6,-.32,.83):1
-    // 尖峰正挡路时，朝较低的翼侧偏转并保持一段时间，避免逐帧改向。
-    const hills=v.terrainLanes
-    if (a.map==='pillars' && hills && t>cliffUntil && floor<130 &&
-        Math.abs(hills.left-hills.right)>90 && hills.center>Math.min(hills.left,hills.right)+30) {
-      channel=hills.left>hills.right?1:-1
-      cliffUntil=t+2.1
-    }
-    const steer=t<cliffUntil?channel:a.map==='fjord' && (a.speed<150 || floor<0) && Math.abs(home)>.4 ? clip(home*1.85)*.82:0
+    const slow=a.speed<122 && a.vy>=0
+    const climb=slow?clip((.26-a.pitch)*2.65,-.32,.84):1
+    const steer=climbTurn
     return {right:steer,up:climb,thrust:1,
-      flaps:a.speed>70 && a.speed<153,boost:a.speed<174,flare,
+      flaps:a.speed>70 && a.speed<153,boost:a.speed<182,flare,
       missile:v.visible && r.range>125 && Math.abs(r.right)<.32 && Math.abs(r.up)<.32}
   }
   // 低速爬到对手上方后先卸载。保持大坡度时，即使给下压也可能继续爬升。
@@ -332,7 +478,10 @@ function fly(v) {
   if (!v.visible) {
     pressure=lost=0
     leg='join'
-    return seek(v,flare)
+    if(seen<0 && t<16 && v.edge>1600)return ingress(v,path,flare)
+    const cmd=seek(v,flare)
+    if(path.evade)cmd.right=path.flank*.75
+    return cmd
   }
   seen=t
   const d=Math.max(.1,r.range)
@@ -342,6 +491,15 @@ function fly(v) {
   const weapons=trigger(v,sight,closing,off)
   const p=track(v,g,sight)
   maneuver(v,g,p,floor,eta)
+  // 礁钟在高处留出转弯空间。对方机头快指过来时，压低换取内圈。
+  if(role==='bell' && g.off>.76 && d<1400 && g.nose>.7 && floor>515){
+    p.flaps=a.speed>128
+    p.speed=130
+    p.y=-.26-a.pitch
+    p.boost=a.speed<110
+  }
+  if(post)pitchBack(v,g,p,eta,floor)
+  terrainPlay(v,g,p,path)
   let {x,y,speed,boost,flaps}=p, stick=false
   const head=wrap(a.yaw-Math.atan2(a.x,a.z))
   const dry=!a.flares || a.flareCD>12 && a.flareAge>.68
@@ -384,7 +542,9 @@ function fly(v) {
   if (t<split && closing>-22) {
     const high=gap>0 || floor<155+down*1.6
     y=(high?.53:-.43)-a.pitch*.45
-    x=leg==='turn'?side*(role==='needle'||role==='forge'?.34:.73):-bend*.045
+    // 对方也可能拉起，迎头通过时给出横向间距，不假设另一方会配合。
+    const drift=g.facing>.4?sign(Math.abs(a.bank)>.6?-a.bank:1)*.58:-.045*bend
+    x=leg==='turn'?side*(role==='needle'||role==='forge'?.34:.73):drift
     flaps=leg!=='run' && a.speed>133
     stick=false
   }

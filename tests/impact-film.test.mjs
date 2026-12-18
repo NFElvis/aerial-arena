@@ -8,13 +8,11 @@ import {Effects} from '../src/effects.ts'
 import {contactPoint} from '../src/contactArt.ts'
 import {detonation} from '../src/detonation.ts'
 import {splitAt} from '../src/wreckage.ts'
-import {exhibition} from '../src/exhibition.ts'
-import {matchSetup} from '../src/catalog.ts'
+import {archivedEnding} from './fixtures/recorded-ending.mjs'
 import {endingPlan,endingShot,advanceEnding} from '../src/duelEnd.ts'
 
 function scene(map,seed){
-  const setup=matchSetup(new URLSearchParams({map,physics:'realistic'}))
-  const frames=exhibition(seed,setup),last=frames.at(-1)
+  const frames=archivedEnding(map,seed),last=frames.at(-1)
   const plan=endingPlan(last,0,null,frames)
   const hit=lastContact(last,plan.subject)
   return {frames,plan,hit,last,a:last.p[plan.subject]}

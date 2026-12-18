@@ -32,9 +32,12 @@ export function regions(coast:number[][]):Record<Arena,number[][]>{
       out.push([560*side,side*10800,6200,3900,2100,66+side,out===canyon?1:2])
   }
   // Narrow, isolated stacks cast long shadows on the canyon floor.
-  for(const [x,z,r,h] of [[335,620,175,390],[-590,-1020,214,495],[580,-1870,150,305],
+  for(const [x,z,r,h] of [[335,620,175,620],[-590,-1020,214,745],[580,-1870,150,305],
     [-224,2240,130,351],[1120,2180,140,290],[580,4970,156,420],[-360,-4600,175,445]])
     canyon.unshift([x,z,r,r*1.24,h,x*.088,1])
+  // Offset cliff fingers leave the winding river floor and the upper shelf
+  // traversable. Each bluff hides the exit of the opposite bend.
+  canyon.unshift([-970,610,477,810,745,302,1],[1090,-790,577,800,715,419,1])
   fjord.unshift([647,1580,535,850,480,95,2],[-760,-920,440,680,570,322,2])
   caldera.unshift([1710,-1060,2040,2310,1360,27,3],[-2270,1640,1890,1820,1070,78,3],
     [3100,3710,2020,1500,1140,92,3],[-2730,-3600,1490,1820,930,34,3])

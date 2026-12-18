@@ -22,6 +22,8 @@ test('断边只跟随两片共同的实际边，不给本来就敞开的边或�
   assert.deepEqual(tornSkin([a,c],anchors,1),[undefined,undefined,undefined])
   const out=tornSkin([a,b,c],anchors,1)
   assert.ok(out[0]&&out[1]&&!out[2])
+  assert.deepEqual(tornSkin([a,b,c],anchors,1,2),[undefined,undefined,undefined])
+  assert.deepEqual(tornSkin([a,b,c],anchors,1,1).map(Boolean),[true,true,false])
   for(const mesh of out.slice(0,2)){
     assert.equal(mesh.visible,false)
     assert.ok(mesh.geometry.boundingSphere.radius<1.1)

@@ -18,7 +18,7 @@ async function veteran(jet){
 
 export async function courtExample(build){
   const pilots=await Promise.all(['orca','volt'].map(veteran))
-  const r=await recordContest(pilots,'fjord','01924fe9a2067e1b5f4e94cd534dadb3',
+  const r=await recordContest(pilots,'fjord','7d66e286fa33e153b1eeb4341ed2c1ef',
     {...build,runtime:'Node '+process.version+' · '+process.platform+' '+process.arch})
   if(r.decision.failures.length)throw Error('裁判示例试赛未能完成')
   if(r.decision.score.tick<=LIMIT||r.decision.score.end!==LIMIT+EXTRA)throw Error('需要重新选择真实的加时判例')
@@ -33,7 +33,7 @@ export async function broadcastExample(build){
   const pilots=await Promise.all(['wick','echo'].map(id=>register(assemble(id,template))))
   const records=[]
   for(const pair of [pilots,[pilots[1],pilots[0]]]){
-    const r=await recordContest(pair,'city','cd8f8b008e1f1137b71b8ade192567b9',{...build,runtime:'Node '+process.version})
+    const r=await recordContest(pair,'city','164a317a71b27154f5de2d4f50ffc089',{...build,runtime:'Node '+process.version})
     if(r.decision.failures.length)throw Error('转播示例未能完成')
     reviewSortie(r,build,false)
     records.push({gzip:gzipSync(await encodeSortie(r)).toString('base64'),points:r.decision.score.points})
