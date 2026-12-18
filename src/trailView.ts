@@ -4,23 +4,23 @@ import type {Match,Slot} from './core.ts'
 
 // A viewing lens, derived entirely from already recorded frames. A second
 // departure never steals the camera while the first piece is still visible.
-export function trailShot(s:Match,history:Match[],id:Slot){
-  const current=s.projectiles.find(o=>o.owner===id&&o.kind==='chaser')
+export function trailShot(s:Match,history:Match[],id:Slot,follow?:number){
+  const current=s.projectiles.find(o=>o.owner===id&&o.kind==='chaser'&&(follow===undefined||o.id===follow))
   if(current)return {piece:current,point:new V(current.x,current.y,current.z),tail:0,impact:false}
   for(let k=0;k<28;k++){
     const f=k?history[s.tick-k]:s
     if(!f||f.tick!==s.tick-k)break
     const prev=history[f.tick-1]
     if(!prev||prev.tick!==f.tick-1)break
-    const piece=prev.projectiles.find(o=>o.owner===id&&o.kind==='chaser')
+    const piece=prev.projectiles.find(o=>o.owner===id&&o.kind==='chaser'&&(follow===undefined||o.id===follow))
     if(!piece)continue
     const hit=f.contacts.find(o=>o.id===piece.id)
     const pos=hit??piece
     return {piece,point:new V(pos.x,pos.y,pos.z),tail:k+1,impact:!!hit&&(hit.surface==='body'||hit.surface==='wing'||hit.surface==='tail')}
   }
 }
-export function trailCamera(cam:PerspectiveCamera,s:Match,history:Match[],id:Slot,narrow:number){
-  const shot=trailShot(s,history,id)
+export function trailCamera(cam:PerspectiveCamera,s:Match,history:Match[],id:Slot,narrow:number,follow?:number){
+  const shot=trailShot(s,history,id,follow)
   if(!shot)return false
   const {piece,point,tail}=shot,age=s.tick-piece.born
   const axis=new V(piece.dx,piece.dy,piece.dz).normalize()

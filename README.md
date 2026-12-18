@@ -14,9 +14,13 @@
 
 **先飞一次防御。** 进入「开始对战 → 防御试飞」，或打开[青隼迎头](http://127.0.0.1:4179/?watch=compare&decoys=standard&approach=head&frame=1)。看准星外侧的弧线，先变向，弧线收紧变红再按 G 放诱饵。双箭头表示来弹在镜头后方。暂停后可在同一时刻比较五种操作。按 T 接管，或点「看追弹」从另一端重看。赛后有来弹命中时可选「防御重飞」。
 
+**[维港双局赛事节目](http://127.0.0.1:4179/?watch=cast)**　烛尾与回声换边交锋。默认精编，包含关键回看、机况走势和颁奖。也可选 [全程原速](http://127.0.0.1:4179/?watch=cast&pace=full) 或 [看霜脊峡湾的战术俯瞰](http://127.0.0.1:4179/?watch=ruling&director=1&at=45)。抽签后可选「无剧透转播」。[导播控制](docs/TOURNAMENT.md#看一场智能转播)
+
+**[开办锦标赛](http://127.0.0.1:4179/?hangar=cup)**　从 AI 观战进入，2 至 16 人可选循环积分赛或单败淘汰赛。支持多份程序一起导入、换边、晋级图、断点续赛、精彩回看和收藏。[办赛和保存录像](docs/TOURNAMENT.md)
+
 [开一组换座试赛](http://127.0.0.1:4179/?hangar=referee) · [霜脊峡湾加时](http://127.0.0.1:4179/?watch=ruling&at=122&view=pair) · [比赛规则与 45 分钟选手包](docs/COMPETITION.md) · [导弹攻防实测](docs/reports/defense-v330.md)
 
-在「AI 观战 → 裁判试赛」选择王牌、已保存的程序或导入 `.pilot.js`，按同一开局交换红蓝座次。常规时间 150 秒，机况差不超过 10 点且最后 30 秒双方均有武器命中造成损失，才会加时一次。点「核对判罚」查看依据，保存的 `.sortie.json` 可离线回看。另可用 [Windows 试赛入口](tools/试赛.cmd) 对一份提交进行五对手六图测试。
+从[AI 观战](http://127.0.0.1:4179/?hangar=match)进入。点击蓝方或红方的「换人」选普通 AI、八名王牌、特邀鹞子或程序 A / B，也能把 `.js` 或 `.pilot.js` 直接拖到对应一侧。自由观战可接管。切换到「裁判试赛」保留地图和名单，用同一开局交换红蓝座次。三档普通 AI 仅支持自由观战。常规时间 150 秒，机况差不超过 10 点且最后 30 秒双方均有武器命中造成损失，才会加时一次。点「核对判罚」查看依据，保存的 `.sortie.json` 可离线回看。另可用 [Windows 试赛入口](tools/试赛.cmd) 对一份提交进行五对手六图测试。
 
 [青隼同帧对照](http://127.0.0.1:4179/?watch=compare&decoys=standard&frame=126) · [叠羽两拍](http://127.0.0.1:4179/?watch=compare&decoys=twin&frame=82) · [碎云近炸对照](http://127.0.0.1:4179/?watch=compare&decoys=nova&frame=172) · [防御重飞战报](http://127.0.0.1:4179/?watch=duel&blue=hunter&red=ace&map=coast&jet=falcon&seed=1237&report=1)
 
@@ -32,7 +36,7 @@
 
 [孤针 · 一公里外连续两炮](http://127.0.0.1:4179/?watch=aces&pilot=needle&film=1) · [并锋 · 双岚与机炮合击](http://127.0.0.1:4179/?watch=aces&pilot=forge&film=1) · [驰笺 · 借速度脱离后折返](http://127.0.0.1:4179/?watch=aces&pilot=post&film=1)
 
-切到「AI 对决」可以指定另一位王牌、夜枭或程序 A。名册还能导出完整的飞行程序。想在命令行看一次重炮对吊舱，用 `node tools/duel.mjs ace:needle ace:forge 2 --map=coast`，两位会在同一开局交换位置。
+「王牌挑战」用于亲自驾驶、观看代表战和破招。自由配对请回大厅进入「AI 观战」。两个界面都能导出完整的王牌程序。想在命令行看一次重炮对吊舱，用 `node tools/duel.mjs ace:needle ace:forge 2 --map=coast`，两位会在同一开局交换位置。
 
 [斜向来袭 · 长空座舱](http://127.0.0.1:4179/?watch=compare&decoys=horizon&approach=cross&view=cockpit&frame=1) · [叠羽交叉来袭](http://127.0.0.1:4179/?watch=compare&decoys=twin&approach=cross&frame=60) · [逐电自由飞行](http://127.0.0.1:4179/?fly=free&map=coast&jet=volt&pack=MMSLFFBB) · [夜枭和游隼的跨机对决](http://127.0.0.1:4179/?watch=duel&map=fjord&jet=volt&red_jet=wisp&blue=ace&red=hunter&pack=MMSLFFBB&red_pack=PPMMSSSS&seed=42&view=pair&frame=720) · [0.32.1 测试](docs/reports/flight-v32-1.md)
 
@@ -189,7 +193,7 @@ npm run dev
 - **修改源码后**，在另一个终端执行 `npm run build`，然后刷新游戏页面。服务每次都读取最新文件，当前没有自动构建或热更新。
 - **停止前台服务**，在运行 `npm run dev` 或 `npm start` 的终端按 Ctrl+C。Windows 双击启动器使用后台服务，关闭浏览器后仍会保留。
 - **离线游玩**，构建后双击 `dist/index.html`，也可以只把这个文件复制到其他电脑。根目录 [index.html](index.html) 是构建模板。仓库不提交生成的 `dist/`。
-- 浏览器保存的自编程序和偏好只在原浏览器及对应地址生效。如需带走自编程序，请按[交接说明](HANDOFF.md#新电脑先看这里)在「AI 观战 → 自定义程序」里分别复制程序 A、B。普通上局回放只保存在本次页面内存中。裁判试赛可以另存 `.sortie.json`，换机时请一并保留对应离线网页和比赛记录。
+- 浏览器保存的自编程序和偏好只在原浏览器及对应地址生效。如需带走自编程序，请按[交接说明](HANDOFF.md#新电脑先看这里)在「AI 观战 → 编写程序」里分别复制程序 A、B。普通上局回放只保存在本次页面内存中。裁判试赛可以另存 `.sortie.json`，换机时请一并保留对应离线网页和比赛记录。
 
 ## 快速体验
 
@@ -224,7 +228,12 @@ npm run dev
 | 入口 | 负责的内容 |
 | --- | --- |
 | [裁判](src/contest.ts) · [规则](src/contestRules.ts) · [观察](src/contestView.ts) · [指令](src/programAction.ts) | 入场、比赛时钟、分席执行、合法输入与判罚 |
-| [赛程](src/contestSeries.ts) · [记录](src/sortie.ts) · [试赛界面](src/contestPanel.ts) | 换座、补赛与计分、只读复现、选人和文件进出 |
+| [赛程](src/contestSeries.ts) · [记录](src/sortie.ts) · [试赛界面](src/contestPanel.ts) | 换座、补赛与计分、记录导入导出和只读复现 |
+| [节目编排](src/airEdit.ts) · [转播机位](src/airCamera.ts) · [辅助图形](src/airGraphics.ts) | 空白段提速、长焦和反拍、局后回看、航迹与机况走势 |
+| [导播脚本](src/broadcast.ts) · [转播画面](src/broadcastDesk.ts) · [连播](src/cupCast.ts) | 交战取景、字幕与局间战报，按实际座次连续播放 |
+| [锦标赛](src/tournament.ts) · [赛程执行](src/cupRunner.ts) · [存档](src/cupArchive.ts) · [精选](src/cupMoments.ts) | 赛制与排名、逐局提交、录像与收藏 |
+| [观战选人](src/watchLobby.ts) · [程序与整备](src/watchRoster.ts) | 同一名单配置自由观战或裁判试赛，导入程序只留在本页 |
+| [机库](src/parking.ts) · [停机坪](src/bay.ts) · [机场外景](src/airfield.ts) | 展示战机、地坪反射和门外立体场景 |
 | [批量裁判](tools/referee.mjs) · [独立试赛](tools/qualify.mjs) · [陪练服务](tools/coach-server.mjs) | 无画面演算、赛后复核以及本机独立选手包 |
 | [src/challengers.ts](src/challengers.ts) · [飞行模板](examples/challenge/flight.template.js) · [赛程工具](tools/challenge-review.mjs) | 八名选手的整备、决策程序和换边评测 |
 | [src/aceBay.ts](src/aceBay.ts) · [src/aceMatch.ts](src/aceMatch.ts) · [src/aceReplay.ts](src/aceReplay.ts) · [src/acePaint.ts](src/acePaint.ts) | 名册、个人战绩、双程序回放、接管和机身标识 |

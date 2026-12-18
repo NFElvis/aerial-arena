@@ -1,3 +1,4 @@
+import {assemble} from '../src/challengers.ts'
 import {readFile} from 'node:fs/promises'
 import {gzipSync} from 'node:zlib'
 import {register} from '../src/contest.ts'
@@ -23,4 +24,19 @@ export async function courtExample(build){
   if(r.decision.score.tick<=LIMIT||r.decision.score.end!==LIMIT+EXTRA)throw Error('需要重新选择真实的加时判例')
   reviewSortie(r,build,false)
   return gzipSync(await encodeSortie(r)).toString('base64')
+}
+
+// Two seat orders from the Victoria Harbour exhibition. The draw is fixed,
+// but every build uses the current flight engine and verifies both tapes.
+export async function broadcastExample(build){
+  const template=await readFile(new URL('../examples/challenge/flight.template.js',import.meta.url),'utf8')
+  const pilots=await Promise.all(['wick','echo'].map(id=>register(assemble(id,template))))
+  const records=[]
+  for(const pair of [pilots,[pilots[1],pilots[0]]]){
+    const r=await recordContest(pair,'city','cd8f8b008e1f1137b71b8ade192567b9',{...build,runtime:'Node '+process.version})
+    if(r.decision.failures.length)throw Error('转播示例未能完成')
+    reviewSortie(r,build,false)
+    records.push({gzip:gzipSync(await encodeSortie(r)).toString('base64'),points:r.decision.score.points})
+  }
+  return records
 }

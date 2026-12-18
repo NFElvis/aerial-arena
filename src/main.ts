@@ -2,7 +2,14 @@ import {FilmWindow} from './filmWindow.ts'
 import {crossExposure,endPortrait} from './endPortrait.ts'
 import {readyIn} from './armament.ts'
 import {fleet,jetName} from './fleet.ts'
-import {flyingStyles,type BuiltinPilot} from './pilotProfile.ts'
+import {broadcastDesk} from './broadcastDesk.ts'
+import {cameraAt,playThrough} from './airEdit.ts'
+import {cupPanel} from './cupPanel.ts'
+import type {Reel} from './cupViews.ts'
+import type {Moment} from './cupMoments.ts'
+import {watchLobby} from './watchLobby.ts'
+import type {WatchLine} from './watchRoster.ts'
+import {flyingStyles} from './pilotProfile.ts'
 import {blindPanel,blindView,drawJet} from './blindTrial.ts'
 import {HZ,STEP,BRAIN,setupOf,create,clone,bot,sense,relative,step,clamp,calls,type Pilot,type Slot,type Match,type Action} from './core.ts'
 import {comparison,examples,maneuvers} from './compare.ts'
@@ -96,6 +103,7 @@ const picker=reviewMenu((kind,id)=>{
     $('finale').classList.toggle('inspect',id===8)
     dirty=true
   }else{
+    offAir()
     if(id===2&&camera!==2)lastView=camera
     camera=id
     controls.resetLook()
@@ -112,7 +120,7 @@ let stick:[number,number]=[0,0]
 type Choice=Pilot|'customB'|AceId
 type Slots=[Choice,Choice]
 type RecordGame={frames:Match[],pilots:Slots,seed:number,free:boolean,from:number,source:[string,string],original?:RecordGame,takenAt?:number,crossing?:boolean,
-  official?:Sortie,challenge?:Opponent,scored?:boolean,liveries?:[number,number],featured?:Opponent,drill?:Opponent}
+  reel?:Reel,lineup?:WatchLine,official?:Sortie,challenge?:Opponent,scored?:boolean,liveries?:[number,number],featured?:Opponent,drill?:Opponent}
 let run:RecordGame,state:Match,at=0,last:RecordGame|undefined
 let livePlayer:Slot|null=null
 let demo:ReturnType<typeof comparison>|undefined
@@ -156,6 +164,7 @@ function names(){
   if(demo)return demo.decoys?['目标机','试射机']:['蓝方','夜枭']
   if(run.crossing)return ['蓝方试飞','红方试飞']
   if(run.official)return run.official.fixture.players.map(p=>p.callsign)
+  if(run.lineup)return run.pilots.map((p,i)=>p==='custom'||p==='customB'?run.lineup!.names[i]:label(p))
   const names=run.pilots.map(label)
   if(names[0]===names[1]&&run.featured)
     return names.map((name,i)=>isOpponent(run.pilots[i])?name:name+'（初代）')
@@ -407,31 +416,8 @@ function chooseDifficulty(i:number){
 }
 players.forEach((p,i)=>btn(p,()=>chooseDifficulty(i)))
 pick(0)
-// Native radio groups give each side one Tab stop and separate arrow
-// navigation. Use the same insignia and names as the difficulty screen.
-for(const id of ['blue','red']){
-  const choices=$(id).querySelector('div')!
-  for(const pilot of players){
-    const source=$(pilot)
-    const card=document.createElement('label')
-    const radio=document.createElement('input')
-    radio.type='radio';radio.name=id;radio.value=pilot
-    radio.setAttribute('aria-describedby',id+'Style')
-    radio.onchange=()=>pilotNotes(equipment.active())
-    radio.defaultChecked=pilot===(id==='blue'?'hunter':'ace')
-    const name=source.querySelector('em')!.cloneNode(true)
-    const rank=source.querySelector('b')!.cloneNode(true)
-    card.append(radio,source.querySelector('.wingBadge')!.cloneNode(true),name,rank)
-    choices.append(card)
-  }
-}
-function selectedPilot(id:Side){return $(id).querySelector<HTMLInputElement>('input:checked')!.value as BuiltinPilot}
 function pilotNotes(config:Setup){
   for(const key of players)write(key+'Note',flyingStyles[key].notes[config.red.jet])
-  for(const id of ['blue','red'] as const){
-    const style=flyingStyles[selectedPilot(id)]
-    write(id+'Style',style.name+' · '+style.notes[config[id].jet])
-  }
 }
 const targetHold=new ViewHold()
 let pinnedView=false
@@ -449,17 +435,21 @@ function release(){
   if(!game||loading||!watching()){reviewLook.reset();observation.reset()}
   $('pad').querySelector('span')!.style.transform=''
 }
-function dialog(id='',clip?:URLSearchParams){
+function dialog(id='',clip?:URLSearchParams,draftPair=false){
   if(blind&&id==='paused')id='blindGuess'
   if(id)library.collapse()
   if(modal==='planeLab')studio.stop()
   if(modal==='referee'&&id!==modal)court.leave()
+  if(modal==='cup'&&id!==modal)championship.leave()
+  if(modal==='match'&&id!==modal)watchRoom.leave()
   if(id)parking.controls.stop()
   if(modal==='settings')sound.stopPreview()
-  const returning=!id&&(modal==='paused'||modal==='photo'||modal==='blindGuess')
+  const fromMusic=modal==='sortieMusic'
+  if(fromMusic!==(id==='sortieMusic'))library.inFlight(!fromMusic)
+  const returning=!id&&(modal==='paused'||modal==='photo'||modal==='blindGuess'||fromMusic)
   modal=id
   $('overlay').dataset.screen=id
-  $('overlay').classList.toggle('sortie',id==='maps'||id==='difficulty'||id==='match'||id==='referee')
+  $('overlay').classList.toggle('sortie',id==='maps'||id==='difficulty'||id==='match'||id==='referee'||id==='cup')
   $('overlay').classList.toggle('inflight',id==='paused'||id==='finish')
   $('play').classList.toggle('pausedFrame',!!id&&game)
   if(id==='difficulty'||id==='match')showAirspace(equipment.active().map)
@@ -480,15 +470,18 @@ function dialog(id='',clip?:URLSearchParams){
     $('panel').setAttribute('aria-labelledby',title.id)
   }else $('panel').removeAttribute('aria-labelledby')
   if(id==='settings')showPadStatus()
-  if(id==='referee')void court.enter(clip)
+  if(id==='cup')void championship.enter()
+  if(id==='referee')court.enter(equipment.active().map,clip)
   if(id==='help'){
     const jet=game?(replay?run.frames[at]:state).p[focus].jet:equipment.active().blue.jet
     $('guideJet').innerHTML=diagramSvg(jet)
   }
   if(id==='paused'){
-    show('pauseAces',!!run.featured)
+    show('pauseAces',!!run.featured||!!run.lineup)
+    write('pauseBayTitle',run.lineup?'返回 AI 观战':'返回王牌挑战')
     show('restartMatch',!run.official)
     show('backCourt',!!run.official)
+    write('courtBackTitle',run.reel?'返回锦标赛':'返回试赛')
     const opponent=dareTarget()
     show('pauseDare',!!opponent)
     if(opponent)write('dareText','从头挑战'+crew[opponent].callsign)
@@ -504,8 +497,15 @@ function dialog(id='',clip?:URLSearchParams){
   }
   ;(document.activeElement as HTMLElement)?.blur?.()
   if(id==='difficulty')$('launchDuel').focus({preventScroll:true})
-  if(id==='match')$('watchStart').focus({preventScroll:true})
-  if(id==='paused')$('resume').focus({preventScroll:true})
+  if(id==='match')void watchRoom.enter(draftPair).then(()=>{
+    if(modal==='match'&&!document.activeElement?.closest('#panel'))
+      $($<HTMLButtonElement>('watchStart').disabled?'pickBlue':'watchStart').focus({preventScroll:true})
+  })
+  if(id==='paused')$(fromMusic?'pauseMusic':'resume').focus({preventScroll:!fromMusic})
+  if(id==='sortieMusic'){
+    write('resumeMusic',$('resumeText').textContent!)
+    $('battleSong').focus({preventScroll:true})
+  }
   if(returning&&driving()&&!connectPad()&&!touch)mouse.enter(true)
   lastTime=performance.now()
 }
@@ -522,8 +522,8 @@ function refreshSetup(config:Setup){
   for(const id of ['hangarMap','duelMapLabel','watchMapLabel'])write(id,name)
   for(const node of document.querySelectorAll('.sceneName .sceneTag small'))node.textContent=arenas[config.map].tag
   write('homeJet',jetName(config.blue.jet))
-  for(const key of ['duelPlayer','watchBlue','duelRival','watchRed']){
-    const kit=key==='duelPlayer'||key==='watchBlue'?config.blue:config.red
+  for(const key of ['duelPlayer','duelRival']){
+    const kit=key==='duelPlayer'?config.blue:config.red
     const model=jetName(kit.jet)
     $(key+'Label').innerHTML=model+'<small>'+kitName(kit)+'</small>'
     $(key).querySelector('.miniJet')!.innerHTML=diagramSvg(kit.jet)
@@ -537,25 +537,18 @@ const equipment=loadout(read('setup31',JSON.stringify(configure({blue:{pack:defa
 })
 refreshSetup(equipment.active())
 const records=scorebook(read,save)
-const bay=aceBay(parking,records,equipment.active,(id,rival,film)=>{
+const bay=aceBay(parking,records,equipment.active,(id,film)=>{
   const setup=lobbySetup()
-  if(!rival){
-    void start(['user',id],false,undefined,undefined,undefined,undefined,challengeSetup(setup,id,setup.map),id)
-    return
-  }
-  if(rival==='custom'){
-    if(input('audio').checked)sound.kick()
-    void start(['custom',id],false,undefined,undefined,undefined,new URLSearchParams({view:'pair'}),
-      challengeSetup(setup,id,setup.map))
+  if(!film){
+    void start(['user',id],false,undefined,undefined,undefined,undefined,challengeSetup(setup,id,setup.map),{challenge:id})
     return
   }
   const clip=crew[id].showcase
-  const query=new URLSearchParams({watch:'aces',pilot:id,rival,map:film?clip.map:setup.map,view:'pair'})
-  if(film)query.set('film','1')
+  const query=new URLSearchParams({watch:'aces',pilot:id,rival:clip.rival,map:clip.map,view:'pair',film:'1'})
   if(film==='drill')query.set('drill','1')
   const pair=aceLink(query)!
   if(input('audio').checked)sound.kick()
-  void start(pair,false,film?clip.seed:undefined,undefined,undefined,query)
+  void start(pair,false,clip.seed,undefined,undefined,query)
 },id=>squad[id])
 btn('acesBtn',()=>{library.collapse();bay.open()})
 function dareTarget(){
@@ -568,11 +561,13 @@ function dare(){
   const id=dareTarget()
   if(!id)return
   const setup=challengeSetup(lobbySetup(),id,run.frames[0].p[0].map)
-  void start(['user',id],false,run.seed,undefined,undefined,undefined,setup,id)
+  void start(['user',id],false,run.seed,undefined,undefined,undefined,setup,{challenge:id})
 }
 btn('pauseDare',dare)
 btn('finishDare',dare)
+function returnToWatch(){home();dialog('match')}
 function returnToBay(){
+  if(run.lineup){returnToWatch();return}
   const id=run.featured
   home()
   bay.open(id)
@@ -601,10 +596,13 @@ function openMaps(source:string,query?:URLSearchParams){
 let fittingSeat:Slot=0,fittingStores=false
 const prep=preparation(parking,{
   labels:()=>prefersPad()&&standardPad(navigator)?{cycleStore:'X',swapPod:'←'}:labels,
-  read:equipment.active,
+  read:()=>caller==='match'?watchRoom.setup():equipment.active(),
   cancelExport:studio.cancelExport,
   finish(side,kit){
-    if(kit)equipment.equip(side,kit)
+    if(kit){
+      if(caller==='match')watchRoom.equip(side,kit)
+      else equipment.equip(side,kit)
+    }
     restoreCaller()
   },
   inspect(kit,side,query){
@@ -612,7 +610,7 @@ const prep=preparation(parking,{
     studio.open(kit,side==='red',query)
   },
   fly(kit,side,duel){
-    const config=equipment.preview(side,kit,duel)
+    const config=caller==='match'?{...watchRoom.setup(),[duel?side:'blue']:kit}:equipment.preview(side,kit,duel)
     fitting=duel
     fittingSeat=side==='red'?1:0
     fittingStores=$('prep').dataset.category==='missile'
@@ -644,16 +642,28 @@ function settingPage(key:string){
 for(const key of settingPages)btn(key+'Tab',()=>settingPage(key))
 function closeDialog(){
   if(modal==='blindResult')return
+  if(modal==='match'&&watchRoom.closeRoster())return
+  if(modal==='error'&&!$('watchErrorBack').hidden){returnToWatch();return}
   if(modal==='bindings'){dialog('settings');return}
-  if(modal==='workshop'||modal==='referee'){dialog('match');return}
+  if(modal==='cup'){
+    if(!championship.back())backToWatchRoom()
+    return
+  }
+  if(modal==='workshop'||modal==='referee'){
+    const target=modal==='workshop'?'editorBtn':'courtEntry'
+    dialog('match');$(target).focus({preventScroll:true});return
+  }
   if(modal==='maps'){restoreCaller();return}
   if(modal==='planeLab'){dialog();$('inspectModel').focus({preventScroll:true});return}
   if(modal==='finish'||modal==='error'){home();return}
+  if(modal==='match'){parking.show(equipment.active().blue);dialog();$('watchBtn').focus({preventScroll:true});return}
   if(modal==='photo'){releasePhoto();dialog(photoReturn);return}
-  if(modal==='help'||modal==='settings')dialog(game?'paused':'')
+  if(modal==='help'||modal==='settings'||modal==='sortieMusic')dialog(game?'paused':'')
   else dialog()
 }
 btn('closeBtn',closeDialog);onClass('done',closeDialog)
+btn('pauseMusic',()=>dialog('sortieMusic'))
+btn('resumeMusic',()=>dialog())
 $('overlay').onclick=e=>{if(e.target===$('overlay')&&modal!=='finish'&&modal!=='error')closeDialog()}
 for (const id of ['helpIn','guide'])btn(id,()=>dialog('help'))
 for (const id of ['settingsIn','settingsButton'])btn(id,()=>dialog('settings'))
@@ -717,7 +727,6 @@ btn('defenseDemo',()=>{
   void start(['user','ace'],false,6,undefined,'compare',link)
 })
 btn('freeBtn',()=>start(['user','rookie'],true))
-btn('watchStart',()=>start([selectedPilot('blue'),selectedPilot('red')],false))
 btn('pauseButton',()=>{if(ending)finish();else dialog('paused')});btn('resume',()=>dialog())
 let photoReturn='',photoData:HTMLCanvasElement|undefined,photoHud:HTMLCanvasElement|undefined,photoInstruments=true
 let photoURL='',photoVersion=0
@@ -781,8 +790,13 @@ btn('photoBtn',photo)
 btn('overlayImage',()=>{photoInstruments=!photoInstruments;makePrint()})
 onClass('quit',()=>home())
 btn('resumePrep',()=>home(true))
-onClass('retry',()=>start([...run.pilots],run.free,run.seed,undefined,demo?'compare':tour?.route??(fitting?'trial':undefined),undefined,setupOf(state),run.takenAt===undefined?run.challenge:undefined))
-btn('otherSeed',()=>start([...run.pilots],false,(run.seed+1+Math.floor(Math.random()*2999))%3000,undefined,undefined,undefined,setupOf(state),run.takenAt===undefined?run.challenge:undefined))
+function restart(seed:number,remix=false){
+  const preview=remix?undefined:demo?'compare':tour?.route??(fitting?'trial':undefined)
+  const challenge=run.takenAt===undefined?run.challenge:undefined
+  void start([...run.pilots],!remix&&run.free,seed,undefined,preview,undefined,setupOf(state),{challenge,lineup:run.lineup})
+}
+onClass('retry',()=>restart(run.seed))
+btn('otherSeed',()=>restart((run.seed+1+Math.floor(Math.random()*2999))%3000,true))
 function takeoverPoint(){
   const point=run.takenAt
   return !replay&&livePlayer!==null&&point!==undefined&&point>=run.from&&run.frames[point]?point:undefined
@@ -799,15 +813,147 @@ btn('practice',()=>{
 let slot:Slot=0
 const samples=[EXAMPLE,RIVAL]
 const sources:[string,string]=[exampleFor(0,read('code0',EXAMPLE),EXAMPLE),exampleFor(1,read('code1',RIVAL),RIVAL)]
-const court=contestPanel(lobbySetup,sources,(record,options)=>{
+function playOfficial(record:Sortie,options?:URLSearchParams,reel?:Reel,mark?:Moment){
   const {map,players}=record.fixture
-  if(input('audio').checked)sound.kick()
+  if(input('audio').checked&&options!==link)sound.kick()
   const setup:Setup={map,blue:players[0].kit,red:players[1].kit,physics:'realistic'}
-  void start(['custom','customB'],false,0,undefined,undefined,options??new URLSearchParams({view:'pair'}),setup,undefined,record)
+  void start(['custom','customB'],false,0,undefined,undefined,options??new URLSearchParams({view:'pair'}),setup,{official:record,reel,mark})
+}
+const court=contestPanel(playOfficial)
+const watchRoom=watchLobby(lobbySetup,sources,{
+  live({pilots,line},setup){
+    void start(pilots,false,undefined,undefined,undefined,undefined,setup,{lineup:line})
+  },
+  trial(map,pair){
+    dialog('referee')
+    void court.start(map,pair)
+  }
 })
+function backToWatchRoom(){dialog('match');$('cupEntry').focus({preventScroll:true})}
+const championship=cupPanel({
+  files:watchRoom.files,remember:watchRoom.remember,sources,
+  kit:()=>equipment.active().blue,back:backToWatchRoom,
+  play(record,reel,mark){
+    const q=new URLSearchParams({view:mark?.view??'pair'})
+    if(mark)q.set('at',String(mark.tick/HZ))
+    playOfficial(record,q,reel,mark)
+  }
+})
+btn('cupEntry',()=>dialog('cup'))
+btn('cupPin',async()=>{
+  if(!run.reel)return
+  const pose=camera===8?observation.pose:camera===6?reviewLook.pose:undefined
+  try{say(await championship.pin(run.reel,{tick:at,focus,view:cameras[camera][0],pose,wide:view.wideMap,directed:!!air,tail:air?.phase.elapsed,review:air?.phase.include,full:!edited}),1700)}
+  catch(e){say(errorDetail(e),2600)}
+})
+btn('watchErrorBack',returnToWatch)
 btn('courtEntry',()=>dialog('referee'))
-function returnToCourt(){home();dialog('referee')}
+btn('courtBack',closeDialog)
+function returnToCourt(){
+  const dest=run.reel?'cup':'referee'
+  championship.locateReplay(run.reel?.list)
+  home();dialog(dest)
+}
 btn('backCourt',returnToCourt)
+let air:ReturnType<typeof broadcastDesk>|undefined
+let changing=0,edited=link.get('pace')!=='full'
+const autoPace=()=>edited&&speed===1
+function canDirect(){
+  return replay&&!run.free&&!demo&&!tour&&!fitting&&!run.drill&&run.frames.at(-1)?.winner!=null
+}
+function offAir(){
+  changing++
+  air=undefined
+  if(view)view.broadcastShot=undefined
+  show('broadcast',false);$('play').classList.remove('onAir')
+}
+function goAir(){
+  if(!canDirect())return
+  displayMenu.close();picker.close()
+  controls.resetLook()
+  air=broadcastDesk(run.frames,run.from,names(),run.reel?.list,run.liveries)
+  $('play').classList.add('onAir')
+  show('notice',false)
+}
+function resetPhase(){
+  changing++
+  if(air)Object.assign(air.phase,{elapsed:0,settled:false,transition:false,include:false,showReport:false})
+}
+function hasNext(){
+  const list=run.reel?.list
+  return !!list&&list.cursor+1<list.episodes.length
+}
+async function advanceCast(){
+  const list=run.reel?.list
+  if(!air||!list||!hasNext()||air.phase.transition)return
+  const context=air,stamp=++changing
+  context.phase.transition=true
+  try{
+    const {record,reel}=await championship.loadEpisode({...list,cursor:list.cursor+1})
+    if(stamp!==changing||context!==air||modal||document.hidden)return
+    const q=new URLSearchParams({view:'pair'})
+    if(clean)q.set('clean','1')
+    playOfficial(record,q,reel)
+  }catch(e){
+    if(stamp!==changing)return
+    paused=true;clean=false;sound.mute();syncBar()
+    say('连播已暂停 · '+errorDetail(e),3900)
+  }finally{if(context===air)context.phase.transition=false}
+}
+btn('airNext',()=>void advanceCast())
+btn('airToggle',()=>{
+  if(air)offAir()
+  else goAir()
+  syncBar()
+})
+btn('airMedals',()=>{
+  if(!air)return
+  air.phase.showReport=!air.phase.showReport
+  syncBar()
+})
+btn('airFormat',()=>{
+  edited=!edited
+  if(!edited&&air?.phase.include&&air.phase.elapsed<air.resultsAt()){
+    if(air.phase.elapsed>=air.after)$('airSkip').click()
+    else air.phase.include=false
+  }
+  speed=1
+  syncBar()
+})
+btn('airSkip',()=>{
+  if(!air)return
+  air.phase.elapsed=air.resultsAt()
+  if(input('audio').checked&&!paused&&!document.hidden)sound.endScene(true,true)
+  syncBar()
+})
+function cutToShot(){
+  if(!air)return
+  const shot=cameraAt(air.plan,air.edit,at,autoPace(),air.second)
+  view.broadcastShot=shot
+  focus=shot.focus;camera=shot.mode
+  const label='视角 · '+(shot.lens||shot.cross!==undefined?shot.label:views[camera])
+  if($('cam').textContent!==label)write('cam',label)
+}
+function rollCredits(dt:number){
+  const desk=air!
+  const {phase,finish}=desk
+  const before=phase.elapsed
+  phase.elapsed=Math.min(desk.duration(),before+Math.min(dt,.12)*Math.min(speed,2))
+  if(finish&&input('audio').checked&&!document.hidden){
+    if(!before)sound.finalImpact(state)
+    if(before<finish.burst-finish.pre&&phase.elapsed>=finish.burst-finish.pre)
+      sound.finale(finish.paths![finish.subject].kind)
+  }
+  if(input('audio').checked&&!document.hidden){
+    if(before<desk.resultsAt()&&phase.elapsed>=desk.resultsAt()){
+      sound.endScene(true,true);sound.broadcastCue('score')
+    }
+  }
+  if(phase.elapsed>=desk.duration()){
+    if(hasNext())void advanceCast()
+    else{phase.settled=true;paused=true;sound.mute();syncBar()}
+  }
+}
 const drafts=[...sources]
 const editor=$<HTMLTextAreaElement>('source')
 const status=(s:string)=>write('status',s)
@@ -866,13 +1012,14 @@ async function checkDrafts(pair:boolean){
 }
 btn('testBtn',()=>validate())
 btn('testFly',async()=>{if(await validate()&&modal==='workshop')start(['user',slot?'customB':'custom'],false)})
-btn('testPair',async()=>{if(await validate(true)&&modal==='workshop')start(['custom','customB'],false)})
+btn('testPair',async()=>{if(await validate(true)&&modal==='workshop')dialog('match',undefined,true)})
 function stopWorkers(){
   cycle++;calculating=false;readyAt=-1
   brains.forEach(w=>w?.close());brains.length=0
   actions[0]={};actions[1]={}
 }
 function home(resumeDraft=false){
+  offAir()
   if(blind){location.search='?silent=1';return}
   fitting=cuePreview=false
   beforeReplay=undefined
@@ -888,13 +1035,18 @@ function home(resumeDraft=false){
 function errorDetail(e:unknown){
   return (e instanceof Error?e.message:String(e)).replace(/^(?:Error:\s*)+/,'').slice(0,260)
 }
-function fail(e:unknown){
+function fail(e:unknown,watch=game&&!!run?.lineup){
+  show('watchErrorBack',watch)
   stopWorkers();loading=false;show('loading',false)
   write('errorText',errorDetail(e));dialog('error')
 }
 const frame=()=>new Promise<void>(r=>{requestAnimationFrame(()=>r());setTimeout(r,80)})
-async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*3000),branch?:number,preview?:'compare'|FlightRoute|'trial',link?:URLSearchParams,selected?:Setup,challenge?:Opponent,official?:Sortie){
+async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*3000),branch?:number,preview?:'compare'|FlightRoute|'trial',link?:URLSearchParams,selected?:Setup,
+  {challenge,official,lineup,reel,mark}:Pick<RecordGame,'challenge'|'official'|'lineup'|'reel'>&{mark?:Moment}={}){
   if(loading)return
+  const continuing=!!air&&!!reel?.list
+  const carrySpeed=continuing?speed:1
+  offAir()
   chaseEntry=branch!==undefined&&watching()&&camera===0&&!clean?branch:-Infinity
   if(branch!==undefined)fitting=false
   beforeReplay=undefined
@@ -909,9 +1061,11 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
     config.physics='realistic'
   const ace=pilots.find(isOpponent)
   const where=arenas[config.map].name
-  write('loadingName',ace&&link?.get('film')==='1'?'正在准备'+crew[ace].callsign+'的代表战 · '+where:
+  write('loadingName',reel?.list?reel.title+' · '+where:ace&&link?.get('film')==='1'?'正在准备'+crew[ace].callsign+'的代表战 · '+where:
     ace&&branch!==undefined?'正在恢复对局 · '+where:
     challenge?'挑战'+crew[challenge].callsign+' · '+where:'正在进入'+where)
+  $('loading').classList.toggle('nextBroadcast',continuing)
+  if(continuing&&official)write('loadingName',reel!.title+'　/　'+official.fixture.players.map(p=>p.callsign).join('  VS  '))
   show('loading');dialog();release();parking.suspend();bay.close(false)
   suspendOnStart=false
   // Request while the choice, restart or takeover is still a user gesture.
@@ -931,12 +1085,13 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
       if(version!==cycle)return
     }
     resize()
-    const source=branch===undefined?[...sources] as [string,string]:run.source
+    const source=branch===undefined?lineup?.source??[...sources] as [string,string]:run.source
     if(!official)await Promise.all(pilots.map(async(p,i)=>{
       if(p!=='custom'&&p!=='customB'&&!isAce(p))return
       const ai=brains[i]=new Program()
-      await ai.request({source:isAce(p)?squad[p]:source[p==='customB'?1:0]})
-      if(branch!==undefined&&isAce(p)&&cycle===version){
+      try{await ai.request({source:isAce(p)?squad[p]:source[p==='customB'?1:0]})}
+      catch(e){throw Error((i?'红方':'蓝方')+' · '+(lineup?.names[i]??label(p))+' 的程序无法启动。请检查代码或重新换人。'+errorDetail(e))}
+      if(branch!==undefined&&(isAce(p)||run.lineup)&&cycle===version){
         const saved=await recoverPilot(ai,run.frames,i as Slot,branch)
         if(saved&&cycle===version){
           actions[i as Slot]=saved
@@ -955,14 +1110,14 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
     const crossing=bump==='head'||bump==='wing'
     const endLink=link?.get('watch')==='duel'&&link.get('ending')==='1'
     const reportLink=link?.get('watch')==='duel'&&link.get('report')==='1'
-    const clip=!!official||preview==='trial'||endLink||reportLink||crossing||link?.get('watch')==='duel'&&(link.has('frame')||link.has('at'))
+    const clip=!!official||preview==='trial'||endLink||reportLink||crossing||link?.get('watch')==='duel'&&(link.has('frame')||link.has('at')||link.get('director')==='1')
     if(clip){
       const frames=official?reviewSortie(official,courtBuild()).frames:
         isAce(pilots[0])?await aceFrames(seed,config,brains[0]!,brains[1]):
         crossing?crossingClip(bump==='wing'):exhibition(seed,config,link?duelOpening(link).pilots:exhibitionPilots)
       if(cycle!==version)return
       state=clone(frames[frames.length-1])
-      run={free:false,seed:state.seed,pilots,source:official?['','']:source,frames,from:0,crossing,official}
+      run={free:false,seed:state.seed,pilots,source:official?['','']:source,frames,from:0,crossing,official,reel}
       if(!official&&isOpponent(pilots[0])&&link?.get('drill')==='1'&&link.get('film')==='1')
         run.drill=pilots[0]
     }else if(tour){
@@ -980,17 +1135,17 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
     }else{
       state=create(free,seed,config)
       if(blind)state.p[0].throttle=state.p[0].lever=1
-      run={free,seed,pilots,source,frames:[clone(state)],from:0,challenge}
+      run={free,seed,pilots,source,frames:[clone(state)],from:0,challenge,lineup}
     }
     if(branch===undefined){
-      run.featured=ace
+      run.featured=lineup?undefined:ace
       if(official)run.liveries=official.fixture.players.map((p,i)=>paintNumber(p.identity.replace(/^id:arena\./,''),i)) as [number,number]
-      if(run.featured)run.liveries=[paintNumber(pilots[0],0),paintNumber(pilots[1],1)]
+      if(ace)run.liveries=[paintNumber(pilots[0],0),paintNumber(pilots[1],1)]
     }
     view.liveries=run.liveries
     livePlayer=pilots[0]==='user'?0:pilots[1]==='user'?1:null
     const keepView=branch!==undefined&&(camera===3||camera===6)
-    focus=livePlayer??0;at=state.tick;camera=keepView?camera:0;speed=1;paused=replay=clean=openedLast=false
+    focus=livePlayer??mark?.focus??0;at=state.tick;camera=keepView?camera:0;speed=1;paused=replay=clean=openedLast=false
     folded=false
     manual=mySlot===focus?state.p[focus].manual:expertMode()
     if(branch!==undefined&&livePlayer!==null&&!manual&&!touch&&!padMode())dest.resume(state.p[focus])
@@ -1024,12 +1179,28 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
     cuePreview=clip&&link?.get('cue')==='1'
     if(cuePreview)camera=0
     if(link?.get('view')==='cockpit')camera=6
+    if(lineup&&livePlayer===null)camera=linkedView('pair',false)??camera
     if(watching()&&link){
       clean=link.get('clean')==='1'
       camera=linkedView(link.get('view'),run.free)??camera
       if(camera===6&&link.get('look')==='panel')reviewLook.angles=[0,.57]
       if(camera===6&&link.get('look')==='pedals')reviewLook.angles=[0,.84]
     }
+    if(mark){
+      if(mark.pose&&camera===6)reviewLook.restore(mark.pose)
+      if(mark.pose&&camera===8)observation.restore(mark.pose)
+      if(camera===2)view.wideMap=!!mark.wide
+    }
+    if(reel&&(!mark||mark.directed)){
+      if(!link?.has('rate'))speed=carrySpeed
+      goAir()
+      if(air&&mark){
+        if(mark.full!==undefined)edited=!mark.full
+        air.phase.include=!!mark.review
+        if(mark.tail)air.phase.elapsed=Math.min(mark.tail,air.duration())
+      }
+    }
+    else if(link?.get('director')==='1')goAir()
     buildChapters()
     show('lobby',false);show('play')
     if(reportLink&&state.winner!==null){replay=openedLast=false;syncBar();finish()}
@@ -1040,12 +1211,16 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
     await frame()
     loading=false;show('loading',false);lastTime=base=performance.now();frames=0;fps=0
     if(livePlayer!==null&&(suspendOnStart||document.hidden)){dialog('paused');return}
-    if(input('audio').checked&&canWakeEndAudio())sound.click()
+    if(input('audio').checked&&canWakeEndAudio()){
+      if(!air)sound.click()
+      else if(!paused&&!at)sound.broadcastCue('intro')
+    }
     if(blind)say('统一外形 · 试试连续压弯和反打 · 按 Esc 或暂停猜机型',4200)
-    else if(official)say('试赛原局 · 只读回放，未运行参赛代码',2200)
+    else if(reel&&!air)say('锦标赛 · '+reel.title+'　可收藏当前时刻',2200)
+    else if(official&&!air)say('试赛原局 · 只读回放，未运行参赛代码',2200)
     else if(tour){if(!paused&&!clean&&at===0)say(arenas[config.map].name+'  ·  可随时接管战机',1750)}
     else if(run.drill&&replay&&paused)say('破招练习 · 接管红方，或播放原局 · 不计战绩',3100)
-    else if(run.featured&&replay&&!paused&&!clean&&link?.get('film')==='1'&&!modal&&!ending&&at===Math.round(crew[run.featured].showcase.at*HZ)){
+    else if(!air&&run.featured&&replay&&!paused&&!clean&&link?.get('film')==='1'&&!modal&&!ending&&at===Math.round(crew[run.featured].showcase.at*HZ)){
       const ace=crew[run.featured]
       say(ace.callsign+' · '+ace.signature+'　'+ace.showcase.hint,3200)
     }
@@ -1057,7 +1232,7 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
       else if(prefersPad()||!windowStart.waiting&&(mouse.state==='unsupported'||mouse.state==='failed'))say(pilotHint(),3500)
     }
     else if(!link&&camera!==2)say('按 '+labels.take+' 接管当前战机，'+labels.focus+' 切换观察对象')
-  }catch(err){if(cycle===version)fail(err)}
+  }catch(err){if(cycle===version)fail(err,branch!==undefined?!!run.lineup:!!lineup)}
 }
 function watching(){return replay||livePlayer===null}
 function driving(){return game&&!loading&&!modal&&!watching()&&!ending&&state.winner===null}
@@ -1091,7 +1266,7 @@ function buildChapters(){
     button.textContent=drillStart?'破招起点':mark.label
     button.title=clock(mark.at)+'  '+mark.label
     button.onclick=()=>{
-      at=mark.at;paused=false;accumulator=0;lastTime=performance.now()
+      resetPhase();at=mark.at;paused=false;accumulator=0;lastTime=performance.now()
       // Keep personal replays on the player's side unless explicitly switched.
       if(drillStart){focus=1;camera=0;paused=true;speed=.5}
       else if(mark.focus!==undefined&&!run.pilots.includes('user'))focus=mark.focus
@@ -1126,6 +1301,18 @@ function syncBar(){
   canvas.style.cursor=''
   wakeControls()
   const watch=watching()
+  if(air)cutToShot()
+  show('broadcast',!!air&&!clean)
+  show('airToggle',canDirect())
+  show('airMedals',!!air?.award&&air.phase.settled)
+  write('airMedals',air?.phase.showReport?'颁奖':'本局战报')
+  show('airFormat',!!air&&!(air.award&&air.phase.settled))
+  write('airFormat',edited?'精编':'全程')
+  $('airFormat').setAttribute('aria-pressed',String(edited))
+  show('airSkip',!!air&&at===run.frames.length-1&&air.studio()?.kind==='review')
+  $('airToggle').setAttribute('aria-pressed',String(!!air))
+  show('airNext',!!air&&hasNext())
+  show('openLayers',!air)
   const cockpit=watch&&camera===6
   const observer=watch&&camera===8
   $('play').classList.toggle('orbit-review',observer)
@@ -1155,7 +1342,7 @@ function syncBar(){
     write('drillTitle',drill.callsign+' · '+drill.signature+'　/　你驾驶'+fleet[run.frames[at].p[1].jet].name)
     write('drillTip',drill.showcase.drill)
   }
-  show('chapters',!drill&&replay&&!!chapters.length)
+  show('chapters',!air&&!drill&&replay&&!!chapters.length)
   show('comparison',!!demo&&replay)
   show('switchApproach',!!demo?.decoys)
   if(demo?.decoys)write('switchApproach',({head:'迎头',cross:'斜向',tail:'尾追'}[demo.approach])+' ⇄')
@@ -1176,6 +1363,7 @@ function syncBar(){
   write('escortBtn',camera===7?'切到追尾':'切到伴飞')
   show('backLive',replay);show('focus',!run.free);show('touch',!watch&&touch&&!clean)
   show('take',!run.official)
+  show('cupPin',!!run.reel)
   write('take',drill&&!touch?labels.take+' 接管红方':run.free?'接管战机':focus?'接管红方':'接管蓝方')
   $('take').title=labels.take+' · '+$('take').textContent
   if(touch&&!watch){
@@ -1191,7 +1379,7 @@ function syncBar(){
   $<HTMLButtonElement>('rateDown').disabled=stepRate(speed,-1)===speed
   $<HTMLButtonElement>('rateUp').disabled=stepRate(speed,1)===speed
   $('toggle').classList.toggle('playing',!paused)
-  write('backLive',run.official?'返回试赛':fitting?'返回整备':openedLast?(run.featured?'返回名册':'返回大厅'):state.winner!==null?'返回结算':'返回现场')
+  write('backLive',run.reel?'返回锦标赛':run.official?'返回试赛':fitting?'返回整备':openedLast?(run.lineup?'返回观战设置':run.featured?'返回名册':'返回大厅'):state.winner!==null?'返回结算':'返回现场')
   if(replay){
     input('slider').min=''+run.from;input('slider').max=''+(run.frames.length-1)
     input('slider').style.removeProperty('--played')
@@ -1214,6 +1402,7 @@ function nextCam(){
 let lastView=0
 function toggleMap(){
   if(!watching()||run.free&&camera!==2)return
+  offAir()
   if(camera===2)camera=lastView
   else {lastView=camera;camera=2}
   show('notice',false);syncBar()
@@ -1227,12 +1416,13 @@ btn('escortBtn',()=>{
 btn('mapRange',()=>{view.wideMap=!view.wideMap;syncBar()})
 function switchFocus(){
   if(run.free||!watching())return
-  focus=focus===0?1:0;syncBar()
+  offAir();focus=focus===0?1:0;syncBar()
   if(camera!==2&&!clean)say((focus?'红方':'蓝方')+' · '+names()[focus])
 }
 function pauseWatch(){
   if(!watching())return
-  if(replay&&at>=run.frames.length-1&&paused)at=run.from
+  if(air)changing++
+  if(replay&&at>=run.frames.length-1&&paused&&(!air||air.phase.settled)){at=run.from;resetPhase()}
   paused=!paused;sound.mute();syncBar()
 }
 function take(){
@@ -1252,6 +1442,7 @@ function replayOrigin(){
     captured:mouse.locked||modal==='paused',cursor:{...dest}}
 }
 function openReplay(mode:'all'|'recent'|'original'='all'){
+  offAir()
   const now=replay?at:state.tick
   const compareAt=mode==='original'&&run.original?run.takenAt:undefined
   if(!replay)beforeReplay=replayOrigin()
@@ -1281,9 +1472,10 @@ btn('last',()=>{
   parking.suspend();show('play');show('lobby',false);openReplay()
 })
 function backLive(){
+  offAir()
   if(run.official){returnToCourt();return}
   if(fitting){home(true);return}
-  if(openedLast){if(run.featured)returnToBay();else home();return}
+  if(openedLast){if(run.featured||run.lineup)returnToBay();else home();return}
   if(!beforeReplay)return
   const origin=beforeReplay
   beforeReplay=undefined
@@ -1307,7 +1499,7 @@ btn('focus',switchFocus);btn('toggle',pauseWatch);btn('cam',nextCam);btn('take',
 for(const [name,step] of [['rateDown',-1],['rateNormal',0],['rateUp',1]] as const){
   btn(name,()=>{speed=stepRate(speed,step);syncBar()})
 }
-input('slider').oninput=()=>{at=Number(input('slider').value);paused=true;sound.mute();syncBar()}
+input('slider').oninput=()=>{resetPhase();at=Number(input('slider').value);paused=true;sound.mute();syncBar()}
 const filmWindow=new FilmWindow()
 const screenReady=(now:number)=>filmWindow.canPaint(view.renderer.getContext(),view.paintGeneration,now)
 function clearEnd(){
@@ -1394,8 +1586,11 @@ function beginEnd(review=false,stop?:string|null,angle?:string|null){
 }
 const lowerFlash=matchMedia('(prefers-reduced-motion: reduce)')
 lowerFlash.addEventListener('change',()=>{if(ending)dirty=true})
-function drawEnd(plan:Ending){
+function paintFinish(plan:Ending,outro:number,endCamera:number,actual?:{image:Match,renderTick:number}){
   const shot=endingShot(plan,run.frames,outro)
+  // During the replay approach only borrow the framing. Never substitute
+  // the terminal sequence's retimed simulation frame for the slider tick.
+  if(actual){shot.image=actual.image;shot.renderTick=actual.renderTick}
   const scene=director(plan,outro,endCamera),{film}=scene
   const mode=plan.timed?camera:scene.mode,id=plan.timed?focus:scene.id
   // The recorded impact happens before the post-roll starts. Its light
@@ -1405,6 +1600,10 @@ function drawEnd(plan:Ending){
   const meter=crossExposure(run.frames[plan.tick],film,age,auto)
   view.draw(shot.image,run.frames,id,mode,0,true,mode===8?endLook.pose:[0,0],shot.effect,null,
     false,shot.renderTick,0,false,false,false,mode===1?shot.close:undefined,film,portrait,meter,auto?plan:undefined)
+  return {shot,film,mode,id}
+}
+function drawEnd(plan:Ending){
+  const {shot,film,mode}=paintFinish(plan,outro,endCamera)
   filmWindow.submitted(performance.now())
   if(!plan.timed){
     const phase=film.cut==='hero'?(plan.deficit>=20?'逆转取胜':'胜方脱离'):
@@ -1487,7 +1686,8 @@ function finish(){
   const opponent=dareTarget()
   show('finishDare',!!opponent)
   if(opponent)write('finishDare','驾驶我的战机挑战'+crew[opponent].callsign)
-  show('backAces',!!run.featured)
+  show('backAces',!!run.featured||!!run.lineup)
+  write('backAces',run.lineup?'返回 AI 观战':'返回王牌挑战')
   show('aceResult',!!run.featured)
   if(run.featured){
     const id=run.featured
@@ -1620,7 +1820,7 @@ function checkInputs(){
     if(i===livePlayer||run.free)continue
     const observation=sense(state,i),program=brains[i]
     if(program){
-      const context=label(run.pilots[i])+' · '+(i?'红方':'蓝方')+' · '+observation.time.toFixed(1)+' 秒'
+      const context=(run.lineup?.names[i]??label(run.pilots[i]))+' · '+(i?'红方':'蓝方')+' · '+observation.time.toFixed(1)+' 秒'
       pending.push(program.request({view:observation}).then(a=>{if(cycle===version)actions[i]=a})
         .catch(e=>{throw Error(context+' · '+errorDetail(e))}))
     }else actions[i]=bot(observation,run.pilots[i] as Pilot)
@@ -1644,6 +1844,7 @@ function targetHeld(){
 }
 function draw(){
   if(ending){drawEnd(ending);return}
+  if(air)cutToShot()
   placeBar()
   const s=replay?run.frames[at]:state
   $('play').classList.toggle('closing',!!closingTime(s))
@@ -1666,7 +1867,8 @@ function draw(){
   const orbit=keyset.has('rear')?Math.PI:0
   const startFrame=performance.now()
   const fraction=accumulator/STEP
-  const rendered=paused||modal||loading?s:(replay?replayBetween:interpolate)(run.frames[s.tick-1],s,fraction)
+  const post=!!air&&s.winner!==null
+  const rendered=paused||modal||loading||post?s:(replay?replayBetween:interpolate)(run.frames[s.tick-1],s,fraction)
   const renderTick=rendered===s?s.tick:s.tick-1+fraction
   const tracking=tour?.route==='tracking'||tour?.route==='bank'||tour?.route==='power'||tour?.route==='ridge'||tour?.route==='handoff'||tour?.route==='clock'||tour?.route==='diagonal'
   const gesture=tour?.route==='ridge'?(s.tick<15*HZ?'快速上下拉':s.tick<16.25*HZ?'向下拉':'鼠标静止'):
@@ -1677,15 +1879,37 @@ function draw(){
   const wasTracking=view.targetView.active
   // Do not flash an AI's internal steering cue on and off in a replay.
   const recordedCursor=run.free||demo||run.pilots[focus]==='user'&&s.tick>=(run.takenAt??0)
-  view.draw(blind?blindView(rendered):rendered,run.frames,focus,camera,orbit,input('stable').checked,gaze(rendered),replay?.53:0,driving()?dest:recordedCursor?undefined:null,
+  const studio=post?air!.studio():undefined
+  if(air){
+    const skip=studio?.kind==='review'
+    if($('airSkip').hidden===skip)show('airSkip',skip)
+  }
+  if(studio){
+    const tick=studio.tick,n=Math.ceil(tick)
+    const image=replayBetween(run.frames[n-1],run.frames[n],tick-n+1)
+    const cut=studio.shot
+    view.broadcastShot=cut
+    view.draw(image,run.frames,cut.focus,cut.mode,0,true,[0,0],0,null,false,tick,0,false,false,false)
+    if(studio.kind==='review'&&!modal&&!paused&&!document.hidden&&input('audio').checked){
+      sound.step(run.frames[Math.floor(tick)],cut.focus,false,undefined,run.frames)
+    }
+  }else if(air?.finish&&air.finish.tick-renderTick<Math.min(air.finish.tail,13)){
+    const plan=air.finish
+    const when=post?Math.min(plan.duration,plan.pre+air.phase.elapsed):
+      Math.max(plan.wide,plan.pre-(plan.tick-renderTick)/(HZ*.4))
+    const shot=paintFinish(plan,when,10,post?undefined:{image:rendered,renderTick})
+    focus=shot.id
+  }else view.draw(blind?blindView(rendered):rendered,run.frames,focus,camera,orbit,input('stable').checked,gaze(rendered),replay?.53:0,driving()?dest:recordedCursor?undefined:null,
     !paused&&!loading&&!modal&&input('groundMotion').checked,renderTick,reviewBlend(watching(),clean,(renderTick-chaseEntry)/HZ),
-    !clean&&(!watching()||hud.review.guides),targetHeld(),!paused&&!loading&&!modal)
+    !air&&!clean&&(!watching()||hud.review.guides),targetHeld(),!paused&&!loading&&!modal)
   if(wasTracking!==view.targetView.active)show('windowStart',windowStart.waiting&&!view.targetView.active)
   hud.gEffects=input('gEffects').checked
-  hud.draw(rendered,view,focus,camera,names(),watching(),replay,clean,run.frames,autoFollow,input('fps').checked?fps:0,touch&&!watching(),controlLabel(),showCue(),tracking||input('flightPath').checked,
+  if(air&&!clean)air.render(rendered,view,focus,view.broadcastShot!,renderTick,
+    autoPace()?air.edit.beats[at]:speed,studio)
+  hud.draw(rendered,view,focus,camera,names(),watching(),replay,clean||!!air,run.frames,autoFollow,input('fps').checked?fps:0,touch&&!watching(),controlLabel(),showCue(),tracking||input('flightPath').checked,
     handling,gesture,indicators,padMode(),tour?.comparison?.[s.tick])
   if(bench)stats.textContent='绘制 '+fps+' FPS · 屏幕回调 '+refreshRate+' Hz · 主线程 '+(performance.now()-startFrame).toFixed(1)+' ms · '+view.renderer.info.render.calls+' 调用 · '+view.renderer.info.render.triangles+' 面 · 3D '+Math.round(view.budget.scale*100)+'% · 游戏 '+(s.tick/HZ).toFixed(2)+' s · 空场 '+idleRate+' FPS'
-  if(!modal&&!paused&&!document.hidden&&input('audio').checked){
+  if(!post&&!modal&&!paused&&!document.hidden&&input('audio').checked){
     // Contact, smoke and sound all wait for the same completed replay frame.
     const audible=replay&&renderTick<s.tick?run.frames[s.tick-1]??s:s
     sound.step(audible,focus,camera===6&&!orbit,indicators,run.frames)
@@ -1778,6 +2002,17 @@ function advance(time:number,paint:boolean){
         if(crosses(ending.pre))sound.finalImpact(state)
         if(crosses(ending.burst))sound.finale(ending.paths![ending.subject].kind)
         if(crosses(ending.hero)&&director(ending,outro,endCamera).film.cut==='hero')sound.finale('pass')
+      }
+    }else if(air&&at===run.frames.length-1){
+      if(!paused)rollCredits(dt)
+    }else if(air&&!paused){
+      const pos=at+accumulator/STEP
+      const next=autoPace()?playThrough(air.edit,pos,dt):Math.min(run.frames.length-1,pos+dt*speed*HZ)
+      at=Math.floor(next);accumulator=(next-at)*STEP
+      if(at===run.frames.length-1){
+        air.phase.include=autoPace()&&!!air.edit.insert&&!clean
+        accumulator=0;dirty=true
+        sound.endScene(input('audio').checked&&!document.hidden,true)
       }
     }else if(!paused){
       accumulator=Math.min(3,accumulator+dt*speed)
@@ -2006,7 +2241,7 @@ function press(code:string,id:Binding){
     if(id==='play')pauseWatch()
     if(id==='take')take()
     if(replay&&(id==='back'||id==='next')){
-      at=clamp(at+(id==='next'?1:-1),run.from,run.frames.length-1);paused=true;sound.mute();syncBar()
+      resetPhase();at=clamp(at+(id==='next'?1:-1),run.from,run.frames.length-1);paused=true;sound.mute();syncBar()
     }
     return
   }
@@ -2071,11 +2306,9 @@ window.addEventListener('keydown',e=>{
     }
     if(modal==='maps'&&maps.key(e))return
     if(modal==='paused'&&pauseArrow(e))return
-    if(modal==='match'&&(c==='Enter'||c==='NumpadEnter')&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&
-        document.activeElement?.matches('.pilotSelectors input')){
-      e.preventDefault()
-      if(!e.repeat)$('watchStart').click()
-      return
+    if((modal==='match'||modal==='cup'&&!(e.target instanceof HTMLSelectElement))&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&
+        (c==='ArrowLeft'||c==='ArrowRight'||c==='ArrowUp'||c==='ArrowDown')){
+      e.preventDefault();navigate(modal,c);return
     }
     if(modal==='difficulty'&&!e.altKey&&!e.metaKey&&!e.ctrlKey){
       if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(c)){
@@ -2151,7 +2384,7 @@ function syncLobbyMusic(){
 document.addEventListener('visibilitychange',()=>{
   filmWindow.resetClock()
   if(!game)syncLobbyMusic()
-  if(document.hidden&&modal==='settings')sound.stopPreview()
+  if(document.hidden&&(modal==='settings'||modal==='sortieMusic'))sound.stopPreview()
   if(ending||modal==='finish'){
     syncEndMusic()
     lastTime=performance.now()
@@ -2178,7 +2411,7 @@ if(blind){
   btn('blindRetry',()=>launch(state.p[0].jet))
   onClass('blindExit',home)
   void launch(drawJet(),true)
-}else if(sharedTour||['duel','compare','ruling'].includes(link.get('watch')??'')||['free','duel'].includes(link.get('fly')??'')){
+}else if(sharedTour||['duel','compare','ruling','cast'].includes(link.get('watch')??'')||['free','duel'].includes(link.get('fly')??'')){
   // A shared replay opens silently. Start audio only on a guest's own input.
   const unlock=(event:Event)=>{
     if(!event.isTrusted||!input('audio').checked||!canWakeEndAudio())return
@@ -2192,7 +2425,10 @@ if(blind){
   // A resume button updates playback in its click handler. Defer unlocking
   // a held film until that click has actually left the paused state.
   window.addEventListener('click',unlock)
-  if(link.get('watch')==='ruling')dialog('referee',link)
+  if(link.get('watch')==='cast'){
+    write('loadingName','维港表演赛 · 准备转播');show('loading')
+    void championship.example().then(({record,reel})=>playOfficial(record,link,reel)).catch(e=>fail(e))
+  }else if(link.get('watch')==='ruling')dialog('referee',link)
   else if(link.get('watch')==='duel'){
     const opening=duelOpening(link)
     void start(visitingAce??[...opening.pilots],false,opening.seed,undefined,undefined,link)
@@ -2212,8 +2448,9 @@ else if(link.get('hangar')==='aces'){
   bay.open(link.get('pilot')??undefined)
 }
 else if(link.get('hangar')==='difficulty')$('duelBtn').click()
+else if(link.get('hangar')==='cup')dialog('cup')
 else if(link.get('hangar')==='match')$('watchBtn').click()
-else if(link.get('hangar')==='referee')dialog('referee')
+else if(link.get('hangar')==='referee'){watchRoom.setMode(true);dialog('match')}
 else if(link.get('settings')==='control'){settingPage('control');dialog('settings')}
 else if(link.get('settings')==='keys')editKeys()
 else if(link.get('settings')==='voice'){settingPage('audio');dialog('settings')}

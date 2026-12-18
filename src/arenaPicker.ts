@@ -4,6 +4,7 @@ import {EDGE,CEILING} from './core.ts'
 
 declare const CARD_PHOTOS:Record<Arena,{photo:string,chart:string}>
 const artwork=CARD_PHOTOS
+export const airspacePhoto=(id:Arena)=>artwork[id].photo
 const el=(id:string)=>document.getElementById(id)!
 
 // The panorama and print share a map key with the simulation. Reuse the

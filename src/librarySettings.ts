@@ -34,6 +34,8 @@ export function librarySettings(sound:Sound,read:(key:string,fallback:string)=>s
     battle.disabled=reset.disabled=busy||!selected
     battle.value=enabled&&selected?selected.id:''
     battle.title=enabled&&selected?selected.name:'关闭战斗音乐'
+    get('pauseSong').textContent=!selected?'读取中…':enabled?selected.name:'已关闭'
+    get('pauseMusic').title=battle.title
     get('battleControls').hidden=!enabled
     get('battleOrder').hidden=get('battleSteps').hidden=list.length<2
     const meta=get('battleMeta')
@@ -56,6 +58,7 @@ export function librarySettings(sound:Sound,read:(key:string,fallback:string)=>s
     note.textContent=notice||(!master.checked?(master.disabled?'静音试玩，仅可选曲。':'声音已关闭，可在设置中开启。'):
       !available?'无法播放所选战斗音乐，请换一首。':enabled&&!Number(volume.value)?'战斗音乐音量为零。':'')
     note.hidden=!note.textContent
+    get('sortieNote').textContent=note.textContent||'选择自动保存，不影响大厅音乐。'
     deck.refresh()
   }
   // Build the two real selectors from the same catalog once per change.
@@ -217,5 +220,15 @@ export function librarySettings(sound:Sound,read:(key:string,fallback:string)=>s
     }
   }
   refresh()
-  return {ready,expand:deck.expand,collapse:deck.collapse,refresh,lobby:deck.lobby,key:deck.key}
+  // Lend the real controls to the pause menu. Late catalog loads and
+  // imported tracks keep working without a second player or preference.
+  function inFlight(open:boolean){
+    const controls=get('battleDeck')
+    if(open)get('sortieSlot').append(controls)
+    else{
+      close()
+      get('musicImports').before(controls)
+    }
+  }
+  return {ready,expand:deck.expand,collapse:deck.collapse,refresh,lobby:deck.lobby,key:deck.key,inFlight}
 }
