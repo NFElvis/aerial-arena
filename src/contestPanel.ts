@@ -50,6 +50,7 @@ export async function localEntry(i:Slot,source:string,config:Setup){
 }
 
 export function contestPanel(config:()=>Setup,sources:Pair<string>,open:(r:Sortie,options?:URLSearchParams)=>void){
+  el('courtRevision').textContent=rulesId.slice(rulesId.lastIndexOf('-')+1).toUpperCase()
   const map=el<HTMLSelectElement>('courtMap')
   const note=el('courtNote')
   const info=el('courtInfo'),board=el('courtResults'),rules=el<HTMLButtonElement>('courtRules')

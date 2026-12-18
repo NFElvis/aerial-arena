@@ -89,7 +89,7 @@ test('六图外圈地形可采样，五机越过旧边线仍有操控权，新�
   }
 })
 
-test('扩大空域保留初始位置，逐电中心高速直飞至少多出三秒空间',()=>{
+test('扩大空域保留试飞起点，逐电中心高速直飞至少多出三秒空间',()=>{
   const s=create(true,1,matchSetup(new URLSearchParams({jet:'volt'}))),a=s.p[0]
   assert.equal(a.z,1370)
   Object.assign(a,{z:0,x:0,speed:340,y:1800,lever:1,throttle:1})
@@ -100,7 +100,8 @@ test('扩大空域保留初始位置，逐电中心高速直飞至少多出三�
     if(Math.hypot(a.x,a.z)>7000)before??=s.tick
   }
   assert.ok(a.returnTurn&&s.tick-before>=3*HZ)
-  assert.equal(create(false,0,matchSetup()).p[0].z,3370)
+  const pair=create(false,0,matchSetup()).p
+  assert.ok(skyDist(...pair)>6300&&pair.every(p=>Math.hypot(p.x,p.z)<EDGE-2400))
 })
 
 test('盘旋后让出空间的意图写入回放，玩家接管立即清空，不改变原局',()=>{

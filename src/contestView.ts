@@ -22,7 +22,7 @@ export function contestView(v:Observation){
   // other and loadout are already projections, not simulation objects.
   return {map,time,round,self,other,loadout,visible,lastSeen,observed,closeTime,target,
     incomingTime:v.incomingTime,incomingCount:v.incomingCount,incomingType:v.incomingType,
-    locked,inRange,incoming,incomingRange,clearance,terrainAhead,terrainLanes,obstacleAhead,edge}
+    locked,inRange,incoming,incomingRange,clearance,terrainAhead,terrainLanes,terrainFan:v.terrainFan,obstacleAhead,edge}
 }
 
 // Sent only to the competition VM, before any top-level pilot code. Each

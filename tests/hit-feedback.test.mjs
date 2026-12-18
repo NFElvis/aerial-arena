@@ -152,7 +152,8 @@ test('双方同一刻开火时按观察对象显示，接管分支改打另一�
   const s=duel(),[a]=s.p
   atPart(s,'port')
   spawnPiece(s,1,-1)
-  Object.assign(s.projectiles.at(-1),{x:a.x,y:a.y,z:a.z-4})
+  const hull=new Vector3(...zones.hull).applyQuaternion(orientation(a)).add(position(a))
+  Object.assign(s.projectiles.at(-1),hull)
   step(s,[{},{}])
   assert.equal(describeHit(s.strikes[0]).area,'左翼')
   assert.equal(describeHit(s.strikes[1]).area,'机身')

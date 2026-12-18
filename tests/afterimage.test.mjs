@@ -2,8 +2,7 @@ import {test} from 'node:test'
 import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 import {PerspectiveCamera} from 'three'
-import {exhibition,duelOpening} from '../src/exhibition.ts'
-import {matchSetup} from '../src/catalog.ts'
+import {archivedEnding} from './fixtures/recorded-ending.mjs'
 import {endingPlan,endingShot} from '../src/duelEnd.ts'
 import {director,storyCamera} from '../src/finishStory.ts'
 import {screenMatch,lastContact} from '../src/aftermath.ts'
@@ -13,8 +12,7 @@ import {placeAfterimage} from '../src/afterimage.ts'
 const sha=f=>createHash('sha256').update(f.map(s=>JSON.stringify(s)+'\n').join('')).digest('hex')
 const specs=[['canyon',21],['coast',5],['city',11]]
 for(const [map,seed] of specs)test('a shared view is reversible and selective: '+map+' '+seed,()=>{
-  const q=new URLSearchParams({watch:'duel',ending:'1',physics:'realistic',map,seed:String(seed)})
-  const opening=duelOpening(q),frames=exhibition(opening.seed,matchSetup(q),opening.pilots),last=frames.at(-1)
+  const frames=archivedEnding(map,seed),last=frames.at(-1)
   const digest=sha(frames),plan=endingPlan(last,0,null,frames),age=d=>endingShot(plan,frames,plan.hero+d).effect
   const receipt=finishingHit(last)
   assert(receipt?.fatal)

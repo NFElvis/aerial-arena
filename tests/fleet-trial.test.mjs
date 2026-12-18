@@ -8,14 +8,14 @@ import {blindView,drawJet,readGuesses,scoreKey} from '../src/blindTrial.ts'
 import {start,manualRoll,reverse,mouseTurn,topSpeed,sprint,pull} from '../tools/envelope/measure.mjs'
 import {cross,gates,race} from '../tools/envelope/island.mjs'
 
-test('默认训练和游戏直接用修订 B，评测切换不叠加，隼影飞行和接管快照不变',()=>{
+test('默认飞行使用 C1，切回旧版参数可重复，接管快照不变',()=>{
   for(const invalid of ['','C','a,b','constructor'])assert.throws(()=>trialSet(invalid))
-  assert.equal(trialSet(null),'B1')
-  assert.equal(trialSet(),'B1')
+  assert.equal(trialSet(null),'C1')
+  assert.equal(trialSet(),'C1')
   assert.equal(trialSet('A'),'A')
   assert.equal(trialSet('B'),'B')
   assert.equal(airframes.volt.thrust,176000)
-  assert.equal(airframes.wisp.area,43)
+  assert.equal(airframes.wisp.area,35)
   assert.equal(airframes.orca.drag,.37)
   assert.equal(airframes.raven.roll,1.58)
   const original=structuredClone({fleet,airframes})
@@ -26,13 +26,13 @@ test('默认训练和游戏直接用修订 B，评测切换不叠加，隼影飞
   }
   const reference=run()
   try{
-    for(const set of ['B','A','B','original','A','B1']){
+    for(const set of ['B','A','B','original','A','B1','C1']){
       installTrial(set)
       assert.deepEqual(run(),reference)
       assert.deepEqual(fleet.falcon,original.fleet.falcon)
       assert.deepEqual(airframes.falcon,original.airframes.falcon)
       if(set==='original'||set==='A')assert.equal(airframes.volt.thrust,164400)
-      assert.equal(airframes.raven.drag,set.startsWith('B')?1.75:1.52)
+      assert.equal(airframes.raven.drag,(set.startsWith('B')||set==='C1')?1.75:1.52)
       const live=start('raven',1000,666)
       for(let i=0;i<30;i++)step(live,[{manual:true,right:1},{}])
       const branch=clone(live)
@@ -40,14 +40,14 @@ test('默认训练和游戏直接用修订 B，评测切换不叠加，隼影飞
       assert.deepEqual(live,branch)
     }
     assert.deepEqual({fleet,airframes},original)
-  }finally{installTrial('B1')}
+  }finally{installTrial('C1')}
 })
 
 test('同输入下逐电加速快但压弯掉速，飞萤低速切弯，苍鲸稳重，逆翎手动反打最快',()=>{
   try{
     installTrial('original')
     const stock=mouseTurn('volt',1000,666,180)
-    for(const set of ['A','B','B1']){
+    for(const set of ['A','B','B1','C1']){
       installTrial(set)
       const rows=jetIds.map(jet=>({
         jet,top:topSpeed(jet,1000),gain:sprint(jet,1000,666).gain,
@@ -65,13 +65,13 @@ test('同输入下逐电加速快但压弯掉速，飞萤低速切弯，苍鲸�
         assert.equal(ranked(k)[0],'raven')
         assert.equal(ranked(k).at(-1),'orca')
       }
-      if(set.startsWith('B'))assert.equal(ranked('mouse')[0],'raven')
+      if(set.startsWith('B')||set==='C1')assert.equal(ranked('mouse')[0],'raven')
       for(const r of rows)assert.equal(reverse(r.jet,1000,666,-1,true),r.mouse)
     }
-  }finally{installTrial('B1')}
+  }finally{installTrial('C1')}
 })
 
-test('现版与三组对照都能逐环复飞，漏环、倒穿不能计分',()=>{
+test('现版与四组对照都能逐环复飞，漏环、倒穿不能计分',()=>{
   const g=gates[0],before=g.center.clone().addScaledVector(g.normal,-3),after=g.center.clone().addScaledVector(g.normal,1)
   assert.equal(gates.length,13)
   assert.ok(g.center.equals(gates.at(-1).center))
@@ -89,7 +89,7 @@ test('现版与三组对照都能逐环复飞，漏环、倒穿不能计分',()=
         assert.ok(times.every((t,i)=>!i||t>times[i-1]))
       }
     }
-  }finally{installTrial('B1')}
+  }finally{installTrial('C1')}
 })
 
 test('盲飞抽样覆盖全体，可以连抽同一架，替身只影响显示，猜测记录容忍坏数据',()=>{

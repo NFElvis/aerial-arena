@@ -935,7 +935,7 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
     if(!official)await Promise.all(pilots.map(async(p,i)=>{
       if(p!=='custom'&&p!=='customB'&&!isAce(p))return
       const ai=brains[i]=new Program()
-      await ai.request({source:isAce(p)?squad[p]:source[p==='customB'?1:0]})
+      await ai.request(isAce(p)?{source:squad[p],builtIn:true}:{source:source[p==='customB'?1:0]})
       if(branch!==undefined&&isAce(p)&&cycle===version){
         const saved=await recoverPilot(ai,run.frames,i as Slot,branch)
         if(saved&&cycle===version){

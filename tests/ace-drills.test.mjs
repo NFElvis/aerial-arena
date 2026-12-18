@@ -2,21 +2,58 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {BRAIN,HZ,clone,create,sense,step} from '../src/core.ts'
-import {compile} from '../src/brain.ts'
-import {budget} from '../src/contestRules.ts'
+import {compileAce} from '../src/aceRuntime.ts'
 import {assigned,assemble,crew,opponents} from '../src/challengers.ts'
 import {decodeAction} from '../src/programAction.ts'
+import {FlightControls} from '../src/controls.ts'
+import {pointerBank} from '../src/steering.ts'
 
 const body=readFileSync('examples/challenge/flight.template.js','utf8')
-const open=id=>compile(id==='yaozi'?readFileSync('examples/challengers/yaozi.pilot.js','utf8'):assemble(id,body),
-  {competition:budget})
+const open=id=>compileAce(id==='yaozi'?readFileSync('examples/challengers/yaozi.pilot.js','utf8'):assemble(id,body))
+
+test('群岛 935 · 在长空离架后接管，用真实鼠标输入对照早切、迟切与只放诱饵',async()=>{
+  // A single 0.2 s horizontal stroke in 1280×720 chase view. The other
+  // pilot keeps flying and making decisions after the player takes over.
+  async function tryBreak(delay,swipe,flare){
+    const s=create(false,935,{physics:'realistic',map:'coast',blue:assigned('yaozi'),red:assigned('bell')})
+    const pilots=await Promise.all([open('yaozi'),open('bell')])
+    const controls=new FlightControls(),fork=630
+    let actions,spent=false,hit=false
+    try{
+      while(s.tick<1032&&s.winner===null){
+        if(s.tick%BRAIN===0)actions=pilots.map((pilot,i)=>i===0&&s.tick>=fork?{}:pilot.tick(sense(s,i)))
+        if(s.tick>=fork){
+          const a=s.p[0],v=sense(s,0),dt=s.tick-fork-delay
+          if(s.tick===fork){
+            assert.equal(v.incomingType,'horizon')
+            controls.cursor.resume(a)
+            controls.resumePower(a)
+          }
+          if(dt>=0&&dt<12)controls.pointer(a,swipe/12,0,720,1,pointerBank(a,0,false),false,true,1280)
+          const drop=flare&&!spent&&v.incomingTime!=null&&v.incomingTime<=.47
+          if(drop)spent=true
+          actions[0]={...controls.steer(a,false,[0,0]),flaps:a.flaps,flare:drop}
+        }
+        step(s,actions)
+        if(s.contacts.some(c=>c.owner===1&&c.part&&c.card==='horizon'))hit=true
+      }
+      assert.equal(spent,flare)
+      return {hit,life:s.p[0].life}
+    }finally{for(const p of pilots)p.dispose()}
+  }
+  const early=await tryBreak(36,560,false)
+  assert.deepEqual(early,{hit:false,life:100})
+  assert.equal((await tryBreak(84,560,false)).hit,true)
+  assert.equal((await tryBreak(0,0,true)).hit,true)
+  assert.deepEqual(await tryBreak(84,560,true),early)
+})
 
 // Public controls only. Red tries one short evasive move without firing.
 // The other pilot must keep deciding against the new trajectory. No original
 // blue commands, waypoints or lucky damage rolls are played back after the fork.
 const escape={
-  gull:[1,.21],wick:[-.5,-.43,1.35],post:[1,.21],bell:[-1,.21],shear:[1,.21],
-  needle:[-1,.21],echo:[1,.21],forge:[-1,.5,3,true],yaozi:[1,-.55,1.5,true]
+  gull:[1,.21],wick:[-.5,-.43,1.35],post:[-1,.27],bell:[-1,.21],shear:[1,.21],
+  needle:[1,.54,2.6,true],echo:[1,.21],forge:[-1,.5,3,true],yaozi:[1,-.55,1.5,true]
 }
 function evade(id,v,t){
   const [dir,pitch,duration=2.1,second]=escape[id],p=v.self

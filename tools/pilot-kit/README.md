@@ -34,8 +34,8 @@ jet: 机型编号
 gun: 主武器编号
 pack: 八格字符串
 first: 首选导弹编号
-engine: 0.34.0
-rules: arena-1v1-r2
+engine: 0.35.0
+rules: arena-1v1-r3
 */
 ```
 
@@ -76,6 +76,8 @@ PP 为联动双岚吊舱，每次三对弹，独立弹仓。F 每舱额外一枚
 
 ## 读取 view
 
+- 每张图有四组入场航线。两机同高、同速，出生端随机。请按本机位置和方向判断来路，失去目视后沿最后已知信息搜索。换座第二局重新开始。
+
 - 自 0.33.0 起，`incomingTime` 是当前最急来弹的接近时间估计，秒，按 0.05 秒取整。它随速度和方位变化，不保证会命中。`incomingType` 是该弹编号，`incomingCount` 为正在接近的枚数。已飞过的导弹不再触发警报，无来弹时三项分别为 null、null、0。最近距离与最急来弹可能对应不同弹体。
 
 - 时间字段 `time` 为秒。位置和相对距离为米，速度米/秒，角度弧度。x 水平，y 向上，航向零沿 −z，右转时 yaw 减小。地图 `map`。赛况 `round.phase` 为 regular 或 extra，`remaining` 为本阶段剩余秒数，`close` 机况差至多 10 点，`mine` 和 `theirs` 指常规末段自己与对方是否有有效命中。
@@ -85,6 +87,8 @@ PP 为联动双岚吊舱，每次三对弹，独立弹仓。F 每舱额外一枚
 - `target.right/up` 为相对机头角偏差，正值向右或向上。range 为距离。失联时指向最后位置，没有记录时置为 0、0、16400。`incoming` 为是否有来袭，`incomingRange` 为最近威胁距离或 null。`inRange` 是机炮准星提示，`locked` 是当前锁定。
 - `loadout` 含 jet、gun、clip、pack、stock、selected、queued、remaining、minRange、maxRange、pending、retry、horizonWait、pod、podLinked、extraFlares、boostFactor。remaining 是按完整英文导弹组名索引的余量。pending 为第二拍剩余步数。切换挂载可能要等当前批次结束。
 - `edge` 为距空域边界余量。`clearance` 为离地高度。`terrainAhead` 为前方采样最大地形海拔。`terrainLanes` 是 left、center、right 三列的最高海拔，群岛为 null。`obstacleAhead` 是含 name 和 seconds 的接触预警或 null。采样只能提供有限的地形信息。
+
+- `terrainFan` 只读本机和地形。按当前速度方向向左转、保持、向右转预估 5 秒，三个字段为 `left`、`center`、`right`。各列的 `near` 是前 2.5 秒的最高采样海拔，`crest` 是全程最高采样海拔，`eta` 是预计净空第一次低于 100 米的秒数，未触发为 `null`。扫描考虑转弯过渡，垂直速度只外推 1.45 秒。它不会给出敌机位置，窄峰也可能落在采样间隙。仍要参考 `obstacleAhead`、`clearance` 和自己的爬升能力。
 
 ## 操作对象允许的键
 

@@ -4,8 +4,8 @@ import type {Match,Slot} from './core.ts'
 // Ordinary play and old films have no court and keep their 150-second limit.
 export const HZ=60,BRAIN=6,LIMIT=150*HZ
 export const EXTRA=30*HZ,WINDOW=30*HZ,CLOSE=10
-export const edition='0.34.0'
-export const rulesId='arena-1v1-r2'
+export const edition='0.35.0'
+export const rulesId='arena-1v1-r3'
 export const budget=Object.freeze({loadLimit:8,tickLimit:10,matchLimit:10800,watchdogMs:1000})
 export type Pair<T>=[T,T]
 export const sides=[0,1] as const

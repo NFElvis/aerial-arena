@@ -205,7 +205,10 @@ export class View{
       this.targetView.reset()
     }
     const seat=!s.free&&!end&&(!!live||mode===0||mode===3||mode===6)
-    this.rivalVisible=!seat||inSight(a,s.p[1-id])
+    // External cameras may see over a ridge. The target box and the
+    // little radar always describe what the selected pilot can see.
+    this.rivalVisible=s.free||!!end||inSight(a,s.p[1-id])
+    const drawRival=!seat||this.rivalVisible
     const tracking=held&&this.rivalVisible||this.targetView.active
     // On reacquisition no part of a ribbon may retrace a hidden flight.
     const rivalSince=!seat?0:this.rivalVisible?s.sight?.since??s.tick:Infinity
@@ -308,7 +311,7 @@ export class View{
       const jet=this.jets[j]
       // Cloud cover attenuates geometry in the atmospheric pass. Only
       // remove the UI tag, never pop the aircraft off like a terrain mask.
-      const visible=j===id||this.rivalVisible||unit.clouded
+      const visible=j===id||drawRival||unit.clouded
       const local=j===id?airAtFocus:this.weather.sample(unit),sky=this.weather.uniforms
       this.mistColor.copy(sky.cloudTop.value).lerp(sky.cloudShade.value,.13+.53*local.shade)
       const lookBack=inside&&j===id&&Math.abs(freeLook[0])>.31
@@ -347,7 +350,7 @@ export class View{
       if(this.map)jet.position.y+=this.map.lift
       for(let i=0;i<2;i++){
         const wake=this.wakes[j*2+i],sign=i===0?1:-1
-        wake.visible=this.condensation&&jet.visible&&!end&&!this.map&&(j===id||this.rivalVisible)
+        wake.visible=this.condensation&&jet.visible&&!end&&!this.map&&(j===id||drawRival)
         if(wake.visible)wake.trace(history,s,j,sign,cam,this.weather,renderTick,j===id?0:rivalSince)
       }
     }

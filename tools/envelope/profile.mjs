@@ -44,5 +44,5 @@ export function profile({version,fingerprint,set,rows}){
       roll90Sec:m.roll,mouseReverseTicks:m.mouseReverse,manualReverseTicks:m.reverseTicks,
       ...handlingChecks(row.jet,row.height)}
   })
-  return {schema:1,version,revision:set==='B1'?flightRevision:'control-'+set,fingerprint,hz:HZ,samples}
+  return {schema:1,version,revision:set==='C1'?flightRevision:'control-'+set,fingerprint,hz:HZ,samples}
 }

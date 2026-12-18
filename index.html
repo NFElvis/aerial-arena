@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#061627">
-<title>苍穹竞技场 · 03 号机库 · 0.34.0</title>
+<title>苍穹竞技场 · 03 号机库 · 0.35.0</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23ff612d' d='M20 1 39 34 20 24 1 34Z'/%3E%3C/svg%3E">
 <style>/*STYLES*/</style>
 </head>
@@ -186,9 +186,9 @@
     <div id="prepChoices" role="group" aria-label="可选配置"></div>
     <div id="packEditor" role="group" aria-label="混合挂载" hidden></div>
     <div id="compareSheet" hidden>
-      <div class="sheetHead"><span>机型</span><span>速度<small>km/h</small></span><span>转向<small>°</small></span><span>滚转<small>°/s</small></span><span>加力<small>秒</small></span></div>
+      <div class="sheetHead" id="testColumns"><span>机型</span></div>
       <div id="fleetRows" role="group" aria-label="全机型性能，选择一行预览战机"></div>
-      <div class="sheetTail"><span>橙色为单项最高值</span><button id="saveChart" aria-live="polite">保存对比图</button></div>
+      <div class="sheetTail"><span title="全油门、不开加力。悬停查看各项测试方法。">千米实测 · 橙色为单项最佳</span><button id="saveChart" aria-live="polite">保存对比图</button></div>
     </div>
     <div id="performance" aria-label="机型性能">
       <div class="perfHead"><span id="baseline"></span><button id="compareFleet" aria-controls="compareSheet" aria-keyshortcuts="C" title="切换五机对比 (C)"><span id="compareLabel">五机对比</span><svg aria-hidden="true"><use href="#arrow"/></svg></button></div>
@@ -321,7 +321,18 @@
     <div id="mapChoices" class="missionRail" role="group" aria-label="可选地图"></div>
     <div class="missionScene">
       <div class="mapDescription" aria-live="polite">
-        <div><span class="sceneTag" id="mapInfo"></span><h3 id="mapName"></h3><p id="mapNote"></p></div>
+        <div><span class="sceneTag" id="mapInfo"></span><h3 id="mapName"></h3><p id="mapNote"></p>
+          <div class="coursePeek" role="group" aria-label="预览入场方向，开局随机">
+            <button id="prevCourse" aria-label="预览上一条航线"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+            <span id="courseNumber"></span>
+            <button id="nextCourse" aria-label="预览下一条航线"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+            <span id="courseLevel"></span>
+          </div>
+          <div class="reliefRow" title="沿两个入口的连线看地形。虚线代表入场高度，橙色为高出虚线的部分。实际位置会有偏移。">
+            <div id="courseProfile"></div>
+            <span>航线侧视<b id="profileSight"></b></span>
+          </div>
+        </div>
         <div class="zoneChart" aria-hidden="true"><div id="zonePrint"></div><i></i></div>
       </div>
     </div>
@@ -376,7 +387,7 @@
 </div>
 <p>左边看速度和油门，右边看海拔和升降速度。接近地面时，高度下方会改为显示离地距离。</p>
 </details>
-<details><summary>机库操作</summary><p>在飞机上拖动可连续转圈，滚轮或双指缩放，双击或按 Home 复位。轻按 Q 或 E 微调，按住连续旋转。按 R 环视一周，单击画面或按 Esc 停止。转动时菜单自动淡出，停下后恢复。</p><p>整备时用 ← → 切换分类，↑ ↓ 选择。按 C 展开五机对比，点击某一行即可预览。橙色刻度表示已装备机型的数值，右侧数字显示差值。Enter 保存，Esc 依次关闭对比、取消整备。</p></details>
+<details><summary>机库操作</summary><p>在飞机上拖动可连续转圈，滚轮或双指缩放，双击或按 Home 复位。轻按 Q 或 E 微调，按住连续旋转。按 R 环视一周，单击画面或按 Esc 停止。转动时菜单自动淡出，停下后恢复。</p><p>整备时用 ← → 切换分类，↑ ↓ 选择。按 C 展开五机对比，点击某一行即可预览。表格橙色为单项最佳，指向表头可看测法。下方橙色刻度表示已装备机型的数值，右侧数字显示差值。Enter 保存，Esc 依次关闭对比、取消整备。</p></details>
 <details><summary>全部按键</summary><div class="guide" id="guideKeys"></div></details>
 <details><summary>转弯、回正与飞行提示</summary>
 <p>在「战机整备」中选飞机和挂载，回到大厅后点「选择地图」更换空域。驾驶时，右下角显示你正在驾驶的战机。第一次玩可以先选「自由飞行」练习转弯，或在「AI 观战」中按 <b data-bind="take"></b> 接管。</p>
@@ -493,7 +504,7 @@
   </footer>
 </section>
 <section class="mission" id="referee" hidden>
-  <header class="screenHead"><h2>裁判试赛</h2><span>R2 <i>／</i> 双局换座</span></header>
+  <header class="screenHead"><h2>裁判试赛</h2><span><span id="courtRevision"></span> <i>／</i> 双局换座</span></header>
   <div class="courtBody">
     <div class="courtPilots">
       <small class="courtDraft">下一场设置</small>

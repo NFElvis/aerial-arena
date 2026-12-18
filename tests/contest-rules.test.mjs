@@ -7,6 +7,7 @@ import {spawnPiece} from '../src/projectiles.ts'
 import {LIMIT,HZ,WINDOW,EXTRA,CLOSE,newCourt,judgeStep,clockView,courtCaption,verdictPoints,forfeit} from '../src/contestRules.ts'
 import {closingTime} from '../src/duelHud.ts'
 import {replayBetween} from '../src/interpolate.ts'
+import {ground,obstacle} from '../src/terrain.ts'
 import {opening} from '../src/contest.ts'
 
 function round(blue=97,red=92,last=[0,0]){
@@ -101,12 +102,17 @@ test('末段赛况从各席观察，领先者违规也判负',()=>{
   const b=round();forfeit(b,true,true)
   assert.deepEqual(verdictPoints(b),[0,0])
 })
-test('六图各 32 组独立位置，不沿用旧开局的视野，短时平飞不撞地',()=>{
+test('六图各 32 组等能量开局，不沿用旧开局视野，短时平飞不撞地',()=>{
   for(const map of arenaIds)for(let i=0;i<32;i++){
     const draw=[Math.imul(i,0x89abcdef),~Math.imul(i,0x95a3ca01),99,123].map(n=>(n>>>0).toString(16).padStart(8,'0')).join('')
     const players=[{kit:matchSetup().blue},{kit:matchSetup().red}]
     const s=opening({map,draw,players})
-    for(const p of s.p)assert(p.y>500)
+    assert.equal(s.p[0].y,s.p[1].y)
+    assert.equal(s.p[0].speed,s.p[1].speed)
+    for(const p of s.p){
+      assert.ok(p.y-ground(p.x,p.z,map)>135)
+      assert.equal(obstacle(p.x,p.y,p.z,map),'')
+    }
     if(!sense(s,0).visible)assert.equal(sense(s,0).lastSeen,null)
     for(let j=0;j<3*HZ;j++)advance(s)
     assert.equal(s.winner,null,map+'  '+draw)

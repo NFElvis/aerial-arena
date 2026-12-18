@@ -11,7 +11,7 @@ import {scan,clean} from './measure.mjs'
 import {profile} from './profile.mjs'
 
 const {values:{out,portraits,fleet:set}}=parseArgs({options:{
-  fleet:{type:'string',default:'B1'},out:{type:'string',default:'.cache/envelope'},portraits:{type:'string'}
+  fleet:{type:'string',default:'C1'},out:{type:'string',default:'.cache/envelope'},portraits:{type:'string'}
 }})
 if(!trialSets.includes(set))throw Error('Unknown fleet '+set)
 installTrial(set)
