@@ -131,7 +131,7 @@ test('驾驶接管、环视、松键回中期间速度、高度和油门三项�
       {get:(o,k)=>o[k]??(()=>{})})
     const hud=new Hud({getContext:()=>ctx},legends(defaults()))
     const v={glance,width,height,project:()=>({x:width/2,y:height*.41,back:false})}
-    hud.draw(s,v,0,camera,['你',''],false,false,false,[],false,0,false,'键盘接管 · 环视')
+    hud.draw(s,v,0,camera,['你',''],false,false,false,[],0,false,'键盘接管 · 环视')
     assert.ok(texts.includes('油门 50%'))
     assert.ok(texts.some(t=>t.endsWith('666'))&&texts.some(t=>t.endsWith('820')))
   }

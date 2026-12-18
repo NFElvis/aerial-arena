@@ -22,37 +22,56 @@ export function gameProp(detail=true){
     parts.push(g)
   }
   const segment=(front:number,back:number,z:number,l:number,col:number)=>
-    add(new T.CylinderGeometry(front,back,l,12,1,true).rotateX(-Math.PI/2).translate(0,0,z),col)
+    add(new T.CylinderGeometry(front,back,l,detail?20:12,1,true).rotateX(-Math.PI/2).translate(0,0,z),col)
   if(detail){
-    segment(.01,.062,-1.538,.164,0x374354)
-    segment(.062,.137,-1.298,.316,0x687683)
+    add(new T.SphereGeometry(.057,16,5,0,Math.PI*2,0,Math.PI/2)
+      .rotateX(-Math.PI/2).translate(0,0,-1.563),0x233344)
+    segment(.057,.085,-1.494,.138,0x354351)
+    segment(.086,.096,-1.412,.026,0xbac0bb)
+    segment(.096,.127,-1.313,.172,0xd8d8cf)
+    segment(.127,.137,-1.1835,.087,0x57616c)
   }else segment(.01,.137,-1.38,.48,0x536272)
-  segment(.137,.137,.06,2.4,0xd6d9d3)
-  // Painted stripes, recessed seams and a satin graphite rear. Small
-  // differences in rough-looking panels survive the close-up replay lens.
-  segment(.139,.139,-.97,.087,0xb77134)
+  // Adjacent paint sections share an edge instead of nesting two nearly
+  // coplanar tubes. Stripes stay stable as the camera pulls away.
   if(detail){
-    for(const [z,w,col] of [[-1.106,.018,0x252e39],[-.883,.024,0x94653d],[-.29,.018,0x586270],
-      [.28,.02,0x909693],[.94,.33,0x909da3],[1.201,.115,0x586575],[1.146,.02,0x2d343c]]){
-      segment(.139,.139,z,w,col)
+    let front=-1.14
+    for(const [back,col] of [[-1.08,0xc1c6c5],[-1.051,0x313942],[-.982,0xe6e4da],[-.91,0xdea436],
+      [-.89,0x835834],[-.33,0xdde1dc],[-.307,0x656d73],[.279,0xf2f1e9],[.303,0x889197],
+      [.49,0xd5d9d8],[.56,0x414951],[.774,0xd8dedf],[1.14,0x929fa3],[1.17,0x252e3a],[1.26,0x56616d]]){
+      segment(.137,.137,(front+back)*.5,back-front,col);front=back
     }
     for(const side of [-1,1]){
-      add(new T.BoxGeometry(.022,.049,1.69).translate(side*.131,-.014,.22),0x768184)
-      for(let i=0;i<4;i++)add(new T.BoxGeometry(.012,.015,.055).translate(side*.135,.041,-.25+i*.079),0x4e5b5e)
+      add(new T.BoxGeometry(.026,.044,1.38).translate(side*.131,-.02,.085),0x7c888e)
+      for(let i=0;i<4;i++)add(new T.BoxGeometry(.012,.015,.046).translate(side*.135,.038,-.252+i*.069),0x515960)
     }
+  }else{
+    segment(.137,.137,.06,2.4,0xd6d9d3)
+    segment(.139,.139,-.97,.087,0xb77134)
   }
-  segment(.14,.14,.53,.064,0x353e49)
-  segment(.14,.102,1.37,.22,0x495363)
-  add(new T.CircleGeometry(.105,12).translate(0,0,1.48),0x171e25)
-  for(const rot of [0,Math.PI/2]){
-    const feather=new T.BoxGeometry(.66,.024,.38,detail?2:1,1,1)
-    const points=feather.attributes.position
-    for(let i=0;i<points.count;i++)if(detail&&Math.abs(points.getX(i))>.2)points.setZ(i,.16+.52*points.getZ(i))
-    feather.computeVertexNormals()
-    add(feather.translate(0,0,.96).rotateZ(rot),0x617181)
-    add(new T.BoxGeometry(.46,.016,.21).translate(0,0,-.63).rotateZ(rot),0xb3bbc2)
+  segment(.137,.104,1.365,.21,0x434b58)
+  segment(.105,.108,1.475,.01,0x99a1a7)
+  if(detail){
+    add(new T.RingGeometry(.082,.108,20).translate(0,0,1.48),0x808d97)
+    segment(.067,.082,1.429,.102,0x2f3136)
   }
-  const prop=new T.Mesh(mergeGeometries(parts),new T.MeshStandardMaterial({vertexColors:true,metalness:.45,roughness:.52}))
+  add(new T.CircleGeometry(detail?.09:.108,16).translate(0,0,detail?1.408:1.48),0x141c25)
+  // Four swept steering surfaces and four short canards. Keep the outline
+  // identical under the wing, on the rack close-up and after separation.
+  for(let j=0;j<4;j++){
+    const fin=(span:number,root:number,tip:number,z:number,sweep:number,colour:number)=>{
+      const g=new T.BoxGeometry(1,1,1),v=g.attributes.position
+      for(let i=0;i<v.count;i++){
+        const outer=v.getX(i)>0
+        v.setXYZ(i,outer?span:.119,v.getY(i)*(outer?.012:.032),
+          z+(outer?sweep:0)+v.getZ(i)*(outer?tip:root))
+      }
+      g.computeVertexNormals()
+      add(g.rotateZ(j*Math.PI/2),colour)
+    }
+    fin(.412,.59,.225,.915,.20,0x697684)
+    fin(.274,.266,.087,-.632,.104,0x8e9da5)
+  }
+  const prop=new T.Mesh(mergeGeometries(parts),new T.MeshStandardMaterial({vertexColors:true,metalness:.34,roughness:.47}))
   props.set(detail,prop)
   return prop
 }

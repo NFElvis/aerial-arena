@@ -48,7 +48,7 @@ function drawAt(s,x,y,focus=0){
   const hud=new Hud({getContext:()=>ctx},legends(defaults()))
   const view={width:1280,height:720,glance:false,goal:null,
     project:v=>Math.abs(v.z-s.p[1-focus].z)<.1?{x,y,back:false}:{x:640,y:318,back:false}}
-  hud.draw(s,view,focus,0,['蓝方','红方'],false,false,false,[],false,0,false)
+  hud.draw(s,view,focus,0,['蓝方','红方'],false,false,false,[],0,false)
   return labels
 }
 test('机况跟随敌机并保留离屏读数，换席显示另一架，末段只显示一只居中时钟',()=>{
@@ -99,7 +99,7 @@ test('观战框、名称、距离、机况独立，临时全隐藏和真人接�
     project:v=>Math.abs(v.z-s.p[1].z)<.1?{x:930,y:255,back:false}:{x:640,y:318,back:false}}
   const draw=(watch,replay,hidden=false)=>{
     labels.length=corners.length=0
-    hud.draw(s,view,0,0,['游隼','夜枭'],watch,replay,hidden,[],false,0,false)
+    hud.draw(s,view,0,0,['游隼','夜枭'],watch,replay,hidden,[],0,false)
     return [corners.length,labels.some(t=>t.startsWith('夜枭')),labels.includes('26%'),
       labels.some(t=>/^\d+(\.\d+)? km$/.test(t))]
   }
@@ -128,7 +128,7 @@ test('只提示命中，移除未命中和脱险文字，倒回、停止及独�
   const view={width:1280,height:720,glance:false,goal:null,rivalVisible:true,project:()=>({x:940,y:293,back:false})}
   const draw=(watch=false)=>{
     labels.length=0
-    hud.draw(s,view,0,0,['游隼','夜枭'],watch,watch,false,[],false,0,false)
+    hud.draw(s,view,0,0,['游隼','夜枭'],watch,watch,false,[],0,false)
     return labels.join(' ')
   }
   for(const evadeKind of [0,1,2,3]){

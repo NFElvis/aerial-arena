@@ -49,7 +49,7 @@ export class Hud {
     const d=Math.min(window.devicePixelRatio,1.5),c=this.ctx.canvas
     c.width=innerWidth*d;c.height=innerHeight*d;this.ctx.setTransform(d,0,0,d,0,0)
   }
-  draw(s:Match,view:View,id:Slot,camera:number,names:string[],watch:boolean,replay:boolean,hidden:boolean,history:Match[],follow:boolean,fps:number,touch:boolean,control='',preview=s.p[id].gunAssist,flightPath=false,handling=false,gesture='',indicators?:CockpitIndicators,gamepad=false,comparison?:string){
+  draw(s:Match,view:View,id:Slot,camera:number,names:string[],watch:boolean,replay:boolean,hidden:boolean,history:Match[],fps:number,touch:boolean,control='',preview=s.p[id].gunAssist,flightPath=false,handling=false,gesture='',indicators?:CockpitIndicators,gamepad=false,comparison?:string){
     const g=this.ctx,w=view.width,h=view.height,mid=w/2,small=w<820||h<500,tiny=w<540
     g.clearRect(0,0,w,h)
     const layers=watch||replay?this.review:pilotLayers
@@ -122,7 +122,7 @@ export class Hud {
     const aimPoints=cue&&!cue.podOnly?[cue.mark]:[]
     if(cue?.pair)aimPoints.push(...cue.pair)
     const slow=lowSpeed(a)
-    const tag=replay?'回放':watch?'观战':control||(a.manual?'专家操控':follow?'辅助跟随':s.free?'自由飞行':'对战')
+    const tag=replay?'回放':watch?'观战':control||(a.manual?'专家操控':s.free?'自由飞行':'对战')
     const pad=layout.pad
     const elapsed=clock(s.free?s.tick:(s.court?.end??LIMIT)-s.tick+59)
     const leftSize=layout.compact?12:14*ui
@@ -248,7 +248,7 @@ export class Hud {
           flightPathMark(g,p.x,p.y,gap<=18)
         }
       }
-      if(layers.aim&&!view.glance&&!a.manual&&!a.returnTurn&&!a.returnDive&&((!watch&&!touch&&!follow&&!control)||(replay&&a.mouseAim&&view.goal))){
+      if(layers.aim&&!view.glance&&!a.manual&&!a.returnTurn&&!a.returnDive&&((!watch&&!touch&&!control)||(replay&&a.mouseAim&&view.goal))){
         const dest=view.goal??{x,y,back:false}
         const mx=dest.x,my=dest.y
         const range=Math.hypot(mx-x,my-y)

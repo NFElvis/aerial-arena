@@ -4,7 +4,8 @@ import {EndInk} from './endInk.ts'
 import {paintKillFire} from './killFire.ts'
 import {damagedSpiral,endContact,paintEndContact,paintEndWake,type EndExposure} from './endGlow.ts'
 import * as T from 'three'
-import {guns,missiles,type Missile} from './catalog.ts'
+import {guns,missiles} from './catalog.ts'
+import {MissileExhaust,motorLight,plume} from './missileExhaust.ts'
 import {position,orientation,clamp,HZ,type Match,type Plane} from './core.ts'
 import {gameProp,storeSize,storeLength} from './airframe.ts'
 import type {Scar} from './impactResponse.ts'
@@ -44,19 +45,6 @@ function emission(p:T.Vector3,site:Component,a:Plane,mark?:Scar){
 const rng=(n:number)=>{const x=Math.sin(n*162.757+1.74)*7441.392;return x-Math.floor(x)}
 const V=T.Vector3
 const cap=1450
-// Exposure curves are for the camera only. Group colour stays in the
-// hangar. In the air use white-hot centres and different densities of smoke.
-const plume:Record<Missile,{width:number,life:number,tone:number}>={
-  standard:{width:1,life:51,tone:.64},swift:{width:.64,life:32,tone:.79},
-  horizon:{width:.95,life:59,tone:.83},twin:{width:.78,life:43,tone:.67},
-  nova:{width:1.07,life:39,tone:.55},comet:{width:1.42,life:59,tone:.46},
-  pulse:{width:.66,life:35,tone:.71},relay:{width:.98,life:51,tone:.74}
-}
-function firelight(kind:Missile,t:number){
-  const start=clamp((t-1)/5,0,1)
-  if(kind==='horizon')return start*(.91-.75*clamp((t-22)/11,0,1)+.83*clamp((t-44)/8,0,1))
-  return start*(.98-.56*clamp((t-(kind==='swift'?30:57))/35,0,1))
-}
 // Two batched particle draws, reconstructed from game time so rewinding also
 // rewinds smoke, flashes and embers. No GPU simulation or persistent particles.
 class Layer {
@@ -147,11 +135,26 @@ class VapourPath extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial>{
   draw(s:Match,history:Match[],camera:T.Camera,closing?:number,fade=1){
     const {position,color}=this.geometry.attributes
     const direction=new V(),p=new V(),axis=new V()
+    const angular=2/(900*camera.projectionMatrix.elements[5])
     const ends=new Map<number,PathEnd>()
     let count=0
     for(let k=0;k<=58;k++){
       const frame=k?history[s.tick-k]:s
       if(!frame)break
+      // At contact the missile is no longer in projectiles. End its wake
+      // at the same nozzle seen on the last interpolated approach, never
+      // at another missile or the aircraft centre. A near miss stays in air.
+      for(const hit of frame.contacts){
+        if(hit.kind!=='chaser')continue
+        const previous=history[frame.tick-1]
+        if(!previous||previous.tick!==frame.tick-1)continue
+        const item=previous.projectiles.find(m=>m.kind==='chaser'&&m.id===hit.id)
+        if(!item)continue
+        const victim=frame.p[1-item.owner],length=storeLength(item.card??frame.p[item.owner].missile)
+        axis.set(item.dx,item.dy,item.dz)
+        const last=placeRound(contactPoint(hit,victim),axis,length,victim).addScaledVector(axis,-1.54*length-.07)
+        ends.set(hit.id,{p:last,tick:frame.tick})
+      }
       for(const item of frame.projectiles){
         if(item.kind!=='chaser'||frame.tick-item.born<2)continue
         const id=item.card??frame.p[item.owner].missile,style=plume[id]
@@ -163,18 +166,20 @@ class VapourPath extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial>{
         const length=storeLength(id)
         placeRound(p.set(item.x,item.y,item.z),axis,length,frame.p[1-item.owner])
           .addScaledVector(axis,-1.54*length-.07)
-        if(next&&next.tick===frame.tick+1){
+        if(next&&next.tick===frame.tick+1&&count*6<position.count){
           direction.subVectors(next.p,p)
           this.across.subVectors(p,camera.position).cross(direction).normalize()
           for(const end of [next.p,p]){
             const age=(k-(end===p?0:1))/style.life
-            const width=(clamp(end.distanceTo(camera.position)*.0021,.35,6.5)+age*3.6)*style.width
-            const strength=(closing===item.id?fade:1)*(1-age)**1.32*(.67+.12*rng(frame.tick+item.id))*firelight(id,frame.tick-item.born)
+            const sample=frame.tick+(end===p?0:1)
+            const spread=.14+age*(1.02+.4*rng(sample+item.id))
+            const width=Math.max(spread,Math.min(3.2,end.distanceTo(camera.position)*angular*1.17))*style.width
+            const strength=(closing===item.id?fade:1)*(1-age)**1.42*(.46+.10*rng(sample+item.id))*motorLight(id,sample-item.born)
             const i=count*6+(end===p?3:0)
             for(let j=-1;j<=1;j++){
               const span=width*j
               position.setXYZ(i+j+1,end.x+this.across.x*span,end.y+this.across.y*span,end.z+this.across.z*span)
-              color.setXYZW(i+j+1,j?.19:.98,j?.23:.965,j?.29:.92,j?strength*.15:strength)
+              color.setXYZW(i+j+1,j?.43:.93,j?.49:.92,j?.55:.89,j?0:strength)
             }
           }
           count++
@@ -192,6 +197,7 @@ type PathEnd={p:T.Vector3,tick:number}
 
 export class Effects {
   vapour=new VapourPath()
+  exhaust=new MissileExhaust()
   fog:Layer;light:Layer
   streaks=Array.from({length:4},()=>{
     const m=gameProp().clone()
@@ -215,7 +221,7 @@ export class Effects {
   // One representative of each shared layout. An instance colour changes
   // the shader even when there are no traces or embers on the opening frame.
   combatMaterials(){
-    return [this.streaks[0],this.vapour,this.traces,this.chips,this.embers]
+    return [this.streaks[0],this.exhaust,this.vapour,this.traces,this.chips,this.embers]
   }
   constructor(scene:T.Scene){
     this.scene=scene
@@ -225,7 +231,7 @@ export class Effects {
     this.chips.frustumCulled=false
     this.embers.frustumCulled=false
     this.embers.renderOrder=7
-    scene.add(...this.streaks,this.traces,this.vapour,this.chips,this.embers)
+    scene.add(...this.streaks,this.exhaust,this.traces,this.vapour,this.chips,this.embers)
     this.fog=new Layer(scene,false);this.light=new Layer(scene,true)
   }
   // Every puff and loose panel comes from the moving shell at its own
@@ -379,6 +385,9 @@ export class Effects {
   draw(s:Match,history:Match[],camera:T.PerspectiveCamera|T.OrthographicCamera,height:number,end:number,focus=0,rivalSince=0,paths?:FatePair,portrait?:EndExposure,meter=0,quiet=false){
     const {fog,light}=this
     const px=.5*height*camera.projectionMatrix.elements[5]
+    // The two-aircraft lens can magnify a distant motor several times.
+    // Measure its apparent size at a common screen height across quality levels.
+    const angular=height/(900*px)
     const top=camera instanceof T.OrthographicCamera
     this.vapour.visible=!top&&!end
     const losses=portrait&&!top?endContact(s,portrait):undefined
@@ -388,6 +397,7 @@ export class Effects {
       portrait?1-T.MathUtils.smoothstep(portrait.age,.004,.059):1)
     const p=new V(),temp=new V()
     for(const m of this.streaks)m.visible=false
+    this.exhaust.count=0
     const bump=s.collision
     if(bump&&!top){
       const age=(s.tick-bump.tick)/HZ+end
@@ -449,36 +459,37 @@ export class Effects {
       m.position.copy(p)
       m.lookAt(temp.copy(p).sub(unit))
       ;(m.material as T.MeshStandardMaterial).color.setHex(0xf1f2ed).lerp(tint,.13)
-      const bright=firelight(id,age)*(.94+.09*rng(s.tick+item.id))
-      temp.copy(p).addScaledVector(unit,-1.54*m.scale.z-.07)
-      const size=top?clamp(14/px,4,100):clamp(temp.distanceTo(camera.position)*.022,3.7,68)
-      const d=camera.position.distanceTo(temp)
-      const glow=style.width*size*(top?1:.68+.32*clamp(d/80,0,1))
-      light.add(temp,glow*1.22,1,style.tone,.29,1.09*bright)
-      light.add(temp,glow*.39,1,.94,.79,1.88*bright)
-      if(!top&&d>105&&age>1){
-        // A distant motor shows as a white core with a softer amber envelope.
-        // Depth-tested sprites disappear behind terrain, even in a clean replay.
-        const shine=clamp((d-105)/240,0,1)*(.62+.38*bright)
-        const halo=clamp(d*.055,4,174)
-        const glint=p.clone().lerp(camera.position,Math.min(.1,3.2/d))
-        fog.add(glint,halo*.36,.57,.24,.105,.72*shine)
-        light.add(glint,halo,1,.36,.074,1.1*shine)
-        light.add(glint,halo*.35,1,.89,.54,2.38*shine)
+      const bright=motorLight(id,age)*(.96+.07*rng(s.tick+item.id))
+      temp.copy(p).addScaledVector(unit,-1.48*m.scale.z)
+      if(top){
+        const icon=clamp(14/px,4,100)*style.width
+        light.add(temp,icon*1.22,1,style.tone,.29,1.09*bright)
+        light.add(temp,icon*.39,1,.94,.79,1.88*bright)
+        continue
       }
-      if(!top&&d<460){
-        for(let j=1;j<=9;j++){
-          const f=j/10
-          temp.copy(p).addScaledVector(unit,-1.47*m.scale.z-f*(1.78+style.width)*bright)
-          light.add(temp,(.94-.6*f)*style.width,1,style.tone+.11,.42,(1-f)*bright)
-        }
-      }
-      if(age<12&&!top){
+      const distance=temp.distanceTo(camera.position)
+      const pixel=distance*angular
+      const rear=(temp.dot(unit)-camera.position.dot(unit))/Math.max(.01,distance)
+      const resolved=1-T.MathUtils.smoothstep(pixel,.28,.78)
+      this.exhaust.emit(m,temp,id,age,item.id,bright*resolved)
+      // Keep only a small highlight at the visible nozzle. Do not move a
+      // light through the body to face the viewer on an approaching shot.
+      const shine=bright*T.MathUtils.smoothstep(rear,-.45,.89)
+      const core=Math.max(.28*m.scale.x,Math.min(pixel*2.35,4.2))
+      light.add(temp,core,1,.88,.64,shine*(.91-.47*resolved))
+      light.add(temp,core*2.3,1,style.tone,.24,shine*.21)
+      // A head-on round can be narrower than a sample. Preserve a thin
+      // silhouette against the wake without moving either tip or nozzle.
+      const width=m.scale.x
+      const minimum=Math.min(width*2.65,pixel*1.42/.274)
+      m.scale.x=m.scale.y=width+Math.max(0,minimum-width)*T.MathUtils.smoothstep(age,2,12)
+      if(age<12){
         const a=age/12
-        temp.copy(p).addScaledVector(unit,-1.6-3*a)
-        fog.add(temp,1.6+5*a,.71,.71,.68,(1-a)*.38)
+        temp.addScaledVector(unit,-.65-2.4*a)
+        fog.add(temp,.42+2.8*a,.71,.71,.68,(1-a)*.18)
       }
     }
+    this.exhaust.flush()
     // When a piece ends, keep its final segment and place the flash on the
     // actual contact point, including a wing tip, water or a wall.
     for(let k=0;k<=58;k++){
@@ -489,15 +500,19 @@ export class Effects {
         const kind=item.card??frame.p[item.owner].missile,style=plume[kind]
         if(k>=style.life)continue
         const r=k/style.life,seed=item.id+frame.tick
-        const fire=firelight(kind,frame.tick-item.born)
-        p.set(item.x+r*(rng(seed)-.5)*3,item.y+r*(rng(seed+54)-.4)*3,item.z)
-        const radius=top?clamp(3/px,1.3,12):clamp(p.distanceTo(camera.position)*.006,.9,13)*style.width
-        fog.add(p,(.97+1.8*r)*radius+8*r,.83,.84,.84,(top?.59:.39)*(1-r)*fire)
+        const fire=motorLight(kind,frame.tick-item.born)
+        if(fire<=.001)continue
+        const length=storeLength(kind)
+        unit.set(item.dx,item.dy,item.dz)
+        placeRound(p.set(item.x,item.y,item.z),unit,length,frame.p[1-item.owner]).addScaledVector(unit,-1.54*length-.07)
+        p.x+=r*(rng(seed)-.5)*2;p.y+=r*(rng(seed+54)-.4)*2
+        const radius=top?clamp(3/px,1.3,12):clamp(p.distanceTo(camera.position)*angular*1.92,.43,4.9)*style.width
+        fog.add(p,(.92+1.36*r)*radius+4*r,.8,.82,.83,(top?.59:.23)*(1-r)*fire)
         if(!top&&k%3===1){
-          temp.copy(p);temp.y-=radius*.7
-          fog.add(temp,(1.34+1.3*r)*radius+6*r,.29,.32,.38,.28*(1-r)*fire)
+          temp.copy(p);temp.y-=radius*.36
+          fog.add(temp,(1.15+1.2*r)*radius+4*r,.29,.32,.38,.16*(1-r)*fire)
         }
-        if(k<5)light.add(p,1.69*radius,1,style.tone,.24,.36*fire*(1-k/5))
+        if(top&&k<5)light.add(p,1.69*radius,1,style.tone,.24,.36*fire*(1-k/5))
       }
       // Sample the same hit event on each replay frame. No debris is kept
       // after a seek, and a narrow miss never spawns a broken panel.
@@ -643,20 +658,43 @@ export class Effects {
         }
       }
       if(!end&&a.flareAge<2.15){
-        for(let j=0;j<14;j++)for(let k=0;k<=6;k++){
-          const age=a.flareAge-k*.031-rng(j)*.26
-          if(age<0||age>1.85)continue
-          const back=Math.max(0,Math.round((a.flareAge-rng(j)*.26)*HZ))
+        const amber=new T.Color()
+        for(let j=0;j<14;j++){
+          const elapsed=a.flareAge-rng(j)*.26
+          if(elapsed<0||elapsed>2.04)continue
+          const back=Math.round(elapsed*HZ)
           if(s.tick-back<since)continue
-          const old=past(back)
-          const side=j%2?1:-1
-          p.set(side*(4+age*(38+53*rng(j+15))),age*(27*rng(j+4)-12)-31*age*age,8+age*68)
-            .applyQuaternion(orientation(old)).add(position(old))
-          const f=(1-age/1.85)*(1-k/8)
-          const limit=Math.min(1,Math.max(.035,p.distanceTo(camera.position)*.0105))
-          light.add(p,(k?3.4:8.5)*mult*limit,1,.55,.17,f*1.34)
-          if(!k)light.add(p,2.7*mult*limit,1,1,.76,1.74*f)
-          fog.add(p,(k+1)*1.48*limit,.98,.93,.87,.26*f)
+          const old=past(back),anchor=position(old),basis=orientation(old)
+          const side=j%2?1:-1,out=side*(38+53*rng(j+15)),rise=27*rng(j+4)-12
+          for(let k=0;k<=6;k++){
+            const age=elapsed-k*.031
+            if(age<0||age>1.85)continue
+            p.set(side*4+age*out,age*rise-31*age*age,8+age*68).applyQuaternion(basis).add(anchor)
+            const f=(1-age/1.85)*(1-k/8)
+            const d=p.distanceTo(camera.position),limit=clamp(d*.0105,.035,1)
+            if(top){
+              light.add(p,(k?3.4:8.5)*mult*limit,1,.55,.17,f*1.34)
+              if(!k)light.add(p,2.7*mult*limit,1,1,.76,1.74*f)
+              fog.add(p,(k+1)*1.48*limit,.98,.93,.87,.26*f)
+              continue
+            }
+            // Tiny hot heads with short strokes, distinct from the long
+            // continuous missile wake. Bound the glare on a telephoto lens.
+            const pixel=d*angular
+            fog.add(p,Math.min((k+1)*1.12*limit,(3+1.8*k)*pixel),.93,.9,.84,.17*f)
+            if(k)continue
+            const size=Math.min(mult*limit,pixel*(2.25-.95*T.MathUtils.smoothstep(pixel,.08,.8)))
+            light.add(p,8*size,1,.4,.095,1.02*f)
+            light.add(p,2.8*size,1,.92,.69,1.62*f)
+            if(this.embers.count<this.embers.instanceMatrix.count&&age>.003){
+              unit.set(out,rise-62*age,68).applyQuaternion(basis).normalize()
+              const half=Math.min(age*43,1.15,pixel*7),width=Math.min(.23,pixel*.84)
+              transform.position.copy(p).addScaledVector(unit,-half)
+              transform.lookAt(p);transform.scale.set(width,width,half);transform.updateMatrix()
+              this.embers.setMatrixAt(this.embers.count,transform.matrix)
+              this.embers.setColorAt(this.embers.count++,amber.setRGB(1,.48,.12).multiplyScalar(f))
+            }
+          }
         }
       }
       // The smoke thins as it diffuses and persists briefly behind the jet.

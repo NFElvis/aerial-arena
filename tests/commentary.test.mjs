@@ -26,7 +26,29 @@ test('发射诱饵不宣布成功，一轮导弹全部脱靶且有实际规避�
   s.p[1].flight=0;s.p[1].waveHits=1
   assert.ok(!evidence(frames,0,names).some(e=>e.topic==='规避'))
   s.p[1].waveHits=0
+  s.p[1].salvo=1
+  assert.ok(!evidence(frames,0,names).some(e=>e.topic==='规避'))
+  s.p[1].salvo=0
   assert.match(evidence(frames,0,names).at(-1).text,/试飞甲的诱饵奏效/)
+})
+
+test('新弹离架时不延用上一轮规避解说，精编与原速分别计算可读时间',()=>{
+  const frames=film(1180)
+  const call=()=>callMatch(frames,0,names,new Float32Array(frames.length).fill(1))
+  for(const i of [0,1])for(const s of frames.slice(779+i))s.p[i].dodges=1
+  const old=call().full.find(line=>line.topic==='规避')
+  assert.equal(old.tick,780)
+  assert.ok(old.stop>822)
+  frames[822].projectiles=[{owner:1,kind:'chaser',card:'twin',born:822,beat:1}]
+  frames[844].projectiles=[{owner:1,kind:'chaser',card:'twin',born:844,beat:2}]
+  const script=call()
+  for(const cut of [script.edited,script.full]){
+    assert.ok(!cut.some(c=>c.topic==='规避'&&c.stop>822))
+    assert.ok(cut.some(c=>c.topic==='发射'&&c.tick===822))
+  }
+  const slow=callMatch(frames,0,names,new Float32Array(frames.length).fill(1).fill(.2,780,822))
+  assert.ok(slow.edited.some(c=>c.topic==='规避'&&c.stop<=822))
+  assert.deepEqual(slow.full,script.full)
 })
 
 test('仅在真实部件伤势跨过门槛后复核当前推力，旧的命中记录与经典模式不生成解说',()=>{

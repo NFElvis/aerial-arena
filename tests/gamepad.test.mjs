@@ -146,9 +146,9 @@ test('单按肩键和 Q/E 一致，带杆偏航仍保留普通转向辅助',()=>
   keys.down('yawRight',false)
   assert.equal(read().yaw,0)
   assert.equal(read(false,59).yaw,0)
-  assert.deepEqual(c.steer(a,false,[0,0],undefined,read(false,60)),keys.steer(a,false,[0,0]))
+  assert.deepEqual(c.steer(a,false,[0,0],read(false,60)),keys.steer(a,false,[0,0]))
   pad.axes[0]=.7
-  const combined=c.steer(a,false,[0,0],undefined,read(false,80))
+  const combined=c.steer(a,false,[0,0],read(false,80))
   assert.ok(!combined.bodyAxes&&combined.right>0&&combined.rudder===1)
   pad.buttons[5].pressed=false
   assert.equal(read(false,90).yaw,0)
@@ -163,8 +163,8 @@ test('双肩键任意顺序回正，判定期间、分开松手和补帧都没�
     for(let t=0;t<delay;t++)assert.equal(read(false,t).yaw,0)
     pad.buttons[last].pressed=true
     for(let i=0;i<150;i++){
-      const cmd=c.steer(a,true,[0,0],{right:1},read(false,delay))
-      assert.ok(cmd.level&&!cmd.manual&&!c.following)
+      const cmd=c.steer(a,true,[0,0],read(false,delay))
+      assert.ok(cmd.level&&!cmd.manual)
       assert.equal(cmd.rudder,0)
       step(s,[cmd,{}])
     }
@@ -203,7 +203,7 @@ test('轻按扳机只调整临时油门，深按 RT 先推满后加力，松手�
   const s=create(true,0,{physics:'realistic'}),a=s.p[0]
   function tick(){
     const input=read()
-    const action=controls.steer(a,false,[0,0],undefined,input)
+    const action=controls.steer(a,false,[0,0],input)
     if(input?.power)assert.equal(action.savedLever,controls.lever)
     step(s,[action,{}])
     return action
@@ -235,9 +235,9 @@ test('普通横推辅助转向，专家横推滚转；倒飞松杆不强制回�
   const s=create(true,0,{physics:'realistic',blue:{jet:'falcon'}}),a=s.p[0]
   a.y=2500
   pad.axes[0]=1
-  const normal=controls.steer(a,false,[0,0],undefined,read())
+  const normal=controls.steer(a,false,[0,0],read())
   assert.ok(!normal.manual&&normal.right===1)
-  function tick(){step(s,[controls.steer(a,true,[0,0],undefined,read()),{}])}
+  function tick(){step(s,[controls.steer(a,true,[0,0],read()),{}])}
   for(let i=0;i<120&&Math.abs(a.bank)*toDeg<151;i++)tick()
   pad.axes[0]=0
   for(let i=0;i<90;i++)tick()
@@ -247,14 +247,14 @@ test('普通横推辅助转向，专家横推滚转；倒飞松杆不强制回�
   assert.ok(Math.abs(a.bank)*toDeg<10)
 })
 
-test('扳机不抢鼠标目标，摇杆打断辅助跟随且不残留旧目标',()=>{
+test('扳机不抢鼠标目标，摇杆转向时清除原有指向',()=>{
   const {pad,read}=setup()
   const c=new FlightControls(),a=create(true,0,{physics:'realistic'}).p[0]
   c.pointer(a,120,0,720,1,0,false)
   pad.buttons[6].value=.6
-  assert.ok(c.steer(a,false,[0,0],undefined,read()).cursorX>0)
+  assert.ok(c.steer(a,false,[0,0],read()).cursorX>0)
   pad.axes[0]=-1
-  const command=c.steer(a,false,[0,0],{right:1,up:0},read())
+  const command=c.steer(a,false,[0,0],read())
   assert.equal(command.right,-1)
-  assert.ok(!c.following&&!c.cursor.active)
+  assert.ok(!c.cursor.active)
 })

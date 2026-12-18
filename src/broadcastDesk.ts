@@ -7,7 +7,7 @@ import {diagramSvg} from './airframeDiagram.ts'
 import {endingPlan} from './duelEnd.ts'
 import {currentEpisode,type Playlist} from './cupCast.ts'
 import {rundown,cueAt,type Shot} from './broadcast.ts'
-import {programmeEdit,replayLength,studioShot,type StudioShot} from './airEdit.ts'
+import {programmeEdit,replayLength,studioShot,targetOpacity,type StudioShot} from './airEdit.ts'
 import {routes,healthTrace} from './airGraphics.ts'
 import {callMatch,lineAt} from './commentary.ts'
 import {ownerOf,badge} from './acePaint.ts'
@@ -52,6 +52,7 @@ export function broadcastDesk(frames:Match[],from:number,names:string[],list?:Pl
   const after=finish?finish.duration-finish.pre:end.tick===from?0:1.2
   const root=el('broadcast'),score=el('airScore'),ticker=el('airTicker'),intro=el('airIntro'),report=el('airReport')
   const target=el('airTarget'),timer=el('airClock'),tempo=el('airTempo'),replay=el('airReplay')
+  const targetLabel=target.querySelector('span')!
   const chart=el('airChart') as HTMLCanvasElement,portrait=el('airPortrait')
   const next=list?.episodes[list.cursor+1]
   text(el('airShow'),list?(list.example?'维港表演赛　':'锦标赛　')+(list.cursor+1)+' / '+list.episodes.length:'苍穹竞技场')
@@ -189,23 +190,27 @@ export function broadcastDesk(frames:Match[],from:number,names:string[],list?:Pl
     }
     const banner=el('airAction')
     const flight=shot.missile===undefined||close?undefined:s.projectiles.find(m=>m.id===shot.missile)
+    const gap=flight&&skyDist(flight,s.p[1-flight.owner])
     ticker.className=side(focus)
     banner.className=flight?side(flight.owner):cue?side(cue.side):''
     const delta=Math.round(Math.abs(s.p[0].y-s.p[1].y))
     const context=view.map?'高度差 '+distance(delta):edit.comment.get(Math.floor(displayTick/15)*15)
     text(el('airLens'),view.map?'战术俯瞰　/　近 9 秒航迹':names[focus]+'　/　'+label)
-    text(banner,done&&!finish?end.reason:flight?missiles[flight.card??'standard'].name+'　·　距'+names[1-flight.owner]+' '+distance(skyDist(flight,s.p[1-flight.owner])):
+    text(banner,done&&!finish?end.reason:flight?missiles[flight.card??'standard'].name+'　·　距'+names[1-flight.owner]+' '+distance(gap!):
       cue?(cue.title==='近距交汇'?'':names[cue.side]+'　')+cue.title+' · '+cue.detail:
       '相距 '+distance(range)+'　·　'+(context??Math.round(s.p[focus].speed*3.6)+' km/h'))
     if(done||opening||close||view.map||shot.mode===1||shot.mode===7||!view.rivalVisible)return speech
+    const opacity=targetOpacity(shot,range,gap)
+    if(!opacity)return speech
     const opponent=focus?0:1
     const inbound=flight&&flight.owner!==focus
     const point=position(s.p[opponent])
     if(inbound)point.set(flight.x,flight.y,flight.z)
     const aim=view.project(point)
     const x=aim.x/view.width,y=aim.y/view.height
-    if(!aim.back&&x>.09&&x<.91&&y>.19&&y<.78&&(inbound?skyDist(flight,s.p[focus])>110:range>330)){
-      text(target,inbound?'来弹':names[opponent]);target.className=side(opponent)
+    if(!aim.back&&x>.09&&x<.91&&y>.19&&y<.78){
+      text(targetLabel,inbound?'来弹':names[opponent]);target.className=side(opponent)
+      target.style.opacity=String(opacity)
       target.style.left=x*100+'%';target.style.top=y*100+'%';target.hidden=false
     }
     return speech

@@ -210,7 +210,7 @@ test('星弦与流光分别显示热量和过热时长，主炮冷却不盖住�
     const draw=(width=1280,height=720,touch=false)=>{
       lines.length=0
       const view={width,height,glance:false,project:()=>({x:width*.5,y:height*.41,back:false})}
-      hud.draw(s,view,0,0,['你','雏燕'],false,false,false,[],false,0,touch)
+      hud.draw(s,view,0,0,['你','雏燕'],false,false,false,[],0,touch)
       return lines.map(([text])=>text).join('|')
     }
     Object.assign(a,{heat:80,focusHits:4,podLinked:true})
@@ -291,7 +291,7 @@ test('雷达刻度随尺寸更新，五机轮廓跨换机和受损状态保留�
   function render(jet,damaged){
     const s=spawn('coast',jet)
     if(damaged)applyWear(s.p[0],{port:44})
-    hud.draw(s,view,0,0,['你','雏燕'],false,false,false,[],false,0,false)
+    hud.draw(s,view,0,0,['你','雏燕'],false,false,false,[],0,false)
   }
   for(const jet of jetIds)render(jet,false)
   const count=jetIds.reduce((sum,id)=>sum+diagram(id).parts.length,0)
@@ -335,7 +335,7 @@ test('窗口临时缩成一像素时不绘制负半径，恢复尺寸后仪表�
   for(const [width,height] of [[1,1],[1280,1],[1,720],[0,0],[1280,720]]){
     north=false
     const view={width,height,glance:false,project:()=>({x:width/2,y:height/2,back:false})}
-    hud.draw(s,view,0,3,['你',''],false,false,false,[],false,0,false)
+    hud.draw(s,view,0,3,['你',''],false,false,false,[],0,false)
     assert.equal(north,width===1280&&height===720)
   }
 })
@@ -356,7 +356,7 @@ test('五机、六图、观战和驾驶的整套仪表不改动游戏快照，�
     for(const [width,height,camera,watch] of [[1366,768,0,false],[800,480,3,true],[390,844,6,true],[1120,630,7,true]]){
       const view={width,height,glance:false,project:()=>({x:width*.47,y:height*.41,back:false})}
       text.length=0
-      hud.draw(s,view,0,camera,['你','雏燕'],watch,watch,false,[],false,0,false)
+      hud.draw(s,view,0,camera,['你','雏燕'],watch,watch,false,[],0,false)
       assert.ok(text.includes('56%')&&text.some(t=>t.includes('左副翼失效')))
       assert.ok(text.some(t=>t.includes('诱饵')))
       assert.ok(text.includes('N'))

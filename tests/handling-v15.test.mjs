@@ -79,13 +79,13 @@ test('专家纯滚转只承担滚转阻力，交回鼠标后不会带出一次�
   }
 })
 
-test('专家鼠标按窗口高度缩放，放大可细调，辅助跟随结束不遗留输入',()=>{
+test('专家鼠标按窗口高度缩放，放大可细调，清除指向后不遗留输入',()=>{
   function steer(h,zoom=0){
     const a=create(true).p[0],ctl=new FlightControls()
     a.zoom=zoom
     ctl.pointer(a,h/45,-h/60,h,1,0,true)
     const {right,up}=ctl.steer(a,true,[0,0])
-    ctl.steer(a,true,[0,0],{right:.3})
+    ctl.resetAim()
     const idle=ctl.steer(a,true,[0,0])
     assert.equal(idle.right,0)
     assert.equal(idle.up,0)

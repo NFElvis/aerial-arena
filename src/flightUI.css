@@ -272,7 +272,7 @@
 }
 /* Flight controls and transport use quiet steel and white. Only the selected
    chapter and action colour carry over from the hangar menus. */
-#play .tools{position:absolute;right:clamp(10px,3.1vw,82px);top:clamp(5px,2.45vh,47px);
+#play .tools{position:absolute;right:max(clamp(10px,3.1vw,82px),env(safe-area-inset-right));top:clamp(5px,2.45vh,47px);
   background:linear-gradient(90deg,#09101c4d,#0a1221a6);display:flex;gap:0;border-radius:1px}
 #play .tools button{color:#fcfcff;min-width:39px;height:38px;padding:0 10px;gap:.54em;font:600 13px var(--sans);
   filter:none;border-radius:0;text-shadow:0 1px 4px #071129}
@@ -293,6 +293,9 @@
 #notice{top:10.6vh;max-width:85vw}
 /* Keep the controller reminder clear of the target visibility and health lines. */
 #notice.padLaunch{top:auto;bottom:max(60px,10.2vh);max-width:54vw;padding-inline:1em}
+#notice.touchLaunch{top:auto;bottom:max(3vh,env(safe-area-inset-bottom));font-size:clamp(11px,2vw,14px);
+  max-width:calc(100vw - 284px - max(3.8vw,env(safe-area-inset-right)) - max(3.8vw,env(safe-area-inset-left)));
+  left:calc(50% - 30px);padding:.45em .85em}
 #play.closing:not([hidden]) ~ #notice{left:2.1vw;top:clamp(67px,13vh,158px);transform:none;
   max-width:clamp(135px,27vw,415px);padding:.32em .7em;text-align:left;background:#081320ad}
 #windowStart{bottom:10.2vh;max-width:54vw}
@@ -364,7 +367,7 @@
   #bar :is(#chapters,#comparison) button{padding:.24em .4em}
   #chapters,#comparison{font-size:1em}
   #scrub{padding:.27em .49em}
-  #play .tools{top:1.4vh;right:2.1vw}
+  #play .tools{top:1.4vh;right:max(2.1vw,env(safe-area-inset-right))}
   #play .tools button{min-width:33px;height:33px;font-size:12px;padding:0 8px}
   #play .tools svg{width:16px;height:16px}
   #lockMouse kbd{display:none}
@@ -406,7 +409,7 @@
   #bar #comparison{max-height:6.5em;overflow-y:auto}
   #bar button{padding-block:.18em;min-height:1.9em}
 }
-#touch{touch-action:none;position:absolute;inset:auto 3.8vw 3.5vh;height:120px;pointer-events:none;
+#touch{touch-action:none;position:absolute;inset:auto max(3.8vw,env(safe-area-inset-right)) max(3.5vh,env(safe-area-inset-bottom)) max(3.8vw,env(safe-area-inset-left));height:120px;pointer-events:none;
   --size:clamp(48px,9.4vh,64px);--key:calc(var(--size) + 7px)}
 #touch>*{pointer-events:auto;position:absolute;bottom:0;touch-action:none}
 #pad{width:112px;height:112px;display:grid;place-items:center;border-radius:100%;
@@ -417,10 +420,23 @@
   background:#0a1324a6;text-shadow:0 1px 5px #060917;width:var(--size);height:var(--size);font-weight:550}
 #touch button:active{background:#fd9058e1;border-color:#ffe7de}
 #touch #tf{right:0;background:#be5627cb;border-color:#ffcc9b;font-weight:700}
-#ta{right:var(--key)}
+#touchPower{--power:50%;right:calc(2*var(--key) + 10px);width:48px;height:clamp(118px,30vh,170px);
+  border:1px solid #c9e3f57a;border-radius:9px;background:linear-gradient(180deg,#091927bf,#0613229e);
+  text-align:center;font-size:12px;line-height:22px;font-weight:600;text-shadow:0 1px 3px #030d19;cursor:ns-resize}
+#touchPower:focus-visible{outline:2px solid #ffb282;outline-offset:2px}
+#powerRail{position:absolute;inset:33px 0 13px;pointer-events:none}
+#powerRail::before,#powerRail::after{content:'';position:absolute;left:50%;transform:translateX(-50%);height:100%;top:0}
+#powerRail::before{width:17px;border-block:1px solid #abc7dbbd;
+  background:linear-gradient(#d8ecffad 0 0) center/100% 1px no-repeat,
+    linear-gradient(#a4ccdc96 0 0) center 25%/54% 1px no-repeat,linear-gradient(#a4ccdc96 0 0) center 75%/54% 1px no-repeat}
+#powerRail::after{width:4px;border-radius:3px;background:linear-gradient(to top,#ff924d var(--power),#d3e6ed69 var(--power))}
+#powerThumb{position:absolute;z-index:1;bottom:var(--power);left:50%;transform:translate(-50%,50%);border-radius:4px;
+  width:40px;font:bold 12px/21px var(--mono);color:#121e28;text-shadow:none;
+  background:#ffad69;border:1px solid #ffcf99;box-shadow:0 1px 5px #06101ba3}
+#touchPower:active #powerThumb{background:#ffe1b3}
 #touch #tm{right:0;bottom:var(--key)}
 #touch #tb{right:var(--key);bottom:var(--key)}
-#touch #td{right:calc(var(--key)*2);bottom:calc(var(--key)*.5)}
+#touch #td{right:var(--key)}
 #touch #tswap,#touch #tgroup{bottom:calc(2*var(--key));height:calc(.68*var(--size));border-radius:8px}
 #touch #tswap{right:var(--key)}
 #touch #tgroup{right:0}

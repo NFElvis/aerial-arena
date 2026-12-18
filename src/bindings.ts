@@ -11,7 +11,7 @@ export const actions={
   fire:['主武器','Mouse0',1],zoom:['放大','Mouse2',1],
   missile:['发射导弹','Space',1],flare:['释放诱饵','KeyG',1],
   cycleStore:['切换挂载','Tab',1],swapPod:['双岚联动开关','Digit4',1],
-  reload:['装填主武器','KeyB',1],follow:['辅助跟随','KeyR',1],
+  reload:['装填主武器','KeyR',1],
   look:['自由观察','KeyC',1],camera:['切换驾驶镜头','KeyV',1],
   targetView:['目标视角','KeyT',1],lock:['锁定鼠标','KeyL',1],
   cockpit:['座舱 / 追尾','Digit1',2],map:['双机全局视图','Digit2',3],
@@ -60,13 +60,19 @@ function conflict(map:Keymap,id:Binding){
     (scope===2||actions[other][2]===2||(scope===3)===(actions[other][2]===3)))
 }
 const valid=(map:Keymap)=>ids.every(id=>typeof map[id]==='string'&&accepts(id,map[id])&&!conflict(map,id))
-export const saveBindings=(map:Keymap)=>JSON.stringify({...map,layoutVersion:4})
+export const saveBindings=(map:Keymap)=>JSON.stringify({...map,layoutVersion:5})
 export function fromSaved(raw:string):Keymap{
   const base=defaults()
   if(!raw)return base
   try{
     const data=JSON.parse(raw)
     for(const id of ids)if(Object.hasOwn(data,id))base[id]=data[id]
+    // Free the former pursuit binding without overwriting a custom R or
+    // changing a player's deliberate B assignment in the new layout.
+    if((data.layoutVersion??0)<5&&(!Object.hasOwn(data,'reload')||base.reload==='KeyB')){
+      base.reload='KeyR'
+      if(conflict(base,'reload'))base.reload='KeyB'
+    }
     if(!Object.hasOwn(data,'flaps')){
       // Free the old default F only when a move won't displace an edit.
       // An existing F or N assignment must survive a layout upgrade.

@@ -12,7 +12,7 @@ export function keyHints(g:Context,layout:Layout,time:number,free:boolean,k:Keym
     ...free?[]:[['X','换组'],[padFlareChord.replace(' + ','+'),'诱饵'],['长按 Y','观察']],['LB+RB','回正'],['Start','暂停']]:
     free?[[k.dive,'俯冲'],[k.pull,'拉起'],[k.bankLeft+' / '+k.bankRight,'滚转'],
     [k.yawLeft+' / '+k.yawRight,'微调机头'],[k.powerUp+' / '+k.powerDown,'油门'],[k.flaps,'襟翼'],[k.look,'环视'],['Esc','暂停']]:
-    [[k.fire,'主武器'],[k.zoom,'放大'],[k.missile,'导弹'],[k.cycleStore,'切换'],[k.flare,'诱饵'],[k.flaps,'襟翼'],[k.follow,'跟随'],[k.targetView,'观察'],['Esc','暂停']]
+    [[k.fire,'主武器'],[k.reload,'装填'],[k.zoom,'放大'],[k.missile,'导弹'],[k.cycleStore,'切换'],[k.flare,'诱饵'],[k.flaps,'襟翼'],[k.targetView,'观察'],['Esc','暂停']]
   const keyWidths=groups.map(([key])=>Math.max(24,Array.from(key).reduce((n,c)=>n+(c.charCodeAt(0)>127?13:7),12)))
   const gaps=groups.map(([,name])=>30+name.length*13.5)
   const span=keyWidths.reduce((sum,n,i)=>sum+n+gaps[i],-20)

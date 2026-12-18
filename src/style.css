@@ -9,6 +9,20 @@ button:active:not([disabled]){transform:scale(.97)}
 [hidden]{display:none!important}
 svg{width:1.38em;height:1.38em;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #lobby,#play,canvas,#overlay,#loading{position:fixed;inset:0;width:100%;height:100%}
+#arenaSurface{display:contents}
+#arenaSurface[inert]{visibility:hidden;pointer-events:none}
+#landscapeGate{display:none;position:fixed;inset:0;z-index:1000;flex-direction:column;align-items:center;justify-content:center;
+  overflow:auto;padding:24px 12px;text-align:center;outline:none;
+  background:radial-gradient(ellipse 120% 64% at 50% 45%,#183952 0%,#0b2135 54%,#061321 100%)}
+/* Cover the first paint while the single-file game is still loading. */
+@media (pointer:coarse) and (orientation:portrait){#landscapeGate{display:flex}}
+#landscapeGate.active{display:flex}
+.turnBrand{display:flex;align-items:center;gap:10px;color:#d0e5f4;font-size:14px;letter-spacing:.18em;font-weight:700}
+.turnBrand svg{width:30px;height:21px;color:#ff974e}
+.turnPhone{margin:clamp(12px,7vh,54px) 0 clamp(10px,3vh,24px);width:clamp(78px,17vh,132px);height:auto;stroke-width:2.5}
+#landscapeGate h2{margin:0;letter-spacing:.08em;font-size:clamp(23px,7vw,30px)}
+#landscapeTip{margin:12px 0 0;max-width:19em;color:#bbd2e3;font-size:clamp(13px,3.8vw,16px);line-height:1.8}
+#landscapeLock{margin-top:clamp(14px,4vh,30px);padding:0 21px;min-height:46px;font-size:15px;font-weight:700}
 nav{display:flex;align-items:center;gap:6px}
 nav button,#closeBtn{height:42px;min-width:42px;padding:0 10px;border-radius:5px;font-size:14px;font-weight:bold;filter:drop-shadow(1px 2px 4px #00204390)}
 nav button:hover,#closeBtn:hover{background:#e2f0ff26}

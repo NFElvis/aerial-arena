@@ -4,7 +4,6 @@ import {BRAIN,EDGE,HZ,bot,clone,create,openView,relative,sense,step} from '../sr
 import {aboveSkyline,ground,obstacle,skyline} from '../src/terrain.ts'
 import {buildings} from '../src/regions.ts'
 import {inSight,lastContact,memorySeconds,recordSight,sightRange} from '../src/sight.ts'
-import {followVisible} from '../src/controls.ts'
 import {defaults,legends} from '../src/bindings.ts'
 import {Hud} from '../src/hud.ts'
 
@@ -55,7 +54,6 @@ const hidden=(s,seat)=>{
   assert.equal(o.visible,false)
   for(const k of keys)assert.equal(o.other[k],null,k)
   assert.deepEqual(o.observed,{arc:0,recent:0})
-  assert.equal(followVisible(s.p[seat],s.p[1-seat]),undefined)
   assert.ok(!o.locked&&!o.inRange)
   return o
 }
@@ -94,7 +92,7 @@ test('双方在可见边缘共享同一规则，丢失后固定世界坐标，4 
   Object.assign(b,{x:a.x+sightRange,y:a.y,z:a.z})
   recordSight(s)
   assert.ok(inSight(a,b)&&inSight(b,a)&&sense(s,1).visible)
-  assert.ok(followVisible(a,b))
+  assert.ok(openView(a,b))
   const frozen=clone(s)
   for(const tick of [1,63,memorySeconds*HZ,memorySeconds*HZ+1]){
     s.tick=tick
@@ -171,7 +169,7 @@ function instruments(s,camera=0,watch=false){
     fillText:(...t)=>labels.push(t),arc:(...xy)=>marks.push(xy)},{get:(o,k)=>o[k]??(()=>{})})
   const hud=new Hud({getContext:()=>ctx},legends(defaults()))
   const view={width:1280,height:720,goal:null,glance:false,project:()=>({x:640,y:317,back:false})}
-  hud.draw(s,view,0,camera,['你','对手'],watch,watch,false,[],false,0,false)
+  hud.draw(s,view,0,camera,['你','对手'],watch,watch,false,[],0,false)
   return {marks,labels}
 }
 

@@ -31,8 +31,9 @@
 #lobby #packEditor button:not(:disabled):hover{color:#ffbc95;background-color:#51718b47}
 #lobby [data-category=missile] .prepOptions{margin-top:0}
 .packTip{line-height:1.24}
-#panel .planeText{min-width:0}
-#panel .planeText small{letter-spacing:.015em;line-height:1.36;overflow-wrap:anywhere}
+#panel .planeText{min-width:0;grid-template-columns:minmax(0,1fr)}
+#panel .planeText small{display:flex;flex-wrap:wrap;column-gap:.76em;letter-spacing:.015em;line-height:1.4}
+#panel .planeText small span{white-space:nowrap}
 @media(max-height:660px) and (min-aspect-ratio:11/10){
   #packEditor{gap:5px;padding-top:6px}
   #lobby .packRow{min-height:35px}

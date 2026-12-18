@@ -13,6 +13,16 @@ const ease=(v:number)=>{const t=clamp(v,0,1);return t*t*(3-2*t)}
 const opposite=(i:Slot):Slot=>i?0:1
 export const replayLength=5.2
 
+// A chase lens travels with the missile. By the time it frames the hit
+// the two aircraft may still be kilometres apart. Keep the hold after
+// contact clear, including when scrubbing back over a spent missile.
+export function targetOpacity(shot:Shot,range:number,missileGap?:number){
+  if(shot.missile===undefined)return range>330?1:0
+  const incoming=shot.lens==='incoming'
+  if(missileGap===undefined||!incoming&&range<=330)return 0
+  return ease((missileGap-(incoming?110:125))/135)
+}
+
 // The broadcast clock starts at impact. Retain the same key frames as
 // the interactive ending even when an entire flash fits inside one frame.
 export function advanceCredits(finish:Ending|undefined,elapsed:number,delta:number){

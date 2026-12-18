@@ -38,6 +38,12 @@ export function detonation(hit:Contact,a:Plane,age:number,art:Canvas,quiet:boole
     const flash=(1-s/.145)**2
     art.light(origin,Math.min(cap,scale*(7+10*grow)),1,.47,.11,.57*flash,8,0)
     art.light(origin,Math.min(cap*.54,scale*(2.6+5*grow)),1,.93,.64,1.2*flash,8,0)
+    // Gas reaches back over the shattered seeker. A single flat flash
+    // at skin depth leaves an opaque nose-shaped hole in a head-on shot.
+    if(s<.10){
+      point.copy(origin).addScaledVector(ray,-scale*(1.28+grow*.34))
+      art.light(point,Math.min(cap*.38,scale*(2.65+grow*3)),1,.82,.58,1.52*(1-s/.10),8,0)
+    }
   }
   for(let i=0;i<16;i++){
     const k=hit.id*427+i*37,r=random(k),phase=2.39996*i+r*.57
