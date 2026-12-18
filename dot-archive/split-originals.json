@@ -1,0 +1,122 @@
+{
+  "replay/g7/comparison.mp4": {
+    "bytes": 19131972,
+    "sha256": "ed3647a48e555fa250037c8d0bc35782845145515c5ee4fa9639193ad5b29ada",
+    "parts": [
+      {
+        "path": "replay/g7/comparison.mp4.parts/01.bin",
+        "bytes": 8000000,
+        "sha256": "cd3064c3c7f0429f033518cf362a72630c995916b7c4bc2da226f896f830c0f1"
+      },
+      {
+        "path": "replay/g7/comparison.mp4.parts/02.bin",
+        "bytes": 8000000,
+        "sha256": "1287ae6010eae7a572c64ed4c013736343e3e316e9ff60dde52a9dc60704a60f"
+      },
+      {
+        "path": "replay/g7/comparison.mp4.parts/03.bin",
+        "bytes": 3131972,
+        "sha256": "9943838586696b9a655c77c8ab62462a9f3238f5ac505900f5f77335e7bad543"
+      }
+    ]
+  },
+  "sightseeing/z3/clean-preview.mp4": {
+    "bytes": 16562679,
+    "sha256": "6a0c86bd29acbea5f51eae060e1f929fa41f29e421c76ddaa1cf250c4c8d4d03",
+    "parts": [
+      {
+        "path": "sightseeing/z3/clean-preview.mp4.parts/01.bin",
+        "bytes": 8000000,
+        "sha256": "746fabcb11cb959c2f2ab3b6aaf87028ff5be4c6a3dc9ad5c8ff3e6236e70fee"
+      },
+      {
+        "path": "sightseeing/z3/clean-preview.mp4.parts/02.bin",
+        "bytes": 8000000,
+        "sha256": "5add492da707bcfd2a0c5a77fb38f6b3c6b7819eea77617b254668be800f9be7"
+      },
+      {
+        "path": "sightseeing/z3/clean-preview.mp4.parts/03.bin",
+        "bytes": 562679,
+        "sha256": "751976f35999f89cfbb0651cba7267f449bd850803963bb32de057f6614fd420"
+      }
+    ]
+  },
+  "replay/g4/offline-public.zip": {
+    "bytes": 30786391,
+    "sha256": "051aff51444f18de4761c3eea7fb60aab2204dff6de65e1c5a193a8831cb3649",
+    "parts": [
+      {
+        "path": "replay/g4/offline-public.zip.parts/01.bin",
+        "bytes": 8000000,
+        "sha256": "39132d047b9cfb0a22d8101cad979f6d31842a10b45522217da77f35b6caa713"
+      },
+      {
+        "path": "replay/g4/offline-public.zip.parts/02.bin",
+        "bytes": 8000000,
+        "sha256": "4b8d650fc962e429a76543f4b6a573d715ce9b27ae83be9044c1c6ae56f88d62"
+      },
+      {
+        "path": "replay/g4/offline-public.zip.parts/03.bin",
+        "bytes": 8000000,
+        "sha256": "d284dc764c751e80fa403d097f8f2567676101f2600d9cf1ae55947bfe9ee3a7"
+      },
+      {
+        "path": "replay/g4/offline-public.zip.parts/04.bin",
+        "bytes": 6786391,
+        "sha256": "2c568ff904a35606268b32a29723c4cd778acdeb71d46e916495d8712ac9e1ad"
+      }
+    ]
+  },
+  "replay/g5/offline-public.zip": {
+    "bytes": 30790636,
+    "sha256": "6b447ffff84d61b74b5ba4cff79531079a134e30ab11082033788ad834f6f8aa",
+    "parts": [
+      {
+        "path": "replay/g5/offline-public.zip.parts/01.bin",
+        "bytes": 8000000,
+        "sha256": "01c4867a396f1d8639d10ec166f2c71a0e7cb74165e82d19fc44049b1a33a759"
+      },
+      {
+        "path": "replay/g5/offline-public.zip.parts/02.bin",
+        "bytes": 8000000,
+        "sha256": "93f92e550a4acc0f10b2602a5e9da75423bb0022201c4b5731a9e1ad5e5eca3a"
+      },
+      {
+        "path": "replay/g5/offline-public.zip.parts/03.bin",
+        "bytes": 8000000,
+        "sha256": "d0de18ed2486c5d2efe842f708234c79393ecf3333d51b06a1e52afd1f5ad31e"
+      },
+      {
+        "path": "replay/g5/offline-public.zip.parts/04.bin",
+        "bytes": 6790636,
+        "sha256": "b75935f8c1b1bc22cd386cba5496b1886fca3bb5f231f37c1785f9afb4bc2b0d"
+      }
+    ]
+  },
+  "replay/g7/offline-public.zip": {
+    "bytes": 30474023,
+    "sha256": "0860662b7e7cf27ed5e651bde4d59991720dcc3dcbb158e69063e7fb46326c10",
+    "parts": [
+      {
+        "path": "replay/g7/offline-public.zip.parts/01.bin",
+        "bytes": 8000000,
+        "sha256": "136c1226f3392760a575f6fe73fff394d5eb0bf0797d258b486271d1509f303c"
+      },
+      {
+        "path": "replay/g7/offline-public.zip.parts/02.bin",
+        "bytes": 8000000,
+        "sha256": "050eaa73cf9a88894ff216099cbee0932c53b110cb17d6036610d79f9490f070"
+      },
+      {
+        "path": "replay/g7/offline-public.zip.parts/03.bin",
+        "bytes": 8000000,
+        "sha256": "0492777a3ae12b798d08bcb68a3f6d409d402f2dc8d8bade9fc1d913a3f7ec39"
+      },
+      {
+        "path": "replay/g7/offline-public.zip.parts/04.bin",
+        "bytes": 6474023,
+        "sha256": "46f2fd56e435d68361ccdb87550756a182bcbbe6ef23444fd1c65f3bedc93d12"
+      }
+    ]
+  }
+}

@@ -1,0 +1,565 @@
+diff --git a/src/promenade.ts b/src/promenade.ts
+index f3d8689..bdd16dd 100644
+--- a/src/promenade.ts
++++ b/src/promenade.ts
+@@ -84,13 +84,16 @@ const views:Vista[]=[
+  {name:'海滨舞台',from:[-642,68,178],to:[362,94,31],gaze:[-22,58,-595],exit:[-280,57,-760],lens:42,sec:14},
+  {name:'渡轮夜航',from:[-987,33,-336],to:[-1589,39,-316],gaze:[-902,132,940],exit:[-543,112,940],lens:49.5,sec:12},
+  {name:'塔冠入海',from:[-668,528,-2470],to:[-233,504,-1482],gaze:[-435,-141,678],exit:[-570,126,696],lens:41.3,sec:9},
+- {name:'赭帆入湾',from:[-174,14,-258],to:[-118,15,-228],gaze:[-612,65,820],exit:[-584,66,820],lens:47.5,sec:8}
++ {name:'赭帆入湾',from:[-174,14,-258],to:[-118,15,-228],gaze:[-612,65,820],exit:[-584,66,820],lens:47.5,sec:8},
++ // Optional establishing angle. Existing camera IDs, order and paths are
++ // preserved; this last view is chosen for civilian architectural legibility.
++ {name:'两岸相望',from:[810,720,-1290],to:[440,630,-994],gaze:[-625,120,251],exit:[-625,120,330],lens:45,sec:12}
+ ]
+ const name=document.querySelector('#scene')!
+ // Start just beside the tower, facing the ridge, then bring the spectator to
+ // water level. The public camera number and local daylight links retain
+ // their original IDs even if the presentation order changes.
+-const order=[10,9,0,1,11,8,7,2,3,4,6,5]
++const order=[10,9,0,1,11,8,7,2,3,4,6,5,12]
+ const index=()=>order.indexOf(segment)
+ let segment=Math.abs(Number(query.get('p')??order[0])|0)%views.length
+ let seconds=T.MathUtils.clamp(Number(query.get('t'))||0,0,views[segment].sec)
+diff --git a/src/victoriaCrowns.ts b/src/victoriaCrowns.ts
+index 6e0afe4..874c63e 100644
+--- a/src/victoriaCrowns.ts
++++ b/src/victoriaCrowns.ts
+@@ -259,10 +259,16 @@ function ifc(l:Lab) {
+ 
+ function boc(l:Lab) {
+   const n=l.n;
+-  const dim=30.8,base=5;
++  // PCF: a 52 m square divides into four triangular shafts which end
++  // in succession. BOCHK: 315 m body and 367.4 m including the mast.
++  // Retain the original artistic bearing; not a measured reconstruction.
++  const dim=26,base=5;
+   const p=ring(square,base,dim,dim);
+   const shades=[c(0x7198b3),c(0x4a6685),c(0x587e9a),c(0x86adbf)];
+-  const tips = [[249,315,315],[315,216,315],[216,145,259],[145,249,267]];
++  // Each sloping lid belongs to its own shaft. Shared outer coordinates
++  // need not have the same height: the discontinuity exposes the next
++  // shaft's vertical triangular cheek and genuinely removes mass in section.
++  const tips = [[268,315,315],[251,202,257],[131,90,139],[142,192,198]];
+   const m=c(0xc1d2d9).lerp(c(0xafbfc7),n);
+   const silver=c(0xe1e9ed).lerp(m,n);
+   const graphite=c(0x173146);
+@@ -330,7 +336,7 @@ function boc(l:Lab) {
+       }
+     }
+     const facet=(t:number):[V,V]=>[point(a,d,t),point(b,d,t)];
+-    for(const f of [.14,.32,.56,.82]) {
++    for(const f of [.32,.66]) {
+       const [u,v]=facet(f);
+       tube(l.b,off(u,0,.4,0),off(v,0,.4,0),.27,capcol.clone().multiplyScalar(i===0?1.18:.76));
+     }
+@@ -394,10 +400,10 @@ function boc(l:Lab) {
+     tube(l.e,off(a,0,1.10,0),off(d,0,1.10,0),.47,lamp('pale',n,mix(.34,.82,n)));
+     tube(l.e,off(b,0,1.10,0),off(d,0,1.10,0),.47,lamp('pale',n,mix(.34,.82,n)));
+   }
+-  tube(l.b,[0,314,0],[0,367.4,0],.88,m,6);
+-  tube(l.b,[23,311,-23],[23,360,-23],.75,m,6);
++  tube(l.b,[0,313.8,0],[0,367.4,0],.99,m,6);
++  tube(l.b,[24,313.8,-24],[24,361.2,-24],.92,m,6);
+   tube(l.e,[0,366.35,0],[0,367.4,0],1.04,lamp('amber',n,.6),6);
+-  tube(l.e,[23,359.1,-23],[23,360,-23],.91,lamp('amber',n,.55),6);
++  tube(l.e,[24,360.25,-24],[24,361.2,-24],.95,lamp('amber',n,.55),6);
+ }
+ 
+ function plaza(l:Lab) {
+@@ -467,68 +473,150 @@ function plaza(l:Lab) {
+ 
+ function convention(l:Lab) {
+   const n=l.n;
+-  // A straight-sided public waterfront pavilion, contrasted with three
+-  // free-standing aluminium folds. Neither roof nor podium is an ellipse.
+-  const plan:P[]=[[-.79,-1],[.79,-1],[.96,-.76],[1,-.30],[.96,.30],[.84,.65],
+-    [.68,1],[-.68,1],[-.84,.65],[-.96,.30],[-1,-.30],[-.96,-.76]];
+-  const silver=c(0xc0d3dd).lerp(c(0x839aaa),n);
+-  const cream=c(0xe0ded4).lerp(c(0xacabb0),n);
+-  const blue=c(0x82a8b3).lerp(c(0x3a5e70),n);
+-  const dark=c(0x536678).lerp(c(0x435269),n);
+-  loft(l.b,plan,[[0,131,109],[3.8,131,109],[5.4,127,106],[7,122,103]],()=>dark,0,5);
+-  const skin=loft(l.a,plan,[[6,118,102],[12,115,100],[20,113,99],[28,109,98],[32,104,97]],
+-    (face,y)=>blue.clone().multiplyScalar(.77+.33*hash(face,8)+.11*y/30),0,4);
++  // SOM / Wong & Ouyang describe a single envelope of wing-like forms,
++  // not three transverse plates. Hip Hing's exterior view also shows a
++  // dark, crescent-shaped clerestory between upper and lower flanks.
++  // Original parameterised sculpture: no image, survey or interior asset.
++  const night=lightRise(n), silver=c(0xb3c1c3).lerp(c(0x9baab5),n);
++  const trim=c(0xacb9ba).lerp(c(0x899aa9),n);
++  const shade=c(0x304958).lerp(c(0x263646),n);
++  const limestone=c(0xb1aaa0).lerp(c(0x90959c),n);
++  const curtain=c(0x507786).lerp(c(0x345366),n);
++  // A harbour-facing bow and splayed sidewalls. A recessed foot and two
++  // projecting concrete galleries permit the blue glass to read in silhouette.
++  const plan:P[]=[[-.36,-1],[.36,-1],[.62,-.88],[.83,-.63],[.98,-.24],
++    [1,.26],[.9,.72],[.69,.97],[-.69,.97],[-.9,.72],[-1,.26],[-.98,-.24],[-.83,-.63],[-.62,-.88]];
+   const faces=plan.map((_,i)=>i);
+-  glazing(l,skin,6,31,4.7,5,112,'ivory',.39,faces,'hall');
+-  for(const k of faces)
+-    fins(l.b,skin,[6,12,20,28,32],k,k===0||k===6?[.016,.15,.275,.40,.525,.65,.775,.90]:[.02,.35,.68],.011,silver,.40);
+-  for(const y of [6,12,20,29]) belt(l.b,skin,y,.71,cream,faces,0,.54);
+-  belt(l.e,skin,8.1,.58,lamp('ivory',n,mix(.10,.36,lightRise(n))),[0,1,11],.075,.69);
+-  // Sculpt the sea-facing leading edge in both plan and elevation. Individual
+-  // tops step over gaps with dark undersides, remaining distinct when backlit.
+-  const shells=[
+-    {a:-132,b:15,span:142,height:28.5,sweep:53,camber:13.4,tail:2.2,tip:7.35,tint:0xc0d2d5},
+-    {a:-67,b:78,span:113,height:34.75,sweep:37,camber:16.1,tail:2.1,tip:4.3,tint:0xa1bcca},
+-    {a:-3,b:124,span:87,height:42.9,sweep:21,camber:6.8,tail:3.9,tip:0.9,tint:0xc6d4d8}
+-  ];
+-  for(let k=0;k<shells.length;k++){
+-    const sh=shells[k], count=32, depth=14;
+-    const roof=(u:number,v:number,h=0):V=>{
+-      const s=Math.abs(u);
+-      const y=sh.height+sh.camber*Math.sin(pi*(.19+.75*v)*(1-.10*s))*(1-.66*s*s)
+-        +sh.tip*Math.pow(s,4)*(1-v)**3-sh.tail*v*v;
+-      return [u*sh.span*(1-.23*v+.065*Math.sin(pi*v)),y+h,
+-        mix(sh.a,sh.b,v)+(1-v)*sh.sweep*s**1.65+10*s*s*v];
+-    };
+-    const top=silver.clone().lerp(c(sh.tint),.39);
+-    for(let a=0;a<count;a++) for(let b=0;b<depth;b++){
+-      const u=-1+2*a/count,w=-1+2*(a+1)/count,v=b/depth,t=(b+1)/depth;
+-      const curve=Math.abs((u+w)/2);
+-      const shimmer=Math.exp(-Math.pow((v-.16)/.37,2));
+-      const coat=top.clone().multiplyScalar(.78+.18*shimmer+.09*(1-curve)+.048*hash(a,k,66));
+-      l.b.q(roof(u,v),roof(u,t),roof(w,t),roof(w,v),coat);
+-      if(b===0||b===depth-1){
+-        const at=b===0?v:t;
+-        l.b.q(roof(w,at),roof(u,at),roof(u,at,-2.10),roof(w,at,-2.10),cream.clone().multiplyScalar(b===0?.81:.70));
+-        const dest=b===0?t:v;
+-        l.b.q(roof(u,at,-2.11),roof(u,dest,-2.11),roof(w,dest,-2.11),roof(w,at,-2.11),dark);
++  loft(l.b,plan,[[0,122,111],[2.5,122,111],[4.5,118,108]],()=>limestone.clone().multiplyScalar(.58),0,6);
++  const skin=loft(l.a,plan,[[3,111,103],[7,111,103],[12.2,114,104],[18.4,115,104],
++    [23.6,116,105],[29.4,118,106],[32.1,115,106]],
++    (f,y)=>curtain.clone().multiplyScalar(.57+.46*hash(f,91)+.30*y/30),0,6);
++  for(const f of faces){
++    const inwardBow=[0,1,2,11,12,13].includes(f);
++    for(const h of [8.4,14.6,20.8,27.1]){
++      // Lit public rooms sit behind dark glass, with opaque floors and a
++      // few dark bays. No perimeter light follows the roof silhouette.
++      const count=f===0||f===7?9:4;
++      for(let j=0;j<count;j++){
++        const u=(j+.08)/count,v=(j+.87)/count;
++        const fill=hash(Math.floor(j/2),f,Math.round(h))>.53;
++        const color=fill?lamp('ivory',n,mix(.13,.45,night)):
++          curtain.clone().lerp(c(0x788e93),.08+.26*hash(f,j,31));
++        const batch=fill?l.e:l.a;
++        batch.q(...panel(skin(h),skin(h+(inwardBow?2.7:1.8)),f,u,v,.26),color);
++      }
++    }
++    if(inwardBow){
++      fins(l.b,skin,[4,7,12,18,24,29,32],f,f===0?[.04,.22,.40,.58,.76,.96]:[.08,.58],.011,trim,.39);
++      for(const y of [7.2,14.1,20.2,27.1])belt(l.b,skin,y,.50,trim,[f],0,.46);
++    }else{
++      for(const [y,h] of [[8.4,2.5],[16.1,2.35],[23.4,2.65]]){
++        const a=skin(y),b=skin(y+h);
++        l.b.q(...panel(a,b,f,0,1,1.36),limestone);
++        l.b.q(...panel(a,skin(y+.56),f,0,1,1.43),shade);
++      }
++    }
++  }
++  // v is longitudinal: zero is the harbour, one the landward end.
++  // Two high swept sheets meet at a spine. Each drapes over a lower,
++  // broader wing; the hollow between is widest amidships and pinches
++  // off at both ends. Its black-glass wall remains visible obliquely.
++  const tall=(side:number,t:number,v:number):V=>{
++    const arch=Math.sin(pi*v), flare=Math.sin(pi*Math.pow(v,.86));
++    const span=72+39*flare-16*v;
++    const seamY=44.4+5.3*v+3.7*arch;
++    const lateral=1.8*arch*Math.sin(2*pi*v);
++    // The two shoulders fan toward opposite front corners. The bow is a
++    // separate, lower visor, not the end of a continuous barrel vault.
++    const swept=mix(-81-27*t-7*t*t,121-14*t,v)+10*t*arch;
++    const leaf=2.8*Math.sin(pi*t)*arch+1.8*t*flare;
++    return [lateral+side*t*span, seamY-(13.4-3.4*v)*t+leaf,swept];
++  };
++  const low=(side:number,t:number,v:number):V=>{
++    const arch=Math.sin(pi*v);
++    const edge=tall(side,1,v);
++    const spread=26+20*arch+5*v;
++    const slit=(4.1+6.8*arch)*(.37+.63*Math.sin(pi*Math.pow(v,.79)));
++    return [edge[0]+side*mix(-4,spread,t),edge[1]-slit-1.3+4.8*t*t-2.5*Math.sin(pi*t),
++      edge[2]+12*t*t+3*t-(1-t)*1.6];
++  };
++  const segments=30,slices=12;
++  const below=(p:V,h:number):V=>off(p,0,-h,0);
++  const aluminum=c(0xbcc9c9).lerp(c(0xaab9c5),n);
++  for(const side of [-1,1])for(const upper of [false,true]){
++    const roof=upper?tall:low, w=upper?slices:6;
++    for(let a=0;a<segments;a++)for(let b=0;b<w;b++){
++      const v=a/segments,z=(a+1)/segments,t=b/w,u=(b+1)/w;
++      const p0=roof(side,t,v),p1=roof(side,t,z),p2=roof(side,u,z),p3=roof(side,u,v);
++      // Consistent winding on both wings; all top normals point upwards.
++      const seam=.5+.5*Math.cos(pi*t);
++      const bounce=upper?((side>0?.68:1.22)+.08*seam):(.50+.27*t);
++      const cc=aluminum.clone().multiplyScalar(bounce*(.82+.17*Math.sin(pi*(v+.1))));
++      if(side===1)l.b.q(p0,p1,p2,p3,cc);else l.b.q(p3,p2,p1,p0,cc);
++      if(a===0||a===segments-1){
++        const p=a===0?p0:p1,q=a===0?p3:p2;
++        l.b.q(p,q,below(q,1.30),below(p,1.30),trim);
++        const back=a===0?z:v;
++        l.b.q(below(p,1.30),below(q,1.30),below(roof(side,u,back),1.30),below(roof(side,t,back),1.30),shade);
+       }
+-      if(a===0||a===count-1){
+-        const edge=a===0?u:w;
+-        l.b.q(roof(edge,v),roof(edge,t),roof(edge,t,-2.11),roof(edge,v,-2.11),dark);
++      if(b===w-1){
++        l.b.q(p3,p2,below(p2,1.25),below(p3,1.25),trim);
++        if(upper){
++          const q0=low(side,0,v),q1=low(side,0,z);
++          const az=below(p2,1.25),av=below(p3,1.25);
++          l.a.q(av,az,q1,q0,shade.clone().multiplyScalar(.86+.13*Math.cos(pi*v)));
++          if(a%3===0)tube(l.b,point(q0,av,.05),point(q0,av,.95),.32,trim,4);
++        }
+       }
+     }
+-    // Hairline seams follow the actual fold. Quad ribbons cut the prior tubed
+-    // mesh cost; the lamps wash the underside in short pools, not a neon outline.
+-    for(let a=1;a<count;a+=2)for(let b=0;b<depth;b++){
+-      const u=-1+2*a/count,v=b/depth,t=(b+1)/depth,w=u+.0042;
+-      l.b.q(roof(u,v,.08),roof(u,t,.08),roof(w,t,.08),roof(w,v,.08),top.clone().multiplyScalar(.71));
++    // A few standing seams follow the sweep, not alternating bright stripes.
++    for(let j=2;j<w;j+=3)for(let i=0;i<segments;i++){
++      const t=j/w,v=i/segments,z=(i+1)/segments;
++      l.b.q(off(roof(side,t,v),0,.10,0),off(roof(side,t,z),0,.10,0),
++          off(roof(side,t+.005,z),0,.10,0),off(roof(side,t+.005,v),0,.10,0),
++          silver.clone().multiplyScalar(upper?.76:.64));
+     }
+-    for(let a=0;a<count;a++) {
+-      if((a+2*k)%8>=4)continue;
+-      const u=-1+2*a/count,w=-1+2*(a+1)/count;
+-      l.e.q(roof(u,.004,-1.86),roof(w,.004,-1.86),roof(w,.009,-1.49),roof(u,.009,-1.49),
+-        lamp('ivory',n,mix(.07,.34,lightRise(n))));
++  }
++  // One low seaward eyebrow under both high leaves. Its shallow V in
++  // plan and the sweeping, exposed front return frame the bay-facing foyer.
++  const brow=(side:number,t:number,v:number):V=>{
++    const p=tall(side,t,0);
++    const front:V=[side*t*90,31.8+4.2*(1-t)+2.0*t*t,-132+19*t*t];
++    const rear:V=[p[0]*1.005,p[1]-2.1-2.8*Math.sin(pi*t),p[2]+3.3];
++    return point(front,rear,v);
++  };
++  for(const side of [-1,1]){
++    for(let j=0;j<16;j++){
++      const t=j/16,u=(j+1)/16;
++      const front=brow(side,t,0),other=brow(side,u,0);
++      const rear=brow(side,t,1),far=brow(side,u,1);
++      const coat=c(0x8d9da8).lerp(c(0x8293a4),n).multiplyScalar(.83+.11*t);
++      l.b.q(front,rear,far,other,coat);
++      l.b.q(front,other,below(other,1.15),below(front,1.15),trim);
++      l.a.q(rear,tall(side,t,0),tall(side,u,0),far,shade);
++    }
++    // Rolled landward taper in the meeting of the two main leaves.
++    for(let j=0;j<segments;j++){
++      const v=j/segments,w=(j+1)/segments;
++      const rail=(q:number,s:number):V=>{const p=tall(side,q,s);return off(p,0,(1-q/.046)*.78,0)};
++      l.b.q(rail(0,v),rail(0,w),rail(.046,w),rail(.046,v),
++        c(0x667b8a).lerp(c(0x748b9e),n).multiplyScalar(side>0?.72:.91));
++    }
++  }
++  // Tall harbour-front glazing follows the overhang like a shallow proscenium.
++  for(const side of [-1,1])for(let j=0;j<12;j++){
++    const t=j/12,u=(j+1)/12;
++    const top=(q:number):V=>{const a=brow(side,q,0);return [a[0]*.958,a[1]-1.35,a[2]+7.4];};
++    const foot=(q:number):V=>{const a=top(q);return [a[0]*.985,8.6,a[2]+1.6];};
++    const x=top(t),y=top(u),a=foot(t),b=foot(u);
++    l.a.q(a,x,y,b,curtain.clone().multiplyScalar(.70+.26*t));
++    tube(l.b,a,x,.46,trim,4);
++    for(const k of [.265,.52,.765]){
++      const c0=point(a,x,k),c1=point(b,y,k);
++      tube(l.b,c0,c1,.37,trim,4);
++      if((j+Math.round(k*20))%5===0)
++        l.e.q(point(c0,c1,.09),point(point(a,x,k+.065),point(b,y,k+.065),.09),
++          point(point(a,x,k+.065),point(b,y,k+.065),.80),point(c0,c1,.80),lamp('ivory',night,mix(.10,.29,night)));
+     }
+   }
+ 
+diff --git a/src/victoriaEnsemble.ts b/src/victoriaEnsemble.ts
+index f6474da..da32f05 100644
+--- a/src/victoriaEnsemble.ts
++++ b/src/victoriaEnsemble.ts
+@@ -8,7 +8,7 @@ import {Color, ShapeUtils, Vector2} from 'three';
+  * Exact proportions, fenestration, coordinates and mesh construction are invented.
+  */
+ type Group = 'west' | 'central' | 'culture';
+-type Profile = 'twin' | 'terrace' | 'ridge' | 'slab' | 'lantern' | 'fold' | 'civic' | 'dock';
++type Profile = 'twin' | 'terrace' | 'ridge' | 'slab' | 'lantern' | 'fold' | 'civic' | 'dock' | 'dockstack' | 'gallery';
+ type Look = 'silver' | 'jade' | 'iron' | 'smoke' | 'ivory' | 'warm';
+ type Anchor = readonly [number, number, number, Profile, Look, hand?:-1|1];
+ type Recipe = {group:Group; height:number; profile:Profile; look:Look; hand:1|-1; key:string};
+@@ -58,9 +58,10 @@ const groups: Record<Group, readonly Anchor[]> = {
+     [252.6,-463.9,26,'civic','ivory'], [270.7,-461.3,26,'civic','warm',-1],
+     [276.4,-392.2,21,'civic','ivory',-1], [295.5,-492.4,32,'civic','ivory'],
+     [359.6,-522.1,53,'dock','warm'], [379.5,-517.5,66,'dock','smoke',-1],
+-    [362.4,-601.7,112,'dock','warm'], [395.9,-636.3,161,'dock','smoke',-1],
+-    [390.4,-594.8,135,'dock','silver'], [496.5,-536.4,82,'dock','warm'],
+-    [526.6,-530.4,124,'dock','jade'], [516.2,-491.9,47,'civic','ivory',-1],
++    [362.4,-601.7,108,'dock','warm'], [395.9,-636.3,147,'dock','smoke',-1],
++    [390.4,-594.8,116,'dock','silver'], [496.5,-536.4,40,'gallery','warm'],
++    [526.6,-530.4,176,'dockstack','ivory',-1], [516.2,-491.9,36,'gallery','ivory',-1],
++    [486.0,-496.9,31,'gallery','warm',1],
+     [247.3,-622.7,82,'lantern','warm'], [236.8,-667.3,98,'dock','ivory',-1],
+   ],
+ };
+@@ -141,6 +142,22 @@ export function ensembleCourses(recipe:Recipe):Course[]{
+     straight(.65,.85,'notch',[a*.038,0,.85,.89],1,1);
+     straight(.85,.964,'notch',[a*.062,0,.71,.81],1);
+     straight(.964,1,'bevel',[a*.08,0,.63,.62],4,2,.88);
++  }else if(recipe.profile==='dockstack'){
++    // One uneven stack offset behind a quiet, low harbour-front plinth.
++    // Pale structural fins read by silhouette; no crown beacon or light show.
++    straight(0,.125,'bevel',[0,0,.98,.97],3,1,.98);
++    straight(.125,.515,'box',[0,0,.92,.91],1,0);
++    straight(.515,.558,'box',[.044,-.024,.83,.86],4,3,.87);
++    straight(.558,.748,'box',[.044,-.024,.83,.86],1,1);
++    straight(.748,.877,'box',[.078,-.020,.79,.85],1,0);
++    straight(.877,.977,'box',[.092,-.059,.67,.75],1,1);
++    straight(.977,1,'box',[.104,-.069,.62,.69],4,2,.79);
++  }else if(recipe.profile==='gallery'){
++    straight(0,.20,'box',[0,0,.99,.97],3,0);
++    lay(.20,.44,'bevel',[0,0,.97,.95],[.01,.055,.91,.85],3,1);
++    straight(.44,.68,'bevel',[.03,.10,.84,.72],3,1);
++    straight(.68,.86,'notch',[a*.028,.16,.72,.60],3,2,.88);
++    straight(.86,1,'bevel',[a*.08,.19,.55,.50],4,2,.79);
+   }else if(recipe.profile==='civic'){
+     straight(0,.42,'bevel',box,3,3);
+     lay(.42,.73,'bevel',box,[a*.109,-.072,.68,.72],3,1);
+@@ -167,7 +184,10 @@ export function paintEnsemble(b:MeshSink,lot:Lot,r:Recipe,family=0){
+   const courses=ensembleCourses(r);
+   for(const [k,q] of courses.entries()){
+     const a=ring(q.lo,q.foot,q.form), b0=ring(q.hi,q.crest,q.form);
+-    const H=(q.hi-q.lo)*r.height, light=q.wall===1?(q.hi>.90?.29:.42):q.wall===0?.27:q.wall===3?.4:.06;
++    const H=(q.hi-q.lo)*r.height, ordinaryLight=q.wall===1?(q.hi>.90?.29:.42):q.wall===0?.27:q.wall===3?.4:.06;
++    // Limestone terraces arrive as massing, never a luminous pole across
++    // the water. Only this original tower has quiet, irregularly lit bays.
++    const light=r.profile==='dockstack'?ordinaryLight*(q.hi>.75?.37:.54):ordinaryLight;
+     for(let i=0;i<a.length;i++){
+       const j=(i+1)%a.length,A=a[i],B=b0[i],C=b0[j],D=a[j];
+       const dx=D[0]-A[0],dz=D[2]-A[2],len=Math.hypot(dx,dz);
+diff --git a/src/victoriaEsplanade.ts b/src/victoriaEsplanade.ts
+index 492edca..9c054fb 100644
+--- a/src/victoriaEsplanade.ts
++++ b/src/victoriaEsplanade.ts
+@@ -404,26 +404,151 @@ export function makeVictoriaEsplanade(o:EsplanadeOptions){
+       else tree(...pos,seed+291*i,.80+(tip?.54:.32)*noise(seed+i*7))
+     }
+   }
++
++  // A low, contemporary waterfront art gallery (original geometry). Its
++  // long stone/wave-clad volumes tie the clock, saddle and white dome to the
++  // public harbor walk without adding a rival tower. The exterior concept is
++  // inspired by DEVB's public description; no facade texture or plans reused.
++  function civicGallery(x:number,z:number,w:number,d:number){
++    const fit=flatBox(x,z,w+2,d+2,1.1);
++    if(!fit||fit.high-fit.low>1.7||shore(x,z+d*.5)<10)return false;
++    const y=fit.high+.26, A=x-w*.5, B=x+w*.5, left=z-d*.5, front=z+d*.5;
++    bulk.box(x,fit.low-.25,z,w,y-fit.low+.28,d,0x6e706c,0xaeaa9b);
++    // Wide public overhang and inset translucent-looking base, not an
++    // emissive billboard. Three low blocks form a readable stepped roof.
++    const bays=[[-.37,.21,11.2,.84],[-.09,.33,15.8,.92],[.253,.24,13.25,.88]];
++    for(let m=0;m<bays.length;m++){
++      const [s,wing,h,depth]=bays[m],xx=x+w*s,span=w*wing,deep=d*depth,zz=z+(m===1?-.75:.05);
++      bulk.box(xx,y+.2,zz,span*.84,6.1,deep*.86,0x475d68,0x797f7c);
++      const edges=(t:number,wide:number,da:number):V[]=>
++        [[xx-wide*.5,t,zz-da*.5],[xx-wide*.5,t,zz+da*.5],[xx+wide*.5,t,zz+da*.5],[xx+wide*.5,t,zz-da*.5]];
++      // Recess under horizontal ledges shown by geometry and natural shade.
++      bulk.prism(edges(y+5.9,span,deep),edges(y+h,span*.96,deep*.96),
++        m===1?0xa3aaa9:0x929ea0,m===1?0xc8caca:0xaeb9b7);
++      for(let i=0;i<9;i++){
++        const t=(i+.5)/9-.5, X=xx+t*span, f=Math.sin((m+i*.26)*2.9), back=zz+deep*.505;
++        const Y=y+7.2+f*.78, h0=Math.min(h-6,2.35+f*.65), W=span/9*.53;
++        const k=(i+2*m)%4;
++        bulk.box(X,Y,back,W,h0,.70+(i%3)*.24,[0xaebcb8,0xbdc5c0,0x8b9b9d,0xa2a7a2][k]);
++        if(i%3!==1)glow.box(X,y+.98,zz+deep*.447,W*.62,2.9,.14,
++          rgb(0xe6cfa9).multiplyScalar(mix(.29,.44,night)));
++      }
++      // Green roof is below skylines at flight distance, visible up close.
++      bulk.box(xx,y+h+.04,zz-deep*.19,span*.70,.31,deep*.36,0x71837a,0x92988a);
++    }
++    for(let k=0;k<3;k++){
++      const dx=(B-A)*(1-k*.075),Z=front-(k+.25)*.58;
++      bulk.box(x-(k===0?0:1.4),y+k*.18,Z,dx,.18,.76,0x8b8a7c,0xb5b1a4)
++    }
++    stat.buildings++;stat.patches['Wave stone public gallery']=3;return true
++  }
++  // Read the near cape as a public built edge: long shadowed sill with
++  // low white terraces going down toward the water, not a row of towers.
++  // Coordinates are fitted to this existing coarse dry shore, not a survey.
++  function harbourTerminal(){
++    const rows=[[-546,-514,12,7],[-535,-516,19,11],[-520,-519,22,15],
++      [-503,-522,22,18],[-481,-527,22,21],[-451,-533,22,21],
++      [-423,-534,22,21],[-406,-534,19,20]];
++    const bank=(i:number,t:number,up:number):V=>{
++      const [x,z,w,h]=rows[i],zz=z+t*w;
++      return [x,ground(x,z)+.43+(up>=0?up*h:up),zz]
++    }
++    let built=0;
++    for(let i=0;i<rows.length-1;i++){
++      const A=bank(i,-1,0),B=bank(i,1,0),C=bank(i+1,1,0),D=bank(i+1,-1,0);
++      if(!allowed([A,B,C,D].map(([x,,z]):P=>[x,z]),1))continue
++      const U=bank(i,-.91,1),V=bank(i,.91,1),W=bank(i+1,.91,1),X=bank(i+1,-.91,1)
++      bulk.prism([A,B,C,D],[U,V,W,X],rgb(0x81857f),rgb(0xc3c0b2))
++      // The public landward canopy remains a few clean slabs; physically
++      // shaded strip glazing, never an artificial stand-in for the shore.
++      for(const side of [-1,1])for(let n=1;n<=7;n++){
++        const k=n/8,node=(y:number):V=>[
++          mix(A[0],D[0],k),mix(A[1],D[1],k)+y,
++          mix(rows[i][1]+rows[i][2]*side,rows[i+1][1]+rows[i+1][2]*side,k)-side*.7]
++        const [wx,wy,wz]=node(5.6)
++        bulk.box(wx,wy,wz,1.45,4.0,1.25,0x585a51,0x7f7771,-.18)
++        if(n%3!==0)glow.box(wx,wy+.16,wz+side*.64,.92,2.75,.22,
++          rgb(0xf3d1a0).multiplyScalar(mix(.29,.48,night)),-.18)
++      }
++      if(i<4){
++        const [ax,ay,az]=bank(i,0,.995),[bx,by,bz]=bank(i+1,0,.995);
++        // Finite paved roof terraces add a view-facing step at each band.
++        const k=Math.min(10,rows[i][2]-.5),k1=Math.min(10,rows[i+1][2]-.5);
++        bulk.quad([ax,ay+.18,az-k],[bx,by+.18,bz-k1],[bx,by+.18,bz+k1],[ax,ay+.18,az+k],0x76716a);
++        const zz=mix(az,bz,.46),yy=mix(ay,by,.46)+.4,xx=mix(ax,bx,.46);
++        bulk.box(xx,yy,zz-2.8,2.9,1.7,6.1,0x626650,0x7f8469,-.18);
++        bulk.box(xx,yy,zz+3.7,3.15,1.4,5.6,0x626650,0x7d8066,-.18);
++      }
++      built++;
++    }
++    // Lands Dept shore mask stays unchanged. The open-piled public terminal
++    // has a deliberately visible low west finger, fitted as artwork and not
++    // new dry land, navigable chart or a floating block. Entire shape caps
++    // before the fictitious passenger paths and stays out of the audio/sea code.
++    const offshore=[[-704,-507,11,4],[-687,-508,20,6],[-663,-509,24,9],
++      [-639,-510,24,12.5],[-610,-511,24,14],[-582,-512,22,11],[-546,-514,12,6.98]];
++    if(built>=4&&shore(-704,-507)<-85&&shore(-546,-514)>7){
++      const pos=(i:number,t:number,y:number):V=>{
++        const [x,z,w]=offshore[i];return [x,y,z+w*t];
++      }
++      for(let i=0;i<offshore.length-1;i++){
++        const quad=(y0:number,y1:number,a=1):V[]=>[pos(i,-a,y0),pos(i,a,y0),pos(i+1,a,y1),pos(i+1,-a,y1)]
++        bulk.prism(quad(1.1,1.1),quad(4.6,4.6),0x626d71,0x9e9a8e);
++        const h0=offshore[i][3],h1=offshore[i+1][3];
++        // Shared stone spine across the wet/dry joint. The last course
++        // shares the same X/Z/y vertices as the first landward roof.
++        const crown:V[]=quad(h0+4.6,h1+4.6,.80);
++        if(i===offshore.length-2){crown[2]=bank(0,.91,1);crown[3]=bank(0,-.91,1);}
++        bulk.prism(quad(4.55,4.55,.86),crown,0x81857f,0xc3c0b2);
++        const rim=quad(4.59,4.59,.96);
++        bulk.quad(rim[0],rim[3],pos(i+1,-.86,4.61),pos(i,-.86,4.61),0xb0ada0);
++        bulk.quad(pos(i,.86,4.61),pos(i+1,.86,4.61),rim[2],rim[1],0xb0ada0);
++        for(const k of [-.73,-.13,.61])for(const f of [.21,.73]){
++          const A=pos(i,k,0),B=pos(i+1,k,0),x=mix(A[0],B[0],f),z=mix(A[2],B[2],f);
++          bulk.box(x,-1.7,z,1.55,3.15,1.7,0x545b62);
++        }
++        // Each garden setback is separated by wraparound open stone.
++        if(i<4){
++          const t=(y:number)=>quad(h0+4.7+y,h1+4.7+y,.42);
++          bulk.prism(t(0),t(.24),0x7b836f,0x788775);
++        }
++        for(const side of [-1,1])for(const k of [.18,.42,.66,.9]){
++          const A=pos(i,.80*side,0),B=pos(i+1,.80*side,0);
++          const x=mix(A[0],B[0],k),z=mix(A[2],B[2],k)+side*.22;
++          const h=Math.min(2.1,.32*mix(h0,h1,k));
++          glow.box(x,5.1,z,mix(2.0,3.25,k),h,.23,
++            rgb(0xf3cfa9).multiplyScalar(mix(.30,.44,night)));
++        }
++      }
++      stat.patches['Harbour terminal offshore bays']=offshore.length-1;
++    }
++    stat.patches['Harbour terminal terraces']=built;
++    if(built>0)stat.buildings++;
++    return built>=4;
++  }
+   region('Kowloon / Clock promenade and cultural forecourt',()=>{
+     ribbon('Kowloon sea edge',-164,262,-1,-234,-410,27,347)
+-    apron('West cape gardens',-401,-549,-.08,115,24,5420)
+-    apron('West cape sail garden',-538,-522,-.11,53,16,5343,true)
+-    ribbon('West cape landward walk',-528,-389,-1,-396,-553,12,8113)
+-    // Locate a modest second public shelter on continuously dry ground
+-    // behind this edge. Try a handful of open pockets rather than overwrite
+-    // any nearby building or push a platform into the harbour.
+-    if(!pavilion(-469,-471,20,7,4118,false)
+-      && !pavilion(-451,-483,19,8,4232,false))
+-      pavilion(-419,-492,17,8,4932,false)
+-    for(const [x,z,i] of [[-507,-475,8991],[-484,-472,8920],[-464,-480,8923],[-439,-485,8977],[-408,-496,8951]])tree(x,z,i,.98)
+-    // At the cape's very end, one shade room and an offset set of trees
+-    // give the existing small buildings a shared foreground. No roof lights.
+-    if(!pavilion(-533,-526,20,8,5611,false))pavilion(-523,-532,17,7,5617,false)
+-    for(const [x,z,k] of [[-545,-519,5690],[-562,-518,5727],[-532,-535,5859],[-517,-542,5765],[-505,-528,5801]])tree(x,z,k,1.32)
++    if(!harbourTerminal()){
++      apron('West cape gardens',-401,-549,-.08,115,24,5420)
++      apron('West cape sail garden',-538,-522,-.11,53,16,5343,true)
++      ribbon('West cape landward walk',-528,-389,-1,-396,-553,12,8113)
++      // Locate a modest second public shelter on continuously dry ground
++      // behind this edge. Try a handful of open pockets rather than overwrite
++      // any nearby building or push a platform into the harbour.
++      if(!pavilion(-469,-471,20,7,4118,false)
++        && !pavilion(-451,-483,19,8,4232,false))
++        pavilion(-419,-492,17,8,4932,false)
++      for(const [x,z,i] of [[-507,-475,8991],[-484,-472,8920],[-464,-480,8923],[-439,-485,8977],[-408,-496,8951]])tree(x,z,i,.98)
++      // At the cape's very end, one shade room and an offset set of trees
++      // give the existing small buildings a shared foreground. No roof lights.
++      if(!pavilion(-533,-526,20,8,5611,false))pavilion(-523,-532,17,7,5617,false)
++      for(const [x,z,k] of [[-545,-519,5690],[-562,-518,5727],[-532,-535,5859],[-517,-542,5765],[-505,-528,5801]])tree(x,z,k,1.32)
++    }
+     apron('West cape arrival',-272,-586,-.71,45,33,5581)
+     ribbon('Kowloon east outlook',277,594,-1,-215,-510,21,1347)
+     court('Clock forecourt',-67,-388,58,55,.15,451)
+     domeSet=planetarium()
++    if(!civicGallery(253,-363,69,19))if(!civicGallery(251,-361,66,18))civicGallery(240,-365,43,26)
+     court('Cultural apron',34,-405,88,48,-.06,1158)
+     court('Garden arrival',35,-531,72,46,-.12,2582,true)
+     if(!hall(33,-469,124,49))if(!hall(45,-480,111,47))hall(35,-479,82,39)
+diff --git a/src/victoriaFabric.ts b/src/victoriaFabric.ts
+index 1488c44..2dba9d6 100644
+--- a/src/victoriaFabric.ts
++++ b/src/victoriaFabric.ts
+@@ -789,6 +789,7 @@ export function makeFabric(night:number,ground:Ground,shore:Ground,crowns:Readon
+   let wings=0, roofRooms=0, foundations=0, economyBodies=0, roofRims=0;
+   const liftCounts:Record<string,number>={}, episodes:Record<string,number>={};
+   let ensembleDelta=0,replacedRims=0,bankTrimTriangles=0;
++  let esplanadeStepLots=0, esplanadeMaxCut=0;
+   const bankCraft={old:0,hill:0,tower:0,shops:0,ledges:0,folds:0,rhythm:0};
+   const LIMIT_BANK=10750, SHOULDER_BUDGET=10150;
+   const batchAt=(x:number,z:number,key='built')=>{
+@@ -1082,6 +1083,35 @@ export function makeFabric(night:number,ground:Ground,shore:Ground,crowns:Readon
+         bankCraft.ledges++;
+       }
+     }
++    // A low, contiguous civic forecourt on the Kowloon shore. Shrink generic
++    // upper storeys only, after their geometry and random stream are resolved.
++    // Keep clock/dome and other authored crowns outside this fabric pass;
++    // allow the sculpted Dockside tower, but not its synthetic neighbors, to crest.
++    // dmin is true dry-shore depth within each accepted scenic parcel.
++    const waterfront=(1-S(clamp((dmin-38)/146,0,1)))*
++      S(clamp((x+190)/108,0,1))*S(clamp((688-x)/115,0,1))*
++      S(clamp((z+705)/110,0,1))*S(clamp((-290-z)/72,0,1));
++    if(waterfront>.012 && motif?.profile!=='dockstack'){
++      const from=podium+rise, civicHeight=22+15*S(clamp((dmin-19)/58,0,1));
++      const cut=Math.max(0,from-civicHeight)*waterfront;
++      if(cut>1){
++        const anchor=(dy>1.62?deck:G)+4.6;
++        const scale=1-cut/(from-4.6);
++        for(let i=bodyAt+1;i<b.v.length;i+=3)if(b.v[i]>anchor){
++          b.v[i]=anchor+(b.v[i]-anchor)*scale;
++          // Normals transform by inverse scale, preserving roof light and
++          // avoiding new light glints unrelated to the actual geometry.
++          const ny=b.n[i]/scale,norm=Math.hypot(b.n[i-1],ny,b.n[i+1]);
++          if(norm){b.n[i-1]/=norm;b.n[i]=ny/norm;b.n[i+1]/=norm;}
++        }
++        for(let i=mainStart;i<mainEnd && !motif;i++){
++          b.fa[i*4+1]=b.v[i*3+1]-Y;
++          b.fa[i*4+3]=Math.max(5.5,rise-cut);
++        }
++        rise-=cut;
++        esplanadeStepLots++;esplanadeMaxCut=Math.max(esplanadeMaxCut,cut);
++      }
++    }
+     const dStat=stat[zone.name];
+     dStat.count++;if(rise+podium>43)dStat.tall++;if(skin==='old')dStat.historic++;
+     if(skin==='office')dStat.indoor++;if(podium)dStat.pad++;
+@@ -1459,6 +1489,6 @@ export function makeFabric(night:number,ground:Ground,shore:Ground,crowns:Readon
+   root.userData.avenueLines=avenueLines.map(({zone,spine,...s})=>({...s,district:zone.name}));
+   root.userData.blocks=blocks;
+   root.userData.lots=lots;  // Model-only CPU regression metadata; not world data.
+-  root.userData.fabric={bldgs:lots.length,wings,roofRooms,roofRims:roofRims-replacedRims,roofTrimTriangles:(roofRims-replacedRims)*24,triangles:tri()+roofRims*24+ensembleDelta+bankTrimTriangles,bankTrimTriangles,bankCraft,ensembleDelta,ensembles:episodes,draws:root.children.length,zones:stat,foundations,roadTriangles:paintRoads?roadTriangles:0,roadCoverageTriangles:roadTriangles,maxRoadError,economyBodies,avenueSegments:avenueLines.length,ensemble:liftCounts};
++  root.userData.fabric={bldgs:lots.length,wings,roofRooms,roofRims:roofRims-replacedRims,roofTrimTriangles:(roofRims-replacedRims)*24,esplanadeStepLots,esplanadeMaxCut,triangles:tri()+roofRims*24+ensembleDelta+bankTrimTriangles,bankTrimTriangles,bankCraft,ensembleDelta,ensembles:episodes,draws:root.children.length,zones:stat,foundations,roadTriangles:paintRoads?roadTriangles:0,roadCoverageTriangles:roadTriangles,maxRoadError,economyBodies,avenueSegments:avenueLines.length,ensemble:liftCounts};
+   return root;
+ }

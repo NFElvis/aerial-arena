@@ -1,0 +1,268 @@
+diff --git a/src/main.ts b/src/main.ts
+index 6eb2526..5af84a2 100644
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -1271,7 +1271,9 @@ function clearEnd(){
+   $('play').classList.remove('ending')
+ }
+ function syncEndMusic(){
+-  sound.endScene(input('audio').checked&&!document.hidden&&(modal==='finish'||!paused))
++  const active=input('audio').checked&&!document.hidden&&(modal==='finish'||!paused)
++  const playingReview=!!ending&&!ending.timed&&!paused&&!modal&&!$('endReview').hidden
++  sound.endScene(active,playingReview)
+ }
+ function beginEnd(review=false,stop?:string|null,angle?:string|null){
+   const plan=ending=endingPlan(state,run.from,livePlayer,run.frames)
+diff --git a/src/sound.ts b/src/sound.ts
+index d26694c..dc7fd2f 100644
+--- a/src/sound.ts
++++ b/src/sound.ts
+@@ -65,6 +65,8 @@ export class Sound{
+   private language:VoiceLanguage='zh'
+   alertStatus:(status:AlertStatus)=>void=()=>{}
+   private idleTimer=0
++  private replayEffects=false
++  private get holdsReplayAudio(){return this.replayEffects&&this.levels.events>0}
+   private output?:ReturnType<typeof outputGraph>
+   private levels={...mixDefaults}
+   private eventFilter?:BiquadFilterNode
+@@ -120,6 +122,10 @@ export class Sound{
+     gain.cancelScheduledValues(t)
+     gain.setValueAtTime(v,t)
+     gain.linearRampToValueAtTime(this.levels[group]/100,t+.024)
++    if(group==='events'&&this.replayEffects){
++      if(this.holdsReplayAudio)this.wake(true)
++      else this.rest()
++    }
+   }
+   setVoice(language:VoiceLanguage){
+     if(language===this.language)return
+@@ -146,21 +152,32 @@ export class Sound{
+   private rest(){
+     const c=this.ctx
+     if(!c||typeof window.setTimeout!=='function')return
+-    if(this.idleTimer)window.clearTimeout(this.idleTimer)
++    if(this.idleTimer){window.clearTimeout(this.idleTimer);this.idleTimer=0}
++    if(this.holdsReplayAudio)return
+     this.idleTimer=window.setTimeout(()=>{
+       this.idleTimer=0
+-      if(this.lastTick<0&&!this.cockpit?.playing&&c.state==='running'){
++      if(this.lastTick<0&&!this.holdsReplayAudio&&!this.cockpit?.playing&&c.state==='running'){
+         if(this.library.playing||this.hangar.playing)this.rest()
+-        else void c.suspend().catch(()=>{})
++        else void c.suspend().then(()=>{
++          // A review may have started just as the idle suspend was queued.
++          if(c===this.ctx&&this.holdsReplayAudio)this.wake(true)
++        }).catch(()=>{})
+       }
+     },1700)
+   }
+-  private wake(){
++  private wake(replay=false){
+     if(this.idleTimer){window.clearTimeout(this.idleTimer);this.idleTimer=0}
+     const c=this.ctx
+-    if(c&&c.state!=='running')void c.resume().catch(()=>{
+-      if(this.cockpit?.playing){this.mute();this.alertStatus('unavailable')}
+-    })
++    if(c&&c.state!=='running'){
++      const pending=c.resume()
++      if(replay)void pending.then(()=>{
++        // The idle check can have elapsed while a review resume was pending.
++        if(c===this.ctx&&!this.holdsReplayAudio&&this.lastTick<0&&!this.idleTimer)this.rest()
++      },()=>{})
++      void pending.catch(()=>{
++        if(this.cockpit?.playing){this.mute();this.alertStatus('unavailable')}
++      })
++    }
+   }
+   // Also used by the silent browser audit with an offline destination.
+   connect(c:AudioContext,destination:AudioNode){
+@@ -340,7 +357,8 @@ export class Sound{
+   private carryMusic=false
+   // End of simulation and end of presentation are separate events. An
+   // already running track can outlive the flight sounds and the results UI.
+-  endScene(active:boolean){
++  endScene(active:boolean,playingReview=false){
++    this.replayEffects=active&&playingReview
+     if(this.library.waiting||this.library.playing&&!this.library.previewing)this.carryMusic=true
+     if(!active||!this.carryMusic)this.library.stop()
+     else if(!this.library.playing&&this.ctx){
+@@ -348,8 +366,11 @@ export class Sound{
+       this.library.flight()
+     }
+     this.stopEffects()
++    // Reviews have no flight ticks. Wake only an already unlocked context.
++    if(this.holdsReplayAudio)this.wake(true)
+   }
+   mute(){
++    this.replayEffects=false
+     this.carryMusic=false
+     this.library.stop()
+     this.stopEffects()
+@@ -366,6 +387,7 @@ export class Sound{
+       fader.gain.setTargetAtTime(0,t,.015)
+   }
+   step(s:Match,id:Slot,inside=false,indicators?:CockpitIndicators,history?:Match[]){
++    this.replayEffects=false
+     this.carryMusic=false
+     const c=this.ctx
+     if(!c)return
+diff --git a/tests/end-review-audio.test.mjs b/tests/end-review-audio.test.mjs
+new file mode 100644
+index 0000000..cb5aa88
+--- /dev/null
++++ b/tests/end-review-audio.test.mjs
+@@ -0,0 +1,153 @@
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import {readFileSync} from 'node:fs'
++import {Sound} from '../src/sound.ts'
++
++// Use the actual UI gate without instantiating the game's renderer and workers.
++const entry=readFileSync(new URL('../src/main.ts',import.meta.url),'utf8')
++const gate=entry.match(/^function syncEndMusic\(\)\{\n([\s\S]*?)^\}/m)
++assert.ok(gate)
++const sync=new Function('input','document','modal','paused','ending','$','sound',gate[1])
++const ending={timed:false}
++const visit=(sound,{checked=true,hidden=false,modal='',paused=false,plan=ending,review=true}={})=>
++  sync(()=>({checked}),{hidden},modal,paused,plan,()=>({hidden:!review}),sound)
++
++function fixture(t,state='running'){
++  const callbacks=new Map(),log=[]
++  let next=0
++  t.mock.method(globalThis,'setTimeout',(fn,ms)=>{assert.equal(ms,1700);callbacks.set(++next,fn);return next})
++  t.mock.method(globalThis,'clearTimeout',id=>callbacks.delete(id))
++  globalThis.window={setTimeout,clearTimeout,AudioContext:class{
++    constructor(){assert.fail('no review action may create an AudioContext')}
++  }}
++  t.after(()=>{delete globalThis.window})
++  const gain={value:1,cancelScheduledValues(){},setValueAtTime(){},linearRampToValueAtTime(){}}
++  const sound=new Sound()
++  const ctx={state,currentTime:0,
++    resume(){log.push('resume');this.state='running';return Promise.resolve()},
++    suspend(){log.push('suspend');this.state='suspended';return Promise.resolve()}}
++  // Test deterministic WebAudio boundaries without any clock, decoder, or audio device.
++  const attach=()=>{sound.ctx=ctx;sound.output={groups:{events:{gain}}}}
++  const elapse=()=>{for(const [id,fn] of [...callbacks]){callbacks.delete(id);fn()}}
++  return {sound,ctx,log,attach,elapse,callbacks}
++}
++
++test('visible unpaused end review wakes and holds an existing context with no BGM, never creates one',t=>{
++  const {sound,ctx,log,attach,elapse,callbacks}=fixture(t,'suspended')
++  visit(sound);elapse()
++  assert.equal(sound.ctx,undefined)
++  assert.deepEqual(log,[])
++  attach();visit(sound);elapse()
++  assert.equal(ctx.state,'running')
++  assert.deepEqual(log,['resume'])
++  assert.equal(callbacks.size,0)
++})
++
++test('pause/seek, hidden tab, global mute and result return restore the previous idle behavior',t=>{
++  const {sound,ctx,log,attach,elapse,callbacks}=fixture(t)
++  attach()
++  for(const change of [{paused:true},{hidden:true},{checked:false},{modal:'finish',plan:null}]){
++    visit(sound)
++    assert.equal(callbacks.size,0)
++    visit(sound,change)
++    assert.equal(callbacks.size,1)
++    elapse()
++    assert.equal(ctx.state,'suspended')
++  }
++  assert.deepEqual(log,['suspend','resume','suspend','resume','suspend','resume','suspend'])
++})
++
++test('automatic end, timed end and unrelated modal do not acquire the review audio hold',t=>{
++  const {sound,ctx,log,attach,elapse}=fixture(t)
++  attach()
++  for(const change of [{review:false},{plan:{timed:true}},{modal:'referee'}]){
++    ctx.state='running'
++    visit(sound,change);elapse()
++    assert.equal(ctx.state,'suspended')
++  }
++  assert.deepEqual(log,['suspend','suspend','suspend'])
++})
++
++test('events slider at zero permits sleeping; a subsequent increase restores the live review only',t=>{
++  const {sound,ctx,log,attach,elapse}=fixture(t)
++  attach();visit(sound)
++  sound.setMix('events',0);elapse()
++  assert.equal(ctx.state,'suspended')
++  assert.deepEqual(log,['suspend'])
++  sound.setMix('events',60);elapse()
++  assert.equal(ctx.state,'running')
++  assert.deepEqual(log,['suspend','resume'])
++  sound.mute();elapse()
++  sound.setMix('events',80)
++  assert.equal(ctx.state,'suspended')
++  assert.deepEqual(log,['suspend','resume','suspend'])
++})
++
++test('review starting during an in-flight idle suspend recovers; a hidden review does not',async t=>{
++  const {sound,ctx,log,attach,elapse}=fixture(t)
++  let done
++  ctx.suspend=()=>new Promise(resolve=>{done=()=>{ctx.state='suspended';resolve()}})
++  attach()
++  for(const hidden of [false,true]){
++    visit(sound,{paused:true});elapse()
++    visit(sound)
++    if(hidden)visit(sound,{hidden:true})
++    done();await Promise.resolve()
++    assert.equal(ctx.state,hidden?'suspended':'running')
++  }
++  assert.deepEqual(log,['resume'])
++})
++
++
++function delayResume(ctx){
++  const complete=[]
++  ctx.resume=()=>new Promise(resolve=>{complete.push(()=>{ctx.state='running';resolve()})})
++  return complete
++}
++
++test('a delayed review resume after pause or tab hide restores idle sleep even after its first timer elapsed',async t=>{
++  const {sound,ctx,attach,elapse,callbacks}=fixture(t,'suspended')
++  const complete=delayResume(ctx)
++  attach()
++  for(const change of [{paused:true},{hidden:true}]){
++    visit(sound);assert.equal(complete.length,1)
++    visit(sound,change);elapse()
++    assert.equal(ctx.state,'suspended')
++    assert.equal(callbacks.size,0)
++    complete.shift()();await Promise.resolve()
++    assert.equal(callbacks.size,1)
++    elapse()
++    assert.equal(ctx.state,'suspended')
++  }
++})
++
++test('an older review resume does not start an idle timer during regular flight or on a replaced context',async t=>{
++  const {sound,ctx,attach,elapse,callbacks}=fixture(t,'suspended')
++  const complete=delayResume(ctx)
++  attach()
++  visit(sound)
++  // Model the state set by an ordinary flight frame, without stepping the simulator.
++  sound.replayEffects=false;sound.lastTick=42
++  complete.shift()();await Promise.resolve()
++  assert.equal(callbacks.size,0)
++  ctx.state='suspended';sound.lastTick=-1;visit(sound)
++  visit(sound,{paused:true});elapse()
++  sound.ctx={...ctx}
++  complete.shift()();await Promise.resolve()
++  assert.equal(callbacks.size,0)
++})
++
++test('a delayed review resume after returning to results still honors the running music hold',async t=>{
++  const {sound,ctx,attach,elapse,callbacks,log}=fixture(t,'suspended')
++  const complete=delayResume(ctx)
++  attach();visit(sound)
++  Object.defineProperty(sound.library,'playing',{value:true})
++  visit(sound,{modal:'finish',plan:null});elapse()
++  assert.equal(callbacks.size,0)
++  complete.shift()();await Promise.resolve()
++  assert.equal(callbacks.size,1)
++  elapse()
++  assert.equal(ctx.state,'running')
++  assert.equal(callbacks.size,1)
++  assert.deepEqual(log,[])
++})
