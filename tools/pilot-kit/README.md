@@ -16,7 +16,7 @@ node arena.cjs entrant.pilot.js --vs=own-v1.pilot.js --map=fjord
 ```
 
 - `gull` 界鸥、`wick` 烛尾、`post` 驰笺是真实对手，均会主动攻击。还可选 `track` 和 `weave` 两条固定航迹靶机，用于基础调试。可对打自己写的旧版，文件放同一目录。正式赛会有其他对手。
-- 六图编号 `coast` 云岬群岛、`canyon` 赤砂峡谷、`fjord` 霜脊峡湾、`city` 暮湾新城、`caldera` 熔火环礁、`pillars` 天柱峰林。`all` 表示全部。
+- 六图编号 `coast` 云岬群岛、`canyon` 赤砂峡谷、`fjord` 霜脊峡湾、`city` 维港、`caldera` 熔火环礁、`pillars` 天柱峰林。`all` 表示全部。
 - `--pairs=N` 每图从指定的非负练习编号开始取 N 组开局，每组交换位置两局。相同地图和编号能复跑。默认界鸥、群岛、1 组、编号 1。每次最多 60 局，同时请求不超过 4 个。先用小组，注意剩余时间。
 - JSON 的 `stats` 汇总第一份程序的表现。逐局 `rows` 包括座位 seat（0 蓝 1 红）、时长 seconds、胜平负 outcome、积分 points、判定 reason、终场机况 health（自己、对方）、发射 shots、武器有效伤害 damage、受到的武器伤害 taken、预算 usage 与违规事件 failures。加 `--trace=1` 获得每秒记录，依次为时间、本机 x、y、z、速度、己方机况、对方机况、两机距离、己方导弹数、诱饵数，仅限赛后分析。
 - 退出码 0 正常、1 文件或服务异常、2 自己至少违规一次。服务断线只需通知组织者，不要自行寻找服务器或访问其他目录。
@@ -34,7 +34,7 @@ jet: 机型编号
 gun: 主武器编号
 pack: 八格字符串
 first: 首选导弹编号
-engine: 0.33.0
+engine: 0.34.0
 rules: arena-1v1-r2
 */
 ```
@@ -76,7 +76,7 @@ PP 为联动双岚吊舱，每次三对弹，独立弹仓。F 每舱额外一枚
 
 ## 读取 view
 
-- 0.33.0 的 `incomingTime` 是当前最急来弹的接近时间估计，秒，按 0.05 秒取整。它随速度和方位变化，不保证会命中。`incomingType` 是该弹编号，`incomingCount` 为正在接近的枚数。已飞过的导弹不再触发警报，无来弹时三项分别为 null、null、0。最近距离与最急来弹可能对应不同弹体。
+- 自 0.33.0 起，`incomingTime` 是当前最急来弹的接近时间估计，秒，按 0.05 秒取整。它随速度和方位变化，不保证会命中。`incomingType` 是该弹编号，`incomingCount` 为正在接近的枚数。已飞过的导弹不再触发警报，无来弹时三项分别为 null、null、0。最近距离与最急来弹可能对应不同弹体。
 
 - 时间字段 `time` 为秒。位置和相对距离为米，速度米/秒，角度弧度。x 水平，y 向上，航向零沿 −z，右转时 yaw 减小。地图 `map`。赛况 `round.phase` 为 regular 或 extra，`remaining` 为本阶段剩余秒数，`close` 机况差至多 10 点，`mine` 和 `theirs` 指常规末段自己与对方是否有有效命中。
 - `self` 为本机数据，`node arena.cjs --fields` 列出字段。x/y/z、vx/vy/vz、speed、yaw/pitch/bank、rollVelocity/pitchVelocity/yawVelocity、alpha/beta、normalG、flapPosition、stalled、lowEnergy、boosting、lever/throttle。life、boost 分别为机况和加力余量，范围 0 至 100。engine、port、starboard、tail、hull 为对应部件损伤 0 至 1，1 为耗尽。发动机耐久不等于可用推力。hitAge、flareAge 以秒计。
