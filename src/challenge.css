@@ -46,6 +46,9 @@
 #aceBay .aceTools{display:flex;align-items:center;gap:1em;margin-top:.3em}
 #lobby #aceFile{font-size:.89em;color:#e7f1fa;text-shadow:0 1px 3px #061322}
 #lobby #aceFile:hover{color:white;text-decoration:underline}
+#lobby #aceFile svg{display:none;width:1.48em;height:1.48em;stroke:currentColor;stroke-width:1.7;fill:none}
+#lobby #aceDrill{font-size:.96em;color:#ffd4a3;border:1px solid #ffb26f96;padding:.5em .92em;background:#351e13b8}
+#lobby #aceDrill:hover{color:#fff5e9;background:#542f17}
 #lobby #aceFilm{font-size:.96em;color:#f0f5fc;border:1px solid #e7f6ff63;padding:.5em .92em;gap:.49em;background:#08192775}
 #lobby #aceFilm:hover{color:#ffcaa9;background:#081927b3}
 #lobby #aceFilm svg{width:1.08em;height:1.08em}
@@ -123,7 +126,7 @@
   #lobby #aceName{font-size:2.35em}
   #aceBay .aceRecord{gap:.25em}
   #aceBay .aceTools{gap:.6em}
-  #lobby #aceFilm{padding:.5em .57em}
+  #lobby #aceFilm,#lobby #aceDrill{padding:.5em .57em}
   #aceBay .aceBrief{margin:0}
   #aceBay .aceProgress{margin:0}
   #aceBay .aceKeys{display:none}
@@ -159,6 +162,13 @@
   #aceBay .aceTools{gap:.46em}
 }
 @media (pointer:coarse){#aceBay .aceKeys{display:none}}
+@media(max-width:560px){
+  #lobby #aceFile svg{display:block}
+  #lobby #aceFile span,#lobby #aceFilm svg{display:none}
+  #lobby #aceFile{padding:.5em}
+  #lobby #aceBay .aceTools{gap:.36em}
+  #lobby #aceFilm,#lobby #aceDrill{padding:.56em .44em;white-space:nowrap}
+}
 #aceList button strong small{display:inline-block;margin-left:.62em;vertical-align:.12em;
   font-size:.63em;letter-spacing:.06em;font-weight:500;line-height:1.42;padding:0 .38em;
   border-radius:.2em;background:#dcf38418;color:var(--paint);border:1px solid #dcf38463}
@@ -168,4 +178,21 @@
   #lobby #aceList [data-pilot="yaozi"]{gap:0 .18em}
   #aceList [data-pilot="yaozi"] svg{width:1.4em;height:1.4em}
   #aceList button strong small{font-size:.58em;vertical-align:.15em}
+}
+/* Keep the pilot list legible over the sunlit hangar in short portrait
+   windows. The selected airframe is already visible under the large name. */
+@media(max-aspect-ratio:11/10){
+  #aceBay .aceRecord small{text-shadow:0 1px 4px #000,0 1px 2px #000}
+  #lobby #aceList button:not([aria-pressed=true]){background-color:#091a2ac2}
+}
+@media(max-aspect-ratio:11/10) and (max-height:700px){
+  #aceBay .aceProgress{text-shadow:0 1px 4px #000;color:#e5eff8}
+  #aceList{grid-template-rows:repeat(3,minmax(2.65em,1fr));gap:.24em}
+  #lobby #aceList button{grid-template-columns:1.6em 1fr;grid-template-rows:1fr;min-height:32px;padding:.22em .5em}
+  #lobby #aceList svg{grid-row:1;width:1.52em;height:1.52em}
+  #aceList button strong{align-self:center;justify-self:center;letter-spacing:.04em;font-size:1.07em}
+  #aceList button span{display:none}
+  #aceList i{left:auto;right:.18em;bottom:.15em}
+  #aceBay .aceNotes p{gap:.58em;line-height:1.31;letter-spacing:0}
+  #aceBay .aceBrief{font-size:.975em}
 }

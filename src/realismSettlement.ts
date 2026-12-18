@@ -11,9 +11,9 @@ export type Select=(eye:T.Vector3,frustum:T.Frustum,top:boolean,quality:number)=
 
 // The world owns the live terrain uniforms. Only replace the textures of the
 // active course, never the atlas that the other courses fall back to.
-export function settlement(map:'city'|'fjord',scene:T.Scene,u:SurfaceUniforms,anisotropy:number,ready?:()=>void){
+export function settlement(map:'city'|'fjord',scene:T.Scene,u:SurfaceUniforms,anisotropy:number,ready?:()=>void,atlas?:{value:T.Texture}){
   const group=new T.Group()
-  group.name=map==='city'?'Dusk waterfront':'Drift ice'
+  group.name=map==='city'?'Victoria Harbour':'Drift ice'
   scene.add(group)
   const owned:T.Texture[]=[]
   const restore:(()=>void)[]=[]
@@ -43,7 +43,14 @@ export function settlement(map:'city'|'fjord',scene:T.Scene,u:SurfaceUniforms,an
   }else{
     const masonry={value:u.cliffTex.value}
     surface(masonry,'concrete_tile_facade')
-    select=createQuays(group,u,masonry,owned)
+    const city=createQuays(group,u,masonry)
+    owned.push(city.map)
+    select=city.select
+    if(atlas){
+      const fallback=atlas.value
+      atlas.value=city.map
+      restore.push(()=>{if(atlas.value===city.map)atlas.value=fallback})
+    }
   }
   return {
     update(_t:number,top:boolean,cam:T.Camera,quality:number,frustum:T.Frustum){
@@ -52,13 +59,15 @@ export function settlement(map:'city'|'fjord',scene:T.Scene,u:SurfaceUniforms,an
     dispose(){
       disposed=true
       scene.remove(group)
+      const materials=new Set<T.Material>()
       group.traverse(item=>{
-        if(item instanceof T.InstancedMesh){
+        if(item instanceof T.Mesh){
           item.geometry.dispose()
-          item.material.dispose()
-          item.dispose()
+          materials.add(item.material)
+          if(item instanceof T.InstancedMesh)item.dispose()
         }
       })
+      for(const mat of materials)mat.dispose()
       for(const reset of restore)reset()
       for(const texture of owned)texture.dispose()
       group.clear()

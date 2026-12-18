@@ -9,6 +9,28 @@ import {interpolate} from '../src/interpolate.ts'
 import {bindingFor,defaults,legends} from '../src/bindings.ts'
 import {Hud} from '../src/hud.ts'
 
+test('垂直过顶后的正负 180° 代表同一个姿态，舍入误差不改变回正方向',()=>{
+  function pass(bank,spin=0,action={up:1,thrust:1}){
+    const s=create(true,17,{physics:'realistic',blue:{jet:'raven'}})
+    const p=s.p[0]
+    Object.assign(p,{bank,rollVelocity:spin,pitch:1.56763507379,yaw:.02094117647,
+      x:104,y:1820,z:-128,speed:177,vx:1,vy:174,vz:32})
+    step(s,[action,{}])
+    return p
+  }
+  const almost=Math.PI-2e-14
+  const l=pass(-almost,-1e-13),r=pass(almost,1e-13)
+  assert.equal(l.rollInput,-1)
+  assert.equal(r.rollInput,l.rollInput)
+  assert.ok(ahead(l).distanceTo(ahead(r))<1e-9)
+  assert.equal(pass(almost,.04).rollInput,1)
+  assert.equal(pass(-almost,-.04).rollInput,-1)
+  assert.equal(pass(almost,0,{manual:true,right:1}).rollInput,1)
+  assert.equal(pass(-almost,0,{manual:true,right:-1}).rollInput,-1)
+  assert.equal(pass(Math.PI-.01).rollInput,1)
+  assert.equal(pass(-Math.PI+.01).rollInput,-1)
+})
+
 test('五机平飞、侧飞、倒飞时，W 压向机腹，S 始终拉向座舱顶，松开滚转键不改变拉起平面',()=>{
   for(const jet of jetIds)for(const bank of [0,Math.PI/2,-Math.PI/2,Math.PI,2.4])for(const code of ['KeyW','KeyS']){
     const s=create(true,0,{blue:{jet}}),a=s.p[0],ctl=new FlightControls()

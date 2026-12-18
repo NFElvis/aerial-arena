@@ -19,6 +19,17 @@ export function featureChapter(marks:SceneMark[],pilots:[string,string],s:Match)
 
 type Brain=Pick<Program,'request'>
 
+// A drill is only scored against its own original, never against a local
+// win/loss record. A later jump on the timeline is an ordinary takeover.
+export function drillResult(id:Opponent,seat:Slot|null,branch:number|undefined,end:Match,original?:Match){
+  if(seat!==1||branch!==crew[id].showcase.at*HZ||original?.winner!==0||end.winner===null)return
+  if(end.winner===1)return '反败为胜'
+  if(end.winner===2)return '扳成平局'
+  const delta=end.tick-original.tick
+  if(Math.abs(delta)<HZ/10)return '与原局几乎同时出局'
+  return (delta>0?'比原局多飞 ':'比原局早出局 ')+(Math.abs(delta)/HZ).toFixed(1)+' 秒'
+}
+
 // Rebuild only the decisions the other ace has actually made. A fork at
 // tick 13 continues the command from tick 12 until tick 18. A fork at 12
 // leaves that decision to the live loop. No look-ahead and no VM snapshots.
@@ -49,16 +60,25 @@ export async function aceFrames(seed:number,setup:Setup,blue:Brain,red?:Brain){
 type Score={wins:number,losses:number,draws:number}
 type RatedRun={challenge?:Opponent,pilots:[string,string],takenAt?:number,scored?:boolean}
 const clean=(n:unknown)=>typeof n==='number' && Number.isSafeInteger(n) && n>=0 && n<1e9?n:0
-const key=(id:Opponent)=>'ace324.'+id
+// Only the eight permanent pilots changed. A previous clear stays on the
+// card as history, but never marks a newly trained adversary as defeated.
+const key=(id:Opponent)=>id==='yaozi'?'ace324.yaozi':'ace340.'+id
 export function scorebook(read:(key:string,fallback:string)=>string,save:(key:string,value:string)=>boolean){
   const local=new Map<Opponent,Score>()
-  function score(id:Opponent){
-    const memory=local.get(id)
-    if(memory)return {...memory}
+  function stored(name:string):Score{
     try{
-      const s=JSON.parse(read(key(id),'{}'))
+      const s=JSON.parse(read(name,'{}'))
       return {wins:clean(s?.wins),losses:clean(s?.losses),draws:clean(s?.draws)}
     }catch{return {wins:0,losses:0,draws:0}}
+  }
+  function score(id:Opponent){
+    const memory=local.get(id)
+    return memory?{...memory}:stored(key(id))
+  }
+  function previous(id:Opponent){
+    if(id==='yaozi')return
+    const p=stored('ace324.'+id)
+    if(p.wins+p.losses+p.draws)return p
   }
   function award(run:RatedRun,winner:Match['winner']){
     const id=run.challenge
@@ -72,7 +92,7 @@ export function scorebook(read:(key:string,fallback:string)=>string,save:(key:st
     else local.set(id,result)
     return result
   }
-  return {score,award,volatile:()=>local.size>0}
+  return {score,previous,award,volatile:()=>local.size>0}
 }
 export function recordLine(s:Score){
   return s.wins+' 胜　'+s.losses+' 负　'+s.draws+' 平'

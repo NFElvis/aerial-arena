@@ -7,7 +7,7 @@ import {seaVertex,seaGrid,chopField,CoastReflection,channel} from './littoral.ts
 import {scenery} from './scenery.ts'
 import {realismRock,rockFloor} from './realismRock.ts'
 import {settlement} from './realismSettlement.ts'
-import {quayMask} from './realismCity.ts'
+
 import {arenaIds,type Arena} from './catalog.ts'
 import {climate,atmosphere,polarLights,waterPaint,landscapePaint} from './palettes.ts'
 import {landscapes,hill,noise,crossing} from './terrain.ts'
@@ -96,6 +96,13 @@ vec3 haze(vec3 color,vec3 d){
  color*=mix(vec3(1.),vec3(.46,.56,.70),shade*.88);
  fog=mix(horizonColor(normalize(d)),fog,.55)+cloudTop*(.13*glare);
  float veil=(1.-overhead)*lower*smoothstep(320.,4200.,l)*(.094+.097*a);
+ if(biome==CITY){
+   // Retain the evening backlight on the horizon but give the near
+   // city's dark roofs and hillside lanterns room to separate.
+   float nearBay=1.-smoothstep(2500.,7600.,l);
+   veil*=1.-.79*nearBay;
+   path*=1.-.26*nearBay;
+ }
  if(biome==CANYON&&overhead<.5){
    // Fine airborne sand collects above the wash and drifts across the
    // foot of the mesas. Thin, fast veils leave the near field clear.
@@ -293,9 +300,7 @@ uniform float mirrorWeight;
 uniform vec2 viewSize;
 ${polarLights}
 void main(){
- #ifdef CITY_QUAYS
-   if(${quayMask})discard;
- #endif
+
  vec3 d=v-cameraPosition;
  vec3 look=overhead>.5 ? vec3(0.,-1.,0.) : normalize(d);
  vec2 uv=v.xz*vec2(.002,.0045);
@@ -348,10 +353,17 @@ void main(){
  float blocked=0.;
  if(mirrorWeight>0.){
    vec2 shift=(mat3(viewMatrix)*vec3(tilt.x,-dot(look.xz,tilt)*2.,tilt.y)).xy;
-   vec2 coord=gl_FragCoord.xy/viewSize+shift*vec2(viewSize.y/viewSize.x,1.)*.31;
+   vec2 coord=gl_FragCoord.xy/viewSize+shift*vec2(viewSize.y/viewSize.x,1.)*(biome==CITY?.219:.31);
    vec4 shore=texture2D(mirror,coord);
+   if(biome==CITY){
+     // Wind shears taller reflections into short, uneven fragments.
+     // Filter in screen space so a narrow tower cannot span solid columns.
+     vec2 smear=vec2(.0046+.012*abs(br.y),.0068+.019*abs(ripple.x));
+     shore=.43*shore+.31*texture2D(mirror,coord+smear)+.26*texture2D(mirror,coord-smear);
+   }
    vec2 border=min(coord,1.-coord);
    float weight=mirrorWeight*smoothstep(.0,.018,min(border.x,border.y));
+   if(biome==CITY)weight*=.895-.427*smoothstep(660.,2080.,dist);
    blocked=shore.a*weight;
    cloud=cloud*(1.-blocked)+shore.rgb*weight;
  }
@@ -471,7 +483,7 @@ export function levelHeights(base:T.PlaneGeometry){
 
 // Keep the full height grid and its normals at the coastline. Skip submerged
 // triangles. Distant views reuse the same vertices at a coarser spacing.
-export function surfaceGrid(base:T.PlaneGeometry,step:1|2|4,levels?:T.BufferAttribute){
+export function surfaceGrid(base:T.PlaneGeometry,step:1|2|4,levels?:T.BufferAttribute,stitch=false){
   const g=new T.BufferGeometry(),pos=base.getAttribute('position')
   const n=base.parameters.widthSegments,indices:number[]=[]
   if(levels)g.setAttribute('levels',levels)
@@ -486,15 +498,27 @@ export function surfaceGrid(base:T.PlaneGeometry,step:1|2|4,levels?:T.BufferAttr
   }
   for(let y=0;y<n;y+=step)for(let x=0;x<n;x+=step){
     const a=(n+1)*y+x,b=(n+1)*Math.min(n,y+step)+x,dx=Math.min(step,n-x)
-    face(a,b,a+dx);face(b,b+dx,a+dx)
+    if(stitch&&step>1&&(x===0||y===0||x+step===n||y+step===n)){
+      // Harbour tiles share edges. Pin every edge vertex and stitch it
+      // to the centre of the coarse cell to avoid cracks between levels.
+      const m=a+(step>>1)*(n+2)
+      const strip=(start:number,stride:number,edge:boolean)=>{
+        const d=edge?1:step
+        for(let j=0;j<step;j+=d)face(m,start+j*stride,start+(j+d)*stride)
+      }
+      strip(a,n+1,x===0);strip(b,1,y+step===n)
+      strip(b+dx,-n-1,x+step===n);strip(a+dx,-1,y===0)
+    }else{
+      face(a,b,a+dx);face(b,b+dx,a+dx)
+    }
   }
   g.setAttribute('position',pos);g.setAttribute('normal',base.getAttribute('normal'));g.setIndex(indices)
   return g
 }
 declare const TERRAIN_SOURCE:string[]
-export function createWorld(scene:T.Scene,weather:Weather,renderer:T.WebGLRenderer,radiance:Radiance,onEnvironmentReady?:()=>void) {
+export function createWorld(scene:T.Scene,weather:Weather,renderer:T.WebGLRenderer,radiance:Radiance,onEnvironmentReady?:()=>void,skySettled?:()=>void) {
   const texture=detail(),clock={value:0},biome={value:0}
-  const env=skyTexture(onEnvironmentReady)
+  const env=skyTexture(onEnvironmentReady,skySettled)
   scene.environment=env;scene.environmentIntensity=1.05
   scene.environmentRotation.y=Math.PI*.12
   const sky=new T.Mesh(new T.SphereGeometry(32000,64,32),new T.ShaderMaterial({
@@ -568,7 +592,7 @@ export function createWorld(scene:T.Scene,weather:Weather,renderer:T.WebGLRender
   // valley grid here: a single 84 km quad can occlude whole rafts per frame.
   const flat=rockFloor()
   const sea=new T.ShaderMaterial({uniforms,vertexShader:seaVertex,fragmentShader:waterFS,side:T.DoubleSide})
-  const harbour=new T.ShaderMaterial({uniforms,vertexShader:seaVertex,fragmentShader:waterFS,side:T.DoubleSide,defines:{CITY_QUAYS:1}})
+
   const wash=new T.ShaderMaterial({uniforms,vertexShader:seaVertex,fragmentShader:washFS,side:T.DoubleSide})
   const river=new T.ShaderMaterial({uniforms,vertexShader:seaVertex,fragmentShader:common+creekPaint,side:T.DoubleSide})
   const water=new T.Mesh(flat,sea)
@@ -604,10 +628,10 @@ export function createWorld(scene:T.Scene,weather:Weather,renderer:T.WebGLRender
     if(map==='coast'||map==='caldera')waterline(depth,relief,size)
     uniforms.cliffTex.value=tiles[map==='canyon'?0:2]
     uniforms.groundTex.value=tiles[map==='canyon'?1:3]
-    water.material=map==='pillars'?river:map==='canyon'?wash:map==='city'?harbour:sea
+    water.material=map==='pillars'?river:map==='canyon'?wash:sea
     for(const [idx,i] of islands.entries()){
       const near=Math.abs(i[0])<4050&&Math.abs(i[1])<4700
-      const size=i[6]===4?peakSteps(i):map==='coast'?(idx<8?184:idx<12?104:70):
+      const size=i[6]===5?i[7]:i[6]===4?peakSteps(i):map==='coast'?(idx<8?184:idx<12?104:70):
         i[2]<330?75:i[6]===3?167:near?136:Math.abs(i[0])>7400?53:83
       const g=new T.PlaneGeometry(i[2]*2,i[3]*2,size,size).rotateX(-Math.PI/2).translate(i[0],0,i[1])
       const pos=g.attributes.position
@@ -615,7 +639,12 @@ export function createWorld(scene:T.Scene,weather:Weather,renderer:T.WebGLRender
       g.computeVertexNormals()
       bases.push(g)
       const levels=levelHeights(g),blend=new T.Vector2()
-      const full=surfaceGrid(g,1,levels),mid=surfaceGrid(g,2,levels),distant=surfaceGrid(g,4,levels)
+      const stitch=map==='city'
+      if(stitch)for(let k=0;k<=size;k++){
+        const b=k*(size+1),e=size*(size+1)
+        for(const j of [k,e+k,b,b+size])levels.setXY(j,pos.getY(j),pos.getY(j))
+      }
+      const full=surfaceGrid(g,1,levels),mid=surfaceGrid(g,2,levels,stitch),distant=surfaceGrid(g,4,levels,stitch)
       const mesh=new T.Mesh(full,land)
       mesh.onBeforeRender=()=>{
         if(!transition.equals(blend)){
@@ -634,7 +663,7 @@ export function createWorld(scene:T.Scene,weather:Weather,renderer:T.WebGLRender
     const id=biome.value=arenaIds.indexOf(map)
     features=realismRock(map,scene,common,land,water.material,onEnvironmentReady)??(
       map==='city'||map==='fjord'
-        ?settlement(map,scene,uniforms,renderer.capabilities.getMaxAnisotropy(),onEnvironmentReady)
+        ?settlement(map,scene,uniforms,renderer.capabilities.getMaxAnisotropy(),onEnvironmentReady,land.uniforms.grove)
         :scenery(map,scene,clock,uniforms.overhead,texture,weather,stones,forest))
     coast.visible=map==='coast'
     light.color.setHex([0xffe5cc,0xffc48c,0xffdeda,0xffaa81,0xffa06b,0xffe3b4][id])

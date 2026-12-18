@@ -12,7 +12,7 @@ const text=(id:string,value:string)=>get(id).textContent=value
 const focus=(id:string)=>get(id).focus({preventScroll:true})
 
 export function aceBay(parking:Parking,book:ReturnType<typeof scorebook>,setup:()=>Setup,
-  launch:(id:Opponent,rival?:Rival,film?:boolean)=>void,sourceFor:(id:Opponent)=>string){
+  launch:(id:Opponent,rival?:Rival,film?:'watch'|'drill')=>void,sourceFor:(id:Opponent)=>string){
   const root=get('aceBay'),list=get('aceList'),rival=get('aceRival') as HTMLSelectElement
   let current:Opponent=opponents[0],watch=false
   const rows=opponents.map(id=>{
@@ -60,11 +60,16 @@ export function aceBay(parking:Parking,book:ReturnType<typeof scorebook>,setup:(
     text('aceStyle',p.move)
     text('aceHint',p.counter)
     text('aceScore',recordLine(book.score(id)))
-    text('aceScope',(id==='yaozi'?'特邀战绩':'我的战绩')+(book.volatile()?' · 仅本页':' · 本机'))
+    text('aceScope',(id==='yaozi'?'特邀战绩':'本轮战绩')+(book.volatile()?' · 仅本页':' · 本机'))
+    const prior=book.previous(id)
+    text('acePrevious',prior?'上期　'+recordLine(prior):'')
+    get('acePrevious').hidden=!prior
     text('aceArea',arenas[map].name)
     text('acePlayerName',fleet[setup().blue.jet].name+' · '+guns[setup().blue.gun].name)
     get('acePlayer').title='整备我的战机 · '+kitName(setup().blue)
     get('aceFilm').title=arenas[p.showcase.map].name+' · '+p.callsign+' 对 '+crew[p.showcase.rival].callsign+'　'+p.showcase.hint
+    get('aceDrill').title='接管'+crew[p.showcase.rival].callsign+'的'+fleet[crew[p.showcase.rival].jet].name+
+      '，试着破解「'+p.signature+'」 · 不计战绩'
     rival.replaceChildren(...opponents.filter(k=>k!==id).map(k=>new Option(crew[k].callsign+' · '+fleet[crew[k].jet].name,k)),
       new Option('夜枭 · 隼影','ace'),new Option('程序 A · '+fleet[setup().blue.jet].name,'custom'))
     rival.value=other && other!==id ? other : other===id && previous!==id ? previous : p.showcase.rival
@@ -130,6 +135,7 @@ export function aceBay(parking:Parking,book:ReturnType<typeof scorebook>,setup:(
     a.click()
     window.setTimeout(()=>URL.revokeObjectURL(a.href),1000)
   }
-  get('aceFilm').onclick=()=>launch(current,crew[current].showcase.rival,true)
+  get('aceFilm').onclick=()=>launch(current,crew[current].showcase.rival,'watch')
+  get('aceDrill').onclick=()=>launch(current,crew[current].showcase.rival,'drill')
   return {open,close,key,get active(){return !root.hidden}}
 }

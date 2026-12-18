@@ -19,7 +19,7 @@ async function entrants(){
   }
   const code=s=>'(()=>{'+s+'\nreturn pilot})()'
   pilots.leave=await register(format({callsign:'领先撤离',author:'测评',engine:edition,rules:rulesId,
-    jet:'volt',gun:'laser',pack:'MMSSSLBB'},'const attack='+code(pilots.post.source)+',evade='+code(pilots.coward.source)+
+    ...pilots.post.card.kit},'const attack='+code(pilots.post.source)+',evade='+code(pilots.coward.source)+
     '\nfunction pilot(v){return v.self.life>v.other.life?evade(v):attack(v)}'))
   return pilots
 }

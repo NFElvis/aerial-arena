@@ -1,21 +1,28 @@
-// 王牌挑战 · 与玩家共用飞行教官和八个挂点。每局只有本机记忆。
-// role 由 src/challengers.ts 写入。想单独运行时，用名册导出的完整文件。
-const clip = (n, lo = -1, hi = 1) => Math.max(lo, Math.min(hi, n))
-const wrap = x => Math.atan2(Math.sin(x), Math.cos(x))
-const sign = x => x < 0 ? -1 : 1
-// 进场先拉出侧向或高度差，留出压回锁定区的距离。山谷或丢失目视时随时中止。
-// 俯仰、偏角、目标速度、归队距离。界鸥先稳住准线，驰笺留加力到交会才用。
-const ingress={
-  wick:[.074,.10,173,4000],
-  bell:[.05,-.16,180,3900],
-  needle:[.23,.07,201,3810],
-  echo:[.13,.18,195,3390],
-  forge:[-.055,.16,187,4020]
+// 王牌挑战 · 每次开局只创建本席的记忆，挂载和飞行教官与真人相同。
+// role 由 src/challengers.ts 写入。独立运行请在名册里导出飞行员文件。
+const clip=(n,lo=-1,hi=1)=>Math.max(lo,Math.min(hi,n))
+const wrap=x=>Math.atan2(Math.sin(x),Math.cos(x))
+const sign=x=>x<0?-1:1
+
+// 入场偏角、俯仰、巡航、弯速、跟飞距离、二次发射等待距离、脱离最长秒数。
+// 速度是意向值。飞机是否做得到，还取决于过载、挂载、损伤和高度。
+const plan={
+  gull:   {lane:.12,  pitch:.025, run:194, corner:151, gap:480, gate:980,  leave:3.5},
+  wick:   {lane:0,    pitch:0,    run:196, corner:119, gap:282, gate:0,    leave:1.9},
+  post:   {lane:-.13, pitch:.185, run:205, corner:160, gap:610, gate:1040, leave:13.2},
+  bell:   {lane:-.09, pitch:.035, run:176, corner:154, gap:625, gate:1000, leave:4.7},
+  shear:  {lane:-.17, pitch:-.03, run:201, corner:144, gap:305, gate:0,    leave:2.6},
+  needle: {lane:.055, pitch:.225, run:175, corner:156, gap:830, gate:1030, leave:4.7},
+  echo:   {lane:0,    pitch:0,    run:196, corner:123, gap:538, gate:0,    leave:2.2},
+  forge:  {lane:.095, pitch:-.05, run:189, corner:147, gap:430, gate:0,    leave:3.0}
 }[role]
-let sprint=0, cliffUntil=-1, channel=0
-let prev, start = -50, side = 1, reset = -50, rise = 1, hold = 0
-let split = -1, gap = 1, bend = 1, seen = -50, returnSide = 0
-let lastShot = -50, lastGroup, breakAt = -50, breakSide = 1
+const post=role==='post', wide=role==='bell'||role==='needle'
+const slash=role==='shear'||role==='forge', light=role==='wick'||role==='echo'
+const station=wide || post
+let tempo, prev, seen=-50, cliffUntil=-1, channel=0, returnSide=0
+let meeting=-1, split=-1, gap=1, bend=1, lastShot=-50, breakAt=-50, breakSide=1, breakUp=1, breakHold=0
+let leg='join', started=-50, duration=0, nextTurn=-1, rise=1, side=1
+let pressure=0, repeat=0, lost=0
 
 // 不用被遮住的飞机坐标。先沿最后一眼的航向搜，再回场心交叉搜索。
 function seek(v, flare) {
@@ -43,52 +50,65 @@ function seek(v, flare) {
     reload:a.gun!=='laser' && a.ammo < .38*v.loadout.clip}
 }
 
-// 弹丸不继承本机速度。分别估算飞行时间与本机从当前姿态压到提前点的时间。
+// 枪口随飞机转，弹丸飞出去后不会继承本机速度。
+// 先估计弹丸抵达时的交点，再用两次可见的瞄准线求角速度，补偿机头响应。
 function line(v, dx, dy, dz) {
-  const {self:a, other:b, time:t, target:r} = v
-  const k = prev && Math.abs(t-prev.t-.1)<.01 ? 10 : 0
-  const ax = k ? clip((b.vx-prev.vx)*k,-100,100) : 0
-  const ay = k ? clip((b.vy-prev.vy)*k,-100,100) : 0
-  const az = k ? clip((b.vz-prev.vz)*k,-100,100) : 0
-  const muzzle = a.gun==='heavy'?1140:a.gun==='laser'?10800:1560
-  const range = s => Math.hypot(dx+b.vx*s,dy+b.vy*s,dz+b.vz*s)
-  const dt = Math.min(1.3, range(r.range/muzzle)/muzzle)
-  const bearing = (s,lag) => {
-    const c = Math.min(.5,s*s*.41)
-    const u=dx+b.vx*s-a.vx*lag+ax*c, w=dz+b.vz*s-a.vz*lag+az*c
-    return [wrap(a.yaw-Math.atan2(-u,-w)),
-      Math.atan2(dy+b.vy*s-a.vy*lag+ay*c,Math.hypot(u,w))-a.pitch]
+  const {self:a, other:b, time:t, target:r}=v
+  const k=prev && Math.abs(t-prev.t-.1)<.01?10:0
+  const ax=k?clip((b.vx-prev.vx)*k,-95,95):0
+  const ay=k?clip((b.vy-prev.vy)*k,-95,95):0
+  const az=k?clip((b.vz-prev.vz)*k,-95,95):0
+  const laser=a.gun==='laser', heavy=a.gun==='heavy'
+  const muzzle=heavy?1140:laser?10800:1560
+  let dt=Math.min(1.35,r.range/muzzle),p,q,h
+  for(let j=0;j<3;j++){
+    const c=dt*dt*.46
+    p=dx+b.vx*dt+ax*c
+    q=dz+b.vz*dt+az*c
+    h=dy+b.vy*dt+ay*c
+    dt=clip((Math.hypot(p,q,h)-3.1)/muzzle,0,1.36)
   }
-  const [x,y] = bearing(dt,0)
-  const m = Math.cos(a.pitch)
-  const driftX = k ? clip(wrap(x-prev.x)*k,-1.3,1.3) : 0
-  const driftY = k ? clip((y-prev.y)*k,-1.3,1.3) : 0
-  const error = Math.hypot(x*m,y)
-  const tau = clip(-(m*m*x*driftX+y*driftY)/(.00001+(m*driftX)**2+driftY**2),0,.103)
-  const cross = Math.hypot((x+tau*driftX)*m,y+tau*driftY)
-  prev = {t,x,y,vx:b.vx,vy:b.vy,vz:b.vz}
-  const lag = a.gun==='laser'?clip(.16+error*.13,0,.51):clip(.13+error*.19,.13,.32)
-  const [right,up] = bearing(dt+lag,lag)
-  const gain=a.gun==='laser'?1.7:a.gun==='heavy'?1.18:1
-  return {right:right*gain,up:up*gain,error,cross,driftX,driftY,dt}
+  const bias=v.loadout.pod?.4:1
+  const yaw=Math.atan2(-p,-q), pitch=Math.atan2(h,Math.hypot(p,q))
+  const m=Math.max(.25,Math.cos(a.pitch)), scale=bias*1.13/Math.max(100,r.range)
+  const x=wrap(a.yaw-yaw)+scale*Math.cos(a.bank)/m
+  const y=pitch-a.pitch+scale*Math.sin(a.bank)
+  const driftX=k?clip(wrap(x-prev.x)*k,-1.7,1.7):0
+  const driftY=k?clip((y-prev.y)*k,-1.7,1.7):0
+  const wx=k?clip(wrap(prev.yaw-yaw)*k,-.84,.84):0
+  const wy=k?clip((pitch-prev.pitch)*k,-.79,.79):0
+  const error=Math.hypot(x*m,y)
+  const tau=clip(-(m*m*x*driftX+y*driftY)/(.00001+(m*driftX)**2+driftY**2),0,.114)
+  const cross=Math.hypot((x+tau*driftX)*m,y+tau*driftY)
+  prev={t,x,y,pitch,yaw,vx:b.vx,vy:b.vy,vz:b.vz}
+  const lag=(a.jet==='falcon'||a.jet==='raven'?.233:.276)*clip(1.21-error,.2,1)
+  const gain=laser?1.72:heavy?1.38:1.32
+  const right=x*gain+wx*lag,up=y*gain+wy*lag
+  return {right,up,error,cross,driftX,driftY,dt}
 }
 
-// 先看还能不能在本轮相遇中完成锁定，保留已在追的组和雨燕的补射。
-function weapon(v, off, closing) {
-  const {self:a, other:b, loadout:l, target:{range:d}, time:t} = v
+// 双发离架、补射资格和正在积累的锁定都属于原有的武器系统。
+function weapon(v,off,closing) {
+  const {self:a,other:b,loadout:l,target:{range:d},time:t}=v
   if (!a.rockets || a.flight || a.salvo) return
-  const n = l.remaining || {}
-  const soon = d - Math.max(0,closing)
-  const long = n.horizon && l.horizonWait<9 && soon>1780 && d<4940
+  const n=l.remaining || {}
+  const soon=d-Math.max(0,closing)
+  const long=n.horizon && l.horizonWait<9 && soon>1780 && d<4940
   if (l.retry && n.swift && d<2360) return 'swift'
   if (a.lock && !(a.missile==='horizon' && soon<1570)) return a.missile
+  if (role==='echo' && n.twin && !a.departure) return 'twin'
   if (n.nova && d<2520 && b.life<=16) return 'nova'
-  if (long && (d>2990 || role==='post' && d>2300)) return 'horizon'
-  if (n.comet && ((lastShot>0 && t-lastShot<6 && d>780) || d>670 && d<1650 || b.life<=56 && d>930) && d<3420 && off<.26) return 'comet'
+  if (long && (d>2990 || post && d>2300)) return 'horizon'
+  const elapsed=t-lastShot
+  if (n.comet) {
+    if (d<2300 && d>800 && elapsed<5) return 'comet'
+    if (d<3420 && off<.26 && (elapsed<6 && d>780 || d>670 && d<1650 || b.life<=56 && d>930))return 'comet'
+  }
   if (role==='echo') {
-    if (n.twin && d<2710 && off<.31 && (t-lastShot<7 || d<1240 || !n.standard)) return 'twin'
+    if (n.twin && d<2710 && off<.31 && (elapsed<7 || d<1240 || !n.standard)) return 'twin'
     if (n.nova && d<2560 && (b.life<=32 || d<1180 && off<.19)) return 'nova'
   }
+  if (plan.gate && n.swift && !n.comet && b.life>(post?50:72) && d<2160 && elapsed<5) return 'swift'
   if (n.swift && (d<1470 || off>.28 && d<2200 || !n.standard && d<2400)) return 'swift'
   if (n.standard && d<3170) return 'standard'
   if (n.twin && d<2800) return 'twin'
@@ -102,7 +122,6 @@ function trigger(v, sight, closing, off) {
   const {self:a,other:b,target:{range:d}} = v
   if (a.departure && a.departure/60>lastShot) {
     lastShot = a.departure/60
-    lastGroup = a.missile
   }
   const select = weapon(v, off, closing)
   const margin = Math.min(.07,6/Math.max(d,1))
@@ -113,156 +132,158 @@ function trigger(v, sight, closing, off) {
   const pod = !!v.loadout.pod && d<=880 && lead<.053+margin
   let fire = lead<.085+margin
   if (laser) fire = lead<(a.heat>68?.008:.029)+margin
-  if (heavy) fire = (a.charge>=44 || b.life<=6) && lead<.009+margin
-    && (sight.error<.012+margin || sight.error<lead+.012)
+  if (heavy) fire = (a.charge>=44 || b.life<=6) && lead<.0018+margin*.69
+    && (sight.error<.003+margin*.6 || sight.error<lead+.004)
   if (rotary) fire = lead<(a.heat>70?.036:.096)+margin
   const reload = !laser && (d>limit+475 || off>1.8 && closing<0)
     && a.ammo<v.loadout.clip*.4
-  return {select,missile:!!select && d>95 && off<(select==='swift'?.52:select==='comet'?.26:.343),
-    pod,fire:pod || d<=limit && !a.overheat && !a.reload && fire,reload}
+  // 如果上一轮没压低对手机况，留住已经攒好的锁定。斜切目标和近身补射立即放行。
+  const wait=plan.gate && select!=='horizon' && select!=='twin' && d>plan.gate && d<2350 &&
+    closing>(post?184:216) && off<(post?.32:.51) && b.life>58 && a.life>45 && a.departure && v.time-lastShot<6.1
+  const ready=!!select && !wait && d>95 && off<(select==='swift'?.52:select==='comet'?.26:.343)
+  const inRange=heavy?sight.dt*1140<=limit:d<=limit
+  return {select,missile:ready,pod,fire:pod || inRange && !a.overheat && !a.reload && fire,reload}
 }
 
-// 八种入弯。可中断，转弯中目标重新进入射界时就松开大杆。
-function approach(v, sight, closing, off, facing, floor) {
-  const {self:a,other:b,time:t,target:r} = v
-  const d=r.range, s=a.speed
-  let x=sight.right, y=sight.up, speed=d>1900?202:148
-  const recover=role==='shear'||role==='post'||role==='forge'?104:role==='bell'?101:121
-  let boost=s<recover, flaps=false, stick=false
-  const ready=t>start+9 && t>reset+4 && v.edge>1080
-  const turn=off>.43
-  const bank=sign(r.right)
-  if (role==='gull') {
-    if (ready && d<1670 && d>690 && closing>210 && off<.38) start=t
-    if (t<start+1.35 && closing>40) {
-      x=t-start<.56?0.61:-0.61
-      y=clip(r.up,-.18,.18)
-      speed=181
-    } else if (turn) {
-      flaps=s>112 && s<214
-      speed=123
-    }
-  } else if (role==='wick') {
-    if (ready && d<610 && closing>148) { start=t; side=bank }
-    if (t<start+4.4 && (t<start+.85 || off>.48)) {
-      x=side
-      y=-.72*a.pitch+clip((b.y-a.y)/780,-.24,.31)
-    }
-    if (t<start+4.4 || off>.32) {
-      speed=112
-      flaps=s>(a.flaps?100:117)
-      boost=s<101
-      stick=true
-    } else if (d<2200) speed=136
-    if (d<375 && off<.36 && facing<.18 && s>94 && (Math.abs(b.bank)>.58||Math.abs(a.bank)>.6)){speed=101;flaps=s>102;boost=false}
-  } else if (role==='post') {
-    if (ready && d<555 && closing>145 && s>148 && v.edge>1870) {
-      start=t; side=bank
-      sprint=clip((v.edge-1380)/309,2.4,10.7)
-    }
-    if (t<start+sprint && v.edge>1420 && d<3140) {
-      speed=355
-      boost=s<343 && a.boost>14
-      x=.02*side
-      y=(a.y<2600?.28:-.21)-a.pitch
-    } else if (turn) {
-      speed=151
-      flaps=s>115 && s<224
-      stick=true
-    } else if (d>1330) {
-      speed=d>3180?181:263
-      boost=s<253 && a.boost>37 && d<2910
-    }
-  } else if (role==='bell') {
-    if (ready && d<570 && closing>155 && off<.69) { start=t; side=bank }
-    if (t<start+3.8 && (t<start+1.6 || off>.67)) {
-      x=side
-      y=clip((b.y-a.y)/820,-.28,.32)-a.pitch
-    }
-    if (t<start+3.8 || turn) {
-      speed=128
-      flaps=s>(a.flaps?106:115)
-      stick=true
-    } else if (d<2280) speed=158
-  } else if (role==='shear') {
-    if (ready && floor>445 && (d<685 && closing>177 && off<.48 && (a.rockets || off>.12) ||
-        d<535 && facing>.78 && off>1.9 && closing>22)) {
-      start=t; side=-bank
-    }
-    if (t<start+1.7) {
-      const first=t<start+0.5
-      x=first?side:-side
-      y=(first && floor>400?-.31:.5)-a.pitch
-      speed=first?164:129
-      flaps=!first
-    } else if (turn) {
-      speed=126
-      flaps=s>107 && s<220
-      stick=true
-    }
-  } else if (role==='needle') {
-    if (ready && d<2360 && d>1830 && closing>144 && off<.36) start=t
-    if (t<start+1.44 && d>1480) {
-      y=clip(r.up+.23,-.28,.46)
-      speed=177
-    } else if (turn) {
-      speed=139
-      flaps=s>136
-      stick=true
-    } else if (d<1380) {
-      // 留出雷鸣的提前点，让对方穿过瞄线，避免顶着残余滚转打空。
-      speed=clip(b.speed+22,128,184)
-      x+=clip(.065*sight.driftX,-.055,.055)
-      y+=clip(.065*sight.driftY,-.055,.055)
-    }
-    // 留出重炮的射距。低速接近同向目标时卸掉速度，避免追进对方的尾流。
-    if (d<175 && facing<-.18 && closing>3 && closing<86 && off<1.37 && floor>310) {
-      speed=96
-      flaps=s>105
-      boost=false
-    }
-  } else if (role==='echo') {
-    if (ready && d<1490 && closing>150 && off<.4) { start=t; side=-bank }
-    if (t<start+1.13 && !a.salvo) {
-      x=side*.52
-      y=(floor>620?-.17:.16)-a.pitch
-    } else if (turn) {
-      speed=122
-      flaps=s>114
-      stick=true
-    } else if (lastGroup==='standard' && t-lastShot<6) speed=174
-    if (a.salvo) { x=r.right; y=r.up }
-  } else if (role==='forge') {
-    if (ready && d<530 && closing>170) { start=t; side=bank }
-    if (t<start+2.1 && (t<start+.67 || off>.52)) {
-      x=side
-      y=clip((b.y-a.y)/720,-.34,.38)-a.pitch
-    }
-    if (turn || t<start+2.1) {
-      speed=131
-      flaps=s>115
-      stick=true
-    } else if (d<1220 && facing<.1) {
-      speed=clip(b.speed+(d-430)*.23,112,234)
-      flaps=d<504 && closing>27
-      boost=d>720 && closing<12 && a.boost>25
+// 航向和速度并不总是重合。计算追赶速度、对方机头朝向和预计交会间距。
+function geometry(a,b,d,r) {
+  const x=b.x-a.x, y=b.y-a.y, z=b.z-a.z
+  const vx=b.vx-a.vx, vy=b.vy-a.vy, vz=b.vz-a.vz
+  const closing=-(x*vx+y*vy+z*vz)/d
+  const facing=-(x*b.vx+y*b.vy+z*b.vz)/(d*Math.max(1,b.speed))
+  const nose=clip((Math.cos(b.pitch)*(x*Math.sin(b.yaw)+z*Math.cos(b.yaw))-Math.sin(b.pitch)*y)/d)
+  const off=Math.hypot(r.right*Math.cos(a.pitch),r.up)
+  const cpa=clip(closing*d/Math.max(1,vx*vx+vy*vy+vz*vz),0,2.1)
+  const miss=Math.hypot(x+cpa*vx,y+cpa*vy,z+cpa*vz)
+  return {x,y,z,vx,vy,vz,closing,facing,off,nose,cpa,miss}
+}
+
+// 先根据速度差决定追赶或减速，再给招牌机动与紧急动作让位。
+function track(v,g,sight) {
+  const {self:a,other:b,target:r}=v
+  const {off,facing,closing}=g, d=r.range, s=a.speed
+  const near=role==='forge'||role==='bell'?161:157
+  let x=sight.right, y=sight.up, speed=d>1900?(post?196:plan.run):near
+  let boost=s<129, flaps=false
+  if (off>.30 && d<2950) {
+    speed=plan.corner+14
+    flaps=s>plan.corner-(a.flaps?19:6)
+    boost=s<plan.corner
+    if(Math.abs(x)>1.03) y=clip(g.y/790,-.27,.26)-a.pitch
+    // 保持现有压坡穿过机尾的 ±180° 接缝，不要来回翻翼。
+    if(Math.abs(r.right)>2.42 && Math.abs(a.bank)>.65) x=-sign(a.bank)
+  } else if (d<1450 && facing<-.23) {
+    speed=clip(b.speed+.26*(d-plan.gap),light?102:111,293)
+    flaps=s>speed+10
+    boost=d>plan.gap+180 && closing<15 && s<speed-10 || s<108
+  } else if (d>=1350 && facing<-.33) {
+    speed=clip(b.speed+58,191,310)
+    boost=s<speed-9 && (a.boost>18 || a.boosting && s<130)
+  }
+  if (post && closing>170 && d<2760 && d>425 && off<.64) {
+    speed=279
+    boost=s<262 && a.boost>33
+  }
+  if (d<176 && facing<-.18 && closing>3 && closing<86 && off<1.37 && v.clearance>310) {
+    speed=96
+    flaps=s>105
+    boost=false
+  }
+  if(!light && closing>155 && off<.84 && g.nose>.57 && v.edge>1350 && a.y>485) {
+    if (wide && d>3850) {
+      // 侧进场，朝下一段的提前点重新收敛。有遮挡时不靠猜测继续绕行。
+      const spread=clip((d-3850)/1440,0,1)
+      x=r.right+sign(plan.lane)*(.52+.16*tempo)*spread
+      y=r.up+plan.pitch*spread
+    } else if(!wide && !a.departure && d>3750 && !v.incoming){
+      const u=clip((d-3750)/1360,0,1)
+      x=r.right+plan.lane*u
+      y=r.up+(plan.pitch-a.pitch-r.up)*u
+      speed=plan.run
+    } else if (wide && d<2850 && d>1360 && a.departure && !v.incoming){
+      x=r.right+sign(plan.lane)*.27*clip((d-1360)/1190,0,1)
+      y=r.up+plan.pitch*.31
     }
   }
-  if (ingress && !a.departure && d>ingress[3] && closing>180 && floor>450 && off<.5) {
-    x=r.right+ingress[1]
-    y=ingress[0]-a.pitch
-    speed=ingress[2]
+  // 剪霞在港区入口沿净空下降。前方高楼、来弹或视线丢失会立即中断。
+  if (role==='shear' && a.map==='city' && !a.departure && !v.incoming && closing>130 && d>3570 &&
+      v.terrainAhead<120 && v.clearance>275 && !v.obstacleAhead) {
+    x=clip(r.right,-.12,.12)
+    y=clip((v.terrainAhead+212-a.y)/890,-.25,.11)-a.pitch
   }
-  return {x,y,speed,boost,flaps,stick}
+  return {x,y,speed,boost,flaps}
+}
+
+// 四种意图：跟进、加速拉开、抢先压坡、反向剪切。每次决策都重查距离与安全余量。
+function maneuver(v,g,p,floor,eta) {
+  const {self:a,other:b,time:t,target:r}=v
+  const {off,facing,closing,nose}=g
+  const d=r.range, s=a.speed, quiet=Math.min(a.hitAge,b.hitAge,t)
+  const rear=nose>.65 && off>1.72 && d<920
+  pressure=rear?Math.min(8,pressure+.1):Math.max(0,pressure-.21)
+  lost=off<.44 || d>2070 || quiet<.15?0:lost+.1
+  if(t>=started+duration || floor<260 || v.edge<945 || leg==='run' && d>3020 ||
+    leg==='turn' && t>started+.83 && off<.43 || leg==='cut' && (off<1 || d>1060))leg='join'
+
+  // 两机确实打不出战果才破圈。刚取得后位时不为了定时动作扔掉准线。
+  const slow=quiet>6.8+tempo*4 && (v.closeTime>5.5 || Math.abs(a.turnArc)>4.5 || quiet>16)
+  const stuck=slow && off>.48 && d<1580 && lost>3.2
+  const fastPass=post && d<460 && closing>164 && s>167 && v.edge>3000
+  const force=rear && (d<412 && closing>12 && pressure>1.04 || pressure>4.2 && d<660)
+  const finish=s<=b.speed+80 && b.life<=(a.gun==='heavy'?22:26) && off<.22 && d>256
+  const lead=light?1.36:role==='forge'||role==='needle'?1.56:1.13
+  const offer=!finish && d<755 && closing>199 && facing>.57 && d<Math.max(302,closing*lead)
+  const open=leg==='join' && t>nextTurn && floor>305 && v.edge>1450 && s>102 &&
+    !a.salvo && !(off<.37 && facing<-.38)
+  if (open && (fastPass || offer || force || stuck)) {
+    started=t
+    side=sign(Math.abs(a.bank)>.54?-a.bank:r.right)
+    rise=floor>690 && a.y>b.y+35?-1:1
+    if (fastPass || stuck && !force && !light && (station||repeat%2)) {
+      leg='run'
+      duration=clip((v.edge-1280)/310,1.8,plan.leave)+tempo
+      if(a.y>2540 || stuck && floor>760)rise=-1
+      else if(post)rise=1
+    } else if(force || stuck && repeat%2) {
+      leg='cut'
+      duration=slash?1.36:light?1.45:1.8
+      rise=floor>584 && a.vy>0?-1:1
+    } else {
+      leg='turn'
+      duration=offer?2.08:1.2
+      if(!offer)side*=-1
+    }
+    repeat++
+    nextTurn=t+duration+(force?5.7:7.24+tempo*2)
+  }
+  if(leg==='run' && (off>.66 || d<730)) {
+    // 脱离时如果身后仍有威胁，改变航向，不把直线送给下一发。
+    p.x=eta<1.45?side*.51:.014*side
+    p.y=(eta<1.16 && floor>553?-.29:rise<0 && floor>620?-.14:.17)-a.pitch
+    p.speed=post?344:289
+    p.flaps=false
+    p.boost=a.boost>9 && s<p.speed-7
+  } else if (leg==='turn') {
+    p.x=side
+    p.y=wide || role==='forge'?(rise>0?.22:-.27)-a.pitch:clip(g.y/820,-.22,.28)-a.pitch
+    p.speed=plan.corner+12
+    p.flaps=s>plan.corner-15
+    p.boost=s<plan.corner
+  } else if (leg==='cut') {
+    p.x=-side*.87
+    p.y=(rise<0 && floor>495?-.49:.44)-a.pitch
+    p.flaps=s>107
+    p.speed=closing>14?99:plan.corner
+    p.boost=s<111
+  }
 }
 
 // 普通对局沿用原有节奏。比赛只使用本席的随机序列，和双方出生点独立。
-let tempo
 function pilot(v) {
   tempo ??= v.self.style ?? Math.random()
   const cmd=fly(v), a=v.self
-  // 按住已经用尽的加力不会回充。正在使用时不打断，慢速重新点火前先留一段储备。
-  if (cmd.boost && !a.boosting && a.boost<13 && a.speed<130) cmd.boost=false
+  // 按住已经用尽的加力不会回充。正在使用时不打断，重新点火前先留一段储备。
+  if (cmd.boost && (a.boost<=0 || a.engine>=1 || a.drain>0 || !a.boosting && a.boost<13))cmd.boost=false
   return cmd
 }
 
@@ -272,19 +293,20 @@ function fly(v) {
   const down=Math.max(0,-a.vy)
   const rocks=a.map==='pillars'||a.map==='fjord'
   // 慢机绕开山脊需要更多余量。群岛高速大弯会把盲侧的山头迅速带到机头前。
-  const ridge=a.map==='fjord' && a.speed<117 && (a.boost<18 || a.engine>.45)
+  const ridge=a.map==='fjord' && a.speed<132 && (a.boost<18 || a.engine>.45)
   const island=a.map==='coast' && v.terrainAhead>150 && a.speed>155 && Math.abs(a.bank)>.48
-  const pad=ridge?390:island?245:a.map==='fjord'?300:rocks?282:161
+  const pad=ridge?390:island?245:a.map==='fjord'?355:rocks?306:a.map==='canyon'||a.map==='city'?245:189
   const low=floor<pad+down*(1.52+down/85)+
     (rocks?Math.max(0,a.speed-150)*1.12+a.wing*204:0) || !!v.obstacleAhead
   const threat=v.incoming && v.incomingRange!==null ? v.incomingRange : Infinity
   const eta=v.incomingTime??Infinity
   const heavy=v.incomingType==='nova'||v.incomingType==='horizon'
-  const release=v.incomingCount>1?.46:heavy?.71:role==='echo'||role==='shear'?.5:role==='bell'?.66:.58
+  const release=v.incomingCount>1?.46:heavy?(light||slash?.71:.47):role==='echo'||role==='shear'?.5:role==='bell'?.66:.58
   const flare=(eta<Infinity?eta<=release:threat<570) && !a.flareCD && a.flares>0
   const crossing=v.visible && r.range<240 && !v.obstacleAhead && floor>105+down*1.6 && v.clearance>290
   if ((low && !crossing) || t<cliffUntil) {
     prev=null
+    leg='join'
     // 峡湾的外侧山脊高度会超过受损机的爬升能力，爬不动就往谷心转。
     const home=wrap(a.yaw-Math.atan2(a.x,a.z))
     const slow=a.speed<118 && a.vy>=0
@@ -307,81 +329,63 @@ function fly(v) {
     prev=null
     return {right:0,up:clip((-.1-a.pitch)*2),thrust:1,boost:true,flare}
   }
-  if (!v.visible) return seek(v,flare)
+  if (!v.visible) {
+    pressure=lost=0
+    leg='join'
+    return seek(v,flare)
+  }
   seen=t
-  const d=Math.max(.1,r.range), dx=b.x-a.x, dy=b.y-a.y, dz=b.z-a.z
-  const ux=b.vx-a.vx, uy=b.vy-a.vy, uz=b.vz-a.vz
-  const closing=-(dx*ux+dy*uy+dz*uz)/d
-  const facing=-(dx*b.vx+dy*b.vy+dz*b.vz)/(d*Math.max(1,b.speed))
-  const off=Math.hypot(r.right*Math.cos(a.pitch),r.up)
+  const d=Math.max(.1,r.range)
+  const g=geometry(a,b,d,r)
+  const {x:dx,y:dy,z:dz,vx:ux,vy:uy,vz:uz,closing,facing,off,cpa,miss}=g
   const sight=line(v,dx,dy,dz)
   const weapons=trigger(v,sight,closing,off)
-  let {x,y,speed,boost,flaps,stick}=approach(v,sight,closing,off,facing,floor)
+  const p=track(v,g,sight)
+  maneuver(v,g,p,floor,eta)
+  let {x,y,speed,boost,flaps}=p, stick=false
   const head=wrap(a.yaw-Math.atan2(a.x,a.z))
-
-  // 只消耗一次僵局，避免两机同步直飞再回到同一个弯里。
-  const quiet=Math.min(a.hitAge,b.hitAge,t)
-  // 一直在射击却没有得分时，转到目标另一条航线上再进攻。
-  if (quiet>16 && d<810 && !a.rockets && off<.32 && a.speed>91 && facing<.25){
-    speed=clip(b.speed-.09*(480-d),102,174)
-    flaps=d<330 && a.speed>104
-    if(a.gun==='stream' && d<530){
-      x=sight.right*1.45
-      y=sight.up*1.46
-    }
-  }
-  const arc=Math.max(Math.abs(a.turnArc),Math.abs(v.observed.arc))
-  const circling=arc>4.95 || v.closeTime>7 || quiet>24 && t>31
-  if (t>reset+14+(quiet>21?4.5:0) && quiet>6.9+4.3*tempo && d<1790 && (off>.68 || (quiet>16 && d<400 && v.closeTime>6)) && circling &&
-      v.edge>1550 && a.speed>84 && t>start+3.6) {
-    reset=t
-    hold=(quiet>21?3.35:0)+(role==='post'?3.9:role==='bell'?3.45:role==='wick'?1.85:2.65)+tempo*.83
-    rise=floor>780 && (quiet>19||a.y>Math.max(850,b.y+20))?-1:1
-  }
-  if (t<reset+hold && v.edge>990 && (off>.43 || d<415) && quiet>3 && d<(quiet>22?2420:1830)) {
-    x=off>1.95 && d<380 ? -.43*sign(r.right) : 0
-    y=((rise<0 && floor>570?-.26:.32)-a.pitch)
-    speed=role==='post'?298:220
-    flaps=false
-    stick=false
-    boost=a.boost>8 && a.speed<speed
-  }
-
-  // 只用公开警报。高速机先脱离，重炮手愿意多抢一拍，失去诱饵后提前让出准线。
   const dry=!a.flares || a.flareCD>12 && a.flareAge>.68
-  const early=dry?1.63:heavy?1.28:role==='post'||role==='bell'?1.19:role==='needle'?.83:1.06
-  if (eta<early && eta>.21 && !a.salvo && t>breakAt+2.1 &&
-      off<.91 && d>565 && floor>260 && !v.obstacleAhead) {
+  const long=v.incomingType==='horizon'
+  const steady=g.nose>.91 && Math.abs(b.bank)<.41
+  // 正要进入重炮射程时，若对方仍直飞、已有优势，孤针会押一次先手。
+  const trade=role==='needle' && dry && v.incomingType==='swift' && a.life>52 &&
+    b.life<=62 && steady && closing>178 && d<2460 && sight.error<.14 && !a.reload
+  const early=trade?0:post?(dry?1.54:heavy?1.29:1.08):dry?1.42:heavy?1.17:1.04
+  if (eta<early && eta>.23 && !a.salvo && t>breakAt+1.65 && floor>255 &&
+      off<(station?.84:.61) && d>(station?572:740)) {
     breakAt=t
     breakSide=sign(Math.abs(a.bank)>.3?-a.bank:x)
+    breakUp=floor>685 && a.pitch<-.11?-1:1
+    breakHold=post?(dry?1.12:long?1.07:.85):wide?(dry?.72:long?.84:.85):role==='gull'?.58:role==='forge'?.63:.72
   }
-  if (t<breakAt+1.08 && d>435) {
-    x=breakSide*(role==='post'?.95:.68)
-    y=(floor>730 && a.pitch<-.12?-.49:.52)-a.pitch
-    stick=false
+  if (t<breakAt+breakHold && d>(station?455:630) && (station || off<.71)) {
+    x=breakSide*(post?.72:wide?.42:role==='gull'?.475:role==='forge'?.43:.39)
+    y=(breakUp<0 && floor>490?(station?-.42:-.19):(station?.51:.32))-a.pitch
+    boost=a.speed<157
     flaps=a.speed>155
-    boost=a.speed<159
   }
 
-  // 由相对速度估算最近点。锁住上下分离方向，交错前不来回换边。
+  // 接近预估交叉点时锁住上下分离方向，交错前不来回换边。
   // 苍鲸滚转较慢。双方都提早判断，采用同一时间尺度推算哪一方在上。
   // 大仰角爬升中，先要卸掉上升速度才拉得开上下间隔，提前开始分离。
-  const steep=a.pitch>1.02 && a.vy>85
-  const cpa=clip(closing*d/Math.max(1,ux*ux+uy*uy+uz*uz),0,1.92)
-  const miss=Math.hypot(dx+cpa*ux,dy+cpa*uy,dz+cpa*uz)
-  if (closing>8 && miss<66 && cpa>0 && (cpa<(steep?1.82:a.jet==='orca'||b.jet==='orca'?1.62:1.47) || d<128)) {
-    if (t>split) {
+  const steep=a.pitch>1.02 && a.vy>85 || b.pitch>1.02 && b.vy>85
+  // 先由两架飞机都看得见的相对运动决定让路方向，再按本机的响应安排拉杆。
+  // 各自到拉杆时才预测，微小的高度差可能在两次判断之间翻转。
+  const reaction=steep?1.82:a.jet==='orca'||b.jet==='orca'?1.51:role==='needle'||role==='forge'?1.34:1.23
+  if (closing>8 && miss<66 && cpa>0 && (cpa<(steep?1.82:1.52) || d<128)) {
+    if (t>meeting) {
       const future=dy+uy*cpa*.86
-      gap=(Math.abs(future)>1?future<0:tempo>.5)?1:-1
+      gap=(Math.abs(future)>1?future<0:dx>0 || dx===0 && dz>0)?1:-1
       bend=sign((dx+ux*cpa)*Math.cos(a.yaw)-(dz+uz*cpa)*Math.sin(a.yaw))
     }
-    split=t+.35
+    meeting=t+.35
+    if(cpa<reaction || d<128)split=t+.35
   }
   if (t<split && closing>-22) {
     const high=gap>0 || floor<155+down*1.6
     y=(high?.53:-.43)-a.pitch*.45
-    x=-bend*.045
-    flaps=a.speed>133
+    x=leg==='turn'?side*(role==='needle'||role==='forge'?.34:.73):-bend*.045
+    flaps=leg!=='run' && a.speed>133
     stick=false
   }
   // 慢速尾追时相对速度很小。双方保持爬升会把两架机叠在同一条线上。

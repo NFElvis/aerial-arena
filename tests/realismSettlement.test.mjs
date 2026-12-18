@@ -1,57 +1,45 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import {buildings,quay,roof} from '../src/regions.ts'
+import {harbour,roof} from '../src/victoria/blocks.ts'
 import {ground} from '../src/terrain.ts'
 import {sun} from '../src/weather.ts'
-import {cityParcels,streetShadow,waterfront} from '../src/realismCity.ts'
+import {harbourAtlas,atlasPitch,atlasSize} from '../src/harbourCrown.ts'
 import {brokenIce} from '../src/realismFjord.ts'
 import {settlement} from '../src/realismSettlement.ts'
 
-test('暮湾的立面反射和地面投影使用实际楼群，不另造障碍',()=>{
-  const {texture,solarHeights}=cityParcels()
-  const field=streetShadow(sun)
-  const {width,height,data}=field.image
-  assert.equal(solarHeights.length,buildings.length)
-  assert.equal(texture.image.data.filter((c,i)=>i%4===3&&c>0).length,buildings.length)
-  let fullyShaded=0
-  for(const [i,b] of buildings.entries()){
-    const k=((b.z/148+64)*64+b.x/148+32)*4
-    const raw=texture.image.data
-    assert.ok(Math.abs(raw[k]*.5-b.w)<=.25)
-    assert.ok(Math.abs(raw[k+1]*.5-b.d)<=.25)
-    assert.ok(Math.abs(raw[k+2]*3-b.h)<=1.5)
-    assert.ok(Number.isFinite(solarHeights[i])&&solarHeights[i]>=0)
-    fullyShaded+=Number(solarHeights[i]>b.h)
-    const row=Math.floor(height*.5+b.z/8),col=Math.floor(width*.5+b.x/8)
-    assert.equal(data[row*width+col],0)
+test('维港街图按完整旋转楼群投影，山侧路段和灯带有独立层，主航道没有平铺地砖',()=>{
+  const {houses,landmarks}=harbour()
+  const texture=harbourAtlas()
+  const {width,height,data}=texture.image
+  assert.equal(width,atlasSize)
+  const value=(x,z,k)=>{
+    const i=Math.floor(x/atlasPitch+width/2),j=Math.floor(z/atlasPitch+height/2)
+    return data[(j*width+i)*4+k]
   }
-  assert.ok(fullyShaded>0&&fullyShaded<buildings.length)
-  assert.ok(data.some(v=>v===255))
-  texture.dispose();field.dispose()
+  for(const b of houses){
+    assert.ok(value(b.x,b.z,0)>192)
+    assert.ok(value(b.x,b.z,3)*2>=b.h-1)
+  }
+  assert.ok(landmarks.some(b=>value(b.x,b.z,3)>200))
+  let road=0,lit=0
+  for(let j=0;j<data.length;j+=4){
+    if(data[j+1])road++
+    if(data[j+2])lit++
+  }
+  assert.ok(road>30000&&lit>30000)
+  for(let i=0;i<4;i++)assert.equal(value(0,0,i),0)
+  texture.dispose()
 })
 
-test('暮湾的楼顶设备缩入女儿墙内，靠泊船只和道路细节不侵入主河道',()=>{
-  const detail=waterfront()
-  assert.deepEqual(detail,waterfront())
-  const roofs=new Set()
-  let launches=0
-  for(const p of detail){
-    const h=roof(p.x,p.z)
-    const top=p.y+p.h*.5
-    if(h){
-      assert.equal(p.kind,3)
-      assert.ok(top<=h)
-      assert.ok(p.y-p.h*.5>=h-1.4)
-      roofs.add([Math.round(p.x/148),Math.round(p.z/148)].join(','))
-    }else{
-      assert.ok(top<=quay(p.x,p.z)+8.001)
-      if(p.kind===4)launches++
-      if(Math.abs(p.z)<2170)assert.ok(p.x<-510||p.x>370)
-    }
+test('维港的码头、靠泊渡轮和观景轮由实体高度约束，河心与太平山净空无假楼',()=>{
+  const {waterfrontSites}=harbour()
+  assert.ok(waterfrontSites.length>=30)
+  for(const b of waterfrontSites){
+    assert.ok(roof(b.x,b.z)>=b.h-.5,b.name)
+    if(b.kind===31)assert.equal(ground(b.x,b.z,'city'),0)
   }
-  assert.equal(roofs.size,buildings.length)
-  assert.ok(launches>2)
+  for(const p of [[0,0],[0,1000],[1765,2625]])assert.equal(roof(...p),0)
 })
 
 test('峡湾冰排由水面大块和近景碎片构成，随回放和重入保持同一分布',()=>{
@@ -102,7 +90,7 @@ test('切换地图时释放私有纹理，迟到的旧图加载不会覆盖新�
   loads[2].finish()
   assert.equal(signals,1)
   city.update(0,false,camera,2,frustum)
-  assert.ok(scene.children[0].children.some(mesh=>mesh.count===buildings.length))
+  assert.ok(scene.children[0].children.some(mesh=>mesh.count===harbour().houses.length))
   city.dispose()
   assert.equal(scene.children.length,0)
   const active=open('fjord')

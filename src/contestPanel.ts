@@ -271,7 +271,7 @@ export function contestPanel(config:()=>Setup,sources:Pair<string>,open:(r:Sorti
   function example(link=new URLSearchParams()){
     const q=new URLSearchParams(link)
     if(!q.has('view'))q.set('view','pair')
-    if(!q.has('at')&&!q.has('frame'))q.set('at','132')
+    if(!q.has('at')&&!q.has('frame'))q.set('at','122')
     return inspect(async()=>{
       if(typeof DecompressionStream==='undefined')throw Error('浏览器无法解压内置判例，仍可打开本机比赛记录。')
       const bytes=Uint8Array.from(atob(COURT_EXAMPLE),c=>c.charCodeAt(0))
@@ -290,8 +290,9 @@ export function contestPanel(config:()=>Setup,sources:Pair<string>,open:(r:Sorti
       viewing=true
       if(initial){
         initial=false
-        if(clip){map.value='coast';configs[0].pick.value='shear';configs[1].pick.value='wick'}
-        else map.value=config().map
+        // The exhibition has its own recorded pilots and map. Keep the
+        // current contestants and their equipment independent of that film.
+        map.value=config().map
       }
       showAirspace(map.value as Arena)
       lock(true)

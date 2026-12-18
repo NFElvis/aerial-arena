@@ -73,7 +73,8 @@ test('每图 3000 个对战开局都留有净空，最大范围的装备也不�
 })
 
 test('各地图独立碰撞，城市建筑挡住游戏标记，接近时有提示，其他地图没有幽灵桥梁',()=>{
-  const b=buildings.find(b=>b.h>310)
+  const b=buildings().find(b=>b.name==='中银大厦')
+  assert.ok(b.h>310)
   assert.equal(roof(b.x,b.z),b.h)
   assert.equal(obstacle(b.x,100,b.z,'city'),'大楼')
   assert.equal(obstacle(b.x,b.h+15,b.z,'city'),'')
@@ -119,7 +120,7 @@ test('自由飞行重生保留所选地图和挂载，避开屋顶',()=>{
   for(const map of arenaIds){
     const config=configure({map,blue:{gun:'burst',missile:'pulse'}})
     const s=create(true,6,config)
-    const b=buildings[14]
+    const b=buildings()[14]
     Object.assign(s.p[0],{x:b.x,z:b.z,y:-14})
     step(s,[{},{}])
     assert.deepEqual(setupOf(s),config)

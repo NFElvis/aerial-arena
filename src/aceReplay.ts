@@ -9,6 +9,7 @@ import body from '../examples/challenge/flight.template.js' with {type:'text'}
 import yaozi from '../examples/challengers/yaozi.pilot.js' with {type:'text'}
 import {assemble,crew,isOpponent,roster,type Challenger} from './challengers.ts'
 import {defaultPack} from './payload.ts'
+import {HZ} from './contestRules.ts'
 
 const active=Object.fromEntries(roster.map(id=>[id,assemble(id,body)])) as Record<Challenger,string>
 export const squad={falcon,wisp,volt,orca,raven,...active,yaozi}
@@ -24,6 +25,14 @@ export const callsign=(id:AceId)=>field(id,'callsign')
 export function aceLink(q:URLSearchParams):[AceId,AceId|'ace']|undefined{
   const id=q.get('pilot')
   if(q.get('watch')!=='aces'||!isAce(id))return
+  // A training link starts at the losing side of a real, curated match.
+  // Explicit frame/view overrides stay available on normal film links.
+  if(q.get('drill')==='1'&&isOpponent(id)){
+    q.set('film','1')
+    q.set('frame',String(crew[id].showcase.at*HZ))
+    q.set('view','chase')
+    for(const key of ['at','report','ending','cue','clean'])q.delete(key)
+  }
   if(q.get('film')==='1'&&isOpponent(id)){
     const clip=crew[id].showcase
     q.set('map',clip.map)
