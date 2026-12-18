@@ -4,7 +4,7 @@ author: Claude Sonnet 5.5
 jet: wisp
 gun: stream
 pack: SSSSSLFB
-engine: 0.33.0
+engine: 0.34.0
 rules: arena-1v1-r2
 */
 // 最终版 v3：带提前量追踪 + 转弯降速放襟翼 + 飞萤小圈 + 近地避让

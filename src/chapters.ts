@@ -1,5 +1,6 @@
 import {HZ,skyDist,type Match,type Slot} from './core.ts'
 import {missiles} from './catalog.ts'
+import {pursuitMoment} from './pursuit.ts'
 
 // Prefer a scored hit on the player's aircraft. A doublet belongs to the
 // first departure. A takeover may never rewind into someone else's segment.
@@ -36,7 +37,7 @@ export function practicePoint(frames:Match[],from:number,pilot:Slot,takenAt?:num
   return at>from?at:undefined
 }
 
-export function highlights(frames:Match[],from:number){
+export function highlights(frames:Match[],from:number,takenAt?:number){
   // Record whole simulation frames only, so taking over at a highlight
   // starts in the same state as stepping forward from the previous frame.
   const marks:SceneMark[]=[]
@@ -64,6 +65,8 @@ export function highlights(frames:Match[],from:number){
   if(end.winner!==null)add({at:end.tick,label:'终局'},3.2)
   add(dodge,2.2)
   if(damage?.label==='相撞')add(damage,2.1)
+  const chase=pursuitMoment(frames,Math.max(from,takenAt??from))
+  if(chase)add({at:chase.at,label:chase.reversed?'反咬':'咬尾',focus:chase.seat},0)
   if(pass>=0)add({at:pass,label:'交汇'},1.85)
   add(damage,2.1)
   return marks.sort((a,b)=>a.at-b.at)

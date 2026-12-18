@@ -337,6 +337,15 @@ export class Atmosphere {
     this.mix=new T.ShaderMaterial({...options,fragmentShader:composite,depthFunc:T.AlwaysDepth})
     this.quad.frustumCulled=false
   }
+  // These three passes use no scene lights. The caller restores the
+  // previously bound target before drawing the first actual frame.
+  prepare(renderer:T.WebGLRenderer){
+    for(const [target,material] of [[this.deck,this.bake],[this.clouds,this.fog],[null,this.mix]] as const){
+      renderer.setRenderTarget(target)
+      const quad=new T.Mesh(this.quad.geometry,material)
+      renderer.compile(quad,this.camera)
+    }
+  }
   resize(renderer:T.WebGLRenderer,quality:number,scale=1){
     const {x:w,y:h}=renderer.getDrawingBufferSize(this.u.resolution.value)
     const aa=scale<.8?Math.max(0,quality-1):quality

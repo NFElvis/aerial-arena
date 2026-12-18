@@ -211,8 +211,15 @@ export class Effects {
     const ink=this.ink??=new EndInk(this.scene,camera)
     ink.warm(renderer,this.scene,world,generation)
   }
+  // One representative of each shared layout. An instance colour changes
+  // the shader even when there are no traces or embers on the opening frame.
+  combatMaterials(){
+    return [this.streaks[0],this.vapour,this.traces,this.chips,this.embers]
+  }
   constructor(scene:T.Scene){
     this.scene=scene
+    this.traces.setColorAt(0,new T.Color())
+    this.embers.setColorAt(0,new T.Color())
     this.traces.frustumCulled=false
     this.chips.frustumCulled=false
     this.embers.frustumCulled=false

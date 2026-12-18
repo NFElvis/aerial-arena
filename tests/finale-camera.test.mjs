@@ -34,7 +34,7 @@ test('双机镜头用长焦放大远机，保留真实间距和前景尺度',()=
 
 test('终场镜头检查镜臂中间的遮挡，极端翻滚和倒飞保留机翼轮廓',()=>{
   const s=create(false,0,{map:'city'}),[a,b]=s.p
-  const tower=buildings.find(b=>b.h>120)
+  const tower=buildings().find(b=>b.h>120)
   Object.assign(a,{x:tower.x-60,y:tower.h-32,z:tower.z})
   const eye=position(a).add(new V(120,0,0))
   assert.ok(lensLift(a,eye)>=64)

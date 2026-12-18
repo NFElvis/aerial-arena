@@ -5,6 +5,7 @@ import {relative,HZ} from './core.ts'
 import {guns,CHARGE_TICKS,missiles,rangeStatus} from './catalog.ts'
 import {activeCount,hasPod,isSpecial,grazePoints,pointsByCard,type Special} from './payload.ts'
 import {travel} from './projectiles.ts'
+import {fastTrack,fastWeight} from './fastTrack.ts'
 
 type Level='hunter'|'ace'
 type Commands=Pick<Action,'select'|'pod'|'fire'|'missile'|'reload'>
@@ -53,7 +54,7 @@ export function combatPilot(o:VisibleObservation,skill:Level):Commands{
   // Check both the current nose and a short projection of the visible
   // track. This is a trigger decision, never a change to shot direction.
   const dt=d/(travel[a.gun]*HZ)
-  const predicted=relative(a,{x:b.x+b.vx*dt,y:b.y+b.vy*dt,z:b.z+b.vz*dt})
+  const predicted=fastWeight(o)?fastTrack(o,0):relative(a,{x:b.x+b.vx*dt,y:b.y+b.vy*dt,z:b.z+b.vz*dt})
   const lead=Math.hypot(predicted.right*axis,predicted.up)
   const near=Math.min(.06,7/Math.max(1,d))
   const tight=skill==='ace'?.82:1

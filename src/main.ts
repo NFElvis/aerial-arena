@@ -34,7 +34,7 @@ import {preparation} from './preparation.ts'
 import {Parking} from './parking.ts'
 import {clipPosition,crossingClip,difficulties,duelOpening,exhibition,exhibitionPilots,playerOpening} from './exhibition.ts'
 import {aceLink,callsign,isAce,squad,type AceId} from './aceReplay.ts'
-import {aceFrames,recoverPilot,scorebook,recordLine,featureChapter} from './aceMatch.ts'
+import {aceFrames,recoverPilot,scorebook,recordLine,featureChapter,drillResult} from './aceMatch.ts'
 import {aceBay} from './aceBay.ts'
 import {paintNumber} from './acePaint.ts'
 import {crew,isOpponent,challengeSetup,type Opponent} from './challengers.ts'
@@ -112,7 +112,7 @@ let stick:[number,number]=[0,0]
 type Choice=Pilot|'customB'|AceId
 type Slots=[Choice,Choice]
 type RecordGame={frames:Match[],pilots:Slots,seed:number,free:boolean,from:number,source:[string,string],original?:RecordGame,takenAt?:number,crossing?:boolean,
-  official?:Sortie,challenge?:Opponent,scored?:boolean,liveries?:[number,number],featured?:Opponent}
+  official?:Sortie,challenge?:Opponent,scored?:boolean,liveries?:[number,number],featured?:Opponent,drill?:Opponent}
 let run:RecordGame,state:Match,at=0,last:RecordGame|undefined
 let livePlayer:Slot|null=null
 let demo:ReturnType<typeof comparison>|undefined
@@ -552,6 +552,7 @@ const bay=aceBay(parking,records,equipment.active,(id,rival,film)=>{
   const clip=crew[id].showcase
   const query=new URLSearchParams({watch:'aces',pilot:id,rival,map:film?clip.map:setup.map,view:'pair'})
   if(film)query.set('film','1')
+  if(film==='drill')query.set('drill','1')
   const pair=aceLink(query)!
   if(input('audio').checked)sound.kick()
   void start(pair,false,film?clip.seed:undefined,undefined,undefined,query)
@@ -559,6 +560,7 @@ const bay=aceBay(parking,records,equipment.active,(id,rival,film)=>{
 btn('acesBtn',()=>{library.collapse();bay.open()})
 function dareTarget(){
   if(!run.featured||run.pilots.includes('user'))return
+  if(run.drill)return run.drill
   const target=run.pilots[focus]
   return isOpponent(target)?target:run.featured
 }
@@ -921,8 +923,13 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
   try{
     await frame();await frame()
     if(version!==cycle)return
-    // A deep link can open a paused frame before the sky texture has decoded.
-    if(!view)view=new View($<HTMLCanvasElement>('world'),()=>{dirty=true})
+    // Decode the embedded sky before compiling the first aircraft. Otherwise
+    // a deep link compiles the fleet twice and warms an unlit missile variant.
+    if(!view){
+      view=new View($<HTMLCanvasElement>('world'),()=>{dirty=true})
+      await view.skyReady
+      if(version!==cycle)return
+    }
     resize()
     const source=branch===undefined?[...sources] as [string,string]:run.source
     if(!official)await Promise.all(pilots.map(async(p,i)=>{
@@ -956,6 +963,8 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
       if(cycle!==version)return
       state=clone(frames[frames.length-1])
       run={free:false,seed:state.seed,pilots,source:official?['','']:source,frames,from:0,crossing,official}
+      if(!official&&isOpponent(pilots[0])&&link?.get('drill')==='1'&&link.get('film')==='1')
+        run.drill=pilots[0]
     }else if(tour){
       state=clone(tour.frames[tour.frames.length-1])
       run={free:true,seed:state.seed,pilots,source,frames:tour.frames,from:0}
@@ -1002,6 +1011,7 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
       if((tour||clip)&&(rate===.25||rate===.5))speed=rate
       const pos=clipPosition(link,tour&&part>=0?tour.chapters[part]:0,run.frames.length-1)
       at=pos.tick;paused=pos.paused
+      if(run.drill){focus=1;paused=true;speed=.5}
       if(preview==='trial'){
         focus=fittingSeat
         const first=run.frames.findIndex(f=>f.p[focus].shots||f.p[focus].rockets<kitCapacity(f.p[focus]))
@@ -1034,6 +1044,7 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
     if(blind)say('统一外形 · 试试连续压弯和反打 · 按 Esc 或暂停猜机型',4200)
     else if(official)say('试赛原局 · 只读回放，未运行参赛代码',2200)
     else if(tour){if(!paused&&!clean&&at===0)say(arenas[config.map].name+'  ·  可随时接管战机',1750)}
+    else if(run.drill&&replay&&paused)say('破招练习 · 接管红方，或播放原局 · 不计战绩',3100)
     else if(run.featured&&replay&&!paused&&!clean&&link?.get('film')==='1'&&!modal&&!ending&&at===Math.round(crew[run.featured].showcase.at*HZ)){
       const ace=crew[run.featured]
       say(ace.callsign+' · '+ace.signature+'　'+ace.showcase.hint,3200)
@@ -1068,7 +1079,7 @@ function buildChapters(){
   activeChapter=-1
   const clip=tour
   chapters=clip?clip.chapters.map((at,i)=>({at,label:clip.labels[i]})):
-    replay&&!demo?highlights(run.frames,run.from):[]
+    replay&&!demo?highlights(run.frames,run.from,run.takenAt):[]
   if(replay&&run.featured)chapters=featureChapter(chapters,run.pilots,run.frames.at(-1)!)
   if(!chapters.length)return
   const heading=document.createElement('span')
@@ -1076,12 +1087,14 @@ function buildChapters(){
   bar.append(heading)
   for(const mark of chapters){
     const button=document.createElement('button')
-    button.textContent=mark.label
+    const drillStart=run.drill&&run.takenAt===undefined&&mark.label===crew[run.drill].signature
+    button.textContent=drillStart?'破招起点':mark.label
     button.title=clock(mark.at)+'  '+mark.label
     button.onclick=()=>{
       at=mark.at;paused=false;accumulator=0;lastTime=performance.now()
       // Keep personal replays on the player's side unless explicitly switched.
-      if(mark.focus!==undefined&&!run.pilots.includes('user'))focus=mark.focus
+      if(drillStart){focus=1;camera=0;paused=true;speed=.5}
+      else if(mark.focus!==undefined&&!run.pilots.includes('user'))focus=mark.focus
       sound.mute();syncBar()
     }
     bar.append(button)
@@ -1135,7 +1148,14 @@ function syncBar(){
   show('mapRange',watch&&camera===2)
   $('mapBtn').setAttribute('aria-pressed',String(camera===2))
   write('mapRange',view.wideMap?'广域':'自动')
-  show('chapters',replay&&!!chapters.length)
+  const drill=run.drill&&replay&&run.takenAt===undefined&&paused&&focus===1&&
+    at===crew[run.drill].showcase.at*HZ?crew[run.drill]:undefined
+  show('drillBrief',!!drill)
+  if(drill){
+    write('drillTitle',drill.callsign+' · '+drill.signature+'　/　你驾驶'+fleet[run.frames[at].p[1].jet].name)
+    write('drillTip',drill.showcase.drill)
+  }
+  show('chapters',!drill&&replay&&!!chapters.length)
   show('comparison',!!demo&&replay)
   show('switchApproach',!!demo?.decoys)
   if(demo?.decoys)write('switchApproach',({head:'迎头',cross:'斜向',tail:'尾追'}[demo.approach])+' ⇄')
@@ -1156,7 +1176,7 @@ function syncBar(){
   write('escortBtn',camera===7?'切到追尾':'切到伴飞')
   show('backLive',replay);show('focus',!run.free);show('touch',!watch&&touch&&!clean)
   show('take',!run.official)
-  write('take',run.free?'接管战机':focus?'接管红方':'接管蓝方')
+  write('take',drill&&!touch?labels.take+' 接管红方':run.free?'接管战机':focus?'接管红方':'接管蓝方')
   $('take').title=labels.take+' · '+$('take').textContent
   if(touch&&!watch){
     const p=state.p[focus]
@@ -1473,7 +1493,8 @@ function finish(){
     const id=run.featured
     const kind=run.scored&&run.takenAt===undefined?
       recordLine(records.score(id))+(records.volatile()?'　仅本页':''):run.takenAt!==undefined||run.pilots.includes('user')?'接管练习 · 不计战绩':'观战 · 不计战绩'
-    write('aceResult','王牌挑战　/　'+crew[id].callsign+'　·　'+kind)
+    const comparison=run.drill&&drillResult(run.drill,livePlayer,run.takenAt,state,run.original?.frames.at(-1))
+    write('aceResult',comparison?'破招练习　/　'+comparison+'　·　不计战绩':'王牌挑战　/　'+crew[id].callsign+'　·　'+kind)
   }
   show('practice',point!==undefined)
   const defense=!run.official&&defensePoint(run.frames,run.takenAt??run.from,livePlayer)

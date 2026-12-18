@@ -1,9 +1,10 @@
 import {HZ,skyDist,type Match,type Slot} from './core.ts'
 import {partName} from './damage.ts'
+import {pursuitMoment} from './pursuit.ts'
 import {finalDamage,finishingHit,zoneName} from './hitFeedback.ts'
 import {weaponLedger,weaponTable,type WeaponReport} from './weaponReport.ts'
 
-export type Moment={tick:number,title:string,note:string,seat:Slot,priority:number}
+export type Moment={tick:number,title:string,note:string,seat:Slot,priority:number,rewind?:number}
 type Point={tick:number,life:[number,number]}
 export type Report={
   from:number,end:number,headline:string,curve:Point[],moments:Moment[],
@@ -101,6 +102,10 @@ export function analyseFlight(frames:Match[],start=0,player:Slot|null=null):Repo
   if(first)events.push(first)
   if(lead)events.push(lead)
   if(worst)events.push(worst)
+  const chase=pursuitMoment(frames,from)
+  if(chase)events.push({tick:chase.tick,seat:chase.seat,rewind:chase.at,
+    title:chase.reversed?'反咬命中':'咬尾命中',priority:chase.reversed?88:70,
+    note:side(chase.seat)+' · '+chase.weapon+' · 开火距离 '+chase.range+' 米'})
   if(closest<550)events.push({tick:meet,title:'最近交汇',seat:player??0,
     note:'两机中心相距 '+Math.round(closest)+' 米',priority:54})
   const quiet=Math.floor((end-changed)/HZ)
@@ -231,7 +236,7 @@ export function drawDebrief(root:HTMLElement,r:Report|undefined,seek:(frame:numb
     button.innerHTML='<time>'+stamp(m.tick)+'</time><b></b><span></span><i aria-hidden="true">▶</i>'
     button.querySelector('b')!.textContent=m.title
     button.querySelector('span')!.textContent=m.note
-    const at=momentStart(r,m.tick)
+    const at=m.rewind??momentStart(r,m.tick)
     button.title='从 '+stamp(at)+' 开始回看'
     button.onclick=()=>seek(at,m.seat)
     marks.append(button)

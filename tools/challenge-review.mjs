@@ -5,6 +5,9 @@ import {createHash} from 'node:crypto'
 import {Worker, isMainThread, parentPort, workerData} from 'node:worker_threads'
 import {create, sense, bot, step, HZ, BRAIN, LIMIT} from '../src/core.ts'
 import {compile} from '../src/brain.ts'
+import {budget} from '../src/contestRules.ts'
+import {behindTarget} from '../src/pursuit.ts'
+import {staleTurn,tacticalNotes} from './tactic-notes.mjs'
 import {arenaIds, matchSetup} from '../src/catalog.ts'
 import {defaultPack,parsePack,primaryIds} from '../src/payload.ts'
 import {format,parse} from '../src/pilotFile.ts'
@@ -14,17 +17,33 @@ import {crew,roster,assigned,assemble,legacyCrew} from '../src/challengers.ts'
 // --lobby runs an independent pass in the same seed range as the Play button.
 const args=process.argv.slice(2), lobby=args.includes('--lobby')
 const board=args.filter(x=>x.startsWith('--pack=')),guns=args.filter(x=>x.startsWith('--gun='))
+const reference=args.filter(x=>x.startsWith('--reference=')),same=args.includes('--same')
 const [mode='bench',count='1',jobs='4',first='51043',group=roster.join(','),rivals='']=args.filter(x=>!x.startsWith('--'))
-if(args.some(x=>x.startsWith('--')&&x!=='--lobby'&&!board.includes(x)&&!guns.includes(x)))
-  throw Error('支持 --pack=八格整备、--gun=主武器 或 --lobby')
+if(args.some(x=>x.startsWith('--')&&x!=='--lobby'&&x!=='--same'&&!board.includes(x)&&!guns.includes(x)&&!reference.includes(x)))
+  throw Error('支持 --pack=八格整备、--gun=主武器、--lobby、--same 或 --reference=旧驾驶模板')
+if(reference.length>1||reference[0]==='--reference='||args.filter(x=>x==='--same').length>1||
+   same&&(board.length||guns.length||mode==='showcase')||mode==='showcase'&&reference.length)
+  throw Error('同机同挂、旧模板和代表战选项冲突或重复')
 const body=readFileSync(new URL('../examples/challenge/flight.template.js', import.meta.url),'utf8')
+// An archived host template runs in QuickJS with current kits and physics.
+// Never import it as a Node module or include it with the contestant kit.
+const prior=reference.length?readFileSync(reference[0].slice(12),'utf8'):undefined
+if(prior!==undefined&&!prior.trim())throw Error('旧驾驶模板为空')
 const sources={ace:'',hunter:'',rookie:''}
 const standard={jet:'falcon',gun:'classic',pack:defaultPack}
 const kits={ace:standard,hunter:standard,rookie:standard}
 for (const id of roster) {
   sources[id]=assemble(id,body)
   kits[id]=assigned(id)
+  if(prior){
+    sources['prior-'+id]=assemble(id,prior)
+    kits['prior-'+id]=assigned(id)
+  }
 }
+sources.yaozi=readFileSync(new URL('../examples/challengers/yaozi.pilot.js',import.meta.url),'utf8')
+kits.yaozi=assigned('yaozi')
+sources.full=readFileSync(new URL('../examples/probes/full.pilot.js',import.meta.url),'utf8')
+kits.full=standard
 for (const jet of Object.values(legacyCrew)) {
   const file=readFileSync(new URL('../examples/aces/'+jet+'.pilot.js',import.meta.url),'utf8')
   const {meta}=await parse(file)
@@ -32,6 +51,13 @@ for (const jet of Object.values(legacyCrew)) {
   kits[jet]=meta
 }
 
+if(same)for(const [id,text] of Object.entries(sources)){
+  if(!text)continue
+  const {meta,source,errors}=await parse(text)
+  if(errors.length||!meta)throw Error('飞行文件无效 '+id)
+  sources[id]=format({...meta,...standard,first:undefined},source)
+  kits[id]=standard
+}
 // Change the chosen pilot's loadout only. The modified header is included
 // in its digest so a summary can't silently pool two different experiments.
 if(board.length||guns.length){
@@ -55,11 +81,12 @@ function calendar(){
   }
   for (const [i,id] of groupIds.entries()) {
     if (mode==='showcase') {
+      if(!Object.hasOwn(crew,id))throw Error('没有对应的代表战 '+id)
       const {rival,map,seed}=crew[id].showcase
       make(id,rival,map,seed,0)
       continue
     }
-    const red=mode==='league'?groupIds.slice(i+1):mode==='return'?[legacyCrew[id]].filter(Boolean):
+    const red=mode==='league'?groupIds.slice(i+1):mode==='return'?(prior?['prior-'+id]:[legacyCrew[id]].filter(Boolean)):
       mode==='bench'?(rivals?rivals.split(','):['ace']):null
     if(!red) throw Error('bench | league | return | showcase')
     for (const opponent of red) for(let j=0;j<+count;j++)
@@ -78,7 +105,9 @@ function add(table,key,n=1){table[key]=(table[key]??0)+n}
 
 async function seat(id) {
   if(!sources[id])return {tick:v=>bot(v,id),dispose(){}}
-  return compile(sources[id])
+  // Keep ordinary game observations and starting positions, but meter work
+  // like the referee so a worker waiting for a CPU cannot lose its 14 ms slot.
+  return compile(sources[id],{competition:budget})
 }
 async function play({id,opponent,map,seed,side}) {
   const order=side?[opponent,id]:[id,opponent]
@@ -86,12 +115,14 @@ async function play({id,opponent,map,seed,side}) {
   const setup=matchSetup(new URLSearchParams({map,jet:blue.jet,gun:blue.gun,pack:blue.pack,
     red_jet:red.jet,red_gun:red.gun,red_pack:red.pack,red_missile:'standard'}))
   const s=create(false,seed,setup), seats=[], stats=[counter(),counter()]
+  const notes=[tacticalNotes(),tacticalNotes()]
+  const views=[]
   let actions, last=0,touch=0,min=Infinity,closest=0,firstHit=0,lead=0,flips=0,drought=0
   try {
     for (const pilot of order) seats.push(await seat(pilot))
     while (s.winner===null) {
       if (s.tick%BRAIN===0) actions=seats.map((p,i)=>{
-        const v=sense(s,i), a=v.self, row=stats[i]
+        const v=views[i]=sense(s,i), a=v.self, row=stats[i]
         row.calls++
         if (a.flapPosition>.1) row.flap++
         if (a.speed>230) row.fast++
@@ -100,11 +131,20 @@ async function play({id,opponent,map,seed,side}) {
         if (a.overheat) row.heat++
         if (!v.visible) row.hidden++
         else if (v.target.range<800) row.near++
-        try { return p.tick(v) }
+        try {
+          const input=p.tick(v)
+          notes[i].decision(v,input)
+          return input
+        }
         catch (cause) {
           throw Error(JSON.stringify({id,opponent,map,seed,side,tick:s.tick,seat:i}),{cause})
         }
       })
+      if(s.tick%BRAIN===0){
+        if(staleTurn(views,s.tick-last))for(const n of notes)n.counts.circling+=BRAIN
+        const behind=behindTarget(s)
+        if(behind!==undefined)notes[behind].counts.tail+=BRAIN
+      }
       const [a,b]=s.p
       const hp=a.life+b.life,blueFlares=a.flares,redFlares=b.flares
       const blueCard=a.flight?a.missile:'unknown',redCard=b.flight?b.missile:'unknown'
@@ -134,6 +174,7 @@ async function play({id,opponent,map,seed,side}) {
       if(s.contacts.length)for(const i of [0,1]){
         const hit=weaponReceipt(s,i,c=>c.gun??c.card)
         if(!hit)continue
+        notes[i].counts[s.tick>20*HZ?'late':'early']+=hit.loss
         for(const c of hit.contacts){
           add(stats[i].landed,c.key)
           add(stats[i].damage,c.key,c.points)
@@ -142,6 +183,7 @@ async function play({id,opponent,map,seed,side}) {
       }
     }
   } finally {for(const p of seats)p.dispose()}
+  for(const i of [0,1])stats[i].tactics=notes[i].counts
   const a=s.p[side], b=s.p[1-side]
   return {id,opponent,map,seed,side,result:s.winner===2?'D':s.winner===side?'W':'L',
     tick:s.tick,hp:a.life,other:b.life,reason:s.reason,firstHit,last,flips,closest,min:Math.round(Math.sqrt(min)),
@@ -167,7 +209,7 @@ if(isMainThread) {
   })))
   const rows=tasks.map((_,k)=>parts[k%size][Math.floor(k/size)])
   if(rows.some(r=>!r))throw Error('赛程不完整')
-  console.log(JSON.stringify({mode,first:+first,count:+count,jobs:+jobs,...(lobby?{lobby}:{}),cards,rows}))
+  console.log(JSON.stringify({mode,first:+first,count:+count,jobs:+jobs,...(lobby?{lobby}:{}),...(same?{same}:{}),cards,rows}))
 } else {
   const rows=[]
   for(const task of workerData)rows.push(await play(task))

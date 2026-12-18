@@ -294,6 +294,10 @@
 #toggle:before{content:"";border-left:.64em solid currentColor;border-top:.44em solid transparent;border-bottom:.44em solid transparent}
 #toggle.playing:before{height:.88em;width:.34em;border:0;border-inline:.2em solid}
 #chapters,#comparison{font-size:.91em}
+#drillBrief{display:flex;align-items:baseline;justify-content:center;gap:.3em 1.1em;flex-wrap:wrap;
+  padding:.32em .55em .49em;border-bottom:1px solid #afcbdf33;color:#deeefb;font-size:.95em}
+#drillTitle{color:#ffbe88;font-weight:650}
+#drillTip{line-height:1.45;text-align:center}
 #bar #comparison #switchApproach{color:#acd9ff;background:#36547652;white-space:nowrap}
 #bar:has(#switchApproach:not([hidden])) #comparison button{padding-inline:.42em}
 #chapters span,#compareStatus{font-weight:550;color:#b4c1d2;letter-spacing:.055em;margin:0 1.05em 0 .35em}
