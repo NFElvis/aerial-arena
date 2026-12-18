@@ -103,7 +103,7 @@ test('随行只读取连续记录，落点前保留活动物体，跳帧仍按�
   assert.ok(endingChoices(true,!!r).includes(13))
   assert.equal(endingShot(plan,frames,r.release).renderTick,r.born)
   let t=0
-  for(const point of [r.release,r.first,plan.wide,plan.pre-.083,plan.pre,plan.burst,plan.hero]){
+  for(const point of [r.release,r.first,plan.wide,plan.pre-.083,plan.pre,plan.burst,plan.flare,plan.tear+.155,plan.hero].filter(Number.isFinite)){
     t=advanceEnding(plan,t,10)
     assert.equal(t,point)
   }

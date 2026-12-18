@@ -45,6 +45,7 @@
 #endReview button{background:none;color:inherit;min-height:30px;padding:.42em .5em;font-size:inherit;white-space:nowrap}
 #endReview button:hover,#endReview button[aria-expanded=true]{background:#b7cbe82b;color:#ffc8a4}
 #endReview #endContact{color:#ffb98e}
+#endPhoto svg{display:block;width:1.34em;height:1.34em;stroke:currentColor;fill:none;stroke-width:1.65}
 #endTrack{position:relative;min-width:50px;flex:1;display:flex;align-items:center}
 #endSeek{margin:0;min-width:0;width:100%;height:24px;accent-color:#ffac76;cursor:pointer}
 #endTrack:before{content:"";position:absolute;top:-1px;width:6px;height:6px;pointer-events:none;

@@ -70,6 +70,18 @@ test('没有授权上下文，播放终局不能创建或请求恢复，也不�
  assert.deepEqual(transitions,[])
  assert.equal(timers.size,0)
 })
+test('击毁先有结构响应和燃烧，分离音只在越过撕裂点时加入，回拨可一起清空',()=>{
+ const {s,advance,starts,music}=fixture(Sound,{playing:true})
+ s.endScene(true,true)
+ advance(1200);s.finalImpact(hit(0,'hull'))
+ advance(1256);s.finale('glide',true,-1)
+ assert.deepEqual(starts.map(([k])=>k),['shell','contact','shock','fire','rush'])
+ advance(1710);s.finale('tear',false,-1)
+ assert.deepEqual(starts.slice(-3),[['shear',1710],['panel',1761],['vent',1793]])
+ assert.deepEqual(music,[])
+ s.endScene(false,true)
+ assert.equal(s.tones.size,0)
+})
 test('暂停、后台或主静音统一结束持有，清掉挂起音源；恢复不补发',()=>{
  const {s,advance,starts,stops,transitions,timers}=fixture(Sound)
  s.endScene(true,true)

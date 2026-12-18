@@ -114,8 +114,9 @@ test('directed detail keeps the penumbra, model and skyline moving inside the or
         prior={q:render.quaternion.clone(),fov:render.fov}
       }
     }
-    if(map==='city')assert(changes>10)
-    else assert.equal(changes,0)
+    // All confirmed losses receive a damped impulse and room for the
+    // departing wreck. Manual and reduced-motion views stay native.
+    assert(changes>10)
     assert.equal(JSON.stringify(image),original)
   }
 })

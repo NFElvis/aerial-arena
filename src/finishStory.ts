@@ -1,7 +1,7 @@
 import {PerspectiveCamera,Vector3 as V} from 'three'
 import {ahead,clamp,HZ,orientation,position,type Match,type Plane,type Slot} from './core.ts'
 import {fleet} from './fleet.ts'
-import {lastContact,type FatePair} from './aftermath.ts'
+import {labelFor,lastContact,type FatePair} from './aftermath.ts'
 import {lensLift} from './finaleCamera.ts'
 import type {Ending} from './duelEnd.ts'
 
@@ -27,6 +27,26 @@ export function filmedFlight(last:Match,frames:Match[]|undefined,subject:Slot,fr
 export type Track=NonNullable<ReturnType<typeof filmedFlight>>
 export type Cut='shoulder'|'reverse'|'ride'|'hero'|'detail'|'pair'|'orbit'|'score'
 export type Film={cut:Cut,paths?:FatePair,progress:number,follow?:number,side:number}
+export function endingCaption(plan:Ending,t:number,cut:Cut){
+  if(cut==='hero')return plan.deficit>=20?'逆转取胜':'胜方脱离'
+  if(t>=plan.pre&&plan.paths){
+    const path=plan.paths[plan.subject]
+    if(plan.ignition&&plan.winner===2)return '同时击毁'
+    if(plan.airburst&&t<plan.pre+.58)return '近炸'
+    if(t>=plan.tear)return path.sever!==undefined?'尾段断裂':'机翼断裂'
+    if(t<plan.burst)return '出局瞬间'
+    if(!plan.ignition||plan.violent)return labelFor[path.kind]
+    if(t<plan.flare+.28&&!plan.airburst)return '命中起火'
+    return path.kind==='spiral'?'失控翻滚':'带火下坠'
+  }
+  if(cut==='ride')return '追随航迹'
+  if(cut==='shoulder')return plan.pair?'交会':'最后追击'
+  if(cut==='reverse')return '迫近'
+  if(cut==='pair')return '双机同框'
+  if(cut==='orbit')return '观察 · 拖动环视'
+  return t>=plan.run?'最后一刻':'近景跟拍'
+}
+
 export function director(plan:Ending,elapsed:number,choice:number){
   const {timed,subject,hero,route,wide,pre,paths,defending,near,pair,winner}=plan
   const opposite:Slot=subject===0?1:0
@@ -52,6 +72,8 @@ export function director(plan:Ending,elapsed:number,choice:number){
     cut=elapsed<hero?'shoulder':'hero'
   }else if(elapsed>=hero&&winner!==2){
     cut='hero';id=victor
+  }else if(winner===2&&plan.ignition&&elapsed>=plan.burst+1.18){
+    cut='pair';id=opposite
   }else if(pair){
     if(elapsed<wide){cut='pair';id=opposite}
   }else if(paths?.[subject].kind==='ground'){
@@ -60,7 +82,7 @@ export function director(plan:Ending,elapsed:number,choice:number){
   }else if(route&&elapsed>=route.first&&elapsed<wide&&!defending){
     cut='ride'
     progress=(elapsed-route.first)/route.travel
-  }else if(elapsed<wide||near&&!defending&&elapsed<pre+.24){
+  }else if(elapsed<wide||near&&!defending&&elapsed<(plan.ignition?plan.burst:pre+.24)){
     if(defending||winner===2){cut='reverse';id=subject}
     else{cut='shoulder';id=victor}
   }

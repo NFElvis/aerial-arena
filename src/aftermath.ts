@@ -6,7 +6,7 @@ import {ground,obstacle} from './terrain.ts'
 export type Fate='pass'|'breakup'|'burn'|'wing'|'spiral'|'glide'|'ground'
 export type FatePair=readonly [FlightPath,FlightPath]
 type Sample={p:V,q:Quaternion}
-export type FlightPath={kind:Fate,side:number,origin:Plane,samples:Sample[],limit:number}
+export type FlightPath={kind:Fate,side:number,origin:Plane,samples:Sample[],limit:number,sever?:number}
 const Hz=90,up=new V(0,1,0)
 export const wingRelease=.075
 export const labelFor:Record<Fate,string>={
@@ -16,6 +16,17 @@ export function lastContact(s:Match,id:Slot){
   if(s.p[id].crashed||s.reason==='空中相撞')return
   const hits=s.contacts.filter(m=>m.owner!==id&&['body','wing','tail'].includes(m.surface))
   return hits.find(m=>m.kind==='chaser'&&!m.splash)??hits.find(m=>!m.splash)??hits[0]
+}
+
+// Show both blows in a simultaneous knockout without giving either side
+// victory. Require the contact and the fatal record to agree.
+export function confirmedLoss(s:Match,id:Slot){
+  if(s.reason!=='战机被击毁'||s.winner===null||s.winner===id||s.p[id].life>0)return
+  if(s.winner===2&&s.p[1-id].life>0)return
+  const owner=id===1?0:1,receipt=s.strikes?.[owner]
+  if(!receipt?.fatal||receipt.tick!==s.tick)return
+  const hit=lastContact(s,id)
+  if(hit&&!!hit.splash===receipt.graze)return {receipt,hit}
 }
 
 // Interpret an already-scored result. Never use remaining life alone as
@@ -60,10 +71,16 @@ function path(s:Match,id:Slot):FlightPath{
   const result:FlightPath={kind,side,origin:a,samples:[{p,q}],limit:Infinity}
   if(breaks(kind))return result
   const clean=kind==='pass',spin=kind==='spiral',torn=kind==='wing',burn=kind==='burn'
+  const loss=confirmedLoss(s,id),fired=loss&&!loss.hit.splash
+  // A weakened spar gives way after the breach. Leave a glancing contact
+  // and the survivor intact, even if either carries serious previous wear.
+  if(fired&&kind==='glide'&&a.hull>=.68)result.sever=.19
+  if(fired&&spin&&a.tail>=.78)result.sever=.265
+  const dive=!!loss&&kind==='glide'
   const vx=new V(a.vx,a.vy,a.vz)
   const right=new V(Math.cos(a.yaw),0,-Math.sin(a.yaw))
-  const pitchRate=spin?.46:torn?.38:burn?.27:.115
-  const rate=spin?4.8:torn?3.75:burn?.92:.48
+  const pitchRate=spin?.46:torn?.38:burn?.27:dive?(result.sever?.55:.33):.115
+  const rate=spin?4.8:torn?3.75:burn?1.37:dive?(result.sever?2.32:1.51):.48
   const yaw=spin?.34:torn?.19:burn?.11:.062
   const speed=Math.max(1,vx.length())
   const startRoll=clamp(a.rollVelocity,-2.2,2.2)
@@ -90,6 +107,7 @@ function path(s:Match,id:Slot):FlightPath{
     result.samples.push({p:point,q:attitude})
     prev=point
   }
+  if(result.sever!==undefined&&result.sever>=result.limit)delete result.sever
   return result
 }
 export function aftermath(last:Match):FatePair{return [path(last,0),path(last,1)]}
@@ -124,4 +142,24 @@ export function tornPosition(p:V,q:Quaternion,track:FlightPath,t:number){
     .add(new V(side*22,5,7).multiplyScalar(Math.min(dt,.68)).applyQuaternion(q))
   p.y-=9*dt*dt
   q.multiply(new Quaternion().setFromEuler(new Euler(2.7*dt,.75*side*dt,side*5.7*dt)))
+}
+
+// A delayed tail loss follows the recorded airframe until release. Sample
+// the current direction of travel, including the developing roll. The
+// detached mass tumbles and loses forward speed faster than the nose.
+export const aftPivot=new V(0,.5,5.8)
+export function tailPosition(p:V,q:Quaternion,track:FlightPath,t:number){
+  const at=track.sever??Infinity,h=Math.max(0,t-at),size=fleet[track.origin.jet].distance
+  pathPose(track,Math.min(at,t),p,q)
+  const offset=aftPivot.clone().multiplyScalar(size)
+  p.add(offset.applyQuaternion(q))
+  if(!h)return
+  const previous=new V(),prevQ=new Quaternion()
+  pathPose(track,at-1/Hz,previous,prevQ)
+  previous.add(offset.copy(aftPivot).multiplyScalar(size).applyQuaternion(prevQ))
+  const drag=(1-Math.exp(-1.74*h))/1.74
+  p.addScaledVector(previous.sub(p),-Hz*drag)
+    .addScaledVector(offset.set(track.side*8,15,19).applyQuaternion(q),drag)
+  p.y-=10.5*h*h
+  q.multiply(new Quaternion().setFromEuler(new Euler(-4.6*h,track.side*1.73*h,track.side*3.24*h)))
 }
