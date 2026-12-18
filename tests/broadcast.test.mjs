@@ -9,6 +9,7 @@ import {decodeSortie,reviewSortie} from '../src/sortie.ts'
 import {clone,create,position} from '../src/core.ts'
 import {rundown,paceAt,shotAt,cueAt} from '../src/broadcast.ts'
 import {programme} from '../src/cupCast.ts'
+import {callMatch,evidence,lineAt} from '../src/commentary.ts'
 import {crossingCamera} from '../src/crossingCamera.ts'
 import {trailShot} from '../src/trailView.ts'
 import {createCup,settle,upcoming} from '../src/tournament.ts'
@@ -53,6 +54,46 @@ test('导播可识别连续机炮中的真实反超，预判机位不提前显�
   assert.ok(paceAt(plan,frames.length-2)<1)
   assert.ok(plan.shots.some(s=>s.mode===15))
   assert.ok(plan.shots.every(s=>s.stop-s.start>=(s.mode===15?35:92)))
+})
+
+function validateScript(script,beats,end){
+  for(const list of [script.full,script.edited]){
+    let seconds=0
+    for(let i=0;i<list.length;i++){
+      const c=list[i]
+      assert.notEqual(lineAt(list,c.tick-.001),c)
+      assert.equal(lineAt(list,c.tick),c)
+      assert.equal(lineAt(list,c.stop-.001),c)
+      assert.equal(lineAt(list,c.stop),undefined)
+      assert.ok(c.tick>=0&&c.stop<end)
+      if(i)assert.ok(c.tick>list[i-1].stop)
+      let duration=0
+      for(let t=c.tick;t<c.stop;t++)duration+=1/60/(list===script.edited?beats[t]:1)
+      assert.ok(duration>=2.3&&duration<5.1)
+      seconds+=duration
+    }
+    assert.ok(seconds<beats.reduce((n,r)=>n+1/(list===script.edited?r:1)/60,0)*.65)
+  }
+}
+
+test('精编与全程为解说留出可读时间，反超和致命命中只取自当时的真实证据',()=>{
+  for(const [leg,{record,frames}] of legs.entries()){
+    const names=record.fixture.players.map(p=>p.callsign)
+    const plan=rundown(frames),edit=programmeEdit(frames,0,plan,!!leg)
+    const prior=leg?[0,3]:[0,0]
+    const script=callMatch(frames,0,names,edit.beats,prior)
+    validateScript(script,edit.beats,frames.length-1)
+    assert.ok(script.edited.length>=3)
+    assert.ok(script.edited.some(c=>c.topic==='反超'&&c.tick===plan.turn.tick))
+    for(const c of script.edited){
+      assert.doesNotMatch(c.text,/获胜|拿下本局/)
+      const prefix=evidence(frames.slice(0,c.tick+1),0,names,prior)
+      assert.ok(prefix.some(p=>p.tick===c.tick&&p.text===c.text))
+    }
+    assert.equal(script.closing.tick,frames.length-1)
+    assert.match(script.closing.text,/最后一击/)
+    if(leg)assert.match(script.edited[0].text,/换边再战/)
+  }
 })
 
 test('同时在空的两枚弹，追踪指定弹直到实际接触，远失不抢镜',()=>{
@@ -141,6 +182,13 @@ test('精编只压缩平淡区间，换挡不改变真实的导弹、命中、�
         i>0&&s.p.some((p,k)=>p.life<frames[i-1].p[k].life))assert.ok(speed<=1,'交锋没有退出快进 '+i)
   }
   assert.ok(seconds<165)
+  const script=callMatch(frames,0,r.fixture.players.map(p=>p.callsign),edit.beats)
+  validateScript(script,edit.beats,frames.length-1)
+  assert.equal(script.edited.find(c=>c.topic==='加时').tick,9000)
+  assert.equal(script.full.find(c=>c.topic==='加时').tick,9000)
+  assert.ok(script.edited.some(c=>c.text.includes('双方互相命中')))
+  assert.match(script.closing.text,/加时结束/)
+  assert.doesNotMatch(script.closing.text,/最后一击/)
   for(const p of edit.passages.filter(p=>p.chart)){
     assert.equal(cameraAt(plan,edit,p.start+10,true,false).mode,2)
     assert.notEqual(cameraAt(plan,edit,p.start+10,false,false).mode,2)

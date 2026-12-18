@@ -219,3 +219,50 @@
 #airTarget{max-width:21em}
 @media(max-height:480px){#airPortrait{display:none}}
 @media(prefers-reduced-motion:reduce){#airTicker,#airReplay{transition:none}}
+
+/* The announcer shares one lower third with the live instruments. */
+#bar #airTalk{color:#ffcca0}
+#airTicker:has(#airCall:not([hidden])){
+  grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:.42em .9em;
+  padding:.79em 1.45em .86em 1.1em;max-width:min(86vw,44em);
+  background:linear-gradient(104deg,#051323f5 0%,#041225dd 90%,#0412259c);
+  border-block:1px solid #afdbff24;box-shadow:0 .48em 1.3em #020a1924}
+#airTicker:has(#airCall:not([hidden])) :is(#airLens,#airAction){
+  font:550 .89em/1.4 var(--sans);letter-spacing:.045em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#airTicker:has(#airCall:not([hidden])) #airAction{color:#ecf1fc;border-left:1px solid #eef6ff54;padding-left:.9em}
+#airCall{display:flex;align-items:baseline;gap:.71em;grid-column:1/-1;border-top:1px solid #ceeeff30;padding-top:.5em}
+#airCall.neutral{--team:var(--gold)}
+#airCall b{flex:none;color:var(--team);font:650 .9em var(--sans);letter-spacing:.1em}
+#airCall b:before{content:'';display:inline-block;width:1.05em;height:.9em;vertical-align:-.04em;margin-right:.5em;
+  background:currentColor;clip-path:polygon(0 35%,12% 35%,12% 65%,0 65%,0 35%,22% 35%,22% 9%,34% 9%,34% 91%,22% 91%,22% 35%,44% 35%,44% 19%,56% 19%,56% 81%,44% 81%,44% 35%,66% 35%,66% 0,78% 0,78% 100%,66% 100%,66% 35%,88% 35%,88% 29%,100% 29%,100% 71%,88% 71%,88% 35%)}
+#airCall span,#airGreeting{font:600 1.2em/1.46 var(--sans);letter-spacing:.037em;text-wrap:pretty;overflow-wrap:anywhere}
+#airGreeting{position:absolute;bottom:calc(100% + .62em);left:50%;transform:translateX(-50%);text-align:center;
+  margin:0;padding:.37em 1.52em;color:#ffedda;white-space:nowrap;background:linear-gradient(90deg,transparent,#051325dc 12% 88%,transparent)}
+#panel:has(#booth:not([hidden])){width:min(490px,94vw)}
+#booth .talkModes,#booth .talkLine{display:flex;gap:.53em;align-items:center}
+#booth .talkModes button,#booth #talkTest{flex:1;white-space:nowrap;background:#c6e4ff0c;border:var(--hair);
+  font:550 .97em var(--sans);letter-spacing:.025em;min-height:2.75em;padding:0 .65em}
+#booth .talkModes button:not(:disabled):hover,#booth #talkTest:not(:disabled):hover{border-color:#ffbd93}
+#booth .talkModes button[aria-pressed=true]{background:#ff894621;border-color:#ffac779c;color:#ffc18e}
+#booth .talkLine{margin-top:1.24em;gap:.78em}
+#booth .talkLine label{flex:none}
+#booth .talkLine :is(select,input){flex:1;max-width:none;min-width:0;text-overflow:ellipsis}
+#booth #talkTest{flex:none;font-size:.89em;color:#ffd5ae}
+#booth output{font:1em var(--digits);width:3em;text-align:right}
+#panel #talkNote{font-size:.89em;line-height:1.45;margin:1.3em 0 1.15em;border-top:var(--hair);padding-top:1em}
+@media(max-width:730px){
+  #airTicker:has(#airCall:not([hidden])){max-width:94vw;width:94vw;padding-inline:.8em}
+  #airCall span,#airGreeting{font-size:1.1em}
+  #airGreeting{white-space:normal;width:90vw}
+  #airCall{gap:.45em}
+  #airCall b:before{display:none}
+  #booth .talkModes button{font-size:.88em;padding:0 .4em}
+}
+@media(max-height:510px){
+  #airTicker:has(#airCall:not([hidden])){padding-block:.45em;gap:.18em .72em;bottom:29%}
+  #airCall{padding-top:.24em}
+  #airCall span,#airGreeting{font-size:1.06em}
+  #booth .talkLine{margin-top:.74em}
+  #panel #talkNote{padding-top:.6em;margin:.8em 0}
+  #panel #booth h2{margin-bottom:.5em}
+}

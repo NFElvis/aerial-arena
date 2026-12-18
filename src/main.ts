@@ -3,6 +3,7 @@ import {crossExposure,endPortrait} from './endPortrait.ts'
 import {readyIn} from './armament.ts'
 import {fleet,jetName} from './fleet.ts'
 import {broadcastDesk} from './broadcastDesk.ts'
+import {booth} from './announcer.ts'
 import {cameraAt,playThrough} from './airEdit.ts'
 import {cupPanel} from './cupPanel.ts'
 import type {Reel} from './cupViews.ts'
@@ -267,6 +268,7 @@ function resize(){
   dirty=true
 }
 const library=librarySettings(sound,read,save)
+const announcer=booth(read,save,input('audio'),silentVisit,say)
 const packSelect=$<HTMLSelectElement>('alertPack')
 const language=$<HTMLSelectElement>('alertLanguage')
 let voicePack=savedPack(read('voicePack','standard'))
@@ -347,6 +349,8 @@ language.onchange=()=>{
 }
 function showSound(){
   const on=input('audio').checked
+  if(!on)announcer.stop()
+  announcer.refresh()
   document.querySelectorAll('.sound use').forEach(x=>x.setAttribute('href',on?'#sound':'#mute'))
   if(ending||modal==='finish')syncEndMusic()
   else if(!on)sound.mute()
@@ -436,6 +440,8 @@ function release(){
   $('pad').querySelector('span')!.style.transform=''
 }
 function dialog(id='',clip?:URLSearchParams,draftPair=false){
+  if(modal==='booth')announcer.close()
+  if(id)announcer.stop()
   if(blind&&id==='paused')id='blindGuess'
   if(id)library.collapse()
   if(modal==='planeLab')studio.stop()
@@ -502,6 +508,7 @@ function dialog(id='',clip?:URLSearchParams,draftPair=false){
       $($<HTMLButtonElement>('watchStart').disabled?'pickBlue':'watchStart').focus({preventScroll:true})
   })
   if(id==='paused')$(fromMusic?'pauseMusic':'resume').focus({preventScroll:!fromMusic})
+  if(id==='booth')announcer.open()
   if(id==='sortieMusic'){
     write('resumeMusic',$('resumeText').textContent!)
     $('battleSong').focus({preventScroll:true})
@@ -641,6 +648,7 @@ function settingPage(key:string){
 }
 for(const key of settingPages)btn(key+'Tab',()=>settingPage(key))
 function closeDialog(){
+  if(modal==='booth'){dialog();syncBar();$('airTalk').focus({preventScroll:true});return}
   if(modal==='blindResult')return
   if(modal==='match'&&watchRoom.closeRoster())return
   if(modal==='error'&&!$('watchErrorBack').hidden){returnToWatch();return}
@@ -863,6 +871,7 @@ function canDirect(){
 }
 function offAir(){
   changing++
+  announcer.stop(true)
   air=undefined
   if(view)view.broadcastShot=undefined
   show('broadcast',false);$('play').classList.remove('onAir')
@@ -877,6 +886,7 @@ function goAir(){
 }
 function resetPhase(){
   changing++
+  announcer.stop(true)
   if(air)Object.assign(air.phase,{elapsed:0,settled:false,transition:false,include:false,showReport:false})
 }
 function hasNext(){
@@ -888,6 +898,7 @@ async function advanceCast(){
   if(!air||!list||!hasNext()||air.phase.transition)return
   const context=air,stamp=++changing
   context.phase.transition=true
+  announcer.stop()
   try{
     const {record,reel}=await championship.loadEpisode({...list,cursor:list.cursor+1})
     if(stamp!==changing||context!==air||modal||document.hidden)return
@@ -901,6 +912,7 @@ async function advanceCast(){
   }finally{if(context===air)context.phase.transition=false}
 }
 btn('airNext',()=>void advanceCast())
+btn('airTalk',()=>{if(air)dialog('booth')})
 btn('airToggle',()=>{
   if(air)offAir()
   else goAir()
@@ -912,6 +924,7 @@ btn('airMedals',()=>{
   syncBar()
 })
 btn('airFormat',()=>{
+  announcer.stop()
   edited=!edited
   if(!edited&&air?.phase.include&&air.phase.elapsed<air.resultsAt()){
     if(air.phase.elapsed>=air.after)$('airSkip').click()
@@ -1294,6 +1307,7 @@ function toggleInterface(){
 btn('hideUI',toggleInterface)
 function syncBar(){
   measureBar=dirty=true
+  if(!air||clean||paused||speed!==1)announcer.stop()
   // Keep the input surface hit-testable; suppress its composited pixels in clean view.
   canvas.classList.toggle('clean-frame',clean)
   $('play').classList.toggle('ui-hidden',clean)
@@ -1304,6 +1318,7 @@ function syncBar(){
   if(air)cutToShot()
   show('broadcast',!!air&&!clean)
   show('airToggle',canDirect())
+  show('airTalk',!!air)
   show('airMedals',!!air?.award&&air.phase.settled)
   write('airMedals',air?.phase.showReport?'颁奖':'本局战报')
   show('airFormat',!!air&&!(air.award&&air.phase.settled))
@@ -1904,8 +1919,12 @@ function draw(){
     !air&&!clean&&(!watching()||hud.review.guides),targetHeld(),!paused&&!loading&&!modal)
   if(wasTracking!==view.targetView.active)show('windowStart',windowStart.waiting&&!view.targetView.active)
   hud.gEffects=input('gEffects').checked
-  if(air&&!clean)air.render(rendered,view,focus,view.broadcastShot!,renderTick,
-    autoPace()?air.edit.beats[at]:speed,studio)
+  if(air&&!clean){
+    const rate=autoPace()?air.edit.beats[at]:speed
+    const line=air.render(rendered,view,focus,view.broadcastShot!,renderTick,rate,autoPace(),announcer.captions,studio)
+    const onTime=line?.topic==='终场'?air.phase.elapsed-air.resultsAt()<.55:!!line&&renderTick-line.tick<HZ*.5*rate
+    if(!modal)announcer.speak(line,onTime,!paused&&!loading&&!air.phase.transition&&speed===1&&(!post||!!line))
+  }
   hud.draw(rendered,view,focus,camera,names(),watching(),replay,clean||!!air,run.frames,autoFollow,input('fps').checked?fps:0,touch&&!watching(),controlLabel(),showCue(),tracking||input('flightPath').checked,
     handling,gesture,indicators,padMode(),tour?.comparison?.[s.tick])
   if(bench)stats.textContent='绘制 '+fps+' FPS · 屏幕回调 '+refreshRate+' Hz · 主线程 '+(performance.now()-startFrame).toFixed(1)+' ms · '+view.renderer.info.render.calls+' 调用 · '+view.renderer.info.render.triangles+' 面 · 3D '+Math.round(view.budget.scale*100)+'% · 游戏 '+(s.tick/HZ).toFixed(2)+' s · 空场 '+idleRate+' FPS'
@@ -2382,7 +2401,10 @@ function syncLobbyMusic(){
   library.lobby(!game&&!loading&&modal!=='error'&&!document.hidden)
 }
 document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)announcer.stop()
+  announcer.refresh()
   filmWindow.resetClock()
+
   if(!game)syncLobbyMusic()
   if(document.hidden&&(modal==='settings'||modal==='sortieMusic'))sound.stopPreview()
   if(ending||modal==='finish'){

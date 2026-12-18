@@ -9,6 +9,7 @@ import {currentEpisode,type Playlist} from './cupCast.ts'
 import {rundown,cueAt,type Shot} from './broadcast.ts'
 import {programmeEdit,replayLength,studioShot,type StudioShot} from './airEdit.ts'
 import {routes,healthTrace} from './airGraphics.ts'
+import {callMatch,lineAt} from './commentary.ts'
 import {ownerOf,badge} from './acePaint.ts'
 import {airspacePhoto} from './arenaPicker.ts'
 import {crew} from './challengers.ts'
@@ -46,6 +47,8 @@ export function broadcastDesk(frames:Match[],from:number,names:string[],list?:Pl
   const plan=rundown(frames,from)
   const second=!!episode&&episode.title.endsWith('2 局')
   const edit=programmeEdit(frames,from,plan,second)
+  const script=callMatch(frames,from,names,edit.beats,episode?.before)
+  const call=el('airCall'),topic=call.querySelector('b')!,words=call.querySelector('span')!,greeting=el('airGreeting')
   const after=finish?finish.duration-finish.pre:end.tick===from?0:1.2
   const root=el('broadcast'),score=el('airScore'),ticker=el('airTicker'),intro=el('airIntro'),report=el('airReport')
   const target=el('airTarget'),timer=el('airClock'),tempo=el('airTempo'),replay=el('airReplay')
@@ -120,12 +123,22 @@ export function broadcastDesk(frames:Match[],from:number,names:string[],list?:Pl
   const resultsAt=()=>after+(phase.include&&edit.insert?replayLength:0)
   const studio=()=>studioShot(edit,frames,after,phase.elapsed,phase.include)
   const duration=()=>resultsAt()+5.6
-  function render(s:Match,view:View,focus:Slot,shot:Shot,displayTick:number,rate:number,cut?:StudioShot){
-    const done=s.tick===end.tick&&winner!==null
+  function render(s:Match,view:View,focus:Slot,shot:Shot,displayTick:number,rate:number,compact:boolean,captions:boolean,cut?:StudioShot){
+    const done=displayTick>=end.tick&&winner!==null
     const recap=done&&phase.elapsed>=resultsAt()
     medal.hidden=!(award&&recap&&phase.settled&&!phase.showReport)
     const rewind=done&&cut?.kind==='review'
     const opening=!done&&s.tick-from<4.7*HZ&&shot.label==='出场'
+    const speech=captions&&!done?lineAt(compact?script.edited:script.full,displayTick):undefined
+    greeting.hidden=!opening||!speech
+    call.hidden=opening||!speech
+    if(speech){
+      if(opening)text(greeting,speech.text)
+      else{
+        call.className=speech.side===undefined?'neutral':side(speech.side)
+        text(topic,speech.topic);text(words,speech.text)
+      }
+    }
     root.classList.toggle('reprise',!!rewind)
     root.classList.toggle('onMap',!!view.map&&!done)
     root.classList.toggle('results',recap)
@@ -151,6 +164,7 @@ export function broadcastDesk(frames:Match[],from:number,names:string[],list?:Pl
       portrait.hidden=cut?.kind!=='portrait'
       report.classList.toggle('solo',portrait.hidden)
       text(el('airTease'),next?'接下来　'+next.title+'　·　'+next.duel.join('  VS  ')+'　'+seconds+' 秒':list?'本次转播结束':'本局结束')
+      if(captions&&!phase.settled&&phase.elapsed-resultsAt()<4.8)return script.closing
       return
     }
     for(const i of sides){
@@ -183,7 +197,7 @@ export function broadcastDesk(frames:Match[],from:number,names:string[],list?:Pl
     text(banner,done&&!finish?end.reason:flight?missiles[flight.card??'standard'].name+'　·　距'+names[1-flight.owner]+' '+distance(skyDist(flight,s.p[1-flight.owner])):
       cue?(cue.title==='近距交汇'?'':names[cue.side]+'　')+cue.title+' · '+cue.detail:
       '相距 '+distance(range)+'　·　'+(context??Math.round(s.p[focus].speed*3.6)+' km/h'))
-    if(done||opening||close||view.map||shot.mode===1||shot.mode===7||!view.rivalVisible)return
+    if(done||opening||close||view.map||shot.mode===1||shot.mode===7||!view.rivalVisible)return speech
     const opponent=focus?0:1
     const inbound=flight&&flight.owner!==focus
     const point=position(s.p[opponent])
@@ -194,6 +208,7 @@ export function broadcastDesk(frames:Match[],from:number,names:string[],list?:Pl
       text(target,inbound?'来弹':names[opponent]);target.className=side(opponent)
       target.style.left=x*100+'%';target.style.top=y*100+'%';target.hidden=false
     }
+    return speech
   }
   return {plan,edit,phase,finish,render,after,duration,resultsAt,studio,second,award}
 }

@@ -229,6 +229,7 @@ npm run dev
 | --- | --- |
 | [裁判](src/contest.ts) · [规则](src/contestRules.ts) · [观察](src/contestView.ts) · [指令](src/programAction.ts) | 入场、比赛时钟、分席执行、合法输入与判罚 |
 | [赛程](src/contestSeries.ts) · [记录](src/sortie.ts) · [试赛界面](src/contestPanel.ts) | 换座、补赛与计分、记录导入导出和只读复现 |
+| [赛事解说](docs/TOURNAMENT.md#赛事解说) · [选句](src/commentary.ts) · [本机语音](src/announcer.ts) | 按实际战术事件和播放时间安排字幕，观众可主动开启本机中文语音 |
 | [节目编排](src/airEdit.ts) · [转播机位](src/airCamera.ts) · [辅助图形](src/airGraphics.ts) | 空白段提速、长焦和反拍、局后回看、航迹与机况走势 |
 | [导播脚本](src/broadcast.ts) · [转播画面](src/broadcastDesk.ts) · [连播](src/cupCast.ts) | 交战取景、字幕与局间战报，按实际座次连续播放 |
 | [锦标赛](src/tournament.ts) · [赛程执行](src/cupRunner.ts) · [存档](src/cupArchive.ts) · [精选](src/cupMoments.ts) | 赛制与排名、逐局提交、录像与收藏 |
