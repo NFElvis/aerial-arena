@@ -1,4 +1,5 @@
 import {peaks} from './pillars.ts'
+import {harbourRegions} from './victoria/ground.ts'
 import type {Arena} from './catalog.ts'
 
 // The snow ridges and their overlying cloud banks follow the same inlet.
@@ -7,7 +8,7 @@ export const fjordAxis=(z:number)=>530*Math.sin(z*.00052+.5)
 // [centre X, centre Z, half width, half length, relief, seed, profile].
 // The re-entrant channel in each course is free of scenery at both starts.
 export function regions(coast:number[][]):Record<Arena,number[][]>{
-  const canyon:number[][]=[],fjord:number[][]=[],caldera:number[][]=[],city:number[][]=[]
+  const canyon:number[][]=[],fjord:number[][]=[],caldera:number[][]=[],city=harbourRegions()
   for(const side of [-1,1]){
     for(let j=0;j<9;j++){
       const z=(j-4)*1670,shift=340*Math.sin(z*.00082+.3)
@@ -23,16 +24,12 @@ export function regions(coast:number[][]):Record<Arena,number[][]>{
       fjord.push([side*6050,z,3400,4100,2120+380*Math.sin(j*2),160+j+side,2])
       fjord.push([side*10800,z,3710,4800,2720,100+j+side,2])
     }
-    for(let j=0;j<5;j++){
-      city.push([side*6200,4100*(j-2),3130,4120,920+340*Math.sin(j*3+side),34+j*5+side])
-      city.push([side*10400,5200*(j-2),3850,5100,1750,180+j*3+side])
-    }
     for(let j=0;j<8;j++){
       const theta=j*2.4+side*.52
       caldera.push([Math.cos(theta)*8120,Math.sin(theta)*8120,2160,1780,1060+340*Math.cos(j*6+side),314+j*3+side])
     }
-    for(const out of [fjord,canyon,city])
-      out.push([560*side,side*10800,6200,3900,out===city?1100:2100,66+side,out===canyon?1:2])
+    for(const out of [fjord,canyon])
+      out.push([560*side,side*10800,6200,3900,2100,66+side,out===canyon?1:2])
   }
   // Narrow, isolated stacks cast long shadows on the canyon floor.
   for(const [x,z,r,h] of [[335,620,175,390],[-590,-1020,214,495],[580,-1870,150,305],
@@ -50,34 +47,4 @@ export function regions(coast:number[][]):Record<Arena,number[][]>{
   return {coast,canyon,fjord,city,caldera,pillars:peaks()}
 }
 
-export type Building={x:number,z:number,w:number,d:number,h:number,kind:number}
-export const districts=[
-  {x:-2080,z:220,w:3020,d:5270},
-  {x:1940,z:-85,w:3020,d:4410},
-  {x:2570,z:3530,w:1710,d:1980},
-  {x:-2450,z:-3790,w:1740,d:1980},
-  {x:260,z:-5920,w:4310,d:1390},
-  {x:0,z:5920,w:6310,d:1510}
-]
-const cell=148
-const blocks=new Map<number,Building>()
-export const buildings:Building[]=[]
-const key=(x:number,z:number)=>x*128+z
-function district(x:number,z:number,pad:number){
-  return districts.some(b=>Math.abs(x-b.x)+pad<b.w*.5&&Math.abs(z-b.z)+pad<b.d*.5)
-}
-export const quay=(x:number,z:number)=>district(x,z,0)?8:0
-let seed=1849
-const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)|0)>>>0)/4294967296
-for(let i=-25;i<26;i++)for(let j=-47;j<=47;j++){
-  const x=i*cell,z=j*cell
-  if(!district(x,z,68)||rnd()<.16)continue
-  const central=Math.max(0,1-Math.min(Math.hypot(x-1360,z+770),Math.hypot(x+1220,z-580))/2410)
-  const h=25+Math.round((.15+.85*rnd()**2)*(95+central**2*635))
-  const b={x,z,w:48+rnd()*63,d:48+rnd()*63,h,kind:Math.floor(rnd()*7)}
-  buildings.push(b);blocks.set(key(i,j),b)
-}
-export function roof(x:number,z:number,pad=0){
-  const b=blocks.get(key(Math.round(x/cell),Math.round(z/cell)))
-  return b&&Math.abs(x-b.x)<b.w/2+pad&&Math.abs(z-b.z)<b.d/2+pad?b.h:0
-}
+export {buildings,roof,type Building} from './victoria/blocks.ts'

@@ -3,9 +3,11 @@ import {EDGE,CEILING,clamp,angle,relative,type VisibleObservation,type Observati
 import {handling,type BuiltinPilot as Level} from './pilotProfile.ts'
 import {hasPod,packReserve} from './payload.ts'
 import {valleyPilot} from './valley.ts'
+import {fastTrack,fastWeight} from './fastTrack.ts'
 
 export type PilotMemory={leg?:'open'|'reverse'|'settle'|'pass'|'search'|'split'|'space',legEnd?:number,legSide?:number,
-  lastTurn?:number,swapUntil?:number,restUntil?:number}
+  lastTurn?:number,swapUntil?:number,restUntil?:number,
+  track?:Readonly<{time:number,vx:number,vy:number,vz:number,until:number}>}
 
 // Steering only. All three pilots see the same snapshot, have the same
 // decision clock and move through the normal, limited flight controls.
@@ -89,8 +91,17 @@ function steer(o:VisibleObservation,skill:Level,alignment:number,settling:boolea
   const next=Math.abs(r.right)>1.02?r:relative(a,{
     x:b.x+b.vx*d+bend*Math.cos(a.yaw),y:b.y+b.vy*d+rise,z:b.z+b.vz*d-bend*Math.sin(a.yaw)
   })
-  const x=behind&&committed?Math.sign(committed)*2.6:next.right
+  let x=behind&&committed?Math.sign(committed)*2.6:next.right
   let y=next.up
+  const fast=skill==='rookie'?0:fastWeight(o)
+  if(fast){
+    const expert=skill==='ace'
+    const shot=fastTrack(o,expert?.15:.17)
+    const amount=fast*(expert?1:.92)
+    const gain=expert?1.48:1.08
+    x+=angle(shot.right*gain-x)*amount
+    y+=(shot.up*gain-y)*amount
+  }
   // Night Owl varies the vertical plane on a fast crossing, using
   // speed in hand. The two flatter styles keep their earlier line.
   if(skill==='ace'&&Math.abs(x)<1.02&&a.y<2250){
@@ -176,7 +187,9 @@ function spacing(o:VisibleObservation,skill:Level,lull:number,clear:boolean,alig
   const h=handling[a.jet]
   if(!clear||a.returnDive||a.returnTurn||o.edge<1200||r.range<245||r.range>2520)return
   if(a.leg==='space'&&t<(a.legEnd??0)&&lull>1.5)
-    return {leg:'space',legSide:a.legSide,legEnd:a.legEnd,restUntil:a.restUntil}
+    return a.pack&&skill!=='rookie'&&alignment>.35&&Math.abs(r.right)<.33&&r.range<1240?
+      {leg:'settle',legEnd:t+.32,restUntil:a.restUntil}:
+      {leg:'space',legSide:a.legSide,legEnd:a.legEnd,restUntil:a.restUntil}
   if((a.restUntil??0)>t)return
   const gameGap=Math.min(lull,t-10)
   const fast=h.sprint>.5&&skill!=='rookie'
@@ -228,6 +241,19 @@ export function searchFlight(o:Extract<Observation,{visible:false}>,pilot:Pilot)
     right*=.1;up=1
   }
   const speed=a.realistic?styles[skill].cruise+h.cruise:204
+  // Losing visual contact does not remove an already airborne warning.
+  // Break on our existing bank, without consulting a hidden aircraft.
+  const eta=o.incomingTime
+  if(a.realistic&&a.pack&&skill!=='rookie'&&eta!=null&&eta<(skill==='ace'?1.32:1.09)){
+    const flare=a.flares>0&&!a.flareCD&&eta<=(skill==='ace'?.51:.66)
+    const room=Math.min(o.clearance,a.y-o.terrainAhead)
+    if(!o.obstacleAhead&&room>425+2.3*Math.max(0,-a.vy)&&o.edge>1150&&a.y<CEILING-475){
+      const dir=Math.abs(a.bank)>.24?-Math.sign(a.bank):Math.sign(right)||1
+      return {right:dir*(skill==='ace'?.96:.74),up:clamp(.43-1.7*a.pitch),
+        thrust:1,boost:a.speed<152,flare}
+    }
+    return {right,up,thrust:1,boost:a.speed<158,flare,...memory}
+  }
   return {right,up,thrust:clamp(.18+(speed-a.speed)*.022+.37*a.load),boost:a.speed<145,...memory}
 }
 
@@ -272,7 +298,10 @@ export function fleetFlight(o:VisibleObservation,skill:Level,dance:boolean,gestu
   // Opposing banks can put two curving paths across one another. Leave
   // the lower pilot time to roll level before pushing down out of the way.
   const duck=high&&alignment>.15&&a.y<=b.y
-  const escape=passing(o,p.pass+buffer+h.pass+.45*a.wing*h.pass+(duck?.5:0),alignment)
+  // Give up a little firing time on a fast head-on merge. Do not widen
+  // ordinary low-speed encounters or pull away from a target we are chasing.
+  const rush=skill==='ace'&&a.pack&&b.speed>218&&closing>330&&alignment<-.48
+  const escape=passing(o,p.pass+buffer+(rush?.32:0)+h.pass+.45*a.wing*h.pass+(duck?.5:0),alignment)
   const recover=(a.lowEnergy||h.sprint>.5&&a.speed<135&&a.speedRate<-7)&&(clear||gap>reserve+158)
   const floor=reserve+148+Math.max(0,a.speed-185)*.67
   const hazard=gap<floor||a.y<400||!!o.obstacleAhead
@@ -419,7 +448,21 @@ export function fleetFlight(o:VisibleObservation,skill:Level,dance:boolean,gestu
     !chase&&!o.obstacleAhead&&o.edge>1250&&a.speed<220&&a.wing<.6&&a.engine<.65&&
     a.normalG>(a.flaps?2:4)&&abs>(a.flaps?.48:.95)&&Math.abs(a.bank)>.7&&
     a.speed>Math.max(corner+(a.flaps?-5:16)+h.sprint,light?(a.flaps?187:196):0)
-  const power={thrust,boost,flaps:spend,...(diverted&&!split?{restUntil:a.restUntil}:memory)}
+  const pursuit=!!a.pack&&skill!=='rookie'&&(skill!=='ace'||alignment>.08||r.range>495)&&
+    (b.speed>220||(a.track?.until??0)>t)&&clear&&!recover&&
+    !widen&&!reverse&&!escape&&!space&&!split&&!dance&&!diverted&&o.edge>edgeRoom&&r.range<1760&&a.y<CEILING-720
+  const cut=pursuit&&abs>.38
+  const retain=cut&&a.speed<(skill==='ace'?154:142)&&a.boost>(a.boosting?0:18)
+  const brake=cut&&a.speed>(a.flaps?145:161)&&a.speed<221&&Math.abs(a.bank)>.5&&a.wing<.56
+  const power:Action={thrust:cut&&a.speed<151?1:thrust,boost:retain||boost,flaps:spend||brake,...(diverted&&!split?{restUntil:a.restUntil}:memory)}
+  if(skill==='ace'&&a.pack&&r.range<2950){
+    const until=b.speed>236?t+2.6:a.track?.until??0
+    power.track=Object.freeze({time:t,vx:b.vx,vy:b.vy,vz:b.vz,until})
+  }
+  if(pursuit&&abs<(skill==='ace'?1.16:.82)&&Math.abs(track.y)<.62){
+    const x=clamp(track.x),y=clamp(track.y)
+    return {...aimRequest(a,x,y,true),cursorLimit:skill==='ace'?1:.82,...power}
+  }
   if(fine&&!diverted)return {...aimRequest(a,track.x,track.y,true),cursorLimit:practice?.79:p.limit,...power}
   return {right,up,...power}
 }

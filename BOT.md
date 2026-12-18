@@ -1,21 +1,23 @@
 # 苍穹竞技场 · 编写飞行程序
 
-## 0.33.0 参赛接口
+## 0.34.0 参赛接口
 
 主办方可用 `node tools/sweep.mjs examples/challengers/yaozi.pilot.js` 按同一批公开开局对八名王牌换座试飞。[鹞子](examples/challengers/yaozi.pilot.js)为外部挑战样本。命令接受本版完整参赛文件和 `ace:post` 等现役编号，用本版裁判计分，只输出诊断汇总。[参数、记录与限制](docs/reports/branch-review-v330.md)。独立参赛者只拿选手包。
 
-- 使用 `arena-1v1-r2` 选手包。计分与计算额度沿用上一轮，导弹、诱饵和来袭读数变化。每一场比赛固定版本，旧版交卷在原版评测。
+- 使用 `arena-1v1-r2` 选手包。计分、计算额度和公开观测沿用上一轮。维港的山海、楼群和遮挡已重建。每一场比赛固定版本，旧版交卷在原版评测。
 - `view.incomingTime` 是最紧迫来弹的预计接近秒数，精度 0.05 秒。该读数会随来向、加速和航线变化。零表示非常近，不能用真假判断。配合 `incomingType`（弹种）和 `incomingCount`（接近中的枚数）使用。没有来弹时分别返回 null、null、0。飞越的弹体不再触发警报。`incomingRange` 仍是最近弹体距离。叠羽两拍有独立的飞行状态。
 - 诱饵以释放时的运动留下短暂的旧航迹，干扰结束后弹体会继续追踪。机体真实位置和弹体接触决定伤害。G 与程序的 `flare` 共用库存和冷却，放诱饵不取消对手锁定。六弹速度和对照详见[试飞实测](docs/reports/defense-v330.md)。
 
 独立限时参赛者只领取[选手包说明](tools/pilot-kit/README.md)、`PROMPT.txt` 和 `arena.cjs`。本页下方包含现役程序与旧版示例，供开发与普通游玩使用。主办方见[赛制、运行与复核](docs/COMPETITION.md)。
 
-- 正式试赛要求完整 `.pilot.js` 文件，声明 `engine: 0.33.0`、`rules: arena-1v1-r2`。`first` 可指定整备中存在的首选导弹，例如 `first: swift`。正文与注释头合计最多 32768 个 JavaScript 字符单元。文件校验值包含原始字节中的换行和文件头。
+- 正式试赛要求完整 `.pilot.js` 文件，声明 `engine: 0.34.0`、`rules: arena-1v1-r2`。`first` 可指定整备中存在的首选导弹，例如 `first: swift`。正文与注释头合计最多 32768 个 JavaScript 字符单元。文件校验值包含原始字节中的换行和文件头。
 - `view.round` 只在裁判赛中提供。`phase` 为 `regular` 或 `extra`，`remaining` 以秒计，`close` 表示机况差不超过 10 点，`mine` 与 `theirs` 表示双方常规末段有效命中。加时继续原有实例和预算。看不到对方时按公开观察计算，`self.style` 等内部参数不提供。完整字段见 [contestView.ts](src/contestView.ts)。
 - 函数同步返回一个可序列化的操作对象。比赛会拒绝未知操作键和错误类型。`select` 与 `pointer` 允许留空或传 `null`。数值轴限在 −1 至 1。不开放辅助瞄准、编辑比赛状态或读取系统时钟的接口。随机数可用 `Math.random()`，每一席都有独立、可复验的序列。
 - 裁判对两席同一时刻的操作都检查后再推进。启动、单步、全场计算上限分别为 8、10、10800 次解释器轮询。主机超时会重赛。普通编辑器的预检和练习限制见文末。
 
-## 0.32.4 和现役王牌交手
+## 0.34.0 和现役王牌交手
+
+开发复测可运行 `node tools/challenge-review.mjs league 1 4 38755`。追加 `--same` 可给双方同一架隼影、同一套武器。使用 `return 1 4 38755 --reference=旧模板路径` 会按现役整备、当前地图和规则换座比较新旧驾驶程序。输出每局的命中、双方互绕、占后位和警报消退后恢复进攻的数据。度量方法和限制见[战术报告](docs/reports/tactics-v340.md)。
 
 打开[王牌挑战](http://127.0.0.1:4179/?hangar=aces)，选中一人，点「导出程序」就能拿到含身份和整备的 `.pilot.js` 文件。这个文件可以交给其他人阅读、修改、与自己的程序对打。参加比赛前请换成自己的 `id`、呼号和作者。游戏内「AI 对决」的程序 A 采用「我的战机」的装备，沿用网页编辑器已经保存的代码。普通观战和王牌挑战共用程序 A，进入名册不会改写草稿。
 
@@ -199,7 +201,7 @@ node tools/duel.mjs examples/aces/falcon.pilot.js examples/aces/volt.pilot.js 2 
 
 | 字段 | 对应内容 |
 | --- | --- |
-| `view.map` | `coast` 云岬群岛、`canyon` 赤砂峡谷、`fjord` 霜脊峡湾、`city` 暮湾新城、`caldera` 熔火环礁、`pillars` 天柱峰林 |
+| `view.map` | `coast` 云岬群岛、`canyon` 赤砂峡谷、`fjord` 霜脊峡湾、`city` 维港、`caldera` 熔火环礁、`pillars` 天柱峰林 |
 | `view.loadout.gun` | `classic` 猎隼、`stream` 流光、`heavy` 雷鸣、`laser` 星弦。双岚的联动状态读 `view.loadout.podLinked` |
 | `view.loadout.missile` | `standard` 青隼、`swift` 雨燕、`horizon` 长空、`nova` 碎云、`twin` 叠羽、`comet` 岩鹰 |
 | `view.loadout.clip` | 当前弹仓容量 |
@@ -248,7 +250,7 @@ node tools/duel.mjs examples/pilot.js examples/rival.js 4 --map=city --jet=wisp 
 | `target.range` | 可见时为两机距离，短暂失去视线时为本机到最后位置的距离，单位米 |
 | `clearance` | 当前离地高度，单位米 |
 | `obstacleAhead` | 前方石峰、大楼、桥体或灯塔的接触预估，返回 `{name, seconds}` 或 `null` |
-| `terrainAhead` | 前方采样得到的最高海拔，单位米。云岬群岛取正前方两点，其他地图还会检查前方两侧，暮湾新城包含楼顶高度 |
+| `terrainAhead` | 前方采样得到的最高海拔，单位米。云岬群岛取正前方两点，其他地图还会检查前方两侧，维港包含楼顶高度 |
 | `edge` | 距离圆形空域边缘的余量，负数表示越界 |
 
 | 本机字段 `self` | 含义 |

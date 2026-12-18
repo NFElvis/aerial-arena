@@ -59,6 +59,10 @@ function collect(id,game,result,stats){
   keys(row.landed,stats.landed)
   keys(row.damage,stats.damage)
   if(stats.decoys)keys(row.decoys,stats.decoys)
+  if(stats.tactics){
+    row.measured=(row.measured??0)+1
+    keys(row.tactics??={},stats.tactics)
+  }
 }
 for(const row of rows){
   collect(row.id,row,row.result,row.home)
@@ -78,12 +82,20 @@ const byMap=Object.fromEntries(Object.entries(Object.groupBy(rows,r=>r.map)).map
 const main=stats=>['classic','heavy','stream','laser','pod'].reduce((s,k)=>s+(stats[k]??0),0)
 const detail=Object.entries(pilots).map(([id,r])=>{
   const shots=main(r.fired),damage=Object.values(r.damage).reduce((a,b)=>a+b,0)
+  const m=r.tactics,mean=x=>Math.round(x*100/r.games)/100
+  const tactics=r.measured===r.games?{
+    effectiveBy20:mean(m.early),effectiveAfter20:mean(m.late),
+    idleTurnSec:mean(m.circling/HZ),tailSec:mean(m.tail/HZ),
+    readySamples:m.clear,heldFireSamples:m.withheld,
+    warningsEnded:m.episodes,regained:m.regained,withinFive:m.withinFive,
+    meanRegainSec:m.regained?Math.round(m.reaction*100/HZ/m.regained)/100:null
+  }:undefined
   return {
     id,name:crew[id]?.callsign??id,games:r.games,wins:r.W,draws:r.D,losses:r.L,winPct:pct(r.W,r.games),
     meanSeconds:Math.round(r.seconds/r.games*10)/10,timeLimit:r.limit,quietEnd:r.quiet,noLaunch:r.noLaunch,
     closePct:pct(r.near,r.calls),fastPct:pct(r.fast,r.calls),flapsPct:pct(r.flaps,r.calls),highPct:pct(r.high,r.calls),
     meanGunRange:shots?Math.round(r.range/shots):null,gunPct:pct(main(r.damage),damage),
-    fired:r.fired,landed:r.landed,damage:r.damage,decoys:r.decoys,versus:r.versus
+    fired:r.fired,landed:r.landed,damage:r.damage,decoys:r.decoys,versus:r.versus,tactics
   }
 })
 console.log(JSON.stringify({mode,summary:score(rows),byMap,cards,pilots:detail},null,2))

@@ -1,30 +1,11 @@
 import * as T from 'three'
 import type {SurfaceUniforms} from './realismSettlement.ts'
+import {harbour,dome,wheel,ferries,roof} from './victoria/blocks.ts'
+import {harbourHeight} from './victoria/ground.ts'
 
-// Adapted from the wing roof, public terraces and ferry pier in 小 D's
-// 飞越维港 Z4 art patch (a0b8f55). All sit on the existing 暮湾 lots.
-// The minimum flight clearance is preserved: pavilions <8 m above their
-// quay, and floating props <8 m high and <60 m out from either sea wall.
+// Piers, wharves, the cultural centre and the two small landmarks share
+// one static batch. All dimensions come from the same flight envelopes.
 type V=[number,number,number]
-type Bank=-1|1
-const shore=(side:Bank)=>side<0?-570:430
-type Stop={side:Bank,z:number,half:number,service:'sail'|'gallery'|'terminal'|'ferry'}
-export const berths:Stop[]=[
-  {side:-1,z:740,half:111,service:'sail'},
-  {side:-1,z:1640,half:180,service:'terminal'},
-  {side:-1,z:-70,half:92,service:'ferry'},
-  {side:-1,z:-1220,half:113,service:'ferry'},
-  {side:1,z:-12,half:110,service:'gallery'},
-  {side:1,z:-724,half:155,service:'terminal'},
-  {side:1,z:-1540,half:90,service:'ferry'},
-  {side:1,z:780,half:112,service:'ferry'},
-  {side:1,z:1710,half:93,service:'ferry'}
-]
-// Reserve the full footprint of an existing pontoon, not just its centre.
-export function inBerth(x:number,z:number,d:number){
-  return berths.some(p=>Math.abs(x-shore(p.side))<45&&Math.abs(p.z-z)<p.half+d*.5+12)
-}
-
 const stone=0xbeb8aa,shadow=0x415368,green=0x2e675e,silver=0xe4ecf1,blue=0x276785
 const yellow=0xffc46f,cream=0xffe5ab,white=0xe6f8ff
 // Build a single static batch at map entry. Its colours are linear. Warm
@@ -38,6 +19,10 @@ export function harbourFront(){
       vertices.push(...p);colours.push(c.r,c.g,c.b);light.push(lit)
     }
   }
+  function window(x:number,y:number,z:number,width:number,h:number,wide:boolean,paint:number,lit=0){
+    const dx=wide?0:width/2,dz=wide?width/2:0
+    quad([x-dx,y,z-dz],[x+dx,y,z+dz],[x+dx,y+h,z+dz],[x-dx,y+h,z-dz],paint,lit)
+  }
   const box=(x:number,y:number,z:number,w:number,h:number,d:number,paint:number,lit=0)=>{
     const X=x+w/2,L=x-w/2,F=z+d/2,B=z-d/2,H=y+h
     quad([X,H,B],[L,H,B],[L,H,F],[X,H,F],paint,lit)
@@ -47,145 +32,197 @@ export function harbourFront(){
     quad([X,y,B],[L,y,B],[L,H,B],[X,H,B],paint,lit)
   }
 
-  for(const {side,z,half,service} of berths){
-    const x=(u:number)=>shore(side)+u*side
-    const span=half*2
-    // Interrupted masonry aprons break up the otherwise rectangular
-    // seawalls. The low steps and open fingers belong to the quay only.
-    const reach=service==='terminal'?54:service==='ferry'?22:39
-    box(x(-reach*.5),-.92,z,reach,3.02,span,shadow)
-    box(x(-reach*.5),2.1,z,reach+.4,.61,span+.6,stone)
-    for(let i=0;i<3;i++){
-      const len=span*(.82-i*.084),u=reach*(.77-i*.13)
-      const h=1.08+i*.22,y=2.71+i*1.36
-      box(x(-u*.5),y,z,u,h,len,blue)
-      box(x(-u*.5),y+h,z,u+2.69,.33,len+2,0x91a3ab)
-      box(x(-u-.12),y+.23,z,.34,.54,len*.97,i===1?yellow:cream,.65)
-      for(let j=-4;j<=4;j++)box(x(-u-.48),y,z+len*j/9,1.03,h,.73,shadow)
-    }
-    const capWidth=reach*.51
-    for(const i of [-2,-1,0,1,2]){
-      const Z=z+i*span*.117
-      box(x(-.42*capWidth),7.28,Z,capWidth*.59,.11,span*.087,i===0?green:shadow)
-      box(x(-.42*capWidth),7.39,Z,capWidth*.43,.23,span*.071,i===0?0x476447:0x344e67)
-      box(x(-.85*capWidth),7.28,Z,capWidth*.1,.28,span*.086,0x788684)
-    }
-    for(const sign of [-1,1]){
-      const Z=z+sign*(half-8)
-      const depth=reach+(service==='ferry'?33:3)
-      box(x(-depth*.5),-.3,Z,depth,2.9,9,shadow)
-      box(x(-depth*.5),2.6,Z,depth+.1,.4,9.1,stone)
-      box(x(-depth+.97),3,Z,1.4,.44,1.4,sign>0?0xff4134:0x2affc0,2.5)
-    }
-    if(service==='ferry'){
-      // Green lower hull, ivory upper deck, tapering bows and a seated
-      // cabin at each end. The ships stay tied to the pier at all times.
-      const X=x(-37)
-      for(const k of [-1,1]){
-        const center=z+k*30
-        function rib(d:number,h:number,w:number):[V,V]{
-          return [[X-w,h,center+d],[X+w,h,center+d]]
+
+  const {waterfrontSites}=harbour()
+  for(const b of waterfrontSites){
+    if(b.kind===32){
+      const {x,z,w,d,h}=b
+      box(x,0,z,w,h-.84,d,0x304660)
+      box(x,h-.84,z,w,.26,d,0x94bac0)
+      box(x,h-.58,z,w-.81,.58,d-.81,0x8298ad)
+      if(h>6)for(const side of [-1,1]){
+        for(let j=-7;j<=7;j++){
+          const wash=(j+side+11)%6
+          window(x+side*(w*.5+.15),h*.5,z+j*d/16,d*.053,h*.238,true,wash?cream:blue,wash?.68:0)
+          window(x+j*w/16,h*.5,z+side*(d*.5+.15),w*.053,h*.238,false,wash?white:blue,wash?.47:0)
         }
-        const bow=[[-23,.32],[-18,.82],[-11,1],[11,1],[18,.82],[23,.32]]
-        for(let i=1;i<bow.length;i++){
-          const [a,r]=bow[i-1],[b,s]=bow[i]
-          const [l,m]=rib(a,-.7,r*4.7),[n,o]=rib(b,-.7,s*4.7)
-          const [u,v]=rib(a,2.3,r*6.45),[w,y]=rib(b,2.3,s*6.45)
-          quad(l,u,w,n,green);quad(o,y,v,m,green);quad(u,v,y,w,stone)
-          if(i===1)quad(l,m,v,u,green)
-          if(i===bow.length-1)quad(n,w,y,o,green)
-        }
-        for(const level of [0,1]){
-          const y=2.31+1.88*level
-          box(X,y,center,10.4,1.61,34,level?green:blue)
-          box(X,y+1.61,center,12,.27,37,silver)
-          for(const sign of [-1,1])for(let j=-6;j<=6;j++){
-            const lamp=(j+level+sign+10)%4
-            box(X+sign*5.23,y+.42,center+j*2.47,.14,.83,2.08,lamp?cream:shadow,lamp?.64:0)
-          }
-          box(X,6.09,center+(level?12:-12),6.2,1.14,5.4,green)
-          box(X,7.23,center+(level?12:-12),6.92,.25,5.52,stone)
-        }
-        box(X,6.12,center,2.79,1.65,4.84,0x162333)
       }
+      continue
     }
-    if(service==='terminal'){
-      // An elevated waiting room between the shore road and the water.
-      box(x(16),8,z,22,4.84,span*.86,blue)
-      box(x(16),12.84,z,25,.69,span*.87,silver)
-      box(x(5),9.3,z,.3,1.56,span*.85,cream,.79)
-      for(let i=-6;i<=6;i++){
-        box(x(16),13.53,z+i*span*.064,20,.71,span*.029,i%3?0x507381:0x8b969d)
-        box(x(4.79),8,z+i*span*.064,1.02,4.84,.87,shadow)
+    if(b.kind>=29)continue
+    const {x,z,w,d,h}=b
+    const pier=b.kind>=23&&b.kind<=27
+    const wide=d>w
+    const floor=4.57
+    box(x,-2,z,w,6.05,d,shadow)
+    box(x,4.05,z,w,.52,d,stone)
+    if(b.kind===20){
+      // The arts centre has two warm masonry wings, a glass arcade and
+      // a gentle concave tiled roof, held within the flight envelope.
+      const edge=x+w/2
+      box(x,floor,z,w-1.2,h-7.9-floor,d-2,0xa77563)
+      box(edge-2.1,floor,z,4.1,5.8,d-1.8,0x28526a)
+      for(let j=-9;j<=9;j++){
+        const t=z+d*j/20
+        window(edge+.07,floor+.21,t,d*.046,4.91,true,j%5?cream:yellow,.47)
+        box(edge-.81,floor,t+d*.024,1.6,7.17,.45,silver)
       }
+      const at=(i:number,side:number,offset=0):V=>{
+        const t=i/17
+        return [x+side*w/2,h-3.8*(1.-t*t)+offset,z+t*d*.5]
+      }
+      for(let i=-17;i<17;i++){
+        quad(at(i,-1),at(i,1),at(i+1,1),at(i+1,-1),i%4?0xc59172:0xa86d50)
+        for(const s of [-1,1]){
+          const a=at(i,s),b=at(i+1,s)
+          quad([a[0],floor+5.42,a[2]],a,b,[b[0],floor+5.42,b[2]],i%6?0xc48d75:0xaf7461)
+          window(a[0]+s*.12,a[1]-2.58,(a[2]+b[2])/2,3.53,.49,true,cream,.71)
+          if(i%4===0)window(a[0]+s*.15,floor+7,a[2],.59,10.38,true,yellow,.48)
+        }
+      }
+      for(const side of [-1,1]){
+        const a=at(17*side,-1),b=at(17*side,1)
+        quad([a[0],floor,a[2]],a,b,[b[0],floor,b[2]],0xaf755e)
+        // Ribbed terracotta screen over recessed end galleries.
+        const Z=a[2]+side*.11
+        for(let k=-6;k<=6;k++){
+          const X=x+k*3.34
+          window(X,floor+.29,Z,2.99,5.27,false,Math.abs(k)<4?cream:blue,Math.abs(k)<4?.34:0)
+          window(X,h-9.64,Z,2.61,5.9,false,0x684032)
+          window(X,h-9.14,Z+side*.12,2.03,4.8,false,k%4?0x684534:0xa57255,k%4?.07:.35)
+          box(X+1.55,floor+5.61,Z,.23,h-floor-6.08,.64,0xd9a684,.11)
+        }
+        box(x,floor+5.61,Z,w,.44,.87,stone,.28)
+        box(x,h-2.9,Z,w,.44,.79,stone,.35)
+      }
+      continue
     }
-    if(service==='gallery'){
-      // Low wave-stone gallery: three shallow, planted terraces in the
-      // free waterfront parcel, west of the first occupied street block.
-      const X=x(130)
-      for(const [i,centre] of [-59,0,61].entries()){
-        const h=i===1?5.94:4.89,Z=z+centre,width=i===1?83:71,depth=i===1?61:53
-        box(X,8,Z,width*.91,2.32,depth*.91,blue)
-        box(X,10.32,Z,width,h-1.7,depth,stone)
-        box(X,8+h+.62,Z,width+.16,.58,depth+.26,silver)
-        box(X,8+h+1.2,Z,width*.73,.2,depth*.74,green)
-        for(let j=-4;j<=4;j++){
-          const zz=Z+j*depth/9
-          box(X-width*.5,11+Math.sin(j*.82)*.51,zz,2.47,1.56,depth*.085,silver)
-          if((i+j)%3)box(X-width*.456,8.18,zz,.57,1.89,depth*.09,yellow,1.13)
+    const storeys=pier?2:Math.max(2,Math.floor((h-floor)/4.72))
+    const step=(h-floor)/storeys
+    const facing=pier?0x325959:blue
+    const span=wide?d:w
+    for(let k=0;k<storeys;k++){
+      const y=floor+k*step
+      box(x,y,z,w-1.6,step-.58,d-1.6,facing)
+      box(x,y+step-.58,z,w,.58,d,k===storeys-1?stone:silver)
+      for(const dir of [-1,1]){
+        const delta=dir*((wide?w:d)/2-.66)
+        const pos=(u:number):V=>[x+(wide?delta:u),y+.52,z+(wide?u:delta)]
+        const len=span-3.1,count=Math.floor(len/(pier?5.8:8.7))
+        for(let j=0;j<count;j++){
+          const [bx,by,bz]=pos((j+.5-count/2)*len/count)
+          const width=len/count*.88
+          const lit=(j*7+k*2+dir+3)%8
+          window(bx,by,bz,width,(step-1.55)*.78,wide,
+            !lit?shadow:pier||k%2?cream:white,!lit?0:pier?.42:.32)
         }
       }
     }
-    if(service==='sail'){
-      // Z4 swept double leaves and their recessed clerestory, refitted
-      // to the unoccupied lot behind the west promenade. v=0 faces water.
-      const X=x(144)
-      const pt=(t:number,v:number,lower:boolean,sign:number):V=>{
-        const arch=Math.sin(Math.PI*v),flare=Math.sin(Math.PI*v**.86)
-        const u=lower?1:t
-        let run=-81-27*u-7*u*u
-        run+=(121-14*u-run)*v+10*u*arch
-        let lateral=u*(72+39*flare-16*v)
-        let y=44.4+5.3*v+3.7*arch-(13.4-3.4*v)*u+2.8*Math.sin(Math.PI*u)*arch+1.8*u*flare
-        if(lower){
-          lateral+=-4+(30+20*arch+5*v)*t
-          y-=(4.1+6.8*arch)*(.37+.63*Math.sin(Math.PI*v**.79))+1.3-4.8*t*t+2.5*Math.sin(Math.PI*t)
-          run+=12*t*t+3*t-(1-t)*1.6
-        }
-        return [X-run*.59,8+y*.146,z+sign*lateral*.62]
+    if(pier){
+      for(const a of [-1,1])for(const k of [-1,1]){
+        box(x+a*(w*.5-.7),h-.46,z+k*(d*.5-.7),1.2,.46,1.2,a===k?0xff584b:0x26ffba,2.7)
       }
-      box(X,8,z,127,2.21,143,blue)
-      box(X,10.21,z,128,.34,144,white)
-      box(X,10.55,z,109,1.33,118,blue)
-      for(const sign of [-1,1]){
-        for(let j=-7;j<=7;j++)box(X+sign*63.61,8.4,z+j*9,.35,1.64,7.17,cream,j%4?.67:.12)
-        for(let i=0;i<18;i++){
-          const a=i/18,b=(i+1)/18
-          for(const lower of [false,true]){
-            const point=(t:number,v:number)=>pt(t,v,lower,sign)
-            const count=lower?4:7
-            for(let j=0;j<count;j++){
-              const t=j/count,k=(j+1)/count
-              const A=point(t,a),B=point(t,b),C=point(k,b),D=point(k,a)
-              quad(A,B,C,D,lower?0x8198ac:sign>0?0x9eb9c8:0xd0dfdf,lower?.035:.096)
-              if(!lower&&j%2===0){
-                const seam=(u:number,v:number):V=>{
-                  const p=point(u,v)
-                  return [p[0],p[1]+.14,p[2]]
-                }
-                quad(seam(t,a),seam(t,b),seam(t+.021,b),seam(t+.021,a),shadow)
-              }
-              if(!i||i===17){
-                const [p,q]=!i?[A,D]:[B,C]
-                quad(p,[p[0],9,p[2]],[q[0],9,q[2]],q,blue)
-              }
-            }
-            if(!lower)quad(point(1,a),point(1,b),pt(0,b,true,sign),pt(0,a,true,sign),shadow)
-          }
+      for(const side of [-1,1]){
+        const X=x+side*(w/2+.16),Z=z+side*(d/2+.16)
+        const count=Math.max(3,Math.floor(span/10))
+        for(let j=0;j<count;j++){
+          const margin=(j+.5-count*.5)*span/count
+          box(wide?X:x+margin,1.1,wide?z+margin:Z,.78,h-1.12,.73,0x8195a1)
         }
+        for(let j=-2;j<=2;j++)for(let k=0;k<2;k++){
+          const distance=(wide?w:d)/5.5
+          window(wide?x+j*distance:X,floor+k*step+.34,wide?Z:z+j*distance,distance*.77,
+            .56*step,!wide,cream,k===0?.39:.13)
+        }
+      }
+      for(let i=-4;i<=4;i++){
+        box(x+(wide?0:w*i*.10),h-.44,z+(wide?d*i*.10:0),w*(wide?.76:.078),.46,d*(wide?.078:.71),i%3?0x547483:0x78908e)
+      }
+    }else{
+      for(let i=-2;i<=2;i++){
+        box(x,h-.26,z+d*i*.18,w*.73,.29,d*.144,i%2?0x567584:0x708c8d)
+        box(x-(b.kind<23?-1:1)*(w/2-.2),h-.69,z+d*i*.18,.42,.32,d*.176,yellow,.78)
       }
     }
   }
+
+  // Clock square. Promenade lights, fountain and low stone ledges sit
+  // below aircraft clearance; the tall forms have their own collision.
+  for(const x of [-273,-245,-225])for(let z=-178;z<163;z+=16){
+    const y=harbourHeight(x,z)
+    if(y<4||roof(x,z,5))continue
+    box(x,y-.38,z,1.2,.75,9,0xb1a48f)
+    box(x,y+.37,z+3,.85,2.5,.85,shadow)
+    box(x,y+2.84,z+3,.92,.55,.92,cream,.84)
+  }
+  box(-264,4.17,3,12,.42,58,stone)
+  box(-264,4.59,3,10,.07,56,0x346579)
+  for(let i=-3;i<=3;i++){
+    box(-264,4.68,3+i*7,.59,1.27,.59,0x98c9db,.39)
+    box(-264,4.62,3+i*7,1.92,.17,1.92,0xdce9e9,.24)
+  }
+  for(const {x,z} of ferries){
+    const bow=[[-22,.27],[-17,.82],[-10,1],[10,1],[17,.82],[22,.27]]
+    const edge=(p:number,r:number,h:number):V=>[x+p,h,z+r]
+    for(let k=1;k<bow.length;k++){
+      const [u,a]=bow[k-1],[v,b]=bow[k]
+      for(const s of [-1,1]){
+        quad(edge(u,4.7*a*s,-.8),edge(v,4.7*b*s,-.8),edge(v,6.05*b*s,2.2),edge(u,6.05*a*s,2.2),green)
+      }
+      quad(edge(u,-6.05*a,2.2),edge(v,-6.05*b,2.2),edge(v,6.05*b,2.2),edge(u,6.05*a,2.2),stone)
+    }
+    for(const k of [0,1]){
+      const y=2.2+1.92*k
+      box(x,y,z,34,1.63,10.5,k?green:blue)
+      box(x,y+1.63,z,36,.29,11.3,silver)
+      for(let n=-6;n<=6;n++)for(const dir of [-1,1]){
+        const lit=(n+dir+k+10)%6
+        window(x+n*2.47,y+.46,z+5.36*dir,1.92,.81,false,lit?cream:shadow,lit?.73:0)
+      }
+    }
+    for(const s of [-1,1]){
+      box(x+s*13.2,6.04,z,5.8,1.25,6.1,green)
+      box(x+s*13.2,7.29,z,6.1,.21,6.62,white)
+    }
+    box(x,6.04,z,4.7,1.42,3.18,0x182739)
+  }
+
+  // Hong Kong Space Museum. Panels are curved to the same ellipsoid
+  // as the low-pass height query instead of a rectangular reservation.
+  const tau=Math.PI*2
+  const segment=(i:number,j:number):V=>{
+    const a=i*tau/36,t=j*tau/32
+    return [dome.x+14*Math.cos(a)*Math.cos(t),5+16*Math.sin(t),dome.z+15*Math.sin(a)*Math.cos(t)]
+  }
+  for(let i=0;i<36;i++)for(let j=0;j<8;j++)
+    quad(segment(i,j),segment(i+1,j),segment(i+1,j+1),segment(i,j+1),i%2===j%2?white:silver,.17)
+
+  // The wheel reads most clearly from the Kowloon approach. Two open
+  // rims cast a thin warm silhouette around the red passenger gondolas.
+  const {x,z}=wheel
+  const rim=(a:number,r:number,dx:number):V=>[x+dx,39+r*Math.sin(a),z+r*Math.cos(a)]
+  box(x,3.8,z,6,9,24,shadow)
+  for(const side of [-1,1]){
+    const dx=side*2.44
+    for(let i=0;i<108;i++){
+      const a=i*tau/108,b=(i+1)*tau/108
+      quad(rim(a,25.9,dx),rim(a,26.76,dx),rim(b,26.76,dx),rim(b,25.9,dx),0xff5138,1.6)
+      quad(rim(a,24.85,dx),rim(a,25.12,dx),rim(b,25.12,dx),rim(b,24.85,dx),cream,1.58)
+      if(i%3===0){
+        quad(rim(a,1,dx),rim(a,26.5,dx),rim(a+.008,26.5,dx),rim(a+.071,1,dx),silver,.32)
+        if(side>0){
+          const [cx,cy,cz]=rim(a,26,0)
+          box(cx,cy-1.2,cz,5.9,2.41,2.3,0xc9322e,.48)
+          box(cx,cy-.61,cz,6,.94,1.82,cream,1.1)
+        }
+      }
+    }
+    for(const dir of [-1,1]){
+      quad([x+dx,12,z+dir*9],[x+dx,12,z+dir*12],[x+dx,39,z+dir],[x+dx,39,z-dir],silver,.54)
+    }
+  }
+  box(x,37.6,z,5.8,2.8,2.8,0xff8758,1.13)
+
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
   geo.setAttribute('light',new T.Float32BufferAttribute(light,1))
@@ -228,8 +265,7 @@ export function installFront(group:T.Group,u:SurfaceUniforms){
         #include <colorspace_fragment>
       }`
   })
-  // A single instance follows the settlement's shared release path.
-  const batch=new T.InstancedMesh(geometry,material,1)
+  const batch=new T.Mesh(geometry,material)
   batch.name='Harbour public waterfront'
   group.add(batch)
 }

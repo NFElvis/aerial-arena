@@ -11,9 +11,9 @@ import {Hud} from '../src/hud.ts'
 const game=(map='coast')=>create(false,0,{map,physics:'realistic'})
 
 test('城区和峰林的高度缓存只跳过空白区域，包含楼顶、格子边界和场外的参考路线逐项一致',()=>{
-  function original(a,b){
+  function original(a,b,step=8){
     const city=a.map==='city',low=!city||Math.min(a.y,b.y)<780
-    const n=low?Math.max(15,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/(city?30:15))):15
+    const n=low?Math.max(15,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/(city?step:15))):15
     for(let j=1;j<n;j++){
       const f=j/n,x=a.x+(b.x-a.x)*f,z=a.z+(b.z-a.z)*f,y=a.y+(b.y-a.y)*f
       if(ground(x,z,a.map)>y||low&&obstacle(x,y,z,a.map))return false
@@ -28,12 +28,21 @@ test('城区和峰林的高度缓存只跳过空白区域，包含楼顶、格�
     for(let i=0;i<1300;i++){
       const a={map,x:sample(3400),z:sample(5400),y:Math.abs(sample(2400))}
       const b={map,x:i%7?sample(5100):128*(i%177-88),z:sample(8200),y:Math.abs(sample(2100))}
-      assert.equal(openView(a,b),original(a,b),map+' #'+i)
+      const visible=openView(a,b),sampled=original(a,b)
+      if(map==='city'){
+        assert.equal(visible,openView(b,a),'双向视线 #'+i)
+        // A narrow wall or aerial can fit between legacy samples. For
+        // disagreements require corroboration by dense independent checks.
+        if(visible!==sampled){
+          assert.equal(visible,false,'不可漏判旧版能检出的遮挡 #'+i)
+          assert.equal(original(a,b,.035),false,'窄轮廓参考路线 #'+i)
+        }
+      }else assert.equal(visible,sampled,map+' #'+i)
     }
     assert.equal(aboveSkyline(cells,12500,3500,0),false)
   }
   const city=skyline('city')
-  for(const b of buildings)for(const sign of [-1,1]){
+  for(const b of buildings())for(const sign of [-1,1]){
     const x=b.x+sign*(b.w/2+4.99),z=b.z+sign*(b.d/2+4.99)
     assert.equal(aboveSkyline(city,x,b.h+4.99,z),false)
   }

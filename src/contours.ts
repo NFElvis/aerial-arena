@@ -1,5 +1,5 @@
 import type {Plane} from './core.ts'
-import {buildings,districts} from './regions.ts'
+import {buildings} from './regions.ts'
 import {crossing} from './terrain.ts'
 
 // The terrain, track lines and symbols all use the same horizontal scale.
@@ -54,12 +54,13 @@ export class TerrainChart{
     g.save()
     g.setTransform(1/cell,0,0,1/cell,(half-this.x)/cell,(half-this.z)/cell)
     if(a.map==='city'){
-      g.fillStyle='#b0c1e348'
-      for(const b of districts)g.fillRect(b.x-b.w/2,b.z-b.d/2,b.w,b.d)
-      for(const b of buildings){
-        if(Math.abs(b.x-this.x)>half+b.w||Math.abs(b.z-this.z)>half+b.d)continue
+      // Preserve the real coastline in the relief field. Group low roofs
+      // at radar scale and pick out the high towers and public waterfront.
+      for(const b of buildings()){
+        if(Math.abs(b.x-this.x)>half+b.rx||Math.abs(b.z-this.z)>half+b.rz)continue
+        if(b.h<threshold&&b.kind<10&&b.h-b.base<52)continue
         g.fillStyle=b.h>=threshold?'#ffb766db':'#dce4fb96'
-        g.fillRect(b.x-b.w/2,b.z-b.d/2,b.w,b.d)
+        g.fillRect(b.x-b.rx,b.z-b.rz,b.rx*2,b.rz*2)
       }
     }else{
       g.fillStyle=crossing.deck>=threshold?'#ffb766':'#fff9ef'

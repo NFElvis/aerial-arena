@@ -1,6 +1,6 @@
 import * as T from 'three'
 
-// Allocated lazily on a direct missile hit or a terminal close-up.
+// Allocated on the first combat preflight, missile hit or terminal close-up.
 // A dense wake and an overlapping impact must fit the same batch.
 const cap=512
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#061627">
-<title>苍穹竞技场 · 03 号机库 · 0.33.0</title>
+<title>苍穹竞技场 · 03 号机库 · 0.34.0</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23ff612d' d='M20 1 39 34 20 24 1 34Z'/%3E%3C/svg%3E">
 <style>/*STYLES*/</style>
 </head>
@@ -127,7 +127,7 @@
       <button id="leaveAces" aria-label="返回大厅" title="返回大厅 (Esc)"><svg><use href="#arrow"/></svg></button>
       <h2 id="aceTitle">王牌挑战</h2>
     </div>
-    <div class="aceProgress"><span>选择对手</span><span id="aceProgress"></span></div>
+    <div class="aceProgress"><span>本轮挑战</span><span id="aceProgress"></span></div>
     <div id="aceList" role="group" aria-label="王牌名册"></div>
     <small class="aceKeys"><kbd>↑</kbd> <kbd>↓</kbd> 选择　<kbd>Enter</kbd> 出击</small>
   </div>
@@ -139,11 +139,13 @@
         <div id="aceJet"></div>
       </div>
       <div class="aceRecord">
-        <small id="aceScope">我的战绩 · 本机</small>
+        <small id="aceScope">本轮战绩 · 本机</small>
         <strong id="aceScore"></strong>
+        <small id="acePrevious" hidden></small>
         <div class="aceTools">
-          <button id="aceFile" title="下载当前王牌的完整 .pilot.js 文件">导出程序</button>
+          <button id="aceFile" aria-label="导出程序" title="下载当前王牌的完整 .pilot.js 文件"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span>导出程序</span></button>
           <button id="aceFilm"><svg><use href="#watch"/></svg>观看代表战</button>
+          <button id="aceDrill">破招练习</button>
         </div>
       </div>
     </div>
@@ -242,6 +244,7 @@
 <button title="对局菜单 (Esc)" aria-label="对局菜单" id="pauseButton"><svg><use href="#pause"/></svg></button>
 </nav>
 <div id="bar" hidden>
+<div id="drillBrief" hidden><b id="drillTitle"></b><span id="drillTip"></span></div>
 <div id="chapters" hidden></div>
 <div id="comparison" hidden><span id="compareStatus"></span><button id="switchApproach" title="切换来向，从离架时重看" hidden>迎头 ⇄</button><button id="turnClip">机动</button><button id="slightClip">微调</button><button id="straightClip">直飞</button><button id="firstPulseClip" title="直飞途中较早释放一次诱饵">诱饵 A</button><button id="secondPulseClip" title="直飞途中较晚释放一次诱饵">诱饵 B</button><button id="inspectClip">看离机</button></div>
 <div id="scrub" hidden><span id="elapsed"></span><input type="range" min="0" max="1" value="0" aria-label="回放进度" id="slider"><span id="duration"></span></div>
@@ -451,6 +454,7 @@
 <div class="row"><span>座舱告警 <output id="alertsPercent"></output></span><input id="alertsLevel" aria-label="座舱告警音量" type="range" min="0" max="100"></div>
 <p>配乐和本地音频可在大厅右上角的音乐栏管理。</p>
 <p>引擎录音由 <a href="https://commons.wikimedia.org/wiki/File:WWS_SaabJ35DDrakenstartengineandtaxiing.ogg" target="_blank" rel="noopener noreferrer">Work With Sounds / Torsten Nilsson</a> 提供，按 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0 署名许可</a> 剪辑、滤波并循环。</p>
+<p>维港地形资料来源为香港特别行政区政府地政总署测绘处，经 <a href="https://data.gov.hk/sc-data/dataset/hk-landsd-openmap-5m-grid-dtm" target="_blank" rel="noopener noreferrer">DATA.GOV.HK</a> 发布。原资料知识产权归香港特别行政区政府及地政总署所有。地形经过粗化与游戏化处理，街区与航线为美术设计。</p>
 </details>
 </div>
 </div>
@@ -498,7 +502,7 @@
       <small>导入 .pilot.js 后先核对装备。开始试赛才运行程序。</small>
     </div>
     <aside class="courtBoard" aria-label="比赛结果">
-      <header><h3 id="courtTitle">本场规则</h3><button id="courtExample">观看加时判例</button><button id="courtRules">查看规则</button></header>
+      <header><h3 id="courtTitle">本场规则</h3><button id="courtExample" title="初代礁钟对初代驰笺 · 按现行规则重赛">观看加时判例</button><button id="courtRules">查看规则</button></header>
       <div id="courtInfo">
         <div class="courtBanner"><span><b>150</b> 秒常规</span><span><b>10</b> 点近分线</span><span><b>+30</b> 秒加时</span></div>
         <p>同一开局各飞一次蓝方与红方。胜 3 分，平 1 分，负 0 分。双方无损平局，各记 0 分。</p>

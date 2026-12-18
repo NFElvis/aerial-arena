@@ -1,8 +1,8 @@
 import * as T from 'three'
 import type {Arena} from './catalog.ts'
-import {buildings} from './regions.ts'
+
 import {districtLighting} from './realismCity.ts'
-import {crownLights,frontage,sculptTop} from './harbourCrown.ts'
+import {frontage,placeBuilding,reflections} from './harbourCrown.ts'
 import {sun} from './weather.ts'
 
 // Horizontal wave vectors in radians/metre, followed by angular speed and
@@ -129,34 +129,29 @@ export class CoastReflection {
       city:[0x080e1c,0x14243f,0x5a6596],pillars:[0x0d2921,0x62755a,0x9cb8b9],caldera:[0x221b25,0x6b4343,0xa86457]}[map]
     this.uniform.dark.value.setHex(colors[0]);this.uniform.bright.value.setHex(colors[1]);this.uniform.fog.value.setHex(colors[2])
     if(map==='city'){
+      const blocks=reflections()
       const box=new T.InstancedMesh(new T.BoxGeometry(),new T.ShaderMaterial({
         side:T.BackSide,
-        vertexShader:`varying vec3 p,q;flat varying vec3 tower,span;
+        vertexShader:`varying vec3 p;flat varying vec3 tower;
         void main(){
-          vec3 code=instanceColor,local=position;
-          span=vec3(instanceMatrix[0].x,instanceMatrix[1].y,instanceMatrix[2].z);
-          ${sculptTop}
-          p=(instanceMatrix*vec4(local,1.)).xyz;tower=instanceColor;
-          q=local*span;
+          p=(instanceMatrix*vec4(position,1.)).xyz;
+          tower=instanceColor;
           gl_Position=projectionMatrix*viewMatrix*vec4(p.x,-p.y,p.z,1.);
         }`,
-        fragmentShader:districtLighting+crownLights+`varying vec3 p,q;flat varying vec3 tower,span;
+        fragmentShader:districtLighting+`varying vec3 p;flat varying vec3 tower;
         void main(){
           vec3 lights=mix(vec3(.13,.43,.84),vec3(1.11,.47,.14),step(.47,tower.y));
           float roof=tower.z-p.y;
           vec3 band=districtLight(p.x,tower.x,tower.z)*(1.-smoothstep(1.,13.,abs(roof-4.)));
-          if(tower.x==2.||tower.y<=.18)band=vec3(0.);
+          if(tower.x==2.||(tower.y<=.48&&tower.x<7.))band=vec3(0.);
           float lit=smoothstep(.28,.79,fract(sin(dot(floor(p.xz*.124),vec2(7.1,22.5))+floor(p.y*.116))*55.2));
-          bool east=abs(q.x/span.x)>abs(q.z/span.z);
-          float side=east?q.z:q.x,width=east?span.z:span.x;
-          vec2 footprint=max(vec2(.21),fwidth(vec2(side,p.y)));
-          if(tower.x>=7.)band=harbourTrim(tower.x,tower.z,p.y,side,width,footprint);
-          gl_FragColor=vec4(vec3(.004,.013,.031)+lights*lit*.44+band*.85,1.);
+          float beacon=step(7.,tower.x)*step(tower.x,12.);
+          gl_FragColor=vec4(vec3(.004,.013,.031)+lights*lit*(.32+.29*beacon)+band*(.68+.34*beacon),1.);
         }`
-      }),buildings.length)
+      }),blocks.length)
       const matrix=new T.Matrix4(),tint=new T.Color()
-      buildings.forEach((b,i)=>{
-        box.setMatrixAt(i,matrix.makeScale(b.w,b.h,b.d).setPosition(b.x,b.h/2,b.z))
+      blocks.forEach((b,i)=>{
+        box.setMatrixAt(i,placeBuilding(b,matrix))
         box.setColorAt(i,tint.setRGB(frontage(b),((i+1)*.6180339887)%1,b.h))
       })
       this.city=box;box.frustumCulled=false;this.scene.add(box)
