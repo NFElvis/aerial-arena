@@ -76,6 +76,7 @@ export function arenaPicker(confirm:(id:Arena)=>void){
     if(focus)cards[arenaIds.indexOf(picked)].scrollIntoView({block:'nearest'})
     el('mapName').textContent=arenas[id].name
     el('mapNote').textContent=arenas[id].note
+    el('cityCredit').hidden=id!=='city'
     const ordinal=(i:number)=>String(i).padStart(2,'0')
     el('mapCount').textContent=ordinal(arenaIds.indexOf(id)+1)+'  /  '+ordinal(arenaIds.length)
     const lanes=approaches[id],heights=lanes.map(r=>r[4])

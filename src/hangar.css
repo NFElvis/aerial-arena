@@ -133,6 +133,7 @@
 #deckSettings summary{cursor:pointer;padding:.88em 0 .1em}
 #deckSettings summary:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
 #deckSettings summary:hover{color:white}
+#scoreCredits a{color:#e7f5fd;text-underline-offset:.16em}
 #songSize{float:right}
 #deckSettings #importedSongs>div{justify-content:space-between;border-top:var(--hair);min-height:2.48em}
 #importedSongs:not(:empty){margin-top:.7em}

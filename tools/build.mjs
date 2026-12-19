@@ -13,6 +13,9 @@ import {approaches} from '../src/approaches.ts'
 import {entryProfile} from '../src/entryProfile.ts'
 import {packedCabin} from './cabinBake.mjs'
 import {soundtrackBlocks} from './soundtrack.mjs'
+import {safePublicationAssets,siteShell} from './public-site-assets.mjs'
+const publicSite=process.argv.includes('--public-sites')
+const output=publicSite?'dist-public':'dist'
 const text=path=>readFile(path,'utf8')
 const image=async(path,quality)=>'data:image/webp;base64,'+(await sharp(path).webp({quality,effort:5}).toBuffer()).toString('base64')
 const bundle=async(entry,define={})=>(await build({
@@ -66,10 +69,14 @@ for(const group of (await dir(realismRoot)).filter(d=>d.isDirectory()).sort((a,b
 }
 if(realismBytes>5*1024*1024)throw new Error('Embedded realism texture budget exceeds 5 MiB; resize or prune unused variants')
 // Keep the spoken warnings local to the same single-file game.
-const [cockpitVoice,air,music]=await Promise.all([readVoices(),flightAssets(),soundtrackBlocks()])
+const [cockpitVoice,air,music]=await Promise.all([
+  publicSite?safePublicationAssets():readVoices(),
+  flightAssets(),soundtrackBlocks(publicSite?{staticDirectory:output+'/media/bgm'}:{})
+])
 const refereeBuild=await ruleBuild()
 const js=await bundle('src/main.ts',{
   ...await packedCabin(),
+  PUBLIC_SITE:JSON.stringify(publicSite),
   REFEREE_BUILD:JSON.stringify(refereeBuild),
   COURT_EXAMPLE:JSON.stringify(await courtExample(refereeBuild)),CAST_EXAMPLE:JSON.stringify(await broadcastExample(refereeBuild)),
   HANGAR_OUTLINES:JSON.stringify(await hangarGeometry()),
@@ -82,9 +89,10 @@ const js=await bundle('src/main.ts',{
 const [records,labStyle]=await Promise.all([text('docs/reports/flight-v18.json'),text('src/flightLab.css')])
 const lab=await bundle('src/flightLab.ts',{LAB_DATA:records,LAB_CSS:JSON.stringify(labStyle)})
 const launch="if(new URLSearchParams(location.search).get('lab')==='flight'){"+lab+"}else{"+js+"}"
-const page=stampShell(shell,JSON.parse(pkg).version,webRevision(refereeBuild.commit),[css,launch,music])
+const publishedShell=siteShell(shell,publicSite)
+const page=stampShell(publishedShell,JSON.parse(pkg).version,webRevision(refereeBuild.commit),[css,launch,music])
 const html=page.replace('/*STYLES*/',()=>css).replace('<!--SOUNDTRACK-->',()=>music)
   .replace('/*SCRIPT*/',()=>launch.replace(/<\/script/gi,'<\\/script'))+'\n<!--\n'+licenses.join('\n')+'\n-->'
-await mkdir('dist',{recursive:true})
-await writeFile('dist/index.html',html)
-console.log('dist/index.html · '+(Buffer.byteLength(html)/1048576).toFixed(2)+' MiB · standalone')
+await mkdir(output,{recursive:true})
+await writeFile(output+'/index.html',html)
+console.log(output+'/index.html · '+(Buffer.byteLength(html)/1048576).toFixed(2)+' MiB · '+(publicSite?'static site + media/bgm/':'standalone'))

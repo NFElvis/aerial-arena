@@ -75,6 +75,8 @@
 #mapChoices button svg{opacity:0;width:1.19em;stroke-width:2.4}
 #mapChoices button[aria-pressed=true] :is(.mapIndex,svg){opacity:1;color:#ffab76}
 .mapDescription{display:flex;gap:2em;align-items:center;justify-content:space-between}
+#panel #cityCredit{display:block;margin:.5em 0;color:#cedbe3;font-size:.8em;line-height:1.35}
+#panel #cityCredit a{color:inherit;text-underline-offset:.2em}
 #panel #mapNote{margin:0;max-width:34em;color:#e2eaee;line-height:1.75;font-size:1.04em;text-wrap:pretty}
 .zoneChart{flex:none;position:relative;width:clamp(120px,min(14vw,25vh),290px);aspect-ratio:1;
   border-radius:100%;border:1px solid #e2faff69;background:#0816259c;
