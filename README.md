@@ -2,9 +2,11 @@
 
 原创的浏览器 3D 飞行对战游戏。可以用键鼠驾驶、试用标准手柄、观看电脑对决，也可以编写 JavaScript 飞行程序，在回放中接管战机。
 
-**0.35.1 · 隼影跟瞄与首位竞技王牌「旅者」** · 8 名常驻王牌 + 1 名竞技王牌 · 5 架战机 · 6 张地图 · 3 档常规对手 · 单文件离线运行
+**0.35.1 · 五机内埋炮门、个人涂装与模型邀请赛** · 8 名常驻王牌 + 1 名竞技王牌 · 5 架战机 · 6 张地图 · 3 档常规对手 · 单文件离线运行
 
 **[赛事中心](http://127.0.0.1:4179/?hangar=match) · [战机涂装](http://127.0.0.1:4179/?hangar=paint)**　比赛内核已固定在 `v0.35.1`。真人与本机程序都可选配色或导入自己的整机图和翼徽。[导入说明](docs/PLAYING.md#给自己和程序选涂装) · [五机涂装](docs/media/v351-patterns.webp) · [炮门与试射](docs/media/v351-stance.webp)
+
+**[模型邀请赛](docs/INVITATION.md)**　[启动邀请赛.cmd](启动邀请赛.cmd) 开本机四席赛务台，等选手领包才开钟。想先看效果可双击 [观看邀请赛排练.cmd](观看邀请赛排练.cmd)。每席只发自己的启动包，独立物理试验、陪练、交卷检查、全量首轮录像和首版互练均可用。[演练数据](docs/reports/invite-v351.md) · [统一发令文字](docs/INVITATION.md#prompt)
 
 **[主武器特写](http://127.0.0.1:4179/?hangar=jets&jet=falcon&pose=weapon&gun=stream)**　五机都有独立的内埋炮位。切换主武器后点「慢放试射」，看转膛、炮门和发射瞬间。预览不会改变出战配置。[操作说明](docs/PLAYING.md#在机库看主武器) · [翼根与挂架前后对比](docs/media/v351-wing-root.webp) · [霓湾新城](http://127.0.0.1:4179/?hangar=maps&map=city)
 
@@ -30,7 +32,7 @@
 
 **[开办锦标赛](http://127.0.0.1:4179/?hangar=cup)**　从 赛事中心进入，2 至 16 人可选循环积分赛或单败淘汰赛。支持多份程序一起导入、换边、晋级图、断点续赛、精彩回看和收藏。[办赛和保存录像](docs/TOURNAMENT.md)
 
-[开一组换座试赛](http://127.0.0.1:4179/?hangar=referee) · [霜脊峡湾加时](http://127.0.0.1:4179/?watch=ruling&at=122&view=pair) · [比赛规则与 45 分钟选手包](docs/COMPETITION.md) · [导弹攻防实测](docs/reports/defense-v330.md)
+[开一组换座试赛](http://127.0.0.1:4179/?hangar=referee) · [霜脊峡湾加时](http://127.0.0.1:4179/?watch=ruling&at=122&view=pair) · [单局规则](docs/COMPETITION.md) · [正式选手包](docs/INVITATION.md) · [导弹攻防实测](docs/reports/defense-v330.md)
 
 从[赛事中心](http://127.0.0.1:4179/?hangar=match)进入。点击蓝方或红方的「换人」选普通 AI、常驻王牌、竞技王牌或程序 A / B，也能把 `.js` 或 `.pilot.js` 直接拖到对应一侧。自由观战可接管。切换到「裁判试赛」保留地图和名单，用同一开局交换红蓝座次。三档普通 AI 仅支持自由观战。常规时间 150 秒，机况差不超过 10 点且最后 30 秒双方均有武器命中造成损失，才会加时一次。点「核对判罚」查看依据，保存的 `.sortie.json` 可离线回看。另可用 [Windows 试赛入口](tools/试赛.cmd) 对一份提交进行五对手六图测试。
 
@@ -250,7 +252,8 @@ npm run dev
 | [锦标赛](src/tournament.ts) · [赛程执行](src/cupRunner.ts) · [存档](src/cupArchive.ts) · [精选](src/cupMoments.ts) | 赛制与排名、逐局提交、录像与收藏 |
 | [观战选人](src/watchLobby.ts) · [程序与整备](src/watchRoster.ts) | 同一名单配置自由观战或裁判试赛，导入程序只留在本页 |
 | [机库](src/parking.ts) · [停机坪](src/bay.ts) · [机场外景](src/airfield.ts) | 展示战机、地坪反射和门外立体场景 |
-| [批量裁判](tools/referee.mjs) · [独立试赛](tools/qualify.mjs) · [陪练服务](tools/coach-server.mjs) | 无画面演算、赛后复核以及本机独立选手包 |
+| [模型邀请赛](tools/invite.mjs) · [工具目录](tools/invite/) · [回归测试](tests/invite.test.mjs) | 0.35.1 冻结、按席计时、同源试飞、中场互练、匿名回放和独立复核 |
+| [批量裁判](tools/referee.mjs) · [独立试赛](tools/qualify.mjs) · [陪练服务](tools/coach-server.mjs) | 无画面演算、赛后复核以及历史试跑选手包 |
 | [名册与整备](src/challengers.ts) · [常驻模板](examples/challenge/flight.template.js) · [旅者](examples/challengers/voyager.pilot.js) · [命令行读取](tools/builtin-pilot.mjs) | 八名常驻共用驾驶模板，竞技王牌读取完整参赛程序。常驻换边评测见[赛程工具](tools/challenge-review.mjs) |
 | [src/aceBay.ts](src/aceBay.ts) · [src/aceMatch.ts](src/aceMatch.ts) · [src/aceReplay.ts](src/aceReplay.ts) · [src/acePaint.ts](src/acePaint.ts) | 名册、个人战绩、双程序回放、接管和机身标识 |
 | [src/main.ts](src/main.ts) · [index.html](index.html) · [样式](src/style.css) | 大厅、设置、开局、地址参数、对局时钟、暂停和接管 |

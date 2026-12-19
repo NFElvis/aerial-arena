@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>苍穹竞技场 · 邀请赛赛务台</title>
+<style>
+:root{color-scheme:dark;--paper:#eaf4fc;--hint:#a9becf;--edge:#2d475b;--hot:#ffb67a;--sea:#77dec9;--num:Consolas,ui-monospace,monospace}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.57 "Microsoft YaHei UI","PingFang SC",sans-serif;color:var(--paper);background:radial-gradient(ellipse at 87% 0,#193d51,transparent 59%),#071521;min-height:100vh}
+main{margin:auto;max-width:1240px;padding:24px clamp(16px,4vw,50px) 56px}
+header,nav,.row,.tools,.identity{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--edge);padding-bottom:16px;margin-bottom:28px}
+.identity{font-size:19px;font-weight:700;letter-spacing:.05em}
+#mode{border:1px solid #ffbd802c;color:var(--hot);background:#bc6c211c;font-size:13px;padding:4px 11px;border-radius:4px}
+small,.muted,p{color:var(--hint);font-size:14px}
+h1,h2,h3,p{margin:0}h1{font-size:32px;letter-spacing:.05em}h2{font-size:20px}h3{font-size:16px}
+.box{border:1px solid var(--edge);padding:20px 22px;border-radius:9px;background:#0a1c29e8;min-width:0}
+.hero{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;margin:18px 0 22px}
+.flow{display:flex;gap:4px;margin-top:16px}.flow div{flex:1;border-bottom:3px solid #324454;padding:6px 2px;font-size:13px;color:var(--hint)}
+.flow .done{border-color:#508479}.flow .active{border-color:var(--hot);color:var(--hot)}
+#notice{margin-top:9px;min-height:1.6em;font-size:14px}
+.sm{color:var(--sea)}.warm{color:var(--hot)}
+b,i{font-style:normal}code,output{font:15px var(--num);letter-spacing:.01em}
+button,input,select{font:inherit;border:1px solid #39596e;border-radius:5px;background:#142e43;color:inherit;padding:8px 14px;cursor:pointer}
+button:hover{border-color:#8dc9e4;background:#1b405c}button:disabled{opacity:.52;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--hot);outline-offset:3px}
+button.cta{font-weight:bold;background:var(--hot);border-color:var(--hot);color:#241b16;min-height:44px}
+.cta:hover{background:#ffcf9e}
+.chip{padding:3px 8px;background:transparent;font-size:13px}
+.box p{margin:8px 0 0;line-height:1.75}
+.small{font-size:13px}
+.progress{height:6px;background:#314a5e;margin-top:15px;border-radius:4px;overflow:hidden}
+.progress i{display:block;height:100%;background:var(--sea);width:0}
+.seats{display:grid;grid-template-columns:repeat(auto-fit,minmax(238px,1fr));gap:11px;margin-top:12px}
+.seat{padding:16px 18px}
+.seat strong{font:bold 24px var(--num);color:#9ee5ff}
+.seat label{font-size:14px}.seat small{font-size:12px}
+.time{font:28px var(--num);margin:8px 0 2px}
+.seat code{font-size:13px;color:var(--hint)}
+nav{justify-content:start;gap:8px;margin:24px 0 12px}
+[aria-pressed=true]{border-color:#ffad67;color:var(--hot);background:#56331b78}
+.scroll{overflow:auto;max-height:420px;border:1px solid var(--edge);border-radius:6px;margin:14px 0}
+table{border-collapse:collapse;width:100%;text-align:left;font-size:14px;white-space:nowrap}td,th{padding:9px 13px;border-bottom:1px solid var(--edge)}
+th{font-size:13px;color:#afc5d3;position:sticky;top:0;background:#173145;z-index:1}
+tbody tr:last-child td{border:0}tbody tr:hover{background:#21415a66}
+td:first-child{color:var(--hot);font-family:var(--num)}
+.tools{justify-content:start;margin:13px 0}
+#filterNo{width:105px;cursor:text}
+details{margin-top:18px;font-size:14px;color:var(--hint)}summary{cursor:pointer;color:#d6e8f4}
+#proof{overflow-wrap:anywhere}#proof code{font-size:12px}
+#problem{color:#ff9879;white-space:pre-wrap}
+#story{background:#0d2436;padding:15px 18px;border:1px solid #31506b;border-radius:7px}
+#story .pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(305px,100%),1fr));gap:14px;margin:12px 0;font-size:14px}
+#story .pair>div{min-width:0;overflow-wrap:anywhere}
+#story p{font-size:13px;margin:3px 0;color:#b1c4d1}
+#story .tools{margin:8px 0 3px}
+.trace{position:relative;padding:0 8px}
+.trace svg{display:block;width:100%;height:110px;cursor:crosshair;touch-action:none}
+.tickMarks{display:flex;justify-content:space-between;font:12px var(--num);color:var(--hint);user-select:none}
+#rank .standings{display:grid;grid-template-columns:repeat(auto-fit,minmax(192px,1fr));gap:8px}
+#rank .standings>div{display:grid;grid-template-columns:1fr auto;background:#152f42;border-radius:5px;padding:8px 12px}
+#rank .standings strong{color:#ffbc88}
+#rank .standings small{margin-top:2px;grid-column:1/-1}
+#story .pair .kit{color:#abc4db;margin:3px 0 7px}
+.trace input{display:block;box-sizing:border-box;width:calc(100% + 16px);margin:0 -8px 5px;height:18px;padding:0;cursor:pointer;accent-color:#ffb674}
+.point{display:flex;align-items:center;flex-wrap:wrap;gap:5px 16px;font-size:13px;color:#b5cbdb}
+.point strong{color:#ffe0bc;font:600 15px var(--num)}
+#filmHelp{margin-top:12px}
+[hidden]{display:none!important}
+@media(max-width:760px){.hero{grid-template-columns:1fr}main{padding-top:14px}.box{padding:14px}.flow div{font-size:12px}.identity{font-size:16px}h1{font-size:24px}.seats{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}.time{font-size:21px}}
+</style>
+<main>
+<header><div class="identity"><svg width="36" height="31" viewBox="0 0 36 31" aria-hidden="true"><path fill="#ffb06e" d="M0 30 18 1l18 29-18-14z"/><path fill="#82dbff" d="M8 30 18 19l11 11-11-5z"/></svg>苍穹竞技场 <small>邀请赛 · 赛务台</small></div><div class="row"><span id="status" class="muted">正在连接</span><span id="mode">仅主办人</span></div></header>
+<div id="problem" role="alert"></div>
+<div id="content" hidden>
+<div id="admin"><div class="row"><h1 id="stage"></h1><span id="meta" class="muted"></span></div>
+<div class="flow" id="flow"></div>
+<div class="hero"><section class="box"><div class="row"><h2 id="lead"></h2><button id="next" class="cta"></button></div><p id="notice"></p><div class="progress"><i id="bar"></i></div></section>
+<section class="box"><h3>给每人一个独立目录</h3><p>从 deliver 只取该席的压缩包。让选手先运行 <code>node arena.cjs env</code>。统一发令后，选手运行 <code>node arena.cjs begin</code> 才开始各自计时。请保持此电脑和服务运行。</p></section></div>
+<div class="row"><h2>收卷状态</h2><small>每席独立计时 · 最新有效回执</small></div>
+<div id="seats" class="seats"></div>
+</div><nav id="reports"></nav>
+<section class="box" id="result" hidden>
+  <div class="row"><h2 id="title"></h2><div class="row"><button id="spoiler" aria-pressed="false">显示赛果和战报</button><button id="download">保存完整复盘包</button></div></div>
+  <p id="filmHelp">默认隐藏胜者。点击场号看整局，点「交火」可从首次命中前两秒开始。显示赛果后，点「战报」可拖动机况曲线，回看受损前的动作。</p>
+  <div id="rank"></div>
+  <div class="tools">
+    <select id="filterMap" aria-label="地图"><option value="">全部地图</option></select>
+    <select id="filterSeat" aria-label="席位"><option value="">全部席位</option></select>
+    <input id="filterNo" aria-label="场号" placeholder="场号" inputmode="numeric">
+    <button id="best" aria-pressed="false">关键场次</button><small id="found"></small>
+  </div>
+  <div id="story" hidden></div>
+  <div class="scroll"><table><thead><tr><th>场号</th><th>地图</th><th>航线</th><th>蓝方</th><th>红方</th><th>时长</th><th>胜方 / 机况</th><th>定位</th></tr></thead><tbody id="games"></tbody></table></div>
+</section>
+<details id="evidence" class="box"><summary>开局承诺、版本与最近操作</summary><div id="proof"></div><div id="log"></div></details>
+</div>
+</main>
+<script>
+'use strict'
+const $=id=>document.getElementById(id),el=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n}
+const key=location.hash.slice(1),visitor=document.querySelector('main').hasAttribute('data-reader')
+const params=new URLSearchParams(location.search)
+if(!visitor)history.replaceState(null,'',location.pathname)
+const caption={ready:'准备席位',first:'首版开发',intermission:'中场复盘',final:'终版开发',complete:'正式结果',compare:'进步对照'}
+const title={first:'首轮试赛',final:'终版积分赛',compare:'改版对照'}
+const stages=Object.keys(caption).slice(0,5)
+const audited={connected:'环境已连接',release:'开放材料',begin:'领取开钟',accepted:'已接收',rejected:'未通过',received:'收到核验',sealed:'锁定程序',running:'开始计分',published:'发布结果','host-fault':'主机重试','interrupted-practice-refund':'中断退款'}
+let pending=false,current='',index,viewResults=false,best=false,displayKey=''
+async function ask(op,args={}){
+  if(visitor){
+    if(op!=='ticket')throw Error('观众席仅能查看已发布结果')
+    const {phase,kind,no}=args
+    return {url:'/'+phase+'/'+kind+(kind==='film'?'/'+no+'?watch=ruling&view=pair&frame=0':kind==='timeline'?'/'+no:'')}
+  }
+  const r=await fetch('/manage',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({op,args})})
+  const data=await r.json()
+  if(!data.ok)throw Error(data.error)
+  return data
+}
+const error=e=>{$('problem').textContent=e.message}
+const pad=n=>String(n).padStart(2,'0')
+const date=t=>new Date(t).toLocaleTimeString('zh-CN',{hour12:false})
+const remained=v=>pad(Math.floor(v/60))+':'+pad(v%60)
+async function act(op,args={}){
+  if(pending)return
+  pending=true
+  try{const result=await ask(op,args);if(op!=='status'||$('status').textContent==='未连接')$('problem').textContent='';render(result.status)}
+  catch(e){error(e);$('status').textContent=op==='status'?'未连接':'请检查操作'}
+  finally{pending=false}
+}
+function render(s){
+  $('content').hidden=false
+  const {config,players,stage,job,reports}=s
+  const active=players.filter(v=>v.qualified),done=active.filter(v=>v.closed!==null)
+  $('mode').textContent=config.mode==='official'?'正式邀请赛':'流程排练 · 不计正式成绩'
+  $('status').textContent='本机在线　'+date(Date.now())
+  $('meta').textContent=s.name+'　·　'+players.length+' 席　·　0.35.1'
+  $('stage').textContent=job?title[job.phase]+' · '+(job.step==='archive'?'整理录像':'比赛中'):caption[stage]
+  $('flow').replaceChildren(...stages.map((id,i)=>{
+    const d=el('div',caption[id]);d.className=id===stage?'active':i<stages.indexOf(stage)?'done':'';return d
+  }))
+  const next=$('next'),release=stage==='ready'||stage==='intermission',phase=stage==='complete'?'compare':stage
+  const finished=!!reports.compare,paused=s.issue&&!job
+  next.hidden=finished||!!job
+  next.disabled=!release&&stage!=='complete'&&(done.length!==active.length||s.active>0)
+  next.textContent=stage==='ready'?'开放首版':stage==='intermission'?'开放中场包':stage==='complete'?'运行改版对照':'开始'+title[phase]
+  next.onclick=()=>act(release?'release':'run',release?{}:{phase})
+  $('lead').textContent=job?job.done+' / '+job.total+' 局':finished?'所有赛程已归档':release?stage==='ready'?'已连接 '+players.filter(p=>p.connected!==null).length+' / '+players.length+' 席':'45 分钟 · 450 局练习':stage==='complete'?'终版已经锁定成绩':done.length+' / '+active.length+' 席已封卷'
+  $('notice').textContent=paused?s.issue:job?'已完成的对局会保存。主机故障只重试原开局，不改判选手输。':({
+    ready:'首版 90 分钟，每席可练 900 局。请核对各席连接及 Node 版本。开放材料后由选手各自领包开钟。',
+    first:'到点由主办机封卷。全部席位封卷后运行首轮，同图同航线互换红蓝。',
+    intermission:'所有选手领取同一份全量录像。模型可反复挑战冻结首版，不能查看源码或其他人的终版。',
+    final:'按最后一份通过核验的终版参赛，没有更新则沿用首版。首轮积分不带入正赛。',
+    complete:finished?'下方可看所有录影和双方首版、终版的交叉比较。':'可另跑 11、12、21、22 四种版本组合，使用同一批独立开局，不改正式名次。'
+  })[stage]
+  $('bar').style.width=(100*(job?job.done/job.total:stage==='complete'?1:done.length/Math.max(1,active.length)))+'%'
+  const seatKey=JSON.stringify(players.map(({now,...p})=>p))
+  if(seatKey!==displayKey){
+    displayKey=seatKey
+    $('seats').replaceChildren(...players.map(p=>{
+      const n=el('section');n.className='box seat'
+      const line=el('div');line.className='row'
+      const msg=el('label',stage==='ready'?p.connected===null?'待连接':p.runtime===p.hostRuntime?'已连接':'请核对环境':!p.qualified?'未入围':p.closed!==null?p.receipt?p.receipt.carry?'沿用首版':'已封卷':'无有效程序':p.checking?'正在核验':p.busy?'练习中':p.began===null?'未开钟':p.receipt?'已交合格版':'开发中')
+      msg.className=p.receipt||stage==='ready'&&p.runtime===p.hostRuntime?'sm':'warm'
+      line.append(el('strong',p.id),msg)
+      const time=el('div',p.closed!==null?'已结束':p.seconds===null?'— — : — —':remained(p.seconds));time.className='time'
+      const status=el('p','练习剩余 '+p.remaining+' 局　·　'+(p.reserved?'已保留 '+p.reserved+' 局':'占用 '+p.used+' 局'))
+      const stamp=el('code',p.receipt?'#'+p.receipt.version+'　'+p.receipt.hash.slice(0,12):'等待合格回执')
+      if(stage==='ready')stamp.textContent=p.connected===null?'等待 env 验证':'Node '+(p.runtime||'未知')+' · '+date(p.connected)
+      stamp.title=p.receipt?.hash||''
+      n.append(line,time,status,stamp)
+      if(['first','final'].includes(stage)&&p.qualified&&p.began===null&&p.closed===null){
+        const skip=el('button','缺席');skip.className='chip';skip.style.float='right'
+        skip.onclick=()=>{if(confirm('确认 '+p.id+' 未领取材料并缺席？首轮缺席将无法入围，改版阶段缺席将沿用首版。'))act('absent',{seat:p.id})}
+        n.append(skip)
+      }
+      return n
+    }))
+  }
+  $('proof').replaceChildren(...Object.entries({...s.commitments,kit:s.kitHash,rules:s.judge.fingerprint}).map(([k,v])=>{
+    const line=el('p');line.append(el('b',(title[k]||({kit:'选手包',rules:'内核'})[k])+'　'),el('code',v));return line
+  }))
+  $('log').replaceChildren(...s.audit.slice().reverse().map(e=>el('p',[date(e.time),e.id||'',audited[e.action]||e.action,title[e.phase]||''].join('　'))))
+  const phases=Object.keys(reports)
+  if($('reports').childElementCount!==phases.length){
+    $('reports').replaceChildren(...phases.map(k=>{
+      const b=el('button',title[k]+' · '+reports[k].games+' 局');b.onclick=()=>openReport(k).catch(error);b.dataset.round=k;return b
+    }))
+    if(phases.length)openReport(phases.at(-1)).catch(error)
+  }
+}
+async function openReport(phase){
+  const rev=++cycle
+  const {url}=await ask('ticket',{phase,kind:'index'})
+  const data=await (await fetch(url)).json()
+  if(rev!==cycle)return
+  if(!Array.isArray(data.rows))throw Error(data.error||'未读取到比赛索引')
+  index=data;current=phase;viewResults=false;best=false
+  $('result').hidden=false
+  $('title').textContent=title[phase]+'　·　'+index.rows.length+' 局'
+  for(const b of $('reports').children)b.setAttribute('aria-pressed',b.dataset.round===phase)
+  $('filterMap').replaceChildren(new Option('全部地图',''),...Object.entries(Object.fromEntries(index.rows.map(r=>[r.map,r.arena]))).map(([k,v])=>new Option(v,k)))
+  $('filterSeat').replaceChildren(new Option('全部席位',''),...index.seats.map(id=>new Option(id+' 席',id)))
+  $('filterNo').value=''
+  $('best').hidden=!index.scores.highlights?.length
+  repaint()
+}
+async function readingRoom(){
+  $('admin').hidden=$('evidence').hidden=true
+  const s=await (await fetch('/schedule')).json()
+  $('status').textContent=s.name+'　·　只读'
+  $('mode').textContent=s.mode==='official'?'邀请赛 · 正式结果':'本机排练 · 不计正式成绩'
+  $('content').hidden=false
+  const stages=Object.keys(s.reports)
+  $('reports').replaceChildren(...stages.map(k=>{
+    const b=el('button',title[k]+' · '+s.reports[k].games+' 局');b.onclick=()=>openReport(k).catch(error)
+    b.dataset.round=k;return b
+  }))
+  await openReport(stages.includes(params.get('round'))?params.get('round'):s.reports.final?'final':'first')
+  if(params.has('no')){$('filterNo').value=params.get('no');repaint()}
+}
+async function play(row,tick){
+  const tab=window.open('about:blank','_blank')
+  if(!tab)return error(Error('浏览器拦截了播放窗口，请允许本页打开新标签页。'))
+  tab.opener=null
+  try{
+    const {url}=await ask('ticket',{phase:current,kind:'film',no:row.no})
+    const target=new URL(url,location.href)
+    target.searchParams.set('frame',Math.max(0,tick))
+    if(params.get('silent')==='1')target.searchParams.set('silent','1')
+    tab.location.replace(target.href)
+  }catch(e){tab.close();error(e)}
+}
+function ranking(){
+  const {board,maps,matrix}=index.scores
+  if(matrix){
+    const p=el('p','每组数字左边是第一位选手的版本，右边是第二位选手的版本。1 代表首版，2 代表终版。每组列出双方所得积分。')
+    return [p,...Object.entries(matrix).map(([pair,data])=>{
+      const line=el('div');line.className='tools'
+      line.append(el('strong',pair[0]+' 对 '+pair[1]),...Object.entries(data).map(([v,s])=>el('span',v+' 组　'+s.points+' ∶ '+s.against)))
+      return line
+    })]
+  }
+  const selected=maps[$('filterMap').value]
+  const line=el('div');line.className='standings'
+  const heading=el('p',selected?selected.name+' 分榜':'总积分榜')
+  for(const p of (selected?.board??board)){
+    const item=el('div')
+    item.append(el('b','#'+p.rank+'　'+p.id+' 席'),el('strong',p.points+' 分'),
+      el('small',p.wins+' 胜　'+p.draws+' 平　'+p.losses+' 负'))
+    line.append(item)
+  }
+  return [heading,line]
+}
+let studyVersion=0
+const partName={port:'左翼',starboard:'右翼',tail:'尾翼',engine:'动力舱',hull:'机身',body:'机身'}
+function closeStudy(){
+  studyVersion++
+  $('story').hidden=true;$('story').replaceChildren()
+}
+function chip(text,fn){
+  const b=el('button',text);b.className='chip';b.onclick=fn;return b
+}
+async function study(g){
+  const version=++studyVersion
+  const box=$('story')
+  box.hidden=false;box.replaceChildren(el('p','读入本局交战记录…'))
+  let data
+  try{
+    const {url}=await ask('ticket',{phase:current,kind:'timeline',no:g.no})
+    const response=await fetch(url)
+    if(!response.ok)throw Error('未读取到本局事件')
+    data=await response.json()
+    if(!data.seats||data.no!==g.no)throw Error('本局事件与场次不一致')
+  }catch(e){if(version===studyVersion){closeStudy();error(e)}return}
+  if(version!==studyVersion)return
+  const {seats,hits,largest,turn}=data
+  const head=el('div');head.className='row'
+  const result=g.winner?g.winner+' 获胜':g.verdict==='doubleFault'?'双方违规':'平局'
+  head.append(el('h3','#'+g.no+'　'+g.arena+'　·　'+result+'　'+g.life.join(' ∶ ')),chip('收起战报',closeStudy))
+  const planes=el('div');planes.className='pair'
+  for(const [i,p]of seats.entries()){
+    const summary=el('div')
+    const tag=el('b',p.id+'　'+p.jet+' · '+p.gun)
+    const payload=el('p',p.pack);payload.className='kit'
+    tag.style.color=i?'#ff9d82':'#7cdcff'
+    const stats=g.stats[i]
+    const total=p.weapons.reduce((a,v)=>a+v.loss,0)
+    const guns=p.weapons.filter(v=>v.shots||v.loss).map(v=>v.shots?v.name+' '+v.hits+'/'+v.shots+' 发 · '+v.loss+' 点':v.name+' '+v.loss+' 点')
+    const status=[stats.ground?'触地损失 '+stats.ground+' 点':'',stats.collision?'相撞损失 '+stats.collision+' 点':'',
+      '失联 '+stats.blind+' 秒','最高 '+stats.peakG.toFixed(1)+' G'].filter(Boolean).join('　')
+    summary.append(tag,payload,el('div','造成 '+total+' 点武器损伤　·　剩余机况 '+g.life[i]+'%'),
+      el('p',guns.join('　')||'没有开火'),el('p',status))
+    planes.append(summary)
+  }
+  const chart=el('div');chart.className='trace'
+  const shape=(name,props)=>{
+    const v=document.createElementNS('http://www.w3.org/2000/svg',name)
+    for(const [key,val]of Object.entries(props))v.setAttribute(key,val)
+    return v
+  }
+  const axis=t=>1000*t/Math.max(g.tick,1)
+  const svg=shape('svg',{viewBox:'0 -5 1000 110',preserveAspectRatio:'none',role:'img','aria-label':'蓝红双方机况随时间下降的曲线'})
+  for(const y of [0,25,50,75,100])svg.append(shape('line',{x1:0,y1:y,x2:1000,y2:y,stroke:'#274359'}))
+  for(const i of [0,1]){
+    const path='M0 0 '+hits.map(h=>'H'+axis(h.tick)+' V'+(100-h.life[i])).join(' ')+' H1000'
+    svg.append(shape('path',{d:path,fill:'none',stroke:i?'#ff9077':'#7cdcff',
+      'stroke-width':2.5,'vector-effect':'non-scaling-stroke','stroke-dasharray':i?'6 4':'none'}))
+  }
+  const needle=shape('line',{y1:-4,y2:105,stroke:'#f5f5ec','vector-effect':'non-scaling-stroke','stroke-width':1.5})
+  svg.append(needle)
+  const slider=el('input');slider.type='range';slider.min=0;slider.max=g.tick;slider.step=1
+  slider.setAttribute('aria-label','选择回放时刻')
+  const ticks=el('div');ticks.className='tickMarks'
+  for(let i=0;i<=4;i++)ticks.append(el('span',Math.round(g.tick*i/240*10)/10+' s'))
+  chart.append(svg,slider,ticks)
+  const controls=el('div');controls.className='tools'
+  const point=el('div');point.className='point'
+  const detail=el('span'),stamp=el('strong')
+  const time=t=>(t/60).toFixed(2)+' 秒'
+  const describe=h=>{
+    if(!h)return '尚未发生损伤'
+    const text=h.kind==='terrain'?h.to+' 触地':h.kind==='collision'?h.to+' 相撞':
+      h.by+' 的'+h.weapon+'命中 '+h.to+' '+(partName[h.part]||'')
+    return time(h.tick)+'　'+text+'，损失 '+h.loss+' 点　·　两机相距 '+h.range+' 米'
+  }
+  const move=t=>{
+    const h=hits.findLast(v=>v.tick<=t)
+    const life=h?.life||[100,100]
+    slider.value=t
+    needle.setAttribute('x1',axis(t));needle.setAttribute('x2',axis(t))
+    stamp.textContent=time(t)+'　'+g.blue+' '+life[0]+'%　∶　'+g.red+' '+life[1]+'%'
+    detail.textContent=describe(h)
+  }
+  slider.oninput=()=>move(+slider.value)
+  const pointAt=e=>{
+    const rect=svg.getBoundingClientRect()
+    move(Math.max(0,Math.min(g.tick,Math.round((e.clientX-rect.left)*g.tick/rect.width))))
+  }
+  svg.onpointerdown=e=>{svg.setPointerCapture(e.pointerId);pointAt(e)}
+  svg.onpointermove=e=>{if(svg.hasPointerCapture(e.pointerId))pointAt(e)}
+  move(turn?.tick??largest?.tick??0)
+  point.append(stamp,detail)
+  const note=el('p',g.reason+'。实线蓝方，虚线红方。拖动查看当时机况和最近一次损伤。武器数字为命中数 / 发射数与实际伤害。')
+  const last=hits.at(-1)
+  if(turn)controls.append(chip(g.winner+' 落后 '+g.comeback+' 点',()=>move(turn.tick)))
+  if(largest&&largest.tick!==turn?.tick)controls.append(chip('单次重创',()=>move(largest.tick)))
+  if(last)controls.append(chip('最后受损',()=>move(last.tick)))
+  if(g.tick>0)controls.append(chip('提前 2 秒看回放',()=>play(g,+slider.value-120)),chip('从此刻看',()=>play(g,+slider.value)))
+  const fault=g.faults.length?[el('p',g.faults.map(k=>'程序违规 · '+seats[k].id).join('，'))]:[]
+  box.replaceChildren(head,planes,...fault,...(g.tick?[chart,point,controls,note]:[]))
+  box.scrollIntoView({block:'nearest'})
+}
+function repaint(){
+  if(!index)return
+  closeStudy()
+  const map=$('filterMap').value,seat=$('filterSeat').value,no=$('filterNo').value.trim()
+  $('rank').replaceChildren(...(viewResults?ranking():[]))
+  $('spoiler').textContent=viewResults?'隐藏赛果':'显示赛果和战报'
+  $('spoiler').setAttribute('aria-pressed',viewResults)
+  $('best').setAttribute('aria-pressed',best)
+  const key=new Set(index.scores.highlights?.flatMap(h=>[h.no,h.partner]))
+  const rows=index.rows.filter(r=>(!best||key.has(r.no))&&(!map||r.map===map)&&(!seat||r.pair.includes(seat))&&(!no||Number(no)===r.no))
+  $('found').textContent=rows.length+' 局'+(best?' · 各组逆转和对应换边场':'')
+  const go=chip
+  function append(start){
+    const chunk=rows.slice(start,start+100)
+    const lines=chunk.map(g=>{
+      const line=el('tr')
+      const cell=el('td')
+      if(g.tick===0)cell.append(el('span','#'+g.no+' · 判罚'))
+      else cell.append(go('#'+String(g.no).padStart(3,'0'),()=>play(g,0)))
+      const verdict=g.verdict==='doubleFault'?'双负':g.winner||'平局'
+      line.append(cell,...[g.arena,g.lane,g.blue,g.red,g.seconds+' 秒',viewResults?verdict+'　'+g.life.join(' ∶ '):'—'].map(t=>el('td',t)))
+      const jump=el('td')
+      if(viewResults)jump.append(go('战报',()=>study(g)),' ')
+      if(g.firstWeapon!=null)jump.append(go('交火',()=>play(g,g.firstWeapon-120)),' ')
+      if(g.tick>240)jump.append(go('末段',()=>play(g,g.tick-240)))
+      if(g.tick>0)jump.append(' ',go('换边局',()=>{$('filterNo').value=String(g.no+(g.swap?-1:1));repaint()}))
+      line.append(jump)
+      return line
+    })
+    if(start+chunk.length<rows.length){
+      const extra=el('tr'),cell=el('td')
+      cell.colSpan=8
+      cell.append(go('再显示 100 局',()=>{extra.remove();append(start+chunk.length)}))
+      extra.append(cell);lines.push(extra)
+    }
+    $('games').append(...lines)
+  }
+  $('games').replaceChildren()
+  $('games').parentElement.scrollTop=0
+  append(0)
+  if(rows.length===1&&viewResults)void study(rows[0])
+}
+let cycle=0
+$('filterMap').onchange=$('filterSeat').onchange=$('filterNo').oninput=repaint
+$('spoiler').onclick=()=>{viewResults=!viewResults;repaint()}
+$('best').onclick=()=>{best=!best;repaint()}
+$('download').onclick=async()=>{
+  try{
+    const {url}=await ask('ticket',{phase:current,kind:'zip'})
+    const link=el('a');link.href=url;link.download='AA-'+current+'.zip';link.click()
+  }catch(e){error(e)}
+}
+if(visitor)readingRoom().catch(error)
+else if(/^[0-9a-f]{64}$/.test(key)){
+  act('status')
+  setInterval(()=>{if(!document.hidden)act('status')},2000)
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)act('status')})
+}else{
+  $('status').textContent='需要主办人凭据'
+  $('problem').textContent='请双击本场 private 目录中的「打开赛务台.html」。请勿将此入口或整个目录转发给选手。'
+}
+</script>
+</html>

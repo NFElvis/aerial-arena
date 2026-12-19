@@ -49,6 +49,7 @@ import {aceFrames,recoverPilot,scorebook,recordLine,featureChapter,drillResult} 
 import {aceBay} from './aceBay.ts'
 import {loadPaints,selection} from './localPaint.ts'
 import {playerPaint} from './paint.ts'
+import {filmOwner,screening} from './inviteFilm.ts'
 import {paintNumber} from './acePaint.ts'
 import {crew,isOpponent,isCompetitive,cardOwner,challengeSetup,type Opponent} from './challengers.ts'
 import {pickOverhead} from './overhead.ts'
@@ -84,6 +85,12 @@ const input=(id:string)=>$<HTMLInputElement>(id)
 const read=(key:string,defaultValue:string)=>{try{return localStorage.getItem('aa1.'+key)??defaultValue}catch{return defaultValue}}
 const save=(key:string,v:string)=>{try{localStorage.setItem('aa1.'+key,v);return true}catch{return false}}
 const link=new URLSearchParams(location.search)
+const invitation=screening(document.getElementById('inviteFilm')?.dataset)
+if(invitation){
+  document.title='苍穹竞技场 · '+invitation.heading
+  if(!link.has('watch'))link.set('watch','ruling')
+  if(!link.has('frame')&&!link.has('at'))link.set('frame',String(invitation.frame))
+}
 const visitingAce=aceLink(link)
 const blind=link.get('blind')==='1'
 const landscape=new LandscapeMode(window)
@@ -140,7 +147,7 @@ const stick:[number,number]=touchPad?.stick??[0,0]
 type Choice=Pilot|'customB'|AceId
 type Slots=[Choice,Choice]
 type RecordGame={frames:Match[],pilots:Slots,seed:number,free:boolean,from:number,source:[string,string],original?:RecordGame,takenAt?:number,crossing?:boolean,
-  reel?:Reel,lineup?:WatchLine,official?:Sortie,challenge?:Opponent,scored?:boolean,liveries?:[number,number],featured?:Opponent,drill?:Opponent}
+  reel?:Reel,lineup?:WatchLine,official?:Sortie,invited?:boolean,challenge?:Opponent,scored?:boolean,liveries?:[number,number],featured?:Opponent,drill?:Opponent}
 let run:RecordGame,state:Match,at=0,last:RecordGame|undefined
 let livePlayer:Slot|null=null
 let demo:ReturnType<typeof comparison>|undefined
@@ -583,6 +590,8 @@ function dialog(id='',clip?:URLSearchParams,draftPair=false){
     write('pauseBayTitle',run.lineup?'返回 赛事中心':'返回王牌挑战')
     show('restartMatch',!run.official)
     show('backCourt',!!run.official)
+    show('filmPaint',!!run.invited)
+    if(run.invited)write('filmPaintLabel',names()[focus]+' · 当前战机涂装')
     write('courtBackTitle',courtReturnLabel())
     const opponent=dareTarget()
     show('pauseDare',!!opponent)
@@ -690,8 +699,17 @@ btn('pauseAces',returnToBay)
 // Modal callers are restored independently. No picker opens another picker
 // and no draft is written until its own confirmation button is activated.
 let caller='',origin=''
+let resumeFilm:{record:Sortie,mark:Moment}|undefined
 function restoreCaller(){
   const target=origin
+  if(caller==='invitation'&&resumeFilm){
+    const {record,mark}=resumeFilm
+    resumeFilm=undefined;caller=origin=''
+    const options=new URLSearchParams({invite:'1',frame:String(mark.tick),view:mark.view})
+    if(mark.directed)options.set('director','1')
+    playOfficial(record,options,undefined,mark)
+    return
+  }
   if(caller==='aceBay'){dialog();bay.open()}
   else dialog(caller)
   if(target)$(target).focus({preventScroll:true})
@@ -914,7 +932,7 @@ function photo(){
   if(!film&&!air){
     photoHud=document.createElement('canvas')
     const g=new Hud(photoHud,labels);g.resize()
-    g.review=hud.review
+    g.review=hud.review;g.eventLabel=hud.eventLabel
     g.draw(s,view,focus,camera,names(),watching(),replay,false,run.frames,0,false,'',showCue(),input('flightPath').checked)
   }
   makePrint()
@@ -1005,10 +1023,26 @@ btn('cupPin',async()=>{
 btn('watchErrorBack',returnToWatch)
 btn('courtEntry',()=>dialog('referee'))
 btn('courtBack',closeDialog)
+btn('filmPaint',()=>{
+  if(!run.invited||!run.official)return
+  const card=run.official.fixture.players[focus]
+  const pose=camera===8?observation.pose:camera===6?reviewLook.pose:undefined
+  resumeFilm={record:run.official,mark:{tick:at,focus,view:cameras[camera][0],pose,wide:view.wideMap,directed:!!air}}
+  home()
+  caller='invitation';origin=''
+  prep.open(focus?'red':'blue',false,undefined,{scope:filmOwner(card.identity),name:card.callsign,kit:card.kit})
+})
 function courtReturnLabel(){
+  if(run.invited)return invitation?.visitor?'返回观众席':'本局详情'
   return run.reel?.list?.example==='voyager'?'返回竞技王牌':run.reel?'返回锦标赛':'返回试赛'
 }
 function returnToCourt(){
+  if(run.invited&&invitation?.visitor){
+    const q=new URLSearchParams({round:invitation.round!,no:invitation.number})
+    if(silentVisit)q.set('silent','1')
+    location.assign('/?'+q)
+    return
+  }
   if(run.reel?.list?.example==='voyager'){
     home();bay.open('voyager');return
   }
@@ -1286,7 +1320,7 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
         crossing?crossingClip(bump==='wing'):exhibition(seed,config,link?duelOpening(link).pilots:exhibitionPilots)
       if(cycle!==version)return
       state=clone(frames[frames.length-1])
-      run={free:false,seed:state.seed,pilots,source:official?['','']:source,frames,from:0,crossing,official,reel}
+      run={free:false,seed:state.seed,pilots,source:official?['','']:source,frames,from:0,crossing,official,reel,invited:!!invitation&&link?.get('invite')==='1'}
       if(!official&&isOpponent(pilots[0])&&link?.get('drill')==='1'&&link.get('film')==='1')
         run.drill=pilots[0]
     }else if(tour){
@@ -1312,7 +1346,7 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
       // It must never enter the pilot text, observation, judge or tape.
       const paintFor=(i:Slot)=>{
         const pilot=pilots[i],jet=state.p[i].jet,card=official?.fixture.players[i]
-        if(card)return selection(card.identity,jet,paintNumber(cardOwner(card)??'',i))
+        if(card)return selection(run.invited?filmOwner(card.identity):card.identity,jet,paintNumber(cardOwner(card)??'',i))
         if(paints)return paints[i]
         if(lineup?.paints)return lineup.paints[i]
         if(isOpponent(pilot))return paintNumber(pilot,i)
@@ -1396,7 +1430,7 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
     }
     if(blind)say('统一外形 · 试试连续压弯和反打 · 按 Esc 或暂停猜机型',4200)
     else if(reel&&!air)say('锦标赛 · '+reel.title+'　可收藏当前时刻',2200)
-    else if(official&&!air)say('试赛原局 · 只读回放，未运行参赛代码',2200)
+    else if(official&&!air)say((run.invited?invitation!.heading:'试赛原局')+' · 只读回放，未运行参赛代码',2200)
     else if(tour){if(!paused&&!clean&&at===0)say(arenas[config.map].name+'  ·  可随时接管战机',1750)}
     else if(run.drill&&replay&&paused)say('破招练习 · 接管红方，或播放原局 · 不计战绩',3100)
     else if(!air&&run.featured&&replay&&!paused&&!clean&&link?.get('film')==='1'&&!modal&&!ending&&at===Math.round(crew[run.featured].showcase.at*HZ)){
@@ -2103,6 +2137,7 @@ function draw(){
     !paused&&!loading&&!modal&&input('groundMotion').checked,renderTick,reviewBlend(watching(),clean,(renderTick-chaseEntry)/HZ),
     !air&&!clean&&(!watching()||hud.review.guides),targetHeld(),!paused&&!loading&&!modal)
   if(wasTracking!==view.targetView.active)show('windowStart',windowStart.waiting&&!view.targetView.active)
+  hud.eventLabel=run.invited?invitation?.heading:undefined
   hud.gEffects=input('gEffects').checked
   if(air&&!clean){
     const rate=autoPace()?air.edit.beats[at]:speed

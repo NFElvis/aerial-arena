@@ -13,7 +13,7 @@
 - `view.incomingTime` 是最紧迫来弹的预计接近秒数，精度 0.05 秒。该读数会随来向、加速和航线变化。零表示非常近，不能用真假判断。配合 `incomingType`（弹种）和 `incomingCount`（接近中的枚数）使用。没有来弹时分别返回 null、null、0。飞越的弹体不再触发警报。`incomingRange` 仍是最近弹体距离。叠羽两拍有独立的飞行状态。
 - 诱饵以释放时的运动留下短暂的旧航迹，干扰结束后弹体会继续追踪。机体真实位置和弹体接触决定伤害。G 与程序的 `flare` 共用库存和冷却，放诱饵不取消对手锁定。六弹速度和对照详见[试飞实测](docs/reports/defense-v330.md)。
 
-独立限时参赛者只领取[选手包说明](tools/pilot-kit/README.md)、`PROMPT.txt` 和 `arena.cjs`。本页下方包含现役程序与旧版示例，供开发与普通游玩使用。主办方见[赛制、运行与复核](docs/COMPETITION.md)。
+正式组织限时比赛，请按[首届邀请赛手册](docs/INVITATION.md)单独给各席发启动包。先用 `node arena.cjs env` 检查连接，发令后用 `node arena.cjs begin` 领规则、推演工具与平飞模板。旧的 `tools/pilot-kit/` 留给历史试跑。本页下方包含现役程序与旧版示例，仅供开发与普通游玩。
 
 - 正式试赛要求完整 `.pilot.js` 文件，声明 `engine: 0.35.1`、`rules: arena-1v1-r3`。`first` 可指定整备中存在的首选导弹，例如 `first: swift`。正文与注释头合计最多 32768 个 JavaScript 字符单元。文件校验值包含原始字节中的换行和文件头。
 - `view.round` 只在裁判赛中提供。`phase` 为 `regular` 或 `extra`，`remaining` 以秒计，`close` 表示机况差不超过 10 点，`mine` 与 `theirs` 表示双方常规末段有效命中。加时继续原有实例和预算。看不到对方时按公开观察计算，`self.style` 等内部参数不提供。完整字段见 [contestView.ts](src/contestView.ts)。

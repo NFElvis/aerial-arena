@@ -14,6 +14,7 @@
     "duel": "node --experimental-strip-types tools/duel.mjs",
     "referee": "node tools/referee.mjs",
     "qualify": "node tools/qualify.mjs",
+    "invite": "node tools/invite.mjs",
     "coach": "node tools/coach-server.mjs",
     "pilot-kit": "node tools/make-pilot-kit.mjs"
   },

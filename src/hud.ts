@@ -38,6 +38,7 @@ const pilotLayers=reviewLayers()
 export class Hud {
   review=reviewLayers()
   blind=false
+  eventLabel?:string
   gEffects=false
   ctx:CanvasRenderingContext2D
   private radar=new Radar()
@@ -127,7 +128,8 @@ export class Hud {
     const pad=layout.pad
     const elapsed=clock(s.free?s.tick:(s.court?.end??LIMIT)-s.tick+59)
     const leftSize=layout.compact?12:14*ui
-    const mode=s.court?(s.court.end>LIMIT?'加时':'试赛')+' / '+tag:handling?tag+' / '+(a.realistic?'拟真':'经典'):tag
+    const mode=s.court?this.eventLabel?this.eventLabel+(s.court.end>LIMIT?' 加时':''):(s.court.end>LIMIT?'加时':'试赛')+' / '+tag:
+      handling?tag+' / '+(a.realistic?'拟真':'经典'):tag
     const ending=layers.match&&closingTime(s)
     if(layers.match&&!ending&&!this.blind)text(elapsed,pad,Y,layout.compact?18:23*ui,white,'left',true)
     if(layers.match&&(ending||this.blind))label(g,mode,pad,Y,leftSize,phosphor,'left',false,true,mid-55)

@@ -1,0 +1,24 @@
+# 飞行实验室
+
+## 精确试验与局部估算
+
+`physics.cjs` 是开发期离线工具，只依赖 Node.js。加载它的分析脚本不会出现在参赛程序里。引擎与裁判使用同一份推进、指向、视线、碰撞和判胜代码。包内没有任何内置飞行员的策略代码。
+
+| 接口 | 用途 |
+|---|---|
+| start({map,seed,lane,blue,red}) | 生成公开练习的完整起点。blue 和 red 可填含 jet、gun、pack、first 的整备，缺省隼影均衡挂载 |
+| place(startState,seat,{x,y,z,yaw,speed}) | 在第零步自定初始位置、速度和航向，返回新状态，自动配平。seat 为 0 蓝、1 红 |
+| observe(state,seat) | 与比赛中相同的单席可见观察。可用不同遮挡和距离检查失联 |
+| fork(state) | 复制当前实验，不改变原状态 |
+| advance(state,[blueAction,redAction]) | 原地推进一次 0.1 秒决策，若中途结束则停在判罚步 |
+| branch(state,[{steps,blue,red}]) | 从完整开局或已发布的比赛状态分叉。steps 以 0.1 秒为单位。返回每次决策后的 track、最低离地高度 clearance、最终 state。输入省略则该席空操作 |
+| restore(录像文件内容,决策编号) | 从匹配的完整比赛记录恢复状态。编号从 0 开始，例如 175 对应 17.5 秒。先使用 verify.cjs 核对整个发布包 |
+| retest(录像文件内容,决策编号,[{steps,blue,red}]) | 没写出的席位沿用原录像已经解算的操纵。显式传 {} 才是空操作。最多飞到原录像结束，atTapeEnd 为真表示已到该步，winner 为 null 表示推演时还没决出胜负。不会替你猜测原程序的违规或新反应 |
+| predict(view,[{steps,action}]) | 只读本机公开数据的近似试飞。忽略武器、对手和未知飞控记忆。撞地时给 impactAt，单位秒。适合比较短期方向，不保证命中或规避 |
+| ground(x,z,map)、obstacle(x,y,z,map) | 查询地面高度和当前位置的障碍 |
+
+两条路线的示例见 examples/plan.cjs 和 examples/plan.json。只有你自己在本地构造的完整训练局面和已公开录像允许使用全知信息。改动作后对手怎么应对需要自己假设，想观察真实反应请向裁判申请对练。不得把历史录像中的敌机位置当作本局可见状态。
+
+## 数据口径
+
+data/ 下有五机统一条件实测、武器表、挂载限制、地形与开局航线、可用字段和可见及失联样例。所有角度用弧度，速度米每秒，垂直轴为 y。损伤数据是已损坏比例，机况 life 是剩余点数。天花板和边界会接管控制。data/weapons.json 里的时间以 60 步一秒计，主武器 beat 是最短射击间隔，激光 powerByPriorHits 按此前短距连续命中 0 到 6 次排列，超出 focusRange 时按基础伤害。导弹的 impact 是单枚直接命中，graze 是外圈擦伤，secondBeat 是第二枚延迟。地形遮挡可能让追击目标暂时消失。

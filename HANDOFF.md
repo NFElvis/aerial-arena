@@ -1,6 +1,25 @@
 # 苍穹竞技场 · 开发交接
 
-**2026-12-19 · 0.35.1 五机炮位、霓湾新城与公开试玩构建**　[仓库](https://github.com/NFElvis/aerial-arena) · [启动](README.md#install) · [对照报告](docs/reports/falcon-v351.md) · [玩家说明](docs/PLAYING.md) · [比赛规则](docs/COMPETITION.md)
+**2026-12-19 · 0.35.1 已冻结 · 模型邀请赛、五机内埋炮门与涂装**　[仓库](https://github.com/NFElvis/aerial-arena) · [启动](README.md#install) · [对照报告](docs/reports/falcon-v351.md) · [玩家说明](docs/PLAYING.md) · [比赛规则](docs/COMPETITION.md)
+
+## 当前接手点
+
+**比赛模拟用 [v0.35.1](https://github.com/NFElvis/aerial-arena/tree/v0.35.1)，配套工具取最新 main。** 冻结提交 [b16e5c1](https://github.com/NFElvis/aerial-arena/commit/b16e5c163e67966d3168ceb3ebd0ffde7e74985a)。标签仅标出比赛基线，不包含后来开发的整套赛务工具。不要移动标签。正式参赛模型尚未入场。已进行内置程序的本机全流程排练。此时改内核会使同届裁判、推演和录像不可比较。[主办手册](docs/INVITATION.md) · [两轮排练与限制](docs/reports/invite-v351.md) · [统一发令文字](docs/INVITATION.md#prompt)
+
+1. **先能打开再核对画面。** Windows 装好 Node.js 24 后，在仓库运行 `npm.cmd ci`、`npm.cmd run check`、`npm.cmd test`、`npm.cmd run build`。运行 `npm.cmd start`，在 [4179](http://127.0.0.1:4179/) 核对大厅左上角版本和当前 Git 提交。开发时再构建后刷新。需要公开预览时单独运行 `npm.cmd run build:site` 和 `npm.cmd run preview:site`。游戏没有在这次工作中发布到新网站。
+2. **先看排练。** 双击 [观看邀请赛排练.cmd](观看邀请赛排练.cmd) 或运行 `node tools/invite.mjs demo`，按控制台给出的网址打开。默认端口 4291。新电脑没有旧活动时，会使用两名本机程序完成 24 局短排练。角色、比分、计时和录像都能核对，不能当成 AI 模型的实测实力。重跑全量用 `node tests/invite/rehearse.mjs check04 --full`，需新的活动编号。
+3. **开正式比赛前。** [启动邀请赛.cmd](启动邀请赛.cmd) 对应 `node tools/invite.mjs host cup01`。只在准备组织时启动，不要代替用户发令。每席只领独立 ZIP。先验证环境与文件隔离，再统一发令。主办人、参赛模型和观众各自的入口见[角色与权限](docs/INVITATION.md#scope)。90 分钟首版加 45 分钟改版，练习 900 加 450 局。每份交卷锁定装备。首轮全回放与固定首版互练，终版才计排名。新阶段使用新的同批开局。
+4. **本机材料另管。** `versions/invitations/`、生成的选手包、主办凭据、回执、活动状态、作业文件、匿名与原始比赛记录、私人曲库和用户图片都不进 Git。观众席有整套游戏渲染和内置程序，不能当作选手工具。选手端仅用交付的 `arena.cjs`、`physics.cjs` 和随包材料。主持中的比赛不要升级 Node 版本、换端口或替换工具。
+5. **下一步由独立选手检验。** 让未见过源码的开发者用相同约束试跑。记录第一份合格交卷、预测、练习次数、复盘定位和失误。先确认主机能隔离目录、仓库、网络和其他进程，公平执行同样的资源限制。当前服务自管收卷与练习，不能关闭外部模型会话。真人挑战与向公众展示程序另行取得作者同意。
+
+| 模块 | 入口与注意点 |
+| --- | --- |
+| 冻结与打包 | [固定指纹](tools/invite/version.mjs) · [拦截不一致版本](tools/frozen-351.mjs) · [选手包构建](tools/invite/bundle.mjs)。指纹覆盖裁判的本地传递依赖和 package-lock.json。更换部署提交号不改变飞行 |
+| 选手侧 | [客户端](tools/invite/client.cjs) · [公开试飞与录像改飞](tools/invite/physics.mjs) · [规则](tools/invite/kit/RULES.md)。开发期全局假设、实战合法观察和公开录像分开 |
+| 主办侧 | [席位状态](tools/invite/event.mjs) · [服务](tools/invite/server.mjs) · [检查与陪练](tools/invite/practice.mjs) · [开局分配](tools/invite/schedule.mjs)。服务只监听本机。原开局换座，不按对手分别抽签 |
+| 复核与观众 | [跑赛程](tools/invite/round.mjs) · [匿名化](tools/invite/review.mjs) · [复核](tools/invite/verify.mjs) · [曲线](tools/invite/timeline.mjs) · [赛务台](tools/invite/desk.html) · [单场网页](tools/invite/films.mjs)。`src/inviteFilm.ts` 只给界面提供标题、帧号与涂装身份，录像仍走原有校验路径 |
+
+**本轮验收**　Windows x64 与 Node.js 24.22.2，类型检查、928 项自动测试和标准单文件构建通过。两份相同程序原先分别得 841 与 817 分，统一开局后均为 832 分。两组各 192 对录像的操作、检查点与裁决一致。旧录像另核 288 份，零校准。对照成绩、重试方法与尚待验证条件见[记录](docs/reports/invite-v351.md)。仅在主办机使用内置程序排练，未替外部参赛者开钟。
 
 ## 冻结版本与美术入口
 
@@ -13,9 +32,9 @@
 
 ## 新电脑先看这里
 
-**从 `main` 接手。** 本轮基线是合入旅者的 `8c3984a`，先检查本地分支、工作区、远端和待审提案。模拟版本为 `0.35.1`，仍用 `arena-1v1-r3`。用 `node --input-type=module -e "import {ruleBuild} from './tools/rule-build.mjs'; console.log(await ruleBuild())"` 读当前规则指纹。旧版裁判记录用原版本复核。
+**从 `main` 接手。** 最早的旅者集成提交为 `8c3984a`，比赛冻结在 `b16e5c1`。先检查本地分支、工作区、远端和待审提案。模拟版本为 `0.35.1`，仍用 `arena-1v1-r3`。用 `node --input-type=module -e "import {ruleBuild} from './tools/rule-build.mjs'; console.log(await ruleBuild())"` 读当前规则指纹。旧版裁判记录用原版本复核。
 
-**最近一次集成**　[五机机尾 9b1103a](https://github.com/NFElvis/aerial-arena/commit/9b1103a) → [内埋主武器和霓湾新城 26cc37b](https://github.com/NFElvis/aerial-arena/commit/26cc37b) → [双构建 e9a14c5](https://github.com/NFElvis/aerial-arena/commit/e9a14c5)。最后一项保留了 `dot/site-audio-ui-2026-12-19` 的 `e4938f4` 提交历史。交接文档还会有后续提交，启动时请用本机 `git rev-parse --short=7 HEAD` 核对大厅。旧的美术、素材、独立存档分支按历史资料保留。没有发布新网站，该次历史集成时尚未冻结。
+**冻结前的集成记录**　[五机机尾 9b1103a](https://github.com/NFElvis/aerial-arena/commit/9b1103a) → [内埋主武器和霓湾新城 26cc37b](https://github.com/NFElvis/aerial-arena/commit/26cc37b) → [双构建 e9a14c5](https://github.com/NFElvis/aerial-arena/commit/e9a14c5)。最后一项保留了 `dot/site-audio-ui-2026-12-19` 的 `e4938f4` 提交历史。交接文档还会有后续提交，启动时请用本机 `git rev-parse --short=7 HEAD` 核对大厅。旧的美术、素材、独立存档分支按历史资料保留。没有发布新网站，该次历史集成时尚未冻结。
 
 **启动和复查**　Node.js 24，首次执行 `npm ci`。默认用 `npm run dev`，本机 [4179](http://127.0.0.1:4179/) 读 `dist/index.html`，继续支持双击。公开试玩在另一个终端执行 `npm run build:site`、`npm run preview:site`，本机 [4189](http://127.0.0.1:4189/) 读 `dist-public/`，需要其中的 `media/bgm/`。两者分别构建，重新打包后刷新。PowerShell 可用 `npm.cmd`。详细步骤见[公开试玩构建](docs/PUBLIC-SITE.md)。只在后台检查时传 `silent=1`，发给玩家的试玩与回放保留声音。
 
@@ -28,7 +47,7 @@
 
 **集成验收**　Node.js 24.22.2，类型检查、908 项自动测试和两种构建通过。浏览器验证选图、换边转播、机库预览与试射，横屏复查 844 × 390 和 667 × 320。公开版 7 份音频校验与分段读取正常，16 句告警在浏览器独立测试中能解码、本地保存、逐条读回、移除。系统文件夹选择环节未完成全流程实测。未用实体手机或扬声器验收。详见[本轮检查](docs/PLAYTESTS.md#0351-内埋炮位与霓湾新城)。
 
-**首届模型邀请赛正在讨论。** 已明确首轮打完后，全体选手获得首轮所有对局的完整回放，并可通过主办机反复与其他选手封存的首版程序实战。对手源码不发，第二版在统一交卷前保密。[赛制讨论和待办](docs/COMPETITION.md#首轮结束后如何复盘)。 建议锁定 0.35.1 比赛内核，先验证选手包和赛务流程。尚未确定正式时限、参赛人数、训练额度和计分细则。45 分钟是旧试跑。四席、90 分钟首版加 30 分钟修订、匿名陪练、六图四航线换边属于讨论稿。当前工具还没有独立计时、按席配额、匿名诊断和自动锁卷。不要直接沿用临时提示词，不要把公开仓库、示范追敌程序、王牌源码或正式开局放进选手工作区。
+**赛制现状**　新工具和两次排练见本文开头。下文的 45 分钟试跑、三位陪练、五名留出对手及 `tools/pilot-kit/` 仅用于旧版复查。首届邀请赛使用 `tools/invite.mjs`，旧的临时提示词不再适用。
 
 ### 0.35.1 机体与王牌基线
 
@@ -257,7 +276,7 @@ node tools/referee.mjs "--verify=$($trial.dir)"
 | 最新实测 | [旅者评测](docs/reports/voyager-pr21.md) · [0.35.1 八人联赛与五机](docs/reports/falcon-v351.md) · [0.35.0 九人换座](docs/reports/aces-v350.md) · [0.35.0 地形与机型](docs/reports/terrain-v350.md) · [0.34.0 战术和比赛复核](docs/reports/tactics-v340.md) · [维港与首局性能](docs/reports/harbour-v340.md) · [导弹攻防](docs/reports/defense-v330.md) · [验收和复跑](docs/PLAYTESTS.md) |
 | 仍待验证 | 实体手机锁方向与多指体验、真人连续观看终场的节奏、穿云和近地镜头遮挡、实体手柄与前台持续锁鼠。重点复查满油门反打、低空辅助和真人接管 |
 | 比赛判定 | R3 裁判赛和陪练支持选择性加时。普通对局仍按原有时限结算。裁判原局只读，普通观战和王牌代表战可按 T 接管 |
-| 尚未实装 | 联机、云存档、限时编程自动封盘、对局进行中的整翼脱落与后续飞行模拟。0.29.0 已能在终场显示单翼折断 |
+| 尚未实装 | 联机、云存档、外部模型的操作系统级隔离、对局进行中的整翼脱落与后续飞行模拟。0.29.0 已能在终场显示单翼折断 |
 
 **五机和空域**　六张地图水平半径均为 8,200 米，高度上限 4,400 米。霓湾新城对战在海拔 244 到 381 米之间入场，自由试飞从原先的 590 米起飞。三名内置飞行员按规则决策。让行与改线意图分别保存在各自的快照里，接管时清除。自编程序可用 `pointer` 指向，详见 [BOT.md](BOT.md)。
 
@@ -282,7 +301,7 @@ node tools/referee.mjs "--verify=$($trial.dir)"
 
 ## 下一轮先看什么
 
-**比赛准备优先。** 先验证开局覆盖、封卷、匿名、异常恢复和录像授权。当前 [试赛包](tools/pilot-kit/) 的 `--check` 只验证服务连接。`--trace=1` 是赛后全知数据，含失联时的真实距离。与现场驾驶程序看到的 `view` 分开标明。首轮全景录像等全部首版封存且完成对战后再统一开放。
+**独立开发体验优先。** 先按[主办说明](docs/INVITATION.md)检验选手视角的时间分配、守密和复盘体验。保留首轮完整公开录像和固定首版陪练。`--trace` 与完整录像在赛后开放，不能把全知位置注入正在飞的驾驶程序。
 
 **真人试玩的待办。** 从界鸥第 18 秒和旅者第 14 秒接管，比较提早让出炮线和继续抢攻的差别。复核[统一装备与自带装备的差异](docs/reports/falcon-v351.md)。不根据某个驾驶员的名次直接改机体。独立选手与普通挑战名册分开看，后续方案参见[制作规划](docs/PLAN.md)。
 
@@ -362,7 +381,7 @@ node tools/referee.mjs "--verify=$($trial.dir)"
 
 ## 可直接交给新电脑上的 GPT
 
-> 请接手原创网页 3D 空战游戏[苍穹竞技场](https://github.com/NFElvis/aerial-arena)。先保留本机改动，核对 GitHub 主分支、待审提案和问题。读 AGENTS.md、HANDOFF.md 开头、docs/DECISIONS.md 和 docs/PLAN.md，按需查 README.md、BOT.md、docs/PLAYTESTS.md、docs/COMPETITION.md。恢复 Node.js 24 环境，跑类型检查、自动测试和单文件构建，启动本机 4179，核对大厅左上角的版本与提交号。后台验收静音，给我的试玩和回放保留正常声音。私人曲库、比赛原件和浏览器存档留在本机。当前交接为 0.35.1，已吸收 #21 和公开试玩分支。复查内埋炮位、隼影翼根和机库慢放试射。另用 npm run build:site 生成公开预览，不要混用两个输出目录。核对「王牌挑战」的常驻八人及单独记分的竞技王牌旅者，试一次破招、霓湾新城换边和锦标赛自选。结合 docs/reports/falcon-v351.md、docs/reports/voyager-pr21.md 和最新讨论，先沟通正式模型邀请赛的选手包与规则，分清已实现的功能和讨论中的方案。
+> 请接手原创网页 3D 空战游戏[苍穹竞技场](https://github.com/NFElvis/aerial-arena)。先保留本机改动，核对 GitHub 主分支、待审提案和问题。读 AGENTS.md、HANDOFF.md 开头、docs/DECISIONS.md 和 docs/PLAN.md，按需查 README.md、BOT.md、docs/PLAYTESTS.md、docs/COMPETITION.md。恢复 Node.js 24 环境，跑类型检查、自动测试和单文件构建，启动本机 4179，核对大厅左上角的版本与提交号。后台验收静音，给我的试玩和回放保留正常声音。私人曲库、比赛原件和浏览器存档留在本机。当前交接为 0.35.1，已吸收 #21 和公开试玩分支。复查内埋炮位、隼影翼根和机库慢放试射。另用 npm run build:site 生成公开预览，不要混用两个输出目录。核对「王牌挑战」的常驻八人及单独记分的竞技王牌旅者，试一次破招、霓湾新城换边和锦标赛自选。比赛内核锁定在 v0.35.1 的 b16e5c1，赛事工具读取最新 main。先读 docs/INVITATION.md 和 docs/reports/invite-v351.md，用 node tools/invite.mjs demo 复现排练流程。正式赛尚需独立开发者和隔离环境，未经发令勿启动真实席位计时。后续以独立试跑的数据判断工具易用性及赛制问题。
 
 ## 历史资料
 
