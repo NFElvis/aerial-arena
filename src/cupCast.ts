@@ -1,3 +1,4 @@
+import {arenas} from './venues.ts'
 import {sides,type Pair} from './contestRules.ts'
 import {jetName} from './fleet.ts'
 import {cardOwner,crew,type Opponent} from './challengers.ts'
@@ -72,11 +73,11 @@ export function exhibitionProgramme(show:Exhibition='harbour'):Playlist{
   const id=total[0]>total[1]?blue:red
   const result=total[0]===total[1]?'本组打平':crew[id].callsign+' 赢得表演赛'
   const award=total[0]===total[1]?undefined:{title:'表演赛优胜',name:crew[id].callsign,crest:id,
-    jet:jetName(crew[id].jet),field:'维港　/　双局表演赛',stats:'总比分　'+Math.max(...total)+'  –  '+Math.min(...total)}
+    jet:jetName(crew[id].jet),field:arenas.city.name+'　/　双局表演赛',stats:'总比分　'+Math.max(...total)+'  –  '+Math.min(...total)}
   const first=crew[blue].callsign,second=crew[red].callsign
   return {example:show,cursor:0,episodes:[
-    {tape:show+'.1',round:0,index:0,title:'维港表演赛 · 第 1 局',duel:[first,second],before:[0,0],after:a.points,result:'下一局交换蓝红双方'},
-    {tape:show+'.2',round:0,index:0,title:'维港表演赛 · 第 2 局',duel:[second,first],before:[a.points[1],a.points[0]],after:[total[1],total[0]],result,award}
+    {tape:show+'.1',round:0,index:0,title:arenas.city.name+'表演赛 · 第 1 局',duel:[first,second],before:[0,0],after:a.points,result:'下一局交换蓝红双方'},
+    {tape:show+'.2',round:0,index:0,title:arenas.city.name+'表演赛 · 第 2 局',duel:[second,first],before:[a.points[1],a.points[0]],after:[total[1],total[0]],result,award}
   ]}
 }
 export function exhibitionFilm(show:Exhibition,i:number){

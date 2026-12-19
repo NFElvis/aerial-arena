@@ -86,6 +86,19 @@ export class Wreckage extends Group{
       m.setPosition(offset.addScaledVector(pieces[id].anchor,-size))
       m.premultiply(this.parts[id].matrix)
     }
+    // The port follows the local section just like a remaining store.
+    // A warm-up may have prepared the wreck before the final loadout.
+    if(kit.primary){
+      const source=kit.primary,gun=new Mesh(source.geometry,source.material)
+      gun.matrixAutoUpdate=false
+      this.add(gun)
+      this.stores.push(()=>{
+        gun.visible=source.visible
+        gun.geometry=source.geometry
+        m.compose(source.position,source.quaternion,source.scale)
+        attach();gun.matrix.copy(m);gun.matrixWorldNeedsUpdate=true
+      })
+    }
     for(const source of kit.rows){
       const row=new InstancedMesh(source.geometry,source.material,source.instanceMatrix.count)
       row.frustumCulled=false

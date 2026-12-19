@@ -1,4 +1,5 @@
-import {arenas,arenaIds,type Arena} from './catalog.ts'
+import {arenaIds,type Arena} from './catalog.ts'
+import {arenas} from './venues.ts'
 import {approaches} from './approaches.ts'
 import {type entryProfile,profileStrip} from './entryProfile.ts'
 import {climateBands} from './weather.ts'

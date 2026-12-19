@@ -1,7 +1,8 @@
 import {jetIds,jetName,type Airframe} from './fleet.ts'
 import {lineup} from './lineup.ts'
 import {Showroom,motions,type Motion} from './showroom.ts'
-import type {Kit} from './catalog.ts'
+import {guns,type Kit} from './catalog.ts'
+import {primaryIds} from './payload.ts'
 
 const node=(id:string)=>document.getElementById(id)!
 const button=(id:string)=>node(id) as HTMLButtonElement
@@ -11,8 +12,16 @@ const pressed=(el:HTMLElement,value:boolean)=>el.setAttribute('aria-pressed',Str
 // a mission or change the comparison baseline in the live hangar.
 export function aircraftStudio(){
   let studio:Showroom|undefined
+  const preview=node('gunPreview') as HTMLSelectElement,weapon=button('poseGun')
+  const trial=button('trialBurst')
+  trial.onclick=()=>studio?.trial()
+  for(const gun of primaryIds)preview.add(new Option('预览 · '+guns[gun].name+' · '+guns[gun].tag,gun))
+  preview.onchange=()=>studio?.previewGun(primaryIds[preview.selectedIndex])
   function viewer(){
-    return studio??=new Showroom(node('modelViewer') as HTMLCanvasElement,()=>{})
+    return studio??=new Showroom(node('modelViewer') as HTMLCanvasElement,()=>{},on=>{
+      preview.hidden=trial.hidden=!on
+      pressed(weapon,on)
+    },running=>{trial.textContent=running?'停止试射':'慢放试射'})
   }
   button('poseDetail').onclick=()=>studio?.pose('detail')
   button('poseBelly').onclick=()=>studio?.pose('belly')
@@ -25,6 +34,11 @@ export function aircraftStudio(){
     hold.textContent=paused?'继续':'暂停'
     pressed(demo,on)
     studio?.motionPreview(on?mode:'neutral',moveReadout,paused)
+  }
+  weapon.onclick=()=>{
+    motion(false)
+    studio?.pose('weapon')
+    studio?.previewGun(primaryIds[preview.selectedIndex])
   }
   demo.onclick=()=>{
     const start=!!moveKind.hidden
@@ -39,11 +53,13 @@ export function aircraftStudio(){
   button('poseRear').onclick=()=>studio?.pose('rear')
   function open(kit:Kit,red:boolean,link?:URLSearchParams){
     node('modelName').textContent=jetName(kit.jet)
+    preview.value=primaryIds.find(g=>g===kit.gun)??'classic'
     try{
       viewer().show(kit,red)
       motion(false)
       studio!.pose('reset')
       const pose=link?.get('pose')
+      if(pose==='weapon')weapon.click()
       if(pose==='detail'||pose==='belly'||pose==='rear'||pose==='top')studio!.pose(pose)
       if(pose==='controls'){
         studio!.pose('controls')

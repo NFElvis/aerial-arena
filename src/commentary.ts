@@ -3,7 +3,8 @@ import {sides,inWindow,nearScore,type Pair} from './contestRules.ts'
 import {behindTarget} from './pursuit.ts'
 import {finishingHit,zoneName} from './hitFeedback.ts'
 import {availableThrust,components,partName} from './damage.ts'
-import {arenas,missiles} from './catalog.ts'
+import {missiles} from './catalog.ts'
+import {arenas} from './venues.ts'
 
 type Topic='开场'|'接敌'|'发射'|'规避'|'交会'|'反超'|'战损'|'尾追'|'反咬'|'能量'|'高度'|'局势'|'加时'|'终场'
 type Evidence={tick:number,topic:Topic,text:string,side?:Slot,weight:number}

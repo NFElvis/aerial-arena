@@ -17,6 +17,8 @@ import type {ParkedParts,Slot as MaterialSlot} from './parkedParts.ts'
 import {loft,placards,type Builder} from './sculpt.ts'
 import {ControlRig,empennage,type Surface,type Deflection} from './surfaces.ts'
 import {DistantHull} from './distant.ts'
+import {PrimaryWeapon} from './primary.ts'
+import {pylons} from './pylons.ts'
 import {enamel,finish} from './finish.ts'
 import {livery} from './livery.ts'
 import {exterior} from './outerShape.ts'
@@ -82,6 +84,7 @@ export class Jet extends T.Group {
   plumes:ReturnType<typeof exhaust>[]=[]
   lamps:T.Sprite[]=[]
   pods:T.Group
+  readonly primary:PrimaryWeapon
   stores:ReturnType<typeof wingRow>
   private reserves=reserveCases()
   private collars=new T.InstancedMesh(new T.CylinderGeometry(.182,.182,.099,16,1,true)
@@ -107,8 +110,9 @@ export class Jet extends T.Group {
     this.stores=wingRow(id,mode!=='flight')
     const spec=fleet[id]
     this.pods=gunPods(id)
+    this.primary=new PrimaryWeapon(id,mode==='studio')
     this.add(this.airframe)
-    this.airframe.add(this.stores,this.pods)
+    this.airframe.add(this.stores,this.pods,this.primary)
     this.reserves.count=this.collars.count=0
     this.reserves.visible=this.collars.visible=false
     this.airframe.add(this.reserves,this.collars)
@@ -345,11 +349,7 @@ export class Jet extends T.Group {
     const build:Builder={display,parked,outline:(rows,rim)=>proxy.outline(rows,rim),paint,lower,cowl:scheme.lower?paint:lower,
       silver,edge,black,titanium,coal,accent,trim,glass,add,shell,surface,nozzle,
       flap:part=>{project(part.geometry);controls.push(part)}}
-    if(!prepared)for(const r of anchors(id)){
-      const h=id==='falcon'?-r.y-.04:sectionAt(id,Math.abs(r.x))[3]-r.y-.08
-      add(new T.BoxGeometry(.105,h,1.31).translate(r.x,r.y+.125+h*.5,r.z+.14),edge)
-      add(new T.BoxGeometry(.164,.089,1.46).translate(r.x,r.y+.164,r.z+.1),coal)
-    }
+    if(!prepared)pylons(id,build)
     for(const s of [-1,1]){
       // A rounded navigation-light cover, its collar and fasteners.
       const [,front,rear,level]=sectionAt(id,spec.tip)
@@ -373,6 +373,7 @@ export class Jet extends T.Group {
     const panels:ParkedParts['panels']=[]
     const addPanel=(m:T.Material,geometry:T.BufferGeometry)=>{
       const mesh=new T.Mesh(geometry,m)
+      if(m===paint)this.primary.seat(geometry,atlas.map)
       if(mode==='flight')this.panels.push({mesh,full:geometry,outer:m===glass?undefined:outboardSkin(geometry,id)})
       if(m instanceof T.MeshStandardMaterial){
         mesh.castShadow=m!==glass;mesh.receiveShadow=true
@@ -405,7 +406,7 @@ export class Jet extends T.Group {
   get skinPanels():readonly {readonly full:T.BufferGeometry,readonly mesh:T.Mesh}[]{
     return [...this.panels,{mesh:this.controls,full:this.controls.geometry}]
   }
-  get mountedStores(){return {rows:[this.stores,this.reserves,this.collars],pods:this.pods}}
+  get mountedStores(){return {rows:[this.stores,this.reserves,this.collars],pods:this.pods,primary:this.primary}}
   fromSeat(active:boolean){
     if(this.partial===active)return
     this.partial=active
@@ -446,6 +447,7 @@ export class Jet extends T.Group {
     }
   }
   animate(a:Pick<Plane,'gun'|'rockets'|'missile'|'lift'|'turn'|'load'|'throttle'|'surge'|'engine'|'stock'>&Deflection,t:number,humidity=.65,speed=220,light?:T.Color,sheetWeight=1){
+    this.primary.fit(a,t,this.partial)
     this.pods.visible=a.gun==='pod'||hasPod(a.stock)
     if(a.stock){
       if(this.stores.userData.paint!==a.stock){

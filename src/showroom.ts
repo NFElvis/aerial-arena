@@ -3,7 +3,9 @@ import {Jet,haloMap} from './jet.ts'
 import {clamp} from './core.ts'
 import {fleet,type Airframe} from './fleet.ts'
 import {exterior} from './outerShape.ts'
-import {kitCapacity,type Kit} from './catalog.ts'
+import {kitCapacity,type Kit,type Gun} from './catalog.ts'
+import {gunPort} from './gunMount.ts'
+import {BurstPreview} from './gunPreview.ts'
 import {skyTexture} from './sky.ts'
 
 export const motions=['auto','pull','push','left','right','port','starboard','neutral'] as const
@@ -36,6 +38,10 @@ export class Showroom {
   private zoom=1
   private spin=true
   private detail=false
+  private weapon?:Gun
+  private burst?:BurstPreview
+  private onBurst:(running:boolean)=>void
+  private onWeapon:(on:boolean)=>void
   private inspection=false
   private motion:Motion='neutral'
   private demoClock=0
@@ -51,8 +57,9 @@ export class Showroom {
   private w=0
   private h=0
   private canvas:HTMLCanvasElement
-  constructor(canvas:HTMLCanvasElement,onSky:()=>void){
+  constructor(canvas:HTMLCanvasElement,onSky:()=>void,onWeapon:(on:boolean)=>void=()=>{},onBurst:(running:boolean)=>void=()=>{}){
     this.canvas=canvas
+    this.onWeapon=onWeapon;this.onBurst=onBurst
     this.renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
     this.renderer.setClearColor(0x000000,0)
     this.renderer.toneMapping=T.ACESFilmicToneMapping
@@ -127,10 +134,34 @@ export class Showroom {
     this.held=hold;this.motion=type;this.needsFrame=true
     this.renderer.shadowMap.needsUpdate=true
   }
-  pose(type:'reset'|'top'|'rear'|'detail'|'belly'|'controls'){
+  private finishBurst(){
+    if(!this.burst?.playing)return
+    this.burst.stop()
+    this.onBurst(false)
+    this.needsFrame=this.renderer.shadowMap.needsUpdate=true
+  }
+  trial(){
+    if(!this.jet||!this.weapon)return
+    if(this.burst?.playing){this.finishBurst();return}
+    this.burst??=new BurstPreview(this.scene)
+    this.burst.play(this.jet.model,this.weapon)
+    this.onBurst(true)
+    this.needsFrame=true
+  }
+  previewGun(gun:Gun){
+    this.finishBurst()
+    this.weapon=gun;this.needsFrame=true
+    this.renderer.shadowMap.needsUpdate=true
+  }
+  pose(type:'reset'|'top'|'rear'|'detail'|'belly'|'controls'|'weapon'){
+    this.finishBurst()
+    if(this.weapon)this.renderer.shadowMap.needsUpdate=true
+    this.weapon=undefined
+    this.onWeapon(type==='weapon')
     this.pitch=type==='top'?Math.PI*.5-.001:type==='rear'?.28:.48
     this.yaw=type==='reset'?-2.2:0
     if(type==='detail'){this.yaw=-1.985;this.pitch=.254}
+    if(type==='weapon'){this.yaw=-2.85;this.pitch=.395}
     if(type==='belly'){this.yaw=2.62;this.pitch=-.69}
     if(type==='controls'){this.yaw=.346;this.pitch=.474}
     this.inspection=type==='controls'
@@ -183,6 +214,7 @@ export class Showroom {
     if(!this.handle)this.handle=requestAnimationFrame(this.frame)
   }
   stop(){
+    this.finishBurst()
     clearTimeout(this.idle)
     this.canvas.classList.remove('moving')
     cancelAnimationFrame(this.handle)
@@ -230,7 +262,7 @@ export class Showroom {
       this.renderer.setSize(w,h,false);this.w=w;this.h=h;this.needsFrame=true
     }
     const cycling=this.motion==='auto'&&!this.held
-    if(!this.needsFrame&&!cycling&&(!this.spin||this.frozen))return
+    if(!this.needsFrame&&!cycling&&!this.burst?.playing&&(!this.spin||this.frozen))return
     const dt=Math.min(.05,(ms-this.previous)/1000)
     if(!this.frozen&&this.spin)this.time+=dt
     if(cycling)this.demoClock+=dt
@@ -238,15 +270,20 @@ export class Showroom {
     const cam=this.eye,jet=this.jet,id=jet.model
     const yaw=this.yaw+(this.spin?Math.sin(this.time*.42)*.24:0),pitch=this.pitch
     const aspect=w/h,span=Math.max(exterior[id].tail-exterior[id].nose,fleet[id].tip*2+1)
-    const view=span*.536*Math.max(1/aspect,.356+.642*Math.abs(Math.sin(pitch)))/this.zoom
+    const view=(this.weapon?Math.max(.86/aspect,.47):span*.536*Math.max(1/aspect,.356+.642*Math.abs(Math.sin(pitch))))/this.zoom
     const center=this.target.set(0,this.detail?.52:.65,this.detail?exterior[id].glass[0]+.26:this.inspection?.12:(exterior[id].nose+exterior[id].tail)/2)
+    if(this.weapon){center.copy(gunPort(id));center.z+=.129;center.y-=.045}
     cam.left=-view*aspect;cam.right=-cam.left;cam.top=view;cam.bottom=-view
     cam.position.setFromSphericalCoords(46,Math.PI/2-pitch,yaw).add(center)
     cam.lookAt(center);cam.updateProjectionMatrix()
     const pose=sampleMotion(this.motion,this.demoClock)
     if(this.readout&&this.readout.textContent!==pose.name)this.readout.textContent=pose.name
-    const moved=jet.animate({gun:this.active.gun,rockets:kitCapacity(this.active),stock:this.active.pack,missile:this.active.missile,...pose,load:0,throttle:-.45,surge:0,engine:0},this.time)
-    if(moved)this.renderer.shadowMap.needsUpdate=true
+    const firing=this.burst?.playing
+    const shot=firing?this.burst?.advance(dt):undefined
+    if(firing&&!shot)this.onBurst(false)
+    jet.primary.inspect=!!this.weapon&&!shot
+    const moved=jet.animate({...shot?.a,gun:this.weapon??this.active.gun,rockets:kitCapacity(this.active),stock:this.active.pack,missile:this.active.missile,...pose,load:0,throttle:-.45,surge:0,engine:0},shot?.time??this.time)
+    if(moved||firing)this.renderer.shadowMap.needsUpdate=true
     this.renderer.render(this.scene,cam)
   }
 }

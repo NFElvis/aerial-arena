@@ -2,7 +2,8 @@ import {HZ,LIMIT,position,skyDist,type Match,type Slot} from './core.ts'
 import {sides} from './contestRules.ts'
 import {originalKit} from './stores.ts'
 import {kitLabel} from './kitLabel.ts'
-import {arenas,kitName,missiles} from './catalog.ts'
+import {kitName,missiles} from './catalog.ts'
+import {arenas} from './venues.ts'
 import {jetName} from './fleet.ts'
 import {diagramSvg} from './airframeDiagram.ts'
 import {endingPlan} from './duelEnd.ts'
@@ -56,7 +57,7 @@ export function broadcastDesk(frames:Match[],from:number,names:string[],list?:Pl
   const targetLabel=target.querySelector('span')!
   const chart=el('airChart') as HTMLCanvasElement,portrait=el('airPortrait')
   const next=list?.episodes[list.cursor+1]
-  text(el('airShow'),list?(list.example?'维港表演赛　':'锦标赛　')+(list.cursor+1)+' / '+list.episodes.length:'苍穹竞技场')
+  text(el('airShow'),list?(list.example?map.name+'表演赛　':'锦标赛　')+(list.cursor+1)+' / '+list.episodes.length:'苍穹竞技场')
   text(el('airStage'),episode&&list?.example?map.tag:(episode?episode.title+'　·　':'空战转播　/　')+map.name)
   const health=sides.map(i=>{
     const a=first.p[i],name=names[i],pilot=ownerOf(a.jet,liveries?.[i]??i)

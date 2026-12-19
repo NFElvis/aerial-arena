@@ -258,7 +258,8 @@ export function enamel(team:number,id:Airframe,scale=1){
       field([...cheek,...flank.slice().reverse()],shadow+'4c',137)
       seam(cheek,false);seam(flank,false)
       field([cheek[1],cheek[2],flank[3],flank[2]],band+'84',154)
-      field([cheek[1],flank[2],flank[3]],signal+'a3',138)
+      // Keep high-visibility trim off the integral gun's blast panel.
+      if(s>0)field([cheek[1],flank[2],flank[3]],signal+'a3',138)
     }
     // Narrow sloped vent surrounds coincide with the actual raised slats.
     const [vx,vz,vw,n,slope]=panels[id].vent
