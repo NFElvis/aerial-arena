@@ -28,6 +28,10 @@
 #panel #cup #cupBatch{border-color:#f7b3779c;color:#ffca98;gap:.62em}
 #cupBatch svg{width:1.14em}
 .cupPilots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.46em;padding:.16em;margin:.85em -.16em}
+#cup .cupChallengers{display:grid;grid-template-columns:1fr 2fr;align-items:center;gap:.46em;margin:.4em 0 .9em;padding-top:.58em;border-top:1px solid #9bbcd12b}
+#panel #cup #cupEliteTitle{font:600 1.07em var(--sans);letter-spacing:.05em;color:#ffcf74;margin:0}
+#cup #cupCompetitive{margin:0;grid-template-columns:repeat(auto-fit,minmax(min(100%,12em),1fr))}
+#cup #cupCompetitive button{min-height:3.35em}
 #cupLocals{max-height:17.4vh;overflow:auto;scrollbar-width:thin}
 #cup .cupPilots button{position:relative;display:grid;grid-template-columns:2.25em minmax(0,1fr);gap:.76em;min-height:clamp(4.18em,8vh,5.9em);padding:.38em 1.12em .38em .83em;
  text-align:left;background:#bbdfff0c;border:1px solid #ccdef524;min-width:0}

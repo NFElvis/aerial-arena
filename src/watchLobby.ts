@@ -1,9 +1,10 @@
+import {kitLabel} from './kitLabel.ts'
 import {badge} from './acePaint.ts'
 import {squad} from './aceReplay.ts'
 import {diagramSvg} from './airframeDiagram.ts'
 import {download,readText} from './browserFiles.ts'
 import {kitName,missiles,type Arena,type Setup,type Kit} from './catalog.ts'
-import {crew,isOpponent,opponents} from './challengers.ts'
+import {crew,isCompetitive,isOpponent,opponents} from './challengers.ts'
 import {sides,edition,rulesId,type Pair} from './contestRules.ts'
 import type {Entry} from './contest.ts'
 import type {Slot} from './core.ts'
@@ -28,7 +29,7 @@ function emblem(node:Element,p:PilotPick){
 }
 function kind(p:PilotPick){
   return typeof p!=='string'?p.slot===undefined?'本机导入':'自编程序':
-    isOpponent(p)?'王牌飞行员':'难度 · '+rank[difficulties.indexOf(p)]
+    isCompetitive(p)?'竞技王牌':isOpponent(p)?'常驻王牌':'难度 · '+rank[difficulties.indexOf(p)]
 }
 const byline=(p:PilotPick)=>typeof p!=='string'?(p.file.meta?.author??'本机')+'  /  '+p.file.sha256.slice(0,8):
   isOpponent(p)?crew[p].title+' · '+crew[p].signature:flyingStyles[p].name
@@ -76,7 +77,7 @@ export function watchLobby(base:()=>Setup,sources:Pair<string>,actions:Actions){
       pick.setAttribute('aria-label',team[i]+'换人，当前为'+titleOf(p))
       plane.querySelector('.miniJet')!.innerHTML=diagramSvg(kit.jet)
       plane.querySelector('b')!.textContent=jetName(kit.jet)
-      plane.querySelector('small')!.textContent=kitName(kit)
+      kitLabel(plane.querySelector('small')!,kitName(kit))
       plane.querySelector('.gearLink')!.textContent=fixed(p)?'固定':'整备 ›'
       plane.disabled=fixed(p)
       plane.title=(fixed(p)?'随飞行员固定':'更换战机与挂载')+' · '+kitName(kit)+(kit.pack?.match(/[MSLNDR]/)?' · 首选'+missiles[kit.missile].name:'')
@@ -100,7 +101,7 @@ export function watchLobby(base:()=>Setup,sources:Pair<string>,actions:Actions){
     el('panel').scrollTop=0
     el('rosterHeading').textContent='选择'+team[i]+'飞行员'
     el('nativeNote').textContent=scoring?'仅自由观战可选':'可自由整备'
-    for(const id of ['aceRoster','nativeRoster','localRoster'])el(id).replaceChildren()
+    for(const id of ['aceRoster','competitiveRoster','nativeRoster','localRoster'])el(id).replaceChildren()
     const kit=gear[i]??base()[i?'red':'blue']
     const row=(container:string,p:PilotPick,detail:string)=>{
       const choice=document.createElement('button')
@@ -138,7 +139,7 @@ export function watchLobby(base:()=>Setup,sources:Pair<string>,actions:Actions){
         el(container).append(remove)
       }
     }
-    for(const id of opponents)row('aceRoster',id,jetName(crew[id].jet)+' · '+crew[id].signature)
+    for(const id of opponents)row(isCompetitive(id)?'competitiveRoster':'aceRoster',id,jetName(crew[id].jet)+' · '+crew[id].signature)
     for(const id of difficulties)row('nativeRoster',id,rank[difficulties.indexOf(id)]+' · '+byline(id))
     for(const p of local)if(p)row('localRoster',p,(p.file.meta?'程序 '+'AB'[p.slot!]+' · ':'')+fromFile(p))
     for(const p of uploads.values())row('localRoster',p,fromFile(p)+' · '+p.file.sha256.slice(0,8))

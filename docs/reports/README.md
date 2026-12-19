@@ -1,6 +1,6 @@
 # 历次验证记录
 
-[0.35.1 隼影跟瞄、五机对照和八人换座](falcon-v351.md) · [分组统计](falcon-v351.csv) · [五机三档高度](flight-v351.json) · [PR #21 旅者独立评审](voyager-pr21.md)
+[0.35.1 隼影跟瞄、五机对照和八人换座](falcon-v351.md) · [分组统计](falcon-v351.csv) · [五机三档高度](flight-v351.json) · [首位竞技王牌旅者与 PR #21 复核](voyager-pr21.md)
 
 [0.35.0 九人换座评测](aces-v350.md) · [六图逐对统计](aces-v350.csv) · [横屏与追弹验收](../PLAYTESTS.md#0350-横屏驾驶与转播画面)
 

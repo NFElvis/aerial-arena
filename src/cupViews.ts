@@ -3,7 +3,7 @@ import {airspacePhoto} from './arenaPicker.ts'
 import {highlightAt,topMoments,type Moment} from './cupMoments.ts'
 import {badge} from './acePaint.ts'
 import {arenas} from './catalog.ts'
-import {opponents} from './challengers.ts'
+import {cardOwner} from './challengers.ts'
 import {failureText,type Card} from './contest.ts'
 import {HZ,sides} from './contestRules.ts'
 import {jetName} from './fleet.ts'
@@ -25,7 +25,7 @@ function action(label:string,run:()=>void,title=label){
 }
 export function insignia(card:Card){
   const mark=node('i',undefined,'cupMark')
-  const id=opponents.find(k=>card.identity==='id:arena.'+k)
+  const id=cardOwner(card)
   mark.innerHTML=id?badge(id):'<svg aria-hidden="true"><use href="#code"/></svg>'
   return mark
 }

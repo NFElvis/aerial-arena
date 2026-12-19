@@ -1,7 +1,7 @@
 import {BRAIN,HZ,bot,clone,create,sense,step,type Action,type Match,type Slot} from './core.ts'
 import type {Setup} from './catalog.ts'
 import type {Program} from './runtime.ts'
-import {crew,isOpponent,type Opponent} from './challengers.ts'
+import {crew,isOpponent,isCompetitive,roster,type Opponent} from './challengers.ts'
 import type {SceneMark} from './chapters.ts'
 
 // Only label an action in its verified flight. No guessed commentary for a
@@ -61,7 +61,7 @@ type Score={wins:number,losses:number,draws:number}
 type RatedRun={challenge?:Opponent,pilots:[string,string],takenAt?:number,scored?:boolean}
 const clean=(n:unknown)=>typeof n==='number' && Number.isSafeInteger(n) && n>=0 && n<1e9?n:0
 // Keep earlier challenges visible without awarding a victory against today's pilots.
-const key=(id:Opponent)=>'ace351.'+id
+const key=(id:Opponent)=>(isCompetitive(id)?'competitive351.':'ace351.')+id
 export function scorebook(read:(key:string,fallback:string)=>string,save:(key:string,value:string)=>boolean){
   const local=new Map<Opponent,Score>()
   function stored(name:string):Score{
@@ -75,6 +75,7 @@ export function scorebook(read:(key:string,fallback:string)=>string,save:(key:st
     return memory?{...memory}:stored(key(id))
   }
   function previous(id:Opponent){
+    if(isCompetitive(id))return
     for(const prefix of ['ace350.','ace340.','ace324.']){
       const p=stored(prefix+id)
       if(p.wins+p.losses+p.draws)return p
@@ -92,7 +93,8 @@ export function scorebook(read:(key:string,fallback:string)=>string,save:(key:st
     else local.set(id,result)
     return result
   }
-  return {score,previous,award,volatile:()=>local.size>0}
+  const cleared=()=>roster.filter(id=>score(id).wins>0).length
+  return {score,previous,award,cleared,volatile:()=>local.size>0}
 }
 export function recordLine(s:Score){
   return s.wins+' 胜　'+s.losses+' 负　'+s.draws+' 平'

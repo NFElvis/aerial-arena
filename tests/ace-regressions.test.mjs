@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {builtinPilot} from '../tools/builtin-pilot.mjs'
 import {crew,opponents,assemble,assigned} from '../src/challengers.ts'
 import {BRAIN,HZ,create,sense,step} from '../src/core.ts'
 import {compileAce} from '../src/aceRuntime.ts'
@@ -116,10 +117,10 @@ for(const [title,map,seed,blue,red,until] of cases)test('王牌回归 · '+title
 // terrain or weapons invalidates the on-screen hint; never force the result.
 for(const id of opponents)test('代表战片段 · '+crew[id].signature,async()=>{
   const {seed,map,rival,at}=crew[id].showcase
-  const pilots=await Promise.all([id,rival].map(key=>compileAce(assemble(key,body))))
+  const pilots=await Promise.all([id,rival].map(key=>compileAce(builtinPilot(key))))
   const s=create(false,seed,{map,blue:assigned(id),red:assigned(rival),physics:'realistic'})
   const [a,b]=s.p, fired=new Map(),hits=[]
-  let actions,slowFlap,passed,extended,bank=0,reversed,atOpening,decoy,low=false,shadow=0,clearAgain=false
+  let actions,slowFlap,passed,extended,bank=0,reversed,atOpening,decoy,low=false,shadow=0,clearAgain=false,peak=0,inverted=0
   try{
     while(s.winner===null){
       if(s.tick%BRAIN===0)actions=pilots.map((p,i)=>p.tick(sense(s,i)))
@@ -134,6 +135,8 @@ for(const id of opponents)test('代表战片段 · '+crew[id].signature,async()=
         else if(shadow>=HZ)clearAgain=true
       }
       if(age<11){
+        peak=Math.max(peak,a.y)
+        if(a.y>3200)inverted=Math.max(inverted,Math.abs(a.bank)*180/Math.PI)
         if(b.flares<before)decoy??=age
         if(a.flapPosition>.5 && a.speed<132 && range<460)slowFlap??=age
         if(Math.abs(a.bank)>.55){
@@ -155,6 +158,8 @@ for(const id of opponents)test('代表战片段 · '+crew[id].signature,async()=
   const behind=atOpening?.[0]<atOpening?.[1]
   assert.ok(s.tick>at*HZ && s.winner===0 && b.life===0 && !s.collision && !b.crashed)
   const check={
+    voyager:()=>Math.round(peak)===3382&&inverted>171&&a.life===82&&
+      hits.filter(h=>h.group==='stream').length===24&&hits.filter(h=>h.group==='pod').length===10,
     gull:()=>behind&&first('swift').length&&first('classic').filter(h=>h.shot>reversed&&h.d>=300&&h.d<600).length>=5,
     wick:()=>clearAgain&&first('stream').some(h=>h.shot>slowFlap&&h.d<400),
     post:()=>clearAgain&&extended<14.5&&hits.some(h=>h.group==='laser'&&h.shot>extended&&h.age<26)&&

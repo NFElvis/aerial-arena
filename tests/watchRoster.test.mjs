@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {readFile} from 'node:fs/promises'
+import {builtinPilot as asset} from '../tools/builtin-pilot.mjs'
 import {configure} from '../src/catalog.ts'
-import {assemble,assigned,opponents,roster} from '../src/challengers.ts'
+import {assigned,competitiveRoster,opponents,roster} from '../src/challengers.ts'
 import {edition,rulesId} from '../src/contestRules.ts'
 import {format,parse} from '../src/pilotFile.ts'
 import {fixed,kitOf,liveLine,entries,programPilot,pilotText,native,titleOf} from '../src/watchRoster.ts'
@@ -10,12 +10,10 @@ import {fixed,kitOf,liveLine,entries,programPilot,pilotText,native,titleOf} from
 const source='function pilot(view){return {}}'
 const meta={id:'player.storm',callsign:'风暴',author:'蓝组',jet:'volt',gun:'laser',pack:'MMSSLLBB',first:'horizon',engine:edition,rules:rulesId}
 const base=configure({blue:{jet:'raven',gun:'heavy',pack:'MMMMSSLB'},red:{jet:'falcon',gun:'classic',pack:'SSSSSLFB',missile:'swift'}})
-const template=await readFile('examples/challenge/flight.template.js','utf8')
-const asset=id=>assemble(id,template)
 
 test('观战与裁判使用同一份现役名单和各自的固定整备',async()=>{
-  assert.deepEqual(opponents,roster)
-  assert.equal(opponents.length,8)
+  assert.deepEqual(opponents,[...roster,...competitiveRoster])
+  assert.equal(opponents.length,9)
   for(const id of opponents){
     assert.ok(!native(id)&&fixed(id))
     const [entry]=await entries([id,'gull'],base,asset)

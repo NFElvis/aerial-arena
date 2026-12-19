@@ -115,7 +115,23 @@ export class Jet extends T.Group {
     const mat=(color:T.ColorRepresentation,metalness=.56,roughness=.37)=>new T.MeshStandardMaterial({color,roughness,metalness,side:T.DoubleSide})
     const display=mode!=='flight',parked=mode==='parked'
     const atlas=prepared?.atlas??(parked?enamel(team,id,2):finish(team,id))
-    const paint=mat(0xffffff,.85,.969),lower=mat(0xd0d5d4,.71,.99)
+    const scheme=livery(id,team)
+    const paint=mat(0xffffff,.85,.969),lower=scheme.lower?mat(scheme.lower,.28,.96):mat(0xd0d5d4,.71,.99)
+    // The fuselage and moving skins share the top atlas. Bake the lower
+    // mask in the neutral aircraft frame, so it never rolls across a hinge.
+    const tiles=scheme.lower?new T.Color(scheme.lower):null
+    function coatSide(g:T.BufferGeometry,entire=false){
+      if(!tiles||g.getAttribute('tileSide'))return
+      const normal=g.getAttribute('normal'),position=g.getAttribute('position')
+      const side=new Uint8Array(normal.count)
+      for(let i=0;i<normal.count;i++){
+        const y=position.getY(i)
+        const under=T.MathUtils.smoothstep(-normal.getY(i),.015,.215)
+        const wrap=1-T.MathUtils.smoothstep(y,-.31,-.09)
+        side[i]=entire?255:Math.round(255*Math.max(wrap,under*(1-T.MathUtils.smoothstep(y,.14,.44))))
+      }
+      g.setAttribute('tileSide',new T.Uint8BufferAttribute(side,1,true))
+    }
     const fittings=mat(0xffffff,1,1)
     fittings.vertexColors=true
     for(const m of [paint,lower]){
@@ -126,10 +142,11 @@ export class Jet extends T.Group {
     const silver=mat(0xacaea6,.7,.42), edge=mat(0x50585d,.45,.58), black=mat(0x20252b,.18,.67),titanium=mat(0x63605d,.65,.473)
     // The mesh is merged in aircraft space, so the stain stays on the
     // corresponding panel during a roll and disappears on replay rewind.
-    const accent=mat(livery(id,team).signal,.27,.47)
+    const accent=mat(scheme.signal,.27,.47)
     const wear=this.wear,bounds=wearBounds(id)
     for(const material of [paint,lower,fittings]){
-      material.customProgramCacheKey=()=>(material===fittings?'hardware:':'enamel:')+mode
+      const heatShield=tiles&&material!==fittings
+      material.customProgramCacheKey=()=>(material===fittings?'hardware:':heatShield?'heat-shield:':'enamel:')+mode
       material.onBeforeCompile=shader=>{
         // Batch painted trim, cockpit, small fasteners and heat-treated
         // metal together. Untextured fittings store roughness/metal in uv.
@@ -160,6 +177,27 @@ export class Jet extends T.Group {
             panelPoint=position;
           #endif`)
         shader.fragmentShader='varying vec3 panelPoint;\n'+shader.fragmentShader
+        if(heatShield&&tiles){
+          shader.uniforms.tileColour={value:tiles}
+          shader.vertexShader='attribute float tileSide; varying float vTileSide;\n'+shader.vertexShader
+            .replace('#include <begin_vertex>','#include <begin_vertex>\nvTileSide=tileSide;')
+          shader.fragmentShader='uniform vec3 tileColour; varying float vTileSide;\n'+shader.fragmentShader
+            .replace('#include <map_fragment>',`#include <map_fragment>
+              float tileMask=smoothstep(.34,.68,vTileSide);
+              vec2 pTile=panelPoint.xz*vec2(4.8,5.6);
+              vec2 tileWidth=max(fwidth(pTile),vec2(.0001));
+              pTile.x+=.5*mod(floor(pTile.y),2.);
+              vec2 seamGap=(.5-abs(fract(pTile)-.5))/tileWidth;
+              float seam=(1.-smoothstep(.12,.78,min(seamGap.x,seamGap.y)))*
+                (1.-smoothstep(.21,.68,max(tileWidth.x,tileWidth.y)));
+              vec3 tileCell=fract(vec3(floor(pTile).xyx)*vec3(.1031,.11369,.13787));
+              tileCell+=dot(tileCell,tileCell.yzx+19.19);
+              float tone=fract((tileCell.x+tileCell.y)*tileCell.z)-.5;
+              float detail=1.-smoothstep(.2,.65,max(tileWidth.x,tileWidth.y));
+              diffuseColor.rgb=mix(diffuseColor.rgb,tileColour*(1.+tone*.22*detail-.35*seam),tileMask);`)
+            .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.87,tileMask);')
+            .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,.19,tileMask);')
+        }
         // Only painted skins can shed paint. The batched fittings also
         // contain the seat, the helmet and the cockpit interior.
         if(material===fittings||display)return
@@ -352,6 +390,7 @@ export class Jet extends T.Group {
     this.airframe.add(tailBadges(team,fins[id],id))
     const panels:ParkedParts['panels']=[]
     const addPanel=(m:T.Material,geometry:T.BufferGeometry)=>{
+      if(m===paint||m===lower)coatSide(geometry,m===lower)
       const mesh=new T.Mesh(geometry,m)
       if(mode==='flight')this.panels.push({mesh,full:geometry,outer:m===glass?undefined:outboardSkin(geometry,id)})
       if(m instanceof T.MeshStandardMaterial){
@@ -375,6 +414,7 @@ export class Jet extends T.Group {
     }
     this.stores.receiveShadow=true
     this.controls=new ControlRig(id,controls,paint)
+    coatSide(this.controls.geometry)
     this.airframe.add(this.controls)
     this.distant=proxy.build(id,team)
     this.distant.visible=false

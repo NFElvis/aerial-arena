@@ -1,15 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
+import {builtinPilot} from '../tools/builtin-pilot.mjs'
 import {BRAIN,HZ,clone,create,sense,step} from '../src/core.ts'
 import {compileAce} from '../src/aceRuntime.ts'
-import {assigned,assemble,crew,opponents} from '../src/challengers.ts'
+import {assigned,crew,opponents} from '../src/challengers.ts'
 import {decodeAction} from '../src/programAction.ts'
 import {FlightControls} from '../src/controls.ts'
 import {pointerBank} from '../src/steering.ts'
 
-const body=readFileSync('examples/challenge/flight.template.js','utf8')
-const open=id=>compileAce(assemble(id,body))
+const open=id=>compileAce(builtinPilot(id))
 
 test('群岛 935 · 在长空离架后接管，用真实鼠标输入对照早切、迟切与只放诱饵',async()=>{
   // A single 0.2 s horizontal stroke in 1280×720 chase view. The other
@@ -54,7 +53,7 @@ test('群岛 935 · 在长空离架后接管，用真实鼠标输入对照早切
 // blue commands, waypoints or lucky damage rolls are played back after the fork.
 const escape={
   gull:[1,.21],wick:[-.5,-.43,1.35],post:[-1,.27],bell:[-1,.21],shear:[1,.21],
-  echo:[1,.21],forge:[-1,.5,3,true]
+  echo:[1,.21],forge:[-1,.5,3,true],voyager:[-1,.35,2.2,true]
 }
 function evade(id,v,t){
   const [dir,pitch,duration=2.1,second]=escape[id],p=v.self

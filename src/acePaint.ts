@@ -10,7 +10,7 @@ export function ownerOf(jet:Airframe,number:number){
   const id=opponents[number-2]
   return id && crew[id].jet===jet ? id : undefined
 }
-export const tailNumber=(id:Opponent)=>'9'+String(opponents.indexOf(id)+1).padStart(2,'0')
+export const tailNumber=(id:Opponent)=>id==='voyager'?'77':'9'+String(opponents.indexOf(id)+1).padStart(2,'0')
 
 type Point=[number,number]
 type Crest=[ink:Point[][],accent:Point[][]]
@@ -39,7 +39,14 @@ const crests:Record<Opponent,Crest>={
     [[[0,-7],[4,0],[0,7],[-4,0]],[[-16,-10],[-14,-6],[-17,0],[-14,6],[-16,10],[-21,0]],
     [[16,-10],[14,-6],[17,0],[14,6],[16,10],[21,0]]]],
   forge:[[[[-16,-13],[-6,-6],[-2,13],[-9,6]],[[16,-13],[6,-6],[2,13],[9,6]]],
-    [[[0,-15],[4,-10],[0,5],[-4,-10]],[[-5,14],[0,10],[5,14],[0,17]]]]
+    [[[0,-15],[4,-10],[0,5],[-4,-10]],[[-5,14],[0,10],[5,14],[0,17]]]],
+  voyager:[[
+    [[-14,-11],[-10,-11],[-8,-1],[-1,6],[10,9],[13,12],[6,14],[-5,10],[-13,1],[-15,-7]],
+    [[-10,-9],[-8,-10],[6,-7],[5,-5]],
+    [[9,10],[10,8],[7,-5],[5,-6]],
+    [[-9,7],[-6,10],[-12,17],[-15,14]]],
+    [[[6,-15],[8,-8],[15,-6],[8,-4],[6,3],[4,-4],[-3,-6],[4,-8]],
+    [[11,-17],[19,-19],[17,-11],[14,-14],[15,-16],[13,-15]]]]
 }
 export function badge(id:Opponent) {
   const layers=crests[id].map((paths,i)=>'<path fill="'+(i?crew[id].paint[2]:'currentColor')+
@@ -88,5 +95,8 @@ export function recognition(g:CanvasRenderingContext2D,id:Opponent,side:number,p
     case 'forge':
       band(.826,.054,-.157);band(.928,.044,-.161)
       stroke(signal,[[.38,.87],[.642,.73],[.617,.92]]);break
+    case 'voyager':
+      band(.798,.014,.024)
+      break
   }
 }

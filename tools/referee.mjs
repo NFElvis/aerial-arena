@@ -3,7 +3,7 @@ import {Worker,isMainThread,parentPort,workerData} from 'node:worker_threads'
 import {mkdir,mkdtemp,readFile,writeFile,readdir,stat} from 'node:fs/promises'
 import {resolve,join} from 'node:path'
 import {arenaIds} from '../src/catalog.ts'
-import {assemble,isChallenger,roster} from '../src/challengers.ts'
+import {builtinPilot} from './builtin-pilot.mjs'
 import {register,randomDraw,validDraw} from '../src/contest.ts'
 import {budget,rulesId,edition} from '../src/contestRules.ts'
 import {schedule,seats,standings,playLeg} from '../src/contestSeries.ts'
@@ -20,12 +20,7 @@ if(!isMainThread){
   }catch(e){parentPort.postMessage({error:e.message||'裁判进程出错'})}
 }
 export async function entrant(name){
-  if(name.startsWith('ace:')){
-    const id=name.slice(4)
-    if(!isChallenger(id))throw Error('请选择现役王牌 '+roster.join(' / '))
-    const body=await readFile(new URL('../examples/challenge/flight.template.js',import.meta.url),'utf8')
-    return register(assemble(id,body))
-  }
+  if(name.startsWith('ace:'))return register(builtinPilot(name.slice(4)))
   if((await stat(name)).size>131072)throw Error('飞行员文件过大')
   try{return await register(new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(await readFile(name)))}
   catch(e){throw Error(name+' · '+e.message)}

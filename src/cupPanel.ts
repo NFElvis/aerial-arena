@@ -1,9 +1,9 @@
-import {programme,exhibitionFilm,exhibitionProgramme,currentEpisode,type Playlist} from './cupCast.ts'
+import {programme,exhibitionFilm,exhibitionProgramme,currentEpisode,type Exhibition,type Playlist} from './cupCast.ts'
 import {squad} from './aceReplay.ts'
 import {showAirspace} from './arenaPicker.ts'
 import {download,readText} from './browserFiles.ts'
 import {arenaIds,arenas,kitName,type Kit} from './catalog.ts'
-import {opponents} from './challengers.ts'
+import {opponents,roster,isCompetitive} from './challengers.ts'
 import {register,type Entry} from './contest.ts'
 import {courtBuild} from './contestPanel.ts'
 import {HZ,sides,type Pair} from './contestRules.ts'
@@ -83,7 +83,7 @@ export function cupPanel(hub:Hub){
     showAirspace(map==='rotation'?'coast':map)
     el('cupMapHint').textContent=map==='rotation'?'从云岬群岛起，六图轮换。同轮同图，换边不换图。':arenas[map].tag+'　·　所有轮次使用同一张地图'
     el('cupFileHelp').textContent='可多选或拖入 .js / .pilot.js。无整备文件统一用我的 '+jetName(hub.kit().jet)+'。'
-    for(const id of ['cupAces','cupLocals'])el(id).replaceChildren()
+    for(const id of ['cupAces','cupCompetitive','cupLocals'])el(id).replaceChildren()
     for(const [id,{card}] of pool){
       const ace=Object.hasOwn(squad,id),pick=node('button')
       const text=node('span'),body=jetName(card.kit.jet)
@@ -98,7 +98,7 @@ export function cupPanel(hub:Hub){
         updateSetup(warning)
         el('cupSetup').querySelector<HTMLButtonElement>('[data-id="'+id+'"]')?.focus({preventScroll:true})
       }
-      el(ace?'cupAces':'cupLocals').append(pick)
+      el(!ace?'cupLocals':isCompetitive(id)?'cupCompetitive':'cupAces').append(pick)
     }
   }
   function updateSetup(warning=''){
@@ -269,7 +269,7 @@ export function cupPanel(hub:Hub){
   }
   async function loadEpisode(list:Playlist){
     const item=currentEpisode(list)!
-    const film=list.example?exhibitionFilm(list.cursor):await archive.read(item.tape)
+    const film=list.example?exhibitionFilm(list.example,list.cursor):await archive.read(item.tape)
     const record=await unpackFilm(film,courtBuild())
     return {record,reel:{tape:item.tape,title:item.title,film,list}}
   }
@@ -287,9 +287,9 @@ export function cupPanel(hub:Hub){
   }
   btn('cupBroadcast').onclick=()=>archive.current?.revision?void launch():void run(false,true)
   btn('cupStopPreparing').onclick=stop
-  async function example(){
+  async function example(show:Exhibition='harbour'){
     await archive.open()
-    return loadEpisode(exhibitionProgramme())
+    return loadEpisode(exhibitionProgramme(show))
   }
   btn('cupExample').onclick=async()=>{
     const stamp=session
@@ -365,7 +365,7 @@ export function cupPanel(hub:Hub){
   venue.onchange=()=>updateSetup()
   btn('cupAll').onclick=()=>{
     let warning=''
-    for(const k of opponents)if(!selected.has(k))warning=choose(k)||warning
+    for(const k of roster)if(!selected.has(k))warning=choose(k)||warning
     updateSetup(warning)
   }
   btn('cupClear').onclick=()=>{selected.clear();updateSetup()}

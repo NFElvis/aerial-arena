@@ -147,9 +147,20 @@
       <button id="leaveAces" aria-label="返回大厅" title="返回大厅 (Esc)"><svg><use href="#arrow"/></svg></button>
       <h2 id="aceTitle">王牌挑战</h2>
     </div>
-    <div class="aceProgress"><span>本轮挑战</span><span id="aceProgress"></span></div>
+    <div id="aceClasses" role="group" aria-label="王牌分组">
+      <button id="aceRegular" aria-controls="aceList" aria-pressed="true">常驻王牌 <span id="aceProgress"></span></button>
+      <button id="aceCompetitive" aria-controls="aceList" aria-pressed="false">竞技王牌</button>
+    </div>
     <div id="aceList" role="group" aria-label="王牌名册"></div>
-    <small class="aceKeys"><kbd>↑</kbd> <kbd>↓</kbd> 选择　<kbd>Enter</kbd> 出击</small>
+    <div id="aceSpotlight" hidden>
+      <strong>高难度 · 独立战绩</strong>
+      <p id="aceBio"></p>
+      <button id="aceSeries">
+        <span><svg aria-hidden="true"><use href="#watch"/></svg>维港换边赛</span>
+        <b>旅者 <i>对</i> 烛尾</b>
+      </button>
+    </div>
+    <small class="aceKeys"><kbd>←</kbd> <kbd>→</kbd> 分组　<kbd>↑</kbd> <kbd>↓</kbd> 选择　<kbd>Enter</kbd> 出击</small>
   </div>
   <div class="aceStage">
     <div class="aceTop">
@@ -613,10 +624,11 @@
   </div>
   <div id="watchRoster" hidden>
     <div class="rosterHouse">
-      <h3>王牌飞行员 <small>专属战机与挂载</small></h3><div id="aceRoster"></div>
+      <h3>常驻王牌 <small>专属战机与挂载</small></h3><div id="aceRoster"></div>
       <h3>普通 AI <small id="nativeNote">可自由整备</small></h3><div id="nativeRoster"></div>
     </div>
     <div class="rosterLocal">
+      <h3 class="competitionTitle">竞技王牌 <small>高难度对手</small></h3><div id="competitiveRoster"></div>
       <h3>本机程序 <small>可自由整备或使用文件配置</small></h3>
       <div id="localRoster"></div>
       <button id="rosterImport"><svg aria-hidden="true"><use href="#pilotLoad"/></svg>从本机导入 Bot</button>
@@ -654,8 +666,12 @@
       <small id="cupMapHint"></small>
     </div>
     <div class="cupRegister">
-      <div class="cupRow"><h3>参赛飞行员 <span id="cupCount"></span></h3><button id="cupAll">全选王牌</button><button id="cupClear">清空</button></div>
-      <div id="cupAces" class="cupPilots"></div>
+      <div class="cupRow"><h3>参赛飞行员 <span id="cupCount"></span></h3><button id="cupAll" title="加入八名常驻王牌，保留其他已选选手">全选常驻</button><button id="cupClear">清空</button></div>
+      <div id="cupAces" class="cupPilots" role="group" aria-label="常驻王牌"></div>
+      <div class="cupChallengers">
+        <h3 id="cupEliteTitle">竞技王牌</h3>
+        <div id="cupCompetitive" class="cupPilots" role="group" aria-labelledby="cupEliteTitle"></div>
+      </div>
       <div class="cupRow"><h3>本机程序</h3><button id="cupBatch"><svg aria-hidden="true"><use href="#pilotLoad"/></svg>批量导入 Bot</button></div>
       <div id="cupLocals" class="cupPilots"></div>
       <small id="cupFileHelp"></small>

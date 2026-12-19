@@ -9,7 +9,7 @@ import {broadcastExample,courtExample} from '../tools/court-example.mjs'
 import {decodeSortie,reviewSortie} from '../src/sortie.ts'
 import {clone,create,position} from '../src/core.ts'
 import {rundown,paceAt,shotAt,cueAt} from '../src/broadcast.ts'
-import {programme} from '../src/cupCast.ts'
+import {exhibitionFilm,exhibitionProgramme,programme} from '../src/cupCast.ts'
 import {callMatch,evidence,lineAt} from '../src/commentary.ts'
 import {crossingCamera} from '../src/crossingCamera.ts'
 import {trailShot} from '../src/trailView.ts'
@@ -17,10 +17,50 @@ import {createCup,settle,upcoming} from '../src/tournament.ts'
 
 const build={commit:'a'.repeat(40),fingerprint:'b'.repeat(64)}
 const recordings=await broadcastExample(build)
-const legs=await Promise.all(recordings.map(async item=>{
+const legs=await Promise.all(recordings.harbour.map(async item=>{
   const record=await decodeSortie(gunzipSync(Buffer.from(item.gzip,'base64')).toString(),build)
   return {record,frames:reviewSortie(record,build).frames}
 }))
+
+test('两套维港表演赛分开收藏，旅者与烛尾的换边赛由原程序实飞，第二局 1% 翻盘',async()=>{
+  // Supply the same build-time constant that the single-file page sees.
+  globalThis.CAST_EXAMPLE=recordings
+  try{
+    const regular=exhibitionProgramme(),special=exhibitionProgramme('voyager')
+    assert.deepEqual(regular.episodes[0].duel,['烛尾','回声'])
+    assert.equal(regular.episodes[0].tape,'harbour.1')
+    assert.equal(new Set([...regular.episodes,...special.episodes].map(e=>e.tape)).size,4)
+    assert.deepEqual(special.episodes.map(e=>e.duel),[['旅者','烛尾'],['烛尾','旅者']])
+    assert.deepEqual(special.episodes[1].before,[0,3])
+    assert.deepEqual(special.episodes[1].after,[3,3])
+    assert.equal(special.episodes[1].award,undefined)
+    for(const [i,item] of special.episodes.entries()){
+      const film=exhibitionFilm(special.example,i)
+      const record=await decodeSortie(gunzipSync(await film.arrayBuffer()).toString(),build)
+      assert.deepEqual(record.fixture.players.map(p=>p.callsign),item.duel)
+      assert.equal(record.fixture.players[i].identity,'id:voyager')
+      assert.equal(record.fixture.players[i].kit.missile,'horizon')
+      const {corrections,frames}=reviewSortie(record,build)
+      assert.equal(corrections,0)
+      assert.equal(record.decision.score.tick,[1362,2142][i])
+      assert.deepEqual(record.decision.score.life,[i?1:68,0])
+      if(i===1)assert.deepEqual(frames[1467].p.map(p=>p.life),[1,9])
+    }
+  }finally{delete globalThis.CAST_EXAMPLE}
+})
+
+test('锦标赛按总分给竞技王牌颁发本人徽记，不取最后一局的蓝方',async()=>{
+  const {fixture}=await decodeSortie(gunzipSync(Buffer.from(recordings.voyager[0].gzip,'base64')).toString(),build)
+  const cup=createCup(fixture.players,'league','city',build.fingerprint)
+  const tie=upcoming(cup)
+  for(const game of tie.games){
+    const winner=cup.players[tie.seats[game.swap]].identity==='id:voyager'?0:1
+    settle(cup,tie,game,{score:{winner,points:winner?[0,3]:[3,0],life:winner?[0,88]:[88,0],verdict:'elimination'},failures:[]})
+  }
+  const award=programme(cup).episodes.at(-1).award
+  assert.equal(award.name,'旅者')
+  assert.equal(award.crest,'voyager')
+})
 
 test('表演赛双局真实裁决、换边。任意逐帧回退和跳转都命中连续的镜头区间',()=>{
   assert.deepEqual(legs[0].record.fixture.players.map(p=>p.sha256),legs[1].record.fixture.players.map(p=>p.sha256).reverse())

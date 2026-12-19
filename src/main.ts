@@ -47,7 +47,7 @@ import {aceLink,callsign,isAce,squad,type AceId} from './aceReplay.ts'
 import {aceFrames,recoverPilot,scorebook,recordLine,featureChapter,drillResult} from './aceMatch.ts'
 import {aceBay} from './aceBay.ts'
 import {paintNumber} from './acePaint.ts'
-import {crew,isOpponent,challengeSetup,type Opponent} from './challengers.ts'
+import {crew,isOpponent,isCompetitive,cardOwner,challengeSetup,type Opponent} from './challengers.ts'
 import {pickOverhead} from './overhead.ts'
 import {highlights,practicePoint,defensePoint,type SceneMark} from './chapters.ts'
 import {analyseFlight,drawDebrief} from './debrief.ts'
@@ -506,7 +506,7 @@ function dialog(id='',clip?:URLSearchParams,draftPair=false){
     write('pauseBayTitle',run.lineup?'返回 AI 观战':'返回王牌挑战')
     show('restartMatch',!run.official)
     show('backCourt',!!run.official)
-    write('courtBackTitle',run.reel?'返回锦标赛':'返回试赛')
+    write('courtBackTitle',courtReturnLabel())
     const opponent=dareTarget()
     show('pauseDare',!!opponent)
     if(opponent)write('dareText','从头挑战'+crew[opponent].callsign)
@@ -895,6 +895,18 @@ const championship=cupPanel({
   }
 })
 btn('cupEntry',()=>dialog('cup'))
+btn('aceSeries',async()=>{
+  const startButton=$<HTMLButtonElement>('aceSeries')
+  const stamp=cycle
+  if(input('audio').checked)sound.kick()
+  startButton.disabled=true
+  const current=()=>stamp===cycle&&bay.active&&!$('aceSpotlight').hidden&&!modal
+  try{
+    const {record,reel}=await championship.example('voyager')
+    if(current())playOfficial(record,new URLSearchParams({view:'pair'}),reel)
+  }catch(e){if(current())say(errorDetail(e),2600)}
+  finally{startButton.disabled=false}
+})
 btn('cupPin',async()=>{
   if(!run.reel)return
   const pose=camera===8?observation.pose:camera===6?reviewLook.pose:undefined
@@ -904,7 +916,13 @@ btn('cupPin',async()=>{
 btn('watchErrorBack',returnToWatch)
 btn('courtEntry',()=>dialog('referee'))
 btn('courtBack',closeDialog)
+function courtReturnLabel(){
+  return run.reel?.list?.example==='voyager'?'返回竞技王牌':run.reel?'返回锦标赛':'返回试赛'
+}
 function returnToCourt(){
+  if(run.reel?.list?.example==='voyager'){
+    home();bay.open('voyager');return
+  }
   const dest=run.reel?'cup':'referee'
   championship.locateReplay(run.reel?.list)
   home();dialog(dest)
@@ -1200,7 +1218,7 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
     }
     if(branch===undefined){
       run.featured=lineup?undefined:ace
-      if(official)run.liveries=official.fixture.players.map((p,i)=>paintNumber(p.identity.replace(/^id:arena\./,''),i)) as [number,number]
+      if(official)run.liveries=official.fixture.players.map((p,i)=>paintNumber(cardOwner(p)??'',i)) as [number,number]
       if(ace)run.liveries=[paintNumber(pilots[0],0),paintNumber(pilots[1],1)]
     }
     view.liveries=run.liveries
@@ -1443,7 +1461,7 @@ function syncBar(){
   $<HTMLButtonElement>('rateDown').disabled=stepRate(speed,-1)===speed
   $<HTMLButtonElement>('rateUp').disabled=stepRate(speed,1)===speed
   $('toggle').classList.toggle('playing',!paused)
-  write('backLive',run.reel?'返回锦标赛':run.official?'返回试赛':fitting?'返回整备':openedLast?(run.lineup?'返回观战设置':run.featured?'返回名册':'返回大厅'):state.winner!==null?'返回结算':'返回现场')
+  write('backLive',run.official?courtReturnLabel():fitting?'返回整备':openedLast?(run.lineup?'返回观战设置':run.featured?'返回名册':'返回大厅'):state.winner!==null?'返回结算':'返回现场')
   if(replay){
     input('slider').min=''+run.from;input('slider').max=''+(run.frames.length-1)
     input('slider').style.removeProperty('--played')
@@ -1768,7 +1786,7 @@ function finish(){
     const kind=run.scored&&run.takenAt===undefined?
       recordLine(records.score(id))+(records.volatile()?'　仅本页':''):run.takenAt!==undefined||run.pilots.includes('user')?'接管练习 · 不计战绩':'观战 · 不计战绩'
     const comparison=run.drill&&drillResult(run.drill,livePlayer,run.takenAt,state,run.original?.frames.at(-1))
-    write('aceResult',comparison?'破招练习　/　'+comparison+'　·　不计战绩':'王牌挑战　/　'+crew[id].callsign+'　·　'+kind)
+    write('aceResult',comparison?'破招练习　/　'+comparison+'　·　不计战绩':(isCompetitive(id)?'竞技王牌':'王牌挑战')+'　/　'+crew[id].callsign+'　·　'+kind)
   }
   show('practice',point!==undefined)
   const defense=!run.official&&defensePoint(run.frames,run.takenAt??run.from,livePlayer)
@@ -2473,7 +2491,7 @@ lockButton.onclick=async()=>{
   }
 }
 if(landscape.canLock)window.addEventListener('click',e=>{
-  if(e.isTrusted&&e.target instanceof Element&&e.target.closest('.launchList button,#confirmMenu,#last,#play,#launchDuel,#watchStart,#aceLaunch,#aceFilm,#aceDrill,#resume'))landscape.enter()
+  if(e.isTrusted&&e.target instanceof Element&&e.target.closest('.launchList button,#confirmMenu,#last,#play,#launchDuel,#watchStart,#aceLaunch,#aceFilm,#aceDrill,#aceSeries,#resume'))landscape.enter()
 },true)
 function orientScreen(blocked:boolean){
   $('arenaSurface').inert=blocked
@@ -2541,7 +2559,8 @@ function openInitialScreen(){
     window.addEventListener('click',unlock)
     if(link.get('watch')==='cast'){
       write('loadingName','维港表演赛 · 准备转播');show('loading')
-      void championship.example().then(({record,reel})=>playOfficial(record,link,reel)).catch(e=>fail(e))
+      const exhibitionId=link.get('pilot')==='voyager'?'voyager':'harbour'
+      void championship.example(exhibitionId).then(({record,reel})=>playOfficial(record,link,reel)).catch(e=>fail(e))
     }else if(link.get('watch')==='ruling')dialog('referee',link)
     else if(link.get('watch')==='duel'){
       const opening=duelOpening(link)
