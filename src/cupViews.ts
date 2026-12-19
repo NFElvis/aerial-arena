@@ -25,7 +25,7 @@ function action(label:string,run:()=>void,title=label){
 }
 export function insignia(card:Card){
   const mark=node('i',undefined,'cupMark')
-  const id=opponents.find(k=>card.identity==='id:arena.'+k||k==='yaozi'&&card.callsign===crew[k].callsign&&card.author==='Claude Sonnet 5.5')
+  const id=opponents.find(k=>card.identity==='id:arena.'+k||card.identity==='id:'+k||k==='yaozi'&&card.callsign===crew[k].callsign&&card.author==='Claude Sonnet 5.5')
   mark.innerHTML=id?badge(id):'<svg aria-hidden="true"><use href="#code"/></svg>'
   return mark
 }

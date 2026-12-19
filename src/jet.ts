@@ -115,7 +115,8 @@ export class Jet extends T.Group {
     const mat=(color:T.ColorRepresentation,metalness=.56,roughness=.37)=>new T.MeshStandardMaterial({color,roughness,metalness,side:T.DoubleSide})
     const display=mode!=='flight',parked=mode==='parked'
     const atlas=prepared?.atlas??(parked?enamel(team,id,2):finish(team,id))
-    const paint=mat(0xffffff,.85,.969),lower=mat(0xd0d5d4,.71,.99)
+    const scheme=livery(id,team)
+    const paint=mat(0xffffff,.85,.969),lower=scheme.lower?mat(scheme.lower,.28,.96):mat(0xd0d5d4,.71,.99)
     const fittings=mat(0xffffff,1,1)
     fittings.vertexColors=true
     for(const m of [paint,lower]){
@@ -126,7 +127,7 @@ export class Jet extends T.Group {
     const silver=mat(0xacaea6,.7,.42), edge=mat(0x50585d,.45,.58), black=mat(0x20252b,.18,.67),titanium=mat(0x63605d,.65,.473)
     // The mesh is merged in aircraft space, so the stain stays on the
     // corresponding panel during a roll and disappears on replay rewind.
-    const accent=mat(livery(id,team).signal,.27,.47)
+    const accent=mat(scheme.signal,.27,.47)
     const wear=this.wear,bounds=wearBounds(id)
     for(const material of [paint,lower,fittings]){
       material.customProgramCacheKey=()=>(material===fittings?'hardware:':'enamel:')+mode

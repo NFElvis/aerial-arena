@@ -3,7 +3,7 @@ import {edition,rulesId} from './contestRules.ts'
 import {format,type PilotMeta} from './pilotFile.ts'
 import {packed} from './payload.ts'
 
-type Dossier=Pick<PilotMeta,'jet'|'gun'|'pack'|'callsign'>&{
+type Dossier=Pick<PilotMeta,'jet'|'gun'|'pack'|'callsign'|'first'>&{
   title:string,signature:string,move:string,counter:string,paint:[string,string,string],
   showcase:{map:Arena,seed:number,rival:string,at:number,hint:string,drill:string}
 }
@@ -59,7 +59,12 @@ export const crew={...regulars,
     title:'特邀挑战者',signature:'回钩',paint:['#517271','#10242c','#dcf384'],
     move:'交会后减速收紧转弯，咬住尾巴。先用雨燕逼你改线，再贴近用流光扫射。',
     counter:'别在同一高度陪它绕。保住速度，拉开距离再从上方切回。',
-    showcase:{map:'city',seed:17597,rival:'gull',at:17,drill:'向右下脱离，迅速拉起，别留在内圈。',hint:'鹞子仅剩 8% 机况，靠两轮雨燕和贴身扫射逆转'}}
+    showcase:{map:'city',seed:17597,rival:'gull',at:17,drill:'向右下脱离，迅速拉起，别留在内圈。',hint:'鹞子仅剩 8% 机况，靠两轮雨燕和贴身扫射逆转'}},
+  voyager:{callsign:'旅者',jet:'volt',gun:'stream',pack:'PPDDLNFB',first:'horizon',
+    title:'维亚切斯拉娃·巴兰尼科娃',signature:'VOYAGER',paint:['#f2f5f7','#18202c','#f0b93d'],
+    move:'职业：试飞员　梦想：进入太空　她已经比绝大多数人都更接近那里。',
+    counter:'她会先占领高空与速度，再从上方压入流光与双岚射界。别在爬升段硬追，保留速度避开正交线。',
+    showcase:{map:'canyon',seed:1977,rival:'shear',at:14,drill:'向左上拉起避开倒扣下压的正交炮线，留意来弹诱饵窗口。',hint:'旅者爬升至 3,382 米后 172° 倒扣压顶，流光配合双岚击坠剪霞'}}
 } as const satisfies Record<string,Dossier>
 export type Challenger=keyof typeof regulars
 export type Opponent=keyof typeof crew
@@ -67,10 +72,11 @@ export const roster=Object.keys(regulars) as Challenger[]
 export const opponents=Object.keys(crew) as Opponent[]
 export const isChallenger=(value:unknown):value is Challenger=>typeof value==='string'&&Object.hasOwn(regulars,value)
 export const isOpponent=(value:unknown):value is Opponent=>typeof value==='string'&&Object.hasOwn(crew,value)
+export const isGuest=(id:Opponent)=>id==='yaozi'||id==='voyager'
 export const legacyCrew={gull:'falcon',wick:'wisp',post:'volt',bell:'orca',shear:'raven'} as const
 export function assigned(id:Opponent):Kit{
-  const {jet,gun,pack}=crew[id]
-  return packed({jet,gun,missile:'standard'},pack)
+  const d:Dossier=crew[id]
+  return packed({jet:d.jet,gun:d.gun,missile:d.first??'standard'},d.pack)
 }
 export function challengeSetup(home:Setup,id:Opponent,map:Arena):Setup{
   return {map,physics:'realistic',blue:{...home.blue},red:assigned(id)}

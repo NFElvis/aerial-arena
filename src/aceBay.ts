@@ -1,4 +1,4 @@
-import {crew,roster,opponents,isOpponent,assigned,type Opponent} from './challengers.ts'
+import {crew,roster,opponents,isOpponent,isGuest,assigned,type Opponent} from './challengers.ts'
 import {badge,paintNumber,tailNumber} from './acePaint.ts'
 import {recordLine,type scorebook} from './aceMatch.ts'
 import {arenas,guns,kitName,type Setup} from './catalog.ts'
@@ -20,7 +20,7 @@ export function aceBay(parking:Parking,book:ReturnType<typeof scorebook>,setup:(
     entry.dataset.pilot=id
     entry.style.setProperty('--paint',p.paint[2])
     entry.innerHTML=badge(id)+'<strong>'+p.callsign+'</strong><span>'+fleet[p.jet].name+'</span><i></i>'
-    if(id==='yaozi'){
+    if(isGuest(id)){
       const guest=document.createElement('small')
       guest.textContent='特邀';entry.querySelector('strong')!.append(guest)
     }
@@ -50,7 +50,7 @@ export function aceBay(parking:Parking,book:ReturnType<typeof scorebook>,setup:(
     text('aceStyle',p.move)
     text('aceHint',p.counter)
     text('aceScore',recordLine(book.score(id)))
-    text('aceScope',(id==='yaozi'?'特邀战绩':'本轮战绩')+(book.volatile()?' · 仅本页':' · 本机'))
+    text('aceScope',(isGuest(id)?'特邀战绩':'本轮战绩')+(book.volatile()?' · 仅本页':' · 本机'))
     const prior=book.previous(id)
     text('acePrevious',prior?'上期　'+recordLine(prior):'')
     get('acePrevious').hidden=!prior
@@ -73,7 +73,7 @@ export function aceBay(parking:Parking,book:ReturnType<typeof scorebook>,setup:(
       const s=book.score(opponents[i])
       const mark=el.querySelector('i')!
       mark.textContent=s.wins?'✓':''
-      el.setAttribute('aria-label',(opponents[i]==='yaozi'?'特邀 · ':'')+crew[opponents[i]].callsign+' · '+fleet[crew[opponents[i]].jet].name+(s.wins?' · 已战胜':''))
+      el.setAttribute('aria-label',(isGuest(opponents[i])?'特邀 · ':'')+crew[opponents[i]].callsign+' · '+fleet[crew[opponents[i]].jet].name+(s.wins?' · 已战胜':''))
     })
     select(current,true)
   }

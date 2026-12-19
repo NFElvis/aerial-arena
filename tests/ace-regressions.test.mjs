@@ -117,11 +117,11 @@ for(const [title,map,seed,blue,red,until] of cases)test('王牌回归 · '+title
 // terrain or weapons invalidates the on-screen hint; never force the result.
 for(const id of opponents)test('代表战片段 · '+crew[id].signature,async()=>{
   const {seed,map,rival,at}=crew[id].showcase
-  const pilots=await Promise.all([id,rival].map(key=>compileAce(key==='yaozi'?
-    readFileSync('examples/challengers/yaozi.pilot.js','utf8'):assemble(key,body))))
+  const pilots=await Promise.all([id,rival].map(key=>compileAce(key==='yaozi'||key==='voyager'?
+    readFileSync('examples/challengers/'+key+'.pilot.js','utf8'):assemble(key,body))))
   const s=create(false,seed,{map,blue:assigned(id),red:assigned(rival),physics:'realistic'})
   const [a,b]=s.p, fired=new Map(),hits=[]
-  let actions,slowFlap,hook,passed,extended,bank=0,reversed,atOpening,decoy,low=false,shadow=0,clearAgain=false
+  let actions,slowFlap,hook,passed,extended,bank=0,reversed,atOpening,decoy,low=false,shadow=0,clearAgain=false,highApex=false,inverted=false
   try{
     while(s.winner===null){
       if(s.tick%BRAIN===0)actions=pilots.map((p,i)=>p.tick(sense(s,i)))
@@ -145,6 +145,8 @@ for(const id of opponents)test('代表战片段 · '+crew[id].signature,async()=
         }
         if(range<180)passed??=a.y
         if(a.y<480)low=true
+        if(a.y>3200)highApex=true
+        if(a.y>2800&&Math.abs(a.bank)>2.4)inverted=true
       }
       if(passed && range>1100 && a.speed>238 && a.y>passed+215)extended??=age
       for(const p of s.projectiles)
@@ -170,7 +172,8 @@ for(const id of opponents)test('代表战片段 · '+crew[id].signature,async()=
     forge:()=>behind&&atOpening[0]===2&&first('pod').some(h=>h.d<500&&first('classic').some(c=>c.age===h.age)),
     yaozi:()=>behind&&atOpening[0]===8&&atOpening[1]===64&&first('swift').length===2&&
       first('swift').some(h=>h.shot>hook&&h.d>215&&h.d<690&&
-        first('stream').filter(c=>c.d<400&&c.age>h.age&&c.age-h.age<2.1).length>=4)
+        first('stream').filter(c=>c.d<400&&c.age>h.age&&c.age-h.age<2.1).length>=4),
+    voyager:()=>highApex&&inverted&&hits.filter(h=>h.group==='stream').length>=8&&hits.filter(h=>h.group==='pod').length>=4
   }
   assert.ok(check[id](),'复查代表战和起播时刻 '+id+' / '+seed)
 })

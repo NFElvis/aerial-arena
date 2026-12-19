@@ -1,0 +1,193 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="848" height="602" viewBox="0 0 848 602" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Microsoft YaHei,Noto Sans CJK SC,sans-serif">
+<rect width="848" height="602" fill="#ffffff"/>
+<text x="22" y="34" font-size="20" font-weight="700" fill="#181c22">「旅者 / VOYAGER」与现役九名王牌直接交手胜率热力图</text>
+<text x="22" y="56" font-size="12.5" fill="#5b636e">引擎 0.35.0 · 赛制 arena-1v1-r3 · 每格均为 192 局六图换座（行选手对列选手胜率）</text>
+<text x="126.0" y="92" font-size="13" font-weight="700" text-anchor="middle" fill="#a50e1c">旅者</text>
+<text x="197.0" y="92" font-size="13" font-weight="600" text-anchor="middle" fill="#3a424d">剪霞</text>
+<text x="260.0" y="92" font-size="13" font-weight="600" text-anchor="middle" fill="#3a424d">礁钟</text>
+<text x="323.0" y="92" font-size="13" font-weight="600" text-anchor="middle" fill="#3a424d">烛尾</text>
+<text x="386.0" y="92" font-size="13" font-weight="600" text-anchor="middle" fill="#3a424d">回声</text>
+<text x="449.0" y="92" font-size="13" font-weight="600" text-anchor="middle" fill="#3a424d">并锋</text>
+<text x="512.0" y="92" font-size="13" font-weight="600" text-anchor="middle" fill="#3a424d">鹞子</text>
+<text x="575.0" y="92" font-size="13" font-weight="600" text-anchor="middle" fill="#3a424d">驰笺</text>
+<text x="638.0" y="92" font-size="13" font-weight="600" text-anchor="middle" fill="#3a424d">界鸥</text>
+<text x="701.0" y="92" font-size="13" font-weight="600" text-anchor="middle" fill="#3a424d">孤针</text>
+<text x="786.0" y="92" font-size="13" font-weight="700" text-anchor="middle" fill="#181c22">总胜率</text>
+<rect x="14" y="102" width="820" height="48" rx="6" fill="#fff3f3" stroke="#e4a5a8" stroke-width="1"/>
+<text x="84" y="130.5" font-size="14" font-weight="700" text-anchor="end" fill="#a50e1c">旅者</text>
+<rect x="96" y="106" width="60" height="40" rx="4" fill="#eef0f3"/>
+<text x="126.0" y="130.5" font-size="13" text-anchor="middle" fill="#9aa3ae">—</text>
+<g><title>旅者 对 剪霞：191胜/0平/1负（99.48%）</title><rect x="167" y="106" width="60" height="40" rx="4" fill="#a9101d"/><text x="197.0" y="130.5" font-size="12.5" font-weight="700" text-anchor="middle" fill="#ffffff">99.5%</text></g>
+<g><title>旅者 对 礁钟：189胜/0平/3负（98.44%）</title><rect x="230" y="106" width="60" height="40" rx="4" fill="#b11420"/><text x="260.0" y="130.5" font-size="12.5" font-weight="700" text-anchor="middle" fill="#ffffff">98.4%</text></g>
+<g><title>旅者 对 烛尾：189胜/0平/3负（98.44%）</title><rect x="293" y="106" width="60" height="40" rx="4" fill="#b11420"/><text x="323.0" y="130.5" font-size="12.5" font-weight="700" text-anchor="middle" fill="#ffffff">98.4%</text></g>
+<g><title>旅者 对 回声：187胜/0平/5负（97.40%）</title><rect x="356" y="106" width="60" height="40" rx="4" fill="#b91823"/><text x="386.0" y="130.5" font-size="12.5" font-weight="700" text-anchor="middle" fill="#ffffff">97.4%</text></g>
+<g><title>旅者 对 并锋：192胜/0平/0负（100.00%）</title><rect x="419" y="106" width="60" height="40" rx="4" fill="#a50e1c"/><text x="449.0" y="130.5" font-size="12.5" font-weight="700" text-anchor="middle" fill="#ffffff">100%</text></g>
+<g><title>旅者 对 鹞子：192胜/0平/0负（100.00%）</title><rect x="482" y="106" width="60" height="40" rx="4" fill="#a50e1c"/><text x="512.0" y="130.5" font-size="12.5" font-weight="700" text-anchor="middle" fill="#ffffff">100%</text></g>
+<g><title>旅者 对 驰笺：189胜/1平/2负（98.44%）</title><rect x="545" y="106" width="60" height="40" rx="4" fill="#b11420"/><text x="575.0" y="130.5" font-size="12.5" font-weight="700" text-anchor="middle" fill="#ffffff">98.4%</text></g>
+<g><title>旅者 对 界鸥：192胜/0平/0负（100.00%）</title><rect x="608" y="106" width="60" height="40" rx="4" fill="#a50e1c"/><text x="638.0" y="130.5" font-size="12.5" font-weight="700" text-anchor="middle" fill="#ffffff">100%</text></g>
+<g><title>旅者 对 孤针：188胜/0平/4负（97.92%）</title><rect x="671" y="106" width="60" height="40" rx="4" fill="#b51622"/><text x="701.0" y="130.5" font-size="12.5" font-weight="700" text-anchor="middle" fill="#ffffff">97.9%</text></g>
+<g><title>旅者 总计：1709胜/1平/18负（98.90%）</title><rect x="748" y="106" width="76" height="40" rx="4" fill="#ae121f" stroke="#181c2222"/><text x="786.0" y="130.5" font-size="13" font-weight="700" text-anchor="middle" fill="#ffffff">98.9%</text></g>
+<text x="84" y="181.5" font-size="14" font-weight="600" text-anchor="end" fill="#1f242b">剪霞</text>
+<g><title>剪霞 对 旅者：1胜/0平/191负（0.52%）</title><rect x="96" y="157" width="60" height="40" rx="4" fill="#2d5e96"/><text x="126.0" y="181.5" font-size="12.5" font-weight="700" text-anchor="middle" fill="#ffffff">0.5%</text></g>
+<rect x="167" y="157" width="60" height="40" rx="4" fill="#eef0f3"/>
+<text x="197.0" y="181.5" font-size="13" text-anchor="middle" fill="#9aa3ae">—</text>
+<g><title>剪霞 对 礁钟：85胜/0平/107负（44.27%）</title><rect x="230" y="157" width="60" height="40" rx="4" fill="#dfe9ef"/><text x="260.0" y="181.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">44.3%</text></g>
+<g><title>剪霞 对 烛尾：98胜/0平/94负（51.04%）</title><rect x="293" y="157" width="60" height="40" rx="4" fill="#f6f2ec"/><text x="323.0" y="181.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">51.0%</text></g>
+<g><title>剪霞 对 回声：108胜/0平/84负（56.25%）</title><rect x="356" y="157" width="60" height="40" rx="4" fill="#f8e5d8"/><text x="386.0" y="181.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">56.2%</text></g>
+<g><title>剪霞 对 并锋：110胜/0平/82负（57.29%）</title><rect x="419" y="157" width="60" height="40" rx="4" fill="#f8e2d4"/><text x="449.0" y="181.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">57.3%</text></g>
+<g><title>剪霞 对 鹞子：107胜/2平/83负（55.73%）</title><rect x="482" y="157" width="60" height="40" rx="4" fill="#f8e6da"/><text x="512.0" y="181.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">55.7%</text></g>
+<g><title>剪霞 对 驰笺：122胜/0平/70负（63.54%）</title><rect x="545" y="157" width="60" height="40" rx="4" fill="#f9ceb9"/><text x="575.0" y="181.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">63.5%</text></g>
+<g><title>剪霞 对 界鸥：120胜/0平/72负（62.50%）</title><rect x="608" y="157" width="60" height="40" rx="4" fill="#fad3bf"/><text x="638.0" y="181.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">62.5%</text></g>
+<g><title>剪霞 对 孤针：129胜/0平/63负（67.19%）</title><rect x="671" y="157" width="60" height="40" rx="4" fill="#f6baa3"/><text x="701.0" y="181.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">67.2%</text></g>
+<g><title>剪霞 总计：880胜/2平/846负（50.93%）</title><rect x="748" y="157" width="76" height="40" rx="4" fill="#f6f3ec" stroke="#181c2222"/><text x="786.0" y="181.5" font-size="13" font-weight="700" text-anchor="middle" fill="#1d2228">50.9%</text></g>
+<text x="84" y="224.5" font-size="14" font-weight="600" text-anchor="end" fill="#1f242b">礁钟</text>
+<g><title>礁钟 对 旅者：3胜/0平/189负（1.56%）</title><rect x="96" y="200" width="60" height="40" rx="4" fill="#316299"/><text x="126.0" y="224.5" font-size="12.5" font-weight="700" text-anchor="middle" fill="#ffffff">1.6%</text></g>
+<g><title>礁钟 对 剪霞：107胜/0平/85负（55.73%）</title><rect x="167" y="200" width="60" height="40" rx="4" fill="#f8e6da"/><text x="197.0" y="224.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">55.7%</text></g>
+<rect x="230" y="200" width="60" height="40" rx="4" fill="#eef0f3"/>
+<text x="260.0" y="224.5" font-size="13" text-anchor="middle" fill="#9aa3ae">—</text>
+<g><title>礁钟 对 烛尾：100胜/0平/92负（52.08%）</title><rect x="293" y="200" width="60" height="40" rx="4" fill="#f7f0e8"/><text x="323.0" y="224.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">52.1%</text></g>
+<g><title>礁钟 对 回声：104胜/0平/88负（54.17%）</title><rect x="356" y="200" width="60" height="40" rx="4" fill="#f7eae0"/><text x="386.0" y="224.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">54.2%</text></g>
+<g><title>礁钟 对 并锋：111胜/0平/81负（57.81%）</title><rect x="419" y="200" width="60" height="40" rx="4" fill="#f9e1d2"/><text x="449.0" y="224.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">57.8%</text></g>
+<g><title>礁钟 对 鹞子：94胜/1平/97负（48.96%）</title><rect x="482" y="200" width="60" height="40" rx="4" fill="#f2f3f0"/><text x="512.0" y="224.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">49.0%</text></g>
+<g><title>礁钟 对 驰笺：126胜/1平/65负（65.62%）</title><rect x="545" y="200" width="60" height="40" rx="4" fill="#f7c3ac"/><text x="575.0" y="224.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">65.6%</text></g>
+<g><title>礁钟 对 界鸥：127胜/0平/65负（66.15%）</title><rect x="608" y="200" width="60" height="40" rx="4" fill="#f7c0a9"/><text x="638.0" y="224.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">66.1%</text></g>
+<g><title>礁钟 对 孤针：109胜/1平/82负（56.77%）</title><rect x="671" y="200" width="60" height="40" rx="4" fill="#f8e4d6"/><text x="701.0" y="224.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">56.8%</text></g>
+<g><title>礁钟 总计：881胜/3平/844负（50.98%）</title><rect x="748" y="200" width="76" height="40" rx="4" fill="#f6f2ec" stroke="#181c2222"/><text x="786.0" y="224.5" font-size="13" font-weight="700" text-anchor="middle" fill="#1d2228">51.0%</text></g>
+<text x="84" y="267.5" font-size="14" font-weight="600" text-anchor="end" fill="#1f242b">烛尾</text>
+<g><title>烛尾 对 旅者：3胜/0平/189负（1.56%）</title><rect x="96" y="243" width="60" height="40" rx="4" fill="#316299"/><text x="126.0" y="267.5" font-size="12.5" font-weight="700" text-anchor="middle" fill="#ffffff">1.6%</text></g>
+<g><title>烛尾 对 剪霞：94胜/0平/98负（48.96%）</title><rect x="167" y="243" width="60" height="40" rx="4" fill="#f2f3f0"/><text x="197.0" y="267.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">49.0%</text></g>
+<g><title>烛尾 对 礁钟：92胜/0平/100负（47.92%）</title><rect x="230" y="243" width="60" height="40" rx="4" fill="#eef1f0"/><text x="260.0" y="267.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">47.9%</text></g>
+<rect x="293" y="243" width="60" height="40" rx="4" fill="#eef0f3"/>
+<text x="323.0" y="267.5" font-size="13" text-anchor="middle" fill="#9aa3ae">—</text>
+<g><title>烛尾 对 回声：112胜/0平/80负（58.33%）</title><rect x="356" y="243" width="60" height="40" rx="4" fill="#f9dfd0"/><text x="386.0" y="267.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">58.3%</text></g>
+<g><title>烛尾 对 并锋：124胜/0平/68负（64.58%）</title><rect x="419" y="243" width="60" height="40" rx="4" fill="#f8c8b2"/><text x="449.0" y="267.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">64.6%</text></g>
+<g><title>烛尾 对 鹞子：94胜/3平/95负（48.96%）</title><rect x="482" y="243" width="60" height="40" rx="4" fill="#f2f3f0"/><text x="512.0" y="267.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">49.0%</text></g>
+<g><title>烛尾 对 驰笺：68胜/1平/123负（35.42%）</title><rect x="545" y="243" width="60" height="40" rx="4" fill="#bbd4ea"/><text x="575.0" y="267.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">35.4%</text></g>
+<g><title>烛尾 对 界鸥：100胜/0平/92负（52.08%）</title><rect x="608" y="243" width="60" height="40" rx="4" fill="#f7f0e8"/><text x="638.0" y="267.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">52.1%</text></g>
+<g><title>烛尾 对 孤针：130胜/0平/62负（67.71%）</title><rect x="671" y="243" width="60" height="40" rx="4" fill="#f5b8a0"/><text x="701.0" y="267.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">67.7%</text></g>
+<g><title>烛尾 总计：817胜/4平/907负（47.28%）</title><rect x="748" y="243" width="76" height="40" rx="4" fill="#ebeff0" stroke="#181c2222"/><text x="786.0" y="267.5" font-size="13" font-weight="700" text-anchor="middle" fill="#1d2228">47.3%</text></g>
+<text x="84" y="310.5" font-size="14" font-weight="600" text-anchor="end" fill="#1f242b">回声</text>
+<g><title>回声 对 旅者：5胜/0平/187负（2.60%）</title><rect x="96" y="286" width="60" height="40" rx="4" fill="#35669c"/><text x="126.0" y="310.5" font-size="12.5" font-weight="700" text-anchor="middle" fill="#ffffff">2.6%</text></g>
+<g><title>回声 对 剪霞：84胜/0平/108负（43.75%）</title><rect x="167" y="286" width="60" height="40" rx="4" fill="#dde8ef"/><text x="197.0" y="310.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">43.8%</text></g>
+<g><title>回声 对 礁钟：88胜/0平/104负（45.83%）</title><rect x="230" y="286" width="60" height="40" rx="4" fill="#e5ecef"/><text x="260.0" y="310.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">45.8%</text></g>
+<g><title>回声 对 烛尾：80胜/0平/112负（41.67%）</title><rect x="293" y="286" width="60" height="40" rx="4" fill="#d5e4ef"/><text x="323.0" y="310.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">41.7%</text></g>
+<rect x="356" y="286" width="60" height="40" rx="4" fill="#eef0f3"/>
+<text x="386.0" y="310.5" font-size="13" text-anchor="middle" fill="#9aa3ae">—</text>
+<g><title>回声 对 并锋：101胜/1平/90负（52.60%）</title><rect x="419" y="286" width="60" height="40" rx="4" fill="#f7eee6"/><text x="449.0" y="310.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">52.6%</text></g>
+<g><title>回声 对 鹞子：97胜/1平/94负（50.52%）</title><rect x="482" y="286" width="60" height="40" rx="4" fill="#f6f4ee"/><text x="512.0" y="310.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">50.5%</text></g>
+<g><title>回声 对 驰笺：113胜/0平/79负（58.85%）</title><rect x="545" y="286" width="60" height="40" rx="4" fill="#f9dece"/><text x="575.0" y="310.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">58.9%</text></g>
+<g><title>回声 对 界鸥：102胜/0平/90负（53.12%）</title><rect x="608" y="286" width="60" height="40" rx="4" fill="#f7ede4"/><text x="638.0" y="310.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">53.1%</text></g>
+<g><title>回声 对 孤针：127胜/1平/64负（66.15%）</title><rect x="671" y="286" width="60" height="40" rx="4" fill="#f7c0a9"/><text x="701.0" y="310.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">66.1%</text></g>
+<g><title>回声 总计：797胜/3平/928负（46.12%）</title><rect x="748" y="286" width="76" height="40" rx="4" fill="#e6edef" stroke="#181c2222"/><text x="786.0" y="310.5" font-size="13" font-weight="700" text-anchor="middle" fill="#1d2228">46.1%</text></g>
+<text x="84" y="353.5" font-size="14" font-weight="600" text-anchor="end" fill="#1f242b">并锋</text>
+<g><title>并锋 对 旅者：0胜/0平/192负（0.00%）</title><rect x="96" y="329" width="60" height="40" rx="4" fill="#2b5c94"/><text x="126.0" y="353.5" font-size="12.5" font-weight="700" text-anchor="middle" fill="#ffffff">0%</text></g>
+<g><title>并锋 对 剪霞：82胜/0平/110负（42.71%）</title><rect x="167" y="329" width="60" height="40" rx="4" fill="#d9e6ef"/><text x="197.0" y="353.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">42.7%</text></g>
+<g><title>并锋 对 礁钟：81胜/0平/111负（42.19%）</title><rect x="230" y="329" width="60" height="40" rx="4" fill="#d7e5ef"/><text x="260.0" y="353.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">42.2%</text></g>
+<g><title>并锋 对 烛尾：68胜/0平/124负（35.42%）</title><rect x="293" y="329" width="60" height="40" rx="4" fill="#bbd4ea"/><text x="323.0" y="353.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">35.4%</text></g>
+<g><title>并锋 对 回声：90胜/1平/101负（46.88%）</title><rect x="356" y="329" width="60" height="40" rx="4" fill="#eaeeef"/><text x="386.0" y="353.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">46.9%</text></g>
+<rect x="419" y="329" width="60" height="40" rx="4" fill="#eef0f3"/>
+<text x="449.0" y="353.5" font-size="13" text-anchor="middle" fill="#9aa3ae">—</text>
+<g><title>并锋 对 鹞子：109胜/0平/83负（56.77%）</title><rect x="482" y="329" width="60" height="40" rx="4" fill="#f8e4d6"/><text x="512.0" y="353.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">56.8%</text></g>
+<g><title>并锋 对 驰笺：136胜/0平/56负（70.83%）</title><rect x="545" y="329" width="60" height="40" rx="4" fill="#f3a78d"/><text x="575.0" y="353.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">70.8%</text></g>
+<g><title>并锋 对 界鸥：85胜/0平/107负（44.27%）</title><rect x="608" y="329" width="60" height="40" rx="4" fill="#dfe9ef"/><text x="638.0" y="353.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">44.3%</text></g>
+<g><title>并锋 对 孤针：120胜/0平/72负（62.50%）</title><rect x="671" y="329" width="60" height="40" rx="4" fill="#fad3bf"/><text x="701.0" y="353.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">62.5%</text></g>
+<g><title>并锋 总计：771胜/1平/956负（44.62%）</title><rect x="748" y="329" width="76" height="40" rx="4" fill="#e0eaef" stroke="#181c2222"/><text x="786.0" y="353.5" font-size="13" font-weight="700" text-anchor="middle" fill="#1d2228">44.6%</text></g>
+<text x="84" y="396.5" font-size="14" font-weight="600" text-anchor="end" fill="#1f242b">鹞子</text>
+<g><title>鹞子 对 旅者：0胜/0平/192负（0.00%）</title><rect x="96" y="372" width="60" height="40" rx="4" fill="#2b5c94"/><text x="126.0" y="396.5" font-size="12.5" font-weight="700" text-anchor="middle" fill="#ffffff">0%</text></g>
+<g><title>鹞子 对 剪霞：83胜/2平/107负（43.23%）</title><rect x="167" y="372" width="60" height="40" rx="4" fill="#dbe7ef"/><text x="197.0" y="396.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">43.2%</text></g>
+<g><title>鹞子 对 礁钟：97胜/1平/94负（50.52%）</title><rect x="230" y="372" width="60" height="40" rx="4" fill="#f6f4ee"/><text x="260.0" y="396.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">50.5%</text></g>
+<g><title>鹞子 对 烛尾：95胜/3平/94负（49.48%）</title><rect x="293" y="372" width="60" height="40" rx="4" fill="#f4f4f0"/><text x="323.0" y="396.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">49.5%</text></g>
+<g><title>鹞子 对 回声：94胜/1平/97负（48.96%）</title><rect x="356" y="372" width="60" height="40" rx="4" fill="#f2f3f0"/><text x="386.0" y="396.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">49.0%</text></g>
+<g><title>鹞子 对 并锋：83胜/0平/109负（43.23%）</title><rect x="419" y="372" width="60" height="40" rx="4" fill="#dbe7ef"/><text x="449.0" y="396.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">43.2%</text></g>
+<rect x="482" y="372" width="60" height="40" rx="4" fill="#eef0f3"/>
+<text x="512.0" y="396.5" font-size="13" text-anchor="middle" fill="#9aa3ae">—</text>
+<g><title>鹞子 对 驰笺：78胜/5平/109负（40.62%）</title><rect x="545" y="372" width="60" height="40" rx="4" fill="#d0e1ee"/><text x="575.0" y="396.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">40.6%</text></g>
+<g><title>鹞子 对 界鸥：103胜/1平/88负（53.65%）</title><rect x="608" y="372" width="60" height="40" rx="4" fill="#f7ece2"/><text x="638.0" y="396.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">53.6%</text></g>
+<g><title>鹞子 对 孤针：115胜/1平/76负（59.90%）</title><rect x="671" y="372" width="60" height="40" rx="4" fill="#f9dbca"/><text x="701.0" y="396.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">59.9%</text></g>
+<g><title>鹞子 总计：748胜/14平/966负（43.29%）</title><rect x="748" y="372" width="76" height="40" rx="4" fill="#dbe7ef" stroke="#181c2222"/><text x="786.0" y="396.5" font-size="13" font-weight="700" text-anchor="middle" fill="#1d2228">43.3%</text></g>
+<text x="84" y="439.5" font-size="14" font-weight="600" text-anchor="end" fill="#1f242b">驰笺</text>
+<g><title>驰笺 对 旅者：2胜/1平/189负（1.04%）</title><rect x="96" y="415" width="60" height="40" rx="4" fill="#2f6097"/><text x="126.0" y="439.5" font-size="12.5" font-weight="700" text-anchor="middle" fill="#ffffff">1.0%</text></g>
+<g><title>驰笺 对 剪霞：70胜/0平/122负（36.46%）</title><rect x="167" y="415" width="60" height="40" rx="4" fill="#bfd7ec"/><text x="197.0" y="439.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">36.5%</text></g>
+<g><title>驰笺 对 礁钟：65胜/1平/126负（33.85%）</title><rect x="230" y="415" width="60" height="40" rx="4" fill="#b4cfe7"/><text x="260.0" y="439.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">33.9%</text></g>
+<g><title>驰笺 对 烛尾：123胜/1平/68负（64.06%）</title><rect x="293" y="415" width="60" height="40" rx="4" fill="#f8cbb6"/><text x="323.0" y="439.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">64.1%</text></g>
+<g><title>驰笺 对 回声：79胜/0平/113负（41.15%）</title><rect x="356" y="415" width="60" height="40" rx="4" fill="#d3e3ef"/><text x="386.0" y="439.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">41.1%</text></g>
+<g><title>驰笺 对 并锋：56胜/0平/136负（29.17%）</title><rect x="419" y="415" width="60" height="40" rx="4" fill="#9fc1e0"/><text x="449.0" y="439.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">29.2%</text></g>
+<g><title>驰笺 对 鹞子：109胜/5平/78负（56.77%）</title><rect x="482" y="415" width="60" height="40" rx="4" fill="#f8e4d6"/><text x="512.0" y="439.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">56.8%</text></g>
+<rect x="545" y="415" width="60" height="40" rx="4" fill="#eef0f3"/>
+<text x="575.0" y="439.5" font-size="13" text-anchor="middle" fill="#9aa3ae">—</text>
+<g><title>驰笺 对 界鸥：119胜/2平/71负（61.98%）</title><rect x="608" y="415" width="60" height="40" rx="4" fill="#fad6c2"/><text x="638.0" y="439.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">62.0%</text></g>
+<g><title>驰笺 对 孤针：104胜/0平/88负（54.17%）</title><rect x="671" y="415" width="60" height="40" rx="4" fill="#f7eae0"/><text x="701.0" y="439.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">54.2%</text></g>
+<g><title>驰笺 总计：727胜/10平/991负（42.07%）</title><rect x="748" y="415" width="76" height="40" rx="4" fill="#d6e4ef" stroke="#181c2222"/><text x="786.0" y="439.5" font-size="13" font-weight="700" text-anchor="middle" fill="#1d2228">42.1%</text></g>
+<text x="84" y="482.5" font-size="14" font-weight="600" text-anchor="end" fill="#1f242b">界鸥</text>
+<g><title>界鸥 对 旅者：0胜/0平/192负（0.00%）</title><rect x="96" y="458" width="60" height="40" rx="4" fill="#2b5c94"/><text x="126.0" y="482.5" font-size="12.5" font-weight="700" text-anchor="middle" fill="#ffffff">0%</text></g>
+<g><title>界鸥 对 剪霞：72胜/0平/120负（37.50%）</title><rect x="167" y="458" width="60" height="40" rx="4" fill="#c4daed"/><text x="197.0" y="482.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">37.5%</text></g>
+<g><title>界鸥 对 礁钟：65胜/0平/127负（33.85%）</title><rect x="230" y="458" width="60" height="40" rx="4" fill="#b4cfe7"/><text x="260.0" y="482.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">33.9%</text></g>
+<g><title>界鸥 对 烛尾：92胜/0平/100负（47.92%）</title><rect x="293" y="458" width="60" height="40" rx="4" fill="#eef1f0"/><text x="323.0" y="482.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">47.9%</text></g>
+<g><title>界鸥 对 回声：90胜/0平/102负（46.88%）</title><rect x="356" y="458" width="60" height="40" rx="4" fill="#eaeeef"/><text x="386.0" y="482.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">46.9%</text></g>
+<g><title>界鸥 对 并锋：107胜/0平/85负（55.73%）</title><rect x="419" y="458" width="60" height="40" rx="4" fill="#f8e6da"/><text x="449.0" y="482.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">55.7%</text></g>
+<g><title>界鸥 对 鹞子：88胜/1平/103负（45.83%）</title><rect x="482" y="458" width="60" height="40" rx="4" fill="#e5ecef"/><text x="512.0" y="482.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">45.8%</text></g>
+<g><title>界鸥 对 驰笺：71胜/2平/119负（36.98%）</title><rect x="545" y="458" width="60" height="40" rx="4" fill="#c1d9ec"/><text x="575.0" y="482.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">37.0%</text></g>
+<rect x="608" y="458" width="60" height="40" rx="4" fill="#eef0f3"/>
+<text x="638.0" y="482.5" font-size="13" text-anchor="middle" fill="#9aa3ae">—</text>
+<g><title>界鸥 对 孤针：91胜/0平/101负（47.40%）</title><rect x="671" y="458" width="60" height="40" rx="4" fill="#ecf0f0"/><text x="701.0" y="482.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">47.4%</text></g>
+<g><title>界鸥 总计：676胜/3平/1049负（39.12%）</title><rect x="748" y="458" width="76" height="40" rx="4" fill="#cadeee" stroke="#181c2222"/><text x="786.0" y="482.5" font-size="13" font-weight="700" text-anchor="middle" fill="#1d2228">39.1%</text></g>
+<text x="84" y="525.5" font-size="14" font-weight="600" text-anchor="end" fill="#1f242b">孤针</text>
+<g><title>孤针 对 旅者：4胜/0平/188负（2.08%）</title><rect x="96" y="501" width="60" height="40" rx="4" fill="#33649a"/><text x="126.0" y="525.5" font-size="12.5" font-weight="700" text-anchor="middle" fill="#ffffff">2.1%</text></g>
+<g><title>孤针 对 剪霞：63胜/0平/129负（32.81%）</title><rect x="167" y="501" width="60" height="40" rx="4" fill="#afcce6"/><text x="197.0" y="525.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">32.8%</text></g>
+<g><title>孤针 对 礁钟：82胜/1平/109负（42.71%）</title><rect x="230" y="501" width="60" height="40" rx="4" fill="#d9e6ef"/><text x="260.0" y="525.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">42.7%</text></g>
+<g><title>孤针 对 烛尾：62胜/0平/130负（32.29%）</title><rect x="293" y="501" width="60" height="40" rx="4" fill="#adcbe5"/><text x="323.0" y="525.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">32.3%</text></g>
+<g><title>孤针 对 回声：64胜/1平/127负（33.33%）</title><rect x="356" y="501" width="60" height="40" rx="4" fill="#b1cee6"/><text x="386.0" y="525.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">33.3%</text></g>
+<g><title>孤针 对 并锋：72胜/0平/120负（37.50%）</title><rect x="419" y="501" width="60" height="40" rx="4" fill="#c4daed"/><text x="449.0" y="525.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">37.5%</text></g>
+<g><title>孤针 对 鹞子：76胜/1平/115负（39.58%）</title><rect x="482" y="501" width="60" height="40" rx="4" fill="#ccdfee"/><text x="512.0" y="525.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">39.6%</text></g>
+<g><title>孤针 对 驰笺：88胜/0平/104负（45.83%）</title><rect x="545" y="501" width="60" height="40" rx="4" fill="#e5ecef"/><text x="575.0" y="525.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">45.8%</text></g>
+<g><title>孤针 对 界鸥：101胜/0平/91负（52.60%）</title><rect x="608" y="501" width="60" height="40" rx="4" fill="#f7eee6"/><text x="638.0" y="525.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#1d2228">52.6%</text></g>
+<rect x="671" y="501" width="60" height="40" rx="4" fill="#eef0f3"/>
+<text x="701.0" y="525.5" font-size="13" text-anchor="middle" fill="#9aa3ae">—</text>
+<g><title>孤针 总计：612胜/3平/1113负（35.42%）</title><rect x="748" y="501" width="76" height="40" rx="4" fill="#bbd4ea" stroke="#181c2222"/><text x="786.0" y="525.5" font-size="13" font-weight="700" text-anchor="middle" fill="#1d2228">35.4%</text></g>
+<text x="22" y="574" font-size="11.5" fill="#5b636e">胜率色阶：</text>
+<rect x="92.0" y="564" width="6.6" height="12" fill="#2b5c94"/>
+<rect x="98.0" y="564" width="6.6" height="12" fill="#35659c"/>
+<rect x="104.0" y="564" width="6.6" height="12" fill="#3e6fa4"/>
+<rect x="110.0" y="564" width="6.6" height="12" fill="#4878ab"/>
+<rect x="116.0" y="564" width="6.6" height="12" fill="#5181b3"/>
+<rect x="122.0" y="564" width="6.6" height="12" fill="#5b8bbb"/>
+<rect x="128.0" y="564" width="6.6" height="12" fill="#6594c3"/>
+<rect x="134.0" y="564" width="6.6" height="12" fill="#6e9ecb"/>
+<rect x="140.0" y="564" width="6.6" height="12" fill="#78a7d2"/>
+<rect x="146.0" y="564" width="6.6" height="12" fill="#84aed6"/>
+<rect x="152.0" y="564" width="6.6" height="12" fill="#8fb6da"/>
+<rect x="158.0" y="564" width="6.6" height="12" fill="#9abede"/>
+<rect x="164.0" y="564" width="6.6" height="12" fill="#a6c6e2"/>
+<rect x="170.0" y="564" width="6.6" height="12" fill="#b1cee6"/>
+<rect x="176.0" y="564" width="6.6" height="12" fill="#bdd6eb"/>
+<rect x="182.0" y="564" width="6.6" height="12" fill="#c8ddee"/>
+<rect x="188.0" y="564" width="6.6" height="12" fill="#d2e2ef"/>
+<rect x="194.0" y="564" width="6.6" height="12" fill="#dce8ef"/>
+<rect x="200.0" y="564" width="6.6" height="12" fill="#e7edef"/>
+<rect x="206.0" y="564" width="6.6" height="12" fill="#f1f2f0"/>
+<rect x="212.0" y="564" width="6.6" height="12" fill="#f6f2eb"/>
+<rect x="218.0" y="564" width="6.6" height="12" fill="#f7ebe1"/>
+<rect x="224.0" y="564" width="6.6" height="12" fill="#f8e4d7"/>
+<rect x="230.0" y="564" width="6.6" height="12" fill="#f9dece"/>
+<rect x="236.0" y="564" width="6.6" height="12" fill="#fad7c4"/>
+<rect x="242.0" y="564" width="6.6" height="12" fill="#f8cbb5"/>
+<rect x="248.0" y="564" width="6.6" height="12" fill="#f6bda6"/>
+<rect x="254.0" y="564" width="6.6" height="12" fill="#f4af97"/>
+<rect x="260.0" y="564" width="6.6" height="12" fill="#f2a287"/>
+<rect x="266.0" y="564" width="6.6" height="12" fill="#f09478"/>
+<rect x="272.0" y="564" width="6.6" height="12" fill="#ee8668"/>
+<rect x="278.0" y="564" width="6.6" height="12" fill="#eb7959"/>
+<rect x="284.0" y="564" width="6.6" height="12" fill="#e76b50"/>
+<rect x="290.0" y="564" width="6.6" height="12" fill="#e15c48"/>
+<rect x="296.0" y="564" width="6.6" height="12" fill="#dc4e41"/>
+<rect x="302.0" y="564" width="6.6" height="12" fill="#d73f39"/>
+<rect x="308.0" y="564" width="6.6" height="12" fill="#d23132"/>
+<rect x="314.0" y="564" width="6.6" height="12" fill="#cc232a"/>
+<rect x="320.0" y="564" width="6.6" height="12" fill="#b91823"/>
+<rect x="326.0" y="564" width="6.6" height="12" fill="#a50e1c"/>
+<rect x="92" y="564" width="240" height="12" rx="2" fill="none" stroke="#c8cdd4" stroke-width="0.8"/>
+<text x="92.0" y="590" font-size="10.5" text-anchor="middle" fill="#5b636e">0%</text>
+<text x="212.0" y="590" font-size="10.5" text-anchor="middle" fill="#5b636e">50%</text>
+<text x="332.0" y="590" font-size="10.5" text-anchor="middle" fill="#5b636e">100%</text>
+<text x="826" y="574" font-size="11" text-anchor="end" fill="#6b7280">注：九王牌互战取 docs/reports/aces-v350.csv；旅者行/列取 1,728 局官方换座复核</text>
+</svg>

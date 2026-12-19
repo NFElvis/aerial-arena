@@ -1,7 +1,7 @@
 import {BRAIN,HZ,bot,clone,create,sense,step,type Action,type Match,type Slot} from './core.ts'
 import type {Setup} from './catalog.ts'
 import type {Program} from './runtime.ts'
-import {crew,isOpponent,type Opponent} from './challengers.ts'
+import {crew,isOpponent,isGuest,type Opponent} from './challengers.ts'
 import type {SceneMark} from './chapters.ts'
 
 // Only label an action in its verified flight. No guessed commentary for a
@@ -76,7 +76,7 @@ export function scorebook(read:(key:string,fallback:string)=>string,save:(key:st
     return memory?{...memory}:stored(key(id))
   }
   function previous(id:Opponent){
-    if(id==='yaozi')return
+    if(isGuest(id))return
     const recent=stored('ace340.'+id)
     if(recent.wins+recent.losses+recent.draws)return recent
     const p=stored('ace324.'+id)

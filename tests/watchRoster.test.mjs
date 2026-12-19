@@ -10,12 +10,15 @@ import {fixed,kitOf,liveLine,entries,programPilot,pilotText,native,titleOf} from
 const source='function pilot(view){return {}}'
 const meta={id:'player.storm',callsign:'风暴',author:'蓝组',jet:'volt',gun:'laser',pack:'MMSSLLBB',first:'horizon',engine:edition,rules:rulesId}
 const base=configure({blue:{jet:'raven',gun:'heavy',pack:'MMMMSSLB'},red:{jet:'falcon',gun:'classic',pack:'SSSSSLFB',missile:'swift'}})
-const guest=await readFile('examples/challengers/yaozi.pilot.js','utf8')
+const guests={
+  yaozi:await readFile('examples/challengers/yaozi.pilot.js','utf8'),
+  voyager:await readFile('examples/challengers/voyager.pilot.js','utf8')
+}
 const template=await readFile('examples/challenge/flight.template.js','utf8')
-const asset=id=>id==='yaozi'?guest:assemble(id,template)
+const asset=id=>guests[id]??assemble(id,template)
 
 test('观战与裁判使用同一份现役名单和各自的固定整备，包括特邀选手',async()=>{
-  assert.deepEqual(opponents,[...roster,'yaozi'])
+  assert.deepEqual(opponents,[...roster,'yaozi','voyager'])
   for(const id of opponents){
     assert.ok(!native(id)&&fixed(id))
     const [entry]=await entries([id,'gull'],base,asset)

@@ -9,7 +9,7 @@ import {FlightControls} from '../src/controls.ts'
 import {pointerBank} from '../src/steering.ts'
 
 const body=readFileSync('examples/challenge/flight.template.js','utf8')
-const open=id=>compileAce(id==='yaozi'?readFileSync('examples/challengers/yaozi.pilot.js','utf8'):assemble(id,body))
+const open=id=>compileAce(id==='yaozi'||id==='voyager'?readFileSync('examples/challengers/'+id+'.pilot.js','utf8'):assemble(id,body))
 
 test('群岛 935 · 在长空离架后接管，用真实鼠标输入对照早切、迟切与只放诱饵',async()=>{
   // A single 0.2 s horizontal stroke in 1280×720 chase view. The other
@@ -53,7 +53,7 @@ test('群岛 935 · 在长空离架后接管，用真实鼠标输入对照早切
 // blue commands, waypoints or lucky damage rolls are played back after the fork.
 const escape={
   gull:[1,.21],wick:[-.5,-.43,1.35],post:[-1,.27],bell:[-1,.21],shear:[1,.21],
-  needle:[1,.54,2.6,true],echo:[1,.21],forge:[-1,.5,3,true],yaozi:[1,-.55,1.5,true]
+  needle:[1,.54,2.6,true],echo:[1,.21],forge:[-1,.5,3,true],yaozi:[1,-.55,1.5,true],voyager:[-1,.35,2.2,true]
 }
 function evade(id,v,t){
   const [dir,pitch,duration=2.1,second]=escape[id],p=v.self
