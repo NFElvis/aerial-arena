@@ -8,7 +8,7 @@ export type Song=Featured|LocalSong
 
 // Masters stay byte-identical. Match the three in-flight recordings at
 // approximately -17 LUFS before the player's own volume fader.
-export const soundtrack=[
+const originalSoundtrack=[
   {key:'field-of-dreams',group:'lobby',title:'梦之原野 · The Field Of Dreams',duration:84.64,
     file:'the_field_of_dreams.mp3',format:'mp3',trim:1},
   {key:'col-legno',group:'battle',title:'弓背击弦 · Col Legno',duration:71.93,
@@ -18,8 +18,15 @@ export const soundtrack=[
   {key:'better-future',group:'battle',title:'为明天而战 · Fight for Better Future',duration:68.13,
     file:'fight_for_better_future.wav',format:'wav',trim:.66}
 ] as const
+export const siteScore=[
+  {key:'horizons',group:'lobby',title:'天际线 · Horizons',duration:293.41,file:'horizons.mp3',format:'mp3',trim:.72},
+  {key:'terminus',group:'battle',title:'终点 · Terminus',duration:263.44,file:'terminus.mp3',format:'mp3',trim:.72},
+  {key:'simulacra',group:'battle',title:'幻象 · Simulacra',duration:234.34,file:'simulacra.mp3',format:'mp3',trim:.70}
+] as const
+declare const PUBLIC_SITE:boolean
+export const soundtrack=typeof PUBLIC_SITE!=='undefined'&&PUBLIC_SITE?[...originalSoundtrack,...siteScore]:originalSoundtrack
 export const builtins:Featured[]=soundtrack.map(row=>({
-  ...row,id:'score:'+row.key,name:row.title,album:'OpenGameArt · CC0',saved:true
+  ...row,id:'score:'+row.key,name:row.title,album:siteScore.some(extra=>extra.key===row.key)?'Scott Buckley · CC BY 4.0':'OpenGameArt · CC0',saved:true
 }))
 
 // Automatic changes always stay in the same collection, even when a
@@ -32,7 +39,7 @@ export function playlist(songs:Song[],song?:Song){
 }
 export function songMeta(song:Song){
   const seconds=Math.max(1,Math.round(song.duration))
-  const source='group' in song?song.group==='personal'?song.album:'OpenGameArt':'手动导入'
+  const source='group' in song?song.album:'手动导入'
   return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+' · '+source
 }
 
@@ -60,7 +67,16 @@ export async function loadFeatured(){
 // copy instead carries opaque data blocks, decoded on first use of each file.
 export function featuredURL(key:string,format:keyof typeof types='mp3',bundled=false){
   if(!/^[a-z0-9-]{1,40}$/.test(key)||!Object.hasOwn(types,format))throw Error('Invalid local track')
-  const data=document.getElementById((bundled?'score-':'track-')+key)?.textContent
+  const block=document.getElementById((bundled?'score-':'track-')+key)
+  const data=block?.textContent
+  const remote=bundled?block?.dataset?.src:undefined
+  if(!data&&remote){
+    const entry=soundtrack.find(row=>row.key===key&&row.format===format)
+    if(!entry||remote!=='./media/bgm/'+entry.file)throw Error('Invalid static soundtrack path')
+    const url=new URL(remote,document.baseURI)
+    if(url.origin!==location.origin)throw Error('Static soundtrack must share the page origin')
+    return url.href
+  }
   if(!data&&bundled)throw Error('Missing built-in track')
   if(!data)return '/flight-music/'+key+'.'+format
   const chunks:BlobPart[]=[]
