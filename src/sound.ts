@@ -8,6 +8,7 @@ import {mixDefaults,outputGraph,type Group} from './mixer.ts'
 import {clamp,type Match,type Slot} from './core.ts'
 import {inSight} from './sight.ts'
 import {crossing,ground} from './terrain.ts'
+import type {VoiceClips} from './localCockpitVoices.ts'
 import {CockpitAudio,type AlertStatus} from './cockpitAudio.ts'
 import {inbound} from './inbound.ts'
 import {warningBand} from './warning.ts'
@@ -64,6 +65,7 @@ export class Sound{
   readonly library=new LibraryPlayer()
   readonly hangar=new LibraryPlayer()
   private cockpit?:CockpitAudio
+  private localVoice:VoiceClips={}
   private language:VoiceLanguage='zh'
   alertStatus:(status:AlertStatus)=>void=()=>{}
   private idleTimer=0
@@ -130,6 +132,11 @@ export class Sound{
       else this.rest()
     }
   }
+  setLocalVoice(clips:VoiceClips){
+    this.localVoice=clips
+    this.cockpit?.setLocal(clips)
+    void this.cockpit?.prepare(this.language)
+  }
   setVoice(language:VoiceLanguage){
     if(language===this.language)return
     this.cockpit?.stop()
@@ -193,6 +200,7 @@ export class Sound{
       if(this.lastTick<0&&(status==='idle'||status==='fallback'))this.rest()
       this.alertStatus(status)
     })
+    this.cockpit.setLocal(this.localVoice)
     const filter=this.eventFilter=c.createBiquadFilter()
     filter.type='lowpass';filter.frequency.value=4250;filter.Q.value=.29
     this.events=c.createGain()

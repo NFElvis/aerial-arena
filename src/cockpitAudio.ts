@@ -1,7 +1,9 @@
 import {AlertCadence,type AlertCue,type CockpitIndicators,type VoiceLanguage} from './cockpitAlerts.ts'
 
+import type {VoiceClips} from './localCockpitVoices.ts'
+
 type Spoken=Exclude<VoiceLanguage,'off'>
-declare const COCKPIT_VOICE:Record<Spoken,Record<AlertCue,string>>
+declare const COCKPIT_VOICE:Partial<Record<Spoken,Partial<Record<AlertCue,string>>>>
 export type AlertStatus=AlertCue|'idle'|'unavailable'|'fallback'
 type Callout={
   cue:AlertCue,preview:boolean,waiting:boolean,failed:boolean,speechAt?:number,
@@ -31,14 +33,25 @@ export class CockpitAudio {
   private clips=new Map<string,Promise<AudioBuffer|undefined>>()
   private cadence?:AlertCadence
   private current?:Callout
+  private local:VoiceClips={}
   constructor(ctx:BaseAudioContext,output:AudioNode,notify:(state:AlertStatus)=>void){
     this.ctx=ctx;this.output=output;this.notify=notify
   }
   get playing(){return !!this.current}
+  setLocal(clips:VoiceClips){
+    this.stop()
+    this.local=clips
+    this.clips.clear()
+  }
   private async read(language:Spoken,cue:AlertCue){
     try{
+      const local=this.local[language]?.[cue]
+      if(local){
+        try{return await this.ctx.decodeAudioData(local.slice(0))}catch{/* Use the built-in fallback. */}
+      }
       if(typeof COCKPIT_VOICE==='undefined')return
-      const url=COCKPIT_VOICE[language][cue]
+      const url=COCKPIT_VOICE[language]?.[cue]
+      if(!url)return
       const bytes=Uint8Array.from(atob(url.slice(url.indexOf(',')+1)),c=>c.charCodeAt(0))
       return await this.ctx.decodeAudioData(bytes.buffer)
     }catch{return}

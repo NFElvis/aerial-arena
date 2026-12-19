@@ -62,8 +62,9 @@ import {Sound} from './sound.ts'
 import {mixDefaults,type Group} from './mixer.ts'
 import {librarySettings} from './librarySettings.ts'
 import {cockpitIndicators,alertLabels as sampleLabels,type AlertCue} from './cockpitAlerts.ts'
-import {packIds,savedPack,savedVoice,voiceNames,voicePacks} from './voicePacks.ts'
+import {languagesFor,packIds,publicSite,savedPack,savedVoice,voiceNames,voicePacks,type SpokenVoice,type VoicePack} from './voicePacks.ts'
 import type {AlertStatus} from './cockpitAudio.ts'
+import {hasLocalVoice,loadVoiceClips,readVoiceFolder,saveVoiceClips,type VoiceClips} from './localCockpitVoices.ts'
 import {Program} from './runtime.ts'
 import {contestPanel,courtBuild} from './contestPanel.ts'
 import {reviewSortie,type Sortie} from './sortie.ts'
@@ -287,15 +288,25 @@ const library=librarySettings(sound,read,save)
 const announcer=booth(read,save,input('audio'),silentVisit,say)
 const packSelect=$<HTMLSelectElement>('alertPack')
 const language=$<HTMLSelectElement>('alertLanguage')
+let localClips:VoiceClips={}
+const hasImportedVoice=(id:SpokenVoice)=>hasLocalVoice(localClips,id)
+const availableVoicePacks=():readonly VoicePack[]=>publicSite&&languagesFor('yuuka',hasImportedVoice).length
+  ?['standard','yuuka']:packIds
 let voicePack=savedPack(read('voicePack','standard'))
-const rememberedVoices=new Map(packIds.map(id=>[id,savedVoice(id,read(voicePacks[id].key,''))]))
-for(const id of packIds)packSelect.add(new Option(voicePacks[id].name,id))
+const rememberedVoices=new Map<VoicePack,string>(
+  (['standard','yuuka'] as const).map(id=>[id,read(voicePacks[id].key,'')])
+)
 function applyVoicePack(){
+  const available=availableVoicePacks()
+  voicePack=savedPack(voicePack,available)
+  packSelect.replaceChildren(...available.map(id=>new Option(
+    publicSite&&id==='yuuka'?'优香 2.0（本机）':voicePacks[id].name,id)))
   packSelect.value=voicePack
-  const voice=rememberedVoices.get(voicePack)!
+  const ids=languagesFor(voicePack,hasImportedVoice)
+  const voice=savedVoice(voicePack,rememberedVoices.get(voicePack)??'',ids)
   language.replaceChildren()
-  for(const id of [...voicePacks[voicePack].ids,'off'] as const)
-    language.add(new Option(voiceNames[id],id))
+  for(const id of [...ids,'off'] as const)
+    language.add(new Option(voiceNames[id]+(id!=='off'&&hasImportedVoice(id)?'（本机）':''),id))
   language.value=voice
   sound.setVoice(voice)
 }
@@ -351,17 +362,77 @@ for(const group of Object.keys(mixDefaults) as Group[]){
 }
 packSelect.onchange=()=>{
   sound.stopPreview()
-  voicePack=savedPack(packSelect.value)
+  voicePack=savedPack(packSelect.value,availableVoicePacks())
   applyVoicePack()
   sample='idle';showSamples()
   if(!save('voicePack',voicePack))write('alertHint','设置仅在本页生效。')
 }
 language.onchange=()=>{
-  const voice=savedVoice(voicePack,language.value)
+  const voice=savedVoice(voicePack,language.value,languagesFor(voicePack,hasImportedVoice))
   rememberedVoices.set(voicePack,voice)
   sound.setVoice(voice)
   sample='idle';showSamples()
   if(!save(voicePacks[voicePack].key,voice))write('alertHint','设置仅在本页生效。')
+}
+if(publicSite){
+  const row=document.createElement('div'), status=document.createElement('small')
+  const picker=document.createElement('input')
+  picker.type='file';picker.multiple=true;picker.hidden=true
+  picker.setAttribute('webkitdirectory','')
+  picker.accept='.mp3,audio/mpeg'
+  const add=document.createElement('button'),remove=document.createElement('button')
+  add.type=remove.type='button'
+  add.textContent='导入本机告警'
+  remove.textContent='移除本机告警'
+  remove.hidden=true
+  status.setAttribute('role','status')
+  status.textContent='选择有权使用的 cockpit-voice 文件夹；录音只存本浏览器，不上传。'
+  row.className='row';row.append(add,remove,picker)
+  $('alertHint').after(row,status)
+  const applyLocal=(clips:VoiceClips,restore=false)=>{
+    if(!Object.keys(clips).length&&!Object.keys(localClips).length)return
+    localClips=clips
+    sound.setLocalVoice(clips)
+    if(restore)voicePack=savedPack(read('voicePack','standard'),availableVoicePacks())
+    applyVoicePack()
+    sample='idle';showSamples()
+    remove.hidden=!Object.keys(clips).length
+  }
+  const busy=(value:boolean)=>{add.disabled=value;remove.disabled=value}
+  add.onclick=()=>picker.click()
+  picker.onchange=async()=>{
+    const files=Array.from(picker.files??[])
+    picker.value=''
+    if(!files.length)return
+    busy(true)
+    try{
+      const decoder=new OfflineAudioContext(1,1,22050)
+      const clips=await readVoiceFolder(files,async bytes=>{
+        try{
+          const audio=await decoder.decodeAudioData(bytes)
+          return audio.numberOfChannels<=2&&audio.duration>=.05&&audio.duration<=6
+        }catch{return false}
+      })
+      await saveVoiceClips({...localClips,...clips})
+      applyLocal({...localClips,...clips})
+      status.textContent='已导入 '+Object.keys(clips).length+' 种语言；在上方语音包与语言中选择。'
+    }catch(err){
+      status.textContent=err instanceof Error?err.message:'无法保存本机告警。录音未更改。'
+    }finally{busy(false)}
+  }
+  remove.onclick=async()=>{
+    busy(true)
+    try{
+      await saveVoiceClips({})
+      applyLocal({})
+      status.textContent='已移除本机告警，恢复内置声音。'
+    }catch{status.textContent='暂时无法移除本机告警。'}
+    finally{busy(false)}
+  }
+  busy(true)
+  void loadVoiceClips().then(clips=>applyLocal(clips,true))
+    .catch(()=>{status.textContent='浏览器拒绝存储权限，暂时无法导入本机告警。'})
+    .finally(()=>busy(false))
 }
 function showSound(){
   const on=input('audio').checked

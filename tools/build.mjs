@@ -13,6 +13,8 @@ import {approaches} from '../src/approaches.ts'
 import {entryProfile} from '../src/entryProfile.ts'
 import {packedCabin} from './cabinBake.mjs'
 import {soundtrackBlocks} from './soundtrack.mjs'
+import {safePublicationAssets} from './public-site-assets.mjs'
+const publicSite=process.argv.includes('--public-sites')
 const text=path=>readFile(path,'utf8')
 const image=async(path,quality)=>'data:image/webp;base64,'+(await sharp(path).webp({quality,effort:5}).toBuffer()).toString('base64')
 const bundle=async(entry,define={})=>(await build({
@@ -66,10 +68,15 @@ for(const group of (await dir(realismRoot)).filter(d=>d.isDirectory()).sort((a,b
 }
 if(realismBytes>5*1024*1024)throw new Error('Embedded realism texture budget exceeds 5 MiB; resize or prune unused variants')
 // Keep the spoken warnings local to the same single-file game.
-const [cockpitVoice,air,music]=await Promise.all([readVoices(),flightAssets(),soundtrackBlocks()])
+const [publication,air,music]=await Promise.all([
+  publicSite?safePublicationAssets():readVoices().then(cockpitVoice=>({cockpitVoice})),
+  flightAssets(),soundtrackBlocks(publicSite?{staticDirectory:'dist/media/bgm'}:{})
+])
+const {cockpitVoice}=publication
 const refereeBuild=await ruleBuild()
 const js=await bundle('src/main.ts',{
   ...await packedCabin(),
+  ...(publicSite?{PUBLIC_SITE:'true'}:{}),
   REFEREE_BUILD:JSON.stringify(refereeBuild),
   COURT_EXAMPLE:JSON.stringify(await courtExample(refereeBuild)),CAST_EXAMPLE:JSON.stringify(await broadcastExample(refereeBuild)),
   HANGAR_OUTLINES:JSON.stringify(await hangarGeometry()),
@@ -82,7 +89,17 @@ const js=await bundle('src/main.ts',{
 const [records,labStyle]=await Promise.all([text('docs/reports/flight-v18.json'),text('src/flightLab.css')])
 const lab=await bundle('src/flightLab.ts',{LAB_DATA:records,LAB_CSS:JSON.stringify(labStyle)})
 const launch="if(new URLSearchParams(location.search).get('lab')==='flight'){"+lab+"}else{"+js+"}"
-const page=stampShell(shell,JSON.parse(pkg).version,webRevision(refereeBuild.commit),[css,launch,music])
+const publishedShell=publicSite?shell
+  .replace(' · 03 号机库 · {{VERSION}}',' · {{VERSION}}')
+  .replace('</head>', '<meta name="description" content="苍穹竞技场：单机三维驾驶、自由飞行、AI 观战与挑战。"></head>')
+  .replace('恢复大厅单曲和三首战斗轮播，保留音量','恢复大厅单曲和战斗曲库轮播，保留音量')
+  .replace('Work With Sounds / Torsten Nilsson</a> 提供，按', 'Work With Sounds / Torsten Nilsson</a> 提供，Rune Malmberg 录制，来源为 Flygvapenmuseum，按')
+  .replace('<p>配乐和本地音频可在大厅右上角的音乐栏管理。</p>', '<p>配乐和本地音频可在大厅右上角的音乐栏管理。</p><p>内置中英文告警由项目用 <a href="https://huggingface.co/hexgrad/Kokoro-82M" target="_blank" rel="noopener noreferrer">Kokoro</a> 与 <a href="https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh" target="_blank" rel="noopener noreferrer">Kokoro 普通话</a> 制作。</p>')
+  .replace('<p id="deckNote" role="status" hidden></p>', `<p id="deckNote" role="status" hidden></p>
+    <details><summary>配乐署名</summary><p>Scott Buckley：<a href="https://www.scottbuckley.com.au/library/horizons/" target="_blank" rel="noopener noreferrer">Horizons</a>、<a href="https://www.scottbuckley.com.au/library/terminus/" target="_blank" rel="noopener noreferrer">Terminus</a>、<a href="https://www.scottbuckley.com.au/library/simulacra/" target="_blank" rel="noopener noreferrer">Simulacra</a>，<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>。使用作者原档，播放时调节音量。</p>
+    <p>OpenGameArt（CC0）：pauliuw · <a href="https://opengameart.org/content/the-field-of-dreams" target="_blank" rel="noopener noreferrer">The Field Of Dreams</a>；Vehicle · <a href="https://opengameart.org/content/col-legno" target="_blank" rel="noopener noreferrer">Col Legno</a>；cynicmusic · <a href="https://opengameart.org/content/battle-theme-a" target="_blank" rel="noopener noreferrer">Battle Theme A</a>；nene · <a href="https://opengameart.org/content/fight-for-better-future-rockmetal" target="_blank" rel="noopener noreferrer">Fight for Better Future</a>。</p></details>`)
+  .replace('<p id="mapNote"></p>', '<p id="mapNote"></p><p id="publishedTerrainCredit" style="margin:.65em 0 0;font-size:.875rem;line-height:1.4">维港地形与岸线：香港特别行政区政府地政总署测绘处，经 <a href="https://data.gov.hk/en-data/dataset/hk-landsd-openmap-5m-grid-dtm" target="_blank" rel="noopener noreferrer">DATA.GOV.HK</a> 发布。<a href="https://data.gov.hk/en/terms-and-conditions" target="_blank" rel="noopener noreferrer">使用条款</a></p>'):shell
+const page=stampShell(publishedShell,JSON.parse(pkg).version,webRevision(refereeBuild.commit),[css,launch,music])
 const html=page.replace('/*STYLES*/',()=>css).replace('<!--SOUNDTRACK-->',()=>music)
   .replace('/*SCRIPT*/',()=>launch.replace(/<\/script/gi,'<\\/script'))+'\n<!--\n'+licenses.join('\n')+'\n-->'
 await mkdir('dist',{recursive:true})
