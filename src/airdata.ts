@@ -14,7 +14,7 @@ export type AirframePhysics={
 }
 // One set for the game, headless simulator, replays and takeovers. The
 // old kinematic model still reads its own multipliers from fleet.ts.
-export const flightRevision='0.35.0-C1'
+export const flightRevision='0.35.1-C1'
 export const airframes:Record<Airframe,AirframePhysics>={
   falcon:{mass:9000,area:40,inertia:[28500,91500,111000],moments:[910000,1480000,1410000],
     baseLoad:9.3,loadFade:.17,thrust:104400,boostThrust:94500,extraLoad:0,pullDrag:0,roll:1,pitch:1,drag:1,quickReversal:true},

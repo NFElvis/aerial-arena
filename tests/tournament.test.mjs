@@ -3,6 +3,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {register} from '../src/contest.ts'
+import {assemble} from '../src/challengers.ts'
 import {roundName,createCup,ties,table,progress,champions,upcoming,settle,resolution,fieldError,report,titleReason} from '../src/tournament.ts'
 import {CupArchive,unpackFilm} from '../src/cupArchive.ts'
 import {nextFlight} from '../src/cupRunner.ts'
@@ -90,7 +91,10 @@ test('批量报名拒绝同一个文件、换皮身份、重名和超额名单',
   assert.throws(()=>start(17),/最多/)
 })
 test('中断、技术失败与写盘失败均保留原抽签，比赛录像可核验且无程序正文',async()=>{
-  const pilots=await Promise.all(['probes/full','challengers/yaozi'].map(async n=>register(await readFile('examples/'+n+'.pilot.js','utf8'))))
+  const pilots=await Promise.all([
+    readFile('examples/probes/full.pilot.js','utf8').then(register),
+    readFile('examples/challenge/flight.template.js','utf8').then(body=>register(assemble('wick',body)))
+  ])
   const judge={commit:'a'.repeat(40),fingerprint:'0'.repeat(64),runtime:'Node'}
   const registry=new Map(pilots.map(p=>[p.card.sha256,p]))
   const archive=new CupArchive()

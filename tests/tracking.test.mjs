@@ -155,7 +155,7 @@ test('第二笔下压后横向已经对准，松鼠标数秒不会补滚半圈',
   }
 })
 
-test('隼影单次斜拉和连续画八字沿用 0.22.2 的跟随节奏和侧倾幅度',()=>{
+test('隼影单次斜拉保留跟随节奏，大幅八字压坡不变且缩小跟踪误差',()=>{
   // Reference values from 30495f8. Allow one tick of settling time.
   for(const sign of [-1,1]){
     for(const [x,y,speed,seconds] of [[250,100,185,1.183],[320,210,320,2.183]]){
@@ -164,5 +164,7 @@ test('隼影单次斜拉和连续画八字沿用 0.22.2 的跟随节奏和侧倾
     }
   }
   const eight=traceEight(160,50,7)
-  assert.ok(Math.abs(eight.bank-109.378)<.5&&Math.abs(eight.meanPx-16.838)<.2,JSON.stringify(eight))
+  // 0.35.0 averaged 16.84 px. Keep the banking envelope and require a
+  // smaller gap instead of pinning the old tracking error from both sides.
+  assert.ok(Math.abs(eight.bank-109.378)<.5&&eight.meanPx<16.4,JSON.stringify(eight))
 })

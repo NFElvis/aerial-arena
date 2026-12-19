@@ -28,7 +28,7 @@ function emblem(node:Element,p:PilotPick){
 }
 function kind(p:PilotPick){
   return typeof p!=='string'?p.slot===undefined?'本机导入':'自编程序':
-    isOpponent(p)?p==='yaozi'?'特邀飞行员':'王牌飞行员':'难度 · '+rank[difficulties.indexOf(p)]
+    isOpponent(p)?'王牌飞行员':'难度 · '+rank[difficulties.indexOf(p)]
 }
 const byline=(p:PilotPick)=>typeof p!=='string'?(p.file.meta?.author??'本机')+'  /  '+p.file.sha256.slice(0,8):
   isOpponent(p)?crew[p].title+' · '+crew[p].signature:flyingStyles[p].name
@@ -138,7 +138,7 @@ export function watchLobby(base:()=>Setup,sources:Pair<string>,actions:Actions){
         el(container).append(remove)
       }
     }
-    for(const id of opponents)row('aceRoster',id,(id==='yaozi'?'特邀 · ':'')+jetName(crew[id].jet)+' · '+crew[id].signature)
+    for(const id of opponents)row('aceRoster',id,jetName(crew[id].jet)+' · '+crew[id].signature)
     for(const id of difficulties)row('nativeRoster',id,rank[difficulties.indexOf(id)]+' · '+byline(id))
     for(const p of local)if(p)row('localRoster',p,(p.file.meta?'程序 '+'AB'[p.slot!]+' · ':'')+fromFile(p))
     for(const p of uploads.values())row('localRoster',p,fromFile(p)+' · '+p.file.sha256.slice(0,8))

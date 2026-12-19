@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises'
 import {playDraw} from '../src/approaches.ts'
 import {HZ} from '../src/contestRules.ts'
 
-const {edition,mode,queue,base,sampling='shared',fleet,lanes,prior,rows}=JSON.parse(await readFile(process.argv[2],'utf8'))
+const {edition,mode,queue,base,sampling='shared',fleet,control,guest,lanes,prior,rows}=JSON.parse(await readFile(process.argv[2],'utf8'))
 const groups=(r,f)=>Object.entries(Object.groupBy(r,f))
 const median=values=>{
   const x=values.slice().sort((a,b)=>a-b)
@@ -67,7 +67,7 @@ function summarize(r){
     quietTimeout:count(r,t=>t.timeout&&t.t-t.last>=30*HZ),
     ...(mode==='revision'?{current:results(r,t=>t.swap),currentCrashes:count(r,t=>t.samples[t.swap].crashed),
       priorCrashes:count(r,t=>t.samples[1-t.swap].crashed)}:{}),
-    ...(mode==='guest'?{guest:results(r,t=>t.swap),guestFirst:count(r,t=>first(t,t.swap)),
+    ...(mode==='guest'||mode==='guest-kit'?{guest:results(r,t=>t.swap),guestFirst:count(r,t=>first(t,t.swap)),
       longFirst:count(r,t=>first(t,1-t.swap)&&t.hit[1-t.swap][1]==='horizon'),
       guestBlue:results(r.filter(t=>!t.swap),()=>0),guestRed:results(r.filter(t=>t.swap),()=>1)}:{})
   }
@@ -78,5 +78,5 @@ const byPilot=Object.fromEntries(groups(entrants,u=>u.id).map(([id,r])=>[id,{
   ...(r[0].s.extended==null?{}:{extended:count(r,t=>t.s.extended),returned:count(r,t=>t.s.returned),climbed:count(r,t=>t.s.climbed)}),
   maps:Object.fromEntries(groups(r,t=>t.map).map(([map,x])=>[map,results(x,t=>t.i)]))
 }]))
-console.log(JSON.stringify({edition,mode,queue,base,sampling,fleet,lanes,prior,all:summarize(rows),maps:Object.fromEntries(groups(rows,t=>t.map)
+console.log(JSON.stringify({edition,mode,queue,base,sampling,fleet,control,guest,lanes,prior,all:summarize(rows),maps:Object.fromEntries(groups(rows,t=>t.map)
   .map(([map,r])=>[map,summarize(r)])),...(mode==='mirror'?{}:{byPilot})},null,2))

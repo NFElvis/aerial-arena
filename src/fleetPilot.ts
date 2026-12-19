@@ -69,7 +69,18 @@ function splitLane(o:VisibleObservation,alignment:number,closing:number){
   return Math.sign(dy)||Math.sign(a.x-b.x)||Math.sign(a.z-b.z)||1
 }
 
-function steer(o:VisibleObservation,skill:Level,alignment:number,settling:boolean){
+// At the ceiling a pair can be slow, yet turn across the sights faster
+// than a fixed look-ahead can follow. Use the tracking already available
+// on fast crossings. Fade it out on the break, the merge and long entries.
+function upperTrack(o:VisibleObservation,skill:Level){
+  const {self:a,other:b,target:r}=o
+  if(skill==='rookie'||a.jet!=='falcon'||!a.pack)return 0
+  const layer=clamp((Math.min(a.y,b.y)-CEILING+900)/500,0,1)
+  return layer*clamp((1450-r.range)/480,0,1)*clamp((r.range-140)/180,0,1)*
+    clamp((.56-Math.abs(r.right))/.24,0,1)
+}
+
+function steer(o:VisibleObservation,skill:Level,alignment:number,settling:boolean,upper:number){
   const {self:a,other:b,target:r}=o,p=styles[skill]
   const behind=Math.abs(r.right)>2.48
   // Once the other aircraft crosses the back seam, a small change from
@@ -93,7 +104,7 @@ function steer(o:VisibleObservation,skill:Level,alignment:number,settling:boolea
   })
   let x=behind&&committed?Math.sign(committed)*2.6:next.right
   let y=next.up
-  const fast=skill==='rookie'?0:fastWeight(o)
+  const fast=skill==='rookie'?0:Math.max(upper,fastWeight(o))
   if(fast){
     const expert=skill==='ace'
     const shot=fastTrack(o,expert?.15:.17)
@@ -319,7 +330,11 @@ export function fleetFlight(o:VisibleObservation,skill:Level,dance:boolean,gestu
   const high=clear&&a.y>CEILING-650&&b.y>CEILING-650
   // Opposing banks can put two curving paths across one another. Leave
   // the lower pilot time to roll level before pushing down out of the way.
-  const duck=high&&alignment>.15&&a.y<=b.y
+  // At the ceiling two opposing banks can also converge head-on. A
+  // horizontal pass can take the entire remaining time just to reverse
+  // bank. Only the lower aircraft unloads, including on an exact tie.
+  const lower=a.y<b.y||a.y===b.y&&(a.x<b.x||a.x===b.x&&a.z<b.z)
+  const duck=high&&lower&&(alignment>.15||alignment<-.65&&closing>240)
   // Give up a little firing time on a fast head-on merge. Do not widen
   // ordinary low-speed encounters or pull away from a target we are chasing.
   const rush=skill==='ace'&&a.pack&&b.speed>218&&closing>330&&alignment<-.48
@@ -341,7 +356,8 @@ export function fleetFlight(o:VisibleObservation,skill:Level,dance:boolean,gestu
   // Keep fine aim at the target's height. Treat the actual ceiling
   // separately, using the climb rate instead of a fixed no-fly layer.
   const upper=Math.max(2520,b.y+410,o.terrainAhead+840)
-  const track=steer(o,skill,alignment,practice)
+  const precise=upperTrack(o,skill)
+  const track=steer(o,skill,alignment,practice,precise)
   let {right,up}=track
   const focus=p.focus+(practice?.19:0)
   // Fine corrections hold a relative error between decisions. They share
@@ -483,8 +499,10 @@ export function fleetFlight(o:VisibleObservation,skill:Level,dance:boolean,gestu
   const retain=cut&&a.speed<(skill==='ace'?154:142)&&a.boost>(a.boosting?0:18)
   const brake=cut&&a.speed>(a.flaps?145:161)&&a.speed<221&&Math.abs(a.bank)>.5&&a.wing<.56
   const power:Action={thrust:cut&&a.speed<151?1:thrust,boost:retain||boost,flaps:spend||brake,...(diverted&&!split?{restUntil:a.restUntil}:memory)}
-  if(skill==='ace'&&a.pack&&r.range<2950){
-    const until=b.speed>236?t+2.6:a.track?.until??0
+  // The regular pilot only stores a visible velocity sample for the
+  // next decision. Only Night Owl commits to pursuing a fast extension.
+  if(precise>0||skill==='ace'&&a.pack&&r.range<2950){
+    const until=skill==='ace'&&b.speed>236?t+2.6:a.track?.until??0
     power.track=Object.freeze({time:t,vx:b.vx,vy:b.vy,vz:b.vz,until})
   }
   if(pursuit&&abs<(skill==='ace'?1.16:.82)&&Math.abs(track.y)<.62){

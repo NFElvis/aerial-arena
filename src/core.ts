@@ -350,7 +350,8 @@ function fly(a:Plane,c:Action,free:boolean) {
   // snapshot. On takeover the new pilot may have no boost button held.
   a.savedLever=c.savedLever===undefined?null:num(c.savedLever)
   a.gunAssist=c.gunAssist===true
-  // Last frame's lookY already subtracts the aircraft's own pitch change.
+  // Signed change of the requested direction, also used for an immediate
+  // reversal. Only a sky target has a trajectory that can be extrapolated.
   const drop=a.mouseAim&&c.cursorY!==undefined?a.lookY-c.cursorY:0
   const sweep=a.mouseAim&&c.cursorX!==undefined?angle(c.cursorX-a.lookX):0
   a.mouseAim=c.cursorX!==undefined

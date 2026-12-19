@@ -6,11 +6,10 @@ import {BRAIN,HZ,create,sense,step} from '../src/core.ts'
 import {compileAce} from '../src/aceRuntime.ts'
 
 const body=readFileSync('examples/challenge/flight.template.js','utf8')
-test('地图对照 · 鹞子与礁钟只换地图，同一开局分别遇到开阔长射界与隔峰近战',async()=>{
-  const guest=readFileSync('examples/challengers/yaozi.pilot.js','utf8')
+test('地图对照 · 回声与礁钟只换地图，同一开局分别遇到开阔长射界与隔峰近战',async()=>{
   for(const map of ['coast','pillars']){
-    const s=create(false,935,{map,physics:'realistic',blue:assigned('yaozi'),red:assigned('bell')})
-    const pilots=await Promise.all([compileAce(guest),compileAce(assemble('bell',body))])
+    const s=create(false,935,{map,physics:'realistic',blue:assigned('echo'),red:assigned('bell')})
+    const pilots=await Promise.all([compileAce(assemble('echo',body)),compileAce(assemble('bell',body))])
     let actions,firstSight,firstHit
     try{
       while(s.winner===null){
@@ -27,9 +26,9 @@ test('地图对照 · 鹞子与礁钟只换地图，同一开局分别遇到开�
       assert.equal(firstHit.card,'horizon')
       assert.equal(s.winner,1)
     }else{
-      assert.ok(firstSight>16*HZ&&firstSight<20*HZ)
+      assert.ok(firstSight>12*HZ&&firstSight<14*HZ)
       assert.equal(firstHit.owner,0)
-      assert.equal(firstHit.card,'swift')
+      assert.equal(firstHit.gun,'laser')
       assert.equal(s.winner,0)
     }
   }
@@ -117,11 +116,10 @@ for(const [title,map,seed,blue,red,until] of cases)test('王牌回归 · '+title
 // terrain or weapons invalidates the on-screen hint; never force the result.
 for(const id of opponents)test('代表战片段 · '+crew[id].signature,async()=>{
   const {seed,map,rival,at}=crew[id].showcase
-  const pilots=await Promise.all([id,rival].map(key=>compileAce(key==='yaozi'?
-    readFileSync('examples/challengers/yaozi.pilot.js','utf8'):assemble(key,body))))
+  const pilots=await Promise.all([id,rival].map(key=>compileAce(assemble(key,body))))
   const s=create(false,seed,{map,blue:assigned(id),red:assigned(rival),physics:'realistic'})
   const [a,b]=s.p, fired=new Map(),hits=[]
-  let actions,slowFlap,hook,passed,extended,bank=0,reversed,atOpening,decoy,low=false,shadow=0,clearAgain=false
+  let actions,slowFlap,passed,extended,bank=0,reversed,atOpening,decoy,low=false,shadow=0,clearAgain=false
   try{
     while(s.winner===null){
       if(s.tick%BRAIN===0)actions=pilots.map((p,i)=>p.tick(sense(s,i)))
@@ -138,7 +136,6 @@ for(const id of opponents)test('代表战片段 · '+crew[id].signature,async()=
       if(age<11){
         if(b.flares<before)decoy??=age
         if(a.flapPosition>.5 && a.speed<132 && range<460)slowFlap??=age
-        if(a.flapPosition>.6 && a.speed<120 && range<1050 && Math.abs(a.bank)>1.1)hook??=age
         if(Math.abs(a.bank)>.55){
           if(bank*a.bank<0)reversed??=age
           bank=a.bank
@@ -158,19 +155,17 @@ for(const id of opponents)test('代表战片段 · '+crew[id].signature,async()=
   const behind=atOpening?.[0]<atOpening?.[1]
   assert.ok(s.tick>at*HZ && s.winner===0 && b.life===0 && !s.collision && !b.crashed)
   const check={
-    gull:()=>behind&&first('swift').length&&first('classic').filter(h=>h.shot>reversed).length>=5,
+    gull:()=>behind&&first('swift').length&&first('classic').filter(h=>h.shot>reversed&&h.d>=300&&h.d<600).length>=5,
     wick:()=>clearAgain&&first('stream').some(h=>h.shot>slowFlap&&h.d<400),
     post:()=>clearAgain&&extended<14.5&&hits.some(h=>h.group==='laser'&&h.shot>extended&&h.age<26)&&
       hits.some(h=>h.group==='comet'&&h.shot>extended&&!h.splash&&h.d<800),
     bell:()=>first('horizon').length&&first('comet').some(h=>Math.round(h.d)===965&&h.shot>decoy&&!h.splash),
     shear:()=>clearAgain&&first('horizon').length&&low&&reversed&&[1,2].every(k=>first('twin').some(h=>h.beat===k)),
-    needle:()=>behind&&hits.slice(-3).length===3&&hits.slice(-3).every(h=>h.age<10&&h.group==='heavy'&&h.d>1000),
-    echo:()=>behind&&first('nova').some(h=>h.splash&&first('laser').filter(c=>Math.abs(c.age-h.age)<1.8).length>=4)&&
+    needle:()=>behind&&atOpening[0]===13&&hits.slice(-3).length===3&&
+      hits.slice(-3).every((h,i)=>h.age<10&&h.group==='heavy'&&h.d>1000&&Math.round(h.d)===[1310,1240,1168][i]),
+    echo:()=>behind&&atOpening[0]===10&&first('nova').some(h=>h.splash&&first('laser').filter(c=>Math.abs(c.age-h.age)<1.8).length>=4)&&
       hits.at(-1)?.group==='laser',
-    forge:()=>behind&&atOpening[0]===2&&first('pod').some(h=>h.d<500&&first('classic').some(c=>c.age===h.age)),
-    yaozi:()=>behind&&atOpening[0]===8&&atOpening[1]===64&&first('swift').length===2&&
-      first('swift').some(h=>h.shot>hook&&h.d>215&&h.d<690&&
-        first('stream').filter(c=>c.d<400&&c.age>h.age&&c.age-h.age<2.1).length>=4)
+    forge:()=>behind&&atOpening[0]===2&&first('pod').some(h=>h.d<500&&first('classic').some(c=>c.age===h.age))
   }
   assert.ok(check[id](),'复查代表战和起播时刻 '+id+' / '+seed)
 })

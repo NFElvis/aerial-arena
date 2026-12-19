@@ -24,7 +24,7 @@ node tools/envelope/run.mjs --fleet C1 --out .cache/fleet/C1
 node tools/envelope/compare.mjs
 ```
 
-`original` 是 0.29 机体参数，`A` 和 `B` 来自第 6 号提案，`B1` 是 0.30 至 0.34 的参数，`C1` 是 0.35 的五机参数。各组都在当前引擎下运行。网页固定使用 C1，`?silent=1&blind=1` 进入盲飞。变更和对照结果见[本轮实测](../../docs/reports/terrain-v350.md)，[0.30 初次试飞报告](../../docs/reports/flight-v30.md)保留作历史记录。修改气动参数后，把 C1 输出目录里的 `profile.json` 更新到 `docs/reports/flight-v350.json`，再运行 `node --test tests/approaches.test.mjs`。机库对比和导出卡片使用其中的千米实测数据。
+`original` 是 0.29 机体参数，`A` 和 `B` 来自第 6 号提案，`B1` 是 0.30 至 0.34 的参数，`C1` 是 0.35 的五机参数。各组都在当前引擎下运行。网页固定使用 C1，`?silent=1&blind=1` 进入盲飞。变更和对照结果见[五机与指向实测](../../docs/reports/falcon-v351.md)和[地形评测](../../docs/reports/terrain-v350.md)，[0.30 初次试飞报告](../../docs/reports/flight-v30.md)保留作历史记录。修改气动参数后，把 C1 输出目录里的 `profile.json` 更新到 `docs/reports/flight-v351.json`，再运行 `node --test tests/approaches.test.mjs`。机库对比和导出卡片使用其中的千米实测数据。
 
 ```sh
 node tools/envelope/duels.mjs --fleet original

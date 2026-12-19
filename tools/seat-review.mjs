@@ -6,16 +6,15 @@ import {arenaIds} from '../src/catalog.ts'
 import {digest,officiate,programSeat} from '../src/contest.ts'
 import {recordSight} from '../src/sight.ts'
 const template=await readFile(new URL('../examples/challenge/flight.template.js',import.meta.url),'utf8')
-const guest=await readFile(new URL('../examples/challengers/yaozi.pilot.js',import.meta.url),'utf8')
 const [count='2',base='order-a',maps='all']=process.argv.slice(2)
 let matches=0,failed=0
 for(const map of maps==='all'?arenaIds:maps.split(',')){
   let changed=0
   for(let k=0;k<+count;k++)for(let i=0;i<roster.length;i++){
-    const pair=[roster[i],k%2?roster[(i+3)%roster.length]:'yaozi']
+    const pair=[roster[i],roster[(i+1+k%(roster.length-1))%roster.length]]
     const draw=(await digest(base+'/'+k+'/'+i)).slice(0,32)
     const players=pair.map(id=>({kit:assigned(id)}))
-    const sources=pair.map(id=>id==='yaozi'?guest:assemble(id,template))
+    const sources=pair.map(id=>assemble(id,template))
     const trace=[]
     let first
     async function run(reverse){

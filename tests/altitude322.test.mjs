@@ -89,11 +89,22 @@ test('顶层两条弯线即将相交时，低位机提前卸坡度并往下错�
   assert.ok(bot(sense(s,1),'hunter').up>-.5)
 })
 
+test('两机顶层迎头转入，较低的一方另走高度，保留真实接触判定',async()=>{
+  const scripts=sources('none')
+  const jobs=[...schedule('hunter','ceiling',true),...schedule('hunter','ceiling',false,true)]
+  for(const [map,seed,seat] of [['city',2649,1],['canyon',67,0]]){
+    const job=jobs.find(j=>j.map===map&&j.seed===seed&&j.seat===seat)
+    const r=await play(job,scripts,{jet:'falcon',gun:'classic',pack:'MMMMSSLB'})
+    assert.ok(!r.contact&&r.planes.every(p=>!p.crash))
+  }
+})
+
 test('隼影在真实主循环中换边对平流层居民，不再整局无伤绕圈',async()=>{
   const scripts=sources('none')
   for(const job of schedule('hunter','ceiling').slice(0,2)){
     const r=await play(job,scripts,{jet:'falcon',gun:'classic',pack:'MMMMSSLB'})
     assert.ok(r.planes.some(p=>p.taken>0))
+    assert.ok(r.tick<150*HZ,'追击应在常规时限内完成')
     assert.ok(!r.contact&&r.planes.every(p=>!p.crash))
   }
 })

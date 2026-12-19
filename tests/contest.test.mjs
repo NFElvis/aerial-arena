@@ -10,7 +10,7 @@ import {contestView} from '../src/contestView.ts'
 import {playLeg,standings,schedule,seats} from '../src/contestSeries.ts'
 import {assemble,roster} from '../src/challengers.ts'
 import {parse,format,preview} from '../src/pilotFile.ts'
-import {PilotError} from '../src/programAction.ts'
+import {decodeAction,PilotError,recordedAction} from '../src/programAction.ts'
 
 const meta={id:'test.one',callsign:'测试甲',author:'fixture',jet:'volt',gun:'laser',pack:'MMSSLLBB',first:'horizon',engine:edition,rules:rulesId}
 const fmt=(source,m=meta)=>format(m,source)
@@ -70,6 +70,15 @@ test('从加载开始固定两条不同的随机序列，不能读取宿主时�
   assert.deepEqual(a,await commands(0));assert.deepEqual(b,await commands(1))
   assert.ok(a[0].fire&&b[0].fire);assert.notEqual(a[0].right,b[0].right)
   assert.notEqual(a[0].thrust,a[1].thrust)
+})
+test('普通练习和正式赛都允许省略选组与指向，记录仍须使用裁判处理过的指令',()=>{
+  for(const formal of [true,false]){
+    assert.deepEqual(decodeAction('{"select":null,"pointer":null,"up":0.2}',view,formal),{up:.2})
+    for(const raw of ['{"select":"bad"}','{"pointer":false}','{"fire":null}'])
+      assert.throws(()=>decodeAction(raw,view,formal),PilotError)
+  }
+  assert.throws(()=>recordedAction({select:null}),PilotError)
+  assert.throws(()=>recordedAction({pointer:null}),PilotError)
 })
 test('比赛只接受公开指令，数值钳制，挂载与指向的 null 等于省略',async()=>{
   async function check(body){

@@ -10,12 +10,12 @@ import {fixed,kitOf,liveLine,entries,programPilot,pilotText,native,titleOf} from
 const source='function pilot(view){return {}}'
 const meta={id:'player.storm',callsign:'风暴',author:'蓝组',jet:'volt',gun:'laser',pack:'MMSSLLBB',first:'horizon',engine:edition,rules:rulesId}
 const base=configure({blue:{jet:'raven',gun:'heavy',pack:'MMMMSSLB'},red:{jet:'falcon',gun:'classic',pack:'SSSSSLFB',missile:'swift'}})
-const guest=await readFile('examples/challengers/yaozi.pilot.js','utf8')
 const template=await readFile('examples/challenge/flight.template.js','utf8')
-const asset=id=>id==='yaozi'?guest:assemble(id,template)
+const asset=id=>assemble(id,template)
 
-test('观战与裁判使用同一份现役名单和各自的固定整备，包括特邀选手',async()=>{
-  assert.deepEqual(opponents,[...roster,'yaozi'])
+test('观战与裁判使用同一份现役名单和各自的固定整备',async()=>{
+  assert.deepEqual(opponents,roster)
+  assert.equal(opponents.length,8)
   for(const id of opponents){
     assert.ok(!native(id)&&fixed(id))
     const [entry]=await entries([id,'gull'],base,asset)
@@ -56,7 +56,7 @@ test('完整文件保留开头字节、换行、身份与首选挂载，送入�
   const p=await programPilot(raw,'draft.pilot.js')
   assert.equal(pilotText(p,base.red,asset),raw)
   assert.ok(fixed(p))
-  const [entry]=await entries([p,'yaozi'],base,asset)
+  const [entry]=await entries([p,'wick'],base,asset)
   assert.deepEqual(entry.card.kit,kitOf(p,base.red))
   assert.equal(entry.card.kit.missile,'horizon')
   assert.equal(entry.card.sha256,(await parse(raw)).sha256)

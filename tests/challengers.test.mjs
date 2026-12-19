@@ -49,7 +49,7 @@ for(const id of roster)test('现役王牌 · '+crew[id].callsign+' 整备、导�
   assert.deepEqual(file.warnings,[])
   assert.equal(file.identity,'id:arena.'+id)
   assert.equal(file.meta.callsign,p.callsign)
-  assert.equal(file.meta.engine,'0.35.0')
+  assert.equal(file.meta.engine,'0.35.1')
   assert.equal(file.meta.rules,'arena-1v1-r3')
   assert.equal(file.meta.gun,p.gun)
   assert.equal(file.meta.jet,p.jet)
@@ -91,46 +91,38 @@ for(const id of roster)test('现役王牌 · '+crew[id].callsign+' 整备、导�
   }finally{ai.dispose()}
 })
 
-test('特邀鹞子采用外部原驾驶程序，徽章、代表战和真人战绩都独立于八名现役',async()=>{
-  assert.deepEqual(opponents,[...roster,'yaozi'])
-  assert.ok(!isChallenger('yaozi')&&isOpponent('yaozi')&&isAce('yaozi'))
-  assert.equal(squad.yaozi,readFileSync('examples/challengers/yaozi.pilot.js','utf8'))
-  const {meta}=await parse(squad.yaozi),guest=crew.yaozi
-  for(const field of ['gun','jet','pack','callsign'])assert.equal(meta[field],guest[field])
-  const query=new URLSearchParams('watch=aces&pilot=yaozi&film=1')
-  assert.deepEqual(aceLink(query),['yaozi','gull'])
-  assert.equal(query.get('map'),'city')
-  const start=matchSetup(query)
-  assert.deepEqual(start.blue,assigned('yaozi'))
-  const home=matchSetup(new URLSearchParams('jet=falcon&map=coast'))
-  const match=challengeSetup(home,'yaozi','coast')
-  assert.deepEqual(match.red,start.blue);assert.deepEqual(match.blue,home.blue)
-  const saved=new Map(roster.map(id=>['ace324.'+id,'{"wins":1}']))
-  const book=scorebook((k,s)=>saved.get(k)??s,(k,v)=>!!saved.set(k,v))
-  assert.equal(book.score('yaozi').wins,0)
-  book.award({challenge:'yaozi',pilots:['user','yaozi']},0)
-  assert.equal(book.score('yaozi').wins,1)
-  for(const id of roster)assert.equal(saved.get('ace324.'+id),'{"wins":1}')
+test('挑战、观战和涂装只认八名现役，已退出的旧编号不会计入战绩',()=>{
+  assert.deepEqual(opponents,['gull','wick','post','bell','shear','needle','echo','forge'])
+  assert.deepEqual(opponents,roster)
+  const retired='yaozi'
+  assert.ok(!isChallenger(retired)&&!isOpponent(retired)&&!isAce(retired))
+  const q=new URLSearchParams({watch:'aces',pilot:retired,film:'1'})
+  assert.equal(aceLink(q),undefined)
+  assert.equal(paintNumber(retired,1),1)
+  assert.equal(ownerOf('wisp',10),undefined)
+  const save=()=>assert.fail('退役选手不能记分')
+  assert.equal(scorebook(()=> '{}',save).award({challenge:retired,pilots:['user',retired]},0),undefined)
 })
 
-test('重训后单列上期记录，不覆盖原八人通关和特邀进度',()=>{
+test('重训后的成绩与上期分开，历史记录按最新有成绩的版本回看',()=>{
   const old=JSON.stringify({wins:8,draws:2,losses:1})
-  const saved=new Map([['ace324.yaozi',old],['ace324.needle',old]])
+  const saved=new Map([['ace324.needle',old]])
   const book=()=>scorebook((k,s)=>saved.get(k)??s,(k,v)=>!!saved.set(k,v))
   assert.deepEqual(book().previous('needle'),JSON.parse(old))
-  assert.equal(book().previous('yaozi'),undefined)
   assert.equal(book().previous('gull'),undefined)
   saved.set('ace340.needle',JSON.stringify({wins:2,losses:3,draws:0}))
   assert.deepEqual(book().previous('needle'),{wins:2,losses:3,draws:0})
+  saved.set('ace350.needle',JSON.stringify({wins:5,losses:2,draws:1}))
+  assert.deepEqual(book().previous('needle'),{wins:5,losses:2,draws:1})
   assert.equal(book().score('needle').wins,0)
-  assert.equal(book().score('yaozi').wins,8)
   book().award({challenge:'needle',pilots:['user','needle']},0)
   assert.equal(book().score('needle').wins,1)
   assert.equal(saved.get('ace324.needle'),old)
-  assert.equal(saved.get('ace324.yaozi'),old)
+  assert.equal(JSON.parse(saved.get('ace350.needle')).wins,5)
+  assert.equal(JSON.parse(saved.get('ace351.needle')).wins,1)
 })
 
-test('名册九套识别涂装共用机翼与尾徽图样，不挤占常规红蓝涂装',()=>{
+test('名册八套识别涂装共用机翼与尾徽图样，不挤占常规红蓝涂装',()=>{
   const serials=new Set(),icons=new Set()
   for(const [i,id] of opponents.entries()){
     const {jet,paint}=crew[id],n=paintNumber(id)
@@ -154,8 +146,8 @@ test('名册九套识别涂装共用机翼与尾徽图样，不挤占常规红�
     })
     assert.ok(cuts>=2&&stripes>=2)
   }
-  assert.equal(serials.size,9)
-  assert.equal(icons.size,9)
+  assert.equal(serials.size,8)
+  assert.equal(icons.size,8)
   assert.equal(paintNumber('user',0),0)
   assert.equal(paintNumber('ace',1),1)
   assert.equal(paintNumber('falcon',1),1)
