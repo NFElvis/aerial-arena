@@ -1,0 +1,76 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>飞行轨迹复盘 · 苍穹竞技场</title>
+<style>
+:root{color-scheme:dark;background:#081520;color:#ecf5ff;font:16px/1.6 "Microsoft YaHei UI",system-ui}
+body{max-width:1100px;margin:24px auto;padding:0 16px}h1{font-size:28px;margin:6px 0}p{margin:6px 0;color:#adbed2}header,footer{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(265px,1fr);gap:18px;margin-top:22px}canvas,article,.controls{box-sizing:border-box;background:#102637;border:1px solid #395168;border-radius:12px;width:100%}
+canvas{display:block;aspect-ratio:1}article{padding:16px 20px;margin-bottom:14px;overflow-wrap:anywhere}b{color:#8ae1fb}article:nth-child(3) b{color:#ff9f80}button,label{display:inline-block;border:0;border-radius:8px;background:#94e0f3;color:#062134;font:bold 16px/1.4 inherit;cursor:pointer;padding:11px 17px;font-weight:700}
+button:disabled{opacity:.45}button{font-size:15px}input[type=file]{position:absolute;width:1px;height:1px;opacity:0}label:focus-within{outline:2px solid white}pre{white-space:pre-wrap;font:13px/1.5 Consolas,monospace;color:#b8cede;margin-bottom:0}strong{display:block;font-size:20px}.controls{display:flex;align-items:center;gap:8px;padding:10px 15px;margin-top:14px}input[type=range]{min-width:0;flex:1;accent-color:#ffab73}output{min-width:110px;text-align:right;font-variant-numeric:tabular-nums}#message{color:#ffbd8c}small{color:#a2bdd5}@media(max-width:720px){main{display:block}article{margin-top:12px}}
+</style>
+<header><div><b>苍穹竞技场　/　0.35.1</b><h1>飞行轨迹复盘</h1></div><label>选择单局录像<input type="file" accept=".json" id="file"></label></header>
+<p id="message" role="status">拖入一份 .sortie.json，也可以先选择 examples 文件夹里的 demo.sortie.json。</p>
+<main><div><canvas id="scope" width="800" height="800" aria-label="两机俯视轨迹"></canvas><div class="controls"><button id="toggle" disabled>播放</button><input type="range" id="scrub" value="0" min="0" max="0" step="1" disabled aria-label="选择采样时刻"><output id="time">0.0 / 0.0 秒</output></div></div>
+<section><article><b id="arena">未载入</b><strong id="range">等待录像</strong><p id="outcome">实战和首轮录像均可。文件只在本机读取。</p></article>
+<article><b id="blue">蓝方</b><strong id="bLife"></strong><span id="bVal"></span><pre id="bAct"></pre></article>
+<article><b id="red">红方</b><strong id="rLife"></strong><span id="rVal"></span><pre id="rAct"></pre></article></section></main>
+<footer><small>圆线为 8.2 公里空域边界。上北下南，按原始检查点逐秒显示，尾段可短于一秒。地图未绘地形。</small><small>精确到决策步请用 review 或 fork。</small></footer>
+<script>
+const $=id=>document.getElementById(id),g=$('scope').getContext('2d'),scrub=$('scrub'),btn=$('toggle')
+const put=(id,v)=>$(id).textContent=v
+const names={coast:'云岬群岛',canyon:'赤砂峡谷',fjord:'霜脊峡湾',pillars:'天柱峰林',city:'霓湾新城',caldera:'熔火环礁'}
+let records=[],actions=new Map(),timer=0
+const loc=(v)=>400+v*(364/8200)
+function base(){
+ g.fillStyle='#0c2030';g.fillRect(0,0,800,800)
+ g.strokeStyle='#213e53';g.lineWidth=1;g.beginPath()
+ for(let k=0;k<800;k+=40){g.moveTo(k,0);g.lineTo(k,800);g.moveTo(0,k);g.lineTo(800,k)}g.stroke()
+ for(let r of [182,364]){g.beginPath();g.arc(400,400,r,0,Math.PI*2);g.strokeStyle=r===364?'#ca8a5e':'#35576c';g.lineWidth=2;g.stroke()}
+ g.fillStyle='#adc8de';g.font='bold 20px system-ui';g.fillText('N',392,26)
+}
+function paint(i){
+ scrub.value=i;base()
+ const f=records[i],end=records.at(-1),[a,b]=f.p
+ put('time',(f.tick/60).toFixed(1)+' / '+(end.tick/60).toFixed(1)+' 秒')
+ put('range','间距 '+Math.round(Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z))+' 米')
+ for(let n=0;n<2;n++){
+   const p=f.p[n],c=n?'#ff9676':'#78e2ff',side=n?'r':'b'
+   g.strokeStyle=c;g.fillStyle=c;g.lineWidth=3;g.beginPath()
+   for(let j=0;j<=i;j++){const q=records[j].p[n];if(!j)g.moveTo(loc(q.x),loc(q.z));else g.lineTo(loc(q.x),loc(q.z))}
+   g.stroke();g.beginPath();g.arc(loc(p.x),loc(p.z),8,0,Math.PI*2);g.fill()
+   g.beginPath();g.moveTo(loc(p.x),loc(p.z));g.lineTo(loc(p.x+2*p.vx),loc(p.z+2*p.vz));g.lineWidth=5;g.stroke()
+   put(side+'Life','机况 '+p.life+'%　'+Math.round(p.speed*3.6)+' km/h')
+   put(side+'Val','高度 '+Math.round(p.y)+' 米　主武器 '+p.ammo+'　诱饵 '+p.flares)
+   const act=actions.get(f.tick)?.[n+1]
+   put(side+'Act',act?JSON.stringify(act,(k,x)=>typeof x==='number'?Math.round(x*1000)/1000:x):'已到末帧')
+ }
+}
+function stop(){clearTimeout(timer);timer=0;btn.textContent='播放'}
+function play(){
+ const index=Number(scrub.value)
+ if(index>=records.length-1)return stop()
+ btn.textContent='暂停'
+ timer=setTimeout(()=>{paint(index+1);play()},Math.max(80,(records[index+1].tick-records[index].tick)*1000/60))
+}
+btn.onclick=()=>{if(timer)return stop();if(Number(scrub.value)>=records.length-1)paint(0);play()}
+scrub.oninput=()=>{stop();paint(Number(scrub.value))}
+async function openFile(file){
+ stop()
+ try{
+   if(!file||file.size>24000000)throw Error()
+   const d=JSON.parse(await file.text()).record
+   if(d.format!=='aerial-sortie-1'||!d.checkpoints.length||d.checkpoints.length>200||!Array.isArray(d.actions))throw Error()
+   if(!d.checkpoints.every(f=>Number.isFinite(f.tick)&&f.p?.length===2&&f.p.every(p=>[p.x,p.y,p.z,p.vx,p.vz,p.speed,p.life].every(Number.isFinite))))throw Error()
+   const cards=d.fixture.players,score=d.decision.score
+   records=d.checkpoints;actions=new Map(d.actions.map(row=>[row[0],row]))
+   put('arena',names[d.fixture.map]??d.fixture.map);put('message',file.name)
+   put('blue','蓝方　'+cards[0].callsign);put('red','红方　'+cards[1].callsign)
+   put('outcome',score.reason+'　积分 '+score.points.join(' 比 '))
+   scrub.max=records.length-1;scrub.disabled=btn.disabled=false;paint(0)
+ }catch{put('message','不能读取本次选择。请选一份完整的 .sortie.json 单局文件。')}
+}
+$('file').onchange=e=>openFile(e.target.files[0])
+document.ondragover=e=>e.preventDefault()
+document.ondrop=e=>{e.preventDefault();openFile(e.dataTransfer.files[0])}
+base()
+</script></html>
