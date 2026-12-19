@@ -11,7 +11,9 @@ import {gameProp,storeSize,storeLength} from './airframe.ts'
 import type {Scar} from './impactResponse.ts'
 import {sectionAt,wings} from './planform.ts'
 import {nozzles} from './nozzles.ts'
-import {outlet,type Contact} from './projectiles.ts'
+import type {Contact} from './projectiles.ts'
+import {clearBarrel,muzzle} from './gunMount.ts'
+import {GunFlash,gunTracers,shotAppearance} from './gunFlash.ts'
 import {components,type Component} from './damage.ts'
 import {fragmentPosition,splitAt} from './wreckage.ts'
 import {breaks,pathPose,tornPosition,wingRelease,type FatePair,type FlightPath} from './aftermath.ts'
@@ -198,6 +200,7 @@ type PathEnd={p:T.Vector3,tick:number}
 export class Effects {
   vapour=new VapourPath()
   exhaust=new MissileExhaust()
+  muzzles=new GunFlash()
   fog:Layer;light:Layer
   streaks=Array.from({length:4},()=>{
     const m=gameProp().clone()
@@ -210,8 +213,7 @@ export class Effects {
   // instanced geometry instead of a row of glows avoids dotted firework arcs.
   embers=new T.InstancedMesh(new T.OctahedronGeometry(1),
     new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}),176)
-  traces=new T.InstancedMesh(new T.CylinderGeometry(1,1,1,6).rotateX(Math.PI/2),
-    new T.MeshBasicMaterial({transparent:true,opacity:.95,depthWrite:false,blending:T.AdditiveBlending}),96)
+  traces=gunTracers()
   private ink?:EndInk
   private scene:T.Scene
   warmPortrait(renderer:T.WebGLRenderer,camera:T.Camera,world:T.WebGLRenderTarget,generation:number){
@@ -221,7 +223,7 @@ export class Effects {
   // One representative of each shared layout. An instance colour changes
   // the shader even when there are no traces or embers on the opening frame.
   combatMaterials(){
-    return [this.streaks[0],this.exhaust,this.vapour,this.traces,this.chips,this.embers]
+    return [this.streaks[0],this.exhaust,this.muzzles,this.vapour,this.traces,this.chips,this.embers]
   }
   constructor(scene:T.Scene){
     this.scene=scene
@@ -231,7 +233,7 @@ export class Effects {
     this.chips.frustumCulled=false
     this.embers.frustumCulled=false
     this.embers.renderOrder=7
-    scene.add(...this.streaks,this.exhaust,this.traces,this.vapour,this.chips,this.embers)
+    scene.add(...this.streaks,this.exhaust,this.muzzles,this.traces,this.vapour,this.chips,this.embers)
     this.fog=new Layer(scene,false);this.light=new Layer(scene,true)
   }
   // Every puff and loose panel comes from the moving shell at its own
@@ -397,7 +399,7 @@ export class Effects {
       portrait?1-T.MathUtils.smoothstep(portrait.age,.004,.059):1)
     const p=new V(),temp=new V()
     for(const m of this.streaks)m.visible=false
-    this.exhaust.count=0
+    this.exhaust.count=0;this.muzzles.count=0
     const bump=s.collision
     if(bump&&!top){
       const age=(s.tick-bump.tick)/HZ+end
@@ -421,13 +423,13 @@ export class Effects {
       const length=start.distanceTo(finish)
       if(length<.01||traces.count>=96||top)return
       const spec=guns[kind]
-      const w=clamp(.034+camera.position.distanceTo(finish)*.00072,.04,.94)*(spec.damage>5?1.4:1)
+      const w=kind==='laser'?.018:kind==='heavy'?.036:.024
       transform.position.copy(start).lerp(finish,.5)
       transform.lookAt(finish)
       transform.scale.set(w,w,length)
       transform.updateMatrix()
       traces.setMatrixAt(traces.count,transform.matrix)
-      traces.setColorAt(traces.count++,new T.Color(owner===1?0xff7447:spec.tint).multiplyScalar(1.8*(1-.84*exposure)))
+      traces.setColorAt(traces.count++,new T.Color(owner===1?0xff7447:spec.tint).multiplyScalar(1.38*(1-.84*exposure)))
     }
     const unit=new V()
     for(const item of s.projectiles){
@@ -441,10 +443,16 @@ export class Effects {
         const prev=history[s.tick-1]?.projectiles.find(o=>o.id===item.id)
         if(prev){
           temp.set(prev.x,prev.y,prev.z)
+          const shooter=s.p[item.owner],gun=item.gun??shooter.gun
+          if(age===1){
+            const frame=history[s.tick],hit=frame?.contacts.find(o=>o.id===item.id)
+            const length=hit?contactPoint(hit,frame.p[1-hit.owner]).distanceTo(temp):prev.pace
+            if(!clearBarrel(temp,p,shooter,gun,history[s.tick-1].p[item.owner],length))continue
+          }
           // On a frontal close-up, shorten only the outgoing additive
           // brush. Its world space head stays exactly where it was filmed.
           const exposure=focus===item.owner?meter:0
-          const crop=item.gun==='laser'?0:item.gun==='stream'?.49:.27
+          const crop=gun==='laser'||age===1&&gun!=='pod'?0:gun==='stream'?.49:.27
           trace(item.owner,temp.lerp(p,crop+(1-crop)*.84*exposure),p,item.gun,exposure)
           const c=new T.Color(guns[item.gun??s.p[item.owner].gun].tint)
           if(!top)light.add(p,clamp(camera.position.distanceTo(p)*.011,.58,12)*(item.gun==='laser'?.72+item.power*.25:1),c.r,c.g,c.b,.94*(1-.79*exposure))
@@ -543,7 +551,12 @@ export class Effects {
         const u=(k+end*HZ)/(heavy?28:13)
         if(u>=1)continue
         contactPoint(hit,frame.p[1-hit.owner],p)
-        if(!k&&!heavy&&!end)trace(hit.owner,temp.set(hit.fromX,hit.fromY,hit.fromZ),p,hit.gun)
+        if(!k&&!heavy&&!end){
+          const shooter=frame.p[hit.owner]
+          temp.set(hit.fromX,hit.fromY,hit.fromZ)
+          const first=history[frame.tick-1]?.projectiles.some(o=>o.id===hit.id&&o.born===frame.tick-1)
+          if(!first||clearBarrel(temp,p,shooter,hit.gun??shooter.gun))trace(hit.owner,temp,p,hit.gun)
+        }
         if(hit.owner===focus&&hit.side&&frame.tick<rivalSince)continue
         if(!top&&heavy&&!hit.splash&&hit.part){
           const fatal=!k&&subject?.hit===hit&&!!portrait
@@ -638,16 +651,35 @@ export class Effects {
             ex.stain,portrait.seam?.track===track?portrait.seam.sources:undefined)
         paintKillFire(track,loss.hit,ex,end,ink)
       }
-      if(a.flash&&a.life>0&&!end){
-        const c=new T.Color(guns[a.gun].tint)
-        for(const lane of a.gun==='pod'?[-1,-2]:[-1]){
-          p.copy(outlet(a,lane))
-          light.add(p,a.gun==='heavy'?8.1:a.gun==='pod'?4.2:5.3,c.r,c.g,c.b,.98)
+      if(a.life>0&&!end){
+        // A short, axial flash leaves the lip readable in close shots.
+        // At distance keep a single glint instead of enlarging the jet.
+        if(a.flash&&a.gun!=='pod'){
+          const shot=s.projectiles.find(o=>o.owner===id&&o.kind==='bolt'&&o.gun!=='pod'&&o.born===s.tick)
+          const pulse=a.gun==='laser',heavy=a.gun==='heavy',stream=a.gun==='stream'
+          const {size,life}=shotAppearance(a.gun,a.flash,shot?.power)
+          const c=new T.Color(pulse?guns.laser.tint:stream?0xffb46c:0xff953f)
+          const tip=muzzle(a),pixel=dist*angular
+          light.add(tip,Math.max(size,Math.min(5,7*pixel)),c.r,c.g,c.b,.93*life)
+          if(!top&&pixel<.32){
+            this.muzzles.emit(tip,q,a.gun,size,life,a.shots-(a.podShots??0))
+            if(!pulse){
+              const spread=heavy?.43:.25
+              for(const sign of [-1,1]){
+                p.set(-.22,sign*spread,-.31).multiplyScalar(size).applyQuaternion(q).add(tip)
+                fog.add(p,size*.85,.59,.54,.49,life*.26)
+              }
+            }
+          }
         }
-      }
-      if(a.podFlash&&a.life>0&&!end){
-        const c=new T.Color(guns.pod.tint)
-        for(const side of [-1,-2])light.add(outlet(a,side,'pod'),4.2,c.r,c.g,c.b,.98)
+        if(a.podFlash||a.flash&&a.gun==='pod'){
+          const c=new T.Color(guns.pod.tint)
+          for(const side of [-1,-2]){
+            const tip=muzzle(a,side,'pod')
+            light.add(tip,1.52,c.r,c.g,c.b,.85)
+            if(!top&&dist*angular<.32)this.muzzles.emit(tip,q,'pod',.71,(a.podFlash||a.flash)/2,s.tick+side)
+          }
+        }
       }
       if(!end&&a.drain>24){
         const f=1-(a.drain-24)/48
@@ -840,7 +872,7 @@ export class Effects {
       this.embers.instanceMatrix.needsUpdate=true
       this.embers.instanceColor!.needsUpdate=true
     }
-    fog.flush(px);light.flush(px)
+    this.muzzles.flush();fog.flush(px);light.flush(px)
     return this.ink?.flush()??false
   }
 }

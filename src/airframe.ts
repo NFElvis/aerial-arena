@@ -66,7 +66,8 @@ export function gameProp(detail=true){
           z+(outer?sweep:0)+v.getZ(i)*(outer?tip:root))
       }
       g.computeVertexNormals()
-      add(g.rotateZ(j*Math.PI/2),colour)
+      // Clock the fins around the rail under the wing and preserve that pose in flight.
+      add(g.rotateZ((j+.5)*Math.PI/2),colour)
     }
     fin(.412,.59,.225,.915,.20,0x697684)
     fin(.274,.266,.087,-.632,.104,0x8e9da5)

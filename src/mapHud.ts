@@ -1,6 +1,7 @@
 import {fleet} from './fleet.ts'
 import {skyDist,type Match,type Slot,HZ} from './core.ts'
-import {arenas,kitName} from './catalog.ts'
+import {kitName} from './catalog.ts'
+import {arenas} from './venues.ts'
 import {mapTrail,type Overhead} from './overhead.ts'
 import {boundaryLabel,boundaryState,drawPerimeter} from './boundary.ts'
 import {closingTime} from './duelHud.ts'

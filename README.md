@@ -4,17 +4,19 @@
 
 **0.35.1 · 隼影跟瞄与首位竞技王牌「旅者」** · 8 名常驻王牌 + 1 名竞技王牌 · 5 架战机 · 6 张地图 · 3 档常规对手 · 单文件离线运行
 
+**[主武器特写](http://127.0.0.1:4179/?hangar=jets&jet=falcon&pose=weapon&gun=stream)**　五机都有独立的内埋炮位。切换主武器后点「慢放试射」，看转膛、炮门和发射瞬间。预览不会改变出战配置。[操作说明](docs/PLAYING.md#在机库看主武器) · [翼根与挂架前后对比](docs/media/v351-wing-root.webp) · [霓湾新城](http://127.0.0.1:4179/?hangar=maps&map=city)
+
 [新电脑启动](#install) · [开发交接](HANDOFF.md) · [下一位开发者从这里开始](HANDOFF.md#可直接交给新电脑上的-gpt)
 
 **核对版本**　在大厅左上角的 AERIAL ARENA 旁查看版本号和短提交号。含未提交改动的网页会标「本地」，没有 Git 信息时显示「构建」编号。这里显示当前打开的文件。拉取代码后运行 `npm.cmd run build` 并刷新页面，双击旧的离线文件仍会打开原来的版本。
 
 下面的试玩链接需要先启动本机服务。普通回放按当前版本和开局编号重新演算。裁判记录按当场操作和原模拟版本复核。
 
-**[挑战旅者](http://127.0.0.1:4179/?hangar=aces&pilot=voyager)**　打开「王牌挑战 → 竞技王牌」，找到白色的 77 号逐电。先看她在[赤砂峡谷翻身压顶](http://127.0.0.1:4179/?watch=aces&pilot=voyager&film=1)，再从[第 14 秒接管剪霞](http://127.0.0.1:4179/?watch=aces&pilot=voyager&drill=1)。也可以看[旅者对烛尾的维港换边赛](http://127.0.0.1:4179/?watch=cast&pilot=voyager)。竞技战绩单独保存，常驻通关仍是八人。[评测与复现](docs/reports/voyager-pr21.md)
+**[挑战旅者](http://127.0.0.1:4179/?hangar=aces&pilot=voyager)**　打开「王牌挑战 → 竞技王牌」，找到白色的 77 号逐电。先看她在[赤砂峡谷翻身压顶](http://127.0.0.1:4179/?watch=aces&pilot=voyager&film=1)，再从[第 14 秒接管剪霞](http://127.0.0.1:4179/?watch=aces&pilot=voyager&drill=1)。也可以看[旅者对烛尾的霓湾新城换边赛](http://127.0.0.1:4179/?watch=cast&pilot=voyager)。竞技战绩单独保存，常驻通关仍是八人。[评测与复现](docs/reports/voyager-pr21.md)
 
 **回看最后一击**　[群岛断翼](http://127.0.0.1:4179/?watch=duel&ending=1&map=coast&seed=23&shot=start) · [峰林空中解体](http://127.0.0.1:4179/?watch=duel&ending=1&map=pillars&seed=0&shot=start)。按空格开始，按 K 保存无界面的画面。详见[终场回放与拍照](docs/PLAYING.md#回看最后一击)。
 
-**本轮推荐**　[看五机实测](http://127.0.0.1:4179/?hangar=chart) · [预览峡谷航线](http://127.0.0.1:4179/?hangar=maps&map=canyon) · [驾驶隼影自由飞越维港](http://127.0.0.1:4179/?fly=free&map=city&physics=realistic&jet=falcon) · [沿港观光](http://127.0.0.1:4179/?tour=city&physics=realistic&jet=falcon&clean=1) · [剪霞的低空双折](http://127.0.0.1:4179/?watch=aces&pilot=shear&film=1) · [挑战烛尾](http://127.0.0.1:4179/?hangar=aces&pilot=wick) · [本版实测](docs/reports/falcon-v351.md) · [维港实机照片和地形来源](docs/reports/harbour-v340.md)
+**本轮推荐**　[看五机实测](http://127.0.0.1:4179/?hangar=chart) · [预览峡谷航线](http://127.0.0.1:4179/?hangar=maps&map=canyon) · [驾驶隼影自由飞越霓湾新城](http://127.0.0.1:4179/?fly=free&map=city&physics=realistic&jet=falcon) · [沿港观光](http://127.0.0.1:4179/?tour=city&physics=realistic&jet=falcon&clean=1) · [剪霞的低空双折](http://127.0.0.1:4179/?watch=aces&pilot=shear&film=1) · [挑战烛尾](http://127.0.0.1:4179/?hangar=aces&pilot=wick) · [本版实测](docs/reports/falcon-v351.md) · [霓湾新城实机照片和地形来源](docs/reports/harbour-v340.md)
 
 **试试隼影。** [界鸥中距反杀](http://127.0.0.1:4179/?watch=aces&pilot=gull&film=1)从第 18 秒开始。看完再试[接管烛尾破招](http://127.0.0.1:4179/?watch=aces&pilot=gull&drill=1)。在他收平机翼前换一层高度，别让两机长期同向飞。想对照高速脱离，另看[驰笺的折返](http://127.0.0.1:4179/?watch=aces&pilot=post&film=1)。
 
@@ -22,7 +24,7 @@
 
 **先飞一次防御。** 进入「开始对战 → 防御试飞」，或打开[青隼迎头](http://127.0.0.1:4179/?watch=compare&decoys=standard&approach=head&frame=1)。看准星外侧的弧线，先变向，弧线收紧变红再按 G 放诱饵。双箭头表示来弹在镜头后方。暂停后可在同一时刻比较五种操作。按 T 接管，或点「看追弹」从另一端重看。赛后有来弹命中时可选「防御重飞」。
 
-**[维港双局赛事节目](http://127.0.0.1:4179/?watch=cast)**　烛尾与回声换边交锋。默认精编，包含关键回看、机况走势和颁奖。也可选 [全程原速](http://127.0.0.1:4179/?watch=cast&pace=full) 或 [看霜脊峡湾的战术俯瞰](http://127.0.0.1:4179/?watch=ruling&director=1&at=45)。抽签后可选「无剧透转播」。[导播控制](docs/TOURNAMENT.md#看一场智能转播)
+**[霓湾新城双局赛事节目](http://127.0.0.1:4179/?watch=cast)**　烛尾与回声换边交锋。默认精编，包含关键回看、机况走势和颁奖。也可选 [全程原速](http://127.0.0.1:4179/?watch=cast&pace=full) 或 [看霜脊峡湾的战术俯瞰](http://127.0.0.1:4179/?watch=ruling&director=1&at=45)。抽签后可选「无剧透转播」。[导播控制](docs/TOURNAMENT.md#看一场智能转播)
 
 **[开办锦标赛](http://127.0.0.1:4179/?hangar=cup)**　从 AI 观战进入，2 至 16 人可选循环积分赛或单败淘汰赛。支持多份程序一起导入、换边、晋级图、断点续赛、精彩回看和收藏。[办赛和保存录像](docs/TOURNAMENT.md)
 
@@ -32,11 +34,11 @@
 
 [青隼同帧对照](http://127.0.0.1:4179/?watch=compare&decoys=standard&frame=126) · [叠羽两拍](http://127.0.0.1:4179/?watch=compare&decoys=twin&frame=82) · [碎云近炸对照](http://127.0.0.1:4179/?watch=compare&decoys=nova&frame=172) · [防御重飞战报](http://127.0.0.1:4179/?watch=duel&blue=hunter&red=ace&map=coast&jet=falcon&seed=1237&report=1)
 
-[维港 · 锁定进度归零的战报](http://127.0.0.1:4179/?watch=duel&map=city&seed=597&blue=hunter&red=ace&report=1) · [霜脊峡湾 · 雪脊遮挡前两秒](http://127.0.0.1:4179/?watch=duel&map=fjord&seed=585&blue=hunter&red=ace&frame=459&view=pair) · [隼影跟瞄与五机实测](docs/reports/falcon-v351.md)
+[霓湾新城 · 锁定进度归零的战报](http://127.0.0.1:4179/?watch=duel&map=city&seed=597&blue=hunter&red=ace&report=1) · [霜脊峡湾 · 雪脊遮挡前两秒](http://127.0.0.1:4179/?watch=duel&map=fjord&seed=585&blue=hunter&red=ace&frame=459&view=pair) · [隼影跟瞄与五机实测](docs/reports/falcon-v351.md)
 
 **王牌挑战与真人练习**
 
-**[破招练习 · 飞萤对剪霞](http://127.0.0.1:4179/?watch=aces&pilot=shear&drill=1)**　进入维港第 7 秒，按 T 接管原本会被击落的红方。可以先按空格看原局，再点「破招起点」重来。想练重炮脱离或近距交会，分别试试[孤针](http://127.0.0.1:4179/?watch=aces&pilot=needle&drill=1)和[烛尾](http://127.0.0.1:4179/?watch=aces&pilot=wick&drill=1)。两组王牌都支持破招练习，练习不计胜负。
+**[破招练习 · 飞萤对剪霞](http://127.0.0.1:4179/?watch=aces&pilot=shear&drill=1)**　进入霓湾新城第 7 秒，按 T 接管原本会被击落的红方。可以先按空格看原局，再点「破招起点」重来。想练重炮脱离或近距交会，分别试试[孤针](http://127.0.0.1:4179/?watch=aces&pilot=needle&drill=1)和[烛尾](http://127.0.0.1:4179/?watch=aces&pilot=wick&drill=1)。两组王牌都支持破招练习，练习不计胜负。
 
 [打开王牌挑战](http://127.0.0.1:4179/?hangar=aces) · [玩法与操控](docs/PLAYING.md) · [0.35.1 八人换座与机型对照](docs/reports/falcon-v351.md) · [0.32.4 八人战例与对比](docs/reports/aces-v32-4.md) · [0.32.4 王牌对位胜率图](docs/reports/aces-v32-4.svg) · [让自编程序参赛](BOT.md)
 

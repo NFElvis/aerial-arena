@@ -1,5 +1,6 @@
 import {showAirspace} from './arenaPicker.ts'
-import {arenas,type Arena} from './catalog.ts'
+import {type Arena} from './catalog.ts'
+import {arenas} from './venues.ts'
 import {failureText,type Entry} from './contest.ts'
 import {HZ,LIMIT,rulesId,sides,type Pair} from './contestRules.ts'
 import {download,readText} from './browserFiles.ts'

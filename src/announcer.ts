@@ -1,3 +1,4 @@
+import {arenas} from './venues.ts'
 import type {Line} from './commentary.ts'
 
 // SpeechSynthesis bypasses the game's mixer. Never enqueue without an
@@ -99,7 +100,7 @@ export function booth(read:(key:string,fallback:string)=>string,save:(key:string
   preview.onclick=()=>{
     if(!audible()||preview.disabled)return
     failed=false;refresh()
-    mic.play({tick:0,stop:1,topic:'开场',text:'维港上空，双方迎头接近。'},voice,volume.valueAsNumber,true)
+    mic.play({tick:0,stop:1,topic:'开场',text:arenas.city.name+'上空，双方迎头接近。'},voice,volume.valueAsNumber,true)
   }
   function open(){
     load()

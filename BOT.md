@@ -212,7 +212,7 @@ node tools/duel.mjs examples/aces/falcon.pilot.js examples/aces/volt.pilot.js 2 
 
 | 字段 | 对应内容 |
 | --- | --- |
-| `view.map` | `coast` 云岬群岛、`canyon` 赤砂峡谷、`fjord` 霜脊峡湾、`city` 维港、`caldera` 熔火环礁、`pillars` 天柱峰林 |
+| `view.map` | `coast` 云岬群岛、`canyon` 赤砂峡谷、`fjord` 霜脊峡湾、`city` 霓湾新城、`caldera` 熔火环礁、`pillars` 天柱峰林 |
 | `view.loadout.gun` | `classic` 猎隼、`stream` 流光、`heavy` 雷鸣、`laser` 星弦。双岚的联动状态读 `view.loadout.podLinked` |
 | `view.loadout.missile` | `standard` 青隼、`swift` 雨燕、`horizon` 长空、`nova` 碎云、`twin` 叠羽、`comet` 岩鹰 |
 | `view.loadout.clip` | 当前弹仓容量 |
@@ -261,7 +261,7 @@ node tools/duel.mjs examples/pilot.js examples/rival.js 4 --map=city --jet=wisp 
 | `target.range` | 可见时为两机距离，短暂失去视线时为本机到最后位置的距离，单位米 |
 | `clearance` | 当前离地高度，单位米 |
 | `obstacleAhead` | 前方石峰、大楼、桥体或灯塔的接触预估，返回 `{name, seconds}` 或 `null` |
-| `terrainAhead` | 前方采样得到的最高海拔，单位米。云岬群岛取正前方两点，其他地图还会检查前方两侧，维港包含楼顶高度 |
+| `terrainAhead` | 前方采样得到的最高海拔，单位米。云岬群岛取正前方两点，其他地图还会检查前方两侧，霓湾新城包含楼顶高度 |
 | `edge` | 距离圆形空域边缘的余量，负数表示越界 |
 
 | 本机字段 `self` | 含义 |

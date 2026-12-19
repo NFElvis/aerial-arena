@@ -77,10 +77,16 @@ export function wingSkin(id:Airframe,side:number,b:Builder){
   const foil:Point=(x,u,face)=>{
     const [,l,r,h]=sectionAt(id,x)
     const thick=(1-.804*(x-root)/(tip-root))*(id==='orca'?.356:id==='falcon'?.338:.292)
-    const arc=profile(u)
-    return [side*x,h+thick*(.089*arc+.911*face*arc),lerp(l,r,u)+leadingSetback(id,x,u)]
+    // The Falcon's chine sits below the old inboard leading edge. Bury the
+    // end cap in the shoulder and roll both skins into the intake shelf.
+    // The hinge, pylons and shared flight planform stay in place.
+    const join=id==='falcon'?(1-T.MathUtils.smoothstep(x,2.08,2.85))*(1-T.MathUtils.smoothstep(u,0,.3)):0
+    const arc=profile(u)*(1-.32*join)
+    const inset=join*.41*(1-T.MathUtils.smoothstep(x,root,2.20))
+    return [side*x,lerp(h,.151,join)+thick*(.089+.911*face)*arc,lerp(l,r,u)+leadingSetback(id,x,u)+inset]
   }
-  const xs=[...new Set([...stations.map(v=>v[0]),root+(start-root)*.5,start,(start+split)/2,
+  const blend=id==='falcon'?[1.61,1.83,2.26,2.43,2.62]:[]
+  const xs=[...new Set([...stations.map(v=>v[0]),...blend,root+(start-root)*.5,start,(start+split)/2,
     split,(split+end)/2,end,tip*.958,tip*.976,tip*.993])].sort((x,y)=>x-y)
   const cuts=[0,.006,.02,.061,.128,.214,.33,.47,.61,.705,hinge,.824,.92,.985,1]
   const cut=(x:number,u:number)=>x>start&&x<=end&&u>hinge
@@ -101,7 +107,7 @@ export function wingSkin(id:Airframe,side:number,b:Builder){
       }
       b.surface([up(x,lo),up(y,lo),up(y,hi),up(x,hi)],m)
     }
-    band(.006,.02,b.edge)
+    if(id!=='falcon'||x>=2.43)band(.006,.02,b.edge)
     if(cut(y,1))band(hinge-.008,hinge,b.black)
     if(x>=tip*.958)for(let j=2;j<cuts.length;j++)
       band(cuts[j-1],cuts[j],x<tip*.976?b.trim:x<tip*.993?b.accent:b.edge)

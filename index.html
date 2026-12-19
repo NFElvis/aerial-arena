@@ -156,7 +156,7 @@
       <strong>高难度 · 独立战绩</strong>
       <p id="aceBio"></p>
       <button id="aceSeries">
-        <span><svg aria-hidden="true"><use href="#watch"/></svg>维港换边赛</span>
+        <span><svg aria-hidden="true"><use href="#watch"/></svg>霓湾新城换边赛</span>
         <b>旅者 <i>对</i> 烛尾</b>
       </button>
     </div>
@@ -413,6 +413,8 @@
 <div class="turntable">
 <canvas id="modelViewer" aria-label="战机模型，拖动或用方向键旋转，滚轮缩放" tabindex="0"></canvas>
 <div class="motionTools">
+  <select id="gunPreview" aria-label="主武器预览，不改变整备" hidden></select>
+  <button id="trialBurst" title="0.2 倍速查看炮口，不消耗实战弹药" hidden>慢放试射</button>
   <span id="moveReadout" hidden></span>
   <select id="moveKind" aria-label="选择舵面动作" hidden>
     <option value="auto">循环演示</option><option value="pull">拉起</option><option value="push">俯冲</option>
@@ -423,7 +425,7 @@
   <button id="poseControls" aria-pressed="false">舵面演示</button>
   <button id="saveModel">保存机照</button>
 </div>
-<div class="angleTools"><button id="poseDetail">近看</button><button id="poseBelly">机腹</button><button id="poseTop">俯视</button><button id="poseRear">机尾</button><button id="poseHome">复位</button></div>
+<div class="angleTools"><button id="poseDetail">近看</button><button id="poseGun" aria-pressed="false">主武器</button><button id="poseBelly">机腹</button><button id="poseTop">俯视</button><button id="poseRear">机尾</button><button id="poseHome">复位</button></div>
 <small id="orbitHelp">拖动旋转　滚轮缩放</small></div>
 <button class="wide done">返回整备</button>
 </section>
@@ -548,7 +550,7 @@
 <div class="row"><span>座舱告警 <output id="alertsPercent"></output></span><input id="alertsLevel" aria-label="座舱告警音量" type="range" min="0" max="100"></div>
 <p>配乐和本地音频可在大厅右上角的音乐栏管理。</p>
 <p>引擎录音由 <a href="https://commons.wikimedia.org/wiki/File:WWS_SaabJ35DDrakenstartengineandtaxiing.ogg" target="_blank" rel="noopener noreferrer">Work With Sounds / Torsten Nilsson</a> 提供，按 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0 署名许可</a> 剪辑、滤波并循环。</p>
-<p>维港地形资料来源为香港特别行政区政府地政总署测绘处，经 <a href="https://data.gov.hk/sc-data/dataset/hk-landsd-openmap-5m-grid-dtm" target="_blank" rel="noopener noreferrer">DATA.GOV.HK</a> 发布。原资料知识产权归香港特别行政区政府及地政总署所有。地形经过粗化与游戏化处理，街区与航线为美术设计。</p>
+<p>霓湾新城地形资料来源为香港特别行政区政府地政总署测绘处，经 <a href="https://data.gov.hk/sc-data/dataset/hk-landsd-openmap-5m-grid-dtm" target="_blank" rel="noopener noreferrer">DATA.GOV.HK</a> 发布。原资料知识产权归香港特别行政区政府及地政总署所有。地形经过粗化与游戏化处理，街区与航线为美术设计。</p>
 </details>
 </div>
 </div>

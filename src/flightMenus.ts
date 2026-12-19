@@ -1,5 +1,5 @@
 import type {Plane} from './core.ts'
-import {arenas} from './catalog.ts'
+import {arenas} from './venues.ts'
 import {jetName} from './fleet.ts'
 import {components,availableThrust,damageFocus,partName,remaining,statusLine} from './damage.ts'
 import {conditionInk,diagramSvg} from './airframeDiagram.ts'

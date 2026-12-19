@@ -32,7 +32,8 @@ import {keyEditor,updateGuide} from './keyEditor.ts'
 import {pointerBank} from './steering.ts'
 import {FlightMouse,WindowStart,type LockState} from './mouseLock.ts'
 import {flyTour,flightRoute,trackingCue,powerCue,handoffCue,clockCue,diagonalCue,type FlightRoute} from './tour.ts'
-import {rangeStatus,kitCapacity,arenas,arenaIds,fromLink,matchSetup,missiles,configure,kitName,type Setup} from './catalog.ts'
+import {rangeStatus,kitCapacity,arenaIds,fromLink,matchSetup,missiles,configure,kitName,type Setup} from './catalog.ts'
+import {arenas} from './venues.ts'
 import {defaultPack,hasPod,nextType,type Special} from './payload.ts'
 import {originalKit} from './stores.ts'
 import {aircraftStudio} from './hangar.ts'
@@ -2558,7 +2559,7 @@ function openInitialScreen(){
     // a held film until that click has actually left the paused state.
     window.addEventListener('click',unlock)
     if(link.get('watch')==='cast'){
-      write('loadingName','维港表演赛 · 准备转播');show('loading')
+      write('loadingName',arenas.city.name+'表演赛 · 准备转播');show('loading')
       const exhibitionId=link.get('pilot')==='voyager'?'voyager':'harbour'
       void championship.example(exhibitionId).then(({record,reel})=>playOfficial(record,link,reel)).catch(e=>fail(e))
     }else if(link.get('watch')==='ruling')dialog('referee',link)

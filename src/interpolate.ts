@@ -5,7 +5,7 @@ import {exportPose} from './rigidBody.ts'
 
 import {contactPoint} from './contactArt.ts'
 import {socket} from './stage.ts'
-import {outlet} from './projectiles.ts'
+import {muzzle} from './gunMount.ts'
 
 const mountKeys=Object.keys(mountRest) as (keyof Mount)[]
 
@@ -86,7 +86,7 @@ export function interpolate(prev:Match|undefined,now:Match,f:number):Match{
       for(const k of ['x','y','z'] as const)item[k]=prior[k]+(item[k]-prior[k])*f
     }else{
       const a=s.p[item.owner]
-      const origin=item.kind==='bolt'?outlet(a,item.lane):socket(a,item.lane)
+      const origin=item.kind==='bolt'?muzzle(a,item.lane,item.gun):socket(a,item.lane)
       item.x=origin.x;item.y=origin.y;item.z=origin.z
     }
   }

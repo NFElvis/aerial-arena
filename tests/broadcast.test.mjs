@@ -1,3 +1,5 @@
+import {arenas} from '../src/venues.ts'
+import {arenaIds} from '../src/catalog.ts'
 import {airCamera} from '../src/airCamera.ts'
 import {advanceCredits,cameraAt,playThrough,programmeEdit,replayLength,replayTick,studioShot,targetOpacity} from '../src/airEdit.ts'
 import {endingPlan} from '../src/duelEnd.ts'
@@ -22,13 +24,27 @@ const legs=await Promise.all(recordings.harbour.map(async item=>{
   return {record,frames:reviewSortie(record,build).frames}
 }))
 
-test('两套维港表演赛分开收藏，旅者与烛尾的换边赛由原程序实飞，第二局 1% 翻盘',async()=>{
+test('六个空域对外统一四字名，地图编号保持不变，开场按显示名解说',()=>{
+  assert.deepEqual(Object.keys(arenas),arenaIds)
+  assert.equal(arenas.city.name,'霓湾新城')
+  for(const map of arenaIds){
+    const title=arenas[map].name
+    assert.equal(title.length,4)
+    const start=create(false,19,{map})
+    assert.equal(start.p[0].map,map)
+    assert.ok(evidence([start],0,['蓝','红'])[0].text.startsWith(title+'上空'))
+  }
+})
+
+test('两套霓湾新城表演赛分开收藏，旅者与烛尾的换边赛由原程序实飞，第二局 1% 翻盘',async()=>{
   // Supply the same build-time constant that the single-file page sees.
   globalThis.CAST_EXAMPLE=recordings
   try{
     const regular=exhibitionProgramme(),special=exhibitionProgramme('voyager')
     assert.deepEqual(regular.episodes[0].duel,['烛尾','回声'])
     assert.equal(regular.episodes[0].tape,'harbour.1')
+    for(const episode of [...regular.episodes,...special.episodes])
+      assert.ok(episode.title.startsWith(arenas.city.name+'表演赛'))
     assert.equal(new Set([...regular.episodes,...special.episodes].map(e=>e.tape)).size,4)
     assert.deepEqual(special.episodes.map(e=>e.duel),[['旅者','烛尾'],['烛尾','旅者']])
     assert.deepEqual(special.episodes[1].before,[0,3])
