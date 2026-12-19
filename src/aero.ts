@@ -9,6 +9,10 @@ import {thrustFraction,wingBias} from './damage.ts'
 import {moveFlaps} from './flaps.ts'
 import {hasPod,heavyCount,rollFactor} from './payload.ts'
 
+// The offline flight bench also replays older input calibrations. These
+// settings belong to the controller, independent of the aircraft force table.
+export const pointerFilter={skyOnly:true,smoothing:.036,tracking:.16,pan:.12}
+
 const g=9.80665,rad=Math.PI/180
 const clip=(v:number,lo=-1,hi=1)=>Math.max(lo,Math.min(hi,v))
 const wrap=(v:number)=>Math.atan2(Math.sin(v),Math.cos(v))
@@ -190,7 +194,7 @@ function cursorBank(a:Plane,side:number,cosPath:number,c:Request){
   const base=normalBank(falcon?2.38:1.93)
   const pass=c.skyTarget&&lowerSweep(a,c,base)
   if(pass){a.cursorDiagonal=0;return {...pass,down}}
-  if(!falcon)return {target:base,arc:0,down}
+  if(!falcon||(!c.skyTarget&&pointerFilter.skyOnly))return {target:base,arc:0,down}
 
   // A second downward stroke can be slightly off-axis. Its effect should
   // depend on its direction, not how many samples a mouse reported.
@@ -273,7 +277,7 @@ function trackPointer(a:Plane,c:Request|null,dt:number){
     a.cursorVX=a.cursorVY=a.cursorRun=0
     return
   }
-  const mix=1-Math.exp(-dt/.046)
+  const mix=1-Math.exp(-dt/pointerFilter.smoothing)
   a.cursorVX+=(c.sweep/dt-a.cursorVX)*mix
   a.cursorVY+=(-c.drop/dt-a.cursorVY)*mix
   a.cursorRun=Math.min(.24,a.cursorRun+dt)
@@ -289,7 +293,10 @@ function cursorDemand(a:Plane,side:number,bank:number,upright:number,cosPath:num
   const authority=c.cursorLimit??1
   const v=Math.max(55,a.speed),pressure=pressurePerMass(a,v)
   const speed=Math.hypot(a.cursorVX,a.cursorVY)
-  const lead=(1-arc)*smooth((a.cursorRun-.075)/.115)*Math.min(.12,.04/Math.max(.001,speed))
+  // A small, sustained correction can track a little farther ahead. Fade
+  // back to the normal 120 ms for a fast pan, keeping the same angle cap.
+  const horizon=pointerFilter.tracking+(pointerFilter.pan-pointerFilter.tracking)*smooth((speed-.12)/.08)
+  const lead=(1-arc)*smooth((a.cursorRun-.075)/.115)*Math.min(horizon,.04/Math.max(.001,speed))
   const x=(a.lookX+lead*a.cursorVX)*Math.max(.24,Math.cos(a.pitch)),y=a.lookY+lead*a.cursorVY
   // Catch the residual body rotation after a sustained drag stops.
   // A single blank step is common at 30 fps and needs no correction.
@@ -404,11 +411,15 @@ function instructor(a:Plane,c:Request,dt:number){
   a.bodyTicks=c.direct?12:a.mouseAim||c.level?0:Math.max(0,a.bodyTicks-1)
   const hands=bankControl||a.rollHold>0||a.bodyTicks>0||a.rollRemaining>0
   const pointing=a.mouseAim&&!hands&&!a.lowAssist&&!c.level
+  // Relative steering still uses the same bank, pitch, rudder and G limits.
+  // Never carry gestures or a mouse velocity estimate across a change of input.
   if(!pointing||!c.skyTarget)a.cursorPass=a.cursorSweep=0
-  trackPointer(a,pointing?c:null,dt)
+  const track=pointing&&c.skyTarget||!pointerFilter.skyOnly
+  if(!pointing||!track)a.cursorDrop=a.cursorArc=a.cursorDiagonal=0
+  if(track)trackPointer(a,pointing?c:null,dt)
+  else a.cursorRun=a.cursorIdle=a.cursorBrake=a.cursorVX=a.cursorVY=0
   const cursor=pointing?
     cursorDemand(a,side,bank,upright,cosPath,limit,negative,c):null
-  if(!cursor)a.cursorDrop=a.cursorArc=a.cursorDiagonal=0
   const maxRoll=maxRollRate(a,bankControl||!!cursor)
   const bankGoal=cursor?.goal??stickBank(side,vertical)
   const rolling=!!(a.rollRemaining||a.rollHold||a.manual&&c.right)

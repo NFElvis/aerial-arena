@@ -1,4 +1,4 @@
-import profile from '../docs/reports/flight-v350.json' with {type:'json'}
+import profile from '../docs/reports/flight-v351.json' with {type:'json'}
 import {jetIds,type Airframe} from './fleet.ts'
 
 // Precompute offline with tools/envelope. Never run 20 full manoeuvres

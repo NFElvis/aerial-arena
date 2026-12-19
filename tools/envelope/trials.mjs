@@ -2,6 +2,16 @@
 // Each process installs a set before measuring. Always restore the full
 // production table first so the previous run cannot leak into the next.
 import {airframes} from '../../src/airdata.ts'
+import {pointerFilter} from '../../src/aero.ts'
+
+// Offline calibration only. This does not change the match edition or
+// load an older pilot, engine, or weapon table.
+const livePointer={...pointerFilter}
+const input350={skyOnly:false,smoothing:.046,tracking:.12,pan:.12}
+export function installPointer(id='live'){
+  if(id!=='live'&&id!=='input350')throw Error('未知的指向试案 '+id)
+  Object.assign(pointerFilter,id==='live'?livePointer:input350)
+}
 
 export const trialSets=['original','A','B','B1','C1']
 export function trialSet(value){

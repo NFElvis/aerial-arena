@@ -6,13 +6,12 @@ import volt from '../examples/aces/volt.pilot.js' with {type:'text'}
 import orca from '../examples/aces/orca.pilot.js' with {type:'text'}
 import raven from '../examples/aces/raven.pilot.js' with {type:'text'}
 import body from '../examples/challenge/flight.template.js' with {type:'text'}
-import yaozi from '../examples/challengers/yaozi.pilot.js' with {type:'text'}
 import {assemble,crew,isOpponent,roster,type Challenger} from './challengers.ts'
 import {defaultPack} from './payload.ts'
 import {HZ} from './contestRules.ts'
 
 const active=Object.fromEntries(roster.map(id=>[id,assemble(id,body)])) as Record<Challenger,string>
-export const squad={falcon,wisp,volt,orca,raven,...active,yaozi}
+export const squad={falcon,wisp,volt,orca,raven,...active}
 export type AceId=keyof typeof squad
 export const isAce=(id:string|null):id is AceId=>id!==null&&Object.hasOwn(squad,id)
 function field(id:AceId,key:string){

@@ -28,8 +28,8 @@ function filmed(frames,player=null){
   }
   return {last,frames,plan,id,track,shot}
 }
-// A real short-range kill that previously produced only a pale wake.
-const original=filmed(exhibition(0,matchSetup(new URLSearchParams('map=coast'))))
+// Live short-range engine hit. Keep the camera assertions tied to a real kill.
+const original=filmed(exhibition(18,matchSetup(new URLSearchParams('map=coast'))))
 function variation(update){
   const frames=original.frames.slice(),s=structuredClone(frames.at(-1))
   frames[s.tick]=s
@@ -37,7 +37,7 @@ function variation(update){
   return filmed(frames)
 }
 
-test('群岛 0 · 追击者看到击中，最热一拍已经切入特写；掉帧也保留火球和断件',()=>{
+test('群岛 18 · 追击者看到击中，最热一拍已经切入特写；掉帧也保留火球和断件',()=>{
   const {last,plan,track,frames,shot}=original
   const before=JSON.stringify(frames.slice(-2))
   assert.equal(track.kind,'glide')

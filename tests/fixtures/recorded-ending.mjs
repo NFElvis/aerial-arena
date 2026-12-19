@@ -4,13 +4,16 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {clone,step,BRAIN} from '../../src/core.ts'
-import {installTrial} from '../../tools/envelope/trials.mjs'
+import {installPointer,installTrial} from '../../tools/envelope/trials.mjs'
 
 const clips=JSON.parse(readFileSync(new URL('./endings-v340.json',import.meta.url),'utf8'))
 export function recorded(clip){
   const s=clone(clip.state),frames=[]
   try{
+    // Preserve the recorded controller as well as the old airframe. Re-run
+    // the actual inputs and collisions, without substituting a canned result.
     installTrial('B1')
+    installPointer('input350')
     frames[s.tick]=clone(s)
     for(const action of clip.inputs)for(let i=0;i<BRAIN&&s.winner===null;i++){
       step(s,action)
@@ -19,7 +22,7 @@ export function recorded(clip){
     assert.equal(s.tick,clip.end)
     assert.notEqual(s.winner,null)
     return frames
-  }finally{installTrial('C1')}
+  }finally{installPointer();installTrial('C1')}
 }
 export function archivedEnding(map,seed){
   const clip=clips[map+'-'+seed]

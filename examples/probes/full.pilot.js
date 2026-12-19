@@ -4,7 +4,7 @@ author: Astra
 jet: falcon
 gun: classic
 pack: MMMMSSLB
-engine: 0.35.0
+engine: 0.35.1
 rules: arena-1v1-r3
 */
 // 仅作满油门持续追踪的对照，模拟一种输入方式，远非真人样本。

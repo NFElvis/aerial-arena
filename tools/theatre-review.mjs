@@ -1,6 +1,14 @@
 // Node 24. Both directions of every matchup on each map. Worker count
 // cannot change a draw, either pilot's observations or the output order.
-// node tools/theatre-review.mjs guest 4 6 .cache/guest.json
+// node tools/theatre-review.mjs league 4 6 .cache/league.json example all court balanced
+// 'balanced' uses independent draws and every route. For fleet, use a multiple
+// of 4 times the roster size to test every pilot on each of the four entries.
+// For 'balanced', append C1 input350 to isolate the previous controller.
+// 'fleet' uses the standard gun and loadout, 'kits' retains the pilot's
+// own gun and stores on both jets. Use the same base for a paired control.
+// For 'guest', append C1 entrant.pilot.js. The host only reads the text.
+// 'guest-kit' also outfits the regular pilots with the guest's jet and
+// weapons. Only a diagnostic; the guest and all peers still run in the VM.
 // 'shared' replays one draw across all maps and pilots for each k.
 // 'spread' gives each fixture a fresh draw, keeping both legs identical.
 // 'routes' repeats that fixture on every entry by changing two bits only.
@@ -9,30 +17,37 @@
 // For multiple maps one may specify one lane per map, e.g. 2,3,1,1,4,3.
 // 'revision' flies both seats against a prior pilot template supplied in
 // place of the lane number. Both use today's kit, terrain and flight engine.
-import {readFile,writeFile} from 'node:fs/promises'
+import {readFile,stat,writeFile} from 'node:fs/promises'
 import {Worker,isMainThread,parentPort,workerData} from 'node:worker_threads'
 import {bot,create,step,sense,skyDist,BRAIN,HZ} from '../src/core.ts'
 import {compile} from '../src/brain.ts'
 import {arenaIds} from '../src/catalog.ts'
 import {assigned,assemble,roster} from '../src/challengers.ts'
 import {budget,edition,LIMIT} from '../src/contestRules.ts'
-import {digest,runContest} from '../src/contest.ts'
+import {digest,register,runContest} from '../src/contest.ts'
 import {jetIds} from '../src/fleet.ts'
 import {defaultPack,packed} from '../src/payload.ts'
 import {ground} from '../src/terrain.ts'
-import {installTrial} from './envelope/trials.mjs'
+import {installPointer,installTrial} from './envelope/trials.mjs'
+import {shotReview} from './shot-review.mjs'
 
-const [mode='guest',count='2',jobs='4',file,base='theatre-a',filter='all',queue='court',sampling='shared',fleet='C1',pin]=process.argv.slice(2)
+const [mode='league',count='2',jobs='4',file,base='theatre-a',filter='all',queue='court',sampling='shared',fleet='C1',pin]=process.argv.slice(2)
 // For a paired airframe control keep AI, map and entry geometry unchanged.
 // Only a lab process can switch physics. These are never scored fixtures.
 installTrial(fleet)
+const external=mode==='guest'||mode==='guest-kit'
+const airframes=mode==='fleet'||mode==='kits'
+const control=sampling==='balanced'&&!external?pin??'live':'live'
+installPointer(control)
 const locals=['rookie','hunter','ace']
 const maps=filter==='all'?arenaIds:filter.split(',')
-const lanes=mode==='revision'?undefined:pin?.split(',').map(Number)
+const lanes=mode==='revision'||external||sampling==='balanced'?undefined:pin?.split(',').map(Number)
 function schedule(){
   const list=[]
   if(new Set(maps).size!==maps.length||!maps.every(id=>arenaIds.includes(id))||!['court','play'].includes(queue))throw Error('地图或赛制无效')
-  if(!['shared','spread','routes','offsets'].includes(sampling))throw Error('请选择 shared、spread、routes 或 offsets')
+  if(!['shared','spread','routes','offsets','balanced'].includes(sampling))throw Error('请选择 shared、spread、routes、offsets 或 balanced')
+  const balanced=sampling==='balanced'
+  if(balanced&&((!external&&!airframes&&mode!=='league')||queue!=='court'||+count%(airframes?4*roster.length:4)))throw Error('换座测试须使用正式赛制，且每种驾驶要覆盖四条航线')
   const repeat=sampling==='routes'||sampling==='offsets'
   if(repeat&&queue!=='court')throw Error('航线对照需要独立的裁判开局编号')
   if(lanes&&(queue!=='court'||sampling!=='spread'||![1,maps.length].includes(lanes.length)||
@@ -43,33 +58,41 @@ function schedule(){
       for(const swap of both?[0,1]:[0])list.push({k,map,a:swap?v:u,b:swap?u:v,swap})
     }
     if(mode==='public' && queue==='play')for(const [i,id] of locals.entries())for(const rival of locals.slice(i+1))add(id,rival)
-    else if(mode==='guest')for(const id of roster)add('yaozi',id)
     else if(mode==='mirror')for(const id of roster)add(id,id,false)
     else if(mode==='revision'&&queue==='court')for(const id of roster)add(id,id+':old')
+    else if(external)for(const id of roster)add('guest',id)
     else if(mode==='league')for(const [i,id] of roster.entries())for(const rival of roster.slice(i+1))add(id,rival)
-    else if(mode==='fleet')for(const [i,jet] of jetIds.entries())for(const other of jetIds.slice(i+1)){
+    else if(airframes)for(const [i,jet] of jetIds.entries())for(const other of jetIds.slice(i+1)){
       // The same pilot and the same weapons on both sides of this probe.
       const id=roster[k%roster.length]
       add(id+'/'+jet,id+'/'+other)
     }
-    else throw Error('guest | league | mirror | revision (court only) | fleet | public (play only)')
+    else throw Error('guest | guest-kit | league | mirror | revision (court only) | fleet | kits | public (play only)')
   }
+  if(balanced)return list.map(task=>({...task,index:(airframes?Math.floor(task.k/roster.length):task.k)%4}))
   if(lanes)return list.map(task=>({...task,index:lanes[lanes.length===1?0:maps.indexOf(task.map)]-1}))
   return repeat?list.flatMap(task=>[0,1,2,3].map(index=>({...task,index}))):list
 }
+async function guestFile(){
+  if(!pin||queue!=='court'||(await stat(pin)).size>131072)throw Error('请在正式赛制提供有效的选手文件')
+  return register(new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(await readFile(pin)))
+}
+const guest=external?await guestFile():null
 const template=await readFile(new URL('../examples/challenge/flight.template.js',import.meta.url),'utf8')
 if(mode==='revision'&&!pin)throw Error('驾驶版本对照需要旧版 flight.template.js 路径')
 const previous=mode==='revision'?await readFile(pin,'utf8'):null
-const guest=await readFile(new URL('../examples/challengers/yaozi.pilot.js',import.meta.url),'utf8')
 function pilot(name){
+  if(guest&&name==='guest')return guest
   if(locals.includes(name))return {skill:name,card:{kit:packed({jet:'falcon',gun:'classic',missile:'standard'},defaultPack)}}
   if(previous&&name.endsWith(':old')){
     const id=name.slice(0,-4)
     return {card:{kit:assigned(id)},source:assemble(id,previous)}
   }
   const [id,jet]=name.split('/')
-  const kit=jet?packed({jet,gun:'classic',missile:'standard'},defaultPack):assigned(id)
-  return {card:{kit},source:id==='yaozi'?guest:assemble(id,template)}
+  const kit=mode==='guest-kit'?guest.card.kit:
+    !jet?assigned(id):mode==='kits'?{...assigned(id),jet}:
+    packed({jet,gun:'classic',missile:'standard'},defaultPack)
+  return {card:{kit},source:assemble(id,template)}
 }
 async function ordinary(entries,map,seed,frame){
   const [blue,red]=entries.map(e=>e.card.kit)
@@ -91,7 +114,7 @@ async function game(task){
   const {k,map,a,b}=task
   const key=base+'/'+k+(sampling==='shared'?'':'/'+map+'/'+[a,b].sort().join(':'))
   let draw=(await digest(key)).slice(0,32)
-  if(sampling==='routes'||lanes){
+  if(sampling==='routes'||sampling==='balanced'||lanes){
     const first=(parseInt(draw.slice(0,2),16)&0xf9)|(task.index<<1)
     draw=first.toString(16).padStart(2,'0')+draw.slice(2)
   }else if(sampling==='offsets'&&task.index>0){
@@ -106,8 +129,10 @@ async function game(task){
   const shot=[null,null],hit=[null,null],flare=[null,null],terrain=[0,0],seen=[null,null]
   let gap=0,longest=0,firstGap=0,closest=Infinity,breaks=0,cuts=0
   let visible=null,merge=null,contact=false,crash=false,hidden=0,lost=0,last=0,started=false,broke=false,was=false
+  const rounds=shotReview()
   const frame=s=>{
     const t=s.tick,d=skyDist(...s.p),canSee=s.sight?.tick===t
+    rounds.frame(s,d)
     if(canSee)visible??=[t,Math.round(d)]
     closest=Math.min(closest,d)
     if(was&&!canSee&&d<7800&&!s.p[0].clouded){
@@ -136,6 +161,11 @@ async function game(task){
       if(p.flareAge<.05)flare[i]??=t
       if(p.lock>0&&!seen[i])seen[i]=[t,p.missile]
       const u=samples[i]
+      if(external){
+        u.peak=Math.max(u.peak??0,Math.round(p.y))
+        u.bank=Math.max(u.bank??0,Math.round(Math.abs(p.bank)*180/Math.PI))
+        if(Math.abs(p.bank)>172*Math.PI/180&&p.y>2600)u.inverted=true
+      }
       if(p.crashed)u.crashed=true
       if(t-pass<11*HZ){
         if(p.speed>231&&d>1050)u.extended=true
@@ -162,7 +192,7 @@ async function game(task){
   }
   const {score,failures}=queue==='play'?await ordinary(entries,map,seed,frame):await runContest(entries,map,draw,{frame})
   if(failures.length)throw Error(JSON.stringify({task,failures}))
-  return {...task,draw,seed,win:score.winner,hp:score.life,t:score.tick,timeout:score.tick>=LIMIT,
+  return {...task,draw,seed,rounds:rounds.sides,points:score.points,win:score.winner,hp:score.life,t:score.tick,timeout:score.tick>=LIMIT,
     contact,crash,closest:Math.round(closest),longest,breaks,cuts,firstGap,visible,merge,shot,hit,terrain,flare,seen,hidden,lost,broke,last,samples}
 }
 if(!isMainThread){
@@ -178,7 +208,7 @@ if(!isMainThread){
   })))
   const rows=parts.flat().sort((a,b)=>a.n-b.n)
   const prior=previous&&await digest(previous.replaceAll('\r\n','\n'))
-  await writeFile(file,JSON.stringify({edition,mode,queue,base,sampling,fleet,lanes,prior,rows}))
+  await writeFile(file,JSON.stringify({edition,mode,queue,base,sampling,fleet,control,lanes,prior,guest:guest?.card.sha256,rows}))
   console.log(file,rows.length,((Date.now()-start)/1000).toFixed(1)+'s')
   for(const map of maps){
     const r=rows.filter(t=>t.map===map),n=f=>r.filter(f).length

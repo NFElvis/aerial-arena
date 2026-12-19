@@ -38,7 +38,7 @@ export function cupPanel(hub:Hub){
   const venue=el('cupVenue') as HTMLSelectElement,files=el('cupFiles') as HTMLInputElement
   venue.add(new Option('逐轮更换地图','rotation'))
   for(const map of arenaIds)venue.add(new Option(arenas[map].name,map))
-  const pool=new Map<string,Entry>(),selected=new Set<string>(['gull','needle','shear','yaozi'])
+  const pool=new Map<string,Entry>(),selected=new Set<string>(['gull','needle','shear','wick'])
   const registered=new Map<string,Entry>()
   let mode:Format='league',draft=true,stars=false,fixtureView=false,filter:number|undefined
   let round=0,index=0,pinned=false,active=false,busy=false,replace=false,session=0

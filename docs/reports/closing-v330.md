@@ -18,7 +18,7 @@
 
 ## 鹞子与八名王牌
 
-[名册实机图](../media/v330-guest.jpg) · [原投稿与 576 局对照](branch-review-v330.md) · [本版飞行员文件](../../examples/challengers/yaozi.pilot.js)
+[名册实机图](../media/v330-guest.jpg) · [原投稿与 576 局对照](branch-review-v330.md) · [本版飞行员文件](https://github.com/NFElvis/aerial-arena/blob/b11a3038a0b6e79e1a7ca5dd7c2391aeca85cf1f/examples/challengers/yaozi.pilot.js)
 
 采用 [#17](https://github.com/NFElvis/aerial-arena/pull/17) 的原驾驶逻辑，页面直接内置同一份文本。鹞子驾驶飞萤，搭载流光、五枚雨燕、一枚长空、诱饵舱和加力舱。挑战名册、AI 对决和网页试赛都能直接选。特邀战绩单独记录，原八人的计数和存储键保持不变。中途退出、接管练习与观战不计分。限时赛的选手包仍只有原有三个文件，主办方的固定八人对照和五人验收不加入特邀机。
 

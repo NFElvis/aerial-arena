@@ -40,8 +40,6 @@ for (const id of roster) {
     kits['prior-'+id]=assigned(id)
   }
 }
-sources.yaozi=readFileSync(new URL('../examples/challengers/yaozi.pilot.js',import.meta.url),'utf8')
-kits.yaozi=assigned('yaozi')
 sources.full=readFileSync(new URL('../examples/probes/full.pilot.js',import.meta.url),'utf8')
 kits.full=standard
 for (const jet of Object.values(legacyCrew)) {

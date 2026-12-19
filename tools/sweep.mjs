@@ -1,6 +1,6 @@
-// Host-side diagnostic, adapted from NFElvis/aerial-arena#17 by renellis-dev (claude/yaozi).
+// Host-side diagnostic, adapted from NFElvis/aerial-arena#17 by renellis-dev.
 // Uses the current referee. No archives, player files or private draws are written.
-// node tools/sweep.mjs examples/challengers/yaozi.pilot.js [ace:post ...] --seeds=2
+// node tools/sweep.mjs examples/probes/full.pilot.js [ace:post ...] --seeds=2
 import {basename} from 'node:path'
 import {arenaIds} from '../src/catalog.ts'
 import {roster} from '../src/challengers.ts'

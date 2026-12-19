@@ -4,13 +4,13 @@ import {readFile} from 'node:fs/promises'
 import {register,runContest,digest} from '../src/contest.ts'
 import {entrant} from '../tools/referee.mjs'
 import {sweep} from '../tools/sweep.mjs'
-const file='examples/challengers/yaozi.pilot.js'
+const file='examples/probes/full.pilot.js'
 
-test('外部挑战者使用当前规则，鹞子在单图抽查里按两席真实裁决记分',async()=>{
+test('文件载入的追踪程序使用当前规则，在单图抽查里按两席真实裁决记分',async()=>{
   const who=await register(await readFile(file,'utf8'))
-  assert.equal(who.card.callsign,'鹞子')
-  assert.equal(who.card.kit.jet,'wisp')
-  assert.equal(who.card.kit.pack,'SSSSSLFB')
+  assert.equal(who.card.callsign,'满油门追踪')
+  assert.equal(who.card.kit.jet,'falcon')
+  assert.equal(who.card.kit.pack,'MMMMSSLB')
   const foe=await entrant('ace:post')
   const {games,results}=await sweep([file,'ace:post','--maps=coast','--base=check','--seeds=1'])
   assert.deepEqual(games,[2])

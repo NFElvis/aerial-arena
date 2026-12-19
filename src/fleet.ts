@@ -3,7 +3,7 @@
 export const fleet={
   falcon:{
     code:'A-01',name:'隼影',role:'均衡型',design:'双发 · 双垂尾',color:'#ff9054',
-    note:'中速连续切弯，收平后稳住炮线。对轻机保留速度，对快机切它的内侧。',
+    note:'中速跟转，在 300～600 米稳住炮线。遇轻机留速度，遇快机切内圈。',
     top:322,power:1,thrust:1,drain:22,charge:9,yaw:1,pitch:1,roll:1,response:1,grip:1,drag:1,low:0,voice:1,
     distance:1,tip:6.48,trailZ:3.39
   },

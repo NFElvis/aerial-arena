@@ -26,7 +26,7 @@ function read(out:Record<string,unknown>,strict:boolean,recorded:boolean):Action
       if(typeof x!=='boolean')invalid(k+' 的类型不正确')
       clean[k]=x
     }else if(k==='select'){
-      if(strict&&!recorded&&x===null)continue
+      if(!recorded&&x===null)continue
       const card=specials.find(m=>m===x)
       if(!card)invalid('select 必须是有效的挂载编号')
       clean.select=card
@@ -40,7 +40,7 @@ export function decodeAction(raw:string,view:Observation,contest:boolean){
   let out
   try{out=JSON.parse(raw)}catch{invalid('操作对象无法解析')}
   const command=read(out,contest,false)
-  if(Object.hasOwn(out,'pointer')&&!(contest&&out.pointer===null)){
+  if(Object.hasOwn(out,'pointer')&&out.pointer!==null){
     const p=out.pointer
     if(!p||!Number.isFinite(p.right)||!Number.isFinite(p.up))invalid('pointer 需要有限的 right 和 up')
     if(command.manual||command.bodyAxes)invalid('pointer 不能与手动轴同时使用')

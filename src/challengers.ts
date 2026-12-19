@@ -10,12 +10,12 @@ type Dossier=Pick<PilotMeta,'jet'|'gun'|'pack'|'callsign'>&{
 
 // One source of truth for the hangar, match, exported file and review tools.
 // Paint is cosmetic. No pilot id or opponent identity enters the simulation.
-const regulars={
+export const crew={
   gull:{callsign:'界鸥',jet:'falcon',gun:'classic',pack:'MMSSSLFB',
     title:'航线校准员',signature:'折尺',paint:['#b8c9cd','#344958','#ff773e'],
-    move:'偏开一条航线再切回来。交会前先晃开来弹，回正时用猎隼扫过你的航线。',
+    move:'先偏开再反向切回来。隔着三五百米，等你横穿时用猎隼扫过你的航线。',
     counter:'留意他收平机翼的那一刻。把机头带出他的炮线，再切回去追。',
-    showcase:{map:'canyon',seed:75015,rival:'post',at:17,drill:'向右上偏转，保持速度掠过，别让他稳住炮线。',hint:'界鸥反向压坡，靠雨燕和猎隼扫射逆转逐电'}},
+    showcase:{map:'canyon',seed:35718,rival:'wick',at:18,drill:'向右上偏转，保持速度掠过，别让他稳住炮线。',hint:'界鸥反向压坡，雨燕配合猎隼中距扫射逆转烛尾'}},
   wick:{callsign:'烛尾',jet:'wisp',gun:'stream',pack:'SSSSNNFB',
     title:'灯会领飞员',signature:'灯芯',paint:['#233853','#142032','#ffb84f'],
     move:'交会前就准备抢弯。她会收油放襟翼，把你留在流光最擅长的近距离。',
@@ -40,33 +40,24 @@ const regulars={
     title:'高塔守望者',signature:'穿线',paint:['#475972','#162b43','#83deff'],
     move:'从高处斜切，提前摆好炮口。即使你在加速拉开，他也敢赌一公里外的重炮。',
     counter:'拉开距离后别急着改平。小幅改变航向和高度，骗他把重炮打空。',
-    showcase:{map:'coast',seed:19342,rival:'shear',at:55,drill:'向右上拉开，再反压机头打乱提前量。',hint:'孤针剩 22%，在一公里外连中三炮逆转'}},
+    showcase:{map:'canyon',seed:312175,rival:'shear',at:68,drill:'向左下切，来弹逼近再放诱饵。避过三炮还要防岩鹰。',hint:'孤针剩 13%，在一公里外连中三炮逆转剪霞'}},
   echo:{callsign:'回声',jet:'wisp',gun:'laser',pack:'DDSSLNNF',
     title:'峡谷测绘员',signature:'复响',paint:['#435057','#252f3c','#bcdb69'],
     move:'叠羽先后追来，转弯时用星弦黏住你。还剩一口气时，擦身而过的碎云也会近炸。',
     counter:'躲过第一拍别立刻改平。再换一次方向，穿出去，别让她在身后稳住机头。',
-    showcase:{map:'city',seed:21338,rival:'needle',at:33,drill:'带速度向右上飞，避开短距照射。',hint:'回声落后 21 点，靠碎云近炸和星弦连续命中翻盘'}},
+    showcase:{map:'coast',seed:167469,rival:'needle',at:31,drill:'带速度向右上飞，避开短距照射。',hint:'回声仅剩 10%，借碎云近炸和星弦连续命中翻盘'}},
   forge:{callsign:'并锋',jet:'raven',gun:'classic',pack:'PPMSSSLF',
     title:'船坞试飞员',signature:'合刃',paint:['#713d32','#292931','#ffd49a'],
     move:'从外侧切进来，跟到两翼炮线交汇的距离，把双岚和机头的猎隼一起打出去。',
     counter:'别让他稳定跟在身后四百米。突然收油换层，让他从侧面冲过去。',
     showcase:{map:'fjord',seed:76195,rival:'shear',at:28,drill:'先向左上切出炮线，再压低机头换层。',hint:'并锋仅剩 2%，双岚配合猎隼击中剪霞，逆转取胜'}}
 } as const satisfies Record<string,Dossier>
-// Invitational opponents can be flown and scored without changing the
-// eight benchmark pilots or teaching the template to imitate guest code.
-export const crew={...regulars,
-  yaozi:{callsign:'鹞子',jet:'wisp',gun:'stream',pack:'SSSSSLFB',
-    title:'特邀挑战者',signature:'回钩',paint:['#517271','#10242c','#dcf384'],
-    move:'交会后减速收紧转弯，咬住尾巴。先用雨燕逼你改线，再贴近用流光扫射。',
-    counter:'别在同一高度陪它绕。保住速度，拉开距离再从上方切回。',
-    showcase:{map:'city',seed:17597,rival:'gull',at:17,drill:'向右下脱离，迅速拉起，别留在内圈。',hint:'鹞子仅剩 8% 机况，靠两轮雨燕和贴身扫射逆转'}}
-} as const satisfies Record<string,Dossier>
-export type Challenger=keyof typeof regulars
-export type Opponent=keyof typeof crew
-export const roster=Object.keys(regulars) as Challenger[]
-export const opponents=Object.keys(crew) as Opponent[]
-export const isChallenger=(value:unknown):value is Challenger=>typeof value==='string'&&Object.hasOwn(regulars,value)
-export const isOpponent=(value:unknown):value is Opponent=>typeof value==='string'&&Object.hasOwn(crew,value)
+export type Challenger=keyof typeof crew
+export type Opponent=Challenger
+export const roster=Object.keys(crew) as Challenger[]
+export const opponents=roster
+export const isChallenger=(value:unknown):value is Challenger=>typeof value==='string'&&Object.hasOwn(crew,value)
+export const isOpponent=isChallenger
 export const legacyCrew={gull:'falcon',wick:'wisp',post:'volt',bell:'orca',shear:'raven'} as const
 export function assigned(id:Opponent):Kit{
   const {jet,gun,pack}=crew[id]
