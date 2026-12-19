@@ -2,6 +2,7 @@ import {Quaternion,Vector3 as V,type Camera} from 'three'
 import {confirmedLoss,pathPose,tornPosition,wingRelease,type FatePair,type FlightPath} from './aftermath.ts'
 import {fleet,type Airframe} from './fleet.ts'
 import {ends,fins,tails} from './planform.ts'
+import {nozzles} from './nozzles.ts'
 import {fragmentPosition,splitAt} from './wreckage.ts'
 import type {Match} from './core.ts'
 import {applyFragmentRotation} from './fragmentRotation.ts'
@@ -16,18 +17,15 @@ type Art={smoke:Brush,light:Brush,camera:Camera,px:number,height:number}
 const clamp=(x:number)=>Math.max(0,Math.min(1,x))
 const ramp=(a:number,b:number,x:number)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)}
 const rnd=(x:number)=>{const a=Math.sin(x*138.912+.974)*7714.781;return a-Math.floor(a)}
-const rims:Record<Airframe,readonly [number,number,number]>={
-  falcon:[1.35,7.27,.76],wisp:[0,6.38,.88],volt:[1.22,8.31,.81],orca:[1.21,7.38,.84],raven:[1.31,7.01,.78]
-}
-const hullEdges=Object.fromEntries(Object.entries(rims).map(([jet])=>{
+const hullEdges=Object.fromEntries(Object.entries(nozzles).map(([jet])=>{
   const id=jet as Airframe,strips=[tails[id].map(([x,z])=>[Math.abs(x),z]),fins[id].map(([x,,z])=>[Math.abs(x),z])]
   if(id==='orca')strips.push([[2.51,7.46],[3.3,7.46],[3.31,8.12],[2.52,8.12]])
   return [jet,strips.flatMap(poly=>poly.map(([x,z],i)=>[x,z,...poly[(i+1)%poly.length]]))]
 })) as Record<Airframe,number[][]>
 export function endRim(zero:Airframe,x:number,width:number){
-  const [centre,z,r]=rims[zero]
+  const {x:centre,z,width:scale,length}=nozzles[zero],r=.782*scale
   const lo=Math.max(0,Math.abs(x)-width*.5),hi=Math.abs(x)+width*.5
-  let back=lo<centre+r&&hi>centre-r?z+.04:ends[zero]-.17
+  let back=lo<centre+r&&hi>centre-r?z+.066*length:ends[zero]-.17
   for(const [a,z0,b,z1] of hullEdges[zero]){
     if(Math.min(a,b)>hi||Math.max(a,b)<lo)continue
     if(Math.abs(a-b)<.0001){back=Math.max(back,z0,z1);continue}
@@ -117,7 +115,7 @@ function peak(path:FlightPath,hit:Hit,ex:EndExposure,a:Art,start:V,normal:V,up:V
   // Keep the initial flare fixed to the contact. Then feed the same fold
   // from the already-rendered wake. Nothing here changes the time of a pose.
   if(carry&&end>0){
-    const nozzle=ex.stain??path.side,jet=path.origin.jet,x=nozzle*rims[jet][0]
+    const nozzle=ex.stain??path.side,jet=path.origin.jet,x=nozzle*nozzles[jet].x
     const release=Math.max(0,end-(.002+.012*ramp(.083,.259,t)))
     const q=new Quaternion()
     pathPose(path,release,p,q)
@@ -413,7 +411,7 @@ export function paintEndWake(track:FlightPath,end:number,seed:number,quiet:boole
   const size=fleet[origin.jet].distance,burning=kind==='burn',broken=kind==='breakup',wing=kind==='wing'
   if(!burning&&!broken&&!wing&&kind!=='spiral')return
   const p=new V(),local=new V(),old=new V(),q=new Quaternion(),pivot=new V(),iq=new Quaternion()
-  const {jet}=origin,[rimX]=rims[jet],back=ends[jet]*size
+  const {jet}=origin,rimX=nozzles[jet].x,back=ends[jet]*size
   if(!broken){
     pathPose(track,end,pivot,iq);iq.invert()
   }

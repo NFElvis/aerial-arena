@@ -11,10 +11,10 @@ export type Builder={
   add:(geometry:T.BufferGeometry,m:T.Material)=>void
   surface:(points:Pt[],m:T.Material,uv?:[number,number][])=>void
   shell:(sections:number[][],m:T.Material,x?:number,n?:number)=>void
-  outline:(sections:number[][])=>void
-  paint:T.Material,lower:T.Material,silver:T.Material,edge:T.Material,black:T.Material,titanium:T.Material,
+  outline:(sections:number[][],rim:T.BufferGeometry)=>void
+  paint:T.Material,lower:T.Material,cowl:T.Material,silver:T.Material,edge:T.Material,black:T.Material,titanium:T.Material,
   coal:T.Material,accent:T.Material,glass:T.Material,trim:T.Material
-  nozzle:(x:number,y:number,z:number,r:number)=>void
+  nozzle:(side:number)=>void
   flap:(part:Surface)=>void
 }
 
@@ -220,7 +220,7 @@ export function inlet(id:Airframe,side:number,b:Builder){
     surface([a,c,at(u+.024,-.566,.333),at(u-.017,.638,.301)],edge)
   }
   const shoulder=rim(1.071,.66,.018),back=rim(1.098,1.684,.115)
-  band(layers[0],shoulder,paint,.049,.298);band(shoulder,back,lower,.298,.655)
+  band(layers[0],shoulder,paint,.049,.298);band(shoulder,back,b.cowl,.298,.655)
   // The aft edge must tuck completely inside the adjacent hull. Without this
   // return the dark throat is also visible from above and behind the canard.
   const center=id==='wisp'?.79:id==='falcon'?1.35:id==='orca'?1.48:1.27

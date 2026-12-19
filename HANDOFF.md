@@ -19,11 +19,12 @@
 
 **常驻八人**　[常驻名册](http://127.0.0.1:4179/?silent=1&hangar=aces)保留独立的 0 / 8 进度。界鸥、孤针、回声换用新实战。先看[界鸥中距扫射](http://127.0.0.1:4179/?silent=1&watch=aces&pilot=gull&film=1)，再试[接管剪霞避重炮](http://127.0.0.1:4179/?silent=1&watch=aces&pilot=needle&drill=1)。历史报告与章节沿用当时的编号、队伍和成绩。
 
-[0.35.1 本版验收](docs/PLAYTESTS.md#0351-隼影与名册)已过类型检查、894 项自动测试、单页构建、六图换座复核和浏览器横屏复查。规则指纹为 `fb94b5f40d17caba9764236a73bee0553c5f101b895412d0d21477e2f805ba21`。加入旅者未改变这版飞行、武器、裁判和八名常驻的驾驶程序。改过飞行教官后重做机库数据，另跑 `node tools/pointing-review.mjs`。
+[0.35.1 本版验收](docs/PLAYTESTS.md#0351-隼影与名册)合入时通过类型检查、894 项自动测试、单页构建、六图换座复核和浏览器横屏复查。机尾和涂装调整后再次通过类型检查、897 项自动测试、单页构建和浏览器画面复查。规则指纹为 `fb94b5f40d17caba9764236a73bee0553c5f101b895412d0d21477e2f805ba21`。加入旅者未改变这版飞行、武器、裁判和八名常驻的驾驶程序。改过飞行教官后重做机库数据，另跑 `node tools/pointing-review.mjs`。
 
 ### 旅者与竞技王牌
 
-- **从玩家入口复查**　「王牌挑战」里左右换组、上下选人，手柄用肩键换组。检查金色「竞技王牌」和 77 号白背深腹的逐电。常驻战绩存 `aa1.ace351.*`，旅者单独存 `aa1.competitive351.voyager`。只有从头打完的真人挑战记一次。练习、观看和接管均不推进通关。
+- **从玩家入口复查**　「王牌挑战」里左右换组、上下选人，手柄用肩键换组。检查金色「竞技王牌」和 77 号逐电。机腹为白色，进气道外壳同色。深色机翼底面与浅色舵面沿用 #21，翼尖黄条应随舵面转动。常驻战绩存 `aa1.ace351.*`，旅者单独存 `aa1.competitive351.voyager`。只有从头打完的真人挑战记一次。练习、观看和接管均不推进通关。
+- **机尾和涂装**　[喷口尺寸](src/nozzles.ts)供[机身曲面](src/hulls.ts)、尾焰、受损烟迹和终场使用。飞萤从座舱后逐渐收腰。机尾造型只影响显示，机长、翼展、飞行与碰撞沿用 0.35.1。[复查步骤](docs/PLAYTESTS.md#五机机尾与旅者涂装)。
 - **看两种实战**　[赤砂代表战](http://127.0.0.1:4179/?silent=1&watch=aces&pilot=voyager&film=1)从第 14 秒开始，第 1,044 步能看到倒扣，另有[接管剪霞](http://127.0.0.1:4179/?silent=1&watch=aces&pilot=voyager&drill=1)。[维港换边赛](http://127.0.0.1:4179/?silent=1&watch=cast&pilot=voyager)按正式规则实飞，第一局旅者余 68%，第二局烛尾余 1% 逆转，总分 3 比 3。结束退出回到旅者。原 `?watch=cast` 保留烛尾对回声。两组分别收藏，均不替换本机锦标赛。
 - **维护程序和名册**　[src/challengers.ts](src/challengers.ts) 的 `roster` 只含八名常驻，`competitiveRoster` 为竞技选手，`opponents` 为可选并集。旅者来自[独立参赛文件](examples/challengers/voyager.pilot.js)，只更新了引擎声明，程序版本校验值以 `2cd9254f601a` 开头。保持 `id:voyager`、逐电、流光、`PPDDLNFB` 和首选长空。网页从 [aceReplay.ts](src/aceReplay.ts) 引入原文，命令行用 [builtin-pilot.mjs](tools/builtin-pilot.mjs)。不要把她送进常驻模板。换版先校验文件头、两席整备和模拟结果。
 - **对局与身份**　AI 观战、裁判试赛和锦标赛都能单独选旅者。「全选常驻」只补齐原八人，默认四人仍是界鸥、孤针、剪霞、烛尾。报名、转播与领奖用 `cardOwner` 核对编号、呼号和机型。常驻评测与独立选手包不增加对手。试飞命令为 `node tools/duel.mjs ace:voyager ace:wick 2 --map=city`。正式换座、校验方法和 1,536 局评测见[接入记录](docs/reports/voyager-pr21.md)。不要把对同一套常驻模板的胜率当成对真人或其他作者的胜率。

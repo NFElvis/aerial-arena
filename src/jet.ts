@@ -11,6 +11,8 @@ import {anchors,racks} from './stage.ts'
 import {fleet,type Airframe} from './fleet.ts'
 import {fins,sectionAt} from './planform.ts'
 import {makeVariant} from './variants.ts'
+import {nozzles,rimFactor} from './nozzles.ts'
+import {tailStation} from './hulls.ts'
 import type {ParkedParts,Slot as MaterialSlot} from './parkedParts.ts'
 import {loft,placards,type Builder} from './sculpt.ts'
 import {ControlRig,empennage,type Surface,type Deflection} from './surfaces.ts'
@@ -117,21 +119,6 @@ export class Jet extends T.Group {
     const atlas=prepared?.atlas??(parked?enamel(team,id,2):finish(team,id))
     const scheme=livery(id,team)
     const paint=mat(0xffffff,.85,.969),lower=scheme.lower?mat(scheme.lower,.28,.96):mat(0xd0d5d4,.71,.99)
-    // The fuselage and moving skins share the top atlas. Bake the lower
-    // mask in the neutral aircraft frame, so it never rolls across a hinge.
-    const tiles=scheme.lower?new T.Color(scheme.lower):null
-    function coatSide(g:T.BufferGeometry,entire=false){
-      if(!tiles||g.getAttribute('tileSide'))return
-      const normal=g.getAttribute('normal'),position=g.getAttribute('position')
-      const side=new Uint8Array(normal.count)
-      for(let i=0;i<normal.count;i++){
-        const y=position.getY(i)
-        const under=T.MathUtils.smoothstep(-normal.getY(i),.015,.215)
-        const wrap=1-T.MathUtils.smoothstep(y,-.31,-.09)
-        side[i]=entire?255:Math.round(255*Math.max(wrap,under*(1-T.MathUtils.smoothstep(y,.14,.44))))
-      }
-      g.setAttribute('tileSide',new T.Uint8BufferAttribute(side,1,true))
-    }
     const fittings=mat(0xffffff,1,1)
     fittings.vertexColors=true
     for(const m of [paint,lower]){
@@ -145,8 +132,8 @@ export class Jet extends T.Group {
     const accent=mat(scheme.signal,.27,.47)
     const wear=this.wear,bounds=wearBounds(id)
     for(const material of [paint,lower,fittings]){
-      const heatShield=tiles&&material!==fittings
-      material.customProgramCacheKey=()=>(material===fittings?'hardware:':heatShield?'heat-shield:':'enamel:')+mode
+      const ceramic=scheme.lower&&material===paint
+      material.customProgramCacheKey=()=>(material===fittings?'hardware:':ceramic?'ceramic:':'enamel:')+mode
       material.onBeforeCompile=shader=>{
         // Batch painted trim, cockpit, small fasteners and heat-treated
         // metal together. Untextured fittings store roughness/metal in uv.
@@ -177,26 +164,18 @@ export class Jet extends T.Group {
             panelPoint=position;
           #endif`)
         shader.fragmentShader='varying vec3 panelPoint;\n'+shader.fragmentShader
-        if(heatShield&&tiles){
-          shader.uniforms.tileColour={value:tiles}
-          shader.vertexShader='attribute float tileSide; varying float vTileSide;\n'+shader.vertexShader
-            .replace('#include <begin_vertex>','#include <begin_vertex>\nvTileSide=tileSide;')
-          shader.fragmentShader='uniform vec3 tileColour; varying float vTileSide;\n'+shader.fragmentShader
-            .replace('#include <map_fragment>',`#include <map_fragment>
-              float tileMask=smoothstep(.34,.68,vTileSide);
-              vec2 pTile=panelPoint.xz*vec2(4.8,5.6);
-              vec2 tileWidth=max(fwidth(pTile),vec2(.0001));
-              pTile.x+=.5*mod(floor(pTile.y),2.);
-              vec2 seamGap=(.5-abs(fract(pTile)-.5))/tileWidth;
-              float seam=(1.-smoothstep(.12,.78,min(seamGap.x,seamGap.y)))*
-                (1.-smoothstep(.21,.68,max(tileWidth.x,tileWidth.y)));
-              vec3 tileCell=fract(vec3(floor(pTile).xyx)*vec3(.1031,.11369,.13787));
-              tileCell+=dot(tileCell,tileCell.yzx+19.19);
-              float tone=fract((tileCell.x+tileCell.y)*tileCell.z)-.5;
-              float detail=1.-smoothstep(.2,.65,max(tileWidth.x,tileWidth.y));
-              diffuseColor.rgb=mix(diffuseColor.rgb,tileColour*(1.+tone*.22*detail-.35*seam),tileMask);`)
-            .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.87,tileMask);')
-            .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,.19,tileMask);')
+        // Voyager's white keel shares the painted body. Leave both the
+        // graphite wing material and its light, striped elevons as authored.
+        if(ceramic){
+          shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+            #ifndef CONTROL_SKIN
+              vec2 hull=vec2(abs(panelPoint.x),panelPoint.z);
+              float underside=1.-smoothstep(-.45,-.08,panelPoint.y);
+              float exhaust=smoothstep(4.4,7.17,hull.y)*(1.-smoothstep(.7,1.08,abs(hull.x-1.19)));
+              float chine=smoothstep(1.6,2.48,hull.x)*smoothstep(-4.,-.25,hull.y)*(1.-smoothstep(4.,6.,hull.y));
+              diffuseColor.rgb*=1.-underside*(.11+.11*chine+.34*exhaust);
+              diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.96,.985,1.),underside);
+            #endif`)
         }
         // Only painted skins can shed paint. The batched fittings also
         // contain the seat, the helmet and the cockpit interior.
@@ -229,7 +208,7 @@ export class Jet extends T.Group {
     let nozzleTransform:T.Matrix4|undefined
     // Rounded rectangular lips on the low-backed hulls; the transform is
     // confined to the visible metal and glow geometry, not the scene graph.
-    const tailShape={falcon:[.62,5.45],wisp:[1,2],volt:[.868,2.73],orca:[1,2],raven:[.916,3.12]}[id]
+    const tail=nozzles[id]
     let tailX=0
     function project(g:T.BufferGeometry){
       if(g.hasAttribute('uv'))return
@@ -240,13 +219,11 @@ export class Jet extends T.Group {
     }
     function add(geom:T.BufferGeometry,m:T.Material){
       if(nozzleTransform){
-        const [,power]=tailShape
-        if(power>2){
+        if(tail.power>2){
           const pos=geom.attributes.position
           for(let i=0;i<pos.count;i++){
             const x=pos.getX(i)-tailX,y=pos.getY(i)-.04
-            const d=Math.pow(Math.abs(x)**power+Math.abs(y)**power,1/power)
-            const t=d>1e-7?Math.hypot(x,y)/d:1
+            const t=rimFactor(x,y,tail.power)
             pos.setXY(i,tailX+x*t,.04+y*t)
           }
           if(geom.index)geom.computeVertexNormals()
@@ -281,7 +258,7 @@ export class Jet extends T.Group {
       if(display)n*=2
       const body=m===paint||m===edge
       if(m===paint&&sections.length>=3||m===titanium&&sections.length>4)
-        proxy.sections(sections,x,m===paint?1:.28,nozzleTransform)
+        proxy.sections(sections,x,m===paint?1:.28,nozzleTransform,tail.power)
       if(body&&sections.length>=3&&!nozzleTransform)sections=loft(sections)
       const vs:number[]=[],ix:number[]=[]
       for(let k=0;k<sections.length;k++){
@@ -315,33 +292,37 @@ export class Jet extends T.Group {
       }
       g.setIndex(ix);g.computeVertexNormals();add(g,m)
     }
-    const bronze=mat(0x786452,.74,.411),oxide=mat(0x51545f,.71,.49),burnt=mat(0x383439,.56,.58)
-    const heatBlue=mat(0x495668,.74,.335),lipMetal=mat(0x898b8e,.79,.36)
-    const nozzle=(x:number,y:number,z:number,k:number)=>{
+    const bronze=mat(0x66594e,.77,.416),oxide=mat(0x484b52,.74,.49),burnt=mat(0x282529,.56,.58)
+    const heatBlue=mat(0x3a4655,.79,.37),lipMetal=mat(0x78787b,.79,.36)
+    const nozzle=(side:number)=>{
+      const {y,z,width,height,length}=tail,x=side*tail.x
       tailX=x
-      const scaleY=k*tailShape[0]
-      nozzleTransform=new T.Matrix4().makeScale(k,scaleY,k).setPosition(x*(1-k),y-.04*scaleY,z-7.27*k)
-      shell([[5.8,.9,.9,.04],[6.16,.93,.93,.04],[6.38,.88,.88,.04],[7.27,.76,.76,.04],[7.28,.675,.675,.04],[6.97,.61,.61,.04]],titanium,x)
-      shell([[5.92,.944,.944,.04],[6.03,.957,.957,.04],[6.08,.95,.95,.04]],oxide,x,28)
-      shell([[6.076,.951,.951,.04],[6.129,.956,.956,.04],[6.183,.948,.948,.04]],heatBlue,x)
-      shell([[6.1,.959,.959,.04],[6.121,.959,.959,.04]],silver,x)
+      nozzleTransform=new T.Matrix4().makeScale(width,height,length).setPosition(x*(1-width),y-.04*height,z-7.27*length)
+      // Fit the seat to the last station. A fixed collar would be buried
+      // in the single-engine hull but hang clear of the twin-engine saddle.
+      const seat=7.27+(tailStation(id)-z)/length,root=seat+.139
+      shell([[seat-.14,.942,.942,.04],[root,.912,.912,.04],[6.53,.878,.878,.04],
+        [7.27,.76,.76,.04],[7.28,.675,.675,.04],[6.97,.61,.61,.04]],titanium,x)
+      shell([[seat-.05,.958,.958,.04],[seat+.017,.958,.958,.04],[seat+.058,.945,.945,.04]],burnt,x)
+      shell([[seat+.054,.946,.946,.04],[root-.034,.94,.94,.04],[root+.014,.918,.918,.04]],heatBlue,x)
+      shell([[seat+.04,.953,.953,.04],[seat+.056,.949,.949,.04]],lipMetal,x)
       for(let j=0;j<24;j++){
         const pt=(t:number,r:number,z:number):Pt=>[x+Math.cos(t)*r,.04+Math.sin(t)*r,z]
         const t=j/24*TAU,t1=t+.247
         const petal=j%5===1?bronze:j%3?oxide:j%4?burnt:titanium
-        surface([pt(t,.942,6.18),pt(t1,.942,6.18),pt(t1,.89,6.59),pt(t,.89,6.59)],oxide)
+        surface([pt(t,.925,root),pt(t1,.925,root),pt(t1,.89,6.59),pt(t,.89,6.59)],oxide)
         surface([pt(t,.89,6.59),pt(t1,.89,6.59),pt(t1,.774,7.3),pt(t,.774,7.3)],petal)
         // Overlapping nozzle leaves, narrow fastener straps and uneven
         // heat tint. The innermost rim stays dark against the plume.
         const lip=7.29+(j%2?.046:0)
         surface([pt(t+.016,.803,7.153),pt(t1-.016,.803,7.153),pt(t1-.041,.78,lip),pt(t+.041,.78,lip)],j%2?oxide:burnt)
         surface([pt(t,.897,6.57),pt(t+.018,.897,6.57),pt(t+.018,.781,7.293),pt(t,.781,7.293)],burnt)
-        surface([pt(t+.047,.941,6.285),pt(t1-.047,.941,6.285),pt(t1-.047,.936,6.324),pt(t+.047,.936,6.324)],silver)
+        surface([pt(t+.047,.928,root+.014),pt(t1-.047,.928,root+.014),pt(t1-.047,.924,root+.043),pt(t+.047,.924,root+.043)],lipMetal)
         surface([pt(t+.04,.782,lip),pt(t1-.04,.782,lip),pt(t1-.04,.734,lip-.027),pt(t+.04,.734,lip-.027)],lipMetal)
         surface([pt(t,.774,7.3),pt(t1,.774,7.3),pt(t1,.7,7.265),pt(t,.7,7.265)],j%2?oxide:titanium)
         surface([pt(t+.04,.842,6.991),pt(t1-.04,.842,6.991),pt(t1-.03,.813,7.149),pt(t+.03,.813,7.149)],j%3?heatBlue:oxide)
         surface([pt(t+.087,.872,6.786),pt(t1-.068,.872,6.786),pt(t1-.083,.858,6.893),pt(t+.103,.858,6.893)],j%2?lipMetal:titanium)
-        surface([pt(t+.065,.953,6.203),pt(t1-.056,.953,6.203),pt(t1-.075,.858,6.87),pt(t+.086,.858,6.87)],j%2?titanium:bronze)
+        surface([pt(t+.065,.935,root),pt(t1-.056,.935,root),pt(t1-.075,.858,6.87),pt(t+.086,.858,6.87)],j%2?titanium:bronze)
         surface([pt(t,.70,7.265),pt(t1,.70,7.265),pt(t1,.43,7.08),pt(t,.43,7.08)],coal)
       }
       // Recessed throat, with the afterglow deep inside the metal lip.
@@ -357,11 +338,12 @@ export class Jet extends T.Group {
       }
       nozzleTransform=undefined
       const light=new T.Sprite(new T.SpriteMaterial({map:glow,color:0xff6239,blending:T.AdditiveBlending,depthWrite:false}))
-      light.position.set(x,y,z+.25*k);this.glows.push(light);this.add(light)
+      light.position.set(x,y,z+.25*length);this.glows.push(light);this.add(light)
       const flame=exhaust()
-      flame.position.set(x,y,z-.05*k);flame.scale.set(k,k,k);this.plumes.push(flame);this.add(flame)
+      flame.position.set(x,y,z-.05*length);flame.scale.set(width,height,length);this.plumes.push(flame);this.add(flame)
     }
-    const build:Builder={display,parked,outline:rows=>proxy.sections(rows,0,1),paint,lower,silver,edge,black,titanium,coal,accent,trim,glass,add,shell,surface,nozzle,
+    const build:Builder={display,parked,outline:(rows,rim)=>proxy.outline(rows,rim),paint,lower,cowl:scheme.lower?paint:lower,
+      silver,edge,black,titanium,coal,accent,trim,glass,add,shell,surface,nozzle,
       flap:part=>{project(part.geometry);controls.push(part)}}
     if(!prepared)for(const r of anchors(id)){
       const h=id==='falcon'?-r.y-.04:sectionAt(id,Math.abs(r.x))[3]-r.y-.08
@@ -390,7 +372,6 @@ export class Jet extends T.Group {
     this.airframe.add(tailBadges(team,fins[id],id))
     const panels:ParkedParts['panels']=[]
     const addPanel=(m:T.Material,geometry:T.BufferGeometry)=>{
-      if(m===paint||m===lower)coatSide(geometry,m===lower)
       const mesh=new T.Mesh(geometry,m)
       if(mode==='flight')this.panels.push({mesh,full:geometry,outer:m===glass?undefined:outboardSkin(geometry,id)})
       if(m instanceof T.MeshStandardMaterial){
@@ -414,9 +395,8 @@ export class Jet extends T.Group {
     }
     this.stores.receiveShadow=true
     this.controls=new ControlRig(id,controls,paint)
-    coatSide(this.controls.geometry)
     this.airframe.add(this.controls)
-    this.distant=proxy.build(id,team)
+    this.distant=proxy.build(id,team,atlas.map)
     this.distant.visible=false
     this.add(this.distant)
   }
@@ -523,7 +503,8 @@ export class Jet extends T.Group {
     this.hotCenter.color.setRGB(.013+heat**4*2.82,.008+heat**4*1.65,.005+heat**4*.88)
     this.hotRing.color.setRGB(.018+heat**3*1.21,.01+heat**3*.31,.007+heat**3*.067)
     this.glows.forEach((s,i)=>{
-      s.scale.setScalar((1.53+.43*a.throttle+a.surge*2.34)*pulse*this.plumes[i].scale.x)
+      const {x,y}=this.plumes[i].scale
+      s.scale.setScalar((1.53+.43*a.throttle+a.surge*2.34)*pulse*Math.sqrt(x*y))
       s.material.color.setRGB(1,.23+.29*a.surge,.065+.28*a.surge)
       s.material.opacity=(.018+.087*heat+a.surge*.26)*(1-.5*a.engine)
     })
@@ -531,7 +512,7 @@ export class Jet extends T.Group {
       const u=p.material.uniforms
       u.heat.value=(a.surge*.82+Math.max(0,a.throttle-.52)*.18)*(1-a.engine*.57)
       p.visible=u.heat.value>.008
-      p.scale.z=p.scale.x*(.68+.93*a.throttle+7.29*a.surge)*(1-.31*a.engine)*pulse
+      p.scale.z=nozzles[this.model].length*(.68+.93*a.throttle+7.29*a.surge)*(1-.31*a.engine)*pulse
       u.clock.value=t+.72*i
       u.boost.value=a.surge
     })

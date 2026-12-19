@@ -79,7 +79,7 @@
 
 **常驻王牌**沿用本版八人进度。隼影的指向响应已更新，本轮从 0 / 8 开始。打过上一版的玩家可以在对应飞行员名片上查看上期成绩。
 
-**竞技王牌**可直接挑战，单独记战绩。第一位是[旅者](http://127.0.0.1:4179/?hangar=aces&pilot=voyager)。认准 77 号逐电，白色机背、深色机腹。她开局用长空争取爬升时间，翻身时会把机腹亮给你看。等她俯冲，流光和双岚才是最危险的威胁。
+**竞技王牌**可直接挑战，单独记战绩。第一位是[旅者](http://127.0.0.1:4179/?hangar=aces&pilot=voyager)。认准 77 号逐电，白色机身，翻身时能看到深色翼底、浅色舵面和翼尖黄条。她开局用长空争取爬升时间。等她俯冲，流光和双岚才是最危险的威胁。
 
 - [看她如何出手](http://127.0.0.1:4179/?watch=aces&pilot=voyager&film=1)。这场赤砂峡谷代表战从第 14 秒开始。想亲自试一次，在[破招练习](http://127.0.0.1:4179/?watch=aces&pilot=voyager&drill=1)按 T 接管剪霞的逆翎，先向左上切离炮线，再观察她是否还有角度追上来。
 - [看旅者对烛尾](http://127.0.0.1:4179/?watch=cast&pilot=voyager)。同一个维港开局，两个人各飞一次对方的出发位置。看看第二局烛尾在交会后怎么重新把机头转回来。这里用正式裁判记录，适合观看和收藏。想接管就回名册选「观看代表战」。
@@ -653,7 +653,7 @@ node tests/stats.mjs
 - `rookie`、`hunter`、`ace` 分别为雏燕、游隼、夜枭。命令允许使用这些名字或 JavaScript 文件路径。
 - `src/bindings.ts` 定义按键和冲突规则，`src/keyEditor.ts` 处理改键和操作指南。`src/controls.ts` 处理键鼠分工、观察方向、油门保持，`src/mouseLock.ts` 处理锁定、重试和释放。见 [0.7.0 俯仰与碰撞检查](reports/flight-v7.md)。
 - `tools/fleet.mjs` 用相同水平的电脑飞行员在六张地图上交叉换机。两个参数分别是开局组数和起始编号。见 [0.6.0 五机复测](reports/fleet-v6.md)。
-- `src/fleet.ts` 定义机型，`src/ratings.ts` 计算基础参数，`src/flightComparison.ts` 为对比表和导出图片提供同一组实测成绩，`src/planform.ts` 定义轮廓。`src/jet.ts` 与 `src/variants.ts` 构建机型，`src/sculpt.ts` 生成曲面与座舱，`src/finish.ts` 绘制分机型涂层，`src/surfaces.ts` 生成和驱动活动舵面，`src/distant.ts` 生成远景模型。`src/engineAudio.ts` 与 `src/sound.ts` 合成动态立体声，`src/showroom.ts` 和 `src/lineup.ts` 分别负责机库预览和对比图。
+- `src/fleet.ts` 定义机型，`src/ratings.ts` 计算基础参数，`src/flightComparison.ts` 为对比表和导出图片提供同一组实测成绩，`src/planform.ts` 定义轮廓。`src/jet.ts` 与 `src/variants.ts` 构建机型，`src/sculpt.ts` 生成曲面与座舱，`src/hulls.ts` 和 `src/nozzles.ts` 共同定位后机身、喷管与尾焰，`src/finish.ts` 绘制分机型涂层，`src/surfaces.ts` 生成和驱动活动舵面，`src/distant.ts` 生成远景模型。`src/engineAudio.ts` 与 `src/sound.ts` 合成动态立体声，`src/showroom.ts` 和 `src/lineup.ts` 分别负责机库预览和对比图。
 - `tools/valley.mjs` 对比相同开局在群岛和峰林的视线遮挡、碰撞与对局时长。`src/pillars.ts` 定义岩壁和近景采样，`src/valley.ts` 控制电脑绕行，`src/contours.ts` 绘制高度小地图，`src/radiance.ts` 控制机身受光和反射。
 - `tools/arenas.mjs` 对六张地图各跑 40 场同装对局。见 [0.9.0 地图和挂载复测](reports/flight-v9.md)。地图与装备的标识见 [程序协议](../BOT.md)。
 - `src/catalog.ts` 存放配置和游戏数值，`src/preparation.ts` 管理整备，`src/performancePanel.ts` 显示机型对比，`src/arenaPicker.ts` 管理地图选择，`src/hangar.ts` 负责模型特写和照片导出，`src/regions.ts` 定义地貌和楼群，`src/scenery.ts` 与 `src/palettes.ts` 负责各地图的景观和色调。

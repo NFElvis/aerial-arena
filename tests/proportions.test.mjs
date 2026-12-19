@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import {Box3,DoubleSide,Mesh,MeshBasicMaterial,Raycaster,Vector3} from 'three'
 import {jetIds} from '../src/fleet.ts'
 import {Jet,haloMap} from '../src/jet.ts'
-import {fuselage} from '../src/hulls.ts'
+import {fuselage,tailStation} from '../src/hulls.ts'
+import {nozzles} from '../src/nozzles.ts'
 import {canopy,wingSkin} from '../src/sculpt.ts'
 import {exterior} from '../src/outerShape.ts'
 import {noses,sectionAt,tails,wings} from '../src/planform.ts'
@@ -56,6 +57,75 @@ test('五机中立外形按实际网格核对长度、翼展和座舱占比，�
     close(far.min.x,bounds.min.x);close(far.max.x,bounds.max.x)
     close(far.max.y,bounds.max.y)
   }
+})
+
+test('五机喷口安装环整圈都收在尾段之内，尾焰与金属口同心且保留喷管长度',()=>{
+  const glow=haloMap()
+  for(const id of jetIds){
+    const parts=[]
+    fuselage(id,{add:g=>parts.push(g),outline(){}})
+    const cap=parts.at(-1).attributes.position
+    // Test the actual collar against the projected, non-elliptical contour.
+    // Half-width alone misses a rectangular exhaust protruding at the corners.
+    const inside=(x,y)=>{
+      let odd=false
+      for(let i=0,j=cap.count-1;i<cap.count;j=i++){
+        const u=cap.getY(i),v=cap.getY(j)
+        if((u>y)!==(v>y)&&x<cap.getX(i)+(y-u)*(cap.getX(j)-cap.getX(i))/(v-u))odd=!odd
+      }
+      return odd
+    }
+    const jet=new Jet(0,glow,id),spec=nozzles[id]
+    const far=jet.distant.geometry.attributes.position
+    const rimPoints=new Set()
+    for(let i=0;i<far.count;i++)rimPoints.add(new Vector3().fromBufferAttribute(far,i).toArray().join(','))
+    for(let i=0;i<cap.count;i++){
+      const v=new Vector3().fromBufferAttribute(cap,i)
+      assert.ok(rimPoints.has(v.toArray().join(',')),id+' lost the fairing in the far mesh')
+    }
+    const metal=jet.skinPanels.find(({mesh:{material:m}})=>m.isMeshStandardMaterial&&m.vertexColors&&!m.map)
+    const p=metal.full.attributes.position,seat=tailStation(id)
+    assert.equal(jet.plumes.length,id==='wisp'?1:2)
+    for(const plume of jet.plumes){
+      const {x,y,z}=plume.position
+      const ring=new Box3(),point=new Vector3()
+      let samples=0,aft=-Infinity
+      for(let i=0;i<p.count;i++){
+        point.fromBufferAttribute(p,i)
+        if(x&&Math.sign(point.x)!==Math.sign(x))continue
+        if(Math.abs(point.z-(seat+.017*spec.length))<1e-5){
+          assert.ok(inside(point.x,point.y),id+' collar outside the rear skin')
+          ring.expandByPoint(point);samples++
+        }
+        if(Math.abs(point.x-x)<spec.width&&Math.abs(point.y-y)<spec.height)aft=Math.max(aft,point.z)
+      }
+      assert.ok(samples>=32)
+      const center=ring.getCenter(new Vector3()),size=ring.getSize(new Vector3())
+      close(center.x,x);close(center.y,y)
+      close(size.x,2*.958*plume.scale.x);close(size.y,2*.958*plume.scale.y)
+      close(aft-z,.116*spec.length)
+    }
+  }
+})
+
+test('飞萤从翼根到单发喷管逐渐收窄，机腹不再二次鼓起',()=>{
+  const parts=[]
+  fuselage('wisp',{add:g=>parts.push(g),outline(){}})
+  const p=parts[0].attributes.position,rows=new Map()
+  for(let i=0;i<p.count;i++){
+    const z=p.getZ(i)
+    if(z<.27)continue
+    const q=rows.get(z)??{width:0,depth:0}
+    q.width=Math.max(q.width,Math.abs(p.getX(i)));q.depth=Math.max(q.depth,-p.getY(i))
+    rows.set(z,q)
+  }
+  const sections=[...rows.values()]
+  assert.ok(sections.length>=10)
+  for(let i=1;i<sections.length;i++){
+    assert.ok(sections[i].width<sections[i-1].width)
+    assert.ok(sections[i].depth<=sections[i-1].depth+.002)
+  }
+  close(sections[0].width,1.537,.02);close(sections.at(-1).width,.913,.015)
 })
 
 test('前段收腰、背脊分离和前翼间距来自局部曲面，不依赖整体缩放',()=>{

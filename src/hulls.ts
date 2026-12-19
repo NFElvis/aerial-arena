@@ -2,6 +2,7 @@ import * as T from 'three'
 import type {Airframe} from './fleet.ts'
 import {exterior,paintExtent} from './outerShape.ts'
 import {loft,type Builder,type Pt} from './sculpt.ts'
+import {nozzles,rimFactor} from './nozzles.ts'
 
 // Artist's half-sections in local game coordinates. A single continuous skin
 // from tip to tail avoids burying several intersecting cylinders in each wing.
@@ -50,13 +51,13 @@ const shapes:Record<Airframe,Row[]>={
     [-3.11,1.054,.827,.807,.92,.901,.816,.704,.558,.414,.245,.101],
     [-2.56,1.161,.799,.86,.963,.916,.791,.64,.49,.362,.224,.096],
     [-1.89,1.367,.822,.946,1.005,.956,.812,.641,.507,.383,.242,.113],
-    [-1.12,1.548,1.219,1.027,1.103,1.024,.874,.68,.531,.398,.256,.107],
-    [.28,1.59,1.512,1.074,1.149,1.102,.951,.754,.564,.399,.228,.083],
-    [1.836,1.474,1.427,1.037,1.151,1.084,.955,.771,.592,.409,.219,.076],
-    [3.47,1.278,1.258,1.014,1.125,1.081,.991,.823,.66,.475,.248,.05],
-    [4.32,1.148,1.139,1.057,1.097,1.075,1.011,.921,.803,.641,.396,.071],
-    [4.97,1.085,1.085,1.061,1.087,1.069,1.015,.932,.838,.696,.427,.031],
-    [5.14,1.055,1.05,1.031,1.054,1.038,.987,.910,.811,.671,.421,.022]
+    [-1.12,1.514,1.216,1.014,1.096,1.018,.868,.68,.531,.398,.256,.107],
+    [.28,1.537,1.467,1.043,1.127,1.081,.933,.742,.557,.396,.226,.083],
+    [1.836,1.381,1.348,1.005,1.081,1.022,.912,.745,.577,.402,.217,.076],
+    [3.47,1.139,1.123,.955,1.003,.969,.902,.764,.626,.467,.246,.05],
+    [4.32,1.015,1.012,.931,.963,.947,.894,.808,.705,.564,.352,.055],
+    [4.97,.936,.936,.914,.933,.917,.874,.804,.723,.598,.367,.024],
+    [5.14,.913,.913,.908,.918,.904,.859,.795,.712,.59,.364,.005]
   ],
   // Long pinched spear and almost straight triangular chines. The crown
   // stays lean through the cockpit and levels out over a very wide delta.
@@ -128,6 +129,8 @@ const shapes:Record<Airframe,Row[]>={
 }
 
 type XY=[number,number]
+export const tailStation=(id:Airframe)=>shapes[id].at(-1)![0]
+
 function section(row:number[],single:boolean):XY[]{
   const [,width,keel,d,...y]=row
   // Subdivide the upper surface with tangent midpoints; keep a crisp two-
@@ -148,6 +151,33 @@ function section(row:number[],single:boolean):XY[]{
     [keel*.663,-.824*d],[keel*.49,-(single?.896:.968)*d],
     [keel*.334,-(single?.947:.984-.086*t)*d],[keel*.171,-(single?.985:.996-.233*t)*d],[0,-d*centre])
   return half
+}
+
+// End the skin on a rolled rim around the engine instead of pushing a
+// circular collar through a generic belly. Use the existing ring topology
+// (14 upper intervals, 8 lower) so the keel UVs and closure stay continuous.
+function tailRim(id:Airframe):XY[]{
+  const {x,y,width,height,power}=nozzles[id]
+  const w=x?width*1.018:shapes[id].at(-1)![1],h=x?height*1.018:w
+  const arc=(angle:number):XY=>{
+    const a=Math.cos(angle),b=Math.sin(angle),k=rimFactor(a,b,power)
+    return [x+w*a*k,y+h*b*k]
+  }
+  const ring:XY[]=[]
+  if(x){
+    // The inner edges merge into a thin, swept centre saddle.
+    ring.push([0,.052],[(x-w)*.71,.064])
+    for(let i=0;i<13;i++)ring.push(arc(Math.PI*.97*(1-i/12)))
+    // Closely sample both lower corners of the flatter exhausts.
+    const lower=power>2?[.016,.184,.288,.5,.712,.816,.976]:[.016,.176,.336,.496,.656,.816,.976]
+    for(const t of lower)ring.push(arc(-Math.PI*t))
+    ring.push([0,0])
+  }else{
+    for(let i=0;i<=14;i++)ring.push(arc((14-i)*Math.PI/28))
+    for(let i=0;i<8;i++)ring.push(arc(-Math.PI*(.01+.07*i)))
+    ring[0][0]=ring[22][0]=0
+  }
+  return ring
 }
 
 // The two free strips below the fin and cowl hold a continuous underside.
@@ -209,17 +239,21 @@ export function fuselage(id:Airframe,b:Builder){
   const p:number[]=[],indices:number[]=[]
   // Feather the centre saddle into a shallow trailing keel. A straight
   // planar cutoff would show up as a dark rectangle in the chase camera.
-  const [reach,reveal]={falcon:[.916,.434],volt:[1.176,.254],orca:[.986,.224],
-    raven:[1.109,.392],wisp:[0,0]}[id]
-  const aft=dense.at(-1)![0]
+  const reach={falcon:.916,volt:1.176,orca:.986,raven:1.109,wisp:0}[id]
+  const reveal=nozzles[id].x-nozzles[id].width
+  const aft=dense.at(-1)![0],rim=tailRim(id)
   for(let i=0;i<rings.length;i++){
     const z=dense[i][0],ring=rings[i]
+    const tail=T.MathUtils.smoothstep(z,aft-1.68,aft)
+    if(tail)for(let j=0;j<ring.length;j++){
+      const v=ring[j],to=rim[j]
+      v[0]=T.MathUtils.lerp(v[0],to[0],tail)
+      v[1]=T.MathUtils.lerp(v[1],to[1],tail)
+    }
     for(let j=0;j<stride;j++){
       const [x,y]=ring[j<=end?j:stride-j]
-      const tail=reach?T.MathUtils.smoothstep(z,aft-1.68,aft):0
-      const close=tail*(1-T.MathUtils.smoothstep(x,reveal,reveal+.467))
-      const depth=tail*reach*(1-T.MathUtils.smoothstep(x,0,reveal+.617))
-      p.push(j<=end?x:-x,T.MathUtils.lerp(y,.026,close*.923),z+depth)
+      const depth=tail*reach*(1-T.MathUtils.smoothstep(x,reveal*.48,reveal+.085))
+      p.push(j<=end?x:-x,y,z+depth)
       if(!i)continue
       const a=(i-1)*stride+j,c=(i-1)*stride+(j+1)%stride
       indices.push(a,a+stride,c,c,a+stride,c+stride)
@@ -260,12 +294,12 @@ export function fuselage(id:Airframe,b:Builder){
     }
     const geo=new T.BufferGeometry()
     geo.setAttribute('position',new T.Float32BufferAttribute(cut,3))
-    geo.setIndex(tri);b.add(geo,i===0?b.edge:b.titanium)
+    geo.setIndex(tri);b.add(geo,b.edge)
+    // The far hull can skip alternate stations, but must end at the same
+    // engine shoulders and swept centreline as the close-up mesh.
+    if(i)b.outline(stations.filter((_,k)=>k%2===0||k===stations.length-1).map(([z,w,,d,h])=>
+      [z,w,(h+d)*.5,(h-d)*.5]),geo)
   }
-  // Keep LOD costs proportional to silhouette, not to the number of detail
-  // rings. In particular the twin-boom variant still has just one far mesh.
-  b.outline(stations.filter((_,i)=>i%2===0||i===stations.length-1).map(([z,w,,d,h])=>
-    [z,w,(h+d)*.5,(h-d)*.5]))
   const top=(x:number,z:number)=>{
     z=T.MathUtils.clamp(z,dense[0][0],aft)
     const i=Math.max(1,dense.findIndex(r=>r[0]>=z))

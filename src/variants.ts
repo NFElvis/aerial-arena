@@ -21,14 +21,13 @@ function fillet(id:Airframe,side:number,b:Builder,top:(x:number,z:number)=>numbe
   g.setIndex(faces);g.computeVertexNormals();b.add(g,b.paint)
 }
 
-// Exterior only. All five models share the original wing cut-outs, movable
-// surfaces, pivot axes, lights and plume origins used by the flight renderer.
+// Exterior only. Keep the flight renderer's wing cut-outs, pivot axes and lights.
 export function makeVariant(id:Airframe,team:number,b:Builder){
   const body=fuselage(id,b)
   canopy(id,b,body.top)
   const {paint,edge,black,titanium,shell,nozzle}=b
   const single=id==='wisp'
-  if(single)nozzle(0,.005,6.38,1.16)
+  if(single)nozzle(0)
   for(const side of [-1,1]){
     wingSkin(id,side,b)
     inlet(id,side,b)
@@ -44,11 +43,7 @@ export function makeVariant(id:Airframe,team:number,b:Builder){
       shell([[7.208,.335,.339,.287],[7.296,.323,.329,.28]],edge,side*2.91,20)
       shell([[7.309,.321,.327,.279],[7.398,.307,.314,.274]],b.accent,side*2.91,20)
     }
-    if(id==='falcon')nozzle(side*1.35,.04,7.27,1)
-    // Preserve the authored offsets, including the original addition order.
-    if(id==='volt')nozzle(side*1.22,.02,7.14+1.17,1.06)
-    if(id==='orca')nozzle(side*1.21,.02,6.21+1.17,1.1)
-    if(id==='raven')nozzle(side*1.31,.02,5.84+1.17,1.02)
+    if(!single)nozzle(side)
 
     // A shallow louvred panel on each back. Sample the skin instead of
     // adding a floating rectangular box over a sloping surface.

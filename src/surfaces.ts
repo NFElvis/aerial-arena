@@ -61,7 +61,7 @@ function moving(b:Builder,kind:Kind,side:number,at:Point,xs:number[],us:number[]
   b.flap({kind,side,pivot,axis,geometry:mergeGeometries(parts)})
 }
 
-const boundaries:Record<Airframe,[number,number,number]>={
+export const boundaries:Record<Airframe,[number,number,number]>={
   falcon:[2.87,4.62,6.39],wisp:[1.94,3.86,5.63],volt:[2.76,5.73,6.73],
   orca:[3.65,5.24,8.28],raven:[2.9,4.97,6.88]
 }
