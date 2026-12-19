@@ -205,6 +205,7 @@ npm run dev
 - **修改源码后**，在另一个终端执行 `npm run build`，然后刷新游戏页面。服务每次都读取最新文件，当前没有自动构建或热更新。
 - **停止前台服务**，在运行 `npm run dev` 或 `npm start` 的终端按 Ctrl+C。Windows 双击启动器使用后台服务，关闭浏览器后仍会保留。
 - **离线游玩**，构建后双击 `dist/index.html`，也可以只把这个文件复制到其他电脑。根目录 [index.html](index.html) 是构建模板。仓库不提交生成的 `dist/`。
+- **公开试玩预览**，执行 `npm run build:site` 和 `npm run preview:site`，打开 [4189](http://127.0.0.1:4189/)。`dist-public/` 需与其中的静态音频一起使用。[两种版本的差异与署名](docs/PUBLIC-SITE.md)。
 - 浏览器保存的自编程序和偏好只在原浏览器及对应地址生效。如需带走自编程序，请按[交接说明](HANDOFF.md#新电脑先看这里)在「AI 观战 → 编写程序」里分别复制程序 A、B。普通上局回放只保存在本次页面内存中。裁判试赛可以另存 `.sortie.json`，换机时请一并保留对应离线网页和比赛记录。
 
 ## 快速体验
@@ -268,11 +269,14 @@ npm run dev
 | [视角表](src/replayTools.ts) · [选择菜单](src/reviewMenu.ts) · [拖动观察](src/reviewLook.ts) | 观战、整局回放与终场的选单、视角恢复与缩放 |
 | [地形](src/terrain.ts) · [地图](src/regions.ts) · [峰林](src/pillars.ts) · [碰撞](src/projectiles.ts) | 共用的地形高度、场景障碍和接触判定 |
 | [机身](src/hulls.ts) · [喷口](src/nozzles.ts) · [涂装](src/finish.ts) · [舵面](src/surfaces.ts) | 后机身沿喷口轮廓收束，近远景和尾焰共用喷管尺寸。[五机机尾与旅者涂装复查](docs/PLAYTESTS.md#五机机尾与旅者涂装) |
+| [内埋主武器](src/primary.ts) · [炮位](src/gunMount.ts) · [火光与曳光](src/gunFlash.ts) · [挂架](src/pylons.ts) | 五机按实际机肩曲面装配，[预览](src/gunPreview.ts)用独立试射样本。首段光迹衔接模型与记录，命中始终由原始模拟决定 |
+| [空域显示名](src/venues.ts) · [选图](src/arenaPicker.ts) | 各入口按地图编号读显示名，不改裁判的整备与地形目录 |
 | [视图](src/view.ts) · [世界](src/world.ts) · [战机](src/jet.ts) · [环境光](src/radiance.ts) | Three.js（三维渲染库）绘制环境和机体，按当前视点更新光照 |
 | [镜头](src/chase.ts) · [俯视](src/overhead.ts) · [仪表](src/hud.ts) · [提示](src/warning.ts) | 视角与二维信息层 |
 | [边界预报](src/boundary.ts) · [飞行标线](src/boundaryFence.ts) · [俯视标注](src/mapHud.ts) | 估算沿当前航迹越界的距离和时间，在飞行画面与地图上标出同一条圆弧 |
 | [音效](src/sound.ts) · [分项音量](src/mixer.ts) · [短音](src/impactAudio.ts) · [后台准备](src/effectWorker.ts) · [曲库播放](src/localPlayback.ts) | 飞行与回放中的声场、独立配乐和声音设置 |
 | [主界面音乐栏](src/hangarMusic.ts) · [战斗配乐与本地导入](src/librarySettings.ts) | [内置歌单](src/featuredMusic.ts)与个人曲库分组，分别记住主界面和战斗曲目与音量 |
+| [公开资源](tools/public-site-assets.mjs) · [配乐构建](tools/soundtrack.mjs) · [本机告警](src/localCockpitVoices.ts) | 分开提供单文件与静态站点，公开版仅内置中英文告警 |
 | [涂装](src/livery.ts) · [场景动态](src/landscapeMotion.ts) · [引擎声](src/engineAudio.ts) | 机型标志、地图中的运动细节和飞行音效 |
 | [试飞](src/tour.ts) · [预演](src/exhibition.ts) · [插值](src/interpolate.ts) | 可复现航线、指定时刻的对局和流畅回放 |
 | [程序入口](src/runtime.ts) · [后台线程](src/worker.ts) · [脚本环境](src/brain.ts) | 在独立线程中用 QuickJS（嵌入式脚本解释器）运行 `pilot(view)`，每秒决策 10 次 |
