@@ -4,6 +4,13 @@
 
 ## 当前接手点
 
+**2026-12-20 · 多人文件赛 05 已接入。** 办赛请从 [创建文件赛.cmd](创建文件赛.cmd) 和 [操作手册](tools/duet/README.md) 开始。原「启动邀请赛.cmd」是另一套同机服务。此前已生成的双席目录保持原路径，沿用各自的主办台与计时规则。新赛号单独生成，不能混发密钥、交卷、中场或启动包。不要代替选手开钟。
+
+- 新入口在 `tools/duet/new-cup.mjs`。高级用法为 `node tools/duet/setup.mjs cup10 "../AA-Cup10" --seats=10`。主办资料留在本机 `versions/duets/赛号` 和仓库旁的新目录。Git 里只有通用代码和材料。换机拉仓库可办新比赛，不能恢复已开赛事。
+- `cup-policy.mjs` 复用冻结的邀请赛换边算法，2～16 席，首轮 60 分钟满 50 可封卷、第二轮 30 分钟满 27 可封卷。练习不限总局数。控制说明与 `selftest` 在 [CONTROLS.md](tools/duet/kit/CONTROLS.md)。比赛不提供战术解答。
+- `cup-host.mjs` 核验每个人的回执并统一收卷，`cup-round.mjs` 和 `cup-worker.mjs` 按开局及程序指纹恢复检查点，逐局复核匿名录像。个人中场由 `cup-delivery.mjs` 筛选，`cup-mid.mjs` 分段签名加密。只给本人逐局战报、事件和录像，全员可看总榜。其他人的首版在受限脚本执行器运行，不能传到 Work。不要恢复整场中场包。主办观众席在终版完成后开放。
+- 快速验证用 `node --test tests/duet.test.mjs tests/duet-driving.test.mjs` 和 `node tests/duet/cup-smoke.mjs`。三席短赛在临时目录缩减地图、航线和样本数，仅跑 36 局，覆盖两轮、异地交接、拒收错包、轮练、续跑及观众席。验证过 8、9、10、16 席的全量排程，不代表实跑数万局或在不同物理机上实测。
+
 **比赛模拟用 [v0.35.1](https://github.com/NFElvis/aerial-arena/tree/v0.35.1)，配套工具取最新 main。** 冻结提交 [b16e5c1](https://github.com/NFElvis/aerial-arena/commit/b16e5c163e67966d3168ceb3ebd0ffde7e74985a)。标签仅标出比赛基线，不包含后来开发的整套赛务工具。不要移动标签。正式参赛模型尚未入场。已进行内置程序的本机全流程排练。此时改内核会使同届裁判、推演和录像不可比较。[主办手册](docs/INVITATION.md) · [两轮排练与限制](docs/reports/invite-v351.md) · [统一发令文字](docs/INVITATION.md#prompt)
 
 1. **先能打开再核对画面。** Windows 装好 Node.js 24 后，在仓库运行 `npm.cmd ci`、`npm.cmd run check`、`npm.cmd test`、`npm.cmd run build`。运行 `npm.cmd start`，在 [4179](http://127.0.0.1:4179/) 核对大厅左上角版本和当前 Git 提交。开发时再构建后刷新。需要公开预览时单独运行 `npm.cmd run build:site` 和 `npm.cmd run preview:site`。游戏没有在这次工作中发布到新网站。

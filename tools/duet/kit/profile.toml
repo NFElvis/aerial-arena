@@ -1,0 +1,15 @@
+default_permissions = "air-seat"
+approval_policy = "never"
+web_search = "disabled"
+[windows]
+sandbox = "mxc"
+[permissions.air-seat.filesystem]
+":minimal" = "read"
+[permissions.air-seat.filesystem.":workspace_roots"]
+"." = "write"
+[permissions.air-seat.network]
+enabled = false
+[shell_environment_policy]
+inherit = "core"
+[features]
+multi_agent = false
