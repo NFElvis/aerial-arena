@@ -5,9 +5,11 @@ import {create,clone,step} from '../src/core.ts'
 import {jetIds} from '../src/fleet.ts'
 import {Jet,haloMap} from '../src/jet.ts'
 import {finish} from '../src/finish.ts'
+import {paintNumber} from '../src/acePaint.ts'
+import {livery,wingFlash} from '../src/livery.ts'
 import {interpolate} from '../src/interpolate.ts'
 import {rollDemand,wingSkin,hinge} from '../src/surfaces.ts'
-import {sectionAt} from '../src/planform.ts'
+import {sectionAt,wings} from '../src/planform.ts'
 import {sampleMotion} from '../src/showroom.ts'
 
 // Three.js geometry works without a browser. Stub only 2D paint operations.
@@ -170,6 +172,41 @@ test('所有发动机从正后方看都能看见内圈，平尾根部和收尾�
     }
     pose(jet.controls,'neutral')
   }
+})
+
+test('旅者白腹独立，翼下原色带跨过铰链，转动舵面和切远景都沿用这张涂装',()=>{
+  const paint=paintNumber('voyager'),jet=new Jet(paint,glow,'volt'),atlas=finish(paint,'volt')
+  const scheme=livery('volt',paint),gold=[]
+  wingFlash('volt',scheme,(x,y)=>[x,y],(points,colour)=>{if(colour===scheme.signal)gold.push(points)})
+  assert.equal(gold.length,2)
+  const line=gold.find(points=>points.some(([,y])=>y===1))
+  assert.ok(line)
+  const [a,b]=line.filter(([,y])=>y===1)
+  const x=(a[0]+b[0])*.5*wings.volt.at(-1)[0],[,front,back]=sectionAt('volt',x)
+  assert.notEqual(atlas.surface,finish(0,'volt').surface)
+  jet.updateMatrixWorld(true)
+  const ray=new Raycaster()
+  const below=(x,z)=>{
+    ray.set(new Vector3(x,-6,z),new Vector3(0,1,0))
+    return ray.intersectObject(jet.airframe,true).find(h=>h.object.material?.map===atlas.map).object
+  }
+  const belly=below(.18,.2)
+  assert.equal(belly.material.color.getHex(),0xffffff)
+  for(const side of [-1,1]){
+    const wing=below(side*x,front+.5*(back-front)),flap=below(side*x,front+.9*(back-front))
+    assert.equal(wing.material.color.getHex(),0x2c3445)
+    assert.equal(flap,jet.controls)
+    assert.equal(flap.material.color.getHex(),0xffffff)
+    assert.notEqual(belly.material.customProgramCacheKey(),wing.material.customProgramCacheKey())
+    for(const part of [belly,wing,flap])assert.ok(!part.geometry.hasAttribute('tileSide'))
+  }
+  const {uv,position}=jet.controls.geometry.attributes
+  const original=position.array.slice(),coords=uv.array.slice()
+  pose(jet.controls,'pull')
+  assert.notDeepEqual(position.array,original);assert.deepEqual(uv.array,coords)
+  jet.detail(30)
+  assert.equal(jet.distant.material.map,atlas.map)
+  assert.equal(jet.distant.geometry.attributes.uv.count,jet.distant.geometry.attributes.position.count)
 })
 
 test('两方共用表面材质图，涂装独立，远距切换保留尾焰并限制绘制工作量',()=>{

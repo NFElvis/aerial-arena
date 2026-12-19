@@ -265,6 +265,7 @@ npm run dev
 | [终场导播](src/finishStory.ts) · [出局姿态](src/aftermath.ts) | 追击、反向观察、随行、胜方飞越与最后一帧之后的画面 |
 | [视角表](src/replayTools.ts) · [选择菜单](src/reviewMenu.ts) · [拖动观察](src/reviewLook.ts) | 观战、整局回放与终场的选单、视角恢复与缩放 |
 | [地形](src/terrain.ts) · [地图](src/regions.ts) · [峰林](src/pillars.ts) · [碰撞](src/projectiles.ts) | 共用的地形高度、场景障碍和接触判定 |
+| [机身](src/hulls.ts) · [喷口](src/nozzles.ts) · [涂装](src/finish.ts) · [舵面](src/surfaces.ts) | 后机身沿喷口轮廓收束，近远景和尾焰共用喷管尺寸。[五机机尾与旅者涂装复查](docs/PLAYTESTS.md#五机机尾与旅者涂装) |
 | [视图](src/view.ts) · [世界](src/world.ts) · [战机](src/jet.ts) · [环境光](src/radiance.ts) | Three.js（三维渲染库）绘制环境和机体，按当前视点更新光照 |
 | [镜头](src/chase.ts) · [俯视](src/overhead.ts) · [仪表](src/hud.ts) · [提示](src/warning.ts) | 视角与二维信息层 |
 | [边界预报](src/boundary.ts) · [飞行标线](src/boundaryFence.ts) · [俯视标注](src/mapHud.ts) | 估算沿当前航迹越界的距离和时间，在飞行画面与地图上标出同一条圆弧 |

@@ -363,7 +363,7 @@ export class Atmosphere {
       const a=s.p[j]
       if(!jet.visible||!a.life||jet.position.distanceToSquared(lens.position)>280**2)continue
       for(const plume of jet.plumes){
-        const k=plume.scale.x
+        const k=Math.sqrt(plume.scale.x*plume.scale.y)
         from.copy(plume.position).applyMatrix4(jet.matrixWorld).applyMatrix4(lens.matrixWorldInverse)
         to.copy(plume.position);to.z+=k*(8+9*a.surge)
         to.applyMatrix4(jet.matrixWorld).applyMatrix4(lens.matrixWorldInverse)

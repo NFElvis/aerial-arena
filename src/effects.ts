@@ -10,6 +10,7 @@ import {position,orientation,clamp,HZ,type Match,type Plane} from './core.ts'
 import {gameProp,storeSize,storeLength} from './airframe.ts'
 import type {Scar} from './impactResponse.ts'
 import {sectionAt,wings} from './planform.ts'
+import {nozzles} from './nozzles.ts'
 import {outlet,type Contact} from './projectiles.ts'
 import {components,type Component} from './damage.ts'
 import {fragmentPosition,splitAt} from './wreckage.ts'
@@ -25,13 +26,12 @@ const vents:Record<Component,{at:[number,number,number],start:number,frames:numb
   engine:{at:[0,.16,6.43],start:.12,frames:120}
 }
 
-// The nozzle anchors follow variants.ts. A damaged wing or fin vents at
+// Engine smoke starts at the exhaust. A damaged wing or fin vents at
 // the recorded breach, even on forward-swept and single-fin models.
-const outlets={falcon:[1.35,7.27],volt:[1.22,8.31],wisp:[0,6.38],orca:[1.21,7.38],raven:[1.31,7.01]}
 function emission(p:T.Vector3,site:Component,a:Plane,mark?:Scar){
   if(site==='engine'){
-    const [x,z]=outlets[a.jet]
-    return p.set(Math.sign(mark?.x??0)*x,.09,z+.2)
+    const {x,y,z}=nozzles[a.jet]
+    return p.set(mark&&mark.x<0?-x:x,y,z+.2)
   }
   if(mark)return p.set(mark.x,mark.y,mark.z)
   if(site==='port'||site==='starboard'){

@@ -70,7 +70,7 @@ test('双色远景保留翼尖和垂尾标识，不增加材质或改变轮廓',
   for(const id of jetIds){
     const create=team=>{
       const proxy=new DistantHull()
-      fuselage(id,{add(){},outline:rows=>proxy.sections(rows,0,1)})
+      fuselage(id,{add(){},outline:(rows,rim)=>proxy.outline(rows,rim)})
       return proxy.build(id,team)
     }
     const a=create(0),b=create(1)
