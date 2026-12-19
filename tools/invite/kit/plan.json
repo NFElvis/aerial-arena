@@ -1,0 +1,36 @@
+{
+  "map": "coast",
+  "seed": 45,
+  "lane": 3,
+  "blue": {
+    "jet": "falcon",
+    "gun": "classic",
+    "pack": "MMMMSSLB"
+  },
+  "routes": [
+    {
+      "name": "原始操作",
+      "plan": [
+        {
+          "steps": 25,
+          "blue": {
+            "up": 0,
+            "thrust": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "name": "同速起拉",
+      "plan": [
+        {
+          "steps": 25,
+          "blue": {
+            "up": 0.72,
+            "thrust": 0.5
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -12,6 +12,11 @@ node_modules/
 # A match can disclose a private draw and participant identities.
 *.sortie.json
 /entrant.pilot.js
+# Per-seat launch credentials and private event files outside versions/.
+seat.json
+**/private/event.json
+**/private/打开赛务台.html
+**/deliver/*.zip
 # Original local voice pack. Only selected, processed speech goes in assets.
 /vws/
 # Player-provided soundtrack files are for local playback on this machine.

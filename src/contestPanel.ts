@@ -21,10 +21,14 @@ const errText=(e:unknown)=>e instanceof Error?e.message:'读取失败'
 
 export function contestPanel(open:(r:Sortie,options?:URLSearchParams)=>void){
   el('courtRevision').textContent=rulesId.slice(rulesId.lastIndexOf('-')+1).toUpperCase()
+  // A one-use organiser ticket may embed a verified, anonymous replay.
+  // Only the existing decode/replay path reads it. It contains no programs.
+  const screening=document.getElementById('inviteFilm')?.textContent
   const note=el('courtNote')
   const info=el('courtInfo'),board=el('courtResults'),rules=el<HTMLButtonElement>('courtRules')
   const back=el<HTMLButtonElement>('courtBack'),stop=el<HTMLButtonElement>('courtStop')
   const demo=el<HTMLButtonElement>('courtExample')
+  if(screening){demo.textContent='重看本局';demo.title='本机赛务台 · 已核准回放'}
   const load=el<HTMLButtonElement>('courtOpen'),file=el<HTMLInputElement>('courtFile')
   let running:AbortController|undefined,revision=0,viewing=false,resultTitle=''
   const notify=(s:string,error=false)=>{note.textContent=s;note.title='';note.classList.toggle('courtError',error)}
@@ -157,7 +161,7 @@ export function contestPanel(open:(r:Sortie,options?:URLSearchParams)=>void){
         retry=undefined;retryControl()
         board.replaceChildren()
         showRound(r,0,0)
-        resultTitle=arenas[r.fixture.map].name+(options?' · 加时判例':' · 导入记录')
+        resultTitle=arenas[r.fixture.map].name+(options?screening?' · 邀请赛':' · 加时判例':' · 导入记录')
       }
       toggleInfo(false)
       notify('回放校验通过 · 不运行参赛程序')
@@ -169,11 +173,12 @@ export function contestPanel(open:(r:Sortie,options?:URLSearchParams)=>void){
   }
   function example(link=new URLSearchParams()){
     const q=new URLSearchParams(link)
+    if(screening)q.set('invite','1')
     if(!q.has('view'))q.set('view','pair')
-    if(!q.has('at')&&!q.has('frame'))q.set('at','122')
+    if(!q.has('at')&&!q.has('frame'))q.set('at',screening?'0':'122')
     return inspect(async()=>{
       if(typeof DecompressionStream==='undefined')throw Error('浏览器无法解压内置判例，仍可打开本机比赛记录。')
-      const bytes=Uint8Array.from(atob(COURT_EXAMPLE),c=>c.charCodeAt(0))
+      const bytes=Uint8Array.from(atob(screening||COURT_EXAMPLE),c=>c.charCodeAt(0))
       return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
     },q)
   }
