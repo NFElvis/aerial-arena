@@ -13,15 +13,20 @@ const pressed=(el:HTMLElement,value:boolean)=>el.setAttribute('aria-pressed',Str
 export function aircraftStudio(){
   let studio:Showroom|undefined
   const preview=node('gunPreview') as HTMLSelectElement,weapon=button('poseGun')
-  const trial=button('trialBurst')
-  trial.onclick=()=>studio?.trial()
+  const trial=button('trialBurst'),door=button('portDoor')
+  function openDoor(on:boolean){
+    studio?.setDoor(on);pressed(door,on);door.textContent=on?'关炮门':'开炮门'
+  }
+  door.onclick=()=>openDoor(door.getAttribute('aria-pressed')!=='true')
+  trial.onclick=()=>{openDoor(false);studio?.trial()}
   for(const gun of primaryIds)preview.add(new Option('预览 · '+guns[gun].name+' · '+guns[gun].tag,gun))
   preview.onchange=()=>studio?.previewGun(primaryIds[preview.selectedIndex])
   function viewer(){
     return studio??=new Showroom(node('modelViewer') as HTMLCanvasElement,()=>{},on=>{
-      preview.hidden=trial.hidden=!on
+      preview.hidden=trial.hidden=door.hidden=!on
+      openDoor(false)
       pressed(weapon,on)
-    },running=>{trial.textContent=running?'停止试射':'慢放试射'})
+    },running=>{door.disabled=running;trial.textContent=running?'停止试射':'慢放试射'})
   }
   button('poseDetail').onclick=()=>studio?.pose('detail')
   button('poseBelly').onclick=()=>studio?.pose('belly')
@@ -51,7 +56,7 @@ export function aircraftStudio(){
   button('poseHome').onclick=()=>{motion(false);studio?.pose('reset')}
   button('poseTop').onclick=()=>studio?.pose('top')
   button('poseRear').onclick=()=>studio?.pose('rear')
-  function open(kit:Kit,red:boolean,link?:URLSearchParams){
+  function open(kit:Kit,red:boolean|number,link?:URLSearchParams){
     node('modelName').textContent=jetName(kit.jet)
     preview.value=primaryIds.find(g=>g===kit.gun)??'classic'
     try{
@@ -59,7 +64,7 @@ export function aircraftStudio(){
       motion(false)
       studio!.pose('reset')
       const pose=link?.get('pose')
-      if(pose==='weapon')weapon.click()
+      if(pose==='weapon'){weapon.click();if(link?.get('door')==='open')door.click()}
       if(pose==='detail'||pose==='belly'||pose==='rear'||pose==='top')studio!.pose(pose)
       if(pose==='controls'){
         studio!.pose('controls')

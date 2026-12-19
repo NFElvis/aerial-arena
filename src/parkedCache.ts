@@ -1,3 +1,4 @@
+import {imagePaint} from './paint.ts'
 import {jetIds,type Airframe} from './fleet.ts'
 import {receiveParts,type Bundle,type ParkedParts} from './parkedParts.ts'
 
@@ -91,7 +92,8 @@ export class ParkedCache<T extends Model>{
       }
       this.busy=key(request)
       this.deadline=window.setTimeout(this.fail,6500)
-      this.worker.postMessage(request)
+      const paint=imagePaint(request.team)
+      this.worker.postMessage(paint?{...request,paint}:request)
     }catch{this.fail()}
   }
   private receive=({data}:MessageEvent<(Bundle&Request)|null>)=>{

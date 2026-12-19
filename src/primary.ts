@@ -4,7 +4,6 @@ import {rampLength} from './armament.ts'
 import type {Plane} from './core.ts'
 import type {Airframe} from './fleet.ts'
 import {gunPort} from './gunMount.ts'
-import {paintExtent} from './outerShape.ts'
 
 type Point=[number,number,number]
 type Profile=[z:number,r:number]
@@ -16,17 +15,17 @@ const steel=0x667079,lip=0x999c9c,oxide=0x474745,ceramic=0x24282c,soot=0x090c0e
 // Index just the triangles under this panel once, outside the frame loop.
 // All dimensions below are local to the port, with +Z pointing aft.
 function shoulder(g:T.BufferGeometry,at:T.Vector3){
-  const pos=g.attributes.position,idx=g.index!
+  const pos=g.attributes.position,idx=g.index!,side=Math.sign(at.y)
   const sample:Array<(x:number,z:number)=>number>=[]
   for(let i=0;i<idx.count;i+=3){
     const a=idx.getX(i),b=idx.getX(i+1),c=idx.getX(i+2)
     const x0=pos.getX(a)-at.x,x1=pos.getX(b)-at.x,x2=pos.getX(c)-at.x
-    if(Math.max(x0,x1,x2)<-.42||Math.min(x0,x1,x2)>.42)continue
+    if(Math.max(x0,x1,x2)<-.18||Math.min(x0,x1,x2)>.18)continue
     const z0=pos.getZ(a)-at.z,z1=pos.getZ(b)-at.z,z2=pos.getZ(c)-at.z
-    if(Math.max(z0,z1,z2)<-.68||Math.min(z0,z1,z2)>1.36)continue
+    if(Math.max(z0,z1,z2)<-.43||Math.min(z0,z1,z2)>.38)continue
     const u=x1-x0,v=z1-z0,w=x2-x0,h=z2-z0,area=u*h-w*v
     if(Math.abs(area)<1e-8)continue
-    const y=pos.getY(a)-at.y,dy=pos.getY(b)-at.y-y,dh=pos.getY(c)-at.y-y
+    const y=side*(pos.getY(a)-at.y),dy=side*(pos.getY(b)-pos.getY(a)),dh=side*(pos.getY(c)-pos.getY(a))
     sample.push((x,z)=>{
       const s=((x-x0)*h-(z-z0)*w)/area,t=((z-z0)*u-(x-x0)*v)/area
       return s<-.00001||t<-.00001||s+t>1.00001?-1:y+dy*s+dh*t
@@ -39,10 +38,31 @@ function shoulder(g:T.BufferGeometry,at:T.Vector3){
   }
 }
 
-// One indexed mesh for the whole installation. The two values in uv
-// select a moving part and a luminous surface. Only the outer panels use
-// the aircraft's paint atlas, in the same projection as the shoulder.
-function build(id:Airframe,gun:Gun,detail:boolean,skin:ReturnType<typeof shoulder>){
+// The closed door is a seam on the airframe itself. Its normals, paint,
+// weathering, roughness, shadows and damage are those of the existing skin.
+// The chamber is visible only in the clipped opening during a recorded burst.
+export const portSkin=`
+#ifndef CONTROL_SKIN
+  vec3 coaming=panelPoint-portCentre.xyz;
+  if(abs(coaming.x)<.172 && abs(coaming.z+.047)<.435 &&
+     abs(coaming.y)<.21 && panelPoint.y*portCentre.w>.14){
+    vec2 q=abs(vec2(coaming.x,coaming.z+.061));
+    float line=max(max(q.x-.112,q.y-.312),q.x+q.y-.386);
+    if(portOpen>.5&&line<-.001)discard;
+    float aa=max(fwidth(line),.00035);
+    float groove=1.-smoothstep(.0007,.0017+aa,abs(line));
+    float rim=1.-smoothstep(.0005,.0012+aa,abs(line-.0037));
+    float stud=length(q-vec2(.096,.253));
+    float lock=1.-smoothstep(.002,.005+aa,stud);
+    float hatch=1.-smoothstep(.001,.0027+aa,abs(line-.016));
+    float scale=min(1.,.005/aa);
+    diffuseColor.rgb*=1.+(.16*rim-.63*groove-.44*lock-.13*hatch)*scale;
+  }
+#endif`
+
+// One indexed mesh for the exposed thermal lining, blast channel and bore.
+// The shape and ground clearance come from the merged airframe itself.
+function build(gun:Gun,detail:boolean,skin:ReturnType<typeof shoulder>){
   const points:number[]=[],indices:number[]=[],colours:number[]=[],tags:number[]=[]
   const n=detail?32:12,small=detail?14:6
   const tint=new T.Color()
@@ -77,36 +97,12 @@ function build(id:Airframe,gun:Gun,detail:boolean,skin:ReturnType<typeof shoulde
 
   const rotor=gun==='stream',laser=gun==='laser',heavy=gun==='heavy'
   const port=rotor?.052:heavy?.054:laser?.054:.043
-  const paint=0xf4f5f6,offset=rotor?-axle:0
-  const taper=id==='wisp'?.85:id==='raven'?.94:1.08
-  // The floor of the blast trough rests on the skin. The shoulders rise
-  // over the aperture, then flatten into a removable access panel.
-  const rows=[
-    [-.556,.039,.012,0],[-.47,.139,.046,.056],[-.32,.224,.062,.238],
-    [-.18,.238,.084,.54],[-.082,.265,.091,.82],[-.012,.274,.093,1],
-    [.074,.28,.093,1],[.196,.289,.099,.91],[.35,.298,.105,.69],
-    [.53,.292,.104,.45],[.74,.266,.099,.23],[.94,.207,.090,.07],
-    [1.088,.141,.072,.022],[1.16,.078,.032,0]
-  ]
+  // A slim, chamfered channel inside the outline used by portSkin. The
+  // metal sill overlaps the opening slightly, so it seals on steep chines.
+  const offset=rotor?-axle:0
+  const rows=[[-.381,.067],[-.337,.116],[-.255,.116],[-.168,.116],[-.087,.116],
+    [-.012,.116],[.042,.116],[.094,.116],[.152,.116],[.206,.116],[.258,.066]]
   const mouth=5
-  const ridge=(x:number,z:number,rise:number)=>{
-    const y=skin(x,z)
-    return T.MathUtils.lerp(y+.012,Math.max(.068+x*.04,y+.018),rise)
-  }
-  const grain=(x:number,z:number,k:number)=>{
-    const [,,w,rise]=rows[k],q=Math.min(1,Math.abs(x)/w)
-    return ridge(x,z,rise)+(.003+.009*rise)*(1-q*q)
-  }
-  const floor=(x:number,z:number,rise:number)=>Math.max(skin(x,z)+(z<-.55?-.003:.013),-.064-.21*(1-rise))
-  const edge=(s:number,k:number,t:number,alt=0):Point=>{
-    const [d,b,w]=rows[k],x=s*T.MathUtils.lerp(w,b*taper,t)
-    const z=d+t*(s<0?.075:-.049)*Math.sin(Math.PI*k/(rows.length-1))
-    const y=skin(x,z),top=grain(s*w,d,k)
-    // Blend outward, following the cross-slope without cutting below it.
-    const a=T.MathUtils.smoothstep(t,0,.93)
-    const h=Math.max(y+.009,T.MathUtils.lerp(top,y+.009,a))
-    return [x,h+(t===1||k===rows.length-1||k===0?-.014:0)+alt,z]
-  }
   function strip(cross:Point[][],color:number,tag=0){
     for(const [j,row] of cross.entries()){
       const start=points.length/3
@@ -118,48 +114,41 @@ function build(id:Airframe,gun:Gun,detail:boolean,skin:ReturnType<typeof shoulde
       }
     }
   }
-  for(const s of [-1,1]){
-    const profile=detail?[0,.09,.26,.51,.76,.9,.972,1]:[0,.25,.63,.92,1]
-    if(s<0)profile.reverse()
-    strip(rows.map((_,k)=>profile.map(t=>edge(s,k,t))),paint,3)
-    if(detail){
-      strip(rows.slice(1,-1).map((_,k)=>[edge(s,k+1,.90,.002),edge(s,k+1,.923,.002)]),oxide)
-      for(const k of [2,4,7,9,11]){
-        const [x,y,z]=edge(s,k,.767,.004)
-        const slope=(edge(s,k,.81)[1]-edge(s,k,.72)[1])/(edge(s,k,.81)[0]-edge(s,k,.72)[0])
-        for(const [r,h,color] of [[.011,.001,oxide],[.0075,.003,lip]]){
-          face(Array.from({length:8},(_,j)=>{
-            const a=j*tau/8,dx=r*Math.cos(a)
-            return [x+dx,y+slope*dx+h,z-r*Math.sin(a)]
-          }),color)
-        }
-        face([[x-.002,y+.005,z-.005],[x-.002,y+.005,z+.005],[x+.002,y+.005,z+.005],[x+.002,y+.005,z-.005]],oxide)
-      }
-    }
-  }
-
+  const cols=detail?[-1,-.78,-.47,0,.47,.78,1]:[-1,-.5,0,.5,1]
   const channel=rows.slice(0,mouth+1)
-  const roof=(k:number,t:number,lift=0):Point=>{
-    const [z,,w]=rows[k],x=t*w
-    return [x,grain(x,z,k)+lift,z]
+  const floor=(x:number,z:number)=>T.MathUtils.lerp(skin(x,z)+.002,-.078,T.MathUtils.smoothstep(z,-.383,-.148))
+  const deck=(t:number,z:number,h=0):Point=>{
+    const w=z<-.337?.067+.049*T.MathUtils.smoothstep(z,-.381,-.337):
+      z>.206?.116-.05*T.MathUtils.smoothstep(z,.206,.258):.116
+    const x=w*t
+    const rise=(1-T.MathUtils.smoothstep(z,.012,.255))*T.MathUtils.smoothstep(z,-.35,-.01)
+    const crown=.069-.027*t*t
+    return [x,T.MathUtils.lerp(skin(x,z)+.003,crown,rise)+h,z]
   }
-  const cols=detail?[-1,-.72,-.39,0,.39,.72,1]:[-1,-.5,0,.5,1]
-  strip(channel.map(([z,,w,rise])=>cols.map((t):Point=>{
-    const x=t*w
-    return [x,floor(x,z,rise),z]
-  })),laser?steel:oxide)
+  const throat=(k:number,t:number):Point=>{
+    const [z,w]=rows[k],x=t*w
+    return [x,floor(x,z),z]
+  }
+  const plate=0x454b51
+  strip(channel.map((_,k)=>cols.map(t=>throat(k,t))),ceramic)
   for(const s of [-1,1]){
-    strip(channel.map(([z,,w,rise],k)=>[[s*w,floor(s*w,z,rise),z],edge(s,k,0)]),ceramic)
-    strip(channel.map((_,k)=>[edge(s,k,s<0?.083:0,.001),edge(s,k,s<0?0:.083,.001)]),steel)
+    // Two short rails and a dark interior lining. The outer edge follows
+    // the contours in both axes, including the underside intake panels.
+    strip(channel.map(([z],k)=>[throat(k,s*.82),deck(s*.82,z)]),0x24282a)
+    strip(rows.map(([z])=>[deck(s*.82,z),deck(s*.94,z,.002)]),steel)
+    strip(rows.map(([z,w])=>[deck(s*.94,z,.002),[s*w,skin(s*w,z)+.003,z]]),oxide)
+    strip(rows.map(([z,w])=>[[s*w,skin(s*w,z)+.003,z],[s*w,skin(s*w,z)-.02,z]]),ceramic)
   }
-  strip(rows.slice(mouth).map((_,i)=>cols.map(t=>roof(i+mouth,t))),paint,3)
-  // Cut a real opening in the forward bulkhead. The rear wall, bore and
-  // heat shield are separate depth layers even at a grazing angle.
-  const [front,,width]=rows[mouth]
+  strip(rows.slice(mouth).map(([z])=>cols.map(t=>deck(.82*t,z))),plate)
+  for(const k of [0,rows.length-1]){
+    const [z]=rows[k]
+    strip([cols.map(t=>deck(t,z)),cols.map(t=>deck(t,z,-.027))],ceramic)
+  }
+  const front=rows[mouth][0],width=.116*.82
   for(let j=0;j<n;j++){
     const a=tau*j/n,c=Math.cos(a),s=Math.sin(a),r=Math.max(Math.abs(c),Math.abs(s))
     const x=width*c/r
-    const y=T.MathUtils.lerp(floor(x,front,1),grain(x,front,mouth),(s/r+1)*.5)
+    const y=T.MathUtils.lerp(floor(x,front),deck(x/.116,front)[1],(s/r+1)*.5)
     vert([x,y,front],steel)
   }
   for(let j=0;j<n;j++){
@@ -190,101 +179,58 @@ function build(id:Airframe,gun:Gun,detail:boolean,skin:ReturnType<typeof shoulde
       disc(.005,.0036,ceramic,6,Math.cos(a)*(port-.009),Math.sin(a)*(port-.009))
     }
   }
-  // Slotted cooling louvers have a raised trailing lip. Their locations
-  // follow the curved crown, including the narrower light fighter.
-  function deck(t:number,z:number,h:number):Point{
-    const i=rows.findIndex(v=>v[0]>=z),lo=roof(i-1,t),hi=roof(i,t)
-    const k=(z-lo[2])/(hi[2]-lo[2])
-    return [T.MathUtils.lerp(lo[0],hi[0],k),T.MathUtils.lerp(lo[1],hi[1],k)+h,z]
+  const slots=laser?2:rotor?6:heavy?3:4
+  const span=laser?.45:rotor?.65:.54
+  for(let j=0;j<slots;j++){
+    const z=.033+j*.139/slots
+    const line=(a:number,h:number)=>cols.map(t=>deck(t*span,z+a+t*.006,h))
+    strip([line(0,.002),line(.011,.003)],soot)
+    strip([line(.01,.0045),line(.015,.002)],lip)
   }
-  const banks=laser?[[.13,3,.044,.74]]:rotor?[[.113,7,.038,.74],[.54,4,.049,.62]]:
-    heavy?[[.12,4,.069,.78]]:[[.115,5,.052,.66]]
-  for(const [from,count,gap,span] of banks)for(let i=0;i<count;i++){
-    const fore=from+i*gap,rear=fore+gap*.47
-    const ts=detail?[-span,-span*.5,0,span*.5,span]:[-span,0,span]
-    if(detail&&!i){
-      const cover=[from-.029,...Array.from({length:count},(_,k)=>from+k*gap),from+gap*count+.005]
-      strip(cover.map(z=>cols.map(t=>deck(t*.926,z+t*.016,.003))),laser?0x606d78:0x686765)
-      for(const sign of [-1,1]){
-        const x=sign*.903
-        strip(cover.map(z=>[deck(x-.009,z+x*.016,.004),deck(x+.009,z+x*.016,.004)]),ceramic)
-      }
+  if(detail)for(const s of [-1,1]){
+    for(const k of [2,4,6,8]){
+      const [z]=rows[k],u=s*.89
+      face(Array.from({length:8},(_,j)=>deck(u+.032*Math.cos(j*tau/8),z+.004*Math.sin(j*tau/8),.003)),ceramic)
     }
-    for(const [a,b,y,h,c] of [[fore,rear,.008,.009,soot],[rear,rear+gap*.2,.014,.006,lip]]){
-      strip([ts.map(t=>deck(t,a+t*.016,y)),ts.map(t=>deck(t,b+t*.016,h))],c)
+    for(let j=0;j<(rotor?7:4);j++){
+      const z=-.285+j*(rotor?.03:.046)
+      const nick=(x:number,t:number):Point=>[s*x,floor(s*x,t)+.002,t]
+      face([nick(.024,z),nick(.073,z+.013),nick(.073,z+.021),nick(.024,z+.009)],steel)
     }
-  }
-  if(detail){
-    for(const k of [6,11]){
-      strip([-.003,.003].map(dz=>cols.map(t=>deck(t,rows[k][0]+dz,.002))),oxide)
-    }
-    // A thin gunmetal rub plate runs down each edge of the blast channel.
-    for(const side of [-1,1]){
-      strip(channel.slice(1).map(([z,,w,rise])=>[.73,.97].map((t):Point=>{
-        const x=side*w*t
-        return [x,floor(x,z,rise)+.003,z]
-      })),steel)
-    }
-  }
-  if(detail&&!laser){
-    // The recessed baffle breaks the long, otherwise blank blast trough.
-    // All slot bottoms follow the sill, even on the highly cambered X-09.
-    const sill=(x:number,z:number,h:number):Point=>{
-      const k=rows.findIndex(v=>v[0]>=z),l=rows[k-1],r=rows[k]
-      const rise=T.MathUtils.lerp(l[3],r[3],(z-l[0])/(r[0]-l[0]))
-      return [x,floor(x,z,rise)+h,z]
-    }
-    for(const s of [-1,1])for(let i=0;i<(rotor?9:6);i++){
-      const z=-.357+i*(rotor?.028:.044)
-      const x=.014*s,w=(.042+.0026*i)*s
-      face([sill(x,z,.006),sill(w,z+.007,.006),sill(w,z+.02,.006),sill(x,z+.013,.006)],soot)
-    }
-  }
-  const openCount=indices.length
-  if(id==='falcon'){
-    // The low-observable airframe shutters the trough between bursts.
-    // Store the cover last so that a replay seek only changes drawRange.
-    strip(channel.map((_,k)=>cols.map(t=>roof(k,t,.003))),paint,3)
-    for(const t of [-.98,.98])
-      strip(channel.map((_,k)=>[roof(k,t,.005),roof(k,t*.935,.005)]),oxide)
-    const cap=cols.map(t=>roof(0,t,.003))
-    strip([cap,cap.map(([x,y,z])=>[x,y-.03,z])],oxide)
   }
   const mesh=new T.BufferGeometry()
   mesh.setAttribute('position',new T.Float32BufferAttribute(points,3))
   mesh.setAttribute('color',new T.Float32BufferAttribute(colours,3))
   mesh.setAttribute('uv',new T.Float32BufferAttribute(tags,2))
   mesh.setIndex(indices);mesh.computeVertexNormals()
-  return {mesh,openCount}
+  return mesh
 }
 
 export class PrimaryWeapon extends T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>{
-  private frame:Airframe
+  readonly centre:T.Vector4
+  readonly gate={value:0}
   private detailed:boolean
   private equipped?:Gun
   private surface!:ReturnType<typeof shoulder>
   private motion=new T.Vector3(1,0,0)
   private glow=new T.Vector2()
-  private openCount=0
   inspect=false
 
   constructor(id:Airframe,detail:boolean){
     const mat=new T.MeshStandardMaterial({vertexColors:true,metalness:.62,roughness:.47,side:T.DoubleSide})
     super(new T.BufferGeometry(),mat)
-    this.frame=id;this.detailed=detail
+    this.detailed=detail
     this.position.copy(gunPort(id))
+    const p=this.position
+    this.scale.y=Math.sign(p.y)
+    this.centre=new T.Vector4(p.x,p.y,p.z,this.scale.y)
     this.visible=false
     this.castShadow=this.receiveShadow=true
-    const {width,length,start}=paintExtent(id),p=this.position
-    const uv=new T.Vector4(.5+p.x/width,1-(p.z-start-p.y*.09)/length,1/width,-1/length)
     mat.customProgramCacheKey=()=>'primary-weapon'
     mat.onBeforeCompile=shader=>{
-      shader.uniforms.portUV={value:uv}
       shader.uniforms.motion={value:this.motion}
       shader.uniforms.emitter={value:this.glow}
-      shader.vertexShader='uniform vec4 portUV; uniform vec3 motion; varying vec4 vPort;\n'+shader.vertexShader
-        .replace('#include <uv_vertex>',`#include <uv_vertex>
-          vMapUv=portUV.xy+portUV.zw*vec2(position.x,position.z-.09*position.y);`)
+      shader.vertexShader='uniform vec3 motion; varying vec4 vPort;\n'+shader.vertexShader
         .replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
           mat2 rotor=mat2(motion.x,motion.y,-motion.y,motion.x);
           if(uv.x==1.)objectNormal.xy=rotor*objectNormal.xy;`)
@@ -294,8 +240,6 @@ export class PrimaryWeapon extends T.Mesh<T.BufferGeometry,T.MeshStandardMateria
           if(uv.x==2.)transformed.z+=motion.z;
           vPort=vec4(transformed.xy,uv);`)
       shader.fragmentShader='uniform vec2 emitter; varying vec4 vPort;\n'+shader.fragmentShader
-        .replace('#include <map_fragment>',`
-          if(vPort.z>2.5&&vPort.z<3.5)diffuseColor*=texture2D(map,vMapUv);`)
         .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
           if(vPort.z>3.5)roughnessFactor=.115;
           else if(vPort.z>2.5)roughnessFactor=.71;`)
@@ -315,22 +259,23 @@ export class PrimaryWeapon extends T.Mesh<T.BufferGeometry,T.MeshStandardMateria
           }`)
     }
   }
-  seat(geometry:T.BufferGeometry,map:T.Texture){
-    this.material.map=map
-    this.surface=shoulder(geometry,this.position)
+  seat(geometry:T.BufferGeometry){
+    const first=this.surface,next=shoulder(geometry,this.position)
+    this.surface=first?(x,z)=>Math.max(first(x,z),next(x,z)):next
   }
 
   // Sample recorded state, so a seek never leaves moving parts in the future.
   fit(a:FiringState,t:number,inside:boolean){
-    this.visible=a.gun!=='pod'&&!inside
-    if(a.gun==='pod')return
+    const cd=a.cd??0,flash=(a.flash??0)/3,heat=(a.heat??0)/100
+    this.visible=a.gun!=='pod'&&!inside&&(this.inspect||cd>0||flash>0||
+      a.gun==='stream'&&!!a.spinUp||a.gun==='laser'&&(a.restTicks??120)<8&&!!a.shots)
+    this.gate.value=this.visible?1:0
+    if(!this.visible)return
     if(this.equipped!==a.gun){
-      const {mesh,openCount}=build(this.frame,a.gun,this.detailed,this.surface)
       this.geometry.dispose()
-      this.geometry=mesh;this.openCount=openCount
+      this.geometry=build(a.gun,this.detailed,this.surface)
       this.equipped=a.gun
     }
-    const cd=a.cd??0,flash=(a.flash??0)/3,heat=(a.heat??0)/100
     const fraction=(t*60+1e-6)%1
     const beat=guns.stream.beat+((a.spinUp??0)<rampLength?1:0)
     const phase=cd?1-Math.min(1,(cd-fraction)/beat):0
@@ -338,10 +283,5 @@ export class PrimaryWeapon extends T.Mesh<T.BufferGeometry,T.MeshStandardMateria
     const kick=Math.max(0,1-Math.abs(guns.heavy.beat-1-cd-fraction)/4)
     this.motion.set(Math.cos(turn),Math.sin(turn),.010*kick)
     this.glow.set(.16*heat**3+.61*flash,a.overheat?.03:.2+.8*flash)
-    if(this.frame==='falcon'){
-      const open=this.inspect||cd>0||flash>0||a.gun==='stream'&&!!a.spinUp||
-        a.gun==='laser'&&(a.restTicks??120)<8&&!!a.shots
-      this.geometry.setDrawRange(0,open?this.openCount:Infinity)
-    }
   }
 }

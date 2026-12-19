@@ -129,7 +129,7 @@
       <button id="freeBtn" aria-current="true"><span>自由飞行</span></button>
       <button id="duelBtn" aria-haspopup="dialog"><span>开始对战</span></button>
       <button id="acesBtn"><span>王牌挑战</span></button>
-      <button id="watchBtn" aria-haspopup="dialog"><span>AI 观战</span></button>
+      <button id="watchBtn" aria-haspopup="dialog"><span>赛事中心</span></button>
       <button id="fleetBtn"><span>战机整备</span></button>
       <button id="mapSelectBtn" aria-haspopup="dialog"><span>选择地图</span></button>
     </div>
@@ -209,10 +209,23 @@
   <div id="storePins" aria-hidden="true"></div>
   <div class="prepList">
     <div class="prepTabs" role="group" aria-label="整备项目">
-      <button id="chooseJet">战机</button><button id="chooseGun">主武器</button><button id="chooseMissile">挂载</button>
+      <button id="chooseJet">战机</button><button id="chooseGun">主武器</button><button id="chooseMissile">挂载</button><button id="choosePaint" aria-controls="paintPanel">涂装</button>
     </div>
     <div id="prepChoices" role="group" aria-label="可选配置"></div>
     <div id="packEditor" role="group" aria-label="混合挂载" hidden></div>
+    <div id="paintPanel" hidden>
+      <div id="paintList" role="group" aria-label="可选涂装"></div>
+      <div class="paintTools">
+        <div class="paintFiles">
+          <button id="paintLoad" title="导入 4∶5 机体展开图，其他比例居中裁切"><svg aria-hidden="true"><use href="#pilotLoad"/></svg>导入涂装</button>
+          <button id="badgeLoad" title="把图片等比印在两侧机翼">导入翼徽</button>
+          <button id="paintTemplate" title="保存当前机型的原厂贴图"><svg aria-hidden="true"><use href="#pilotSave"/></svg>模板</button>
+        </div>
+        <input id="paintFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+        <p id="paintMessage" role="status"></p>
+        <button id="paintRemove" hidden>移除这张图片</button>
+      </div>
+    </div>
     <div id="compareSheet" hidden>
       <div class="sheetHead" id="testColumns"><span>机型</span></div>
       <div id="fleetRows" role="group" aria-label="全机型性能，选择一行预览战机"></div>
@@ -417,6 +430,7 @@
 <canvas id="modelViewer" aria-label="战机模型，拖动或用方向键旋转，滚轮缩放" tabindex="0"></canvas>
 <div class="motionTools">
   <select id="gunPreview" aria-label="主武器预览，不改变整备" hidden></select>
+  <button id="portDoor" aria-pressed="false" hidden>开炮门</button>
   <button id="trialBurst" title="0.2 倍速查看炮口，不消耗实战弹药" hidden>慢放试射</button>
   <span id="moveReadout" hidden></span>
   <select id="moveKind" aria-label="选择舵面动作" hidden>
@@ -476,9 +490,10 @@
 <details><summary>机库操作</summary><p>在飞机上拖动可连续转圈，滚轮或双指缩放，双击或按 Home 复位。轻按 Q 或 E 微调，按住连续旋转。按 R 环视一周，单击画面或按 Esc 停止。转动时菜单自动淡出，停下后恢复。</p><p>整备时用 ← → 切换分类，↑ ↓ 选择。按 C 展开五机对比，点击某一行即可预览。表格橙色为单项最佳，指向表头可看测法。下方橙色刻度表示已装备机型的数值，右侧数字显示差值。Enter 保存，Esc 依次关闭对比、取消整备。</p></details>
 <details><summary>全部按键</summary><div class="guide" id="guideKeys"></div></details>
 <details><summary>转弯、回正与飞行提示</summary>
-<p>在「战机整备」中选飞机和挂载，回到大厅后点「选择地图」更换空域。驾驶时，右下角显示你正在驾驶的战机。第一次玩可以先选「自由飞行」练习转弯，或在「AI 观战」中按 <b data-bind="take"></b> 接管。</p>
-<p>想看完整赛事，进入「AI 观战 → 锦标赛」排赛后选择「无剧透转播」。导播的「精编」会加快空白段，在赛后换角度回看一次关键交锋。点「精编」切换为「全程」，保留原始比赛节奏。手动选镜可退出智能导播。</p>
-<p>真人迎战王牌，请选「王牌挑战」。看两架飞机对战，请选「AI 观战」。点击任一方的「换人」挑选普通 AI、王牌或本机程序，也可以直接导入自己的 .js 文件。「裁判试赛」让双方换座各打一局，赛后能保存录像。</p>
+<p>在「战机整备」中选飞机和挂载，回到大厅后点「选择地图」更换空域。驾驶时，右下角显示你正在驾驶的战机。第一次玩可以先选「自由飞行」练习转弯，或在「赛事中心」中按 <b data-bind="take"></b> 接管。</p>
+<p>在「战机整备 → 涂装」选择配色，或导入涂装和翼徽。模板是当前机型的展开图，透明区域保留原漆。在赛事中心点本机程序的整备或涂装，在锦标赛的本机程序旁点「涂装」。图片仅保存在本机浏览器，比赛记录和飞行员文件不含图片。</p>
+<p>想看完整赛事，进入「赛事中心 → 锦标赛」排赛后选择「无剧透转播」。导播的「精编」会加快空白段，在赛后换角度回看一次关键交锋。点「精编」切换为「全程」，保留原始比赛节奏。手动选镜可退出智能导播。</p>
+<p>真人迎战王牌，请选「王牌挑战」。看两架飞机对战，请选「赛事中心」。点击任一方的「换人」挑选普通 AI、王牌或本机程序，也可以直接导入自己的 .js 文件。「裁判试赛」让双方换座各打一局，赛后能保存录像。</p>
 <p>右上角显示「鼠标已锁定」后可连续转向。按 Esc 释放并暂停。窗口内先把鼠标移到中央或单击画面启用操控。开始操控后左键执行绑定动作，按 <b data-bind="lock"></b> 或点右上角「锁定鼠标」可重试锁定。</p>
 <p>移动鼠标控制空心圆，机头标记会追上它。按住 <b data-bind="dive"></b> 向机腹压杆，<b data-bind="pull"></b> 向座舱顶拉起。倒飞时拉起会向地面转。按住 <b data-bind="look"></b>、俯仰或偏航键时可移动鼠标环视。<b data-bind="yawLeft"></b> / <b data-bind="yawRight"></b> 用于左右微调机头，大幅转弯用滚转配合拉起。单独滚转仍可用鼠标指向。</p>
 <p>轻推鼠标可以微调机头，大幅横拉会先压翼再转弯。踩 <b data-bind="yawLeft"></b> / <b data-bind="yawRight"></b> 时机头先偏，实际航迹随后改变。浅蓝色小点和带翼圆圈都指向实际航迹，靠近机头时会与机头标记合并。</p>
@@ -571,7 +586,7 @@
 <div class="flex"><button id="resetKeys">恢复默认</button><button id="backKeys">返回</button><button id="saveKeys" class="orange">保存键位</button></div>
 </div></section>
 <section class="mission" id="match" hidden>
-  <header class="screenHead"><h2>AI 观战</h2>
+  <header class="screenHead"><h2>赛事中心</h2>
     <div id="watchModes" role="group" aria-label="比赛方式">
       <button id="watchLive" aria-pressed="true">自由观战</button>
       <button id="watchTrial" aria-pressed="false">裁判试赛</button>
@@ -860,7 +875,7 @@
 <div class="flex choices"><button class="retry">同开局重试</button><button id="otherSeed">换个开局</button></div>
 <div class="flex choices"><button id="reviewEnd">回看终场</button><button class="replayBtn">观看回放</button><button id="original" hidden>回看原局</button><button id="backAces" hidden>返回王牌挑战</button><button class="quit">返回大厅</button></div></div>
 <section id="flightStory" aria-label="关键时刻与武器明细" hidden></section></section>
-<section id="error" hidden><h2>飞行中断</h2><p id="errorText"></p><button id="watchErrorBack" class="wide" hidden>返回 AI 观战</button><button class="wide quit">返回大厅</button></section>
+<section id="error" hidden><h2>飞行中断</h2><p id="errorText"></p><button id="watchErrorBack" class="wide" hidden>返回 赛事中心</button><button class="wide quit">返回大厅</button></section>
 </article>
 </div>
 <div id="loading" hidden><div class="loadmark"><svg><use href="#mark"/></svg><span id="loadingName">正在进入云岬群岛</span></div></div>

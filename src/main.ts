@@ -47,6 +47,8 @@ import {clipPosition,crossingClip,difficulties,duelOpening,exhibition,exhibition
 import {aceLink,callsign,isAce,squad,type AceId} from './aceReplay.ts'
 import {aceFrames,recoverPilot,scorebook,recordLine,featureChapter,drillResult} from './aceMatch.ts'
 import {aceBay} from './aceBay.ts'
+import {loadPaints,selection} from './localPaint.ts'
+import {playerPaint} from './paint.ts'
 import {paintNumber} from './acePaint.ts'
 import {crew,isOpponent,isCompetitive,cardOwner,challengeSetup,type Opponent} from './challengers.ts'
 import {pickOverhead} from './overhead.ts'
@@ -578,7 +580,7 @@ function dialog(id='',clip?:URLSearchParams,draftPair=false){
   }
   if(id==='paused'){
     show('pauseAces',!!run.featured||!!run.lineup)
-    write('pauseBayTitle',run.lineup?'返回 AI 观战':'返回王牌挑战')
+    write('pauseBayTitle',run.lineup?'返回 赛事中心':'返回王牌挑战')
     show('restartMatch',!run.official)
     show('backCourt',!!run.official)
     write('courtBackTitle',courtReturnLabel())
@@ -643,6 +645,9 @@ const equipment=loadout(read('setup31',JSON.stringify(configure({blue:{pack:defa
   if(!save('setup31',JSON.stringify(config)))say('配置只在当前页面生效')
 })
 refreshSetup(equipment.active())
+void loadPaints().then(()=>{
+  if(!game&&!loading&&$('prep').hidden&&!bay.active)parking.show(equipment.active().blue)
+})
 const records=scorebook(read,save)
 const bay=aceBay(parking,records,equipment.active,(id,film)=>{
   const setup=lobbySetup()
@@ -702,6 +707,8 @@ function openMaps(source:string,query?:URLSearchParams){
 }
 let fittingSeat:Slot=0,fittingStores=false
 const prep=preparation(parking,{
+  owner:side=>watchRoom.owner(side==='red'?1:0),
+  ephemeral:()=>say('涂装选择只在本次打开期间有效',2600),
   labels:()=>prefersPad()&&standardPad(navigator)?{cycleStore:'X',swapPod:'←'}:labels,
   read:()=>caller==='match'?watchRoom.setup():equipment.active(),
   cancelExport:studio.cancelExport,
@@ -712,24 +719,26 @@ const prep=preparation(parking,{
     }
     restoreCaller()
   },
-  inspect(kit,side,query){
+  inspect(kit,paint,query){
     dialog('planeLab')
-    studio.open(kit,side==='red',query)
+    studio.open(kit,paint,query)
   },
-  fly(kit,side,duel){
+  fly(kit,side,duel,paint){
     const config=caller==='match'?{...watchRoom.setup(),[duel?side:'blue']:kit}:equipment.preview(side,kit,duel)
     fitting=duel
     fittingSeat=side==='red'?1:0
     fittingStores=$('prep').dataset.category==='missile'
-    if(duel)void start([...exhibitionPilots],false,1237,undefined,'trial',undefined,config)
-    else void start(['user','rookie'],true,92,undefined,undefined,undefined,config)
+    const paints:[number,number]=[selection(playerPaint('blue'),config.blue.jet),selection(playerPaint('red'),config.red.jet,1)]
+    paints[duel?fittingSeat:0]=paint
+    if(duel)void start([...exhibitionPilots],false,1237,undefined,'trial',undefined,config,{paints})
+    else void start(['user','rookie'],true,92,undefined,undefined,undefined,config,{paints})
   }
 })
 function openPrep(source:string,side:Side,query?:URLSearchParams){
   caller=bay.active?'aceBay':modal;origin=source
   bay.close(false)
   dialog()
-  prep.open(side,caller==='match',query)
+  prep.open(side,caller==='match',query,caller==='match'?watchRoom.paintOnly(side==='red'?1:0):undefined)
 }
 for(const id of ['fleetBtn','fleetPick','duelPlayer','watchBlue','acePlayer'])btn(id,()=>openPrep(id,'blue'))
 for(const id of ['duelRival','watchRed'])btn(id,()=>openPrep(id,'red'))
@@ -962,6 +971,11 @@ const watchRoom=watchLobby(lobbySetup,sources,{
 function backToWatchRoom(){dialog('match');$('cupEntry').focus({preventScroll:true})}
 const championship=cupPanel({
   files:watchRoom.files,remember:watchRoom.remember,sources,
+  paint(card){
+    caller='cup';origin=''
+    dialog()
+    prep.open('blue',false,undefined,{scope:card.identity,name:card.callsign,kit:card.kit})
+  },
   kit:()=>equipment.active().blue,back:backToWatchRoom,
   play(record,reel,mark){
     const q=new URLSearchParams({view:mark?.view??'pair'})
@@ -1196,7 +1210,7 @@ function fail(e:unknown,watch=game&&!!run?.lineup){
 }
 const frame=()=>new Promise<void>(r=>{requestAnimationFrame(()=>r());setTimeout(r,80)})
 async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*3000),branch?:number,preview?:'compare'|FlightRoute|'trial',link?:URLSearchParams,selected?:Setup,
-  {challenge,official,lineup,reel,mark}:Pick<RecordGame,'challenge'|'official'|'lineup'|'reel'>&{mark?:Moment}={}){
+  {challenge,official,lineup,reel,mark,paints}:Pick<RecordGame,'challenge'|'official'|'lineup'|'reel'>&{mark?:Moment,paints?:[number,number]}={}){
   if(loading)return
   const continuing=!!air&&!!reel?.list
   const carrySpeed=continuing?speed:1
@@ -1230,6 +1244,7 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
   }
   try{
     await frame();await frame()
+    await loadPaints()
     if(version!==cycle)return
     // Decode the embedded sky before compiling the first aircraft. Otherwise
     // a deep link compiles the fleet twice and warms an unlit missile variant.
@@ -1293,8 +1308,18 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
     }
     if(branch===undefined){
       run.featured=lineup?undefined:ace
-      if(official)run.liveries=official.fixture.players.map((p,i)=>paintNumber(cardOwner(p)??'',i)) as [number,number]
-      if(ace)run.liveries=[paintNumber(pilots[0],0),paintNumber(pilots[1],1)]
+      // Appearance is a local preference resolved after loading the match.
+      // It must never enter the pilot text, observation, judge or tape.
+      const paintFor=(i:Slot)=>{
+        const pilot=pilots[i],jet=state.p[i].jet,card=official?.fixture.players[i]
+        if(card)return selection(card.identity,jet,paintNumber(cardOwner(card)??'',i))
+        if(paints)return paints[i]
+        if(lineup?.paints)return lineup.paints[i]
+        if(isOpponent(pilot))return paintNumber(pilot,i)
+        if(pilot==='custom'||pilot==='customB')return selection('id:local.'+(pilot==='custom'?'A':'B'),jet,i)
+        return selection(playerPaint(i?'red':'blue'),jet,i)
+      }
+      run.liveries=[paintFor(0),paintFor(1)]
     }
     view.liveries=run.liveries
     livePlayer=pilots[0]==='user'?0:pilots[1]==='user'?1:null
@@ -1854,7 +1879,7 @@ function finish(){
   show('finishDare',!!opponent)
   if(opponent)write('finishDare','驾驶我的战机挑战'+crew[opponent].callsign)
   show('backAces',!!run.featured||!!run.lineup)
-  write('backAces',run.lineup?'返回 AI 观战':'返回王牌挑战')
+  write('backAces',run.lineup?'返回 赛事中心':'返回王牌挑战')
   show('aceResult',!!run.featured)
   if(run.featured){
     const id=run.featured
@@ -2649,7 +2674,7 @@ function openInitialScreen(){
       void start(['user',opponent],false,seed,undefined,undefined,link)
     }
     else void start(['user',players[level]],true,1237,undefined,undefined,link)
-  }else if(['jets','chart','arms'].includes(link.get('hangar')??''))openPrep('fleetBtn','blue',link)
+  }else if(['jets','chart','arms','paint'].includes(link.get('hangar')??''))openPrep('fleetBtn','blue',link)
   else if(link.get('hangar')==='maps')openMaps('mapSelectBtn',link)
   else if(link.get('hangar')==='aces'){
     highlightMode($<HTMLButtonElement>('acesBtn'))

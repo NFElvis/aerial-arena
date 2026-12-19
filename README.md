@@ -4,6 +4,8 @@
 
 **0.35.1 · 隼影跟瞄与首位竞技王牌「旅者」** · 8 名常驻王牌 + 1 名竞技王牌 · 5 架战机 · 6 张地图 · 3 档常规对手 · 单文件离线运行
 
+**[赛事中心](http://127.0.0.1:4179/?hangar=match) · [战机涂装](http://127.0.0.1:4179/?hangar=paint)**　比赛内核已固定在 `v0.35.1`。真人与本机程序都可选配色或导入自己的整机图和翼徽。[导入说明](docs/PLAYING.md#给自己和程序选涂装) · [五机涂装](docs/media/v351-patterns.webp) · [炮门与试射](docs/media/v351-stance.webp)
+
 **[主武器特写](http://127.0.0.1:4179/?hangar=jets&jet=falcon&pose=weapon&gun=stream)**　五机都有独立的内埋炮位。切换主武器后点「慢放试射」，看转膛、炮门和发射瞬间。预览不会改变出战配置。[操作说明](docs/PLAYING.md#在机库看主武器) · [翼根与挂架前后对比](docs/media/v351-wing-root.webp) · [霓湾新城](http://127.0.0.1:4179/?hangar=maps&map=city)
 
 [新电脑启动](#install) · [开发交接](HANDOFF.md) · [下一位开发者从这里开始](HANDOFF.md#可直接交给新电脑上的-gpt)
@@ -26,11 +28,11 @@
 
 **[霓湾新城双局赛事节目](http://127.0.0.1:4179/?watch=cast)**　烛尾与回声换边交锋。默认精编，包含关键回看、机况走势和颁奖。也可选 [全程原速](http://127.0.0.1:4179/?watch=cast&pace=full) 或 [看霜脊峡湾的战术俯瞰](http://127.0.0.1:4179/?watch=ruling&director=1&at=45)。抽签后可选「无剧透转播」。[导播控制](docs/TOURNAMENT.md#看一场智能转播)
 
-**[开办锦标赛](http://127.0.0.1:4179/?hangar=cup)**　从 AI 观战进入，2 至 16 人可选循环积分赛或单败淘汰赛。支持多份程序一起导入、换边、晋级图、断点续赛、精彩回看和收藏。[办赛和保存录像](docs/TOURNAMENT.md)
+**[开办锦标赛](http://127.0.0.1:4179/?hangar=cup)**　从 赛事中心进入，2 至 16 人可选循环积分赛或单败淘汰赛。支持多份程序一起导入、换边、晋级图、断点续赛、精彩回看和收藏。[办赛和保存录像](docs/TOURNAMENT.md)
 
 [开一组换座试赛](http://127.0.0.1:4179/?hangar=referee) · [霜脊峡湾加时](http://127.0.0.1:4179/?watch=ruling&at=122&view=pair) · [比赛规则与 45 分钟选手包](docs/COMPETITION.md) · [导弹攻防实测](docs/reports/defense-v330.md)
 
-从[AI 观战](http://127.0.0.1:4179/?hangar=match)进入。点击蓝方或红方的「换人」选普通 AI、常驻王牌、竞技王牌或程序 A / B，也能把 `.js` 或 `.pilot.js` 直接拖到对应一侧。自由观战可接管。切换到「裁判试赛」保留地图和名单，用同一开局交换红蓝座次。三档普通 AI 仅支持自由观战。常规时间 150 秒，机况差不超过 10 点且最后 30 秒双方均有武器命中造成损失，才会加时一次。点「核对判罚」查看依据，保存的 `.sortie.json` 可离线回看。另可用 [Windows 试赛入口](tools/试赛.cmd) 对一份提交进行五对手六图测试。
+从[赛事中心](http://127.0.0.1:4179/?hangar=match)进入。点击蓝方或红方的「换人」选普通 AI、常驻王牌、竞技王牌或程序 A / B，也能把 `.js` 或 `.pilot.js` 直接拖到对应一侧。自由观战可接管。切换到「裁判试赛」保留地图和名单，用同一开局交换红蓝座次。三档普通 AI 仅支持自由观战。常规时间 150 秒，机况差不超过 10 点且最后 30 秒双方均有武器命中造成损失，才会加时一次。点「核对判罚」查看依据，保存的 `.sortie.json` 可离线回看。另可用 [Windows 试赛入口](tools/试赛.cmd) 对一份提交进行五对手六图测试。
 
 [青隼同帧对照](http://127.0.0.1:4179/?watch=compare&decoys=standard&frame=126) · [叠羽两拍](http://127.0.0.1:4179/?watch=compare&decoys=twin&frame=82) · [碎云近炸对照](http://127.0.0.1:4179/?watch=compare&decoys=nova&frame=172) · [防御重飞战报](http://127.0.0.1:4179/?watch=duel&blue=hunter&red=ace&map=coast&jet=falcon&seed=1237&report=1)
 
@@ -46,7 +48,7 @@
 
 [孤针 · 一公里外连续三炮](http://127.0.0.1:4179/?watch=aces&pilot=needle&film=1) · [并锋 · 双岚与机炮合击](http://127.0.0.1:4179/?watch=aces&pilot=forge&film=1) · [驰笺 · 借速度脱离后折返](http://127.0.0.1:4179/?watch=aces&pilot=post&film=1)
 
-「王牌挑战」用于亲自驾驶、观看代表战和破招。自由配对请回大厅进入「AI 观战」。两个界面都能导出完整的王牌程序。想在命令行看一次重炮对吊舱，用 `node tools/duel.mjs ace:needle ace:forge 2 --map=coast`，两位会在同一开局交换位置。
+「王牌挑战」用于亲自驾驶、观看代表战和破招。自由配对请回大厅进入「赛事中心」。两个界面都能导出完整的王牌程序。想在命令行看一次重炮对吊舱，用 `node tools/duel.mjs ace:needle ace:forge 2 --map=coast`，两位会在同一开局交换位置。
 
 [斜向来袭 · 长空座舱](http://127.0.0.1:4179/?watch=compare&decoys=horizon&approach=cross&view=cockpit&frame=1) · [叠羽交叉来袭](http://127.0.0.1:4179/?watch=compare&decoys=twin&approach=cross&frame=60) · [逐电自由飞行](http://127.0.0.1:4179/?fly=free&map=coast&jet=volt&pack=MMSLFFBB) · [夜枭和游隼的跨机对决](http://127.0.0.1:4179/?watch=duel&map=fjord&jet=volt&red_jet=wisp&blue=ace&red=hunter&pack=MMSLFFBB&red_pack=PPMMSSSS&seed=42&view=pair&frame=720) · [0.32.1 测试](docs/reports/flight-v32-1.md)
 
@@ -170,7 +172,7 @@
 
 在项目根目录执行 `node tools/import-playlist.mjs "歌单路径.m3u8"` 可为已有使用权的本机音频生成清单。可追加一个包含编号、曲名和出处的 Markdown 表格路径作为第二个参数。支持相对路径的 MP3、M4A 和 FLAC，需带 `#EXTINF` 时长和标题。重启游戏服务后生效。录音保留在原目录，`music/selection.json` 保存本机索引。可在 `music/titles.json` 里按录音的 `key` 配置 `title`（双语曲名）与 `album`（出处），重新登记清单后生效。两份文件均只留在本机。本机配置了精选后，构建完执行 `node tools/personal-copy.mjs` 可单独生成仅在本机使用的 `dist/personal.html`。
 
-大厅点「开始对战」选择难度，正常开局统一使用同一套飞行规则。自由飞行适合练习。「战机整备」可以换机和挂载，「选择地图」可以换空域。想看两架飞机交手或编写自己的飞行程序，请进「AI 观战」。对战中按 J 回看最近十秒，观战和回放按 T 接管。
+大厅点「开始对战」选择难度，正常开局统一使用同一套飞行规则。自由飞行适合练习。「战机整备」可以换机和挂载，「选择地图」可以换空域。想看两架飞机交手或编写自己的飞行程序，请进「赛事中心」。对战中按 J 回看最近十秒，观战和回放按 T 接管。
 
 [完整玩法与按键](docs/PLAYING.md) · [Bot 自动驾驶程序接口](BOT.md) · [实机照片与测试报告](docs/reports/README.md)
 
@@ -206,7 +208,7 @@ npm run dev
 - **停止前台服务**，在运行 `npm run dev` 或 `npm start` 的终端按 Ctrl+C。Windows 双击启动器使用后台服务，关闭浏览器后仍会保留。
 - **离线游玩**，构建后双击 `dist/index.html`，也可以只把这个文件复制到其他电脑。根目录 [index.html](index.html) 是构建模板。仓库不提交生成的 `dist/`。
 - **公开试玩预览**，执行 `npm run build:site` 和 `npm run preview:site`，打开 [4189](http://127.0.0.1:4189/)。`dist-public/` 需与其中的静态音频一起使用。[两种版本的差异与署名](docs/PUBLIC-SITE.md)。
-- 浏览器保存的自编程序和偏好只在原浏览器及对应地址生效。如需带走自编程序，请按[交接说明](HANDOFF.md#新电脑先看这里)在「AI 观战 → 编写程序」里分别复制程序 A、B。普通上局回放只保存在本次页面内存中。裁判试赛可以另存 `.sortie.json`，换机时请一并保留对应离线网页和比赛记录。
+- 浏览器保存的自编程序和偏好只在原浏览器及对应地址生效。如需带走自编程序，请按[交接说明](HANDOFF.md#新电脑先看这里)在「赛事中心 → 编写程序」里分别复制程序 A、B。普通上局回放只保存在本次页面内存中。裁判试赛可以另存 `.sortie.json`，换机时请一并保留对应离线网页和比赛记录。
 
 ## 快速体验
 

@@ -1,3 +1,5 @@
+import {paintRack} from './paintRack.ts'
+import {playerPaint} from './paint.ts'
 import {configure,guns,kitName,type Gun,type Kit,type Setup} from './catalog.ts'
 import {HZ} from './core.ts'
 import {defaultPack,singlePack,isSpecial,packed,primaryIds,specials} from './payload.ts'
@@ -9,10 +11,10 @@ import {performancePanel} from './performancePanel.ts'
 import type {Parking} from './parking.ts'
 
 const el=(id:string)=>document.getElementById(id)!
-const tabs=['jet','gun','missile'] as const
+const tabs=['jet','gun','missile','paint'] as const
 type Tab=typeof tabs[number]
 const ids={jet:jetIds,gun:primaryIds,missile:specials}
-const buttons={jet:'chooseJet',gun:'chooseGun',missile:'chooseMissile'}
+const buttons={jet:'chooseJet',gun:'chooseGun',missile:'chooseMissile',paint:'choosePaint'}
 const sample=<T>(items:T[])=>items[Math.floor(Math.random()*items.length)]
 export function gunStats(id:Gun){
   const g=guns[id]
@@ -20,32 +22,40 @@ export function gunStats(id:Gun){
   return [['单发',damage],['射程',g.range+' m'],['容量',g.clip],
     id==='laser'?['回充','自动']:['装填',+(g.reload/HZ).toFixed(2)+' 秒']]
 }
+export type PaintTarget={scope:string,kit:Kit,name:string}
 type Actions={
+  owner:(side:Side)=>string
+  ephemeral:()=>void
   labels:()=>{cycleStore:string,swapPod:string}
   read:()=>Setup
   finish:(side:Side,kit?:Kit)=>void
-  inspect:(kit:Kit,side:Side,query?:URLSearchParams)=>void
-  fly:(kit:Kit,side:Side,duel:boolean)=>void
+  inspect:(kit:Kit,paint:number,query?:URLSearchParams)=>void
+  fly:(kit:Kit,side:Side,duel:boolean,paint:number)=>void
   cancelExport:()=>void
 }
 
 export function preparation(scene:Parking,actions:Actions){
   const panel=el('prep'),lobby=el('lobby'),list=el('prepChoices')
   let base=actions.read().blue,draft={...base},side:Side='blue',tab:Tab='jet',comparing=false
+  const rack=paintRack(display)
+  let only:PaintTarget|undefined
   const editor=packEditor(el('packEditor'),()=>draft,kit=>{draft=kit;display()},actions.labels,(key,pin)=>scene.markStores(key,pin))
   const editKit=(kit:Kit)=>packed(kit,kit.pack??(isSpecial(kit.missile)?singlePack(kit.missile):defaultPack))
   const perf=performancePanel((id:Airframe)=>{draft.jet=id;display()})
   const reveal=()=>{
     if(tab==='missile')return
+    if(tab==='paint'){rack.reveal();return}
     const choices=comparing?el('fleetRows'):list
     choices.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'})
   }
   function display(){
-    scene.show(draft,side==='red')
+    rack.sync(draft.jet)
+    scene.show(draft,rack.chosen())
     const spec=fleet[draft.jet],g=guns[draft.gun]
     el('prepLoad').textContent=jetName(draft.jet)+'  /  '+kitName(draft)
     el('prepLoad').title=el('prepLoad').textContent!
     if(tab==='missile'){editor.show();return}
+    if(tab==='paint'){rack.show();return}
     el('prepTitle').textContent=tab==='jet'?spec.name:g.name
     el('prepType').textContent=tab==='jet'?spec.code+'  ·  '+spec.role+'  ·  '+spec.design:g.tag
     el('prepNote').textContent=tab==='jet'?spec.note:g.note
@@ -59,14 +69,16 @@ export function preparation(scene:Parking,actions:Actions){
     comparing=on&&tab==='jet'
     if(!comparing)actions.cancelExport()
     panel.classList.toggle('comparing',comparing)
-    list.hidden=comparing||tab==='missile'
+    list.hidden=comparing||tab==='missile'||tab==='paint'
     el('compareSheet').hidden=!comparing
     el('compareLabel').textContent=comparing?'机型列表':'五机对比'
     el('compareFleet').setAttribute('aria-expanded',String(comparing))
     reveal()
   }
   function page(target:Tab,opening=false){
-    if(opening||(target==='jet')!==(tab==='jet'))scene.move(true,target!=='jet')
+    if(only&&target!=='paint'||rack.busy())return
+    const body=(t:Tab)=>t==='jet'||t==='paint'
+    if(opening||body(target)!==body(tab))scene.move(true,!body(target))
     if(target!=='missile')scene.markStores()
     tab=target
     panel.dataset.category=tab
@@ -74,6 +86,7 @@ export function preparation(scene:Parking,actions:Actions){
     el('performance').hidden=tab!=='jet'
     el('gearStats').hidden=tab!=='gun'
     el('packEditor').hidden=tab!=='missile'
+    el('paintPanel').hidden=tab!=='paint'
     if(tab==='missile')editor.reset()
     list.replaceChildren()
     const row=(id:string,icon:string,title:string,tag:string)=>{
@@ -104,13 +117,18 @@ export function preparation(scene:Parking,actions:Actions){
     scene.move(false)
   }
   function end(commit=false){
+    if(commit&&rack.busy())return
+    const persistent=!commit||rack.save()
+    rack.close()
     leave()
     scene.show(actions.read().blue)
-    actions.finish(side,commit?{...draft}:undefined)
+    actions.finish(side,commit&&!only?{...draft}:undefined)
+    if(!persistent)actions.ephemeral()
+    only=undefined
   }
   function inspect(query?:URLSearchParams){
     actions.cancelExport()
-    actions.inspect({...draft},side,query)
+    actions.inspect({...draft},rack.chosen(),query)
   }
   for(const key of tabs)el(buttons[key]).onclick=()=>page(key)
   // A mouse selection followed by Enter means "confirm". Preserve focus
@@ -123,26 +141,31 @@ export function preparation(scene:Parking,actions:Actions){
   el('savePrep').onclick=()=>end(true)
   el('compareFleet').onclick=()=>compare(!comparing)
   el('inspectModel').onclick=()=>inspect()
-  el('manualJet').onclick=()=>{actions.cancelExport();actions.fly({...draft},side,false)}
-  el('previewKit').onclick=()=>{actions.cancelExport();actions.fly({...draft},side,true)}
+  el('manualJet').onclick=()=>{actions.cancelExport();actions.fly({...draft},side,false,rack.chosen())}
+  el('previewKit').onclick=()=>{actions.cancelExport();actions.fly({...draft},side,true,rack.chosen())}
   el('copyKit').onclick=()=>{draft=editKit(actions.read()[side==='blue'?'red':'blue']);editor.reset();display();reveal()}
-  el('defaultKit').onclick=()=>{draft=packed({...configure().blue,jet:draft.jet},defaultPack);editor.reset();display();reveal()}
+  el('defaultKit').onclick=()=>{if(tab==='paint'){rack.clear();return}draft=packed({...configure().blue,jet:draft.jet},defaultPack);editor.reset();display();reveal()}
   el('randomKit').onclick=()=>{
     if(tab==='missile'){editor.random();return}
-    const choices=(ids[tab] as readonly string[]).filter(id=>id!==draft[tab])
+    if(tab==='paint'){rack.random();return}
+    const field=tab,choices=(ids[field] as readonly string[]).filter(id=>id!==draft[field])
     Object.assign(draft,{[tab]:sample(choices)})
     display();reveal()
   }
   return {
-    open(target:Side,watch:boolean,query?:URLSearchParams){
+    open(target:Side,watch:boolean,query?:URLSearchParams,owner?:PaintTarget){
+      only=owner
+      panel.classList.toggle('paintOnly',!!only)
       side=target
-      base=actions.read()[side]
+      base=only?.kit??actions.read()[side]
       draft=editKit(linkedDraft(base,query))
-      el('prepHeading').textContent=watch?(target==='blue'?'蓝方整备':'红方整备'):target==='blue'?'战机整备':'对手整备'
-      el('copyKit').hidden=side==='blue'&&!watch
+      rack.reset(only?.scope??(watch?actions.owner(side):playerPaint(side)),draft.jet,side==='red'?1:0)
+      el('savePrep').firstChild!.textContent=only?'确认涂装 ':'确认整备 '
+      el('prepHeading').textContent=only?only.name+' · 涂装':watch?(target==='blue'?'蓝方整备':'红方整备'):target==='blue'?'战机整备':'对手整备'
+      el('copyKit').hidden=!!only||side==='blue'&&!watch
       el('copyKit').textContent=watch?(target==='blue'?'沿用红方':'沿用蓝方'):'沿用我的配置'
       panel.hidden=false;lobby.classList.add('preparing')
-      page(query?.get('hangar')==='arms'?(query.has('gun')&&!query.has('pack')&&!query.has('missile')?'gun':'missile'):'jet',true)
+      page(only||query?.get('hangar')==='paint'?'paint':query?.get('hangar')==='arms'?(query.has('gun')&&!query.has('pack')&&!query.has('missile')?'gun':'missile'):'jet',true)
       if(query?.get('hangar')==='chart')compare(true)
       if(query?.has('pose'))inspect(query)
     },
@@ -153,12 +176,15 @@ export function preparation(scene:Parking,actions:Actions){
       const {code}=ev
       if(code==='Escape'){if(!ev.repeat)comparing?compare(false):end()}
       else if(code==='KeyC'&&tab==='jet'){if(!ev.repeat)compare(!comparing)}
+      else if(rack.busy())return true
+      else if(tab==='paint'&&['ArrowUp','ArrowDown'].includes(code))
+        rack.move(code==='ArrowUp'?-1:1)
       else if(['ArrowLeft','ArrowRight'].includes(code))
-        page(tabs[(tabs.indexOf(tab)+(code==='ArrowLeft'?2:1))%3])
+        page(tabs[(tabs.indexOf(tab)+(code==='ArrowLeft'?tabs.length-1:1))%tabs.length])
       else if(tab==='missile'&&['Equal','Minus','NumpadAdd','NumpadSubtract'].includes(code))
         editor.edit(code==='Equal'||code==='NumpadAdd'?1:-1)
       else if(tab==='missile'&&['ArrowUp','ArrowDown'].includes(code))editor.move(code==='ArrowUp'?-1:1)
-      else if(['ArrowUp','ArrowDown'].includes(code)){
+      else if(tab!=='paint'&&['ArrowUp','ArrowDown'].includes(code)){
         const options=ids[tab] as readonly string[]
         const i=(options.indexOf(draft[tab])+(code==='ArrowUp'?options.length-1:1))%options.length
         Object.assign(draft,{[tab]:options[i]})
@@ -167,7 +193,7 @@ export function preparation(scene:Parking,actions:Actions){
         if(ev.repeat){ev.preventDefault();return true}
         const active=document.activeElement
         if(lobby.contains(active)&&active?.matches('button')&&
-          !active.matches('#prepChoices [aria-pressed=true],#fleetRows [aria-pressed=true]'))return true
+          !active.matches('#prepChoices [aria-pressed=true],#fleetRows [aria-pressed=true],#paintList [aria-pressed=true]'))return true
         end(true)
       }else return true
       ev.preventDefault()

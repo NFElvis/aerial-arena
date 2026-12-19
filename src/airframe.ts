@@ -135,7 +135,7 @@ export function tailBadges(team:number,fin:[number,number,number][],id:Airframe)
   g.fillStyle=ice
   g.font='bold 72px Arial';g.fillText(fleet[id].code,13,128)
   g.fillRect(17,139,176,3);g.font='bold 22px monospace'
-  g.fillText((team>=2?'AC':team?'04':'07')+'  /  '+serial(id,team),18,170)
+  g.fillText((team>=2&&team<32?'AC':team===1?'04':'07')+'  /  '+serial(id,team),18,170)
   g.fillStyle=signal;g.fillRect(208,59,8,69);g.fillRect(222,79,8,49)
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
   const material=new T.MeshStandardMaterial({map,transparent:true,opacity:.92,depthWrite:false,side:T.DoubleSide,roughness:.73})

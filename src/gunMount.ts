@@ -4,13 +4,13 @@ import type {Plane} from './core.ts'
 import type {Airframe} from './fleet.ts'
 import {frameOf,outlet} from './projectiles.ts'
 
-// Centres of the integral ports in model space, on the port shoulder.
-// In particular the two canard aircraft need clearance at full deflection.
+// Cosmetic stations in the model coordinate system. The delta and
+// forward-swept aircraft place the port below the foreplane. Sign of Y
+// also defines the direction in which the heat shield faces.
 const ports:Record<Airframe,[number,number,number]>={
-  falcon:[-1.586,.559,-3.018],wisp:[-.915,.715,-1.377],volt:[-1.507,.522,-3.216],
-  orca:[-1.586,.841,-2.164],raven:[-1.482,.821,-.717]
+  falcon:[-1.52,.517,-3.05],wisp:[-1.18,-.803,-1.625],volt:[1.987,.406,-2.44],
+  orca:[1.55,.79,-2.53],raven:[1.389,-.918,-1.826]
 }
-
 export function gunPort(jet:Airframe){
   return new Vector3(...ports[jet])
 }

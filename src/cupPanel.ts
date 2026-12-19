@@ -5,6 +5,8 @@ import {download,readText} from './browserFiles.ts'
 import {arenaIds,kitName,type Kit} from './catalog.ts'
 import {arenas} from './venues.ts'
 import {opponents,roster,isCompetitive} from './challengers.ts'
+import {selection as selectedPaint} from './localPaint.ts'
+import {paintName} from './paint.ts'
 import {register,type Entry} from './contest.ts'
 import {courtBuild} from './contestPanel.ts'
 import {HZ,sides,type Pair} from './contestRules.ts'
@@ -19,6 +21,7 @@ import {champions,complete,createCup,fieldError,fieldLimit,progress,report,resol
 import {pilotText,programPilot,type ProgramPilot} from './watchRoster.ts'
 
 type Hub={
+  paint:(p:Entry['card'])=>void
   files:()=>ProgramPilot[],remember:(p:ProgramPilot)=>void,
   kit:()=>Kit,sources:Pair<string>,play:(r:Sortie,reel:Reel,mark?:Moment)=>void,back:()=>void
 }
@@ -99,7 +102,15 @@ export function cupPanel(hub:Hub){
         updateSetup(warning)
         el('cupSetup').querySelector<HTMLButtonElement>('[data-id="'+id+'"]')?.focus({preventScroll:true})
       }
-      el(!ace?'cupLocals':isCompetitive(id)?'cupCompetitive':'cupAces').append(pick)
+      if(ace)el(isCompetitive(id)?'cupCompetitive':'cupAces').append(pick)
+      else{
+        const row=node('div'),finish=node('button'),name=paintName(selectedPaint(card.identity,card.kit.jet))
+        row.className='cupLocalRow';finish.className='cupPaint'
+        finish.setAttribute('aria-label','编辑'+card.callsign+'的涂装，当前为'+name)
+        finish.textContent='涂装 · '+name+' ›'
+        finish.onclick=()=>{if(!busy)hub.paint(card)}
+        row.append(pick,finish);el('cupLocals').append(row)
+      }
     }
   }
   function updateSetup(warning=''){

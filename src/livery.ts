@@ -1,9 +1,10 @@
 import type {Airframe} from './fleet.ts'
+import {imagePaint,preset,type Palette} from './paint.ts'
 import {crew} from './challengers.ts'
 import {ownerOf,drawBadge,tailNumber} from './acePaint.ts'
 
 type Point=[number,number]
-type Paint={base:string,shadow:string,primer:string,band:string,signal:string,ice:string,lower?:string}
+type Paint=Palette
 
 // The five colour keys echo the aircraft selector. On the opposing side the
 // whole paint scheme warms, not just a tiny nose number. Keep a difference
@@ -18,6 +19,9 @@ const schemes:Record<Airframe,Scheme>={
 }
 export function livery(id:Airframe,team:number):Paint{
   const [base,red,shadow,primer,band,signal,ice]=schemes[id]
+  const unique=preset(team),image=imagePaint(team)
+  if(unique)return unique.colors
+  if(image)return {base:image.mode==='sheet'?image.ink:base,shadow,primer,band,signal,ice}
   const owner=ownerOf(id,team)
   if(owner==='voyager'){
     const [base,band,signal]=crew[owner].paint
@@ -33,7 +37,7 @@ export function livery(id:Airframe,team:number):Paint{
 
 export function serial(id:Airframe,team:number){
   const owner=ownerOf(id,team)
-  return owner?tailNumber(owner):(team?'82':'51')+['wisp','orca','volt','falcon','raven'].indexOf(id)
+  return owner?tailNumber(owner):(team===1?'82':'51')+['wisp','orca','volt','falcon','raven'].indexOf(id)
 }
 
 // A cut stencil for each aircraft. Centred at (0,0), with room for a
