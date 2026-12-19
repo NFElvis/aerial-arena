@@ -11,6 +11,11 @@
 #closeBtn{right:17px;top:clamp(14px,3.2vh,32px);z-index:1;color:#c1cbd4;filter:none}
 #panel :is(button,select,input,a,summary):focus-visible{outline:2px solid #ffb893;outline-offset:2px}
 #panel :is(button,select,input,textarea){border-radius:3px}
+#panel #voiceImport{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#voiceImport button{min-height:34px;padding:5px 12px;background:#9cdef80e;border:var(--hair);font-size:13px}
+#voiceImport button:hover:not(:disabled){border-color:#ffb38188;color:#ffb381}
+#voiceImport button:disabled{opacity:.45}
+#panel #voiceImportHint{margin:6px 0 0;color:#b0c0cd;font-size:12px;line-height:1.5}
 #panel .wide{border-color:#deedf326;font-weight:550;min-height:45px;letter-spacing:.04em}
 #panel .wide:not(.orange){background:#d9ebfb08}
 #panel .wide:not(.orange):hover{background:#d7eeff17}
@@ -121,6 +126,18 @@
   #panel #settings .row{padding-block:7px}
   #panel:has(#settings:not([hidden])) #closeBtn{top:13px}
   #settings .done{margin-top:12px}
+}
+@media(orientation:landscape) and (max-height:520px){
+  #panel:has(#planeLab:not([hidden])){height:95vh;height:95dvh;max-height:none;padding:4px 12px 12px}
+  #panel:has(#planeLab:not([hidden])) #closeBtn{top:4px;right:7px}
+  #panel #planeLab{position:relative;height:100%;display:grid;grid-template-rows:44px minmax(0,1fr)}
+  #panel #planeLab h2{font-size:18px;margin:0;align-self:center}
+  #panel #planeLab .done{position:absolute;width:auto;min-height:34px;right:40px;top:4px;margin:0;font-size:13px;padding:4px 12px}
+  #planeLab .turntable{height:100%}
+  #planeLab .motionTools{top:7px;left:7px;right:7px;gap:5px}
+  #planeLab .angleTools{bottom:7px;right:7px;left:auto;gap:4px}
+  #planeLab #orbitHelp{display:none}
+  #panel .turntable :is(button,select){font-size:12px;min-height:32px;padding:4px 8px}
 }
 @media(prefers-reduced-motion:reduce){
   #panel *,#panel *:before{transition:none!important;animation:none!important}

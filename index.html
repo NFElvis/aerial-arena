@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#061627">
+<!--SITE-DESCRIPTION-->
 <title>苍穹竞技场 · 03 号机库 · {{VERSION}}</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23ff612d' d='M20 1 39 34 20 24 1 34Z'/%3E%3C/svg%3E">
 <style>/*STYLES*/</style>
@@ -105,9 +106,10 @@
         <div class="deckActions">
           <button id="addMusic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>导入本地音频</button>
           <input type="file" multiple id="musicFiles" hidden>
-          <button id="deckReset" title="恢复大厅单曲和三首战斗轮播，保留音量">恢复默认配乐</button>
+          <button id="deckReset" title="恢复默认大厅和战斗配乐，保留音量">恢复默认配乐</button>
         </div>
         <p id="deckNote" role="status" hidden></p>
+        <!--SITE-SCORE-->
         <details id="localTracks">
           <summary><span id="songCount">已导入 0 / 16 首</span><span id="songSize"></span></summary>
           <div id="importedSongs"></div>
@@ -389,6 +391,7 @@
     <div class="missionScene">
       <div class="mapDescription" aria-live="polite">
         <div><span class="sceneTag" id="mapInfo"></span><h3 id="mapName"></h3><p id="mapNote"></p>
+          <small id="cityCredit" hidden>地形资料由<a href="https://data.gov.hk/sc-data/dataset/hk-landsd-openmap-5m-grid-dtm" target="_blank" rel="noopener noreferrer">香港特别行政区政府地政总署测绘处</a>提供 · <a href="https://data.gov.hk/sc/terms-and-conditions" target="_blank" rel="noopener noreferrer">使用条款</a></small>
           <div class="coursePeek" role="group" aria-label="预览入场方向，开局随机">
             <button id="prevCourse" aria-label="预览上一条航线"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
             <span id="courseNumber"></span>
@@ -549,7 +552,8 @@
 <div class="row"><span>动作与碰撞 <output id="eventsPercent"></output></span><input id="eventsLevel" aria-label="动作与碰撞" type="range" min="0" max="100"></div>
 <div class="row"><span>座舱告警 <output id="alertsPercent"></output></span><input id="alertsLevel" aria-label="座舱告警音量" type="range" min="0" max="100"></div>
 <p>配乐和本地音频可在大厅右上角的音乐栏管理。</p>
-<p>引擎录音由 <a href="https://commons.wikimedia.org/wiki/File:WWS_SaabJ35DDrakenstartengineandtaxiing.ogg" target="_blank" rel="noopener noreferrer">Work With Sounds / Torsten Nilsson</a> 提供，按 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0 署名许可</a> 剪辑、滤波并循环。</p>
+<!--SITE-VOICES-->
+<p>引擎录音由 <a href="https://commons.wikimedia.org/wiki/File:WWS_SaabJ35DDrakenstartengineandtaxiing.ogg" target="_blank" rel="noopener noreferrer">Work With Sounds / Torsten Nilsson</a> 提供，Rune Malmberg 录制，来源为 Flygvapenmuseum，按 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0 署名许可</a> 剪辑、滤波并循环。</p>
 <p>霓湾新城地形资料来源为香港特别行政区政府地政总署测绘处，经 <a href="https://data.gov.hk/sc-data/dataset/hk-landsd-openmap-5m-grid-dtm" target="_blank" rel="noopener noreferrer">DATA.GOV.HK</a> 发布。原资料知识产权归香港特别行政区政府及地政总署所有。地形经过粗化与游戏化处理，街区与航线为美术设计。</p>
 </details>
 </div>

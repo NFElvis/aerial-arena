@@ -33,3 +33,13 @@
 - **Fight for Better Future** 用吉他、贝司和鼓给高强度交锋另一种颜色，不让三首都像同一段管弦配乐。相对合适做选项而非所有对局的默认背景。
 
 离线实测原档综合响度依次约为 −23.4、−13.7、−10.3、−13.4 LUFS，不能用同一个默认增益当作响度平衡。若之后正式接线，建议保留原档并单独调整运行时增益，以正常飞行声与告警清晰度验收；先不擅自对原录音做归一化。最终出局几秒优先保留游戏自己的风声、引擎和环境声。该轮只做素材归档和静音验证，未用实机扬声器或耳机做听感验收。
+
+## 公开试玩版新增配乐
+
+以下三首由 Scott Buckley 创作，授权为 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。使用作者发布的完整 320 kbps MP3 原文件；播放时调整音量，未修改音频文件。普通离线版的配乐清单不变。
+
+| 文件 | 曲目与原始发布页 | 用途 |
+| --- | --- | --- |
+| `horizons.mp3` | [Horizons](https://www.scottbuckley.com.au/library/horizons/) | 大厅 |
+| `terminus.mp3` | [Terminus](https://www.scottbuckley.com.au/library/terminus/) | 战斗 |
+| `simulacra.mp3` | [Simulacra](https://www.scottbuckley.com.au/library/simulacra/) | 战斗 |
