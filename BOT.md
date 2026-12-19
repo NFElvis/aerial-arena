@@ -2,7 +2,7 @@
 
 ## 0.35.1 参赛接口
 
-主办方可用 `node tools/sweep.mjs examples/probes/full.pilot.js` 让公开样例与八名王牌换座试飞。命令也接受本版完整参赛文件和 `ace:post` 等现役编号，使用本版裁判计分，只输出诊断汇总。独立参赛者只拿选手包。
+主办方可用 `node tools/sweep.mjs examples/probes/full.pilot.js` 让公开样例与八名常驻王牌换座试飞。命令也接受本版完整参赛文件和 `ace:post` 等现役编号，使用本版裁判计分，只输出诊断汇总。独立参赛者只拿选手包。
 
 程序的 `pointer` 给的是机头相对角度，每次决策保持 6 个模拟步。隼影以前会把自身转向误当成鼠标还在移动，已经算过提前量的程序容易追过头。现在只对真实的天空指向做连续移动预测。需要跟踪运动目标时，请根据自己看到的相对运动更新指向。
 
@@ -24,7 +24,7 @@
 
 打开[王牌挑战](http://127.0.0.1:4179/?hangar=aces)，选中一人，点「导出程序」就能拿到含身份和整备的 `.pilot.js` 文件。这个文件可以交给其他人阅读、修改、与自己的程序对打。参加比赛前请换成自己的 `id`、呼号和作者。在[AI 观战](http://127.0.0.1:4179/?hangar=match)里，点「换人」可指定任一方使用已保存的程序 A 或 B。也可用「导入 Bot」或将文件拖入某一方，导入不会覆盖编辑器，刷新页面清空导入列表。
 
-命令行也可直接用 `ace:` 加下表的编号。八人通过同一个隔离环境运行，程序自己报方向、选挂载。和下载文件一样，先校验文件头，再应用对应装备。以下第一条让示例程序和并锋对战，第二条让界鸥与烛尾互换座位复飞，第三条使用旧版界鸥和新版界鸥做比较。
+命令行可直接用 `ace:` 加飞行员编号。两组王牌都通过同一个隔离环境运行，程序自己报方向、选挂载。和下载文件一样，先校验文件头，再应用对应装备。以下第一条让示例程序和并锋对战，第二条让界鸥与烛尾互换座位复飞，第三条使用旧版界鸥和新版界鸥做比较。
 
 ```powershell
 node tools/duel.mjs examples/pilot.js ace:forge 2 --map=coast
@@ -39,7 +39,15 @@ node tools/duel.mjs examples/aces/falcon.pilot.js ace:gull 2 --map=canyon
 | 剪霞 | `shear` | 孤针 | `needle` |
 | 回声 | `echo` | 并锋 | `forge` |
 
-[机体与整备](src/challengers.ts)和[程序模板](examples/challenge/flight.template.js)共同生成八名选手。模板依赖注入的 `role`，直接运行请使用名册导出的完整文件或上面的命令。旧版五人文件保留在 [examples/aces/](examples/aces/)。
+**竞技王牌单独报名。** [旅者](examples/challengers/voyager.pilot.js)用 `ace:voyager`，文件身份为 `id:voyager`。她驾驶逐电，主武器流光，挂载 `PPDDLNFB`，首选长空。以下三条命令分别用于普通对飞、正式计分和针对指定对手的快速诊断。正式试赛会另存可复核的记录。默认八人诊断、三位公开陪练和五位留出对手都不含旅者。
+
+```powershell
+node tools/duel.mjs ace:voyager ace:wick 2 --map=city
+node tools/referee.mjs ace:voyager ace:wick --maps=all --pairs=1 --jobs=2
+node tools/sweep.mjs examples/probes/full.pilot.js ace:voyager --maps=city --seeds=1
+```
+
+[机体与整备](src/challengers.ts)和[程序模板](examples/challenge/flight.template.js)共同生成上表八名常驻选手。模板依赖注入的 `role`，直接运行请使用名册导出的完整文件或上面的命令。旧版五人文件保留在 [examples/aces/](examples/aces/)。
 
 **新增观测**　`view.terrainLanes` 把既有前方采样按机头方向分成左前 `left`、正前 `center`、右前 `right`，各值是该组样点最高处的海拔米数，城区包含屋顶。云岬群岛没有三向采样，返回 `null`。这是稀疏采样，两点之间仍然可能撞山。原 `terrainAhead` 还包括其他前向样点，保留它做总体预警。两项只用本机和地形数据。别从样点数值推断后方敌机。
 

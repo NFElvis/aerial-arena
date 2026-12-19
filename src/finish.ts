@@ -36,13 +36,14 @@ export function enamel(team:number,id:Airframe,scale=1){
   const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223|0)>>>0)/4294967296
   const paint=livery(id,team)
   const {base,shadow,primer,band,signal,ice}=paint
-  const owner=ownerOf(id,team)
-  const mark=owner?(owner==='gull'||owner==='post'?band:ice):id==='volt'||id==='raven'?'#c7c9c1':'#253038'
+  const owner=ownerOf(id,team),clean=owner==='voyager'
+  const mark=owner?(owner==='gull'||owner==='post'||clean?band:ice):id==='volt'||id==='raven'?'#c7c9c1':'#253038'
   g.fillStyle=base;g.fillRect(0,0,1024,1280)
   if(relief){relief.fillStyle='rgb(134,151,67)';relief.fillRect(0,0,1024,1280)}
   // Long, softly oversprayed patches and sun bleaching around the spine.
   for(let i=0;i<64;i++){
     const x=rnd()*1024,y=rnd()*1280,r=60+rnd()*280
+    if(clean)continue
     const spot=g.createRadialGradient(x,y,0,x,y,r)
     spot.addColorStop(0,i%3?'#2636411a':'#e7ede91c')
     spot.addColorStop(.68,i%3?'#182a370d':'#f1fffd0b')
@@ -79,6 +80,11 @@ export function enamel(team:number,id:Airframe,scale=1){
       if(i===0)path.moveTo(...p)
       else path.lineTo(...p)
     }
+    if(clean){
+      g.strokeStyle='#7b8b9c28';g.lineWidth=.66;g.stroke(path)
+      if(relief){relief.lineWidth=1.1;relief.strokeStyle='#6ea378';relief.stroke(path)}
+      return
+    }
     g.lineWidth=5.1;g.strokeStyle='#17232d0e';g.stroke(path)
     g.save();g.translate(.41,.96);g.strokeStyle='#e8e9da36';g.lineWidth=1.08;g.stroke(path);g.restore()
     g.strokeStyle='#131c2162';g.lineWidth=.94;g.stroke(path)
@@ -96,14 +102,17 @@ export function enamel(team:number,id:Airframe,scale=1){
   }
   function hatch(x:number,y:number,w:number,h:number,cut=4){
     const points:PT[]=[[x+cut,y],[x+w-cut,y],[x+w,y+cut],[x+w,y+h-cut],[x+w-cut,y+h],[x+cut,y+h],[x,y+h-cut],[x,y+cut],[x+cut,y]]
-    field(points,rnd()<.62?'#26324220':'#eaefe51a',Math.floor(133+51*rnd()))
+    const pick=rnd(),rough=Math.floor(133+51*rnd())
+    if(clean)return
+    field(points,pick<.62?'#26324220':'#eaefe51a',rough)
     seam(points,w>24)
   }
   // Low contrast repairs are deliberately irregular, not a tiled grid.
   for(let i=0;i<192;i++){
-    const x=117+rnd()*756,y=83+rnd()*1127,w=12+rnd()*69,h=14+rnd()*58
+    const x=117+rnd()*756,y=83+rnd()*1127,w=12+rnd()*69,h=14+rnd()*58,r=138+Math.round(rnd()*34)
+    if(clean)continue
     field([[x,y],[x+w*.91,y],[x+w,y+5],[x+w,y+h],[x+5,y+h],[x,y+h-5]],
-      i%4?shadow+'0d':primer+'18',138+Math.round(rnd()*34))
+      i%4?shadow+'0d':primer+'18',r)
   }
   const ribs=ridge(id)
   const lip={falcon:6.05,wisp:5.09,volt:7.095,orca:6.09,raven:5.89}[id]
@@ -111,7 +120,7 @@ export function enamel(team:number,id:Airframe,scale=1){
   const snout:PT[]=[[X(-1.38),Z(nose+.07)],[X(-.713),Z(nose-.024)],[X(-.358),Z(nose+.037)],
     [X(-.263),Z(nose-.056)],[X(.263),Z(nose-.056)],[X(.358),Z(nose+.037)],
     [X(.713),Z(nose-.024)],[X(1.38),Z(nose+.07)]]
-  const ceramic=id==='volt'||id==='wisp'?shadow+'91':id==='raven'?'#78808b94':primer+'66'
+  const ceramic=owner==='voyager'?band+'eb':id==='volt'||id==='wisp'?shadow+'91':id==='raven'?'#78808b94':primer+'66'
   field([[X(-1.4),0],...snout,[X(1.4),0]],ceramic,182)
   seam(snout,false)
   for(const s of [-1,1]){
@@ -126,20 +135,20 @@ export function enamel(team:number,id:Airframe,scale=1){
       orca:[[0,-5.009],[.99,-3.694],[2.375,-1.14],[2.103,.22],[2.427,.86],[2.311,2.35],[1.59,3.49],[.83,3.7],[.65,4.39],[0,4.65]],
       raven:[[0,-7.916],[.487,-6.098],[.949,-2.524],[1.75,-.673],[2.533,.316],[2.41,1.23],[1.12,3.2],[.48,5.61],[0,5.41]]
     }
-    wash(line(masks[id]),shadow,id==='falcon'?.73:id==='raven'?.65:.58,id==='volt'?7:17)
+    if(!clean)wash(line(masks[id]),shadow,id==='falcon'?.73:id==='raven'?.65:.58,id==='volt'?7:17)
     // A graphite brow follows the lower edge of the glazing and forks
     // into the shoulder panels. Let the rear deck catch the light.
     const [cz,cw,cl]=exterior[id].glass
     field(line([[0,cz-3.04*cl],[cw*.84,cz-1.49*cl],[cw*1.23,cz-.21*cl],
       [cw*1.45,cz+2.71*cl],[cw*1.96,cz+3.46*cl],[cw*1.06,cz+2.98*cl],
-      [cw*.48,cz+2.4*cl],[0,cz+2.35*cl]]),band+'bd',180)
-    field(line([[cw*1.22,cz],[cw*1.32,cz+.52*cl],[cw*1.43,cz+2.2*cl]]),signal+'da',125)
+      [cw*.48,cz+2.4*cl],[0,cz+2.35*cl]]),clean?band+'dc':band+'bd',180)
+    field(line([[cw*1.22,cz],[cw*1.32,cz+.52*cl],[cw*1.43,cz+2.2*cl]]),signal+(clean?'e8':'da'),125)
     if(id==='falcon'||id==='raven'){
       field(line([[.18,-2.98],[.636,-1.97],[.91,.57],[.752,2.44],[.403,3.71],[.47,.853]]),band+'92',145)
       field(line([[.57,-1.75],[.77,.651],[.498,2.71],[.653,.359]]),ice+'70',164)
     }
     if(id==='orca')wash(line([[2.847,-2.442],[3.36,-1.63],[3.32,1.42],[3.413,2.87],[3.09,7.51],[2.68,7.26],[2.448,1.9]]),primer,.451,13)
-    if(id==='volt')wash(line([[1.351,-3.36],[1.782,-2.792],[2.263,-.74],[2.533,1.75],[2.497,3.91],
+    if(id==='volt'&&!clean)wash(line([[1.351,-3.36],[1.782,-2.792],[2.263,-.74],[2.533,1.75],[2.497,3.91],
       [2.352,5.479],[2.092,5.46],[2.118,2.687],[2.054,1.271],[1.693,-1.448]]),primer,.325,7)
     if(id==='raven')wash(line([[.654,-7.813],[1.164,-5.581],[1.073,-3.771],[1.928,-1.452],[2.405,-.307],[1.99,-.661],[.981,-2.796],[.765,-4.823]]),primer,.6,6)
     const W=(f:number,t:number):PT=>{
@@ -183,37 +192,48 @@ export function enamel(team:number,id:Airframe,scale=1){
     const walk=id==='wisp'?1.12:id==='orca'?2.08:1.73
     const panel:PT[]=[[U(walk-.21),Z(-1.7)],[U(walk+.11),Z(-1.23)],[U(walk+.15),Z(1.17)],
       [U(walk-.11),Z(1.23)],[U(walk-.21),Z(.91)]]
-    field(panel,'#1928344a',207)
-    seam([...panel,panel[0]],false)
-    for(let j=0;j<21;j++){
-      g.fillStyle='#c1c7ba86'
-      g.fillRect(U(walk-.13),Z(-1.31+j*.114),1.25,3.3)
-    }
-    for(let j=0;j<3;j++){
-      const px=U(boom)-9,py=Z(-1.97+1.66*j)
-      g.fillStyle='#202930c2';g.fillRect(px,py,18,8)
-      g.fillStyle='#afa576';g.fillRect(px+1,py+1,9,1.75)
-      g.fillStyle='#cad0cb';g.fillRect(px+1,py+4,15,.9);g.fillRect(px+1,py+6,11,.8)
-    }
-    for(const [u,z] of [[.42,-4.87],[.51,.41],[.58,2.09],[boom,3.52]]){
-      for(const ctx of channels){
-        ctx.beginPath();ctx.arc(U(u),Z(z),9,0,Math.PI*2)
-        ctx.fillStyle=ctx===g?'#323d4772':'#839475';ctx.fill()
-        ctx.lineWidth=1.4;ctx.strokeStyle=ctx===g?'#1b27338c':'#469b70';ctx.stroke()
+    if(!clean){
+      field(panel,'#1928344a',207)
+      seam([...panel,panel[0]],false)
+      for(let j=0;j<21;j++){
+        g.fillStyle='#c1c7ba86'
+        g.fillRect(U(walk-.13),Z(-1.31+j*.114),1.25,3.3)
       }
-      g.fillStyle='#c4ccbf94';g.fillRect(U(u)-2,Z(z)-6,4,1.32)
-    }
-    for(const u of [.32,.64,.91,1.19,1.72,2.08]){
-      const x=U(u),y=Z(u<1?-6.4:-2.8)
-      seam([[x,y],[x,Z(-.5)],[x+s*9,Z(.12)],[x+s*9,Z(4.68)]],u!==.91)
-    }
-    for(const z of [-6.4,-5,-3.3,-2.5,-.7,.61,1.68,3.84,4.62,5.42,6.04]){
-      seam([[512,Z(z)],[U(.56),Z(z)],[U(1.3),Z(z+.35)],[U(2.61),Z(z+.41)]])
+      for(let j=0;j<3;j++){
+        const px=U(boom)-9,py=Z(-1.97+1.66*j)
+        g.fillStyle='#202930c2';g.fillRect(px,py,18,8)
+        g.fillStyle='#afa576';g.fillRect(px+1,py+1,9,1.75)
+        g.fillStyle='#cad0cb';g.fillRect(px+1,py+4,15,.9);g.fillRect(px+1,py+6,11,.8)
+      }
+      for(const [u,z] of [[.42,-4.87],[.51,.41],[.58,2.09],[boom,3.52]]){
+        for(const ctx of channels){
+          ctx.beginPath();ctx.arc(U(u),Z(z),9,0,Math.PI*2)
+          ctx.fillStyle=ctx===g?'#323d4772':'#839475';ctx.fill()
+          ctx.lineWidth=1.4;ctx.strokeStyle=ctx===g?'#1b27338c':'#469b70';ctx.stroke()
+        }
+        g.fillStyle='#c4ccbf94';g.fillRect(U(u)-2,Z(z)-6,4,1.32)
+      }
+      for(const u of [.32,.64,.91,1.19,1.72,2.08]){
+        const x=U(u),y=Z(u<1?-6.4:-2.8)
+        seam([[x,y],[x,Z(-.5)],[x+s*9,Z(.12)],[x+s*9,Z(4.68)]],u!==.91)
+      }
+      for(const z of [-6.4,-5,-3.3,-2.5,-.7,.61,1.68,3.84,4.62,5.42,6.04]){
+        seam([[512,Z(z)],[U(.56),Z(z)],[U(1.3),Z(z+.35)],[U(2.61),Z(z+.41)]])
+      }
+    }else{
+      // Minimalist orbital fuselage spine seams only — crisp and uncluttered.
+      for(const u of [.64,1.72]){
+        const x=U(u),y=Z(u<1?-6.0:-2.4)
+        seam([[x,y],[x,Z(-.5)],[x+s*9,Z(.12)],[x+s*9,Z(4.4)]],false)
+      }
+      for(const z of [-3.3,.61,4.62]){
+        seam([[512,Z(z)],[U(.56),Z(z)],[U(1.3),Z(z+.35)],[U(2.4),Z(z+.4)]],false)
+      }
     }
     for(let i=0;i<9;i++){
       const x=U(i%2===0?.81:1.62),y=Z(-2.55+.77*i)
       hatch(x-14,y,28,25+Math.round(13*rnd()))
-      if(i%2)continue
+      if(i%2||clean)continue
       g.fillStyle='#30393e';g.fillRect(x-7,y+6,14,2)
       g.fillStyle='#d1bd88';g.fillRect(x-7,y+9,8,2)
     }
@@ -221,10 +241,12 @@ export function enamel(team:number,id:Airframe,scale=1){
     // Raked shoulder covers, individually matched to the model relief.
     const cheek=shoulders[id].map(([z,c,w]):PT=>[U(c-.74*w),Z(z-.049)])
     const flank=shoulders[id].map(([z,c,w]):PT=>[U(c+.79*w),Z(z-.046)])
-    field([...cheek,...flank.slice().reverse()],shadow+'4c',137)
-    seam(cheek,false);seam(flank,false)
-    field([cheek[1],cheek[2],flank[3],flank[2]],band+'84',154)
-    field([cheek[1],flank[2],flank[3]],signal+'a3',138)
+    if(!clean){
+      field([...cheek,...flank.slice().reverse()],shadow+'4c',137)
+      seam(cheek,false);seam(flank,false)
+      field([cheek[1],cheek[2],flank[3],flank[2]],band+'84',154)
+      field([cheek[1],flank[2],flank[3]],signal+'a3',138)
+    }
     // Narrow sloped vent surrounds coincide with the actual raised slats.
     const [vx,vz,vw,n,slope]=panels[id].vent
     const slot=(u:number,d:number):PT=>[U(vx+u),Z(vz+slope*u+d-.074)]
@@ -416,21 +438,20 @@ export function enamel(team:number,id:Airframe,scale=1){
   }
 
   for(let i=0;i<13800;i++){
-    const x=rnd()*1024,y=rnd()*1280,d=rnd()
-    g.fillStyle=d>.5?'#edf2e914':'#181a1b14';g.fillRect(x,y,1+d,1+rnd()*4)
+    const x=rnd()*1024,y=rnd()*1280,d=rnd(),h=1+rnd()*4
+    if(!clean){g.fillStyle=d>.5?'#edf2e914':'#181a1b14';g.fillRect(x,y,1+d,h)}
     if(relief){relief.fillStyle=d>.5?'#8cb83e':'#78865d';relief.fillRect(x,y,1.6,3)}
   }
   // Subtle directional wear follows airflow. Keep cloudy areas on paint
   // diffuse, while maintenance strips and exposed lips catch a narrow glint.
   for(let j=0;j<1650;j++){
     const x=1024*rnd(),y=1280*rnd(),wide=rnd()
-    const streak=3+rnd()*24 // keep seed progression independent of livery order
+    const streak=3+rnd()*24,st2=4+rnd()*18 // keep seed progression independent of livery order
     if(relief){
       relief.fillStyle=j%4?'#86735e30':'#86bd3628'
       relief.fillRect(x,y,.55+wide*2,streak)
     }
-    g.fillStyle=j%4?'#d5e1db0b':'#161e2211'
-    g.fillRect(x,y,.65+wide*2,4+rnd()*18)
+    if(!clean){g.fillStyle=j%4?'#d5e1db0b':'#161e2211';g.fillRect(x,y,.65+wide*2,st2)}
   }
   for(const side of [-1,1]){
     const stations=skinRows[id]
@@ -446,7 +467,7 @@ export function enamel(team:number,id:Airframe,scale=1){
   // Four frequencies of seeded mottling in the albedo; the second pass
   // varies porosity, not height. Tiny generated layers, no external images,
   // additional sampler or work in the flight loop.
-  weather(g,relief,rnd)
+  if(!clean)weather(g,relief,rnd)
   const texture=(ctx:CanvasRenderingContext2D)=>{
     const tex=new T.CanvasTexture(ctx.canvas);tex.anisotropy=scale*4
     return tex

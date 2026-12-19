@@ -3,14 +3,14 @@ import {edition,rulesId} from './contestRules.ts'
 import {format,type PilotMeta} from './pilotFile.ts'
 import {packed} from './payload.ts'
 
-type Dossier=Pick<PilotMeta,'jet'|'gun'|'pack'|'callsign'>&{
+type Dossier=Pick<PilotMeta,'jet'|'gun'|'pack'|'callsign'|'first'>&{
   title:string,signature:string,move:string,counter:string,paint:[string,string,string],
   showcase:{map:Arena,seed:number,rival:string,at:number,hint:string,drill:string}
 }
 
 // One source of truth for the hangar, match, exported file and review tools.
 // Paint is cosmetic. No pilot id or opponent identity enters the simulation.
-export const crew={
+const regulars={
   gull:{callsign:'界鸥',jet:'falcon',gun:'classic',pack:'MMSSSLFB',
     title:'航线校准员',signature:'折尺',paint:['#b8c9cd','#344958','#ff773e'],
     move:'先偏开再反向切回来。隔着三五百米，等你横穿时用猎隼扫过你的航线。',
@@ -52,16 +52,38 @@ export const crew={
     counter:'别让他稳定跟在身后四百米。突然收油换层，让他从侧面冲过去。',
     showcase:{map:'fjord',seed:76195,rival:'shear',at:28,drill:'先向左上切出炮线，再压低机头换层。',hint:'并锋仅剩 2%，双岚配合猎隼击中剪霞，逆转取胜'}}
 } as const satisfies Record<string,Dossier>
-export type Challenger=keyof typeof crew
-export type Opponent=Challenger
-export const roster=Object.keys(crew) as Challenger[]
-export const opponents=roster
-export const isChallenger=(value:unknown):value is Challenger=>typeof value==='string'&&Object.hasOwn(crew,value)
-export const isOpponent=isChallenger
+// Competitive pilots bring their own programs. Keep the regular flight
+// school, its eight-pilot benchmark and its completion target independent.
+const competitors={
+  voyager:{callsign:'旅者',jet:'volt',gun:'stream',pack:'PPDDLNFB',first:'horizon',
+    title:'维亚切斯拉娃·巴兰尼科娃',signature:'VOYAGER',paint:['#f2f5f7','#18202c','#f0b93d'],
+    bio:'这位试飞员梦想着进入太空。她已经比绝大多数人更接近那里。',
+    move:'先抢高度，再倒扣俯冲。等你横穿炮线，流光和双岚会一起开火。',
+    counter:'别追着逐电爬升。留住速度，等她压下机头再反向切进内圈。',
+    showcase:{map:'canyon',seed:1977,rival:'shear',at:14,drill:'向左上拉起，避开她俯冲时的炮线。等来弹接近再放诱饵。',hint:'旅者爬升至 3,382 米，近乎倒飞切入，用流光和双岚击坠剪霞'}}
+} as const satisfies Record<string,Dossier&{bio:string}>
+export const crew={...regulars,...competitors}
+export type Competitive=keyof typeof competitors
+export type Challenger=keyof typeof regulars
+export type Opponent=keyof typeof crew
+export const roster=Object.keys(regulars) as Challenger[]
+export const competitiveRoster=Object.keys(competitors) as Competitive[]
+export const opponents:Opponent[]=[...roster,...competitiveRoster]
+export const isChallenger=(value:unknown):value is Challenger=>typeof value==='string'&&Object.hasOwn(regulars,value)
+export const isOpponent=(value:unknown):value is Opponent=>typeof value==='string'&&Object.hasOwn(crew,value)
+export const isCompetitive=(value:unknown):value is Competitive=>typeof value==='string'&&Object.hasOwn(competitors,value)
+// Use the same identity resolver for rosters, official tapes and awards.
+// A user program named "gull" is not the built-in arena.gull.
+export function cardOwner(card:{identity:string,callsign:string,kit:Kit}){
+  const regular=card.identity.startsWith('id:arena.')
+  const id=card.identity.slice(regular?'id:arena.'.length:'id:'.length)
+  if(!card.identity.startsWith('id:')||!isOpponent(id)||regular!==isChallenger(id))return
+  if(crew[id].callsign===card.callsign&&crew[id].jet===card.kit.jet)return id
+}
 export const legacyCrew={gull:'falcon',wick:'wisp',post:'volt',bell:'orca',shear:'raven'} as const
 export function assigned(id:Opponent):Kit{
-  const {jet,gun,pack}=crew[id]
-  return packed({jet,gun,missile:'standard'},pack)
+  const d:Dossier=crew[id]
+  return packed({jet:d.jet,gun:d.gun,missile:d.first??'standard'},d.pack)
 }
 export function challengeSetup(home:Setup,id:Opponent,map:Arena):Setup{
   return {map,physics:'realistic',blue:{...home.blue},red:assigned(id)}

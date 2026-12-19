@@ -6,7 +6,7 @@ import {compile} from '../src/brain.ts'
 import {arenaIds,matchSetup} from '../src/catalog.ts'
 import {packed,parsePack,primaryIds,specials} from '../src/payload.ts'
 import {parse} from '../src/pilotFile.ts'
-import {assemble,isChallenger,roster} from '../src/challengers.ts'
+import {builtinPilot} from './builtin-pilot.mjs'
 if(process.argv.slice(2).includes('--official')){
   const {main}=await import('./referee.mjs')
   await main(process.argv.slice(2).filter(v=>v!=='--official'))
@@ -40,9 +40,7 @@ async function exhibition(){
     // Built-ins use the very same header validation, hashes, loadouts and VM
     // as a .pilot.js exported by the browser. Never evaluate guest code here.
     const id=name.startsWith('ace:')?name.slice(4):undefined
-    if(id!==undefined&&!isChallenger(id))throw Error('未知王牌，请选 '+roster.join(' / '))
-    const text=id?assemble(id,await readFile(new URL('../examples/challenge/flight.template.js',import.meta.url),'utf8')):
-      await readFile(name,'utf8')
+    const text=id===undefined?await readFile(name,'utf8'):builtinPilot(id)
     const {meta,source,identity,sha256,errors}=await parse(text)
     if(errors.length)throw Error(name+' '+errors.join('，'))
     if(meta){

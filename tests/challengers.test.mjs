@@ -4,7 +4,8 @@ import {readFileSync} from 'node:fs'
 import {execFile} from 'node:child_process'
 import {promisify} from 'node:util'
 import {build} from 'esbuild'
-import {crew,isChallenger,isOpponent,opponents,roster,assigned,legacyCrew,challengeSetup} from '../src/challengers.ts'
+import {builtinPilot} from '../tools/builtin-pilot.mjs'
+import {crew,isChallenger,isOpponent,isCompetitive,competitiveRoster,cardOwner,opponents,roster,assigned,legacyCrew,challengeSetup} from '../src/challengers.ts'
 import {aceFrames,scorebook,recordLine,recoverPilot,featureChapter,drillResult} from '../src/aceMatch.ts'
 import {ownerOf,paintNumber,badge,recognition,drawBadge} from '../src/acePaint.ts'
 import {livery,serial} from '../src/livery.ts'
@@ -19,7 +20,7 @@ import {compile} from '../src/brain.ts'
 const bundled=await build({entryPoints:['src/aceReplay.ts'],write:false,bundle:true,format:'esm',target:'es2022'})
 const {squad,isAce,aceLink,callsign}=await import('data:text/javascript;base64,'+Buffer.from(bundled.outputFiles[0].contents).toString('base64'))
 
-test('历史五人继续读取原始程序，现役五人和三名新人各有独立身份',()=>{
+test('历史五人继续读取原始程序，常驻八人各有独立身份',()=>{
   assert.equal(roster.length,8)
   assert.equal(new Set(roster.map(callsign)).size,8)
   assert.equal(Object.keys(legacyCrew).length,5)
@@ -43,11 +44,13 @@ test('历史五人继续读取原始程序，现役五人和三名新人各有�
   assert.equal(matchSetup(q).red.jet,'falcon')
 })
 
-for(const id of roster)test('现役王牌 · '+crew[id].callsign+' 整备、导出、视野和决策',async()=>{
+for(const id of opponents)test('王牌 · '+crew[id].callsign+' 整备、导出、视野和决策',async()=>{
   const p=crew[id], file=await parse(squad[id])
   assert.deepEqual(file.errors,[])
   assert.deepEqual(file.warnings,[])
-  assert.equal(file.identity,'id:arena.'+id)
+  assert.equal(squad[id],builtinPilot(id))
+  assert.equal(file.identity,(isCompetitive(id)?'id:':'id:arena.')+id)
+  assert.equal(file.meta.first,p.first)
   assert.equal(file.meta.callsign,p.callsign)
   assert.equal(file.meta.engine,'0.35.1')
   assert.equal(file.meta.rules,'arena-1v1-r3')
@@ -82,7 +85,9 @@ for(const id of roster)test('现役王牌 · '+crew[id].callsign+' 整备、导�
     // can fly straight into stone without offering a legal shot.
     const s=create(false,9,{...setup,map:'coast'})
     let action
-    for(let i=0;i<18*60 && s.winner===null;i++){
+    // Voyager climbs past 3 km before firing at this passive target (18.93 s).
+    const window=id==='voyager'?20:18
+    for(let i=0;i<window*60 && s.winner===null;i++){
       if(i%BRAIN===0)action=ai.tick(sense(s,0))
       step(s,[action,{}])
     }
@@ -91,9 +96,16 @@ for(const id of roster)test('现役王牌 · '+crew[id].callsign+' 整备、导�
   }finally{ai.dispose()}
 })
 
-test('挑战、观战和涂装只认八名现役，已退出的旧编号不会计入战绩',()=>{
-  assert.deepEqual(opponents,['gull','wick','post','bell','shear','needle','echo','forge'])
-  assert.deepEqual(opponents,roster)
+test('常驻八人与竞技王牌分别列名，已退出的旧编号不会计入战绩',()=>{
+  assert.deepEqual(roster,['gull','wick','post','bell','shear','needle','echo','forge'])
+  assert.deepEqual(competitiveRoster,['voyager'])
+  assert.deepEqual(opponents,[...roster,...competitiveRoster])
+  for(const id of [...roster,...competitiveRoster]){
+    assert.equal(isChallenger(id),roster.includes(id))
+    assert.equal(isCompetitive(id),competitiveRoster.includes(id))
+    assert.equal(isOpponent(id)&&isAce(id),true)
+  }
+  for(const id of ['constructor','__proto__','../voyager','yaozi',''])assert.throws(()=>builtinPilot(id),/未知王牌/)
   const retired='yaozi'
   assert.ok(!isChallenger(retired)&&!isOpponent(retired)&&!isAce(retired))
   const q=new URLSearchParams({watch:'aces',pilot:retired,film:'1'})
@@ -102,6 +114,48 @@ test('挑战、观战和涂装只认八名现役，已退出的旧编号不会�
   assert.equal(ownerOf('wisp',10),undefined)
   const save=()=>assert.fail('退役选手不能记分')
   assert.equal(scorebook(()=> '{}',save).award({challenge:retired,pilots:['user',retired]},0),undefined)
+})
+
+test('旅者的原程序、首发长空、正式身份和 77 号涂装不随换座改变',async()=>{
+  const file=await parse(squad.voyager)
+  assert.equal(squad.voyager,readFileSync('examples/challengers/voyager.pilot.js','utf8'))
+  assert.equal(file.meta.first,'horizon')
+  assert.equal(file.meta.pack,'PPDDLNFB')
+  const card={identity:file.identity,callsign:file.meta.callsign,kit:assigned('voyager')}
+  assert.equal(cardOwner(card),'voyager')
+  assert.equal(cardOwner({...card,identity:'id:arena.voyager'}),undefined)
+  assert.equal(cardOwner({...card,callsign:'访客'}),undefined)
+  assert.equal(cardOwner({...card,kit:assigned('wick')}),undefined)
+  const regular={identity:'id:arena.gull',callsign:crew.gull.callsign,kit:assigned('gull')}
+  assert.equal(cardOwner(regular),'gull')
+  assert.equal(cardOwner({...regular,identity:'id:gull'}),undefined)
+  assert.equal(serial('volt',paintNumber('voyager')),'77')
+  assert.equal(livery('volt',paintNumber('voyager')).lower,'#2c3445')
+  assert.equal(livery('volt',paintNumber('post')).lower,undefined)
+  for(const [pilot,rival] of [['voyager','wick'],['wick','voyager']]){
+    const link=new URLSearchParams({watch:'aces',pilot,rival,missile:'swift',red_missile:'swift'})
+    assert.deepEqual(aceLink(link),[pilot,rival])
+    const setup=matchSetup(link)
+    assert.deepEqual(setup.blue,assigned(pilot))
+    assert.deepEqual(setup.red,assigned(rival))
+  }
+})
+
+test('战胜竞技王牌单独记分，不解锁常驻进度，也不继承外部试飞记录',()=>{
+  const raw=JSON.stringify({wins:7})
+  const saved=new Map([['ace350.voyager',raw],['ace351.voyager',raw]])
+  const ledger=()=>scorebook((k,s)=>saved.get(k)??s,(k,v)=>!!saved.set(k,v))
+  const book=ledger(),duel={challenge:'voyager',pilots:['user','voyager']}
+  assert.equal(book.previous('voyager'),undefined)
+  assert.equal(book.score('voyager').wins,0)
+  assert.equal(book.award({...duel,takenAt:840},0),undefined)
+  book.award(duel,0)
+  book.award(duel,0)
+  assert.equal(ledger().score('voyager').wins,1)
+  assert.equal(book.cleared(),0)
+  for(const id of roster)book.award({challenge:id,pilots:['user',id]},0)
+  assert.equal(ledger().cleared(),8)
+  assert.equal(ledger().score('voyager').wins,1)
 })
 
 test('重训后的成绩与上期分开，历史记录按最新有成绩的版本回看',()=>{
@@ -122,7 +176,7 @@ test('重训后的成绩与上期分开，历史记录按最新有成绩的版�
   assert.equal(JSON.parse(saved.get('ace351.needle')).wins,1)
 })
 
-test('名册八套识别涂装共用机翼与尾徽图样，不挤占常规红蓝涂装',()=>{
+test('两组王牌的识别涂装共用机翼与尾徽图样，不挤占常规红蓝涂装',()=>{
   const serials=new Set(),icons=new Set()
   for(const [i,id] of opponents.entries()){
     const {jet,paint}=crew[id],n=paintNumber(id)
@@ -146,8 +200,8 @@ test('名册八套识别涂装共用机翼与尾徽图样，不挤占常规红�
     })
     assert.ok(cuts>=2&&stripes>=2)
   }
-  assert.equal(serials.size,8)
-  assert.equal(icons.size,8)
+  assert.equal(serials.size,opponents.length)
+  assert.equal(icons.size,opponents.length)
   assert.equal(paintNumber('user',0),0)
   assert.equal(paintNumber('ace',1),1)
   assert.equal(paintNumber('falcon',1),1)

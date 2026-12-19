@@ -60,7 +60,7 @@
 #airIntro>strong{display:grid;place-items:center;font:italic 700 1.82em var(--digits);background:#020e1edb;color:var(--trim)}
 #airIntro em{font:550 .92em/1.25 var(--digits);color:var(--team);letter-spacing:.08em;display:block}
 #airIntro b{display:block;font-size:1.7em;letter-spacing:.07em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-block:.08em}
-#airIntro small{display:block;color:#d9eaf6;font-size:.88em;font-weight:450;overflow-wrap:anywhere}
+#airIntro small{display:block;color:#d9eaf6;font-size:.88em;font-weight:450;text-wrap:balance}
 #airIntro>div:last-child,#airIntro>div:first-child{animation:airPlate .42s ease-out both}
 @keyframes airPlate{from{opacity:0;translate:0 .8em}}
 #airTicker,#airReplay{position:absolute;left:3.15vw;bottom:17.3%;display:grid;gap:.37em;border-left:.27em solid var(--team);

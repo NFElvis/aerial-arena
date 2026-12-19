@@ -1,8 +1,10 @@
-# PR #21 · 旅者试飞与取舍
+# 0.35.1 · 竞技王牌旅者与 PR #21 复核
 
-审查 [#21](https://github.com/NFElvis/aerial-arena/pull/21) 的 [90291e2](https://github.com/NFElvis/aerial-arena/commit/90291e2a7a02b36c12dd8d3cf889d4a8ef1c252d)。基线为 [b11a303](https://github.com/NFElvis/aerial-arena/commit/b11a3038a0b6e79e1a7ca5dd7c2391aeca85cf1f)，17 个文件。本文是本地复核和建议。0.35.1 的常驻名册仍有八人。
+[挑战旅者](http://127.0.0.1:4179/?hangar=aces&pilot=voyager) · [赤砂倒扣](http://127.0.0.1:4179/?watch=aces&pilot=voyager&film=1) · [接管剪霞](http://127.0.0.1:4179/?watch=aces&pilot=voyager&drill=1) · [维港换边赛](http://127.0.0.1:4179/?watch=cast&pilot=voyager)
 
-**建议保留这位挑战者，独立安排顶级挑战和表演赛。** 暂缓整单合并。她的高空换能、翻身压顶和手动控炮能在同一场战斗中被观众读出来。把她设成打通八人所需的最后一关，会使新手晋级难度突变。现有八人的代表战还能教玩家抢圈、错层、躲开重炮和用吊舱夹击。后续可以按学习目标和竞技强度分别组织入口。
+[renellis-dev 的提案 #21](https://github.com/NFElvis/aerial-arena/pull/21) 原提交为 [90291e2](https://github.com/NFElvis/aerial-arena/commit/90291e2a7a02b36c12dd8d3cf889d4a8ef1c252d)，基于 0.35.0。主版先完成[隼影与常驻八人复测](falcon-v351.md)，再保留提案提交历史合入 0.35.1。作者提交中的旧版胜率图对应不同对手和规则，留在提案历史中。下表全用 0.35.1 复测。
+
+**旅者是第一名竞技王牌。** 她的高空换能、翻身压顶和手动控炮能在同一局里看清。常驻八人的代表战继续用来练习抢圈、错层、躲开重炮和用吊舱夹击。玩家可以直接挑战旅者，单独记成绩。她也可以参加 AI 观战、裁判试赛和锦标赛。
 
 ## 先看两种完全不同的交锋
 
@@ -37,21 +39,24 @@
 
 **当前证据的范围。** 完整 B 的 1,536 局平均用时 30.6 秒，有 3 局旅者触地，1 局两机接触。原整备最高胜率图是霜脊峡湾和熔火环礁，各 254 / 256。天柱峰林为 244 / 256。未发现按对手名字、局号或时间表硬演倒扣动作的逻辑。程序用手动轴操纵，未读到不可见对手的当前真值。八个常驻角色共用模板，穿上同一套装备后没有为逐电重训。这些数值不代表对真人、独立编写的其他选手或所有武器组合的胜率。提案正文中的其他评测集未随代码提供。
 
-## 接入前要修的地方
+## 正式接入时的处理
 
-1. **版本和名册。** 原文件声明 `0.35.0`，新版裁判会拒收。提案还保留鹞子，直接套用会冲掉新版八人名册的改动。试飞副本保留独立名片，常驻通关仍是八人。提案中从文件读取首选武器的改动值得保留。
-2. **机腹覆盖。** 原改动只染了单独的下表面材料。机身与活动舵面共用上表面材料，倒扣时中央还是白色。在试飞副本中，用机体初始几何标记腹面，让颜色随舵面运动并保留烟熏和破损。试飞版保留其他战机原有的涂装参数。
-3. **身份与回放。** 提案给旅者的身份是 `id:voyager`，原锦标赛回放和领奖只会去掉 `id:arena.`。通用的 `id:角色名` 匹配还可能让自编程序误用王牌徽章。试飞副本统一核对登记身份、呼号和机型，并验证换座时的机徽与涂装。
+1. **版本和名册。** [完整参赛文件](../../examples/challengers/voyager.pilot.js)只把 `engine` 从 `0.35.0` 改为 `0.35.1`。正文、作者、身份 `id:voyager`、首选长空和其余整备未改。校验值为 `2cd9254f601aea7ab9cedefe3186d6a6f3a9dbbd7e347a56dd2d72a18f109fd3`。网页和命令行加载同一份文本。八人模板不拼接竞技程序。原提案中仍在名册的鹞子维持退役。
+2. **机腹和舵面。** 直接染色只覆盖了单独的下表面材料，倒扣时中央仍然发白。现在按机体初始几何标记腹面，让深色隔热瓦随活动舵面转动。保留烟熏和破损，远处减弱瓦缝，其他战机沿用原有涂装参数。
+3. **身份与回放。** [身份核对](../../src/challengers.ts)区分常驻的 `id:arena.*` 和竞技选手的原始编号，并校验呼号、机型。锦标赛报名、录像涂装和领奖共用这条规则。登记时仍用完整程序的校验值核对文件。两套维港表演赛的收藏编号分别为 `harbour.1/2` 和 `voyager.1/2`。
 4. **控制接口。** 复现了提案附注里的空值差异。0.35.1 已统一普通模式与裁判对 `select: null`、`pointer: null` 的处理，等同省略。录像记录仍使用严格校验。
 
 ## 主办方复核
 
-从上方提交取原参赛文件的副本，声明 `engine: 0.35.1`，保存为 `.cache/voyager.pilot.js`。不得以旧记录冒充新版本。选手脚本只经游戏的隔离环境运行。
+使用 Node.js 24，从仓库根目录执行。前两条生成同一批开局各 1,536 局，第三条逐局比对。最后一条是接入后的快速验收，每图一组换边。开局编号已经公开，仅供复测。
 
 ```powershell
-node tools/theatre-review.mjs guest 16 6 .cache/b.json sky351-visitor-plum all court balanced C1 .cache/voyager.pilot.js
-node tools/theatre-review.mjs guest-kit 16 6 .cache/equal.json sky351-visitor-plum all court balanced C1 .cache/voyager.pilot.js
+node tools/theatre-review.mjs guest 16 6 .cache/b.json sky351-visitor-plum all court balanced C1 examples/challengers/voyager.pilot.js
+node tools/theatre-review.mjs guest-kit 16 6 .cache/equal.json sky351-visitor-plum all court balanced C1 examples/challengers/voyager.pilot.js
 node tools/paired-theatre.mjs .cache/b.json .cache/equal.json
+node tools/referee.mjs ace:voyager ace:wick --maps=all --pairs=1 --jobs=2 --key=ad857ce161622334666a9cd58119132a
 ```
+
+快速验收结果为旅者 11 胜、烛尾 1 胜，0 次处罚、相撞或超时。对输出中的 `dir` 使用 `node tools/referee.mjs --verify=实际目录` 复核，12 局均通过，0 次校正。批量验证重建裁判记录。若要让两份程序重新决策，改传一份单局文件并追加当局蓝方、红方程序。维港表演赛两份单场记录均按此办法复核过。批量赛的 `--key` 是生成各图开局的种子，和表演赛直接指定的单组开局用途不同。
 
 关闭争高估计时只替换 `const learnt = …` 这一个赋值。关闭精细修正时跳过 `if (precise && err<.25)` 块，其他行保持原样。每次从未改动的副本重新开始，用同一开局串复测。镜像诊断对六图各跑 32 个开局，取 `voy351-arc-test/{map}/{k}` 的 SHA-256 前 32 位十六进制，第一字节中从最低位 0 开始数的第 1、2 位按 `k % 4` 选择入场航线，每个开局两局换座。维港表演赛开局为 `ad857ce161622334666a9cd58119132a`。

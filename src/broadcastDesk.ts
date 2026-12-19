@@ -1,6 +1,7 @@
 import {HZ,LIMIT,position,skyDist,type Match,type Slot} from './core.ts'
 import {sides} from './contestRules.ts'
 import {originalKit} from './stores.ts'
+import {kitLabel} from './kitLabel.ts'
 import {arenas,kitName,missiles} from './catalog.ts'
 import {jetName} from './fleet.ts'
 import {diagramSvg} from './airframeDiagram.ts'
@@ -69,7 +70,9 @@ export function broadcastDesk(frames:Match[],from:number,names:string[],list?:Pl
     icon.innerHTML=diagramSvg(a.jet)
     const description=node('div','')
     const signature=pilot?'　/　'+crew[pilot].signature:''
-    description.append(node('em',jetName(a.jet)+signature),node('b',name),node('small',kitName(originalKit(a))))
+    const load=node('small','')
+    kitLabel(load,kitName(originalKit(a)))
+    description.append(node('em',jetName(a.jet)+signature),node('b',name),load)
     gear.replaceChildren(icon,description)
     return {life,bar,strip}
   })

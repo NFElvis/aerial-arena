@@ -1,4 +1,6 @@
-import {crew,roster,opponents,isOpponent,assigned,type Opponent} from './challengers.ts'
+import {kitLabel} from './kitLabel.ts'
+import {airspacePhoto} from './arenaPicker.ts'
+import {crew,roster,competitiveRoster,opponents,isCompetitive,isOpponent,assigned,type Opponent} from './challengers.ts'
 import {badge,paintNumber,tailNumber} from './acePaint.ts'
 import {recordLine,type scorebook} from './aceMatch.ts'
 import {arenas,guns,kitName,type Setup} from './catalog.ts'
@@ -13,7 +15,9 @@ const focus=(id:string)=>get(id).focus({preventScroll:true})
 export function aceBay(parking:Parking,book:ReturnType<typeof scorebook>,setup:()=>Setup,
   launch:(id:Opponent,film?:'watch'|'drill')=>void,sourceFor:(id:Opponent)=>string){
   const root=get('aceBay'),list=get('aceList')
-  let current:Opponent=opponents[0]
+  let current:Opponent=roster[0],regular=roster[0],competitive=competitiveRoster[0]
+  const series=get('aceSeries')
+  series.style.setProperty('--venue','url("'+airspacePhoto('city')+'")')
   const rows=opponents.map(id=>{
     const entry=document.createElement('button'),p=crew[id]
     entry.type='button'
@@ -21,10 +25,23 @@ export function aceBay(parking:Parking,book:ReturnType<typeof scorebook>,setup:(
     entry.style.setProperty('--paint',p.paint[2])
     entry.innerHTML=badge(id)+'<strong>'+p.callsign+'</strong><span>'+fleet[p.jet].name+'</span><i></i>'
     entry.onclick=()=>select(id,true)
-    list.append(entry)
     return entry
   })
   function select(id:Opponent,move=false){
+    const elite=isCompetitive(id)
+    if(!list.childElementCount||isCompetitive(current)!==elite){
+      list.replaceChildren(...rows.filter(el=>isCompetitive(el.dataset.pilot)===elite))
+      list.setAttribute('aria-label',elite?'竞技王牌':'常驻王牌')
+      root.classList.toggle('competitive',elite)
+      get('aceRegular').setAttribute('aria-pressed',String(!elite))
+      get('aceCompetitive').setAttribute('aria-pressed',String(elite))
+      get('aceSpotlight').hidden=!elite
+    }
+    if(elite){
+      competitive=id
+      text('aceBio',crew[id].bio)
+      series.hidden=id!=='voyager'
+    }else regular=id
     current=id
     const p=crew[id],map=setup().map
     root.style.setProperty('--pilot',p.paint[2])
@@ -41,12 +58,12 @@ export function aceBay(parking:Parking,book:ReturnType<typeof scorebook>,setup:(
     text('aceNumber','NO. '+tailNumber(id)+'  /  '+p.title)
     text('aceJet',jetName(p.jet))
     text('aceGun',guns[p.gun].name+' · '+guns[p.gun].tag)
-    text('aceStores',describePack(p.pack))
+    kitLabel(get('aceStores'),describePack(p.pack))
     text('aceMove',p.signature)
     text('aceStyle',p.move)
     text('aceHint',p.counter)
     text('aceScore',recordLine(book.score(id)))
-    text('aceScope','本轮战绩'+(book.volatile()?' · 仅本页':' · 本机'))
+    text('aceScope',(elite?'竞技战绩':'常驻战绩')+(book.volatile()?' · 仅本页':' · 本机'))
     const prior=book.previous(id)
     text('acePrevious',prior?'上期　'+recordLine(prior):'')
     get('acePrevious').hidden=!prior
@@ -59,19 +76,19 @@ export function aceBay(parking:Parking,book:ReturnType<typeof scorebook>,setup:(
     parking.show(assigned(id),paintNumber(id))
   }
   function open(id?:string){
-    if(isOpponent(id))current=id
     if(root.hidden)parking.controls.portrait()
     root.hidden=false
     get('lobby').classList.add('challenging')
-    const total=roster.filter(k=>book.score(k).wins).length
-    text('aceProgress','已战胜 '+total+' / '+roster.length)
+    const total=book.cleared()
+    text('aceProgress',total+'/'+roster.length)
+    get('aceRegular').setAttribute('aria-label','常驻王牌，已战胜 '+total+' / '+roster.length)
     rows.forEach((el,i)=>{
       const s=book.score(opponents[i])
       const mark=el.querySelector('i')!
       mark.textContent=s.wins?'✓':''
       el.setAttribute('aria-label',crew[opponents[i]].callsign+' · '+fleet[crew[opponents[i]].jet].name+(s.wins?' · 已战胜':''))
     })
-    select(current,true)
+    select(isOpponent(id)?id:current,true)
   }
   function close(home=true){
     if(root.hidden)return
@@ -83,12 +100,19 @@ export function aceBay(parking:Parking,book:ReturnType<typeof scorebook>,setup:(
       focus('acesBtn')
     }
   }
-  const next=(delta:number)=>select(opponents[(opponents.indexOf(current)+delta+opponents.length)%opponents.length],true)
+  get('aceRegular').onclick=()=>select(regular,true)
+  get('aceCompetitive').onclick=()=>select(competitive,true)
+  function next(delta:number){
+    const group:Opponent[]=isCompetitive(current)?competitiveRoster:roster
+    if(group.length>1)select(group[(group.indexOf(current)+delta+group.length)%group.length],true)
+  }
   function key(e:KeyboardEvent){
     if(root.hidden||e.metaKey||e.altKey||e.ctrlKey)return false
     const code=e.code,el=document.activeElement
     if(code==='Escape'){if(!e.repeat)close()}
-    else if(code==='ArrowDown'||code==='ArrowUp')next(code==='ArrowDown'?1:-1)
+    else if(code==='ArrowLeft'||code==='ArrowRight'){
+      if(!e.repeat)select(isCompetitive(current)?regular:competitive,true)
+    }else if(code==='ArrowDown'||code==='ArrowUp')next(code==='ArrowDown'?1:-1)
     else if((code==='Enter'||code==='NumpadEnter')&&(el===document.body||el?.closest('#aceList'))){
       if(!e.repeat)get('aceLaunch').click()
     }else return false

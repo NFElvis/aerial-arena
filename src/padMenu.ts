@@ -74,7 +74,7 @@ function shift<T extends HTMLElement>(items:T[],from:T,by:number){
 }
 
 // The roster reflows from three columns to two on narrow screens. Follow
-// the visible grid instead of skipping all nine aces with one down press.
+// the visible grid so a down press moves one row at a time.
 function moveInLobby(items:HTMLElement[],from:HTMLElement,key:Direction){
   const across=key==='ArrowLeft'||key==='ArrowRight'
   const dir=key==='ArrowLeft'||key==='ArrowUp'?-1:1
@@ -129,10 +129,15 @@ export function navigate(screen:string,key?:Command){
   const by=key==='Previous'||key==='ArrowLeft'||key==='ArrowUp'?-1:1
   if(screen==='cup'&&el instanceof HTMLSelectElement&&(key==='ArrowLeft'||key==='ArrowRight')){adjust(el,by);return}
   if((screen==='match'||screen==='cup')&&key!=='Enter'&&key!=='Previous'&&key!=='Next')return moveInLobby(items,el,key)
+  if(screen==='aceBay'&&(key==='Previous'||key==='Next')){
+    root.querySelector<HTMLButtonElement>('#aceClasses [aria-pressed=false]')?.click()
+    return
+  }
   if(screen==='aceBay'&&el.closest('#aceList')){
     if(key==='ArrowLeft')return focus(get('leaveAces'))
     if(key==='ArrowRight')return focus(get('aceFilm'))
-    press(el,key==='Previous'?'ArrowUp':key==='Next'?'ArrowDown':key)
+    if(key==='ArrowDown'&&root.classList.contains('competitive'))return focus(get('aceSeries'))
+    press(el,key)
     return
   }
   if(key==='Previous'||key==='Next'){

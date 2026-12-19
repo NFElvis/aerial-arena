@@ -1,4 +1,5 @@
-import {assemble} from '../src/challengers.ts'
+import {builtinPilot} from './builtin-pilot.mjs'
+import {exhibitions} from '../src/cupCast.ts'
 import {readFile} from 'node:fs/promises'
 import {gzipSync} from 'node:zlib'
 import {register} from '../src/contest.ts'
@@ -26,17 +27,20 @@ export async function courtExample(build){
   return gzipSync(await encodeSortie(r)).toString('base64')
 }
 
-// Two seat orders from the Victoria Harbour exhibition. The draw is fixed,
-// but every build uses the current flight engine and verifies both tapes.
+// Both seat orders are played and verified on every build. Only the
+// entrants and draw are curated. The current referee determines the scores.
 export async function broadcastExample(build){
-  const template=await readFile(new URL('../examples/challenge/flight.template.js',import.meta.url),'utf8')
-  const pilots=await Promise.all(['wick','echo'].map(id=>register(assemble(id,template))))
-  const records=[]
-  for(const pair of [pilots,[pilots[1],pilots[0]]]){
-    const r=await recordContest(pair,'city','164a317a71b27154f5de2d4f50ffc089',{...build,runtime:'Node '+process.version})
-    if(r.decision.failures.length)throw Error('转播示例未能完成')
-    reviewSortie(r,build,false)
-    records.push({gzip:gzipSync(await encodeSortie(r)).toString('base64'),points:r.decision.score.points})
+  const programmes={}
+  for(const [id,{pilots,draw}] of Object.entries(exhibitions)){
+    const [a,b]=await Promise.all(pilots.map(p=>register(builtinPilot(p))))
+    const records=[]
+    for(const pair of [[a,b],[b,a]]){
+      const r=await recordContest(pair,'city',draw,{...build,runtime:'Node '+process.version})
+      if(r.decision.failures.length)throw Error('转播示例未能完成 '+id)
+      reviewSortie(r,build,false)
+      records.push({gzip:gzipSync(await encodeSortie(r)).toString('base64'),points:r.decision.score.points})
+    }
+    programmes[id]=records
   }
-  return records
+  return programmes
 }
