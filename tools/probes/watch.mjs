@@ -2,7 +2,8 @@
 // accepts built-ins only. Re-run here so the browser never re-simulates it.
 import {createServer} from 'node:http'
 import {readFileSync} from 'node:fs'
-import {arenaIds,arenas} from '../../src/catalog.ts'
+import {arenaIds} from '../../src/catalog.ts'
+import {arenas} from '../../src/venues.ts'
 import {BRAIN,HZ,calls,skyDist} from '../../src/core.ts'
 import {ground} from '../../src/terrain.ts'
 import {play,probes,tiers} from './matches.mjs'
