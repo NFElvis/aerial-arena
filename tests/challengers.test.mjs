@@ -91,8 +91,8 @@ for(const id of roster)test('现役王牌 · '+crew[id].callsign+' 整备、导�
   }finally{ai.dispose()}
 })
 
-test('特邀鹞子采用外部原驾驶程序，徽章、代表战和真人战绩都独立于八名现役',async()=>{
-  assert.deepEqual(opponents,[...roster,'yaozi'])
+test('特邀鹞子与旅者采用外部原驾驶程序，徽章、代表战和真人战绩都独立于八名现役',async()=>{
+  assert.deepEqual(opponents,[...roster,'yaozi','voyager'])
   assert.ok(!isChallenger('yaozi')&&isOpponent('yaozi')&&isAce('yaozi'))
   assert.equal(squad.yaozi,readFileSync('examples/challengers/yaozi.pilot.js','utf8'))
   const {meta}=await parse(squad.yaozi),guest=crew.yaozi
@@ -111,6 +111,15 @@ test('特邀鹞子采用外部原驾驶程序，徽章、代表战和真人战�
   book.award({challenge:'yaozi',pilots:['user','yaozi']},0)
   assert.equal(book.score('yaozi').wins,1)
   for(const id of roster)assert.equal(saved.get('ace324.'+id),'{"wins":1}')
+  assert.ok(!isChallenger('voyager')&&isOpponent('voyager')&&isAce('voyager'))
+  assert.equal(squad.voyager,readFileSync('examples/challengers/voyager.pilot.js','utf8'))
+  const voy=await parse(squad.voyager)
+  for(const f of ['gun','jet','pack','callsign','first'])assert.equal(voy.meta[f],crew.voyager[f])
+  const vq=new URLSearchParams('watch=aces&pilot=voyager&film=1')
+  assert.deepEqual(aceLink(vq),['voyager','shear'])
+  assert.deepEqual(matchSetup(vq).blue,assigned('voyager'))
+  assert.equal(serial('volt',paintNumber('voyager')),'77')
+  assert.ok(livery('volt',paintNumber('voyager')).lower)
 })
 
 test('重训后单列上期记录，不覆盖原八人通关和特邀进度',()=>{
@@ -154,8 +163,8 @@ test('名册九套识别涂装共用机翼与尾徽图样，不挤占常规红�
     })
     assert.ok(cuts>=2&&stripes>=2)
   }
-  assert.equal(serials.size,9)
-  assert.equal(icons.size,9)
+  assert.equal(serials.size,opponents.length)
+  assert.equal(icons.size,opponents.length)
   assert.equal(paintNumber('user',0),0)
   assert.equal(paintNumber('ace',1),1)
   assert.equal(paintNumber('falcon',1),1)

@@ -3,7 +3,7 @@ import {crew} from './challengers.ts'
 import {ownerOf,drawBadge,tailNumber} from './acePaint.ts'
 
 type Point=[number,number]
-type Paint={base:string,shadow:string,primer:string,band:string,signal:string,ice:string}
+type Paint={base:string,shadow:string,primer:string,band:string,signal:string,ice:string,lower?:string}
 
 // The five colour keys echo the aircraft selector. On the opposing side the
 // whole paint scheme warms, not just a tiny nose number. Keep a difference
@@ -19,6 +19,10 @@ const schemes:Record<Airframe,Scheme>={
 export function livery(id:Airframe,team:number):Paint{
   const [base,red,shadow,primer,band,signal,ice]=schemes[id]
   const owner=ownerOf(id,team)
+  if(owner==='voyager'){
+    const [base,band,signal]=crew[owner].paint
+    return {base,shadow:'#e4eaf0',primer:'#e6ebf0',band,signal,ice:'#ffffff',lower:'#2c3445'}
+  }
   if(owner){
     const [base,band,signal]=crew[owner].paint
     return {base,shadow:band,primer,band,signal,ice:'#ecf1e9'}
@@ -86,6 +90,11 @@ export function wingFlash(id:Airframe,paint:Paint,project:(s:number,t:number)=>P
     cut(signal,[[.527,.113],[.805,.107],[.941,.364],[.892,1],[.857,1],[.912,.357],[.768,.181]],121)
     cut(band+'ef',[[.666,.996],[.784,.54],[.758,1]])
     cut(ice,[[.933,.137],[.978,.113],[.977,.185],[.949,.207]])
+  }else if(id==='volt'&&paint.lower){
+    cut(band+'f0',[[.24,.0],[.985,.0],[.985,.072],[.26,.048]],176)
+    cut(band+'f2',[[.875,.055],[.985,.045],[.985,1],[.905,1]],172)
+    cut(signal,[[.39,.115],[.825,.25],[.825,.305],[.415,.162]],116)
+    cut(signal,[[.835,.082],[.866,.082],[.895,1],[.864,1]],116)
   }else if(id==='volt'){
     cut(band+'e9',[[.355,.095],[.703,.071],[.972,.067],[.968,1],[.815,1],[.729,.683],[.779,.607]])
     cut(signal,[[.398,.125],[.804,.29],[.746,.287],[.965,.816],[.965,.99],[.622,.228],[.697,.218]],120)

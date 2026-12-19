@@ -162,12 +162,13 @@
 }
 #aceList button strong small{display:inline-block;margin-left:.62em;vertical-align:.12em;
   font-size:.63em;letter-spacing:.06em;font-weight:500;line-height:1.42;padding:0 .38em;
-  border-radius:.2em;background:#dcf38418;color:var(--paint);border:1px solid #dcf38463}
-#lobby #aceList button[data-pilot="yaozi"]:not([aria-pressed=true]){border-left-color:#dcf38480}
+  border-radius:.2em;background:color-mix(in srgb,var(--paint) 14%,transparent);color:var(--paint);border:1px solid color-mix(in srgb,var(--paint) 42%,transparent)}
+#lobby #aceList button[data-pilot="yaozi"]:not([aria-pressed=true]),
+#lobby #aceList button[data-pilot="voyager"]:not([aria-pressed=true]){border-left-color:color-mix(in srgb,var(--paint) 52%,transparent)}
 @media(max-width:860px){#aceList button strong small{font-size:.59em;margin-left:.34em;padding:0 .19em}}
 @media(max-width:440px) and (orientation:portrait){
-  #lobby #aceList [data-pilot="yaozi"]{gap:0 .18em}
-  #aceList [data-pilot="yaozi"] svg{width:1.4em;height:1.4em}
+  #lobby #aceList [data-pilot="yaozi"],#lobby #aceList [data-pilot="voyager"]{gap:0 .18em}
+  #aceList [data-pilot="yaozi"] svg,#aceList [data-pilot="voyager"] svg{width:1.4em;height:1.4em}
   #aceList button strong small{font-size:.58em;vertical-align:.15em}
 }
 /* Keep the pilot list legible over the sunlit hangar in short portrait
