@@ -32,14 +32,14 @@ const game=(jet,gun,pack='--------')=>create(true,1301,{
 const xyz=o=>new V(o.x,o.y,o.z)
 const same=(a,b,e=1e-6)=>assert.ok(a.distanceTo(b)<e,a.toArray()+' vs '+b.toArray())
 
-test('五机四炮从各自机肩出火，满舵时前翼不封住射线，近景和远景保留原预算',()=>{
+test('五机四炮从各自机肩或机腹出火，满舵时前翼不封住射线，近景和远景保留原预算',()=>{
   const sites=new Set()
   for(const id of jetIds){
     const jet=new Jet(0,halo,id),port=gunPort(id),cast=new Raycaster()
     sites.add(port.toArray().join(','))
     jet.updateMatrixWorld(true)
     const skin=jet.skinPanels.map(p=>p.mesh)
-    const down=new V(0,-1,0)
+    const down=new V(0,-Math.sign(port.y),0)
     cast.set(port,down)
     const hit=cast.intersectObjects(skin,false)[0]
     assert.ok(hit&&hit.distance>.035&&hit.distance<.16,id+' should seat just above the shoulder')
@@ -149,8 +149,35 @@ test('机库慢放读取独立试射，切枪和回拨能关闭炮门，残骸�
     assert.ok(panel?.visible)
     same(panel.localToWorld(new V()),gunPort('falcon').applyQuaternion(orientation(a)).add(position(a)))
     const g=jet.primary.geometry
-    assert.ok(g.drawRange.count<g.index.count)
+    assert.ok(jet.primary.visible&&jet.primary.gate.value===1)
     jet.update(frames[0].a,0)
-    assert.equal(g.drawRange.count,Infinity)
+    assert.equal(jet.primary.visible,false);assert.equal(jet.primary.gate.value,0)
+    assert.equal(g,jet.primary.geometry)
+  }
+})
+
+test('五机炮门隐藏整个外壳，飞萤与逆翎采用下置炮位，切回未开火的录像帧不留黑洞',()=>{
+  for(const jet of jetIds){
+    const port=gunPort(jet),model=new Jet(0,halo,jet)
+    assert.equal(port.y<0,jet==='raven'||jet==='wisp')
+    const main=model.primary
+    for(const gun of primaryIds){
+      const frames=sampleBurst(jet,gun),first=frames[0].a,shot=frames.find(f=>f.power).a
+      for(const [p,on] of [[first,false],[shot,true],[first,false]]){
+        model.update(p,.5)
+        assert.equal(main.visible,on,jet+'/'+gun)
+        assert.equal(main.gate.value,+on)
+      }
+      main.inspect=true;model.update(first,1)
+      assert.ok(main.visible)
+      const a=main.geometry.attributes.position
+      for(let i=0;i<a.count;i++){
+        assert.ok(Math.abs(a.getX(i))<.123&&Math.abs(a.getY(i))<.24&&Math.abs(a.getZ(i))<.39,jet+'/'+gun+' floating hardware')
+      }
+      main.inspect=false;model.fromSeat(true);model.update(shot,1)
+      assert.equal(main.visible,false)
+      assert.equal(main.gate.value,0)
+      model.fromSeat(false)
+    }
   }
 })

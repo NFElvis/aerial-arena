@@ -1,3 +1,5 @@
+import {selection} from './localPaint.ts'
+import {playerPaint,paintName} from './paint.ts'
 import {ownerOf} from './acePaint.ts'
 import {crew} from './challengers.ts'
 import {anchors} from './stage.ts'
@@ -258,7 +260,7 @@ export class Parking {
     while(box.children.length>index)box.lastElementChild!.remove()
     box.style.opacity=String(opacity)
   }
-  show(kit:Kit,red:boolean|number=false){
+  show(kit:Kit,red:boolean|number=selection(playerPaint('blue'),kit.jet)){
     if(this.team===+red&&this.kit&&this.kit.jet===kit.jet&&this.kit.gun===kit.gun&&this.kit.missile===kit.missile&&this.kit.pack===kit.pack)return
     this.team=+red;this.kit={...kit};this.dirty=true;this.draw()
   }
@@ -341,7 +343,7 @@ export class Parking {
     this.scene.updateMatrixWorld(true)
     this.canvas.removeAttribute('aria-busy')
     const pilot=ownerOf(kit.jet,this.team)
-    this.canvas.setAttribute('aria-label',(pilot?crew[pilot].callsign+' · ':this.team?'红方':'')+fleet[kit.jet].name+'，拖动环视，滚轮缩放，双击复位')
+    this.canvas.setAttribute('aria-label',(pilot?crew[pilot].callsign+' · ':this.team>=32?paintName(this.team)+' · ':this.team?'红方':'')+fleet[kit.jet].name+'，拖动环视，滚轮缩放，双击复位')
     this.dirty=false;this.shadowDirty=true;this.lastMove=0
   }
   private frame=(now:number)=>{

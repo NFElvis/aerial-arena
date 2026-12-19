@@ -32,7 +32,7 @@ const menu=`    <details id="scoreCredits"><summary>配乐署名</summary>
 const warnings=`<p>内置中英文告警由项目用 <a href="https://huggingface.co/hexgrad/Kokoro-82M" target="_blank" rel="noopener noreferrer">Kokoro</a> 与 <a href="https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh" target="_blank" rel="noopener noreferrer">Kokoro 普通话</a> 制作。</p>`
 export function siteShell(shell,publicSite){
   const slots={
-    'SITE-DESCRIPTION':'<meta name="description" content="苍穹竞技场 · 3D 空战、自由飞行、AI 观战与王牌挑战">',
+    'SITE-DESCRIPTION':'<meta name="description" content="苍穹竞技场 · 3D 空战、自由飞行、赛事中心与王牌挑战">',
     'SITE-SCORE':menu,'SITE-VOICES':warnings
   }
   for(const [slot,value] of Object.entries(slots)){

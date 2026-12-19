@@ -45,7 +45,7 @@ function report(meta,opponents){
   const lines=['苍穹竞技场    独立试赛  '+edition+'   '+rulesId,'',meta.entry.callsign+'  /  '+meta.entry.author,
     '计入 '+complete+' / '+total+' 局  '+(pending?'有未完成的换座组，暂不排名':'全部完成'),
     roundText(overall),'','按对手统计',...split,'','看比赛记录',
-    '在游戏内打开「AI 观战 → 裁判试赛 → 打开比赛记录」，选择下面的文件。',
+    '在游戏内打开「赛事中心 → 赛果与规则 → 打开比赛记录」，选择下面的文件。',
     '机况顺序为参赛者 / 王牌。以下以程序判罚、加时和胶着局优先列出，结果来自比赛文件。','']
   for(const event of events.sort((a,b)=>a.order-b.order))lines.push(event.pick+'  '+event.info+'  '+event.file)
   lines.push('','选手文件校验值  '+meta.entry.sha256,'模拟校验值  '+meta.judge.fingerprint,

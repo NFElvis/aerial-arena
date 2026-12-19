@@ -9,7 +9,7 @@ import type {BuiltinPilot} from './pilotProfile.ts'
 
 export type ProgramPilot={id:string,name:string,text:string,file:PilotFile,slot?:Slot}
 export type PilotPick=BuiltinPilot|Opponent|ProgramPilot
-export type WatchLine={names:Pair<string>,source:Pair<string>}
+export type WatchLine={names:Pair<string>,source:Pair<string>,paints?:Pair<number>}
 export const titleOf=(p:PilotPick)=>typeof p!=='string'?p.name:isOpponent(p)?crew[p].callsign:calls[p]
 export const native=(p:PilotPick)=>typeof p==='string'&&!isOpponent(p)
 export const fixed=(p:PilotPick)=>typeof p==='string'?isOpponent(p):!!p.file.meta

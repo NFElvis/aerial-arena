@@ -39,6 +39,8 @@ export class Showroom {
   private spin=true
   private detail=false
   private weapon?:Gun
+  private heldDoor=false
+  setDoor(on:boolean){this.heldDoor=on;this.renderer.shadowMap.needsUpdate=true;this.needsFrame=true}
   private burst?:BurstPreview
   private onBurst:(running:boolean)=>void
   private onWeapon:(on:boolean)=>void
@@ -161,17 +163,26 @@ export class Showroom {
     this.pitch=type==='top'?Math.PI*.5-.001:type==='rear'?.28:.48
     this.yaw=type==='reset'?-2.2:0
     if(type==='detail'){this.yaw=-1.985;this.pitch=.254}
-    if(type==='weapon'){this.yaw=-2.85;this.pitch=.395}
+    if(type==='weapon'&&this.jet){
+      const p=gunPort(this.jet.model)
+      this.yaw=Math.sign(p.x)*(this.jet.model==='orca'?2.63:2.78)
+      this.pitch=Math.sign(p.y)*(this.jet.model==='raven'?.58:.49)
+    }
     if(type==='belly'){this.yaw=2.62;this.pitch=-.69}
     if(type==='controls'){this.yaw=.346;this.pitch=.474}
     this.inspection=type==='controls'
     this.detail=type==='detail'
     this.zoom=this.detail?1.89:this.inspection?1.088:1;this.spin=type==='reset';this.time=0;this.needsFrame=true
   }
-  private variant(id:Airframe,red:boolean){
+  private variant(id:Airframe,red:boolean|number){
     const key=Number(red)+id
-    if(!this.cache.has(key))this.cache.set(key,new Jet(+red,this.glow,id,undefined,'studio'))
-    return this.cache.get(key)!
+    const jet=this.cache.get(key)??new Jet(+red,this.glow,id,undefined,'studio')
+    this.cache.delete(key);this.cache.set(key,jet)
+    for(const [old,item] of this.cache){
+      if(this.cache.size<=6)break
+      if(item!==this.jet){item.retire();this.cache.delete(old)}
+    }
+    return jet
   }
   // Produce one tile per animation frame. Return control between models
   // so closing the chart immediately cancels the remaining work.
@@ -204,7 +215,7 @@ export class Showroom {
       if(this.jet)this.scene.add(this.jet)
     }
   }
-  show(kit:Kit,red:boolean){
+  show(kit:Kit,red:boolean|number){
     this.active={...kit}
     if(this.jet)this.scene.remove(this.jet)
     this.jet=this.variant(kit.jet,red)
@@ -272,7 +283,7 @@ export class Showroom {
     const aspect=w/h,span=Math.max(exterior[id].tail-exterior[id].nose,fleet[id].tip*2+1)
     const view=(this.weapon?Math.max(.86/aspect,.47):span*.536*Math.max(1/aspect,.356+.642*Math.abs(Math.sin(pitch))))/this.zoom
     const center=this.target.set(0,this.detail?.52:.65,this.detail?exterior[id].glass[0]+.26:this.inspection?.12:(exterior[id].nose+exterior[id].tail)/2)
-    if(this.weapon){center.copy(gunPort(id));center.z+=.129;center.y-=.045}
+    if(this.weapon){center.copy(gunPort(id));center.z-=.066;center.y-=Math.sign(center.y)*.038}
     cam.left=-view*aspect;cam.right=-cam.left;cam.top=view;cam.bottom=-view
     cam.position.setFromSphericalCoords(46,Math.PI/2-pitch,yaw).add(center)
     cam.lookAt(center);cam.updateProjectionMatrix()
@@ -281,9 +292,10 @@ export class Showroom {
     const firing=this.burst?.playing
     const shot=firing?this.burst?.advance(dt):undefined
     if(firing&&!shot)this.onBurst(false)
-    jet.primary.inspect=!!this.weapon&&!shot
+    const wasOpen=jet.primary.visible
+    jet.primary.inspect=!!this.weapon&&this.heldDoor&&!shot
     const moved=jet.animate({...shot?.a,gun:this.weapon??this.active.gun,rockets:kitCapacity(this.active),stock:this.active.pack,missile:this.active.missile,...pose,load:0,throttle:-.45,surge:0,engine:0},shot?.time??this.time)
-    if(moved||firing)this.renderer.shadowMap.needsUpdate=true
+    if(moved||firing||wasOpen!==jet.primary.visible)this.renderer.shadowMap.needsUpdate=true
     this.renderer.render(this.scene,cam)
   }
 }

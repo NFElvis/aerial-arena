@@ -13,6 +13,7 @@ import type {CloseUp} from './finaleCamera.ts'
 import {endingShot,type Ending} from './duelEnd.ts'
 import {placeAfterimage} from './afterimage.ts'
 import {placePortrait,type EndPortrait} from './endPortrait.ts'
+import {flightKey} from './paint.ts'
 import {Wreckage,splitAt} from './wreckage.ts'
 import {aftermath,breaks,screenMatch,wingRelease} from './aftermath.ts'
 import {storyCamera,type Film} from './finishStory.ts'
@@ -197,14 +198,27 @@ export class View{
     this.jets.length=0
     for(let j=0;j<count;j++){
       const paint=this.liveries?.[j]??j
-      const model=s.p[j].jet, key=model+paint
+      const model=s.p[j].jet
+      // Two programs may choose the very same scheme on the same airframe.
+      // Share their atlas, never their animated parts or damage state.
+      const key=flightKey(model,paint,j===1&&model===this.jets[0].model&&paint===this.jets[0].paintId)
       let jet=this.models.get(key)
-      if(!jet){
-        jet=new Jet(paint,this.glow,model,this.light)
-        this.models.set(key,jet)
-      }
+      if(!jet)jet=new Jet(paint,this.glow,model,this.light)
+      else this.models.delete(key)
+      this.models.set(key,jet)
       this.jets.push(jet)
       this.scene.add(jet)
+    }
+    for(const [old,jet] of this.models){
+      if(this.models.size<=6)break
+      const wreck=this.wrecks.get(jet)
+      if(wreck){
+        this.scene.remove(wreck)
+        wreck.traverse(m=>{if(m instanceof T.InstancedMesh)m.dispose();else if(m instanceof T.Mesh)m.geometry.dispose()})
+        this.wrecks.delete(jet)
+      }
+      jet.retire()
+      this.models.delete(old)
     }
   }
   draw(s:Match,history:Match[],id:Slot,mode:number,orbit:number,steady:boolean,freeLook:ViewAngles=[0,0],outro=0,live?:SkyCursor|null,inMotion=false,renderTick=s.tick,review=0,showGuides=false,held=false,playing=false,close?:CloseUp,film?:Film,portrait?:EndPortrait,meter=0,finale?:Ending){

@@ -7,6 +7,7 @@ import {panels,ridge,keelSheets,shoulders} from './hulls.ts'
 import {nozzles} from './nozzles.ts'
 import {hinge,finPatch} from './surfaces.ts'
 import {ownerOf,recognition} from './acePaint.ts'
+import {camouflage,imagePaint} from './paint.ts'
 import {livery,insignia,wingFlash} from './livery.ts'
 
 // Pigment never embosses markings. Ordinary team liveries share a linear
@@ -14,9 +15,19 @@ import {livery,insignia,wingFlash} from './livery.ts'
 const surfaces=new Map<string,T.CanvasTexture>()
 const cache=new Map<string,ReturnType<typeof enamel>>()
 export function finish(team:number,id:Airframe){
-  const key=id+team
-  if(!cache.has(key))cache.set(key,enamel(team,id))
-  return cache.get(key)!
+  const key=id+':'+team
+  let item=cache.get(key)
+  if(item)cache.delete(key)
+  else item=enamel(team,id)
+  cache.set(key,item)
+  // Each local image has a unique id. Don't keep a full paint atlas for
+  // every removed/reimported file for the entire lifetime of the page.
+  if(cache.size>10){
+    const [old,atlas]=cache.entries().next().value!
+    cache.delete(old)
+    atlas.map.dispose()
+  }
+  return item
 }
 // Each cached parked model owns (and releases) its high-resolution pair.
 export function enamel(team:number,id:Airframe,scale=1){
@@ -44,6 +55,8 @@ export function enamel(team:number,id:Airframe,scale=1){
   const mark=owner?(owner==='gull'||owner==='post'||clean?band:ice):id==='volt'||id==='raven'?'#c7c9c1':'#253038'
   g.fillStyle=base;g.fillRect(0,0,1024,1280)
   if(relief){relief.fillStyle='rgb(134,151,67)';relief.fillRect(0,0,1024,1280)}
+  camouflage(g,team)
+  const image=imagePaint(team)
   // Long, softly oversprayed patches and sun bleaching around the spine.
   for(let i=0;i<64;i++){
     const x=rnd()*1024,y=rnd()*1280,r=60+rnd()*280
@@ -194,12 +207,18 @@ export function enamel(team:number,id:Airframe,scale=1){
       }
     }
     const [cx,cy]=W(id==='volt'?.567:id==='raven'?.62:.66,id==='volt'?.55:.41)
+    if(image?.mode==='badge'){
+      const [x,y]=W(id==='volt'?.553:id==='raven'?.623:.655,id==='volt'?.5:.4)
+      const w=id==='wisp'?105:126
+      g.drawImage(image.image,x-w*.5,y-w*.5,w,w)
+    }else{
     g.save();g.translate(cx,cy);g.rotate(s*(id==='raven'?.34:-.1))
     g.globalAlpha=.88;g.strokeStyle=mark;g.lineWidth=1.72
     for(const t of [0,Math.PI]){
       g.beginPath();g.arc(0,0,20,t+.26,t+2.82);g.stroke()
     }
     insignia(g,id,mark,signal,team);g.restore()
+    }
     const engine=nozzles[id],boom=id==='wisp'?.56:engine.x
     // Narrow walkway, installation marks and a pair of reinforced panels.
     const walk=id==='wisp'?1.12:id==='orca'?2.08:1.73
@@ -492,6 +511,9 @@ export function enamel(team:number,id:Airframe,scale=1){
   // varies porosity, not height. Tiny generated layers, no external images,
   // additional sampler or work in the flight loop.
   if(!clean)weather(g,relief,rnd)
+  // A transparent sheet is a decal layer. A fully opaque exported
+  // template replaces the albedo exactly, leaving physical channels intact.
+  if(image?.mode==='sheet')g.drawImage(image.image,0,0,1024,1280)
   const texture=(ctx:CanvasRenderingContext2D)=>{
     const tex=new T.CanvasTexture(ctx.canvas);tex.anisotropy=scale*4
     return tex

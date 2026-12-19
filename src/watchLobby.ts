@@ -1,4 +1,7 @@
 import {kitLabel} from './kitLabel.ts'
+import {paintName,programPaint} from './paint.ts'
+import {selection} from './localPaint.ts'
+import {paintNumber} from './acePaint.ts'
 import {badge} from './acePaint.ts'
 import {squad} from './aceReplay.ts'
 import {diagramSvg} from './airframeDiagram.ts'
@@ -48,6 +51,12 @@ export function watchLobby(base:()=>Setup,sources:Pair<string>,actions:Actions){
   const local:Pair<ProgramPilot|undefined>=[undefined,undefined]
   const uploads=new Map<string,ProgramPilot>()
   let scoring=false,choosing:Slot|undefined,busy=false,revision=0
+  const guests=['guest.blue','guest.red']
+  const owner=(i:Slot)=>typeof picks[i]==='string'?guests[i]:programPaint(picks[i] as ProgramPilot)
+  function paint(i:Slot,kit:Kit){
+    const p=picks[i]
+    return typeof p==='string'&&isOpponent(p)?paintNumber(p,i):selection(owner(i),kit.jet,i)
+  }
   const setup=()=>{
     const home=base()
     return {...home,blue:kitOf(picks[0],gear[0]??home.blue),red:kitOf(picks[1],gear[1]??home.red)}
@@ -68,6 +77,7 @@ export function watchLobby(base:()=>Setup,sources:Pair<string>,actions:Actions){
     for(const i of sides){
       const p=picks[i],id=seat[i],kit=i?config.red:config.blue
       const pick=button('pick'+id),plane=button('watch'+id)
+      plane.querySelector('.seatFinish')?.remove()
       el('kind'+id).textContent=kind(p)
       el('seat'+id).classList.toggle('blocked',scoring&&native(p))
       emblem(pick.querySelector('.watchBadge')!,p)
@@ -78,9 +88,15 @@ export function watchLobby(base:()=>Setup,sources:Pair<string>,actions:Actions){
       plane.querySelector('.miniJet')!.innerHTML=diagramSvg(kit.jet)
       plane.querySelector('b')!.textContent=jetName(kit.jet)
       kitLabel(plane.querySelector('small')!,kitName(kit))
-      plane.querySelector('.gearLink')!.textContent=fixed(p)?'固定':'整备 ›'
-      plane.disabled=fixed(p)
-      plane.title=(fixed(p)?'随飞行员固定':'更换战机与挂载')+' · '+kitName(kit)+(kit.pack?.match(/[MSLNDR]/)?' · 首选'+missiles[kit.missile].name:'')
+      const personal=typeof p!=='string',swatch=paint(i,kit)
+      plane.querySelector('.gearLink')!.textContent=fixed(p)?personal?'涂装 ›':'固定':'整备 ›'
+      plane.disabled=fixed(p)&&!personal
+      if(personal||!fixed(p)){
+        const label=document.createElement('span')
+        label.className='seatFinish';label.textContent=paintName(swatch)
+        plane.querySelector('.watchGear')!.append(label)
+      }
+      plane.title=(fixed(p)?personal?'配置随程序固定 · 更换涂装':'随飞行员固定':'更换战机、挂载与涂装')+' · '+kitName(kit)+(kit.pack?.match(/[MSLNDR]/)?' · 首选'+missiles[kit.missile].name:'')
       button('export'+id).hidden=native(p)
     }
     const outdated=picks.findIndex(p=>typeof p!=='string'&&p.file.meta&&(p.file.meta.engine!==edition||p.file.meta.rules!==rulesId))
@@ -207,6 +223,7 @@ export function watchLobby(base:()=>Setup,sources:Pair<string>,actions:Actions){
     if(busy)return
     const home=base()
     picks=[picks[1],picks[0]]
+    guests.reverse()
     gear=[gear[1]??home.red,gear[0]??home.blue]
     render()
   }
@@ -215,7 +232,11 @@ export function watchLobby(base:()=>Setup,sources:Pair<string>,actions:Actions){
   button('watchStart').onclick=async()=>{
     if(busy||choosing!==undefined)return
     const config=setup()
-    if(!scoring){actions.live(liveLine(picks),config);return}
+    if(!scoring){
+      const play=liveLine(picks)
+      play.line.paints=[paint(0,config.blue),paint(1,config.red)]
+      actions.live(play,config);return
+    }
     const stamp=++revision
     busy=true;button('watchStart').disabled=true
     try{
@@ -224,7 +245,11 @@ export function watchLobby(base:()=>Setup,sources:Pair<string>,actions:Actions){
     }catch(e){if(stamp===revision){busy=false;render(issue(e),true)}}
   }
   return {
-    setup,closeRoster,setMode,
+    setup,closeRoster,setMode,owner,
+    paintOnly(i:Slot){
+      const p=picks[i]
+      if(typeof p!=='string'&&fixed(p))return {scope:owner(i),name:titleOf(p),kit:setup()[i?'red':'blue']}
+    },
     files:()=>Array.from(uploads.values()),
     remember(p:ProgramPilot){if(!uploads.has(p.id))uploads.set(p.id,p)},
     equip(side:Side,kit:Kit){gear[side==='blue'?0:1]={...kit}},

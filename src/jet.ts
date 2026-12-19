@@ -17,7 +17,7 @@ import type {ParkedParts,Slot as MaterialSlot} from './parkedParts.ts'
 import {loft,placards,type Builder} from './sculpt.ts'
 import {ControlRig,empennage,type Surface,type Deflection} from './surfaces.ts'
 import {DistantHull} from './distant.ts'
-import {PrimaryWeapon} from './primary.ts'
+import {PrimaryWeapon,portSkin} from './primary.ts'
 import {pylons} from './pylons.ts'
 import {enamel,finish} from './finish.ts'
 import {livery} from './livery.ts'
@@ -180,6 +180,12 @@ export class Jet extends T.Group {
               diffuseColor.rgb*=1.-underside*(.11+.11*chine+.34*exhaust);
               diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.96,.985,1.),underside);
             #endif`)
+        }
+        if(material!==fittings){
+          shader.uniforms.portCentre={value:this.primary.centre}
+          shader.uniforms.portOpen=this.primary.gate
+          shader.fragmentShader='uniform vec4 portCentre; uniform float portOpen;\n'+shader.fragmentShader
+            .replace('#include <map_fragment>','#include <map_fragment>\n'+portSkin)
         }
         // Only painted skins can shed paint. The batched fittings also
         // contain the seat, the helmet and the cockpit interior.
@@ -373,7 +379,7 @@ export class Jet extends T.Group {
     const panels:ParkedParts['panels']=[]
     const addPanel=(m:T.Material,geometry:T.BufferGeometry)=>{
       const mesh=new T.Mesh(geometry,m)
-      if(m===paint)this.primary.seat(geometry,atlas.map)
+      if(m===paint||m===lower)this.primary.seat(geometry)
       if(mode==='flight')this.panels.push({mesh,full:geometry,outer:m===glass?undefined:outboardSkin(geometry,id)})
       if(m instanceof T.MeshStandardMaterial){
         mesh.castShadow=m!==glass;mesh.receiveShadow=true
@@ -400,6 +406,22 @@ export class Jet extends T.Group {
     this.distant=proxy.build(id,team,atlas.map)
     this.distant.visible=false
     this.add(this.distant)
+  }
+  // Retire only the private meshes and material instances. The shared
+  // paint/relief, store geometry, lights and sprite textures have owners.
+  retire(){
+    const materials=new Set<T.Material>()
+    this.traverse(m=>{
+      if(m===this.stores){m.dispose();return}
+      if(m instanceof T.InstancedMesh)m.dispose()
+      if(m instanceof T.Mesh)m.geometry.dispose()
+      if(m instanceof T.Mesh||m instanceof T.Sprite){
+        const values=Array.isArray(m.material)?m.material:[m.material]
+        for(const material of values)materials.add(material)
+      }
+    })
+    for(const p of this.panels){p.full.dispose();p.outer?.dispose()}
+    for(const m of materials)m.dispose()
   }
   // Full-detail panels in aircraft space. Replay sections share the same
   // vertices, including the control surfaces at their recorded deflections.
