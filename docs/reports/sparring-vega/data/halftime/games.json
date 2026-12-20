@@ -1,0 +1,4799 @@
+[
+ {
+  "no": 1,
+  "map": "coast",
+  "lane": 1,
+  "draw": "0120e4a0474824db94d03bdfdb91ad7f",
+  "blue": "A",
+  "red": "B",
+  "swap": 0,
+  "arena": "云岬群岛",
+  "seconds": 21.383,
+  "tick": 1283,
+  "life": [
+   0,
+   100
+  ],
+  "points": [
+   0,
+   3
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 475,
+  "first": 1228,
+  "last": 1283,
+  "firstWeapon": 1228,
+  "loserAt": 1283,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {},
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 0,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.161
+   },
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 18,
+     "stream": 28
+    },
+    "hits": {
+     "stream": 26,
+     "pod": 9
+    },
+    "damage": {
+     "stream": 78,
+     "pod": 22
+    },
+    "damageAt": {
+     "600-999": 48,
+     "300-599": 52
+    },
+    "parts": {
+     "hull": 51,
+     "starboard": 28,
+     "engine": 3,
+     "port": 18
+    },
+    "flares": 0,
+    "blind": 0,
+    "bestBurst": 99,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.644
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 214
+   },
+   {
+    "load": 1,
+    "total": 8,
+    "peak": 1,
+    "calls": 214
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 2,
+  "map": "coast",
+  "lane": 1,
+  "draw": "0120e4a0474824db94d03bdfdb91ad7f",
+  "blue": "B",
+  "red": "A",
+  "swap": 1,
+  "arena": "云岬群岛",
+  "seconds": 21.333,
+  "tick": 1280,
+  "life": [
+   100,
+   0
+  ],
+  "points": [
+   3,
+   0
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 488,
+  "first": 1228,
+  "last": 1280,
+  "firstWeapon": 1228,
+  "loserAt": 1280,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 18,
+     "stream": 28
+    },
+    "hits": {
+     "stream": 27,
+     "pod": 7
+    },
+    "damage": {
+     "stream": 81,
+     "pod": 19
+    },
+    "damageAt": {
+     "600-999": 51,
+     "300-599": 49
+    },
+    "parts": {
+     "hull": 54,
+     "starboard": 25,
+     "engine": 3,
+     "port": 18
+    },
+    "flares": 0,
+    "blind": 0,
+    "bestBurst": 96,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.644
+   },
+   {
+    "shots": {},
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 0,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.161
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 8,
+    "peak": 1,
+    "calls": 214
+   },
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 214
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 3,
+  "map": "coast",
+  "lane": 2,
+  "draw": "0ad344cda2d527202509589a3e00695b",
+  "blue": "A",
+  "red": "B",
+  "swap": 0,
+  "arena": "云岬群岛",
+  "seconds": 24.95,
+  "tick": 1497,
+  "life": [
+   0,
+   100
+  ],
+  "points": [
+   0,
+   3
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 427,
+  "first": 1420,
+  "last": 1497,
+  "firstWeapon": 1420,
+  "loserAt": 1497,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {},
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 14.7,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0.633,
+    "border": 0,
+    "peakG": 10.112
+   },
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 24,
+     "stream": 28
+    },
+    "hits": {
+     "stream": 23,
+     "pod": 11
+    },
+    "damage": {
+     "stream": 69,
+     "pod": 31
+    },
+    "damageAt": {
+     "600-999": 51,
+     "300-599": 49
+    },
+    "parts": {
+     "hull": 42,
+     "starboard": 43,
+     "port": 15
+    },
+    "flares": 0,
+    "blind": 14.7,
+    "bestBurst": 96,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.643
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 250
+   },
+   {
+    "load": 1,
+    "total": 9,
+    "peak": 1,
+    "calls": 250
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 4,
+  "map": "coast",
+  "lane": 2,
+  "draw": "0ad344cda2d527202509589a3e00695b",
+  "blue": "B",
+  "red": "A",
+  "swap": 1,
+  "arena": "云岬群岛",
+  "seconds": 23.2,
+  "tick": 1392,
+  "life": [
+   100,
+   0
+  ],
+  "points": [
+   3,
+   0
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 358,
+  "first": 1312,
+  "last": 1392,
+  "firstWeapon": 1312,
+  "loserAt": 1392,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 24,
+     "stream": 28
+    },
+    "hits": {
+     "stream": 21,
+     "pod": 13
+    },
+    "damage": {
+     "stream": 63,
+     "pod": 37
+    },
+    "damageAt": {
+     "600-999": 24,
+     "300-599": 76
+    },
+    "parts": {
+     "hull": 49,
+     "starboard": 9,
+     "port": 42
+    },
+    "flares": 0,
+    "blind": 11.8,
+    "bestBurst": 84,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.643
+   },
+   {
+    "shots": {},
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 11.8,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.173
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 8,
+    "peak": 1,
+    "calls": 232
+   },
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 232
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 5,
+  "map": "coast",
+  "lane": 3,
+  "draw": "a50143f3aae6eb8d33f3f70b52f063c9",
+  "blue": "A",
+  "red": "B",
+  "swap": 0,
+  "arena": "云岬群岛",
+  "seconds": 23.233,
+  "tick": 1394,
+  "life": [
+   0,
+   100
+  ],
+  "points": [
+   0,
+   3
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 357,
+  "first": 1318,
+  "last": 1394,
+  "firstWeapon": 1318,
+  "loserAt": 1394,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {},
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 0,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.177
+   },
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 24,
+     "stream": 28
+    },
+    "hits": {
+     "stream": 21,
+     "pod": 13
+    },
+    "damage": {
+     "stream": 63,
+     "pod": 37
+    },
+    "damageAt": {
+     "600-999": 27,
+     "300-599": 73
+    },
+    "parts": {
+     "hull": 70,
+     "engine": 3,
+     "starboard": 12,
+     "port": 15
+    },
+    "flares": 0,
+    "blind": 0,
+    "bestBurst": 90,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.634
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 233
+   },
+   {
+    "load": 1,
+    "total": 9,
+    "peak": 1,
+    "calls": 233
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 6,
+  "map": "coast",
+  "lane": 3,
+  "draw": "a50143f3aae6eb8d33f3f70b52f063c9",
+  "blue": "B",
+  "red": "A",
+  "swap": 1,
+  "arena": "云岬群岛",
+  "seconds": 23.133,
+  "tick": 1388,
+  "life": [
+   100,
+   0
+  ],
+  "points": [
+   3,
+   0
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 357,
+  "first": 1312,
+  "last": 1388,
+  "firstWeapon": 1312,
+  "loserAt": 1388,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 24,
+     "stream": 28
+    },
+    "hits": {
+     "pod": 13,
+     "stream": 22
+    },
+    "damage": {
+     "pod": 34,
+     "stream": 66
+    },
+    "damageAt": {
+     "600-999": 45,
+     "300-599": 55
+    },
+    "parts": {
+     "starboard": 18,
+     "hull": 52,
+     "engine": 3,
+     "port": 27
+    },
+    "flares": 0,
+    "blind": 0,
+    "bestBurst": 93,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.634
+   },
+   {
+    "shots": {},
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 0,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.173
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 9,
+    "peak": 1,
+    "calls": 232
+   },
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 232
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 7,
+  "map": "coast",
+  "lane": 4,
+  "draw": "171694f962f2a332e82a740efd04e8c5",
+  "blue": "A",
+  "red": "B",
+  "swap": 0,
+  "arena": "云岬群岛",
+  "seconds": 22.833,
+  "tick": 1370,
+  "life": [
+   0,
+   100
+  ],
+  "points": [
+   0,
+   3
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 352,
+  "first": 1293,
+  "last": 1370,
+  "firstWeapon": 1293,
+  "loserAt": 1370,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {},
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 1.6,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.173
+   },
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 24,
+     "stream": 28
+    },
+    "hits": {
+     "stream": 22,
+     "pod": 13
+    },
+    "damage": {
+     "stream": 66,
+     "pod": 34
+    },
+    "damageAt": {
+     "600-999": 27,
+     "300-599": 73
+    },
+    "parts": {
+     "hull": 67,
+     "engine": 3,
+     "starboard": 15,
+     "port": 15
+    },
+    "flares": 0,
+    "blind": 1.6,
+    "bestBurst": 93,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.631
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 229
+   },
+   {
+    "load": 1,
+    "total": 9,
+    "peak": 1,
+    "calls": 229
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 8,
+  "map": "coast",
+  "lane": 4,
+  "draw": "171694f962f2a332e82a740efd04e8c5",
+  "blue": "B",
+  "red": "A",
+  "swap": 1,
+  "arena": "云岬群岛",
+  "seconds": 22.733,
+  "tick": 1364,
+  "life": [
+   100,
+   0
+  ],
+  "points": [
+   3,
+   0
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 358,
+  "first": 1288,
+  "last": 1364,
+  "firstWeapon": 1288,
+  "loserAt": 1364,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 24,
+     "stream": 28
+    },
+    "hits": {
+     "pod": 13,
+     "stream": 22
+    },
+    "damage": {
+     "pod": 34,
+     "stream": 66
+    },
+    "damageAt": {
+     "600-999": 45,
+     "300-599": 55
+    },
+    "parts": {
+     "starboard": 18,
+     "hull": 52,
+     "engine": 3,
+     "port": 27
+    },
+    "flares": 0,
+    "blind": 1.6,
+    "bestBurst": 93,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.631
+   },
+   {
+    "shots": {},
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 1.6,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.172
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 9,
+    "peak": 1,
+    "calls": 228
+   },
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 228
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 9,
+  "map": "canyon",
+  "lane": 1,
+  "draw": "e80abbc57bff60aeec3cd230e3b4e9d0",
+  "blue": "A",
+  "red": "B",
+  "swap": 0,
+  "arena": "赤砂峡谷",
+  "seconds": 23.067,
+  "tick": 1384,
+  "life": [
+   0,
+   100
+  ],
+  "points": [
+   0,
+   3
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 259,
+  "first": 1299,
+  "last": 1384,
+  "firstWeapon": 1299,
+  "loserAt": 1384,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {},
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 0,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.178
+   },
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 30,
+     "stream": 28
+    },
+    "hits": {
+     "stream": 17,
+     "pod": 18
+    },
+    "damage": {
+     "stream": 51,
+     "pod": 49
+    },
+    "damageAt": {
+     "600-999": 21,
+     "300-599": 72,
+     "0-299": 7
+    },
+    "parts": {
+     "port": 6,
+     "hull": 33,
+     "starboard": 61
+    },
+    "flares": 0,
+    "blind": 0,
+    "bestBurst": 75,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.641
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 231
+   },
+   {
+    "load": 1,
+    "total": 9,
+    "peak": 1,
+    "calls": 231
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 10,
+  "map": "canyon",
+  "lane": 1,
+  "draw": "e80abbc57bff60aeec3cd230e3b4e9d0",
+  "blue": "B",
+  "red": "A",
+  "swap": 1,
+  "arena": "赤砂峡谷",
+  "seconds": 23.133,
+  "tick": 1388,
+  "life": [
+   100,
+   0
+  ],
+  "points": [
+   3,
+   0
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 292,
+  "first": 1288,
+  "last": 1388,
+  "firstWeapon": 1288,
+  "loserAt": 1388,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 30,
+     "stream": 28
+    },
+    "hits": {
+     "stream": 19,
+     "pod": 15
+    },
+    "damage": {
+     "stream": 57,
+     "pod": 43
+    },
+    "damageAt": {
+     "600-999": 30,
+     "300-599": 69,
+     "0-299": 1
+    },
+    "parts": {
+     "hull": 58,
+     "engine": 6,
+     "port": 33,
+     "starboard": 3
+    },
+    "flares": 0,
+    "blind": 1.1,
+    "bestBurst": 66,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.642
+   },
+   {
+    "shots": {},
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 1.1,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.158
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 9,
+    "peak": 1,
+    "calls": 232
+   },
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 232
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 11,
+  "map": "canyon",
+  "lane": 2,
+  "draw": "035a56371fe616bc0d44235cc725ca1b",
+  "blue": "A",
+  "red": "B",
+  "swap": 0,
+  "arena": "赤砂峡谷",
+  "seconds": 23.867,
+  "tick": 1432,
+  "life": [
+   0,
+   100
+  ],
+  "points": [
+   0,
+   3
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 379,
+  "first": 1354,
+  "last": 1432,
+  "firstWeapon": 1354,
+  "loserAt": 1432,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {},
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 7.3,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.152
+   },
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 24,
+     "stream": 28
+    },
+    "hits": {
+     "stream": 22,
+     "pod": 13
+    },
+    "damage": {
+     "stream": 66,
+     "pod": 34
+    },
+    "damageAt": {
+     "600-999": 36,
+     "300-599": 64
+    },
+    "parts": {
+     "hull": 43,
+     "port": 45,
+     "starboard": 12
+    },
+    "flares": 0,
+    "blind": 7.3,
+    "bestBurst": 93,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.636
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 239
+   },
+   {
+    "load": 1,
+    "total": 9,
+    "peak": 1,
+    "calls": 239
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 12,
+  "map": "canyon",
+  "lane": 2,
+  "draw": "035a56371fe616bc0d44235cc725ca1b",
+  "blue": "B",
+  "red": "A",
+  "swap": 1,
+  "arena": "赤砂峡谷",
+  "seconds": 23.55,
+  "tick": 1413,
+  "life": [
+   100,
+   0
+  ],
+  "points": [
+   3,
+   0
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 358,
+  "first": 1336,
+  "last": 1413,
+  "firstWeapon": 1336,
+  "loserAt": 1413,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 24,
+     "stream": 28
+    },
+    "hits": {
+     "pod": 13,
+     "stream": 22
+    },
+    "damage": {
+     "pod": 34,
+     "stream": 66
+    },
+    "damageAt": {
+     "600-999": 45,
+     "300-599": 55
+    },
+    "parts": {
+     "starboard": 24,
+     "hull": 49,
+     "tail": 3,
+     "port": 24
+    },
+    "flares": 0,
+    "blind": 4.1,
+    "bestBurst": 93,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.636
+   },
+   {
+    "shots": {},
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 4.1,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.19
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 9,
+    "peak": 1,
+    "calls": 236
+   },
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 236
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 13,
+  "map": "canyon",
+  "lane": 3,
+  "draw": "2cb701ad67d051e68e3df02014f9c581",
+  "blue": "A",
+  "red": "B",
+  "swap": 0,
+  "arena": "赤砂峡谷",
+  "seconds": 23.45,
+  "tick": 1407,
+  "life": [
+   0,
+   100
+  ],
+  "points": [
+   0,
+   3
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 368,
+  "first": 1330,
+  "last": 1407,
+  "firstWeapon": 1330,
+  "loserAt": 1407,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {},
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 0,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.179
+   },
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 24,
+     "stream": 28
+    },
+    "hits": {
+     "stream": 22,
+     "pod": 13
+    },
+    "damage": {
+     "stream": 66,
+     "pod": 34
+    },
+    "damageAt": {
+     "600-999": 36,
+     "300-599": 64
+    },
+    "parts": {
+     "hull": 58,
+     "engine": 3,
+     "starboard": 12,
+     "port": 27
+    },
+    "flares": 0,
+    "blind": 0,
+    "bestBurst": 93,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.633
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 235
+   },
+   {
+    "load": 1,
+    "total": 9,
+    "peak": 1,
+    "calls": 235
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 14,
+  "map": "canyon",
+  "lane": 3,
+  "draw": "2cb701ad67d051e68e3df02014f9c581",
+  "blue": "B",
+  "red": "A",
+  "swap": 1,
+  "arena": "赤砂峡谷",
+  "seconds": 23.45,
+  "tick": 1407,
+  "life": [
+   100,
+   0
+  ],
+  "points": [
+   3,
+   0
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 370,
+  "first": 1332,
+  "last": 1407,
+  "firstWeapon": 1332,
+  "loserAt": 1407,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 24,
+     "stream": 28
+    },
+    "hits": {
+     "stream": 22,
+     "pod": 13
+    },
+    "damage": {
+     "stream": 66,
+     "pod": 34
+    },
+    "damageAt": {
+     "600-999": 33,
+     "300-599": 67
+    },
+    "parts": {
+     "hull": 49,
+     "starboard": 15,
+     "port": 36
+    },
+    "flares": 0,
+    "blind": 0.2,
+    "bestBurst": 93,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.633
+   },
+   {
+    "shots": {},
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 0.2,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.181
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 9,
+    "peak": 1,
+    "calls": 235
+   },
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 235
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 15,
+  "map": "canyon",
+  "lane": 4,
+  "draw": "06469d3da5597307e5dbed6af9d7c7f8",
+  "blue": "A",
+  "red": "B",
+  "swap": 0,
+  "arena": "赤砂峡谷",
+  "seconds": 21.183,
+  "tick": 1271,
+  "life": [
+   0,
+   100
+  ],
+  "points": [
+   0,
+   3
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 475,
+  "first": 1216,
+  "last": 1271,
+  "firstWeapon": 1216,
+  "loserAt": 1271,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {},
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 0,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.153
+   },
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 18,
+     "stream": 28
+    },
+    "hits": {
+     "stream": 26,
+     "pod": 9
+    },
+    "damage": {
+     "stream": 78,
+     "pod": 22
+    },
+    "damageAt": {
+     "600-999": 48,
+     "300-599": 52
+    },
+    "parts": {
+     "hull": 57,
+     "starboard": 28,
+     "port": 15
+    },
+    "flares": 0,
+    "blind": 0,
+    "bestBurst": 99,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.65
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 212
+   },
+   {
+    "load": 1,
+    "total": 8,
+    "peak": 1,
+    "calls": 212
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 16,
+  "map": "canyon",
+  "lane": 4,
+  "draw": "06469d3da5597307e5dbed6af9d7c7f8",
+  "blue": "B",
+  "red": "A",
+  "swap": 1,
+  "arena": "赤砂峡谷",
+  "seconds": 21.183,
+  "tick": 1271,
+  "life": [
+   100,
+   0
+  ],
+  "points": [
+   3,
+   0
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 475,
+  "first": 1216,
+  "last": 1271,
+  "firstWeapon": 1216,
+  "loserAt": 1271,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 18,
+     "stream": 28
+    },
+    "hits": {
+     "stream": 26,
+     "pod": 9
+    },
+    "damage": {
+     "stream": 78,
+     "pod": 22
+    },
+    "damageAt": {
+     "600-999": 48,
+     "300-599": 52
+    },
+    "parts": {
+     "hull": 57,
+     "starboard": 28,
+     "port": 15
+    },
+    "flares": 0,
+    "blind": 0,
+    "bestBurst": 99,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.65
+   },
+   {
+    "shots": {},
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 0,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.153
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 8,
+    "peak": 1,
+    "calls": 212
+   },
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 212
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 17,
+  "map": "fjord",
+  "lane": 1,
+  "draw": "a0283ac9680908283e3ab27b860a0b4f",
+  "blue": "A",
+  "red": "B",
+  "swap": 0,
+  "arena": "霜脊峡湾",
+  "seconds": 23,
+  "tick": 1380,
+  "life": [
+   0,
+   100
+  ],
+  "points": [
+   0,
+   3
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 241,
+  "first": 1287,
+  "last": 1380,
+  "firstWeapon": 1287,
+  "loserAt": 1380,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {
+     "swift": 1
+    },
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 0,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.179
+   },
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 30,
+     "stream": 28
+    },
+    "hits": {
+     "pod": 18,
+     "stream": 17
+    },
+    "damage": {
+     "pod": 49,
+     "stream": 51
+    },
+    "damageAt": {
+     "600-999": 18,
+     "300-599": 81,
+     "0-299": 1
+    },
+    "parts": {
+     "tail": 3,
+     "hull": 36,
+     "port": 3,
+     "starboard": 58
+    },
+    "flares": 1,
+    "blind": 0,
+    "bestBurst": 81,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.64
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 230
+   },
+   {
+    "load": 1,
+    "total": 9,
+    "peak": 1,
+    "calls": 230
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 18,
+  "map": "fjord",
+  "lane": 1,
+  "draw": "a0283ac9680908283e3ab27b860a0b4f",
+  "blue": "B",
+  "red": "A",
+  "swap": 1,
+  "arena": "霜脊峡湾",
+  "seconds": 23,
+  "tick": 1380,
+  "life": [
+   100,
+   0
+  ],
+  "points": [
+   3,
+   0
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 241,
+  "first": 1287,
+  "last": 1380,
+  "firstWeapon": 1287,
+  "loserAt": 1380,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 30,
+     "stream": 28
+    },
+    "hits": {
+     "pod": 18,
+     "stream": 17
+    },
+    "damage": {
+     "pod": 49,
+     "stream": 51
+    },
+    "damageAt": {
+     "600-999": 18,
+     "300-599": 81,
+     "0-299": 1
+    },
+    "parts": {
+     "tail": 3,
+     "hull": 36,
+     "port": 3,
+     "starboard": 58
+    },
+    "flares": 1,
+    "blind": 0,
+    "bestBurst": 81,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.64
+   },
+   {
+    "shots": {
+     "swift": 1
+    },
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 0,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.179
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 9,
+    "peak": 1,
+    "calls": 230
+   },
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 230
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 19,
+  "map": "fjord",
+  "lane": 2,
+  "draw": "735e6c58570bde3f9776c376308c2121",
+  "blue": "A",
+  "red": "B",
+  "swap": 0,
+  "arena": "霜脊峡湾",
+  "seconds": 23.483,
+  "tick": 1409,
+  "life": [
+   0,
+   100
+  ],
+  "points": [
+   0,
+   3
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 346,
+  "first": 1329,
+  "last": 1409,
+  "firstWeapon": 1329,
+  "loserAt": 1409,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {},
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 0,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.175
+   },
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 24,
+     "stream": 28
+    },
+    "hits": {
+     "stream": 21,
+     "pod": 14
+    },
+    "damage": {
+     "stream": 63,
+     "pod": 37
+    },
+    "damageAt": {
+     "600-999": 24,
+     "300-599": 76
+    },
+    "parts": {
+     "hull": 64,
+     "port": 21,
+     "starboard": 15
+    },
+    "flares": 0,
+    "blind": 0,
+    "bestBurst": 87,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.634
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 235
+   },
+   {
+    "load": 1,
+    "total": 9,
+    "peak": 1,
+    "calls": 235
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 20,
+  "map": "fjord",
+  "lane": 2,
+  "draw": "735e6c58570bde3f9776c376308c2121",
+  "blue": "B",
+  "red": "A",
+  "swap": 1,
+  "arena": "霜脊峡湾",
+  "seconds": 23.483,
+  "tick": 1409,
+  "life": [
+   100,
+   0
+  ],
+  "points": [
+   3,
+   0
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 347,
+  "first": 1329,
+  "last": 1409,
+  "firstWeapon": 1329,
+  "loserAt": 1409,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 24,
+     "stream": 28
+    },
+    "hits": {
+     "stream": 21,
+     "pod": 14
+    },
+    "damage": {
+     "stream": 63,
+     "pod": 37
+    },
+    "damageAt": {
+     "600-999": 24,
+     "300-599": 76
+    },
+    "parts": {
+     "hull": 64,
+     "port": 21,
+     "starboard": 15
+    },
+    "flares": 0,
+    "blind": 0,
+    "bestBurst": 87,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.634
+   },
+   {
+    "shots": {},
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 0,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.174
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 9,
+    "peak": 1,
+    "calls": 235
+   },
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 235
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 21,
+  "map": "fjord",
+  "lane": 3,
+  "draw": "5cd1942946356aee759e27b2a1317842",
+  "blue": "A",
+  "red": "B",
+  "swap": 0,
+  "arena": "霜脊峡湾",
+  "seconds": 22.65,
+  "tick": 1359,
+  "life": [
+   0,
+   100
+  ],
+  "points": [
+   0,
+   3
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 382,
+  "first": 1282,
+  "last": 1359,
+  "firstWeapon": 1282,
+  "loserAt": 1359,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {},
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 3.5,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.182
+   },
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 24,
+     "stream": 28
+    },
+    "hits": {
+     "stream": 21,
+     "pod": 13
+    },
+    "damage": {
+     "stream": 63,
+     "pod": 37
+    },
+    "damageAt": {
+     "600-999": 39,
+     "300-599": 61
+    },
+    "parts": {
+     "hull": 52,
+     "engine": 3,
+     "starboard": 9,
+     "port": 36
+    },
+    "flares": 0,
+    "blind": 3.5,
+    "bestBurst": 90,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.638
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 227
+   },
+   {
+    "load": 1,
+    "total": 8,
+    "peak": 1,
+    "calls": 227
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 22,
+  "map": "fjord",
+  "lane": 3,
+  "draw": "5cd1942946356aee759e27b2a1317842",
+  "blue": "B",
+  "red": "A",
+  "swap": 1,
+  "arena": "霜脊峡湾",
+  "seconds": 22.85,
+  "tick": 1371,
+  "life": [
+   100,
+   0
+  ],
+  "points": [
+   3,
+   0
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 357,
+  "first": 1294,
+  "last": 1371,
+  "firstWeapon": 1294,
+  "loserAt": 1371,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 24,
+     "stream": 28
+    },
+    "hits": {
+     "stream": 21,
+     "pod": 13
+    },
+    "damage": {
+     "stream": 63,
+     "pod": 37
+    },
+    "damageAt": {
+     "600-999": 27,
+     "300-599": 73
+    },
+    "parts": {
+     "hull": 70,
+     "engine": 3,
+     "starboard": 9,
+     "port": 18
+    },
+    "flares": 0,
+    "blind": 5.7,
+    "bestBurst": 90,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.638
+   },
+   {
+    "shots": {},
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 5.7,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.181
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 8,
+    "peak": 1,
+    "calls": 229
+   },
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 229
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 23,
+  "map": "fjord",
+  "lane": 4,
+  "draw": "979e0ac76cc59b49de68035928052967",
+  "blue": "A",
+  "red": "B",
+  "swap": 0,
+  "arena": "霜脊峡湾",
+  "seconds": 22.083,
+  "tick": 1325,
+  "life": [
+   0,
+   100
+  ],
+  "points": [
+   0,
+   3
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 428,
+  "first": 1246,
+  "last": 1325,
+  "firstWeapon": 1246,
+  "loserAt": 1325,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {},
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 3.6,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 1.567,
+    "border": 0,
+    "peakG": 10.136
+   },
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 24,
+     "stream": 28
+    },
+    "hits": {
+     "pod": 16,
+     "stream": 18
+    },
+    "damage": {
+     "pod": 46,
+     "stream": 54
+    },
+    "damageAt": {
+     "600-999": 48,
+     "300-599": 52
+    },
+    "parts": {
+     "port": 27,
+     "starboard": 36,
+     "hull": 37
+    },
+    "flares": 0,
+    "blind": 3.6,
+    "bestBurst": 90,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.66
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 221
+   },
+   {
+    "load": 1,
+    "total": 8,
+    "peak": 1,
+    "calls": 221
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 24,
+  "map": "fjord",
+  "lane": 4,
+  "draw": "979e0ac76cc59b49de68035928052967",
+  "blue": "B",
+  "red": "A",
+  "swap": 1,
+  "arena": "霜脊峡湾",
+  "seconds": 22.217,
+  "tick": 1333,
+  "life": [
+   100,
+   0
+  ],
+  "points": [
+   3,
+   0
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 314,
+  "first": 1228,
+  "last": 1333,
+  "firstWeapon": 1228,
+  "loserAt": 1333,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 30,
+     "stream": 28
+    },
+    "hits": {
+     "stream": 17,
+     "pod": 17
+    },
+    "damage": {
+     "stream": 51,
+     "pod": 49
+    },
+    "damageAt": {
+     "600-999": 48,
+     "300-599": 52
+    },
+    "parts": {
+     "hull": 70,
+     "starboard": 30
+    },
+    "flares": 0,
+    "blind": 3.3,
+    "bestBurst": 72,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.66
+   },
+   {
+    "shots": {},
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 3.3,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 1.483,
+    "border": 0,
+    "peakG": 10.152
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 9,
+    "peak": 1,
+    "calls": 223
+   },
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 223
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 25,
+  "map": "city",
+  "lane": 1,
+  "draw": "c98d66a93f57f579334e5285a9d255cc",
+  "blue": "A",
+  "red": "B",
+  "swap": 0,
+  "arena": "霓湾新城",
+  "seconds": 23.133,
+  "tick": 1388,
+  "life": [
+   0,
+   100
+  ],
+  "points": [
+   0,
+   3
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 359,
+  "first": 1312,
+  "last": 1388,
+  "firstWeapon": 1312,
+  "loserAt": 1388,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {
+     "swift": 1
+    },
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 0,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.184
+   },
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 24,
+     "stream": 28
+    },
+    "hits": {
+     "stream": 23,
+     "pod": 11
+    },
+    "damage": {
+     "stream": 69,
+     "pod": 31
+    },
+    "damageAt": {
+     "600-999": 36,
+     "300-599": 64
+    },
+    "parts": {
+     "hull": 76,
+     "starboard": 6,
+     "port": 18
+    },
+    "flares": 1,
+    "blind": 0,
+    "bestBurst": 90,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.636
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 232
+   },
+   {
+    "load": 1,
+    "total": 9,
+    "peak": 1,
+    "calls": 232
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 26,
+  "map": "city",
+  "lane": 1,
+  "draw": "c98d66a93f57f579334e5285a9d255cc",
+  "blue": "B",
+  "red": "A",
+  "swap": 1,
+  "arena": "霓湾新城",
+  "seconds": 23.133,
+  "tick": 1388,
+  "life": [
+   100,
+   0
+  ],
+  "points": [
+   3,
+   0
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 359,
+  "first": 1312,
+  "last": 1388,
+  "firstWeapon": 1312,
+  "loserAt": 1388,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 24,
+     "stream": 28
+    },
+    "hits": {
+     "stream": 23,
+     "pod": 11
+    },
+    "damage": {
+     "stream": 69,
+     "pod": 31
+    },
+    "damageAt": {
+     "600-999": 36,
+     "300-599": 64
+    },
+    "parts": {
+     "hull": 76,
+     "starboard": 6,
+     "port": 18
+    },
+    "flares": 1,
+    "blind": 0,
+    "bestBurst": 90,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.636
+   },
+   {
+    "shots": {
+     "swift": 1
+    },
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 0,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.183
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 9,
+    "peak": 1,
+    "calls": 232
+   },
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 232
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 27,
+  "map": "city",
+  "lane": 2,
+  "draw": "fa057969d63fe378977ab9eb1665ae14",
+  "blue": "A",
+  "red": "B",
+  "swap": 0,
+  "arena": "霓湾新城",
+  "seconds": 22.783,
+  "tick": 1367,
+  "life": [
+   0,
+   100
+  ],
+  "points": [
+   0,
+   3
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 346,
+  "first": 1287,
+  "last": 1367,
+  "firstWeapon": 1287,
+  "loserAt": 1367,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {},
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 3.5,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.172
+   },
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 24,
+     "stream": 28
+    },
+    "hits": {
+     "stream": 21,
+     "pod": 14
+    },
+    "damage": {
+     "stream": 63,
+     "pod": 37
+    },
+    "damageAt": {
+     "600-999": 24,
+     "300-599": 76
+    },
+    "parts": {
+     "hull": 61,
+     "port": 21,
+     "starboard": 18
+    },
+    "flares": 0,
+    "blind": 3.5,
+    "bestBurst": 87,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.634
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 228
+   },
+   {
+    "load": 1,
+    "total": 8,
+    "peak": 1,
+    "calls": 228
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 28,
+  "map": "city",
+  "lane": 2,
+  "draw": "fa057969d63fe378977ab9eb1665ae14",
+  "blue": "B",
+  "red": "A",
+  "swap": 1,
+  "arena": "霓湾新城",
+  "seconds": 22.933,
+  "tick": 1376,
+  "life": [
+   100,
+   0
+  ],
+  "points": [
+   3,
+   0
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 219,
+  "first": 1277,
+  "last": 1376,
+  "firstWeapon": 1277,
+  "loserAt": 1376,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 30,
+     "stream": 28
+    },
+    "hits": {
+     "pod": 22,
+     "stream": 13
+    },
+    "damage": {
+     "pod": 61,
+     "stream": 39
+    },
+    "damageAt": {
+     "600-999": 18,
+     "300-599": 75,
+     "0-299": 7
+    },
+    "parts": {
+     "starboard": 31,
+     "hull": 33,
+     "port": 36
+    },
+    "flares": 0,
+    "blind": 3.3,
+    "bestBurst": 66,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.634
+   },
+   {
+    "shots": {},
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 3.3,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.172
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 9,
+    "peak": 1,
+    "calls": 230
+   },
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 230
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 29,
+  "map": "city",
+  "lane": 3,
+  "draw": "f51ab140f312b5d4db2df81cbc63c0bb",
+  "blue": "A",
+  "red": "B",
+  "swap": 0,
+  "arena": "霓湾新城",
+  "seconds": 82.683,
+  "tick": 4961,
+  "life": [
+   0,
+   73
+  ],
+  "points": [
+   0,
+   3
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 25,
+  "first": 1515,
+  "last": 4961,
+  "firstWeapon": 1515,
+  "loserAt": 4961,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {
+     "swift": 4,
+     "stream": 14,
+     "horizon": 1
+    },
+    "hits": {
+     "stream": 1,
+     "swift": 1
+    },
+    "damage": {
+     "stream": 3,
+     "swift": 24
+    },
+    "damageAt": {
+     "0-299": 27
+    },
+    "parts": {
+     "hull": 3,
+     "starboard": 24
+    },
+    "flares": 2,
+    "blind": 10.4,
+    "bestBurst": 3,
+    "ground": 0,
+    "collision": 0,
+    "stall": 24.233,
+    "border": 0,
+    "peakG": 9.87
+   },
+   {
+    "shots": {
+     "twin": 2,
+     "pod": 48,
+     "stream": 54,
+     "nova": 1
+    },
+    "hits": {
+     "stream": 14,
+     "pod": 20
+    },
+    "damage": {
+     "stream": 40,
+     "pod": 60
+    },
+    "damageAt": {
+     "600-999": 13,
+     "300-599": 66,
+     "0-299": 21
+    },
+    "parts": {
+     "hull": 76,
+     "port": 9,
+     "starboard": 9,
+     "tail": 6
+    },
+    "flares": 3,
+    "blind": 10.4,
+    "bestBurst": 54,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.635
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 6,
+    "peak": 1,
+    "calls": 827
+   },
+   {
+    "load": 1,
+    "total": 29,
+    "peak": 1,
+    "calls": 827
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 30,
+  "map": "city",
+  "lane": 3,
+  "draw": "f51ab140f312b5d4db2df81cbc63c0bb",
+  "blue": "B",
+  "red": "A",
+  "swap": 1,
+  "arena": "霓湾新城",
+  "seconds": 22.7,
+  "tick": 1362,
+  "life": [
+   100,
+   0
+  ],
+  "points": [
+   3,
+   0
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 359,
+  "first": 1288,
+  "last": 1362,
+  "firstWeapon": 1288,
+  "loserAt": 1362,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 24,
+     "stream": 28
+    },
+    "hits": {
+     "stream": 22,
+     "pod": 12
+    },
+    "damage": {
+     "stream": 66,
+     "pod": 34
+    },
+    "damageAt": {
+     "600-999": 30,
+     "300-599": 70
+    },
+    "parts": {
+     "hull": 55,
+     "tail": 6,
+     "starboard": 12,
+     "port": 27
+    },
+    "flares": 1,
+    "blind": 2.1,
+    "bestBurst": 96,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.635
+   },
+   {
+    "shots": {
+     "swift": 1
+    },
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 2.1,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.182
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 8,
+    "peak": 1,
+    "calls": 227
+   },
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 227
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 31,
+  "map": "city",
+  "lane": 4,
+  "draw": "f698f6edc75082e0f017f821f96cd48d",
+  "blue": "A",
+  "red": "B",
+  "swap": 0,
+  "arena": "霓湾新城",
+  "seconds": 23.183,
+  "tick": 1391,
+  "life": [
+   0,
+   100
+  ],
+  "points": [
+   0,
+   3
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 198,
+  "first": 1289,
+  "last": 1391,
+  "firstWeapon": 1289,
+  "loserAt": 1391,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {
+     "swift": 1
+    },
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 0,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.17
+   },
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 30,
+     "stream": 28
+    },
+    "hits": {
+     "pod": 24,
+     "stream": 10
+    },
+    "damage": {
+     "pod": 70,
+     "stream": 30
+    },
+    "damageAt": {
+     "600-999": 15,
+     "300-599": 69,
+     "0-299": 16
+    },
+    "parts": {
+     "hull": 39,
+     "engine": 6,
+     "starboard": 24,
+     "port": 31
+    },
+    "flares": 1,
+    "blind": 0,
+    "bestBurst": 57,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.636
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 232
+   },
+   {
+    "load": 1,
+    "total": 9,
+    "peak": 1,
+    "calls": 232
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 32,
+  "map": "city",
+  "lane": 4,
+  "draw": "f698f6edc75082e0f017f821f96cd48d",
+  "blue": "B",
+  "red": "A",
+  "swap": 1,
+  "arena": "霓湾新城",
+  "seconds": 22.733,
+  "tick": 1364,
+  "life": [
+   100,
+   0
+  ],
+  "points": [
+   3,
+   0
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 354,
+  "first": 1288,
+  "last": 1364,
+  "firstWeapon": 1288,
+  "loserAt": 1364,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 24,
+     "stream": 28
+    },
+    "hits": {
+     "stream": 23,
+     "pod": 11
+    },
+    "damage": {
+     "stream": 69,
+     "pod": 31
+    },
+    "damageAt": {
+     "600-999": 33,
+     "300-599": 67
+    },
+    "parts": {
+     "hull": 76,
+     "starboard": 3,
+     "port": 21
+    },
+    "flares": 1,
+    "blind": 0,
+    "bestBurst": 90,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.636
+   },
+   {
+    "shots": {
+     "swift": 1
+    },
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 0,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.181
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 9,
+    "peak": 1,
+    "calls": 228
+   },
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 228
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 33,
+  "map": "caldera",
+  "lane": 1,
+  "draw": "d0b92b8b2308e6339d51a2c14b3de0cc",
+  "blue": "A",
+  "red": "B",
+  "swap": 0,
+  "arena": "熔火环礁",
+  "seconds": 20.867,
+  "tick": 1252,
+  "life": [
+   0,
+   100
+  ],
+  "points": [
+   0,
+   3
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 459,
+  "first": 1198,
+  "last": 1252,
+  "firstWeapon": 1198,
+  "loserAt": 1252,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {},
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 0,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.159
+   },
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 18,
+     "stream": 28
+    },
+    "hits": {
+     "stream": 26,
+     "pod": 9
+    },
+    "damage": {
+     "stream": 78,
+     "pod": 22
+    },
+    "damageAt": {
+     "600-999": 42,
+     "300-599": 58
+    },
+    "parts": {
+     "hull": 66,
+     "starboard": 22,
+     "engine": 3,
+     "port": 9
+    },
+    "flares": 0,
+    "blind": 0,
+    "bestBurst": 99,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.646
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 209
+   },
+   {
+    "load": 1,
+    "total": 8,
+    "peak": 1,
+    "calls": 209
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 34,
+  "map": "caldera",
+  "lane": 1,
+  "draw": "d0b92b8b2308e6339d51a2c14b3de0cc",
+  "blue": "B",
+  "red": "A",
+  "swap": 1,
+  "arena": "熔火环礁",
+  "seconds": 20.817,
+  "tick": 1249,
+  "life": [
+   100,
+   0
+  ],
+  "points": [
+   3,
+   0
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 462,
+  "first": 1198,
+  "last": 1249,
+  "firstWeapon": 1198,
+  "loserAt": 1249,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 18,
+     "stream": 28
+    },
+    "hits": {
+     "stream": 27,
+     "pod": 7
+    },
+    "damage": {
+     "stream": 81,
+     "pod": 19
+    },
+    "damageAt": {
+     "600-999": 42,
+     "300-599": 58
+    },
+    "parts": {
+     "hull": 70,
+     "starboard": 21,
+     "tail": 3,
+     "port": 6
+    },
+    "flares": 0,
+    "blind": 0,
+    "bestBurst": 96,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.646
+   },
+   {
+    "shots": {},
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 0,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.158
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 8,
+    "peak": 1,
+    "calls": 209
+   },
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 209
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 35,
+  "map": "caldera",
+  "lane": 2,
+  "draw": "d36091a064cfed7cc93cef962b9cc543",
+  "blue": "A",
+  "red": "B",
+  "swap": 0,
+  "arena": "熔火环礁",
+  "seconds": 24.733,
+  "tick": 1484,
+  "life": [
+   0,
+   100
+  ],
+  "points": [
+   0,
+   3
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 340,
+  "first": 1408,
+  "last": 1484,
+  "firstWeapon": 1408,
+  "loserAt": 1484,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {
+     "swift": 2
+    },
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 16.6,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 2.5,
+    "border": 0,
+    "peakG": 10.031
+   },
+   {
+    "shots": {
+     "twin": 2,
+     "pod": 24,
+     "stream": 28
+    },
+    "hits": {
+     "pod": 16,
+     "stream": 19
+    },
+    "damage": {
+     "pod": 43,
+     "stream": 57
+    },
+    "damageAt": {
+     "600-999": 27,
+     "300-599": 73
+    },
+    "parts": {
+     "hull": 67,
+     "starboard": 6,
+     "port": 27
+    },
+    "flares": 1,
+    "blind": 16.6,
+    "bestBurst": 93,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.645
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 248
+   },
+   {
+    "load": 1,
+    "total": 8,
+    "peak": 1,
+    "calls": 248
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 36,
+  "map": "caldera",
+  "lane": 2,
+  "draw": "d36091a064cfed7cc93cef962b9cc543",
+  "blue": "B",
+  "red": "A",
+  "swap": 1,
+  "arena": "熔火环礁",
+  "seconds": 22.283,
+  "tick": 1337,
+  "life": [
+   100,
+   0
+  ],
+  "points": [
+   3,
+   0
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 337,
+  "first": 1264,
+  "last": 1337,
+  "firstWeapon": 1264,
+  "loserAt": 1337,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 24,
+     "stream": 28
+    },
+    "hits": {
+     "stream": 24,
+     "pod": 11
+    },
+    "damage": {
+     "stream": 72,
+     "pod": 28
+    },
+    "damageAt": {
+     "600-999": 33,
+     "300-599": 67
+    },
+    "parts": {
+     "hull": 88,
+     "starboard": 12
+    },
+    "flares": 1,
+    "blind": 7.8,
+    "bestBurst": 99,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.645
+   },
+   {
+    "shots": {
+     "swift": 1
+    },
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 7.8,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.188
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 8,
+    "peak": 1,
+    "calls": 223
+   },
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 223
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 37,
+  "map": "caldera",
+  "lane": 3,
+  "draw": "64d0ff001b30a65a42de27ddf5aa887f",
+  "blue": "A",
+  "red": "B",
+  "swap": 0,
+  "arena": "熔火环礁",
+  "seconds": 22.8,
+  "tick": 1368,
+  "life": [
+   0,
+   100
+  ],
+  "points": [
+   0,
+   3
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 219,
+  "first": 1277,
+  "last": 1368,
+  "firstWeapon": 1277,
+  "loserAt": 1368,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {
+     "swift": 1
+    },
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 5.8,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.181
+   },
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 30,
+     "stream": 28
+    },
+    "hits": {
+     "stream": 17,
+     "pod": 17
+    },
+    "damage": {
+     "stream": 51,
+     "pod": 49
+    },
+    "damageAt": {
+     "600-999": 18,
+     "300-599": 78,
+     "0-299": 4
+    },
+    "parts": {
+     "hull": 30,
+     "port": 21,
+     "starboard": 49
+    },
+    "flares": 1,
+    "blind": 5.8,
+    "bestBurst": 78,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.642
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 228
+   },
+   {
+    "load": 1,
+    "total": 8,
+    "peak": 1,
+    "calls": 228
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 38,
+  "map": "caldera",
+  "lane": 3,
+  "draw": "64d0ff001b30a65a42de27ddf5aa887f",
+  "blue": "B",
+  "red": "A",
+  "swap": 1,
+  "arena": "熔火环礁",
+  "seconds": 22.55,
+  "tick": 1353,
+  "life": [
+   100,
+   0
+  ],
+  "points": [
+   3,
+   0
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 364,
+  "first": 1276,
+  "last": 1353,
+  "firstWeapon": 1276,
+  "loserAt": 1353,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 24,
+     "stream": 28
+    },
+    "hits": {
+     "stream": 22,
+     "pod": 13
+    },
+    "damage": {
+     "stream": 66,
+     "pod": 34
+    },
+    "damageAt": {
+     "600-999": 36,
+     "300-599": 64
+    },
+    "parts": {
+     "hull": 58,
+     "engine": 3,
+     "starboard": 12,
+     "port": 27
+    },
+    "flares": 0,
+    "blind": 7.5,
+    "bestBurst": 93,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.642
+   },
+   {
+    "shots": {},
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 7.5,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.179
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 8,
+    "peak": 1,
+    "calls": 226
+   },
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 226
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 39,
+  "map": "caldera",
+  "lane": 4,
+  "draw": "d6cbc59bf4a3fdb0c98f5b969281885d",
+  "blue": "A",
+  "red": "B",
+  "swap": 0,
+  "arena": "熔火环礁",
+  "seconds": 69.383,
+  "tick": 4163,
+  "life": [
+   0,
+   73
+  ],
+  "points": [
+   0,
+   3
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 26,
+  "first": 1414,
+  "last": 4163,
+  "firstWeapon": 1414,
+  "loserAt": 4163,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {
+     "swift": 4,
+     "stream": 2,
+     "horizon": 1
+    },
+    "hits": {
+     "stream": 1,
+     "swift": 1
+    },
+    "damage": {
+     "stream": 3,
+     "swift": 24
+    },
+    "damageAt": {
+     "300-599": 27
+    },
+    "parts": {
+     "tail": 3,
+     "engine": 24
+    },
+    "flares": 2,
+    "blind": 18.2,
+    "bestBurst": 3,
+    "ground": 0,
+    "collision": 0,
+    "stall": 10.833,
+    "border": 0,
+    "peakG": 9.917
+   },
+   {
+    "shots": {
+     "twin": 2,
+     "pod": 30,
+     "stream": 47,
+     "horizon": 1,
+     "nova": 1
+    },
+    "hits": {
+     "pod": 8,
+     "stream": 18,
+     "twin": 1
+    },
+    "damage": {
+     "pod": 24,
+     "stream": 52,
+     "twin": 24
+    },
+    "damageAt": {
+     "600-999": 46,
+     "300-599": 54
+    },
+    "parts": {
+     "port": 9,
+     "engine": 6,
+     "hull": 79,
+     "starboard": 3,
+     "tail": 3
+    },
+    "flares": 3,
+    "blind": 18.2,
+    "bestBurst": 54,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 11.218
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 5,
+    "peak": 1,
+    "calls": 694
+   },
+   {
+    "load": 1,
+    "total": 24,
+    "peak": 1,
+    "calls": 694
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 40,
+  "map": "caldera",
+  "lane": 4,
+  "draw": "d6cbc59bf4a3fdb0c98f5b969281885d",
+  "blue": "B",
+  "red": "A",
+  "swap": 1,
+  "arena": "熔火环礁",
+  "seconds": 54.217,
+  "tick": 3253,
+  "life": [
+   100,
+   0
+  ],
+  "points": [
+   3,
+   0
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 248,
+  "first": 3154,
+  "last": 3253,
+  "firstWeapon": 3154,
+  "loserAt": 3253,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 30,
+     "stream": 28
+    },
+    "hits": {
+     "stream": 19,
+     "pod": 16
+    },
+    "damage": {
+     "stream": 57,
+     "pod": 43
+    },
+    "damageAt": {
+     "600-999": 36,
+     "300-599": 63,
+     "0-299": 1
+    },
+    "parts": {
+     "hull": 63,
+     "starboard": 37
+    },
+    "flares": 0,
+    "blind": 33.9,
+    "bestBurst": 81,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.641
+   },
+   {
+    "shots": {},
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 33.9,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 2.65,
+    "border": 0,
+    "peakG": 9.691
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 18,
+    "peak": 1,
+    "calls": 543
+   },
+   {
+    "load": 1,
+    "total": 4,
+    "peak": 1,
+    "calls": 543
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 41,
+  "map": "pillars",
+  "lane": 1,
+  "draw": "b9899ff71ffe8b2efa53fe3402c381f5",
+  "blue": "A",
+  "red": "B",
+  "swap": 0,
+  "arena": "天柱峰林",
+  "seconds": 23.933,
+  "tick": 1436,
+  "life": [
+   0,
+   76
+  ],
+  "points": [
+   0,
+   3
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 338,
+  "first": 1365,
+  "last": 1436,
+  "firstWeapon": 1365,
+  "loserAt": 1436,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {
+     "swift": 2
+    },
+    "hits": {
+     "swift": 1
+    },
+    "damage": {
+     "swift": 24
+    },
+    "damageAt": {
+     "300-599": 24
+    },
+    "parts": {
+     "hull": 24
+    },
+    "flares": 1,
+    "blind": 15.2,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 2.25,
+    "border": 0,
+    "peakG": 10.16
+   },
+   {
+    "shots": {
+     "twin": 2,
+     "pod": 24,
+     "stream": 28
+    },
+    "hits": {
+     "stream": 23,
+     "pod": 11
+    },
+    "damage": {
+     "stream": 69,
+     "pod": 31
+    },
+    "damageAt": {
+     "600-999": 36,
+     "300-599": 64
+    },
+    "parts": {
+     "hull": 64,
+     "starboard": 27,
+     "tail": 6,
+     "engine": 3
+    },
+    "flares": 1,
+    "blind": 15.2,
+    "bestBurst": 90,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.646
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 240
+   },
+   {
+    "load": 1,
+    "total": 8,
+    "peak": 1,
+    "calls": 240
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 42,
+  "map": "pillars",
+  "lane": 1,
+  "draw": "b9899ff71ffe8b2efa53fe3402c381f5",
+  "blue": "B",
+  "red": "A",
+  "swap": 1,
+  "arena": "天柱峰林",
+  "seconds": 23.183,
+  "tick": 1391,
+  "life": [
+   100,
+   0
+  ],
+  "points": [
+   3,
+   0
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 337,
+  "first": 1317,
+  "last": 1391,
+  "firstWeapon": 1317,
+  "loserAt": 1391,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 24,
+     "stream": 28
+    },
+    "hits": {
+     "stream": 23,
+     "pod": 11
+    },
+    "damage": {
+     "stream": 69,
+     "pod": 31
+    },
+    "damageAt": {
+     "600-999": 45,
+     "300-599": 55
+    },
+    "parts": {
+     "port": 36,
+     "starboard": 12,
+     "hull": 52
+    },
+    "flares": 0,
+    "blind": 13.8,
+    "bestBurst": 96,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.646
+   },
+   {
+    "shots": {},
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 13.8,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.146
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 8,
+    "peak": 1,
+    "calls": 232
+   },
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 232
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 43,
+  "map": "pillars",
+  "lane": 2,
+  "draw": "3b3181ab5b4ae9ad8567c8f6aeb326a9",
+  "blue": "A",
+  "red": "B",
+  "swap": 0,
+  "arena": "天柱峰林",
+  "seconds": 28.55,
+  "tick": 1713,
+  "life": [
+   0,
+   100
+  ],
+  "points": [
+   0,
+   3
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 235,
+  "first": 1631,
+  "last": 1713,
+  "firstWeapon": 1631,
+  "loserAt": 1713,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {
+     "swift": 1
+    },
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 19.1,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 3.2,
+    "border": 0,
+    "peakG": 9.916
+   },
+   {
+    "shots": {
+     "twin": 2,
+     "pod": 30,
+     "stream": 28
+    },
+    "hits": {
+     "stream": 16,
+     "pod": 18
+    },
+    "damage": {
+     "stream": 48,
+     "pod": 52
+    },
+    "damageAt": {
+     "600-999": 18,
+     "300-599": 78,
+     "0-299": 4
+    },
+    "parts": {
+     "hull": 58,
+     "engine": 3,
+     "starboard": 33,
+     "port": 6
+    },
+    "flares": 1,
+    "blind": 19.1,
+    "bestBurst": 78,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.648
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 2,
+    "peak": 1,
+    "calls": 286
+   },
+   {
+    "load": 1,
+    "total": 10,
+    "peak": 1,
+    "calls": 286
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 44,
+  "map": "pillars",
+  "lane": 2,
+  "draw": "3b3181ab5b4ae9ad8567c8f6aeb326a9",
+  "blue": "B",
+  "red": "A",
+  "swap": 1,
+  "arena": "天柱峰林",
+  "seconds": 24.267,
+  "tick": 1456,
+  "life": [
+   100,
+   0
+  ],
+  "points": [
+   3,
+   0
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 336,
+  "first": 1378,
+  "last": 1456,
+  "firstWeapon": 1378,
+  "loserAt": 1456,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 24,
+     "stream": 28
+    },
+    "hits": {
+     "pod": 14,
+     "stream": 21
+    },
+    "damage": {
+     "pod": 37,
+     "stream": 63
+    },
+    "damageAt": {
+     "600-999": 24,
+     "300-599": 76
+    },
+    "parts": {
+     "starboard": 12,
+     "hull": 52,
+     "port": 36
+    },
+    "flares": 0,
+    "blind": 14.1,
+    "bestBurst": 87,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.648
+   },
+   {
+    "shots": {},
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 14.1,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.161
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 8,
+    "peak": 1,
+    "calls": 243
+   },
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 243
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 45,
+  "map": "pillars",
+  "lane": 3,
+  "draw": "3c92ff56ca4eb9f4fd7fc60165ec36ce",
+  "blue": "A",
+  "red": "B",
+  "swap": 0,
+  "arena": "天柱峰林",
+  "seconds": 21.55,
+  "tick": 1293,
+  "life": [
+   0,
+   100
+  ],
+  "points": [
+   0,
+   3
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 444,
+  "first": 1216,
+  "last": 1293,
+  "firstWeapon": 1216,
+  "loserAt": 1293,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {},
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 5.9,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0.15,
+    "border": 0,
+    "peakG": 10.149
+   },
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 24,
+     "stream": 28
+    },
+    "hits": {
+     "stream": 26,
+     "pod": 8
+    },
+    "damage": {
+     "stream": 78,
+     "pod": 22
+    },
+    "damageAt": {
+     "600-999": 72,
+     "300-599": 28
+    },
+    "parts": {
+     "starboard": 16,
+     "hull": 66,
+     "port": 18
+    },
+    "flares": 0,
+    "blind": 5.9,
+    "bestBurst": 96,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.659
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 216
+   },
+   {
+    "load": 1,
+    "total": 8,
+    "peak": 1,
+    "calls": 216
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 46,
+  "map": "pillars",
+  "lane": 3,
+  "draw": "3c92ff56ca4eb9f4fd7fc60165ec36ce",
+  "blue": "B",
+  "red": "A",
+  "swap": 1,
+  "arena": "天柱峰林",
+  "seconds": 20.767,
+  "tick": 1246,
+  "life": [
+   100,
+   0
+  ],
+  "points": [
+   3,
+   0
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 467,
+  "first": 1192,
+  "last": 1246,
+  "firstWeapon": 1192,
+  "loserAt": 1246,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 18,
+     "stream": 28
+    },
+    "hits": {
+     "stream": 25,
+     "pod": 9
+    },
+    "damage": {
+     "stream": 75,
+     "pod": 25
+    },
+    "damageAt": {
+     "600-999": 39,
+     "300-599": 61
+    },
+    "parts": {
+     "hull": 51,
+     "starboard": 40,
+     "port": 9
+    },
+    "flares": 0,
+    "blind": 7.7,
+    "bestBurst": 96,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.659
+   },
+   {
+    "shots": {},
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 7.7,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.153
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 7,
+    "peak": 1,
+    "calls": 208
+   },
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 208
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 47,
+  "map": "pillars",
+  "lane": 4,
+  "draw": "87ca8ffa879ad823758f45e150bcc229",
+  "blue": "A",
+  "red": "B",
+  "swap": 0,
+  "arena": "天柱峰林",
+  "seconds": 30.183,
+  "tick": 1811,
+  "life": [
+   0,
+   100
+  ],
+  "points": [
+   0,
+   3
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 353,
+  "first": 1708,
+  "last": 1811,
+  "firstWeapon": 1708,
+  "loserAt": 1811,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {},
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 19.7,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 2.433,
+    "border": 0,
+    "peakG": 9.974
+   },
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 30,
+     "stream": 28
+    },
+    "hits": {
+     "stream": 23,
+     "pod": 11
+    },
+    "damage": {
+     "stream": 69,
+     "pod": 31
+    },
+    "damageAt": {
+     "600-999": 45,
+     "300-599": 55
+    },
+    "parts": {
+     "hull": 55,
+     "port": 9,
+     "starboard": 36
+    },
+    "flares": 0,
+    "blind": 19.7,
+    "bestBurst": 78,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.65
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 2,
+    "peak": 1,
+    "calls": 302
+   },
+   {
+    "load": 1,
+    "total": 10,
+    "peak": 1,
+    "calls": 302
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ },
+ {
+  "no": 48,
+  "map": "pillars",
+  "lane": 4,
+  "draw": "87ca8ffa879ad823758f45e150bcc229",
+  "blue": "B",
+  "red": "A",
+  "swap": 1,
+  "arena": "天柱峰林",
+  "seconds": 23.133,
+  "tick": 1388,
+  "life": [
+   100,
+   0
+  ],
+  "points": [
+   3,
+   0
+  ],
+  "winner": "B",
+  "verdict": "elimination",
+  "reason": "战机被击毁",
+  "contact": false,
+  "nearest": 343,
+  "first": 1312,
+  "last": 1388,
+  "firstWeapon": 1312,
+  "loserAt": 1388,
+  "comeback": 0,
+  "stats": [
+   {
+    "shots": {
+     "horizon": 1,
+     "twin": 2,
+     "pod": 24,
+     "stream": 28
+    },
+    "hits": {
+     "stream": 21,
+     "pod": 13
+    },
+    "damage": {
+     "stream": 63,
+     "pod": 37
+    },
+    "damageAt": {
+     "600-999": 24,
+     "300-599": 76
+    },
+    "parts": {
+     "hull": 67,
+     "engine": 3,
+     "starboard": 15,
+     "port": 15
+    },
+    "flares": 0,
+    "blind": 6.5,
+    "bestBurst": 90,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.65
+   },
+   {
+    "shots": {},
+    "hits": {},
+    "damage": {},
+    "damageAt": {},
+    "parts": {},
+    "flares": 1,
+    "blind": 6.5,
+    "bestBurst": 0,
+    "ground": 0,
+    "collision": 0,
+    "stall": 0,
+    "border": 0,
+    "peakG": 10.176
+   }
+  ],
+  "usage": [
+   {
+    "load": 1,
+    "total": 8,
+    "peak": 1,
+    "calls": 232
+   },
+   {
+    "load": 1,
+    "total": 1,
+    "peak": 1,
+    "calls": 232
+   }
+  ],
+  "faults": [],
+  "violations": [],
+  "vs": "B",
+  "seed": 0
+ }
+]
