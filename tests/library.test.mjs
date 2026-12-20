@@ -144,32 +144,59 @@ function musicPage(t,saved={},muted=false){
   return {...rigging,ui,sound,get,prefs,click:()=>events.get('click')({target:get('body')})}
 }
 
-test('大厅单曲自动启播、菜单不中断、战斗三曲独立轮转，回到机库续播',async t=>{
+test('大厅两首与战斗五首分别连播，菜单不中断，回到机库续播',async t=>{
   const {ui,get,elements,pending,sound}=musicPage(t)
   await ui.ready
-  assert.equal(get('lobbySong').value,'score:field-of-dreams')
-  assert.equal(get('battleSong').value,'score:col-legno')
+  assert.equal(get('lobbySong').value,'score:horizons')
+  assert.equal(get('battleSong').value,'score:terminus')
+  assert.equal(get('lobbyQueue').checked,true)
   assert.equal(get('battleQueue').checked,true)
   assert.equal(get('lobbySong').children.length,3)
   assert.equal(get('battleSong').children.length,4)
+  assert.deepEqual(get('lobbySong').children.map(g=>g.children.length),[2,5,1])
   ui.lobby(true);ui.lobby(true)
   assert.equal(pending.length,1)
-  assert.equal(elements[0].loop,true)
-  pending[0].resolve();await flush()
-  elements[0].currentTime=42
+  const lobby=['horizons','field-of-dreams','horizons']
+  for(const [i,key] of lobby.entries()){
+    assert.equal(get('lobbySong').value,'score:'+key)
+    assert.equal(elements.at(-1).loop,false)
+    pending.at(-1).resolve();await flush()
+    if(i<lobby.length-1)elements.at(-1).onended()
+  }
+  elements.at(-1).currentTime=42
   ui.lobby(false)
   sound.library.flight()
-  for(const [i,key] of ['col-legno','battle-theme-a','better-future','col-legno'].entries()){
+  const rotation=['terminus','simulacra','col-legno','battle-theme-a','better-future','terminus']
+  for(const [i,key] of rotation.entries()){
     assert.equal(get('battleSong').value,'score:'+key)
     assert.equal(elements.at(-1).loop,false)
-    pending[i+1].resolve();await flush()
-    if(i!==3)elements.at(-1).onended()
+    pending.at(-1).resolve();await flush()
+    if(i<rotation.length-1)elements.at(-1).onended()
   }
   sound.library.stop()
   ui.lobby(true)
   assert.equal(pending.at(-1).at,42)
   get('deckPlay').onclick();ui.lobby(false);ui.lobby(true)
   assert.equal(sound.hangar.playing,false)
+})
+
+test('更新内置曲后保留已保存的旧选曲，恢复默认配乐才切回天际线与终点',async t=>{
+  const {ui,get,prefs}=musicPage(t,{
+    lobbyTrack:'score:field-of-dreams',localTrack:'score:col-legno',
+    lobbyVolume:'21',localVolume:'48',lobbySequence:'0',musicSequence:'0'
+  })
+  await ui.ready
+  assert.equal(get('lobbySong').value,'score:field-of-dreams')
+  assert.equal(get('battleSong').value,'score:col-legno')
+  assert.equal(get('lobbyQueue').checked,false)
+  assert.equal(get('battleQueue').checked,false)
+  get('deckReset').onclick()
+  assert.equal(prefs.get('lobbyTrack'),'score:horizons')
+  assert.equal(prefs.get('localTrack'),'score:terminus')
+  assert.equal(get('lobbyLevel').value,'21')
+  assert.equal(get('battleLevel').value,'48')
+  assert.equal(get('lobbyQueue').checked,true)
+  assert.equal(get('battleQueue').checked,true)
 })
 
 test('暂停菜单借用同一组战斗音乐控件，试听不占用正片进度，返回后大厅曲不变',async t=>{
@@ -193,13 +220,13 @@ test('暂停菜单借用同一组战斗音乐控件，试听不占用正片进�
   assert.equal(pending.at(-1).at,13)
   sound.library.stop();ui.inFlight(true)
   get('nextPick').onclick()
-  assert.equal(prefs.get('localTrack'),'score:battle-theme-a')
-  assert.equal(get('pauseSong').textContent,builtins.find(x=>x.id==='score:battle-theme-a').name)
+  assert.equal(prefs.get('localTrack'),'score:simulacra')
+  assert.equal(get('pauseSong').textContent,builtins.find(x=>x.id==='score:simulacra').name)
   ui.inFlight(false)
   sound.library.flight()
   assert.equal(pending.at(-1).at,0)
   sound.library.stop();ui.lobby(true)
-  assert.equal(get('lobbySong').value,'score:field-of-dreams')
+  assert.equal(get('lobbySong').value,'score:horizons')
   assert.equal(pending.at(-1).at,29)
 })
 
@@ -262,7 +289,7 @@ test('两个音量和连播互不干扰，切换连播保留当前播放头并�
   get('lobbyQueue').checked=true;get('lobbyQueue').onchange()
   current.onended()
   assert.equal(get('lobbySong').value,'score:battle-theme-a')
-  assert.equal(get('battleSong').value,'score:col-legno')
+  assert.equal(get('battleSong').value,'score:terminus')
 })
 
 test('导入只扩展选曲列表，手动曲目可独立连播，移除必须确认且不误开另一首',async t=>{
@@ -277,8 +304,8 @@ test('导入只扩展选曲列表，手动曲目可独立连播，移除必须�
   files.files=[new File(['a'],'甲'),new File(['b'],'乙')]
   await files.onchange()
   assert.equal(pending.length,1)
-  assert.equal(get('lobbySong').value,'score:field-of-dreams')
-  assert.equal(get('battleSong').value,'score:col-legno')
+  assert.equal(get('lobbySong').value,'score:horizons')
+  assert.equal(get('battleSong').value,'score:terminus')
   assert.equal(get('lobbySong').children.at(-1).children.length,2)
   assert.equal(get('battleSong').children.at(-1).children.length,2)
   for(const id of ['lobbySong','battleSong']){
@@ -298,7 +325,7 @@ test('导入只扩展选曲列表，手动曲目可独立连播，移除必须�
   assert.equal(prefs.get('lobbyPlay'),'0')
   assert.equal(sound.hangar.playing,false)
   assert.equal(get('battleSong').value,'')
-  assert.equal(get('lobbySong').value,'score:field-of-dreams')
+  assert.equal(get('lobbySong').value,'score:horizons')
 })
 
 test('保留手选的本机曲目及关闭偏好，恢复默认切回独立歌单且保留音量',async t=>{
@@ -310,8 +337,8 @@ test('保留手选的本机曲目及关闭偏好，恢复默认切回独立歌�
   assert.equal(get('lobbySong').value,'pick:fixture')
   assert.equal(get('battleSong').value,'')
   get('deckReset').onclick()
-  assert.equal(get('battleSong').value,'score:col-legno')
-  assert.equal(get('lobbySong').value,'score:field-of-dreams')
+  assert.equal(get('battleSong').value,'score:terminus')
+  assert.equal(get('lobbySong').value,'score:horizons')
   assert.equal(prefs.get('localVolume'),'41')
   assert.equal(prefs.get('musicSequence'),'1')
   assert.equal(pending.length,1)
@@ -326,8 +353,9 @@ test('静音页不触发音乐，操作和菜单切换均不解除静音',async 
 })
 
 test('本机标签不能冒充内置战斗曲目，缺失内置录音时不能请求同名个人文件',t=>{
-  const local=featuredTracks([{...builtins[1],group:'battle'}])
-  assert.equal(playlist([...builtins,...local],builtins[1]).length,3)
+  const battle=builtins.find(song=>song.group==='battle')
+  const local=featuredTracks([{...battle,group:'battle'}])
+  assert.equal(playlist([...builtins,...local],battle).length,5)
   assert.deepEqual(playlist([...builtins,...local],local[0]),local)
   const old=globalThis.document
   globalThis.document={getElementById:()=>null}

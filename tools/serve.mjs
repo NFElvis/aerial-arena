@@ -2,7 +2,7 @@ import {createServer} from 'node:http'
 import {createReadStream} from 'node:fs'
 import {readFile,stat} from 'node:fs/promises'
 import {loadSelection,serveSelection,segment} from './local-selection.mjs'
-import {tracksFor} from '../src/featuredMusic.ts'
+import {soundtrack} from '../src/featuredMusic.ts'
 
 const site=process.argv.includes('--public-sites')
 const port=Number(process.env.PORT??(site?4189:4179))
@@ -10,7 +10,7 @@ const file=new URL(site?'../dist-public/index.html':'../dist/index.html',import.
 // Keep the preview on a separate origin, with an exact list of public URLs.
 // It never reads the private playlist, even on the developer's computer.
 const tracks=site?undefined:loadSelection().catch(()=>new Map())
-const assets=new Map(tracksFor(true).map(t=>['/media/bgm/'+t.file,t]))
+const assets=new Map(soundtrack.map(t=>['/media/bgm/'+t.file,t]))
 const types={mp3:'audio/mpeg',wav:'audio/wav',flac:'audio/flac'}
 async function media(req,res,track){
   const url=new URL('media/bgm/'+track.file,file)

@@ -1,6 +1,10 @@
 # 苍穹竞技场 · 配乐原档与署名
 
-四份录音来自 [dot/bgm-20261216 的原档提交](https://github.com/NFElvis/aerial-arena/commit/842827edb932bcf8be00be94e99c476cd410541e)，共 24,915,110 字节（约 23.8 MiB）。两首 MP3 和一首 WAV 保持作者原文件，《Col Legno》由该分支转换为 FLAC，原档核验方法见下。自 0.30.4 起，构建时将这四份文件逐一核对后嵌入网页。大厅循环第一首，进入飞行后其余三首依次轮播。
+本机版和公开版共用[七首内置曲目](../../src/featuredMusic.ts)，大厅两首，默认《天际线》，战斗五首，默认《终点》。两版均按 `SHA256SUMS` 检查原档，在音乐栏提供署名。本机网页内嵌录音，公开试玩从同一站点按需读取。个人精选另由本机加载。
+
+## OpenGameArt 的四份录音
+
+这四份录音来自 [dot/bgm-20261216 的原档提交](https://github.com/NFElvis/aerial-arena/commit/842827edb932bcf8be00be94e99c476cd410541e)，共 24,915,110 字节（约 23.8 MiB）。两首 MP3 和一首 WAV 保持作者原文件，《Col Legno》由该分支转换为 FLAC，原档核验方法见下。游戏自 0.30.4 起收录这四首。
 
 | 位置建议 | 作品、作者与授权来源 | 公开下载的最高原始音频与入库格式 | 原帖下载 / 收藏 |
 | --- | --- | --- | ---: |
@@ -34,12 +38,12 @@
 
 离线实测原档综合响度依次约为 −23.4、−13.7、−10.3、−13.4 LUFS，不能用同一个默认增益当作响度平衡。若之后正式接线，建议保留原档并单独调整运行时增益，以正常飞行声与告警清晰度验收；先不擅自对原录音做归一化。最终出局几秒优先保留游戏自己的风声、引擎和环境声。该轮只做素材归档和静音验证，未用实机扬声器或耳机做听感验收。
 
-## 公开试玩版新增配乐
+## Scott Buckley 的三份录音
 
-以下三首由 Scott Buckley 创作，授权为 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。使用作者发布的完整 320 kbps MP3 原文件；播放时调整音量，未修改音频文件。普通离线版的配乐清单不变。
+以下三首由 Scott Buckley 创作，授权为 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。两版都使用作者发布的完整 320 kbps MP3 原文件。播放时调整音量，未修改音频文件。
 
 | 文件 | 曲目与原始发布页 | 用途 |
 | --- | --- | --- |
-| `horizons.mp3` | [Horizons](https://www.scottbuckley.com.au/library/horizons/) | 大厅 |
-| `terminus.mp3` | [Terminus](https://www.scottbuckley.com.au/library/terminus/) | 战斗 |
+| `horizons.mp3` | [Horizons](https://www.scottbuckley.com.au/library/horizons/) | 大厅默认 |
+| `terminus.mp3` | [Terminus](https://www.scottbuckley.com.au/library/terminus/) | 战斗默认 |
 | `simulacra.mp3` | [Simulacra](https://www.scottbuckley.com.au/library/simulacra/) | 战斗 |

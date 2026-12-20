@@ -7,28 +7,27 @@ export const collectionNames={lobby:'内置 · 大厅',battle:'内置 · 战斗'
 export type Featured=PickInfo&{id:string,saved:true,group:keyof typeof collectionNames}
 export type Song=Featured|LocalSong
 
-// Masters stay byte-identical. Match the three in-flight recordings at
-// approximately -17 LUFS before the player's own volume fader.
-const originalSoundtrack=[
-  {key:'field-of-dreams',group:'lobby',title:'梦之原野 · The Field Of Dreams',duration:84.64,
+// One ordered list for both builds, both selectors and the preview server.
+// Each group's first track is its default. Trim only applies during playback.
+const buckley='Scott Buckley · CC BY 4.0',openGameArt='OpenGameArt · CC0'
+export const soundtrack=[
+  {key:'horizons',group:'lobby',album:buckley,title:'天际线 · Horizons',duration:293.41,
+    file:'horizons.mp3',format:'mp3',trim:.72},
+  {key:'field-of-dreams',group:'lobby',album:openGameArt,title:'梦之原野 · The Field Of Dreams',duration:84.64,
     file:'the_field_of_dreams.mp3',format:'mp3',trim:1},
-  {key:'col-legno',group:'battle',title:'弓背击弦 · Col Legno',duration:71.93,
+  {key:'terminus',group:'battle',album:buckley,title:'终点 · Terminus',duration:263.44,
+    file:'terminus.mp3',format:'mp3',trim:.72},
+  {key:'simulacra',group:'battle',album:buckley,title:'幻象 · Simulacra',duration:234.34,
+    file:'simulacra.mp3',format:'mp3',trim:.70},
+  {key:'col-legno',group:'battle',album:openGameArt,title:'弓背击弦 · Col Legno',duration:71.93,
     file:'col_legno.flac',format:'flac',trim:.68},
-  {key:'battle-theme-a',group:'battle',title:'交锋 · Battle Theme A',duration:95.90,
+  {key:'battle-theme-a',group:'battle',album:openGameArt,title:'交锋 · Battle Theme A',duration:95.90,
     file:'battleThemeA.mp3',format:'mp3',trim:.46},
-  {key:'better-future',group:'battle',title:'为明天而战 · Fight for Better Future',duration:68.13,
+  {key:'better-future',group:'battle',album:openGameArt,title:'为明天而战 · Fight for Better Future',duration:68.13,
     file:'fight_for_better_future.wav',format:'wav',trim:.66}
 ] as const
-export const siteScore=[
-  {key:'horizons',group:'lobby',title:'天际线 · Horizons',duration:293.41,file:'horizons.mp3',format:'mp3',trim:.72},
-  {key:'terminus',group:'battle',title:'终点 · Terminus',duration:263.44,file:'terminus.mp3',format:'mp3',trim:.72},
-  {key:'simulacra',group:'battle',title:'幻象 · Simulacra',duration:234.34,file:'simulacra.mp3',format:'mp3',trim:.70}
-] as const
-// The first entry in each group is the initial pick and the reset target.
-export const tracksFor=(site:boolean)=>site?[...siteScore,...originalSoundtrack]:originalSoundtrack
-export const soundtrack=tracksFor(publicSite)
 export const builtins:Featured[]=soundtrack.map(row=>({
-  ...row,id:'score:'+row.key,name:row.title,album:siteScore.some(extra=>extra.key===row.key)?'Scott Buckley · CC BY 4.0':'OpenGameArt · CC0',saved:true
+  ...row,id:'score:'+row.key,name:row.title,saved:true
 }))
 
 // Automatic changes always stay in the same collection, even when a
@@ -53,13 +52,14 @@ export function featuredTracks(rows:PickInfo[]):Featured[]{
     .map(t=>({...t,id:'pick:'+t.key,saved:true,group:'personal'}))
 }
 
-export async function loadFeatured(){
-  if(publicSite)return []
+// Strip the private catalog reader and its route from the public bundle.
+const localRoot=publicSite?'':'/flight-music/'
+export const loadFeatured=publicSite?async():Promise<Featured[]>=>[]:async()=>{
   try{
     const local=document.getElementById('flight-collection')
     if(local)return featuredTracks(JSON.parse(local.textContent||'[]'))
     if(location.protocol==='http:'&&location.hostname==='127.0.0.1'){
-      const response=await fetch('/flight-music/catalog',{mode:'same-origin',redirect:'error',signal:AbortSignal.timeout(15000)})
+      const response=await fetch(localRoot+'catalog',{mode:'same-origin',redirect:'error',signal:AbortSignal.timeout(15000)})
       if(response.ok)return featuredTracks(await response.json())
     }
   }catch{/* Portable builds retain the regular file picker. */}
@@ -70,19 +70,19 @@ export async function loadFeatured(){
 // copy instead carries opaque data blocks, decoded on first use of each file.
 export function featuredURL(key:string,format:keyof typeof types='mp3',bundled=false){
   if(!/^[a-z0-9-]{1,40}$/.test(key)||!Object.hasOwn(types,format))throw Error('Invalid local track')
+  if(publicSite&&!bundled)throw Error('No private library on this site')
   const block=document.getElementById((bundled?'score-':'track-')+key)
-  const data=block?.textContent
-  const remote=bundled?block?.dataset?.src:undefined
-  if(!data&&remote&&publicSite){
+  if(publicSite){
+    const remote=block?.dataset?.src
     const entry=soundtrack.find(row=>row.key===key&&row.format===format)
-    if(!entry||remote!=='./media/bgm/'+entry.file)throw Error('Invalid static soundtrack path')
+    if(!entry||remote!=='./media/bgm/'+entry.file||block?.textContent)throw Error('Invalid static soundtrack path')
     const url=new URL(remote,document.baseURI)
     if(url.origin!==location.origin)throw Error('Static soundtrack must share the page origin')
     return url.href
   }
+  const data=block?.textContent
   if(!data&&bundled)throw Error('Missing built-in track')
-  if(!data&&publicSite)throw Error('No private library on this site')
-  if(!data)return '/flight-music/'+key+'.'+format
+  if(!data)return localRoot+key+'.'+format
   const chunks:BlobPart[]=[]
   for(let start=0;start<data.length;start+=1048576){
     const binary=atob(data.slice(start,start+1048576)),bytes=new Uint8Array(binary.length)
