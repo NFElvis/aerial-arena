@@ -43,7 +43,7 @@ try{
     writeFileSync('entrant.pilot.js',flight)
     run('submit')
     run('selftest')
-    run('practice','--vs='+(first?'track':'v1-'+(id==='A'?'B':'A')),'--map=coast')
+    run('practice','--vs='+(first?'dodge':'v1-'+(id==='A'?'B':'A')),'--map=coast')
     mkdirSync('analysis',{recursive:true})
     writeFileSync('analysis/notes.md',first?'首轮演练 · 已完成靶机换边试飞，保留当前有效稿。':'改版演练 · 与其他席首版换边，核对个人中场资料。')
     assert.throws(()=>run('finish'),/提前请求未封卷/)

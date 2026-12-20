@@ -1,4 +1,6 @@
 // Same local command line for all entrants, independent of the editor.
+const {drills,opponents:combatants,target,practiceHint}=require('./roster.mjs')
+const {describe,accumulator,line:practiceLine}=require('./feedback.mjs')
 const when=t=>new Date(t).toLocaleString('zh-CN',{hour12:false})
 function status(s){
   const phase=s.phase==='first'?'首版':'改版'
@@ -32,6 +34,7 @@ function receipt(v,file){
 function usage(){
   console.log('在 Work 内运行 .\\aa.cmd 加命令，或 ./node.exe arena.cjs 加命令。')
   console.log('env   status   start   start final   check   selftest   practice   predict   review   fork   history   submit   finish')
+  console.log(practiceHint)
   console.log('领包后用 selftest [--file=try.pilot.js] [--trace] [--json] 做基础驾驶自测，不计分，不存稿。')
   console.log('开始前只用 env 或 status。收到发令再 start。例子与用法见 README.md，开赛后读 START.md。')
   console.log('submit 可随时存稿。看 status 的 canFinish，只有为 true 才能用 finish 或 seal 封卷。')
@@ -65,7 +68,9 @@ async function practice(file,flags){
     if(flags.vs==='opponent')required(peers.length===1,'请指定 --vs='+peers[0]+' 或 --vs=all-opponents')
     if(flags.vs.startsWith('v1-'))required(peers.includes(flags.vs),'可用对手 '+peers.join('、'))
   }
-  const opponents=all?['cross','circle','extend','pressure']:group?peers:[flags.vs==='opponent'?peers[0]:flags.vs??'track']
+  const opponents=all?combatants:group?peers:[flags.vs==='opponent'?peers[0]:flags.vs??target]
+  required(opponents.every(k=>drills.includes(k)||k==='self'||peers.includes(k)),practiceHint)
+  const byOpponent=accumulator(),overall=accumulator()
   const perBatch=map==='all'?2:12
   const tallies={},totals={games:0,wins:0,draws:0,losses:0,penalties:0,points:0,contact:0,crashes:0}
   const name='practice/'+initial.phase+'-'+Date.now()+'-'+newID().slice(0,6)
@@ -74,7 +79,8 @@ async function practice(file,flags){
   const snapshot=archive(file)
   const other=flags.vs==='self'?(required(flags.other,'自战请传 --other=另一个版本.pilot.js'),pilot(flags.other)):undefined
   if(other)archive(other)
-  const progress=()=>write(name+'/summary.json',JSON.stringify({opponents,map,lane,seed,pairs,snapshot,totals,tallies,parts:part},null,2))
+  const feedback=()=>({overall:overall.report().all,byOpponent:byOpponent.report()})
+  const progress=()=>write(name+'/summary.json',JSON.stringify({opponents,map,lane,seed,pairs,snapshot,totals,tallies,feedback:feedback(),parts:part},null,2))
   for(let offset=0;offset<pairs;offset+=perBatch)for(const vs of opponents){
     const take=Math.min(perBatch,pairs-offset)
     const {data,status:v}=await net('practice',{file,map,vs,pairs:take,seed:seed+offset,lane,other,trace:!!flags.trace,tapes:!!flags.tapes})
@@ -82,6 +88,11 @@ async function practice(file,flags){
     last=v
     const folder=multi?name+'/'+String(part+1).padStart(4,'0'):name
     const {recordings,...report}=data
+    for(const row of report.rows){
+      row.feedback=describe(row)
+      overall.add('all',row)
+      byOpponent.add(vs,row)
+    }
     write(folder+'/report.json',JSON.stringify({...report,snapshot},null,2))
     recordings.forEach((text,i)=>write(folder+'/replays/'+String(i+1).padStart(3,'0')+'.sortie.json',text))
     for(const k of Object.keys(totals))totals[k]+=data.stats[k]
@@ -94,12 +105,15 @@ async function practice(file,flags){
     else{
       console.log('战报 '+folder+'/report.json')
       show({duels:data.rows.map(r=>({no:r.no,map:r.map,lane:r.lane,side:r.me?'red':'blue',result:r.outcome,
-        seconds:r.seconds,life:r.life,reason:r.reason,peak:r.usage[r.me].peak,error:r.problem}))})
+        seconds:r.seconds,life:r.life,reason:r.reason,feedback:r.feedback,peak:r.usage[r.me].peak,error:r.problem}))})
     }
     if(v.closed||v.seconds<=0){status(v);return}
   }
   status(last)
   console.log('汇总 '+name+'/summary.json')
+  const summary=feedback()
+  for(const id of opponents)console.log(practiceLine(id,summary.byOpponent[id]))
+  if(opponents.length>1)console.log(practiceLine('合计',summary.overall))
   console.log(JSON.stringify({opponents,...totals,tallies,snapshot}))
   if(totals.penalties)process.exitCode=2
 }
@@ -150,12 +164,17 @@ async function main(){
   if(op==='practice')return practice(file,flags)
   const {data,status:v}=await net(op,{file})
   status(v)
+  if(op==='check'&&data.fields){
+    const {completed,warnings}=data.fields
+    for(const w of warnings)console.log('字段提醒 · '+w.stage+' 读到未定义的 '+w.path+(w.hint?'，请核对 '+w.hint:'，请核对 data/observation.json'))
+    console.log('字段探测 '+completed+'/5，提醒 '+warnings.length+' 项。仅覆盖试运行路径，提醒不影响合规或封卷。')
+  }
   if(!data.valid){show(data);process.exitCode=2;return}
   const snapshot=archive(file)
   if(op==='check'){
     console.log('双边检查通过，程序已备份。请以 status 显示的有效版本和封卷时段为准。')
     console.log('另用 selftest 检查实际操控。此处只确认程序能按规则运行。')
-    show({card:data.card,probes:data.tests.length-2,flights:data.tests.slice(-2),snapshot})
+    show({card:data.card,probes:data.tests.length-2,flights:data.tests.slice(-2),fields:data.fields,snapshot})
   }else{
     const path=receipt(v,file)
     if(data.earlyFinish){

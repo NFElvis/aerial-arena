@@ -14,8 +14,25 @@
 - 比较版本时保留对手、地图、lane、起始 seed 和 pairs，再改一个因素。两局换边一起看。两局结果相反往往值得继续看航迹。检查报告里的 penalties、crashes、contact，区别程序违规、撞地和接触。
 - 同一份改动既可以从录像分叉，也可以重新和对手实战。前者对手沿用已记录动作，后者对手重新作决定。两个实验回答的问题不同。完整实验室只用于开发。实战中由裁判提供全局 AA，用法见 [物理手册](PHYSICS.md)。它只能基于公开观测或自设条件做短时推演。
 
+## 如何读练习反馈
+
+汇总会在每批结束后保存。多批次的命中率按总命中数与总发射数计算。中断后注意核对 `totals.games`。用快照 `snapshot` 确认当时使用的文件。
+
+| 统计 | 口径 |
+| --- | --- |
+| `first`、`simultaneous` | 我方先打出武器伤害的局数与同一步双方首次命中的局数。撞机、撞地都不算 |
+| `meanFirstHitSeconds`、`zeroDamage` | 只在打出武器伤害的局里计算首次命中平均秒数。没有命中为 null。零武器伤害局数另列 |
+| `meanDamage30` | 平均每局前 30 秒造成的武器伤害，含第 30 秒。提前结束按实际累计值计入，包含零伤害 |
+| `meanDamage`、`meanReceived` | 场均打出、承受的武器伤害。以扣除的实际机况为准 |
+| `gun`、`missile` | 炮类含吊舱。导弹按实际离架枚数计。各有 shots、hits、hitRate，未发射时命中率为 null |
+| `ground`、`contacts` | 本机因地形或障碍损失机况的局数，双方发生空中接触的局数 |
+| `meanStallSeconds`、`meanBoundarySeconds` | 每局失速、边界或高度接管的平均秒数 |
+| `penalties` | 本程序违规场次。程序错误和物理战败请分开排查 |
+
+逐局 `first` 为 me、them、tie 或 none。自己的首次命中时间为 `firstHitSeconds`，前 30 秒伤害为 `damage30`。同一组换边的两局合起来看，比较不同版本时保持条件相同。靶机没有攻击行为，其结果单独记录。
+
 ## 录像文件
 
-1. viewer.html 可直接打开。选择 examples/demo.sortie.json 或带 --tapes 的单局记录。示例只演示占位模板和不射击的航迹靶，画面中 ME 是占位模板。俯视窗口只画每秒记录的采样位置，不改变真实裁判。精确时刻请用 review 或 fork。驾驶自测的逐步记录直接读 JSON，不用录像查看器。
+1. viewer.html 可直接打开。选择 examples/demo.sortie.json 或带 --tapes 的单局记录。示例只演示占位模板和不射击的规避靶，画面中 ME 是占位模板。俯视窗口只画每秒记录的采样位置，不改变真实裁判。精确时刻请用 review 或 fork。驾驶自测的逐步记录直接读 JSON，不用录像查看器。
 2. .sortie.json 中的 record.fixture.players 按蓝、红列出匿名标识与装备。record.checkpoints 是完整状态采样，record.actions 每项为模拟步、蓝方操作、红方操作。每秒 60 步，每 6 步一次决策。record.decision.score 记录判定、机况与结束时间。文件有完整性校验，编辑后不可当作原始录像。
 3. 建议记录一份 notes.md，写清改动、对照开局、观察到的变化和剩余风险，便于赛后复盘。只收一个参赛程序，笔记由你自己留存。

@@ -1,6 +1,7 @@
 import {join} from 'node:path'
 import {existsSync} from 'node:fs'
 import {sha} from '../invite/draw.mjs'
+import {drills,target,practiceHint} from './roster.mjs'
 import {practicePlan,fileText} from '../invite/practice.mjs'
 import {sample,envelope,opposite,limits,mode,windowFor,finishState} from './timed-policy.mjs'
 import {pathFor,wrap,unwrap} from './seal.mjs'
@@ -244,10 +245,11 @@ export class Station{
         // or practice counter. Never pass through rivals, draws or actions.
         data=await this.run(op,{file,trace:args.trace===true})
       }else if(op==='check'){
-        data=await this.run(op,{file})
+        data=await this.run(op,{file,inspect:true})
       }else{
         const games=practicePlan(args,24).length
-        const vs=args.vs??'track'
+        const vs=args.vs??target
+        need(drills.includes(vs)||vs==='self'||/^v1-[A-P]$/.test(vs),practiceHint)
         let rival
         if(vs.startsWith('v1-')){
           need(this.phase==='final'&&this.peers.includes(vs.slice(3)),'仅在第二轮可挑战对手首版')

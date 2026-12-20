@@ -132,6 +132,7 @@ function seat(id){
       await cli(['review','examples/demo.sortie.json','--at=1'])
       assert.match(await tool('read',{path:'EXPERIMENTS.md'}),/75 条实测/)
       await cli(['practice','--vs=v1-'+peer],true)
+      for(const vs of ['track','weave','cross','extend','constructor'])await cli(['practice','--vs='+vs],true)
       await cli(['predict'])
       const probe='(()=>{const s=lab.start({map:"coast",seed:8});lab.advance(s,[{},{}]);return [s.tick,lab.branch(s,[{steps:20}]).state.tick]})()'
       assert.deepEqual(JSON.parse(await tool('calc',{code:probe})),[6,126])
@@ -143,7 +144,7 @@ function seat(id){
       assert.match(await cli(['finish'],true),/未封卷/)
       assert(!existsSync(join(base,'Return',sample(id,phase))))
       assert.match(await cli(['status']),new RegExp(sha(crew[id])))
-      for(const vs of (id==='A'?['track','cross','circle']:['weave','extend','pressure'])){
+      for(const vs of (id==='A'?['dodge','rookie','circle']:['dodge','intercept','pressure'])){
          await cli(['practice','--vs='+vs,'--seed=8','--trace','--tapes'])
       }
       await cli(['practice','--vs=self','--other=examples/template.pilot.js'])
@@ -155,7 +156,9 @@ function seat(id){
     }else{
       assert.equal(readdirSync(join(area,'halftime/replays')).length,48)
       assert(!readFileSync(join(area,'halftime/index.json'),'utf8').includes(sha(crew[peer])))
-      await cli(['review','halftime/index.json','--pilot='+peer])
+      const own=JSON.parse(await cli(['review','halftime/index.json','--pilot='+id]))
+      assert.equal(own.seat.id,id)
+      await cli(['review','halftime/index.json','--pilot='+peer],true)
       await cli(['review','halftime/replays/00001.sortie.json','--at=1'])
       await cli(['fork','halftime/replays/00001.sortie.json','--at=2','--side=red'])
       await cli(['practice','--vs=v1-'+id],true)
