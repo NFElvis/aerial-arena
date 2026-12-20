@@ -1,6 +1,6 @@
 import {createServer} from 'node:http'
 import {readFileSync} from 'node:fs'
-import {frozenBuild} from '../frozen-351.mjs'
+import {frozenBuild} from '../frozen.mjs'
 import {phases} from './schedule.mjs'
 import {read,publicFile,privateFile} from './io.mjs'
 import {hashFile} from './archive.mjs'

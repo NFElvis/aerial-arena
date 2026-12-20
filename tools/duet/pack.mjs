@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url'
 import {build} from 'esbuild'
 import {buildBundle,contentHash} from '../invite/bundle.mjs'
 import {builtinPilot} from '../builtin-pilot.mjs'
-import {frozenBuild,frozen} from '../frozen-351.mjs'
+import {frozenBuild,frozen} from '../frozen.mjs'
 import {coaches,nonce,phases,commitment} from '../invite/schedule.mjs'
 import {sha} from '../invite/draw.mjs'
 import {policy,limits,mode,notice,totals} from './cup-policy.mjs'
@@ -18,6 +18,8 @@ import {need} from './files.mjs'
 import {launchPage} from './scores.mjs'
 import {printGuide,seatGuide} from './guide.mjs'
 import {flightMaterials} from './materials.mjs'
+import {openTools} from './open/build.mjs'
+import {openMaterials} from './open/materials.mjs'
 
 const here=dirname(fileURLToPath(import.meta.url))
 const root=resolve(here,'../..')
@@ -39,10 +41,10 @@ export function nodeLicense(file){
   return raw
 }
 
-async function buildTool(file,input){
+export async function buildTool(file,input){
   const config=input?{stdin:{contents:input,resolveDir:here,sourcefile:'client.cjs',loader:'js'}}:{entryPoints:[resolve(here,file)]}
   const r=await build({absWorkingDir:root,...config,target:'node24',bundle:true,write:false,platform:'node',format:'cjs',
-    minify:true,metafile:true,treeShaking:true,external:['./physics.cjs'],plugins:[{name:'offline',setup(p){
+    minify:true,metafile:true,treeShaking:true,external:['./physics.cjs'],plugins:[...(file==='practice-worker.mjs'?[openTools]:[]),{name:'offline',setup(p){
       p.onResolve({filter:/builtin-pilot\.mjs$/},()=>({path:'coach',namespace:'duet'}))
       p.onLoad({filter:/.*/,namespace:'duet'},()=>({contents:'export function builtinPilot(id){return globalThis.__aaOpponents[id]}'}))
       p.onResolve({filter:/^\.\/schedule\.mjs$/},a=>a.importer.endsWith('verify.mjs')?
@@ -54,6 +56,8 @@ async function buildTool(file,input){
   const used=Object.entries(Object.values(r.metafile.outputs)[0].inputs).filter(([,v])=>v.bytesInOutput).map(([name])=>name)
   const skipped=used.filter(k=>/examples\/|src\/(?:fleetPilot|combatPilot|pilotProfile|fastTrack|valleyPilot|challengers)\.ts|tools\/builtin-pilot/.test(k))
   if(skipped.length)throw Error('意外携带了内置对手 '+file+' '+skipped.join(', '))
+  if(file==='lab'&&(used.some(f=>/src\/brain|quickjs|invite\/(?:practice|worker|round|server|host|bundle)/i.test(f))
+    ||bytes.includes('@aerial-pilot')))throw Error('试飞工具存在非公开模块')
   return bytes
 }
 export async function artifacts(count=2){
@@ -62,16 +66,17 @@ export async function artifacts(count=2){
   need(body.includes('function unpack(')&&body.includes('function predict('),'选手工具接口已变化')
   const client=[text('client-header.cjs'),body.replaceAll('node arena.cjs','./node.exe arena.cjs'),
     text('client-driving.cjs'),text('client-commands.cjs')].join('\n')
-  const [generic,cli,station,worker,broker,calc,audit,judge]=await Promise.all([
+  const [generic,cli,station,worker,broker,calc,audit,judge,lab]=await Promise.all([
     buildBundle(),buildTool('client',client),buildTool('controller.mjs'),buildTool('practice-worker.mjs'),
-    buildTool('broker.mjs'),buildTool('calc.mjs'),buildTool('../invite/verify-cli.mjs'),frozenBuild()])
-  const files={...generic.files}
+    buildTool('broker.mjs'),buildTool('calc.mjs'),buildTool('../invite/verify-cli.mjs'),frozenBuild(),
+    buildTool('lab',"export * from '../invite/physics.mjs';export {tools,requests} from './open/predict.mjs'")])
+  const files={...generic.files,'physics.cjs':lab}
   delete files['manifest.json']
   files['START.md']=text('kit/START.md')
   files['EXPERIMENTS.md']=text('kit/EXPERIMENTS.md')
   files['viewer.html']=text('kit/viewer.html')
   files['RULES.md']=files['RULES.md'].replace(/^本场使用 .*$/m,
-    '本场使用 0.35.1，规则 arena-1v1-r3。'+notice('first')+'。'+notice('final')+'。'+
+    '本场使用 0.35.2，规则 arena-1v1-r4。'+notice('first')+'。'+notice('final')+'。'+
     '第一次成功领取各轮材料开始计时。搬运文件不计时，两轮独立，重启不暂停。时间内实战练习不限总局数。\n\n'+
     '以裁判 status 的 seconds 和 canFinish 为准。开发期必须持续有效工作。submit 可存稿。'+
     '过早使用 finish 仅核验并保存合格版本，seal 会被拒绝，两者均不排队。打开封卷时段后重新提交才会主动锁定。'+
@@ -79,10 +84,11 @@ export async function artifacts(count=2){
     '不能改动工具、裁判或计时，不能按身份或隐藏开局编号硬编码，不可跨席访问。')
   need(!/90 分钟|900 局|450 局/.test(files['RULES.md']),'首轮规则尚未更新')
   flightMaterials(files,text('kit/CONTROLS.md'))
+  openMaterials(files,sha(worker))
   const size=totals(count)
   files['START.md']=files['START.md'].replaceAll('{personal}',String(size.personal)).replaceAll('{total}',String(size.final))
   files['RULES.md']+='\n## 文件赛名单与范围\n\n本场 '+count+' 席。每人首轮 '+size.personal+' 局，终版 '+size.finalPerSeat+' 局。中场公开总榜，逐局详情、事件、回放只发给实际参赛的两席。不得向其他选手传递资料。中场后可在本席挑战其他合格首版。\n'
-  const released={...judge,runtime:'Node '+process.version+' / '+process.platform+' / '+process.arch}
+  const released={...judge,runtime:'Node '+process.version+' / '+process.platform+' / '+process.arch,toolHash:sha(worker)}
   // The file-format example uses a passive template and a non-firing target.
   const demo=await train({args:{file:files['examples/template.pilot.js'],vs:'track',map:'coast',seed:2768,pairs:1,tapes:true},judge:released})
   need(demo.valid&&!demo.stats.penalties,'公开练习录像生成失败')
@@ -90,7 +96,7 @@ export async function artifacts(count=2){
   for(const source of Object.values(coaches).map(id=>builtinPilot(id)))
     need(!files['examples/demo.sortie.json'].includes(source)&&!files['examples/demo.sortie.json'].includes(sha(source)),'公开录像包含选手源文件信息')
   const kitHash=contentHash({...files,'arena.cjs':cli})
-  files['manifest.json']=doc({format:'file-cup-5',materialsRevision:5,mode,limits,...frozen,kitHash,
+  files['manifest.json']=doc({format:mode,materialsRevision:6,mode,limits,...frozen,kitHash,toolHash:released.toolHash,
     files:Object.fromEntries(Object.entries(files).map(([k,b])=>[k,sha(b)])),client:sha(cli)})
   const material=zip(files)
   const extra=['@jitl/quickjs-singlefile-cjs-release-sync','quickjs-emscripten-core','@jitl/quickjs-ffi-types']
@@ -121,7 +127,7 @@ export async function prepare({name,dir,count=2,jobs=4,node=process.execPath,lic
   }
   const session=nonce().slice(0,16),signer=pair(),keys=Object.fromEntries(phases.map(p=>[p,nonce()]))
   const commitments=Object.fromEntries(phases.map(p=>[p,commitment(config,p,keys[p])]))
-  const state={format:'aa-cup-5',name,session,jobs,stage:'first',config,judge:b.judge,kitHash:b.kitHash,keys,commitments,
+  const state={format:'aa-cup-6',name,session,jobs,stage:'first',config,judge:b.judge,kitHash:b.kitHash,keys,commitments,
     reports:{},seats:{},audit:[],locked:{},signer,verifierHash:sha(b.verify)}
   const kits={}
   for(const id of ids){
@@ -144,6 +150,7 @@ export async function prepare({name,dir,count=2,jobs=4,node=process.execPath,lic
   put(join(work,'.gitignore'),'*\n')
   put(join(dir,'private','event.json'),doc(state))
   put(join(dir,'private','verify.cjs'),b.verify)
+  put(join(dir,'private','pilot-worker.cjs'),b.portable['Judge/pilot-worker.cjs'])
   put(join(dir,'private','NOTICE.txt'),b.notice)
   for(const [id,data]of Object.entries(kits)){
     const name=workspace(id),local=join(work,name)
@@ -165,7 +172,7 @@ export async function prepare({name,dir,count=2,jobs=4,node=process.execPath,lic
   for(const [op,file]of Object.entries({first:'重新生成中场',final:'单独跑决赛',compare:'单独跑对照',status:'核对交卷',verify:'复核已完成场次'})){
     put(join(host,'进阶',file+'.cmd'),launch(command(op)))
   }
-  put(join(host,'赛前承诺.txt'),doc({name,session,seats:ids,edition:frozen,mode,limits,kitHash:b.kitHash,commitments}))
+  put(join(host,'赛前承诺.txt'),doc({name,session,seats:ids,edition:frozen,mode,limits,kitHash:b.kitHash,toolHash:b.judge.toolHash,commitments}))
   const meta={name,work,dir,seats:ids,jobs,kitHash:b.kitHash,session,files:Object.keys(b.portable).length}
   printGuide(meta)
   return meta

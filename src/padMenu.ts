@@ -135,8 +135,7 @@ export function navigate(screen:string,key?:Command){
   }
   if(screen==='aceBay'&&el.closest('#aceList')){
     if(key==='ArrowLeft')return focus(get('leaveAces'))
-    if(key==='ArrowRight')return focus(get('aceFilm'))
-    if(key==='ArrowDown'&&root.classList.contains('competitive'))return focus(get('aceSeries'))
+    if(key==='ArrowRight')return focus(get('aceLaunch'))
     press(el,key)
     return
   }
@@ -150,7 +149,7 @@ export function navigate(screen:string,key?:Command){
   if(el.matches('#mapChoices button:last-child')&&key==='ArrowDown')return focus(get('randomMap'))
   const arrow=key==='ArrowUp'||key==='ArrowDown'
   if(screen==='reviewMenu'||el.matches('#mapChoices button')||
-    (arrow&&el.matches('.launchList button,#launchDuel'))||
+    (arrow&&el.matches('.launchList button,#launchDuel,#acesBtn'))||
     (screen==='paused'&&!horizontal&&key!=='Enter')||(el.matches('.conditionGraph')&&(horizontal||key==='Enter'))){
     press(el,key)
     return

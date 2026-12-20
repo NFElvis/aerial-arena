@@ -20,7 +20,7 @@ const tools={
  arena:type('本届裁判命令。传 args 数组，如 ["env"]、["start"]、["start","final"]、["selftest","--trace","--json"]、["practice","--vs=weave","--tapes"]、["finish"]。无需 node 前缀。按发令词选择 start 阶段。',{args:{type:'array',items:txt,minItems:1,maxItems:16}},['args']),
  calc:type('隔离运行离线数据分析。code 是 JavaScript 表达式（复杂逻辑可用立即执行函数）。可用 files[0] 等文本和 JSON.parse。开始后用 lab 调用 FLIGHT.md 中的试飞接口，如 lab.observe(lab.start({seed:1}),0)。限 8 个文件，只返回最终 JSON 值。不提供 Node、网络或磁盘 API。',{code:txt,paths:{type:'array',items:txt,maxItems:8}},['code'])
 }
-const allowed=file=>typeof file==='string'&&(/\.(js|json|md|txt|csv)$/i.test(file)||file==='examples/plan.cjs')&&
+const allowed=file=>typeof file==='string'&&(/\.(js|json|md|txt|csv|ts|mjs)$/i.test(file)||file==='examples/plan.cjs'||file==='physics.cjs')&&
  !/^(relay|\.codex|\.opencode|node_modules)([\\/]|$)/i.test(file)&&!/^(seat|opencode|package)\.json$/i.test(file)
 function target(file,edit=false){
   need(allowed(file),'请使用本席可读的文本文件')

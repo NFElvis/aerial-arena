@@ -18,7 +18,7 @@ export const guns={
   laser:{name:'星弦',tag:'近距脉冲',note:'850 米内连续照准，每三次命中升一档。外圈每次仅 1 点，打空或停顿会失焦。松开回充，过热停火。',clip:48,reload:108,beat:3,damage:1,range:1050,focusRange:850,tint:0x6bffea,tone:340},
   stream:{name:'流光',tag:'高速转膛',note:'近身提前扣下扳机，满转速每秒 30 发。热量越高弹道越散，过热会长时间停转。',clip:108,reload:117,beat:2,damage:3,range:860,tint:0x70ebff,tone:276},
   burst:{name:'棱镜',tag:'三连回能',note:'点按一组三发，连续命中三次可回充 12 点加力。',clip:54,reload:108,beat:14,damage:3,range:1250,tint:0xbfa0ff,tone:222},
-  heavy:{name:'雷鸣',tag:'蓄能重炮',note:'慢弹道，远距离需多给提前量。等蓄满再点射可打出重击，抢射会消耗蓄能。',clip:16,reload:162,beat:24,base:6,damage:14,range:1390,tint:0xff9267,tone:94},
+  heavy:{name:'雷鸣',tag:'大口径重炮',note:'首发立即开火，按住每 0.75 秒一发，每发威力相同。弹速较慢，远距离需要更多提前量。',clip:16,reload:162,beat:45,damage:14,range:1390,tint:0xff9267,tone:94},
   pod:{name:'双岚',tag:'机炮吊舱',note:'两翼独立弹道，默认随主炮齐射。占两个挂点，滚转更慢。',clip:72,reload:166,beat:5,damage:3,range:900,tint:0xffd6ab,tone:126}
 }
 // Source card copy and roles from the hangar. The 'damage' field here belongs
@@ -51,7 +51,6 @@ export const channelWidth=(id:Missile)=>id==='swift'?.57:.358
 export const capacity=(gun:Gun)=>gun==='pod'?6:8
 export const NOVA_SPLASH=26
 export const TWIN_BONUS=90
-export const CHARGE_TICKS=45
 export const HEAT_PAUSE=138
 export const LASER_PAUSE=96
 export type Arena=keyof typeof arenas

@@ -7,7 +7,7 @@ import {edition,rulesId} from '../src/contestRules.ts'
 export {frozen}
 export function guard(build,engine=edition,rules=rulesId){
   if(engine!==frozen.engine||rules!==frozen.rules||build.fingerprint!==frozen.fingerprint)
-    throw Error('比赛内核与 v0.35.1 冻结版不同。请恢复匹配的内核和依赖，或另建赛季，不能沿用本届结果。')
+    throw Error('比赛内核与 v'+frozen.engine+' 冻结版不同。请恢复匹配的内核和依赖，或另建赛季，不能沿用本届结果。')
   return build
 }
 export const frozenBuild=async()=>guard(await ruleBuild())

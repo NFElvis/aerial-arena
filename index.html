@@ -125,14 +125,15 @@
   </section>
   <section class="launchMenu" aria-label="主菜单">
     <h1>苍穹竞技场</h1>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="planesTool" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M21 8a6 6 0 0 1-8 6L6.8 20.2a2.2 2.2 0 0 1-3-3L10 11a6 6 0 0 1 7-8l-4 4 4 4 4-4Z"/></symbol></svg>
     <div class="launchList">
-      <button id="freeBtn" aria-current="true"><span>自由飞行</span></button>
-      <button id="duelBtn" aria-haspopup="dialog"><span>开始对战</span></button>
-      <button id="acesBtn"><span>王牌挑战</span></button>
-      <button id="watchBtn" aria-haspopup="dialog"><span>赛事中心</span></button>
-      <button id="fleetBtn"><span>战机整备</span></button>
-      <button id="mapSelectBtn" aria-haspopup="dialog"><span>选择地图</span></button>
+      <button id="duelBtn" aria-current="true" aria-haspopup="dialog" data-detail="三档训练对手　 /　王牌挑战"><svg aria-hidden="true"><use href="#go"/></svg><span>开始对战</span></button>
+      <button id="freeBtn" data-detail="独自升空，自由探索当前空域"><svg aria-hidden="true"><use href="#jet"/></svg><span>自由飞行</span></button>
+      <button id="watchBtn" aria-haspopup="dialog" data-detail="自由观战　 /　裁判试赛　 /　锦标赛"><svg aria-hidden="true"><use href="#watch"/></svg><span>赛事中心</span></button>
+      <button id="fleetBtn" data-detail="选择机体、武器挂载与涂装"><svg aria-hidden="true"><use href="#planesTool"/></svg><span>战机整备</span></button>
+      <button id="mapSelectBtn" aria-haspopup="dialog" data-detail="查看六片空域与入场航线"><svg aria-hidden="true"><use href="#pin"/></svg><span>选择地图</span></button>
     </div>
+    <p id="homeDetail">三档训练对手　 /　王牌挑战</p>
   </section>
   <footer>
     <button id="confirmMenu" title="方向键选择，回车确认"><kbd>Enter</kbd>确认</button>
@@ -146,7 +147,7 @@
 <section id="aceBay" aria-labelledby="aceTitle" hidden>
   <div class="aceRail">
     <div class="aceHead">
-      <button id="leaveAces" aria-label="返回大厅" title="返回大厅 (Esc)"><svg><use href="#arrow"/></svg></button>
+      <button id="leaveAces" aria-label="返回开始对战" title="返回开始对战 (Esc)"><svg><use href="#arrow"/></svg></button>
       <h2 id="aceTitle">王牌挑战</h2>
     </div>
     <div id="aceClasses" role="group" aria-label="王牌分组">
@@ -157,10 +158,6 @@
     <div id="aceSpotlight" hidden>
       <strong>高难度 · 独立战绩</strong>
       <p id="aceBio"></p>
-      <button id="aceSeries">
-        <span><svg aria-hidden="true"><use href="#watch"/></svg>霓湾新城换边赛</span>
-        <b>旅者 <i>对</i> 烛尾</b>
-      </button>
     </div>
     <small class="aceKeys"><kbd>←</kbd> <kbd>→</kbd> 分组　<kbd>↑</kbd> <kbd>↓</kbd> 选择　<kbd>Enter</kbd> 出击</small>
   </div>
@@ -177,8 +174,6 @@
         <small id="acePrevious" hidden></small>
         <div class="aceTools">
           <button id="aceFile" aria-label="导出程序" title="下载当前王牌的完整 .pilot.js 文件"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span>导出程序</span></button>
-          <button id="aceFilm"><svg><use href="#watch"/></svg>观看代表战</button>
-          <button id="aceDrill">破招练习</button>
         </div>
       </div>
     </div>
@@ -192,7 +187,7 @@
     <div class="aceLaunch">
       <button id="acePlayer" class="acePicker" title="整备我的战机"><small>我的战机</small><span id="acePlayerName"></span></button>
       <button id="aceMap" class="acePicker"><small>作战空域</small><span id="aceArea"></span></button>
-      <button id="aceLaunch">开始挑战</button>
+      <button id="aceLaunch">迎战</button>
     </div>
   </div>
 </section>
@@ -313,9 +308,7 @@
   </div>
 </section>
 <div id="bar" hidden>
-<div id="drillBrief" hidden><b id="drillTitle"></b><span id="drillTip"></span></div>
 <div id="chapters" hidden></div>
-<div id="comparison" hidden><span id="compareStatus"></span><button id="switchApproach" title="切换来向，从离架时重看" hidden>迎头 ⇄</button><button id="turnClip">机动</button><button id="slightClip">微调</button><button id="straightClip">直飞</button><button id="firstPulseClip" title="直飞途中较早释放一次诱饵">诱饵 A</button><button id="secondPulseClip" title="直飞途中较晚释放一次诱饵">诱饵 B</button><button id="inspectClip">看离机</button></div>
 <div id="scrub" hidden><span id="elapsed"></span><input type="range" min="0" max="1" value="0" aria-label="回放进度" id="slider"><span id="duration"></span></div>
 <div class="flex">
 <button id="toggle">暂停</button>
@@ -362,10 +355,12 @@
 <article id="panel" role="dialog" aria-modal="true">
 <button id="closeBtn" title="关闭" aria-label="关闭"><svg aria-hidden="true"><use href="#close"/></svg><span><svg aria-hidden="true"><use href="#arrow"/></svg>返回</span></button>
 <section class="mission" id="difficulty" hidden>
-  <header class="screenHead"><h2>开始对战</h2><span>1 <i>VS</i> 1</span></header>
+  <header class="screenHead"><h2>开始对战</h2>
+    <div class="trainingFocus" aria-live="polite"><span id="trainingMode"></span><strong id="trainingName"></strong></div>
+  </header>
   <div class="missionBody">
     <div class="missionRail">
-      <h3>对手难度</h3>
+      <h3>训练对手</h3>
       <div class="rivals" role="group" aria-label="对手难度">
       <button id="rookie" aria-pressed="true" aria-label="简单 雏燕" aria-describedby="rookieNote">
         <svg viewBox="0 0 64 64" aria-hidden="true" class="wingBadge"><path d="M3 10 18 15 27 28 26 21 32 17 39 20 35 23 37 27 48 15 61 10 46 32 38 35 44 51 32 42 20 51 26 35 18 32Z"/><path class="cut" d="m12 18 13 9-5-1Zm40 0-13 9 5-1Z"/></svg>
@@ -383,18 +378,22 @@
         <i aria-hidden="true"><u class="lit"></u><u class="lit"></u><u class="lit"></u></i>
       </button>
       </div>
+      <button id="acesBtn" aria-label="王牌挑战，查看王牌名册">
+        <svg class="aceWing" viewBox="0 0 64 48" aria-hidden="true"><path d="M31 6 15 30 5 17l10 21h34l10-21-10 13L33 6Zm-11 28 12-18 12 18-12-7Z" fill="currentColor" fill-rule="evenodd"/><path d="M19 42h26" stroke="currentColor" stroke-width="3"/></svg>
+        <span><b>王牌挑战</b><small>常驻 <i id="aceCount"></i>　·　竞技王牌</small></span>
+        <svg class="arrowIcon" aria-hidden="true"><use href="#arrow"/></svg>
+      </button>
     </div>
     <div class="missionScene">
       <button class="sceneName" id="duelMap"><span class="sceneTag"><svg aria-hidden="true"><use href="#pin"/></svg> 地图 <small></small></span><span><b id="duelMapLabel"></b><svg class="arrowIcon" aria-hidden="true"><use href="#arrow"/></svg></span></button>
       <div class="formations">
         <button id="duelPlayer" class="sortiePlane own"><span class="miniJet" aria-hidden="true"></span><span class="planeText"><span>我的战机</span><b id="duelPlayerLabel"></b></span><svg class="arrowIcon" aria-hidden="true"><use href="#arrow"/></svg></button>
-        <button id="duelRival" class="sortiePlane other"><span class="miniJet" aria-hidden="true"></span><span class="planeText"><span>对手战机</span><b id="duelRivalLabel"></b></span><svg class="arrowIcon" aria-hidden="true"><use href="#arrow"/></svg></button>
+        <button id="duelRival" class="sortiePlane other"><span class="miniJet" aria-hidden="true"></span><span class="planeText"><span id="trainingKit">对手战机</span><b id="duelRivalLabel"></b></span><svg class="arrowIcon" aria-hidden="true"><use href="#arrow"/></svg></button>
       </div>
     </div>
   </div>
-  <footer class="missionFoot"><span class="navHint"><kbd>↑</kbd><kbd>↓</kbd> 选择难度</span>
-    <button id="defenseDemo" title="用所选导弹试飞，比较变向与诱饵，按 T 接管">防御试飞</button>
-    <button class="orange" id="launchDuel" aria-label="进入对战">进入对战 <kbd>Enter</kbd><svg aria-hidden="true"><use href="#go"/></svg></button>
+  <footer class="missionFoot"><span class="navHint"><kbd>↑</kbd><kbd>↓</kbd> 选择对手</span>
+    <button class="orange" id="launchDuel"><span id="launchLabel">迎战雏燕</span> <kbd>Enter</kbd><svg aria-hidden="true"><use href="#go"/></svg></button>
   </footer>
 </section>
 <section class="mission" id="maps" hidden>
@@ -460,7 +459,7 @@
   </div>
   <p>滑杆上的数字是预设油门。按住「加速」时，速度表下显示实际油门，松手恢复预设。</p>
 </div>
-<p>在「开始对战 → 防御试飞」练习躲弹。准星外的弧线指向来弹，双箭头代表后方。琥珀色时开始变向，弧线收紧变红时配合诱饵。保持直飞仍可能中弹。</p>
+<p>困难档和王牌可以发射导弹。准星外的弧线指向来弹，双箭头代表后方。琥珀色时开始变向，弧线收紧变红时配合诱饵。保持直飞仍可能中弹。</p>
 <div id="mouseGuide">
 <p>第一次玩先选「自由飞行」。把白圈移到想去的地方，然后停手，等机头追上来。</p>
 <div class="guide">
@@ -493,7 +492,7 @@
 <p>在「战机整备」中选飞机和挂载，回到大厅后点「选择地图」更换空域。驾驶时，右下角显示你正在驾驶的战机。第一次玩可以先选「自由飞行」练习转弯，或在「赛事中心」中按 <b data-bind="take"></b> 接管。</p>
 <p>在「战机整备 → 涂装」选择配色，或导入涂装和翼徽。模板是当前机型的展开图，透明区域保留原漆。在赛事中心点本机程序的整备或涂装，在锦标赛的本机程序旁点「涂装」。图片仅保存在本机浏览器，比赛记录和飞行员文件不含图片。</p>
 <p>想看完整赛事，进入「赛事中心 → 锦标赛」排赛后选择「无剧透转播」。导播的「精编」会加快空白段，在赛后换角度回看一次关键交锋。点「精编」切换为「全程」，保留原始比赛节奏。手动选镜可退出智能导播。</p>
-<p>真人迎战王牌，请选「王牌挑战」。看两架飞机对战，请选「赛事中心」。点击任一方的「换人」挑选普通 AI、王牌或本机程序，也可以直接导入自己的 .js 文件。「裁判试赛」让双方换座各打一局，赛后能保存录像。</p>
+<p>真人迎战王牌，请选「开始对战 → 王牌挑战」。看两架飞机对战，请选「赛事中心」。点击任一方的「换人」挑选普通 AI、王牌或本机程序，也可以直接导入自己的 .js 文件。「裁判试赛」让双方换座各打一局，赛后能保存录像。</p>
 <p>右上角显示「鼠标已锁定」后可连续转向。按 Esc 释放并暂停。窗口内先把鼠标移到中央或单击画面启用操控。开始操控后左键执行绑定动作，按 <b data-bind="lock"></b> 或点右上角「锁定鼠标」可重试锁定。</p>
 <p>移动鼠标控制空心圆，机头标记会追上它。按住 <b data-bind="dive"></b> 向机腹压杆，<b data-bind="pull"></b> 向座舱顶拉起。倒飞时拉起会向地面转。按住 <b data-bind="look"></b>、俯仰或偏航键时可移动鼠标环视。<b data-bind="yawLeft"></b> / <b data-bind="yawRight"></b> 用于左右微调机头，大幅转弯用滚转配合拉起。单独滚转仍可用鼠标指向。</p>
 <p>轻推鼠标可以微调机头，大幅横拉会先压翼再转弯。踩 <b data-bind="yawLeft"></b> / <b data-bind="yawRight"></b> 时机头先偏，实际航迹随后改变。浅蓝色小点和带翼圆圈都指向实际航迹，靠近机头时会与机头标记合并。</p>
@@ -784,7 +783,7 @@
 <h4>当前装备</h4>
 <p><code>loadout.remaining</code> 各组余量<br><code>loadout.selected / queued</code> 当前组与待切换组<br><code>loadout.pod</code> 机上装有双岚<br><code>self.podLinked</code> 双岚联动已开启<br><code>self.spareAmmo / spareReload</code> 双岚余弹和自动装填剩余帧数<br><code>self.podShots</code> 双岚发射数，已计入 <code>self.shots</code></p>
 <h4>对局状态</h4>
-<p><code>self.hitAge / other.hitAge</code> 距上次受损秒数<br><code>locked / incoming / inRange</code> 锁定、来袭、准星提示<br><code>linked / self.channel</code> 续引状态与剩余帧数<br><code>self.heat / self.overheat</code> 热量与过热剩余帧数<br><code>self.charge</code> 雷鸣蓄能帧数<br><code>incomingRange</code> 最近来袭距离或 null</p>
+<p><code>self.hitAge / other.hitAge</code> 距上次受损秒数<br><code>locked / incoming / inRange</code> 锁定、来袭、准星提示<br><code>linked / self.channel</code> 续引状态与剩余帧数<br><code>self.heat / self.overheat</code> 热量与过热剩余帧数<br><code>self.cd</code> 主武器剩余冷却步数（雷鸣每 45 步一发）<br><code>incomingRange</code> 最近来袭距离或 null</p>
 </aside></div>
 <div id="workActions">
 <div id="status" aria-live="polite"></div>
@@ -872,7 +871,6 @@
 <div id="stats"></div>
 <button class="wide orange" id="finishDare" hidden></button>
 <button class="wide orange" id="practice" hidden>重飞我的战机</button>
-<button class="wide" id="defensePractice" hidden>防御重飞</button>
 <div class="flex choices"><button class="retry">同开局重试</button><button id="otherSeed">换个开局</button></div>
 <div class="flex choices"><button id="reviewEnd">回看终场</button><button class="replayBtn">观看回放</button><button id="original" hidden>回看原局</button><button id="backAces" hidden>返回王牌挑战</button><button class="quit">返回大厅</button></div></div>
 <section id="flightStory" aria-label="关键时刻与武器明细" hidden></section></section>

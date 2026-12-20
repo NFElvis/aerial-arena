@@ -103,7 +103,9 @@ for(const id of ids){
      assert.equal((await status()).receipt,null)
      assert.match(await power('selftest'),/驾驶自测/)
      await assert.rejects(shell('selftest','--file=../Judge/boundary-check.txt'))
-     writeFileSync(file,readFileSync(file,'utf8').replace('新飞行员','白鸥').replace('0.35,level:true','0.47,level:true'))
+     assert(existsSync(join(wk,'reference','aero.ts')))
+     assert.equal(JSON.parse(readFileSync(join(wk,'data','tools.json'),'utf8')).version,6)
+     writeFileSync(file,readFileSync(file,'utf8').replace('新飞行员','白鸥').replace('0.35,level:true','AA.version===6?0.47:0.35,level:true'))
      await shell('predict');await power('check')
      // The short clock/launcher probe deliberately omits battle batches.
      // The default acceptance path still exercises every coach and map.

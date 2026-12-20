@@ -18,7 +18,7 @@ const buttons={jet:'chooseJet',gun:'chooseGun',missile:'chooseMissile',paint:'ch
 const sample=<T>(items:T[])=>items[Math.floor(Math.random()*items.length)]
 export function gunStats(id:Gun){
   const g=guns[id]
-  const damage=id==='heavy'?guns.heavy.base+' / '+guns.heavy.damage:id==='laser'?'1 → 3':g.damage
+  const damage=id==='laser'?'1 → 3':g.damage
   return [['单发',damage],['射程',g.range+' m'],['容量',g.clip],
     id==='laser'?['回充','自动']:['装填',+(g.reload/HZ).toFixed(2)+' 秒']]
 }

@@ -77,16 +77,18 @@ test('火控看到的只有当前观测，保留已在积累的锁定，过近�
   assert.ok(!action.fire&&!action.missile)
 })
 
-test('雷鸣抢射和流光控热依赖当前机会，吊舱可独自填补主炮装填空档',()=>{
+test('雷鸣定频和流光控热依赖当前机会，吊舱可独自填补主炮装填空档',()=>{
   const s=encounter({pack:'PPMMSSLB',gun:'heavy'},590)
   const [a,b]=s.p
   const choose=()=>combatPilot(g.sense(s,0),'hunter')
-  a.charge=0
+  a.cd=10
   assert.equal(choose().fire,false)
   a.reload=30
   assert.equal(choose().fire,true)
   a.reload=0
-  b.life=g.guns.heavy.base
+  b.life=1
+  assert.equal(choose().fire,false)
+  a.cd=g.BRAIN
   assert.equal(choose().fire,true)
   const f=encounter({pack:'MMSSLLBB',gun:'stream'},520)
   const [p,q]=f.p

@@ -8,7 +8,7 @@
 
 Windows 上先试一遍可双击 [观看邀请赛排练.cmd](../观看邀请赛排练.cmd)，按窗口给出的本机网址观看。有已完成的排练时优先读取规模最大、日期最新的一场。首次使用会自动完成双席短演练。
 
-比赛内核为 [v0.35.1](https://github.com/NFElvis/aerial-arena/tree/v0.35.1)，规则为 `arena-1v1-r3`。用当前主分支的工具，标签只记录冻结当时的代码。以下命令在仓库根目录运行，环境为 Node.js 24。Windows 的 PowerShell 拒绝执行 npm 脚本时用 `npm.cmd`。
+本页是同机邀请赛。正式办赛请用 [06 多人文件赛](../tools/duet/README.md)。当前内核 0.35.2，规则 `arena-1v1-r4`，旧赛请保留[旧内核和工具](https://github.com/NFElvis/aerial-arena/tree/a91b558)。以下命令在仓库根目录运行，环境为 Node.js 24。Windows 的 PowerShell 拒绝执行 npm 脚本时用 `npm.cmd`。
 
 ```powershell
 npm.cmd ci

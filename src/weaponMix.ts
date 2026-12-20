@@ -20,7 +20,6 @@ export function gunCues(kind:Gun,power:number,hit:ReturnType<typeof impactEvents
       cue(kind,(take+3)%6,-width*side,rate*1.025,level*.93,delay+.0048)]
   }
   if(kind==='heavy'){
-    if(power<guns.heavy.damage)return [cue(kind,take,pan,rate*1.075,level,delay)]
     return [cue(kind,take,pan,rate*.87,level*1.29,delay),
       cue('bloom',take%4,0,rate*.94,inside?1.27:1.08,delay+.009),
       cue('eject',(take+1)%4,.24,rate*.76,.54,delay+.084)]
@@ -47,7 +46,7 @@ export function departureCues(a:Plane,take:number,inside:boolean){
 }
 
 // Use two counters even without history. A wing-only discharge must not
-// start the rotor, nor change the sound of a simultaneous charged shot.
+// start the rotor, nor change the sound of a simultaneous cannon shot.
 export function shotGroup(s:Match,id:Slot,prevTick:number,prevShots:number,inside:boolean,history?:Match[],prevPod=history?.[prevTick]?.p[id].podShots??0){
   const a=s.p[id],elapsed=s.tick-prevTick
   if(prevTick<0||elapsed<=0||elapsed>=25||a.shots<=prevShots||a.respawned)return []
@@ -55,7 +54,7 @@ export function shotGroup(s:Match,id:Slot,prevTick:number,prevShots:number,insid
   const collect=(frame:Match,previous:number,oldPod:number,delta:number,offset:number)=>{
     const p=frame.p[id],kind=p.gun
     const pod=p.podShots??0
-    const power=kind==='heavy'||kind==='laser'?
+    const power=kind==='laser'?
       frame.projectiles.find(o=>o.owner===id&&o.kind==='bolt'&&o.gun!=='pod'&&o.born===frame.tick)?.power??guns[kind].damage:0
     for(const hit of impactEvents(kind,previous-oldPod,p.shots-pod,delta)){
       hit.delay+=offset

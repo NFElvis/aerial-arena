@@ -12,7 +12,7 @@ function timing(phase){
 }
 const preservation='把当前最可靠版本保留在 entrant.pilot.js。裁判自动检查该文件，最后合格稿会覆盖先前记录。新方案可另存 try.pilot.js，用 check try.pilot.js 和 practice --file=try.pilot.js 验证，确认值得替换后再更新正式文件并 submit。submit 只存稿，不会停表。'
 const report='遇到确实无法自行解决的工具或权限故障，先报告具体阻塞。正常结束只报告呼号、战机与装备、核心战术、实测场次和结论、剩余风险及交卷状态，不发源码。'
-const controls='阅读 CONTROLS.md。在自己的程序上执行 selftest 核对操控，尤其是改过控制输入之后。可用 selftest --file=try.pilot.js --trace 记录实验稿。自测没有及格线，是否按设计运行由你判断。它不会交卷，不能代替 check 和实战，计时继续。'
+const controls='本场是 06 版 A 类开放工具赛。阅读 CONTROLS.md 和 PHYSICS.md。允许查看 reference/ 物理源码并在实战直接使用 AA。试飞资料见 data/flight-model.json 和 EXPERIMENTS.md，工具可选，算法自行决定。在自己的程序上执行 selftest 核对操控，尤其是改过控制输入之后。可用 selftest --file=try.pilot.js --trace 记录实验稿。自测没有及格线，是否按设计运行由你判断。它不会交卷，不能代替 check 和实战，计时继续。'
 
 export function makePrompts(count=2){
  const size=totals(count)

@@ -9,7 +9,7 @@ import {parsePack,recipes,totalStores,secondBeat,grazePoints,pointsByCard,wingOr
 import {canBegin,beginGroup,focusLevel,readyIn,rampLength,rapidGap} from '../src/armament.ts'
 import {trailCamera,trailShot} from '../src/trailView.ts'
 import {analyseFlight} from '../src/debrief.ts'
-import {comparison} from '../src/compare.ts'
+import {comparison} from '../tools/decoy-fixture.ts'
 import {compile} from '../src/brain.ts'
 import {socket} from '../src/stage.ts'
 import {inventory} from '../src/conditionHud.ts'
@@ -125,7 +125,7 @@ test('双岚和主炮同时开火，解除联动不打断已经扣下的三对�
   assert.equal(a.ammo,guns.classic.clip-1)
   assert.equal(a.spareAmmo,guns.pod.clip-6)
 })
-test('流光保留短暂停顿的转速，星弦停火回充不重写旧弹，雷鸣保留蓄能',()=>{
+test('流光保留短暂停顿的转速，星弦停火回充不重写旧弹，雷鸣固定火力',()=>{
   const s=game('M','standard','stream'),a=s.p[0]
   advance(s,rampLength,{fire:true})
   assert.equal(a.spinUp,rampLength)
@@ -143,7 +143,7 @@ test('流光保留短暂停顿的转速，星弦停火回充不重写旧弹，�
   assert.equal(focusLevel(p),1)
   const h=game('M','standard','heavy')
   advance(h,1,{fire:true});advance(h,guns.heavy.beat,{fire:true})
-  assert.deepEqual(h.projectiles.map(p=>p.power),[guns.heavy.damage,guns.heavy.base])
+  assert.deepEqual(h.projectiles.map(p=>p.power),[guns.heavy.damage,guns.heavy.damage])
 })
 test('自编程序读到的是副本，三种新选择都可提交，不修改底层库存',async()=>{
   const s=game('DDRRMNN')

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Vector3} from 'three'
 import {create,step,clone,sense,position,HZ} from '../src/core.ts'
-import {guns,missiles,capacity,CHARGE_TICKS,LINK_TICKS,HEAT_PAUSE,NOVA_SPLASH,TWIN_BONUS,fromLink} from '../src/catalog.ts'
+import {guns,missiles,capacity,LINK_TICKS,HEAT_PAUSE,NOVA_SPLASH,TWIN_BONUS,fromLink} from '../src/catalog.ts'
 import {jetIds} from '../src/fleet.ts'
 import {socket,podMount} from '../src/stage.ts'
 import {outlet} from '../src/projectiles.ts'
@@ -51,17 +51,16 @@ test('流光过热期间停火，冷却完成后恢复，主动停火能降温',
   assert.ok(a.heat<6)
 })
 
-test('蓄能在发射时记录，后续充能不会修改路上的弹体',()=>{
-  const s=game('standard','heavy',600),[a,b]=s.p
-  run(s,guns.heavy.beat+1,{fire:true})
-  assert.deepEqual(s.projectiles.map(p=>p.power),[guns.heavy.damage,guns.heavy.base])
-  assert.equal(a.charge,0)
-  run(s,CHARGE_TICKS)
-  assert.equal(b.life,100-guns.heavy.damage-guns.heavy.base)
-  assert.equal(a.charge,CHARGE_TICKS)
-  run(s,1,{fire:true})
-  run(s,48)
-  assert.equal(b.life,100-2*guns.heavy.damage-guns.heavy.base)
+test('雷鸣首发立即开火，长按每 45 步发射一枚 14 点重弹',()=>{
+  const s=game('standard','heavy',600),[a,b]=s.p,shots=[]
+  for(let tick=1;tick<=135;tick++){
+    run(s,1,{fire:true})
+    for(const p of s.projectiles)if(p.born===tick)shots.push([tick,p.power])
+  }
+  assert.deepEqual(shots,[[1,14],[46,14],[91,14]])
+  assert.equal(a.ammo,13)
+  assert.equal(b.life,58)
+  assert.equal(a.cd,1)
 })
 
 test('棱镜连中三次回能，任一枚落空都会中断连击',()=>{

@@ -1,6 +1,6 @@
 // Controlled film and flight comparisons. One incoming batch, same two
 // Falcons, no post-match assumptions or further shots from the attacker.
-import {comparison,examples,maneuvers} from '../src/compare.ts'
+import {comparison,examples,maneuvers} from './decoy-fixture.ts'
 import {runs} from '../src/inbound.ts'
 import {BRAIN,create,sense,step,HZ} from '../src/core.ts'
 import {missiles,matchSetup} from '../src/catalog.ts'

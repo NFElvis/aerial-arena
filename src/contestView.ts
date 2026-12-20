@@ -9,7 +9,7 @@ export const selfFields=[
   'lowAssist','lowEnergy','manual','flaps','flapPosition','stalled','stall','load','sustained',
   'turn','turnArc','recentTurn','straightTime','rollTimer','returnTurn','returnDive',
   'port','starboard','wing','tail','engine','hull','hitPart','hitAge','crashed','touchAge',
-  'ammo','reload','shots','hits','cd','burst','heat','overheat','charge','spinUp','focusHits','restTicks',
+  'ammo','reload','shots','hits','cd','burst','heat','overheat','spinUp','focusHits','restTicks',
   'pack','stock','queued','podLinked','podCd','podBurst','podShots','spareAmmo','spareReload',
   'rockets','rocketHits','lock','recycle','flight','salvo','channel','departure','warming','longRest',
   'followUp','retryRest','diverted','flares','flareCD','flareAge','evadeAge','evadeKind','dodges'

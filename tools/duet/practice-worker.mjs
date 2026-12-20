@@ -1,7 +1,12 @@
 import {parentPort,workerData} from 'node:worker_threads'
 import {checkPilot,train} from '../invite/practice.mjs'
 import {selftest} from './driving.mjs'
-// The four available coaches are supplied only in the private judge process.
+// This exact bundle also runs on the organiser machine. Only a practice
+// worker owns coaches. In host mode the exports have no mailbox listeners.
+export {recordContest} from '../../src/sortie.ts'
+export {programSeat,runContest} from '../../src/contest.ts'
+export {checkPilot,train,selftest}
+if(workerData?.coaches){
 globalThis.__aaOpponents=workerData.coaches
 const beat=()=>parentPort.postMessage({beat:true})
 parentPort.on('message',async item=>{
@@ -14,3 +19,4 @@ parentPort.on('message',async item=>{
     parentPort.postMessage({error:'裁判未完成本次核验，请再次运行，未计入练习。'})
   }
 })
+}

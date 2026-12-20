@@ -113,10 +113,14 @@ for(const [title,map,seed,blue,red,until] of cases)test('王牌回归 · '+title
   }
 })
 
-// The named chapters are curated. Warn the editor if a change to pilots,
-// terrain or weapons invalidates the on-screen hint; never force the result.
-for(const id of opponents)test('代表战片段 · '+crew[id].signature,async()=>{
-  const {seed,map,rival,at}=crew[id].showcase
+// Deterministic combat regression fixtures belong in tests only.
+const casesByPilot={
+  gull:['canyon',35718,'wick',18],wick:['pillars',72238,'forge',20],post:['city',56808,'bell',9],
+  bell:['caldera',45159,'forge',10],shear:['city',42974,'wick',7],needle:['canyon',312175,'shear',68],
+  echo:['coast',167469,'needle',31],forge:['fjord',76195,'shear',28],voyager:['canyon',1977,'shear',14]
+}
+for(const id of opponents)test('王牌实战回归 · '+crew[id].signature,async()=>{
+  const [map,seed,rival,at]=casesByPilot[id]
   const pilots=await Promise.all([id,rival].map(key=>compileAce(builtinPilot(key))))
   const s=create(false,seed,{map,blue:assigned(id),red:assigned(rival),physics:'realistic'})
   const [a,b]=s.p, fired=new Map(),hits=[]
@@ -167,10 +171,10 @@ for(const id of opponents)test('代表战片段 · '+crew[id].signature,async()=
     bell:()=>first('horizon').length&&first('comet').some(h=>Math.round(h.d)===965&&h.shot>decoy&&!h.splash),
     shear:()=>clearAgain&&first('horizon').length&&low&&reversed&&[1,2].every(k=>first('twin').some(h=>h.beat===k)),
     needle:()=>behind&&atOpening[0]===13&&hits.slice(-3).length===3&&
-      hits.slice(-3).every((h,i)=>h.age<10&&h.group==='heavy'&&h.d>1000&&Math.round(h.d)===[1310,1240,1168][i]),
-    echo:()=>behind&&atOpening[0]===10&&first('nova').some(h=>h.splash&&first('laser').filter(c=>Math.abs(c.age-h.age)<1.8).length>=4)&&
+      hits.slice(-3).every((h,i)=>h.age<10&&h.group==='heavy'&&h.d>1000&&Math.round(h.d)===[1310,1244,1177][i]),
+    echo:()=>behind&&atOpening[0]===24&&first('nova').some(h=>h.splash&&first('laser').filter(c=>Math.abs(c.age-h.age)<1.8).length>=4)&&
       hits.at(-1)?.group==='laser',
     forge:()=>behind&&atOpening[0]===2&&first('pod').some(h=>h.d<500&&first('classic').some(c=>c.age===h.age))
   }
-  assert.ok(check[id](),'复查代表战和起播时刻 '+id+' / '+seed)
+  assert.ok(check[id](),'复查回归开局与时间窗 '+id+' / '+seed)
 })

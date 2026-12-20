@@ -310,7 +310,7 @@
 #bar.idle:not(:hover):not(:has(:focus-visible)){opacity:0;pointer-events:none}
 #bar button{font:inherit;font-weight:550;color:#f2f5fe;padding:.46em .72em;border:none;
   letter-spacing:inherit;min-height:2.2em;border-radius:1px;background:none}
-#bar .flex,#chapters,#comparison{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.12em}
+#bar .flex,#chapters{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.12em}
 #bar .flex{justify-content:space-between}
 #bar .flex button{flex:1 0 auto;padding-inline:.47em;gap:.42em}
 #bar .reviewActions{display:flex;flex:1 0 auto;max-width:100%;flex-wrap:wrap;justify-content:center}
@@ -328,17 +328,11 @@
 #bar #toggle{color:white;font-weight:650}
 #toggle:before{content:"";border-left:.64em solid currentColor;border-top:.44em solid transparent;border-bottom:.44em solid transparent}
 #toggle.playing:before{height:.88em;width:.34em;border:0;border-inline:.2em solid}
-#chapters,#comparison{font-size:.91em}
-#drillBrief{display:flex;align-items:baseline;justify-content:center;gap:.3em 1.1em;flex-wrap:wrap;
-  padding:.32em .55em .49em;border-bottom:1px solid #afcbdf33;color:#deeefb;font-size:.95em}
-#drillTitle{color:#ffbe88;font-weight:650}
-#drillTip{line-height:1.45;text-align:center}
-#bar #comparison #switchApproach{color:#acd9ff;background:#36547652;white-space:nowrap}
-#bar:has(#switchApproach:not([hidden])) #comparison button{padding-inline:.42em}
-#chapters span,#compareStatus{font-weight:550;color:#b4c1d2;letter-spacing:.055em;margin:0 1.05em 0 .35em}
-#bar :is(#chapters,#comparison) button{flex:1;position:relative;padding:.22em .61em;min-height:1.96em;color:#d4dce9}
-#bar :is(#chapters,#comparison) button[aria-pressed=true]{color:#ffb586}
-#bar :is(#chapters,#comparison) button[aria-pressed=true]:before{
+#chapters{font-size:.91em}
+#chapters span{font-weight:550;color:#b4c1d2;letter-spacing:.055em;margin:0 1.05em 0 .35em}
+#bar #chapters button{flex:1;position:relative;padding:.22em .61em;min-height:1.96em;color:#d4dce9}
+#bar #chapters button[aria-pressed=true]{color:#ffb586}
+#bar #chapters button[aria-pressed=true]:before{
   content:"";width:5px;height:5px;background:currentColor;transform:rotate(45deg)}
 #scrub{display:flex;align-items:center;gap:1.06em;padding:.44em .44em;
   color:#c0ccdd;font:600 .92em var(--digits);font-variant-numeric:tabular-nums}
@@ -364,8 +358,8 @@
 @media(max-width:1040px),(max-height:560px){
   #bar{font-size:12px;max-width:54vw;padding:.3em .48em;bottom:1.75vh}
   #bar button{padding:.43em .55em;min-height:2em}
-  #bar :is(#chapters,#comparison) button{padding:.24em .4em}
-  #chapters,#comparison{font-size:1em}
+  #bar #chapters button{padding:.24em .4em}
+  #chapters{font-size:1em}
   #scrub{padding:.27em .49em}
   #play .tools{top:1.4vh;right:max(2.1vw,env(safe-area-inset-right))}
   #play .tools button{min-width:33px;height:33px;font-size:12px;padding:0 8px}
@@ -381,7 +375,6 @@
   #bar #chapters span{display:none}
   #bar.raised{width:max-content;max-width:65vw}
   #play .tools #foldBar span{display:none}
-  #compareStatus{flex-basis:100%;margin:0;text-align:center}
   #play .tools #mapBtn{font-size:0;gap:0}
   #lockMouse span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   #windowStart{bottom:12%;font-size:11px;max-width:53vw;padding:.6em .85em}
@@ -406,7 +399,6 @@
 @media(max-height:429px) and (max-width:555px){
   #bar{font-size:11px}
   #bar #chapters button{min-height:1.68em}
-  #bar #comparison{max-height:6.5em;overflow-y:auto}
   #bar button{padding-block:.18em;min-height:1.9em}
 }
 #touch{touch-action:none;position:absolute;inset:auto max(3.8vw,env(safe-area-inset-right)) max(3.5vh,env(safe-area-inset-bottom)) max(3.8vw,env(safe-area-inset-left));height:120px;pointer-events:none;
@@ -450,7 +442,7 @@
   #touch button{font-size:12px}
 }
 @media(pointer:coarse){
-  #bar button,#bar #chapters button,#bar #comparison button{min-height:31px}
+  #bar button,#bar #chapters button{min-height:31px}
   #bar .flex .rateControls button{min-width:31px;min-height:32px}
   #slider{height:22px}
 }

@@ -185,8 +185,7 @@ test('整备卡读取八格实际伤害、射程和锁定时间，明确双发�
     const stats=Object.fromEntries(gunStats(id))
     assert.equal(stats.射程,guns[id].range+' m')
     assert.equal(stats.容量,guns[id].clip)
-    if(id==='heavy')assert.equal(stats.单发,guns.heavy.base+' / '+guns.heavy.damage)
-    else if(id!=='laser')assert.equal(stats.单发,guns[id].damage)
+    if(id!=='laser')assert.equal(stats.单发,guns[id].damage)
   }
   for(const id of specials){
     const {type,note}=packDetail(glyph[id]),m=missiles[id]

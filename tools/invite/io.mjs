@@ -1,16 +1,10 @@
-import {readFileSync,writeFileSync,mkdirSync,renameSync,openSync,fsyncSync,closeSync,existsSync} from 'node:fs'
-import {dirname,join} from 'node:path'
-import {randomBytes} from 'node:crypto'
+import {readFileSync,existsSync} from 'node:fs'
+import {join} from 'node:path'
+import {persist as put} from '../duet/persist.mjs'
 import {sha} from './draw.mjs'
 import {zipSync} from 'fflate'
 
-export function put(path,data){
-  mkdirSync(dirname(path),{recursive:true})
-  const tmp=path+'.'+randomBytes(7).toString('hex')+'.part'
-  const fd=openSync(tmp,'wx',0o600)
-  try{writeFileSync(fd,data);fsyncSync(fd)}finally{closeSync(fd)}
-  renameSync(tmp,path)
-}
+export {put}
 export const save=(path,value)=>put(path,JSON.stringify(value,null,2)+'\n')
 export const read=path=>JSON.parse(readFileSync(path,'utf8'))
 export function install(path,data){

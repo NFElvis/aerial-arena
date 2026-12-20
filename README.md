@@ -1,64 +1,93 @@
 # 苍穹竞技场 · Aerial Arena
 
-原创的浏览器 3D 飞行对战游戏。可以用键鼠驾驶、试用标准手柄、观看电脑对决，也可以编写 JavaScript 飞行程序，在回放中接管战机。
+一款原创的浏览器 3D 空战游戏。亲自驾驶战机，挑战王牌，或编写 JavaScript 飞行程序参加六图换边赛。普通观战可随时接管，正式对局按当时的操作复算。
 
-**0.35.1 · 五机内埋炮门、个人涂装与模型邀请赛** · 8 名常驻王牌 + 1 名竞技王牌 · 5 架战机 · 6 张地图 · 3 档常规对手 · 单文件离线运行
+**游戏 0.35.2**　5 架战机 · 6 张地图 · 8 名常驻王牌 · 1 名竞技王牌　｜　**文件赛 06**　2～16 席 · A 类开放工具赛
 
-**[多人文件赛 05 · 办赛手册](tools/duet/README.md)**　Windows 主办人安装 Node.js 24.22.2，双击 [创建文件赛.cmd](创建文件赛.cmd)，输入 2 至 16 的人数。可同机分批或跨电脑传文件。两轮独立开发 60 / 30 分钟，中场只收本人回放，可与其余选手的封存首版互练。收齐每轮后双击「一键办赛.cmd」。全员两两换边，终版积分决定冠军。使用 0.35.1 冻结内核。
+[启动游戏](#install)　·　[玩法与按键](docs/PLAYING.md)　·　[用文件办赛](tools/duet/README.md)　·　[编写飞行程序](BOT.md)　·　[开发交接](HANDOFF.md)
 
-**[赛事中心](http://127.0.0.1:4179/?hangar=match) · [战机涂装](http://127.0.0.1:4179/?hangar=paint)**　比赛内核已固定在 `v0.35.1`。真人与本机程序都可选配色或导入自己的整机图和翼徽。[导入说明](docs/PLAYING.md#给自己和程序选涂装) · [五机涂装](docs/media/v351-patterns.webp) · [炮门与试射](docs/media/v351-stance.webp)
+![开始对战，三档训练对手与王牌挑战](docs/media/training-0352.jpg)
 
-**[模型邀请赛](docs/INVITATION.md)**　[启动邀请赛.cmd](启动邀请赛.cmd) 开本机四席赛务台，等选手领包才开钟。想先看效果可双击 [观看邀请赛排练.cmd](观看邀请赛排练.cmd)。每席只发自己的启动包，独立物理试验、陪练、交卷检查、全量首轮录像和首版互练均可用。[演练数据](docs/reports/invite-v351.md) · [统一发令文字](docs/INVITATION.md#prompt)
+## 第一次来
+
+| 想做什么 | 从哪里开始 |
+| --- | --- |
+| 自己飞 | 在 Windows 上安装 Node.js 24，完整下载并解压仓库，双击 [启动苍穹竞技场.cmd](启动苍穹竞技场.cmd)。第一次启动会安装依赖，随后自动打开大厅。 |
+| 跟电脑打 | 点「开始对战」。先追只规避的雏燕，再试主炮短点射的游隼，最后迎战使用完整挂载的夜枭。点双方战机可以分别整备。 |
+| 挑战王牌 | 在「开始对战」左下方打开「王牌挑战」，选呼号和空域，点「迎战」。常驻与竞技战绩分开记录。 |
+| 看程序对战 | 打开「赛事中心」，选人或拖入本机飞行程序。自由观战按 Tab 换战机，T 接管，H 隐藏画面信息。 |
+| 办一场模型比赛 | 主办机双击 [创建文件赛.cmd](创建文件赛.cmd)，输入人数，按生成的「先看这里.html」分发独立席位。每位选手只打开自己的 Work。 |
+
+## 06 文件赛
+
+两轮开发分别计时 60、30 分钟，练习不限局数。所有席位拿到同样的物理源码、参数和试飞实验，实战能调用 `AA` 做短时预测。首轮结束后各席只收自己的回放，并可与其余选手的封存首版互练。终版积分决定排名。支持在同一台电脑上分批进行，也可以在多台 Windows 电脑之间传文件。
+
+[主办人操作手册](tools/duet/README.md) · [公开物理手册](tools/duet/kit/PHYSICS.md) · [操控约定](tools/duet/kit/CONTROLS.md) · [裁判和计分](docs/COMPETITION.md)
+
+当前内核为 0.35.2，规则为 `arena-1v1-r4`。雷鸣统一为满威力重炮，首发立即发射，此后每 0.75 秒一发。旧赛事沿用[原版工具](https://github.com/NFElvis/aerial-arena/tree/a91b558)。06 实战工具由文件赛裁判提供，网页适合观看录像。仓库提供生成器，不包含具体比赛的选手程序、身份文件或密钥。旧的 [同机邀请赛](docs/INVITATION.md) 使用独立流程。
+
+<a id="install"></a>
+## 在新电脑上启动
+
+准备好 Git、[Node.js 24](https://nodejs.org/)（运行项目工具的环境，安装包带有 npm 包管理器），以及开启图形加速、支持 WebGL 2 的桌面浏览器。原开发环境使用 Windows、Node.js 24.22.2 和 npm 11.19.1。
+
+### Windows 快速启动
+
+1. 用 GitHub Desktop 克隆[公开仓库](https://github.com/NFElvis/aerial-arena)，或在 PowerShell 执行下面的克隆命令。克隆后先核对版本，未发布的本地修改不会随主分支下载。已有项目先按 [HANDOFF.md](HANDOFF.md) 核对本机改动、分支和 `package.json` 的版本。
+2. 进入 `aerial-arena`，双击本地的 [启动苍穹竞技场.cmd](启动苍穹竞技场.cmd)。全新克隆时脚本会联网安装依赖并打包，然后在默认浏览器打开[游戏大厅](http://127.0.0.1:4179/)。
+3. 看到大厅后，可点「自由飞行」或直接进入[隼影练习](http://127.0.0.1:4179/?fly=free&jet=falcon)。再次双击脚本会检查并复用已有服务。
+
+### 使用命令行开发
+
+从存放项目的父目录开始。已经克隆过的项目先在仓库根目录检查 `git status -sb`，确认分支与本地改动，按[交接说明](HANDOFF.md#接手后的前五分钟)同步。已有副本无需重复克隆。
+
+```sh
+git clone https://github.com/NFElvis/aerial-arena.git
+cd aerial-arena
+npm ci
+npm run dev
+```
+
+`npm ci` 按 [package-lock.json](package-lock.json) 安装固定版本的依赖。`npm run dev` 构建一次并启动本机服务。看到 `AERIAL ARENA http://127.0.0.1:4179/` 后，在浏览器打开该地址。PowerShell 如果阻止执行 `npm.ps1`，将命令中的 `npm` 换成 `npm.cmd`。
+
+- **修改源码后**，在另一个终端执行 `npm run build`，然后刷新游戏页面。服务每次都读取最新文件，当前没有自动构建或热更新。
+- **停止前台服务**，在运行 `npm run dev` 或 `npm start` 的终端按 Ctrl+C。Windows 双击启动器使用后台服务，关闭浏览器后仍会保留。
+- **离线游玩**，构建后双击 `dist/index.html`，也可以只把这个文件复制到其他电脑。根目录 [index.html](index.html) 是构建模板。仓库不提交生成的 `dist/`。
+- **公开试玩预览**，执行 `npm run build:site` 和 `npm run preview:site`，打开 [4189](http://127.0.0.1:4189/)。`dist-public/` 需与其中的静态音频一起使用。[两种版本的差异与署名](docs/PUBLIC-SITE.md)。
+- 浏览器保存的自编程序和偏好只在原浏览器及对应地址生效。如需带走自编程序，请按[交接说明](HANDOFF.md#新电脑先看这里)在「赛事中心 → 编写程序」里分别复制程序 A、B。普通上局回放只保存在本次页面内存中。裁判试赛可以另存 `.sortie.json`，换机时请一并保留对应离线网页和比赛记录。
+
+## 快速体验
+
+下面的链接由本机服务提供。每个链接只配置当前场景。
+
+| 场景 | 可以检查什么 |
+| --- | --- |
+| [自由飞行](http://127.0.0.1:4179/?fly=free&map=coast&jet=falcon) | 鼠标指向、油门保持、机身俯仰、环视 |
+| [斜下拉半速回放](http://127.0.0.1:4179/?tour=coast&route=tracking&part=diagonal&rate=0.5&physics=realistic) | 比较机头十字、指向白圈与实际航迹，按 T 接管 |
+| [熔火环礁开局 10](http://127.0.0.1:4179/?watch=duel&physics=realistic&map=caldera&jet=volt&red_jet=wisp&blue=hunter&red=hunter&seed=10&pack=MMMMSSLB&frame=2604&view=pair) | 双方都是游隼，按 T 从劣势接管逐电 |
+| [天柱峰林对局](http://127.0.0.1:4179/?fly=duel&map=pillars&jet=falcon&red_jet=volt) | 弯谷、山体遮挡、地形小地图 |
+| [电脑对决](http://127.0.0.1:4179/?watch=duel&map=pillars&jet=falcon&red_jet=volt&physics=realistic) | 按 2 看双机全局、Tab 换观察对象、T 接管 |
+| [机库近景](http://127.0.0.1:4179/?hangar=jets&jet=falcon&pose=detail) | 拖动旋转，滚轮缩放，查看座舱和蒙皮 |
+| [高速伴飞慢放](http://127.0.0.1:4179/?tour=coast&route=speed&jet=volt&view=escort&quality=2&rate=0.25) | 机翼凝结、加力和镜头运动 |
+
+默认 **W 俯冲、S 拉起、按住 A/D 滚转、Q/E 偏航**，滚轮调节并保持油门。驾驶时左右方向键默认空出，回放时仍可用它们逐帧查看。驾驶时按住 C 环视，按 L 或点右上角按钮锁定鼠标，Esc 释放并暂停。详见[操作速查](docs/PLAYING.md#操作速查)。
+
+[开始对战](http://127.0.0.1:4179/?hangar=difficulty) · [亲自挑战旅者](http://127.0.0.1:4179/?hangar=aces&pilot=voyager) · [赛事中心](http://127.0.0.1:4179/?hangar=match) · [战机涂装](http://127.0.0.1:4179/?hangar=paint)
+
+<details>
+<summary>更多实机片段、试飞入口与历次版本记录</summary>
 
 **[主武器特写](http://127.0.0.1:4179/?hangar=jets&jet=falcon&pose=weapon&gun=stream)**　五机都有独立的内埋炮位。切换主武器后点「慢放试射」，看转膛、炮门和发射瞬间。预览不会改变出战配置。[操作说明](docs/PLAYING.md#在机库看主武器) · [翼根与挂架前后对比](docs/media/v351-wing-root.webp) · [霓湾新城](http://127.0.0.1:4179/?hangar=maps&map=city)
 
-[新电脑启动](#install) · [开发交接](HANDOFF.md) · [下一位开发者从这里开始](HANDOFF.md#可直接交给新电脑上的-gpt)
-
 **核对版本**　在大厅左上角的 AERIAL ARENA 旁查看版本号和短提交号。含未提交改动的网页会标「本地」，没有 Git 信息时显示「构建」编号。这里显示当前打开的文件。拉取代码后运行 `npm.cmd run build` 并刷新页面，双击旧的离线文件仍会打开原来的版本。
-
-下面的试玩链接需要先启动本机服务。普通回放按当前版本和开局编号重新演算。裁判记录按当场操作和原模拟版本复核。
-
-**[挑战旅者](http://127.0.0.1:4179/?hangar=aces&pilot=voyager)**　打开「王牌挑战 → 竞技王牌」，找到白色的 77 号逐电。先看她在[赤砂峡谷翻身压顶](http://127.0.0.1:4179/?watch=aces&pilot=voyager&film=1)，再从[第 14 秒接管剪霞](http://127.0.0.1:4179/?watch=aces&pilot=voyager&drill=1)。也可以看[旅者对烛尾的霓湾新城换边赛](http://127.0.0.1:4179/?watch=cast&pilot=voyager)。竞技战绩单独保存，常驻通关仍是八人。[评测与复现](docs/reports/voyager-pr21.md)
 
 **回看最后一击**　[群岛断翼](http://127.0.0.1:4179/?watch=duel&ending=1&map=coast&seed=23&shot=start) · [峰林空中解体](http://127.0.0.1:4179/?watch=duel&ending=1&map=pillars&seed=0&shot=start)。按空格开始，按 K 保存无界面的画面。详见[终场回放与拍照](docs/PLAYING.md#回看最后一击)。
 
-**本轮推荐**　[看五机实测](http://127.0.0.1:4179/?hangar=chart) · [预览峡谷航线](http://127.0.0.1:4179/?hangar=maps&map=canyon) · [驾驶隼影自由飞越霓湾新城](http://127.0.0.1:4179/?fly=free&map=city&physics=realistic&jet=falcon) · [沿港观光](http://127.0.0.1:4179/?tour=city&physics=realistic&jet=falcon&clean=1) · [剪霞的低空双折](http://127.0.0.1:4179/?watch=aces&pilot=shear&film=1) · [挑战烛尾](http://127.0.0.1:4179/?hangar=aces&pilot=wick) · [本版实测](docs/reports/falcon-v351.md) · [霓湾新城实机照片和地形来源](docs/reports/harbour-v340.md)
-
-**试试隼影。** [界鸥中距反杀](http://127.0.0.1:4179/?watch=aces&pilot=gull&film=1)从第 18 秒开始。看完再试[接管烛尾破招](http://127.0.0.1:4179/?watch=aces&pilot=gull&drill=1)。在他收平机翼前换一层高度，别让两机长期同向飞。想对照高速脱离，另看[驰笺的折返](http://127.0.0.1:4179/?watch=aces&pilot=post&film=1)。
-
 **同一对手，换个战场。** 蓝方回声对红方礁钟，双方程序、武器和开局编号 935 都相同。先看[云岬群岛的第一轮导弹](http://127.0.0.1:4179/?watch=aces&pilot=echo&rival=bell&seed=935&map=coast&frame=630&view=pair)，再看[天柱峰林绕峰接敌](http://127.0.0.1:4179/?watch=aces&pilot=echo&rival=bell&seed=935&map=pillars&frame=660&view=pair)。按空格播放，留意双方第一次互相看见时相距多远。
-
-**先飞一次防御。** 进入「开始对战 → 防御试飞」，或打开[青隼迎头](http://127.0.0.1:4179/?watch=compare&decoys=standard&approach=head&frame=1)。看准星外侧的弧线，先变向，弧线收紧变红再按 G 放诱饵。双箭头表示来弹在镜头后方。暂停后可在同一时刻比较五种操作。按 T 接管，或点「看追弹」从另一端重看。赛后有来弹命中时可选「防御重飞」。
-
-**[霓湾新城双局赛事节目](http://127.0.0.1:4179/?watch=cast)**　烛尾与回声换边交锋。默认精编，包含关键回看、机况走势和颁奖。也可选 [全程原速](http://127.0.0.1:4179/?watch=cast&pace=full) 或 [看霜脊峡湾的战术俯瞰](http://127.0.0.1:4179/?watch=ruling&director=1&at=45)。抽签后可选「无剧透转播」。[导播控制](docs/TOURNAMENT.md#看一场智能转播)
 
 **[开办锦标赛](http://127.0.0.1:4179/?hangar=cup)**　从 赛事中心进入，2 至 16 人可选循环积分赛或单败淘汰赛。支持多份程序一起导入、换边、晋级图、断点续赛、精彩回看和收藏。[办赛和保存录像](docs/TOURNAMENT.md)
 
-[开一组换座试赛](http://127.0.0.1:4179/?hangar=referee) · [霜脊峡湾加时](http://127.0.0.1:4179/?watch=ruling&at=122&view=pair) · [单局规则](docs/COMPETITION.md) · [正式选手包](docs/INVITATION.md) · [导弹攻防实测](docs/reports/defense-v330.md)
-
-从[赛事中心](http://127.0.0.1:4179/?hangar=match)进入。点击蓝方或红方的「换人」选普通 AI、常驻王牌、竞技王牌或程序 A / B，也能把 `.js` 或 `.pilot.js` 直接拖到对应一侧。自由观战可接管。切换到「裁判试赛」保留地图和名单，用同一开局交换红蓝座次。三档普通 AI 仅支持自由观战。常规时间 150 秒，机况差不超过 10 点且最后 30 秒双方均有武器命中造成损失，才会加时一次。点「核对判罚」查看依据，保存的 `.sortie.json` 可离线回看。另可用 [Windows 试赛入口](tools/试赛.cmd) 对一份提交进行五对手六图测试。
-
-[青隼同帧对照](http://127.0.0.1:4179/?watch=compare&decoys=standard&frame=126) · [叠羽两拍](http://127.0.0.1:4179/?watch=compare&decoys=twin&frame=82) · [碎云近炸对照](http://127.0.0.1:4179/?watch=compare&decoys=nova&frame=172) · [防御重飞战报](http://127.0.0.1:4179/?watch=duel&blue=hunter&red=ace&map=coast&jet=falcon&seed=1237&report=1)
-
-[霓湾新城 · 锁定进度归零的战报](http://127.0.0.1:4179/?watch=duel&map=city&seed=597&blue=hunter&red=ace&report=1) · [霜脊峡湾 · 雪脊遮挡前两秒](http://127.0.0.1:4179/?watch=duel&map=fjord&seed=585&blue=hunter&red=ace&frame=459&view=pair) · [隼影跟瞄与五机实测](docs/reports/falcon-v351.md)
-
-**王牌挑战与真人练习**
-
-**[破招练习 · 飞萤对剪霞](http://127.0.0.1:4179/?watch=aces&pilot=shear&drill=1)**　进入霓湾新城第 7 秒，按 T 接管原本会被击落的红方。可以先按空格看原局，再点「破招起点」重来。想练重炮脱离或近距交会，分别试试[孤针](http://127.0.0.1:4179/?watch=aces&pilot=needle&drill=1)和[烛尾](http://127.0.0.1:4179/?watch=aces&pilot=wick&drill=1)。两组王牌都支持破招练习，练习不计胜负。
-
-[打开王牌挑战](http://127.0.0.1:4179/?hangar=aces) · [玩法与操控](docs/PLAYING.md) · [0.35.1 八人换座与机型对照](docs/reports/falcon-v351.md) · [0.32.4 八人战例与对比](docs/reports/aces-v32-4.md) · [0.32.4 王牌对位胜率图](docs/reports/aces-v32-4.svg) · [让自编程序参赛](BOT.md)
-
-在主菜单点「王牌挑战」。想看高速穿插就找驰笺，想试试能不能抢赢第一圈就选烛尾。每个人都有专机、挂载、涂装、应对提示和一场可接管的代表战。按 Esc 可用自己的整备从头挑战正在观察的王牌，按 T 直接接管当前战机进行练习。名册统计本浏览器内从头打完的真人挑战。
-
-[孤针 · 一公里外连续三炮](http://127.0.0.1:4179/?watch=aces&pilot=needle&film=1) · [并锋 · 双岚与机炮合击](http://127.0.0.1:4179/?watch=aces&pilot=forge&film=1) · [驰笺 · 借速度脱离后折返](http://127.0.0.1:4179/?watch=aces&pilot=post&film=1)
-
-「王牌挑战」用于亲自驾驶、观看代表战和破招。自由配对请回大厅进入「赛事中心」。两个界面都能导出完整的王牌程序。想在命令行看一次重炮对吊舱，用 `node tools/duel.mjs ace:needle ace:forge 2 --map=coast`，两位会在同一开局交换位置。
-
-[斜向来袭 · 长空座舱](http://127.0.0.1:4179/?watch=compare&decoys=horizon&approach=cross&view=cockpit&frame=1) · [叠羽交叉来袭](http://127.0.0.1:4179/?watch=compare&decoys=twin&approach=cross&frame=60) · [逐电自由飞行](http://127.0.0.1:4179/?fly=free&map=coast&jet=volt&pack=MMSLFFBB) · [夜枭和游隼的跨机对决](http://127.0.0.1:4179/?watch=duel&map=fjord&jet=volt&red_jet=wisp&blue=ace&red=hunter&pack=MMSLFFBB&red_pack=PPMMSSSS&seed=42&view=pair&frame=720) · [0.32.1 测试](docs/reports/flight-v32-1.md)
-
-报告中的蓝色实线与红色虚线是两架飞机的真实机况。悬停看当时的比分，单击跳转，点关键时刻会从事发前三秒开始。观战按 Tab 换机，按 T 接管。想重飞蓝方逐电的翻盘，从战报里点「蓝方最大劣势」再按 T。接管后只统计自己参与的那一段，原局仍可回看。
-
-空域半径 8.2 公里，高度上限 4,400 米，出生点不变。逐电在有余量的直线段恢复速度，飞萤偏好短弯，重载时留更多滚转时间。程序可以用 `pointer` 发送自己计算的鼠标指向，见[接口文档](BOT.md)。
+**制作规划**　[六页图文版](docs/editions/PLAN-2026-12-14.pdf) · [设计讨论纪要](docs/DECISIONS.md) · [下一轮计划](docs/PLAN.md) · [实测与验收清单](docs/PLAYTESTS.md) · [开发交接](HANDOFF.md)
 
 ### 手柄与飞行员挑战
 
@@ -70,7 +99,7 @@
 
 [整备与射击](docs/PLAYING.md) · [换装对照与参数](docs/reports/armament-v32-2.md) · [五机试赛](docs/reports/cup-v32-3.md) · [程序接口](BOT.md)
 
-猎隼适合中距离跟瞄，流光近身爆发，雷鸣蓄满打交叉，星弦贴近后连续聚焦。双岚默认和主炮一起开火，按 4 切换联动。赛后在「对局报告 → 武器明细」逐项对照两方的实际收益。内置飞行员在高处会继续跟瞄、错层避碰，游隼与夜枭根据交会条件决定选组和开火。
+猎隼适合中距离跟瞄，流光近身爆发，雷鸣每发标称 14 点，星弦贴近后连续聚焦。双岚默认和主炮一起开火，按 4 切换联动。赛后在「对局报告 → 武器明细」逐项对照两方的实际收益。内置飞行员在高处会继续跟瞄、错层避碰，游隼与夜枭根据交会条件决定选组和开火。
 
 [看逆翎最后一发逆转](http://127.0.0.1:4179/?watch=duel&blue=hunter&red=hunter&map=pillars&seed=128&gun=stream&pack=PPMMSSSS&missile=standard&jet=raven&red_gun=heavy&red_pack=RRMSLLNB&red_missile=comet&red_jet=falcon&at=49&view=chase) · [对照这一局的武器明细](http://127.0.0.1:4179/?watch=duel&blue=hunter&red=hunter&map=pillars&seed=128&gun=stream&pack=PPMMSSSS&missile=standard&jet=raven&red_gun=heavy&red_pack=RRMSLLNB&red_missile=comet&red_jet=falcon&report=1) · [更多战例](docs/reports/cup-v32-3.md)
 
@@ -104,7 +133,7 @@
 
 以下试飞资料分版本记录。网页会使用当前版本重新计算，对局和帧号可能变化。
 
-雏燕平缓转弯，游隼贴弯跟飞，夜枭喜欢利用高度差反打。换机后对战和观战说明也会变化。打开上面的回放时，蓝方只剩 6% 机况，按空格继续看，按 T 直接接管。
+赛事中心自由观战保留原有飞行员风格。训练档只用于玩家的「开始对战」。
 
 [襟翼入弯对照](http://127.0.0.1:4179/?tour=coast&route=flaps&frame=120) · [隼影与逐电](http://127.0.0.1:4179/?watch=duel&physics=realistic&map=coast&jet=falcon&red_jet=volt&blue=hunter&red=hunter&seed=5&frame=1704&view=pair) · [电脑对局与试飞实测](docs/reports/flight-v30-2.md)
 
@@ -160,9 +189,10 @@
 
 [满油门试飞](http://127.0.0.1:4179/?tour=coast&route=power) · [1000 公里/小时接管](http://127.0.0.1:4179/?tour=coast&route=power&frame=0) · [实测与独立试玩](docs/reports/flight-v22.md)
 
-**换电脑继续开发**　[接手清单与当前进展](HANDOFF.md) · [首次启动](#install) · [给新会话的交接语](HANDOFF.md#可直接交给新电脑上的-gpt)
+</details>
 
-[直接驾驶隼影](http://127.0.0.1:4179/?fly=free&map=coast&jet=falcon&physics=realistic) · [连续转向和倒飞](http://127.0.0.1:4179/?tour=coast&route=bank&physics=realistic&rate=0.5) · [17 秒鼠标试飞](http://127.0.0.1:4179/?tour=coast&route=tracking&physics=realistic) · [带左翼损伤接管](http://127.0.0.1:4179/?tour=coast&route=leftWing&physics=realistic&frame=325) · [连续转向与素材审核](docs/reports/flight-v21.md)
+<details>
+<summary>声音、配乐与本机文件</summary>
 
 [座舱告警设置](http://127.0.0.1:4179/?settings=voice)中可选择「标准座舱」（中文、英语、俄语）或「优香 2.0」（中文、英语、日语）。两包各 24 条，分别记忆语言，都有仅提示音选项。打开设置和切换语音包时不会自动试听。自动语音只在驾驶时启用。详见[语音包验收](docs/reports/flight-v22-4.md)。
 
@@ -176,61 +206,13 @@
 
 在项目根目录执行 `node tools/import-playlist.mjs "歌单路径.m3u8"` 可为已有使用权的本机音频生成清单。可追加一个包含编号、曲名和出处的 Markdown 表格路径作为第二个参数。支持相对路径的 MP3、M4A 和 FLAC，需带 `#EXTINF` 时长和标题。重启游戏服务后生效。录音保留在原目录，`music/selection.json` 保存本机索引。可在 `music/titles.json` 里按录音的 `key` 配置 `title`（双语曲名）与 `album`（出处），重新登记清单后生效。两份文件均只留在本机。本机配置了精选后，构建完执行 `node tools/personal-copy.mjs` 可单独生成仅在本机使用的 `dist/personal.html`。
 
-大厅点「开始对战」选择难度，正常开局统一使用同一套飞行规则。自由飞行适合练习。「战机整备」可以换机和挂载，「选择地图」可以换空域。想看两架飞机交手或编写自己的飞行程序，请进「赛事中心」。对战中按 J 回看最近十秒，观战和回放按 T 接管。
-
-[完整玩法与按键](docs/PLAYING.md) · [Bot 自动驾驶程序接口](BOT.md) · [实机照片与测试报告](docs/reports/README.md)
-
-**制作规划**　[六页图文版](docs/editions/PLAN-2026-12-14.pdf) · [设计讨论纪要](docs/DECISIONS.md) · [下一轮计划](docs/PLAN.md) · [实测与验收清单](docs/PLAYTESTS.md) · [开发交接](HANDOFF.md)
-
-![隼影在天柱峰林的河谷中转弯，0.16.1 游戏实机画面](docs/media/pillars-v161.jpg)
-
-<a id="install"></a>
-## 在新电脑上启动
-
-准备好 Git、[Node.js 24](https://nodejs.org/)（运行项目工具的环境，安装包带有 npm 包管理器），以及开启图形加速、支持 WebGL 2 的桌面浏览器。原开发环境使用 Windows、Node.js 24.22.2 和 npm 11.19.1。
-
-### Windows 快速启动
-
-1. 用 GitHub Desktop 克隆[公开仓库](https://github.com/NFElvis/aerial-arena)，或在 PowerShell 执行下面的克隆命令。克隆后先核对版本，未发布的本地修改不会随主分支下载。已有项目先按 [HANDOFF.md](HANDOFF.md) 核对本机改动、分支和 `package.json` 的版本。
-2. 进入 `aerial-arena`，双击本地的 [启动苍穹竞技场.cmd](启动苍穹竞技场.cmd)。全新克隆时脚本会联网安装依赖并打包，然后在默认浏览器打开[游戏大厅](http://127.0.0.1:4179/)。
-3. 看到大厅后，可点「自由飞行」或直接进入[隼影练习](http://127.0.0.1:4179/?fly=free&jet=falcon)。再次双击脚本会检查并复用已有服务。
-
-### 使用命令行开发
-
-从存放项目的父目录开始。已经克隆过的项目先在仓库根目录检查 `git status -sb`，确认分支与本地改动，按[交接说明](HANDOFF.md#接手后的前五分钟)同步。已有副本无需重复克隆。
-
-```sh
-git clone https://github.com/NFElvis/aerial-arena.git
-cd aerial-arena
-npm ci
-npm run dev
-```
-
-`npm ci` 按 [package-lock.json](package-lock.json) 安装固定版本的依赖。`npm run dev` 构建一次并启动本机服务。看到 `AERIAL ARENA http://127.0.0.1:4179/` 后，在浏览器打开该地址。PowerShell 如果阻止执行 `npm.ps1`，将命令中的 `npm` 换成 `npm.cmd`。
-
-- **修改源码后**，在另一个终端执行 `npm run build`，然后刷新游戏页面。服务每次都读取最新文件，当前没有自动构建或热更新。
-- **停止前台服务**，在运行 `npm run dev` 或 `npm start` 的终端按 Ctrl+C。Windows 双击启动器使用后台服务，关闭浏览器后仍会保留。
-- **离线游玩**，构建后双击 `dist/index.html`，也可以只把这个文件复制到其他电脑。根目录 [index.html](index.html) 是构建模板。仓库不提交生成的 `dist/`。
-- **公开试玩预览**，执行 `npm run build:site` 和 `npm run preview:site`，打开 [4189](http://127.0.0.1:4189/)。`dist-public/` 需与其中的静态音频一起使用。[两种版本的差异与署名](docs/PUBLIC-SITE.md)。
-- 浏览器保存的自编程序和偏好只在原浏览器及对应地址生效。如需带走自编程序，请按[交接说明](HANDOFF.md#新电脑先看这里)在「赛事中心 → 编写程序」里分别复制程序 A、B。普通上局回放只保存在本次页面内存中。裁判试赛可以另存 `.sortie.json`，换机时请一并保留对应离线网页和比赛记录。
-
-## 快速体验
-
-下面的链接由本机服务提供。每个链接只配置当前场景。
-
-| 场景 | 可以检查什么 |
-| --- | --- |
-| [自由飞行](http://127.0.0.1:4179/?fly=free&map=coast&jet=falcon) | 鼠标指向、油门保持、机身俯仰、环视 |
-| [斜下拉半速回放](http://127.0.0.1:4179/?tour=coast&route=tracking&part=diagonal&rate=0.5&physics=realistic) | 比较机头十字、指向白圈与实际航迹，按 T 接管 |
-| [熔火环礁开局 10](http://127.0.0.1:4179/?watch=duel&physics=realistic&map=caldera&jet=volt&red_jet=wisp&blue=hunter&red=hunter&seed=10&pack=MMMMSSLB&frame=2604&view=pair) | 双方都是游隼，按 T 从劣势接管逐电 |
-| [天柱峰林对局](http://127.0.0.1:4179/?fly=duel&map=pillars&jet=falcon&red_jet=volt) | 弯谷、山体遮挡、地形小地图 |
-| [电脑对决](http://127.0.0.1:4179/?watch=duel&map=pillars&jet=falcon&red_jet=volt&physics=realistic) | 按 2 看双机全局、Tab 换观察对象、T 接管 |
-| [机库近景](http://127.0.0.1:4179/?hangar=jets&jet=falcon&pose=detail) | 拖动旋转，滚轮缩放，查看座舱和蒙皮 |
-| [高速伴飞慢放](http://127.0.0.1:4179/?tour=coast&route=speed&jet=volt&view=escort&quality=2&rate=0.25) | 机翼凝结、加力和镜头运动 |
-
-默认 **W 俯冲、S 拉起、按住 A/D 滚转、Q/E 偏航**，滚轮调节并保持油门。驾驶时左右方向键默认空出，回放时仍可用它们逐帧查看。驾驶时按住 C 环视，按 L 或点右上角按钮锁定鼠标，Esc 释放并暂停。详见[操作速查](docs/PLAYING.md#操作速查)。
+</details>
 
 ## 项目架构
+
+<details>
+<summary>展开代码目录、资源和工具说明</summary>
+
 
 游戏运行在浏览器中。Node.js 用来安装依赖、检查类型、构建、测试和提供本机网页。当前没有联网对战服务器、数据库或需要配置的密钥。
 
@@ -254,7 +236,7 @@ npm run dev
 | [锦标赛](src/tournament.ts) · [赛程执行](src/cupRunner.ts) · [存档](src/cupArchive.ts) · [精选](src/cupMoments.ts) | 赛制与排名、逐局提交、录像与收藏 |
 | [观战选人](src/watchLobby.ts) · [程序与整备](src/watchRoster.ts) | 同一名单配置自由观战或裁判试赛，导入程序只留在本页 |
 | [机库](src/parking.ts) · [停机坪](src/bay.ts) · [机场外景](src/airfield.ts) | 展示战机、地坪反射和门外立体场景 |
-| [模型邀请赛](tools/invite.mjs) · [工具目录](tools/invite/) · [回归测试](tests/invite.test.mjs) | 0.35.1 冻结、按席计时、同源试飞、中场互练、匿名回放和独立复核 |
+| [模型邀请赛](tools/invite.mjs) · [工具目录](tools/invite/) · [回归测试](tests/invite.test.mjs) | 0.35.2 冻结、按席计时、同源试飞、中场互练、匿名回放和独立复核 |
 | [批量裁判](tools/referee.mjs) · [独立试赛](tools/qualify.mjs) · [陪练服务](tools/coach-server.mjs) | 无画面演算、赛后复核以及历史试跑选手包 |
 | [名册与整备](src/challengers.ts) · [常驻模板](examples/challenge/flight.template.js) · [旅者](examples/challengers/voyager.pilot.js) · [命令行读取](tools/builtin-pilot.mjs) | 八名常驻共用驾驶模板，竞技王牌读取完整参赛程序。常驻换边评测见[赛程工具](tools/challenge-review.mjs) |
 | [src/aceBay.ts](src/aceBay.ts) · [src/aceMatch.ts](src/aceMatch.ts) · [src/aceReplay.ts](src/aceReplay.ts) · [src/acePaint.ts](src/acePaint.ts) | 名册、个人战绩、双程序回放、接管和机身标识 |
@@ -290,6 +272,8 @@ npm run dev
 | [tools/build.mjs](tools/build.mjs) · [版本显示](tools/web-version.mjs) · [tools/serve.mjs](tools/serve.mjs) | 用 esbuild 打包代码，用 sharp 压缩图片。把页面、脚本、示例和图片合并进 `dist/index.html`，服务仅监听本机 |
 
 [assets/](assets/) 只放构建输入和美术说明。[examples/](examples/) 收录网页示例、初代王牌、现役程序模板与其他测试选手。[tests/](tests/) 放自动化测试和统计脚本。[tools/](tools/) 放打包、启动及批量验证工具。[docs/](docs/) 放玩家指南、实机素材和历史报告。
+
+</details>
 
 ## 验证与排错
 

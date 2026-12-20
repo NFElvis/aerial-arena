@@ -7,8 +7,7 @@ import {HZ,BRAIN,relative} from '../src/core.ts'
 export function opportunity(v){
   if(!v.visible)return false
   const a=v.self,b=v.other,speed=travel[a.gun]*HZ
-  if(a.reload||a.overheat||a.cd>=BRAIN||!a.ammo||
-    a.gun==='heavy'&&a.charge<44&&b.life>6)return false
+  if(a.reload||a.overheat||a.cd>BRAIN||!a.ammo)return false
   let dt=v.target.range/speed,r
   for(let j=0;j<2;j++){
     r=relative(a,{x:b.x+b.vx*dt,y:b.y+b.vy*dt,z:b.z+b.vz*dt})

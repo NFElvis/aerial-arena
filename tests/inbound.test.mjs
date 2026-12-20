@@ -1,11 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {clone,step,sense} from '../src/core.ts'
-import {comparison,examples} from '../src/compare.ts'
+import {comparison,examples} from '../tools/decoy-fixture.ts'
 import {blend,runPace,runs,inbound} from '../src/inbound.ts'
 import {defenseCue,bearing} from '../src/threatHud.ts'
 import {warning,warningBand} from '../src/warning.ts'
-import {defensePoint} from '../src/chapters.ts'
 import {specials,secondBeat} from '../src/payload.ts'
 import {contestView} from '../src/contestView.ts'
 import {passMix} from '../src/sound.ts'
@@ -125,17 +124,6 @@ test('跟准星提示晚 15 帧操作，六种试飞都给出逃生机会。长�
     assert.equal(fly(start,false),100,id+' '+approach)
     if(id==='horizon'&&approach==='head')assert.ok(fly(start,true)<100)
   }
-})
-
-test('战报防御重飞锁定真正打中本机的一批。按叠羽首拍定位，严守接管界线',()=>{
-  const f=comparison('twin')
-  const spot=defensePoint(f.turn,0,0)
-  assert.deepEqual(spot,{at:1,seat:0,name:'叠羽',hit:153})
-  assert.equal(defensePoint(f.turn,60,0).at,60)
-  assert.equal(defensePoint(f.turn,0,1),undefined)
-  assert.equal(defensePoint(f.straight,0,null),undefined)
-  assert.equal(defensePoint(f.turn.map(s=>({...s,court:{}})),0,0),undefined)
-  assert.equal(defensePoint(comparison('nova').firstPulse,0,0).name,'碎云')
 })
 
 test('近失掠过声只跟随本帧和防守席，远处静音，反向拖动不留余响',()=>{

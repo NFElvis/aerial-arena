@@ -44,7 +44,7 @@ export async function runCupStage(meet,phase,{jobs=4,verify=false,progress=()=>{
   const rows=Array(games.length),count=Math.min(jobs,availableParallelism(),Math.ceil(games.length/block))
   let next=0,done=0,stop=false,events=0
   // Allow restart at any point, including after a partial file write.
-  const data={judge,session,phase,source,out,sub,verify}
+  const data={judge,session,phase,source,out,sub,verify,dir,mode:config.mode}
   function write(path,body){
     if(verify)need(sha(readFileSync(path))===sha(body),'复核时内容不符 '+path)
     else persist(path,body)

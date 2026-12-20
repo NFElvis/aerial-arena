@@ -135,7 +135,7 @@ function render(s){
   const active=players.filter(v=>v.qualified),done=active.filter(v=>v.closed!==null)
   $('mode').textContent=config.mode==='official'?'正式邀请赛':'流程排练 · 不计正式成绩'
   $('status').textContent='本机在线　'+date(Date.now())
-  $('meta').textContent=s.name+'　·　'+players.length+' 席　·　0.35.1'
+  $('meta').textContent=s.name+'　·　'+players.length+' 席　·　0.35.2'
   $('stage').textContent=job?title[job.phase]+' · '+(job.step==='archive'?'整理录像':'比赛中'):caption[stage]
   $('flow').replaceChildren(...stages.map((id,i)=>{
     const d=el('div',caption[id]);d.className=id===stage?'active':i<stages.indexOf(stage)?'done':'';return d

@@ -46,7 +46,7 @@ for(const b of document.querySelectorAll('[data-copy]'))b.onclick=async()=>{
 }`
 function page(label,heading,description,contents,meta=''){
  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>${esc(label)} · 苍穹竞技场</title><style>${style}</style></head>
-<body><main><header><div class="brand"><span class="em" aria-hidden="true"></span>苍穹竞技场　/　${esc(label)}</div><small>0.35.1　·　文件赛 05　·　驾驶自测</small></header>
+<body><main><header><div class="brand"><span class="em" aria-hidden="true"></span>苍穹竞技场　/　${esc(label)}</div><small>0.35.2　·　开放工具赛 06　·　驾驶自测</small></header>
 <h1>${esc(heading)}</h1><p>${description}</p>${contents}
 <footer>此页仅提供说明与复制功能。打开页面或复制文字均不会启动模型或计时。${meta}</footer></main><script>${script}</script></body></html>`
 }
@@ -60,7 +60,7 @@ function locationCard(id,host){
  (host?'<a href="'+name+'/发令卡.html">打开本席发令卡</a>':'<small>只把这个文件夹交给模型</small>')+'</div></section>'
 }
 const sendCards=count=>'<div class="cols">'+makePrompts(count).map((p,i)=>'<section class="card"><div class="tag">'+p.title+'　·　'+p.time+'<i>0'+(i+1)+'</i></div><p>'+
-  (i?'收到中场后发给原会话。':'裁判就绪后发给每个新会话。')+'<br><b>满 '+limits[i?'final':'first'].finishAfterMinutes+' 分钟才可封卷</b></p>'+copy('prompt'+i,'复制'+(i?'第二轮':'首轮')+'提示词',i?'secondary':'primary')+
+  (i?'收到中场后发给原会话。':'裁判就绪后发给每个新会话。先领取物理手册和试飞工具。')+'<br><b>满 '+limits[i?'final':'first'].finishAfterMinutes+' 分钟才可封卷</b></p>'+copy('prompt'+i,'复制'+(i?'第二轮':'首轮')+'提示词',i?'secondary':'primary')+
  '<details><summary>查看原文</summary><pre id="prompt'+i+'">'+esc(p.body)+'</pre></details></section>').join('')+'</div>'
 const reminder='<details id="recall"><summary>模型说做完了，裁判仍显示“开发中”怎么办？</summary>'+
   '<p>按裁判窗口的 S 再回车，核对本轮是否已锁定。若仍在计时且模型已主动停下，把下面这段话发到它的原会话。无需重开，计时继续。对所有席位使用同一规则，不提供战术提示。</p>'+
@@ -74,7 +74,7 @@ const tips=more('如何选择编程工具？','选择能读写本机工作目录
  more('窗口关了、卡住了或模型忘了交卷怎么办？','先停下模型，回到同一份文件夹重新双击「开始比赛.cmd」。按 S 回车看状态。已经开始的倒计时不会暂停，重新解压也不能替代原目录。到点时以裁判在截止前实际收到并通过检查的最后一份为准。首版从未合格就没有有效交卷。第二轮已经开钟但没有合格改动，会沿用首版。封卷后请手动停止模型，裁判不能替你停止其他应用的计费。')+
  more('想开更严格的工具限制？','在裁判就绪后，可选用「进阶 / 隔离启动Codex.cmd」做本机权限自检。使用 OpenCode 的专用流程则只打开「进阶 / OpenCode」，确认 air-seat 角色和六个 duel 工具已就绪。这两条路径需要相应软件。其他支持 MCP（本地工具接口）的客户端也可参考「进阶 / 通用工具 / 接入.txt」，把能力限在六个比赛工具内。检查失败请先解决环境问题，别开放完全访问。普通参赛无需进阶目录。')
 export function seatGuide(id,count=2){
- return page(id+' 席发令卡','开裁判，选目录，发指令。','两轮都用这一份目录。练习不限局数，自己选择 AI 编程工具。'+
+ return page(id+' 席发令卡','06 开放工具赛　/　'+id+' 席','两轮都用这一份目录。练习不限局数，自己选择 AI 编程工具。'+
  '<br>先双击同目录的 <b>开始比赛.cmd</b>，等到“裁判已就绪”，保留窗口。再开一个新会话。',locationCard(id,false)+check+sendAndCheck(count)+
  '<h2>这一轮结束后</h2>'+segment(1,'暂停选手，保留工作区','等裁判显示“已锁定”。若就在主办人的原目录比赛，无须手动搬运文件。')+
  segment(2,'异地只传文件','首版将 Return 里的 <code>'+id+'-first.aaresult</code> 交给主办人。收到 <code>'+id+'-mid.aamid</code> 放进原目录的 Inbox。再复制改版提示词。')+
@@ -84,7 +84,7 @@ export function seatGuide(id,count=2){
 export function hostGuide(meta){
  const seats=meta.seats??['A','B'],count=seats.length,size=totals(count)
  return page('主办人手册',count+' 席文件赛　/　'+meta.name,
- '首版 60 分钟　·　改版 30 分钟　·　'+size.pairs+' 组对手　·　Windows x64',
+ '06　·　A 类开放工具赛　·　首版 60 分钟　·　改版 30 分钟　·　'+size.pairs+' 组对手　·　Windows x64',
  '<h2>1　选择席位，打开工作目录</h2><p>可以分批开赛。本机双击对应席的 <b>开始比赛.cmd</b>，保留裁判窗口，只把该席 <b>Work</b> 交给一个新会话。异地只发「分发」里的对应 ZIP。每席只启用一份。</p>'+
  '<div class="row">'+seats.map(id=>locationCard(id,true)).join('')+'</div>'+check+
  '<h2>2　统一发令</h2><p>先发首轮，收到自己的中场文件后才发第二轮，使用各自原会话。无需手动切换计时。</p>'+sendAndCheck(count)+
@@ -95,7 +95,7 @@ export function hostGuide(meta){
  trust+tips+more('怎样尽量公平？','用场务记录登记各席的模型和工具，尽量使用相同的开发条件。模型可以分批写程序，主办人统一推演。不要发送主办台、其他席位中场包或全场资料。'),
  '<br>场次　'+esc(meta.name)+'　·　'+esc(meta.session)+'<br>共用材料校验值　'+esc(meta.kitHash))
 }
-const plain=meta=>`苍穹竞技场 · 多人文件赛 05　共 ${meta.seats.length} 席
+const plain=meta=>`苍穹竞技场 · 多人开放工具赛 06　共 ${meta.seats.length} 席
 双击「先看这里.html」复制工作目录与发令词。每席独立，能分批开发，全部首轮封卷后再开始中场。
 ${notice('first')}。${notice('final')}。
 1. 本机双击对应席位的「开始比赛.cmd」，保留窗口。每个模型只读写本席 Work。异地只给可信操作者对应的 ZIP，每席只启用一份。
@@ -114,6 +114,6 @@ export function printGuide(meta){
  if(!existsSync(join(meta.work,'主办台','场务记录.txt')))out('主办台/场务记录.txt',win('本场 '+meta.name+' · '+meta.session+'\n'+
    meta.seats.map(id=>[id+' 席','模型与版本　','工具、推理档和系统　','电脑与并行情况　','首版开始和结束　','改版开始和结束　','叫回时间与次数　','意外和处理记录　'].join('\n')).join('\n\n')+'\n'))
  const archives=meta.seats.map(id=>'AA-Seat-'+id+'.zip').filter(file=>existsSync(join(meta.work,'分发',file)))
- if(archives.length)out('分发/核对版本.txt',win('同一赛号下两个文件独立分席，校验值不同。各席的开发内容一致。\n'+
+ if(archives.length)out('分发/核对版本.txt',win('同一赛号下各压缩包独立分席，校验值不同。各席的开发内容一致。\n'+
  '材料 SHA-256  '+meta.kitHash+'\n'+archives.map(file=>file+'  '+sha(readFileSync(join(meta.work,'分发',file)))).join('\n')+'\n'))
 }

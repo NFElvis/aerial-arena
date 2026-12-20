@@ -1,7 +1,7 @@
 // Arcade pieces move in fixed game ticks. No camera, frame rate or display
 // magnification participates in the world-space contact tests.
 import {Euler,Quaternion,Vector3} from 'three'
-import {CHARGE_TICKS,NOVA_SPLASH,TWIN_BONUS,guns,missiles,type Arena,type Gun,type Missile} from './catalog.ts'
+import {NOVA_SPLASH,TWIN_BONUS,guns,missiles,type Arena,type Gun,type Missile} from './catalog.ts'
 import {ends,noses,sectionAt,tails,wings,fins,ravenForeplane} from './planform.ts'
 import {jetIds,type Airframe} from './fleet.ts'
 import {focusLevel} from './stores.ts'
@@ -171,7 +171,7 @@ export function spawnPiece(s:Match,owner:Slot,lane:number,beat=1,gun=s.p[owner].
   const piece:Piece={
     id:s.tick*32+owner*16+event,owner,kind:bolt?'bolt':'chaser',lane,born:s.tick,
     x:p.x,y:p.y,z:p.z,dx:dir.x,dy:dir.y,dz:dir.z,
-    power:bolt?(gun==='heavy'&&a.charge<CHARGE_TICKS?guns.heavy.base:guns[gun].damage):0,
+    power:bolt?guns[gun].damage:0,
     remaining:bolt?guns[gun].range:missiles[a.missile].flight,
     pace:bolt?travel[gun]:a.speed/60+.69,lured:false,closest:50000,steered:false
   }
