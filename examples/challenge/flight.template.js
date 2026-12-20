@@ -245,7 +245,7 @@ function trigger(v, sight, closing, off) {
   const pod = !!v.loadout.pod && d<=880 && lead<.053+margin
   let fire = lead<.085+margin
   if (laser) fire = lead<(a.heat>68?.008:.029)+margin
-  if (heavy) fire = (a.charge>=44 || b.life<=6) && lead<.0031+margin*.8
+  if (heavy) fire = a.cd<=6 && lead<.0031+margin*.8
     && (sight.error<.003+margin*.6 || sight.error<lead+.004)
   if (rotary) fire = lead<(a.heat>70?.036:.096)+margin
   const reload = !laser && (d>limit+475 || off>1.8 && closing<0)

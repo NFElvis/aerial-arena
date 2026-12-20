@@ -23,7 +23,7 @@ test('后台音效清单覆盖全部变体，机械循环首尾连续，各层�
   }
 })
 
-test('音效按实际发出时的蓄能和弹仓读取，丢帧不改变声源，跳帧不追播',()=>{
+test('音效按实际发出的重炮和弹仓读取，丢帧不改变声源，跳帧不追播',()=>{
   const s=trial('heavy'),history=[clone(s)]
   step(s,[{fire:true},{}]);history.push(clone(s))
   step(s,[{pod:false},{}]);history.push(clone(s))
@@ -36,7 +36,7 @@ test('音效按实际发出时的蓄能和弹仓读取，丢帧不改变声源�
   s.tick=2
   assert.deepEqual(before,s)
   const impulse=impactEvents('heavy',1,2,1)[0]
-  assert.equal(gunCues('heavy',guns.heavy.damage/2,impulse,true).length,1)
+  assert.deepEqual(gunCues('heavy',guns.heavy.damage,impulse,true).map(c=>c.kind),['heavy','bloom','eject'])
   const wings=gunCues('pod',0,impulse,false)
   assert.ok(wings[0].pan*wings[1].pan<0&&wings[0].take!==wings[1].take)
   assert.ok(wings[1].delay>wings[0].delay)

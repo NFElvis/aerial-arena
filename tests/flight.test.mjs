@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {comparison,examples} from '../src/compare.ts'
+import {comparison,examples} from '../tools/decoy-fixture.ts'
 import {chase} from '../src/chase.ts'
 import {PerspectiveCamera,Vector3} from 'three'
 import {clone,create,step,skyDist,HZ,sense,MAX_DECOYS,MAX_ROCKETS,FLIGHT_TICKS,LOCK_TICKS,inZone,orientation,angle,position} from '../src/core.ts'

@@ -66,7 +66,6 @@ export function playPrimary(s:Match,i:Slot,c:Action){
   a.shots++;a.ammo--
   spawnPiece(s,i,-1)
   if(pod&&a.ammo>0){a.shots++;a.ammo--;spawnPiece(s,i,-2)}
-  if(a.gun==='heavy')a.charge=0
   if(a.gun==='laser'&&a.pack)a.restTicks=0
   if(a.gun==='stream'||a.gun==='laser'&&a.pack){
     const rotary=a.gun==='stream'

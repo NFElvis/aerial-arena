@@ -3,7 +3,7 @@ import {HZ,MAX_DECOYS,type Plane} from './core.ts'
 import {activeCount,packFlares,packReserve,totalStores,hasPod,specials} from './payload.ts'
 import type {Keymap} from './bindings.ts'
 import {fleet,jetName} from './fleet.ts'
-import {capacity,guns,missiles,CHARGE_TICKS,LINK_TICKS,rangeStatus} from './catalog.ts'
+import {capacity,guns,missiles,LINK_TICKS,rangeStatus} from './catalog.ts'
 import {decoySpan} from './projectiles.ts'
 import {conditionInk,damageLevel,diagram} from './airframeDiagram.ts'
 import {damageFocus,partName,remaining,statusLine} from './damage.ts'
@@ -14,7 +14,7 @@ function primaryStatus(a:Plane,preview:boolean){
   // If the two timers overlap, show the one that actually gates the next shot.
   if(a.overheat&&a.overheat>=a.reload)return '过热 '+seconds(a.overheat)
   if(a.reload)return '装填 '+seconds(a.reload)
-  if(a.gun==='heavy')return a.charge===CHARGE_TICKS?'蓄满':'蓄能 '+Math.round(a.charge/CHARGE_TICKS*100)+'%'
+  if(a.gun==='heavy')return a.cd?'待发 '+(a.cd/HZ).toFixed(2)+'s':'就绪'
   if(a.gun==='burst')return '连中 '+a.chain+'/3'
   if(a.gun==='pod')return a.burst?'连放中':'双翼短放'
   if(a.gun==='stream'||a.gun==='laser'&&a.pack){

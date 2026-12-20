@@ -7,9 +7,8 @@ import orca from '../examples/aces/orca.pilot.js' with {type:'text'}
 import raven from '../examples/aces/raven.pilot.js' with {type:'text'}
 import body from '../examples/challenge/flight.template.js' with {type:'text'}
 import voyager from '../examples/challengers/voyager.pilot.js' with {type:'text'}
-import {assemble,crew,isOpponent,roster,type Challenger,type Competitive} from './challengers.ts'
+import {assemble,roster,type Challenger,type Competitive} from './challengers.ts'
 import {defaultPack} from './payload.ts'
-import {HZ} from './contestRules.ts'
 
 const active=Object.fromEntries(roster.map(id=>[id,assemble(id,body)])) as Record<Challenger,string>
 const competitive={voyager} satisfies Record<Competitive,string>
@@ -29,22 +28,8 @@ export const callsign=(id:AceId)=>field(id,'callsign')
 export function aceLink(q:URLSearchParams):[AceId,AceId|'ace']|undefined{
   const id=q.get('pilot')
   if(q.get('watch')!=='aces'||!isAce(id))return
-  // A training link starts at the losing side of a real, curated match.
-  // Explicit frame/view overrides stay available on normal film links.
-  if(q.get('drill')==='1'&&isOpponent(id)){
-    q.set('film','1')
-    q.set('frame',String(crew[id].showcase.at*HZ))
-    q.set('view','chase')
-    for(const key of ['at','report','ending','cue','clean'])q.delete(key)
-  }
-  if(q.get('film')==='1'&&isOpponent(id)){
-    const clip=crew[id].showcase
-    q.set('map',clip.map)
-    q.set('seed',String(clip.seed))
-    q.set('rival',clip.rival)
-    if(!q.has('frame')&&!q.has('at'))q.set('at',String(clip.at))
-    if(!q.has('view'))q.set('view','pair')
-  }
+  // Retired presets no longer alter aircraft, camera, seed or timeline.
+  q.delete('film');q.delete('drill')
   const rival=q.get('rival')
   const red=isAce(rival)&&rival!==id?rival:'ace'
   const fixed={watch:'duel',physics:'realistic',jet:field(id,'jet'),gun:field(id,'gun'),pack:field(id,'pack'),

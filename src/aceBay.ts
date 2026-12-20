@@ -1,5 +1,4 @@
 import {kitLabel} from './kitLabel.ts'
-import {airspacePhoto} from './arenaPicker.ts'
 import {crew,roster,competitiveRoster,opponents,isCompetitive,isOpponent,assigned,type Opponent} from './challengers.ts'
 import {badge,paintNumber,tailNumber} from './acePaint.ts'
 import {recordLine,type scorebook} from './aceMatch.ts'
@@ -11,14 +10,11 @@ import type {Parking} from './parking.ts'
 
 const get=(id:string)=>document.getElementById(id)!
 const text=(id:string,value:string)=>get(id).textContent=value
-const focus=(id:string)=>get(id).focus({preventScroll:true})
 
 export function aceBay(parking:Parking,book:ReturnType<typeof scorebook>,setup:()=>Setup,
-  launch:(id:Opponent,film?:'watch'|'drill')=>void,sourceFor:(id:Opponent)=>string){
+  launch:(id:Opponent)=>void,sourceFor:(id:Opponent)=>string,leave:()=>void){
   const root=get('aceBay'),list=get('aceList')
   let current:Opponent=roster[0],regular=roster[0],competitive=competitiveRoster[0]
-  const series=get('aceSeries')
-  series.style.setProperty('--venue','url("'+airspacePhoto('city')+'")')
   const rows=opponents.map(id=>{
     const entry=document.createElement('button'),p=crew[id]
     entry.type='button'
@@ -41,7 +37,6 @@ export function aceBay(parking:Parking,book:ReturnType<typeof scorebook>,setup:(
     if(elite){
       competitive=id
       text('aceBio',crew[id].bio)
-      series.hidden=id!=='voyager'
     }else regular=id
     current=id
     const p=crew[id],map=setup().map
@@ -71,9 +66,7 @@ export function aceBay(parking:Parking,book:ReturnType<typeof scorebook>,setup:(
     text('aceArea',arenas[map].name)
     text('acePlayerName',fleet[setup().blue.jet].name+' · '+guns[setup().blue.gun].name)
     get('acePlayer').title='整备我的战机 · '+kitName(setup().blue)
-    get('aceFilm').title=arenas[p.showcase.map].name+' · '+p.callsign+' 对 '+crew[p.showcase.rival].callsign+'　'+p.showcase.hint
-    get('aceDrill').title='接管'+crew[p.showcase.rival].callsign+'的'+fleet[crew[p.showcase.rival].jet].name+
-      '，试着破解「'+p.signature+'」 · 不计战绩'
+    text('aceLaunch','迎战'+p.callsign)
     parking.show(assigned(id),paintNumber(id))
   }
   function open(id?:string){
@@ -98,7 +91,7 @@ export function aceBay(parking:Parking,book:ReturnType<typeof scorebook>,setup:(
     get('lobby').classList.remove('challenging')
     if(home){
       parking.show(setup().blue)
-      focus('acesBtn')
+      leave()
     }
   }
   get('aceRegular').onclick=()=>select(regular,true)
@@ -130,7 +123,5 @@ export function aceBay(parking:Parking,book:ReturnType<typeof scorebook>,setup:(
     a.click()
     window.setTimeout(()=>URL.revokeObjectURL(a.href),1000)
   }
-  get('aceFilm').onclick=()=>launch(current,'watch')
-  get('aceDrill').onclick=()=>launch(current,'drill')
   return {open,close,key,get active(){return !root.hidden}}
 }

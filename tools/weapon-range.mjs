@@ -18,7 +18,7 @@ function burst(gun,mode){
   const [a]=s.p,points=[0,0,0,0],targets=[250,550,800,1050]
   let pause=null,locked=0,emitted=0,first=0
   for(let t=0;t<6*HZ;t++){
-    const fire=mode==='hold'||(gun==='heavy'?a.charge===kit.CHARGE_TICKS:t%HZ<HZ/2)
+    const fire=mode==='hold'||(gun==='heavy'?!a.cd||a.cd===1:t%HZ<HZ/2)
     step(s,[{fire},{}])
     assert.ok(!a.respawned)
     if(a.overheat&&!pause)pause=s.tick

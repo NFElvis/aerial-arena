@@ -4,9 +4,9 @@ import {pathToFileURL} from 'node:url'
 import {acquireHost,decodeEntry as decodeSigned} from './organizer.mjs'
 import {auditWindow} from './timed-host.mjs'
 import {mode,policy,limits,sample,envelope,commitment,phases} from './cup-policy.mjs'
+import {loadRunner} from './open/host.mjs'
 import {privateFile} from '../invite/io.mjs'
-import {frozenBuild} from '../frozen-351.mjs'
-import {checkPilot} from '../invite/practice.mjs'
+import {frozenBuild} from '../frozen.mjs'
 import {exact,readJSON,inRoot,need} from './files.mjs'
 import {persist} from './persist.mjs'
 import {objectHash} from './seal.mjs'
@@ -21,15 +21,16 @@ export function decodeEntry(state,bytes,id,phase){
   need(state.config.mode===mode&&state.config.seats.includes(id),'席位或规则不符')
   if(phase==='final')need(state.mid?.[id]&&state.locked.first?.[id],'尚未发放该席中场')
   const personal={...state,reports:{first:{packetHash:state.mid?.[id]}}}
-  return auditWindow(decodeSigned(personal,bytes,id,phase),phase,mode)
+  return auditWindow(decodeSigned(personal,bytes,id,phase),phase,state.config.mode)
 }
 export async function organize(op,dir,work,out=console.log,{jobs}={}){
   const statePath=privateFile(dir,'event.json')
   const host=join(work,'主办台'),proof=readJSON(join(host,'赛前承诺.txt'))
   const load=()=>{
     const s=readJSON(statePath)
-    need(s.format==='aa-cup-5'&&same(s.config,policy(s.config.seats.length))&&proof.session===s.session&&
-      proof.mode===mode&&same(proof.seats,s.config.seats)&&same(proof.limits,limits)&&proof.kitHash===s.kitHash&&
+    need(s.format==='aa-cup-6'&&s.config.mode===mode&&same(s.config,policy(s.config.seats.length,s.config.mode))&&proof.session===s.session&&
+      proof.mode===s.config.mode&&proof.toolHash===s.judge.toolHash&&!!s.judge.toolHash&&
+      same(proof.seats,s.config.seats)&&same(proof.limits,limits)&&proof.kitHash===s.kitHash&&
       same(proof.commitments,s.commitments),'请使用同一赛号的原主办台、席位与裁判')
     return s
   }
@@ -77,8 +78,9 @@ export async function organize(op,dir,work,out=console.log,{jobs}={}){
       const {found,pending}=scan(p)
       need(!pending.length,'请等缺席选手封卷。异地收件箱缺 '+pending.map(id=>sample(id,p)).join('、')+'。收齐后再双击一键办赛。')
       const accepted={}
+      const check=loadRunner(dir,state.judge).checkPilot
       for(const id of ids){
-        const e=found[id].entry,r=e.receipt,test=await checkPilot(e.file)
+        const e=found[id].entry,r=e.receipt,test=await check(e.file)
         need(test.valid&&test.card.sha256===r.hash&&same(test.card.kit,r.kit),id+' 席未通过程序复查')
         accepted[id]={hash:r.hash,version:r.version,carry:!!r.carry,used:e.used,reason:e.reason,spent:e.closed-e.start,requestedAt:e.requestedAt}
         out(id+' 席通过 · 练习 '+e.used+' 局'+(r.carry?' · 沿用首版':''))

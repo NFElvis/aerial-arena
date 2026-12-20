@@ -1,8 +1,8 @@
 // Fire discipline for the two experienced pilots. Input is exactly the
 // visible snapshot delivered to a custom pilot at the same decision tick.
 import type {Action,VisibleObservation} from './core.ts'
-import {relative,HZ} from './core.ts'
-import {guns,CHARGE_TICKS,missiles,rangeStatus} from './catalog.ts'
+import {relative,HZ,BRAIN} from './core.ts'
+import {guns,missiles,rangeStatus} from './catalog.ts'
 import {activeCount,hasPod,isSpecial,grazePoints,pointsByCard,type Special} from './payload.ts'
 import {travel} from './projectiles.ts'
 import {fastTrack,fastWeight} from './fastTrack.ts'
@@ -62,7 +62,7 @@ export function combatPilot(o:VisibleObservation,skill:Level):Commands{
   let fire=false
   switch(a.gun){
     case 'heavy':
-      fire=(a.charge>=CHARGE_TICKS||b.life<=guns.heavy.base||lead<.014&&d<500)&&lead<.055*tight+near
+      fire=a.cd<=BRAIN&&lead<.055*tight+near
       break
     case 'laser':
       fire=lead<(hot?.024:.076*tight)+near

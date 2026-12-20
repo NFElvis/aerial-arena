@@ -1,6 +1,6 @@
 import {existsSync,readFileSync} from 'node:fs'
 import {join} from 'node:path'
-import {frozenBuild} from '../frozen-351.mjs'
+import {frozenBuild} from '../frozen.mjs'
 import {sha} from './draw.mjs'
 import {commitment,nonce,phases,policy} from './schedule.mjs'
 import {fileText,practicePlan} from './practice.mjs'

@@ -3,7 +3,7 @@ import {fileURLToPath} from 'node:url'
 import {readFile,readdir} from 'node:fs/promises'
 import {join,resolve} from 'node:path'
 import {jetIds,fleet} from '../../src/fleet.ts'
-import {guns,missiles,arenaIds,minimumRange,HEAT_PAUSE,LASER_PAUSE,CHARGE_TICKS} from '../../src/catalog.ts'
+import {guns,missiles,arenaIds,minimumRange,HEAT_PAUSE,LASER_PAUSE} from '../../src/catalog.ts'
 import {arenas} from '../../src/venues.ts'
 import {runs} from '../../src/inbound.ts'
 import {travel,podZero} from '../../src/projectiles.ts'
@@ -14,7 +14,7 @@ import {approaches} from '../../src/approaches.ts'
 import {recordSight} from '../../src/sight.ts'
 import {HZ,BRAIN,budget} from '../../src/contestRules.ts'
 import {builtinPilot} from '../builtin-pilot.mjs'
-import {frozenBuild} from '../frozen-351.mjs'
+import {frozenBuild} from '../frozen.mjs'
 import {start,place,observe,branch} from './physics.mjs'
 import {frozen} from './version.mjs'
 import {sha} from './draw.mjs'
@@ -64,7 +64,7 @@ function dataFiles(){
   const maps=entries(arenaIds,k=>({name:arenas[k].name,tag:arenas[k].tag,approaches:approaches[k]}))
   const main=entries([...primaryIds,'pod'],k=>({name:guns[k].name,description:guns[k].note,
     nominalDamage:guns[k].damage,range:guns[k].range,clip:guns[k].clip,beat:guns[k].beat,
-    reload:guns[k].reload,speed:travel[k]*HZ,...(k==='heavy'?{base:guns[k].base,charge:CHARGE_TICKS}:{}),
+    reload:guns[k].reload,speed:travel[k]*HZ,
     ...(k==='stream'?{cool:HEAT_PAUSE}:k==='laser'?{cool:LASER_PAUSE,focusRange:guns.laser.focusRange,
       powerByPriorHits:Array.from({length:7},(_,focusHits)=>focusLevel({focusHits}))}:k==='pod'?{zero:podZero}:{})}))
   const secondary=entries(specials,k=>({name:missiles[k].name,glyph:glyph[k],impact:pointsByCard[k],

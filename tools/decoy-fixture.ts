@@ -1,10 +1,11 @@
-import {BRAIN,FLIGHT_TICKS,HZ,MAX_ROCKETS,bot,clone,create,sense,step,type Action,type Match} from './core.ts'
-import {SkyCursor} from './steering.ts'
-import {matchSetup,missiles} from './catalog.ts'
-import {trimStart} from './aero.ts'
-import {inbound,runs} from './inbound.ts'
-import {recordSight} from './sight.ts'
-import {specials,singlePack,type Special} from './payload.ts'
+// Offline fixtures for projectile, control and sound regression tests.
+import {BRAIN,FLIGHT_TICKS,HZ,MAX_ROCKETS,bot,clone,create,sense,step,type Action,type Match} from '../src/core.ts'
+import {SkyCursor} from '../src/steering.ts'
+import {matchSetup,missiles} from '../src/catalog.ts'
+import {trimStart} from '../src/aero.ts'
+import {inbound,runs} from '../src/inbound.ts'
+import {recordSight} from '../src/sight.ts'
+import {specials,singlePack,type Special} from '../src/payload.ts'
 
 export const examples=['turn','slight','straight','firstPulse','secondPulse'] as const
 type Example=typeof examples[number]

@@ -34,8 +34,8 @@ jet: 机型编号
 gun: 主武器编号
 pack: 八格字符串
 first: 首选导弹编号
-engine: 0.35.1
-rules: arena-1v1-r3
+engine: 0.35.2
+rules: arena-1v1-r4
 */
 ```
 
@@ -56,7 +56,7 @@ rules: arena-1v1-r3
 | --- | ---: | ---: | ---: | --- |
 | classic 猎隼 | 1160 | 1560 | 90 | 单发 2，间隔 4 步 |
 | stream 流光 | 860 | 1560 | 108 | 单发 3，起转后间隔 2 步，过热与散布 |
-| heavy 雷鸣 | 1390 | 1140 | 16 | 普通 6，蓄满 45 步后 14，间隔 24 步 |
+| heavy 雷鸣 | 1390 | 1140 | 16 | 每发 14，间隔 45 步（0.75 秒） |
 | laser 星弦 | 1050 | 10800 | 48 | 850 米内持续命中 1 至 3，远端 1，过热 |
 
 pack 每个字符一格，最多八格，空位用 `-`，字母顺序由裁判整理。主炮不占格。N、DD、RR、F、B 各至多两组，PP 至多一组。
@@ -82,7 +82,7 @@ PP 为联动双岚吊舱，每次三对弹，独立弹仓。F 每舱额外一枚
 
 - 时间字段 `time` 为秒。位置和相对距离为米，速度米/秒，角度弧度。x 水平，y 向上，航向零沿 −z，右转时 yaw 减小。地图 `map`。赛况 `round.phase` 为 regular 或 extra，`remaining` 为本阶段剩余秒数，`close` 机况差至多 10 点，`mine` 和 `theirs` 指常规末段自己与对方是否有有效命中。
 - `self` 为本机数据，`node arena.cjs --fields` 列出字段。x/y/z、vx/vy/vz、speed、yaw/pitch/bank、rollVelocity/pitchVelocity/yawVelocity、alpha/beta、normalG、flapPosition、stalled、lowEnergy、boosting、lever/throttle。life、boost 分别为机况和加力余量，范围 0 至 100。engine、port、starboard、tail、hull 为对应部件损伤 0 至 1，1 为耗尽。发动机耐久不等于可用推力。hitAge、flareAge 以秒计。
-- 本机弹药 `ammo`、`rockets`、`flares`，主炮冷却 `cd`、换弹 `reload`、热量 `heat`、过热 `overheat`、蓄力 `charge`、起转 `spinUp`、诱饵冷却 `flareCD`、锁定积累 `lock`、导弹冷却 `recycle`、飞行剩余 `flight` 和 `salvo` 计步。部分字段只在对应状态出现。
+- 本机弹药 `ammo`、`rockets`、`flares`，主炮冷却 `cd`、换弹 `reload`、热量 `heat`、过热 `overheat`、起转 `spinUp`、诱饵冷却 `flareCD`、锁定积累 `lock`、导弹冷却 `recycle`、飞行剩余 `flight` 和 `salvo` 计步。部分字段只在对应状态出现。
 - `visible` 是否可见。可见时 `other` 包含 x/y/z、vx/vy/vz、speed、yaw/pitch/bank、jet、gun、missile、pack、life、hitAge、rockets、channel。失去视线后运动字段为 null，保留公开机况、机型、开局主炮与首选挂载，隐藏 pack。最后目视 `lastSeen` 最多保留 4 秒，有位置速度和 age，否则为 null。`observed.arc/recent` 为基于可见运动的累计与近期转角。`closeTime` 为近距离持续秒数。
 - `target.right/up` 为相对机头角偏差，正值向右或向上。range 为距离。失联时指向最后位置，没有记录时置为 0、0、16400。`incoming` 为是否有来袭，`incomingRange` 为最近威胁距离或 null。`inRange` 是机炮准星提示，`locked` 是当前锁定。
 - `loadout` 含 jet、gun、clip、pack、stock、selected、queued、remaining、minRange、maxRange、pending、retry、horizonWait、pod、podLinked、extraFlares、boostFactor。remaining 是按完整英文导弹组名索引的余量。pending 为第二拍剩余步数。切换挂载可能要等当前批次结束。

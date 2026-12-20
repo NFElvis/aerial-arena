@@ -9,7 +9,7 @@ import {spawn,execFile} from 'node:child_process'
 import {promisify} from 'node:util'
 import {setTimeout as delay} from 'node:timers/promises'
 import {Station} from '../../tools/duet/station.mjs'
-import {checkPilot} from '../../tools/invite/practice.mjs'
+import {loadRunner} from '../../tools/duet/open/host.mjs'
 import {read} from '../../tools/invite/io.mjs'
 const root=fileURLToPath(new URL('../../',import.meta.url))
 const cache=join(root,'.cache','duet');mkdirSync(cache,{recursive:true})
@@ -23,9 +23,10 @@ const hook=registerHooks({load(url,ctx,next){
 const {prepare}=await import('../../tools/duet/pack.mjs')
 const {organize}=await import('../../tools/duet/cup-host.mjs')
 const p=await prepare({name:'demo',count:3,dir,work,includeRuntime:false,makeZip:false})
+const {checkPilot}=loadRunner(dir,read(join(dir,'private/event.json')).judge)
 const ids=p.seats
 const fn=(id,key)=>join(work,'AA-Seat-'+id,key)
-const flight=id=>readFileSync(join(root,'tools/invite/kit/template.pilot.js'),'utf8').replace('pilot.local','trial.'+id).replace('0.35,level:true','1,manual:true,up:view.self.pitch>-.8?-1:0')
+const flight=id=>readFileSync(join(root,'tools/invite/kit/template.pilot.js'),'utf8').replace('pilot.local','trial.'+id).replace('0.35,level:true','1,manual:true,up:AA.predictFlight({manual:true},1)&&view.self.pitch>-.8?-1:0')
 const auto=()=>organize('auto',dir,work)
 const start=Date.now()-50*60000
 const seats={}

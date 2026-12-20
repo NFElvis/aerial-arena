@@ -2,25 +2,27 @@
 
 在[赛事中心](http://127.0.0.1:4179/?hangar=match)和锦标赛报名页可为本机程序[设置外观](docs/PLAYING.md#给自己和程序选涂装)。偏好跟随身份与机型，涂装图片请单独保存，勿写入代码。
 
-## 0.35.1 参赛接口
+## 0.35.2 参赛接口
+
+正式模型赛请使用 [06 文件赛](tools/duet/README.md) 生成独立席位。每席在开发期可用完整实验室，在实战可用全局 [AA 物理工具](tools/duet/kit/PHYSICS.md)。普通网页编辑器和下文的通用试赛接口不注入 AA。
 
 主办方可用 `node tools/sweep.mjs examples/probes/full.pilot.js` 让公开样例与八名常驻王牌换座试飞。命令也接受本版完整参赛文件和 `ace:post` 等现役编号，使用本版裁判计分，只输出诊断汇总。独立参赛者只拿选手包。
 
 程序的 `pointer` 给的是机头相对角度，每次决策保持 6 个模拟步。隼影以前会把自身转向误当成鼠标还在移动，已经算过提前量的程序容易追过头。现在只对真实的天空指向做连续移动预测。需要跟踪运动目标时，请根据自己看到的相对运动更新指向。
 
-- 使用 `arena-1v1-r3` 选手包。每图四组入场航线，红蓝随机分配两端。计分和计算额度沿用上一轮。旧版交卷请用对应版本评测。
+- 使用 `arena-1v1-r4` 选手包。每图四组入场航线，红蓝随机分配两端。计分和计算额度沿用上一轮。旧版交卷请用对应版本评测。
 - `view.terrainFan` 只读本机和地形。按当前速度方向向左转、保持、向右转预估 5 秒，三个字段为 `left`、`center`、`right`。各列的 `near` 是前 2.5 秒的最高采样海拔，`crest` 是全程最高采样海拔，`eta` 是预计净空第一次低于 100 米的秒数，未触发为 `null`。扫描考虑转弯过渡，垂直速度只外推 1.45 秒。它不会给出敌机位置，窄峰也可能落在采样间隙。仍要参考 `obstacleAhead`、`clearance` 和自己的爬升能力。
 - `view.incomingTime` 是最紧迫来弹的预计接近秒数，精度 0.05 秒。该读数会随来向、加速和航线变化。零表示非常近，不能用真假判断。配合 `incomingType`（弹种）和 `incomingCount`（接近中的枚数）使用。没有来弹时分别返回 null、null、0。飞越的弹体不再触发警报。`incomingRange` 仍是最近弹体距离。叠羽两拍有独立的飞行状态。
 - 诱饵以释放时的运动留下短暂的旧航迹，干扰结束后弹体会继续追踪。机体真实位置和弹体接触决定伤害。G 与程序的 `flare` 共用库存和冷却，放诱饵不取消对手锁定。六弹速度和对照详见[试飞实测](docs/reports/defense-v330.md)。
 
 正式组织限时比赛，请按[首届邀请赛手册](docs/INVITATION.md)单独给各席发启动包。先用 `node arena.cjs env` 检查连接，发令后用 `node arena.cjs begin` 领规则、推演工具与平飞模板。旧的 `tools/pilot-kit/` 留给历史试跑。本页下方包含现役程序与旧版示例，仅供开发与普通游玩。
 
-- 正式试赛要求完整 `.pilot.js` 文件，声明 `engine: 0.35.1`、`rules: arena-1v1-r3`。`first` 可指定整备中存在的首选导弹，例如 `first: swift`。正文与注释头合计最多 32768 个 JavaScript 字符单元。文件校验值包含原始字节中的换行和文件头。
+- 正式试赛要求完整 `.pilot.js` 文件，声明 `engine: 0.35.2`、`rules: arena-1v1-r4`。`first` 可指定整备中存在的首选导弹，例如 `first: swift`。正文与注释头合计最多 32768 个 JavaScript 字符单元。文件校验值包含原始字节中的换行和文件头。
 - `view.round` 只在裁判赛中提供。`phase` 为 `regular` 或 `extra`，`remaining` 以秒计，`close` 表示机况差不超过 10 点，`mine` 与 `theirs` 表示双方常规末段有效命中。加时继续原有实例和预算。看不到对方时按公开观察计算，`self.style` 等内部参数不提供。完整字段见 [contestView.ts](src/contestView.ts)。
 - 函数同步返回一个可序列化的操作对象。比赛会拒绝未知操作键和错误类型。`select` 与 `pointer` 允许留空或传 `null`。数值轴限在 −1 至 1。不开放辅助瞄准、编辑比赛状态或读取系统时钟的接口。随机数可用 `Math.random()`，每一席都有独立、可复验的序列。
 - 裁判对两席同一时刻的操作都检查后再推进。启动、单步、全场计算上限分别为 8、10、10800 次解释器轮询。主机超时会重赛。普通编辑器的预检和练习限制见文末。
 
-## 0.35.1 和现役王牌交手
+## 0.35.2 和现役王牌交手
 
 开发复测可运行 `node tools/challenge-review.mjs league 1 4 38755`。追加 `--same` 可给双方同一架隼影、同一套武器。使用 `return 1 4 38755 --reference=旧模板路径` 会按现役整备、当前地图和规则换座比较新旧驾驶程序。输出每局的命中、双方互绕、占后位和警报消退后恢复进攻的数据。度量方法和限制见[战术报告](docs/reports/tactics-v340.md)。
 
@@ -53,7 +55,7 @@ node tools/sweep.mjs examples/probes/full.pilot.js ace:voyager --maps=city --see
 
 **新增观测**　`view.terrainLanes` 把既有前方采样按机头方向分成左前 `left`、正前 `center`、右前 `right`，各值是该组样点最高处的海拔米数，城区包含屋顶。云岬群岛没有三向采样，返回 `null`。这是稀疏采样，两点之间仍然可能撞山。原 `terrainAhead` 还包括其他前向样点，保留它做总体预警。两项只用本机和地形数据。别从样点数值推断后方敌机。
 
-**指定回放**　[现役界鸥的代表战](http://127.0.0.1:4179/?watch=aces&pilot=gull&film=1) 用 `film=1` 载入记录的对手、地图、开局和起播位置。可加 `frame=0` 从头暂停。自选组合用 [界鸥对烛尾](http://127.0.0.1:4179/?watch=aces&pilot=gull&rival=wick&seed=51043&map=coast&view=pair)。不填 `rival` 时由夜枭驾驶均衡配置隼影。链接只接受内置选手编号，不会自动执行外部代码。
+**指定回放**　[界鸥对烛尾](http://127.0.0.1:4179/?watch=aces&pilot=gull&rival=wick&map=canyon&seed=35718) 从开局播放，按 T 可接管当前飞行员。
 
 **单人换装对照**　命令 `node tools/challenge-review.mjs bench 1 3 51043 shear raven --gun=laser --pack=MMSSSLFF` 让新剪霞拿初代的星弦、八格整备，与原版自己对打。只修改这一轮的被测者。单独使用 `--gun` 或 `--pack` 也可以。赛程加 `--lobby` 会把起始编号折回大厅能抽到的 0 至 2,999。评测的程序标识以变更后的文件头重新计算，避免把不同装备的成绩混在一起。
 
@@ -179,7 +181,7 @@ node tools/duel.mjs examples/aces/falcon.pilot.js examples/aces/volt.pilot.js 2 
 | `view.loadout.minRange`、`view.loadout.maxRange` | 所选挂载在游戏里的锁定距离区间。长空为 1500 到 4800，其他型号下限为 0 |
 | `view.linked`、`view.self.channel` | 天衡仍在续引，及剩余宽限步数。保持时为 30，中断或结束后为 0。断开后弹体仍在场景中 |
 | `view.self.heat`、`view.self.overheat` | 流光的热量百分比和强制冷却剩余步数 |
-| `view.self.charge`、`view.self.chain` | 雷鸣蓄能步数，45 为满。棱镜当前连续命中数，三连中奖励后归零 |
+| `view.self.cd`、`view.self.chain` | 主武器剩余冷却步数。雷鸣固定间隔 45 步，每发标称 14。棱镜当前连续命中数，三连中奖励后归零 |
 | `view.self.drain`、`view.self.splashAge` | 本机加力封锁剩余步数，上一次由本机造成近炸损伤后经过的秒数 |
 
 双岚两侧各一发，`shots` 和 `hits` 分开计数。双星两枚分开计数，双中缩短冷却。震星的近炸触发区也能产生一次命中。旧程序读取 `view.locked` 或 `view.incoming` 的逻辑仍然有效。当前版本的选项已调整。

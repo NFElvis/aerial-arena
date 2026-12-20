@@ -6,11 +6,15 @@ import assert from 'node:assert/strict'
 import {sha} from '../invite/draw.mjs'
 import {alias,analyse,publicTape} from '../invite/review.mjs'
 import {fileName} from '../invite/verify.mjs'
-import {recordContest,decodeSortie,encodeSortie,reviewSortie} from '../../src/sortie.ts'
+import {decodeSortie,encodeSortie,reviewSortie} from '../../src/sortie.ts'
 import {register} from '../../src/contest.ts'
 import {persist} from './persist.mjs'
+import {loadRunner} from './open/host.mjs'
+import {mode} from './cup-policy.mjs'
 
 const {judge,session,source,out,sub,verify}=workerData
+assert.equal(workerData.mode,mode)
+const recordGame=loadRunner(workerData.dir,judge).recordContest
 const entries=new Map()
 async function entry(id){
   if(!entries.has(id))entries.set(id,await register(source[id]))
@@ -41,7 +45,7 @@ async function run(g){
     }else reviewSortie(record,judge,false)
     digest=saved.digest
   }else{
-    record=await recordContest(pair,g.map,g.draw,judge,beat)
+    record=await recordGame(pair,g.map,g.draw,judge,beat)
     // publicTape masks failures and identities, then decodes and checks the
     // entire physics timeline before a game can be checkpointed.
     const masked=await publicTape(record,g,session,judge)

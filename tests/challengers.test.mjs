@@ -6,7 +6,7 @@ import {promisify} from 'node:util'
 import {build} from 'esbuild'
 import {builtinPilot} from '../tools/builtin-pilot.mjs'
 import {crew,isChallenger,isOpponent,isCompetitive,competitiveRoster,cardOwner,opponents,roster,assigned,legacyCrew,challengeSetup} from '../src/challengers.ts'
-import {aceFrames,scorebook,recordLine,recoverPilot,featureChapter,drillResult} from '../src/aceMatch.ts'
+import {aceFrames,scorebook,recordLine,recoverPilot} from '../src/aceMatch.ts'
 import {ownerOf,paintNumber,badge,recognition,drawBadge} from '../src/acePaint.ts'
 import {livery,serial} from '../src/livery.ts'
 import {parse} from '../src/pilotFile.ts'
@@ -52,20 +52,19 @@ for(const id of opponents)test('王牌 · '+crew[id].callsign+' 整备、导出�
   assert.equal(file.identity,(isCompetitive(id)?'id:':'id:arena.')+id)
   assert.equal(file.meta.first,p.first)
   assert.equal(file.meta.callsign,p.callsign)
-  assert.equal(file.meta.engine,'0.35.1')
-  assert.equal(file.meta.rules,'arena-1v1-r3')
+  assert.equal(file.meta.engine,'0.35.2')
+  assert.equal(file.meta.rules,'arena-1v1-r4')
   assert.equal(file.meta.gun,p.gun)
   assert.equal(file.meta.jet,p.jet)
   assert.equal(parsePack(p.pack),p.pack)
   assert.equal(p.pack.includes('-'),false)
-  assert.ok(crew[p.showcase.rival] && p.showcase.rival!==id)
-  assert.ok(arenaIds.includes(p.showcase.map))
-  const link=new URLSearchParams({watch:'aces',pilot:id,rival:p.showcase.rival,jet:'wisp',red_gun:'classic',
-    pack:'MMMMMMMM',red_pack:'MMMMMMMM',physics:'classic',map:p.showcase.map})
-  assert.deepEqual(aceLink(link),[id,p.showcase.rival])
+  const rival=id==='gull'?'wick':'gull'
+  const link=new URLSearchParams({watch:'aces',pilot:id,rival,jet:'wisp',red_gun:'classic',
+    pack:'MMMMMMMM',red_pack:'MMMMMMMM',physics:'classic',map:'canyon'})
+  assert.deepEqual(aceLink(link),[id,rival])
   const setup=matchSetup(link)
   assert.deepEqual(setup.blue,assigned(id))
-  assert.deepEqual(setup.red,assigned(p.showcase.rival))
+  assert.deepEqual(setup.red,assigned(rival))
   assert.equal(setup.physics,'realistic')
   const player=matchSetup(), snapshot=structuredClone(player)
   const match=challengeSetup(player,id,'city')
@@ -257,68 +256,10 @@ test('命令行直取王牌和网页导出的选手文件哈希一致，装备�
   assert.equal(result.draws+result.wins[0]+result.wins[1],2)
 })
 
-test('代表战入口锁定原局、保留手动帧号，招牌书签不写入其他场次',()=>{
-  for(const id of opponents){
-    const {showcase:clip,signature}=crew[id]
-    const q=new URLSearchParams({watch:'aces',pilot:id,film:'1',map:'city',seed:'88888',rival:id})
-    const pair=aceLink(q)
-    assert.deepEqual(pair,[id,clip.rival])
-    assert.equal(q.get('map'),clip.map)
-    assert.equal(q.get('seed'),String(clip.seed))
-    assert.equal(q.get('view'),'pair')
-    assert.equal(q.get('at'),String(clip.at))
-    const fixed=new URLSearchParams({watch:'aces',pilot:id,film:'1',frame:'0',view:'cockpit'})
-    aceLink(fixed)
-    assert.equal(fixed.get('frame'),'0')
-    assert.equal(fixed.has('at'),false)
-    assert.equal(fixed.get('view'),'cockpit')
-    const s=create(false,clip.seed,matchSetup(q))
-    s.tick=9000
-    const before=[{label:'机动',at:101},{label:'终局',at:8800}]
-    const marks=featureChapter(before,pair,s)
-    assert.equal(marks[0].label,signature)
-    assert.equal(marks[0].at,Math.round(clip.at*60))
-    assert.equal(marks[0].focus,0)
-    assert.equal(before[0].label,'机动')
-    assert.equal(featureChapter(before,[id,'user'],s),before)
-    assert.equal(featureChapter(before,pair,{...s,seed:s.seed+1}),before)
-    assert.equal(featureChapter(before,pair,{...s,tick:0}),before)
-  }
-})
-
-test('破招练习以九段代表战的败方开场，固定双方整备和时刻，普通回放仍可指定镜头',()=>{
-  for(const id of opponents){
-    const {showcase:s}=crew[id]
-    const q=new URLSearchParams({watch:'aces',pilot:id,drill:'1',frame:'1',at:'10',report:'1',
-      clean:'1',view:'cockpit',ending:'1',map:'coast',pack:'LLLLLLLL',rival:id})
-    assert.deepEqual(aceLink(q),[id,s.rival])
-    const config=matchSetup(q)
-    assert.equal(q.get('film'),'1')
-    assert.equal(q.get('view'),'chase')
-    assert.equal(q.get('frame'),String(s.at*60))
-    assert.ok(['ending','report','at','clean'].every(k=>!q.has(k)))
-    assert.equal(config.map,s.map)
-    assert.deepEqual(config.blue,assigned(id))
-    assert.deepEqual(config.red,assigned(s.rival))
-    assert.ok(s.drill.length>8&&s.drill.length<=32)
-  }
-})
-
-test('破招前后只在原始起点接管红方才比较，重飞、观战和换座不记通关',()=>{
-  const id='shear',t=crew[id].showcase.at*60
-  const original={winner:0,tick:t+600}
-  const compare=(winner,tick)=>drillResult(id,1,t,{winner,tick},original)
-  assert.equal(compare(1,t+200),'反败为胜')
-  assert.equal(compare(2,t+600),'扳成平局')
-  assert.equal(compare(0,t+720),'比原局多飞 2.0 秒')
-  assert.equal(compare(0,t+540),'比原局早出局 1.0 秒')
-  assert.equal(compare(0,t+602),'与原局几乎同时出局')
-  for(const seat of [0,null])assert.equal(drillResult(id,seat,t,original,original),undefined)
-  assert.equal(drillResult(id,1,t+1,original,original),undefined)
-  assert.equal(drillResult(id,1,t,original),undefined)
-  const book=scorebook(()=>'',()=>assert.fail('练习不应入账'))
-  assert.equal(book.award({pilots:[id,'user'],takenAt:t,drill:id},1),undefined)
-  assert.equal(book.score(id).wins,0)
+test('退役的片段参数不会覆盖正常观战的地图、进度和对手',()=>{
+  const q=new URLSearchParams({watch:'aces',pilot:'gull',rival:'echo',map:'city',seed:'7',film:'1',drill:'1',frame:'30'})
+  assert.deepEqual(aceLink(q),['gull','echo'])
+  assert.deepEqual(['map','seed','frame','film','drill'].map(k=>q.get(k)),['city','7','30',null,null])
 })
 
 function bridge(ai){
@@ -383,7 +324,7 @@ test('加力用尽时先松开回充，已经点火的短冲不截断',async()=>
   }finally{ai.dispose()}
 })
 
-test('个人整备遵循射程、重炮蓄能、吊舱交汇及叠羽第二拍',async()=>{
+test('个人整备遵循射程、重炮射击间隔、吊舱交汇及叠羽第二拍',async()=>{
   for(const id of ['post','needle','forge','echo','bell']){
     const ai=await compile(squad[id])
     try{
@@ -403,8 +344,8 @@ test('个人整备遵循射程、重炮蓄能、吊舱交汇及叠羽第二拍',
         assert.equal(act(800).fire,true)
         assert.equal(act(720,{overheat:50}).fire,false)
       }else if(id==='needle'){
-        assert.equal(act(700,{charge:12}).fire,false)
-        assert.equal(act(700,{charge:45}).fire,true)
+        assert.equal(act(700,{cd:12}).fire,false)
+        assert.equal(act(700,{cd:6}).fire,true)
         const near=act(145)
         assert.ok(near.thrust<0 && near.flaps && !near.boost,'同向追得过近时收油放襟翼')
       }else if(id==='forge'){

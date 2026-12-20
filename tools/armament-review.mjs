@@ -51,7 +51,7 @@ export function matches(game,seeds,holdout,policy='both',only){
 export function fireControl(game,o,action){
   if(!o.visible)return action
   const {self:a,other:b,loadout:l,target:r}=o
-  const {guns,travel,HZ,relative,CHARGE_TICKS,missiles,minimumRange}=game
+  const {guns,travel,HZ,relative,missiles,minimumRange}=game
   const d=r.range,angle=Math.hypot(r.right*Math.cos(a.pitch),r.up)
   const link=l.pod&&d<guns.pod.range&&angle<.16
   const gun=link&&!('podLinked' in a)?'pod':l.primary
@@ -60,7 +60,7 @@ export function fireControl(game,o,action){
   const error=Math.hypot(lead.right*Math.cos(a.pitch),lead.up)
   const window={classic:.083,stream:.114,laser:.056,heavy:.04,pod:.088}[gun]
   const close=error<window+Math.min(.08,6/Math.max(d,1))
-  const ready=gun==='heavy'?a.charge>=CHARGE_TICKS:
+  const ready=gun==='heavy'?a.cd<=game.BRAIN:
     gun==='laser'||gun==='stream'?!a.overheat&&(a.heat<82||error<.022):true
   const fire=(close&&ready&&d<guns[gun].range)||(link&&error<.09)
   const reload=!fire&&!link&&d>guns[gun].range+560&&a.ammo<l.clip*.4&&gun!=='laser'

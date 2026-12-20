@@ -12,7 +12,7 @@ import {arenaIds, matchSetup} from '../src/catalog.ts'
 import {defaultPack,parsePack,primaryIds} from '../src/payload.ts'
 import {format,parse} from '../src/pilotFile.ts'
 import {weaponReceipt} from '../src/weaponReport.ts'
-import {crew,roster,assigned,assemble,legacyCrew} from '../src/challengers.ts'
+import {roster,assigned,assemble,legacyCrew} from '../src/challengers.ts'
 
 // --lobby runs an independent pass in the same seed range as the Play button.
 const args=process.argv.slice(2), lobby=args.includes('--lobby')
@@ -22,8 +22,8 @@ const [mode='bench',count='1',jobs='4',first='51043',group=roster.join(','),riva
 if(args.some(x=>x.startsWith('--')&&x!=='--lobby'&&x!=='--same'&&!board.includes(x)&&!guns.includes(x)&&!reference.includes(x)))
   throw Error('支持 --pack=八格整备、--gun=主武器、--lobby、--same 或 --reference=旧驾驶模板')
 if(reference.length>1||reference[0]==='--reference='||args.filter(x=>x==='--same').length>1||
-   same&&(board.length||guns.length||mode==='showcase')||mode==='showcase'&&reference.length)
-  throw Error('同机同挂、旧模板和代表战选项冲突或重复')
+   same&&(board.length||guns.length))
+  throw Error('同机同挂、旧模板选项冲突或重复')
 const body=readFileSync(new URL('../examples/challenge/flight.template.js', import.meta.url),'utf8')
 // An archived host template runs in QuickJS with current kits and physics.
 // Never import it as a Node module or include it with the contestant kit.
@@ -71,22 +71,16 @@ if(board.length||guns.length){
 
 function calendar(){
   const tasks=[], groupIds=group.split(',')
-  if(lobby&&(+count>500||mode==='showcase'))throw Error('大厅抽样支持普通赛程，最多每图 500 个开局')
+  if(lobby&&+count>500)throw Error('大厅抽样支持普通赛程，最多每图 500 个开局')
   const make=(id,opponent,map,seed,side)=>{
     if (!Object.hasOwn(kits,id) || !Object.hasOwn(kits,opponent) || !arenaIds.includes(map))
       throw Error('检查对手或地图 '+[id,opponent,map])
     tasks.push({id,opponent,map,seed,side})
   }
   for (const [i,id] of groupIds.entries()) {
-    if (mode==='showcase') {
-      if(!Object.hasOwn(crew,id))throw Error('没有对应的代表战 '+id)
-      const {rival,map,seed}=crew[id].showcase
-      make(id,rival,map,seed,0)
-      continue
-    }
     const red=mode==='league'?groupIds.slice(i+1):mode==='return'?(prior?['prior-'+id]:[legacyCrew[id]].filter(Boolean)):
       mode==='bench'?(rivals?rivals.split(','):['ace']):null
-    if(!red) throw Error('bench | league | return | showcase')
+    if(!red) throw Error('bench | league | return')
     for (const opponent of red) for(let j=0;j<+count;j++)
       for(const [k,map] of arenaIds.entries()){
         const seed=+first+733*(j*arenaIds.length+k)

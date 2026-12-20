@@ -11,6 +11,11 @@ node_modules/
 /versions/
 # A match can disclose a private draw and participant identities.
 *.sortie.json
+*.aaresult
+*.aamid
+AA-Seat-*/
+AA-cup-*/
+AA-Duel-*/
 /entrant.pilot.js
 # Per-seat launch credentials and private event files outside versions/.
 seat.json

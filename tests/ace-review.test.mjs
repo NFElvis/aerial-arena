@@ -44,7 +44,7 @@ test('换座评测 · 双向统计与整备一致，拒绝少跑、重算、混�
   assert.ok(sheet.rows.some(r=>r.home.decoys.horizon>0))
   await assert.rejects(run('challenge-review','league','1','1','0','post,wick','--pack=MMMSSSBB'),/仅用于/)
   await assert.rejects(run('challenge-review','bench','1','1','0','post','wick','--gun=pod'),/--gun/)
-  await assert.rejects(run('challenge-review','showcase','1','1','0','post','--same'),/冲突/)
+  await assert.rejects(run('challenge-review','bench','1','1','0','post','--same','--gun=stream'),/冲突/)
   await assert.rejects(run('challenge-review','bench','1','1','0','post','wick','--reference='),/冲突/)
   const left=await save('blue',{...sheet,rows:sheet.rows.filter(r=>!r.side)})
   const right=await save('red',{...sheet,rows:sheet.rows.filter(r=>r.side)})

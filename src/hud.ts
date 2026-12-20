@@ -225,7 +225,10 @@ export class Hud {
         g.strokeStyle=relay?'#94bcffed':'#a4c3ffa8';g.stroke();g.restore()
       }
       const crowded=[view.goal,target,...aimPoints]
-      const tip=watch||this.blind||a.lowAssist||a.returnTurn||a.returnDive?'':handlingHint(a)
+      // The frozen flight module also supplies a low-speed coaching line.
+      // Keep the speed tape's warning colour in both views without that text.
+      const hint=watch||this.blind?'':handlingHint(a)
+      const tip=hint.startsWith('低速')?'':hint
       if(layers.flight)for(const sign of [-1,1]){
         if(seat?.glass){
           tapes.push(combinerReadout(g,a,seat,aimP,sign,slow,clearance,stressed,tip,crowded,strain))
@@ -335,7 +338,7 @@ export class Hud {
     const threat=incoming&&layers.alerts?inbound(s,id):undefined
     if(incoming)alarm=missiles[b.missile].name+'来袭'+(threat&&threat.count>1?' ×'+threat.count:'')
     else if(hazard)alarm='前方  ·  '+hazard.name
-    else if(steep)alarm='下降过快  ·  拉起余量不足'
+    else if(steep)alarm='下降过快'
     else if(a.returnTurn)alarm=(edge.outside?'越界  ·  ':a.returnDive?'超高  ·  ':'')+(a.returnTurn>0?'自动右转回场':'自动左转回场')
     else if(a.returnDive)alarm='超高  ·  自动压低航迹'
     else if(edge.outside&&!edge.inbound)alarm='已越界  ·  请回场'
@@ -344,14 +347,10 @@ export class Hud {
     else if(low)alarm='高度过低'
     else if(s.collision&&s.tick-s.collision.tick<1.15*HZ)
       alarm=partName[s.collision.parts[id]]+'碰撞'
-    else if(slow){
-      if(a.stall>.32)alarm=a.mouseAim&&!watch?'失速  ·  下移指向圈，加油门':'失速  ·  松杆加油门'
-      else if(a.realistic&&Math.abs(a.alpha)>.25)alarm='迎角过大  ·  放松操纵'
-      else if(a.speedRate>3)alarm='低速  ·  正在恢复'
-      else alarm=a.load>.55?'低速  ·  放缓转弯':'低速  ·  加油门'
-    }
+    else if(slow&&a.stall>.32)alarm='失速'
+    else if(slow&&a.realistic&&Math.abs(a.alpha)>.25)alarm='迎角过大'
     else if(a.y+3*a.vy>CEILING)alarm='接近高度上限  ·  '+CEILING+' m'
-    else if(edge.urgent)alarm='即将越界  ·  '+(edge.turn>0?'建议右转':edge.turn<0?'建议左转':'请转向')
+    else if(edge.urgent)alarm='即将越界'
     else if(a.drain)alarm='脉冲命中  ·  加力暂停'
     else if(a.hitAge<(a.realistic?1.55:.83)){
       if(a.realistic&&a[a.hitPart]>=damageNotice&&a.hitAge<1.15)alarm=statusLine(a,a.hitPart)

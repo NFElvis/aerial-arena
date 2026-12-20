@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {comparison,examples} from '../src/compare.ts'
+import {comparison,examples} from '../tools/decoy-fixture.ts'
 import {decoyStudy,summarizePulses} from '../tools/decoy-review.mjs'
 import {create,step,BRAIN,sense} from '../src/core.ts'
 import {matchSetup,missiles} from '../src/catalog.ts'
@@ -62,7 +62,7 @@ test('六种弹的直飞对照与配合变向，叠羽可只中一发，碎云�
  const nova=run('nova',162,84)
  assert.deepEqual([nova.actual.splash,nova.actual.power],[1,16])
 })
-test('防御试飞的五个分支同帧切换。组合分支在实际放出诱饵前与只变向完全一致',()=>{
+test('来弹对照的五个分支同帧切换。组合分支在实际放出诱饵前与只变向完全一致',()=>{
  const expected={standard:[66,66,100,66,66],swift:[76,76,100,76,76],
    horizon:[62,62,100,62,62],nova:[68,68,100,84,84],twin:[52,52,100,76,76],comet:[44,44,100,44,44]}
  for(const card of specials){

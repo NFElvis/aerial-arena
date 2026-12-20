@@ -22,7 +22,7 @@ import {kitCapacity} from './catalog.ts'
 import {playPrimary,continuePair,canBegin,beginGroup} from './armament.ts'
 import {heavyCount,hasPod,packReserve,packFlares,pointsByCard,type Special} from './payload.ts'
 import {startStores,originalKit,storeView,setStores,rotateStores,type StoreState} from './stores.ts'
-import {arenas,channelWidth,minimumRange,rangeStatus,LINK_TICKS,CHARGE_TICKS,configure,guns,missiles,type Gun,type Missile,type Arena,type Setup,type Selection,type Kit} from './catalog.ts'
+import {arenas,channelWidth,minimumRange,rangeStatus,LINK_TICKS,configure,guns,missiles,type Gun,type Missile,type Arena,type Setup,type Selection,type Kit} from './catalog.ts'
 import {HZ,BRAIN,LIMIT,clockView,judgeStep,type Court} from './contestRules.ts'
 export {HZ,LIMIT,BRAIN} from './contestRules.ts'
 export const STEP=1/HZ, EDGE=8200, CEILING=4400
@@ -32,7 +32,7 @@ export const toDeg=180/Math.PI
 export type Slot=0|1
 export type Plane=Mount&AeroState&PilotMemory&StoreState&{
   map:Arena,jet:Airframe,gun:Gun,missile:Missile,burst:number,drain:number,
-  heat:number,overheat:number,charge:number,chain:number,chainPending:string,channel:number,splashAge:number,
+  heat:number,overheat:number,chain:number,chainPending:string,channel:number,splashAge:number,
   x:number,y:number,z:number,yaw:number,pitch:number,bank:number,spin:number,
   speed:number,turn:number,lift:number,boost:number,life:number,cd:number,flash:number,shots:number,hits:number,hitAge:number,boosting:boolean,
   rollTimer:number,rollDir:number,manual:boolean,crashed:boolean,respawned:boolean,clouded:boolean,
@@ -59,7 +59,7 @@ export const orientation=(a:Plane,roll=a.bank+a.spin)=>new Quaternion().setFromE
 const direction=(yaw:number,pitch:number)=>new Vector3(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch))
 export const ahead=(a:Plane)=>direction(a.yaw,a.pitch)
 function spawn(x:number,y:number,z:number,yaw:number,map:Arena,kit:Kit):Plane {
-  return {heat:0,overheat:0,charge:CHARGE_TICKS,chain:0,chainPending:'',channel:0,splashAge:20,map,jet:kit.jet,gun:kit.gun,missile:kit.missile,burst:0,drain:0,x,y,z,yaw,pitch:0,bank:0,spin:0,speed:185,turn:0,lift:0,boost:100,
+  return {heat:0,overheat:0,chain:0,chainPending:'',channel:0,splashAge:20,map,jet:kit.jet,gun:kit.gun,missile:kit.missile,burst:0,drain:0,x,y,z,yaw,pitch:0,bank:0,spin:0,speed:185,turn:0,lift:0,boost:100,
     ...startStores(kit),life:100,cd:0,ammo:guns[kit.gun].clip,reload:0,rockets:kitCapacity(kit),rocketHits:0,recycle:0,flight:0,lock:0,
     diverted:false,flares:MAX_DECOYS+packFlares(kit.pack),flareAge:20,flareCD:0,
     exitFrame:0,evadeKind:0,dodges:0,nearest:-1,waveHits:0,missedBy:0,
@@ -185,7 +185,7 @@ export function bot(o:Observation,skill:Pilot):Action{
   }
   const equipment=rotateStores(a,t,novice)
   const pod=equipment.pod&&!a.spareReload&&r.range<guns.pod.range
-  const canFire=(!a.overheat||pod)&&(a.gun!=='heavy'||novice||a.charge>=CHARGE_TICKS||pod&&!!a.reload)
+  const canFire=!a.overheat||pod
   if(novice)return {...flight,...equipment,
     fire:canFire&&Math.sin(t*1.83+.4)>.18&&r.range<920&&Math.abs(r.right)<.18&&Math.abs(r.up)<.18,
     missile:t>11&&a.rockets>kitCapacity(a)/2&&Math.sin(t*1.2)>.26,
@@ -554,7 +554,6 @@ function expire(a:Plane) {
   a.touchAge+=STEP
   if(a.overheat)a.overheat--
   if(a.heat)a.heat=Math.max(0,a.heat-(a.overheat?1.1:.68))
-  a.charge=Math.min(CHARGE_TICKS,a.charge+1)
   a.recycle=Math.max(0,a.recycle-1);a.flareCD=Math.max(0,a.flareCD-1)
   a.hitAge+=STEP;a.evadeAge+=STEP;a.scoreAge+=STEP;a.flareAge+=STEP
 }

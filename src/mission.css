@@ -42,8 +42,6 @@
 .sceneName .arrowIcon{height:1.9em;width:1.9em;color:#ffb88d;transition:transform .18s}
 .sceneName:hover .arrowIcon{transform:translateX(4px)}
 .missionFoot{border-top:var(--hair)}
-#panel #defenseDemo{color:#ffc49b;margin-left:auto;padding-inline:.85em}
-@media(max-width:620px){#panel #defenseDemo{padding-inline:.48em;margin-left:0}}
 #panel .missionFoot button{font-weight:550;font-size:1em;min-height:42px;letter-spacing:.05em}
 #panel .missionFoot .orange{padding:0 1.57em;gap:1.23em;background:var(--primary);min-height:clamp(44px,6.25vh,68px);font-size:1.1em;
   color:#151e22;letter-spacing:.075em;font-weight:700}

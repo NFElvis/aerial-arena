@@ -1,4 +1,5 @@
 import {readFileSync} from 'node:fs'
+import {makeAPI} from './open/api.mjs'
 import variant from '@jitl/quickjs-singlefile-cjs-release-sync'
 import {newQuickJSWASMModuleFromVariant} from 'quickjs-emscripten-core'
 
@@ -8,22 +9,32 @@ const methods=['start','place','fork','observe','advance','branch','predict','sa
   'retest','ground','obstacle','kit','practiceDraw']
 function laboratory(vm,until){
   const lab=require('./physics.cjs')
+  const sets=[]
   const invoke=vm.newFunction('flightTrial',(op,raw)=>{
     try{
       const key=vm.getString(op)
-      if(!methods.includes(key)||performance.now()>until)throw Error('试飞方法无效或超时')
+      if(![...methods,'newTools','query'].includes(key)||performance.now()>until)throw Error('试飞方法无效或超时')
       const json=vm.getString(raw)
       if(json.length>12_000_000)throw Error('试飞输入过大')
       const args=JSON.parse(json)
       if(!Array.isArray(args)||args.length>8)throw Error('请用 FLIGHT.md 中的参数')
-      const result=JSON.stringify({ok:true,value:lab[key](...args)})
+      let value
+      if(key==='newTools'){
+        if(sets.length>=256)throw Error('请分批试飞')
+        value=sets.push(lab.requests(args[0]))-1
+      }else if(key==='query'){
+        const [i,...request]=args
+        if(!Number.isInteger(i)||!sets[i])throw Error('请先创建试飞工具')
+        value=sets[i](request)
+      }else value=lab[key](...args)
+      const result=JSON.stringify({ok:true,value})
       if(result.length>6_000_000)throw Error('请缩短试飞时长')
       return vm.newString(result)
     }catch(e){return vm.newString(JSON.stringify({ok:false,message:String(e.message).slice(0,160)}))}
   })
   vm.setProp(vm.global,'flightTrial',invoke)
   invoke.dispose()
-  const code='globalThis.lab=Object.freeze({rate:10,engine:'+JSON.stringify(lab.engine)+',rules:'+JSON.stringify(lab.rules)+
+  const code='globalThis.lab=Object.freeze({tools:v=>{const i=JSON.parse(flightTrial("newTools",JSON.stringify([v]))).value;return ('+makeAPI.toString()+')(a=>{const r=JSON.parse(flightTrial("query",JSON.stringify([i,...a])));if(!r.ok)throw Error(r.message);return r.value})},rate:10,engine:'+JSON.stringify(lab.engine)+',rules:'+JSON.stringify(lab.rules)+
     ',...Object.fromEntries('+JSON.stringify(methods)+'.map(k=>[k,(...args)=>{const r=JSON.parse(flightTrial(k,JSON.stringify(args)));'+
     'if(!r.ok)throw Error(r.message);if(k==="advance"){Object.assign(args[0],r.value);return args[0]}return r.value}]))})'
   const result=vm.evalCode(code)

@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Vector3} from 'three'
 import {HZ,create,sense,step,clone,position,ahead} from '../src/core.ts'
-import {matchSetup,guns,HEAT_PAUSE,LASER_PAUSE,CHARGE_TICKS} from '../src/catalog.ts'
+import {matchSetup,guns,HEAT_PAUSE,LASER_PAUSE} from '../src/catalog.ts'
 import {primaryIds,pointsByCard,grazePoints} from '../src/payload.ts'
 import {jetIds} from '../src/fleet.ts'
 import {beginGroup,canBegin,readyIn} from '../src/armament.ts'
@@ -104,7 +104,7 @@ test('星弦按实际接触距离结算，近处能叠聚焦，外圈不能携�
     assert.equal(a.focusHits,near?6:0)
   }
 })
-test('过热强制冷却不可被换弹或开关联动绕开，雷鸣抢射重置蓄力',()=>{
+test('过热强制冷却不可被换弹或开关联动绕开，雷鸣提前点按不消耗弹药也不重置计时',()=>{
   for(const [id,pause] of [['laser',LASER_PAUSE],['stream',HEAT_PAUSE]]){
     const s=game(id,'PP'),a=s.p[0]
     while(!a.overheat&&s.tick<120)run(s,1,{fire:true,pod:false})
@@ -118,11 +118,13 @@ test('过热强制冷却不可被换弹或开关联动绕开，雷鸣抢射重�
   }
   const h=game('heavy')
   run(h,1,{fire:true})
-  run(h,CHARGE_TICKS-2)
+  run(h,guns.heavy.beat-2)
   run(h,1,{fire:true})
-  assert.equal(h.projectiles.at(-1).power,guns.heavy.base)
-  run(h,CHARGE_TICKS-1)
+  assert.equal(h.p[0].shots,1)
+  assert.equal(h.p[0].cd,1)
+  assert.equal(h.p[0].ammo,guns.heavy.clip-1)
   run(h,1,{fire:true})
+  assert.equal(h.p[0].shots,2)
   assert.equal(h.projectiles.at(-1).power,guns.heavy.damage)
 })
 test('长时间追丢后雨燕仍留下一段响应时间，未命中才可补射，碎云的近炸不足以取代正中',()=>{

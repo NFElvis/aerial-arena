@@ -1,34 +1,9 @@
-import {BRAIN,HZ,bot,clone,create,sense,step,type Action,type Match,type Slot} from './core.ts'
+import {BRAIN,bot,clone,create,sense,step,type Action,type Match,type Slot} from './core.ts'
 import type {Setup} from './catalog.ts'
 import type {Program} from './runtime.ts'
-import {crew,isOpponent,isCompetitive,roster,type Opponent} from './challengers.ts'
-import type {SceneMark} from './chapters.ts'
-
-// Only label an action in its verified flight. No guessed commentary for a
-// practice branch, a different opponent, another map or an ordinary duel.
-export function featureChapter(marks:SceneMark[],pilots:[string,string],s:Match){
-  const [id,rival]=pilots
-  if(!isOpponent(id))return marks
-  const {showcase:clip,signature}=crew[id]
-  const at=Math.round(clip.at*HZ)
-  if(clip.rival!==rival||s.seed!==clip.seed||s.p[0].map!==clip.map||at>=s.tick)return marks
-  const keep=marks.filter(m=>m.label==='终局'||m.label!=='机动'&&Math.abs(m.at-at)>=HZ*1.6)
-  keep.push({at,label:signature,focus:0})
-  return keep.sort((a,b)=>a.at-b.at)
-}
+import {isOpponent,isCompetitive,roster,type Opponent} from './challengers.ts'
 
 type Brain=Pick<Program,'request'>
-
-// A drill is only scored against its own original, never against a local
-// win/loss record. A later jump on the timeline is an ordinary takeover.
-export function drillResult(id:Opponent,seat:Slot|null,branch:number|undefined,end:Match,original?:Match){
-  if(seat!==1||branch!==crew[id].showcase.at*HZ||original?.winner!==0||end.winner===null)return
-  if(end.winner===1)return '反败为胜'
-  if(end.winner===2)return '扳成平局'
-  const delta=end.tick-original.tick
-  if(Math.abs(delta)<HZ/10)return '与原局几乎同时出局'
-  return (delta>0?'比原局多飞 ':'比原局早出局 ')+(Math.abs(delta)/HZ).toFixed(1)+' 秒'
-}
 
 // Rebuild only the decisions the other ace has actually made. A fork at
 // tick 13 continues the command from tick 12 until tick 18. A fork at 12
