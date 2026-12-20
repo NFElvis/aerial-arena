@@ -161,6 +161,7 @@
 | --- | --- |
 | 不公开 | 两版织女星（`d9213f03…` 和 `06078f0f…`），Sonnet 两轮的全部草稿、`lab/` 实验脚本、约 100 个 `sw_*` 扫描变体，以及 `vega_noevade`。它们在私有仓库 `renellis-dev/skyduel-engine` 的 `sparring/vega` 分支里，需要访问请找 renellis-dev。理由是：做成正式陪练后，选手不应该在 GitHub 上搜到源码 |
 | [sonnet/PROMPTS.md](sonnet/PROMPTS.md) | Sonnet 两轮的发令词和最终报告原文，不含源码 |
+| [video/](video/README.md) | 示例素材，不属于正式内容：视频预演，包括时间线图、版本谱系、镜头候选和剪辑建议 |
 | [data/](data/) | 两轮练习汇总、泛化、终版对比、消融、推测验证结果和中场材料（不含录像） |
 | [tools/](tools/) | `bout.mjs` 替身裁判，`bench.mjs` 批量对战，`ablate.py` 消融变体生成，`reproduce.sh` 一键复跑本报告所有表格，`variants/` 推测验证用的两个变体 |
 
