@@ -1,8 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {PerspectiveCamera} from 'three'
+import {PerspectiveCamera,Vector3} from 'three'
 import {position,create} from '../src/core.ts'
-import {pairView} from '../src/chase.ts'
+import {chase,observerView,pairView} from '../src/chase.ts'
 import {cameraChoices,linkedView,endCameras,views} from '../src/replayTools.ts'
 import {ReviewLook} from '../src/reviewLook.ts'
 
@@ -40,6 +40,44 @@ test('观察拖动后松手保持，缩放限位、往返回放、单击复位�
   assert.deepEqual(look.pose,new ReviewLook(true).pose)
   seat.zoom(-120);seat.step(1)
   assert.deepEqual(seat.pose,[0,0])
+})
+
+test('观战滚轮实际推拉镜头，远景同步缩放，环视和复位不动战机或回放',()=>{
+  const a=create(false,12,{map:'coast'}).p[0],look=new ReviewLook(true)
+  Object.assign(a,{x:-1148,y:2400,z:2736,pitch:.52,yaw:-.2,bank:1.4,horizon:.38,zoom:1})
+  const saved=structuredClone(a)
+  for(const aspect of [16/9,4/3,21/9])for(const angles of [[0,0],[1.68,-.5],[-2.1,1.3]]){
+    const cam=new PerspectiveCamera(56,aspect,.35,48000),narrow=Math.max(1,1.34/aspect)
+    const pivot=position(a)
+    look.reset();look.angles=angles
+    const pose=()=>{
+      observerView(cam,a,1,narrow,look.pose,720,1)
+      cam.updateProjectionMatrix();cam.updateMatrixWorld()
+      return {eye:cam.position.clone(),range:cam.position.distanceTo(pivot),
+        at:pivot.clone().project(cam),fov:cam.fov,rotation:cam.quaternion.clone()}
+    }
+    const base=pose()
+    const farPoint=new Vector3(550,0,-3000).applyQuaternion(base.rotation).add(base.eye)
+    const subjectWidth=()=>Math.abs(farPoint.clone().project(cam).x)
+    const normal=subjectWidth()
+    for(let i=0;i<2;i++)look.zoom(-200)
+    look.step(1)
+    const near=pose(),closeWidth=subjectWidth()
+    for(let i=0;i<5;i++)look.zoom(200)
+    look.step(1)
+    const far=pose(),wideWidth=subjectWidth()
+    assert.ok(near.range<base.range&&far.range>base.range&&far.eye.distanceTo(near.eye)>20)
+    assert.ok(closeWidth>normal*1.08&&wideWidth<normal*.9)
+    for(const p of [near,far]){
+      assert.ok(Math.hypot(p.at.x-base.at.x,p.at.y-base.at.y)<1e-8)
+    }
+    look.start(5,40,50);look.end(5);look.step(2)
+    const reset=pose()
+    chase(cam,{...a,zoom:0},1,narrow,true,false,false,0,0,720,1)
+    assert.ok(reset.eye.distanceTo(cam.position)<1e-7&&reset.rotation.angleTo(cam.quaternion)<1e-6)
+    assert.equal(reset.fov,cam.fov)
+  }
+  assert.deepEqual(a,saved)
 })
 
 test('双机同框在不同画幅、交会和远近距离下均保留两机中心，不改飞机记录',()=>{

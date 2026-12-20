@@ -84,6 +84,25 @@ test('观战显示偏好仅接受已知项，旧记录和损坏数据默认显�
   assert.deepEqual(reviewLayers('{"frame":false,"name":"false","foreign":false}'),{...defaults,frame:false})
 })
 
+test('观察镜头拉远后，距离条绕开前景机身，敌机框仍锚定敌机',()=>{
+  const s=create(false,12,{map:'coast'})
+  const gradient=()=>({addColorStop(){}})
+  const bars=[],anchors=[]
+  const g=new Proxy({createLinearGradient:gradient,createRadialGradient:gradient,
+    fillRect(x,y,w,h){if(this.fillStyle==='#071424be')bars.push({x,y,w,h})},
+    translate(x,y){anchors.push([x,y])}
+  },{get:(obj,k)=>obj[k]??(()=>{})})
+  const hud=new Hud({getContext:()=>g},legends(defaults()))
+  hud.review=reviewLayers('{"aim":false,"radar":false}')
+  const view={width:1120,height:630,glance:true,goal:null,rivalVisible:true,
+    project:v=>Math.abs(v.z-s.p[1].z)<.1?{x:564,y:322,back:false}:{x:560,y:357,back:false}}
+  hud.draw(s,view,0,8,['界鸥','旅者'],true,true,false,[],0,false)
+  assert.ok(anchors.some(([x,y])=>x===564&&y===322))
+  assert.equal(bars.length,1)
+  const {x,y,w,h}=bars[0]
+  assert.ok(x>600||x+w<520||y+h<336||y>378)
+})
+
 test('观战框、名称、距离、机况独立，临时全隐藏和真人接管不覆盖偏好',()=>{
   const s=create(false,0,{physics:'realistic'})
   s.p[1].life=26

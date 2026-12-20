@@ -30,19 +30,21 @@ export function overview(s:Match,history:Match[],width:number,height:number,wide
     }
   }
   const floor=(s.free?540+(a.speed-170)*1.25:655)/Math.max(short,1)
-  const mpp=Math.hypot(floor,Math.max(required,recent/total))*(wide?1.55:1)
+  const autoMpp=Math.hypot(floor,Math.max(required,recent/total))
+  const mpp=autoMpp*(wide?1.55:1)
   const cx=a.x+gapX*.5,cz=a.z+gapZ*.5+(bottom-top)*.5*mpp
   const project=(unit:Pick<Plane,'x'|'z'>):Point=>({
     x:width*.5+(unit.x-cx)/mpp,y:height*.5+(unit.z-cz)/mpp
   })
   const points=[project(a),project(b)]
-  const separation=Math.hypot(gapX,gapZ)/mpp
-  const length=s.free?clamp(short*.133,43,115):
+  // Keep the tactical silhouettes readable as the pilots separate. Size
+  // them once at automatic framing, never in response to the zoom switch.
+  const separation=Math.hypot(gapX,gapZ)/autoMpp
+  const autoLength=s.free?clamp(short*.133,43,115):
     clamp(short*.076,27,74)*(.62+.38*clamp((separation-28)/86,0,1))
-  // A jet is approximately 18 world units long. Expressing the desired
-  // length in pixels avoids growing a plane into a kilometre-wide object
-  // as the camera pulls back. The physics always retain world dimensions.
-  const scale=Math.max(1,length*mpp/18)
+  const scale=Math.max(1,autoLength*autoMpp/18)
+  // Labels and picking follow the projected length in the selected view.
+  const length=18*scale/mpp
   // Both models get the same display-only lift, keeping their vertical order
   // while the magnified wings clear the terrain. It has no effect on X/Z.
   // Keep the map camera and enlarged aircraft above the terrain. Some

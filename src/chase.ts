@@ -173,6 +173,26 @@ export function chase(cam:PerspectiveCamera,a:Plane,t:number,narrow:number,stead
   cam.lookAt(cam.position.clone().add(ray))
 }
 
+// Move the observer and change the lens together. A pure dolly against a
+// skyline several km away leaves everything except the near jet nearly still.
+// Preserve the original zoom range: projected size varies as 1/(boom*tan(fov/2)).
+export function observerView(cam:PerspectiveCamera,a:Plane,t:number,narrow:number,angles:ViewAngles,height:number,review:number){
+  chase(cam,a.zoom?{...a,zoom:0}:a,t,narrow,true,false,false,0,0,height,review)
+  const distance=angles.distance??1
+  if(distance!==1){
+    const lens=Math.cbrt(distance)
+    cam.fov=Math.atan(Math.tan(cam.fov*Math.PI/360)*lens)*360/Math.PI
+    const pivot=position(a)
+    const boom=cam.position.sub(pivot)
+    // The chase view reserves space below the plane for replay controls.
+    // Keep its screen anchor through zoom, also after rotating the orbit.
+    const local=boom.clone().applyQuaternion(cam.quaternion.clone().invert())
+    cam.rotateX(Math.atan2(local.y*lens,local.z)-Math.atan2(local.y,local.z))
+    boom.multiplyScalar(distance/lens).add(pivot)
+  }
+  glanceFrom(cam,a,angles,false)
+}
+
 // A nearby observation point outside the flow, above the wing. Use a
 // transported horizon to keep the view continuous in steep climbs.
 export function escort(cam:PerspectiveCamera,a:Plane,t:number,narrow:number,steady:boolean){
