@@ -16,7 +16,8 @@ import {openSettings} from '../tools/duet/opencode.mjs'
 import {sha} from '../tools/invite/draw.mjs'
 import {prompts,promptSheet,readyCheck,recall} from '../tools/duet/prompts.mjs'
 import {hostGuide,seatGuide} from '../tools/duet/guide.mjs'
-import {policy as cup,plan as cupPlan,phases,totals} from '../tools/duet/cup-policy.mjs'
+import {decodeEntry as cupEntry} from '../tools/duet/cup-host.mjs'
+import {policy as cup,plan as cupPlan,phases,totals,limits as cupLimits,issuedLimits} from '../tools/duet/cup-policy.mjs'
 test('多人文件赛 · 8、9、10、16 席配对及个人中场数量',()=>{
 for(const count of [8,9,10,16]){
  const cfg=cup(count),t=totals(count)
@@ -30,14 +31,14 @@ for(const count of [8,9,10,16]){
 }
 })
 
-function fixture(t){
+function fixture(t,format=policy()){
   const dir=mkdtempSync(join(tmpdir(),'aa-duet-test-'))
   t.after(()=>rmSync(dir,{recursive:true,force:true}))
   for(const folder of ['Judge','Return','Inbox','Work'])mkdirSync(join(dir,folder))
   const kit=Buffer.from('sealed materials'),author=pair(),keys=pair(),access=secret(),session='rehearsal',id='A'
   writeFileSync(join(dir,'Judge/materials.bin'),kit)
-  const config={session,id,keys,access,organizer:author.pub,judge:{fingerprint:'mock'},commitments:{first:'mock'},kitHash:'trial',materials:sha(kit)}
-  const host={session,config:policy(),kitHash:config.kitHash,judge:config.judge,commitments:config.commitments,
+  const config={mode:format.mode,limits:format.limits,session,id,keys,access,organizer:author.pub,judge:{fingerprint:'mock'},commitments:{first:'mock'},kitHash:'trial',materials:sha(kit)}
+  const host={session,config:format,kitHash:config.kitHash,judge:config.judge,commitments:config.commitments,
     seats:{A:{pub:keys.pub,access}},locked:{first:{}},reports:{first:{}}}
   const time={ms:1797687000000}
   let work=async (op,body)=>op==='practice'?{valid:true,rows:Array(2*body.args.pairs).fill({})}:
@@ -47,16 +48,17 @@ function fixture(t){
   reopen()
   const send=(op,args)=>s.process({op,args,id,session})
   const read=p=>readFileSync(join(dir,'Return','A-'+p+'.aaresult'))
-  const open=p=>decodeEntry(host,read(p),'A',p)
+  const open=p=>(format.mode===cup().mode?cupEntry:decodeEntry)(host,read(p),'A',p)
   const mid=(tag='A',hash=s.state.first.receipt.hash)=>{
     const packet=Buffer.from('replays'),packetHash=sha(packet)
     host.locked.first.A={hash:s.state.first.receipt.hash}
     host.reports.first.packetHash=packetHash
+    host.mid={A:packetHash}
     const value={packet:packet.toString('base64'),packetHash,source:'other',ownHash:hash,rival:'B'}
     const sealed=wrap(value,pathFor(session,tag,'mid'),access,author.priv)
     writeFileSync(join(dir,'Inbox/A-mid.aamid'),sealed)
   }
-  const ready=()=>{time.ms=windowFor(s.phase,s.current.start).opensAt}
+  const ready=()=>{time.ms=windowFor(s.phase,s.current.start,format.limits).opensAt}
   return {dir,get s(){return s},send,time,read,open,mid,reopen,host,config,ready,setWorker:f=>work=f}
 }
 test('离线双席 · Windows 短时拒绝替换时重用已落盘的临时文件，原回执始终可读',t=>{
@@ -427,7 +429,42 @@ for(const [phase,after,length] of [['first',50,60],['final',27,30]]){
     assert.equal(e.reason,'deadline');assert.equal(e.file,'right-before-end')
   })
 }
-test('第二轮沿用首版同样要等满 27 分钟，可以在窗口用首版回执封卷',async t=>{
+test('06 文件赛 · 改版第 30 分钟开窗，第 40 分钟截止，裁判重启和收件校验遵守同一时限',async t=>{
+  assert.deepEqual(cupLimits.final,{minutes:40,finishAfterMinutes:30,practice:null})
+  assert.deepEqual(cupLimits.first,{minutes:60,finishAfterMinutes:50,practice:null})
+  assert.throws(()=>issuedLimits({...cupLimits,final:{...cupLimits.final,minutes:41}}))
+  for(const how of ['seal','finish','deadline']){
+    const f=fixture(t,cup(10))
+    await startRound(f,'final')
+    const start=f.time.ms
+    assert.equal(f.s.status().seconds,2400)
+    assert.equal(f.s.status().finishInSeconds,1800)
+    f.time.ms=start+27*60000
+    assert(!f.s.status().canFinish)
+    f.time.ms=start+30*60000-1
+    const {data,status}=await f.send('finish',{file:'candidate'})
+    assert(data.earlyFinish&&!status.closed)
+    await assert.rejects(f.send('seal',{hash:status.receipt.hash}),/未封卷/)
+    f.time.ms++
+    f.reopen();await f.s.resume()
+    assert(f.s.status().canFinish)
+    assert.equal(f.s.status().seconds,600)
+    if(how==='seal')await f.send('seal',{hash:status.receipt.hash})
+    if(how==='finish')await f.send('finish',{file:'approved'})
+    if(how==='deadline'){
+      f.time.ms=start+40*60000-1
+      assert(f.s.status().canFinish)
+      f.time.ms++
+      await assert.rejects(f.send('finish',{file:'too-late'}))
+      f.reopen();await f.s.resume()
+    }
+    const v=f.open('final')
+    assert.equal(v.file,how==='finish'?'approved':'candidate')
+    assert.equal(v.closed,start+(how==='deadline'?40:30)*60000)
+    assert.throws(()=>cupEntry(f.host,f.s.encode('final',{...v,requestedAt:start+27*60000}),'A','final'))
+  }
+})
+test('旧双席赛第二轮沿用首版同样要等满 27 分钟，可以在窗口用首版回执封卷',async t=>{
   const f=fixture(t);await startRound(f,'final')
   const hash=f.s.status().firstHash
   await assert.rejects(f.send('seal',{hash}),/未封卷/)
@@ -442,7 +479,7 @@ test('双席发令材料与计时规则同源，两张发令卡都能找到相�
   assert.equal(prompts.length,2)
   const pages=[hostGuide({name:'trial',session:'event',kitHash:'code'}),seatGuide('A'),seatGuide('B')]
   for(const [i,phase] of ['first','final'].entries()){
-    const rule=limits[phase],msg=prompts[i].body
+    const rule=cupLimits[phase],msg=prompts[i].body
     assert(msg.includes('满 '+rule.finishAfterMinutes+' 分钟'))
     assert(msg.includes('超过 '+(rule.minutes-rule.finishAfterMinutes)*60+' 秒'))
     for(const word of ['canFinish','finish','seal','submit','status','不限局数','不发源码','CONTROLS.md','selftest'])assert(msg.includes(word),word)

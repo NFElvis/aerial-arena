@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-Hans"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>苍穹竞技场 · 赛事调度台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a111a;color:#f1f6fc;font:15px/1.55 "Segoe UI","Microsoft YaHei UI",sans-serif;font-variant-numeric:tabular-nums}
+:root{--line:#243242;--sky:#7edcff;--muted:#96aabf;--gold:#ffb575;--panel:#101b28}
+main{max-width:1512px;margin:0 auto;padding:0 3.5vw 40px}header,.flex,nav,.title,.row,.event{display:flex;align-items:center}
+header{height:72px;gap:14px;border-bottom:1px solid var(--line);font-weight:700;letter-spacing:1px}svg{width:36px;height:36px}header b{font-size:19px}header span{padding-left:16px;border-left:1px solid #384557;color:#bccbde}header time{margin-left:auto;font-size:13px;font-weight:400;letter-spacing:0;color:var(--muted)}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(23px,2.4vw,35px);letter-spacing:1px}h2{font-size:18px}h3{font-size:16px}
+small,time,.muted{color:var(--muted);font-size:13px;font-weight:400}
+.title{justify-content:space-between;padding:26px 0 22px;gap:16px;flex-wrap:wrap}.flex{gap:12px;flex-wrap:wrap}
+.tag{display:inline-block;font-size:13px;color:var(--sky);border:1px solid #385470;background:#122a3c;padding:4px 10px;border-radius:4px}
+.orange,.warn{color:var(--gold)!important}.orange.tag{border-color:#77533f;background:#2a211f}
+.track{display:flex;align-items:center;gap:0;margin-bottom:24px;border-bottom:2px solid var(--line)}
+.step{flex:1;color:var(--muted);margin-bottom:-2px;padding:8px 3px 12px;font-size:14px;border-bottom:2px solid transparent}
+.step.live{border-color:var(--gold);color:var(--gold);font-weight:650}.step.done{border-color:#396377;color:#abdeeb}
+.step span{font:12px Consolas,monospace;margin-right:10px}
+.grid{display:grid;grid-template-columns:minmax(360px,4fr) minmax(430px,5fr);gap:20px;align-items:start}
+.block{border:1px solid var(--line);background:var(--panel);border-radius:8px;min-width:0;overflow:hidden}
+.head{display:flex;justify-content:space-between;align-items:center;padding:17px 20px;gap:8px}
+button{font:inherit;color:inherit;cursor:pointer;background:transparent;border:none}button:focus-visible{outline:2px solid var(--sky);outline-offset:-3px}
+.row{width:100%;gap:13px;padding:13px 17px;border-left:3px solid transparent;border-top:1px solid var(--line);text-align:left}
+.row:hover{background:#152436}.row.selected{background:#162b40;border-left-color:var(--sky)}
+.letter{display:grid;place-items:center;border-radius:4px;background:#21354b;color:var(--sky);width:34px;height:38px;font:700 20px Consolas,monospace;flex:none}
+.row .name{flex:1;min-width:0}.row b,.row small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.right{text-align:right}.row .right{min-width:72px}.row .points{width:74px;text-align:right;color:var(--sky)}
+@media(min-width:941px){#focus{position:sticky;top:12px}}.card{padding:20px 23px 15px;background:linear-gradient(113deg,#152e45,#101b28 85%)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:19px 0 0}.stats b{display:block;font-size:23px;font-weight:600}.stats small{display:block}
+.info{margin-top:10px;color:#becfe0;font-size:14px}.problem{overflow-wrap:anywhere}
+nav{padding:0 21px;border-bottom:1px solid var(--line);gap:18px}nav button{padding:13px 0;border-bottom:2px solid transparent;font-weight:600;color:var(--muted)}
+nav button.on{color:var(--sky);border-bottom-color:var(--sky)}
+#feed{height:clamp(305px,42vh,620px);overflow:auto;padding:4px 21px 15px;scrollbar-color:#3d5266 transparent}
+.event{align-items:baseline;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px}
+.event time,.mono{font:13px Consolas,monospace;letter-spacing:.2px;white-space:nowrap}
+.event span{font-size:13px;flex:none;color:var(--sky)}.event p{overflow-wrap:anywhere;color:#d9e4f0}.event em{font-style:normal;font-size:12px;color:var(--muted);margin-left:5px}
+.empty{min-height:218px;display:grid;place-content:center;text-align:center;color:var(--muted);line-height:2}
+footer{font-size:13px;color:var(--muted);margin-top:18px;display:flex;gap:25px;justify-content:space-between}
+#title{overflow-wrap:anywhere}#focus h2{overflow-wrap:anywhere}
+@media(max-width:940px){.grid{grid-template-columns:1fr}.row{padding:9px 12px}.step span{display:none}header span{font-size:14px}header time{font-size:12px}.step{text-align:center;font-size:13px}.title{padding:17px 0}nav{gap:15px;font-size:14px}#feed,nav{padding-inline:13px}.card{padding:15px}.track{margin-bottom:16px}}
+@media(max-width:550px){main{padding-inline:12px}header{gap:7px;height:59px}header span{display:none}header b{font-size:17px}header time{white-space:nowrap}svg{width:30px}.step{font-size:12px}.title .flex{gap:7px}.row{gap:9px}.row .points{width:60px}.event{gap:7px}.event time{font-size:11px}.stats small{font-size:12px}.stats b{font-size:20px}footer{display:block}.tag{font-size:12px}.stats{padding-top:13px}nav{justify-content:space-between;gap:0}}
+</style>
+<main>
+<header><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M1 34 20 5 39 34 29 30 20 17 11 30Z" fill="#ffb575"/><path d="m10 36 10-14 10 14-10-5Z" fill="#70cdf1"/></svg><b>苍穹竞技场</b><span id="release">赛事调度台</span><time id="updated"></time></header>
+<div class="title"><div><div class="flex"><h1 id="title"></h1><b class="tag" id="status"></b></div><p id="name" class="info"></p><p id="rules" class="info"></p></div><div id="metrics" class="flex"></div></div>
+<div class="track" id="track"></div>
+<div class="grid">
+<section class="block"><div class="head"><h2 id="heading"></h2><small id="hint"></small></div><div id="roster"></div></section>
+<section class="block" id="focus"><div id="card" class="card"></div>
+<nav id="modes"><button>关键节点</button><button>工具记录</button><button>实验复盘</button><button>主办日志</button></nav><div id="feed"></div></section>
+</div>
+<footer><span>主办人专用　·　仅展示可见记录与裁判数据　·　演练和练习均不计入正式积分</span><span id="health"></span></footer>
+</main>
+<script type="application/json" id="data">__EVENT_DATA__</script>
+<script>
+const d=JSON.parse(document.getElementById('data').textContent),$=id=>document.getElementById(id)
+const seats=d.seats.sort((a,b)=>(a.results?.final?.rank||999)-(b.results?.final?.rank||999))
+const finished=!!d.counts.final,view=location.hash.slice(1).split('-')
+let sel=seats.find(s=>s.id===view[0])||seats[0],mode=Number(view[1])||0
+const add=(p,tag,text,cls='')=>{const el=document.createElement(tag);el.className=cls;el.textContent=text;p.append(el);return el}
+const time=t=>new Date(t).toLocaleTimeString('zh-CN',{hour12:false}),short={first:'首轮',final:'改版',interview:'采访'}
+const sum=fn=>seats.reduce((n,s)=>n+fn(s),0)
+const played=s=>(s.first?.used||0)+(s.final?.used||0)
+const signed=sum(s=>Number(!!s[finished||s.phase==='final'?'final':'first']?.closed))
+const refresh=()=>{
+  $('updated').textContent='更新于 '+time(d.updated)
+  $('health').textContent=!d.active?(d.status==='待命'?'等待发令 · 只读':'静态快照 · 只读'):Date.now()-d.updated>16000?'数据未更新，请检查主办机':'自动更新 · 只读'
+  for(const s of seats){
+    const r=s[s.phase],target=$('clock'+s.id)
+    if(!r?.deadline||r.closed||!target)continue
+    const t=Math.ceil(Math.max(r.deadline-Date.now(),0)/1000)
+    const rule=d.limits[s.phase]
+    const canFinish=t>0&&t<=(rule.minutes-rule.finishAfterMinutes)*60
+    target.classList.toggle('orange',canFinish)
+    target.textContent=t?(canFinish?'可交卷 · ':'剩余 ')+Math.floor(t/60)+':'+String(t%60).padStart(2,'0'):'等待核验'
+  }
+}
+$('release').textContent='赛事调度台 '+d.directorVersion+'　·　选手包 '+d.kitVersion
+$('title').textContent=d.demo?'离线演练':d.status==='待命'?'赛前待命':d.stage
+$('name').textContent=d.title+'　/　'+seats.length+' 席　/　最多同时开发 '+d.concurrency+' 席'
+const timing=(title,rule)=>title+' '+rule.minutes+' 分钟，满 '+rule.finishAfterMinutes+' 分钟可交卷'
+$('rules').textContent=timing('首轮',d.limits.first)+'　/　'+timing('第二轮',d.limits.final)
+$('status').textContent=d.legacy?'旧计时 · 仅供查看':d.status==='待命'?'未开赛':d.status
+if(d.legacy||d.status==='已停止')$('status').classList.add('orange')
+add($('metrics'),'span','封卷 '+signed+' / '+seats.length,'tag')
+add($('metrics'),'span','练习 '+sum(played)+' 局','tag')
+if(finished)add($('metrics'),'span','决赛 '+d.counts.final+' 局 · 对照 '+d.counts.compare+' 局','tag orange')
+const steps=['报名','首轮开发','中场互打','二轮改版','决赛对照','终场复盘']
+const n=d.status==='已完成'?5:/采访/.test(d.stage)?5:/决赛/.test(d.stage)?4:/第二轮/.test(d.stage)?3:/互打/.test(d.stage)?2:/首轮/.test(d.stage)?1:0
+steps.forEach((t,i)=>{const b=add($('track'),'div',t,'step '+(i===n?'live':i<n?'done':''));b.prepend(Object.assign(document.createElement('span'),{textContent:'0'+(i+1)}))})
+$('heading').textContent=finished?'终版积分榜':'参赛席位'
+$('hint').textContent=finished?'按终版排名 · 选席看过程':'选席查看记录'
+function remember(){location.hash=sel.id+'-'+mode}
+function draw(){
+  $('roster').replaceChildren()
+  for(const s of seats){
+    const b=add($('roster'),'button','','row '+(s===sel?'selected':'')),r=s.results?.final
+    b.onclick=()=>{sel=s;remember();draw();if(innerWidth<940)$('focus').scrollIntoView({behavior:'smooth'})}
+    add(b,'span',s.id,'letter')
+    const x=add(b,'span','','name')
+    add(x,'b',s.label);add(x,'small',s.tool)
+    const y=add(b,'span','','right')
+    add(y,'b',s.status,s.problem?'warn':'')
+    add(y,'small','练习 '+played(s)+' 局').id='clock'+s.id
+    if(r){const z=add(b,'span','','points');add(z,'b',r.points+' 分');add(z,'small','第 '+r.rank+' 名')}
+  }
+  const s=sel,p=$('card'),r=s.results
+  p.replaceChildren()
+  const line=add(p,'div','','flex')
+  add(line,'h2',s.id+' 席 · '+s.label);add(line,'small',s.tool)
+  const box=add(p,'div','','stats')
+  for(const [title,value]of [['实战练习',played(s)],['观察到的稿件',s.revisions],['工具完成',s.tools],['中途叫回',s.recalls]]){
+    const el=add(box,'div','');add(el,'small',title);add(el,'b',value)
+  }
+  if(r?.final)add(p,'p','首轮第 '+(r.first?.rank||'—')+' 名　→　终版第 '+r.final.rank+' 名　·　'+r.final.wins+' 胜 '+r.final.draws+' 平 '+r.final.losses+' 负','info')
+  if(r?.change)add(p,'p','固定对手首版 · '+r.change.games+' 局换版净变化 '+(r.change.delta>=0?'+':'')+r.change.delta+' 分','info')
+  if(r?.risks)add(p,'p','终版触地 '+r.risks.terrain+' 局 · 两机接触 '+r.risks.contact+' 局','info')
+  if(s.problem)add(p,'p',s.problem,'warn problem')
+  refresh();feed()
+}
+function feed(){
+  const p=$('feed');p.replaceChildren();p.scrollTop=0
+  const s=sel
+  Array.from($('modes').children).forEach((b,i)=>{b.classList.toggle('on',i===mode);b.onclick=()=>{mode=i;remember();feed()}})
+  function item(t,l,v,h){
+    const el=add(p,'div','','event');if(t)add(el,'time',time(t));add(el,'span',l)
+    const line=add(el,'p',v);if(h)add(line,'em',h,'mono')
+  }
+  if(mode===2){
+    const r=s.results
+    if(r?.best)item(0,'决赛片段','#'+r.best.no+' · '+r.best.arena+' · '+r.best.reason+' · 最多落后 '+r.best.deficit+' 点耐久')
+    if(r?.change?.clip){const c=r.change.clip;item(0,'同局换版','对 '+c.against+' 席 · '+c.arena+' · 对照 #'+c.old+' → #'+c.next+' · 分差 '+c.delta)}
+    if(s.first?.hash)item(0,'封卷稿件','首轮 '+s.first.hash+'　终版 '+(s.final?.hash||'未交卷'))
+    for(const v of s.variants)item(0,'实战练习',v.games+' 局 · '+v.wins+' 胜 '+v.draws+' 平 '+v.losses+' 负',v.hash)
+  }
+  if(mode===3)for(const r of d.log.slice().reverse())item(r.at,'主办',r.text)
+  else for(const e of s.timeline){
+    if(mode===0&&['tool','request','exit','message','notes'].includes(e.type))continue
+    if(mode===1&&!['request','tool','exit'].includes(e.type))continue
+    if(mode===2&&!['interview','notes','message','practice'].includes(e.type))continue
+    item(e.at,e.type==='request'?'裁判':e.type==='notes'?'笔记':e.type==='message'?'发言':short[e.phase]||'记录',e.text,e.hash)
+  }
+  if(!p.childElementCount)add(p,'p',d.status==='待命'?'尚未发令，选手计时未启动。':'此项暂时没有记录。','empty')
+}
+draw();setInterval(refresh,1000)
+if(!d.legacy&&(d.active||d.status==='待命'))setTimeout(()=>location.reload(),d.active?4500:15000)
+</script></html>

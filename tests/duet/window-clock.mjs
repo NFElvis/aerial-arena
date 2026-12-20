@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url'
 import assert from 'node:assert/strict'
 import {Station} from '../../tools/duet/station.mjs'
 import {checkPilot} from '../../tools/invite/practice.mjs'
-import {limits} from '../../tools/duet/timed-policy.mjs'
+import {limits} from '../../tools/duet/cup-policy.mjs'
 
 export async function resumeFixtureAtWindow(base,trial,phase){
   const cache=realpathSync(fileURLToPath(new URL('../../.cache/duet/',import.meta.url)))
@@ -27,7 +27,7 @@ export async function resumeFixtureAtWindow(base,trial,phase){
   await station.resume()
   const status=station.status()
   assert.equal(status.canFinish,true)
-  assert.equal(status.seconds,phase==='first'?600:180)
+  assert.equal(status.seconds,600)
   assert.equal(status.closed,null)
   assert(!existsSync(station.sealPath()))
 }

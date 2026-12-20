@@ -3,7 +3,7 @@ import {join,resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {acquireHost,decodeEntry as decodeSigned} from './organizer.mjs'
 import {auditWindow} from './timed-host.mjs'
-import {mode,policy,limits,sample,envelope,commitment,phases} from './cup-policy.mjs'
+import {mode,policy,issuedLimits,kitVersion,sample,envelope,commitment,phases} from './cup-policy.mjs'
 import {loadRunner} from './open/host.mjs'
 import {privateFile} from '../invite/io.mjs'
 import {frozenBuild} from '../frozen.mjs'
@@ -21,14 +21,15 @@ export function decodeEntry(state,bytes,id,phase){
   need(state.config.mode===mode&&state.config.seats.includes(id),'席位或规则不符')
   if(phase==='final')need(state.mid?.[id]&&state.locked.first?.[id],'尚未发放该席中场')
   const personal={...state,reports:{first:{packetHash:state.mid?.[id]}}}
-  return auditWindow(decodeSigned(personal,bytes,id,phase),phase,state.config.mode)
+  return auditWindow(decodeSigned(personal,bytes,id,phase),phase,state.config.mode,issuedLimits(state.config.limits))
 }
 export async function organize(op,dir,work,out=console.log,{jobs}={}){
   const statePath=privateFile(dir,'event.json')
   const host=join(work,'主办台'),proof=readJSON(join(host,'赛前承诺.txt'))
   const load=()=>{
-    const s=readJSON(statePath)
-    need(s.format==='aa-cup-6'&&s.config.mode===mode&&same(s.config,policy(s.config.seats.length,s.config.mode))&&proof.session===s.session&&
+    const s=readJSON(statePath),limits=issuedLimits(s.config.limits)
+    need(s.kitVersion===proof.kitVersion&&(!s.kitVersion||s.kitVersion===kitVersion)&&
+      s.format==='aa-cup-6'&&s.config.mode===mode&&same(s.config,{...policy(s.config.seats.length,s.config.mode),limits})&&proof.session===s.session&&
       proof.mode===s.config.mode&&proof.toolHash===s.judge.toolHash&&!!s.judge.toolHash&&
       same(proof.seats,s.config.seats)&&same(proof.limits,limits)&&proof.kitHash===s.kitHash&&
       same(proof.commitments,s.commitments),'请使用同一赛号的原主办台、席位与裁判')

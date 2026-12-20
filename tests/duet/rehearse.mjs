@@ -7,7 +7,8 @@ import {setTimeout as delay} from 'node:timers/promises'
 import {createInterface} from 'node:readline'
 import assert from 'node:assert/strict'
 import {prepare,workspace} from '../../tools/duet/pack.mjs'
-import {ids,opposite,limits,sample,envelope} from '../../tools/duet/timed-policy.mjs'
+import {ids,opposite} from '../../tools/duet/timed-policy.mjs'
+import {limits,sample,envelope} from '../../tools/duet/cup-policy.mjs'
 import {organize} from '../../tools/duet/cup-host.mjs'
 import {resumeFixtureAtWindow} from './window-clock.mjs'
 import {builtinPilot} from '../../tools/builtin-pilot.mjs'
@@ -106,7 +107,7 @@ function seat(id){
     assert.equal(clock.deadline-clock.began,limits[phase].minutes*60000)
     assert.equal(clock.remaining,limits[phase].practice)
     assert(!clock.canFinish&&clock.finishInSeconds>0)
-    assert.equal(clock.finishOpensAt-clock.began,(phase==='first'?50:27)*60000)
+    assert.equal(clock.finishOpensAt-clock.began,limits[phase].finishAfterMinutes*60000)
     const cookie=join(area,'entrant.pilot.js')
     const peer=opposite(id)
     assert.match(await tool('read',{path:'CONTROLS.md'}),/地平线/)

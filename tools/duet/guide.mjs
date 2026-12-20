@@ -1,5 +1,5 @@
 import {makePrompts,sheetFor,readyCheck,recall} from './prompts.mjs'
-import {notice,limits,totals} from './cup-policy.mjs'
+import {notice,limits,totals,kitVersion} from './cup-policy.mjs'
 import {join} from 'node:path'
 import {existsSync,readFileSync} from 'node:fs'
 import {persist as put} from './persist.mjs'
@@ -46,7 +46,7 @@ for(const b of document.querySelectorAll('[data-copy]'))b.onclick=async()=>{
 }`
 function page(label,heading,description,contents,meta=''){
  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>${esc(label)} · 苍穹竞技场</title><style>${style}</style></head>
-<body><main><header><div class="brand"><span class="em" aria-hidden="true"></span>苍穹竞技场　/　${esc(label)}</div><small>0.35.2　·　开放工具赛 06　·　驾驶自测</small></header>
+<body><main><header><div class="brand"><span class="em" aria-hidden="true"></span>苍穹竞技场　/　${esc(label)}</div><small>0.35.2　·　开放工具赛 ${kitVersion}　·　驾驶自测</small></header>
 <h1>${esc(heading)}</h1><p>${description}</p>${contents}
 <footer>此页仅提供说明与复制功能。打开页面或复制文字均不会启动模型或计时。${meta}</footer></main><script>${script}</script></body></html>`
 }
@@ -74,7 +74,7 @@ const tips=more('如何选择编程工具？','选择能读写本机工作目录
  more('窗口关了、卡住了或模型忘了交卷怎么办？','先停下模型，回到同一份文件夹重新双击「开始比赛.cmd」。按 S 回车看状态。已经开始的倒计时不会暂停，重新解压也不能替代原目录。到点时以裁判在截止前实际收到并通过检查的最后一份为准。首版从未合格就没有有效交卷。第二轮已经开钟但没有合格改动，会沿用首版。封卷后请手动停止模型，裁判不能替你停止其他应用的计费。')+
  more('想开更严格的工具限制？','在裁判就绪后，可选用「进阶 / 隔离启动Codex.cmd」做本机权限自检。使用 OpenCode 的专用流程则只打开「进阶 / OpenCode」，确认 air-seat 角色和六个 duel 工具已就绪。这两条路径需要相应软件。其他支持 MCP（本地工具接口）的客户端也可参考「进阶 / 通用工具 / 接入.txt」，把能力限在六个比赛工具内。检查失败请先解决环境问题，别开放完全访问。普通参赛无需进阶目录。')
 export function seatGuide(id,count=2){
- return page(id+' 席发令卡','06 开放工具赛　/　'+id+' 席','两轮都用这一份目录。练习不限局数，自己选择 AI 编程工具。'+
+ return page(id+' 席发令卡',kitVersion+' 开放工具赛　/　'+id+' 席','两轮都用这一份目录。练习不限局数，自己选择 AI 编程工具。'+
  '<br>先双击同目录的 <b>开始比赛.cmd</b>，等到“裁判已就绪”，保留窗口。再开一个新会话。',locationCard(id,false)+check+sendAndCheck(count)+
  '<h2>这一轮结束后</h2>'+segment(1,'暂停选手，保留工作区','等裁判显示“已锁定”。若就在主办人的原目录比赛，无须手动搬运文件。')+
  segment(2,'异地只传文件','首版将 Return 里的 <code>'+id+'-first.aaresult</code> 交给主办人。收到 <code>'+id+'-mid.aamid</code> 放进原目录的 Inbox。再复制改版提示词。')+
@@ -84,8 +84,9 @@ export function seatGuide(id,count=2){
 export function hostGuide(meta){
  const seats=meta.seats??['A','B'],count=seats.length,size=totals(count)
  return page('主办人手册',count+' 席文件赛　/　'+meta.name,
- '06　·　A 类开放工具赛　·　首版 60 分钟　·　改版 30 分钟　·　'+size.pairs+' 组对手　·　Windows x64',
- '<h2>1　选择席位，打开工作目录</h2><p>可以分批开赛。本机双击对应席的 <b>开始比赛.cmd</b>，保留裁判窗口，只把该席 <b>Work</b> 交给一个新会话。异地只发「分发」里的对应 ZIP。每席只启用一份。</p>'+
+ kitVersion+'　·　A 类开放工具赛　·　首版 '+limits.first.minutes+' 分钟　·　改版 '+limits.final.minutes+' 分钟　·　'+size.pairs+' 组对手　·　Windows x64',
+ '<div class="notice"><b>自动调度</b>　用「主办台 / 准备自动调度.cmd」创建本机报名表并打开看板。准备阶段不计时，不调用模型。自动席无需手动开裁判或一键办赛。真实验机与正式发令请分别按调度手册执行。</div>'+
+ '<h2>1　手动办赛时，选择席位并打开工作目录</h2><p>可以分批开赛。本机双击对应席的 <b>开始比赛.cmd</b>，保留裁判窗口，只把该席 <b>Work</b> 交给一个新会话。异地只发「分发」里的对应 ZIP。每席只启用一份。</p>'+
  '<div class="row">'+seats.map(id=>locationCard(id,true)).join('')+'</div>'+check+
  '<h2>2　统一发令</h2><p>先发首轮，收到自己的中场文件后才发第二轮，使用各自原会话。无需手动切换计时。</p>'+sendAndCheck(count)+
  '<h2>3　每轮收齐后，双击「主办台 / 一键办赛.cmd」</h2>'+
@@ -95,8 +96,8 @@ export function hostGuide(meta){
  trust+tips+more('怎样尽量公平？','用场务记录登记各席的模型和工具，尽量使用相同的开发条件。模型可以分批写程序，主办人统一推演。不要发送主办台、其他席位中场包或全场资料。'),
  '<br>场次　'+esc(meta.name)+'　·　'+esc(meta.session)+'<br>共用材料校验值　'+esc(meta.kitHash))
 }
-const plain=meta=>`苍穹竞技场 · 多人开放工具赛 06　共 ${meta.seats.length} 席
-双击「先看这里.html」复制工作目录与发令词。每席独立，能分批开发，全部首轮封卷后再开始中场。
+const plain=meta=>`苍穹竞技场 · 多人开放工具赛 ${kitVersion}　共 ${meta.seats.length} 席
+自动办赛先双击「主办台 / 准备自动调度.cmd」，按仓库 tools/director/README.md 操作。准备不会发令。\n以下为手动办赛步骤。双击「先看这里.html」复制工作目录与发令词。每席独立，能分批开发，全部首轮封卷后再开始中场。
 ${notice('first')}。${notice('final')}。
 1. 本机双击对应席位的「开始比赛.cmd」，保留窗口。每个模型只读写本席 Work。异地只给可信操作者对应的 ZIP，每席只启用一份。
 2. 发首轮提示词。中途存稿不等于封卷。缺哪席双击主办台里的「核对交卷.cmd」。异地收 -first.aaresult 放进收件箱，本机自动收件。
