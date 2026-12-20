@@ -96,15 +96,16 @@ export function practicePlan(args,limit=24){
   }
   return list
 }
-export async function train({args,rival,judge},beat=()=>{}){
+export async function train({args,rival,judge},beat=()=>{},school){
   const list=practicePlan(args)
   const {vs='track',file,other,trace=false,tapes=false}=args
   let a,b
   try{
     a=await register(fileText(file))
     if(vs==='self')b=await register(fileText(other))
-    else if(targets.includes(vs))b=await target(vs)
-    else if(Object.hasOwn(coaches,vs))b=await register(builtinPilot(coaches[vs]))
+    else if(school&&Object.hasOwn(school,vs))b=await register(school[vs])
+    else if(!school&&targets.includes(vs))b=await target(vs)
+    else if(!school&&Object.hasOwn(coaches,vs))b=await register(builtinPilot(coaches[vs]))
     else if(/^v1-[A-P]$/.test(vs)&&rival)b=await register(rival)
     else throw Error('未开放该陪练')
   }catch(e){return {valid:false,problem:fail(e)}}
@@ -113,7 +114,7 @@ export async function train({args,rival,judge},beat=()=>{}){
   for(const g of list){
     const me=g.swap
     const r=await recordContest(me?[b,a]:[a,b],g.map,g.draw,judge,beat)
-    const {summary,events}=analyse(r,g,{detail:trace})
+    const {summary,events}=analyse(r,g,{detail:trace,training:!!school})
     const mine=r.decision.failures.find(f=>f.seat===me)
     const outcome=mine?'L':summary.winner===null?'D':summary.winner==='ME'?'W':'L'
     stats.games++;stats[outcome==='W'?'wins':outcome==='D'?'draws':'losses']++

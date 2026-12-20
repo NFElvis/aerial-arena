@@ -12,7 +12,10 @@ export const openTools={name:'cup06',setup(build){
     }
     replace('vm.runtime.setMaxStackSize(256*1024)','vm.runtime.setMaxStackSize(256*1024)\n  const open=official?attach(vm):null')
     replace('+prelude+source+',"+prelude+(open?.prelude??'')+source+")
-    replace('return decodeAction(run(encode','open?.begin(input)\n      return decodeAction(run(encode')
+    // Only a separately compiled observation probe may return field names.
+    replace('return decodeAction(run(encode',`open?.begin(input)
+      if(options.fieldProbe)return JSON.parse(run('('+options.fieldProbe+')(pilot,'+JSON.stringify(input)+')'))
+      return decodeAction(run(encode`)
     return {loader:'ts',contents:"import {attach} from '../tools/duet/open/bridge.mjs'\n"+code}
   })
 }}

@@ -1,17 +1,26 @@
 # 苍穹竞技场 · 开发交接
 
-**2026-12-20 · 0.35.2 · 选手包 06.1 与自动调度台 0.1.0 测试版**　[仓库](https://github.com/NFElvis/aerial-arena) · [启动](README.md#install) · [对照报告](docs/reports/falcon-v351.md) · [玩家说明](docs/PLAYING.md) · [比赛规则](docs/COMPETITION.md)
+**2026-12-21 · 0.35.2 · 选手包 06.2 与自动调度台 0.1.0 测试版**　[仓库](https://github.com/NFElvis/aerial-arena) · [启动](README.md#install) · [对照报告](docs/reports/falcon-v351.md) · [玩家说明](docs/PLAYING.md) · [比赛规则](docs/COMPETITION.md)
+
+## 06.2 接手清单
+
+- **办赛入口**　[主办手册](tools/duet/README.md)和[校验记录](docs/reports/kit-062.md)。新赛用独立目录生成。签发只建材料，调度台 init 只建空表，真实验机、发令与恢复操作分开。访问选手侧时限制在该席 Work。
+- **五个练习对手**　[代号表](tools/duet/roster.mjs)供客户端、打包器、裁判共用。默认 dodge 只规避，all 只含 rookie、intercept、circle、pressure。首轮其他选手的程序仅在中场后按原有权限开放。上一版同机邀请赛保留原名单。主办端通过 [school.mjs](tools/duet/school.mjs) 读取三份压缩运行资源和两名常驻王牌。禁止把任何外部选手私有程序或真实比赛资料放进这些资源。
+- **程序检查**　[字段探测](tools/duet/field-check.mjs)仅由主动 check 请求触发，复用独立的比赛解释器。[构建接入](tools/duet/open/build.mjs)保持正式运行路径、预算和回放兼容。诊断只提供可核对的字段位置，没有通过或淘汰权。
+- **练习统计**　[回执](tools/invite/review.mjs)在核对录像时同时统计武器首击和前 30 秒伤害，[汇总](tools/duet/feedback.mjs)在客户端按本席累计。别用机况之差代替武器伤害。多批报告要合计命中数和发射数。保留旧字段供调度台使用。
+- **复测**　优先跑 `node --test tests/duet-school.test.mjs tests/frozen.test.mjs`，然后用 `node tests/duet/portable.mjs` 验证跨机与 48 局，`node tests/duet/cup-smoke.mjs` 验证个人资料，`node tests/director/rehearse.mjs` 检验四席脚本。双席全流程用 `node tests/duet/rehearse.mjs`。均使用独立测试目录，严禁在正式席位上测试。
+- **下一次关注**　先观察不同限时选手在三种开发阶段的首击、零伤害和撞地情况。入门对局仍可能打满，按实测再评估。首届正式赛保持内核冻结。旧 06.1 目录沿用自己的签发副本，调度台按版本选择发令词。
 
 ## 当前接手点
 
 **主办人先读[办赛手册](tools/duet/README.md)和[调度台手册](tools/director/README.md)。** 新电脑双击 [演练自动办赛.cmd](演练自动办赛.cmd) 可用四个脚本验证两轮开发、叫回、中场、停机恢复、72 局对照流程及采访。演练不消耗模型额度。正式赛自己生成材料，自动席用「主办台 / 准备自动调度.cmd」建表，手动席用原始发令卡。真实验机与正式发令分开授权。
 
-- **版本边界**　`kitVersion` 为 `06.1`，文件格式仍为 `file-cup-6`，`materialsRevision` 仍为 6。游戏和自定义程序头沿用 0.35.2，规则与物理接口不变。调度器独立标为 0.1.0 测试版。旧包以签发时的计时为准，30 分钟改版的旧赛仅支持调度台查阅。新比赛不要混用历史身份、材料或回放。
+- **版本边界**　`kitVersion` 为 `06.2`，文件格式仍为 `file-cup-6`，`materialsRevision` 仍为 6。游戏和自定义程序头沿用 0.35.2，规则与物理接口不变。调度器独立标为 0.1.0 测试版。旧包以签发时的计时为准，30 分钟改版的旧赛仅支持调度台查阅。新比赛不要混用历史身份、材料或回放。
 - **主办端**　[适配器](tools/director/adapters.mjs)查安装登记和系统路径，[发令与恢复](tools/director/director.mjs)按席位保存进度，[单席流程](tools/director/seat.mjs)绑定会话并核对签名交卷。裁判控制计时和成绩。中断后用原目录、原名单与原工具续办，绝不能重建同名工作区。运行中查询用 `node tools/director/cli.mjs status 赛号`。
 - **隐私**　Git 只提交通用代码与测试。保留 `versions/duets/`、`versions/director/`、仓库旁工作区和本机登录目录的私密性。账号仅由持有人在本机登录。不得上传赛号对应的压缩包、密钥、会话、看板、开发稿和交卷。公开复盘前逐条复查发言与笔记。
 - **后续验证**　先运行 `node --test tests/director.test.mjs tests/frozen.test.mjs` 和 `node tests/director/rehearse.mjs`。四渠道的离线事件与命令行检查不能替代真机服务。下一步按明确选定的渠道分别完成两回合验机，记录工具版本、插件可用性和会话续接结果。正式开赛需另行确认。
 
-**当前基线为 0.35.2，规则 arena-1v1-r4。** 正式比赛采用 [06.1 多人文件赛](tools/duet/README.md)，只开 A 类。主办人双击 [创建文件赛.cmd](创建文件赛.cmd)。同机邀请赛另有计时方式，不要混用。已开始或要复核的 05 赛事请使用 [0.35.1 原代码](https://github.com/NFElvis/aerial-arena/tree/a91b558) 及原工作区。不可代替选手启动真实席位，也不要在旧目录覆盖生成。
+**当前基线为 0.35.2，规则 arena-1v1-r4。** 正式比赛采用 [06.2 多人文件赛](tools/duet/README.md)，只开 A 类。主办人双击 [创建文件赛.cmd](创建文件赛.cmd)。同机邀请赛另有计时方式，不要混用。已开始或要复核的 05 赛事请使用 [0.35.1 原代码](https://github.com/NFElvis/aerial-arena/tree/a91b558) 及原工作区。不可代替选手启动真实席位，也不要在旧目录覆盖生成。
 
 ### 这一版先看哪里
 

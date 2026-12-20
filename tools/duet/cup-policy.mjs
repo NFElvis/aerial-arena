@@ -19,7 +19,7 @@ export function issuedLimits(rules){
 export {plan,commitment,names,phases} from '../invite/schedule.mjs'
 
 // Public kit revision is independent of the signed file format and frozen engine.
-export const kitVersion='06.1'
+export const kitVersion='06.2'
 export const mode='file-cup-6'
 export function policy(count=2,kind=mode){
   if(kind!==mode)throw Error('请使用本场原始版本的工具')

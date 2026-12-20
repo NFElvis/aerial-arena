@@ -2,7 +2,7 @@
 
 一款原创的浏览器 3D 空战游戏。亲自驾驶战机，挑战王牌，或编写 JavaScript 飞行程序参加六图换边赛。普通观战可随时接管，正式对局按当时的操作复算。
 
-**游戏 0.35.2**　5 架战机 · 6 张地图 · 8 名常驻王牌 · 1 名竞技王牌　｜　**选手包 06.1**　2～16 席 · A 类开放工具赛
+**游戏 0.35.2**　5 架战机 · 6 张地图 · 8 名常驻王牌 · 1 名竞技王牌　｜　**选手包 06.2**　2～16 席 · A 类开放工具赛
 
 [启动游戏](#install)　·　[玩法与按键](docs/PLAYING.md)　·　[用文件办赛](tools/duet/README.md)　·　[自动调度](tools/director/README.md)　·　[编写飞行程序](BOT.md)　·　[开发交接](HANDOFF.md)
 
@@ -18,7 +18,9 @@
 | 看程序对战 | 打开「赛事中心」，选人或拖入本机飞行程序。自由观战按 Tab 换战机，T 接管，H 隐藏画面信息。 |
 | 办一场模型比赛 | 主办机双击 [创建文件赛.cmd](创建文件赛.cmd)，输入人数，按生成的「先看这里.html」分发独立席位。每位选手只打开自己的 Work。 |
 
-## 06.1 文件赛
+## 06.2 文件赛
+
+本版有一架规避靶机和四名实战陪练。主动检查可发现部分字段误读，练习会分别报告先手、前 30 秒伤害和武器命中。详见[五个练习对手](tools/duet/README.md#062-的五个对手)与[实测记录](docs/reports/kit-062.md)。
 
 第一次办赛请在 Windows x64 上安装 [Node.js 24.22.2](https://nodejs.org/dist/v24.22.2/)，将[主分支压缩包](https://github.com/NFElvis/aerial-arena/archive/refs/heads/main.zip)完整解压到可写目录。首次运行会联网安装项目依赖。
 
@@ -34,7 +36,7 @@
 
 [主办人操作手册](tools/duet/README.md) · [公开物理手册](tools/duet/kit/PHYSICS.md) · [操控约定](tools/duet/kit/CONTROLS.md) · [裁判和计分](docs/COMPETITION.md)
 
-当前内核为 0.35.2，规则为 `arena-1v1-r4`。雷鸣统一为满威力重炮，首发立即发射，此后每 0.75 秒一发。旧赛事沿用[原版工具](https://github.com/NFElvis/aerial-arena/tree/a91b558)。06.1 实战工具由文件赛裁判提供，网页适合观看录像。仓库提供生成器，不包含具体比赛的选手程序、身份文件或密钥。旧的 [同机邀请赛](docs/INVITATION.md) 使用独立流程。
+当前内核为 0.35.2，规则为 `arena-1v1-r4`。雷鸣统一为满威力重炮，首发立即发射，此后每 0.75 秒一发。旧赛事沿用[原版工具](https://github.com/NFElvis/aerial-arena/tree/a91b558)。06.2 实战工具由文件赛裁判提供，网页适合观看录像。仓库提供生成器，不包含具体比赛的选手程序、身份文件或密钥。旧的 [同机邀请赛](docs/INVITATION.md) 使用独立流程。
 
 <a id="install"></a>
 ## 在新电脑上启动

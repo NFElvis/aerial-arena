@@ -5,9 +5,10 @@ import {dirname,join,resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {build} from 'esbuild'
 import {buildBundle,contentHash} from '../invite/bundle.mjs'
-import {builtinPilot} from '../builtin-pilot.mjs'
+import {school} from './school.mjs'
+import {drills,target} from './roster.mjs'
 import {frozenBuild,frozen} from '../frozen.mjs'
-import {coaches,nonce,phases,commitment} from '../invite/schedule.mjs'
+import {nonce,phases,commitment} from '../invite/schedule.mjs'
 import {sha} from '../invite/draw.mjs'
 import {policy,limits,mode,notice,totals,kitVersion} from './cup-policy.mjs'
 import {pair,secret,signText,wrap,pathFor} from './seal.mjs'
@@ -58,7 +59,7 @@ export async function buildTool(file,input){
     }}]})
   const bytes=Buffer.from(r.outputFiles[0].contents)
   const used=Object.entries(Object.values(r.metafile.outputs)[0].inputs).filter(([,v])=>v.bytesInOutput).map(([name])=>name)
-  const skipped=used.filter(k=>/examples\/|src\/(?:fleetPilot|combatPilot|pilotProfile|fastTrack|valleyPilot|challengers)\.ts|tools\/builtin-pilot/.test(k))
+  const skipped=used.filter(k=>/examples\/|duet\/(?:school\.mjs|drills\.json)|src\/(?:fleetPilot|combatPilot|pilotProfile|fastTrack|valleyPilot|challengers)\.ts|tools\/builtin-pilot/.test(k))
   if(skipped.length)throw Error('意外携带了内置对手 '+file+' '+skipped.join(', '))
   if(file==='lab'&&(used.some(f=>/src\/brain|quickjs|invite\/(?:practice|worker|round|server|host|bundle)/i.test(f))
     ||bytes.includes('@aerial-pilot')))throw Error('试飞工具存在非公开模块')
@@ -94,18 +95,18 @@ export async function artifacts(count=2){
   files['RULES.md']+='\n## 文件赛名单与范围\n\n本场 '+count+' 席。每人首轮 '+size.personal+' 局，终版 '+size.finalPerSeat+' 局。中场公开总榜，逐局详情、事件、回放只发给实际参赛的两席。不得向其他选手传递资料。中场后可在本席挑战其他合格首版。\n'
   const released={...judge,runtime:'Node '+process.version+' / '+process.platform+' / '+process.arch,toolHash:sha(worker)}
   // The file-format example uses a passive template and a non-firing target.
-  const demo=await train({args:{file:files['examples/template.pilot.js'],vs:'track',map:'coast',seed:2768,pairs:1,tapes:true},judge:released})
+  const coachFiles=school()
+  const demo=await train({args:{file:files['examples/template.pilot.js'],vs:target,map:'coast',seed:2768,pairs:1,tapes:true},judge:released},undefined,coachFiles)
   need(demo.valid&&!demo.stats.penalties,'公开练习录像生成失败')
   files['examples/demo.sortie.json']=demo.recordings[0]
-  for(const source of Object.values(coaches).map(id=>builtinPilot(id)))
+  for(const source of Object.values(coachFiles))
     need(!files['examples/demo.sortie.json'].includes(source)&&!files['examples/demo.sortie.json'].includes(sha(source)),'公开录像包含选手源文件信息')
   const kitHash=contentHash({...files,'arena.cjs':cli})
-  files['manifest.json']=doc({format:mode,materialsRevision:6,kitVersion,mode,limits,...frozen,kitHash,toolHash:released.toolHash,
+  files['manifest.json']=doc({format:mode,materialsRevision:6,kitVersion,drills,mode,limits,...frozen,kitHash,toolHash:released.toolHash,
     files:Object.fromEntries(Object.entries(files).map(([k,b])=>[k,sha(b)])),client:sha(cli)})
   const material=zip(files)
   const extra=['@jitl/quickjs-singlefile-cjs-release-sync','quickjs-emscripten-core','@jitl/quickjs-ffi-types']
     .map(name=>name+'\n'+text('../../node_modules/'+name+'/LICENSE')).join('\n\n')
-  const coachFiles=Object.fromEntries(Object.values(coaches).map(k=>[k,builtinPilot(k)]))
   const portable={'Judge/station.cjs':station,'Judge/pilot-worker.cjs':worker,'进阶/Console/broker.cjs':broker,'进阶/Console/calc.cjs':calc,
     '进阶/通用工具/接入.txt':'\ufeff'+cmd(timedText('kit/connector.txt')),
     '进阶/Console/arena.cjs':cli,'进阶/Console/physics.cjs':files['physics.cjs'],'Work/arena.cjs':cli,'Work/README.md':timedText('kit/READY.md'),

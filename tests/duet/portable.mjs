@@ -74,7 +74,7 @@ for(const id of ids){
        "assert(!fs.existsSync('entrant.pilot.js'));run('start');const start=status();assert.equal(start.deadline-start.began,3600000);",
        "assert.equal(require('./physics.cjs').start({map:'coast',seed:7}).tick,0);run('predict');",
        "const name='entrant.pilot.js';fs.writeFileSync(name,fs.readFileSync(name,'utf8').replace('新飞行员','白鸥').replace('0.35,level:true','0.47,level:true'));",
-       "run('check');run('practice','--vs=cross','--map=city','--pairs=1','--tapes');",
+       "run('check');run('practice','--vs=rookie','--map=city','--pairs=1','--tapes');",
        "run('submit');const receipt=status();assert.equal(receipt.used,2);assert.equal(receipt.receipt.version,1);",
        "assert.throws(()=>run('finish'),e=>e.status===3);assert.equal(status().closed,null);console.log('AIR-SEAT OK');"
      ].join('\n'),{flag:'wx'})
@@ -106,7 +106,13 @@ for(const id of ids){
      assert(existsSync(join(wk,'reference','aero.ts')))
      assert.equal(JSON.parse(readFileSync(join(wk,'data','tools.json'),'utf8')).version,6)
      writeFileSync(file,readFileSync(file,'utf8').replace('新飞行员','白鸥').replace('0.35,level:true','AA.version===6?0.47:0.35,level:true'))
-     await shell('predict');await power('check')
+     await shell('predict')
+     const checked=await power('check')
+     assert.match(checked,/字段探测 5\/5/)
+     writeFileSync(join(wk,'typo.pilot.js'),readFileSync(file,'utf8').replace('function pilot(view){','function pilot(view){ const {self}=view;void self.clearance;'))
+     assert.match(await shell('check','typo.pilot.js'),/view\.self\.clearance.*view\.clearance/)
+     await assert.rejects(shell('practice','--vs=cross'))
+     assert.equal((await status()).used,0)
      // The short clock/launcher probe deliberately omits battle batches.
      // The default acceptance path still exercises every coach and map.
      if(timingOnly){
@@ -122,12 +128,19 @@ for(const id of ids){
        assert.equal(saved.began,s.began)
        assert.equal(saved.closed,null)
      }else{
-       const params=id==='A'?['--vs=cross','--map=city','--pairs=13','--seed=9']:['--vs=all','--map=all','--pairs=1']
+       const params=id==='A'?['--vs=rookie','--map=city','--pairs=13','--seed=9']:['--vs=all','--map=all','--pairs=1']
        await shell('practice',...params)
        const folder=join(wk,'practice',readdirSync(join(wk,'practice'))[0])
        const data=JSON.parse(readFileSync(join(folder,'summary.json')))
        const games=id==='A'?26:48
        assert.equal(data.totals.games,games)
+       assert.deepEqual(data.opponents,id==='A'?['rookie']:['rookie','intercept','circle','pressure'])
+       assert.equal(data.feedback.overall.games,games)
+       assert.equal(data.feedback.overall.zeroDamage,games)
+       assert.equal(data.feedback.overall.meanFirstHitSeconds,null)
+       assert.equal(data.feedback.overall.gun.hitRate,null)
+       assert.deepEqual(Object.keys(data.feedback.byOpponent),data.opponents)
+       assert.equal(data.feedback.byOpponent.rookie.games,id==='A'?26:12)
        assert.equal(data.parts,id==='A'?2:4)
        assert.equal(data.totals.penalties,0)
        assert.equal(Object.keys(data.tallies).length,id==='A'?1:24)

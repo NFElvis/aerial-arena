@@ -186,10 +186,12 @@ test('离线双席 · 不能读别席，回执限定届次、席位、阶段及�
 })
 test('通用试赛 · 跨过旧额度继续训练，只在每批控制内存，开放中场后才能练对手',async t=>{
   const f=fixture(t)
-  const practice=(pairs,vs='track')=>f.send('practice',{file:'test',pairs,vs})
+  const practice=(pairs,vs='dodge')=>f.send('practice',{file:'test',pairs,vs})
   assert.equal((await f.send('open',{phase:'first'})).status.seconds,null)
   await f.send('begin',{phase:'first'})
   await assert.rejects(practice(1,'v1-B'))
+  for(const id of ['track','weave','cross','extend','constructor','__proto__'])await assert.rejects(practice(1,id))
+  assert.equal(f.s.status().used,0)
   await assert.rejects(practice(13)) // Internal packet only. Clients split this transparently.
   await practice(1)
   assert.equal(f.s.status().used,2)
@@ -402,7 +404,7 @@ for(const [phase,after,length] of [['first',50,60],['final',27,30]]){
     const f=fixture(t)
     await startRound(f,phase)
     await f.send('finish',{file:'baseline'})
-    await f.send('practice',{file:'baseline',vs:'track',pairs:1})
+    await f.send('practice',{file:'baseline',vs:'dodge',pairs:1})
     await f.send('submit',{file:'better'})
     await f.send('finish',{file:'bad'})
     assert(!existsSync(f.s.sealPath()))

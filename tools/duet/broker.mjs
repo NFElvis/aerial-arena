@@ -17,7 +17,7 @@ const tools={
  read:type('读取本席指定文本文件。offset 从 0 起按字符计，limit 最多 48000。',{path:txt,offset:n,limit:n},['path']),
  write:type('写入完整的 entrant.pilot.js 或自用的 .js、.txt、.md、.json 文件。新文件可放在 plans/ 或 scratch/。',{path:txt,text:txt},['path','text']),
  replace:type('在本席源文件中精确替换唯一一段文本，其他地方保持原样。',{path:txt,old:txt,text:txt},['path','old','text']),
- arena:type('本届裁判命令。传 args 数组，如 ["env"]、["start"]、["start","final"]、["selftest","--trace","--json"]、["practice","--vs=weave","--tapes"]、["finish"]。无需 node 前缀。按发令词选择 start 阶段。',{args:{type:'array',items:txt,minItems:1,maxItems:16}},['args']),
+ arena:type('本届裁判命令。传 args 数组，如 ["env"]、["start"]、["start","final"]、["selftest","--trace","--json"]、["practice","--vs=dodge","--tapes"]、["finish"]。无需 node 前缀。按发令词选择 start 阶段。',{args:{type:'array',items:txt,minItems:1,maxItems:16}},['args']),
  calc:type('隔离运行离线数据分析。code 是 JavaScript 表达式（复杂逻辑可用立即执行函数）。可用 files[0] 等文本和 JSON.parse。开始后用 lab 调用 FLIGHT.md 中的试飞接口，如 lab.observe(lab.start({seed:1}),0)。限 8 个文件，只返回最终 JSON 值。不提供 Node、网络或磁盘 API。',{code:txt,paths:{type:'array',items:txt,maxItems:8}},['code'])
 }
 const allowed=file=>typeof file==='string'&&(/\.(js|json|md|txt|csv|ts|mjs)$/i.test(file)||file==='examples/plan.cjs'||file==='physics.cjs')&&

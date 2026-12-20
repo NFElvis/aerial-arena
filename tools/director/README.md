@@ -1,6 +1,6 @@
 # 苍穹竞技场 · 自动赛事调度台 0.1.0 测试版
 
-适用于 Windows x64 和 [06.1 多人文件赛](../duet/README.md)。推荐使用 [Node.js 24.22.2 x64](https://nodejs.org/dist/v24.22.2/)，项目随附这个版本的运行环境许可。调度器在本机用系统自带的 .NET Framework 编译进程管理工具。原有的双击办赛入口仍可独立使用。一场比赛只用一套调度，避免两个裁判或主办进程同时接手。
+适用于 Windows x64 和 [06.2 多人文件赛](../duet/README.md)。推荐使用 [Node.js 24.22.2 x64](https://nodejs.org/dist/v24.22.2/)，项目随附这个版本的运行环境许可。调度器在本机用系统自带的 .NET Framework 编译进程管理工具。原有的双击办赛入口仍可独立使用。一场比赛只用一套调度，避免两个裁判或主办进程同时接手。
 
 ## 首次使用
 
@@ -119,7 +119,7 @@ node tools/director/cli.mjs run cup-example --confirm=本次确认码
 
 ## 维护
 
-- `cli.mjs` 负责建表、验机和确认发令。`meet.mjs` 核对 06.1 主办承诺、签名和报名表。
+- `cli.mjs` 负责建表、验机和确认发令。`meet.mjs` 核对 06.2 和已签发的 06.1 主办承诺、签名和报名表。
 - `director.mjs` 负责排队、恢复和主办进程。`seat.mjs` 只监控席位状态，计时由原裁判控制。
 - `adapters.mjs` 与 `connection.mjs` 处理工具和验机。`process.mjs` 与 `SeatJob.cs` 负责 Windows 子进程的启动与清理。
 - `events.mjs` 和 `record.mjs` 处理公开事件与稿件归档。`stories.mjs` 与 `dashboard.*` 生成复盘与看板。

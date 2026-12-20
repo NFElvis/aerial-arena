@@ -30,11 +30,12 @@ export const eventColumns=['no','tick','seconds','kind','by','to','weapon','part
 const add=(obj,k,n=1)=>obj[k]=(obj[k]??0)+n
 const round=n=>Math.round(n*1000)/1000
 const key=p=>p.gun??p.card??p.kind
-export function analyse(r,game,{detail=true}={}){
+export function analyse(r,game,{detail=true,training=false}={}){
   const {score,failures,usage,contact}=r.decision
   const ids=[game.blue,game.red],events=[]
   const stats=sides.map(()=>({shots:{},hits:{},damage:{},damageAt:{},parts:{},flares:0,blind:0,
-    bestBurst:0,ground:0,collision:0,stall:0,border:0,peakG:0}))
+    bestBurst:0,ground:0,collision:0,stall:0,border:0,peakG:0,
+    ...(training?{firstHitSeconds:null,damage30:0}:{})}))
   let lead=0,nearest=Infinity,first=null,last=null,firstWeapon=null,loserAt=null
   const s=opening(r.fixture)
   let input=[{},{}],before=[100,100],priorFlares=s.p.map(a=>a.flares)
@@ -79,6 +80,10 @@ export function analyse(r,game,{detail=true}={}){
       const hit=weaponReceipt(s,i,key)
       if(hit){
         firstWeapon??=s.tick
+        if(training){
+          v.firstHitSeconds??=round(s.tick/HZ)
+          if(s.tick<=30*HZ)v.damage30+=hit.loss
+        }
         const strike=s.strikes[i]
         for(const c of hit.contacts){add(v.hits,c.key);if(c.points)add(v.damage,c.key,c.points)}
         if(hit.shared)add(v.damage,'joint',hit.loss)

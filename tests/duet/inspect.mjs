@@ -5,7 +5,8 @@ import {resolve,join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import assert from 'node:assert/strict'
 import {unzipSync} from 'fflate'
-import {checkText} from '../../tools/duet/seal.mjs'
+import {checkText,unwrap,pathFor} from '../../tools/duet/seal.mjs'
+import {drills} from '../../tools/duet/roster.mjs'
 import {sha} from '../../tools/invite/draw.mjs'
 import {contentHash} from '../../tools/invite/bundle.mjs'
 import {policy,limits,mode,totals,kitVersion} from '../../tools/duet/cup-policy.mjs'
@@ -18,7 +19,7 @@ const host=resolve(folder),file=(base,name)=>join(base,...name.split('/'))
 const info=JSON.parse(read(join(root,'versions','duets',event,'private/event.json'),'utf8'))
 const ids=info.config.seats,count=ids.length
 const issued=info.kitVersion??'06'
-assert([kitVersion,'06'].includes(issued))
+assert([kitVersion,'06.1','06'].includes(issued))
 const prompts=makePrompts(count,issued),promptSheet=sheetFor(count,issued)
 assert.deepEqual(info.config,policy(count))
 assert.equal(info.format,'aa-cup-6')
@@ -43,6 +44,7 @@ assert.equal(read(join(host,'给参赛模型的提示词.txt'),'utf8').replaceAl
 const checksums=read(join(host,'分发/核对版本.txt'),'utf8')
 const active=read(process.execPath)
 const hashes=[]
+let schoolHash
 for(const id of ids){
  const prefix='AA-Seat-'+id,dir=join(host,prefix)
  const archive=read(join(host,'分发',prefix+'.zip'))
@@ -88,6 +90,19 @@ for(const id of ids){
  assert.equal(manifest.kitHash,info.kitHash)
  assert.equal(manifest.format,'file-cup-6')
  assert.equal(manifest.materialsRevision,6)
+ if(issued===kitVersion){
+   assert.deepEqual(manifest.drills,drills)
+   const roster=unwrap(read(join(dir,'Judge/coaches.dat')),pathFor(info.session,id,'coaches'),config.access,info.signer.pub)
+   assert.deepEqual(Object.keys(roster).sort(),[...drills].sort())
+   const hash=sha(JSON.stringify(roster))
+   schoolHash??=hash
+   assert.equal(hash,schoolHash,'各席名单或陪练程序不一致')
+   for(const key of drills){
+     assert(bytes('START.md').includes(key))
+     assert(!Object.values(materials).some(b=>Buffer.from(b).includes(roster[key])))
+   }
+   assert.doesNotMatch(bytes('START.md'),/--vs=(track|weave|cross|extend)\b/)
+ }
  assert.equal(manifest.toolHash,info.judge.toolHash)
  assert.equal(sha(read(join(dir,'Judge/pilot-worker.cjs'))),manifest.toolHash)
  assert.equal(json('data/aircraft.json').volt.roll,1.37)
