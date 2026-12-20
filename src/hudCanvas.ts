@@ -9,26 +9,29 @@ export const face='"Microsoft YaHei UI", "PingFang SC", Arial, sans-serif'
 
 // Compact layouts keep the instruments clear of controls. The scrubber is
 // measured when it changes size, never during a normal animation frame.
-export function hudLayout(w:number,h:number,watch=false,touch=false,bar=0){
+export type ThumbArea={stickX:number,stickTop:number,keysLeft:number,keysTop:number,throttleTop:number,right:number,toolsBottom:number}
+export function hudLayout(w:number,h:number,watch=false,touch=false,bar=0,thumbs?:ThumbArea){
   const compact=w<1040||h<565,tiny=w<540
   const unit=clamp(Math.min(w/1240,h/735),.88,1.52)
   const docked=watch&&w<740
   const pad=Math.round(clamp(w*(compact?.021:.031),10,82))
   const reserve=touch?(h<530?130:w<510?180:211):docked?bar:0
-  const bottom=h-reserve-Math.max(10,Math.min(h*.042,38*unit))
+  const lower=h-reserve-Math.max(10,Math.min(h*.042,38*unit))
+  const bottom=thumbs?thumbs.keysTop-9:lower
   const dense=tiny||w<740||touch&&h<550||h<430
   const radius=Math.round(Math.min(dense?52:compact?66:95*unit,w*(tiny?.13:.081),h*(compact?.116:.123)))
-  const rx=pad+radius+(compact?7:9),ry=bottom-radius-(compact?8:13)
+  const rx=thumbs?Math.round(thumbs.stickX):pad+radius+(compact?7:9)
+  const ry=thumbs?Math.round(thumbs.stickTop-radius-22):lower-radius-(compact?8:13)
   const tight=dense&&bottom<h*.49+176
-  const width=dense?Math.min(150,Math.floor(w*.411),tight?Math.max(122,w*.238):w>=740?w*.195:160):
+  const width=touch?Math.round(clamp(w*.215,120,182)):dense?Math.min(150,Math.floor(w*.411),tight?Math.max(122,w*.238):w>=740?w*.195:160):
     compact?Math.min(186,Math.floor(w*.19)):Math.round(223*unit)
-  const right=w-pad
+  const right=thumbs?.right??w-pad
   // When the replay bar or the touch pads raise the lower instruments
   // into the flight director, reserve a horizontal lane between them.
-  const tapeLimit=tight?Math.max(62,w*.5-Math.max(rx+radius,pad+width)-40):w*.5-57
+  const tapeLimit=tight||touch?Math.max(62,w*.5-Math.max(rx+radius,w-right+width)-(dense?40:65)):w*.5-57
   const tapeOffset=Math.min(322*unit,w*(tiny?.328:.267),tapeLimit)
   const headingY=Math.round(clamp(h*.049,19,65))
-  return {w,h,unit,compact,dense,tiny,rx,ry,radius,right,width,pad,bottom,headingY,watch,touch,tapeLimit,tapeOffset}
+  return {w,h,unit,compact,dense,tiny,rx,ry,radius,right,width,pad,bottom,headingY,watch,touch,thumbs,tapeLimit,tapeOffset}
 }
 export type Layout=ReturnType<typeof hudLayout>
 

@@ -8,7 +8,7 @@ import {conditionInk,diagram,diagramSvg,damageLevel} from '../src/airframeDiagra
 import {hudLayout} from '../src/hudCanvas.ts'
 import {headingOf,pitchMarks,flightPathMark} from '../src/flightInstruments.ts'
 import {replayAtTop} from '../src/reviewLook.ts'
-import {inventory} from '../src/conditionHud.ts'
+import {conditionHud,inventory} from '../src/conditionHud.ts'
 import {gunStats} from '../src/preparation.ts'
 import {packDetail} from '../src/packEditor.ts'
 import {glyph,grazePoints,pointsByCard,primaryIds,specials} from '../src/payload.ts'
@@ -317,6 +317,28 @@ test('常用窗口、横竖屏和触控布局为边角仪表及回放操作留�
       const area=markerArea(l,w*.5,102)
       assert.ok(area.top<area.bottom)
     }
+  }
+})
+
+test('触控机况栏避开右侧按键和顶部工具，保留受损部位，雷达与摇杆对齐',()=>{
+  const s=create(false,2,{physics:'realistic',blue:{pack:'PPDDRRMN'}})
+  const a=s.p[0]
+  Object.assign(a,{engine:.55,life:74,hitPart:'engine',hitAge:.25})
+  const drawn=[]
+  const g=new Proxy({
+    fillText(t,x,y,width){drawn.push({t,x,y,width})},
+    createLinearGradient:()=>({addColorStop(){}})
+  },{get:(ctx,k)=>ctx[k]??(()=>{})})
+  for(const [w,h,keysTop] of [[480,285,129],[568,320,160],[844,390,203],[932,430,225],[1024,768,526]]){
+    const thumbs={stickX:76,stickTop:h-122,keysLeft:w-217,keysTop,throttleTop:keysTop+41,right:w-18,toolsBottom:45}
+    const layout=hudLayout(w,h,false,true,0,thumbs)
+    assert.equal(layout.rx,thumbs.stickX)
+    assert.ok(layout.ry+layout.radius<thumbs.stickTop)
+    drawn.length=0
+    conditionHud(g,a,layout,false,2200,false)
+    assert.ok(drawn.some(row=>row.t==='74%'||row.t==='机体  74%'))
+    assert.ok(drawn.some(row=>row.t.includes('可用推力')))
+    assert.ok(drawn.every(({x,y,width})=>x>0&&x<=thumbs.right&&y<keysTop-4&&y>thumbs.toolsBottom&&(!width||width>0)))
   }
 })
 

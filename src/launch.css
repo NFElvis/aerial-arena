@@ -103,6 +103,79 @@
   #panel #difficulty .missionRail>h3{display:none}
   #panel #launchDuel,#lobby #aceLaunch{min-width:0}
 }
+/* Landscape thumb targets. Preserve the open area to the right for dragging
+   the parked aircraft. A folded music deck occupies only the corner. */
+.touchPilot #lobby nav button{min-width:42px;min-height:40px}
+.touchPilot #lobby #homeCamera{min-width:40px}
+.touchPilot #lobby .deckLine button{min-width:37px}
+.touchPilot #panel .pauseActions kbd,.touchPilot #lobby #savePrep kbd,.touchPilot #skipEnd kbd{display:none}
+@media (orientation:landscape) and (max-height:570px){
+  .touchPilot #lobby{--pad:max(3.6vw,env(safe-area-inset-left),env(safe-area-inset-right))}
+  .touchPilot #lobby .launchMenu{left:var(--pad);top:51%}
+  .touchPilot #lobby .launchList{gap:2px}
+  .touchPilot #lobby .launchList button{height:clamp(31px,10.4vh,50px);min-width:clamp(155px,22vw,242px);
+    border-radius:5px;letter-spacing:.09em;background:linear-gradient(98deg,#10263b63,transparent);padding-inline:.8em 1.24em}
+  .touchPilot #lobby .launchList button[aria-current]{
+    background:linear-gradient(105deg,#913e1cec,#c8613066 75%,#ff9d4a00)}
+  .touchPilot #lobby .launchList button[aria-current]:before{height:65%;top:17.5%;border-radius:3px}
+  .touchPilot #lobby .launchList button[aria-current] svg{color:#ffbd8c}
+  .touchPilot #lobby .launchList button:active{background:#f993564d}
+  .touchPilot .launchMenu h1{font-size:clamp(22px,6.2vh,33px);margin:0 0 2.4vh .18em}
+  .touchPilot #lobby #hangarMusic:not(:has(#openDeck[aria-expanded=true])){
+    width:clamp(258px,34vw,340px);top:calc(var(--bar) + 22px)}
+  .touchPilot #lobby #hangarMusic .deckLine{border-radius:6px}
+  .touchPilot #lobby #openDeck{padding-right:0;gap:.55em}
+  .touchPilot #lobby:not(.preparing) .orbitTools{bottom:max(12.5vh,39px)}
+  .touchPilot #lobby #homeCamera,.touchPilot #lobby nav button{border:1px solid #cfe4ff33;
+    background:#0e203354;border-radius:7px;padding-inline:.68em}
+  .touchPilot #lobby nav{gap:.5em}
+  .touchPilot #homeDetail{margin-left:.5em}
+  .touchPilot #panel:has(#settings:not([hidden]),#help:not([hidden])){
+    width:min(92vw,780px);padding:16px 24px;max-height:94dvh}
+  .touchPilot #panel :is(#settings,#help) h2{font-size:22px;margin-bottom:.55em}
+  .touchPilot #controlMode{margin-block:8px}
+  .touchPilot #controlMode .piloting{grid-template-columns:1fr 1fr;gap:5px}
+  .touchPilot #controlMode .piloting label{padding:8px 10px}
+  .touchPilot .piloting small{line-height:1.32}
+  .touchPilot #panel .settingTabs{margin-bottom:8px}
+  .touchPilot #panel .settingTabs button{min-height:39px}
+  .touchPilot #panel .row{padding-block:10px}
+  .touchPilot #panel .guide>div{padding-block:7px}
+  .touchPilot #touchGuide .guide{grid-template-columns:1fr 1fr;font-size:clamp(12px,1.66vw,15px)}
+  .touchPilot #touchGuide p{font-size:clamp(12px,1.75vw,15px);line-height:1.55}
+}
+@media (orientation:landscape) and (max-height:610px){
+  .touchPilot #panel #paused{
+    flex-direction:row;align-items:center;padding:3.4vh max(3.3vw,env(safe-area-inset-right)) 3.4vh max(3.3vw,env(safe-area-inset-left));gap:2.6vw}
+  .touchPilot #panel #paused .pauseMenu,.touchPilot #panel #paused:has(#pausePractice:not([hidden])) .pauseMenu{
+    width:min(49vw,416px);min-width:0;flex-shrink:1}
+  .touchPilot #panel #paused .pauseActions,.touchPilot #panel #paused:has(#pausePractice:not([hidden])) .pauseActions{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+  .touchPilot #panel #paused :is(.divide,#pauseSong){display:none}
+  .touchPilot #panel #paused .pauseActions button{
+    display:flex;gap:.62em;padding:.32em .7em;min-height:clamp(36px,10.7vh,49px);
+    background:#172e41a8;border:1px solid #d6efff2b;border-radius:6px;
+    white-space:normal;text-align:left;font:550 clamp(12px,1.94vw,16px)/1.25 var(--sans)}
+  .touchPilot #panel #paused .pauseActions #resume{
+    grid-column:1/-1;background:linear-gradient(108deg,#ffad75,#ff854b);color:#221609;font-weight:700}
+  .touchPilot #panel #paused #resume svg{color:inherit}
+  .touchPilot #panel #paused .pauseActions .quit{color:#ffcaa7}
+  .touchPilot #panel #paused .pauseActions button:active{border-color:var(--hot);background:#61351ed6}
+  .touchPilot #panel #paused .pauseActions button:focus-visible{outline:2px solid var(--hot);outline-offset:1px}
+  .touchPilot #panel #paused h2{font-size:clamp(21px,6.7vh,36px);margin:.16em 0 .35em}
+  .touchPilot #panel #inspection{width:min(41vw,414px);flex:none;border:1px solid #b8d5e638;border-radius:8px}
+  .touchPilot #inspection .airframePlot{max-width:30vh}
+  .touchPilot #panel #inspection #inspectData{padding-top:.7em}
+  .touchPilot #overlay.inflight #closeBtn{top:0;right:max(1vw,env(safe-area-inset-right))}
+}
+@media (orientation:landscape) and (max-height:360px){
+  .touchPilot #lobby .launchList button{height:max(28px,10.1vh)}
+  .touchPilot #homeDetail{display:none}
+  .touchPilot .launchMenu h1{margin-bottom:1.6vh}
+  .touchPilot #panel #controlMode .piloting small{font-size:11.5px}
+  .touchPilot #panel #inspection{padding:.8em}
+  .touchPilot #panel .flightStamp{font-size:11px;gap:.6em}
+}
 @media(prefers-reduced-motion:reduce){
   #lobby .launchList button,#lobby .launchList button :is(svg,span),#lobby .launchList button:before,
   #panel #difficulty button:before,#difficulty .wingBadge,#panel #acesBtn .arrowIcon{transition:none}

@@ -6,6 +6,13 @@
 2. 先检查[训练和工具对照记录](reports/season-0352.md)。在大厅打开「开始对战」，依次切换三档对手和整备。切回困难时要恢复真实挂载。检查进入王牌后修改地图、返回整备仍选中同一人，退出名册后保留原难度。
 3. 运行 `node tests/duet/cup-smoke.mjs`，Windows 可加 `node tests/duet/portable.mjs --timing-only`，只用生成的临时目录。新建包在发令前按[手册](../tools/duet/README.md)运行 inspect。不得用真实席位执行 start 来验收。
 
+<a id="touch-controls"></a>
+## 横屏触控和手柄
+
+1. `node --test tests/touch-flight.test.mjs tests/gamepad.test.mjs tests/pad-menu.test.mjs tests/flightUI.test.mjs tests/frozen.test.mjs` 覆盖多指、取消触点、待放和收回、装填计时、斜按、断连和恢复。核对紧凑布局仍能看到受损后的实际可用推力。
+2. 先构建标准单文件。可选浏览器检查使用 Playwright，按本机安装位置设置 `PLAYWRIGHT` 模块地址和 `CHROME` 可执行文件路径。运行 `node tests/browser/touch.mjs`，它在独立浏览器中直接读本机成品，模拟横屏、三指操作、暂停转屏、自由飞行、手柄以及观战。运行 `node tests/browser/gamepad.mjs` 另需先启动本机预览。两项均静音。
+3. 电脑可用[双岚与多组导弹对战](http://127.0.0.1:4179/?fly=duel&pack=PPDDRRMN&seed=2&silent=1)复查。手机请在可访问的试玩页地址后加 `?fly=duel&pack=PPDDRRMN&seed=2`。确认摇杆偏转时点襟翼仍能转弯。主武器打出几发后点装填，检查读秒、弹量和吊舱联动。触控专家下按住回正再松手，横推应继续滚转。做一次横竖屏往返，观察刘海和系统手势区。实体设备手感和屏幕安全区需单独验证。
+
 <a id="shared-music"></a>
 ## 本机与公开版配乐
 

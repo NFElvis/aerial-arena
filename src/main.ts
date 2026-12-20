@@ -94,7 +94,19 @@ const visitingAce=aceLink(link)
 const blind=link.get('blind')==='1'
 const landscape=new LandscapeMode(window)
 const touch=landscape.mobile
-const touchHint='左杆转向 · 滑杆控油 · 拖屏环视'
+const touchHint='左杆操纵 · 拖屏环视'
+document.documentElement.classList.toggle('touchPilot',touch)
+if(touch){
+  for(const [value,title,detail] of [
+    ['mouse','触控普通','左杆左右转向，上推俯冲、下拉抬头。右手拖屏环视。'],
+    ['mouse-expert','触控专家','左杆左右滚转、上下俯仰。底部可单独踩舵，按住回正。']
+  ]){
+    const label=document.querySelector<HTMLInputElement>('#controlMode input[value="'+value+'"]')!.closest('label')!
+    label.querySelector('span')!.firstChild!.textContent=title
+    label.querySelector('small')!.textContent=detail
+  }
+  for(const icon of document.querySelectorAll('#guide use,#helpIn use'))icon.setAttribute('href','#finger')
+}
 show('touchGuide',touch)
 show('mouseGuide',!touch)
 const obscured=()=>document.hidden||landscape.blocked
@@ -138,8 +150,9 @@ const touchPad=touch?touchFlight($,controls,{
   driving:()=>!landscape.blocked&&driving(),
   pilot:()=>state.p[focus],
   chase:()=>camera===0,
+  expert:()=>manual,
   fire:down=>{shoot=down;if(down)tap=true},
-  launch:requestLaunch,decoy:requestDecoy,
+  launch:requestLaunch,decoy:requestDecoy,flaps:requestFlaps,reload:requestReload,
   group:()=>switchEquipment('cycleStore'),pod:()=>switchEquipment('swapPod')
 }):undefined
 const stick:[number,number]=touchPad?.stick??[0,0]
@@ -164,6 +177,7 @@ const promptArea=$('windowStart')
 const measureControls=new ResizeObserver(()=>{measureBar=dirty=true})
 measureControls.observe(transport)
 measureControls.observe(promptArea)
+if(touch)measureControls.observe($('touch'))
 function placeBar(){
   const top=camera===6&&watching()&&replayAtTop(reviewLook.angles[1],above)
   if(top!==above){
@@ -179,6 +193,13 @@ function placeBar(){
   hud.barHeight=box?.height??0
   hud.upperBar=above?box:undefined
   hud.prompt=promptArea.hidden?undefined:promptArea.getBoundingClientRect()
+  if(touch&&!$('touch').hidden){
+    const pad=$('pad').getBoundingClientRect(),throttle=$('touchPower').getBoundingClientRect()
+    const topKey=!$('tgroup').hidden?'tgroup':!$('tswap').hidden?'tswap':'touchPower'
+    const tools=document.querySelector<HTMLElement>('#play .tools')!.getBoundingClientRect()
+    hud.thumbArea={stickX:pad.left+pad.width*.5,stickTop:pad.top,keysLeft:throttle.left,throttleTop:throttle.top,
+      keysTop:$(topKey).getBoundingClientRect().top,right:tools.right,toolsBottom:tools.bottom}
+  }else hud.thumbArea=undefined
   if(air)$('broadcast').style.setProperty('--transport-inset',(!above&&box?Math.ceil(innerHeight-box.top):0)+'px')
 }
 const brains:(Program|undefined)[]=[]
@@ -220,7 +241,7 @@ function showPadStatus(){
   show('padOptions',prefersPad())
   const warning=pads(navigator).some(p=>p?.connected&&p.mapping!=='standard')?layoutWarning:''
   write('padStatus',warning+(available?(prefersPad()?'进入游戏前松开按键、扳机并回中。':'手柄可操作菜单。驾驶请先选手柄模式。'):
-    prefersPad()?'暂用键鼠。接好标准手柄后按一下按键，再继续飞行。':''))
+    prefersPad()?(touch?'暂用触控。':'暂用键鼠。')+'接好标准手柄后按一下按键，再继续飞行。':''))
 }
 for(const mode of pilotModes)mode.onchange=()=>{
   if(!mode.checked)return
@@ -1374,7 +1395,7 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
     else if(preview==='trial')say('挂载试战  ·  '+labels.take+' 接管  ·  '+labels.focus+' 换机',1620)
     else if(branch!==undefined)say('已接管'+(focus?'红方':'蓝方')+'战机')
     else if(livePlayer!==null){
-      if(touch)say(touchHint,3500)
+      if(touch&&!padMode())say(manual?'左杆滚转 · 下拉抬头':touchHint,2400)
       else if(prefersPad()||!windowStart.waiting&&(mouse.state==='unsupported'||mouse.state==='failed'))say(pilotHint(),3500)
     }
     else if(!link&&camera!==2)say('按 '+labels.take+' 接管当前战机，'+labels.focus+' 切换观察对象')
@@ -1494,6 +1515,7 @@ function syncBar(){
   $('take').title=labels.take+' · '+$('take').textContent
   if(touch&&!watch){
     const p=state.p[focus]
+    show('tflaps',p.realistic)
     touchPad?.sync()
     show('td',!run.free)
     show('tm',!run.free&&kitCapacity(p)>0)
@@ -1879,6 +1901,22 @@ function switchEquipment(id:'cycleStore'|'swapPod'){
     }
   }
 }
+function requestFlaps(){
+  if(!driving())return
+  const a=state.p[focus]
+  if(!a.realistic){say('这段旧版飞行不支持襟翼');return}
+  flapToggle=!flapToggle
+  const on=flapToggle?!a.flaps:a.flaps
+  say(!on?'襟翼收回':a.speed*3.6>=820?'襟翼待放 · 减速后展开':'襟翼展开',1150)
+}
+function requestReload(){
+  if(!driving())return
+  const a=state.p[focus]
+  if(a.reload)return
+  if(a.ammo>=guns[a.gun].clip){say('主武器已满',650);return}
+  if(a.burst){say('连发中',500);return}
+  refill=true
+}
 function requestLaunch(){
   if(run.free||watching()||modal||!game||ending||loading)return
   const a=state.p[focus],b=state.p[1-focus]
@@ -1922,6 +1960,8 @@ function manualInput(now:number):Action|null{
   if(!controller?.level)padLevelShown=false
   if(controller?.cycleStore)switchEquipment('cycleStore')
   if(controller?.swapPod)switchEquipment('swapPod')
+  if(controller?.toggleFlaps)requestFlaps()
+  if(controller?.reload)requestReload()
   if(controller?.missile)requestLaunch()
   if(controller?.flare)requestDecoy()
   const guide=controls.steer(self,manual,stick,controller)
@@ -2199,6 +2239,7 @@ function controlLabel(){
     if(!flightPad.ready)return '请松开手柄按键并回中'
     return manual?'手柄 · 专家滚转':'手柄 · 辅助转向'
   }
+  if(touch&&manual)return '触控专家'
   return ''
 }
 function pausePilot(){
@@ -2347,19 +2388,13 @@ function press(code:string,id:Binding){
     }
     return
   }
-  if(id==='flaps'){
-    const a=state.p[focus]
-    if(!a.realistic){say('这段旧版飞行不支持襟翼');return}
-    flapToggle=!flapToggle
-    const on=flapToggle?!a.flaps:a.flaps
-    say(!on?'襟翼收回':a.speed*3.6>=820?'襟翼待放 · 减速后展开':'襟翼展开',1150)
-  }
+  if(id==='flaps')requestFlaps()
   if(id==='expert'){manual=!manual;controls.resetAim();say(manual?'专家操控  ·  '+(padMode()?'LB+RB':labels.level)+' 回正':padMode()?'手柄 · 辅助转向':'鼠标指向')}
   if(id==='level'){manual=false;controls.resetAim()}
   if(id==='lock'&&!padMode())mouse.request()
   if(id==='fire')tap=true
   if(id==='flare')requestDecoy()
-  if(id==='reload')refill=true
+  if(id==='reload')requestReload()
   if(id==='cycleStore'||id==='swapPod')switchEquipment(id)
   if(id==='missile')requestLaunch()
 }

@@ -1,5 +1,5 @@
 import {fleet,type Airframe} from './fleet.ts'
-import {customPaints,imagePaint,paintName,paints,preset,allowedPaint,type ImagePaint} from './paint.ts'
+import {customPaints,imagePaint,paintName,paints,preset,ravenPrint,allowedPaint,type ImagePaint} from './paint.ts'
 import {addPaint,loadPaints,selection,rememberPaint,removePaint} from './localPaint.ts'
 import {livery} from './livery.ts'
 import {finish} from './finish.ts'
@@ -11,7 +11,10 @@ export function paintRack(render:()=>void){
   const list=el('paintList'),input=el('paintFile') as HTMLInputElement,note=el('paintMessage')
   let scope='',jet:Airframe='falcon',seat=0,generation=0,choice=0
   let mode:ImagePaint['mode']='sheet',dirty=false,armed=false,working=false
-  const options=()=>[seat,...paints.map(p=>p.id),...customPaints(jet).map(p=>p.id)]
+  const options=()=>{
+    const images=customPaints(jet).map(p=>p.id)
+    return [seat,...images.filter(id=>id<256),...paints.map(p=>p.id),...images.filter(id=>id>=256)]
+  }
   const reveal=()=>list.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'})
   function status(message=help,bad=false){
     note.textContent=message;note.classList.toggle('error',bad)
@@ -29,11 +32,11 @@ export function paintRack(render:()=>void){
     choice=id;dirty=true;clearConfirm();status();render();reveal()
   }
   function show(){
-    const user=imagePaint(choice)
-    button('paintRemove').hidden=!user
+    const user=imagePaint(choice),art=ravenPrint(choice)
+    button('paintRemove').hidden=!user||!!art
     el('prepTitle').textContent=paintName(choice)
-    el('prepType').textContent=fleet[jet].name+'  ·  '+(user?user.mode==='badge'?'本机翼徽':'本机涂装':choice===seat?'出厂配色':'机队涂装')
-    el('prepNote').textContent=preset(choice)?.description??(user?'整备确认后跟随这架战机，换边不改变程序的涂装。':'使用原有的识别色、翼带与尾徽。自制涂装可以先下载本机型模板。')
+    el('prepType').textContent=fleet[jet].name+'  ·  '+(art?'插画涂装':user?user.mode==='badge'?'本机翼徽':'本机涂装':choice===seat?'出厂配色':'机队涂装')
+    el('prepNote').textContent=art?.description??preset(choice)?.description??(user?'整备确认后跟随这架战机，换边不改变程序的涂装。':'使用原有的识别色、翼带与尾徽。自制涂装可以先下载本机型模板。')
     const keep=list.scrollTop
     list.replaceChildren()
     for(const id of options()){
@@ -46,7 +49,9 @@ export function paintRack(render:()=>void){
         c.width=96;c.height=54
         const g=c.getContext('2d')!,{width:w,height:h}=image.image
         const scale=image.mode==='badge'?Math.min(96/w,54/h):Math.max(96/w,54/h)
-        g.drawImage(image.image,(96-scale*w)/2,(54-scale*h)/2,scale*w,scale*h)
+        const portrait=ravenPrint(image.ravenArtId)
+        if(portrait)g.drawImage(image.image,portrait.portraitX-107,776,214,120,0,0,96,54)
+        else g.drawImage(image.image,(96-scale*w)/2,(54-scale*h)/2,scale*w,scale*h)
         chip.append(c)
       }
       b.dataset.paint=String(id);b.setAttribute('aria-pressed',String(id===choice))
@@ -62,7 +67,7 @@ export function paintRack(render:()=>void){
     locked(false);clearConfirm();status()
     void loadPaints().then(()=>{
       if(generation!==stamp||dirty)return
-      choice=selection(scope,jet,seat);render()
+      choice=selection(scope,jet,seat);render();reveal()
     })
   }
   function upload(kind:ImagePaint['mode']){mode=kind;input.value='';input.click()}

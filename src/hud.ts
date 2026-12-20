@@ -15,7 +15,7 @@ import {loadVision,drawLoadVision} from './loadVision.ts'
 import {keyHints,alertCaption} from './flightHints.ts'
 import {conditionHud} from './conditionHud.ts'
 import {visibleMonitor} from './cabinDimensions.ts'
-import {label,hudLayout,phosphor,pale,white,amber,stroke} from './hudCanvas.ts'
+import {label,hudLayout,phosphor,pale,white,amber,stroke,type ThumbArea} from './hudCanvas.ts'
 import {callout,edgeMarkerY,markerArea,type Point} from './flightLabels.ts'
 import {compassStrip,attitude,flightTape,flightSight,flightPathMark,steering} from './flightInstruments.ts'
 import {seatLayout,combinerFlight,combinerReadout,combinerNose} from './combinerHud.ts'
@@ -45,6 +45,7 @@ export class Hud {
   barHeight=0
   upperBar?:Pick<DOMRect,'left'|'bottom'>
   prompt?:Pick<DOMRect,'left'|'right'|'top'>
+  thumbArea?:ThumbArea
   keys:Keymap
   constructor(c:HTMLCanvasElement,keys:Keymap){this.ctx=c.getContext('2d')!;this.keys=keys}
   resize(){
@@ -57,7 +58,7 @@ export class Hud {
     const layers=watch||replay?this.review:pilotLayers
     if(hidden||layers!==pilotLayers&&!hasOverlay(layers))return
     const a=s.p[id],b=s.p[1-id],t=s.tick/HZ
-    const layout=hudLayout(w,h,watch,touch,this.upperBar?0:this.barHeight)
+    const layout=hudLayout(w,h,watch,touch,this.upperBar?0:this.barHeight,touch?this.thumbArea:undefined)
     // A transient tiny viewport can round the chart radius down to zero.
     // Skip this frame before the one-pixel inset makes the clip invalid.
     if(layout.radius<1)return

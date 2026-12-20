@@ -17,6 +17,14 @@ export class FlightControls {
   look:Pair=[0,0]
   touchLook=false
   touchBoost=false
+  private trimHeld=0
+  private trimTaps=0
+  touchTrim(key:'left'|'right'|'level',held:boolean){
+    const bit=key==='left'?1:key==='right'?2:4
+    if(held){this.trimHeld|=bit;this.trimTaps|=bit}
+    else this.trimHeld&=~bit
+  }
+  clearTrim(){this.trimHeld=this.trimTaps=0}
   private anchor?:Quaternion
   private relative?:Quaternion
   private returningView=false
@@ -27,6 +35,7 @@ export class FlightControls {
   clear(){
     this.keys.clear()
     this.touchBoost=false
+    this.clearTrim()
     this.axisTaps.clear()
     this.resetAim()
     this.resetLook()
@@ -136,10 +145,14 @@ export class FlightControls {
       this.resetAim()
       stick=[pad.right,pad.up]
     }
-    const rudder=clamp(this.axis('yawRight','yawLeft')+(pad?.yaw??0))
+    // Touch pedals belong to expert steering and never release a physical
+    // Q/E key. Keep a quick tap even if both edges fall between two steps.
+    const trim=expert?this.trimHeld|this.trimTaps:0
+    this.trimTaps=0
+    const rudder=clamp(this.axis('yawRight','yawLeft')+(pad?.yaw??0)+Number(!!(trim&2))-Number(!!(trim&1)))
     const vertical=this.axis('pull','dive')
     const bankKey=this.axis('bankRight','bankLeft')
-    const level=this.keys.has('level')||!!pad?.level
+    const level=this.keys.has('level')||!!pad?.level||!!(trim&4)
     if(level)expert=false
     const keyboard=this.override(expert)||(!expert&&this.axisTaps.size>0&&directionKeys.some(k=>this.axisTaps.has(k)))
     this.axisTaps.clear()

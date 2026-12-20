@@ -25,6 +25,7 @@
 <symbol id="settingsGlyph" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.25"/><path d="m9 5 1-3h4l1 3 2 1 3-.3 2 3.6-2.3 2.2v2l2.1 2-2 3.4-3-.5-2 1.2L14 22h-4l-.9-2.6L7 18l-3 .6-2-3.4L4.2 13v-2L2 8.8l2-3.4 3 .6Z"/></symbol>
 <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/></symbol>
 <symbol id="keys" viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M5 9h.2m3.3 0h.2m3.3 0h.2m3.3 0h.2M19 9h.2M5 12h.2m3.3 0h.2m3.3 0h.2m3.3 0h.2M19 12h.2M8 15h8"/></symbol>
+<symbol id="finger" viewBox="0 0 24 24"><path d="M6 10a5 5 0 1 1 8-2M9 15V6a1.6 1.6 0 0 1 3.2 0v5l5.5 1.1c1.4.3 2.3 1.4 2.3 2.8v1.3L18.5 22H10l-6-6c-1.6-1.7.1-3.4 1.7-2.6L9 15Z"/></symbol>
 <symbol id="again" viewBox="0 0 24 24"><path d="M3 4v6h6M3.2 10a9 9 0 1 1 1 7"/><path d="M11 8v5l4 2"/></symbol>
 <symbol id="arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
 <symbol id="go" viewBox="0 0 24 24"><path d="m4 5 6 7-6 7m9-14 6 7-6 7" stroke-width="2.7"/></symbol>
@@ -340,14 +341,55 @@
   <header><strong id="pickerTitle"></strong><button id="closePicker" aria-label="关闭选单"><svg viewBox="0 0 20 20"><path d="m5 5 10 10M5 15 15 5"/></svg></button></header>
   <div id="choices" role="menu" aria-labelledby="pickerTitle"></div>
 </aside>
-<div id="touch" hidden>
-  <div id="pad"><span id="stickKnob"></span></div>
+<div id="touch" role="group" aria-label="触屏驾驶" hidden>
+  <div id="pad" role="group" aria-label="飞行摇杆">
+    <svg viewBox="0 0 100 100" aria-hidden="true" class="stickScale">
+      <circle cx="50" cy="50" r="47" stroke-dasharray="1 5.152" stroke-width="3"/>
+      <circle cx="50" cy="50" r="35" stroke-width=".8"/>
+      <path d="M45 14l5-4 5 4M86 45l4 5-4 5M55 86l-5 4-5-4M14 55l-4-5 4-5"/>
+      <path d="M50 21v58M21 50h58" stroke-width=".7" stroke-dasharray="3 3"/>
+    </svg>
+    <span id="stickKnob"><svg aria-hidden="true"><use href="#jet"/></svg></span>
+  </div>
   <div id="touchPower" role="slider" tabindex="0" aria-label="油门" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
     油门
     <div id="powerRail" aria-hidden="true"><span id="powerThumb">50%</span></div>
   </div>
-  <button id="tb">加速</button><button id="td">诱饵</button><button id="tm">导弹</button>
-  <button id="tf">主武器</button><button id="tgroup">换组</button><button id="tswap" aria-label="双岚联动开关">联动</button>
+  <div id="touchTrim" role="group" aria-label="专家操控" hidden>
+    <button id="tyawLeft" aria-label="向左偏航">左舵</button>
+    <button id="tlevel" aria-label="按住回正">回正</button>
+    <button id="tyawRight" aria-label="向右偏航">右舵</button>
+  </div>
+  <button id="tflaps" class="switchKey" aria-pressed="false" aria-label="收放机动襟翼" aria-describedby="flapRead">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12C0 9 4 7 8 7l9 2-3 4H6zM17 12l5 4-1 2-6-3M11 16v5m-3-2 3 2 3-2"/></svg>
+    <b id="flapRead"></b><span>襟翼</span>
+  </button>
+  <button id="treload" class="switchKey" aria-label="装填主武器" aria-describedby="reloadRead">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7a9 9 0 1 1-1.5 8M5 3v5h5"/><path d="M10 17v-6l2-3 2 3v6z"/></svg>
+    <b id="reloadRead"></b><span>装填</span>
+  </button>
+  <button id="tb" class="thumbKey" aria-label="按住加速">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="m3 15 9-6 9 6v5l-9-6-9 6zm0-7 9-6 9 6v4l-9-6-9 6z"/></svg>
+    <span>加速</span>
+  </button>
+  <button id="td" class="thumbKey" aria-label="释放诱饵" aria-describedby="decoyRead">
+    <strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6zM6 14l-3 4m7-1-2 5m10-8 3 4m-7-1 2 5"/></svg><b id="decoyRead"></b></strong>
+    <span>诱饵</span>
+  </button>
+  <button id="tm" class="thumbKey" aria-label="发射导弹" aria-describedby="missileRead">
+    <strong><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M21 3q-1 5-4 8l-.5 5-2 2-1-4-5 4v3l-2 1-1-4-4-1 1-2h3l4-5-4-1 2-2 5-.5Q16 3 21 3Z"/><path d="m4 20-2 2"/></svg><b id="missileRead"></b></strong>
+    <span>导弹</span>
+  </button>
+  <button id="tf" class="thumbKey" aria-label="按住主武器射击" aria-describedby="roundsRead">
+    <strong><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke="none" fill="currentColor" d="M2 17V8l2.5-4L7 8v9zm7 0V6l3-5 3 5v11zm8 0V8l2.5-4L22 8v9zM2 19h5v3H2zm7 0h6v3H9zm8 0h5v3h-5z"/></svg><b id="roundsRead"></b></strong>
+    <span>主武器</span>
+  </button>
+  <button id="tgroup" class="storeKey" aria-label="切换挂载组">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg>换组
+  </button>
+  <button id="tswap" class="storeKey" aria-pressed="false" aria-label="双岚联动开关">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 8 3-3a4.3 4.3 0 0 1 6 6l-3 3m-2 2-3 3a4.3 4.3 0 0 1-6-6l3-3m1 5 6-6"/></svg>联动
+  </button>
 </div>
 </section>
 <div id="overlay" hidden>
@@ -454,10 +496,16 @@
     <div>环视后回正<span>松开画面</span></div>
     <div>保持油门<span>上下滑动后松手</span></div>
     <div>临时推满并加力<span>按住加速</span></div>
+    <div>收放襟翼<span>点按襟翼</span></div>
+    <div>手动补满主武器<span>点按装填</span></div>
     <div>射击<span>按住主武器</span></div>
     <div>发射导弹<span>金框时点导弹</span></div>
+    <div>切换导弹<span>点按换组</span></div>
+    <div>释放干扰弹<span>点按诱饵</span></div>
   </div>
-  <p>滑杆上的数字是预设油门。按住「加速」时，速度表下显示实际油门，松手恢复预设。</p>
+  <p>松开「加速」恢复滑杆上的预设油门。襟翼键显示实际展开比例，高速时显示「待放」，减速后自动展开。再点一次可收回或取消待放。</p>
+  <p>在「设置 → 操控」选「触控专家」，左杆横向改为滚转。按住左舵或右舵微调机头，按住「回正」恢复平飞，松手继续专家操控。</p>
+  <p>装有双岚吊舱时，点「联动」开关齐射。主武器、导弹和诱饵旁的数字分别显示剩余弹量、当前组可发射次数和诱饵余量。</p>
 </div>
 <p>困难档和王牌可以发射导弹。准星外的弧线指向来弹，双箭头代表后方。琥珀色时开始变向，弧线收紧变红时配合诱饵。保持直飞仍可能中弹。</p>
 <div id="mouseGuide">
@@ -482,7 +530,7 @@
   <div><svg viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="22" opacity=".8"/><circle cx="27" cy="27" r="12" stroke-dasharray="2 4" opacity=".6"/><path d="M27 21l-4 10 4-2 4 2Z"/><path d="m40 11 3 9-6-4" stroke="#ff9278"/></svg>
     <span><strong>左下雷达</strong>上方是机头方向，N 指北。橙色地形接近或高于当前高度，空心箭头表示对方被地形挡住。</span></div>
   <div><i id="guideJet" aria-hidden="true"></i>
-    <span><strong>右下机体图</strong>外圈表示剩余加力，旁边的大数字是整机完整度。受损处变黄或变红，斜纹表示失效。暂停后可逐项查看。</span></div>
+    <span><strong>右侧机体图</strong>外圈表示剩余加力，旁边的大数字是整机完整度。受损处变黄或变红，斜纹表示失效。暂停后可逐项查看。</span></div>
 </div>
 <p>左边看速度和油门，右边看海拔和升降速度。接近地面时，高度下方会改为显示离地距离。</p>
 </details>
@@ -530,7 +578,7 @@
 <p class="row">鼠标灵敏度<input aria-label="鼠标灵敏度" id="sens" type="range" min="0.5" max="2" step="0.1" value="1"></p>
 <p class="row"><span>锁鼠原始输入<small>锁定时优先直接读取鼠标位移，减少系统加速的影响。下次锁定时生效，不支持时自动使用常规输入。</small></span><input type="checkbox" aria-label="锁鼠原始输入" id="rawMouse"></p>
 <div id="padOptions" hidden>
-<p class="row"><span>反转手柄俯仰<small>默认前推俯冲，后拉抬头。单按 LB / RB 偏航，同时按住回正。X 换组，同时按下左右摇杆释放诱饵。长按 Y 观察对手。完整键位见「键位映射」的「手柄」页。</small></span><input type="checkbox" aria-label="反转手柄俯仰" id="padInvert"></p>
+<p class="row"><span>反转手柄俯仰<small>默认前推俯冲，后拉抬头。十字键 ↓ 收放襟翼、↑ 装填。单按 LB / RB 偏航，同时按住回正。X 换组，同时按下左右摇杆释放诱饵。长按 Y 观察对手。完整键位见「键位映射」的「手柄」页。</small></span><input type="checkbox" aria-label="反转手柄俯仰" id="padInvert"></p>
 <p class="row"><span>摇杆死区　<output id="deadValue">8%</output><small>放开摇杆后仍会转向时，适当调大。</small></span><input aria-label="摇杆死区" id="deadZone" type="range" min="2" max="30" step="1" value="8"></p>
 </div>
 <p class="row"><span>低空辅助<small>接近地面时辅助拉起，键盘接管或专家操控时暂停。桥体和楼群需自行避让。</small></span><input type="checkbox" aria-label="低空辅助" id="lowAssist"></p>

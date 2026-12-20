@@ -21,6 +21,7 @@ import {PrimaryWeapon,portSkin} from './primary.ts'
 import {pylons} from './pylons.ts'
 import {enamel,finish} from './finish.ts'
 import {livery} from './livery.ts'
+import {imagePaint,ravenPrint} from './paint.ts'
 import {exterior} from './outerShape.ts'
 import {surfaceWear,wearBounds,wearInputs} from './skinWear.ts'
 import {exhaust,vapour} from './airflow.ts'
@@ -135,9 +136,11 @@ export class Jet extends T.Group {
     // corresponding panel during a roll and disappears on replay rewind.
     const accent=mat(scheme.signal,.27,.47)
     const wear=this.wear,bounds=wearBounds(id)
+    const print=id==='raven'?imagePaint(team):undefined
     for(const material of [paint,lower,fittings]){
       const ceramic=scheme.lower&&material===paint
-      material.customProgramCacheKey=()=>(material===fittings?'hardware:':ceramic?'ceramic:':'enamel:')+mode
+      const underwing=material===lower&&print?.underwing
+      material.customProgramCacheKey=()=>(material===fittings?'hardware:':ceramic?'ceramic:':underwing?'underwing:':'enamel:')+mode
       material.onBeforeCompile=shader=>{
         // Batch painted trim, cockpit, small fasteners and heat-treated
         // metal together. Untextured fittings store roughness/metal in uv.
@@ -187,6 +190,16 @@ export class Jet extends T.Group {
           shader.fragmentShader='uniform vec4 portCentre; uniform float portOpen;\n'+shader.fragmentShader
             .replace('#include <map_fragment>','#include <map_fragment>\n'+portSkin)
         }
+        // The v2 sheet holds a clean copy of the wing beneath the lettering.
+        // Sample only the pigment there. Explicit gradients avoid a mip seam
+        // at the tile boundary and the physical maps keep their original UVs.
+        if(underwing)shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+          vec2 atlasSize=vec2(1024.,1280.);
+          vec2 px=vec2(vMapUv.x,1.-vMapUv.y)*atlasSize;
+          vec2 inkUv=vMapUv;
+          if(px.x>=166.&&px.x<340.&&px.y>=732.&&px.y<908.)
+            inkUv+=vec2(90.,450.)/atlasSize;
+          diffuseColor*=textureGrad(map,inkUv,dFdx(vMapUv),dFdy(vMapUv));`)
         // Only painted skins can shed paint. The batched fittings also
         // contain the seat, the helmet and the cockpit interior.
         if(material===fittings||display)return
@@ -373,9 +386,10 @@ export class Jet extends T.Group {
     const palette={paint,lower,fittings,glass,core,ring}
     const decal=prepared?placards(id,team,prepared.decals):makeVariant(id,team,build)
     this.airframe.add(decal)
+    const printedFins=!!ravenPrint(print?.ravenArtId)
     if(prepared)controls.push(...prepared.flaps)
-    else for(const s of [-1,1])empennage(id,s,build)
-    this.airframe.add(tailBadges(team,fins[id],id))
+    else for(const s of [-1,1])empennage(id,s,build,printedFins)
+    if(!printedFins)this.airframe.add(tailBadges(team,fins[id],id))
     const panels:ParkedParts['panels']=[]
     const addPanel=(m:T.Material,geometry:T.BufferGeometry)=>{
       const mesh=new T.Mesh(geometry,m)

@@ -83,6 +83,7 @@ export function markerArea(l:Layout,x:number,barHeight:number,upperBar?:Pick<DOM
   if(watch&&!upperBar&&barHeight>0&&(w<740||Math.abs(x-w*.5)<w*.27+42))end=Math.min(end,h-barHeight-h*.022-31)
   if(seat?.glass)end=Math.min(end,h*.5+seat.focal*clamp(.204+(Math.abs(x-w/2)/seat.focal-.27)*.68,.204,.61)-27)
   if(x<rx+radius+45)end=Math.min(end,ry-radius-44)
-  if(x>right-width-45)end=Math.min(end,bottom-(dense?127:compact?176:246*l.unit))
+  if(l.thumbs&&x>l.thumbs.keysLeft-40)end=Math.min(end,l.thumbs.throttleTop-36)
+  if(x>right-width-45)end=Math.min(end,bottom-(l.touch?108:dense?127:compact?176:246*l.unit))
   return {top,bottom:Math.max(top+17,end)}
 }
