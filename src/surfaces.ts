@@ -70,6 +70,11 @@ export const boundaries:Record<Airframe,[number,number,number]>={
 export const finPatch={left:16,top:16,width:224,height:222}
 const finUV=(h:number,u:number):[number,number]=>[
   (finPatch.left+u*finPatch.width)/1024,1-(finPatch.top+(1-h)*finPatch.height)/1280]
+// Optional X-09 print layout. Only the fixed panels need handed artwork.
+// The rudders still move on the standard upper-left chart.
+export function ravenFinUV(face:number,h:number,u:number):[number,number]{
+  return [((face<0?260:594)+170*u/.74)/1024,1-(finPatch.top+(1-h)*finPatch.height)/1280]
+}
 export const hinge=.742
 export function wingSkin(id:Airframe,side:number,b:Builder){
   const stations=skinRows[id],root=stations[0][0],tip=stations.at(-1)![0]
@@ -129,7 +134,7 @@ export function wingSkin(id:Airframe,side:number,b:Builder){
   }
 }
 
-export function empennage(id:Airframe,side:number,b:Builder){
+export function empennage(id:Airframe,side:number,b:Builder,printedFins=false){
   function horizontal(points:number[][],fore:boolean){
     const [a,c,d,e]=points
     const foil:Point=(s,u,f)=>{
@@ -159,12 +164,14 @@ export function empennage(id:Airframe,side:number,b:Builder){
     const l=levels[i-1],h=levels[i],open=h<=.876&&l>=.097
     const coat=h===1?b.black:l>=.902?b.accent:l>=.876?b.trim:l===0?b.edge:b.paint
     for(const f of [-1,1]){
+      const panel=printedFins&&id==='raven'?(t:number,u:number)=>ravenFinUV(f,t,u):finUV
       for(let j=1;j<us.length;j++){
         const u=us[j-1],v=us[j]
         if(open&&v>.74)break
         const m=j===1?b.titanium:open&&v===.74?b.black:coat
+        const uv=v<=.74?panel:finUV
         b.surface([fin(l,u,f),fin(h,u,f),fin(h,v,f),fin(l,v,f)],m,
-          [finUV(l,u),finUV(h,u),finUV(h,v),finUV(l,v)])
+          [uv(l,u),uv(h,u),uv(h,v),uv(l,v)])
       }
     }
     for(const u of [0,open?.74:1])

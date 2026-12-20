@@ -183,7 +183,8 @@ export function flightTape(g:Context,a:Plane,layout:Layout,sign:number,x:number,
       label(g,info,long?x-10*u:x,y+row*u,size,strain<0?'#ffb493':stressed||strain?amber:white,'center',false,true,99*u)
       row+=20
     }
-    const flaps=flapLabel(a)
+    // The touch switch carries the actual flap travel and pending state.
+    const flaps=!layout.touch&&flapLabel(a)
     if(flaps){label(g,flaps,x,y+row*u,size,skyBlue);row+=20}
     if(strain&&!tip)tip=strain<0?'负过载 · 松杆恢复':'正过载 · 松杆恢复'
     if(tip)label(g,tip,dense?x:x-9*u,y+row*u,size,amber,'center',false,true,dense?119*u:99*u)

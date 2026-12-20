@@ -1,5 +1,5 @@
 import type {Airframe} from './fleet.ts'
-import {imagePaint,preset,type Palette} from './paint.ts'
+import {imagePaint,preset,ravenPrint,type Palette} from './paint.ts'
 import {crew} from './challengers.ts'
 import {ownerOf,drawBadge,tailNumber} from './acePaint.ts'
 
@@ -21,6 +21,8 @@ export function livery(id:Airframe,team:number):Paint{
   const [base,red,shadow,primer,band,signal,ice]=schemes[id]
   const unique=preset(team),image=imagePaint(team)
   if(unique)return unique.colors
+  const art=id==='raven'&&ravenPrint(image?.ravenArtId)
+  if(art)return {base:art.base,shadow,primer,band:art.band,signal:art.signal,ice}
   if(image)return {base:image.mode==='sheet'?image.ink:base,shadow,primer,band,signal,ice}
   const owner=ownerOf(id,team)
   if(owner==='voyager'){

@@ -1,7 +1,7 @@
 import type {Airframe} from './fleet.ts'
 
 // These numbers never enter a Kit, Action or Match. Seat finishes are 0/1,
-// signature aircraft use small integers, club finishes use 32+, images 256+.
+// signature aircraft use small integers, presets use 32+, user images 256+.
 export type PaintScope=string
 export type Pattern='tide'|'ice'|'ember'|'dune'
 export type Palette={base:string,shadow:string,primer:string,band:string,signal:string,ice:string,lower?:string}
@@ -21,12 +21,18 @@ export const originalPaint=(scope:PaintScope,jet:Airframe)=>JSON.stringify([scop
 export const playerPaint=(side:'blue'|'red')=>'hangar.'+side
 export const programPaint=(p:{id:string,file:{identity:string|null}})=>p.file.identity??'id:'+p.id
 export const flightKey=(jet:Airframe,paint:number,duplicate=false)=>jet+':'+paint+(duplicate?':twin':'')
-export type ImagePaint={id:number,name:string,jet:Airframe,mode:'sheet'|'badge',ink:string,image:ImageBitmap}
+export const ravenArt=[
+  {id:36,name:'白翎花信',description:'双翼人像、白羽与金边缎带。两侧垂尾饰有 Codex 云徽。',base:'#afd2be',band:'#084037',signal:'#e8bc65',portraitX:766},
+  {id:37,name:'星轨夜航',description:'ASTRA · 银河穿过双翼与机背，金色星座连向双垂尾。',base:'#253568',band:'#101936',signal:'#7ee8eb',portraitX:761},
+  {id:38,name:'薄荷冲线',description:'左翼是戴耳机的领航员，右翼是 09 号。薄荷绿条纹贯穿机身。',base:'#49d8ad',band:'#0c2028',signal:'#dcf440',portraitX:252}
+] as const
+export type ImagePaint={id:number,name:string,jet:Airframe,mode:'sheet'|'badge',ink:string,image:ImageBitmap,ravenArtId?:number,underwing?:boolean}
+export const ravenPrint=(id?:number)=>ravenArt.find(p=>p.id===id)
 const images=new Map<number,ImagePaint>()
 export const installPaint=(entry:ImagePaint)=>images.set(entry.id,entry)
 export const imagePaint=(id:number)=>images.get(id)
 export const customPaints=(jet:Airframe)=>[...images.values()].filter(p=>p.jet===jet)
-export const imageCount=()=>images.size
+export const imageCount=()=>[...images.keys()].filter(id=>id>=256).length
 export function dropImage(id:number){
   images.get(id)?.image.close()
   images.delete(id)

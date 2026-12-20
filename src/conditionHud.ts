@@ -130,6 +130,67 @@ function resourceMarks(g:Context,x:number,y:number,n:number,current:number,unit:
   g.restore()
 }
 
+// On a phone the fire keys already carry the live counters. Keep damage,
+// weapon identity and the rest of the loadout in the lane above the keys.
+type ResourceLine={line:string,color:string,reserve?:boolean}
+function touchSystems(g:Context,a:Plane,layout:Layout,blind:boolean,free:boolean,
+                      rows:ReturnType<typeof inventory>,extra:ResourceLine[],faults:ReturnType<typeof damageFocus>){
+  const {bottom,right,width}=layout,left=right-width
+  const top=(layout.thumbs?.toolsBottom??43)+6
+  const space=bottom-top
+  const tiny=space<129||width<132,large=space>210&&width>=158
+  const line=tiny?14:large?19:16,size=large?13:11.5
+  const [gun,store]=rows
+  const detail=gun.name+(gun.status&&!['预瞄','就绪'].includes(gun.status)&&(!a.reload||a.overheat)?' '+gun.status:'')
+  const group=free?'':store.name+(store.status?' '+store.status:'')
+  const part=faults[0]
+  const health=conditionInk(1-a.life/100,'#92ebff')
+  const fault=part?(a.realistic?statusLine(a,part):partName[part]+' '+remaining(a,part)+'%'):''
+  // A browser toolbar and a home indicator can leave a very short lane.
+  // Show damage before optional stores. Always retain a health readout.
+  const capacity=Math.max(0,Math.floor((space-33)/line))
+  const lines:ResourceLine[]=fault?[{line:fault,color:conditionInk(a[part])}]:[]
+  for(const item of extra)if(!item.reserve&&lines.length<capacity-1)lines.push(item)
+  for(const item of extra)if(item.reserve&&lines.length<capacity-1)lines.push(item)
+  const showWeapons=capacity>lines.length
+  const base=bottom-(lines.length+Number(showWeapons))*line
+  const header=Math.min(large?66:tiny?44:54,Math.max(18,base-top))
+  const radius=Math.min(large?27:22,(header-5)/2)
+  const cy=base-header*.5,tx=left+header+4
+  g.save()
+  const wash=g.createLinearGradient(left-7,0,right+5,0)
+  if(wash){
+    wash.addColorStop(0,'#06182c64');wash.addColorStop(.32,'#071b30a0');wash.addColorStop(1,'#051729ba')
+    const y=base-header-2
+    polygon(g,[[left-5,y+9],[left+4,y],[right+4,y],[right+4,bottom+3],[left-5,bottom+3]])
+    g.fillStyle=wash;g.fill()
+  }
+  const life=Math.round(a.life)+'%'
+  if(radius>=11){
+    reserve(g,a,left+header*.5,cy,radius)
+    const jet=blind?'试飞机':fleet[a.jet].name
+    label(g,jet,tx,cy-header*.23,size,white,'left',false,true,Math.max(24,right-tx-(large?60:45)))
+    label(g,life,right,cy-header*.23,large?20:16,health,'right',true)
+    g.fillStyle='#ccd7e854';g.fillRect(tx,cy-1,right-tx,3)
+    g.fillStyle=health;g.fillRect(tx,cy-1,(right-tx)*a.life/100,3)
+    const boost=a.realistic&&a.engine>=1?'动力受限':a.drain?'加力暂停':
+      '加力 '+Math.round(a.boost)+'%'+(packReserve(a.pack)>1?' ×'+packReserve(a.pack):'')
+    label(g,boost,right,cy+header*.25,size,a.drain||a.boosting?amber:pale,'right',false,true,right-tx)
+  }else label(g,'机体  '+life,right,cy,13,health,'right',true)
+  lines.forEach((row,i)=>label(g,row.line,right,base+(i+.52)*line,size,row.color,'right',false,true,width))
+  if(showWeapons){
+    const y=bottom-line*.43,split=left+width*.5
+    g.fillStyle='#c1e3ff42';g.fillRect(left,bottom-line,width,1)
+    g.fillStyle='#ffad73';g.fillRect(left,y-4,2,8)
+    label(g,detail,left+6,y,size,gun.color,'left',false,true,group?width*.5-9:width-7)
+    if(group){
+      g.fillStyle='#90dfff';g.fillRect(split+1,y-4,2,8)
+      label(g,group,split+7,y,size,store.color,'left',false,true,width*.5-7)
+    }
+  }
+  g.restore()
+}
+
 // The geometry is retained. Dynamic labels use the current frame, including
 // changes to the camera, selected aircraft and playback position.
 export function conditionHud(g:Context,a:Plane,layout:Layout,free:boolean,distance:number|null,preview:boolean,
@@ -142,14 +203,15 @@ export function conditionHud(g:Context,a:Plane,layout:Layout,free:boolean,distan
   const other=!free&&a.stock?specials.filter(id=>id!==a.missile&&activeCount(a.stock!,id))
     .map(id=>missiles[id].name+activeCount(a.stock!,id)):[]
   const hint=(key?:string)=>key?key+'  ':''
-  const extra:{line:string,color:string}[]=[]
-  if(other.length)extra.push({line:hint(keys?.cycleStore)+other.join('  '),color:skyBlue})
+  const extra:ResourceLine[]=[]
+  if(other.length)extra.push({line:hint(keys?.cycleStore)+other.join('  '),color:skyBlue,reserve:true})
   if(hasPod(a.pack)){
     const mode=a.podLinked?'联动':a.podBurst?'收尾':'关闭'
     const supply=a.spareReload?'装填 '+seconds(a.spareReload):a.spareAmmo
     extra.push({line:hint(keys?.swapPod)+'双岚 '+mode+'  '+supply,color:a.spareReload?amber:a.podLinked?skyBlue:pale})
   }
   const faults=a.life<100?damageFocus(a).slice(0,compact?1:2):[]
+  if(layout.touch)return touchSystems(g,a,layout,blind,free,rows,extra,faults)
   const spacing=dense?17:compact?19:23*u
   const foot=count?(dense?24:count*spacing+9*u)+extra.length*spacing:0
   const faultSpace=faults.length*(compact?17:20*u)

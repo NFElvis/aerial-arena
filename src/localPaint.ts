@@ -1,5 +1,27 @@
 import {jetIds,type Airframe} from './fleet.ts'
-import {allowedPaint,dropImage,imageCount,imagePaint,installPaint,originalPaint,preset,type ImagePaint,type PaintScope} from './paint.ts'
+import {allowedPaint,dropImage,imageCount,imagePaint,installPaint,originalPaint,ravenArt,ravenPrint,type ImagePaint,type PaintScope} from './paint.ts'
+
+declare const RAVEN_SHEETS:Record<number,string>
+
+// The local build supplies the plates. No network, gallery slots or database
+// writes are needed. Keep the order stable even when decoders finish out of order.
+async function loadRavenArt(){
+  if(typeof RAVEN_SHEETS==='undefined')return
+  const decoded=await Promise.all(ravenArt.map(async art=>{
+    const source=RAVEN_SHEETS[art.id]
+    if(!source)return
+    try{
+      const img=new Image()
+      img.src=source
+      await img.decode()
+      return await createImageBitmap(img)
+    }catch{return}
+  }))
+  ravenArt.forEach(({id,name,base},i)=>{
+    const image=decoded[i]
+    if(image)installPaint({id,name,jet:'raven',mode:'sheet',ink:base,image,ravenArtId:id,underwing:id===37})
+  })
+}
 
 type RecordImage=Omit<ImagePaint,'image'>&{blob:Blob}
 const store='images'
@@ -24,6 +46,7 @@ function transaction<T>(mode:IDBTransactionMode,op:(s:IDBObjectStore)=>IDBReques
 }
 export function loadPaints(){
   return ready??=(async()=>{
+    await loadRavenArt()
     try{
       db=await connect()
       db.onversionchange=()=>{db?.close();db=undefined}
@@ -49,6 +72,18 @@ export function checkPaintFile(size:number,head:Uint8Array){
   if(!size||size>12*1024*1024)throw Error('请选择不超过 12 MB 的图片')
   if(!signature(head))throw Error('请选择 PNG、JPG 或 WebP 图片')
 }
+// The optional tEXt chunk directly after PNG's IHDR identifies the extended
+// atlas without relying on a particular filename or looking for painted pixels.
+export function ravenSheet(head:Uint8Array,jet:Airframe,mode:ImagePaint['mode']){
+  if(jet!=='raven'||mode!=='sheet'||head.length<45||head[0]!==137||!signature(head))return
+  const end=41+new DataView(head.buffer,head.byteOffset).getUint32(33)
+  if(end+4>head.length||end>76)return
+  const tag=String.fromCharCode(...head.subarray(37,end))
+  const match=/^tEXtAerialArena\0X09-dual-fin-v([12])\/(\d{2})$/.exec(tag)
+  if(!match)return
+  const ravenArtId=ravenPrint(Number(match[2]))?.id
+  if(ravenArtId)return {ravenArtId,underwing:match[1]==='2'}
+}
 export function paintWindow(w:number,h:number,mode:ImagePaint['mode']){
   if(!Number.isFinite(w)||!Number.isFinite(h)||Math.min(w,h)<16||Math.max(w,h)>8192||w*h>33554432)
     throw Error('图片边长应为 16 至 8192 像素，总像素不超过 3200 万')
@@ -60,7 +95,8 @@ export function paintWindow(w:number,h:number,mode:ImagePaint['mode']){
 export async function addPaint(file:File,jet:Airframe,mode:ImagePaint['mode']){
   await loadPaints()
   if(imageCount()>=max)throw Error('本地涂装最多 8 张，请先移除一张')
-  checkPaintFile(file.size,new Uint8Array(await file.slice(0,12).arrayBuffer()))
+  const head=new Uint8Array(await file.slice(0,80).arrayBuffer())
+  checkPaintFile(file.size,head)
   let bitmap:ImageBitmap
   try{bitmap=await createImageBitmap(file)}
   catch{throw Error('图片无法解码，请换一张 PNG 或 JPG')}
@@ -84,7 +120,7 @@ export async function addPaint(file:File,jet:Airframe,mode:ImagePaint['mode']){
   let id:number
   do{id=256+crypto.getRandomValues(new Uint32Array(1))[0]}while(imagePaint(id))
   const name=[...file.name.replace(/\.[^.]*$/,'').replace(/[\p{Cc}\p{Cf}]/gu,'').trim()].slice(0,22).join('')||'我的涂装'
-  const info={id,mode,jet,name,ink:'#'+sum.map(n=>Math.round(n/weight).toString(16).padStart(2,'0')).join('')}
+  const info={id,mode,jet,name,...ravenSheet(head,jet,mode),ink:'#'+sum.map(n=>Math.round(n/weight).toString(16).padStart(2,'0')).join('')}
   const image=await createImageBitmap(canvas)
   installPaint({...info,image})
   try{
@@ -110,7 +146,7 @@ export function rememberPaint(key:PaintScope,jet:Airframe,id:number){
   }catch{return false}
 }
 export async function removePaint(id:number){
-  if(!imagePaint(id)||preset(id))return
+  if(id<256||!imagePaint(id))return
   if(db)await transaction('readwrite',s=>s.delete(id))
   dropImage(id)
 }

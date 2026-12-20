@@ -2,12 +2,13 @@ import type {Action} from './core.ts'
 
 // The launch notice, HUD and mapping page describe the same stick clicks.
 export const padFlareChord='同按 L3 + R3'
-export const padLaunchHint='松开按键并回中 · X 换组 · ← 双岚联动 · '+padFlareChord+' 释放诱饵 · Start 暂停'
+export const padLaunchHint='↑ 装填 · ↓ 襟翼 · X 换组 · ← 双岚联动 · '+padFlareChord+' 释放诱饵 · Start 暂停'
 
 // Standard browser mapping only. Unknown controllers keep their own layout.
 export type PadInput={
   right:number,up:number,yaw:number,power:number,
   fire:boolean,missile:boolean,flare:boolean,cycleStore:boolean,swapPod:boolean,level:boolean
+  toggleFlaps:boolean,reload:boolean
 }
 
 function axis(value=0,dead=.08){
@@ -46,7 +47,7 @@ export class FlightPad {
   private missile=false
   private flare=false
   private cycleStore=false
-  private swapPod=false
+  private dpad=false
   private shoulder=0
   private yawAt=0
   private chord=false
@@ -80,7 +81,7 @@ export class FlightPad {
     this.current=undefined
     this.shoulder=this.yawAt=0
     this.chord=false
-    this.ready=this.missile=this.flare=this.cycleStore=this.swapPod=false
+    this.ready=this.missile=this.flare=this.cycleStore=this.dpad=false
   }
 
   // Select only on start/resume. Plugging in a second controller must
@@ -110,8 +111,9 @@ export class FlightPad {
     const power=rt-lt
     // Flares stay on the original L3+R3 chord, the common console convention.
     const fire=held(0),missile=held(1),flare=held(10)&&held(11)
-    const cycleStore=held(2)||held(15),swapPod=held(14)
-    const active=!!(right||up||lb||rb||power||fire||missile||flare||cycleStore||swapPod)
+    const reload=held(12),flaps=held(13),swapPod=held(14),next=held(15)
+    const directions=Number(reload)+Number(flaps)+Number(swapPod)+Number(next)
+    const active=!!(right||up||lb||rb||power||fire||missile||flare||held(2)||directions)
     // A held button must not fire on connection, resume or replay takeover.
     if(!this.ready){
       // Opposing inputs can cancel numerically without either being neutral.
@@ -119,10 +121,15 @@ export class FlightPad {
       return
     }
     const yaw=this.pedals(lb,rb,now)
+    // A rolling thumb can close two contacts. Accept a single direction
+    // once, and require a neutral D-pad before accepting another command.
+    const press=directions===1&&!this.dpad
+    const cycleStore=held(2)||next
     const sample={right,up,yaw,power,level:lb&&rb,fire,missile:missile&&!this.missile,flare:flare&&!this.flare,
-      cycleStore:cycleStore&&!this.cycleStore,swapPod:swapPod&&!this.swapPod}
+      cycleStore:(held(2)||press&&next)&&!this.cycleStore,swapPod:press&&swapPod,
+      toggleFlaps:press&&flaps,reload:press&&reload}
     this.cycleStore=cycleStore
-    this.swapPod=swapPod
+    this.dpad=directions>0
     this.missile=missile
     this.flare=flare
     return active||yaw?sample:undefined

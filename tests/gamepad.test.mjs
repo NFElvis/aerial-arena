@@ -59,7 +59,7 @@ test('标准手柄忽略漂移和不支持的布局，前推俯冲，反转选�
   assert.equal(reader.poll({getGamepads(){throw new Error('blocked')}},false),undefined)
 })
 
-test('起飞提示与诱饵输入一致，十字键下或单独按一个摇杆无效，同时按下只触发一次',()=>{
+test('诱饵只由同时按下两侧摇杆触发，十字键下仅收放襟翼',()=>{
   assert.equal(padFlareChord,'同按 L3 + R3')
   assert.ok(padLaunchHint.includes(padFlareChord+' 释放诱饵'))
   assert.doesNotMatch(padLaunchHint,/↓\s*诱饵/)
@@ -77,6 +77,47 @@ test('起飞提示与诱饵输入一致，十字键下或单独按一个摇杆�
   read()
   pad.buttons[10].pressed=true
   assert.equal(read().flare,true)
+})
+
+test('十字键下收放襟翼、上装填，按住不连发，接管与重连后先松开',()=>{
+  assert.match(padLaunchHint,/↑ 装填 · ↓ 襟翼/)
+  for(const [key,field] of [[12,'reload'],[13,'toggleFlaps']]){
+    const {pad,reader,read}=setup()
+    pad.buttons[key].pressed=true
+    assert.ok(read()[field])
+    for(let i=0;i<180;i++)assert.ok(!read()[field])
+    reader.clear()
+    assert.equal(read(),undefined)
+    assert.equal(reader.ready,false)
+    pad.buttons[key].pressed=false
+    read()
+    assert.ok(reader.ready)
+    pad.buttons[key].pressed=true
+    const cmd=read()
+    assert.equal(cmd.toggleFlaps,key===13)
+    assert.equal(cmd.reload,key===12)
+    assert.ok(!cmd.flare&&!cmd.missile&&!cmd.fire&&!cmd.cycleStore&&!cmd.swapPod)
+  }
+})
+
+test('斜按十字键不同时触发两项操作，滑过相邻方向须先松开，摇杆和扳机不受影响',()=>{
+  const {pad,read}=setup()
+  pad.axes[0]=.7
+  pad.buttons[7].value=1
+  const act=keys=>{
+    for(const i of [12,13,14,15])pad.buttons[i].pressed=keys.includes(i)
+    const sample=read()
+    assert.ok(sample.right>0&&sample.power===1)
+    return ['toggleFlaps','reload','cycleStore','swapPod'].filter(k=>sample[k])
+  }
+  assert.deepEqual(act([12,15]),[])
+  assert.deepEqual(act([12]),[])
+  act([])
+  assert.deepEqual(act([15]),['cycleStore'])
+  assert.deepEqual(act([13,15]),[])
+  assert.deepEqual(act([13]),[])
+  act([])
+  assert.deepEqual(act([13]),['toggleFlaps'])
 })
 
 test('手柄按钮区分按住和按下，暂停和断连后须先回中',()=>{

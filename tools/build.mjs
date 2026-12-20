@@ -5,6 +5,7 @@ import {webRevision,stampShell} from './web-version.mjs'
 import { courtExample,broadcastExample } from './court-example.mjs'
 import sharp from 'sharp'
 import {arenaIds} from '../src/catalog.ts'
+import {ravenArt} from '../src/paint.ts'
 import {readVoices} from './voice-assets.mjs'
 import {flightAssets} from './flight-assets.mjs'
 import {hangarGeometry} from './hangar-geometry.mjs'
@@ -74,8 +75,11 @@ const [cockpitVoice,air,music]=await Promise.all([
   flightAssets(),soundtrackBlocks(publicSite?{staticDirectory:output+'/media/bgm'}:{})
 ])
 const refereeBuild=await ruleBuild()
+const ravenSheets=publicSite?{}:Object.fromEntries(await Promise.all(ravenArt.map(async({id,name},i)=>
+  [id,await image('assets/liveries/X-09/0'+(i+1)+' · '+name+'.png',96)])))
 const js=await bundle('src/main.ts',{
   ...await packedCabin(),
+  RAVEN_SHEETS:JSON.stringify(ravenSheets),
   PUBLIC_SITE:JSON.stringify(publicSite),
   REFEREE_BUILD:JSON.stringify(refereeBuild),
   COURT_EXAMPLE:JSON.stringify(await courtExample(refereeBuild)),CAST_EXAMPLE:JSON.stringify(await broadcastExample(refereeBuild)),

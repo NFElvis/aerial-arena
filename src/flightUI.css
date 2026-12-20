@@ -401,45 +401,136 @@
   #bar #chapters button{min-height:1.68em}
   #bar button{padding-block:.18em;min-height:1.9em}
 }
-#touch{touch-action:none;position:absolute;inset:auto max(3.8vw,env(safe-area-inset-right)) max(3.5vh,env(safe-area-inset-bottom)) max(3.8vw,env(safe-area-inset-left));height:120px;pointer-events:none;
-  --size:clamp(48px,9.4vh,64px);--key:calc(var(--size) + 7px)}
+/* Fixed thumb positions across loadouts. An unused key leaves room for
+   a camera drag. Each meter is a single masked arc over a shaded key. */
+#touch{
+  --fireSize:clamp(51px,15.6vh,76px);--aux:clamp(44px,13.6vh,66px);
+  --gap:clamp(6px,1.9vh,10px);--step:calc(var(--fireSize) + var(--gap));
+  --inner:calc(var(--step) + var(--aux) + var(--gap));
+  --rail:clamp(44px,11.6vh,54px);--keyInk:#d6ecff;--ice:#85e4ff;
+  --plate:linear-gradient(165deg,#243f55df,#091a2dea 65%,#08192cde);
+  touch-action:none;position:absolute;inset:auto max(2.8vw,env(safe-area-inset-right)) max(3.5vh,env(safe-area-inset-bottom)) max(3.6vw,env(safe-area-inset-left));
+  height:calc(2*var(--step) + 40px);pointer-events:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;
+  font:600 clamp(12px,3vh,15px)/1.1 var(--sans);color:white;--shade:0 2px 6px #03142354,inset 0 1px 0 #e4f8ff21}
 #touch>*{pointer-events:auto;position:absolute;bottom:0;touch-action:none}
-#pad{width:112px;height:112px;display:grid;place-items:center;border-radius:100%;
-  background:radial-gradient(closest-side,#0e17277d,#1018274f 85%,#0c142592 86%);
-  border:1px solid #e2eaff8c;box-shadow:0 4px 18px #02081960}
-#pad span{width:45px;height:45px;border-radius:100%;background:#f2f6ffba;border:2px solid #0a122577}
-#touch button{border:1px solid #f4f5ff91;border-radius:50%;font-size:13px;color:#fff;
-  background:#0a1324a6;text-shadow:0 1px 5px #060917;width:var(--size);height:var(--size);font-weight:550}
-#touch button:active{background:#fd9058e1;border-color:#ffe7de}
-#touch #tf{right:0;background:#be5627cb;border-color:#ffcc9b;font-weight:700}
-#touchPower{--power:50%;right:calc(2*var(--key) + 10px);width:48px;height:clamp(118px,30vh,170px);
-  border:1px solid #c9e3f57a;border-radius:9px;background:linear-gradient(180deg,#091927bf,#0613229e);
-  text-align:center;font-size:12px;line-height:22px;font-weight:600;text-shadow:0 1px 3px #030d19;cursor:ns-resize}
+#touch button>*,#touch #pad>*,#touch #touchPower>*{pointer-events:none}
+#pad{
+  width:clamp(100px,29vh,146px);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;
+  border:1px solid #cfecff70;color:#ebf8ff;
+  background:radial-gradient(circle,#0f203649 0 46%,#0b223691 47% 67%,#05182a88 68%);
+  box-shadow:0 3px 15px #05142240,inset 0 0 25px #0b1c3457}
+#pad .stickScale{position:absolute;inset:0;width:100%;height:100%;color:#ddefff80}
+#pad .stickScale path:first-of-type{color:#e1f5ff;stroke-width:2}
+#pad[data-held=true]{border-color:#acf0ffca}
+#stickKnob{display:grid;place-items:center;width:42%;aspect-ratio:1;border-radius:50%;position:relative;
+  border:1.5px solid #d4ebff;box-shadow:0 2px 9px #031320a6,inset 0 0 0 3px #d2f0ff1f;
+  background:linear-gradient(145deg,#557690eb,#193853ef 80%)}
+#stickKnob svg{width:53%;height:53%;fill:currentColor;stroke-width:.9}
+#pad[data-held=true] #stickKnob{border-color:#96ecff;color:#fff;background:linear-gradient(#4586a9,#174364)}
+#touchPower{
+  --power:50%;right:calc(var(--inner) + var(--aux) + var(--gap) + 3px);
+  width:var(--rail);height:calc(var(--fireSize) + var(--step));color:#e2f5ff;
+  text-align:center;font-size:clamp(11px,2.85vh,13px);line-height:22px;font-weight:650;cursor:ns-resize;
+  border:1px solid #bfe1ff57;border-radius:10px;background:linear-gradient(170deg,#162d47d4,#051526a8);box-shadow:var(--shade)}
 #touchPower:focus-visible{outline:2px solid #ffb282;outline-offset:2px}
-#powerRail{position:absolute;inset:33px 0 13px;pointer-events:none}
+#powerRail{position:absolute;inset:34px 0 14px}
 #powerRail::before,#powerRail::after{content:'';position:absolute;left:50%;transform:translateX(-50%);height:100%;top:0}
-#powerRail::before{width:17px;border-block:1px solid #abc7dbbd;
-  background:linear-gradient(#d8ecffad 0 0) center/100% 1px no-repeat,
-    linear-gradient(#a4ccdc96 0 0) center 25%/54% 1px no-repeat,linear-gradient(#a4ccdc96 0 0) center 75%/54% 1px no-repeat}
-#powerRail::after{width:4px;border-radius:3px;background:linear-gradient(to top,#ff924d var(--power),#d3e6ed69 var(--power))}
-#powerThumb{position:absolute;z-index:1;bottom:var(--power);left:50%;transform:translate(-50%,50%);border-radius:4px;
-  width:40px;font:bold 12px/21px var(--mono);color:#121e28;text-shadow:none;
-  background:#ffad69;border:1px solid #ffcf99;box-shadow:0 1px 5px #06101ba3}
-#touchPower:active #powerThumb{background:#ffe1b3}
-#touch #tm{right:0;bottom:var(--key)}
-#touch #tb{right:var(--key);bottom:var(--key)}
-#touch #td{right:var(--key)}
-#touch #tswap,#touch #tgroup{bottom:calc(2*var(--key));height:calc(.68*var(--size));border-radius:8px}
-#touch #tswap{right:var(--key)}
-#touch #tgroup{right:0}
-@media(max-width:510px){
-  #touch{--size:52px}
-  #pad{width:94px;height:94px}
+#powerRail::before{width:24px;border-block:1px solid #beddee;
+  background:linear-gradient(#e3f4ff 0 0) center/100% 1px no-repeat,
+    repeating-linear-gradient(to top,#abcde5a3 0 1px,transparent 1px 12.5%) center/68% 100% no-repeat}
+#powerRail::after{width:4px;border-radius:3px;box-shadow:0 0 0 2px #071929da;
+  background:linear-gradient(to top,#ffaa64 var(--power),#7b9ab3 var(--power))}
+#powerThumb{position:absolute;z-index:1;bottom:var(--power);left:50%;transform:translate(-50%,50%);
+  border-radius:5px;width:calc(100% - 4px);font:700 12px/21px var(--digits);color:#132130;text-shadow:none;
+  background:linear-gradient(#ffd499,#ff9857);border:1px solid #ffdaac;box-shadow:0 2px 6px #06101b9c}
+#touchPower[data-held=true] #powerThumb{background:#ffe1b3}
+#touch button{
+  --fill:0%;--ink:var(--keyInk);width:var(--aux);height:var(--aux);flex-direction:column;gap:2px;
+  background:var(--plate);border:1px solid #d7eaff61;color:white;box-shadow:var(--shade);
+  font:inherit;text-shadow:0 1px 3px #071a2d;transition:none;line-height:1.05}
+#touch button svg{width:1.5em;height:1.5em;color:var(--ink);stroke-width:1.9}
+#touch button b{font:700 clamp(13px,3.75vh,18px)/1 var(--digits);letter-spacing:.015em}
+#touch button strong{display:flex;gap:.15em;align-items:center;justify-content:center}
+#touch button b:empty{display:none}
+#touch .thumbKey{border-radius:50%;right:var(--step);border-color:#c8e9ff9c}
+#touch .thumbKey::before{content:'';position:absolute;inset:2px;border-radius:50%;pointer-events:none;
+  background:conic-gradient(from -135deg,var(--ink) calc(.75 * var(--fill)),#c2e7ff47 0 75%,transparent 0);
+  -webkit-mask:radial-gradient(closest-side,transparent calc(100% - 2.5px),black calc(100% - 1.75px));
+  mask:radial-gradient(closest-side,transparent calc(100% - 2.5px),black calc(100% - 1.75px))}
+#touch #td,#touch #tb{gap:1px;padding-top:1px}
+#touch #td svg,#touch #tb svg{width:1.29em;height:1.29em}
+#touch #tf,#touch #tm{width:var(--fireSize);height:var(--fireSize);right:0}
+#touch #tf{--ink:#ffe5b6;background:linear-gradient(155deg,#f37f42f2,#b8431ef5 68%,#832910eb);border-color:#ffcd9f;gap:3px}
+#touch #tf b{font-size:clamp(15px,4.2vh,20px)}
+#touch #tf[data-state=busy],#touch #tf[data-state=hot]{background:var(--plate);color:#ffc087;--ink:#ff975f}
+#touch #tf[data-state=low]{--ink:#fff1a8;background:linear-gradient(#cd511f,#882717)}
+#touch #tm{--ink:#8bdeff;bottom:var(--step)}
+#touch #tm[data-state=locked]{--ink:#ffdf87;color:#fff3ca;background:linear-gradient(145deg,#a15a18f2,#62330be3);
+  border-color:var(--ink);box-shadow:0 0 0 2px #ffc96390,0 0 13px #ffd3646e}
+#touch #td,#touch #treload{bottom:calc((var(--fireSize) - var(--aux)) / 2)}
+#touch #tb,#touch #tflaps{bottom:calc(var(--step) + (var(--fireSize) - var(--aux)) / 2)}
+#touch #td{--ink:#ffda97}
+#touch #tb{--ink:#8fddff}
+#touch #tb[data-state=on]{--ink:#ffba77;border-color:var(--ink);background:#88401ced}
+#touch :is(#tm,#td,#tb):is([data-state=empty],[data-state=busy],[data-state=away]){--ink:#b8c7d8;color:#ced8e3}
+#touch #td[data-state=busy] svg,#touch #tf[data-state=hot] svg{display:none}
+#touch .switchKey{right:var(--inner);border-radius:12px;--ink:#b0dff7;overflow:hidden}
+#touch .switchKey:has(b:not(:empty)) svg{display:none}
+#touch .switchKey::before{content:'';position:absolute;bottom:0;left:0;height:3px;width:var(--fill);background:var(--ink)}
+#touch .switchKey[data-state=full]{--ink:#b4c9d9;color:#c6d6df;background:#11243fc2}
+#touch button[aria-pressed=true],#touch .switchKey[data-state=busy]{
+  --ink:#94efff;border-color:#80e7ff;background:linear-gradient(#155c78f2,#0c3b52eb);color:#e8ffff}
+#touch #tflaps[data-state=wait]{--ink:#ffcb84;background:#663f1ce6;border-color:var(--ink)}
+#touch .switchKey b{font-size:clamp(12px,3.35vh,16px);color:var(--ink)}
+#touch .storeKey{bottom:calc(2*var(--step));right:0;width:calc(var(--fireSize) + 7px);
+  height:clamp(37px,9.5vh,46px);flex-direction:row;gap:.3em;border-radius:9px}
+#touch .storeKey svg{width:1.25em;height:1.25em}
+#touch #tswap{right:calc(var(--step) + 7px)}
+#touchTrim{
+  display:flex;position:absolute;bottom:0;gap:3px;
+  right:calc(var(--inner) + var(--aux) + var(--rail) + 2*var(--gap) + 5px)}
+#touch #touchTrim button{font-size:clamp(11px,3vh,14px);border-radius:6px;min-width:0;
+  width:clamp(42px,5.7vw,62px);height:clamp(42px,11vh,54px);color:#e5f6ff;gap:4px}
+#touch #touchTrim button::before{content:'';width:13px;height:7px;background:var(--ice);
+  clip-path:polygon(0 50%,55% 0,55% 35%,100% 35%,100% 65%,55% 65%,55% 100%)}
+#touch #touchTrim #tyawRight::before{transform:scaleX(-1)}
+#touch #touchTrim #tlevel::before{clip-path:polygon(0 16%,38% 16%,50% 66%,62% 16%,100% 16%,100% 40%,69% 40%,50% 100%,31% 40%,0 40%)}
+#touch button[data-held=true]{background:#26607aed;border-color:#acfbff;box-shadow:inset 0 0 12px #b9ffff42;transform:scale(.96)}
+#touch :is(#tf,#tb)[data-held=true]{background:linear-gradient(#ffb065,#da5524);border-color:#ffe2bf;--ink:white}
+#play:has(#touch:not([hidden])) .tools{top:max(7px,env(safe-area-inset-top));border-radius:9px;overflow:hidden;
+  border:1px solid #bdddff4d;background:#0b1e32ad}
+#play:has(#touch:not([hidden])) .tools button{width:clamp(40px,10vh,48px);height:clamp(36px,9vh,44px)}
+#play:has(#touch:not([hidden])) .tools svg{width:17px;height:17px}
+@media(max-height:350px),(max-width:640px){
+  #touch{--fireSize:51px;--aux:44px;--gap:5px;--rail:42px;font-size:11px}
+  #touch button svg{width:1.32em;height:1.32em}
+  #touch .storeKey{height:34px}
+  #touch .switchKey{border-radius:9px}
+  #touch #tf b{font-size:13px}
+  #pad{width:96px}
 }
-@media(max-height:529px){
-  #touch{--size:46px;--key:51px}
-  #pad{width:94px;height:94px}
-  #touch button{font-size:12px}
+@media(max-width:540px){
+  /* Keep the throttle clear of the right wing on the narrowest phones. */
+  #touch{--stickSize:clamp(80px,19vw,94px)}
+  #touch #pad{width:var(--stickSize)}
+  #touchPower{left:calc(var(--stickSize) + 7px);right:auto}
+  #touchTrim{left:calc(var(--stickSize) + var(--rail) + 12px);
+    right:calc(var(--inner) + var(--aux) + var(--gap));justify-content:center;gap:2px}
+  #touch #touchTrim button{width:40px;height:40px;flex:0 1 40px}
+  #touch #touchTrim button::before{width:10px}
+  #notice.touchLaunch{display:none}
+}
+@media(max-height:310px){
+  #touch{bottom:max(6px,env(safe-area-inset-bottom))}
+  #touch .storeKey{height:31px}
+  #pad{width:86px}
+}
+@media(max-width:420px){
+  #touchTrim{flex-direction:column;align-items:center}
+  #touch #touchTrim button{flex-basis:34px}
+}
+@media(min-width:541px) and (max-width:610px){
+  #notice.touchLaunch{left:42%;padding:.3em .5em;max-width:31vw}
 }
 @media(pointer:coarse){
   #bar button,#bar #chapters button{min-height:31px}
