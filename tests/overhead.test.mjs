@@ -45,6 +45,23 @@ test('双机俯视按 16 种窗口和两档缩放逐帧检查取景、缩放变�
   }
 })
 
+test('俯视滚轮切广域时只变取景，机体尺寸、抬升高度不变，屏幕轮廓随地图缩小',()=>{
+  for(const [w,h] of displays)for(const gap of [0,40,95,220,2800,10000]){
+    const s=clone(frames[0])
+    Object.assign(s.p[1],{x:s.p[0].x+gap,z:s.p[0].z+gap*.5})
+    const auto=overview(s,[s],w,h),wide=overview(s,[s],w,h,true)
+    close(auto.scale,wide.scale)
+    close(auto.lift,wide.lift)
+    close(auto.length,wide.length*1.55)
+    close(auto.length*auto.mpp,18*auto.scale)
+    close(wide.length*wide.mpp,18*wide.scale)
+    for(const id of [0,1]){
+      const b=wide.labels[id]
+      assert.equal(pickOverhead(wide,b.x+b.w/2,b.y+b.h/2),id)
+    }
+  }
+})
+
 test('开局和最接近时的正交投影与屏幕标记对齐，向北向右的比例相同',()=>{
   const cam=new OrthographicCamera(-1,1,1,-1,1,48000)
   for(const tick of [0,39,1082,1426,frames.length-1])for(const wide of [false,true]){

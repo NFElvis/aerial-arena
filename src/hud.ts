@@ -320,7 +320,10 @@ export class Hud {
         g.restore()
         if(!layers.name&&!showData)return
         const title=!layers.alerts?name:j!==id&&relay&&sight?signal:locked&&j!==id&&camera!==2&&camera!==1?'目标已锁定':name
-        const labels=callout(x,y,size,layout,tapes,layers.aim?[aimP,view.goal,...aimPoints]:[],area.bottom,warning,seat,top)
+        // A distant observer can see the whole foreground jet under one
+        // range badge. Move the readout aside, never the target frame.
+        const avoid=camera===8?[view.project(position(a))]:layers.aim?[aimP,view.goal,...aimPoints]:[]
+        const labels=callout(x,y,size,layout,tapes,avoid,area.bottom,warning,seat,top)
         const font=layout.dense?12:layout.compact?13:Math.round(14*ui)
         if(labels){
           const {x:tx,y:ty,dir,span,dy}=labels,align=dir>0?'left':'right'

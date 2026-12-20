@@ -20,7 +20,7 @@ import {storyCamera,type Film} from './finishStory.ts'
 import {overview,placeOverhead,type Overhead} from './overhead.ts'
 import {Rush} from './rush.ts'
 import {TargetView} from './targetView.ts'
-import {chase,escort,pairView,clearBoom,glanceFrom,sightReturning,type ViewAngles} from './chase.ts'
+import {chase,escort,pairView,clearBoom,glanceFrom,observerView,sightReturning,type ViewAngles} from './chase.ts'
 import {fitReturningCue,steeringCue,type SkyCursor} from './steering.ts'
 import {Effects} from './effects.ts'
 import {endContact} from './endGlow.ts'
@@ -275,9 +275,7 @@ export class View{
     }else if(mode===8&&!orbit){
       // The spectator owns the orbit and zoom, even when the recorded
       // pilot changed the lens. The same drag axes as a live C glance.
-      chase(cam,a.zoom?{...a,zoom:0}:a,t,narrow,true,false,false,0,0,this.height,review)
-      cam.position.sub(p).multiplyScalar(freeLook.distance??1).add(p)
-      glanceFrom(cam,a,freeLook,false)
+      observerView(cam,a,t,narrow,freeLook,this.height,review)
       this.glance=true
     }else if(mode===15&&!s.free&&!orbit&&!end){
       if(!trailCamera(cam,s,history,id,narrow,this.broadcastShot?.missile))escort(cam,a,t,narrow,steady)
