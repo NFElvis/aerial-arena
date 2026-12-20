@@ -1,0 +1,235 @@
+import {existsSync,statSync} from 'node:fs'
+import {join} from 'node:path'
+import {setTimeout as delay} from 'node:timers/promises'
+import {inRoot,need} from '../duet/files.mjs'
+import {launch} from './process.mjs'
+import {decoder} from './events.mjs'
+import {Recorder} from './record.mjs'
+import {message} from './stories.mjs'
+import {checkReturn,observe,verifySeat} from './meet.mjs'
+
+export function listedSession(raw,sid){
+  let data
+  try{data=JSON.parse(raw)}catch{return false}
+  const list=Array.isArray(data)?data:data?.sessions
+  return !!sid&&Array.isArray(list)&&list.some(s=>(s.id??s.sessionID??s.session_id)===sid)
+}
+const waitBeat=300
+const fresh=p=>existsSync(p)&&Date.now()-statSync(p).mtimeMs<3800
+async function close(job){
+  if(!job)return
+  job.stop();await job.done
+}
+
+export class Seat {
+  constructor(director,id,phase){
+    this.host=director
+    this.meet=director.meet
+    this.plan=director.plan
+    this.id=id
+    this.phase=phase
+    this.seat=this.meet.seat(id)
+    this.work=inRoot(this.seat,'Work')
+    this.home=join(this.meet.home,'seats',id)
+    this.s=director.state.seats[id]
+    this.player=this.plan.players[id]
+    this.record=new Recorder(this.meet.home,id,phase,this.work,()=>{this.last=Date.now()})
+    this.set({phase})
+  }
+  set(fields){
+    Object.assign(this.s,fields)
+    this.host.touch()
+  }
+  bind(sid){
+    for(const [id,s] of Object.entries(this.host.state.seats))
+      need(id===this.id||s.thread!==sid,'不同席位返回同一会话，已拦截')
+    this.s.thread=sid
+    this.host.persist()
+  }
+  async judgeStart(){
+    const heartbeat=inRoot(this.seat,'Work/relay/live')
+    if(fresh(heartbeat))await delay(3900)
+    this.host.guard()
+    need(!fresh(heartbeat),'该席已有裁判，请勿同时手动办赛')
+    const spec={exe:process.execPath,cwd:this.seat,args:[inRoot(this.seat,'Judge/station.cjs')]}
+    let ready=false
+    this.judge=launch(this.host.judgeSpec(spec),line=>{
+      if(line.includes('裁判已就绪'))ready=true
+    })
+    const at=Date.now()
+    while(!ready){
+      this.host.guard()
+      need(!this.judge.closed&&Date.now()-at<80000,'裁判未能就绪，请检查已签名材料和本机权限')
+      await delay(110)
+    }
+    this.record.attach()
+  }
+  read(){
+    const state=observe(this.meet,this.id),p=state[this.phase]
+    const now=Math.max(state.last??0,Date.now())
+    need(this.phase!=='first'||state.phase==='first','裁判已在下一轮')
+    if(p.start&&!this.round.began)this.record.add('start',{began:p.start,deadline:p.deadline})
+    if(p.rejected&&!this.round.rejected)this.record.add('warning',{text:'当前稿未通过核验，已保留上一份合格稿'})
+    if(p.closed&&!this.round.closed)this.record.add('locked',{reason:p.reason,used:p.used})
+    const next={began:p.start,deadline:p.deadline,used:p.used,closed:p.closed,version:p.receipt?.version,
+      rejected:!!p.rejected,carry:!!p.receipt?.carry,hash:p.receipt?.hash}
+    if(JSON.stringify(next)!==JSON.stringify(this.round)){
+      this.last=Date.now()
+      this.s[this.phase]=this.round=next;this.host.touch()
+    }
+    this.record.scan(p)
+    return {p,finished:p.closed||p.deadline&&now>=p.deadline}
+  }
+  async preflight(){
+    if(this.player.tool!=='codex')return
+    const spec=this.spec('preflight','')
+    const args=['-c','windows.sandbox=mxc','sandbox','--include-managed-config','--permission-profile','air-seat',
+      '-C',this.work,'--',inRoot(this.work,'node.exe'),'preflight.cjs']
+    const proc=launch({...spec,args,input:''})
+    const at=Date.now()
+    try{
+      while(!proc.closed){
+        this.host.guard()
+        need(Date.now()-at<45000,'Codex 文件隔离检查超时')
+        await delay(180)
+      }
+      need((await proc.done).code===0,'Codex 文件隔离检查失败，禁止降级运行')
+    }finally{await close(proc)}
+  }
+  spec(role,prompt){
+    const s=this.player
+    return this.host.makeSpec({...s,exe:this.plan.executables[s.tool]},
+      {id:this.id,seat:this.seat,home:this.home,session:this.s.thread,phase:this.phase,role,prompt})
+  }
+  async confirmSession(spec){
+    if(!this.s.thread||this.player.tool!=='opencode'||this.host.testHarness)return
+    // OpenCode run --session can manufacture a missing id. Check this
+    // project's own index first. Do not export history or keep session titles.
+    let data=''
+    const lookup=launch({...spec,input:'',args:['session','list','--standalone','--max-count','300','--format','json']},
+      line=>{if(data.length<2_000_000)data+=line+'\n'})
+    const start=Date.now()
+    try{
+      while(!lookup.closed){
+        this.host.guard()
+        need(Date.now()-start<30000,'OpenCode 会话索引检查超时')
+        await delay(120)
+      }
+      need((await lookup.done).code===0&&listedSession(data,this.s.thread),'未在本席找到 OpenCode 原会话，停止续接')
+    }finally{await close(lookup)}
+  }
+  async runAgent(role,brief){
+    const interview=this.phase==='interview'
+    this.host.guard()
+    const prompt=message(this.phase,role,this.meet.seats.length,brief,this.meet.meta.kitVersion??'06')
+    const spec=this.spec(role,prompt)
+    await this.confirmSession(spec)
+    if(!interview&&this.read().finished)return {error:'截止'}
+    const feed=decoder(this.player.tool,(type,o)=>{
+      if(interview&&type.startsWith('tool'))throw Error('采访出现工具调用，已中止')
+      if(o.op==='核查工具范围')throw Error('请求超出比赛工具范围')
+      if(!interview||type!=='message')this.record.add(type,o)
+    },sid=>this.bind(sid),this.s.thread,this.player.model)
+    const at=this.last=Date.now()
+    const task=this.phase+'Calls'
+    this.s[task]=(this.s[task]??0)+1
+    this.set({status:interview?'采访中':role==='open'?'领取材料':role==='recall'?'已叫回':'恢复会话'})
+    this.record.add('call',{role,attempt:this.s[task]})
+    this.host.persist()
+    this.host.guard()
+    const job=launch(spec,feed.line,feed.diagnostic)
+    let reason
+    try{
+      while(!job.closed){
+        this.host.guard()
+        const now=Date.now()
+        if(interview){
+          if(now-at>120000){reason='采访超时';break}
+        }else{
+          need(!this.judge.closed,'本席裁判中断')
+          const {p,finished}=this.read()
+          if(finished){reason='截止';break}
+          if(!p.start&&now-at>180000){reason='三分钟未领取材料';break}
+          if(p.start&&now-this.last>this.plan.idleMinutes*60000){reason='长时间没有可见进展';break}
+          if(p.start&&this.s.status!=='开发中')this.set({status:'开发中'})
+          if(p.deadline&&p.deadline-now<waitBeat){
+            await delay(Math.max(0,p.deadline-now))
+            reason='截止';break
+          }
+        }
+        await delay(waitBeat)
+      }
+    }finally{await close(job)}
+    const {code,issue}=await job.done
+    if(issue)throw issue
+    const report=feed.report()
+    const error=report.issue||reason||(code!==0?'运行器意外退出':!report.frames?'无法识别运行器事件':'')
+    this.record.add('exit',{result:error||'已返回',ms:Date.now()-at})
+    return {...report,error}
+  }
+  async run(){
+    const {id,phase,meet}=this
+    verifySeat(meet,id)
+    this.round=this.s[phase]??{}
+    this.set({status:'启动裁判',problem:''})
+    try{
+      await this.judgeStart()
+      let current=this.read()
+      if(!current.finished){
+        need(this.s.thread||(!current.p.start&&phase==='first'),
+          '找不到原会话，拒绝创建替代会话')
+        if(!this.host.testHarness)await this.preflight()
+      }
+      const calls=phase+'Calls'
+      while(!current.finished){
+        this.host.guard()
+        const used=this.s[calls]??0
+        need(used<=this.plan.recalls,'叫回次数已用完，请检查该席')
+        const role=!used||!this.s.thread?'open':current.p.start?'recall':'restart'
+        const result=await this.runAgent(role)
+        // A valid byte-level receipt takes precedence over a CLI exit code.
+        current=this.read()
+        if(current.finished)break
+        need(!result.error||['连接中断','限流','长时间没有可见进展','运行器意外退出'].includes(result.error),result.error)
+        need(this.s.thread,'没有收到可续接的会话编号')
+        const wait=result.error==='限流'?30000:result.error?6000:1600
+        this.set({status:'等待叫回'})
+        const until=Date.now()+wait
+        while(!current.finished&&Date.now()<until){
+          this.host.guard();await delay(waitBeat);current=this.read()
+        }
+      }
+      this.set({status:'核验交卷'})
+      const end=Date.now()+125000
+      for(;;){
+        this.host.guard()
+        const {p}=this.read()
+        if(p.closed){
+          need(p.receipt,'到点没有合格首版')
+          const result=checkReturn(meet,id,phase)
+          if(result){
+            need(result.receipt.hash===p.receipt.hash,'交卷与裁判保存稿不一致')
+            this.record.scan(p,true)
+            this.set({status:'已封卷'})
+            return
+          }
+        }
+        need(Date.now()<end&&!this.judge.closed,'裁判没有完成交卷核验')
+        await delay(waitBeat)
+      }
+    }finally{
+      this.record.detach()
+      await close(this.judge)
+    }
+  }
+  async interview(brief){
+    // Read the sealed results only. No referee, no clock, no re-entry.
+    if(this.s.interviewCalls||this.s.interviewed)return
+    if(!this.s.thread){this.set({status:'采访缺席',interviewed:true});return}
+    verifySeat(this.meet,this.id)
+    const r=await this.runAgent('interview',brief)
+    need(!r.error&&r.answer&&r.final,r.error||'没有可用的采访答复')
+    this.record.add('interview',{text:r.answer})
+    this.set({status:'已采访',interviewed:true})
+  }
+}

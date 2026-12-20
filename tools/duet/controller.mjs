@@ -4,7 +4,7 @@ import {gzipSync} from 'node:zlib'
 import {Worker} from 'node:worker_threads'
 import {createInterface} from 'node:readline'
 import {sha} from '../invite/draw.mjs'
-import {phaseName,envelope,sample,notice,limits,mode,names} from './cup-policy.mjs'
+import {phaseName,envelope,sample,notice,limits,mode,names,kitVersion} from './cup-policy.mjs'
 import {checkText} from './seal.mjs'
 import {readJSON,need,exact,inRoot,rootOnly} from './files.mjs'
 import {persist as atom} from './persist.mjs'
@@ -14,6 +14,7 @@ import {prepare} from './opencode.mjs'
 const dir=rootOnly(join(__dirname,'..')),log=console.log
 const cfg=readJSON(join(__dirname,'station.json'))
 const seal=checkText(exact(join(__dirname,'certificate.dat'),42000).toString('utf8'),cfg.organizer)
+need(seal.kitVersion===kitVersion&&cfg.kitVersion===kitVersion,'选手包版本不匹配')
 need(seal.id===cfg.id&&seal.session===cfg.session&&seal.kitHash===cfg.kitHash&&
   seal.pub===cfg.keys.pub&&seal.materials===cfg.materials&&seal.template===cfg.template,'席位资料与主办台签名不符')
 need(seal.mode===mode&&cfg.mode===mode&&JSON.stringify(seal.limits)===JSON.stringify(limits)&&

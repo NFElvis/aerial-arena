@@ -22,6 +22,40 @@ seat.json
 **/private/event.json
 **/private/打开赛务台.html
 **/deliver/*.zip
+# Tournament and director output can also be copied outside versions/.
+AA-Seat-*.zip
+**/分发/*.zip
+**/Judge/station.json
+**/Judge/station.dat
+**/Judge/certificate.dat
+**/Judge/coaches.dat
+**/Judge/materials.bin
+**/主办台/
+**/Work/entrant.pilot.js
+**/Work/receipts/
+**/Work/history/
+**/Work/halftime/
+**/Work/practice/
+**/Work/relay/
+lineup.json
+director.lock
+stop.request
+**/director/*/progress.json
+**/director/*/review.json
+**/director/*/复盘.md
+**/director/*/index.html
+**/director/*/connections/
+**/director/*/interviews/
+**/director/*/seats/
+**/seats/*/events.jsonl
+**/seats/*/versions/
+**/seats/*/route.yml
+**/seats/*/codex/
+**/seats/*/dsh/
+auth.json
+credentials.json
+*.aaresult.*
+*.aamid.*
 # Original local voice pack. Only selected, processed speech goes in assets.
 /vws/
 # Player-provided soundtrack files are for local playback on this machine.

@@ -90,7 +90,7 @@ try{
 }finally{judge.stdin.end('Q\n');for(let i=0;i<80&&judge.exitCode===null;i++)await delay(50)}
 for(const id of ids){
  const config=read(fn(id,'Judge/station.json'))
- const seat=new Station({dir:fn(id,'.'),config,now:()=>start+77*60000,run:(op,{file})=>checkPilot(file)})
+ const seat=new Station({dir:fn(id,'.'),config,now:()=>start+80*60000,run:(op,{file})=>checkPilot(file)})
  await seat.resume()
  const locked=await seat.process({id,session:config.session,op:'seal',args:{hash:seat.status().firstHash}})
  assert(locked.status.closed)

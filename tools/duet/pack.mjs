@@ -9,7 +9,7 @@ import {builtinPilot} from '../builtin-pilot.mjs'
 import {frozenBuild,frozen} from '../frozen.mjs'
 import {coaches,nonce,phases,commitment} from '../invite/schedule.mjs'
 import {sha} from '../invite/draw.mjs'
-import {policy,limits,mode,notice,totals} from './cup-policy.mjs'
+import {policy,limits,mode,notice,totals,kitVersion} from './cup-policy.mjs'
 import {pair,secret,signText,wrap,pathFor} from './seal.mjs'
 import {zip} from '../invite/io.mjs'
 import {train} from '../invite/practice.mjs'
@@ -24,6 +24,10 @@ import {openMaterials} from './open/materials.mjs'
 const here=dirname(fileURLToPath(import.meta.url))
 const root=resolve(here,'../..')
 const text=path=>readFileSync(resolve(here,path),'utf8').replaceAll('\r\n','\n')
+const timedText=path=>text(path).replace(/\{(first|final)\.(minutes|finishAfterMinutes|windowSeconds)\}/g,(_,phase,key)=>{
+  const rule=limits[phase]
+  return String(key==='windowSeconds'?(rule.minutes-rule.finishAfterMinutes)*60:rule[key])
+})
 const doc=data=>JSON.stringify(data,null,2)+'\n'
 export const cmd=text=>text.replaceAll('\r\n','\n').replaceAll('\n','\r\n')
 const launch=(contents)=>cmd('@echo off\nsetlocal\nchcp 65001 >nul\npushd "%~dp0" || exit /b 1\nset "NODE_OPTIONS="\nset "NODE_PATH="\n'+contents+'\npopd\npause\n')
@@ -72,11 +76,11 @@ export async function artifacts(count=2){
     buildTool('lab',"export * from '../invite/physics.mjs';export {tools,requests} from './open/predict.mjs'")])
   const files={...generic.files,'physics.cjs':lab}
   delete files['manifest.json']
-  files['START.md']=text('kit/START.md')
+  files['START.md']=timedText('kit/START.md')
   files['EXPERIMENTS.md']=text('kit/EXPERIMENTS.md')
   files['viewer.html']=text('kit/viewer.html')
   files['RULES.md']=files['RULES.md'].replace(/^本场使用 .*$/m,
-    '本场使用 0.35.2，规则 arena-1v1-r4。'+notice('first')+'。'+notice('final')+'。'+
+    '本场使用 0.35.2，规则 arena-1v1-r4，选手包 '+kitVersion+'。'+notice('first')+'。'+notice('final')+'。'+
     '第一次成功领取各轮材料开始计时。搬运文件不计时，两轮独立，重启不暂停。时间内实战练习不限总局数。\n\n'+
     '以裁判 status 的 seconds 和 canFinish 为准。开发期必须持续有效工作。submit 可存稿。'+
     '过早使用 finish 仅核验并保存合格版本，seal 会被拒绝，两者均不排队。打开封卷时段后重新提交才会主动锁定。'+
@@ -96,16 +100,16 @@ export async function artifacts(count=2){
   for(const source of Object.values(coaches).map(id=>builtinPilot(id)))
     need(!files['examples/demo.sortie.json'].includes(source)&&!files['examples/demo.sortie.json'].includes(sha(source)),'公开录像包含选手源文件信息')
   const kitHash=contentHash({...files,'arena.cjs':cli})
-  files['manifest.json']=doc({format:mode,materialsRevision:6,mode,limits,...frozen,kitHash,toolHash:released.toolHash,
+  files['manifest.json']=doc({format:mode,materialsRevision:6,kitVersion,mode,limits,...frozen,kitHash,toolHash:released.toolHash,
     files:Object.fromEntries(Object.entries(files).map(([k,b])=>[k,sha(b)])),client:sha(cli)})
   const material=zip(files)
   const extra=['@jitl/quickjs-singlefile-cjs-release-sync','quickjs-emscripten-core','@jitl/quickjs-ffi-types']
     .map(name=>name+'\n'+text('../../node_modules/'+name+'/LICENSE')).join('\n\n')
   const coachFiles=Object.fromEntries(Object.values(coaches).map(k=>[k,builtinPilot(k)]))
   const portable={'Judge/station.cjs':station,'Judge/pilot-worker.cjs':worker,'进阶/Console/broker.cjs':broker,'进阶/Console/calc.cjs':calc,
-    '进阶/通用工具/接入.txt':'\ufeff'+cmd(text('kit/connector.txt')),
-    '进阶/Console/arena.cjs':cli,'进阶/Console/physics.cjs':files['physics.cjs'],'Work/arena.cjs':cli,'Work/README.md':text('kit/READY.md'),
-    'Work/package.json':doc({private:true,type:'commonjs'}),'Work/preflight.cjs':text('kit/preflight.cjs'),'进阶/OpenCode/AGENTS.md':text('kit/AGENT.md'),
+    '进阶/通用工具/接入.txt':'\ufeff'+cmd(timedText('kit/connector.txt')),
+    '进阶/Console/arena.cjs':cli,'进阶/Console/physics.cjs':files['physics.cjs'],'Work/arena.cjs':cli,'Work/README.md':timedText('kit/READY.md'),
+    'Work/package.json':doc({private:true,type:'commonjs'}),'Work/preflight.cjs':text('kit/preflight.cjs'),'进阶/OpenCode/AGENTS.md':timedText('kit/AGENT.md'),
     '进阶/CodexProfile/config.toml':text('kit/profile.toml'),'开始比赛.cmd':cmd(text('kit/seat.cmd')),
     '进阶/隔离启动Codex.cmd':cmd(text('kit/codex.cmd')),'Work/aa.cmd':cmd(text('kit/aa.cmd')),
     'Work/relay/README.txt':'本席裁判收件区。勿手动改动。','Inbox/README.txt':'仅放本席的中场文件。','Return/README.txt':'仅将本席的 aaresult 文件交回主办人。',
@@ -127,16 +131,16 @@ export async function prepare({name,dir,count=2,jobs=4,node=process.execPath,lic
   }
   const session=nonce().slice(0,16),signer=pair(),keys=Object.fromEntries(phases.map(p=>[p,nonce()]))
   const commitments=Object.fromEntries(phases.map(p=>[p,commitment(config,p,keys[p])]))
-  const state={format:'aa-cup-6',name,session,jobs,stage:'first',config,judge:b.judge,kitHash:b.kitHash,keys,commitments,
+  const state={format:'aa-cup-6',kitVersion,name,session,jobs,stage:'first',config,judge:b.judge,kitHash:b.kitHash,keys,commitments,
     reports:{},seats:{},audit:[],locked:{},signer,verifierHash:sha(b.verify)}
   const kits={}
   for(const id of ids){
     const identity=pair(),access=secret()
     state.seats[id]={access,pub:identity.pub}
-    const publicData={id,roster:ids,personal:totals(count).personal,session,mode,limits,kitHash:b.kitHash,commitments}
+    const publicData={id,kitVersion,roster:ids,personal:totals(count).personal,session,mode,limits,kitHash:b.kitHash,commitments}
     const template=sha(b.info['examples/template.pilot.js'].replace('id: pilot.local','id: pilot.local.'+id))
     const station={...publicData,judge:b.judge,organizer:signer.pub,access,keys:identity,materials:sha(b.material),template}
-    const data={...b.portable,'发令卡.html':seatGuide(id,count),'使用方法.txt':'\ufeff'+cmd(text('kit/seat.txt')),
+    const data={...b.portable,'发令卡.html':seatGuide(id,count),'使用方法.txt':'\ufeff'+cmd(timedText('kit/seat.txt')),
       'Work/seat.json':doc(publicData),
       'Judge/station.json':doc(station),
       'Judge/coaches.dat':wrap(b.coachFiles,pathFor(session,id,'coaches'),access,signer.priv)}
@@ -168,12 +172,18 @@ export async function prepare({name,dir,count=2,jobs=4,node=process.execPath,lic
   const command=op=>'"'+process.execPath+'" "'+join(here,'cup-host.mjs')+'" '+op+' "'+dir+'" "'+work+'"'
   put(join(host,'一键办赛.cmd'),launch(command('auto')))
   put(join(host,'核对交卷.cmd'),launch(command('status')))
+  // The convenience launcher only prepares the private roster and read-only UI.
+  // Even a repeated double click must never call a provider or start a clock.
+  const director=join(here,'../director/cli.mjs')
+  const quote=value=>'"'+value.replaceAll('%','%%')+'"'
+  const panel=[process.execPath,director].map(quote).join(' ')+' panel '+quote(name)+' '+quote(work)
+  put(join(host,'准备自动调度.cmd'),launch(panel))
   put(join(host,'看回放.cmd'),launch(command('view')))
   for(const [op,file]of Object.entries({first:'重新生成中场',final:'单独跑决赛',compare:'单独跑对照',status:'核对交卷',verify:'复核已完成场次'})){
     put(join(host,'进阶',file+'.cmd'),launch(command(op)))
   }
-  put(join(host,'赛前承诺.txt'),doc({name,session,seats:ids,edition:frozen,mode,limits,kitHash:b.kitHash,toolHash:b.judge.toolHash,commitments}))
-  const meta={name,work,dir,seats:ids,jobs,kitHash:b.kitHash,session,files:Object.keys(b.portable).length}
+  put(join(host,'赛前承诺.txt'),doc({name,session,seats:ids,edition:frozen,kitVersion,mode,limits,kitHash:b.kitHash,toolHash:b.judge.toolHash,commitments}))
+  const meta={name,kitVersion,work,dir,seats:ids,jobs,kitHash:b.kitHash,session,files:Object.keys(b.portable).length}
   printGuide(meta)
   return meta
 }

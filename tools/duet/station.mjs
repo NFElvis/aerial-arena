@@ -12,6 +12,7 @@ const fresh=()=>({start:null,deadline:null,used:0,pending:null,receipt:null,clos
 export class Station{
   constructor({dir,config,run,now=Date.now}){
     this.dir=dir;this.config=config;this.run=run;this.now=now
+    this.limits=config.limits??limits
     this.saving=join(dir,'Judge','station.dat')
     this.state=existsSync(this.saving)?this.read('private',exact(this.saving,4_000_000),false):
       {phase:'first',allowed:false,first:fresh(),final:fresh(),last:0}
@@ -104,10 +105,10 @@ export class Station{
     this.tick()
     const {session,id,commitments,kitHash}=this.config,p=this.current,time=this.time
     return {id,session,mode:this.mode,stage:p.closed?'closed':this.state.allowed?this.phase:'ready',phase:this.phase,
-      ...finishState(this.phase,p,time),
+      ...finishState(this.phase,p,time,this.limits),
       allowed:this.state.allowed&&!p.closed,now:time,deadline:p.deadline,began:p.start,closed:p.closed,reason:p.reason,
       seconds:p.closed?0:p.start===null?null:Math.max(0,Math.ceil((p.deadline-time)/1000)),
-      used:p.used,remaining:null,limits,receipt:p.receipt,firstHash:this.state.first.receipt?.hash,
+      used:p.used,remaining:null,limits:this.limits,receipt:p.receipt,firstHash:this.state.first.receipt?.hash,
       checking:!!(p.pending||p.draft),rejected:p.rejected??null,kitHash,hostRuntime:process.versions.node,commitments,
       firstPackage:this.middle?.packetHash??null,opponents:this.phase==='final'?this.peers:[]}
   }
@@ -135,7 +136,7 @@ export class Station{
       const {packetHash}=this.middle
       if(p.start===null){
         this.restoreFirst()
-        p.start=this.time;p.deadline=windowFor(this.phase,p.start).deadline;p.mid=packetHash;this.save()
+        p.start=this.time;p.deadline=windowFor(this.phase,p.start,this.limits).deadline;p.mid=packetHash;this.save()
       }
       const files=installMid(inRoot(this.dir,'Inbox/'+envelope(this.config.id)),this.dir,this.config,this.middle)
       return {files,phase:this.phase,hash:packetHash,prior:this.state.first.file,status:this.status()}
@@ -145,7 +146,7 @@ export class Station{
     need(sha(zip)===hash,'开发材料与登记的版本不符')
     if(p.start===null){
       if(this.phase==='final')this.restoreFirst()
-      p.start=this.time;p.deadline=windowFor(this.phase,p.start).deadline;this.save()
+      p.start=this.time;p.deadline=windowFor(this.phase,p.start,this.limits).deadline;this.save()
     }
     return {packet:zip.toString('base64'),hash,phase:this.phase,prior:this.phase==='final'?this.state.first.file:undefined}
   }
@@ -153,7 +154,7 @@ export class Station{
   lock(reason,requestedAt=null){
     const p=this.current,now=this.time
     need(!p.pending&&!p.draft&&!p.closed,'等待核验结束或已封卷')
-    const {opensAt,deadline}=windowFor(this.phase,p.start)
+    const {opensAt,deadline}=windowFor(this.phase,p.start,this.limits)
     need(deadline===p.deadline,'本轮截止时间不符')
     if(reason==='deadline')need(now>=deadline,'本轮尚未截止')
     else{
@@ -195,7 +196,7 @@ export class Station{
     p.pending=null
     // Judge the request at receipt, never at the end of a slow validation
     // or at journal recovery. An early attempt is only a checkpoint.
-    if(finish&&report.valid&&received>=windowFor(this.phase,p.start).opensAt){
+    if(finish&&report.valid&&received>=windowFor(this.phase,p.start,this.limits).opensAt){
       p.draft=null
       this.lock('pilot',received)
     }else{this.save();this.tick()}

@@ -28,8 +28,8 @@ export function decodeEntry(state,bytes,id,phase){
   const v=decodeSigned(state,bytes,id,phase)
   return auditWindow(v,phase,mode)
 }
-export function auditWindow(v,phase,edition){
-  const {opensAt,deadline}=windowFor(phase,v.start)
+export function auditWindow(v,phase,edition,rules=limits){
+  const {opensAt,deadline}=windowFor(phase,v.start,rules)
   need(v.mode===edition&&deadline===v.deadline,'交卷时段不符')
   if(v.reason==='pilot'){
     // A valid draft may have been submitted long before the window.
