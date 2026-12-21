@@ -19,11 +19,15 @@ export function issuedLimits(rules){
 export {plan,commitment,names,phases} from '../invite/schedule.mjs'
 
 // Public kit revision is independent of the signed file format and frozen engine.
-export const kitVersion='06.2'
+export const kitVersion='06.3'
+export const weights=Object.freeze({first:30,final:70})
 export const mode='file-cup-6'
 export function policy(count=2,kind=mode){
   if(kind!==mode)throw Error('请使用本场原始版本的工具')
-  return {...shared(count),mode:kind,limits}
+  const config={...shared(count),mode:kind,limits,weights}
+  // Match the two official sample sizes. Keep the separate four-way comparison.
+  config.draws.first=config.draws.final
+  return config
 }
 export function totals(n){
   const {seats,maps,lanes,draws}=policy(n)

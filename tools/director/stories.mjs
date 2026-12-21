@@ -20,7 +20,11 @@ export function highlights(meet){
   const by=Object.fromEntries(meet.seats.map(id=>[id,{}]))
   for(const phase of ['first','final']){
     if(!meta.reports[phase])continue
-    const {scores,rows}=checkedIndex(meet.dir,meta,phase)
+    const {scores,rows,overall}=checkedIndex(meet.dir,meta,phase)
+    if(phase==='final'){
+      if(!overall)throw Error('缺少两轮综合成绩')
+      for(const {id,rank,points} of overall.board)by[id].overall={rank,points}
+    }
     for(const {id,rank,points,wins,draws,losses,penalties,games} of scores.board){
       by[id][phase]={rank,points,wins,draws,losses,penalties,games}
       if(phase==='final'){
@@ -64,16 +68,16 @@ export function highlights(meet){
 // Editorial leads, never causes inferred from a tiny sample or private thoughts.
 export function reviewText(meet,plan,state,demo=false){
   const results=state.results
-  const ordered=meet.seats.slice().sort((a,b)=>results[a].final.rank-results[b].final.rank)
+  const ordered=meet.seats.slice().sort((a,b)=>results[a].overall.rank-results[b].overall.rank)
   const change=n=>(n>0?'+':'')+n
   const lines=['# 苍穹竞技场 · '+(demo?'离线脚本演练':'赛后复盘'),'',
-    '首轮 '+state.counts.first+' 局，决赛 '+state.counts.final+' 局，改版对照 '+state.counts.compare+' 局。只有决赛决定名次。','',
+    '首轮 '+state.counts.first+' 局，决赛 '+state.counts.final+' 局，改版对照 '+state.counts.compare+' 局。上半场得分率占 30%，下半场占 70%。改版对照不计分。','',
     '在主办台打开「看回放.cmd」，按下方阶段和场号定位。改版对照保持对手首版、开局与红蓝位置相同，依次比较自己的首版和终版。改动常常成组出现，分差只能说明整份程序的变化。','',
-    '| 席位 | 首轮名次 | 终版名次 | 决赛胜 / 平 / 负 | 决赛积分 | 换版净增分 |',
-    '| --- | ---: | ---: | --- | ---: | ---: |']
+    '| 总排名 | 席位 | 综合分 | 上半场名次 / 积分 | 下半场名次 / 积分 | 下半场胜 / 平 / 负 | 换版净增分 |',
+    '| ---: | --- | ---: | ---: | ---: | --- | ---: |']
   for(const id of ordered){
-    const {first,final,change:c}=results[id]
-    lines.push('| '+id+' | '+first.rank+' | '+final.rank+' | '+final.wins+' / '+final.draws+' / '+final.losses+' | '+final.points+' | '+(c?change(c.delta):'—')+' |')
+    const {first,final,overall,change:c}=results[id]
+    lines.push('| '+overall.rank+' | '+id+' | '+overall.points.toFixed(3)+' | '+first.rank+' / '+first.points+' | '+final.rank+' / '+final.points+' | '+final.wins+' / '+final.draws+' / '+final.losses+' | '+(c?change(c.delta):'—')+' |')
   }
   const plain=s=>clean(s,500).replace(/[<>\[\]()*_`|!#]/g,' ')
   for(const id of ordered){

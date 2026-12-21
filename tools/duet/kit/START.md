@@ -1,8 +1,8 @@
 # 飞行员开发手册
 
-你独立编写一个 0.35.2 单挑程序，目标是终版六图积分最高。选择一种战机、一种主武器和一套八格挂载，改版可以换。只收本目录的 entrant.pilot.js。文件头、调用方法、预算和判分以 RULES.md 为准。给飞行员取独特呼号，不透露模型身份。不要根据对手身份、席位编号或隐藏开局编号硬编码。
+你独立编写一个 0.35.3 单挑程序，按首轮得分率 30% 和终版得分率 70% 计算综合成绩。选择一种战机、一种主武器和一套八格挂载，改版可以换。只收本目录的 entrant.pilot.js。文件头、调用方法、预算和判分以 RULES.md 为准。给飞行员取独特呼号，不透露模型身份。不要根据对手身份、席位编号或隐藏开局编号硬编码。
 
-## 06.2 开放工具赛
+## 06.3 开放工具赛
 
 领包后先读 [PHYSICS.md](PHYSICS.md)。实战直接使用全局 AA。试飞脚本可以用 `require("./physics.cjs").tools(view)` 创建相同接口，受限工具使用 `lab.tools(view)`。当前五机参数以 `data/flight-model.json` 为准，`reference/` 里有可读实现，实验记录见 `data/response.json`。
 
@@ -71,4 +71,4 @@
 - `.\aa.cmd review halftime/index.json` 查看成绩。加 --pilot=自己的席位字母 看个人分图与交火统计。用 status 查看可选对手 opponents。
 - `.\aa.cmd review halftime/replays/00001.sortie.json --at=10` 读单局，此处 00001 仅为示例，请从 halftime/overview.csv 的 path 列选择本席实际收到的文件，场号不连续。
 - `.\aa.cmd practice --vs=v1-B --map=all --seed=71` 指定 B 的首版，若自己为 B 请改用其他席位。`practice --vs=all-opponents` 依次对练所有其他人的首版。`--vs=opponent` 仅在恰有一个对手时可用。`--vs=all` 仍是四个内置陪练。不会开放任何人的终版。
-- 如果改版没有通过任何新提交，已开启的第二轮会沿用原首版。只按新开局的 {total} 局决赛排名。赛后另有 {total} 局四种版本组合对照，不计入冠军。
+- 如果改版没有通过任何新提交，已开启的第二轮会沿用原首版。两轮各有 {total} 局全场比赛，使用不同开局。对每名对手每轮各飞 192 局。赛后另有 {compare} 局四种版本组合对照，不计分。

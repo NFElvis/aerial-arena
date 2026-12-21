@@ -24,7 +24,7 @@ button{font:inherit;color:inherit;cursor:pointer;background:transparent;border:n
 .row:hover{background:#152436}.row.selected{background:#162b40;border-left-color:var(--sky)}
 .letter{display:grid;place-items:center;border-radius:4px;background:#21354b;color:var(--sky);width:34px;height:38px;font:700 20px Consolas,monospace;flex:none}
 .row .name{flex:1;min-width:0}.row b,.row small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.right{text-align:right}.row .right{min-width:72px}.row .points{width:74px;text-align:right;color:var(--sky)}
+.right{text-align:right}.row .right{min-width:72px}.row .points{width:94px;text-align:right;color:var(--sky)}
 @media(min-width:941px){#focus{position:sticky;top:12px}}.card{padding:20px 23px 15px;background:linear-gradient(113deg,#152e45,#101b28 85%)}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:19px 0 0}.stats b{display:block;font-size:23px;font-weight:600}.stats small{display:block}
 .info{margin-top:10px;color:#becfe0;font-size:14px}.problem{overflow-wrap:anywhere}
@@ -38,7 +38,7 @@ nav button.on{color:var(--sky);border-bottom-color:var(--sky)}
 footer{font-size:13px;color:var(--muted);margin-top:18px;display:flex;gap:25px;justify-content:space-between}
 #title{overflow-wrap:anywhere}#focus h2{overflow-wrap:anywhere}
 @media(max-width:940px){.grid{grid-template-columns:1fr}.row{padding:9px 12px}.step span{display:none}header span{font-size:14px}header time{font-size:12px}.step{text-align:center;font-size:13px}.title{padding:17px 0}nav{gap:15px;font-size:14px}#feed,nav{padding-inline:13px}.card{padding:15px}.track{margin-bottom:16px}}
-@media(max-width:550px){main{padding-inline:12px}header{gap:7px;height:59px}header span{display:none}header b{font-size:17px}header time{white-space:nowrap}svg{width:30px}.step{font-size:12px}.title .flex{gap:7px}.row{gap:9px}.row .points{width:60px}.event{gap:7px}.event time{font-size:11px}.stats small{font-size:12px}.stats b{font-size:20px}footer{display:block}.tag{font-size:12px}.stats{padding-top:13px}nav{justify-content:space-between;gap:0}}
+@media(max-width:550px){main{padding-inline:12px}header{gap:7px;height:59px}header span{display:none}header b{font-size:17px}header time{white-space:nowrap}svg{width:30px}.step{font-size:12px}.title .flex{gap:7px}.row{gap:9px}.row .points{width:84px}.event{gap:7px}.event time{font-size:11px}.stats small{font-size:12px}.stats b{font-size:20px}footer{display:block}.tag{font-size:12px}.stats{padding-top:13px}nav{justify-content:space-between;gap:0}}
 </style>
 <main>
 <header><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M1 34 20 5 39 34 29 30 20 17 11 30Z" fill="#ffb575"/><path d="m10 36 10-14 10 14-10-5Z" fill="#70cdf1"/></svg><b>苍穹竞技场</b><span id="release">赛事调度台</span><time id="updated"></time></header>
@@ -54,7 +54,7 @@ footer{font-size:13px;color:var(--muted);margin-top:18px;display:flex;gap:25px;j
 <script type="application/json" id="data">__EVENT_DATA__</script>
 <script>
 const d=JSON.parse(document.getElementById('data').textContent),$=id=>document.getElementById(id)
-const seats=d.seats.sort((a,b)=>(a.results?.final?.rank||999)-(b.results?.final?.rank||999))
+const seats=d.seats.sort((a,b)=>(a.results?.overall?.rank||999)-(b.results?.overall?.rank||999))
 const finished=!!d.counts.final,view=location.hash.slice(1).split('-')
 let sel=seats.find(s=>s.id===view[0])||seats[0],mode=Number(view[1])||0
 const add=(p,tag,text,cls='')=>{const el=document.createElement(tag);el.className=cls;el.textContent=text;p.append(el);return el}
@@ -84,17 +84,17 @@ $('status').textContent=d.legacy?'旧计时 · 仅供查看':d.status==='待命'
 if(d.legacy||d.status==='已停止')$('status').classList.add('orange')
 add($('metrics'),'span','封卷 '+signed+' / '+seats.length,'tag')
 add($('metrics'),'span','练习 '+sum(played)+' 局','tag')
-if(finished)add($('metrics'),'span','决赛 '+d.counts.final+' 局 · 对照 '+d.counts.compare+' 局','tag orange')
+if(finished)add($('metrics'),'span','首轮 '+d.counts.first+' 局 · 终版 '+d.counts.final+' 局 · 对照 '+d.counts.compare+' 局','tag orange')
 const steps=['报名','首轮开发','中场互打','二轮改版','决赛对照','终场复盘']
 const n=d.status==='已完成'?5:/采访/.test(d.stage)?5:/决赛/.test(d.stage)?4:/第二轮/.test(d.stage)?3:/互打/.test(d.stage)?2:/首轮/.test(d.stage)?1:0
 steps.forEach((t,i)=>{const b=add($('track'),'div',t,'step '+(i===n?'live':i<n?'done':''));b.prepend(Object.assign(document.createElement('span'),{textContent:'0'+(i+1)}))})
-$('heading').textContent=finished?'终版积分榜':'参赛席位'
-$('hint').textContent=finished?'按终版排名 · 选席看过程':'选席查看记录'
+$('heading').textContent=finished?'综合积分榜':'参赛席位'
+$('hint').textContent=finished?'上半场 30% · 下半场 70%':'选席查看记录'
 function remember(){location.hash=sel.id+'-'+mode}
 function draw(){
   $('roster').replaceChildren()
   for(const s of seats){
-    const b=add($('roster'),'button','','row '+(s===sel?'selected':'')),r=s.results?.final
+    const b=add($('roster'),'button','','row '+(s===sel?'selected':'')),r=s.results?.overall
     b.onclick=()=>{sel=s;remember();draw();if(innerWidth<940)$('focus').scrollIntoView({behavior:'smooth'})}
     add(b,'span',s.id,'letter')
     const x=add(b,'span','','name')
@@ -102,7 +102,7 @@ function draw(){
     const y=add(b,'span','','right')
     add(y,'b',s.status,s.problem?'warn':'')
     add(y,'small','练习 '+played(s)+' 局').id='clock'+s.id
-    if(r){const z=add(b,'span','','points');add(z,'b',r.points+' 分');add(z,'small','第 '+r.rank+' 名')}
+    if(r){const z=add(b,'span','','points');add(z,'b',r.points.toFixed(3)+' 分');add(z,'small','第 '+r.rank+' 名')}
   }
   const s=sel,p=$('card'),r=s.results
   p.replaceChildren()
@@ -112,7 +112,12 @@ function draw(){
   for(const [title,value]of [['实战练习',played(s)],['观察到的稿件',s.revisions],['工具完成',s.tools],['中途叫回',s.recalls]]){
     const el=add(box,'div','');add(el,'small',title);add(el,'b',value)
   }
-  if(r?.final)add(p,'p','首轮第 '+(r.first?.rank||'—')+' 名　→　终版第 '+r.final.rank+' 名　·　'+r.final.wins+' 胜 '+r.final.draws+' 平 '+r.final.losses+' 负','info')
+  if(r?.overall){
+    add(p,'p','综合第 '+r.overall.rank+' 名　·　'+r.overall.points.toFixed(3)+' 分','info')
+    for(const [title,h] of [['上半场 30%',r.first],['下半场 70%',r.final]]){
+      add(p,'p',title+'　·　第 '+h.rank+' 名　·　'+h.points+' / '+(h.games*3)+' 积分　·　'+h.wins+' 胜 '+h.draws+' 平 '+h.losses+' 负','info')
+    }
+  }
   if(r?.change)add(p,'p','固定对手首版 · '+r.change.games+' 局换版净变化 '+(r.change.delta>=0?'+':'')+r.change.delta+' 分','info')
   if(r?.risks)add(p,'p','终版触地 '+r.risks.terrain+' 局 · 两机接触 '+r.risks.contact+' 局','info')
   if(s.problem)add(p,'p',s.problem,'warn problem')
