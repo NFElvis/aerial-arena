@@ -39,6 +39,33 @@ footer{font-size:13px;color:var(--muted);margin-top:18px;display:flex;gap:25px;j
 #title{overflow-wrap:anywhere}#focus h2{overflow-wrap:anywhere}
 @media(max-width:940px){.grid{grid-template-columns:1fr}.row{padding:9px 12px}.step span{display:none}header span{font-size:14px}header time{font-size:12px}.step{text-align:center;font-size:13px}.title{padding:17px 0}nav{gap:15px;font-size:14px}#feed,nav{padding-inline:13px}.card{padding:15px}.track{margin-bottom:16px}}
 @media(max-width:550px){main{padding-inline:12px}header{gap:7px;height:59px}header span{display:none}header b{font-size:17px}header time{white-space:nowrap}svg{width:30px}.step{font-size:12px}.title .flex{gap:7px}.row{gap:9px}.row .points{width:84px}.event{gap:7px}.event time{font-size:11px}.stats small{font-size:12px}.stats b{font-size:20px}footer{display:block}.tag{font-size:12px}.stats{padding-top:13px}nav{justify-content:space-between;gap:0}}
+nav{justify-content:space-between;gap:6px}nav button{white-space:nowrap}
+.practice{margin:12px 0 15px;border:1px solid #2a4257;border-radius:6px;overflow:hidden;background:#0e1926}
+.practice>header{height:auto;letter-spacing:normal;padding:9px 12px;display:flex;flex-wrap:wrap;gap:6px 10px;background:#142639;border-bottom:1px solid #263e54;font-size:13px}
+.practice>header b{color:var(--sky);font-size:13px}.practice>header time{margin:0;font:12px Consolas,monospace}
+.practice>header small{font-size:12px}.practice code{margin-left:auto;color:#a4bbd1;font:12px Consolas,monospace}
+.practice table{border-collapse:collapse;width:100%;text-align:right;line-height:1.42;font-size:14px}
+.practice th,.practice td{padding:5px 8px;font-weight:500;white-space:nowrap}
+.practice thead th{font-size:12px;color:#93a8bd;padding-block:6px 3px}
+.practice th:first-child{padding-left:12px;text-align:left}.practice tr>:last-child{padding-right:12px;min-width:68px}
+.practice tbody tr+tr{border-top:1px solid #1b2b3c}.practice tbody tr:hover{background:#162839}
+.practice tbody th small{font:12px Consolas,monospace;margin-left:8px;color:#8da7bf}
+.practice tfoot{border-top:1px solid #34516c;background:#152c41}.practice tfoot>* >*{font-weight:700;padding-block:8px}
+.practice .win{color:#89e4bd}.practice .loss{color:#ffad97}.practice .rate{color:var(--sky);font-weight:650}
+.practice .zero{color:#7991a8}.practice .mid{color:#ffbf84}.practice .pending{font-weight:500;font-size:12px;color:#a3bcd0}
+.practice .missing{padding:7px 12px;font-size:12px;color:var(--muted)}
+#focus{container-type:inline-size}
+@container (max-width:610px){.practice tbody th small{display:none}.practice th,.practice td{padding-inline:5px}}
+@container (max-width:460px){.practice>header{padding:7px 8px;gap:5px 8px}.practice th,.practice td{padding-inline:3px;font-size:12px}
+.practice th:first-child{padding-left:7px}.practice tr>:last-child{padding-right:7px;min-width:48px}.practice code{font-size:10px}
+nav button{font-size:12px}nav{padding-inline:10px}.practice>header small{font-size:11px}}
+@container (max-width:340px){nav button{font-size:11px}nav{gap:2px;padding-inline:6px}.practice>header code{display:none}.practice thead th{font-size:11px}#feed{padding-inline:6px}}
+.roundTime{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px 10px;margin-top:12px;padding-top:10px;border-top:1px solid #334657}
+.roundTime>div{min-width:0}.roundTime small{font-size:12px;display:block}.roundTime strong{display:block;font-size:16px;font-weight:600;white-space:nowrap}
+.roundTime .duration{color:var(--sky)}.roundTime .extra{grid-column:1/-1;font-size:12px;color:var(--gold)}
+.row .elapsed{color:#b9daec;font-size:13px}.row .elapsed.submitted{color:#88e3be}
+@container(max-width:460px){.roundTime{gap:5px}.roundTime strong{font-size:14px}.roundTime small{font-size:11px}.roundTime .extra{line-height:1.55}.stats small{font-size:11px}}
+@media(max-width:550px){.row .elapsed{font-size:12px}.row .name small{font-size:11px}.row .right b{font-size:14px}.row .right small{font-size:12px}.step{font-size:11px;white-space:nowrap}.step span{display:none}.row{padding-inline:9px}}
 </style>
 <main>
 <header><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M1 34 20 5 39 34 29 30 20 17 11 30Z" fill="#ffb575"/><path d="m10 36 10-14 10 14-10-5Z" fill="#70cdf1"/></svg><b>苍穹竞技场</b><span id="release">赛事调度台</span><time id="updated"></time></header>
@@ -47,7 +74,7 @@ footer{font-size:13px;color:var(--muted);margin-top:18px;display:flex;gap:25px;j
 <div class="grid">
 <section class="block"><div class="head"><h2 id="heading"></h2><small id="hint"></small></div><div id="roster"></div></section>
 <section class="block" id="focus"><div id="card" class="card"></div>
-<nav id="modes"><button>关键节点</button><button>工具记录</button><button>实验复盘</button><button>主办日志</button></nav><div id="feed"></div></section>
+<nav id="modes"><button data-mode="0">关键节点</button><button data-mode="4">对练战绩</button><button data-mode="1">工具记录</button><button data-mode="2">实验复盘</button><button data-mode="3">主办日志</button></nav><div id="feed"></div></section>
 </div>
 <footer><span>主办人专用　·　仅展示可见记录与裁判数据　·　演练和练习均不计入正式积分</span><span id="health"></span></footer>
 </main>
@@ -62,11 +89,63 @@ const time=t=>new Date(t).toLocaleTimeString('zh-CN',{hour12:false}),short={firs
 const sum=fn=>seats.reduce((n,s)=>n+fn(s),0)
 const played=s=>(s.first?.used||0)+(s.final?.used||0)
 const signed=sum(s=>Number(!!s[finished||s.phase==='final'?'final':'first']?.closed))
+const validTime=value=>Number.isSafeInteger(value)&&value>1
+function duration(ms,precise=false){
+  const t=Math.max(0,Math.floor(ms))
+  return Math.floor(t/60000)+'分'+String(Math.floor(t/1000)%60).padStart(2,'0')+(precise?'.'+String(t%1000).padStart(3,'0'):'')+'秒'
+}
+function timingFor(s,phase,now){
+  const p=s[phase],limit=d.limits[phase]
+  if(!p||!limit||!validTime(p.began)||!validTime(p.deadline)||p.closed&&!validTime(p.closed))return
+  const budget=limit.minutes*60000
+  const extra=Math.max(0,p.deadline-p.began-budget)
+  const paused=!p.closed&&s.phase===phase&&s.status==='等待网关恢复'
+  const lastFailure=paused?s.timeline.find(e=>e.type==='exit'&&e.phase===phase&&e.text==='网关拒绝请求')?.at:null
+  const end=p.closed||(paused?(s.offlineSince||lastFailure||now):now)
+  const elapsed=Math.min(budget,Math.max(0,end-p.began-extra))
+  return {p,extra,elapsed,paused,wall:Math.max(0,end-p.began)}
+}
+function drawTimes(s,p){
+  for(const phase of ['first','final']){
+    const clock=timingFor(s,phase,Date.now())
+    if(!clock)continue
+    const {p:r}=clock, box=add(p,'div','','roundTime')
+    for(const [label,value,id] of [[short[phase]+'开钟',time(r.began),''],
+      [r.closed?'交卷用时':'已开发','','duration-'+phase],
+      [r.closed?'交卷时间':'截止时间',time(r.closed||r.deadline),'']]){
+      const part=add(box,'div','')
+      add(part,'small',label)
+      const field=add(part,'strong',value,id?'duration':'')
+      if(id)field.id=id
+    }
+    if(clock.extra||clock.paused)add(box,'div','','extra').id='credit-'+phase
+  }
+}
+function refreshTimes(s,phase,now){
+  const clock=timingFor(s,phase,now)
+  if(!clock)return
+  const {p,elapsed,extra,wall,paused}=clock
+  if(s.phase===phase||!['first','final'].includes(s.phase)&&phase===(s.final?.began?'final':'first')){
+    const el=$('elapsed'+s.id)
+    if(el){
+      el.textContent=(p.closed?'用时 ':paused?'重连中 · 已用 ':'已用 ')+duration(elapsed)
+      el.title=(p.closed?'封卷用时 ':'裁判已计时 ')+duration(elapsed,true)+(extra?'，已扣除补时 '+duration(extra,true):'')
+      el.classList.toggle('submitted',!!p.closed)
+    }
+  }
+  if(sel!==s)return
+  const out=$('duration-'+phase),credit=$('credit-'+phase)
+  if(out){out.textContent=duration(elapsed);out.title='精确用时 '+duration(elapsed,true)}
+  if(credit)credit.textContent=(extra?'经过 '+duration(wall)+'　·　已扣除网关补时 '+duration(extra,true):'')+(paused?'　·　网关恢复中，本次中断待核对':'')
+}
 const refresh=()=>{
+  const now=Date.now()
   $('updated').textContent='更新于 '+time(d.updated)
   $('health').textContent=!d.active?(d.status==='待命'?'等待发令 · 只读':'静态快照 · 只读'):Date.now()-d.updated>16000?'数据未更新，请检查主办机':'自动更新 · 只读'
   for(const s of seats){
+    for(const phase of ['first','final'])refreshTimes(s,phase,now)
     const r=s[s.phase],target=$('clock'+s.id)
+    if(s.status==='等待网关恢复')continue
     if(!r?.deadline||r.closed||!target)continue
     const t=Math.ceil(Math.max(r.deadline-Date.now(),0)/1000)
     const rule=d.limits[s.phase]
@@ -80,7 +159,7 @@ $('title').textContent=d.demo?'离线演练':d.status==='待命'?'赛前待命':
 $('name').textContent=d.title+'　/　'+seats.length+' 席　/　最多同时开发 '+d.concurrency+' 席'
 const timing=(title,rule)=>title+' '+rule.minutes+' 分钟，满 '+rule.finishAfterMinutes+' 分钟可交卷'
 $('rules').textContent=timing('首轮',d.limits.first)+'　/　'+timing('第二轮',d.limits.final)
-if(d.resources)add($('metrics'),'span','自动席每席 · 工具和裁判各限整机 '+(d.resources.rate/100).toFixed(2)+'% · 异地席 '+d.resources.remote,'tag')
+if(d.resources)add($('metrics'),'span','每席工具 '+(d.resources.toolRate??d.resources.rate)/100+'% · 裁判 '+(d.resources.judgeRate??d.resources.rate)/100+'% · 异地 '+d.resources.remote+' 席','tag')
 $('status').textContent=d.legacy?'旧计时 · 仅供查看':d.status==='待命'?'未开赛':d.status
 if(d.legacy||d.status==='已停止')$('status').classList.add('orange')
 add($('metrics'),'span','封卷 '+signed+' / '+seats.length,'tag')
@@ -99,10 +178,13 @@ function draw(){
     b.onclick=()=>{sel=s;remember();draw();if(innerWidth<940)$('focus').scrollIntoView({behavior:'smooth'})}
     add(b,'span',s.id,'letter')
     const x=add(b,'span','','name')
-    add(x,'b',s.label);add(x,'small',s.tool)
+    add(x,'b',s.label)
+    const playedLabel=played(s)?' · '+played(s)+' 局':''
+    add(x,'small',s.tool+playedLabel)
     const y=add(b,'span','','right')
     add(y,'b',s.status,s.problem?'warn':'')
-    add(y,'small','练习 '+played(s)+' 局').id='clock'+s.id
+    add(y,'small','').id='clock'+s.id
+    add(y,'small','','elapsed').id='elapsed'+s.id
     if(r){const z=add(b,'span','','points');add(z,'b',r.points.toFixed(3)+' 分');add(z,'small','第 '+r.rank+' 名')}
   }
   const s=sel,p=$('card'),r=s.results
@@ -110,7 +192,11 @@ function draw(){
   const line=add(p,'div','','flex')
   add(line,'h2',s.id+' 席 · '+s.label);add(line,'small',s.tool)
   const box=add(p,'div','','stats')
-  for(const [title,value]of [['实战练习',played(s)],['观察到的稿件',s.revisions],['工具完成',s.tools],['中途叫回',s.recalls]]){
+  const remote=s.tool==='异地文件'
+  const current=s[s.phase]||s.final||s.first
+  for(const [title,value]of [['实战练习',remote&&!current?.closed?'—':played(s)],
+    remote?['交卷版本',current?.version?'第 '+current.version+' 版':'—']:['观察到的稿件',s.revisions],
+    ['工具完成',remote?'—':s.tools],['中途叫回',remote?'—':s.recalls]]){
     const el=add(box,'div','');add(el,'small',title);add(el,'b',value)
   }
   if(r?.overall){
@@ -129,13 +215,72 @@ function draw(){
     add(p,'p','得分率变化（百分点）　对首版 '+sign(r.change.pp)+' · 对终版 '+sign(r.versusFinal.pp)+' · 平均 '+sign(r.improvement.average)+' · 前者减后者 '+sign(r.improvement.gap),'info')
   }
   if(r?.risks)add(p,'p','终版触地 '+r.risks.terrain+' 局 · 两机接触 '+r.risks.contact+' 局','info')
+  drawTimes(s,p)
   if(s.problem)add(p,'p',s.problem,'warn problem')
   refresh();feed()
+}
+const opponentNames={rookie:'入门陪练',intercept:'进阶陪练',circle:'盘旋型王牌',pressure:'压迫型王牌',dodge:'规避靶机',track:'航迹靶机',weave:'机动靶机',self:'自战'}
+function opponentLabel(id){
+  if(Object.hasOwn(opponentNames,id))return opponentNames[id]
+  if(/^v1-[A-P]$/.test(id))return id.slice(3)+' 席首版'
+  return '陪练'
+}
+function practiceCard(parent,e){
+  const {lines,total,complete,single,target,map}=e.practice
+  const box=add(parent,'section','','practice')
+  if(e.batch)box.dataset.batch=e.batch
+  const h=add(box,'header','')
+  add(h,'time',time(e.at))
+  add(h,'b',short[e.phase]+' · 对练')
+  add(h,'small',map)
+  const progress=total.games+(!complete&&target?' / '+target:'')+' 局'
+  add(h,'small',complete?progress:'进行中 · '+progress,complete?'':'mid')
+  if(e.hash)add(h,'code',e.hash)
+  if(!lines.length)add(box,'div','历史记录缺少可核对的分项，仅显示已记录战绩。','missing')
+  const table=add(box,'table','')
+  table.setAttribute('aria-label',time(e.at)+' '+short[e.phase]+'对练战绩')
+  const head=add(add(table,'thead',''),'tr','')
+  const showPenalty=total.penalties>0
+  const labels=['对手','局数','胜','平','负','撞地',...(showPenalty?['处罚']:[]),'胜率']
+  for(const title of labels)add(head,'th',title).scope='col'
+  function score(zone,name,v,code){
+    const tr=add(zone,'tr','')
+    const label=add(tr,'th',name)
+    label.scope='row'
+    if(code){label.title=code;add(label,'small',code)}
+    add(tr,'td',v.games)
+    for(const [key,cl] of [['wins','win'],['draws',''],['losses','loss'],['crashes','mid'],...(showPenalty?[['penalties','mid']]:[])])
+      add(tr,'td',v[key],v[key]?cl:'zero')
+    add(tr,'td',v.games?Number((v.wins/v.games*100).toFixed(1))+'%':'—','rate')
+  }
+  const body=add(table,'tbody','')
+  for(const v of lines)score(body,opponentLabel(v.id),v,v.id)
+  if(!single)score(add(table,'tfoot',''),complete?'合计':'当前小计',total)
+}
+const tabs=Array.from($('modes').children)
+const storageKey=()=>['arena',d.title,sel.id,mode].join('/')
+function keepPosition(){
+  const p=$('feed')
+  const anchor=p.scrollTop?Array.from(p.children).find(el=>el.getBoundingClientRect().bottom>p.getBoundingClientRect().top+2):null
+  try{sessionStorage.setItem(storageKey(),JSON.stringify({y:scrollY,top:p.scrollTop,k:anchor?.dataset.key,dy:anchor?.getBoundingClientRect().top-p.getBoundingClientRect().top}))}catch{}
+}
+function restorePosition(){
+  const p=$('feed')
+  let saved
+  try{saved=JSON.parse(sessionStorage.getItem(storageKey()));sessionStorage.removeItem(storageKey())}catch{}
+  if(saved&&performance.getEntriesByType('navigation')[0]?.type==='reload'){
+    const anchor=Array.from(p.children).find(el=>el.dataset.key&&el.dataset.key===saved.k)
+    p.scrollTop=anchor?p.scrollTop+anchor.getBoundingClientRect().top-p.getBoundingClientRect().top-saved.dy:saved.top
+    scrollTo(0,saved.y)
+  }else if(view.length>2){
+    const match=Array.from(p.children).find(el=>el.dataset.batch===view.slice(2).join('-'))
+    if(match)p.scrollTop=match.getBoundingClientRect().top-p.getBoundingClientRect().top-6
+  }
 }
 function feed(){
   const p=$('feed');p.replaceChildren();p.scrollTop=0
   const s=sel
-  Array.from($('modes').children).forEach((b,i)=>{b.classList.toggle('on',i===mode);b.onclick=()=>{mode=i;remember();feed()}})
+  tabs.forEach(b=>{const i=Number(b.dataset.mode);b.classList.toggle('on',i===mode);b.setAttribute('aria-pressed',i===mode);b.onclick=()=>{mode=i;remember();feed()}})
   function item(t,l,v,h){
     const el=add(p,'div','','event');if(t)add(el,'time',time(t));add(el,'span',l)
     const line=add(el,'p',v);if(h)add(line,'em',h,'mono')
@@ -152,10 +297,14 @@ function feed(){
     if(mode===0&&['tool','request','exit','message','notes'].includes(e.type))continue
     if(mode===1&&!['request','tool','exit'].includes(e.type))continue
     if(mode===2&&!['interview','notes','message','practice'].includes(e.type))continue
-    item(e.at,e.type==='request'?'裁判':e.type==='notes'?'笔记':e.type==='message'?'发言':short[e.phase]||'记录',e.text,e.hash)
+    if(mode===4&&e.type!=='practice')continue
+    if(e.practice)practiceCard(p,e)
+    else item(e.at,e.type==='request'?'裁判':e.type==='notes'?'笔记':e.type==='message'?'发言':short[e.phase]||'记录',e.text,e.hash)
+    p.lastElementChild.dataset.key=e.batch||e.at+'-'+e.type
   }
-  if(!p.childElementCount)add(p,'p',d.status==='待命'?'尚未发令，选手计时未启动。':'此项暂时没有记录。','empty')
+  if(!p.childElementCount)add(p,'p',s.tool==='异地文件'?'异地席只接收交卷，未采集分项练习记录。':d.status==='待命'?'尚未发令，选手计时未启动。':'此项暂时没有记录。','empty')
 }
-draw();setInterval(refresh,1000)
-if(!d.legacy&&(d.active||d.status==='待命'))setTimeout(()=>location.reload(),d.active?4500:15000)
+if('scrollRestoration' in history)history.scrollRestoration='manual'
+draw();restorePosition();setInterval(refresh,1000)
+if(!d.legacy&&(d.active||d.status==='待命'))setTimeout(()=>{keepPosition();location.reload()},d.active?4500:15000)
 </script></html>

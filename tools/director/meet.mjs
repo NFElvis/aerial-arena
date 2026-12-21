@@ -69,6 +69,17 @@ export function validatePlan(meet,p){
   const {local,remote}=resources(p)
   if(local&&remote)need(p.recalls===3,'混合比赛请使用统一的每轮 3 次额外叫回上限')
 }
+export const connectionStamp=(plan,id,version)=>objectHash({type:'connect-only',id,version,plan}).slice(0,16)
+export function verifyCodeBuddyLinks(meet,plan,versions){
+  for(const id of meet.seats){
+    if(plan.players[id].tool!=='codebuddy')continue
+    const file=inRoot(meet.home,'connections/'+id+'.json')
+    const receipt=existsSync(file)?load(file):null
+    need(versions.codebuddy&&receipt?.passed===true&&receipt.version===versions.codebuddy&&
+      receipt.stamp===connectionStamp(plan,id,versions.codebuddy),
+      id+' 席 CodeBuddy 尚未通过本场双轮验机，先用 link 核验模型、工具与原会话')
+  }
+}
 export async function inspectPlan(meet,plan){
   validatePlan(meet,plan)
   const versions={}
@@ -79,9 +90,11 @@ export async function inspectPlan(meet,plan){
       k+' 需要主办机上的程序绝对路径')
     versions[k]=await probe(k,exe)
   }
+  verifyCodeBuddyLinks(meet,plan,versions)
   for(const id of meet.seats)if(plan.players[id].tool!=='file')verifySeat(meet,id)
   const budget=resources(plan)
-  if(budget.local)await verifyCapacity(budget.rate)
+  if(budget.local)for(const rate of new Set([budget.toolRate??budget.rate,budget.judgeRate??budget.rate]))
+    await verifyCapacity(rate)
   return {versions,budget,approval:objectHash({plan,versions,budget}).slice(0,16)}
 }
 

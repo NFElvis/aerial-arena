@@ -4,6 +4,7 @@ import {sha} from '../invite/draw.mjs'
 import {inRoot,exact} from '../duet/files.mjs'
 import {persist} from '../duet/persist.mjs'
 import {clean} from './events.mjs'
+import {breakdown} from './practice-view.mjs'
 
 const number=n=>Number.isSafeInteger(n)&&n>=0&&n<10000000?n:0
 const digest=s=>/^[\da-f]{64}$/.test(s)?s:undefined
@@ -116,16 +117,20 @@ export class Recorder{
     for(const name of list('practice')){
       if(this.complete.has(name)||!new RegExp('^'+this.phase+'-[0-9]{10,16}-[0-9a-f]{6}$').test(name))continue
       this.file('practice/'+name+'/summary.json',256000,b=>{
-        const {totals:v,map,snapshot,opponents,lane,seed,pairs}=JSON.parse(b)
+        const summary=JSON.parse(b)
+        const {totals:v,map,snapshot,opponents,lane,seed,pairs}=summary
         const hash=digest(String(snapshot).split('/')[1]?.split('.')[0])
         if(!v||!hash||this.practices.get(name)===number(v.games))return
         const enemies=Array.isArray(opponents)?opponents.filter(s=>typeof s==='string'&&/^[a-z0-9-]{1,18}$/i.test(s)).slice(0,16):[]
         this.practices.set(name,number(v.games))
         const complete=!!enemies.length&&number(pairs)>0&&number(v.games)===2*pairs*enemies.length*(map==='all'?6:1)
         if(complete)this.complete.add(name)
-        this.add('practice',{batch:name,hash,complete,map:/^[a-z]{2,12}$/.test(map)?map:'all',seed:number(seed),lane:number(lane),
+        const row={batch:name,hash,complete,map:/^[a-z]{2,12}$/.test(map)?map:'all',seed:number(seed),lane:number(lane),
           opponents:enemies,games:number(v.games),wins:number(v.wins),draws:number(v.draws),losses:number(v.losses),
-          crashes:number(v.crashes),contact:number(v.contact),penalties:number(v.penalties)})
+          crashes:number(v.crashes),contact:number(v.contact),penalties:number(v.penalties)}
+        row.expected=2*number(pairs)*enemies.length*(map==='all'?6:1)
+        if(enemies.length>1)row.details=breakdown(summary,row)
+        this.add('practice',row)
       })
     }
     for(const name of list('selftest')){

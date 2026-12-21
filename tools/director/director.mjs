@@ -8,12 +8,12 @@ import {envelope} from '../duet/cup-policy.mjs'
 import {persist} from '../duet/persist.mjs'
 import {root,guard} from './process.mjs'
 import {compose} from './adapters.mjs'
-import {checkReturn,verifySeat,validatePlan,eventAt,save,load,exclusive} from './meet.mjs'
+import {checkReturn,verifySeat,validatePlan,eventAt,save,load,exclusive,observe,identity,verifyCodeBuddyLinks} from './meet.mjs'
 import {clean} from './events.mjs'
 import {Seat} from './seat.mjs'
 import {highlights,message,saveReview} from './stories.mjs'
 import {writeBoard} from './dashboard.mjs'
-import {resources,resourceText,fairnessReport} from './fairness.mjs'
+import {queuesFor,resources,resourceText,fairnessReport} from './fairness.mjs'
 
 const progress=home=>join(home,'progress.json')
 const flag=home=>join(home,'stop.request')
@@ -79,15 +79,51 @@ export class Director{
     this.guard()
     this.state.stage=stage;this.tell(stage);this.view()
   }
-  async pool(phase,queue){
+  async followRecovery(id,phase){
+    if(phase!=='first'||!this.plan.lanes)return false
+    const dir=inRoot(this.meet.home,'resume-'+id)
+    if(!existsSync(dir)||!running(dir))return false
+    const memo=inRoot(dir,'checkpoint.json'),slot=this.state.seats[id]
+    const thread=slot.thread,owner=load(inRoot(dir,'director.lock')).pid
+    const sync=()=>{
+      const entry=load(memo),r=entry.seat
+      need(entry.binding===this.state.binding&&thread&&r.thread===thread&&r.phase===phase&&
+        r.firstCalls>=(slot.firstCalls??0),'接续会话或报名表不一致')
+      if(!identity(r,slot)){Object.assign(slot,r);this.touch()}
+    }
+    sync()
+    this.tell(id+' 席 · 原会话仍在运行，只同步进度，核验封卷后再交接本队列')
+    while(running(dir)){
+      this.guard()
+      sync()
+      let lock
+      try{lock=load(inRoot(dir,'director.lock'))}catch(e){if(e.code!=='ENOENT')throw e}
+      if(lock)need(lock.pid===owner,'接续进程已变化')
+      await delay(1250)
+    }
+    sync()
+    const result=checkReturn(this.meet,id,phase)
+    const official=observe(this.meet,id)[phase]
+    need(result&&official.closed&&result.receipt.hash===official.receipt?.hash&&
+      official.start===result.start&&official.deadline===result.deadline&&official.used===result.used&&
+      slot[phase]?.hash===result.receipt.hash&&slot.thread===thread,'原会话结束，尚未核对到有效交卷')
+    this.received(id,phase,result)
+    this.persist()
+    return true
+  }
+  async pool(phase,pending){
     let failed
-    const worker=async()=>{
-      while(queue.length&&!failed){
+    const worker=async queue=>{
+      while(queue.length&&(!failed||this.plan.lanes)){
         this.guard()
         const id=queue.shift()
         const s=this.state.seats[id]
         try{
           this.tell(id+' 席 · '+label[phase])
+          if(await this.followRecovery(id,phase)){
+            this.tell(id+' 席 · 已接收原裁判封卷')
+            continue
+          }
           const seat=new Seat(this,id,phase)
           if(phase==='interview')await seat.interview(this.state.results[id])
           else await seat.run()
@@ -97,13 +133,16 @@ export class Director{
           s.problem=publicError(e)
           s.status=phase==='interview'?'未获采访':'待处理'
           this.tell(id+' 席 · '+s.status+' · '+s.problem)
-          // An unavailable provider must not force other active seats to
-          // forfeit their clock. Finish their turn, but admit no new seats.
-          if(phase!=='interview')failed??=Error(id+' 席 · '+s.problem)
+          // Only the failed lane must wait. The other accounts keep handing
+          // off seats. A shared queue has no known account boundaries.
+          if(phase!=='interview'){
+            failed??=Error(id+' 席 · '+s.problem)
+            return
+          }
         }
       }
     }
-    const all=await Promise.allSettled(Array.from({length:Math.min(this.plan.concurrency,queue.length)},worker))
+    const all=await Promise.allSettled(queuesFor(this.plan,pending).map(worker))
     this.guard()
     if(failed)throw failed
     const rejected=all.find(x=>x.status==='rejected')
@@ -202,6 +241,7 @@ export class Director{
   async run(){
     const {meet,plan}=this
     validatePlan(meet,plan)
+    verifyCodeBuddyLinks(meet,plan,this.versions)
     const unlock=exclusive(meet.home)
     let timer
     const signal=()=>this.stop()

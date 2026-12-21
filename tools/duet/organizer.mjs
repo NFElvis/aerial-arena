@@ -25,14 +25,15 @@ function install(path,bytes){
   else need(exact(path,1e6).equals(bytes),'已存在内容不同的封存文件，停止覆盖')
 }
 const title={first:'首轮',final:'终版',compare:'改版对照'}
-export function decodeEntry(state,bytes,id,phase){
+export function decodeEntry(state,bytes,id,phase,checkedLimits){
   const {pub,access}=state.seats[id]
   const v=unwrap(bytes,pathFor(state.session,id,phase),access,pub,1_000_000)
   need(v.id===id&&v.phase===phase&&v.session===state.session&&v.kitHash===state.kitHash&&
     objectHash(v.judge)===objectHash(state.judge)&&objectHash(v.commitments)===objectHash(state.commitments),
     '选手提交与本场的赛制、版本或身份不符')
   const {start,closed,deadline,reason,receipt,file,used}=v
-  const cap=(state.config?.limits??limits)[phase]
+  need(!v.serviceGrant||checkedLimits,'此赛制不接受补时证明')
+  const cap=(checkedLimits?checkedLimits(v):(state.config?.limits??limits))[phase]
   need([start,closed,deadline,used,receipt.received,receipt.verified,receipt.version].every(Number.isSafeInteger)&&
     start>0&&deadline===start+cap.minutes*60000&&closed>=start&&closed<=deadline&&
     ['pilot','deadline'].includes(reason)&&(reason!=='deadline'||closed===deadline)&&

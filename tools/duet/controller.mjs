@@ -9,11 +9,14 @@ import {checkText} from './seal.mjs'
 import {readJSON,need,exact,inRoot,rootOnly} from './files.mjs'
 import {persist as atom} from './persist.mjs'
 import {Station} from './station.mjs'
+import {applyGrant} from './service-window.mjs'
 import {prepare} from './opencode.mjs'
 
-const dir=rootOnly(join(__dirname,'..')),log=console.log
-const cfg=readJSON(join(__dirname,'station.json'))
-const seal=checkText(exact(join(__dirname,'certificate.dat'),42000).toString('utf8'),cfg.organizer)
+const localHost=typeof __dirname==='undefined'
+const judgeDir=localHost?rootOnly(join(process.cwd(),'Judge')):__dirname
+const dir=rootOnly(join(judgeDir,'..')),log=console.log
+const cfg=readJSON(join(judgeDir,'station.json'))
+const seal=checkText(exact(join(judgeDir,'certificate.dat'),42000).toString('utf8'),cfg.organizer)
 need(seal.kitVersion===kitVersion&&cfg.kitVersion===kitVersion,'选手包版本不匹配')
 need(seal.id===cfg.id&&seal.session===cfg.session&&seal.kitHash===cfg.kitHash&&
   seal.pub===cfg.keys.pub&&seal.materials===cfg.materials&&seal.template===cfg.template,'席位资料与主办台签名不符')
@@ -32,7 +35,7 @@ function live(){
 let worker
 function run(op,payload){
   return new Promise((resolve,reject)=>{
-    const w=worker??=new Worker(join(__dirname,'pilot-worker.cjs'),{workerData:{coaches},
+    const w=worker??=new Worker(join(judgeDir,'pilot-worker.cjs'),{workerData:{coaches},
       resourceLimits:{maxOldGenerationSizeMb:384,stackSizeMb:5}})
     const end=()=>{
       clearTimeout(timeout);w.off('message',response);w.off('exit',failed);w.off('error',failed)
@@ -49,7 +52,11 @@ function run(op,payload){
   })
 }
 const station=new Station({dir,config:cfg,run})
-const coaches=station.read('coaches',exact(join(__dirname,'coaches.dat'),800000))
+if(localHost){
+  need(process.argv[2]==='--service-grant'&&process.argv[3],'本机补时须由主办台签发')
+  applyGrant(station,exact(process.argv[3],180000).toString('utf8'))
+}
+const coaches=station.read('coaches',exact(join(judgeDir,'coaches.dat'),800000))
 const duration=seconds=>Math.floor(seconds/60)+' 分 '+(seconds%60)+' 秒'
 const show=()=>{
   const s=station.status()
