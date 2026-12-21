@@ -34,6 +34,39 @@ export function overview(rows,seats,phase){
   }
   return {board,pilots,maps,highlights}
 }
+// Keep the two round tables intact for per-map analysis and replay audits.
+// All valid seats fly the same number of games in each half. Compare the
+// integer numerator first so formatting can never decide a tie.
+export function finalStandings(first,final){
+  const {seats,config}=final
+  if(first.phase!=='first'||final.phase!=='final'||first.session!==final.session||
+    first.kitHash!==final.kitHash||!config.weights||JSON.stringify(first.config)!==JSON.stringify(config)||
+    first.seats.join()!==seats.join()||seats.join()!==config.seats.join())throw Error('两轮赛程、参赛名单或比赛版本不一致')
+  const {weights,draws,maps,lanes}=config
+  const games=(seats.length-1)*maps.length*lanes.length*2*draws.first
+  if(!games||draws.first!==draws.final||weights.first!==30||weights.final!==70)throw Error('两轮场次或计分权重无效')
+  const max=3*games
+  function rows(index){
+    const table=new Map(index.scores.board.map(p=>[p.id,p]))
+    if(index.scores.board.length!==seats.length||seats.some(id=>{
+      const p=table.get(id)
+      return !p||p.games!==games||!Number.isInteger(p.points)||p.points<0||p.points>max
+    }))throw Error('两轮成绩尚未完整，不能发布总榜')
+    return table
+  }
+  const a=rows(first),b=rows(final)
+  const board=seats.map(id=>{
+    const x=a.get(id),y=b.get(id)
+    const weighted=x.points*weights.first+y.points*weights.final
+    return {id,rank:0,first:x.points,final:y.points,weighted,points:weighted/max,
+      penalties:x.penalties+y.penalties,wins:x.wins+y.wins,net:x.net+y.net}
+  })
+  const compare=(x,y)=>y.weighted-x.weighted||x.penalties-y.penalties||y.wins-x.wins||y.net-x.net
+  board.sort(compare)
+  board.forEach((p,i)=>{p.rank=i&&!compare(p,board[i-1])?board[i-1].rank:i+1})
+  return {weights,games,max,board}
+}
+
 const csvCell=x=>'"'+String(x??'').replaceAll('"','""')+'"'
 export function csv(columns,rows){
   return '\uFEFF'+[columns,...rows].map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n'

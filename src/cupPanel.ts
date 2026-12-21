@@ -34,7 +34,7 @@ const message=(text:string,warn=false)=>{
   el('cupMessage').classList.toggle('cupCaution',warn)
 }
 const explain={
-  league:'每两人换边各飞一局。胜 3 分，平 1 分，负 0 分，双方无损各 0 分。积分相同依次比少违规、多胜场、净机况，仍相同则并列。',
+  league:'每两人换边各飞一局。击毁、对手出局或对方判负得 3 分，到时胜 2 分，平 1 分，负 0 分。双方全程无损或同时违规各 0 分。积分相同依次比少违规、多胜场、净机况，仍相同则并列。',
   knockout:'随机抽签，首轮可轮空。双局同分再换边加赛两局。仍同分比少违规、净机况，最后按赛前抽签决定。连续双判负时双方出局。'
 }
 export function cupPanel(hub:Hub){

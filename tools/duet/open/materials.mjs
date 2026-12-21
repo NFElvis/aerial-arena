@@ -114,5 +114,5 @@ export function openMaterials(files,toolHash){
  files['EXPERIMENTS.md']+='\n'+source('../kit/LAB.md')
  files['RULES.md']=files['RULES.md'].replace('预测工具只在开发环境可用。','完整的 physics.cjs 只能在开发时使用。比赛中允许直接调用 AA，执行预算和预测额度同时生效，详见 PHYSICS.md。')
    .replace('公开全场首轮回放，包括其他人的对战与动作。','只有本人参与的首轮对局提供回放。')
-   +'\n## 06.2 开放工具赛 · A 类\n\n所有席位都可阅读 reference/、数据和实验笔记，允许自行实现计算。主办方提供的 AA 和运行环境不占交卷字数。禁止获取其他选手和陪练源码。正式计算始终使用主办人封存的版本。\n'
+   +'\n## 06.3 开放工具赛 · A 类\n\n所有席位都可阅读 reference/、数据和实验笔记，允许自行实现计算。主办方提供的 AA 和运行环境不占交卷字数。禁止获取其他选手和陪练源码。正式计算始终使用主办人封存的版本。\n'
 }

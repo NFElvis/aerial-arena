@@ -46,7 +46,7 @@ for(const b of document.querySelectorAll('[data-copy]'))b.onclick=async()=>{
 }`
 function page(label,heading,description,contents,meta=''){
  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>${esc(label)} · 苍穹竞技场</title><style>${style}</style></head>
-<body><main><header><div class="brand"><span class="em" aria-hidden="true"></span>苍穹竞技场　/　${esc(label)}</div><small>0.35.2　·　开放工具赛 ${kitVersion}　·　驾驶自测</small></header>
+<body><main><header><div class="brand"><span class="em" aria-hidden="true"></span>苍穹竞技场　/　${esc(label)}</div><small>0.35.3　·　开放工具赛 ${kitVersion}　·　驾驶自测</small></header>
 <h1>${esc(heading)}</h1><p>${description}</p>${contents}
 <footer>此页仅提供说明与复制功能。打开页面或复制文字均不会启动模型或计时。${meta}</footer></main><script>${script}</script></body></html>`
 }
@@ -90,9 +90,9 @@ export function hostGuide(meta){
  '<div class="row">'+seats.map(id=>locationCard(id,true)).join('')+'</div>'+check+
  '<h2>2　统一发令</h2><p>先发首轮，收到自己的中场文件后才发第二轮，使用各自原会话。无需手动切换计时。</p>'+sendAndCheck(count)+
  '<h2>3　每轮收齐后，双击「主办台 / 一键办赛.cmd」</h2>'+
- segment('Ⅰ','收齐首版，生成个人中场包','本机自动收件。异地把每席的 -first.aaresult 原样放入「收件箱」。点「核对交卷.cmd」查看缺席名单。首轮 '+size.first+' 局。每席只有本人参赛的 '+size.personal+' 局回放和全员总榜。')+
+ segment('Ⅰ','收齐首版，生成个人中场包','本机自动收件。异地把每席的 -first.aaresult 原样放入「收件箱」。点「核对交卷.cmd」查看缺席名单。首轮 '+size.first+' 局，得分率占总评 30%。每席只有本人参赛的 '+size.personal+' 局回放和全员总榜。')+
  segment('Ⅱ','中场发回各席，给原会话发第二轮指令','本机自动送达。异地只把「发中场」里该席的 -mid.aamid 发给本人，放入原席 Inbox。原席裁判关了就重开。改版时可与其他 '+(count-1)+' 名选手的首版互练。')+
- segment('Ⅲ','再收终版，查看成绩','异地传回 -final.aaresult 到收件箱。本机自动收件。再次一键办赛。终版 '+size.final+' 局决定冠军，另跑 '+size.compare+' 局改版对照。中断后重复双击可继续。终版出榜后可双击「看回放.cmd」。')+
+ segment('Ⅲ','再收终版，查看成绩','异地传回 -final.aaresult 到收件箱。本机自动收件。再次一键办赛。终版 '+size.final+' 局，得分率占总评 70%。两轮合算冠军，另跑 '+size.compare+' 局改版对照。中断后重复双击可继续。终版出榜后可双击「看回放.cmd」。')+
  trust+tips+more('怎样尽量公平？','用场务记录登记各席的模型和工具，尽量使用相同的开发条件。模型可以分批写程序，主办人统一推演。不要发送主办台、其他席位中场包或全场资料。'),
  '<br>场次　'+esc(meta.name)+'　·　'+esc(meta.session)+'<br>共用材料校验值　'+esc(meta.kitHash))
 }
@@ -103,7 +103,7 @@ ${notice('first')}。${notice('final')}。
 2. 发首轮提示词。中途存稿不等于封卷。缺哪席双击主办台里的「核对交卷.cmd」。异地收 -first.aaresult 放进收件箱，本机自动收件。
 3. 收齐后双击「一键办赛.cmd」。本机自动收中场。异地只发给该席自己的 -mid.aamid，放入原席 Inbox。
 4. 在原会话发第二轮提示词，计时自动切换。异地收 -final.aaresult 放进收件箱。收齐后再次双击「一键办赛.cmd」。
-5. 打开「终版成绩.html」看冠军。改版对照不计分。终版出榜后双击「看回放.cmd」，保留窗口，打开「打开观众席.html」。
+5. 打开「终版成绩.html」看综合总榜。首轮得分率占 30%，终版得分率占 70%，改版对照不计分。终版出榜后双击「看回放.cmd」，保留窗口，打开「打开观众席.html」。
 `
 const win=t=>'\ufeff'+t.replaceAll('\n','\r\n')
 export function printGuide(meta){

@@ -10,7 +10,8 @@ export async function watchCup(dir,state){
   }
   const html=readFileSync(new URL('../invite/desk.html',import.meta.url),'utf8')
     .replace('<main>','<main data-reader>').replaceAll('邀请赛 · 赛务台','文件赛 · 观众席')
-    .replace('邀请赛赛务台','文件赛观众席').replace('id="download"','id="download" hidden')
+    .replace('邀请赛赛务台','文件赛观众席').replace("first:'首轮试赛',final:'终版积分赛'","first:'上半场',final:'下半场与总榜'")
+    .replace('id="download"','id="download" hidden')
   const meta=JSON.stringify({name:state.name,mode:'official',reports:rounds})
   const play=library(dir,state.judge,'official',true)
   let origin

@@ -23,7 +23,7 @@ export function personalIndex(index,id){
 }
 export function* items(dir,index){
   const {rows,owner}=index
-  yield ['README.md','# '+owner+' 席首轮资料\n\n全场总榜只供参考。逐局报告、事件表、分图数据和回放只含本席参赛场次，共 '+rows.length+' 局。场号沿用全场编号，不要求连续。先读 overview.csv 的 path 列，或用 review halftime/index.json --pilot='+owner+'。\n']
+  yield ['README.md','# '+owner+' 席首轮资料\n\n首轮得分率占综合成绩 30%，终版得分率占 70%。下表为首轮积分榜。逐局报告、事件表、分图数据和回放只含本席参赛场次，共 '+rows.length+' 局。场号沿用全场编号，不要求连续。先读 overview.csv 的 path 列，或用 review halftime/index.json --pilot='+owner+'。\n']
   yield ['index.json',JSON.stringify(index)]
   yield ['overview.csv',scoresCSV(rows)]
   yield ['events.csv',eventsOf(dir,'first',rows)]
