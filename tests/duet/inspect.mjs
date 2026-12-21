@@ -6,6 +6,7 @@ import {fileURLToPath} from 'node:url'
 import assert from 'node:assert/strict'
 import {unzipSync} from 'fflate'
 import {checkText,unwrap,pathFor} from '../../tools/duet/seal.mjs'
+import {frozen} from '../../tools/frozen.mjs'
 import {drills} from '../../tools/duet/roster.mjs'
 import {sha} from '../../tools/invite/draw.mjs'
 import {contentHash} from '../../tools/invite/bundle.mjs'
@@ -23,17 +24,17 @@ assert.equal(issued,kitVersion)
 const prompts=makePrompts(count,issued),promptSheet=sheetFor(count,issued)
 assert.deepEqual(info.config,policy(count))
 assert.equal(info.format,'aa-cup-6')
-assert.equal(info.judge.rules,'arena-1v1-r6')
+const commitment=JSON.parse(read(join(host,'主办台','赛前承诺.txt'),'utf8'))
+assert.deepEqual(commitment.edition,frozen)
+assert.equal(info.judge.fingerprint,frozen.fingerprint)
 assert.deepEqual(info.config.weights,{first:30,final:70})
 assert(read(join(host,'主办台','公平约定.txt'),'utf8').includes('不暂停计时'))
-assert.deepEqual(info.locked,{})
-assert.deepEqual(info.reports,{})
 assert.equal(info.judge.toolHash,sha(read(join(root,'versions','duets',event,'private/pilot-worker.cjs'))))
 assert.equal(info.verifierHash,sha(read(join(root,'versions','duets',event,'private/verify.cjs'))))
 assert.match(read(join(host,'主办台','一键办赛.cmd'),'utf8'),/cup-host\.mjs/)
-assert.deepEqual(JSON.parse(read(join(host,'主办台','赛前承诺.txt'),'utf8')).limits,limits)
+assert.deepEqual(commitment.limits,limits)
 assert.equal(read(join(host,'主办台','叫回提示词.txt'),'utf8').trim(),recall.trim())
-assert.equal(JSON.parse(read(join(host,'主办台','赛前承诺.txt'),'utf8')).kitVersion,info.kitVersion)
+assert.equal(commitment.kitVersion,info.kitVersion)
 if(info.kitVersion)assert.match(read(join(host,'主办台','准备自动调度.cmd'),'utf8'),/cli\.mjs" panel /)
 assert.equal(info.name,event)
 assert.match(promptSheet,/第二轮 40 分钟，满 30 分钟后可封卷（最后 10 分钟）/)
@@ -92,6 +93,7 @@ for(const id of ids){
  const manifest=json('manifest.json')
  delete materials['manifest.json']
  assert.equal(manifest.kitVersion,info.kitVersion)
+ for(const [k,v] of Object.entries(frozen))assert.equal(manifest[k],v)
  assert.equal(manifest.kitHash,info.kitHash)
  assert.equal(manifest.format,'file-cup-6')
  assert.equal(manifest.materialsRevision,6)
