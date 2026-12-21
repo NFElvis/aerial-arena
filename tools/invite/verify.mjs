@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {frozen} from './version.mjs'
 import {commitment,plan,policy} from './schedule.mjs'
-import {overview,scoresCSV,csv} from './summary.mjs'
+import {finalStandings,overview,scoresCSV,csv} from './summary.mjs'
 import {decodeSortie,reviewSortie} from '../../src/sortie.ts'
 import {analyse,alias,eventColumns} from './review.mjs'
 import {sha} from './draw.mjs'
@@ -42,6 +42,13 @@ export async function verify(dir,expected){
   }
   assert.deepEqual(Object.fromEntries(kits),index.kits)
   assert.deepEqual(overview(results,seats,phase),index.scores)
+  if(config.weights&&phase==='final'){
+    const opening=join(dir,'..','first')
+    const first=JSON.parse(readFileSync(join(opening,'index.json'),'utf8'))
+    assert.equal(first.phase,'first')
+    await verify(opening)
+    assert.deepEqual(index.overall,finalStandings(first,index),'综合榜与两轮成绩不符')
+  }else assert.equal(index.overall,undefined)
   assert.equal(sha(scoresCSV(results)),sha(readFileSync(join(dir,'overview.csv'))),'逐局表不符')
   assert.equal(sha(csv(eventColumns,events)),sha(readFileSync(join(dir,'events.csv'))),'事件表不符')
   return {phase,verified:rows.length,paired:rows.length/2,events:events.length,commit}

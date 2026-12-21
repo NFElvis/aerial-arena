@@ -6,8 +6,8 @@ jet: volt
 gun: stream
 pack: PPDDLNFB
 first: horizon
-engine: 0.35.2
-rules: arena-1v1-r4
+engine: 0.35.3
+rules: arena-1v1-r5
 */
 
 // 旅者 / VOYAGER

@@ -4,8 +4,8 @@ import type {Match,Slot} from './core.ts'
 // Ordinary play and old films have no court and keep their 150-second limit.
 export const HZ=60,BRAIN=6,LIMIT=150*HZ
 export const EXTRA=30*HZ,WINDOW=30*HZ,CLOSE=10
-export const edition='0.35.2'
-export const rulesId='arena-1v1-r4'
+export const edition='0.35.3'
+export const rulesId='arena-1v1-r5'
 export const budget=Object.freeze({loadLimit:8,tickLimit:10,matchLimit:10800,watchdogMs:1000})
 export type Pair<T>=[T,T]
 export const sides=[0,1] as const
@@ -25,8 +25,11 @@ export function clockView(s:Match,id:Slot){
 }
 export function verdictPoints(s:Match):Pair<number>{
   if(!s.court||s.winner===null)throw Error('比赛尚未判定')
-  if(s.winner!==2)return s.winner===0?[3,0]:[0,3]
-  return s.court.verdict==='untouched'||s.court.verdict==='doubleFault'?[0,0]:[1,1]
+  const verdict=s.court.verdict
+  if(s.winner===2)return verdict==='untouched'||verdict==='doubleFault'?[0,0]:[1,1]
+  // The decisive event takes precedence even on the final simulation step.
+  const win=verdict==='elimination'||verdict==='forfeit'?3:2
+  return s.winner===0?[win,0]:[0,win]
 }
 export function forfeit(s:Match,blue:boolean,red:boolean){
   if(!s.court||s.winner!==null||(!blue&&!red))throw Error('无效的判罚时刻')

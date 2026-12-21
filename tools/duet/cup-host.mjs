@@ -28,7 +28,7 @@ export async function organize(op,dir,work,out=console.log,{jobs}={}){
   const host=join(work,'主办台'),proof=readJSON(join(host,'赛前承诺.txt'))
   const load=()=>{
     const s=readJSON(statePath),limits=issuedLimits(s.config.limits)
-    need(s.kitVersion===proof.kitVersion&&(!s.kitVersion||s.kitVersion===kitVersion)&&
+    need(s.kitVersion===proof.kitVersion&&s.kitVersion===kitVersion&&
       s.format==='aa-cup-6'&&s.config.mode===mode&&same(s.config,{...policy(s.config.seats.length,s.config.mode),limits})&&proof.session===s.session&&
       proof.mode===s.config.mode&&proof.toolHash===s.judge.toolHash&&!!s.judge.toolHash&&
       same(proof.seats,s.config.seats)&&same(proof.limits,limits)&&proof.kitHash===s.kitHash&&
@@ -123,7 +123,7 @@ export async function organize(op,dir,work,out=console.log,{jobs}={}){
     }
     if(op==='auto'){
       await stage('final')
-      out('冠军已确定，主办台可查看终版成绩。正在处理不计分的改版对照。')
+      out('综合冠军已确定，在主办台「终版成绩.html」查看两轮总榜。正在处理不计分的改版对照。')
       await stage('compare')
       out('本场已完成。双击「看回放.cmd」浏览全部场次。')
       return

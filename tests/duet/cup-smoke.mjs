@@ -57,6 +57,7 @@ for(const id of ids){
  const opened=s.begin()
  assert.equal(opened.files,8)
  const folder=fn(id,'Work/halftime')
+ assert.match(readFileSync(join(folder,'README.md'),'utf8'),/30%.*70%/)
  const index=read(join(folder,'index.json'))
  assert.equal(index.owner,id);assert.equal(index.rows.length,4)
  assert.equal(index.scores.board.length,3);assert.equal(index.scores.pilots.length,1)
@@ -98,10 +99,15 @@ for(const id of ids){
 await auto()
 await auto()
 for(const [phase,count]of [['first',6],['final',6],['compare',24]])assert.equal(read(join(dir,'reports',phase,'index.json')).rows.length,count)
+await organize('verify',dir,work,()=>{})
+assert.match(readFileSync(join(work,'主办台','终版成绩.html'),'utf8'),/综合总榜/)
+assert.match(readFileSync(join(dir,'reports/final/standings.csv'),'utf8'),/综合分/)
 const viewer=await organize('view',dir,work)
 try{
  const data=await fetch(viewer.origin+'/final/index').then(r=>r.json())
  assert.equal(data.rows.length,6)
+ assert.equal(data.overall.board.length,3);assert.equal(data.overall.games,4)
+ assert.equal(data.overall.max,12)
  assert.equal((await fetch(viewer.origin+'/final/timeline/6')).status,200)
 }finally{await viewer.close()}
 hook.deregister()

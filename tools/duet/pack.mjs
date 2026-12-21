@@ -81,7 +81,7 @@ export async function artifacts(count=2){
   files['EXPERIMENTS.md']=text('kit/EXPERIMENTS.md')
   files['viewer.html']=text('kit/viewer.html')
   files['RULES.md']=files['RULES.md'].replace(/^本场使用 .*$/m,
-    '本场使用 0.35.2，规则 arena-1v1-r4，选手包 '+kitVersion+'。'+notice('first')+'。'+notice('final')+'。'+
+    '本场使用 0.35.3，规则 arena-1v1-r5，选手包 '+kitVersion+'。'+notice('first')+'。'+notice('final')+'。'+
     '第一次成功领取各轮材料开始计时。搬运文件不计时，两轮独立，重启不暂停。时间内实战练习不限总局数。\n\n'+
     '以裁判 status 的 seconds 和 canFinish 为准。开发期必须持续有效工作。submit 可存稿。'+
     '过早使用 finish 仅核验并保存合格版本，seal 会被拒绝，两者均不排队。打开封卷时段后重新提交才会主动锁定。'+
@@ -91,8 +91,10 @@ export async function artifacts(count=2){
   flightMaterials(files,text('kit/CONTROLS.md'))
   openMaterials(files,sha(worker))
   const size=totals(count)
-  files['START.md']=files['START.md'].replaceAll('{personal}',String(size.personal)).replaceAll('{total}',String(size.final))
-  files['RULES.md']+='\n## 文件赛名单与范围\n\n本场 '+count+' 席。每人首轮 '+size.personal+' 局，终版 '+size.finalPerSeat+' 局。中场公开总榜，逐局详情、事件、回放只发给实际参赛的两席。不得向其他选手传递资料。中场后可在本席挑战其他合格首版。\n'
+  files['START.md']=files['START.md'].replaceAll('{personal}',String(size.personal)).replaceAll('{total}',String(size.final)).replaceAll('{compare}',String(size.compare))
+  files['RULES.md']=files['RULES.md'].replace('首轮每航线一组开局，终版每航线四组。','上下半场每航线各四组新开局，每对选手每半场 192 局。')
+  need(files['RULES.md'].includes('每半场 192 局'),'请核对文件赛赛程说明')
+  files['RULES.md']+='\n## 文件赛名单与范围\n\n本场 '+count+' 席。每人首轮 '+size.personal+' 局，终版 '+size.finalPerSeat+' 局。两轮分别计算得分率（积分除以 3 倍局数）。综合分满分 100，首轮占 30%，终版占 70%。未舍入的综合分相同，依次看两轮合计违规更少、胜局更多、净机况更高，仍相同并列。改版对照不计分。中场公开首轮榜，逐局详情、事件、回放只发给实际参赛的两席。不得向其他选手传递资料。中场后可在本席挑战其他合格首版。\n'
   const released={...judge,runtime:'Node '+process.version+' / '+process.platform+' / '+process.arch,toolHash:sha(worker)}
   // The file-format example uses a passive template and a non-firing target.
   const coachFiles=school()

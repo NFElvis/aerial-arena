@@ -21,7 +21,7 @@ import {sha} from '../tools/invite/draw.mjs'
 
 const dir=()=>realpathSync.native(mkdtempSync(join(tmpdir(),'aa-monitor-')))
 test('发布 · 自定义目录中的 Windows 工具按安装信息发现，版本与文件格式独立',()=>{
-  assert.equal(kitVersion,'06.2')
+  assert.equal(kitVersion,'06.3')
   assert.equal(directorVersion,'0.1.0')
   const base=join(dir(),'测试 自定义目录')
   const suffix={codex:'app/resources/codex.exe',opencode:'opencode-cli.exe',dsh:'resources/runtime/cli/bin/dsh.cmd'}
