@@ -1,5 +1,5 @@
 import {HZ,LIMIT,relative,skyDist,type Match,type Slot} from './core.ts'
-import {sides,inWindow,nearScore,type Pair} from './contestRules.ts'
+import {sides,lateHit,nearScore,type Pair} from './contestRules.ts'
 import {behindTarget} from './pursuit.ts'
 import {finishingHit,zoneName} from './hitFeedback.ts'
 import {availableThrust,components,partName} from './damage.ts'
@@ -47,12 +47,10 @@ export function evidence(frames:Match[],from:number,names:string[],prior?:Pair<n
     const lead:Slot=gap<0?1:0
     const clock=s.court
     if(clock&&clock.end>LIMIT&&prev.court?.end===LIMIT){
-      offer(t,'加时',145,'末段双方都有命中，机况'+(gap?'只差'+Math.abs(gap)+'点':'持平')+'。加时三十秒！')
+      offer(t,'加时',145,'最后三十秒有命中，机况'+(gap?'只差'+Math.abs(gap)+'点':'持平')+'。加时三十秒！')
     }else if(clock&&t===LIMIT-10*HZ&&nearScore(s)){
-      const [blue,red]=clock.last.map(inWindow)
-      offer(t,'局势',84,blue&&red?'末段双方都有命中，按现在的机况会进加时。':
-        blue||red?name[blue?1:0]+'还差一次有效命中，才有机会进加时。':
-        '末段双方都还没打出有效命中。')
+      offer(t,'局势',84,lateHit(clock)?'末段已有命中，按现在的机况会进加时。':
+        a.life===100&&b.life===100?'两架飞机都没受损，再没人命中就都拿不到分。':'双方机况接近，再没人命中就各拿一分。')
     }else if(clock&&clock.end>LIMIT&&clock.end-t===10*HZ){
       offer(t,'局势',116,gap?'加时还剩十秒，'+name[other(lead)]+'还落后'+Math.abs(gap)+'点。':
         '加时只剩十秒，双方机况持平！')
@@ -206,7 +204,7 @@ function closeMatch(last:Match,names:string[]):Line|undefined{
     verdict==='forfeit'?'裁判判罚，'+label+'获胜。':
     i===2?last.reason+'，本局战平。':
     verdict==='extra'?'加时结束，'+label+'凭剩余机况取胜。':
-    verdict==='lead'||verdict==='oneSide'?'时间到，'+label+'凭剩余机况取胜。':
+    verdict==='lead'?'时间到，'+label+'凭剩余机况取胜。':
     hit?(last.court&&last.tick>LIMIT?'加时绝杀！':'')+'最后一击命中'+zoneName(hit)+'，'+label+'拿下本局！':
     last.reason==='空中相撞'?'两机相撞，'+label+'赢得这一局。':
     label+'赢得这一局。'

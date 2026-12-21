@@ -13,7 +13,7 @@ function standings(phase,a,b){
     scores:{board,pilots:[],maps:{},highlights:[]},rows:[]}
 }
 
-test('06.4 · 每对选手每半场 96 个双边开局，首轮、终版、对照独立',()=>{
+test('06.5 · 每对选手每半场 96 个双边开局，首轮、终版、对照独立',()=>{
   const p=policy(2),key='35'.repeat(32),seen=new Set()
   assert.deepEqual(totals(8),{n:8,pairs:28,first:5376,personal:1344,final:5376,finalPerSeat:1344,compare:5376})
   assert.equal(totals(16).personal,2880)
@@ -35,7 +35,7 @@ test('06.4 · 每对选手每半场 96 个双边开局，首轮、终版、对�
   }
 })
 
-test('06.4 · 上半场成绩可改变冠军，分榜保留各自顺序；两轮持平仅在完全相同时并列',()=>{
+test('06.5 · 上半场成绩可改变冠军，分榜保留各自顺序；两轮持平仅在完全相同时并列',()=>{
   const first=standings('first',432,144),final=standings('final',240,300)
   const overall=finalStandings(first,final)
   assert.equal(overall.max,576)
@@ -52,7 +52,7 @@ test('06.4 · 上半场成绩可改变冠军，分榜保留各自顺序；两轮
   assert.deepEqual(swing.board.map(p=>[p.id,p.points]),[['B',70],['A',30]])
 })
 
-test('06.4 · 同分比较两轮违规、胜局与净机况，未满轮、不同赛号和改版对照不参与',()=>{
+test('06.5 · 同分比较两轮违规、胜局与净机况，未满轮、不同赛号和改版对照不参与',()=>{
   const a=standings('first',250,250),b=standings('final',240,240)
   const champion=()=>finalStandings(a,b).board[0].id
   a.scores.board[1].net=4

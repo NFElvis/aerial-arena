@@ -8,7 +8,7 @@
 
 Windows 上先试一遍可双击 [观看邀请赛排练.cmd](../观看邀请赛排练.cmd)，按窗口给出的本机网址观看。有已完成的排练时优先读取规模最大、日期最新的一场。首次使用会自动完成双席短演练。
 
-本页仅适用于旧同机邀请赛，其阶段排名独立。正式办赛按两轮得分率 30% 和 70% 计分，请用 [06.4 多人文件赛](../tools/duet/README.md)。当前内核 0.35.4，规则 `arena-1v1-r6`，旧赛请保留[旧内核和工具](https://github.com/NFElvis/aerial-arena/tree/a91b558)。以下命令在仓库根目录运行，环境为 Node.js 24。Windows 的 PowerShell 拒绝执行 npm 脚本时用 `npm.cmd`。
+本页仅适用于旧同机邀请赛，其阶段排名独立。正式办赛按两轮得分率 30% 和 70% 计分，请用 [06.5 多人文件赛](../tools/duet/README.md)。当前内核 0.35.5，规则 `arena-1v1-r7`，旧赛请保留[旧内核和工具](https://github.com/NFElvis/aerial-arena/tree/a91b558)。以下命令在仓库根目录运行，环境为 Node.js 24。Windows 的 PowerShell 拒绝执行 npm 脚本时用 `npm.cmd`。
 
 ```powershell
 npm.cmd ci

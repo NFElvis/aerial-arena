@@ -2,7 +2,7 @@
 
 一款原创的浏览器 3D 空战游戏。亲自驾驶战机，挑战王牌，或编写 JavaScript 飞行程序参加六图换边赛。普通观战可随时接管，正式对局按当时的操作复算。
 
-**游戏 0.35.4**　5 架战机 · 6 张地图 · 8 名常驻王牌 · 1 名竞技王牌　｜　**选手包 06.4**　2～16 席 · A 类开放工具赛
+**游戏 0.35.5**　5 架战机 · 6 张地图 · 8 名常驻王牌 · 1 名竞技王牌　｜　**选手包 06.5**　2～16 席 · A 类开放工具赛
 
 [启动游戏](#install)　·　[玩法与按键](docs/PLAYING.md)　·　[用文件办赛](tools/duet/README.md)　·　[自动调度](tools/director/README.md)　·　[编写飞行程序](BOT.md)　·　[开发交接](HANDOFF.md)
 
@@ -18,11 +18,11 @@
 | 看程序对战 | 打开「赛事中心」，选人或拖入本机飞行程序。自由观战按 Tab 换战机，T 接管，H 隐藏画面信息。 |
 | 办一场模型比赛 | 主办机双击 [创建文件赛.cmd](创建文件赛.cmd)，输入人数，按生成的「先看这里.html」分发独立席位。每位选手只打开自己的 Work。 |
 
-## 06.4 文件赛
+## 06.5 文件赛
 
-末段单方追至 10 点以内可保平，反超则赢。本机自动席分别限制裁判和编程工具的处理器占用。终场能按对手版本分开统计改进，并在[观众席同步看首版与终版](tools/duet/README.md#同局对照)。
+常规到点机况差不超过 10 点，看最后 30 秒。有人命中就加时 30 秒，无人命中就平局各得 1 分，双方全程无损则各得 0 分。本机自动席分别限制裁判和编程工具的处理器占用。终场能按对手版本分开统计改进，并在[观众席同步看首版与终版](tools/duet/README.md#同局对照)。
 
-本版有一架规避靶机和四名实战陪练。主动检查可发现部分字段误读，练习会分别报告先手、前 30 秒伤害和武器命中。详见[五个练习对手](tools/duet/README.md#064-的五个对手)与[实测记录](docs/reports/kit-062.md)。
+本版有一架规避靶机和四名实战陪练。主动检查可发现部分字段误读，练习会分别报告先手、前 30 秒伤害和武器命中。详见[五个练习对手](tools/duet/README.md#065-的五个对手)与[实测记录](docs/reports/kit-062.md)。
 
 第一次办赛请在 Windows x64 上安装 [Node.js 24.22.2](https://nodejs.org/dist/v24.22.2/)，将[主分支压缩包](https://github.com/NFElvis/aerial-arena/archive/refs/heads/main.zip)完整解压到可写目录。首次运行会联网安装项目依赖。
 
@@ -38,7 +38,7 @@
 
 [主办人操作手册](tools/duet/README.md) · [公开物理手册](tools/duet/kit/PHYSICS.md) · [操控约定](tools/duet/kit/CONTROLS.md) · [裁判和计分](docs/COMPETITION.md)
 
-当前内核为 0.35.4，规则为 `arena-1v1-r6`。雷鸣统一为满威力重炮，首发立即发射，此后每 0.75 秒一发。0.35.3 / 06.3 旧赛请用[原版本](https://github.com/NFElvis/aerial-arena/tree/66bf76e)。0.35.2 旧赛事沿用[原版工具](https://github.com/NFElvis/aerial-arena/tree/3846d9b)。06.4 实战工具由文件赛裁判提供，网页适合观看录像。仓库提供生成器，不包含具体比赛的选手程序、身份文件或密钥。旧的 [同机邀请赛](docs/INVITATION.md) 使用独立流程。
+当前内核为 0.35.5，规则为 `arena-1v1-r7`。雷鸣统一为满威力重炮，首发立即发射，此后每 0.75 秒一发。0.35.4 / 06.4 旧赛请用[原版本](https://github.com/NFElvis/aerial-arena/tree/6c16ed1)。0.35.3 / 06.3 旧赛请用[原版本](https://github.com/NFElvis/aerial-arena/tree/66bf76e)。0.35.2 旧赛事沿用[原版工具](https://github.com/NFElvis/aerial-arena/tree/3846d9b)。06.5 实战工具由文件赛裁判提供，网页适合观看录像。仓库提供生成器，不包含具体比赛的选手程序、身份文件或密钥。旧的 [同机邀请赛](docs/INVITATION.md) 使用独立流程。
 
 <a id="install"></a>
 ## 在新电脑上启动
@@ -250,7 +250,7 @@ npm run dev
 | [锦标赛](src/tournament.ts) · [赛程执行](src/cupRunner.ts) · [存档](src/cupArchive.ts) · [精选](src/cupMoments.ts) | 赛制与排名、逐局提交、录像与收藏 |
 | [观战选人](src/watchLobby.ts) · [程序与整备](src/watchRoster.ts) | 同一名单配置自由观战或裁判试赛，导入程序只留在本页 |
 | [机库](src/parking.ts) · [停机坪](src/bay.ts) · [机场外景](src/airfield.ts) | 展示战机、地坪反射和门外立体场景 |
-| [模型邀请赛](tools/invite.mjs) · [工具目录](tools/invite/) · [回归测试](tests/invite.test.mjs) | 0.35.4 冻结、按席计时、同源试飞、中场互练、匿名回放和独立复核 |
+| [模型邀请赛](tools/invite.mjs) · [工具目录](tools/invite/) · [回归测试](tests/invite.test.mjs) | 0.35.5 冻结、按席计时、同源试飞、中场互练、匿名回放和独立复核 |
 | [批量裁判](tools/referee.mjs) · [独立试赛](tools/qualify.mjs) · [陪练服务](tools/coach-server.mjs) | 无画面演算、赛后复核以及历史试跑选手包 |
 | [名册与整备](src/challengers.ts) · [常驻模板](examples/challenge/flight.template.js) · [旅者](examples/challengers/voyager.pilot.js) · [命令行读取](tools/builtin-pilot.mjs) | 八名常驻共用驾驶模板，竞技王牌读取完整参赛程序。常驻换边评测见[赛程工具](tools/challenge-review.mjs) |
 | [src/aceBay.ts](src/aceBay.ts) · [src/aceMatch.ts](src/aceMatch.ts) · [src/aceReplay.ts](src/aceReplay.ts) · [src/acePaint.ts](src/acePaint.ts) | 名册、个人战绩、双程序回放、接管和机身标识 |

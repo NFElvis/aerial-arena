@@ -4,12 +4,12 @@ import type {Match,Slot} from './core.ts'
 // Ordinary play and old films have no court and keep their 150-second limit.
 export const HZ=60,BRAIN=6,LIMIT=150*HZ
 export const EXTRA=30*HZ,WINDOW=30*HZ,CLOSE=10
-export const edition='0.35.4'
-export const rulesId='arena-1v1-r6'
+export const edition='0.35.5'
+export const rulesId='arena-1v1-r7'
 export const budget=Object.freeze({loadLimit:8,tickLimit:10,matchLimit:10800,watchdogMs:1000})
 export type Pair<T>=[T,T]
 export const sides=[0,1] as const
-export type Verdict='flying'|'elimination'|'lead'|'oneSide'|'stalemate'|'untouched'|'extra'|'forfeit'|'doubleFault'
+export type Verdict='flying'|'elimination'|'lead'|'stalemate'|'untouched'|'extra'|'forfeit'|'doubleFault'
 export type Court=Readonly<{
   end:number
   last:Readonly<Pair<number>>
@@ -17,6 +17,7 @@ export type Court=Readonly<{
 }>
 export const newCourt=():Court=>({end:LIMIT,last:[0,0],verdict:'flying'})
 export const inWindow=(last:number)=>last>LIMIT-WINDOW&&last<=LIMIT
+export const lateHit=(court:Court)=>court.last.some(inWindow)
 export const nearScore=(s:Match)=>Math.abs(s.p[0].life-s.p[1].life)<=CLOSE
 export function clockView(s:Match,id:Slot){
   const {last,end}=s.court!
@@ -60,19 +61,12 @@ export function judgeStep(s:Match){
   }
   if(c.end>LIMIT)return finish('extra','加时结束，按剩余机况判定')
   if(!nearScore(s))return finish('lead','到时机况差超过 '+CLOSE+' 点')
-  const [blue,red]=c.last.map(inWindow)
-  if(blue&&red){
+  if(lateHit(c)){
     s.court={...c,end:LIMIT+EXTRA}
     return
   }
-  if(blue||red){
-    // A lone hit must never convert an otherwise quiet draw to a defeat.
-    const attacker=blue?0:1
-    return lead===attacker?finish('oneSide','末段唯一命中方机况领先'):
-      finish('oneSide',lead===2?'末段单方命中，机况持平':'末段单方追近，机况差在 10 点内',2)
-  }
-  if(a.life===100&&b.life===100)return finish('untouched','全程双方无损，各记零分',2)
-  finish('stalemate','机况接近，末段双方无有效命中',2)
+  if(a.life===100&&b.life===100)return finish('untouched','全程双方无损，各得 0 分',2)
+  finish('stalemate','最后 30 秒无人命中，各得 1 分',2)
 }
 
 export function courtCaption(s:Match){
@@ -82,11 +76,6 @@ export function courtCaption(s:Match){
   if(c.end>LIMIT)return '加时 · 到时比较机况'
   if(s.tick<LIMIT-WINDOW)return ''
   if(!nearScore(s))return '机况差超过 '+CLOSE+' 点'
-  const [a,b]=c.last.map(inWindow)
-  if(a&&b)return '双方命中 · 近分可加时'
-  if(a||b){
-    const ahead=a?s.p[0].life>s.p[1].life:s.p[1].life>s.p[0].life
-    return (a?'蓝':'红')+'方命中 · '+(ahead?'暂时领先':'暂为平局')
-  }
-  return '近分 · 末段双方未命中'
+  if(lateHit(c))return '已有命中 · 按当前机况将加时'
+  return s.p.every(p=>p.life===100)?'双方无损 · 暂各 0 分':'暂为平局 · 各 1 分'
 }

@@ -1,5 +1,14 @@
 # 苍穹竞技场 · 开发交接
 
+**2026-12-21 · 冻结 0.35.5 · 选手包 06.5 · 裁判 arena-1v1-r7 · 自动调度台 0.2.0**　[计分规则](docs/COMPETITION.md) · [主办手册](tools/duet/README.md) · [调度手册](tools/director/README.md) · [验证记录](docs/PLAYTESTS.md)
+
+- **近分判定**　常规 150 秒结束先看出局，再看机况差。差距超过 10 点时领先者胜。否则只看最后 30 秒，有人有效命中就加时 30 秒，无人命中就平局各 1 分。双方全程无损各 0 分。加时最多一次，打满比机况。双违规依然各判负。单方和双方命中共用 [lateHit](src/contestRules.ts)。
+- **冻结范围**　[版本与指纹](tools/invite/version.mjs)对应标签 `v0.35.5`。飞行与武器参数、程序预算、两轮权重 30/70、限时 60/40 分钟、最早封卷 50/30 分钟均保持。06.4 旧赛使用[原代码](https://github.com/NFElvis/aerial-arena/tree/6c16ed1)。旧包不能直接换裁判或混交录像。
+- **开赛边界**　生成独立十席目录只做签发与验档，调度台 init 只建空表。真实验机、发令和恢复都要单独授权。不要在真实席位试运行。新工作区只用 `tests/duet/inspect.mjs` 离线核对。根据主办台「公平约定.txt」统一赛前条件，赛后按同一开局和对手版本看同步复盘。
+- **发布范围**　仓库只放通用代码、工具和文档。每场身份、密钥、交卷、主办目录、历史比赛与本机音频留在本地。
+
+## 以下为 0.35.4 历史交接
+
 **2026-12-21 · 0.35.4 · 选手包 06.4 · 自动调度台 0.2.0**　[比赛规则](docs/COMPETITION.md) · [多人文件赛](tools/duet/README.md) · [统一开发条件](tools/director/README.md#统一开发条件) · [验证记录](docs/PLAYTESTS.md)
 
 - **开赛边界**　生成目录和初始化空表都不发令。未启用的席位只用 `tests/duet/inspect.mjs` 查档。真实验机、发令和恢复需主办人单独授权。不在正式目录跑脚本演练。06.3 沿用 [66bf76e](https://github.com/NFElvis/aerial-arena/tree/66bf76e)，06.2 沿用 [3846d9b](https://github.com/NFElvis/aerial-arena/tree/3846d9b)。
