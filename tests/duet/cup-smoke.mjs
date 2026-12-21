@@ -101,7 +101,14 @@ await auto()
 for(const [phase,count]of [['first',6],['final',6],['compare',24]])assert.equal(read(join(dir,'reports',phase,'index.json')).rows.length,count)
 await organize('verify',dir,work,()=>{})
 assert.match(readFileSync(join(work,'主办台','终版成绩.html'),'utf8'),/综合总榜/)
-assert.match(readFileSync(join(dir,'reports/final/standings.csv'),'utf8'),/综合分/)
+assert.match(readFileSync(join(dir,'reports/final/standings.csv'),'utf8'),/武器击毁胜/)
+const audit=readFileSync(join(work,'主办台','收卷核对.csv'),'utf8')
+assert.equal(audit.trim().split('\n').length,7)
+assert(audit.includes('自动沿用首版')&&!audit.includes('trial.'))
+assert(readFileSync(join(dir,'reports/compare/changes.csv'),'utf8').includes('对终版变化'))
+for(const r of Object.values(read(join(dir,'reports/compare/index.json')).scores.changes)){
+ assert.equal(r.average,0);assert.equal(r.gap,0)
+}
 const viewer=await organize('view',dir,work)
 try{
  const data=await fetch(viewer.origin+'/final/index').then(r=>r.json())

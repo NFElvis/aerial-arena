@@ -14,7 +14,7 @@ const root=fileURLToPath(new URL('../versions/invitations/',import.meta.url))
 async function run(){
   const [, ,op,...argv]=process.argv
   if(!op||op==='help'){
-    console.log('邀请赛 · 0.35.3\nnode tools/invite.mjs pack\nnode tools/invite.mjs host cup01 --seats=4 --jobs=4\nnode tools/invite.mjs host cup01\nnode tools/invite.mjs demo\nnode tools/invite.mjs watch cup01 --port=4291\nnode tools/invite.mjs film cup01 final 1 0\nnode tools/invite.mjs verify cup01 first|final|compare\n排练请用不同的赛事编号，另加 --mode=quick 或 --mode=demo。')
+    console.log('邀请赛 · 0.35.4\nnode tools/invite.mjs pack\nnode tools/invite.mjs host cup01 --seats=4 --jobs=4\nnode tools/invite.mjs host cup01\nnode tools/invite.mjs demo\nnode tools/invite.mjs watch cup01 --port=4291\nnode tools/invite.mjs film cup01 final 1 0\nnode tools/invite.mjs verify cup01 first|final|compare\n排练请用不同的赛事编号，另加 --mode=quick 或 --mode=demo。')
     return
   }
   if(op==='pack'){

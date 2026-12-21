@@ -10,6 +10,7 @@ import {frozenBuild} from '../frozen.mjs'
 import {exact,readJSON,inRoot,need} from './files.mjs'
 import {persist} from './persist.mjs'
 import {objectHash} from './seal.mjs'
+import {csv} from '../invite/summary.mjs'
 import {launchPage} from './scores.mjs'
 import {cupScores} from './cup-scores.mjs'
 import {deliver} from './cup-delivery.mjs'
@@ -22,6 +23,22 @@ export function decodeEntry(state,bytes,id,phase){
   if(phase==='final')need(state.mid?.[id]&&state.locked.first?.[id],'尚未发放该席中场')
   const personal={...state,reports:{first:{packetHash:state.mid?.[id]}}}
   return auditWindow(decodeSigned(personal,bytes,id,phase),phase,state.config.mode,issuedLimits(state.config.limits))
+}
+// Derived exclusively from accepted signed returns. Include neither
+// identifiers of model accounts nor the submission hash or private files.
+export function receiptTable({locked,config}){
+  const rows=[]
+  for(const phase of ['first','final'])if(locked[phase]){
+    const limit=config.limits[phase]
+    for(const id of config.seats){
+      const r=locked[phase][id]
+      const note=phase==='first'?'首版':r.carry?'自动沿用首版':
+        r.hash===locked.first[id].hash?'交卷内容与首版相同':'提交了新版'
+      rows.push([id,phase==='first'?'首轮':'第二轮',limit.minutes,limit.finishAfterMinutes,
+        (r.spent/1000).toFixed(3),r.used,r.reason==='deadline'?'到点':'主动',note])
+    }
+  }
+  return csv(['席位','轮次','时限（分）','最早封卷（分）','领取至封卷（秒）','有效练习局数','收卷方式','版本情况'],rows)
 }
 export async function organize(op,dir,work,out=console.log,{jobs}={}){
   const statePath=privateFile(dir,'event.json')
@@ -92,6 +109,7 @@ export async function organize(op,dir,work,out=console.log,{jobs}={}){
     const stage=async(p,verify=false)=>{
       if(p!=='first')need(state.reports[p==='final'?'first':'final'],'请先完成上个阶段')
       if(p!=='compare')await collect(p)
+      persist(join(host,'收卷核对.csv'),receiptTable(state))
       const start=Date.now()
       const index=!verify&&state.reports[p]?checkedIndex(dir,state,p):
         await runCupStage(meet,p,{jobs:jobs??state.jobs,verify,progress:({done,total})=>{

@@ -43,7 +43,7 @@ test('近分停火看末段有效武器损失，零损平局不拿分，单边�
   for(const state of [a,b,c,d,e])advance(state)
   assert.equal(a.winner,2);assert.equal(a.court.verdict,'stalemate');assert.deepEqual(verdictPoints(a),[1,1])
   assert.equal(b.court.verdict,'untouched');assert.deepEqual(verdictPoints(b),[0,0])
-  assert.equal(c.winner,1);assert.equal(c.court.verdict,'oneSide');assert.deepEqual(verdictPoints(c),[0,2])
+  assert.equal(c.winner,2);assert.equal(c.court.verdict,'oneSide');assert.deepEqual(verdictPoints(c),[1,1])
   assert.equal(d.winner,2);assert.deepEqual(verdictPoints(d),[1,1])
   assert.equal(e.winner,null)
   const f=round(82,83)
@@ -51,6 +51,22 @@ test('近分停火看末段有效武器损失，零损平局不拿分，单边�
   f.strikes={0:{tick:LIMIT,loss:0},1:{tick:LIMIT-1,loss:1}}
   judgeStep(f)
   assert.equal(f.court.verdict,'stalemate');assert.deepEqual(f.court.last,[0,0])
+})
+test('末段唯一命中方可追平、反超，不能把本来的平局打成失败，蓝红完全对称',()=>{
+  for(const i of [0,1])for(const [gap,points] of [[13,0],[12,1],[10,1],[2,1],[1,2],[-1,2]]){
+    const hp=[60,60+gap]
+    const s=round(hp[i],hp[1-i])
+    hit(s,i,2);advance(s)
+    assert.equal(s.p[1-i].life,58+gap)
+    assert.equal(verdictPoints(s)[i],points)
+    assert.equal(s.court.verdict,gap===13?'lead':'oneSide')
+    assert.equal(s.court.end,LIMIT)
+  }
+  for(let gap=-10;gap<=10;gap++){
+    const s=round(60,60+gap,[LIMIT-1,0])
+    assert.match(courtCaption(s),gap<0?/领先/:/平局/)
+    advance(s);assert.equal(verdictPoints(s)[0],gap<0?2:1)
+  }
 })
 test('第 9000 步的真实炮弹先结算，再决定加时。击毁、撞地、同归于尽优先',()=>{
   const s=round(90,89,[0,LIMIT-20])

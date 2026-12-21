@@ -58,6 +58,11 @@ details{margin-top:18px;font-size:14px;color:var(--hint)}summary{cursor:pointer;
 .trace svg{display:block;width:100%;height:110px;cursor:crosshair;touch-action:none}
 .tickMarks{display:flex;justify-content:space-between;font:12px var(--num);color:var(--hint);user-select:none}
 #rank .standings{display:grid;grid-template-columns:repeat(auto-fit,minmax(192px,1fr));gap:8px}
+#rank .standings.summaryCards{grid-template-columns:repeat(auto-fit,minmax(min(100%,296px),1fr));margin-block:10px}
+#rank .summaryCards .actions{display:flex;grid-column:1/-1;gap:6px;margin-top:9px;flex-wrap:wrap}
+#rank .summaryCards .actions button{flex:auto;white-space:nowrap;padding:5px 8px;font-size:13px}
+#rank .summaryCards small{line-height:1.6}
+#rank details summary{padding:8px 0}
 #rank .standings>div{display:grid;grid-template-columns:1fr auto;background:#152f42;border-radius:5px;padding:8px 12px}
 #rank .standings strong{color:#ffbc88}
 #rank .standings small{margin-top:2px;grid-column:1/-1}
@@ -135,7 +140,7 @@ function render(s){
   const active=players.filter(v=>v.qualified),done=active.filter(v=>v.closed!==null)
   $('mode').textContent=config.mode==='official'?'正式邀请赛':'流程排练 · 不计正式成绩'
   $('status').textContent='本机在线　'+date(Date.now())
-  $('meta').textContent=s.name+'　·　'+players.length+' 席　·　0.35.3'
+  $('meta').textContent=s.name+'　·　'+players.length+' 席　·　0.35.4'
   $('stage').textContent=job?title[job.phase]+' · '+(job.step==='archive'?'整理录像':'比赛中'):caption[stage]
   $('flow').replaceChildren(...stages.map((id,i)=>{
     const d=el('div',caption[id]);d.className=id===stage?'active':i<stages.indexOf(stage)?'done':'';return d
@@ -203,6 +208,7 @@ async function openReport(phase){
   $('filterMap').replaceChildren(new Option('全部地图',''),...Object.entries(Object.fromEntries(index.rows.map(r=>[r.map,r.arena]))).map(([k,v])=>new Option(v,k)))
   $('filterSeat').replaceChildren(new Option('全部席位',''),...index.seats.map(id=>new Option(id+' 席',id)))
   $('filterNo').value=''
+  if(visitor)$('filmHelp').textContent=phase==='compare'&&index.config?.weights?'在场次列表里选「对比」同步看同一席的首版和终版。上方汇总覆盖全部地图，地图和场号只筛选下方场次。':'默认隐藏赛果。点击场号看整局，点「交火」从首次命中前两秒开始。显示战报后可沿机况曲线定位。'
   $('best').hidden=!index.scores.highlights?.length
   repaint()
 }
@@ -232,15 +238,52 @@ async function play(row,tick){
     tab.location.replace(target.href)
   }catch(e){tab.close();error(e)}
 }
+function syncPair(no,id){
+  const dest='/compare/pair/'+no+'/'+id+(params.get('silent')==='1'?'?silent=1':'')
+  window.open(dest,'_blank','noopener')
+}
 function ranking(){
   const {board,maps,matrix}=index.scores
   if(matrix){
-    const p=el('p','每组数字左边是第一位选手的版本，右边是第二位选手的版本。1 代表首版，2 代表终版。每组列出双方所得积分。')
-    return [p,...Object.entries(matrix).map(([pair,data])=>{
-      const line=el('div');line.className='tools'
-      line.append(el('strong',pair[0]+' 对 '+pair[1]),...Object.entries(data).map(([v,s])=>el('span',v+' 组　'+s.points+' ∶ '+s.against)))
-      return line
-    })]
+    const changes=[]
+    const idFilter=$('filterSeat').value
+    const canPair=visitor&&index.config?.weights
+    if(index.scores.changes){
+      changes.push(el('p','换版得分率变化 · 单位为百分点。两次分别固定对手首版与终版。差值为前者减后者，正数表示对旧版本进步更多。'))
+      const cards=el('div');cards.className='standings summaryCards'
+      const sign=v=>(v>0?'+':'')+v.toFixed(2)
+      function card(id,c,enemy){
+        const item=el('div'),actions=el('div')
+        actions.className='actions'
+        item.append(el('b',id+' 席'+(enemy?' 对 '+enemy+' 席':'')),el('strong','平均 '+sign(c.average)),
+          el('small','对首版 '+sign(c.first.pp)+'　对终版 '+sign(c.final.pp)),
+          el('small','差值 '+sign(c.gap)+'　每列 '+c.first.games+' 局'))
+        if(canPair)for(const k of [c.first,c.final])if(k.clip)
+          actions.append(chip('同步 · 对 '+k.clip.against+(k===c.first?' 首版':' 终版'),()=>syncPair(k.clip.old,id)))
+        if(!enemy)actions.append(chip(idFilter?'全部席位':'按对手展开',()=>{$('filterSeat').value=idFilter?'':id;repaint()}))
+        item.append(actions);cards.append(item)
+      }
+      if(idFilter){
+        const c=index.scores.changes[idFilter]
+        card(idFilter,c)
+        for(const [enemy,duel] of Object.entries(c.byEnemy))card(idFilter,duel,enemy)
+      }else for(const [id,c] of Object.entries(index.scores.changes))card(id,c)
+      changes.push(cards)
+    }
+    const details=el('details'),tab=el('table'),wrap=el('div')
+    wrap.className='scroll'
+    const head=el('tr')
+    head.append(...['双方','首版 × 首版','首版 × 终版','终版 × 首版','终版 × 终版'].map(k=>el('th',k)))
+    tab.append(head)
+    for(const [pair,data] of Object.entries(matrix)){
+      if(idFilter&&!pair.includes(idFilter))continue
+      const line=el('tr')
+      line.append(el('td',pair[0]+' 对 '+pair[1]),...['11','12','21','22'].map(v=>el('td',data[v].points+' ∶ '+data[v].against)))
+      tab.append(line)
+    }
+    wrap.append(tab)
+    details.append(el('summary','四种版本组合 · 对阵积分表（全地图）'),wrap)
+    return [...changes,details]
   }
   const selected=maps[$('filterMap').value]
   const line=el('div');line.className='standings'
@@ -253,14 +296,18 @@ function ranking(){
     line.append(item)
   }
   if(selected||!overall)return [heading,line]
-  const table=el('div');table.className='standings'
+  const table=el('div');table.className='standings summaryCards'
   for(const r of overall.board){
     const item=el('div')
     item.append(el('b','#'+r.rank+'　'+r.id+' 席'),el('strong',r.points.toFixed(3)+' 分'),
       el('small','上半场 '+r.first+' 分　下半场 '+r.final+' 分'))
+    if(r.outcomes){
+      const o=r.outcomes,p=n=>(n*100/o.games).toFixed(1)+'%'
+      item.append(el('small','胜率 '+p(o.wins)+'　武器击毁 '+p(o.kill)+'　到时胜 '+p(o.timed)+'　平局 '+p(o.draws)))
+    }
     table.append(item)
   }
-  return [el('p','综合总榜 · 上半场得分率 30% ＋ 下半场得分率 70%'),table,heading,line]
+  return [el('p','综合总榜 · 上半场得分率 30% ＋ 下半场得分率 70% · 胜率按两轮合计总局数统计，撞地等出局和违规判胜未列入武器击毁'),table,heading,line]
 }
 let studyVersion=0
 const partName={port:'左翼',starboard:'右翼',tail:'尾翼',engine:'动力舱',hull:'机身',body:'机身'}
@@ -370,6 +417,12 @@ function repaint(){
   $('spoiler').setAttribute('aria-pressed',viewResults)
   $('best').setAttribute('aria-pressed',best)
   const key=new Set(index.scores.highlights?.flatMap(h=>[h.no,h.partner]))
+  const groups=new Map()
+  if(visitor&&index.config?.weights&&current==='compare')for(const g of index.rows){
+    const key=g.pair+g.draw+g.swap
+    if(!groups.has(key))groups.set(key,{})
+    groups.get(key)[g.version]=g
+  }
   const rows=index.rows.filter(r=>(!best||key.has(r.no))&&(!map||r.map===map)&&(!seat||r.pair.includes(seat))&&(!no||Number(no)===r.no))
   $('found').textContent=rows.length+' 局'+(best?' · 各组逆转和对应换边场':'')
   const go=chip
@@ -387,6 +440,14 @@ function repaint(){
       if(g.firstWeapon!=null)jump.append(go('交火',()=>play(g,g.firstWeapon-120)),' ')
       if(g.tick>240)jump.append(go('末段',()=>play(g,g.tick-240)))
       if(g.tick>0)jump.append(' ',go('换边局',()=>{$('filterNo').value=String(g.no+(g.swap?-1:1));repaint()}))
+      if(groups.size&&g.tick){
+        const block=groups.get(g.pair+g.draw+g.swap)
+        for(const id of g.pair){
+          const i=g.pair.indexOf(id),v=g.version.split('')
+          v[i]=v[i]==='1'?'2':'1'
+          if(block[v.join('')]?.tick)jump.append(' ',go('对比 '+id,()=>syncPair(g.no,id)))
+        }
+      }
       line.append(jump)
       return line
     })

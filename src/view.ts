@@ -170,9 +170,9 @@ export class View{
     this.budget.reset()
     this.rescale()
   }
-  rescale(scale=this.budget.scale){
+  rescale(scale=this.budget.scale,width=innerWidth,height=innerHeight){
     const quality=this.quality
-    const w=this.width=innerWidth,h=this.height=innerHeight
+    const w=this.width=width,h=this.height=height
     this.renderer.setPixelRatio(scale*Math.min(devicePixelRatio,[.8,1.25,2][quality],Math.sqrt([1050000,2240000,4250000][quality]/(w*h))))
     this.renderer.setSize(w,h,false)
     this.air.resize(this.renderer,quality,scale)

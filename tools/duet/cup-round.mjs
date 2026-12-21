@@ -103,11 +103,19 @@ export async function runCupStage(meet,phase,{jobs=4,verify=false,progress=()=>{
     same.set(k,v)
   }
   const index={format:'arena-invitation-1',name,phase,session,config,seats,kits,judge,kitHash,key,commit,scores,rows}
+  if(phase==='compare'){
+    const cells=Object.entries(scores.changes).flatMap(([id,r])=>[['全场',r],...Object.entries(r.byEnemy)]
+      .map(([enemy,a])=>[id,enemy,a.first.games,a.first.delta,a.final.delta,a.first.pp.toFixed(4),
+        a.final.pp.toFixed(4),a.average.toFixed(4),a.gap.toFixed(4)]))
+    write(join(out,'changes.csv'),csv(['席位','对手','每种版本对局数','对首版净增分','对终版净增分',
+      '对首版变化（百分点）','对终版变化（百分点）','平均变化（百分点）','首版减终版（百分点）'],cells))
+  }
   if(phase==='final'){
     index.overall=finalStandings(checkedIndex(dir,state,'first'),index)
     const {max,board}=index.overall
-    write(join(out,'standings.csv'),csv(['名次','席位','上半场积分','下半场积分','每半场满分','综合分','违规','胜局','净机况'],
-      board.map(p=>[p.rank,p.id,p.first,p.final,max,p.points.toFixed(3),p.penalties,p.wins,p.net])))
+    write(join(out,'standings.csv'),csv(['名次','席位','上半场积分','下半场积分','每半场满分','综合分','违规','胜局','净机况','两轮局数','武器击毁胜','对手其他出局胜','违规判胜','到时胜','平局','负局'],
+      board.map(p=>[p.rank,p.id,p.first,p.final,max,p.points.toFixed(3),p.penalties,p.wins,p.net,
+        ...['games','kill','out','forfeit','timed','draws','losses'].map(k=>p.outcomes[k])])))
   }
   const body=JSON.stringify(index)
   if(original)need(sha(body)===sha(JSON.stringify(original)),'复核索引不同')

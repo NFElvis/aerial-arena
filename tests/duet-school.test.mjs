@@ -12,9 +12,9 @@ import {train} from '../tools/invite/practice.mjs'
 import {register} from '../src/contest.ts'
 import {builtinPilot} from '../tools/builtin-pilot.mjs'
 
-test('06.3 · 五个固定陪练，选手材料无对手程序，旧名单不能绕过入口',async t=>{
+test('06.4 · 五个固定陪练，选手材料无对手程序，旧名单不能绕过入口',async t=>{
   const pack=await artifacts(2),files=pack.info,pool=pack.coachFiles
-  assert.equal(kitVersion,'06.3')
+  assert.equal(kitVersion,'06.4')
   assert.equal(target,'dodge')
   assert.deepEqual(opponents,['rookie','intercept','circle','pressure'])
   assert.deepEqual(Object.keys(pool),[target,...opponents])

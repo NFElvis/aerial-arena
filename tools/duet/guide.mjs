@@ -46,7 +46,7 @@ for(const b of document.querySelectorAll('[data-copy]'))b.onclick=async()=>{
 }`
 function page(label,heading,description,contents,meta=''){
  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>${esc(label)} · 苍穹竞技场</title><style>${style}</style></head>
-<body><main><header><div class="brand"><span class="em" aria-hidden="true"></span>苍穹竞技场　/　${esc(label)}</div><small>0.35.3　·　开放工具赛 ${kitVersion}　·　驾驶自测</small></header>
+<body><main><header><div class="brand"><span class="em" aria-hidden="true"></span>苍穹竞技场　/　${esc(label)}</div><small>0.35.4　·　开放工具赛 ${kitVersion}　·　驾驶自测</small></header>
 <h1>${esc(heading)}</h1><p>${description}</p>${contents}
 <footer>此页仅提供说明与复制功能。打开页面或复制文字均不会启动模型或计时。${meta}</footer></main><script>${script}</script></body></html>`
 }
@@ -92,8 +92,8 @@ export function hostGuide(meta){
  '<h2>3　每轮收齐后，双击「主办台 / 一键办赛.cmd」</h2>'+
  segment('Ⅰ','收齐首版，生成个人中场包','本机自动收件。异地把每席的 -first.aaresult 原样放入「收件箱」。点「核对交卷.cmd」查看缺席名单。首轮 '+size.first+' 局，得分率占总评 30%。每席只有本人参赛的 '+size.personal+' 局回放和全员总榜。')+
  segment('Ⅱ','中场发回各席，给原会话发第二轮指令','本机自动送达。异地只把「发中场」里该席的 -mid.aamid 发给本人，放入原席 Inbox。原席裁判关了就重开。改版时可与其他 '+(count-1)+' 名选手的首版互练。')+
- segment('Ⅲ','再收终版，查看成绩','异地传回 -final.aaresult 到收件箱。本机自动收件。再次一键办赛。终版 '+size.final+' 局，得分率占总评 70%。两轮合算冠军，另跑 '+size.compare+' 局改版对照。中断后重复双击可继续。终版出榜后可双击「看回放.cmd」。')+
- trust+tips+more('怎样尽量公平？','用场务记录登记各席的模型和工具，尽量使用相同的开发条件。模型可以分批写程序，主办人统一推演。不要发送主办台、其他席位中场包或全场资料。'),
+ segment('Ⅲ','再收终版，查看成绩','异地传回 -final.aaresult 到收件箱。本机自动收件。再次一键办赛。终版 '+size.final+' 局，得分率占总评 70%。两轮合算冠军，另跑 '+size.compare+' 局改版对照。中断后重复双击可继续。终版出榜后可双击「看回放.cmd」。在「改版对照」选一场，点「对比 A」同步观看 A 席的首版和终版。')+
+ trust+tips+more('怎样尽量公平？','每席一条练习队列，局数不限。自动席的工具与裁判各有独立处理器上限。手动及异地席请用相近硬件，避免同机抢占。断线后恢复原会话，已开钟不补时，不能换模型或重开计时。模型可以分批写程序，主办人统一推演。不要发送主办台、其他席位中场包或全场资料。'),
  '<br>场次　'+esc(meta.name)+'　·　'+esc(meta.session)+'<br>共用材料校验值　'+esc(meta.kitHash))
 }
 const plain=meta=>`苍穹竞技场 · 多人开放工具赛 ${kitVersion}　共 ${meta.seats.length} 席
@@ -103,13 +103,22 @@ ${notice('first')}。${notice('final')}。
 2. 发首轮提示词。中途存稿不等于封卷。缺哪席双击主办台里的「核对交卷.cmd」。异地收 -first.aaresult 放进收件箱，本机自动收件。
 3. 收齐后双击「一键办赛.cmd」。本机自动收中场。异地只发给该席自己的 -mid.aamid，放入原席 Inbox。
 4. 在原会话发第二轮提示词，计时自动切换。异地收 -final.aaresult 放进收件箱。收齐后再次双击「一键办赛.cmd」。
-5. 打开「终版成绩.html」看综合总榜。首轮得分率占 30%，终版得分率占 70%，改版对照不计分。终版出榜后双击「看回放.cmd」，保留窗口，打开「打开观众席.html」。
+5. 打开「终版成绩.html」看综合总榜。首轮得分率占 30%，终版得分率占 70%，改版对照不计分。终版出榜后双击「看回放.cmd」，保留窗口，打开「打开观众席.html」。在「改版对照」点场次旁的「对比」同步回放，按 H 隐藏界面。\n6. 开赛前读「主办台 / 公平约定.txt」，收卷后查同目录的「收卷核对.csv」。
 `
 const win=t=>'\ufeff'+t.replaceAll('\n','\r\n')
 export function printGuide(meta){
  const out=(p,s)=>put(join(meta.work,p),s)
  out('先看这里.html',hostGuide(meta))
  out('操作步骤.txt',win(plain(meta)))
+ out('主办台/公平约定.txt',win([
+   '苍穹竞技场 · '+kitVersion+' · 赛前统一告知所有选手',
+   notice('first')+'。'+notice('final')+'。排队和中场等待不计时，领包即计时。每席一个裁判，练习串行、总量不限。',
+   '主办人赛前公布每席工具、模型、推理档、硬件与并发数。本机自动席由调度器统一限制计算资源。手动或异地席无法远程验证硬件，请尽量使用同规格电脑，独占或错峰运行，并在场务记录登记差异。',
+   '所有席位只用本席文件和允许的本地工具。禁止串席、代写、联网查资料、其他模型或子代理。不得重置时钟、另起会话或更换模型。',
+   '提前返回用同一叫回词，手动席每轮最多额外叫回 3 次。混合比赛的自动席同为 3 次。未按时取得合格首版，暂停核查。第二轮没有新有效稿则沿用首版。',
+   '断网、限流、客户端中断均不暂停计时，不私下补时。恢复时使用原目录、原会话和最后有效稿。发现异常在场务记录中登记，主办机中断后用原赛号复核续办，不重抽已完成的对局。',
+   '每轮收齐后看「收卷核对.csv」。仅凭练习局数无法判定违规。改版对照不计分，任何工具故障或采访记录都不能修改比赛积分。'
+ ].join('\\n')+'\\n'))
  out('给参赛模型的提示词.txt',win(sheetFor(meta.seats.length)))
  out('主办台/叫回提示词.txt',win(recall+'\n'))
  if(!existsSync(join(meta.work,'主办台','场务记录.txt')))out('主办台/场务记录.txt',win('本场 '+meta.name+' · '+meta.session+'\n'+

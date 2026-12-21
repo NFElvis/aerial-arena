@@ -22,8 +22,8 @@ author: 练习
 jet: falcon
 gun: classic
 pack: MMMMSSLB
-engine: 0.35.3
-rules: arena-1v1-r5
+engine: 0.35.4
+rules: arena-1v1-r6
 */
 function pilot(v){
   const t=v.time

@@ -80,6 +80,7 @@ $('title').textContent=d.demo?'离线演练':d.status==='待命'?'赛前待命':
 $('name').textContent=d.title+'　/　'+seats.length+' 席　/　最多同时开发 '+d.concurrency+' 席'
 const timing=(title,rule)=>title+' '+rule.minutes+' 分钟，满 '+rule.finishAfterMinutes+' 分钟可交卷'
 $('rules').textContent=timing('首轮',d.limits.first)+'　/　'+timing('第二轮',d.limits.final)
+if(d.resources)add($('metrics'),'span','自动席每席 · 工具和裁判各限整机 '+(d.resources.rate/100).toFixed(2)+'% · 异地席 '+d.resources.remote,'tag')
 $('status').textContent=d.legacy?'旧计时 · 仅供查看':d.status==='待命'?'未开赛':d.status
 if(d.legacy||d.status==='已停止')$('status').classList.add('orange')
 add($('metrics'),'span','封卷 '+signed+' / '+seats.length,'tag')
@@ -118,7 +119,15 @@ function draw(){
       add(p,'p',title+'　·　第 '+h.rank+' 名　·　'+h.points+' / '+(h.games*3)+' 积分　·　'+h.wins+' 胜 '+h.draws+' 平 '+h.losses+' 负','info')
     }
   }
-  if(r?.change)add(p,'p','固定对手首版 · '+r.change.games+' 局换版净变化 '+(r.change.delta>=0?'+':'')+r.change.delta+' 分','info')
+  const totals=r?.overall?.outcomes
+  if(totals){
+    const rate=n=>(100*n/totals.games).toFixed(1)+'%'
+    add(p,'p','两轮胜率 '+rate(totals.wins)+' · 武器击毁 '+rate(totals.kill)+' · 到时胜 '+rate(totals.timed)+' · 平局 '+rate(totals.draws),'info')
+  }
+  if(r?.improvement){
+    const sign=n=>(n>0?'+':'')+n.toFixed(2)
+    add(p,'p','得分率变化（百分点）　对首版 '+sign(r.change.pp)+' · 对终版 '+sign(r.versusFinal.pp)+' · 平均 '+sign(r.improvement.average)+' · 前者减后者 '+sign(r.improvement.gap),'info')
+  }
   if(r?.risks)add(p,'p','终版触地 '+r.risks.terrain+' 局 · 两机接触 '+r.risks.contact+' 局','info')
   if(s.problem)add(p,'p',s.problem,'warn problem')
   refresh();feed()
@@ -134,7 +143,7 @@ function feed(){
   if(mode===2){
     const r=s.results
     if(r?.best)item(0,'决赛片段','#'+r.best.no+' · '+r.best.arena+' · '+r.best.reason+' · 最多落后 '+r.best.deficit+' 点耐久')
-    if(r?.change?.clip){const c=r.change.clip;item(0,'同局换版','对 '+c.against+' 席 · '+c.arena+' · 对照 #'+c.old+' → #'+c.next+' · 分差 '+c.delta)}
+    for(const c of [r?.change?.clip,r?.versusFinal?.clip])if(c)item(0,'同局换版','对 '+c.against+(c.opponentVersion==='1'?' 首版':' 终版')+' · '+c.arena+' · 对照 #'+c.old+' → #'+c.next+' · 分差 '+c.delta)
     if(s.first?.hash)item(0,'封卷稿件','首轮 '+s.first.hash+'　终版 '+(s.final?.hash||'未交卷'))
     for(const v of s.variants)item(0,'实战练习',v.games+' 局 · '+v.wins+' 胜 '+v.draws+' 平 '+v.losses+' 负',v.hash)
   }

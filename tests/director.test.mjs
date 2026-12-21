@@ -21,8 +21,8 @@ import {sha} from '../tools/invite/draw.mjs'
 
 const dir=()=>realpathSync.native(mkdtempSync(join(tmpdir(),'aa-monitor-')))
 test('发布 · 自定义目录中的 Windows 工具按安装信息发现，版本与文件格式独立',()=>{
-  assert.equal(kitVersion,'06.3')
-  assert.equal(directorVersion,'0.1.0')
+  assert.equal(kitVersion,'06.4')
+  assert.equal(directorVersion,'0.2.0')
   const base=join(dir(),'测试 自定义目录')
   const suffix={codex:'app/resources/codex.exe',opencode:'opencode-cli.exe',dsh:'resources/runtime/cli/bin/dsh.cmd'}
   for(const rel of Object.values(suffix)){
@@ -53,6 +53,10 @@ test('调度 · 未填模型、错渠道、备用模型、越权参数或改表�
   assert.throws(()=>readProgress(meet,plan),/改动/)
   plan.players.B={tool:'opencode',model:'demo',provider:'route',env:'extra'}
   assert.throws(()=>validatePlan(meet,plan),/密钥/)
+  delete plan.players.B.env
+  assert.throws(()=>validatePlan(meet,plan),/叫回/)
+  plan.recalls=3
+  validatePlan(meet,plan)
   assert.throws(()=>new Director(meet,plan,{fixture:{}}),/演练/)
 })
 test('调度 · 并发锁、停止与发令保护都不访问选手目录',()=>{
