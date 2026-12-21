@@ -135,7 +135,7 @@ function render(s){
   const active=players.filter(v=>v.qualified),done=active.filter(v=>v.closed!==null)
   $('mode').textContent=config.mode==='official'?'正式邀请赛':'流程排练 · 不计正式成绩'
   $('status').textContent='本机在线　'+date(Date.now())
-  $('meta').textContent=s.name+'　·　'+players.length+' 席　·　0.35.2'
+  $('meta').textContent=s.name+'　·　'+players.length+' 席　·　0.35.3'
   $('stage').textContent=job?title[job.phase]+' · '+(job.step==='archive'?'整理录像':'比赛中'):caption[stage]
   $('flow').replaceChildren(...stages.map((id,i)=>{
     const d=el('div',caption[id]);d.className=id===stage?'active':i<stages.indexOf(stage)?'done':'';return d
@@ -244,14 +244,23 @@ function ranking(){
   }
   const selected=maps[$('filterMap').value]
   const line=el('div');line.className='standings'
-  const heading=el('p',selected?selected.name+' 分榜':'总积分榜')
+  const overall=index.overall
+  const heading=el('p',selected?selected.name+' 分榜':overall?'下半场单独积分':index.config?.weights?'上半场积分 · 占总评 30%':'总积分榜')
   for(const p of (selected?.board??board)){
     const item=el('div')
     item.append(el('b','#'+p.rank+'　'+p.id+' 席'),el('strong',p.points+' 分'),
       el('small',p.wins+' 胜　'+p.draws+' 平　'+p.losses+' 负'))
     line.append(item)
   }
-  return [heading,line]
+  if(selected||!overall)return [heading,line]
+  const table=el('div');table.className='standings'
+  for(const r of overall.board){
+    const item=el('div')
+    item.append(el('b','#'+r.rank+'　'+r.id+' 席'),el('strong',r.points.toFixed(3)+' 分'),
+      el('small','上半场 '+r.first+' 分　下半场 '+r.final+' 分'))
+    table.append(item)
+  }
+  return [el('p','综合总榜 · 上半场得分率 30% ＋ 下半场得分率 70%'),table,heading,line]
 }
 let studyVersion=0
 const partName={port:'左翼',starboard:'右翼',tail:'尾翼',engine:'动力舱',hull:'机身',body:'机身'}

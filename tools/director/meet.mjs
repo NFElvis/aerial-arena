@@ -21,7 +21,7 @@ export function eventAt(dir){return load(inRoot(dir,'private/event.json'))}
 export async function openMeet(dir,work,home,{viewOnly=false}={}){
   dir=rootOnly(dir);work=rootOnly(work)
   const meta=eventAt(dir),cert=load(inRoot(work,'主办台/赛前承诺.txt')),seats=meta.config.seats
-  need(meta.kitVersion===cert.kitVersion&&[undefined,'06.1',kitVersion].includes(meta.kitVersion),'调度器和选手包版本不匹配')
+  need(meta.kitVersion===cert.kitVersion&&meta.kitVersion===kitVersion,'调度器和选手包版本不匹配，旧赛请用原版本工具')
   const rules=issuedLimits(meta.config.limits)
   need(viewOnly||rules===limits,'这套材料使用旧计时，请查看原记录或使用新版赛号')
   need(meta.format==='aa-cup-6'&&meta.config.mode===mode&&identity(meta.config,{...policy(seats.length),limits:rules})&&

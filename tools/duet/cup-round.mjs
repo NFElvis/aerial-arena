@@ -7,7 +7,7 @@ import {availableParallelism} from 'node:os'
 import {commitment,plan} from './cup-policy.mjs'
 import {sha} from '../invite/draw.mjs'
 import {privateFile,publicFile} from '../invite/io.mjs'
-import {overview,scoresCSV,csv} from '../invite/summary.mjs'
+import {finalStandings,overview,scoresCSV,csv} from '../invite/summary.mjs'
 import {eventColumns} from '../invite/review.mjs'
 import {register} from '../../src/contest.ts'
 import {persist} from './persist.mjs'
@@ -103,6 +103,12 @@ export async function runCupStage(meet,phase,{jobs=4,verify=false,progress=()=>{
     same.set(k,v)
   }
   const index={format:'arena-invitation-1',name,phase,session,config,seats,kits,judge,kitHash,key,commit,scores,rows}
+  if(phase==='final'){
+    index.overall=finalStandings(checkedIndex(dir,state,'first'),index)
+    const {max,board}=index.overall
+    write(join(out,'standings.csv'),csv(['名次','席位','上半场积分','下半场积分','每半场满分','综合分','违规','胜局','净机况'],
+      board.map(p=>[p.rank,p.id,p.first,p.final,max,p.points.toFixed(3),p.penalties,p.wins,p.net])))
+  }
   const body=JSON.stringify(index)
   if(original)need(sha(body)===sha(JSON.stringify(original)),'复核索引不同')
   write(join(out,'overview.csv'),scoresCSV(rows))

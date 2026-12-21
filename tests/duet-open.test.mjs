@@ -96,6 +96,10 @@ test('开放工具 · 正式包、旧版、签名工作线程、自测、双边�
  const data=k=>JSON.parse(f[k])
  assert.throws(()=>policy(10,'file-cup-5'),/原始版本/)
  assert.equal(policy(10).mode,'file-cup-6')
+ assert.match(f['RULES.md'],/每半场 192 局/)
+ assert.match(f['RULES.md'],/得 2 分/)
+ assert.match(f['RULES.md'],/30%.*70%/)
+ assert.doesNotMatch(f['START.md'],/只按新开局|\{compare\}|\{total\}/)
  const spec=data('data/flight-model.json')
  for(const [jet,body] of Object.entries(airframes)){
   for(const [k,v] of Object.entries(body))assert.deepEqual(spec.aircraft[jet][k],v)

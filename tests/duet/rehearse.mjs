@@ -154,7 +154,7 @@ function seat(id){
       assert.match(await cli(['status']),new RegExp(sha(crew[id])))
       await tool('write',{path:'entrant.pilot.js',text:crew[id]})
     }else{
-      assert.equal(readdirSync(join(area,'halftime/replays')).length,48)
+      assert.equal(readdirSync(join(area,'halftime/replays')).length,192)
       assert(!readFileSync(join(area,'halftime/index.json'),'utf8').includes(sha(crew[peer])))
       const own=JSON.parse(await cli(['review','halftime/index.json','--pilot='+id]))
       assert.equal(own.seat.id,id)
@@ -210,7 +210,7 @@ try{
  await assert.rejects(game('first'),/交接文件/)
  unlinkSync(p)
  const first=await game('auto')
- assert.equal(first.rows.length,48)
+ assert.equal(first.rows.length,192)
  const mid=id=>join(host,'发中场',envelope(id))
  assert(readFileSync(mid('A')).equals(readFileSync(join(folders.A,'Inbox',envelope('A')))))
  assert(!existsSync(join(work,'AA-Seat-B','Inbox',envelope('B'))))
@@ -220,13 +220,21 @@ try{
  await playBoth('final')
  for(const id of ids){
    const report=read(join(folders[id],'Work/halftime/index.json'))
-   assert.equal(report.owner,id);assert.equal(report.rows.length,48)
+   assert.equal(report.owner,id);assert.equal(report.rows.length,192)
  }
  await game('auto')
  const final=read(join(dir,'reports/final/index.json'))
  const compare=read(join(dir,'reports/compare/index.json'))
  await game('auto')
  assert.equal(final.rows.length,192);assert.equal(compare.rows.length,192)
+ assert.equal(final.overall.games,192)
+ assert.equal(final.overall.max,576)
+ assert.equal(compare.overall,undefined)
+ for(const r of final.overall.board){
+   const a=first.scores.board.find(p=>p.id===r.id),b=final.scores.board.find(p=>p.id===r.id)
+   assert.equal(r.weighted,30*a.points+70*b.points)
+   assert.equal(r.points,r.weighted/576)
+ }
  const locked=read(join(dir,'private/event.json')).locked
  assert.equal(locked.final.B.carry,true)
  for(const id of ids)for(const p of ['first','final']){
@@ -234,5 +242,5 @@ try{
    assert.equal(locked[p][id].reason,'pilot')
  }
  assert.equal(measured(final).pairs,96)
- log('success',JSON.stringify({first:48,final:192,compare:192,stats:measured(final)}))
+ log('success',JSON.stringify({first:192,final:192,compare:192,stats:measured(final)}))
 }finally{await Promise.all(seats.map(s=>s.stop()))}

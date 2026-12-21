@@ -19,7 +19,7 @@ async function main(){
     }
   }finally{io.close()}
   const size=totals(count)
-  console.log(count+' 席，首轮 '+size.first+' 局，每人收到 '+size.personal+' 局，终版 '+size.final+' 局。打包中，请保留窗口。')
+  console.log(count+' 席，首轮 '+size.first+' 局，每人收到 '+size.personal+' 局，终版 '+size.final+' 局。首轮得分率占 30%，终版得分率占 70%，改版对照不计分。打包中，请保留窗口。')
   let i=1,name,dir,work
   do{
     name='cup-'+count+'p-'+String(i++).padStart(2,'0')
