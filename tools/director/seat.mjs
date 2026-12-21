@@ -2,9 +2,11 @@ import {existsSync,statSync} from 'node:fs'
 import {join} from 'node:path'
 import {setTimeout as delay} from 'node:timers/promises'
 import {inRoot,need} from '../duet/files.mjs'
-import {launch} from './process.mjs'
+import {launch,root} from './process.mjs'
+import {authorizedService,interruptionHistory,issueServiceGrant,waitForGateway} from './service.mjs'
 import {decoder} from './events.mjs'
-import {Recorder} from './record.mjs'
+import {Recorder,readLog} from './record.mjs'
+import {gatewayAccounting} from './fairness.mjs'
 import {message} from './stories.mjs'
 import {checkReturn,observe,verifySeat} from './meet.mjs'
 
@@ -51,9 +53,14 @@ export class Seat {
     if(fresh(heartbeat))await delay(3900)
     this.host.guard()
     need(!fresh(heartbeat),'该席已有裁判，请勿同时手动办赛')
-    const spec={exe:process.execPath,cwd:this.seat,args:[inRoot(this.seat,'Judge/station.cjs')]}
+    // The released controller needs the first round's signed extension even
+    // when a one-off host outage did not opt this seat into gateway retries.
+    const priorGrant=this.phase==='final'&&this.s.firstCompensationMs>0
+    const grant=(this.serviceRecovery||priorGrant)&&issueServiceGrant(this)
+    const spec={exe:process.execPath,cwd:this.seat,args:grant?
+      [join(root,'tools/duet/controller.mjs'),'--service-grant',grant]:[inRoot(this.seat,'Judge/station.cjs')]}
     let ready=false
-    this.judge=launch({...this.host.judgeSpec(spec),cpuRate:this.host.state.resources.rate},line=>{
+    this.judge=launch({...this.host.judgeSpec(spec),cpuRate:this.host.state.resources.judgeRate??this.host.state.resources.rate},line=>{
       if(line.includes('裁判已就绪'))ready=true
     })
     const at=Date.now()
@@ -100,7 +107,7 @@ export class Seat {
     const s=this.player
     const spec=this.host.makeSpec({...s,exe:this.plan.executables[s.tool]},
       {id:this.id,seat:this.seat,home:this.home,session:this.s.thread,phase:this.phase,role,prompt})
-    return {...spec,cpuRate:this.host.state.resources.rate}
+    return {...spec,cpuRate:this.host.state.resources.toolRate??this.host.state.resources.rate}
   }
   async confirmSession(spec){
     if(!this.s.thread||this.player.tool!=='opencode'||this.host.testHarness)return
@@ -130,7 +137,7 @@ export class Seat {
       if(interview&&type.startsWith('tool'))throw Error('采访出现工具调用，已中止')
       if(o.op==='核查工具范围')throw Error('请求超出比赛工具范围')
       if(!interview||type!=='message')this.record.add(type,o)
-    },sid=>this.bind(sid),this.s.thread,this.player.model)
+    },sid=>this.bind(sid),this.s.thread,this.player.model,{interview})
     const at=this.last=Date.now()
     const task=this.phase+'Calls'
     this.s[task]=(this.s[task]??0)+1
@@ -164,9 +171,10 @@ export class Seat {
     const {code,issue}=await job.done
     if(issue)throw issue
     const report=feed.report()
-    const error=report.issue||reason||(code!==0?'运行器意外退出':!report.frames?'无法识别运行器事件':'')
+    const broken=this.player.tool==='codebuddy'&&!report.final
+    const error=report.issue||reason||(code!==0||broken?'运行器意外退出':!report.frames?'无法识别运行器事件':'')
     if(!interview&&error&&error!=='截止'){
-      const kind=['限流','连接中断','长时间没有可见进展','运行器意外退出','登录失效','三分钟未领取材料'].includes(error)?error:'工具异常'
+      const kind=['限流','连接中断','长时间没有可见进展','运行器意外退出','登录失效','网关拒绝请求','工作目录隔离准备失败','三分钟未领取材料'].includes(error)?error:'工具异常'
       const incidents=this.s.incidents??=[]
       incidents.push({phase:this.phase,kind,at:Date.now()})
       this.host.touch()
@@ -174,9 +182,23 @@ export class Seat {
     this.record.add('exit',{result:error||'已返回',ms:Date.now()-at})
     return {...report,error}
   }
+  callBudget(){
+    const phase=this.phase
+    const rows=readLog(this.record.log)
+    const count=gatewayAccounting(rows,phase,this.s[phase+'Calls']??0)
+    if(this.serviceRecovery){
+      const {reconnects}=interruptionHistory(rows,phase,this.s[phase]?.began,Date.now())
+      this.s[phase+'ServiceRecoveries']=reconnects
+      count.charged-=reconnects.filter(a=>!count.refused.includes(a)).length
+    }
+    this.s[phase+'GatewayMisses']=count.refused
+    this.host.touch()
+    return count
+  }
   async run(){
     const {id,phase,meet}=this
     verifySeat(meet,id)
+    this.serviceRecovery=authorizedService(this)
     this.round=this.s[phase]??{}
     this.set({status:'启动裁判',problem:''})
     try{
@@ -188,19 +210,35 @@ export class Seat {
         if(!this.host.testHarness)await this.preflight()
       }
       const calls=phase+'Calls'
+      let emptyFailures=0
       while(!current.finished){
         this.host.guard()
         const used=this.s[calls]??0
-        need(used<=this.plan.recalls,'叫回次数已用完，请检查该席')
+        need(this.callBudget().charged<=this.plan.recalls,'叫回次数已用完，请检查该席')
         const role=!used||!this.s.thread?'open':current.p.start?'recall':'restart'
         const result=await this.runAgent(role)
         // A valid byte-level receipt takes precedence over a CLI exit code.
         current=this.read()
         if(current.finished)break
-        need(!result.error||['连接中断','限流','长时间没有可见进展','运行器意外退出'].includes(result.error),result.error)
+        if(this.serviceRecovery&&result.error==='网关拒绝请求'&&this.s.thread){
+          this.callBudget()
+          this.record.detach()
+          await close(this.judge)
+          const retryAfter=Math.min(180000,30000*2**Math.min(emptyFailures++,3))
+          await waitForGateway(this,retryAfter)
+          this.host.guard()
+          await this.judgeStart()
+          this.set({problem:''})
+          current=this.read()
+          continue
+        }
+        const empty=result.error==='网关拒绝请求'&&this.callBudget().refused.includes(this.s[calls])
+        emptyFailures=empty?emptyFailures+1:0
+        need(emptyFailures<3,'网关连续拒绝无输出请求，保留原会话等待连接恢复')
+        need(empty||!result.error||['连接中断','限流','长时间没有可见进展','运行器意外退出'].includes(result.error),result.error)
         need(this.s.thread,'没有收到可续接的会话编号')
-        const wait=result.error==='限流'?30000:result.error?6000:1600
-        this.set({status:'等待叫回'})
+        const wait=empty?60000*emptyFailures:result.error==='限流'?30000:result.error?6000:1600
+        this.set({status:empty?'等待网关恢复':'等待叫回'})
         const until=Date.now()+wait
         while(!current.finished&&Date.now()<until){
           this.host.guard();await delay(waitBeat);current=this.read()

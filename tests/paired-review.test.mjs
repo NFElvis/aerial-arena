@@ -1,10 +1,29 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {changes,groups,paired,breakdown,combined} from '../tools/invite/change.mjs'
-import {capacity,resources,fairnessReport} from '../tools/director/fairness.mjs'
+import {capacity,resources,fairnessReport,gatewayAccounting} from '../tools/director/fairness.mjs'
 import {verifyCapacity} from '../tools/director/process.mjs'
 import {policy,plan,totals} from '../tools/duet/cup-policy.mjs'
 import {receiptTable} from '../tools/duet/cup-host.mjs'
+
+test('叫回 · 网关零响应且未触发任何工具才免计，原始次数逐轮保留',()=>{
+  const round=(attempt,events=[],result='网关拒绝请求',phase='first')=>[
+    {type:'call',attempt,phase},...events.map(type=>({type,phase})),{type:'exit',phase,result}]
+  const rows=[...round(1,['message'],'已返回'),...round(2,['tool-begin','tool']),
+    ...round(3),...round(4),...round(5),...round(6),...round(7,['request'],'已返回'),
+    ...round(1,['message'],'网关拒绝请求','final')]
+  assert.deepEqual(gatewayAccounting(rows,'first',7),{charged:3,refused:[3,4,5,6]})
+  assert.deepEqual(gatewayAccounting(rows,'final',1),{charged:1,refused:[]})
+  for(const signal of ['message','tool','tool-begin','request'])
+    assert.equal(gatewayAccounting(round(1,[signal]),'first',1).charged,1)
+  assert.equal(gatewayAccounting(round(1,[],'登录失效'),'first',1).charged,1)
+  assert.equal(gatewayAccounting([...round(1),...round(1)],'first',1).charged,1)
+  assert.equal(gatewayAccounting(round(1).slice(0,-1),'first',1).charged,1)
+  const report=fairnessReport({players:{C:{tool:'dsh'}}},{resources:resources({players:{C:{tool:'dsh'}},concurrency:1,recalls:3,idleMinutes:10}),
+    seats:{C:{first:{used:0},firstCalls:7,firstGatewayMisses:[3,4,5,6]}}})
+  assert.match(report,/C \| 上半场 \| 自动 \| — \| 0 \| 2 \|/)
+  assert.match(report,/3、4、5、6/)
+})
 
 function pairRows(){
   const sample=plan(policy(2),'compare','a1'.repeat(32)).slice(0,8)

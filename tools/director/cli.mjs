@@ -13,12 +13,14 @@ import {Director,readProgress,stopRequest,running} from './director.mjs'
 import {writeBoard} from './dashboard.mjs'
 import {clean} from './events.mjs'
 import {connect} from './connection.mjs'
+import {wakeSeat} from './service.mjs'
 const help=[
  '苍穹竞技场 · 选手包 '+kitVersion+' · 赛事调度台 '+directorVersion+'　默认不启动裁判或选手',
  '  doctor                 本机检查，仅查询版本和帮助',
  '  init 赛号 工作区       建立空报名表及只读看板，不启动比赛',
  '  panel 赛号 工作区      首次建表，之后只刷新和打开看板',
  '  status 赛号            检查进度与席位。查看看板不影响比赛',
+ '  wake 赛号 席号          仅跳过该席正在等待的网关重连倒计时',
  '  link 赛号 席号        查看单席验机方式，另加 --probe=专用码 才会调用模型',
  '  check 赛号             校验完整报名表，生成这份名单的确认码',
  '  run 赛号 --confirm=码  正式发令或恢复，会使用指定模型的账号与额度',
@@ -82,11 +84,17 @@ export async function main(argv){
     }
     return
   }
-  need(['status','run','check','link'].includes(command),'未知操作，请用 --help')
+  need(['status','run','check','link','wake'].includes(command),'未知操作，请用 --help')
   if(command==='run')need(/^--confirm=[a-f0-9]{16}$/.test(arg??''),'没有本次发令确认码，未启动比赛')
   const {meet,plan}=await readPlan(name,{viewOnly:command==='status'})
   if(command==='link')return connect(meet,plan,arg,argv[3])
   const state=readProgress(meet,plan)
+  if(command==='wake'){
+    need(running(home),'主调度器未运行，不能另开选手')
+    wakeSeat(meet,state,arg)
+    console.log(arg+' 席 · 已通知原调度器立即重连，实际恢复以收到正常工具结果为准。')
+    return
+  }
   if(command==='status'){
     const live=running(home)
     if(!live){

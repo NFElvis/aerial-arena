@@ -181,6 +181,7 @@ export class Station{
     const {start,deadline,closed,used,reason,receipt,file}=p
     const payload={session,id,phase:this.phase,mode:this.mode,start,deadline,closed,reason,requestedAt:p.requestedAt,used,kitHash,judge,commitments,receipt,file,
       firstHash:this.state.first.receipt.hash,mid:this.middle?.packetHash??null}
+    if(p.serviceGrant)payload.serviceGrant=p.serviceGrant
     atom(this.sealPath(),this.encode(this.phase,payload))
   }
   async validate(){

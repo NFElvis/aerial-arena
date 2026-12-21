@@ -3,6 +3,7 @@ import {join,resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {acquireHost,decodeEntry as decodeSigned} from './organizer.mjs'
 import {auditWindow} from './timed-host.mjs'
+import {adjustedLimits} from './service-window.mjs'
 import {mode,policy,issuedLimits,kitVersion,sample,envelope,commitment,phases} from './cup-policy.mjs'
 import {loadRunner} from './open/host.mjs'
 import {privateFile} from '../invite/io.mjs'
@@ -22,7 +23,12 @@ export function decodeEntry(state,bytes,id,phase){
   need(state.config.mode===mode&&state.config.seats.includes(id),'席位或规则不符')
   if(phase==='final')need(state.mid?.[id]&&state.locked.first?.[id],'尚未发放该席中场')
   const personal={...state,reports:{first:{packetHash:state.mid?.[id]}}}
-  return auditWindow(decodeSigned(personal,bytes,id,phase),phase,state.config.mode,issuedLimits(state.config.limits))
+  let rules=issuedLimits(state.config.limits)
+  const verified=decodeSigned(personal,bytes,id,phase,v=>{
+    if(v.serviceGrant)rules=adjustedLimits(rules,v.serviceGrant,v,state.signer.pub)
+    return rules
+  })
+  return auditWindow(verified,phase,state.config.mode,rules)
 }
 // Derived exclusively from accepted signed returns. Include neither
 // identifiers of model accounts nor the submission hash or private files.

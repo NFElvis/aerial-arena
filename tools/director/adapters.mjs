@@ -7,9 +7,10 @@ import {persist} from '../duet/persist.mjs'
 import {inRoot,need,exact} from '../duet/files.mjs'
 import {openSettings} from '../duet/opencode.mjs'
 import {portable,verifyPortable} from './agy-portable.mjs'
+import {codeBuddyBase,codeBuddyBin,codeBuddyModels,codeBuddyInvocation} from './codebuddy.mjs'
 
-export const tools=['codex','opencode','dsh','agy']
-const labels={codex:'Codex',opencode:'OpenCode',dsh:'DeepSeek Harness',agy:'Antigravity'}
+export const tools=['codex','opencode','dsh','agy','doubao','codebuddy']
+const labels={codex:'Codex',opencode:'OpenCode',dsh:'DeepSeek Harness',agy:'Antigravity',doubao:'豆包 CLI',codebuddy:'CodeBuddy Code'}
 const available=p=>{try{return !!p&&isAbsolute(p)&&statSync(p).isFile()}catch{return false}}
 // Resolve only local installation metadata. No account, token or chat files.
 function windowsInstalls(){
@@ -38,9 +39,11 @@ export function discover(installs=windowsInstalls()){
   const paths=name=>(process.env.PATH??'').split(';').filter(isAbsolute).map(d=>join(d,name))
   const suffix=(k,file)=>(installs[k]??[]).filter(p=>typeof p==='string'&&isAbsolute(p)).map(d=>join(d,file))
   const options={
+    codebuddy:[codeBuddyBin],
     codex:[...suffix('codex','app/resources/codex.exe'),...paths('codex.exe')],
     opencode:[join(local,'Programs/ai.opencode.desktop/opencode-cli.exe'),...suffix('opencode','opencode-cli.exe'),
       ...suffix('opencode','resources/opencode-cli.exe'),...paths('opencode.exe'),...paths('opencode-cli.exe')],
+    doubao:[...paths('doubao.exe')],
     dsh:[...suffix('dsh','resources/runtime/cli/bin/dsh.cmd'),
       join(local,'Programs/DeepSeek Harness/resources/runtime/cli/bin/dsh.cmd'),...paths('dsh.exe'),...paths('dsh.cmd')],
     agy:[portable,join(local,'agy/bin/agy.exe'),join(homedir(),'.local/bin/agy.exe'),...paths('agy.exe')]
@@ -63,7 +66,8 @@ function dshBinary(exe){
 }
 export function baseCommand(k,exe){
   need(available(exe),localLabel(k)+' 未安装或路径有误')
-  const ok={codex:/^codex\.exe$/i,opencode:/^opencode(-cli)?\.exe$/i,agy:/^agy\.exe$/i,dsh:/^dsh\.(cmd|exe)$/i}
+  if(k==='codebuddy')return codeBuddyBase(exe)
+  const ok={codex:/^codex\.exe$/i,opencode:/^opencode(-cli)?\.exe$/i,agy:/^agy\.exe$/i,doubao:/^doubao\.exe$/i,dsh:/^dsh\.(cmd|exe)$/i}
   need(ok[k]?.test(basename(exe)),'只允许对应工具的命令行程序')
   return k==='dsh'?dshBinary(exe):{exe,args:[],env:{}}
 }
@@ -72,8 +76,11 @@ export async function probe(k,exe){
   if(k==='agy'&&resolve(exe)===resolve(portable))await verifyPortable(portable)
   const temp=join(root,'.cache','director','probe-'+k)
   mkdirSync(temp,{recursive:true})
-  const env=basicEnv({...bin.env,HOME:temp,USERPROFILE:temp,DSH_HOME:temp,CODEX_HOME:temp,
+  // Doubao validates the Windows profile directory even for --help. These
+  // two read-only flags neither log in nor run a conversation.
+  const env=k==='doubao'?basicEnv():basicEnv({...bin.env,HOME:temp,USERPROFILE:temp,DSH_HOME:temp,CODEX_HOME:temp,
     XDG_DATA_HOME:temp,XDG_CACHE_HOME:temp,XDG_STATE_HOME:temp,XDG_CONFIG_HOME:temp})
+  if(k==='codebuddy')env.CODEBUDDY_CONFIG_DIR=join(temp,'empty')
   const run=args=>{
     const p=spawnSync(bin.exe,[...bin.args,...args],{env,cwd:temp,windowsHide:true,
       stdio:['ignore','pipe','pipe'],encoding:'utf8',timeout:18000,maxBuffer:300000})
@@ -81,8 +88,10 @@ export async function probe(k,exe){
     return p.stdout+'\n'+p.stderr
   }
   const version=run(['--version']).trim().match(/\d+\.\d+\.\d+(?:[-.][a-z\d.]+)?/i)?.[0]??'未知'
-  const help=run([...({codex:['exec'],opencode:['run'],dsh:['--profile','headless'],agy:[]}[k]),'--help'])
+  const help=run([...({codex:['exec'],opencode:['run'],dsh:['--profile','headless'],agy:[],doubao:[],codebuddy:[]}[k]),'--help'])
   const flags={codex:['--json','--model','--skip-git-repo-check','resume'],opencode:['--format','--session','--model','--agent','--standalone','provider/model'],
+    codebuddy:['--print','--resume','--model','--strict-mcp-config','--mcp-config','--disallowedTools','--allowedTools','--permission-mode','--setting-sources','stream-json'],
+    doubao:['--resume','--model','--permission-mode','--effort','stream-json','-C','-p -'],
     dsh:['--json','--session-id','--permission-mode'],agy:['--model','--conversation','--output-format','--sandbox','--settings','--no-server','--mode','--disable-slash-commands']}[k]
   for(const flag of flags)need(help.includes(flag),k+' 缺少 '+flag)
   return version
@@ -97,12 +106,18 @@ export function validateSeat(s){
     need(!s.model&&!s.provider&&!s.effort,'异地文件席无需启动渠道')
     return
   }
-  need(tools.includes(s.tool),'请选择四个工具之一或异地文件席')
+  need(tools.includes(s.tool),'请选择已支持的编程工具或异地文件席')
   need(name.test(s.model??'')&&!/^(auto|default|unknown|填写模型)$/i.test(s.model),'需要明确指定模型，不能自动选择')
   if(s.tool==='opencode'||s.tool==='dsh')need(name.test(s.provider??''),'请指定原始渠道编号')
+  if(s.tool==='doubao'){
+    need(s.provider==='doubao'&&s.model!=='9','豆包需要明确指定账号目录中的模型，不能使用 Auto')
+    need(!s.effort||['none','minimal','low','medium','high','xhigh','max'].includes(s.effort),'豆包推理档位不合法')
+  }
   if(s.tool==='agy')need(s.provider==='google-subscription','反重力仅使用已登录的订阅，Vertex 请单独在 OpenCode 报名')
+  if(s.tool==='codebuddy')need(s.provider==='codebuddy-cn'&&codeBuddyModels.includes(s.model),
+    'CodeBuddy 必须使用国内站和指定的正式模型编号，不能用预览版替代')
   if(s.tool==='codex')need(s.provider==='openai','Codex 渠道必须为 openai')
-  if(s.effort)need(['codex','opencode','agy'].includes(s.tool)&&name.test(s.effort),'该工具不支持此强度设置')
+  if(s.effort)need(['codex','opencode','agy','doubao'].includes(s.tool)&&name.test(s.effort),'该工具不支持此强度设置')
   if(s.tool==='codex'&&s.effort)need(['low','medium','high','xhigh','max','ultra'].includes(s.effort),'推理档位不合法')
   if(s.tool==='agy'&&s.effort)need(['none','low','medium','high','xhigh','max'].includes(s.effort),'反重力推理档位不合法')
   if(s.tool==='opencode')need(!s.model.includes('#')&&!s.provider.includes('#'),'请单独填模型与推理档位')
@@ -118,7 +133,7 @@ export function codexHome(home){
     'Codex 赛事权限有变化，请核对，禁止降级运行')
   return profile
 }
-export function compose(s,{seat,home,session,prompt}){
+export function compose(s,{seat,home,session,prompt,role}){
   validateSeat(s)
   need(!session||opaque.test(session),'会话编号格式不合法')
   const {tool:k,model,provider,effort}=s
@@ -132,13 +147,19 @@ export function compose(s,{seat,home,session,prompt}){
     const local=exact(inRoot(profile,'config.toml'),16000).toString('utf8').replaceAll('\r\n','\n')
     need(local===readFileSync(join(root,'tools/duet/kit/profile.toml'),'utf8').replaceAll('\r\n','\n'),'Codex 专用权限文件已变更')
     env.CODEX_HOME=codexHome(home)
-    add('--no-daemon','-a','never','-c','web_search="disabled"','-c','features.multi_agent=false')
+    add('--no-daemon','-a','never','-c','web_search="disabled"','-c','features.multi_agent=false',
+      '-c','project_doc_max_bytes=0','-c','project_root_markers=[]')
     if(effort)add('-c','model_reasoning_effort="'+effort+'"')
     add('exec')
     if(session)add('resume')
     add('--skip-git-repo-check','--json','--model',model)
     if(session)add(session)
     add('-')
+  }else if(k==='codebuddy'){
+    const spec=codeBuddyInvocation({seat,model,session,prompt,role})
+    add(...spec.args)
+    folder=spec.cwd
+    input=spec.input
   }else if(k==='opencode'){
     folder=inRoot(seat,'进阶/OpenCode')
     const config=inRoot(folder,'opencode.json')
@@ -158,12 +179,21 @@ export function compose(s,{seat,home,session,prompt}){
     if(provider==='deepseek-official'&&process.env.DEEPSEEK_API_KEY)env.DEEPSEEK_API_KEY=process.env.DEEPSEEK_API_KEY
     const patch=join(home,'route.yml')
     const policy=['- id: agent-default-model','  config:','    provider: '+JSON.stringify(provider),'    model: '+JSON.stringify(model)]
-    for(const id of ['tool-web','web-search-deepseek','tool-agent-team','agent-team','subagent','subagent-fork-in-process','subagent-spawn-in-process'])
+    if(provider==='deepseek-account')for(const id of ['credentials','authorization','deepseek-account'])
+      policy.push('- id: '+id,'  disabled: false')
+    for(const id of ['tool-web','web-search-deepseek','tool-subagent','tool-subagent-control','tool-subagent-fork','tool-agent-team','agent-team','subagent','subagent-fork-in-process','subagent-spawn-in-process'])
       policy.push('- id: '+id,'  disabled: true')
     persist(patch,policy.join('\n')+'\n')
     add('--profile','headless','--patch',patch,'--json','--permission-mode','workspace-write','--approval-policy','never')
     if(session)add('--session-id',session)
     add('-')
+  }else if(k==='doubao'){
+    // Stdin only. Use a specific session on resume, never the most recent
+    // thread. Retain the vendor's file/network sandbox and approval policy.
+    add('-C',cwd,'--model',model,'--output-format','stream-json','--permission-mode','ask_risky')
+    if(effort)add('--effort',effort)
+    if(session)add('--resume',session)
+    add('-p','-')
   }else if(k==='agy'){
     add('--model',model,'--output-format','stream-json','--sandbox','--mode','auto','--no-server','--disable-slash-commands')
     add('--settings',JSON.stringify({permissions:{allow:[],deny:['unsandboxed(*)','mcp(*)','read_url(*)','execute_url(*)','download_url(*)']}}))
