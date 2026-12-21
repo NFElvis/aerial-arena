@@ -63,7 +63,7 @@ export function snapshot(meet,plan,state,demo=false){
   })
   return {title:state.event,demo,directorVersion,kitVersion:meet.meta.kitVersion??'06',limits:meet.meta.config?.limits,legacy:!!meet.legacy,updated:Date.now(),stage:state.stage,status:state.status,
     active:state.status==='运行中',concurrency:plan.concurrency,log:state.log.slice(-30),
-    counts:state.counts??{},seats}
+    resources:state.resources,counts:state.counts??{},seats}
 }
 export function page(data){
   const json=JSON.stringify(data).replaceAll('<','\\u003c').replaceAll('>','\\u003e').replaceAll('&','\\u0026')

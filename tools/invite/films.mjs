@@ -7,6 +7,7 @@ import {decodeSortie} from '../../src/sortie.ts'
 import {sha} from './draw.mjs'
 import {publicFile,read,put} from './io.mjs'
 import {fileName} from './verify.mjs'
+import {groups,paired} from './change.mjs'
 import {timeline} from './timeline.mjs'
 
 export function restrict(res){
@@ -27,13 +28,13 @@ function shell(judge){
     /<script[^>]+id=["']flight-collection["']/.test(html))throw Error('请运行 npm run build 生成匹配的标准本机网页')
   return html.split('<!--INVITE-FILM-->').map(s=>Buffer.from(s))
 }
-async function embed(dir,phase,game,judge,mode,reader,frame=0){
+async function embed(dir,phase,game,judge,mode,reader,frame=0,tag='inviteFilm'){
   const text=readFileSync(publicFile(dir,phase,fileName(game.no)),'utf8')
   if(sha(text)!==game.sha256)throw Error('录像与场次不符，请重新校验')
   const r=await decodeSortie(text,judge)
   if(r.fixture.draw!==game.draw||r.fixture.map!==game.map||r.decision.score.tick!==game.tick)throw Error('录像开局或时刻不匹配')
   const meta=' data-round="'+phase+'" data-number="'+game.no+'" data-reader="'+Number(reader)+'" data-demo="'+Number(mode!=='official')+'" data-frame="'+frame+'"'
-  return Buffer.from('<script type="application/octet-stream" id="inviteFilm"'+meta+'>'+gzipSync(text).toString('base64')+'</script>')
+  return Buffer.from('<script type="application/octet-stream" id="'+tag+'"'+meta+'>'+gzipSync(text).toString('base64')+'</script>')
 }
 // Standalone local viewing copy for the producer. Never include the game
 // shell (contains built-in bots) in any contestant packet.
@@ -49,14 +50,33 @@ export async function offlineFilm(dir,state,phase,no,frame){
   return path
 }
 export function library(dir,judge,mode,reader=false){
-  let flightPage
+  let flightPage,blocks
   const rounds=new Map()
-  return async function play(res,kind,phase,n){
+  return async function play(res,kind,phase,n,seat){
     if(kind==='zip')return stream(res,publicFile(dir,phase+'.zip'),{'Content-Type':'application/zip',
       'Content-Disposition':'attachment; filename="AA-'+phase+'.zip"'})
     if(kind==='index')return stream(res,publicFile(dir,phase,'index.json'),{'Content-Type':'application/json'})
     if(!rounds.has(phase))rounds.set(phase,read(publicFile(dir,phase,'index.json')))
     const {rows,kits}=rounds.get(phase),game=rows[n-1]
+    if(reader&&kind==='pair'&&phase==='compare'){
+      if(!game?.pair.includes(seat)||!/^[A-P]$/.test(seat))return res.writeHead(404).end()
+      if(!blocks){
+        blocks=new Map()
+        for(const b of groups(rows).values())for(const row of Object.values(b))blocks.set(row.no,b)
+      }
+      const b=blocks.get(n),i=game.pair.indexOf(seat),v=game.version[1-i]
+      const pair=paired(b,seat,v)
+      if(pair.some(x=>!x.tick))return res.writeHead(422,{'Content-Type':'text/plain; charset=utf-8'}).end('本组包括起飞前的程序判负，没有双机画面。')
+      const films=await Promise.all(pair.map((row,j)=>embed(dir,phase,row,judge,mode,true,0,'pairedFilm'+j)))
+      const alternate=paired(b,seat,v==='1'?'2':'1')
+      const alt=alternate.every(x=>x.tick)?alternate[0].no:0
+      flightPage??=shell(judge)
+      res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'})
+      res.write(flightPage[0])
+      res.write('<div id="pairedFilms" data-side="'+Number(pair[0].red[0]===seat)+'" data-lane="'+game.lane+'" data-alt="'+alt+'"></div>')
+      res.write(films[0]);res.write(films[1]);res.end(flightPage[1])
+      return
+    }
     if(kind==='timeline'){
       const result=await timeline(dir,phase,game,kits)
       res.writeHead(200,{'Content-Type':'application/json'})

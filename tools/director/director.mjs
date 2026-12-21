@@ -13,6 +13,7 @@ import {clean} from './events.mjs'
 import {Seat} from './seat.mjs'
 import {highlights,message,saveReview} from './stories.mjs'
 import {writeBoard} from './dashboard.mjs'
+import {resources,resourceText,fairnessReport} from './fairness.mjs'
 
 const progress=home=>join(home,'progress.json')
 const flag=home=>join(home,'stop.request')
@@ -42,13 +43,14 @@ const label={first:'首轮',final:'第二轮',interview:'赛后采访'}
 const publicError=e=>clean(e.code?'本机文件或权限异常 '+e.code:e.message,180)||'调度异常'
 
 export class Director{
-  constructor(meet,plan,{fixture,print=console.log}={}){
+  constructor(meet,plan,{fixture,print=console.log,versions={}}={}){
     if(fixture)need([meet.work,meet.dir,meet.home].every(p=>
       /^director-[a-zA-Z0-9]+[\\/][a-z]+$/.test(relative(join(root,'.cache','duet'),p))),'仅允许独立演练目录')
     this.meet=meet
     this.plan=plan
     this.print=print
     this.testHarness=!!fixture
+    this.versions=versions
     this.judgeSpec=fixture?.judge??(p=>p)
     this.makeSpec=fixture?.agent??compose
     this.stopping=false
@@ -91,6 +93,7 @@ export class Director{
           else await seat.run()
           this.tell(id+' 席 · '+s.status)
         }catch(e){
+          if(phase!=='interview')(s.incidents??=[]).push({phase,kind:'调度中断，核对主办日志',at:Date.now()})
           s.problem=publicError(e)
           s.status=phase==='interview'?'未获采访':'待处理'
           this.tell(id+' 席 · '+s.status+' · '+s.problem)
@@ -191,6 +194,7 @@ export class Director{
       await this.pool('interview',local)
     }
     this.guard()
+    persist(join(meet.home,'公平性核对.md'),fairnessReport(plan,state))
     saveReview(meet,plan,state,this.testHarness)
     state.stage='终场复盘';state.status='已完成'
     this.tell('已核验决赛及改版对照，主办台可看回放。')
@@ -204,6 +208,14 @@ export class Director{
     try{
       this.state=readProgress(meet,plan)
       if(this.state.status==='已完成'){this.view();return this.state}
+      const budget=resources(plan)
+      need(!this.state.resources||objectHash(budget)===objectHash(this.state.resources),'处理器或并行预算变化，拒绝接续原赛')
+      const tools=objectHash(this.versions)
+      need(!this.state.tools||tools===this.state.tools,'自动席工具版本已变，拒绝在另一运行环境续赛')
+      this.state.tools=tools
+      this.state.resources=budget
+      this.tell(resourceText(budget))
+      this.persist()
       if(existsSync(flag(meet.home)))unlinkSync(flag(meet.home))
       process.on('SIGINT',signal);process.on('SIGTERM',signal)
       guard()

@@ -1,8 +1,9 @@
 import {arenaIds} from '../../src/catalog.ts'
 import {arenas} from '../../src/venues.ts'
+import {changes,breakdown,combined} from './change.mjs'
 import {rank,matrices} from './schedule.mjs'
 export function overview(rows,seats,phase){
-  if(phase==='compare')return {matrix:matrices(rows)}
+  if(phase==='compare')return {matrix:matrices(rows),changes:changes(rows,seats)}
   const maps=Object.fromEntries(arenaIds.flatMap(id=>{
     const selected=rows.filter(r=>r.map===id)
     return selected.length?[[id,{name:arenas[id].name,board:rank(selected,seats)}]]:[]
@@ -32,7 +33,7 @@ export function overview(rows,seats,phase){
     pairs.add(g.pair)
     highlights.push({no:g.no,partner:g.no+(g.swap?-1:1),map:g.map,pair:g.pair,deficit:g.comeback,winner:g.winner})
   }
-  return {board,pilots,maps,highlights}
+  return {board,pilots,maps,highlights,outcomes:breakdown(rows)}
 }
 // Keep the two round tables intact for per-map analysis and replay audits.
 // All valid seats fly the same number of games in each half. Compare the
@@ -59,6 +60,7 @@ export function finalStandings(first,final){
     const x=a.get(id),y=b.get(id)
     const weighted=x.points*weights.first+y.points*weights.final
     return {id,rank:0,first:x.points,final:y.points,weighted,points:weighted/max,
+      outcomes:combined(first.scores.outcomes?.[id],final.scores.outcomes?.[id]),
       penalties:x.penalties+y.penalties,wins:x.wins+y.wins,net:x.net+y.net}
   })
   const compare=(x,y)=>y.weighted-x.weighted||x.penalties-y.penalties||y.wins-x.wins||y.net-x.net
@@ -88,7 +90,7 @@ export function readme(data){
     '- 先查转折事件，再用 physics.cjs 的 restore 恢复事件前一决策步，换输入试算。录像只表示已经发生的操作。只有主办方对练服务会让对方响应新路线。',
     '- 观众可在匹配版本的游戏中打开「赛事中心 → 赛果与规则 → 打开比赛记录」。选择 replays 下的文件后点回放。参赛者使用随包工具复盘。',
     '- 在本目录运行 node verify.cjs 检查开局、座位、全部录像及榜单。可追加赛前收到的本阶段承诺值以防整包替换。']
-  if(data.phase==='first')lines.push('','改版计时内可用 node arena.cjs practice --vs=v1-B --map=coast 挑战 B 首版。选择其他席位，不能读取其程序，终版也未开放。首轮不计冠军。')
+  if(data.phase==='first')lines.push('','改版计时内可用 node arena.cjs practice --vs=v1-B --map=coast 挑战 B 首版。选择其他席位，不能读取其程序，终版也未开放。'+(data.config.weights?'上半场得分率占总榜 30%。':'首轮不计冠军。'))
   if(data.phase==='compare')lines.push('','同一批新开局比较首版与终版，记号 12 表示字母靠前者用首版，另一位用终版。11、12、21、22 都各自换边。四格独立于主榜。')
   return lines.join('\n')+'\n'
 }

@@ -24,7 +24,7 @@ const bundle=async(entry,define={})=>(await build({
   external:['fs','path','crypto','node:*','module'],define
 })).outputFiles[0].text
 const [shell,css,sky,worker,example,rival,licenses,effects,pkg]=await Promise.all([
-  text('index.html'),Promise.all(['style','hangar','panels','mission','flightUI','pack','debrief','challenge','watch','contest','cup','broadcast','paint','launch'].map(key=>text('src/'+key+'.css'))).then(styles=>styles.join('\n')),image('assets/sky.png',93),
+  text('index.html'),Promise.all(['style','hangar','panels','mission','flightUI','pack','debrief','challenge','watch','contest','cup','broadcast','paint','launch','syncReview'].map(key=>text('src/'+key+'.css'))).then(styles=>styles.join('\n')),image('assets/sky.png',93),
   bundle('src/worker.ts'),text('examples/pilot.js'),text('examples/rival.js'),Promise.all(['three','quickjs-emscripten-core','@jitl/quickjs-singlefile-cjs-release-sync'].map(p=>text('node_modules/'+p+'/LICENSE'))),
   bundle('src/effectWorker.ts'),text('package.json')
 ])
@@ -77,7 +77,7 @@ const [cockpitVoice,air,music]=await Promise.all([
 const refereeBuild=await ruleBuild()
 const ravenSheets=publicSite?{}:Object.fromEntries(await Promise.all(ravenArt.map(async({id,name},i)=>
   [id,await image('assets/liveries/X-09/0'+(i+1)+' · '+name+'.png',96)])))
-const js=await bundle('src/main.ts',{
+const js=await bundle('src/browserEntry.ts',{
   ...await packedCabin(),
   RAVEN_SHEETS:JSON.stringify(ravenSheets),
   PUBLIC_SITE:JSON.stringify(publicSite),

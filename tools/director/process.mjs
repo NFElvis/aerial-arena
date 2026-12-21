@@ -36,6 +36,15 @@ export function basicEnv(extra={}){
   return {...env,NO_COLOR:'1',...extra}
 }
 
+// Validate the cap with a local throwaway child before any clock opens.
+export async function verifyCapacity(rate){
+  if(!win)return
+  const probe=launch({exe:process.execPath,cwd:root,args:['-e','process.exit(0)'],cpuRate:rate})
+  const timer=setTimeout(probe.stop,15000)
+  try{need((await probe.done).code===0,'Windows 无法落实本场处理器限额，未发令')}
+  finally{clearTimeout(timer)}
+}
+
 // stdout is decoded incrementally. A maliciously long line cannot grow the
 // recorder unboundedly, nor can an accidental tool dump be saved as a reply.
 function lines(stream,accept){
@@ -57,8 +66,10 @@ function lines(stream,accept){
 export function launch(spec,stdout=()=>{},stderr=()=>{}){
   const {exe,args=[],cwd,input='',env=basicEnv()}=spec
   need(isAbsolute(exe)&&isAbsolute(cwd),'命令和工作区必须是绝对路径')
+  const rate=spec.cpuRate??0
+  need(Number.isInteger(rate)&&rate>=0&&rate<=10000,'处理器限额不合法')
   const watcher=guard()
-  const proc=spawn(watcher??exe,watcher?[exe,...args]:args,{
+  const proc=spawn(watcher??exe,watcher?[String(rate),exe,...args]:args,{
     cwd,env,windowsHide:true,stdio:['pipe','pipe','pipe'],shell:false,detached:!win
   })
   let closed=false,issue

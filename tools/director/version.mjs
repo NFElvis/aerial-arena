@@ -1,1 +1,1 @@
-export const directorVersion='0.1.0'
+export const directorVersion='0.2.0'

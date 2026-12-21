@@ -29,6 +29,21 @@ class SeatJob {
     [DllImport("kernel32.dll", SetLastError=true)]
     static extern bool AssignProcessToJobObject(IntPtr job,IntPtr process);
 
+    [StructLayout(LayoutKind.Sequential)] struct CpuControl {
+        public uint Flags, Rate;
+    }
+    [DllImport("kernel32.dll", SetLastError=true, EntryPoint="SetInformationJobObject")]
+    static extern bool SetCpu(IntPtr job,int info,ref CpuControl rule,int size);
+    [DllImport("kernel32.dll", SetLastError=true)]
+    static extern bool QueryInformationJobObject(IntPtr job,int info,out CpuControl rule,int size,IntPtr length);
+    static bool Limit(IntPtr job, uint rate) {
+        var cpu=new CpuControl {Flags=1|4,Rate=rate}; // ENABLE | HARD_CAP
+        int size=Marshal.SizeOf(cpu);
+        CpuControl actual;
+        return SetCpu(job,15,ref cpu,size) &&
+               QueryInformationJobObject(job,15,out actual,size,IntPtr.Zero) &&
+               actual.Rate==rate && (actual.Flags & 5)==5;
+    }
     static string Quote(string value) {
         var result = new StringBuilder("\"");
         int n=0;
@@ -49,13 +64,18 @@ class SeatJob {
                 Console.Error.WriteLine("AA_JOB_UNAVAILABLE "+Marshal.GetLastWin32Error());
                 return 121;
             }
+            uint rate;
+            if(!UInt32.TryParse(args[0],out rate) || rate>10000 || (rate>0 && !Limit(job,rate))) {
+                Console.Error.WriteLine("AA_CPU_UNAVAILABLE");
+                return 125;
+            }
             // A single base64 line avoids console code page and stdin ambiguity.
             var line=Console.ReadLine();
             if(line==null)return 122;
             byte[] prompt=Convert.FromBase64String(line);
             var start=new ProcessStartInfo();
-            start.FileName=args[0];
-            start.Arguments=String.Join(" ",Array.ConvertAll(args,Quote),1,args.Length-1);
+            start.FileName=args[1];
+            start.Arguments=String.Join(" ",Array.ConvertAll(args,Quote),2,args.Length-2);
             start.UseShellExecute=false;
             start.CreateNoWindow=true;
             start.RedirectStandardInput=true;

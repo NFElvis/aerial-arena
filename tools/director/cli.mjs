@@ -25,6 +25,7 @@ const help=[
  '  stop 赛号              停止本场调度，已开始的裁判计时不会暂停',
  '  install-agy            下载并校验本项目专用 Windows x64 便携程序'
 ]
+import {resourceText} from './fairness.mjs'
 export async function main(argv){
   const [command,name,arg]=argv
   if(command==='--version'){console.log(help[0]);return}
@@ -104,19 +105,20 @@ export async function main(argv){
   }
   need(!running(home),'本场调度器正在工作，请用 status 查看')
   need(process.platform==='win32'&&process.arch==='x64','该版本需在 Windows x64 办赛')
-  const {approval,versions}=await inspectPlan(meet,plan)
+  const {approval,versions,budget}=await inspectPlan(meet,plan)
   if(command==='check'){
     console.log('席位与本机程序校验通过，未发令。请核对渠道、模型、用量。')
     for(const id of meet.seats){
       const p=plan.players[id]
       console.log(id,p.label||'',localLabel(p.tool),versions[p.tool]||'',p.provider||'',p.model||'',p.effort||'')
     }
+    console.log(resourceText(budget))
     console.log('同时开发',plan.concurrency,'席，每轮额外叫回上限',plan.recalls,'次，采访',plan.interviews?'开':'关')
     console.log('仅在明确批准正式发令后使用确认码',approval)
     return
   }
   need(arg==='--confirm='+approval,'报名表、工具版本或确认码不符，未发令')
-  await new Director(meet,plan).run()
+  await new Director(meet,plan,{versions}).run()
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
   main(process.argv.slice(2)).catch(e=>{

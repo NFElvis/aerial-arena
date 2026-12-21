@@ -53,7 +53,7 @@ export class Seat {
     need(!fresh(heartbeat),'该席已有裁判，请勿同时手动办赛')
     const spec={exe:process.execPath,cwd:this.seat,args:[inRoot(this.seat,'Judge/station.cjs')]}
     let ready=false
-    this.judge=launch(this.host.judgeSpec(spec),line=>{
+    this.judge=launch({...this.host.judgeSpec(spec),cpuRate:this.host.state.resources.rate},line=>{
       if(line.includes('裁判已就绪'))ready=true
     })
     const at=Date.now()
@@ -98,8 +98,9 @@ export class Seat {
   }
   spec(role,prompt){
     const s=this.player
-    return this.host.makeSpec({...s,exe:this.plan.executables[s.tool]},
+    const spec=this.host.makeSpec({...s,exe:this.plan.executables[s.tool]},
       {id:this.id,seat:this.seat,home:this.home,session:this.s.thread,phase:this.phase,role,prompt})
+    return {...spec,cpuRate:this.host.state.resources.rate}
   }
   async confirmSession(spec){
     if(!this.s.thread||this.player.tool!=='opencode'||this.host.testHarness)return
@@ -164,6 +165,12 @@ export class Seat {
     if(issue)throw issue
     const report=feed.report()
     const error=report.issue||reason||(code!==0?'运行器意外退出':!report.frames?'无法识别运行器事件':'')
+    if(!interview&&error&&error!=='截止'){
+      const kind=['限流','连接中断','长时间没有可见进展','运行器意外退出','登录失效','三分钟未领取材料'].includes(error)?error:'工具异常'
+      const incidents=this.s.incidents??=[]
+      incidents.push({phase:this.phase,kind,at:Date.now()})
+      this.host.touch()
+    }
     this.record.add('exit',{result:error||'已返回',ms:Date.now()-at})
     return {...report,error}
   }

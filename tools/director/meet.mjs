@@ -1,7 +1,8 @@
 import {join,resolve,isAbsolute} from 'node:path'
 import {existsSync,mkdirSync,readFileSync,statSync,unlinkSync,writeFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
-import {root} from './process.mjs'
+import {root,verifyCapacity} from './process.mjs'
+import {resources,capacity} from './fairness.mjs'
 import {discover,validateSeat,probe} from './adapters.mjs'
 import {persist} from '../duet/persist.mjs'
 import {sample,mode,policy,limits,issuedLimits,kitVersion} from '../duet/cup-policy.mjs'
@@ -38,7 +39,7 @@ export function initPlan(meet,paths=discover()){
   need(!existsSync(file),'已有报名表，原内容未改动')
   mkdirSync(home,{recursive:true})
   const plan={format:1,event:meta.name,work,session:meta.session,kitHash:meta.kitHash,
-    concurrency:2,recalls:3,interviews:true,idleMinutes:10,
+    concurrency:Math.min(2,capacity().max),recalls:3,interviews:true,idleMinutes:10,
     executables:Object.fromEntries(Object.entries(paths).map(([k,v])=>[k,v[0]??''])),
     players:Object.fromEntries(seats.map(id=>[id,{label:'',tool:'',provider:'',model:'',effort:''}]))}
   save(file,plan)
@@ -65,6 +66,8 @@ export function validatePlan(meet,p){
       validateSeat(row)
     }catch(e){throw Error(id+' 席 · '+e.message)}
   }
+  const {local,remote}=resources(p)
+  if(local&&remote)need(p.recalls===3,'混合比赛请使用统一的每轮 3 次额外叫回上限')
 }
 export async function inspectPlan(meet,plan){
   validatePlan(meet,plan)
@@ -77,7 +80,9 @@ export async function inspectPlan(meet,plan){
     versions[k]=await probe(k,exe)
   }
   for(const id of meet.seats)if(plan.players[id].tool!=='file')verifySeat(meet,id)
-  return {versions,approval:objectHash({plan,versions}).slice(0,16)}
+  const budget=resources(plan)
+  if(budget.local)await verifyCapacity(budget.rate)
+  return {versions,budget,approval:objectHash({plan,versions,budget}).slice(0,16)}
 }
 
 export function verifySeat(meet,id){
