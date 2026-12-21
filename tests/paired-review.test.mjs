@@ -48,7 +48,7 @@ test('十席 · 每人每列 432 局，打分相同无虚假进步，不生成�
 test('胜率组成 · 撞地、违规、双负、普通平局和真正武器击毁分开',()=>{
   const data=[
     ['elimination','A','战机被击毁'],['elimination','A','触地坠毁'],['forfeit','A',''],
-    ['extra','A',''],['oneSide',null,''],['doubleFault',null,''],['untouched',null,''],['oneSide','B','']
+    ['extra','A',''],['stalemate',null,''],['doubleFault',null,''],['untouched',null,''],['lead','B','']
   ].map(([verdict,winner,reason])=>({blue:'A',red:'B',verdict,winner,reason}))
   const {A,B}=breakdown(data)
   assert.deepEqual(A,{games:8,wins:4,kill:1,out:1,forfeit:1,timed:1,draws:2,losses:2})

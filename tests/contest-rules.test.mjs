@@ -36,36 +36,47 @@ test('到点时超过 10 点直接判胜，刚好 10 点才看 30 秒交战窗�
   assert.equal(d.winner,0);assert.equal(d.reason,'时间结束')
   assert(!('round' in sense(d,0)))
 })
-test('近分停火看末段有效武器损失，零损平局不拿分，单边命中不能强开加时',()=>{
+test('近分停火各 1 分，双方全程无损各 0 分，第 120 秒不计，下一步任一方命中就加时',()=>{
   const start=LIMIT-WINDOW
   const a=round(92,85,[start,start-2]),b=round(100,100),c=round(87,90,[start+1,start])
   const d=round(92,92,[0,start+1]),e=round(72,70,[start+1,start+1])
+  assert.match(courtCaption(b),/各 0 分/)
+  assert.match(courtCaption(a),/各 1 分/)
   for(const state of [a,b,c,d,e])advance(state)
   assert.equal(a.winner,2);assert.equal(a.court.verdict,'stalemate');assert.deepEqual(verdictPoints(a),[1,1])
   assert.equal(b.court.verdict,'untouched');assert.deepEqual(verdictPoints(b),[0,0])
-  assert.equal(c.winner,2);assert.equal(c.court.verdict,'oneSide');assert.deepEqual(verdictPoints(c),[1,1])
-  assert.equal(d.winner,2);assert.deepEqual(verdictPoints(d),[1,1])
-  assert.equal(e.winner,null)
+  assert.match(b.reason,/各得 0 分/)
+  for(const s of [c,d,e]){
+    assert.equal(s.winner,null);assert.equal(s.court.end,LIMIT+EXTRA)
+  }
   const f=round(82,83)
   f.tick=LIMIT;f.collision={tick:f.tick,loss:[2,2]}
   f.strikes={0:{tick:LIMIT,loss:0},1:{tick:LIMIT-1,loss:1}}
   judgeStep(f)
   assert.equal(f.court.verdict,'stalemate');assert.deepEqual(f.court.last,[0,0])
 })
-test('末段唯一命中方可追平、反超，不能把本来的平局打成失败，蓝红完全对称',()=>{
-  for(const i of [0,1])for(const [gap,points] of [[13,0],[12,1],[10,1],[2,1],[1,2],[-1,2]]){
+test('末步单方命中看结算后差距，领先、落后、持平同样加时，红蓝对称',()=>{
+  for(const i of [0,1])for(const gap of [13,12,10,2,1,-1,-8,-9]){
     const hp=[60,60+gap]
     const s=round(hp[i],hp[1-i])
     hit(s,i,2);advance(s)
     assert.equal(s.p[1-i].life,58+gap)
-    assert.equal(verdictPoints(s)[i],points)
-    assert.equal(s.court.verdict,gap===13?'lead':'oneSide')
-    assert.equal(s.court.end,LIMIT)
+    assert.equal(s.court.last[i],LIMIT)
+    if(Math.abs(gap-2)>CLOSE){
+      assert.equal(s.court.verdict,'lead');assert.equal(verdictPoints(s)[i],gap<0?2:0)
+      continue
+    }
+    assert.equal(s.winner,null);assert.equal(s.court.end,LIMIT+EXTRA)
+    s.tick=LIMIT+EXTRA-1;advance(s)
+    assert.equal(s.court.verdict,'extra')
+    assert.equal(verdictPoints(s)[i],gap===2?1:gap<2?2:0)
   }
-  for(let gap=-10;gap<=10;gap++){
-    const s=round(60,60+gap,[LIMIT-1,0])
-    assert.match(courtCaption(s),gap<0?/领先/:/平局/)
-    advance(s);assert.equal(verdictPoints(s)[0],gap<0?2:1)
+  for(let gap=-10;gap<=10;gap++)for(const last of [[0,0],[LIMIT-1,0],[0,LIMIT-1],[LIMIT-1,LIMIT-1]]){
+    const s=round(60,60+gap,last)
+    assert.match(courtCaption(s),last.some(Boolean)?/预计加时|将加时/:/平局/)
+    advance(s)
+    if(last.some(Boolean))assert.equal(s.court.end,LIMIT+EXTRA)
+    else assert.deepEqual(verdictPoints(s),[1,1])
   }
 })
 test('第 9000 步的真实炮弹先结算，再决定加时。击毁、撞地、同归于尽优先',()=>{

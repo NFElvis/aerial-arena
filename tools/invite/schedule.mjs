@@ -15,7 +15,7 @@ export function policy(count=4,mode='official'){
   if(!['official','demo','quick'].includes(mode))throw Error('未知赛制')
   const quick=mode==='quick'
   return {mode,drawPolicy:'shared-courses-v1',seats:names(count),maps:quick?['coast','pillars']:[...arenaIds],lanes:quick?[1]:[1,2,3,4],
-    draws:{first:1,final:quick?1:4,compare:1},limits,practiceBatch:24,scoring:'3-2-1-0/r6'}
+    draws:{first:1,final:quick?1:4,compare:1},limits,practiceBatch:24,scoring:'3-2-1-0/r7'}
 }
 export function plan(config,phase,key,seats=config.seats){
   if(!phases.includes(phase)||!/^[0-9a-f]{64}$/.test(key))throw Error('赛程阶段或密钥无效')

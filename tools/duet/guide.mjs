@@ -46,7 +46,7 @@ for(const b of document.querySelectorAll('[data-copy]'))b.onclick=async()=>{
 }`
 function page(label,heading,description,contents,meta=''){
  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>${esc(label)} · 苍穹竞技场</title><style>${style}</style></head>
-<body><main><header><div class="brand"><span class="em" aria-hidden="true"></span>苍穹竞技场　/　${esc(label)}</div><small>0.35.4　·　开放工具赛 ${kitVersion}　·　驾驶自测</small></header>
+<body><main><header><div class="brand"><span class="em" aria-hidden="true"></span>苍穹竞技场　/　${esc(label)}</div><small>0.35.5　·　开放工具赛 ${kitVersion}　·　驾驶自测</small></header>
 <h1>${esc(heading)}</h1><p>${description}</p>${contents}
 <footer>此页仅提供说明与复制功能。打开页面或复制文字均不会启动模型或计时。${meta}</footer></main><script>${script}</script></body></html>`
 }

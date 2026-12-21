@@ -86,6 +86,25 @@ test('截断的录像不重报开场或先前离架的导弹，判罚和撞机�
   assert.doesNotMatch(zero.closing.text,/击毁|反超|最后一击/)
 })
 
+test('解说区分全程无损与近分停火，单方命中也能触发加时',()=>{
+  function phrase(t,life,last,extra=false){
+    const frames=film(2)
+    for(const [i,s] of frames.entries()){
+      s.tick=t-1+i
+      s.p[0].life=life
+      s.court={last,end:(extra&&i?180:150)*HZ,verdict:'flying'}
+    }
+    const reel=[]
+    reel[t-1]=frames[0];reel[t]=frames[1]
+    return evidence(reel,t-1,names).find(x=>x.topic===(extra?'加时':'局势')).text
+  }
+  assert.match(phrase(140*HZ,100,[0,0]),/拿不到分/)
+  assert.match(phrase(140*HZ,96,[0,0]),/各拿一分/)
+  assert.match(phrase(140*HZ,96,[0,135*HZ]),/会进加时/)
+  const call=phrase(150*HZ,96,[0,135*HZ],true)
+  assert.match(call,/加时三十秒/);assert.doesNotMatch(call,/双方都有命中/)
+})
+
 test('加时耗尽按机况结算时不报击毁，平局不宣布胜者',()=>{
   const last=film(1)[0]
   last.winner=0;last.p[1].life=64

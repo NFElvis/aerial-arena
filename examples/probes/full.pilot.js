@@ -4,8 +4,8 @@ author: Astra
 jet: falcon
 gun: classic
 pack: MMMMSSLB
-engine: 0.35.4
-rules: arena-1v1-r6
+engine: 0.35.5
+rules: arena-1v1-r7
 */
 // 仅作满油门持续追踪的对照，模拟一种输入方式，远非真人样本。
 const cap = x=> Math.max(-1,Math.min(1,x))

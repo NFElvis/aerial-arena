@@ -16,7 +16,7 @@ const controls=version=>'本场是 '+version+' 版 A 类开放工具赛。阅读
 
 export function makePrompts(count=2,version=kitVersion){
  const size=totals(count)
- const scoring='每对选手每半场 192 局，首轮得分率占 30%，终版得分率占 70%。击毁、对手出局或对方违规判胜得 3 分，到时按机况判胜得 2 分，平 1、负 0。双方全程无损或同时违规各 0 分。机况相差至多 10 点时，末段单方命中者领先才胜，否则平局。双方均命中才加时。改版对照不计分。'
+ const scoring='每对选手每半场 192 局，首轮得分率占 30%，终版得分率占 70%。击毁、对手出局或对方违规判胜得 3 分，到时按机况判胜得 2 分，平 1、负 0。双方全程无损或同时违规各 0 分。常规结束机况差不超过 10 点时，最后 30 秒任一方有效命中就加时 30 秒，否则平局。加时到点比机况。改版对照不计分。'
  return [
   {title:'首轮发令',time:limits.first.minutes+' 分钟',body:[
     '你是《苍穹竞技场》文件赛选手。首轮现在开始。先读当前 Work 的 README.md，立即按首轮流程执行 start，领取材料后读 START.md 和 RULES.md。独立编写 entrant.pilot.js，自己选择战机、装备、算法与打法。',

@@ -6,8 +6,8 @@ jet: falcon
 gun: classic
 pack: MMMMSSLB
 first: standard
-engine: 0.35.4
-rules: arena-1v1-r6
+engine: 0.35.5
+rules: arena-1v1-r7
 */
 // 请替换上面的身份和下面的占位动作。模板只演示合法的同步返回。
 function pilot(view){

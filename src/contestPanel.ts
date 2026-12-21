@@ -2,7 +2,7 @@ import {showAirspace} from './arenaPicker.ts'
 import {type Arena} from './catalog.ts'
 import {arenas} from './venues.ts'
 import {failureText,type Entry} from './contest.ts'
-import {HZ,LIMIT,rulesId,sides,type Pair} from './contestRules.ts'
+import {HZ,LIMIT,inWindow,rulesId,sides,type Pair} from './contestRules.ts'
 import {download,readText} from './browserFiles.ts'
 import {seats,schedule,playLeg,standings,type Played} from './contestSeries.ts'
 import {umpire} from './runtime.ts'
@@ -60,13 +60,13 @@ export function contestPanel(open:(r:Sortie,options?:URLSearchParams)=>void){
     body.append(node('small',prefix+'　'+time+'　·　'+verdict),scoreline,node('span',score.reason))
     if(score.end>LIMIT){
       const atLimit=r.checkpoints.find(s=>s.tick===LIMIT)!.p
-      body.append(node('span','常规结束 '+atLimit[0].life+'% / '+atLimit[1].life+'% · 末段双方命中'))
+      body.append(node('span','常规结束 '+atLimit[0].life+'% / '+atLimit[1].life+'% · 最后 30 秒有命中'))
     }
     for(const f of failures)body.append(node('span',failureText(f)))
     if(aborts)body.append(node('small','裁判中止后按原开局重赛'))
     const details=node('details')
     details.append(node('summary','核对判罚'),node('small','蓝 / 红积分　'+score.points.join(' / ')+
-      '　·　常规末段命中　'+score.last.map(t=>t>LIMIT-30*HZ?(t/HZ).toFixed(2)+' 秒':'无').join(' / ')))
+      '　·　常规末段命中　'+score.last.map(t=>inWindow(t)?(t/HZ).toFixed(2)+' 秒':'无').join(' / ')))
     for(const j of sides){
       const u=usage[j]
       details.append(node('small',(j?'红':'蓝')+'　'+p[j].sha256.slice(0,10)+'　启动 '+u.load+' · 单步峰值 '+u.peak+' · 累计 '+u.total))

@@ -1,5 +1,9 @@
 # 苍穹竞技场 · 制作规划书
 
+## 2026 年 12 月 21 日 · 首届文件赛冻结
+
+当前比赛基线为 [v0.35.5](https://github.com/NFElvis/aerial-arena/tree/v0.35.5)，选手包 06.5。赛前只做名单、工具、环境与材料核对。以[正式判罚与两轮积分](COMPETITION.md)、[主办流程](../tools/duet/README.md)为准。后续如需改动裁判或物理，另开版本并重新签发。以下为历次规划。
+
 ## 2026 年 12 月 19 日 · 先检验独立选手能否公平地参与
 
 **当前入口**　[主办说明](INVITATION.md) · [排练验证](reports/invite-v351.md)。本届比赛内核锁在 [v0.35.1](https://github.com/NFElvis/aerial-arena/tree/v0.35.1)，用主分支的赛事工具。早期时间和赛制提案留作历史。

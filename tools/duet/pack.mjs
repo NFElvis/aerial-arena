@@ -81,7 +81,7 @@ export async function artifacts(count=2){
   files['EXPERIMENTS.md']=text('kit/EXPERIMENTS.md')
   files['viewer.html']=text('kit/viewer.html')
   files['RULES.md']=files['RULES.md'].replace(/^本场使用 .*$/m,
-    '本场使用 0.35.4，规则 arena-1v1-r6，选手包 '+kitVersion+'。'+notice('first')+'。'+notice('final')+'。'+
+    '本场使用 0.35.5，规则 arena-1v1-r7，选手包 '+kitVersion+'。'+notice('first')+'。'+notice('final')+'。'+
     '第一次成功领取各轮材料开始计时。搬运文件不计时，两轮独立，重启不暂停。时间内实战练习不限总局数。\n\n'+
     '以裁判 status 的 seconds 和 canFinish 为准。开发期必须持续有效工作。submit 可存稿。'+
     '过早使用 finish 仅核验并保存合格版本，seal 会被拒绝，两者均不排队。打开封卷时段后重新提交才会主动锁定。'+

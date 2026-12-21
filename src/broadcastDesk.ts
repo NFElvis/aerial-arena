@@ -1,5 +1,5 @@
 import {HZ,LIMIT,position,skyDist,type Match,type Slot} from './core.ts'
-import {sides} from './contestRules.ts'
+import {sides,WINDOW,lateHit,nearScore} from './contestRules.ts'
 import {originalKit} from './stores.ts'
 import {kitLabel} from './kitLabel.ts'
 import {kitName,missiles} from './catalog.ts'
@@ -180,7 +180,9 @@ export function broadcastDesk(frames:Match[],from:number,names:string[],list?:Pl
     }
     const limit=s.court?.end??LIMIT
     text(timer.querySelector('b')!,clock(Math.ceil(Math.max(0,limit-s.tick)/HZ)))
-    text(timer.querySelector('small')!,limit>LIMIT?'加时':episode?'组分 '+episode.before.join(' – '):'剩余时间')
+    const closeFinish=s.court&&s.winner===null&&s.tick>=LIMIT-WINDOW&&nearScore(s)
+    text(timer.querySelector('small')!,limit>LIMIT?'加时':closeFinish&&s.court?
+      (lateHit(s.court)?'预计加时':s.p.every(p=>p.life===100)?'暂各 0 分':'暂各 1 分'):episode?'组分 '+episode.before.join(' – '):'剩余时间')
     const cue=cueAt(plan,Math.floor(displayTick))
     const close=finish&&end.tick-displayTick<Math.min(finish.tail,13)
     const label=done?'终场':close?'特写':shot.lens==='flyby'?'长焦跟拍':shot.label
