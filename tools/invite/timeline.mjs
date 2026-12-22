@@ -15,7 +15,7 @@ async function losses(path,no){
     const lines=(pending+chunk).split('\r\n')
     pending=lines.pop()??''
     for(const line of lines){
-      if(line.startsWith(next))return hits
+      if(line.startsWith(next))throw Error('缺少终局事件')
       if(!line.startsWith(start))continue
       const [,tick,,kind,by,to,weapon,part,loss,blue,red,range]=line.slice(1,-1).split('","')
       if(+loss>0)hits.push({tick:+tick,kind,by,to,weapon,part,loss:+loss,life:[+blue,+red],range:+range})
@@ -25,8 +25,8 @@ async function losses(path,no){
   throw Error('缺少终局事件')
 }
 const weapon=k=>guns[k]?.name??missiles[k]?.name??(k==='joint'?'联合命中':k)
-export async function timeline(dir,phase,game,kits){
-  const hits=await losses(publicFile(dir,phase,'events.csv'),game.no)
+export async function timeline(dir,phase,game,kits,events=publicFile(dir,phase,'events.csv')){
+  const hits=await losses(events,game.no)
   const ids=[game.blue,game.red]
   const life=[100,100]
   let last=0,deficit=0,turn=null,largest=null
