@@ -114,7 +114,7 @@ export function contestPanel(open:(r:Sortie,options?:URLSearchParams)=>void){
     const rounds:Played[]=pending?.legs.slice()??[]
     const controller=running=new AbortController()
     lock(true);retryControl()
-    const judge={...courtBuild(),runtime:navigator.userAgent.slice(0,250)||'Web'}
+    const judge={...courtBuild(),runtime:navigator.userAgent.slice(0,250)||'Web',pilotTools:'aa06'}
     const signal=controller.signal
     try{
       const legs=pending?.legs??await schedule([map],1)

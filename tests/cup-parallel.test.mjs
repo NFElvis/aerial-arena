@@ -11,13 +11,29 @@ import {builtinPilot} from '../tools/builtin-pilot.mjs'
 import {policy,commitment,plan} from '../tools/duet/cup-policy.mjs'
 import {runCupStage,eventsOf} from '../tools/duet/cup-round.mjs'
 import {watchCup} from '../tools/duet/cup-view.mjs'
-import {checkHostJobs,hostCapacity,hostPlan} from '../tools/duet/concurrency.mjs'
+import {checkHostJobs,hostCapacity,hostPlan,recoverHostAbort} from '../tools/duet/concurrency.mjs'
 import {analyse,recordGame,publicTape,gameReport} from '../tools/invite/review.mjs'
 import {privateFile,publicFile} from '../tools/invite/io.mjs'
 import {timeline} from '../tools/invite/timeline.mjs'
 import {sha} from '../tools/invite/draw.mjs'
 
 const key='42'.repeat(32),phase='first'
+test('文件赛只重试一次主机超时，记录故障，不能重抽开局或重试选手判罚',async()=>{
+  const failure=type=>Object.assign(Error(type),{event:{type,unit:'ms'}})
+  let calls=0,notes=0
+  const note=event=>{assert.equal(event.type,'host_abort');notes++}
+  assert.equal(await recoverHostAbort(async()=>{
+    if(++calls===1)throw failure('host_abort')
+    return 'ok'
+  },note),'ok')
+  assert.deepEqual([calls,notes],[2,1])
+  await assert.rejects(recoverHostAbort(async()=>{calls++;throw failure('host_abort')},note),/host_abort/)
+  assert.deepEqual([calls,notes],[4,2])
+  for(const e of [failure('pilot_limit'),failure('load_limit'),Error('host_abort')]){
+    await assert.rejects(recoverHostAbort(async()=>{calls++;throw e},note),v=>v===e)
+  }
+  assert.deepEqual([calls,notes],[7,2])
+})
 const bundle=await artifacts(3),{judge}=bundle
 const pilotWorker=bundle.portable['Judge/pilot-worker.cjs']
 const specimen=readFileSync(new URL('../tools/invite/kit/template.pilot.js',import.meta.url),'utf8')

@@ -22,6 +22,8 @@ const {entries,copies}=leaguePilots(seats)
 const cards=await Promise.all([...entries,...copies].map(async text=>(await register(text)).card))
 const judge=await frozenBuild()
 const fixture=createCup(cards,'league','rotation',judge.fingerprint)
+// Upstream predates the AA prelude. Use the legacy tournament path on both.
+delete fixture.pilotTools
 const pairs=new Set()
 for(const [i,t]of fixture.rounds.flat().entries()){
   const [a,b,draw]=draws[seats][i]

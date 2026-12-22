@@ -7,13 +7,13 @@ import {checkedIndex} from '../duet/cup-round.mjs'
 import {eventAt} from './meet.mjs'
 import {makePrompts,recall} from '../duet/prompts.mjs'
 
-export function message(phase,role,count,brief,kitVersion){
+export function message(phase,role,count,brief,kitVersion,qualified=false){
   if(phase==='interview'){
     return '比赛和计分已经结束。以下为主办方提供的匿名数字。只用本会话和这些数字接受赛后采访，不得使用工具或修改文件。请用不超过 220 字说明最有效的一项决定、一个误判、中场后保留或放弃的改动，以及多十分钟想验证的一件事。没有证据就标明推测，不发源码，不输出内部思维过程。\n'+JSON.stringify(brief)
   }
   if(role==='recall')return recall
-  if(role==='restart')return '原会话恢复。只在本席 Work 读 README.md 和查询 status。未领本轮材料时用 '+(phase==='first'?'start':'start final')+' 领取。'+makePrompts(count,kitVersion)[phase==='first'?0:1].body
-  const p=makePrompts(count,kitVersion)[phase==='first'?0:1].body
+  if(role==='restart')return '原会话恢复。只在本席 Work 读 README.md 和查询 status。未领本轮材料时用 '+(phase==='first'?'start':'start final')+' 领取。'+makePrompts(count,kitVersion,qualified)[phase==='first'?0:1].body
+  const p=makePrompts(count,kitVersion,qualified)[phase==='first'?0:1].body
   return p+'\n\n给赛后复盘留简短的实验记录。只在有重要结果时更新 analysis/notes.md，记所改内容、测量条件、局数、结果、保留或回退。不写内部思维过程、凭据或其他会话资料。笔记不计分，封卷后禁止补写。'
 }
 export function highlights(meet){

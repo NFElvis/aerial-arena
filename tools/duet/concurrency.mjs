@@ -22,3 +22,15 @@ export function hostPlan(seats,requested){
   const jobs=requested===undefined?hostCapacity(seats):checkHostJobs(requested)
   return {jobs,verifyJobs:requested??Math.min(jobs,shortPool)}
 }
+
+// A wall-clock watchdog aborts the host, not either entrant. Retry the same
+// immutable input once with fresh VMs. Never retry a pilot penalty, bad
+// recording, file error or any other exception.
+export async function recoverHostAbort(play,note){
+  try{return await play()}
+  catch(error){
+    if(error?.event?.type!=='host_abort'||error.event.unit!=='ms')throw error
+    note(error.event)
+    return play()
+  }
+}

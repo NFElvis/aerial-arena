@@ -42,8 +42,12 @@ function usage(){
 async function start(command,phase){
   required(phase==='first'||phase==='final','首版用 start，第二轮用 start final')
   const {status:before}=await net(command==='start'?'open':'status',{phase})
-  const {bytes,files,hash,phase:opened,prior}=await net('begin',{phase:before.phase})
+  const {bytes,files,hash,phase:opened,prior,development}=await net('begin',{phase:before.phase})
   required(opened===before.phase&&(opened==='first'||before.firstPackage===hash),'资料阶段或中场校验值不符')
+  if(opened==='final'&&json('seat.json').qualified){
+    required(development,'新席位缺少对应的开发材料')
+    unpack(Buffer.from(development,'base64'),'first')
+  }
   const count=opened==='first'?unpack(bytes,opened):files
   required(Number.isInteger(count)&&count>0,'中场资料没有完整送达')
   if(opened==='final'&&prior){

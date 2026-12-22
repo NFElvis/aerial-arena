@@ -129,7 +129,7 @@ export class Seat {
   async runAgent(role,brief){
     const interview=this.phase==='interview'
     this.host.guard()
-    const prompt=message(this.phase,role,this.meet.seats.length,brief,this.meet.meta.kitVersion??'06')
+    const prompt=message(this.phase,role,this.meet.seats.length,brief,this.meet.meta.kitVersion??'06',!!this.meet.meta.imported)
     const spec=this.spec(role,prompt)
     await this.confirmSession(spec)
     if(!interview&&this.read().finished)return {error:'截止'}
@@ -205,7 +205,8 @@ export class Seat {
       await this.judgeStart()
       let current=this.read()
       if(!current.finished){
-        need(this.s.thread||(!current.p.start&&phase==='first'),
+        const qualified=phase==='final'&&meet.meta.imported&&meet.meta.locked.first?.[id]?.hash===observe(meet,id).first.receipt?.hash
+        need(this.s.thread||(!current.p.start&&(phase==='first'||qualified)),
           '找不到原会话，拒绝创建替代会话')
         if(!this.host.testHarness)await this.preflight()
       }

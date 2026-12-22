@@ -17,6 +17,7 @@ import {cupScores} from './cup-scores.mjs'
 import {deliver} from './cup-delivery.mjs'
 import {runCupStage,checkedIndex} from './cup-round.mjs'
 import {watchCup} from './cup-view.mjs'
+import {accepted,readSubmission,inheritedFile} from './qualification.mjs'
 const names={first:'首轮',final:'终版',compare:'改版对照'}
 const same=(a,b)=>objectHash(a)===objectHash(b)
 export function decodeEntry(state,bytes,id,phase){
@@ -71,15 +72,10 @@ export async function organize(op,dir,work,out=console.log,{jobs}={}){
     const saved=(id,p)=>privateFile(dir,'returns',sample(id,p))
     const local=(id,p)=>inRoot(work,'AA-Seat-'+id+'/Return/'+sample(id,p))
     function readEntry(id,p){
-      const files=[saved(id,p),local(id,p),inRoot(host,'收件箱/'+sample(id,p))].filter(f=>existsSync(f))
-      if(!files.length)return null
-      try{
-        const bytes=exact(files[0],1e6),entry=decodeEntry(state,bytes,id,p)
-        for(const f of files.slice(1))need(same(entry,decodeEntry(state,exact(f,1e6),id,p)),'本机和异地交卷冲突')
-        return {bytes,entry}
-      }catch(e){throw Error(id+' 席 '+sample(id,p)+' · '+e.message)}
+      return readSubmission(state,id,p,[saved(id,p),local(id,p),inRoot(host,'收件箱/'+sample(id,p))],decodeEntry)
     }
     const meet={state,dir,log,copy(id,p){
+      if(p==='first'&&state.imported)return inheritedFile(state,dir,id)
       const e=decodeEntry(state,exact(saved(id,p),1e6),id,p)
       need(e.receipt.hash===state.locked[p][id].hash,'锁定版本不符')
       return e.file
@@ -98,19 +94,28 @@ export async function organize(op,dir,work,out=console.log,{jobs}={}){
       return {found,pending}
     }
     async function collect(p){
-      if(state.locked[p])return
+      if(state.locked[p]){
+        if(p==='first'&&state.imported&&!state.reports.first){
+          const check=loadRunner(dir,state.judge).checkPilot
+          for(const id of ids){
+            const test=await check(meet.copy(id,'first'))
+            need(test.valid&&test.card.sha256===state.locked.first[id].hash,id+' 席未通过新裁判复核')
+          }
+        }
+        return
+      }
       const {found,pending}=scan(p)
       need(!pending.length,'请等缺席选手封卷。异地收件箱缺 '+pending.map(id=>sample(id,p)).join('、')+'。收齐后再双击一键办赛。')
-      const accepted={}
+      const receipts={}
       const check=loadRunner(dir,state.judge).checkPilot
       for(const id of ids){
         const e=found[id].entry,r=e.receipt,test=await check(e.file)
         need(test.valid&&test.card.sha256===r.hash&&same(test.card.kit,r.kit),id+' 席未通过程序复查')
-        accepted[id]={hash:r.hash,version:r.version,carry:!!r.carry,used:e.used,reason:e.reason,spent:e.closed-e.start,requestedAt:e.requestedAt}
+        receipts[id]=accepted(e)
         out(id+' 席通过 · 练习 '+e.used+' 局'+(r.carry?' · 沿用首版':''))
       }
       for(const id of ids)if(!existsSync(saved(id,p)))persist(saved(id,p),found[id].bytes)
-      state.locked[p]=accepted;state.stage=p;log('locked',{phase:p})
+      state.locked[p]=receipts;state.stage=p;log('locked',{phase:p})
     }
     const stage=async(p,verify=false)=>{
       if(p!=='first')need(state.reports[p==='final'?'first':'final'],'请先完成上个阶段')
