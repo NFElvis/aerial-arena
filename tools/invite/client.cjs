@@ -132,20 +132,9 @@ function retryLine(file,flags){
   console.log('保留原操纵的飞行员不会响应路线变化，推演止于录像结束。')
   return predict(name)
 }
-function predict(file){
+async function predict(file){
   const lab=require('./physics.cjs'),input=json(file)
-  const packet=input.replay?json(input.replay):undefined
-  required(!input.keepRecorded||packet,'保留原操作需要指定录像')
-  const initial=packet?lab.restore(packet,input.decision??0):lab.start(input)
-  required(Array.isArray(input.routes)&&input.routes.length,'请填写 routes')
-  const routes=input.routes.map(item=>{
-    const f=input.keepRecorded?lab.retest(packet,input.decision??0,item.plan):lab.branch(initial,item.plan)
-    const end=f.track.at(-1)
-    return {name:item.name,elapsed:(f.state.tick-initial.tick)/60,clearance:f.clearance,
-      peakG:f.state.p.map((_,i)=>Math.max(...f.track.map(row=>Math.abs(row.planes[i].g)))),
-      end:end.planes,winner:f.state.winner,reason:f.state.reason,atTapeEnd:f.atTapeEnd}
-  })
-  show(routes)
+  show(await lab.compare(input,input.replay?read(input.replay):undefined))
 }
 async function main(){
   const [op,...parts]=process.argv.slice(2)

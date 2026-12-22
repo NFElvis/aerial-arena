@@ -39,7 +39,7 @@ async function packFile(file,kernel){
       // game. These modules have no required side-effects in this entry.
       p.onResolve({filter:/\/(fleetPilot|combatPilot|valleyPilot|fastTrack|pilotProfile)\.ts$/},
         a=>({path:resolve(a.resolveDir,a.path),sideEffects:false}))
-    }}]})
+    }}],define:{'import.meta.filename':'__filename'}})
   const used=Object.entries(Object.values(r.metafile.outputs)[0].inputs).filter(([,v])=>v.bytesInOutput).map(([k])=>k)
   const forbidden=used.filter(f=>/examples\/|pilotProfile|fleetPilot|valleyPilot|combatPilot|fastTrack|builtin-pilot|coach-server|challengers|src\/brain|quickjs|tools\/invite\/(?:event|practice|worker|round|server|host|bundle)/i.test(f))
   if(forbidden.length)throw Error('工具包包含内部选手或运行器模块 '+forbidden.join(','))
