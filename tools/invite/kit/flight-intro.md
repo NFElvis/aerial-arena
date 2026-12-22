@@ -19,6 +19,34 @@
 
 两条路线的示例见 examples/plan.cjs 和 examples/plan.json。只有你自己在本地构造的完整训练局面和已公开录像允许使用全知信息。改动作后对手怎么应对需要自己假设，想观察真实反应请向裁判申请对练。不得把历史录像中的敌机位置当作本局可见状态。
 
+## 批量推演
+
+少量路线直接用 `branch`。本地 Node.js 脚本可以复用 `createPool()` 并行试飞。下面的示例保存为与 `physics.cjs` 同目录的 `trials.cjs`，用 Node.js 24 运行。仅用于本地脚本，受限工具、实战 AA 和裁判的单席练习队列均不开放线程接口。
+
+```js
+const lab = require('./physics.cjs')
+async function main() {
+  const pool = lab.createPool()
+  try {
+    const tasks = Array.from({length: 200}, (_, i) => ({
+      options: {map: 'coast', seed: i + 1},
+      plan: [{steps: 60, blue: {level: true}, red: {thrust: 0.3}}],
+      summary: true
+    }))
+    const results = await pool.run(tasks)
+    console.log(results[0].elapsed, results[0].clearance)
+  } finally {
+    await pool.close()
+  }
+}
+main().catch(e => { console.error(e.message); process.exitCode = 1 })
+```
+
+- 每项用 `options` 指定 `start` 的开局参数，或用 `initial` 传入已有的完整状态。动作计划与 `branch` 相同，批次完成前不要改动输入。顺序与任务一一对应，任何一项出错会拒绝整批。
+- 默认返回完整的 `branch` 结果。只要末态和统计可加 `summary: true`，得到 `elapsed、clearance、peakG、end、winner、reason、atTapeEnd`。峰值过载取每次决策后的样本，最低离地高度检查每个物理步。
+- 等前一批返回后再向同一个池提交下一批，首批包含线程启动和地图初始化开销。默认按可用处理器和内存分配，最多 24 个线程。可用 `createPool(4)` 指定数量。大批完整轨迹占内存，建议分批处理。
+- 重复试飞同一段录像时，可以把只读的录像原文传给 `retest`，避免反复解析和校验。传入可变对象会重新校验。命令行 `predict` 比较多条路线时自动复用同一个开局或录像起点。
+
 ## 数据口径
 
 data/ 下有五机统一条件实测、武器表、挂载限制、地形与开局航线、可用字段和可见及失联样例。所有角度用弧度，速度米每秒，垂直轴为 y。损伤数据是已损坏比例，机况 life 是剩余点数。天花板和边界会接管控制。data/weapons.json 里的时间以 60 步一秒计，主武器 beat 是最短射击间隔，激光 powerByPriorHits 按此前短距连续命中 0 到 6 次排列，超出 focusRange 时按基础伤害。导弹的 impact 是单枚直接命中，graze 是外圈擦伤，secondBeat 是第二枚延迟。地形遮挡可能让追击目标暂时消失。
