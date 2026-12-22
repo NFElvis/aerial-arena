@@ -6,7 +6,7 @@ import type {Sortie} from './sortie.ts'
 
 export type Leg={map:Arena,draw:string,swap:Slot}
 export type Row=Leg&{aborts:string[],decision?:Decision}
-export type Played=Leg&{aborts:string[],record?:Sortie}
+export type Played<T=Sortie>=Leg&{aborts:string[],record?:T}
 export const seats=(pair:Pair<Entry>,swap:Slot):Pair<Entry>=>swap?[pair[1],pair[0]]:pair
 
 // Generate fresh paired fixtures by default. A private key lets an organiser
@@ -20,7 +20,7 @@ export async function schedule(maps:readonly Arena[],pairs:number,key=randomDraw
   }
   return legs
 }
-export async function playLeg(leg:Leg,judge:()=>Promise<Sortie>,signal?:AbortSignal):Promise<Played>{
+export async function playLeg<T>(leg:Leg,judge:()=>Promise<T>,signal?:AbortSignal):Promise<Played<T>>{
   const aborts:string[]=[]
   // A host timeout is never a pilot forfeit. One retry, new VMs, same draw.
   for(let i=0;i<2;i++){

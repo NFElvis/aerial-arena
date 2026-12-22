@@ -2,11 +2,10 @@ import {register,opening,programSeat,runContest} from '../../src/contest.ts'
 import {HZ,LIMIT,EXTRA} from '../../src/contestRules.ts'
 import {sense} from '../../src/core.ts'
 import {recordSight} from '../../src/sight.ts'
-import {recordContest} from '../../src/sortie.ts'
 import {arenaIds} from '../../src/catalog.ts'
 import {builtinPilot} from '../builtin-pilot.mjs'
 import {coaches,targets} from './schedule.mjs'
-import {analyse,publicTape} from './review.mjs'
+import {gameReport,recordGame,publicTape} from './review.mjs'
 import {practiceDraw} from './draw.mjs'
 
 export const maxBytes=131072
@@ -113,9 +112,20 @@ export async function train({args,rival,judge},beat=()=>{},school){
   const rows=[],recordings=[]
   for(const g of list){
     const me=g.swap
-    const r=await recordContest(me?[b,a]:[a,b],g.map,g.draw,judge,beat)
-    const {summary,events}=analyse(r,g,{detail:trace,training:!!school})
-    const mine=r.decision.failures.find(f=>f.seat===me)
+    const pair=me?[b,a]:[a,b],options={detail:trace,training:!!school}
+    // A station still runs one game at a time. Skip action and checkpoint
+    // allocation unless the player asked for a verified copy.
+    let report,decision,record
+    if(tapes){
+      const game=await recordGame(pair,g,judge,beat,options)
+      record=game.record;decision=record.decision;report=game.report
+    }else{
+      const live=gameReport(g,options)
+      decision=await runContest(pair,g.map,g.draw,{frame:live.frame,progress:beat})
+      report=live.finish(decision)
+    }
+    const {summary,events}=report
+    const mine=decision.failures.find(f=>f.seat===me)
     const outcome=mine?'L':summary.winner===null?'D':summary.winner==='ME'?'W':'L'
     stats.games++;stats[outcome==='W'?'wins':outcome==='D'?'draws':'losses']++
     stats.penalties+=Number(!!mine);stats.contact+=Number(summary.contact)
@@ -123,7 +133,7 @@ export async function train({args,rival,judge},beat=()=>{},school){
     stats.points+=summary.points[me]
     const {draw,...row}=summary
     rows.push({...row,me,outcome,...(mine?{problem:mine.detail}:{}),...(trace?{events}: {})})
-    if(tapes)recordings.push(await publicTape(r,g,'practice',judge))
+    if(tapes)recordings.push(await publicTape(record,g,'practice',judge))
     beat()
   }
   return {valid:true,stats,card:a.card,vs,rows,recordings}

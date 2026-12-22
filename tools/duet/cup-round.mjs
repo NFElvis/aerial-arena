@@ -1,9 +1,11 @@
 // One immutable draw per match. A worker writes the raw and public copies
 // atomically before reporting. There is no all-replay ZIP or unbounded IPC.
 import {Worker} from 'node:worker_threads'
-import {mkdirSync,readFileSync,writeFileSync,appendFileSync,renameSync} from 'node:fs'
+import {mkdirSync,readFileSync,writeFileSync,appendFileSync,renameSync,createReadStream,rmSync} from 'node:fs'
+import {createHash} from 'node:crypto'
 import {join} from 'node:path'
 import {availableParallelism} from 'node:os'
+import {hostPlan,checkHostJobs} from './concurrency.mjs'
 import {commitment,plan} from './cup-policy.mjs'
 import {sha} from '../invite/draw.mjs'
 import {privateFile,publicFile} from '../invite/io.mjs'
@@ -13,19 +15,45 @@ import {register} from '../../src/contest.ts'
 import {persist} from './persist.mjs'
 import {need,newID} from './files.mjs'
 
-export function checkedIndex(dir,state,phase){
+export function checkedIndexBytes(dir,state,phase){
   const bytes=readFileSync(publicFile(dir,phase,'index.json'))
   need(sha(bytes)===state.reports[phase]?.indexHash,'本轮索引与记录不符，请检查备份')
-  return JSON.parse(bytes)
+  return bytes
 }
+export const checkedIndex=(dir,state,phase)=>JSON.parse(checkedIndexBytes(dir,state,phase))
 const block=12
-// Small jobs also keep all cores busy for a two-seat event. Each job
-// reads just its own submissions and returns summaries, never full tapes.
-export async function runCupStage(meet,phase,{jobs=4,verify=false,progress=()=>{}}={}){
+export function eventBlock(no){
+  return Math.floor((no-1)/block)*block+1
+}
+// Queue one game at a time, but keep the original 12-game CSV boundaries.
+// A partial block has at least one in-flight game or queue head. Do not
+// keep an entire league's event rows in the coordinator.
+function dispatch(games){
+  const buckets=new Map()
+  for(let first=0;first<games.length;first+=block){
+    const key=games[first].map
+    if(!buckets.has(key))buckets.set(key,[])
+    const bucket=buckets.get(key)
+    for(let i=first;i<Math.min(first+block,games.length);i++)bucket.push(i)
+  }
+  const queues=Array.from(buckets.values(),q=>q.reverse())
+  return slot=>{
+    let queue=queues[slot%queues.length]
+    return ()=>{
+      if(!queue.length)for(const q of queues)if(q.length>queue.length)queue=q
+      return queue.pop()
+    }
+  }
+}
+
+export async function runCupStage(meet,phase,{jobs,verify=false,progress=()=>{}}={}){
   const {state,dir}=meet
   const {config,judge,session,kitHash,name,commitments}=state
   const seats=meet.ready(phase),key=state.keys[phase],commit=commitments[phase]
-  need(Number.isInteger(jobs)&&jobs>0&&jobs<=12,'并行数须为 1 至 12')
+  // Previously issued desks have only state.jobs. Keep their setting.
+  const defaults=hostPlan(config.seats.length,state.jobs)
+  jobs??=verify?(state.verifyJobs??defaults.verifyJobs):defaults.jobs
+  checkHostJobs(jobs)
   need(commit===commitment(config,phase,key),'开局承诺不符')
   const games=plan(config,phase,key,seats)
   const source={},kits={}
@@ -41,21 +69,36 @@ export async function runCupStage(meet,phase,{jobs=4,verify=false,progress=()=>{
     mkdirSync(join(out,'events'),{recursive:true})
     mkdirSync(sub,{recursive:true})
   }
-  const rows=Array(games.length),count=Math.min(jobs,availableParallelism(),Math.ceil(games.length/block))
-  let next=0,done=0,stop=false,events=0
+  const rows=Array(games.length),count=Math.min(jobs,availableParallelism(),games.length)
+  const pending=new Map(),assign=dispatch(games)
+  let done=0,stop=false,events=0
   // Allow restart at any point, including after a partial file write.
   const data={judge,session,phase,source,out,sub,verify,dir,mode:config.mode}
   function write(path,body){
     if(verify)need(sha(readFileSync(path))===sha(body),'复核时内容不符 '+path)
     else persist(path,body)
   }
-  async function queue(){
+  function receiveGame(i,got){
+    need(got.row.no===games[i].no&&!rows[i],'缺少对局或收到重复对局')
+    rows[i]=got.row
+    const start=eventBlock(i+1)-1
+    const part=pending.get(start)??{count:0,list:Array(Math.min(block,games.length-start))}
+    part.list[i-start]=got.events
+    if(++part.count===part.list.length){
+      write(join(out,'events',String(start+1)+'.csv'),csv(eventColumns,part.list.flat()))
+      pending.delete(start)
+    }else pending.set(start,part)
+    events+=got.events.length
+    progress({done:++done,total:games.length})
+  }
+  async function queue(_,slot){
+    const take=assign(slot)
     const worker=new Worker(new URL('./cup-worker.mjs',import.meta.url),{workerData:data,execArgv:[],
       resourceLimits:{maxOldGenerationSizeMb:384,stackSizeMb:5}})
     try{
-      while(!stop&&next<games.length){
-        const start=next;next+=block
-        const list=games.slice(start,start+block)
+      while(!stop){
+        const i=take()
+        if(i===undefined)break
         const got=await new Promise((resolve,reject)=>{
           const timer=setTimeout(()=>finish(Error('计算长时间没有响应，请重开一键办赛继续')),90000)
           function finish(err,result){
@@ -67,13 +110,9 @@ export async function runCupStage(meet,phase,{jobs=4,verify=false,progress=()=>{
           function died(){finish(Error('计算线程退出'))}
           function receive(x){if(x.beat)timer.refresh();else finish(x.error?Error(x.error):null,x)}
           worker.once('error',fail);worker.once('exit',died);worker.on('message',receive)
-          worker.postMessage(list)
+          worker.postMessage(games[i])
         })
-        need(got.rows.length===list.length,'缺少对局')
-        got.rows.forEach((r,i)=>{rows[start+i]=r})
-        const part=csv(eventColumns,got.events)
-        write(join(out,'events',String(start+1)+'.csv'),part)
-        events+=got.events.length;done+=list.length;progress({done,total:games.length})
+        receiveGame(i,got)
       }
     }catch(e){stop=true;throw e}
     finally{await worker.terminate()}
@@ -81,20 +120,27 @@ export async function runCupStage(meet,phase,{jobs=4,verify=false,progress=()=>{
   const results=await Promise.allSettled(Array.from({length:count},queue))
   const issue=results.find(x=>x.status==='rejected')
   if(issue)throw issue.reason
-  need(done===games.length,'赛程不完整，未出榜')
-  // The standard timeline reader consumes a single ordered events file.
+  need(done===games.length&&!pending.size,'赛程不完整，未出榜')
+  // Keep the single ordered events file for exports and older readers.
   // Merge blocks on disk so even large leagues don't build one huge string.
-  const dest=join(out,'events.csv'),tmp=dest+'.'+newID()+'.part'
-  if(!verify){
-    const header=csv(eventColumns,[])
-    writeFileSync(tmp,header,{flag:'wx'})
+  const dest=join(out,'events.csv'),header=csv(eventColumns,[])
+  const expected=verify?createHash('sha256'):null
+  const tmp=verify?null:dest+'.'+newID()+'.part'
+  if(verify)expected.update(header)
+  else writeFileSync(tmp,header,{flag:'wx'})
+  try{
     for(let i=0;i<games.length;i+=block){
       const chunk=readFileSync(join(out,'events',String(i+1)+'.csv'),'utf8')
       need(chunk.startsWith(header),'事件表头不一致')
-      appendFileSync(tmp,chunk.slice(header.length))
+      if(verify)expected.update(chunk.slice(header.length))
+      else appendFileSync(tmp,chunk.slice(header.length))
     }
-    renameSync(tmp,dest)
-  }
+    if(verify){
+      const actual=createHash('sha256')
+      for await(const chunk of createReadStream(dest))actual.update(chunk)
+      need(actual.digest('hex')===expected.digest('hex'),'合并事件表不符')
+    }else renameSync(tmp,dest)
+  }finally{if(tmp)rmSync(tmp,{force:true})}
   const scores=overview(rows,seats,phase)
   const same=new Map()
   for(const {id,...totals} of scores.board??[]){
@@ -131,7 +177,7 @@ export async function runCupStage(meet,phase,{jobs=4,verify=false,progress=()=>{
 
 export function eventsOf(dir,p,rows){
   const base=publicFile(dir,p,'events')
-  const starts=new Set(rows.map(g=>Math.floor((g.no-1)/block)*block+1))
+  const starts=new Set(rows.map(g=>eventBlock(g.no)))
   const want=new Set(rows.map(g=>String(g.no)))
   // The CSV encoder double-quotes column 1. Never select a foreign event
   // even if a later schedule places two pairs in a shared block.

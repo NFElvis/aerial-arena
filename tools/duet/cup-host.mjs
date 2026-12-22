@@ -118,8 +118,8 @@ export async function organize(op,dir,work,out=console.log,{jobs}={}){
       persist(join(host,'收卷核对.csv'),receiptTable(state))
       const start=Date.now()
       const index=!verify&&state.reports[p]?checkedIndex(dir,state,p):
-        await runCupStage(meet,p,{jobs:jobs??state.jobs,verify,progress:({done,total})=>{
-          if(done<=12||done%96===0||done===total)out(names[p]+' '+done+' / '+total+'　已用 '+Math.round((Date.now()-start)/1000)+' 秒')
+        await runCupStage(meet,p,{jobs,verify,progress:({done,total})=>{
+          if(done===1||done===12||done%96===0||done===total)out(names[p]+' '+done+' / '+total+'　已用 '+Math.round((Date.now()-start)/1000)+' 秒')
         }})
       persist(join(host,names[p]+'成绩.html'),cupScores(index))
       out(names[p]+'已逐局核验 '+index.rows.length+' 局')

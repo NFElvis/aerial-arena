@@ -1,13 +1,14 @@
 import {compile} from './brain.ts'
 import {compileAce} from './aceRuntime.ts'
 import {recordContest} from './sortie.ts'
+import {prepareFilm} from './cupArchive.ts'
 let brain:Awaited<ReturnType<typeof compile>>
 self.onmessage=async e=>{
   try {
     if(e.data.contest){
-      const {players,leg,judge}=e.data.contest
+      const {players,leg,judge,film}=e.data.contest
       const record=await recordContest(players,leg.map,leg.draw,judge,tick=>self.postMessage({tick}))
-      self.postMessage({record})
+      self.postMessage({record:film?await prepareFilm(record):record})
       return
     }
     // Only the host chooses a built-in. Neither a callsign nor the contents
