@@ -111,11 +111,13 @@ const caption={ready:'准备席位',first:'首版开发',intermission:'中场复
 const title={first:'首轮试赛',final:'终版积分赛',compare:'改版对照'}
 const stages=Object.keys(caption).slice(0,5)
 const audited={connected:'环境已连接',release:'开放材料',begin:'领取开钟',accepted:'已接收',rejected:'未通过',received:'收到核验',sealed:'锁定程序',running:'开始计分',published:'发布结果','host-fault':'主机重试','interrupted-practice-refund':'中断退款'}
+const groups=new Map()
 let pending=false,current='',index,viewResults=false,best=false,displayKey=''
 async function ask(op,args={}){
   if(visitor){
     if(op!=='ticket')throw Error('观众席仅能查看已发布结果')
     const {phase,kind,no}=args
+    if(kind==='index')return {url:'/'+phase+'/index?view=board'}
     return {url:'/'+phase+'/'+kind+(kind==='film'?'/'+no+'?watch=ruling&view=pair&frame=0':kind==='timeline'?'/'+no:'')}
   }
   const r=await fetch('/manage',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({op,args})})
@@ -202,6 +204,12 @@ async function openReport(phase){
   if(rev!==cycle)return
   if(!Array.isArray(data.rows))throw Error(data.error||'未读取到比赛索引')
   index=data;current=phase;viewResults=false;best=false
+  groups.clear()
+  if(visitor&&index.config?.weights&&current==='compare')for(const g of index.rows){
+    const key=g.pair+g.draw+g.swap
+    if(!groups.has(key))groups.set(key,{})
+    groups.get(key)[g.version]=g
+  }
   $('result').hidden=false
   $('title').textContent=title[phase]+'　·　'+index.rows.length+' 局'
   for(const b of $('reports').children)b.setAttribute('aria-pressed',b.dataset.round===phase)
@@ -417,12 +425,6 @@ function repaint(){
   $('spoiler').setAttribute('aria-pressed',viewResults)
   $('best').setAttribute('aria-pressed',best)
   const key=new Set(index.scores.highlights?.flatMap(h=>[h.no,h.partner]))
-  const groups=new Map()
-  if(visitor&&index.config?.weights&&current==='compare')for(const g of index.rows){
-    const key=g.pair+g.draw+g.swap
-    if(!groups.has(key))groups.set(key,{})
-    groups.get(key)[g.version]=g
-  }
   const rows=index.rows.filter(r=>(!best||key.has(r.no))&&(!map||r.map===map)&&(!seat||r.pair.includes(seat))&&(!no||Number(no)===r.no))
   $('found').textContent=rows.length+' 局'+(best?' · 各组逆转和对应换边场':'')
   const go=chip

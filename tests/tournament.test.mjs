@@ -6,7 +6,7 @@ import {register} from '../src/contest.ts'
 import {assemble} from '../src/challengers.ts'
 import {roundName,createCup,ties,table,progress,champions,upcoming,settle,resolution,fieldError,report,titleReason} from '../src/tournament.ts'
 import {CupArchive,unpackFilm} from '../src/cupArchive.ts'
-import {nextFlight} from '../src/cupRunner.ts'
+import {nextFlight,flightQueue,cupWorkers} from '../src/cupRunner.ts'
 import {recordContest,reviewSortie} from '../src/sortie.ts'
 
 const cards=n=>Array.from({length:n},(_,i)=>({callsign:'选手'+i,identity:'id:'+i,sha256:'sha'+i}))
@@ -151,4 +151,78 @@ test('精彩段来自真实机况落后和命中记录，同一组最多入选�
   for(const [i,t] of ties(cup).entries())for(const g of t.games)g.pick={...pick,weight:i}
   const best=topMoments(cup)
   assert.deepEqual(best.map(b=>b.point.weight),[5,4,3])
+})
+
+function rehearsal(n,format='league'){
+  const archive=new CupArchive()
+  archive.current=start(n,format)
+  const pilots=new Map(archive.current.players.map(card=>[card.sha256,{card,source:'fixture'}]))
+  const record=(order,g,winner=0)=>({fixture:{map:g.map,draw:g.draw,players:order.map(p=>p.card)},
+    checkpoints:[],actions:[],decision:result(winner)})
+  return {archive,pilots,record}
+}
+
+test('网页联赛并算、按序落盘，首局未完成时限制预取数，暂停不提交后续局',async()=>{
+  assert.equal(cupWorkers(32,8),12)
+  assert.equal(cupWorkers(8,1),2)
+  assert.equal(cupWorkers(1),1)
+  const {archive,pilots,record}=rehearsal(4)
+  const order=ties(archive.current).flatMap(t=>t.games)
+  const calls=[],finished=[]
+  const ac=new AbortController(),front=Promise.withResolvers(),signal=Promise.withResolvers()
+  const next=flightQueue(archive,pilots,async(pair,g)=>{
+    const index=calls.push(g)-1
+    if(!index)await front.promise
+    if(index===3)signal.resolve()
+    finished.push(index)
+    return record(pair,g)
+  },ac.signal,2)
+  const task=next(()=>{})
+  await signal.promise
+  assert.equal(calls.length,4)
+  assert.equal(archive.current.revision,0)
+  assert.deepEqual(calls,order.slice(0,4))
+  assert.deepEqual(finished,[1,2,3])
+  await assert.rejects(next(()=>{}),/变更/)
+  front.resolve()
+  await task
+  assert.equal(archive.current.revision,1)
+  assert(table(archive.current).every(p=>p.played===0))
+  await next(()=>{})
+  assert.equal(archive.current.revision,2)
+  assert.equal(table(archive.current).reduce((n,p)=>n+p.played,0),4)
+  ac.abort()
+  await assert.rejects(next(()=>{}),{name:'AbortError'})
+  assert.equal(archive.current.revision,2)
+  const rest=flightQueue(archive,pilots,async(p,g)=>record(p,g),new AbortController().signal,3)
+  while(upcoming(archive.current))await rest(()=>{})
+  assert.equal(archive.current.revision,12)
+  assert(table(archive.current).every(p=>p.played===6))
+})
+
+test('并行淘汰赛插入加赛，决赛等两场晋级后再启动，只赛一组不预跑下一组',async()=>{
+  for(const width of [1,2,3,8]){
+    const {archive,pilots,record}=rehearsal(4,'knockout')
+    const calls=new Set()
+    const referee=async(p,g)=>{
+      const key=g.draw+'/'+g.swap
+      assert(!calls.has(key))
+      calls.add(key)
+      return record(p,g,2)
+    }
+    const ac=new AbortController()
+    const first=flightQueue(archive,pilots,referee,ac.signal,width,true)
+    for(let i=0;i<4;i++)await first(()=>{})
+    assert.equal(calls.size,4)
+    assert.equal(archive.current.rounds.length,1)
+    const rest=flightQueue(archive,pilots,referee,ac.signal,width)
+    for(let i=4;i<12;i++)await rest(()=>{})
+    assert.equal(calls.size,12)
+    assert.equal(upcoming(archive.current),undefined)
+    assert.equal(champions(archive.current).length,1)
+  }
+  const {archive,pilots,record}=rehearsal(8,'knockout')
+  const next=flightQueue(archive,pilots,async(p,g)=>record(p,g,2),new AbortController().signal,3)
+  while(upcoming(archive.current))await next(()=>{})
+  assert.equal(archive.current.revision,28)
 })
