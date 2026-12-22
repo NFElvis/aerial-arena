@@ -2,6 +2,7 @@ import { readFile,writeFile,mkdir,readdir } from 'node:fs/promises'
 import { build } from 'esbuild'
 import {acceleration} from './engine/plugin.mjs'
 import {portable,hash} from './engine/artifact.mjs'
+import {openTools} from './duet/open/build.mjs'
 import {frozen} from './invite/version.mjs'
 import { ruleBuild } from './rule-build.mjs'
 import {webRevision,stampShell} from './web-version.mjs'
@@ -26,7 +27,7 @@ const image=async(path,quality)=>'data:image/webp;base64,'+(await sharp(path).we
 const bundle=async(entry,define={})=>(await build({
   // Accelerate new contests in the worker. Keep the original JS interpreter
   // for archived matches and independent replay verification on the main thread.
-  plugins:entry==='src/worker.ts'&&refereeBuild.fingerprint===frozen.fingerprint?[acceleration(portable())]:[],
+  plugins:entry==='src/worker.ts'&&refereeBuild.fingerprint===frozen.fingerprint?[openTools,acceleration(portable())]:[],
   entryPoints:[entry],bundle:true,write:false,platform:'browser',format:'iife',target:['es2022'],minify:true,
   external:['fs','path','crypto','node:*','module'],define
 })).outputFiles[0].text

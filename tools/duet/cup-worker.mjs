@@ -11,6 +11,7 @@ import {register} from '../../src/contest.ts'
 import {persist} from './persist.mjs'
 import {loadRunner} from './open/host.mjs'
 import {mode} from './cup-policy.mjs'
+import {recoverHostAbort} from './concurrency.mjs'
 
 const {judge,session,source,out,sub,verify}=workerData
 assert.equal(workerData.mode,mode)
@@ -48,7 +49,12 @@ async function run(g){
     report=live.finish(record.decision)
     digest=saved.digest
   }else{
-    const data=await recordGame(pair,g,judge,beat,{run:runContest})
+    const data=await recoverHostAbort(()=>recordGame(pair,g,judge,beat,{run:runContest}),event=>{
+      persist(join(sub,'..','host-retries',g.no+'.json'),JSON.stringify({
+        no:g.no,phase,reason:event.type,limitMs:event.limit,at:Date.now()
+      }))
+      beat()
+    })
     record=data.record
     report=data.report
     // publicTape masks failures and identities, then decodes and checks the

@@ -48,7 +48,7 @@ export function deliver(meet,work,local,out){
     const hash=writeMid(path,config,state.signer.priv,state.locked.first[id].hash,sources,items(dir,personal))
     need(!state.mid||state.mid[id]===hash,'中场内容已变，请核对原始数据')
     hashes[id]=hash
-    if(existsSync(local(id,'first'))){
+    if(state.imported||existsSync(local(id,'first'))){
       const dest=inRoot(work,'AA-Seat-'+id+'/Inbox/'+envelope(id))
       const next=dest+'.'+newID()+'.part'
       copyFileSync(path,next);renameSync(next,dest)

@@ -246,7 +246,7 @@ export function cupPanel(hub:Hub){
   async function run(one:boolean,hidden=false){
     if(busy||running||!archive.current)return
     const controller=running=new AbortController()
-    const judge={...courtBuild(),runtime:navigator.userAgent.slice(0,250)||'Web'}
+    const judge={...courtBuild(),runtime:navigator.userAgent.slice(0,250)||'Web',pilotTools:archive.current.pilotTools}
     const width=cupWorkers(navigator.hardwareConcurrency||2,(navigator as Navigator&{deviceMemory?:number}).deviceMemory)
     const referees=cupUmpires(judge)
     const next=flightQueue(archive,registered,referees.play,controller.signal,width,one)

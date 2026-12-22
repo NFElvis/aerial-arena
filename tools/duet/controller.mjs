@@ -60,6 +60,10 @@ const coaches=station.read('coaches',exact(join(judgeDir,'coaches.dat'),800000))
 const duration=seconds=>Math.floor(seconds/60)+' 分 '+(seconds%60)+' 秒'
 const show=()=>{
   const s=station.status()
+  if(cfg.qualified&&s.phase==='first'){
+    log('首轮已验收 · 下半场未计时 · 请使用新中场包和第二轮发令卡')
+    return
+  }
   const timer=s.closed?'已锁定':s.seconds===null?'等待选手，未计时':!s.seconds?'已截止，正在核验':
     '还剩 '+duration(s.seconds)+' · '+(s.canFinish?'可以封卷':'开发中，距可封卷 '+duration(s.finishInSeconds))
   const version=s.receipt?'合格版本 #'+s.receipt.version+(s.receipt.carry?'（沿用首版）':''):
@@ -130,7 +134,7 @@ async function main(){
   log('1. 用你自己的编程工具只打开下面这个文件夹')
   log(join(dir,'Work')+'\n')
   log('2. 打开「发令卡.html」，复制对应的一段话给模型。这里不用输入数字。')
-  log('3. '+notice('first')+'。中场收到 '+envelope(cfg.id)+' 后，'+notice('final')+'。')
+  log('3. '+(cfg.qualified?'本席只参加下半场。':notice('first')+'。')+'中场收到 '+envelope(cfg.id)+' 后，'+notice('final')+'。')
   log('保存合格版本不会停表。只有显示“已锁定”才算本轮结束。')
   log('S + 回车　查看状态与重新导出　　Q + 回车　退出（不会暂停计时）\n')
   const reader=createInterface({input:process.stdin,output:process.stdout,terminal:false})

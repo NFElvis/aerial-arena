@@ -24,6 +24,8 @@ import {printGuide,seatGuide} from './guide.mjs'
 import {flightMaterials} from './materials.mjs'
 import {openTools} from './open/build.mjs'
 import {openMaterials} from './open/materials.mjs'
+import {readFirst,accepted} from './qualification.mjs'
+import {decodeEntry} from './cup-host.mjs'
 
 const here=dirname(fileURLToPath(import.meta.url))
 const root=resolve(here,'../..')
@@ -131,7 +133,7 @@ export async function artifacts(count=2,kernel=portableKernel()){
   return {portable,judge:released,
     info:files,kitHash,verify:audit,notice:generic.notice,material,coachFiles}
 }
-export async function prepare({name,dir,count=2,jobs:requested,node=process.execPath,license,work,includeRuntime=true,makeZip=true}){
+export async function prepare({name,dir,count=2,jobs:requested,node=process.execPath,license,work,includeRuntime=true,makeZip=true,fromFirst}){
   need(/^[a-zA-Z0-9_-]{1,42}$/.test(name),'赛事编号不合法')
   const config=policy(count),ids=config.seats
   const {jobs,verifyJobs}=hostPlan(count,requested)
@@ -142,21 +144,36 @@ export async function prepare({name,dir,count=2,jobs:requested,node=process.exec
     b.portable['Judge/node.exe']=runtime
     b.portable['Judge/Node-LICENSE.txt']=nodeLicense(license)
   }
-  const session=nonce().slice(0,16),signer=pair(),keys=Object.fromEntries(phases.map(p=>[p,nonce()]))
+  const previous=fromFirst?await readFirst(fromFirst,config,b.judge,decodeEntry):null
+  need(!previous||previous.origin.name!==name,'统一重赛必须另建新赛号')
+  const session=nonce().slice(0,16),signer=pair(),keys=previous?.keys??Object.fromEntries(phases.map(p=>[p,nonce()]))
   const commitments=Object.fromEntries(phases.map(p=>[p,commitment(config,p,keys[p])]))
   const state={format:'aa-cup-6',kitVersion,name,session,jobs,verifyJobs,stage:'first',config,judge:b.judge,kitHash:b.kitHash,keys,commitments,
     reports:{},seats:{},audit:[],locked:{},signer,verifierHash:sha(b.verify)}
+  if(previous){
+    state.imported=previous.origin
+    state.locked.first=Object.fromEntries(ids.map(id=>[id,accepted(previous.input[id].first)]))
+    state.audit.push({action:'qualified',source:previous.origin.name,count,time:Date.now()})
+  }
   const kits={}
   for(const id of ids){
     const identity=pair(),access=secret()
     state.seats[id]={access,pub:identity.pub}
     const publicData={id,kitVersion,roster:ids,personal:totals(count).personal,session,mode,limits,kitHash:b.kitHash,commitments}
+    if(previous)publicData.qualified=true
     const template=sha(b.info['examples/template.pilot.js'].replace('id: pilot.local','id: pilot.local.'+id))
     const station={...publicData,judge:b.judge,organizer:signer.pub,access,keys:identity,materials:sha(b.material),template}
-    const data={...b.portable,'发令卡.html':seatGuide(id,count),'使用方法.txt':'\ufeff'+cmd(timedText('kit/seat.txt')),
+    const data={...b.portable,'发令卡.html':seatGuide(id,count,!!previous),'使用方法.txt':'\ufeff'+cmd(timedText('kit/seat.txt')),
       'Work/seat.json':doc(publicData),
       'Judge/station.json':doc(station),
       'Judge/coaches.dat':wrap(b.coachFiles,pathFor(session,id,'coaches'),access,signer.priv)}
+    if(previous){
+      const first=previous.input[id].first,digest=previous.origin.files[id]
+      data['Judge/qualified.dat']=wrap({first,digest},pathFor(session,id,'qualified'),access,signer.priv)
+      data['Work/README.md']=timedText('kit/READY.md').replace(/^- 收到首版发令.*\n/m,'')
+        .replace('在原目录运行','在本次新目录运行').replace('两轮都读','领到本席首卷和新工具后，读')
+      data['使用方法.txt']='\ufeff'+cmd('统一下半场。完整解压到全新目录，切勿覆盖旧席位。\n将 '+id+'-mid.aamid 放进 Inbox，双击开始比赛.cmd。选手使用新会话，只打开本席 Work。按发令卡复制第二轮提示词。收到已锁定提示后仅交回 Return 里的 '+id+'-final.aaresult。重启不会暂停计时。\n')
+    }
     const proof=Object.fromEntries(Object.entries(data).filter(([k])=>k.startsWith('Judge/')||k.startsWith('进阶/Console/')||
       ['Work/aa.cmd','Work/README.md','Work/arena.cjs','Work/package.json','Work/preflight.cjs','Work/seat.json','发令卡.html'].includes(k)).map(([k,v])=>[k,sha(v)]))
     data['Judge/certificate.dat']=signText({...publicData,pub:identity.pub,files:proof,materials:station.materials,template},signer.priv)
@@ -171,6 +188,10 @@ export async function prepare({name,dir,count=2,jobs:requested,node=process.exec
   put(join(dir,'private','NOTICE.txt'),b.notice)
   for(const [id,data]of Object.entries(kits)){
     const name=workspace(id),local=join(work,name)
+    if(previous){
+      put(join(dir,'private','returns',id+'-first.aaresult'),previous.input[id].bytes)
+      put(join(dir,'private','qualified',id+'.dat'),data['Judge/qualified.dat'])
+    }
     for(const [p,bytes]of Object.entries(data))put(join(local,p),bytes)
     if(makeZip){
       const top=Object.fromEntries(Object.entries(data).map(([p,v])=>[name+'/'+p,v]))
@@ -197,6 +218,7 @@ export async function prepare({name,dir,count=2,jobs:requested,node=process.exec
   }
   put(join(host,'赛前承诺.txt'),doc({name,session,seats:ids,edition:frozen,kitVersion,mode,limits,kitHash:b.kitHash,toolHash:b.judge.toolHash,commitments}))
   const meta={name,kitVersion,work,dir,seats:ids,jobs,verifyJobs,kitHash:b.kitHash,session,files:Object.keys(b.portable).length}
+  if(previous)meta.qualified=true
   printGuide(meta)
   return meta
 }

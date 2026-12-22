@@ -73,7 +73,15 @@ const check='<details id="test"><summary>第一次用这种工具？可以先试
 const tips=more('如何选择编程工具？','选择能读写本机工作目录、运行 Windows 命令的工具。工具本身的登录和联网由你准备。裁判、练习和交卷无需联网，也不用另装运行环境。只支持聊天的工具不能独立完成比赛。')+
  more('窗口关了、卡住了或模型忘了交卷怎么办？','先停下模型，回到同一份文件夹重新双击「开始比赛.cmd」。按 S 回车看状态。已经开始的倒计时不会暂停，重新解压也不能替代原目录。到点时以裁判在截止前实际收到并通过检查的最后一份为准。首版从未合格就没有有效交卷。第二轮已经开钟但没有合格改动，会沿用首版。封卷后请手动停止模型，裁判不能替你停止其他应用的计费。')+
  more('想开更严格的工具限制？','在裁判就绪后，可选用「进阶 / 隔离启动Codex.cmd」做本机权限自检。使用 OpenCode 的专用流程则只打开「进阶 / OpenCode」，确认 air-seat 角色和六个 duel 工具已就绪。这两条路径需要相应软件。其他支持 MCP（本地工具接口）的客户端也可参考「进阶 / 通用工具 / 接入.txt」，把能力限在六个比赛工具内。检查失败请先解决环境问题，别开放完全访问。普通参赛无需进阶目录。')
-export function seatGuide(id,count=2){
+const finalCard=count=>'<section class="card"><div class="tag">下半场 · '+notice('final')+'</div>'+
+ copy('prompt1','复制第二轮提示词','primary')+'<details><summary>查看原文</summary><pre id="prompt1">'+
+ esc(makePrompts(count,kitVersion,true)[1].body)+'</pre></details></section>'
+export function seatGuide(id,count=2,qualified=false){
+ if(qualified)return page(id+' 席下半场发令卡',id+' 席 · 统一下半场','本席已通过首轮核验。只使用这个新目录和本次的中场包。',
+   segment(1,'放好本席中场包','确认 Inbox 里有本次的 <b>'+id+'-mid.aamid</b>，双击「开始比赛.cmd」并保留窗口。')+
+   segment(2,'只打开本席 Work','开一个全新会话。领包后自动提供已封存首版、开发工具和个人回放。')+
+   locationCard(id,false)+finalCard(count)+reminder+
+   segment(3,'锁定后交回终版','异地只交回 Return 里的 <b>'+id+'-final.aaresult</b>。本机自动收取。')+trust+tips)
  return page(id+' 席发令卡',kitVersion+' 开放工具赛　/　'+id+' 席','两轮都用这一份目录。练习不限局数，自己选择 AI 编程工具。'+
  '<br>先双击同目录的 <b>开始比赛.cmd</b>，等到“裁判已就绪”，保留窗口。再开一个新会话。',locationCard(id,false)+check+sendAndCheck(count)+
  '<h2>这一轮结束后</h2>'+segment(1,'暂停选手，保留工作区','等裁判显示“已锁定”。若就在主办人的原目录比赛，无须手动搬运文件。')+
@@ -108,8 +116,19 @@ ${notice('first')}。${notice('final')}。
 const win=t=>'\ufeff'+t.replaceAll('\n','\r\n')
 export function printGuide(meta){
  const out=(p,s)=>put(join(meta.work,p),s)
- out('先看这里.html',hostGuide(meta))
- out('操作步骤.txt',win(plain(meta)))
+ if(meta.qualified){
+   const steps=['首卷已全部核验。先在新主办台双击「一键办赛.cmd」，用原开局重算上半场并生成新中场。不会自动启动模型。',
+     '每个异地操作员只收对应席位的新 ZIP 和新中场文件。解压到空目录，放入 Inbox。本机自动送达。请勿使用旧目录或旧中场包。',
+     '所有席位采用新会话。手动席进入对应席位按发令卡操作。自动席使用新报名表统一发令，勿同时手动操作。',
+     '手动办赛时只收新终卷到新主办台收件箱，收齐后再双击一键办赛。自动调度时由调度器推进。']
+   out('先看这里.html',page('主办人','统一下半场 · '+meta.seats.length+' 席','保留原首卷与赛前抽签，所有选手使用本次新工具和个人中场包。',
+     steps.map((s,i)=>segment(i+1,['重算上半场','分席发放','统一发令','汇总成绩'][i],s)).join('')+
+     '<div class="cols">'+meta.seats.map(id=>locationCard(id,true)).join('')+'</div>'+finalCard(meta.seats.length)+reminder))
+   out('操作步骤.txt',win(steps.join('\n')))
+ }else{
+   out('先看这里.html',hostGuide(meta))
+   out('操作步骤.txt',win(plain(meta)))
+ }
  out('主办台/公平约定.txt',win([
    '苍穹竞技场 · '+kitVersion+' · 赛前统一告知所有选手',
    notice('first')+'。'+notice('final')+'。排队和中场等待不计时，领包即计时。每席一个裁判，练习串行、总量不限。',
@@ -119,7 +138,7 @@ export function printGuide(meta){
    '断网、限流、客户端中断均不暂停计时，不私下补时。恢复时使用原目录、原会话和最后有效稿。发现异常在场务记录中登记，主办机中断后用原赛号复核续办，不重抽已完成的对局。',
    '每轮收齐后看「收卷核对.csv」。仅凭练习局数无法判定违规。改版对照不计分，任何工具故障或采访记录都不能修改比赛积分。'
  ].join('\\n')+'\\n'))
- out('给参赛模型的提示词.txt',win(sheetFor(meta.seats.length)))
+ out('给参赛模型的提示词.txt',win(meta.qualified?makePrompts(meta.seats.length,kitVersion,true)[1].body:sheetFor(meta.seats.length)))
  out('主办台/叫回提示词.txt',win(recall+'\n'))
  if(!existsSync(join(meta.work,'主办台','场务记录.txt')))out('主办台/场务记录.txt',win('本场 '+meta.name+' · '+meta.session+'\n'+
    meta.seats.map(id=>[id+' 席','模型与版本　','工具、推理档和系统　','电脑与并行情况　','首版开始和结束　','改版开始和结束　','叫回时间与次数　','意外和处理记录　'].join('\n')).join('\n\n')+'\n'))

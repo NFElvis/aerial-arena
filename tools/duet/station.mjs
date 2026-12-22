@@ -17,6 +17,12 @@ export class Station{
     this.saving=join(dir,'Judge','station.dat')
     this.state=existsSync(this.saving)?this.read('private',exact(this.saving,4_000_000),false):
       {phase:'first',allowed:false,first:fresh(),final:fresh(),last:0}
+    if(config.qualified){
+      const {first}=this.read('qualified',exact(inRoot(dir,'Judge/qualified.dat'),1e6))
+      need(first.closed&&first.receipt?.phase==='first'&&sha(first.file)===first.receipt.hash,'首轮交接文件不符')
+      if(this.state.first.receipt)need(this.state.first.receipt.hash===first.receipt.hash,'本席首版不符')
+      this.state.first={...fresh(),...first}
+    }
     this.busy=false
   }
   route(tag){
@@ -140,7 +146,13 @@ export class Station{
         p.start=this.time;p.deadline=windowFor(this.phase,p.start,this.limits).deadline;p.mid=packetHash;this.save()
       }
       const files=installMid(inRoot(this.dir,'Inbox/'+envelope(this.config.id)),this.dir,this.config,this.middle)
-      return {files,phase:this.phase,hash:packetHash,prior:this.state.first.file,status:this.status()}
+      const result={files,phase:this.phase,hash:packetHash,prior:this.state.first.file,status:this.status()}
+      if(this.config.qualified){
+        const kit=exact(join(this.dir,'Judge','materials.bin'),8000000)
+        need(sha(kit)===this.config.materials,'开发材料与登记版本不符')
+        result.development=kit.toString('base64')
+      }
+      return result
     }
     const zip=this.phase==='first'?exact(join(this.dir,'Judge','materials.bin'),8000000):this.middle.zip
     const hash=this.phase==='first'?this.config.materials:this.middle.packetHash
@@ -175,6 +187,8 @@ export class Station{
     this.export()
   }
   export(){
+    // An imported receipt belongs to the original desk and is never re-signed here.
+    if(this.config.qualified&&this.phase==='first')return
     const p=this.current
     if(!p.closed||!p.receipt)return
     const {id,session,kitHash,judge,commitments}=this.config

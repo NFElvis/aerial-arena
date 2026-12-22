@@ -11,7 +11,16 @@ const rust=execFileSync('rustc',['-vV'],{encoding:'utf8',cwd:crate})
 const host=/^host: (.+)$/m.exec(rust)[1]
 function compile(target,file){
   const dir=join(crate,'target')
-  execFileSync('cargo',['build','--locked','--release','--target-dir',dir,'--target',target],{cwd:crate,stdio:'inherit'})
+  const env={...process.env}
+  // Panic locations in the data section must use the same separators on
+  // Windows and Unix. Do not change the native build or global Cargo config.
+  if(process.platform==='win32'&&target==='wasm32-unknown-unknown'){
+    const flag='--remap-path-prefix=src=src/'
+    if(env.CARGO_ENCODED_RUSTFLAGS!==undefined)
+      env.CARGO_ENCODED_RUSTFLAGS=[env.CARGO_ENCODED_RUSTFLAGS,flag].filter(Boolean).join('\x1f')
+    else env.RUSTFLAGS=[env.RUSTFLAGS,flag].filter(Boolean).join(' ')
+  }
+  execFileSync('cargo',['build','--locked','--release','--target-dir',dir,'--target',target],{cwd:crate,stdio:'inherit',env})
   return readFileSync(join(dir,target,'release',file))
 }
 if(!args.includes('--native')){

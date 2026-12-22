@@ -22,6 +22,8 @@ node dist/flight-lab/examples/plan.cjs
 
 [构建记录](wasm.json)给出编译器、Rust 源码和二进制摘要。常规打包会核对两份摘要。修改 `src/*.rs`、`Cargo.toml` 或 `Cargo.lock` 后，使用带有 wasm32 标准库的 Rust 工具链重新生成产物。请一并保存 Rust 源码、`arena-flight.wasm` 和 `wasm.json`。无需把 Cargo 的目标目录或本机原生模块放进仓库。
 
+要复现提交的 Wasm 文件，请使用构建记录中的编译器版本。Windows 下用项目构建命令，它会只在这次 Wasm 编译中规范源码路径的分隔符，避免错误信息中嵌入的平台路径导致文件摘要不同。核对时请同时检查编译器、源码和产物三项。
+
 ```sh
 rustup target add wasm32-unknown-unknown
 cargo fmt --manifest-path engine/Cargo.toml --check

@@ -11,7 +11,7 @@ export type Flight=Leg&{aborts:string[],decision?:Decision,pick?:Spotlight}
 export type Tie={round:number,index:number,seats:Pair<number|null>,map:Arena,games:Flight[],lot:Slot}
 export type Cup={
   id:string,created:number,build:string,format:Format,venue:Arena|'rotation',players:Card[],
-  rounds:Tie[][],revision:number
+  rounds:Tie[][],revision:number,pilotTools?:'aa06'
 }
 export const ties=(cup:Cup)=>cup.rounds.flat()
 const airborne=(t:Tie)=>t.seats[0]!==null&&t.seats[1]!==null
@@ -61,7 +61,7 @@ export function createCup(cards:Card[],format:Format,venue:Cup['venue'],build:st
     const error=fieldError(cards.slice(0,i),card)
     if(error)throw Error(card.callsign+' · '+error)
   })
-  const cup:Cup={id:randomDraw(),created:Date.now(),build,format,venue,players:cards,rounds:[],revision:0}
+  const cup:Cup={id:randomDraw(),created:Date.now(),build,format,venue,players:cards,rounds:[],revision:0,pilotTools:'aa06'}
   const draw=shuffled(cards.map((_,i)=>i))
   if(format==='league'){
     // Keep one slot fixed and rotate the rest. Null is a rest, not a win.
