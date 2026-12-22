@@ -12,6 +12,8 @@ import {arenaIds} from '../../src/catalog.ts'
 import {jetIds} from '../../src/fleet.ts'
 import {packed,parsePack,defaultPack,primaryIds,specials} from '../../src/payload.ts'
 import {createHash} from 'node:crypto'
+import {workerData} from 'node:worker_threads'
+import {serveTask,taskPool,capacity} from './parallel.mjs'
 import {practiceDraw} from './draw.mjs'
 import {frozen} from './version.mjs'
 
@@ -33,7 +35,9 @@ export function observe(state,seat=0){
   if(seat!==0&&seat!==1)throw Error('seat 取 0 或 1')
   return JSON.parse(JSON.stringify(contestView(sense(state,seat))))
 }
-const command=(state,i,cmd)=>decodeAction(JSON.stringify(cmd),sense(state,i),true)
+// The frozen decoder only reads view.self, and only for pointer requests.
+// Do not construct a second terrain fan, opponent view and inventory here.
+const command=(state,i,cmd)=>decodeAction(JSON.stringify(cmd),{self:state.p[i]},true)
 const increment=(s,commands,n=BRAIN,visit)=>{
   for(let j=0;j<n&&s.winner===null;j++){
     step(s,commands)
@@ -46,14 +50,26 @@ export function advance(state,actions=[{},{}]){
   increment(state,[command(state,0,actions[0]),command(state,1,actions[1])])
   return state
 }
-// Recreate the exact pre-decision state. Never execute a string from the
-// record. The standalone replay viewer also verifies the final decision.
-export function restore(packet,decision=0){
-  if(typeof packet==='string'||Buffer.isBuffer(packet))packet=JSON.parse(String(packet))
+// Only immutable text may hit the cache. Object callers can edit a packet
+// between trials and must pass the digest check again. Neither the parsed
+// record nor its checkpoints are ever returned to a caller.
+let lastText,lastRecord
+function readRecord(input){
+  const text=Buffer.isBuffer(input)?String(input):input
+  if(typeof text==='string'&&text===lastText)return lastRecord
+  const packet=typeof text==='string'?JSON.parse(text):text
   const r=packet.record
   if(!r||r.format!=='aerial-sortie-1'||r.engine.fingerprint!==frozen.fingerprint||r.engine.rules!==rulesId||
     r.engine.version!==edition||r.engine.hz!==HZ||r.engine.cadence!==BRAIN||
     createHash('sha256').update(JSON.stringify(r)).digest('hex')!==packet.sha256)throw Error('记录或比赛内核校验不通过')
+  if(typeof text==='string'){lastText=text;lastRecord=r}
+  return r
+}
+
+// Recreate the exact pre-decision state. Never execute a string from the
+// record. The standalone replay viewer also verifies the final decision.
+export function restore(packet,decision=0){return stateAt(readRecord(packet),decision)}
+function stateAt(r,decision=0){
   if(!Number.isSafeInteger(decision)||decision<0||decision>1800||decision*BRAIN>r.decision.score.tick)
     throw Error('决策序号超出录像')
   const tick=decision*BRAIN
@@ -93,26 +109,41 @@ export function branch(initial,plan){return simulate(initial,plan)}
 // kept verbatim unless a replacement is explicitly given. Stop at the
 // final original step. There is no program to consult beyond that horizon.
 export function retest(packet,decision,plan){
-  if(typeof packet==='string'||Buffer.isBuffer(packet))packet=JSON.parse(String(packet))
-  return simulate(restore(packet,decision),plan,packet.record)
+  const r=readRecord(packet)
+  return simulate(stateAt(r,decision),plan,r)
 }
-function simulate(initial,plan,record){
-  const s=clone(initial),track=[],clearance=s.p.map(p=>sample(p).clearance)
-  const end=record?.decision.score.tick??Infinity
+function simulate(initial,plan,record,summary=false){
+  const s=clone(initial),track=[],clearance=s.p.map(p=>p.y-ground(p.x,p.z,p.map))
+  const peakG=[0,0],end=record?.decision.score.tick??Infinity
   if(s.tick%BRAIN||s.winner!==null||s.tick>=end)throw Error('请选择仍可决策的录影片段')
+  const measure=()=>{
+    for(let k=0;k<2;k++){
+      const p=s.p[k]
+      clearance[k]=Math.min(clearance[k],p.y-ground(p.x,p.z,p.map))
+    }
+  }
   for(const part of segment(plan)){
     if(Object.keys(part).some(key=>!['steps','blue','red'].includes(key)))throw Error('只接受 steps、blue、red')
+    const keepBlue=record&&!Object.hasOwn(part,'blue'),keepRed=record&&!Object.hasOwn(part,'red')
+    let blue,red
     for(let i=0;i<part.steps&&s.winner===null&&s.tick<end;i++){
       const saved=record?.actions[s.tick/BRAIN]
       if(record&&saved?.[0]!==s.tick)throw Error('记录缺少双方动作')
-      const commands=['blue','red'].map((side,k)=>saved&&!Object.hasOwn(part,side)?
-        recordedAction(saved[k+1]):command(s,k,part[side]??{}))
-      increment(s,commands,Math.min(BRAIN,end-s.tick),m=>m.p.forEach((p,k)=>{
-        clearance[k]=Math.min(clearance[k],p.y-ground(p.x,p.z,p.map))
-      }))
-      track.push({tick:s.tick,planes:s.p.map(sample)})
+      // A pointer depends on the current pose even when held steady.
+      if(keepBlue)blue=recordedAction(saved[1])
+      else if(!blue||blue.cursorX!==undefined)blue=command(s,0,part.blue??{})
+      if(keepRed)red=recordedAction(saved[2])
+      else if(!red||red.cursorX!==undefined)red=command(s,1,part.red??{})
+      increment(s,[blue,red],Math.min(BRAIN,end-s.tick),measure)
+      if(summary){
+        // The CLI reports the peak over decision samples, while clearance
+        // is still measured at every physics tick, including early impact.
+        for(let k=0;k<2;k++)peakG[k]=Math.max(peakG[k],Math.abs(s.p[k].normalG))
+      }else track.push({tick:s.tick,planes:s.p.map(sample)})
     }
   }
+  if(summary)return {elapsed:(s.tick-initial.tick)/HZ,clearance,peakG,end:s.p.map(sample),
+    winner:s.winner,reason:s.reason,atTapeEnd:s.tick===end}
   return {track,clearance,state:s,atTapeEnd:s.tick===end}
 }
 // One-aircraft forecast reconstructed only from the legal public view.
@@ -127,8 +158,9 @@ export function predict(view,plan){
   let minClearance=sample(a).clearance,peakG=Math.abs(a.normalG)
   for(const {steps,action={}} of segment(plan)){
     const {fire,missile,pod,select,flare,reload,...control}=action
+    let cmd
     for(let i=0;i<steps;i++){
-      const cmd=command(s,0,control)
+      if(!cmd||cmd.cursorX!==undefined)cmd=command(s,0,control)
       for(let k=0;k<BRAIN;k++){
         step(s,[cmd,{}])
         if(a.respawned)return {track,minClearance,peakG,impactAt:s.tick/HZ,approximate:true}
@@ -153,4 +185,38 @@ export function place(initial,seat,pose){
   }
   trimStart(a);s.sight=null;recordSight(s)
   return s
+}
+
+// A worker runs the same public simulator as the calling process. No code,
+// hidden draws, registered programs or judge state cross this boundary.
+function trial({initial,options,plan,summary}){
+  return simulate(initial??start(options),plan,undefined,summary)
+}
+if(workerData?.kind==='flight-trial')serveTask(trial)
+
+export function createPool(workers){
+  const pool=taskPool(import.meta.filename,'flight-trial',workers)
+  return {close:pool.close,run:tasks=>pool.run(tasks,t=>t.initial?.p?.[0]?.map??t.options?.map??'coast')}
+}
+
+// Resolve the tape and starting checkpoint just once for the whole command.
+// Short comparisons stay local: launching a cold thread costs more than
+// several seconds of simulated flight. Never fan out a full tape per route.
+export async function compare(input,packet){
+  if(input.keepRecorded&&!packet)throw Error('保留原操作需要指定录像')
+  if(!Array.isArray(input.routes)||!input.routes.length)throw Error('请填写 routes')
+  const r=packet===undefined?undefined:readRecord(packet)
+  const initial=r?stateAt(r,input.decision??0):start(input)
+  const record=input.keepRecorded?r:undefined
+  const tasks=input.routes.map(({plan})=>({initial,plan:segment(plan),summary:true}))
+  const decisions=tasks.reduce((n,t)=>n+t.plan.reduce((sum,p)=>sum+p.steps,0),0)
+  const n=Math.min(capacity(),tasks.length,Math.floor(decisions/1600))
+  let rows
+  if(n<2||record){
+    rows=tasks.map(t=>simulate(initial,t.plan,record,true))
+  }else{
+    const pool=createPool(n)
+    try{rows=await pool.run(tasks)}finally{await pool.close()}
+  }
+  return rows.map((row,i)=>({name:input.routes[i].name,...row}))
 }
