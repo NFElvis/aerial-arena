@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "build": "node tools/build.mjs",
+    "build:engine": "node tools/engine/build.mjs",
+    "build:lab": "node tools/engine/package.mjs",
     "build:site": "node tools/build.mjs --public-sites",
     "preview:site": "node tools/serve.mjs --public-sites",
     "dev": "npm run build && npm start",

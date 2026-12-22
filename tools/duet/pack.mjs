@@ -4,6 +4,8 @@ import {readFileSync,existsSync,mkdirSync} from 'node:fs'
 import {dirname,join,resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {build} from 'esbuild'
+import {acceleration} from '../engine/plugin.mjs'
+import {portable as portableKernel} from '../engine/artifact.mjs'
 import {buildBundle,contentHash} from '../invite/bundle.mjs'
 import {school} from './school.mjs'
 import {drills,target} from './roster.mjs'
@@ -47,10 +49,15 @@ export function nodeLicense(file){
   return raw
 }
 
-export async function buildTool(file,input){
-  const config=input?{stdin:{contents:input,resolveDir:here,sourcefile:'client.cjs',loader:'js'}}:{entryPoints:[resolve(here,file)]}
+export async function buildTool(file,input,kernel){
+  // The lab may fall back to JS. A sealed judge must use precisely the
+  // runtime chosen when it was built, including on the organiser machine.
+  if(file==='practice-worker.mjs'&&kernel)input=`import {backend} from '../engine/runtime.mjs'
+    if(backend!=='wasm')throw Error('无法启动封存的 Wasm 推演内核')
+    export * from './practice-worker.mjs'`
+  const config=input?{stdin:{contents:input,resolveDir:here,sourcefile:file+'.cjs',loader:'js'}}:{entryPoints:[resolve(here,file)]}
   const r=await build({absWorkingDir:root,...config,target:'node24',bundle:true,write:false,platform:'node',format:'cjs',
-    minify:true,metafile:true,treeShaking:true,external:['./physics.cjs'],plugins:[...(file==='practice-worker.mjs'?[openTools]:[]),{name:'offline',setup(p){
+    minify:true,metafile:true,treeShaking:true,external:['./physics.cjs'],plugins:[...(file==='practice-worker.mjs'?[openTools]:[]),...(kernel?[acceleration(kernel)]:[]),{name:'offline',setup(p){
       p.onResolve({filter:/builtin-pilot\.mjs$/},()=>({path:'coach',namespace:'duet'}))
       p.onLoad({filter:/.*/,namespace:'duet'},()=>({contents:'export function builtinPilot(id){return globalThis.__aaOpponents[id]}'}))
       p.onResolve({filter:/^\.\/schedule\.mjs$/},a=>a.importer.endsWith('verify.mjs')?
@@ -66,16 +73,18 @@ export async function buildTool(file,input){
     ||bytes.includes('@aerial-pilot')))throw Error('试飞工具存在非公开模块')
   return bytes
 }
-export async function artifacts(count=2){
+export async function artifacts(count=2,kernel=portableKernel()){
+  need(!kernel?.native,'文件赛只使用可移植内核')
   const original=text('../invite/client.cjs')
   const body=original.slice(original.indexOf('function unpack('),original.indexOf('async function main('))
   need(body.includes('function unpack(')&&body.includes('function predict('),'选手工具接口已变化')
   const client=[text('client-header.cjs'),body.replaceAll('node arena.cjs','./node.exe arena.cjs'),
     text('client-driving.cjs'),text('client-commands.cjs')].join('\n')
   const [generic,cli,station,worker,broker,calc,audit,judge,lab]=await Promise.all([
-    buildBundle(),buildTool('client',client),buildTool('controller.mjs'),buildTool('practice-worker.mjs'),
+    buildBundle(kernel),buildTool('client',client),buildTool('controller.mjs'),buildTool('practice-worker.mjs',null,kernel),
     buildTool('broker.mjs'),buildTool('calc.mjs'),buildTool('../invite/verify-cli.mjs'),frozenBuild(),
-    buildTool('lab',"export * from '../invite/physics.mjs';export {tools,requests} from './open/predict.mjs'")])
+    buildTool('lab',"export * from '../invite/physics.mjs';export {tools,requests} from './open/predict.mjs'"+
+      (kernel?";export {backend} from '../engine/runtime.mjs'":''),kernel)])
   const files={...generic.files,'physics.cjs':lab}
   delete files['manifest.json']
   files['START.md']=timedText('kit/START.md')

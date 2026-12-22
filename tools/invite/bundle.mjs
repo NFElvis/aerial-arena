@@ -1,4 +1,6 @@
 import {build} from 'esbuild'
+import {acceleration} from '../engine/plugin.mjs'
+import {portable} from '../engine/artifact.mjs'
 import {fileURLToPath} from 'node:url'
 import {readFile,readdir} from 'node:fs/promises'
 import {join,resolve} from 'node:path'
@@ -27,10 +29,12 @@ const load=async path=>(await readFile(join(home,path),'utf8')).replaceAll('\r\n
 const json=d=>JSON.stringify(d,null,2)+'\n'
 const entries=(keys,map)=>Object.fromEntries(keys.map(id=>[id,map(id)]))
 
-async function packFile(file){
-  const r=await build({absWorkingDir:repo,entryPoints:[join(home,file)],target:'node24',bundle:true,write:false,
+async function packFile(file,kernel){
+  const entry=kernel?{stdin:{resolveDir:home,contents:"export * from './physics.mjs';export {backend} from '../engine/runtime.mjs'"}}:
+    {entryPoints:[join(home,file)]}
+  const r=await build({absWorkingDir:repo,...entry,target:'node24',bundle:true,write:false,
     minify:true,metafile:true,treeShaking:true,platform:'node',format:'cjs',external:['./physics.cjs'],
-    plugins:[{name:'exclude-private-pilots',setup(p){
+    plugins:[...(kernel?[acceleration(kernel)]:[]),{name:'exclude-private-pilots',setup(p){
       // The release engine imports pilot strategies from core.ts for the
       // game. These modules have no required side-effects in this entry.
       p.onResolve({filter:/\/(fleetPilot|combatPilot|valleyPilot|fastTrack|pilotProfile)\.ts$/},
@@ -43,6 +47,10 @@ async function packFile(file){
   for(const raw of ['arena.gull','arena.wick','arena.post','arena.bell','@aerial-pilot','function pilot('])
     if(bytes.includes(raw))throw Error('不应交付策略片段 '+file)
   return {bytes,used}
+}
+export async function buildPhysics(kernel=portable()){
+  await frozenBuild()
+  return packFile('physics.mjs',kernel)
 }
 function dataFiles(){
   const bench=[]
@@ -85,14 +93,14 @@ function dataFiles(){
 export function contentHash(files){
   return sha(JSON.stringify(Object.keys(files).sort().map(k=>[k,sha(files[k])])))
 }
-export async function buildBundle(){
+export async function buildBundle(kernel=portable()){
   await frozenBuild()
   const names=['kit/START.md','kit/RULES.md','kit/template.pilot.js','kit/flight-intro.md','kit/plan.cjs','kit/plan.json','../pilot-kit/README.md',
-    '../../node_modules/three/LICENSE','../../node_modules/fflate/LICENSE']
-  const [content,lab,client,audit,sources]=await Promise.all([Promise.all(names.map(load)),packFile('physics.mjs'),packFile('client.cjs'),packFile('verify-cli.mjs'),
+    '../../node_modules/three/LICENSE','../../node_modules/fflate/LICENSE','../../engine/NOTICE.txt']
+  const [content,lab,client,audit,sources]=await Promise.all([Promise.all(names.map(load)),packFile('physics.mjs',kernel),packFile('client.cjs'),packFile('verify-cli.mjs'),
     readdir(home).then(files=>Promise.all(files.filter(k=>/\.(mjs|cjs|html)$/.test(k)).sort().map(async k=>[k,await load(k)])))])
-  const [intro,rules,template,basic,example,trial,manual,three,fflate]=content
-  const notice='three\n'+three+'\n\nfflate\n'+fflate+'\n'
+  const [intro,rules,template,basic,example,trial,manual,three,fflate,rust]=content
+  const notice='three\n'+three+'\n\nfflate\n'+fflate+'\n'+(kernel?'\n'+rust:'')
   if(!manual.includes('## 机体、装备与空域'))throw Error('选手包缺少必读飞行说明')
   const flight=basic+'\n'+manual.slice(manual.indexOf('## 机体、装备与空域'))
     .replaceAll('node arena.cjs --fields','data/observation.json').replaceAll('维港','霓湾新城')
