@@ -1,5 +1,8 @@
 import { readFile,writeFile,mkdir,readdir } from 'node:fs/promises'
 import { build } from 'esbuild'
+import {acceleration} from './engine/plugin.mjs'
+import {portable,hash} from './engine/artifact.mjs'
+import {frozen} from './invite/version.mjs'
 import { ruleBuild } from './rule-build.mjs'
 import {webRevision,stampShell} from './web-version.mjs'
 import { courtExample,broadcastExample } from './court-example.mjs'
@@ -15,11 +18,15 @@ import {entryProfile} from '../src/entryProfile.ts'
 import {packedCabin} from './cabinBake.mjs'
 import {soundtrackBlocks} from './soundtrack.mjs'
 import {safePublicationAssets,siteShell} from './public-site-assets.mjs'
+const refereeBuild=await ruleBuild()
 const publicSite=process.argv.includes('--public-sites')
 const output=publicSite?'dist-public':'dist'
 const text=path=>readFile(path,'utf8')
 const image=async(path,quality)=>'data:image/webp;base64,'+(await sharp(path).webp({quality,effort:5}).toBuffer()).toString('base64')
 const bundle=async(entry,define={})=>(await build({
+  // Accelerate new contests in the worker. Keep the original JS interpreter
+  // for archived matches and independent replay verification on the main thread.
+  plugins:entry==='src/worker.ts'&&refereeBuild.fingerprint===frozen.fingerprint?[acceleration(portable())]:[],
   entryPoints:[entry],bundle:true,write:false,platform:'browser',format:'iife',target:['es2022'],minify:true,
   external:['fs','path','crypto','node:*','module'],define
 })).outputFiles[0].text
@@ -28,6 +35,7 @@ const [shell,css,sky,worker,example,rival,licenses,effects,pkg]=await Promise.al
   bundle('src/worker.ts'),text('examples/pilot.js'),text('examples/rival.js'),Promise.all(['three','quickjs-emscripten-core','@jitl/quickjs-singlefile-cjs-release-sync'].map(p=>text('node_modules/'+p+'/LICENSE'))),
   bundle('src/effectWorker.ts'),text('package.json')
 ])
+if(refereeBuild.fingerprint===frozen.fingerprint)licenses.push(await text('engine/NOTICE.txt'))
 const cards={}
 for(const map of arenaIds){
   const path=map==='coast'||map==='canyon'?'assets/'+map+'-v11.jpg':'assets/course-'+map+'.jpg'
@@ -74,14 +82,13 @@ const [cockpitVoice,air,music]=await Promise.all([
   publicSite?safePublicationAssets():readVoices(),
   flightAssets(),soundtrackBlocks(publicSite?{staticDirectory:output+'/media/bgm'}:{})
 ])
-const refereeBuild=await ruleBuild()
 const ravenSheets=publicSite?{}:Object.fromEntries(await Promise.all(ravenArt.map(async({id,name},i)=>
   [id,await image('assets/liveries/X-09/0'+(i+1)+' · '+name+'.png',96)])))
 const js=await bundle('src/browserEntry.ts',{
   ...await packedCabin(),
   RAVEN_SHEETS:JSON.stringify(ravenSheets),
   PUBLIC_SITE:JSON.stringify(publicSite),
-  REFEREE_BUILD:JSON.stringify(refereeBuild),
+  REFEREE_BUILD:JSON.stringify({...refereeBuild,runner:'web-worker-1/'+hash(worker)}),
   COURT_EXAMPLE:JSON.stringify(await courtExample(refereeBuild)),CAST_EXAMPLE:JSON.stringify(await broadcastExample(refereeBuild)),
   HANGAR_OUTLINES:JSON.stringify(await hangarGeometry()),
   PARKED_WORKER:JSON.stringify(await bundle('src/parkedWorker.ts')),

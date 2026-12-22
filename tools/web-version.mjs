@@ -12,7 +12,7 @@ export function webRevision(commit){
       {cwd:root,encoding:'utf8',windowsHide:true,stdio:['ignore','pipe','ignore']}).trim()
     if(git('rev-parse','--show-prefix'))return ''
     const dirty=git('status','--porcelain','--','index.html','package.json','package-lock.json',
-      'src','assets','examples','tools','docs/reports/flight-v*.json')
+      'src','assets','examples','tools','engine','docs/reports/flight-v*.json')
     return dirty&&!commit.endsWith('-dirty')?commit+'-dirty':commit
   }catch{return ''}
 }
