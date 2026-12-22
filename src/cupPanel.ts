@@ -12,10 +12,10 @@ import {courtBuild} from './contestPanel.ts'
 import {HZ,sides,type Pair} from './contestRules.ts'
 import {CupArchive,filmText,unpackFilm,type Highlight} from './cupArchive.ts'
 import {highlightAt,type Moment} from './cupMoments.ts'
-import {nextFlight} from './cupRunner.ts'
+import {flightQueue,cupWorkers} from './cupRunner.ts'
 import {btn,el,node,insignia,bracket,collection,detail,fixtures,formatName,picks,matchName,rankings,type Reel} from './cupViews.ts'
 import {jetName} from './fleet.ts'
-import {umpire} from './runtime.ts'
+import {cupUmpires} from './runtime.ts'
 import type {Sortie} from './sortie.ts'
 import {champions,complete,createCup,fieldError,fieldLimit,progress,report,resolution,roundName,table,tapeId,ties,titleReason,upcoming,type Cup,type Flight,type Format,type Tie} from './tournament.ts'
 import {pilotText,programPilot,type ProgramPilot} from './watchRoster.ts'
@@ -247,6 +247,9 @@ export function cupPanel(hub:Hub){
     if(busy||running||!archive.current)return
     const controller=running=new AbortController()
     const judge={...courtBuild(),runtime:navigator.userAgent.slice(0,250)||'Web'}
+    const width=cupWorkers(navigator.hardwareConcurrency||2,(navigator as Navigator&{deviceMemory?:number}).deviceMemory)
+    const referees=cupUmpires(judge)
+    const next=flightQueue(archive,registered,referees.play,controller.signal,width,one)
     pinned=false
     let issue=''
     if(hidden)mask(true)
@@ -264,12 +267,13 @@ export function cupPanel(hub:Hub){
           '　·　'+(game<2?'第 '+(game+1)+' 局':'加赛 '+(game-1))
         const update=(tick:number)=>{if(!hidden&&active&&!controller.signal.aborted)message(stamp+'　'+Math.floor(tick/HZ)+' 秒')}
         update(0)
-        const settled=await nextFlight(archive,registered,(players,leg,signal,progress)=>umpire(players,leg,judge,signal,progress),
-          controller.signal,update)
+        const settled=await next(update)
         if(one&&complete(settled))break
       }
     }catch(e){if(!controller.signal.aborted)issue=error(e)}
     finally{
+      if(issue)controller.abort()
+      referees.close()
       running=undefined
       if(hidden&&active&&!issue&&!controller.signal.aborted)await launch()
       if(hidden)mask(false)

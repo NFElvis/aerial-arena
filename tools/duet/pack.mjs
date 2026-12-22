@@ -14,6 +14,7 @@ import {policy,limits,mode,notice,totals,kitVersion} from './cup-policy.mjs'
 import {pair,secret,signText,wrap,pathFor} from './seal.mjs'
 import {zip} from '../invite/io.mjs'
 import {train} from '../invite/practice.mjs'
+import {hostPlan} from './concurrency.mjs'
 import {persist as put} from './persist.mjs'
 import {need} from './files.mjs'
 import {launchPage} from './scores.mjs'
@@ -121,10 +122,10 @@ export async function artifacts(count=2){
   return {portable,judge:released,
     info:files,kitHash,verify:audit,notice:generic.notice,material,coachFiles}
 }
-export async function prepare({name,dir,count=2,jobs=4,node=process.execPath,license,work,includeRuntime=true,makeZip=true}){
+export async function prepare({name,dir,count=2,jobs:requested,node=process.execPath,license,work,includeRuntime=true,makeZip=true}){
   need(/^[a-zA-Z0-9_-]{1,42}$/.test(name),'赛事编号不合法')
   const config=policy(count),ids=config.seats
-  need(Number.isInteger(jobs)&&jobs>=1&&jobs<=12,'并行数应在 1 至 12 之间')
+  const {jobs,verifyJobs}=hostPlan(count,requested)
   const b=await artifacts(count)
   const runtime=readFileSync(node)
   need(process.platform==='win32'&&process.arch==='x64'&&process.versions.node.startsWith('24.'),'请在 Windows x64 Node.js 24 构建')
@@ -134,7 +135,7 @@ export async function prepare({name,dir,count=2,jobs=4,node=process.execPath,lic
   }
   const session=nonce().slice(0,16),signer=pair(),keys=Object.fromEntries(phases.map(p=>[p,nonce()]))
   const commitments=Object.fromEntries(phases.map(p=>[p,commitment(config,p,keys[p])]))
-  const state={format:'aa-cup-6',kitVersion,name,session,jobs,stage:'first',config,judge:b.judge,kitHash:b.kitHash,keys,commitments,
+  const state={format:'aa-cup-6',kitVersion,name,session,jobs,verifyJobs,stage:'first',config,judge:b.judge,kitHash:b.kitHash,keys,commitments,
     reports:{},seats:{},audit:[],locked:{},signer,verifierHash:sha(b.verify)}
   const kits={}
   for(const id of ids){
@@ -186,7 +187,7 @@ export async function prepare({name,dir,count=2,jobs=4,node=process.execPath,lic
     put(join(host,'进阶',file+'.cmd'),launch(command(op)))
   }
   put(join(host,'赛前承诺.txt'),doc({name,session,seats:ids,edition:frozen,kitVersion,mode,limits,kitHash:b.kitHash,toolHash:b.judge.toolHash,commitments}))
-  const meta={name,kitVersion,work,dir,seats:ids,jobs,kitHash:b.kitHash,session,files:Object.keys(b.portable).length}
+  const meta={name,kitVersion,work,dir,seats:ids,jobs,verifyJobs,kitHash:b.kitHash,session,files:Object.keys(b.portable).length}
   printGuide(meta)
   return meta
 }

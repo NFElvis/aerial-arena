@@ -1,4 +1,4 @@
-import type {Moment} from './cupMoments.ts'
+import {spotlight,type Moment} from './cupMoments.ts'
 import type {Arena} from './catalog.ts'
 import type {Pair} from './contestRules.ts'
 import {decodeSortie,encodeSortie,type Sortie,type Build} from './sortie.ts'
@@ -13,6 +13,12 @@ export async function packFilm(r:Sortie){
   const compressed=await new Response(blob.stream().pipeThrough(new CompressionStream('gzip'))).blob()
   return compressed.slice(0,compressed.size,'application/gzip')
 }
+// Build the film inside the referee worker. Only the compressed blob and
+// small public fields cross to the page, never a second full checkpoint tree.
+export async function prepareFilm(record:Sortie){
+  return {fixture:record.fixture,decision:record.decision,pick:spotlight(record),film:await packFilm(record)}
+}
+export type CupFilm=Awaited<ReturnType<typeof prepareFilm>>
 export async function filmText(blob:Blob){
   if(blob.type!=='application/gzip')return blob.text()
   const raw=blob.stream().pipeThrough(new DecompressionStream('gzip'))
