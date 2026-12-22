@@ -252,6 +252,7 @@ npm run dev
 | [机库](src/parking.ts) · [停机坪](src/bay.ts) · [机场外景](src/airfield.ts) | 展示战机、地坪反射和门外立体场景 |
 | [模型邀请赛](tools/invite.mjs) · [工具目录](tools/invite/) · [回归测试](tests/invite.test.mjs) | 0.35.5 冻结、按席计时、同源试飞、中场互练、匿名回放和独立复核 |
 | [批量裁判](tools/referee.mjs) · [独立试赛](tools/qualify.mjs) · [陪练服务](tools/coach-server.mjs) | 无画面演算、赛后复核以及历史试跑选手包 |
+| [训练推演](tools/invite/physics.mjs) · [批量示例](tools/invite/kit/flight-intro.md#批量推演) · [实测](docs/reports/training-355.md) | 在本机比较多条航线、复用录像起点和工作线程，保留输入顺序 |
 | [名册与整备](src/challengers.ts) · [常驻模板](examples/challenge/flight.template.js) · [旅者](examples/challengers/voyager.pilot.js) · [命令行读取](tools/builtin-pilot.mjs) | 八名常驻共用驾驶模板，竞技王牌读取完整参赛程序。常驻换边评测见[赛程工具](tools/challenge-review.mjs) |
 | [src/aceBay.ts](src/aceBay.ts) · [src/aceMatch.ts](src/aceMatch.ts) · [src/aceReplay.ts](src/aceReplay.ts) · [src/acePaint.ts](src/acePaint.ts) | 名册、个人战绩、双程序回放、接管和机身标识 |
 | [src/main.ts](src/main.ts) · [index.html](index.html) · [样式](src/style.css) | 大厅、设置、开局、地址参数、对局时钟、暂停和接管 |

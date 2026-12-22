@@ -56,7 +56,7 @@ export async function buildTool(file,input){
         {path:join(here,'cup-policy.mjs')}:undefined)
       p.onResolve({filter:/\/(fleetPilot|combatPilot|valleyPilot|fastTrack|pilotProfile)\.ts$/},
         a=>({path:resolve(a.resolveDir,a.path),sideEffects:false}))
-    }}]})
+    }}],define:{'import.meta.filename':'__filename'}})
   const bytes=Buffer.from(r.outputFiles[0].contents)
   const used=Object.entries(Object.values(r.metafile.outputs)[0].inputs).filter(([,v])=>v.bytesInOutput).map(([name])=>name)
   const skipped=used.filter(k=>/examples\/|duet\/(?:school\.mjs|drills\.json)|src\/(?:fleetPilot|combatPilot|pilotProfile|fastTrack|valleyPilot|challengers)\.ts|tools\/builtin-pilot/.test(k))
