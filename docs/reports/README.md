@@ -4,7 +4,7 @@
 
 - [机库环视与整备](hangar-orbit.md) · [早期写实画面改造](realism-visual-pass.md)
 
-[0.35.2 训练梯度、重炮与 06 文件赛](season-0352.md)
+[0.35.2 训练梯度、重炮与 06 文件赛](season-0352.md) · [陪练建议：Sonnet 选手织女星与旅者常数消融](sparring-vega/README.md)
 
 [0.35.1 隼影跟瞄、五机对照和八人换座](falcon-v351.md) · [分组统计](falcon-v351.csv) · [五机三档高度](flight-v351.json) · [首位竞技王牌旅者与 PR #21 复核](voyager-pr21.md)
 

@@ -1,0 +1,11387 @@
+{
+ "note": "第二轮：替身裁判 tools/bout.mjs practice 的 summary.json 原样合并。v1-B 即旅者。",
+ "results": [
+  {
+   "file": "entrant.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 2,
+   "totals": {
+    "games": 24,
+    "wins": 0,
+    "draws": 0,
+    "losses": 24,
+    "points": 0,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    }
+   },
+   "run": "p1797777154002"
+  },
+  {
+   "file": "entrant.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 0,
+    "draws": 0,
+    "losses": 48,
+    "points": 0,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777176715"
+  },
+  {
+   "file": "entrant.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 1,
+    "draws": 0,
+    "losses": 47,
+    "points": 3,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    }
+   },
+   "run": "p1797777180452"
+  },
+  {
+   "file": "v_volt.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 0,
+    "draws": 0,
+    "losses": 48,
+    "points": 0,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777197572"
+  },
+  {
+   "file": "v_volt.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 0,
+    "draws": 0,
+    "losses": 48,
+    "points": 0,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777201597"
+  },
+  {
+   "file": "v_volt.pilot.js",
+   "vs": "all",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 192,
+    "wins": 104,
+    "draws": 1,
+    "losses": 87,
+    "points": 313,
+    "crashes": 15
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "cross/canyon": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "cross/fjord": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "cross/city": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "cross/caldera": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "cross/pillars": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "circle/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "circle/canyon": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "circle/fjord": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "circle/city": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "circle/caldera": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "circle/pillars": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "extend/coast": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "extend/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "extend/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "extend/city": {
+     "W": 3,
+     "D": 1,
+     "L": 4
+    },
+    "extend/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "extend/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "pressure/coast": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/canyon": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/fjord": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/city": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/caldera": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/pillars": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    }
+   },
+   "run": "p1797777204915"
+  },
+  {
+   "file": "v_volt.pilot.js",
+   "vs": "all",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 192,
+    "wins": 94,
+    "draws": 2,
+    "losses": 96,
+    "points": 284,
+    "crashes": 27
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "cross/canyon": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "cross/fjord": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "cross/city": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "cross/caldera": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "cross/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "circle/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "circle/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "circle/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "circle/city": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "circle/caldera": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "circle/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "extend/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "extend/fjord": {
+     "W": 2,
+     "D": 1,
+     "L": 5
+    },
+    "extend/city": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "extend/pillars": {
+     "W": 2,
+     "D": 1,
+     "L": 5
+    },
+    "pressure/coast": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/canyon": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/fjord": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/city": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/caldera": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    }
+   },
+   "run": "p1797777224834"
+  },
+  {
+   "file": "lab/sw_volt.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 0,
+    "draws": 0,
+    "losses": 48,
+    "points": 0,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777276781"
+  },
+  {
+   "file": "lab/sw_volt.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 0,
+    "draws": 0,
+    "losses": 48,
+    "points": 0,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777280916"
+  },
+  {
+   "file": "lab/sw_noevade.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 0,
+    "draws": 0,
+    "losses": 48,
+    "points": 0,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777284205"
+  },
+  {
+   "file": "lab/sw_noevade.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 0,
+    "draws": 0,
+    "losses": 48,
+    "points": 0,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777287570"
+  },
+  {
+   "file": "lab/sw_spd225.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 1,
+    "draws": 0,
+    "losses": 47,
+    "points": 3,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777290914"
+  },
+  {
+   "file": "lab/sw_spd225.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 1,
+    "draws": 0,
+    "losses": 47,
+    "points": 3,
+    "crashes": 2
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    }
+   },
+   "run": "p1797777294811"
+  },
+  {
+   "file": "lab/sw_climb10.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 0,
+    "draws": 0,
+    "losses": 48,
+    "points": 0,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777315266"
+  },
+  {
+   "file": "lab/sw_climb10.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 0,
+    "draws": 0,
+    "losses": 48,
+    "points": 0,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777318802"
+  },
+  {
+   "file": "lab/sw_climb14.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 0,
+    "draws": 0,
+    "losses": 48,
+    "points": 0,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777322733"
+  },
+  {
+   "file": "lab/sw_climb14.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 0,
+    "draws": 0,
+    "losses": 48,
+    "points": 0,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777326678"
+  },
+  {
+   "file": "lab/sw_climb18.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 0,
+    "draws": 0,
+    "losses": 48,
+    "points": 0,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777330055"
+  },
+  {
+   "file": "lab/sw_climb18.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 0,
+    "draws": 0,
+    "losses": 48,
+    "points": 0,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777333494"
+  },
+  {
+   "file": "lab/sw_climb14.pilot.js",
+   "vs": "v1-B",
+   "map": "canyon",
+   "seed": 7,
+   "pairs": 1,
+   "totals": {
+    "games": 2,
+    "wins": 0,
+    "draws": 0,
+    "losses": 2,
+    "points": 0,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "run": "p1797777343269"
+  },
+  {
+   "file": "lab/sw_c14nofl.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 0,
+    "draws": 0,
+    "losses": 48,
+    "points": 0,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777354148"
+  },
+  {
+   "file": "lab/sw_c14nofl.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 0,
+    "draws": 0,
+    "losses": 48,
+    "points": 0,
+    "crashes": 3
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777358312"
+  },
+  {
+   "file": "lab/sw_c14nofl_bst.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 0,
+    "draws": 0,
+    "losses": 48,
+    "points": 0,
+    "crashes": 3
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777362314"
+  },
+  {
+   "file": "lab/sw_c14nofl_bst.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 0,
+    "draws": 0,
+    "losses": 48,
+    "points": 0,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777367038"
+  },
+  {
+   "file": "lab/sw_c14nofl_bst.pilot.js",
+   "vs": "v1-B",
+   "map": "canyon",
+   "seed": 7,
+   "pairs": 1,
+   "totals": {
+    "games": 2,
+    "wins": 0,
+    "draws": 0,
+    "losses": 2,
+    "points": 0,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "run": "p1797777378604"
+  },
+  {
+   "file": "lab/sw_volt_base.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 0,
+    "draws": 0,
+    "losses": 48,
+    "points": 0,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777398707"
+  },
+  {
+   "file": "lab/sw_volt_base.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 0,
+    "draws": 0,
+    "losses": 48,
+    "points": 0,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777402504"
+  },
+  {
+   "file": "lab/sw_volt_base.pilot.js",
+   "vs": "all",
+   "map": "all",
+   "seed": 7,
+   "pairs": 2,
+   "totals": {
+    "games": 96,
+    "wins": 54,
+    "draws": 1,
+    "losses": 41,
+    "points": 163,
+    "crashes": 6
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "cross/city": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "circle/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/canyon": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "circle/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "extend/coast": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "extend/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "extend/city": {
+     "W": 2,
+     "D": 1,
+     "L": 1
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/city": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    }
+   },
+   "run": "p1797777405870"
+  },
+  {
+   "file": "lab/sw_clampA.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 0,
+    "draws": 0,
+    "losses": 48,
+    "points": 0,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777417294"
+  },
+  {
+   "file": "lab/sw_clampA.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 0,
+    "draws": 0,
+    "losses": 48,
+    "points": 0,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777420985"
+  },
+  {
+   "file": "lab/sw_clampA.pilot.js",
+   "vs": "all",
+   "map": "all",
+   "seed": 7,
+   "pairs": 2,
+   "totals": {
+    "games": 96,
+    "wins": 41,
+    "draws": 0,
+    "losses": 55,
+    "points": 123,
+    "crashes": 8
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "cross/city": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "cross/caldera": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "cross/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/city": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "circle/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "extend/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/city": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    }
+   },
+   "run": "p1797777424535"
+  },
+  {
+   "file": "lab/sw_clampA2.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 0,
+    "draws": 0,
+    "losses": 48,
+    "points": 0,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777435588"
+  },
+  {
+   "file": "lab/sw_clampA2.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 0,
+    "draws": 0,
+    "losses": 48,
+    "points": 0,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777439325"
+  },
+  {
+   "file": "lab/sw_clampA2.pilot.js",
+   "vs": "all",
+   "map": "all",
+   "seed": 7,
+   "pairs": 2,
+   "totals": {
+    "games": 96,
+    "wins": 39,
+    "draws": 0,
+    "losses": 57,
+    "points": 117,
+    "crashes": 11
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/fjord": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "cross/city": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "cross/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/city": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "extend/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/city": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "run": "p1797777443364"
+  },
+  {
+   "file": "lab/sw_jink.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 0,
+    "draws": 0,
+    "losses": 48,
+    "points": 0,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777481912"
+  },
+  {
+   "file": "lab/sw_jink.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 0,
+    "draws": 0,
+    "losses": 48,
+    "points": 0,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777486077"
+  },
+  {
+   "file": "lab/sw_jink.pilot.js",
+   "vs": "all",
+   "map": "all",
+   "seed": 7,
+   "pairs": 2,
+   "totals": {
+    "games": 96,
+    "wins": 30,
+    "draws": 0,
+    "losses": 66,
+    "points": 90,
+    "crashes": 2
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "extend/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    }
+   },
+   "run": "p1797777490358"
+  },
+  {
+   "file": "lab/sw_jink_wide.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 0,
+    "draws": 0,
+    "losses": 48,
+    "points": 0,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777500274"
+  },
+  {
+   "file": "lab/sw_jink_wide.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 0,
+    "draws": 0,
+    "losses": 48,
+    "points": 0,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777504991"
+  },
+  {
+   "file": "lab/sw_jink_wide.pilot.js",
+   "vs": "all",
+   "map": "all",
+   "seed": 7,
+   "pairs": 2,
+   "totals": {
+    "games": 96,
+    "wins": 21,
+    "draws": 0,
+    "losses": 75,
+    "points": 63,
+    "crashes": 4
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "extend/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    }
+   },
+   "run": "p1797777509165"
+  },
+  {
+   "file": "lab/sw_jink_fast.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 0,
+    "draws": 0,
+    "losses": 48,
+    "points": 0,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777519015"
+  },
+  {
+   "file": "lab/sw_jink_fast.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 0,
+    "draws": 0,
+    "losses": 48,
+    "points": 0,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777523251"
+  },
+  {
+   "file": "lab/sw_jink_fast.pilot.js",
+   "vs": "all",
+   "map": "all",
+   "seed": 7,
+   "pairs": 2,
+   "totals": {
+    "games": 96,
+    "wins": 28,
+    "draws": 1,
+    "losses": 67,
+    "points": 84,
+    "crashes": 1
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "extend/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/pillars": {
+     "W": 2,
+     "D": 1,
+     "L": 1
+    },
+    "pressure/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    }
+   },
+   "run": "p1797777527906"
+  },
+  {
+   "file": "lab/sw_jink.pilot.js",
+   "vs": "v1-B",
+   "map": "canyon",
+   "seed": 7,
+   "pairs": 1,
+   "totals": {
+    "games": 2,
+    "wins": 0,
+    "draws": 0,
+    "losses": 2,
+    "points": 0,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "run": "p1797777544504"
+  },
+  {
+   "file": "lab/sw_clb.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 0,
+    "draws": 0,
+    "losses": 48,
+    "points": 0,
+    "crashes": 10
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777570669"
+  },
+  {
+   "file": "lab/sw_clb.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 1,
+    "draws": 0,
+    "losses": 47,
+    "points": 3,
+    "crashes": 18
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777578898"
+  },
+  {
+   "file": "lab/sw_clb.pilot.js",
+   "vs": "all",
+   "map": "all",
+   "seed": 7,
+   "pairs": 2,
+   "totals": {
+    "games": 96,
+    "wins": 32,
+    "draws": 2,
+    "losses": 62,
+    "points": 98,
+    "crashes": 1
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 1,
+     "L": 3
+    },
+    "circle/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/city": {
+     "W": 0,
+     "D": 1,
+     "L": 3
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/canyon": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/city": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/caldera": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    }
+   },
+   "run": "p1797777586831"
+  },
+  {
+   "file": "lab/sw_clb3500.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 0,
+    "draws": 0,
+    "losses": 48,
+    "points": 0,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777600523"
+  },
+  {
+   "file": "lab/sw_clb3500.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 0,
+    "draws": 0,
+    "losses": 48,
+    "points": 0,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777604674"
+  },
+  {
+   "file": "lab/sw_clb3500.pilot.js",
+   "vs": "all",
+   "map": "all",
+   "seed": 7,
+   "pairs": 2,
+   "totals": {
+    "games": 96,
+    "wins": 31,
+    "draws": 0,
+    "losses": 65,
+    "points": 93,
+    "crashes": 2
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/city": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/caldera": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    }
+   },
+   "run": "p1797777608489"
+  },
+  {
+   "file": "lab/sw_clb4200.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 1,
+    "draws": 4,
+    "losses": 43,
+    "points": 3,
+    "crashes": 9
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 1,
+     "L": 7
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 1,
+     "L": 7
+    },
+    "v1-B/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 1,
+     "L": 7
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 1,
+     "L": 7
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777620634"
+  },
+  {
+   "file": "lab/sw_clb4200.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 6,
+    "draws": 3,
+    "losses": 39,
+    "points": 18,
+    "crashes": 6
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 2,
+     "D": 1,
+     "L": 5
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 1,
+     "D": 1,
+     "L": 6
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 1,
+     "L": 7
+    },
+    "v1-B/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    }
+   },
+   "run": "p1797777630249"
+  },
+  {
+   "file": "lab/sw_clb4200.pilot.js",
+   "vs": "all",
+   "map": "all",
+   "seed": 7,
+   "pairs": 2,
+   "totals": {
+    "games": 96,
+    "wins": 15,
+    "draws": 0,
+    "losses": 81,
+    "points": 45,
+    "crashes": 1
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    }
+   },
+   "run": "p1797777639018"
+  },
+  {
+   "file": "lab/sw_clb_p09.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 0,
+    "draws": 0,
+    "losses": 48,
+    "points": 0,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777650899"
+  },
+  {
+   "file": "lab/sw_clb_p09.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 0,
+    "draws": 0,
+    "losses": 48,
+    "points": 0,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777655215"
+  },
+  {
+   "file": "lab/sw_clb_p09.pilot.js",
+   "vs": "all",
+   "map": "all",
+   "seed": 7,
+   "pairs": 2,
+   "totals": {
+    "games": 96,
+    "wins": 4,
+    "draws": 0,
+    "losses": 92,
+    "points": 12,
+    "crashes": 2
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "run": "p1797777658863"
+  },
+  {
+   "file": "lab/sw_clb4200.pilot.js",
+   "vs": "v1-B",
+   "map": "canyon",
+   "seed": 7,
+   "pairs": 1,
+   "totals": {
+    "games": 2,
+    "wins": 0,
+    "draws": 0,
+    "losses": 2,
+    "points": 0,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "run": "p1797777673517"
+  },
+  {
+   "file": "lab/sw_c42.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 1,
+    "draws": 4,
+    "losses": 43,
+    "points": 3,
+    "crashes": 9
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 1,
+     "L": 7
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 1,
+     "L": 7
+    },
+    "v1-B/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 1,
+     "L": 7
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 1,
+     "L": 7
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777694349"
+  },
+  {
+   "file": "lab/sw_c42.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 6,
+    "draws": 3,
+    "losses": 39,
+    "points": 18,
+    "crashes": 6
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 2,
+     "D": 1,
+     "L": 5
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 1,
+     "D": 1,
+     "L": 6
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 1,
+     "L": 7
+    },
+    "v1-B/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    }
+   },
+   "run": "p1797777704966"
+  },
+  {
+   "file": "lab/sw_c42_fl.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 5,
+    "draws": 0,
+    "losses": 43,
+    "points": 15,
+    "crashes": 11
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    }
+   },
+   "run": "p1797777715221"
+  },
+  {
+   "file": "lab/sw_c42_fl.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 5,
+    "draws": 1,
+    "losses": 42,
+    "points": 16,
+    "crashes": 9
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 1,
+     "L": 7
+    },
+    "v1-B/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    }
+   },
+   "run": "p1797777724516"
+  },
+  {
+   "file": "lab/sw_c42_fl2.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 7,
+    "draws": 0,
+    "losses": 41,
+    "points": 21,
+    "crashes": 13
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    }
+   },
+   "run": "p1797777733870"
+  },
+  {
+   "file": "lab/sw_c42_fl2.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 7,
+    "draws": 0,
+    "losses": 41,
+    "points": 21,
+    "crashes": 11
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    }
+   },
+   "run": "p1797777742360"
+  },
+  {
+   "file": "lab/sw_c42_fl2.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 7,
+    "draws": 0,
+    "losses": 41,
+    "points": 21,
+    "crashes": 13
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    }
+   },
+   "run": "p1797777756064"
+  },
+  {
+   "file": "lab/sw_floor.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 7,
+    "draws": 0,
+    "losses": 41,
+    "points": 21,
+    "crashes": 13
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    }
+   },
+   "run": "p1797777776369"
+  },
+  {
+   "file": "lab/sw_floor.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 7,
+    "draws": 0,
+    "losses": 41,
+    "points": 21,
+    "crashes": 11
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    }
+   },
+   "run": "p1797777784223"
+  },
+  {
+   "file": "lab/sw_floor2.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 7,
+    "draws": 0,
+    "losses": 41,
+    "points": 21,
+    "crashes": 13
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    }
+   },
+   "run": "p1797777791364"
+  },
+  {
+   "file": "lab/sw_floor2.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 7,
+    "draws": 0,
+    "losses": 41,
+    "points": 21,
+    "crashes": 11
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    }
+   },
+   "run": "p1797777798910"
+  },
+  {
+   "file": "lab/sw_clr350.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 7,
+    "draws": 0,
+    "losses": 41,
+    "points": 21,
+    "crashes": 13
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    }
+   },
+   "run": "p1797777805979"
+  },
+  {
+   "file": "lab/sw_clr350.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 7,
+    "draws": 0,
+    "losses": 41,
+    "points": 21,
+    "crashes": 11
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    }
+   },
+   "run": "p1797777813822"
+  },
+  {
+   "file": "lab/sw_clrfix.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 8,
+    "draws": 0,
+    "losses": 40,
+    "points": 24,
+    "crashes": 12
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    }
+   },
+   "run": "p1797777831690"
+  },
+  {
+   "file": "lab/sw_clrfix.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 10,
+    "draws": 0,
+    "losses": 38,
+    "points": 30,
+    "crashes": 7
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/city": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    }
+   },
+   "run": "p1797777838947"
+  },
+  {
+   "file": "lab/sw_floor.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 6,
+    "draws": 2,
+    "losses": 40,
+    "points": 18,
+    "crashes": 6
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 1,
+     "L": 5
+    },
+    "v1-B/city": {
+     "W": 1,
+     "D": 1,
+     "L": 6
+    },
+    "v1-B/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777846746"
+  },
+  {
+   "file": "lab/sw_floor.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 6,
+    "draws": 0,
+    "losses": 42,
+    "points": 18,
+    "crashes": 6
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    }
+   },
+   "run": "p1797777854832"
+  },
+  {
+   "file": "lab/sw_clr400.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 8,
+    "draws": 1,
+    "losses": 39,
+    "points": 25,
+    "crashes": 9
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 3,
+     "D": 1,
+     "L": 4
+    },
+    "v1-B/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    }
+   },
+   "run": "p1797777862349"
+  },
+  {
+   "file": "lab/sw_clr400.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 8,
+    "draws": 0,
+    "losses": 40,
+    "points": 24,
+    "crashes": 7
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    }
+   },
+   "run": "p1797777870042"
+  },
+  {
+   "file": "v_c42fl.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 8,
+    "draws": 0,
+    "losses": 40,
+    "points": 24,
+    "crashes": 12
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    }
+   },
+   "run": "p1797777891995"
+  },
+  {
+   "file": "v_c42fl.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 10,
+    "draws": 0,
+    "losses": 38,
+    "points": 30,
+    "crashes": 7
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/city": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    }
+   },
+   "run": "p1797777899329"
+  },
+  {
+   "file": "lab/sw_volt.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 8,
+    "draws": 0,
+    "losses": 40,
+    "points": 24,
+    "crashes": 12
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    }
+   },
+   "run": "p1797777922251"
+  },
+  {
+   "file": "lab/sw_volt.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 10,
+    "draws": 0,
+    "losses": 38,
+    "points": 30,
+    "crashes": 7
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/city": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    }
+   },
+   "run": "p1797777929634"
+  },
+  {
+   "file": "lab/sw_falcon.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 2,
+    "draws": 0,
+    "losses": 46,
+    "points": 6,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    }
+   },
+   "run": "p1797777937324"
+  },
+  {
+   "file": "lab/sw_falcon.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 4,
+    "draws": 0,
+    "losses": 44,
+    "points": 12,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    }
+   },
+   "run": "p1797777943366"
+  },
+  {
+   "file": "lab/sw_raven.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 4,
+    "draws": 0,
+    "losses": 44,
+    "points": 12,
+    "crashes": 2
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    }
+   },
+   "run": "p1797777948634"
+  },
+  {
+   "file": "lab/sw_raven.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 3,
+    "draws": 0,
+    "losses": 45,
+    "points": 9,
+    "crashes": 2
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    }
+   },
+   "run": "p1797777953998"
+  },
+  {
+   "file": "lab/sw_wisp.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 0,
+    "draws": 0,
+    "losses": 48,
+    "points": 0,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777959473"
+  },
+  {
+   "file": "lab/sw_wisp.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 0,
+    "draws": 0,
+    "losses": 48,
+    "points": 0,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797777962995"
+  },
+  {
+   "file": "lab/sw_orca.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 4,
+    "draws": 0,
+    "losses": 44,
+    "points": 12,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    }
+   },
+   "run": "p1797777966309"
+  },
+  {
+   "file": "lab/sw_orca.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 5,
+    "draws": 0,
+    "losses": 43,
+    "points": 15,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    }
+   },
+   "run": "p1797777972649"
+  },
+  {
+   "file": "v_c42fl.pilot.js",
+   "vs": "v1-B",
+   "map": "coast",
+   "seed": 7,
+   "pairs": 1,
+   "totals": {
+    "games": 2,
+    "wins": 0,
+    "draws": 0,
+    "losses": 2,
+    "points": 0,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "run": "p1797777983291"
+  },
+  {
+   "file": "lab/sw_base.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 8,
+    "draws": 0,
+    "losses": 40,
+    "points": 24,
+    "crashes": 12
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    }
+   },
+   "run": "p1797778000435"
+  },
+  {
+   "file": "lab/sw_base.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 10,
+    "draws": 0,
+    "losses": 38,
+    "points": 30,
+    "crashes": 7
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/city": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    }
+   },
+   "run": "p1797778007776"
+  },
+  {
+   "file": "lab/sw_base.pilot.js",
+   "vs": "all",
+   "map": "all",
+   "seed": 7,
+   "pairs": 2,
+   "totals": {
+    "games": 96,
+    "wins": 30,
+    "draws": 3,
+    "losses": 63,
+    "points": 93,
+    "crashes": 2
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/city": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/caldera": {
+     "W": 0,
+     "D": 1,
+     "L": 3
+    },
+    "circle/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/city": {
+     "W": 2,
+     "D": 2,
+     "L": 0
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/coast": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/city": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/caldera": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    }
+   },
+   "run": "p1797778015548"
+  },
+  {
+   "file": "lab/sw_gain14.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 5,
+    "draws": 2,
+    "losses": 41,
+    "points": 16,
+    "crashes": 9
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 1,
+     "L": 7
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 1,
+     "L": 7
+    },
+    "v1-B/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    }
+   },
+   "run": "p1797778028270"
+  },
+  {
+   "file": "lab/sw_gain14.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 8,
+    "draws": 2,
+    "losses": 38,
+    "points": 24,
+    "crashes": 9
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 1,
+     "L": 5
+    },
+    "v1-B/city": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/caldera": {
+     "W": 1,
+     "D": 1,
+     "L": 6
+    },
+    "v1-B/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    }
+   },
+   "run": "p1797778036383"
+  },
+  {
+   "file": "lab/sw_gain14.pilot.js",
+   "vs": "all",
+   "map": "all",
+   "seed": 7,
+   "pairs": 2,
+   "totals": {
+    "games": 96,
+    "wins": 32,
+    "draws": 1,
+    "losses": 63,
+    "points": 97,
+    "crashes": 0
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "cross/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 1,
+     "L": 3
+    },
+    "extend/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/city": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "extend/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/coast": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/fjord": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/caldera": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    }
+   },
+   "run": "p1797778044522"
+  },
+  {
+   "file": "lab/sw_gain18.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 4,
+    "draws": 1,
+    "losses": 43,
+    "points": 12,
+    "crashes": 13
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/city": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 1,
+     "L": 7
+    },
+    "v1-B/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    }
+   },
+   "run": "p1797778058004"
+  },
+  {
+   "file": "lab/sw_gain18.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 7,
+    "draws": 0,
+    "losses": 41,
+    "points": 21,
+    "crashes": 13
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    }
+   },
+   "run": "p1797778065492"
+  },
+  {
+   "file": "lab/sw_gain18.pilot.js",
+   "vs": "all",
+   "map": "all",
+   "seed": 7,
+   "pairs": 2,
+   "totals": {
+    "games": 96,
+    "wins": 27,
+    "draws": 1,
+    "losses": 68,
+    "points": 82,
+    "crashes": 1
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/canyon": {
+     "W": 1,
+     "D": 1,
+     "L": 2
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/city": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/coast": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/canyon": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    }
+   },
+   "run": "p1797778073242"
+  },
+  {
+   "file": "lab/sw_hyst.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 9,
+    "draws": 0,
+    "losses": 39,
+    "points": 27,
+    "crashes": 11
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/caldera": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    }
+   },
+   "run": "p1797778084723"
+  },
+  {
+   "file": "lab/sw_hyst.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 8,
+    "draws": 0,
+    "losses": 40,
+    "points": 24,
+    "crashes": 6
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    }
+   },
+   "run": "p1797778092326"
+  },
+  {
+   "file": "lab/sw_hyst.pilot.js",
+   "vs": "all",
+   "map": "all",
+   "seed": 7,
+   "pairs": 2,
+   "totals": {
+    "games": 96,
+    "wins": 33,
+    "draws": 1,
+    "losses": 62,
+    "points": 100,
+    "crashes": 2
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/city": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/caldera": {
+     "W": 0,
+     "D": 1,
+     "L": 3
+    },
+    "circle/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/city": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/coast": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/city": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/caldera": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    }
+   },
+   "run": "p1797778099780"
+  },
+  {
+   "file": "v_c42fl.pilot.js",
+   "vs": "v1-B",
+   "map": "city",
+   "seed": 7,
+   "pairs": 1,
+   "totals": {
+    "games": 2,
+    "wins": 0,
+    "draws": 0,
+    "losses": 2,
+    "points": 0,
+    "crashes": 2
+   },
+   "tallies": {
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "run": "p1797778122168"
+  },
+  {
+   "file": "lab/sw_lvl250.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 10,
+    "draws": 0,
+    "losses": 38,
+    "points": 30,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/caldera": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    }
+   },
+   "run": "p1797778137887"
+  },
+  {
+   "file": "lab/sw_lvl250.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 11,
+    "draws": 0,
+    "losses": 37,
+    "points": 33,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/fjord": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "v1-B/city": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    }
+   },
+   "run": "p1797778145822"
+  },
+  {
+   "file": "lab/sw_lvl250.pilot.js",
+   "vs": "all",
+   "map": "all",
+   "seed": 7,
+   "pairs": 2,
+   "totals": {
+    "games": 96,
+    "wins": 30,
+    "draws": 4,
+    "losses": 62,
+    "points": 94,
+    "crashes": 1
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/city": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/caldera": {
+     "W": 0,
+     "D": 1,
+     "L": 3
+    },
+    "circle/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/city": {
+     "W": 2,
+     "D": 2,
+     "L": 0
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/coast": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/city": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/caldera": {
+     "W": 2,
+     "D": 1,
+     "L": 1
+    },
+    "pressure/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    }
+   },
+   "run": "p1797778154148"
+  },
+  {
+   "file": "lab/sw_lvl400.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 6,
+    "draws": 1,
+    "losses": 41,
+    "points": 19,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 2,
+     "D": 1,
+     "L": 5
+    },
+    "v1-B/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    }
+   },
+   "run": "p1797778166277"
+  },
+  {
+   "file": "lab/sw_lvl400.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 8,
+    "draws": 0,
+    "losses": 40,
+    "points": 24,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    }
+   },
+   "run": "p1797778174017"
+  },
+  {
+   "file": "lab/sw_lvl400.pilot.js",
+   "vs": "all",
+   "map": "all",
+   "seed": 7,
+   "pairs": 2,
+   "totals": {
+    "games": 96,
+    "wins": 29,
+    "draws": 4,
+    "losses": 63,
+    "points": 91,
+    "crashes": 0
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/city": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/caldera": {
+     "W": 0,
+     "D": 1,
+     "L": 3
+    },
+    "circle/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 1,
+     "L": 3
+    },
+    "extend/city": {
+     "W": 2,
+     "D": 2,
+     "L": 0
+    },
+    "extend/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/coast": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/city": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    }
+   },
+   "run": "p1797778181393"
+  },
+  {
+   "file": "lab/sw_lvl600.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 6,
+    "draws": 0,
+    "losses": 42,
+    "points": 18,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    }
+   },
+   "run": "p1797778193533"
+  },
+  {
+   "file": "lab/sw_lvl600.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 6,
+    "draws": 0,
+    "losses": 42,
+    "points": 18,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    }
+   },
+   "run": "p1797778200708"
+  },
+  {
+   "file": "lab/sw_lvl600.pilot.js",
+   "vs": "all",
+   "map": "all",
+   "seed": 7,
+   "pairs": 2,
+   "totals": {
+    "games": 96,
+    "wins": 28,
+    "draws": 3,
+    "losses": 65,
+    "points": 87,
+    "crashes": 0
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/city": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/caldera": {
+     "W": 0,
+     "D": 1,
+     "L": 3
+    },
+    "circle/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/city": {
+     "W": 2,
+     "D": 2,
+     "L": 0
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/coast": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/city": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    }
+   },
+   "run": "p1797778207996"
+  },
+  {
+   "file": "lab/sw_lvl250.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 10,
+    "draws": 0,
+    "losses": 38,
+    "points": 30,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/caldera": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    }
+   },
+   "run": "p1797778225154"
+  },
+  {
+   "file": "lab/sw_fl_up.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 7,
+    "draws": 0,
+    "losses": 41,
+    "points": 21,
+    "crashes": 2
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/city": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    }
+   },
+   "run": "p1797778243667"
+  },
+  {
+   "file": "lab/sw_fl_up.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 11,
+    "draws": 0,
+    "losses": 37,
+    "points": 33,
+    "crashes": 4
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/city": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/pillars": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    }
+   },
+   "run": "p1797778250800"
+  },
+  {
+   "file": "lab/sw_fl_150.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 5,
+    "draws": 0,
+    "losses": 43,
+    "points": 15,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    }
+   },
+   "run": "p1797778258627"
+  },
+  {
+   "file": "lab/sw_fl_150.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 4,
+    "draws": 0,
+    "losses": 44,
+    "points": 12,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    }
+   },
+   "run": "p1797778265954"
+  },
+  {
+   "file": "lab/sw_bst150.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 13,
+    "draws": 1,
+    "losses": 34,
+    "points": 40,
+    "crashes": 2
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/city": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 1,
+     "L": 7
+    },
+    "v1-B/pillars": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    }
+   },
+   "run": "p1797778274043"
+  },
+  {
+   "file": "lab/sw_bst150.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 18,
+    "draws": 0,
+    "losses": 30,
+    "points": 54,
+    "crashes": 2
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/canyon": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/pillars": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    }
+   },
+   "run": "p1797778282073"
+  },
+  {
+   "file": "lab/sw_bst170.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 16,
+    "draws": 1,
+    "losses": 31,
+    "points": 49,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 1,
+     "L": 7
+    },
+    "v1-B/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/pillars": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    }
+   },
+   "run": "p1797778289935"
+  },
+  {
+   "file": "lab/sw_bst170.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 16,
+    "draws": 0,
+    "losses": 32,
+    "points": 48,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/canyon": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/fjord": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    }
+   },
+   "run": "p1797778297325"
+  },
+  {
+   "file": "lab/sw_bst190.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 15,
+    "draws": 0,
+    "losses": 33,
+    "points": 45,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/pillars": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    }
+   },
+   "run": "p1797778311329"
+  },
+  {
+   "file": "lab/sw_bst190.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 20,
+    "draws": 0,
+    "losses": 28,
+    "points": 60,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/canyon": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/pillars": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    }
+   },
+   "run": "p1797778318791"
+  },
+  {
+   "file": "lab/sw_bst210.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 14,
+    "draws": 0,
+    "losses": 34,
+    "points": 42,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/pillars": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "run": "p1797778326670"
+  },
+  {
+   "file": "lab/sw_bst210.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 17,
+    "draws": 0,
+    "losses": 31,
+    "points": 51,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/canyon": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    }
+   },
+   "run": "p1797778334172"
+  },
+  {
+   "file": "lab/sw_bst_all.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 10,
+    "draws": 0,
+    "losses": 38,
+    "points": 30,
+    "crashes": 2
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/pillars": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    }
+   },
+   "run": "p1797778341701"
+  },
+  {
+   "file": "lab/sw_bst_all.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 16,
+    "draws": 0,
+    "losses": 32,
+    "points": 48,
+    "crashes": 2
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/canyon": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/pillars": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "run": "p1797778350128"
+  },
+  {
+   "file": "lab/sw_bstBB.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 28,
+    "draws": 0,
+    "losses": 20,
+    "points": 84,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/canyon": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/caldera": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/pillars": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "run": "p1797778357627"
+  },
+  {
+   "file": "lab/sw_bstBB.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 18,
+    "draws": 0,
+    "losses": 30,
+    "points": 54,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/canyon": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    }
+   },
+   "run": "p1797778365556"
+  },
+  {
+   "file": "lab/sw_SSSLFFBB.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 27,
+    "draws": 0,
+    "losses": 21,
+    "points": 81,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/canyon": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "v1-B/fjord": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "v1-B/city": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/caldera": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "v1-B/pillars": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "run": "p1797778379225"
+  },
+  {
+   "file": "lab/sw_SSSLFFBB.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 14,
+    "draws": 0,
+    "losses": 34,
+    "points": 42,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/canyon": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    }
+   },
+   "run": "p1797778387286"
+  },
+  {
+   "file": "lab/sw_SSSSFFBB.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 25,
+    "draws": 0,
+    "losses": 23,
+    "points": 75,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/canyon": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "v1-B/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/city": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/caldera": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "v1-B/pillars": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "run": "p1797778394942"
+  },
+  {
+   "file": "lab/sw_SSSSFFBB.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 14,
+    "draws": 0,
+    "losses": 34,
+    "points": 42,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/canyon": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    }
+   },
+   "run": "p1797778403198"
+  },
+  {
+   "file": "lab/sw_SSSSSFBB.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 26,
+    "draws": 0,
+    "losses": 22,
+    "points": 78,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/canyon": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "v1-B/fjord": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "v1-B/city": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/caldera": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/pillars": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    }
+   },
+   "run": "p1797778410839"
+  },
+  {
+   "file": "lab/sw_SSSSSFBB.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 20,
+    "draws": 0,
+    "losses": 28,
+    "points": 60,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/canyon": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/fjord": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    }
+   },
+   "run": "p1797778419168"
+  },
+  {
+   "file": "lab/sw_SSSLLFBB.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 27,
+    "draws": 0,
+    "losses": 21,
+    "points": 81,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/canyon": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "v1-B/fjord": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "v1-B/city": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/caldera": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "v1-B/pillars": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "run": "p1797778427193"
+  },
+  {
+   "file": "lab/sw_SSSLLFBB.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 15,
+    "draws": 0,
+    "losses": 33,
+    "points": 45,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/canyon": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/city": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/caldera": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    }
+   },
+   "run": "p1797778435562"
+  },
+  {
+   "file": "v_bb.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 33,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 19,
+    "draws": 0,
+    "losses": 29,
+    "points": 57,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/canyon": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/fjord": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    }
+   },
+   "run": "p1797778456653"
+  },
+  {
+   "file": "v_bb.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 55,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 20,
+    "draws": 0,
+    "losses": 28,
+    "points": 60,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "v1-B/canyon": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/city": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/caldera": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    }
+   },
+   "run": "p1797778464335"
+  },
+  {
+   "file": "v_bb.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 101,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 24,
+    "draws": 0,
+    "losses": 24,
+    "points": 72,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/canyon": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/fjord": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/city": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "v1-B/caldera": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    }
+   },
+   "run": "p1797778472204"
+  },
+  {
+   "file": "v_bb.pilot.js",
+   "vs": "all",
+   "map": "all",
+   "seed": 7,
+   "pairs": 2,
+   "totals": {
+    "games": 96,
+    "wins": 54,
+    "draws": 0,
+    "losses": 42,
+    "points": 162,
+    "crashes": 1
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/city": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "extend/coast": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "extend/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "extend/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "extend/city": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "extend/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "extend/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/coast": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/canyon": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/fjord": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/city": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    }
+   },
+   "run": "p1797778480366"
+  },
+  {
+   "file": "lab/sw_b200.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 27,
+    "draws": 0,
+    "losses": 21,
+    "points": 81,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/canyon": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "v1-B/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/city": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/caldera": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/pillars": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "run": "p1797778500584"
+  },
+  {
+   "file": "lab/sw_b200.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 20,
+    "draws": 0,
+    "losses": 28,
+    "points": 60,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/canyon": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/city": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/caldera": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    }
+   },
+   "run": "p1797778508807"
+  },
+  {
+   "file": "lab/sw_b180.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 29,
+    "draws": 0,
+    "losses": 19,
+    "points": 87,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/canyon": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "v1-B/fjord": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/city": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/caldera": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/pillars": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    }
+   },
+   "run": "p1797778516568"
+  },
+  {
+   "file": "lab/sw_b180.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 17,
+    "draws": 1,
+    "losses": 30,
+    "points": 52,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/canyon": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 1,
+     "L": 5
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    }
+   },
+   "run": "p1797778525034"
+  },
+  {
+   "file": "lab/sw_cy4000.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 19,
+    "draws": 0,
+    "losses": 29,
+    "points": 57,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/canyon": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "v1-B/fjord": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "v1-B/city": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    }
+   },
+   "run": "p1797778532424"
+  },
+  {
+   "file": "lab/sw_cy4000.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 9,
+    "draws": 0,
+    "losses": 39,
+    "points": 27,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "run": "p1797778540048"
+  },
+  {
+   "file": "lab/sw_cy4400.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 28,
+    "draws": 0,
+    "losses": 20,
+    "points": 84,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/canyon": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "v1-B/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/city": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/caldera": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/pillars": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    }
+   },
+   "run": "p1797778547105"
+  },
+  {
+   "file": "lab/sw_cy4400.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 20,
+    "draws": 0,
+    "losses": 28,
+    "points": 60,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/canyon": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/pillars": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "run": "p1797778554975"
+  },
+  {
+   "file": "lab/sw_ct25.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 28,
+    "draws": 0,
+    "losses": 20,
+    "points": 84,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/canyon": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/caldera": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/pillars": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "run": "p1797778562157"
+  },
+  {
+   "file": "lab/sw_ct25.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 18,
+    "draws": 0,
+    "losses": 30,
+    "points": 54,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/canyon": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    }
+   },
+   "run": "p1797778569968"
+  },
+  {
+   "file": "lab/sw_bb2.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 25,
+    "draws": 0,
+    "losses": 23,
+    "points": 75,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/canyon": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/caldera": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "v1-B/pillars": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "run": "p1797778583536"
+  },
+  {
+   "file": "lab/sw_bb2.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 24,
+    "draws": 0,
+    "losses": 24,
+    "points": 72,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/canyon": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "v1-B/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/city": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/caldera": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/pillars": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    }
+   },
+   "run": "p1797778591328"
+  },
+  {
+   "file": "lab/sw_cy4400.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 24,
+    "draws": 0,
+    "losses": 24,
+    "points": 72,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/canyon": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "v1-B/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/city": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/caldera": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "v1-B/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    }
+   },
+   "run": "p1797778599438"
+  },
+  {
+   "file": "lab/sw_cy4400.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 24,
+    "draws": 0,
+    "losses": 24,
+    "points": 72,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/canyon": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "v1-B/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/city": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/caldera": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/pillars": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    }
+   },
+   "run": "p1797778607103"
+  },
+  {
+   "file": "lab/sw_ct30.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 25,
+    "draws": 0,
+    "losses": 23,
+    "points": 75,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/canyon": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/caldera": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "v1-B/pillars": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "run": "p1797778614640"
+  },
+  {
+   "file": "lab/sw_ct30.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 24,
+    "draws": 0,
+    "losses": 24,
+    "points": 72,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/canyon": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "v1-B/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/city": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/caldera": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/pillars": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    }
+   },
+   "run": "p1797778622376"
+  },
+  {
+   "file": "lab/sw_cp12.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 21,
+    "draws": 2,
+    "losses": 25,
+    "points": 65,
+    "crashes": 2
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/fjord": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/city": {
+     "W": 1,
+     "D": 1,
+     "L": 6
+    },
+    "v1-B/caldera": {
+     "W": 4,
+     "D": 1,
+     "L": 3
+    },
+    "v1-B/pillars": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "run": "p1797778630333"
+  },
+  {
+   "file": "lab/sw_cp12.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 22,
+    "draws": 0,
+    "losses": 26,
+    "points": 66,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/fjord": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "v1-B/city": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/pillars": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    }
+   },
+   "run": "p1797778639182"
+  },
+  {
+   "file": "lab/sw_cp100.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 6,
+    "draws": 0,
+    "losses": 42,
+    "points": 18,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    }
+   },
+   "run": "p1797778647499"
+  },
+  {
+   "file": "lab/sw_cp100.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 6,
+    "draws": 0,
+    "losses": 42,
+    "points": 18,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    }
+   },
+   "run": "p1797778652652"
+  },
+  {
+   "file": "v_bb2.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 33,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 21,
+    "draws": 0,
+    "losses": 27,
+    "points": 63,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/canyon": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "v1-B/fjord": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "v1-B/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    }
+   },
+   "run": "p1797778669049"
+  },
+  {
+   "file": "v_bb2.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 55,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 21,
+    "draws": 0,
+    "losses": 27,
+    "points": 63,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/canyon": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "v1-B/fjord": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/pillars": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    }
+   },
+   "run": "p1797778676748"
+  },
+  {
+   "file": "v_bb2.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 101,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 26,
+    "draws": 1,
+    "losses": 21,
+    "points": 79,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 1,
+     "D": 1,
+     "L": 6
+    },
+    "v1-B/canyon": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/fjord": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/city": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/caldera": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/pillars": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    }
+   },
+   "run": "p1797778684535"
+  },
+  {
+   "file": "v_bb2.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 202,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 25,
+    "draws": 0,
+    "losses": 23,
+    "points": 75,
+    "crashes": 3
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/canyon": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/fjord": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/city": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/caldera": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    }
+   },
+   "run": "p1797778692312"
+  },
+  {
+   "file": "v_bb2.pilot.js",
+   "vs": "all",
+   "map": "all",
+   "seed": 7,
+   "pairs": 2,
+   "totals": {
+    "games": 96,
+    "wins": 54,
+    "draws": 0,
+    "losses": 42,
+    "points": 162,
+    "crashes": 0
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "cross/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "cross/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/city": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "cross/caldera": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "cross/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "extend/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/city": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "extend/caldera": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "extend/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/coast": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/canyon": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/fjord": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/city": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/caldera": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    }
+   },
+   "run": "p1797778700451"
+  },
+  {
+   "file": "lab/sw_tol11.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 23,
+    "draws": 0,
+    "losses": 25,
+    "points": 69,
+    "crashes": 2
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/canyon": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "v1-B/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/city": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/caldera": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "v1-B/pillars": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    }
+   },
+   "run": "p1797778722083"
+  },
+  {
+   "file": "lab/sw_tol11.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 23,
+    "draws": 0,
+    "losses": 25,
+    "points": 69,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/canyon": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/city": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/caldera": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/pillars": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    }
+   },
+   "run": "p1797778729785"
+  },
+  {
+   "file": "lab/sw_tol6.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 23,
+    "draws": 0,
+    "losses": 25,
+    "points": 69,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/canyon": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/caldera": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "v1-B/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    }
+   },
+   "run": "p1797778737802"
+  },
+  {
+   "file": "lab/sw_tol6.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 22,
+    "draws": 0,
+    "losses": 26,
+    "points": 66,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/canyon": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/caldera": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/pillars": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    }
+   },
+   "run": "p1797778745468"
+  },
+  {
+   "file": "lab/sw_fl210.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 26,
+    "draws": 0,
+    "losses": 22,
+    "points": 78,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/canyon": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "v1-B/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/city": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/caldera": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/pillars": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "run": "p1797778753646"
+  },
+  {
+   "file": "lab/sw_fl210.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 21,
+    "draws": 0,
+    "losses": 27,
+    "points": 63,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/canyon": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/fjord": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    }
+   },
+   "run": "p1797778761765"
+  },
+  {
+   "file": "lab/sw_tgt220.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 32,
+    "draws": 1,
+    "losses": 15,
+    "points": 97,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "v1-B/canyon": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/fjord": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/city": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "v1-B/caldera": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/pillars": {
+     "W": 6,
+     "D": 1,
+     "L": 1
+    }
+   },
+   "run": "p1797778769807"
+  },
+  {
+   "file": "lab/sw_tgt220.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 33,
+    "draws": 0,
+    "losses": 15,
+    "points": 99,
+    "crashes": 3
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "v1-B/canyon": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/fjord": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/city": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "v1-B/caldera": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "v1-B/pillars": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "run": "p1797778778156"
+  },
+  {
+   "file": "lab/sw_t240.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 6,
+    "draws": 1,
+    "losses": 41,
+    "points": 18,
+    "crashes": 10
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/caldera": {
+     "W": 1,
+     "D": 1,
+     "L": 6
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797778791930"
+  },
+  {
+   "file": "lab/sw_t240.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 11,
+    "draws": 2,
+    "losses": 35,
+    "points": 33,
+    "crashes": 3
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 1,
+     "D": 1,
+     "L": 6
+    },
+    "v1-B/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 2,
+     "D": 1,
+     "L": 5
+    },
+    "v1-B/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    }
+   },
+   "run": "p1797778799237"
+  },
+  {
+   "file": "lab/sw_t260.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 2,
+    "draws": 2,
+    "losses": 44,
+    "points": 6,
+    "crashes": 6
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 1,
+     "D": 1,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 1,
+     "D": 1,
+     "L": 6
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797778807393"
+  },
+  {
+   "file": "lab/sw_t260.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 1,
+    "draws": 4,
+    "losses": 43,
+    "points": 3,
+    "crashes": 10
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 1,
+     "L": 7
+    },
+    "v1-B/fjord": {
+     "W": 1,
+     "D": 3,
+     "L": 4
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797778815351"
+  },
+  {
+   "file": "lab/sw_t300.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 1,
+    "draws": 3,
+    "losses": 44,
+    "points": 3,
+    "crashes": 5
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 1,
+     "L": 7
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 1,
+     "L": 7
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 1,
+     "L": 7
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797778823336"
+  },
+  {
+   "file": "lab/sw_t300.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 1,
+    "draws": 2,
+    "losses": 45,
+    "points": 3,
+    "crashes": 7
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/fjord": {
+     "W": 1,
+     "D": 1,
+     "L": 6
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 0,
+     "D": 1,
+     "L": 7
+    },
+    "v1-B/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    }
+   },
+   "run": "p1797778832011"
+  },
+  {
+   "file": "lab/sw_t220b.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 25,
+    "draws": 0,
+    "losses": 23,
+    "points": 75,
+    "crashes": 4
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/canyon": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "v1-B/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/city": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/caldera": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    }
+   },
+   "run": "p1797778839915"
+  },
+  {
+   "file": "lab/sw_t220b.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 18,
+    "draws": 1,
+    "losses": 29,
+    "points": 55,
+    "crashes": 3
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 0,
+     "D": 1,
+     "L": 7
+    },
+    "v1-B/canyon": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "v1-B/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    }
+   },
+   "run": "p1797778848179"
+  },
+  {
+   "file": "lab/sw_t210.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 32,
+    "draws": 0,
+    "losses": 16,
+    "points": 96,
+    "crashes": 3
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "v1-B/canyon": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "v1-B/fjord": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "v1-B/city": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "v1-B/caldera": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    }
+   },
+   "run": "p1797778862035"
+  },
+  {
+   "file": "lab/sw_t210.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 30,
+    "draws": 1,
+    "losses": 17,
+    "points": 91,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/canyon": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/fjord": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/city": {
+     "W": 2,
+     "D": 1,
+     "L": 5
+    },
+    "v1-B/caldera": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/pillars": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    }
+   },
+   "run": "p1797778870426"
+  },
+  {
+   "file": "lab/sw_t230.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 32,
+    "draws": 0,
+    "losses": 16,
+    "points": 96,
+    "crashes": 3
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/canyon": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/city": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/caldera": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "v1-B/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    }
+   },
+   "run": "p1797778878936"
+  },
+  {
+   "file": "lab/sw_t230.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 33,
+    "draws": 0,
+    "losses": 15,
+    "points": 99,
+    "crashes": 2
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/canyon": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "v1-B/fjord": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/city": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/caldera": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    }
+   },
+   "run": "p1797778887428"
+  },
+  {
+   "file": "lab/sw_t220_195.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 35,
+    "draws": 0,
+    "losses": 13,
+    "points": 105,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/canyon": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "v1-B/fjord": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "v1-B/city": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "v1-B/caldera": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/pillars": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    }
+   },
+   "run": "p1797778895199"
+  },
+  {
+   "file": "lab/sw_t220_195.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 33,
+    "draws": 0,
+    "losses": 15,
+    "points": 99,
+    "crashes": 2
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/canyon": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "v1-B/fjord": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/city": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/caldera": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/pillars": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "run": "p1797778904928"
+  },
+  {
+   "file": "lab/sw_t215.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 7,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 37,
+    "draws": 0,
+    "losses": 11,
+    "points": 111,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/canyon": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "v1-B/fjord": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/city": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "v1-B/caldera": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/pillars": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    }
+   },
+   "run": "p1797778913034"
+  },
+  {
+   "file": "lab/sw_t215.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 19,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 34,
+    "draws": 0,
+    "losses": 14,
+    "points": 102,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "v1-B/canyon": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/fjord": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "v1-B/city": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/caldera": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/pillars": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "run": "p1797778920903"
+  },
+  {
+   "file": "v_bb2.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 33,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 21,
+    "draws": 0,
+    "losses": 27,
+    "points": 63,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/canyon": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "v1-B/fjord": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "v1-B/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    }
+   },
+   "run": "p1797778938685"
+  },
+  {
+   "file": "v_bb2.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 55,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 21,
+    "draws": 0,
+    "losses": 27,
+    "points": 63,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/canyon": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "v1-B/fjord": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "v1-B/city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "v1-B/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "v1-B/pillars": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    }
+   },
+   "run": "p1797778946652"
+  },
+  {
+   "file": "v_bb2.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 101,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 26,
+    "draws": 1,
+    "losses": 21,
+    "points": 79,
+    "crashes": 0
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 1,
+     "D": 1,
+     "L": 6
+    },
+    "v1-B/canyon": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/fjord": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/city": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/caldera": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/pillars": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    }
+   },
+   "run": "p1797778954564"
+  },
+  {
+   "file": "v_bb2.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 202,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 25,
+    "draws": 0,
+    "losses": 23,
+    "points": 75,
+    "crashes": 3
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "v1-B/canyon": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/fjord": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/city": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "v1-B/caldera": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    }
+   },
+   "run": "p1797778962545"
+  },
+  {
+   "file": "v_t215.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 33,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 34,
+    "draws": 0,
+    "losses": 14,
+    "points": 102,
+    "crashes": 2
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/canyon": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/fjord": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/city": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "v1-B/caldera": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/pillars": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    }
+   },
+   "run": "p1797778970514"
+  },
+  {
+   "file": "v_t215.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 55,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 34,
+    "draws": 0,
+    "losses": 14,
+    "points": 102,
+    "crashes": 2
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/canyon": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "v1-B/fjord": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "v1-B/city": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/caldera": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    }
+   },
+   "run": "p1797778978707"
+  },
+  {
+   "file": "v_t215.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 101,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 38,
+    "draws": 0,
+    "losses": 10,
+    "points": 114,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/canyon": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/fjord": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "v1-B/city": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/caldera": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "v1-B/pillars": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    }
+   },
+   "run": "p1797778987337"
+  },
+  {
+   "file": "v_t215.pilot.js",
+   "vs": "v1-B",
+   "map": "all",
+   "seed": 202,
+   "pairs": 4,
+   "totals": {
+    "games": 48,
+    "wins": 39,
+    "draws": 0,
+    "losses": 9,
+    "points": 117,
+    "crashes": 1
+   },
+   "tallies": {
+    "v1-B/coast": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "v1-B/canyon": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "v1-B/fjord": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "v1-B/city": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "v1-B/caldera": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "v1-B/pillars": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    }
+   },
+   "run": "p1797778996080"
+  },
+  {
+   "file": "v_t215.pilot.js",
+   "vs": "all",
+   "map": "all",
+   "seed": 7,
+   "pairs": 2,
+   "totals": {
+    "games": 96,
+    "wins": 53,
+    "draws": 0,
+    "losses": 43,
+    "points": 159,
+    "crashes": 0
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/canyon": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "cross/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "cross/city": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/caldera": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "cross/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/coast": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "extend/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/city": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "extend/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "extend/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/coast": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/canyon": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/fjord": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/city": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/caldera": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    }
+   },
+   "run": "p1797779004491"
+  },
+  {
+   "file": "entrant.pilot.js",
+   "vs": "self",
+   "map": "all",
+   "seed": 5,
+   "pairs": 2,
+   "totals": {
+    "games": 24,
+    "wins": 10,
+    "draws": 12,
+    "losses": 2,
+    "points": 40,
+    "crashes": 1
+   },
+   "tallies": {
+    "self/coast": {
+     "W": 1,
+     "D": 3,
+     "L": 0
+    },
+    "self/canyon": {
+     "W": 2,
+     "D": 2,
+     "L": 0
+    },
+    "self/fjord": {
+     "W": 2,
+     "D": 2,
+     "L": 0
+    },
+    "self/city": {
+     "W": 1,
+     "D": 3,
+     "L": 0
+    },
+    "self/caldera": {
+     "W": 2,
+     "D": 2,
+     "L": 0
+    },
+    "self/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "run": "p1797779028022"
+  }
+ ]
+}

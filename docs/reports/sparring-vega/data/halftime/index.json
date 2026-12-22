@@ -1,0 +1,63 @@
+{
+ "phase": "first",
+ "seats": [
+  "A",
+  "B"
+ ],
+ "board": [
+  {
+   "id": "A",
+   "games": 48,
+   "wins": 0,
+   "draws": 0,
+   "losses": 48,
+   "points": 0,
+   "crashes": 0
+  },
+  {
+   "id": "B",
+   "games": 48,
+   "wins": 48,
+   "draws": 0,
+   "losses": 0
+  }
+ ],
+ "byMap": {
+  "B/coast": {
+   "W": 0,
+   "D": 0,
+   "L": 8
+  },
+  "B/canyon": {
+   "W": 0,
+   "D": 0,
+   "L": 8
+  },
+  "B/fjord": {
+   "W": 0,
+   "D": 0,
+   "L": 8
+  },
+  "B/city": {
+   "W": 0,
+   "D": 0,
+   "L": 8
+  },
+  "B/caldera": {
+   "W": 0,
+   "D": 0,
+   "L": 8
+  },
+  "B/pillars": {
+   "W": 0,
+   "D": 0,
+   "L": 8
+  }
+ },
+ "files": {
+  "overview": "overview.csv",
+  "games": "games.json",
+  "events": "events.json",
+  "replays": "replays/"
+ }
+}

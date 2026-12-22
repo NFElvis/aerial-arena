@@ -1,0 +1,1832 @@
+{
+ "note": "旅者常数消融：变体_对手。v0 原版；p10sN/p25sN 为 183 个常数各自 ±10%/±25% 随机（seed N）；round 为全部取 1 位有效数字。导弹选择/诱饵行不动。每格 48 局，盐值 abl1。",
+ "results": {
+  "p10s1_bell": {
+   "ace": "bell",
+   "games": 48,
+   "W": 47,
+   "D": 0,
+   "L": 1,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "canyon": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "fjord": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "city": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "caldera": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "pillars": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    }
+   },
+   "reasons": {
+    "W:战机被击毁": 47,
+    "L:战机被击毁": 1
+   }
+  },
+  "p10s1_echo": {
+   "ace": "echo",
+   "games": 48,
+   "W": 46,
+   "D": 0,
+   "L": 2,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "canyon": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "fjord": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "city": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "caldera": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "pillars": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    }
+   },
+   "reasons": {
+    "W:战机被击毁": 46,
+    "L:战机被击毁": 2
+   }
+  },
+  "p10s1_shear": {
+   "ace": "shear",
+   "games": 48,
+   "W": 47,
+   "D": 0,
+   "L": 1,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "canyon": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "fjord": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "city": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "caldera": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "pillars": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    }
+   },
+   "reasons": {
+    "W:战机被击毁": 47,
+    "L:战机被击毁": 1
+   }
+  },
+  "p10s1_vega": {
+   "ace": "vega.pilot.js",
+   "games": 48,
+   "W": 48,
+   "D": 0,
+   "L": 0,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "canyon": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "fjord": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "city": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "caldera": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "pillars": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    }
+   },
+   "reasons": {
+    "W:战机被击毁": 48
+   }
+  },
+  "p10s1_wick": {
+   "ace": "wick",
+   "games": 48,
+   "W": 46,
+   "D": 0,
+   "L": 2,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "canyon": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "fjord": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "city": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "caldera": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "pillars": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "reasons": {
+    "W:战机被击毁": 46,
+    "L:战机被击毁": 2
+   }
+  },
+  "p10s2_bell": {
+   "ace": "bell",
+   "games": 48,
+   "W": 44,
+   "D": 0,
+   "L": 4,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "canyon": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "fjord": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "city": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "caldera": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "pillars": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    }
+   },
+   "reasons": {
+    "W:战机被击毁": 44,
+    "L:战机被击毁": 3,
+    "L:触地坠毁": 1
+   }
+  },
+  "p10s2_echo": {
+   "ace": "echo",
+   "games": 48,
+   "W": 44,
+   "D": 0,
+   "L": 4,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "canyon": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "fjord": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "city": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "caldera": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "pillars": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "reasons": {
+    "W:战机被击毁": 44,
+    "L:战机被击毁": 4
+   }
+  },
+  "p10s2_shear": {
+   "ace": "shear",
+   "games": 48,
+   "W": 44,
+   "D": 0,
+   "L": 4,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "canyon": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "fjord": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "city": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "caldera": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "pillars": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    }
+   },
+   "reasons": {
+    "W:战机被击毁": 44,
+    "L:战机被击毁": 4
+   }
+  },
+  "p10s2_vega": {
+   "ace": "vega.pilot.js",
+   "games": 48,
+   "W": 46,
+   "D": 0,
+   "L": 2,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "canyon": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "fjord": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "city": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "caldera": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "pillars": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    }
+   },
+   "reasons": {
+    "W:战机被击毁": 39,
+    "W:触地坠毁": 5,
+    "L:战机被击毁": 2,
+    "W:撞上石峰": 2
+   }
+  },
+  "p10s2_wick": {
+   "ace": "wick",
+   "games": 48,
+   "W": 45,
+   "D": 0,
+   "L": 3,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "canyon": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "fjord": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "city": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "caldera": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "pillars": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    }
+   },
+   "reasons": {
+    "W:战机被击毁": 45,
+    "L:战机被击毁": 3
+   }
+  },
+  "p10s3_bell": {
+   "ace": "bell",
+   "games": 48,
+   "W": 45,
+   "D": 0,
+   "L": 3,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "canyon": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "fjord": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "city": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "caldera": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "pillars": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "reasons": {
+    "W:战机被击毁": 45,
+    "L:战机被击毁": 3
+   }
+  },
+  "p10s3_echo": {
+   "ace": "echo",
+   "games": 48,
+   "W": 45,
+   "D": 0,
+   "L": 3,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "canyon": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "fjord": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "city": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "caldera": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "pillars": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    }
+   },
+   "reasons": {
+    "W:战机被击毁": 45,
+    "L:战机被击毁": 3
+   }
+  },
+  "p10s3_shear": {
+   "ace": "shear",
+   "games": 48,
+   "W": 46,
+   "D": 0,
+   "L": 2,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "canyon": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "fjord": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "city": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "caldera": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "pillars": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    }
+   },
+   "reasons": {
+    "W:战机被击毁": 46,
+    "L:战机被击毁": 2
+   }
+  },
+  "p10s3_vega": {
+   "ace": "vega.pilot.js",
+   "games": 48,
+   "W": 46,
+   "D": 1,
+   "L": 1,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 7,
+     "D": 1,
+     "L": 0
+    },
+    "canyon": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "fjord": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "city": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "caldera": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "pillars": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    }
+   },
+   "reasons": {
+    "D:机况接近，末段双方无有效命中": 1,
+    "W:战机被击毁": 46,
+    "L:战机被击毁": 1
+   }
+  },
+  "p10s3_wick": {
+   "ace": "wick",
+   "games": 48,
+   "W": 47,
+   "D": 0,
+   "L": 1,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "canyon": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "fjord": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "city": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "caldera": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "pillars": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    }
+   },
+   "reasons": {
+    "W:战机被击毁": 47,
+    "L:战机被击毁": 1
+   }
+  },
+  "p25s1_bell": {
+   "ace": "bell",
+   "games": 48,
+   "W": 39,
+   "D": 0,
+   "L": 9,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "canyon": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "fjord": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "city": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "caldera": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    }
+   },
+   "reasons": {
+    "W:战机被击毁": 39,
+    "L:战机被击毁": 9
+   }
+  },
+  "p25s1_echo": {
+   "ace": "echo",
+   "games": 48,
+   "W": 33,
+   "D": 0,
+   "L": 15,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "canyon": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "fjord": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "city": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "caldera": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "pillars": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    }
+   },
+   "reasons": {
+    "L:战机被击毁": 15,
+    "W:战机被击毁": 33
+   }
+  },
+  "p25s1_shear": {
+   "ace": "shear",
+   "games": 48,
+   "W": 35,
+   "D": 0,
+   "L": 13,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "canyon": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "fjord": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "city": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "caldera": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "pillars": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "reasons": {
+    "L:战机被击毁": 13,
+    "W:战机被击毁": 35
+   }
+  },
+  "p25s1_vega": {
+   "ace": "vega.pilot.js",
+   "games": 48,
+   "W": 48,
+   "D": 0,
+   "L": 0,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "canyon": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "fjord": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "city": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "caldera": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "pillars": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    }
+   },
+   "reasons": {
+    "W:战机被击毁": 48
+   }
+  },
+  "p25s1_wick": {
+   "ace": "wick",
+   "games": 48,
+   "W": 43,
+   "D": 0,
+   "L": 5,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "canyon": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "fjord": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "city": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "caldera": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    }
+   },
+   "reasons": {
+    "W:战机被击毁": 43,
+    "L:战机被击毁": 5
+   }
+  },
+  "p25s2_bell": {
+   "ace": "bell",
+   "games": 48,
+   "W": 13,
+   "D": 0,
+   "L": 35,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "city": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    }
+   },
+   "reasons": {
+    "L:战机被击毁": 35,
+    "W:战机被击毁": 12,
+    "W:到时机况差超过 10 点": 1
+   }
+  },
+  "p25s2_echo": {
+   "ace": "echo",
+   "games": 48,
+   "W": 16,
+   "D": 0,
+   "L": 32,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "canyon": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "caldera": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    }
+   },
+   "reasons": {
+    "W:战机被击毁": 16,
+    "L:战机被击毁": 31,
+    "L:触地坠毁": 1
+   }
+  },
+  "p25s2_shear": {
+   "ace": "shear",
+   "games": 48,
+   "W": 29,
+   "D": 0,
+   "L": 19,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "canyon": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "city": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "caldera": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    }
+   },
+   "reasons": {
+    "W:战机被击毁": 29,
+    "L:战机被击毁": 19
+   }
+  },
+  "p25s2_vega": {
+   "ace": "vega.pilot.js",
+   "games": 48,
+   "W": 8,
+   "D": 0,
+   "L": 40,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "city": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    }
+   },
+   "reasons": {
+    "L:战机被击毁": 38,
+    "W:战机被击毁": 5,
+    "W:撞上大楼": 1,
+    "W:触地坠毁": 1,
+    "L:撞上石峰": 1,
+    "L:到时机况差超过 10 点": 1,
+    "W:撞上石峰": 1
+   }
+  },
+  "p25s2_wick": {
+   "ace": "wick",
+   "games": 48,
+   "W": 23,
+   "D": 0,
+   "L": 25,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "fjord": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "city": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "caldera": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "pillars": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    }
+   },
+   "reasons": {
+    "W:战机被击毁": 23,
+    "L:战机被击毁": 23,
+    "L:触地坠毁": 2
+   }
+  },
+  "p25s3_bell": {
+   "ace": "bell",
+   "games": 48,
+   "W": 31,
+   "D": 0,
+   "L": 17,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "canyon": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "city": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "caldera": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "pillars": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    }
+   },
+   "reasons": {
+    "W:战机被击毁": 31,
+    "L:战机被击毁": 17
+   }
+  },
+  "p25s3_echo": {
+   "ace": "echo",
+   "games": 48,
+   "W": 15,
+   "D": 0,
+   "L": 33,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "city": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "caldera": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    }
+   },
+   "reasons": {
+    "L:战机被击毁": 32,
+    "W:战机被击毁": 15,
+    "L:撞上石峰": 1
+   }
+  },
+  "p25s3_shear": {
+   "ace": "shear",
+   "games": 48,
+   "W": 36,
+   "D": 0,
+   "L": 12,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "canyon": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "fjord": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "city": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "caldera": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "pillars": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "reasons": {
+    "L:战机被击毁": 12,
+    "W:战机被击毁": 36
+   }
+  },
+  "p25s3_vega": {
+   "ace": "vega.pilot.js",
+   "games": 48,
+   "W": 14,
+   "D": 0,
+   "L": 34,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 1,
+     "D": 0,
+     "L": 7
+    },
+    "canyon": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "fjord": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    },
+    "city": {
+     "W": 0,
+     "D": 0,
+     "L": 8
+    },
+    "caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    }
+   },
+   "reasons": {
+    "L:战机被击毁": 28,
+    "W:触地坠毁": 5,
+    "L:到时机况差超过 10 点": 3,
+    "W:到时机况差超过 10 点": 5,
+    "W:战机被击毁": 2,
+    "L:触地坠毁": 1,
+    "W:撞上石峰": 2,
+    "L:撞上石峰": 2
+   }
+  },
+  "p25s3_wick": {
+   "ace": "wick",
+   "games": 48,
+   "W": 43,
+   "D": 0,
+   "L": 5,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "canyon": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "fjord": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "city": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "caldera": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "pillars": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    }
+   },
+   "reasons": {
+    "W:战机被击毁": 43,
+    "L:战机被击毁": 4,
+    "L:撞上石峰": 1
+   }
+  },
+  "round_bell": {
+   "ace": "bell",
+   "games": 48,
+   "W": 40,
+   "D": 0,
+   "L": 8,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "canyon": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "fjord": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "city": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "caldera": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "pillars": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "reasons": {
+    "W:战机被击毁": 40,
+    "L:战机被击毁": 8
+   }
+  },
+  "round_echo": {
+   "ace": "echo",
+   "games": 48,
+   "W": 38,
+   "D": 0,
+   "L": 10,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "canyon": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "fjord": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "city": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "caldera": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    }
+   },
+   "reasons": {
+    "W:战机被击毁": 38,
+    "L:战机被击毁": 8,
+    "L:触地坠毁": 2
+   }
+  },
+  "round_shear": {
+   "ace": "shear",
+   "games": 48,
+   "W": 30,
+   "D": 0,
+   "L": 18,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "canyon": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "fjord": {
+     "W": 5,
+     "D": 0,
+     "L": 3
+    },
+    "city": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "caldera": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    }
+   },
+   "reasons": {
+    "W:战机被击毁": 30,
+    "L:战机被击毁": 17,
+    "L:触地坠毁": 1
+   }
+  },
+  "round_vega": {
+   "ace": "vega.pilot.js",
+   "games": 48,
+   "W": 20,
+   "D": 1,
+   "L": 27,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 2,
+     "D": 1,
+     "L": 5
+    },
+    "canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 5
+    },
+    "city": {
+     "W": 2,
+     "D": 0,
+     "L": 6
+    },
+    "caldera": {
+     "W": 6,
+     "D": 0,
+     "L": 2
+    },
+    "pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 4
+    }
+   },
+   "reasons": {
+    "D:机况接近，末段双方无有效命中": 1,
+    "L:战机被击毁": 11,
+    "W:战机被击毁": 7,
+    "W:触地坠毁": 8,
+    "L:到时机况差超过 10 点": 2,
+    "L:触地坠毁": 9,
+    "W:空中相撞": 1,
+    "W:撞上大楼": 1,
+    "L:撞上大楼": 2,
+    "W:撞上石峰": 3,
+    "L:撞上石峰": 3
+   }
+  },
+  "round_wick": {
+   "ace": "wick",
+   "games": 48,
+   "W": 47,
+   "D": 0,
+   "L": 1,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "canyon": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "fjord": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "city": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "caldera": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "pillars": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    }
+   },
+   "reasons": {
+    "W:战机被击毁": 47,
+    "L:战机被击毁": 1
+   }
+  },
+  "v0_bell": {
+   "ace": "bell",
+   "games": 48,
+   "W": 48,
+   "D": 0,
+   "L": 0,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "canyon": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "fjord": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "city": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "caldera": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "pillars": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    }
+   },
+   "reasons": {
+    "W:战机被击毁": 48
+   }
+  },
+  "v0_echo": {
+   "ace": "echo",
+   "games": 48,
+   "W": 46,
+   "D": 0,
+   "L": 2,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "canyon": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "fjord": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    },
+    "city": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "caldera": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "pillars": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    }
+   },
+   "reasons": {
+    "W:战机被击毁": 46,
+    "L:触地坠毁": 1,
+    "L:战机被击毁": 1
+   }
+  },
+  "v0_shear": {
+   "ace": "shear",
+   "games": 48,
+   "W": 48,
+   "D": 0,
+   "L": 0,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "canyon": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "fjord": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "city": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "caldera": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "pillars": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    }
+   },
+   "reasons": {
+    "W:战机被击毁": 48
+   }
+  },
+  "v0_vega": {
+   "ace": "vega.pilot.js",
+   "games": 48,
+   "W": 48,
+   "D": 0,
+   "L": 0,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "canyon": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "fjord": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "city": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "caldera": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "pillars": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    }
+   },
+   "reasons": {
+    "W:战机被击毁": 48
+   }
+  },
+  "v0_wick": {
+   "ace": "wick",
+   "games": 48,
+   "W": 47,
+   "D": 0,
+   "L": 1,
+   "crashMine": 0,
+   "crashTheirs": 0,
+   "byMap": {
+    "coast": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "canyon": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "fjord": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "city": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "caldera": {
+     "W": 8,
+     "D": 0,
+     "L": 0
+    },
+    "pillars": {
+     "W": 7,
+     "D": 0,
+     "L": 1
+    }
+   },
+   "reasons": {
+    "W:战机被击毁": 47,
+    "L:战机被击毁": 1
+   }
+  }
+ }
+}

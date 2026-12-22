@@ -1,0 +1,6756 @@
+{
+ "note": "首轮：A 席官方裁判 practice 的 summary.json 原样合并，按时间顺序。snapshot 为当次所用程序的 sha256。共 3660 局。",
+ "results": [
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 3,
+   "pairs": 1,
+   "snapshot": "history/e4484710d791d8e580cb71d49134ad00de977b4766588d3f266b05b393c2ee93.pilot.js",
+   "totals": {
+    "games": 48,
+    "wins": 0,
+    "draws": 0,
+    "losses": 48,
+    "penalties": 0,
+    "points": 0,
+    "contact": 0,
+    "crashes": 22
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "parts": 4,
+   "run": "first-1797772791918-97fb8f"
+  },
+  {
+   "opponents": [
+    "cross"
+   ],
+   "map": "coast",
+   "seed": 3,
+   "pairs": 1,
+   "snapshot": "history/e4484710d791d8e580cb71d49134ad00de977b4766588d3f266b05b393c2ee93.pilot.js",
+   "totals": {
+    "games": 2,
+    "wins": 0,
+    "draws": 0,
+    "losses": 2,
+    "penalties": 0,
+    "points": 0,
+    "contact": 0,
+    "crashes": 2
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "parts": 1,
+   "run": "first-1797772816312-7e92dc"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 3,
+   "pairs": 1,
+   "snapshot": "history/616682ba6fdcc3eb334ee24cd9afa32e618fb7cbd6bee6ff066cc7e5663108c6.pilot.js",
+   "totals": {
+    "games": 48,
+    "wins": 1,
+    "draws": 0,
+    "losses": 47,
+    "penalties": 0,
+    "points": 3,
+    "contact": 0,
+    "crashes": 0
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 1
+    },
+    "circle/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "parts": 4,
+   "run": "first-1797772888710-b9c3a7"
+  },
+  {
+   "opponents": [
+    "cross"
+   ],
+   "map": "all",
+   "seed": 3,
+   "pairs": 1,
+   "snapshot": "history/616682ba6fdcc3eb334ee24cd9afa32e618fb7cbd6bee6ff066cc7e5663108c6.pilot.js",
+   "totals": {
+    "games": 12,
+    "wins": 0,
+    "draws": 0,
+    "losses": 12,
+    "penalties": 0,
+    "points": 0,
+    "contact": 0,
+    "crashes": 0
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "parts": 1,
+   "run": "first-1797772912154-46c371"
+  },
+  {
+   "opponents": [
+    "cross"
+   ],
+   "map": "fjord",
+   "seed": 3,
+   "pairs": 1,
+   "snapshot": "history/616682ba6fdcc3eb334ee24cd9afa32e618fb7cbd6bee6ff066cc7e5663108c6.pilot.js",
+   "totals": {
+    "games": 2,
+    "wins": 0,
+    "draws": 0,
+    "losses": 2,
+    "penalties": 0,
+    "points": 0,
+    "contact": 0,
+    "crashes": 0
+   },
+   "tallies": {
+    "cross/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "parts": 1,
+   "run": "first-1797772933490-674e5b"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 3,
+   "pairs": 1,
+   "snapshot": "history/af0c96b75074c9c60ee5871e268794cf326e828720657f49ac498061efe5a9f0.pilot.js",
+   "totals": {
+    "games": 48,
+    "wins": 0,
+    "draws": 1,
+    "losses": 47,
+    "penalties": 0,
+    "points": 1,
+    "contact": 1,
+    "crashes": 1
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/caldera": {
+     "W": 0,
+     "D": 1,
+     "L": 1
+    },
+    "cross/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "parts": 4,
+   "run": "first-1797772991682-9df7b7"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 3,
+   "pairs": 1,
+   "snapshot": "history/feb7639e5823ec92d12cb1b396a6e6c831a42286ef95b24859b3da0a18a0269c.pilot.js",
+   "totals": {
+    "games": 48,
+    "wins": 0,
+    "draws": 0,
+    "losses": 48,
+    "penalties": 0,
+    "points": 0,
+    "contact": 0,
+    "crashes": 0
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "parts": 4,
+   "run": "first-1797773036530-6b432f"
+  },
+  {
+   "opponents": [
+    "cross"
+   ],
+   "map": "fjord",
+   "seed": 3,
+   "pairs": 1,
+   "snapshot": "history/feb7639e5823ec92d12cb1b396a6e6c831a42286ef95b24859b3da0a18a0269c.pilot.js",
+   "totals": {
+    "games": 2,
+    "wins": 0,
+    "draws": 0,
+    "losses": 2,
+    "penalties": 0,
+    "points": 0,
+    "contact": 0,
+    "crashes": 0
+   },
+   "tallies": {
+    "cross/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "parts": 1,
+   "run": "first-1797773066342-9dbd96"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 3,
+   "pairs": 1,
+   "snapshot": "history/a03c2af5749ebf5872ab80a20e4865932ce347976bb1987f8d4d8b509742fbf2.pilot.js",
+   "totals": {
+    "games": 48,
+    "wins": 1,
+    "draws": 0,
+    "losses": 47,
+    "penalties": 0,
+    "points": 3,
+    "contact": 0,
+    "crashes": 6
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 1
+    },
+    "circle/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "parts": 4,
+   "run": "first-1797773158488-1637b0"
+  },
+  {
+   "opponents": [
+    "cross"
+   ],
+   "map": "fjord",
+   "seed": 3,
+   "pairs": 1,
+   "snapshot": "history/a03c2af5749ebf5872ab80a20e4865932ce347976bb1987f8d4d8b509742fbf2.pilot.js",
+   "totals": {
+    "games": 2,
+    "wins": 0,
+    "draws": 0,
+    "losses": 2,
+    "penalties": 0,
+    "points": 0,
+    "contact": 0,
+    "crashes": 0
+   },
+   "tallies": {
+    "cross/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "parts": 1,
+   "run": "first-1797773193624-6b0a87"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 3,
+   "pairs": 1,
+   "snapshot": "history/2e6b02edd691fdd459d2448053b00b9642a0d5ef66ccd9775e4a630be4cf6ab5.pilot.js",
+   "totals": {
+    "games": 48,
+    "wins": 1,
+    "draws": 0,
+    "losses": 47,
+    "penalties": 0,
+    "points": 3,
+    "contact": 2,
+    "crashes": 6
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "parts": 4,
+   "run": "first-1797773240063-4064e0"
+  },
+  {
+   "opponents": [
+    "cross"
+   ],
+   "map": "city",
+   "seed": 3,
+   "pairs": 1,
+   "snapshot": "history/2e6b02edd691fdd459d2448053b00b9642a0d5ef66ccd9775e4a630be4cf6ab5.pilot.js",
+   "totals": {
+    "games": 2,
+    "wins": 0,
+    "draws": 0,
+    "losses": 2,
+    "penalties": 0,
+    "points": 0,
+    "contact": 0,
+    "crashes": 0
+   },
+   "tallies": {
+    "cross/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "parts": 1,
+   "run": "first-1797773292652-776bc3"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 3,
+   "pairs": 1,
+   "snapshot": "history/54a7d9904a55f844d8a917649fd10b6ddfb26e8c1e102b1bcec580725a43a4f5.pilot.js",
+   "totals": {
+    "games": 48,
+    "wins": 1,
+    "draws": 0,
+    "losses": 47,
+    "penalties": 0,
+    "points": 3,
+    "contact": 0,
+    "crashes": 6
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 1
+    },
+    "circle/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "parts": 4,
+   "run": "first-1797773398350-b2ea3e"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 11,
+   "pairs": 2,
+   "snapshot": "history/54a7d9904a55f844d8a917649fd10b6ddfb26e8c1e102b1bcec580725a43a4f5.pilot.js",
+   "totals": {
+    "games": 96,
+    "wins": 2,
+    "draws": 0,
+    "losses": 94,
+    "penalties": 0,
+    "points": 6,
+    "contact": 0,
+    "crashes": 11
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    }
+   },
+   "parts": 4,
+   "run": "first-1797773448833-43402b"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 11,
+   "pairs": 2,
+   "snapshot": "history/edab611fb637986746ed6f5980c2f2ec730efda7cd834b681496a3383042ecb9.pilot.js",
+   "totals": {
+    "games": 96,
+    "wins": 6,
+    "draws": 0,
+    "losses": 90,
+    "penalties": 0,
+    "points": 18,
+    "contact": 0,
+    "crashes": 11
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    }
+   },
+   "parts": 4,
+   "run": "first-1797773534357-01e70a"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 21,
+   "pairs": 1,
+   "snapshot": "history/edab611fb637986746ed6f5980c2f2ec730efda7cd834b681496a3383042ecb9.pilot.js",
+   "totals": {
+    "games": 48,
+    "wins": 4,
+    "draws": 2,
+    "losses": 42,
+    "penalties": 0,
+    "points": 14,
+    "contact": 1,
+    "crashes": 6
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/pillars": {
+     "W": 0,
+     "D": 1,
+     "L": 1
+    },
+    "circle/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 1
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/city": {
+     "W": 0,
+     "D": 1,
+     "L": 1
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/city": {
+     "W": 1,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 1
+    }
+   },
+   "parts": 4,
+   "run": "first-1797773598989-821a60"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 21,
+   "pairs": 1,
+   "snapshot": "history/6c8a740ef2c3c3830896975fbffe60171288de2f06c2c84796ce982bc337d0f3.pilot.js",
+   "totals": {
+    "games": 48,
+    "wins": 3,
+    "draws": 1,
+    "losses": 44,
+    "penalties": 0,
+    "points": 10,
+    "contact": 1,
+    "crashes": 5
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 1
+    },
+    "cross/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/city": {
+     "W": 0,
+     "D": 1,
+     "L": 1
+    },
+    "cross/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 1
+    },
+    "circle/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 1
+    }
+   },
+   "parts": 4,
+   "run": "first-1797773632562-6d7604"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 21,
+   "pairs": 1,
+   "snapshot": "history/38bf1faabd70a5ccd5329f9635e3a8847d3cf194624bbb31368b79995da17faf.pilot.js",
+   "totals": {
+    "games": 48,
+    "wins": 3,
+    "draws": 1,
+    "losses": 44,
+    "penalties": 0,
+    "points": 10,
+    "contact": 0,
+    "crashes": 7
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 0
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/city": {
+     "W": 0,
+     "D": 1,
+     "L": 1
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 1
+    }
+   },
+   "parts": 4,
+   "run": "first-1797773667999-586338"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 21,
+   "pairs": 1,
+   "snapshot": "history/67a62ca0db3f1d9fe883b1c8a5840b3918a57e1c4b3dedeff6c45db5dc2b2c00.pilot.js",
+   "totals": {
+    "games": 48,
+    "wins": 3,
+    "draws": 0,
+    "losses": 45,
+    "penalties": 0,
+    "points": 9,
+    "contact": 1,
+    "crashes": 8
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 1
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 1
+    }
+   },
+   "parts": 4,
+   "run": "first-1797773700289-cc3052"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 21,
+   "pairs": 1,
+   "snapshot": "history/5a690aafdc28ea501a6c267ad2fc9cb45df9f923730b96b180b868c0287ca8c9.pilot.js",
+   "totals": {
+    "games": 48,
+    "wins": 4,
+    "draws": 1,
+    "losses": 43,
+    "penalties": 0,
+    "points": 13,
+    "contact": 1,
+    "crashes": 6
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 1
+    },
+    "circle/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 1
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/city": {
+     "W": 0,
+     "D": 1,
+     "L": 1
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 1
+    }
+   },
+   "parts": 4,
+   "run": "first-1797773730093-32b1a0"
+  },
+  {
+   "opponents": [
+    "cross"
+   ],
+   "map": "fjord",
+   "seed": 21,
+   "pairs": 1,
+   "snapshot": "history/5a690aafdc28ea501a6c267ad2fc9cb45df9f923730b96b180b868c0287ca8c9.pilot.js",
+   "totals": {
+    "games": 2,
+    "wins": 0,
+    "draws": 0,
+    "losses": 2,
+    "penalties": 0,
+    "points": 0,
+    "contact": 1,
+    "crashes": 0
+   },
+   "tallies": {
+    "cross/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "parts": 1,
+   "run": "first-1797773767025-f45d40"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 31,
+   "pairs": 2,
+   "snapshot": "history/5a690aafdc28ea501a6c267ad2fc9cb45df9f923730b96b180b868c0287ca8c9.pilot.js",
+   "totals": {
+    "games": 96,
+    "wins": 6,
+    "draws": 0,
+    "losses": 90,
+    "penalties": 0,
+    "points": 18,
+    "contact": 2,
+    "crashes": 10
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    }
+   },
+   "parts": 4,
+   "run": "first-1797773787161-e70d80"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 31,
+   "pairs": 2,
+   "snapshot": "history/8c513b0dca9f21d6306c96bec357abfa1b9d5d322fe4a5dab5bdc0454bd9bc72.pilot.js",
+   "totals": {
+    "games": 96,
+    "wins": 2,
+    "draws": 0,
+    "losses": 94,
+    "penalties": 0,
+    "points": 6,
+    "contact": 0,
+    "crashes": 1
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "parts": 4,
+   "run": "first-1797773836933-5358ea"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 31,
+   "pairs": 2,
+   "snapshot": "history/5a690aafdc28ea501a6c267ad2fc9cb45df9f923730b96b180b868c0287ca8c9.pilot.js",
+   "totals": {
+    "games": 96,
+    "wins": 6,
+    "draws": 0,
+    "losses": 90,
+    "penalties": 0,
+    "points": 18,
+    "contact": 2,
+    "crashes": 10
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    }
+   },
+   "parts": 4,
+   "run": "first-1797773879970-adf04f"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 41,
+   "pairs": 1,
+   "snapshot": "history/5a690aafdc28ea501a6c267ad2fc9cb45df9f923730b96b180b868c0287ca8c9.pilot.js",
+   "totals": {
+    "games": 48,
+    "wins": 5,
+    "draws": 0,
+    "losses": 43,
+    "penalties": 0,
+    "points": 15,
+    "contact": 0,
+    "crashes": 3
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "cross/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 1
+    },
+    "circle/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "circle/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "extend/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 1
+    }
+   },
+   "parts": 4,
+   "run": "first-1797773944056-43380b"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 31,
+   "pairs": 2,
+   "snapshot": "history/1e440cc40950e22f6d65a5b0bac3d914fc220fad60608fa6d352dd1fcf4f2240.pilot.js",
+   "totals": {
+    "games": 96,
+    "wins": 32,
+    "draws": 1,
+    "losses": 63,
+    "penalties": 0,
+    "points": 97,
+    "contact": 1,
+    "crashes": 13
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "cross/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/pillars": {
+     "W": 1,
+     "D": 1,
+     "L": 2
+    },
+    "pressure/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/fjord": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/city": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "parts": 4,
+   "run": "first-1797774080181-e916ed"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 31,
+   "pairs": 2,
+   "snapshot": "history/1e440cc40950e22f6d65a5b0bac3d914fc220fad60608fa6d352dd1fcf4f2240.pilot.js",
+   "totals": {
+    "games": 96,
+    "wins": 32,
+    "draws": 1,
+    "losses": 63,
+    "penalties": 0,
+    "points": 97,
+    "contact": 1,
+    "crashes": 13
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "cross/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/pillars": {
+     "W": 1,
+     "D": 1,
+     "L": 2
+    },
+    "pressure/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/fjord": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/city": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "parts": 4,
+   "run": "first-1797774133927-8d4005"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 31,
+   "pairs": 2,
+   "snapshot": "history/1e440cc40950e22f6d65a5b0bac3d914fc220fad60608fa6d352dd1fcf4f2240.pilot.js",
+   "totals": {
+    "games": 96,
+    "wins": 32,
+    "draws": 1,
+    "losses": 63,
+    "penalties": 0,
+    "points": 97,
+    "contact": 1,
+    "crashes": 13
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "cross/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/pillars": {
+     "W": 1,
+     "D": 1,
+     "L": 2
+    },
+    "pressure/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/fjord": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/city": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "parts": 4,
+   "run": "first-1797774190609-53b2f1"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 31,
+   "pairs": 2,
+   "snapshot": "history/d6c1018dc8151cec893ea9377328d1f086072fe0d3ca5440ec891d1eae83da5d.pilot.js",
+   "totals": {
+    "games": 96,
+    "wins": 37,
+    "draws": 2,
+    "losses": 57,
+    "penalties": 0,
+    "points": 113,
+    "contact": 0,
+    "crashes": 12
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/canyon": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "cross/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/city": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/coast": {
+     "W": 1,
+     "D": 1,
+     "L": 2
+    },
+    "circle/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/pillars": {
+     "W": 0,
+     "D": 1,
+     "L": 3
+    },
+    "pressure/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/city": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    }
+   },
+   "parts": 4,
+   "run": "first-1797774238484-5513eb"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 31,
+   "pairs": 2,
+   "snapshot": "history/9d69ec74d82926b46b2c66acc65b7a31a8b532735afbcc46568c875ac20456c1.pilot.js",
+   "totals": {
+    "games": 96,
+    "wins": 25,
+    "draws": 1,
+    "losses": 70,
+    "penalties": 0,
+    "points": 76,
+    "contact": 1,
+    "crashes": 18
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/city": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/pillars": {
+     "W": 1,
+     "D": 1,
+     "L": 2
+    }
+   },
+   "parts": 4,
+   "run": "first-1797774288398-55f01e"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 31,
+   "pairs": 2,
+   "snapshot": "history/3dae379bb553338068b765afb0c84e2c8aa3064ca41e7083152d009a7f2bb226.pilot.js",
+   "totals": {
+    "games": 96,
+    "wins": 33,
+    "draws": 0,
+    "losses": 63,
+    "penalties": 0,
+    "points": 99,
+    "contact": 0,
+    "crashes": 12
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/city": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/caldera": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/city": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/caldera": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    }
+   },
+   "parts": 4,
+   "run": "first-1797774334935-b23b19"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 31,
+   "pairs": 2,
+   "snapshot": "history/9fad737b46a0e997a49e5b5972c11138e7eeaafeb3c3254088f2cee3393c8b59.pilot.js",
+   "totals": {
+    "games": 96,
+    "wins": 12,
+    "draws": 1,
+    "losses": 83,
+    "penalties": 0,
+    "points": 37,
+    "contact": 1,
+    "crashes": 20
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/pillars": {
+     "W": 0,
+     "D": 1,
+     "L": 3
+    },
+    "circle/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    }
+   },
+   "parts": 4,
+   "run": "first-1797774383951-eb1031"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 31,
+   "pairs": 2,
+   "snapshot": "history/00bfecf937ab1450bd29099324a84b5ae3d9fbd68a275109c20f11bffc42e322.pilot.js",
+   "totals": {
+    "games": 96,
+    "wins": 38,
+    "draws": 1,
+    "losses": 57,
+    "penalties": 0,
+    "points": 115,
+    "contact": 2,
+    "crashes": 12
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/canyon": {
+     "W": 1,
+     "D": 1,
+     "L": 2
+    },
+    "cross/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/caldera": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "extend/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/city": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/caldera": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    }
+   },
+   "parts": 4,
+   "run": "first-1797774453046-cfaff3"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 31,
+   "pairs": 2,
+   "snapshot": "history/d8e8012b41f57b6aa9e749a15f750911cd38a0f0a34a4481d7357e2b36af8078.pilot.js",
+   "totals": {
+    "games": 96,
+    "wins": 34,
+    "draws": 1,
+    "losses": 61,
+    "penalties": 0,
+    "points": 103,
+    "contact": 4,
+    "crashes": 12
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/caldera": {
+     "W": 0,
+     "D": 1,
+     "L": 3
+    },
+    "cross/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/canyon": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "circle/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/city": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/caldera": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    }
+   },
+   "parts": 4,
+   "run": "first-1797774497763-09a133"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 31,
+   "pairs": 2,
+   "snapshot": "history/1fdd8f406762dab4617810d07792a0c9a13c06134a5a9f7df8952e70792908b8.pilot.js",
+   "totals": {
+    "games": 96,
+    "wins": 30,
+    "draws": 0,
+    "losses": 66,
+    "penalties": 0,
+    "points": 90,
+    "contact": 1,
+    "crashes": 12
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/caldera": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "circle/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/city": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/caldera": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    }
+   },
+   "parts": 4,
+   "run": "first-1797774543751-f2b244"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 31,
+   "pairs": 2,
+   "snapshot": "history/5290468bc3ae386744e969e4356ee3fb7ea3248123fc581b91676a875ddc63a9.pilot.js",
+   "totals": {
+    "games": 96,
+    "wins": 18,
+    "draws": 0,
+    "losses": 78,
+    "penalties": 0,
+    "points": 54,
+    "contact": 1,
+    "crashes": 22
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    }
+   },
+   "parts": 4,
+   "run": "first-1797774597067-e035d6"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 31,
+   "pairs": 2,
+   "snapshot": "history/bf82296eaa4428300870db4c34331f884ef005c0ecedd95952bf2388b20880be.pilot.js",
+   "totals": {
+    "games": 96,
+    "wins": 46,
+    "draws": 0,
+    "losses": 50,
+    "penalties": 0,
+    "points": 138,
+    "contact": 0,
+    "crashes": 14
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "cross/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "cross/city": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "cross/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/city": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/caldera": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/coast": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/canyon": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/city": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/caldera": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "parts": 4,
+   "run": "first-1797774633537-cdda48"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 31,
+   "pairs": 2,
+   "snapshot": "history/bf82296eaa4428300870db4c34331f884ef005c0ecedd95952bf2388b20880be.pilot.js",
+   "totals": {
+    "games": 96,
+    "wins": 46,
+    "draws": 0,
+    "losses": 50,
+    "penalties": 0,
+    "points": 138,
+    "contact": 0,
+    "crashes": 14
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "cross/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "cross/city": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "cross/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/city": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/caldera": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/coast": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/canyon": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/city": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/caldera": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "parts": 4,
+   "run": "first-1797774691299-0f2bb5"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 31,
+   "pairs": 2,
+   "snapshot": "history/e48ea126ce0bbe1309b0760e7fd1aa0a79c6ace014825f4ac5405f71500792f0.pilot.js",
+   "totals": {
+    "games": 96,
+    "wins": 45,
+    "draws": 1,
+    "losses": 50,
+    "penalties": 0,
+    "points": 136,
+    "contact": 1,
+    "crashes": 9
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "cross/city": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "cross/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/coast": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/caldera": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "circle/pillars": {
+     "W": 2,
+     "D": 1,
+     "L": 1
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/city": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/canyon": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/city": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    }
+   },
+   "parts": 4,
+   "run": "first-1797774740801-961a83"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 31,
+   "pairs": 2,
+   "snapshot": "history/0d6698c3d07c2063bc0c58ab2bb001d0f598e56ed43f7cee3f494cc9505b9653.pilot.js",
+   "totals": {
+    "games": 96,
+    "wins": 40,
+    "draws": 0,
+    "losses": 56,
+    "penalties": 0,
+    "points": 120,
+    "contact": 0,
+    "crashes": 17
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/city": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "cross/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/caldera": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "circle/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/city": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    }
+   },
+   "parts": 4,
+   "run": "first-1797774797271-92a245"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 77,
+   "pairs": 2,
+   "snapshot": "history/bf82296eaa4428300870db4c34331f884ef005c0ecedd95952bf2388b20880be.pilot.js",
+   "totals": {
+    "games": 96,
+    "wins": 39,
+    "draws": 0,
+    "losses": 57,
+    "penalties": 0,
+    "points": 117,
+    "contact": 0,
+    "crashes": 8
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/canyon": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "cross/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/city": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    }
+   },
+   "parts": 4,
+   "run": "first-1797774862476-88157a"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 77,
+   "pairs": 2,
+   "snapshot": "history/9dae6ea8e8d522b0450000274cad904e5a56d100ae6d7f1ce0baff27ebf522c8.pilot.js",
+   "totals": {
+    "games": 96,
+    "wins": 39,
+    "draws": 0,
+    "losses": 57,
+    "penalties": 0,
+    "points": 117,
+    "contact": 1,
+    "crashes": 15
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/canyon": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "cross/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/city": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "extend/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/city": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    }
+   },
+   "parts": 4,
+   "run": "first-1797774927782-c6769f"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 77,
+   "pairs": 2,
+   "snapshot": "history/1284108a17c6981192ea0ea21bb40fce2dc389cbefecde187cc422a098134e2d.pilot.js",
+   "totals": {
+    "games": 96,
+    "wins": 36,
+    "draws": 0,
+    "losses": 60,
+    "penalties": 0,
+    "points": 108,
+    "contact": 0,
+    "crashes": 12
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "cross/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "cross/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/canyon": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/city": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    }
+   },
+   "parts": 4,
+   "run": "first-1797774976027-60cd7e"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 77,
+   "pairs": 2,
+   "snapshot": "history/5c6102751270765943365833cd3e9d5b7b98d1b68fa9fbfc7511ee8e3e38282a.pilot.js",
+   "totals": {
+    "games": 96,
+    "wins": 40,
+    "draws": 0,
+    "losses": 56,
+    "penalties": 0,
+    "points": 120,
+    "contact": 0,
+    "crashes": 13
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "cross/canyon": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "cross/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/caldera": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "cross/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/canyon": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/city": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/caldera": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "parts": 4,
+   "run": "first-1797775028456-6153c5"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 77,
+   "pairs": 2,
+   "snapshot": "history/9dae6ea8e8d522b0450000274cad904e5a56d100ae6d7f1ce0baff27ebf522c8.pilot.js",
+   "totals": {
+    "games": 96,
+    "wins": 39,
+    "draws": 0,
+    "losses": 57,
+    "penalties": 0,
+    "points": 117,
+    "contact": 1,
+    "crashes": 15
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/canyon": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "cross/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/city": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "extend/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/city": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    }
+   },
+   "parts": 4,
+   "run": "first-1797775083067-261613"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 77,
+   "pairs": 2,
+   "snapshot": "history/ccf69bfd7723aca0bd327aae584b4fce2451df03414f5e0870ba451aa19c701c.pilot.js",
+   "totals": {
+    "games": 96,
+    "wins": 30,
+    "draws": 0,
+    "losses": 66,
+    "penalties": 0,
+    "points": 90,
+    "contact": 1,
+    "crashes": 10
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "circle/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "extend/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/city": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    }
+   },
+   "parts": 4,
+   "run": "first-1797775132292-aadaf9"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 77,
+   "pairs": 2,
+   "snapshot": "history/bbb5ab3f502977e501470fe8cdbe8a37eec962beed9c6ec341ce296bf931f87e.pilot.js",
+   "totals": {
+    "games": 96,
+    "wins": 34,
+    "draws": 1,
+    "losses": 61,
+    "penalties": 0,
+    "points": 103,
+    "contact": 0,
+    "crashes": 12
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "cross/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "extend/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/pillars": {
+     "W": 0,
+     "D": 1,
+     "L": 3
+    },
+    "pressure/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/city": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    }
+   },
+   "parts": 4,
+   "run": "first-1797775185815-d117d0"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 77,
+   "pairs": 2,
+   "snapshot": "history/d9213f03c2f77cc03079275ddfa728f3b0c7aec981ad683ca58cb7446f28da67.pilot.js",
+   "totals": {
+    "games": 96,
+    "wins": 42,
+    "draws": 1,
+    "losses": 53,
+    "penalties": 0,
+    "points": 127,
+    "contact": 1,
+    "crashes": 11
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "cross/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "extend/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "extend/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "extend/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "extend/pillars": {
+     "W": 1,
+     "D": 1,
+     "L": 2
+    },
+    "pressure/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "pressure/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/city": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    }
+   },
+   "parts": 4,
+   "run": "first-1797775246861-11b51e"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 77,
+   "pairs": 2,
+   "snapshot": "history/ea8c5eed2706c3877eeda126e2c42e4f9a7541ec2b772608fe89f9744d50601e.pilot.js",
+   "totals": {
+    "games": 96,
+    "wins": 41,
+    "draws": 0,
+    "losses": 55,
+    "penalties": 0,
+    "points": 123,
+    "contact": 1,
+    "crashes": 13
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/canyon": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "cross/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/city": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "extend/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "extend/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/city": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/pillars": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    }
+   },
+   "parts": 4,
+   "run": "first-1797775299149-ec755f"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 91,
+   "pairs": 2,
+   "snapshot": "history/9dae6ea8e8d522b0450000274cad904e5a56d100ae6d7f1ce0baff27ebf522c8.pilot.js",
+   "totals": {
+    "games": 96,
+    "wins": 45,
+    "draws": 1,
+    "losses": 50,
+    "penalties": 0,
+    "points": 136,
+    "contact": 0,
+    "crashes": 16
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "cross/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/city": {
+     "W": 1,
+     "D": 1,
+     "L": 2
+    },
+    "cross/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "cross/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/city": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/caldera": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "circle/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "extend/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "extend/city": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/canyon": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/fjord": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/city": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "pressure/caldera": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    }
+   },
+   "parts": 4,
+   "run": "first-1797775355153-7b3589"
+  },
+  {
+   "opponents": [
+    "cross",
+    "circle",
+    "extend",
+    "pressure"
+   ],
+   "map": "all",
+   "seed": 91,
+   "pairs": 2,
+   "snapshot": "history/d9213f03c2f77cc03079275ddfa728f3b0c7aec981ad683ca58cb7446f28da67.pilot.js",
+   "totals": {
+    "games": 96,
+    "wins": 49,
+    "draws": 0,
+    "losses": 47,
+    "penalties": 0,
+    "points": 147,
+    "contact": 0,
+    "crashes": 15
+   },
+   "tallies": {
+    "cross/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/canyon": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "cross/fjord": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/city": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "cross/caldera": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "cross/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "circle/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "circle/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "circle/city": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "circle/caldera": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "circle/pillars": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "extend/coast": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/canyon": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "extend/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "extend/city": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "extend/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 4
+    },
+    "extend/pillars": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "pressure/coast": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/canyon": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "pressure/fjord": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/city": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/caldera": {
+     "W": 3,
+     "D": 0,
+     "L": 1
+    },
+    "pressure/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "parts": 4,
+   "run": "first-1797775405826-cf03a4"
+  },
+  {
+   "opponents": [
+    "self"
+   ],
+   "map": "all",
+   "seed": 5,
+   "pairs": 2,
+   "snapshot": "history/d9213f03c2f77cc03079275ddfa728f3b0c7aec981ad683ca58cb7446f28da67.pilot.js",
+   "totals": {
+    "games": 24,
+    "wins": 16,
+    "draws": 1,
+    "losses": 7,
+    "penalties": 0,
+    "points": 49,
+    "contact": 2,
+    "crashes": 6
+   },
+   "tallies": {
+    "self/coast": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    },
+    "self/canyon": {
+     "W": 3,
+     "D": 1,
+     "L": 0
+    },
+    "self/fjord": {
+     "W": 1,
+     "D": 0,
+     "L": 3
+    },
+    "self/city": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "self/caldera": {
+     "W": 4,
+     "D": 0,
+     "L": 0
+    },
+    "self/pillars": {
+     "W": 2,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "parts": 1,
+   "run": "first-1797775472594-fbbb26"
+  },
+  {
+   "opponents": [
+    "self"
+   ],
+   "map": "all",
+   "seed": 5,
+   "pairs": 1,
+   "snapshot": "history/8c513b0dca9f21d6306c96bec357abfa1b9d5d322fe4a5dab5bdc0454bd9bc72.pilot.js",
+   "totals": {
+    "games": 12,
+    "wins": 1,
+    "draws": 0,
+    "losses": 11,
+    "penalties": 0,
+    "points": 3,
+    "contact": 0,
+    "crashes": 0
+   },
+   "tallies": {
+    "self/coast": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "self/canyon": {
+     "W": 1,
+     "D": 0,
+     "L": 1
+    },
+    "self/fjord": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "self/city": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "self/caldera": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    },
+    "self/pillars": {
+     "W": 0,
+     "D": 0,
+     "L": 2
+    }
+   },
+   "parts": 1,
+   "run": "first-1797775485875-c2e0ff"
+  }
+ ]
+}
