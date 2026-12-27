@@ -5,7 +5,7 @@ import {HZ} from '../../src/core.ts'
 import {jetIds} from '../../src/fleet.ts'
 import {defaultPack} from '../../src/payload.ts'
 import {ground} from '../../src/terrain.ts'
-import {practiceStep,entryStep} from './physical.mjs'
+import {practiceStep,entryStep,e4Step} from './physical.mjs'
 
 export function route({map='coast',jet='falcon',kmh=1050,pack=defaultPack,
   yaw=0,mode='half',seconds=24,lowAssist=true,manual=false}={},fly=practiceStep){
@@ -33,7 +33,7 @@ function summary(name,rows){
     meanAssistSec:+(rows.reduce((n,r)=>n+r.assist,0)/(rows.length*HZ)).toFixed(3)}
 }
 if(import.meta.main){
-  const simulate=process.argv.includes('--e3')?entryStep:practiceStep
+  const simulate=process.argv.includes('--e4')?e4Step:process.argv.includes('--e3')?entryStep:practiceStep
   const modes=['full','half','reverse']
   const coast=[]
   for(const jet of jetIds)for(const kmh of [350,450,550,666,800,916,1050,1250])
@@ -48,6 +48,14 @@ if(import.meta.main){
     const label=lowAssist?'on':'off'
     for(const map of arenaIds)results.push(summary(map+' '+label,all.filter(r=>r.map===map)))
     results.push(summary('all-22s '+label,all))
+  }
+  if(process.argv.includes('--extra')){
+    // Out-of-sample headings, speeds and a shorter observation window.
+    const more=[]
+    for(const map of arenaIds)for(const jet of ['falcon','volt'])for(const kmh of [855,1000,1220])
+      for(const yaw of [-.25,.28,.67,1.14])for(const mode of modes)
+        more.push(route({map,jet,kmh,yaw,mode,lowAssist:true,seconds:14},simulate))
+    results.push(summary('two-jets-14s',more))
   }
   console.table(results)
 }

@@ -14,9 +14,12 @@ export function controlTravel(a:Plane){
 type Command={normal:number,rollRate:number,direct:boolean}
 
 // Optional feedback changes rate requests only. E2 passes no controller.
-// Both variants share trim, force limits, surface stops, inertia and energy.
+// Variants share the force solver, surface stops and inertia. The E4
+// pilot also gets a neutral-stick damper and a mass-dependent load limit.
 export type RateControl={
   rudderGain:(a:Plane)=>number
+  center?:(a:Plane,goal:number,base:number,error:number,alpha:number,inertia:Triplet,perG:number)=>number
+  yaw?:(a:Plane,rate:number)=>number
   roll:(a:Plane,rate:number)=>number
   pitch:(a:Plane,rate:number,error:number,perG:number,alphaRate:number,load:number,inertia:Triplet)=>number
 }
@@ -78,7 +81,11 @@ export function integrate(a:Plane,q:Quaternion,velocity:Vector3,command:Command,
   const inertia=inertiaOf(a)
   const rate=incidenceGain*bodySpec.pitch*clip(incidence-alpha)
   const demand=control?control.pitch(a,rate,incidence-alpha,perG,alphaRate,command.normal,inertia):rate
-  const targetPitch=clip(pathRate+demand-damping,-.95,1.15)*(1-.23*a.tail)
+  const requested=clip(pathRate+demand-damping,-.95,1.15)
+  const pitchRate=control?.center
+    ?control.center(a,requested,clip(pathRate+rate-damping,-.95,1.15),incidence-alpha,alpha,inertia,perG)
+    :requested
+  const targetPitch=pitchRate*(1-.23*a.tail)
   const travel=controlTravel(a)*(control?control.rudderGain(a):1)
   const targetYaw=clip(across/Math.max(55,v)+(1-trim)*a.rollVelocity*sa+
     yawDamping*(beta-trim*finIncidence)+rudderRate*travel*a.rudder,-1.65,1.65)*(1-.25*a.tail)
@@ -89,7 +96,7 @@ export function integrate(a:Plane,q:Quaternion,velocity:Vector3,command:Command,
   const rollRate=command.rollRate*authority
   const [roll,aileron]=surfaceMoment(a.rollVelocity,control?control.roll(a,rollRate):rollRate,mx,2.5,dynamic,0)
   const [pitch,elevator]=surfaceMoment(a.pitchVelocity,targetPitch,my,1.15,dynamic,1.45*sa)
-  const [yaw,rudder]=surfaceMoment(a.yawVelocity,targetYaw,mz,.96,dynamic,-1.5*sb)
+  const [yaw,rudder]=surfaceMoment(a.yawVelocity,control?.yaw?control.yaw(a,targetYaw):targetYaw,mz,.96,dynamic,-1.5*sb)
   a.surfaceRoll=aileron;a.surfacePitch=elevator;a.surfaceYaw=rudder
   // Off-centre loss of lift creates a moment toward the damaged side.
   // Remaining surfaces can oppose it, but have less travel to spare.

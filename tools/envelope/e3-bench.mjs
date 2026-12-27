@@ -117,17 +117,17 @@ export function tracking(simulate){
 
 // Compare the two revisions at each individual test point. Count terrain
 // intervention separately so an automatic pull-up cannot win a comparison.
-export function conditions(){
+export function conditions(prior=practiceStep,current=entryStep,models=jetIds){
   const tests={flat:{},up:{elevation:8},down:{elevation:-6},reverse:{reverse:true},moving:{drift:5}}
   const rows=[],heights=[]
-  for(const jet of jetIds)for(const height of [500,1500,3000])for(const kmh of [750,800,916,1050,1250])
+  for(const jet of models)for(const height of [500,1500,3000])for(const kmh of [750,800,916,1050,1250])
     for(const pack of [defaultPack,'--------','PPMMSSSS','RRMSLLNB']){
       for(const [type,extra] of Object.entries(tests)){
         const options={jet,height,kmh,pack,bearing:20,recordAssist:true,...extra}
-        rows.push({type,old:capture(options,practiceStep),now:capture(options,entryStep)})
+        rows.push({type,old:capture(options,prior),now:capture(options,current)})
       }
       const turn=fn=>halfTurn(jet,kmh,height,1,pack,fn)
-      heights.push({old:turn(practiceStep),now:turn(entryStep)})
+      heights.push({old:turn(prior),now:turn(current)})
     }
   const aim=Object.keys(tests).map(type=>{
     const cases=rows.filter(r=>r.type===type)
@@ -139,7 +139,7 @@ export function conditions(){
       newSteady:valid.filter(r=>r.now.held&&!r.now.lost).length,
       oldSec:fmt(mean(both.map(r=>r.old.held))/HZ),newSec:fmt(mean(both.map(r=>r.now.held))/HZ)}
   })
-  const turns=['old','now'].map(k=>({version:k==='old'?'E2':'E3',cases:heights.length,
+  const turns=['old','now'].map(k=>({version:(k==='old'?prior:current).revision,cases:heights.length,
     absoluteHeight:fmt(mean(heights.map(r=>Math.abs(r[k].deltaHeight)))),
     energyChange:fmt(mean(heights.map(r=>r[k].energyChange))),
     stall:heights.filter(r=>r[k].stalled).length}))

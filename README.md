@@ -8,15 +8,15 @@
 
 [![第一届苍穹杯挑战 · 十席选手与上下半场阵容](docs/media/cup01-challenge.jpg)](docs/PLAYING.md#cup01)
 
-## 飞行试验 E3 · 抢到第一轮射角
+## 飞行试验 E4 · 松杆与高速抢角
 
-打开「战机整备 → 急转对比」，点「首秒抢角」。同一架飞机以 916 km/h 入弯，左上角分别显示机头和航迹转了多少度。按 T 接管，试试向一侧甩动、沿着目标匀速拖动，再停手。键鼠普通模式下，按住 W、S、Q 或 E 机动时，鼠标默认可以自由环视。
+选「战机整备 → 隼影 → 试飞」，按住 S 半秒再松开，随后试 W。观察机头标记和浅蓝色航迹点。松杆时机头先停下，飞机仍沿弧线飞行。按住 W、S、Q 或 E 时，轻碰鼠标会继续跟机，主动拖动仍能环视。按 C 可以直接环视。
 
-五架飞机使用均衡挂载和相同的试飞条件。让机头对准侧前方 20° 的固定方向，进入误差 1° 以内并稳定半秒，平均从 E2 的 1.06 秒缩短到 0.89 秒。计时取稳定段的起点。实际射击还要考虑距离、相对运动和弹道。
+打开「急转对比」看隼影和逐电。点「首秒抢角」看炮口先转了多少，点「转过 90°」和「出弯对比」看各自的航迹用时、速度和高度。按 T 可随时接管。在 1,500 米、916 km/h、均衡挂载、满油门无加力下，隼影转半圈从 9.00 秒缩短到 8.10 秒，逐电从 8.80 秒缩短到 8.13 秒。代价是出弯各少约 37 和 33 km/h。
 
-[亲自驾驶隼影，以 916 km/h 入场](http://127.0.0.1:4179/?fly=free&map=coast&start=entry&jet=falcon&pack=MMMMSSLB) · [怎么试飞](docs/PLAYING.md#energy) · [五机实测与原理](docs/reports/energy-e3.md) · [启动本地服务后打开隼影曲线](http://127.0.0.1:4179/?hangar=jets&jet=falcon&pack=MMMMSSLB&curve=1) · [苍鲸首秒对照](http://127.0.0.1:4179/?tour=coast&route=energy&jet=orca&pack=MMMMSSLB&part=entry)
+本地服务启动后可直接打开[隼影试飞](http://127.0.0.1:4179/?fly=free&map=coast&start=entry&jet=falcon&pack=MMMMSSLB)、[逐电试飞](http://127.0.0.1:4179/?fly=free&map=coast&start=entry&jet=volt&pack=MMMMSSLB)或[逐电首秒对比](http://127.0.0.1:4179/?tour=coast&route=energy&jet=volt&pack=MMMMSSLB&part=entry)。另见[驾驶说明](docs/PLAYING.md#energy)、[五机实测与取舍](docs/reports/energy-e4.md)和[开发交接](HANDOFF.md)。
 
-本开发分支在普通拟真飞行、自由对战和普通观战中启用 E3。第一届苍穹杯挑战、正式裁判、文件赛和已编排的旧试飞保留各自的飞行规则。首届正式积分不受影响。
+本开发分支的普通拟真对战、自由飞行和普通观战使用 E4。首届苍穹杯挑战、正式裁判、文件赛、经典飞行和旧演示保留各自的飞行规则。首届比赛成绩不变。
 
 ## 第一届苍穹杯
 

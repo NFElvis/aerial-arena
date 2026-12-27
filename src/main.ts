@@ -15,10 +15,10 @@ import type {WatchLine} from './watchRoster.ts'
 import {flyingStyles} from './pilotProfile.ts'
 import {blindPanel,blindView,drawJet} from './blindTrial.ts'
 import {HZ,STEP,BRAIN,setupOf,create,clone,bot,sense,relative,clamp,calls,type Pilot,type Slot,type Match,type Action} from './core.ts'
-import {flightFor,practiceStep} from './e3/session.ts'
-import {comparisonStart,setTestPoint,type TestPoint} from './e2/entry.ts'
+import {flightFor,practiceStep} from './e4/session.ts'
+import {linkedTestPoint,setTestPoint,type TestPoint} from './e2/entry.ts'
 import type {FlightStep} from './flightStep.ts'
-import {revision as energyRevision} from './e3/revision.ts'
+import {revision as energyRevision} from './e4/limits.ts'
 import {trainingPilot,trainingLevels,trainingKit} from './training.ts'
 import {interpolate,replayBetween} from './interpolate.ts'
 import {exampleFor} from './legacy.ts'
@@ -2714,12 +2714,8 @@ function openInitialScreen(){
       void start(['user',opponent],false,seed,undefined,undefined,link)
     }
     else {
-      // The comparison's exact start, with control from the very first
-      // frame. Only a standalone free flight on this map can opt in.
-      const entry=link.get('fly')==='free'&&link.get('map')==='coast'&&link.get('start')==='entry'&&
-        (link.get('physics')??'realistic')==='realistic'
-      void start(['user',players[level]],true,entry?92:1237,undefined,undefined,link,undefined,
-        {testPoint:entry?comparisonStart:undefined})
+      const testPoint=linkedTestPoint(link)
+      void start(['user',players[level]],true,testPoint?92:1237,undefined,undefined,link,undefined,{testPoint})
     }
   }else if(['jets','chart','arms','paint'].includes(link.get('hangar')??''))openPrep('fleetBtn','blue',link)
   else if(link.get('hangar')==='maps')openMaps('mapSelectBtn',link)

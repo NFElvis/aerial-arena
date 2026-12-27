@@ -4,6 +4,7 @@
 import {airframes,densityRatio} from '../airdata.ts'
 import {fleet,type Airframe} from '../fleet.ts'
 import {thrustFraction} from '../damage.ts'
+import {rating,commandLimit} from '../e4/limits.ts'
 import type {Plane} from '../core.ts'
 
 export const revision='E2'
@@ -80,7 +81,14 @@ export function loadEnvelope(a:Plane){
   // A structural ceiling. At low q the attainable lift is lower, even with
   // full stick. Holding the stick does not change this ceiling over time.
   const p=designs[a.jet],health=(1-.32*a.wing)*(1-.22*a.tail)*(1-.28*a.hull)
-  return {limit:p.positive*health,negative:p.negative*health}
+  const rated=rating(a)
+  let limit=p.positive
+  if(rated){
+    const mass=massOf(a)
+    const available=pressure(a.y,a.speed)*wingArea(a)*(liftAtZero+p.slope*p.critical)/(mass*g)
+    limit=commandLimit(limit,rated,available,mass,p.basic)
+  }
+  return {limit:limit*health,negative:p.negative*health}
 }
 export const aspectRatio=(jet:Airframe)=>(2*fleet[jet].tip)**2/airframes[jet].area
 export const inducedFactor=(jet:Airframe)=>1/(Math.PI*designs[jet].efficiency*aspectRatio(jet))

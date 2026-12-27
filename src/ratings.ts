@@ -1,4 +1,4 @@
-import report from '../docs/reports/energy-e3.json' with {type:'json'}
+import report from '../docs/reports/energy-e4.json' with {type:'json'}
 import {create,HZ,step,toDeg} from './core.ts'
 import {fleet,jetIds,type Airframe} from './fleet.ts'
 

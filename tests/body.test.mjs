@@ -109,6 +109,11 @@ test('越过垂直姿态后环视，第一像素和松手都不会倒转镜头',
     return cam.quaternion.clone()
   }
   const start=view()
+  // One pixel of incidental travel cannot latch the view. The explicit
+  // free-look key still permits single-pixel control even when inverted.
+  ctl.pointer(a,1,0,800,1,0,false)
+  assert.ok(!ctl.viewAngles(a).relative)
+  ctl.down('look',false)
   ctl.pointer(a,1,0,800,1,0,false)
   const hold=view()
   assert.ok(hold.angleTo(start)<.01)

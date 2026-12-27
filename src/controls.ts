@@ -53,6 +53,9 @@ export class FlightControls {
   private anchor?:Quaternion
   private relative?:Quaternion
   private returningView=false
+  // A key hold alone should follow the aircraft. Start a world-anchored
+  // glance only after deliberate mouse travel, independently of sensitivity.
+  private lookIntent?:Pair
   private axisTaps=new Set<Binding>()
   lever=0
   private taps=0
@@ -73,6 +76,7 @@ export class FlightControls {
   }
   resetLook(){
     this.touchLook=false
+    this.lookIntent=this.maneuverLook&&this.override(false)?[0,0]:undefined
     this.anchor=this.relative=undefined
     this.returningView=false
     this.look=[0,0]
@@ -101,6 +105,10 @@ export class FlightControls {
     this.keys.add(code)
     if(directionKeys.includes(code)||code==='bankLeft'||code==='bankRight')this.axisTaps.add(code)
     if(this.looking(expert))this.returningView=false
+    if(!overriding&&this.override(expert)&&this.maneuverLook&&!(this.freeLook&&this.anchor)){
+      this.lookIntent=[0,0]
+      this.anchor=undefined
+    }
     if(code==='centerAim'||(!overriding&&this.override(expert)))this.resetAim()
     // Include taps shorter than one simulation step without relying on OS repeat.
     if(code==='powerUp')this.taps|=1
@@ -150,6 +158,16 @@ export class FlightControls {
   pointer(a:Plane,dx:number,dy:number,height:number,sens:number,bank:number,expert:boolean,chase=true,width=height*16/9,body=false){
     if((!dx&&!dy)||this.keys.has('centerAim'))return
     if(this.looking(expert)){
+      if(this.lookIntent&&!this.freeLook){
+        this.lookIntent[0]+=dx;this.lookIntent[1]+=dy
+        const [x,y]=this.lookIntent
+        const distance=Math.hypot(x,y),threshold=clamp(height*.008,5,12)
+        if(distance<=threshold)return
+        // Consume the dead zone only once. A slow drag and a single large
+        // event produce the same motion without a jump at the threshold.
+        dx=x*(1-threshold/distance);dy=y*(1-threshold/distance)
+      }
+      this.lookIntent=undefined
       const scale=3.95*sens/Math.max(440,height)
       this.glance(a,dx*scale,dy*scale,chase)
       return
@@ -176,7 +194,8 @@ export class FlightControls {
     }else this.cursor.move(a,dx,dy,height,sens,chase?pointerBank(a,0,false):bank,width,!chase)
   }
   center(dt:number,expert:boolean){
-    if(this.looking(expert)){this.returningView=false;return}
+    if(!this.looking(expert))this.lookIntent=undefined
+    else if(!this.lookIntent||this.freeLook){this.returningView=false;return}
     this.anchor=undefined
     const steering=this.cursor.active&&!expert
     if(this.relative){

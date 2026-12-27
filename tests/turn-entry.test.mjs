@@ -9,7 +9,7 @@ import {matchSetup} from '../src/catalog.ts'
 import {jetIds} from '../src/fleet.ts'
 import {defaultPack} from '../src/payload.ts'
 import {energyTour} from '../src/energyTour.ts'
-import {flightComparison} from '../src/flightComparison.ts'
+import {comparisonFor} from '../src/flightComparison.ts'
 import {loadEnvelope,designs} from '../src/e2/model.ts'
 import {physical} from '../src/e2/instruments.ts'
 import {entryBlend,trackDrag} from '../src/e3/response.ts'
@@ -123,7 +123,7 @@ test('E3 · 机库按实测刷新，半圈保留高度支撑和耗能，定高�
     assert.equal(turn.stalled,0)
     for(const k of ['massKg','stallKmh','levelTopKmh','burstKmh','burstRate','sustainKmh','sustainRate'])
       assert.equal(row[k],b[k],jet+' '+k)
-    assert.deepEqual(flightComparison(jet).map(c=>c.value),[Math.round(row.gain3Kmh),
+    assert.deepEqual(comparisonFor(report)(jet).map(c=>c.value),[Math.round(row.gain3Kmh),
       +row.slow180Sec.toFixed(2),Math.round(turn.exit),+(row.mouseReverseTicks/HZ).toFixed(2)])
     const orbitTest=orbit(jet,row.burstKmh,1500,-1,defaultPack,run)
     assert.ok(Math.abs(orbitTest.error)<.035&&orbitTest.heightDrift<1&&!orbitTest.stall)

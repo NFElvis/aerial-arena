@@ -28,9 +28,9 @@ function check(a){
 }
 // Feed the same sky-cursor travel as the hangar. Stop at the first sample
 // past the course change. Loss of altitude is included in energy spent.
-export function halfTurn(jet,kmh,height=1500,sign=1,pack=defaultPack,simulate=fly){
+export function halfTurn(jet,kmh,height=1500,sign=1,pack=defaultPack,simulate=fly,detail=false){
   const s=start(jet,kmh,height,pack,simulate),a=s.p[0],c=new FlightControls(),initial=energyHeight(a)
-  let arc=0,peak=0,quarter=0,stalled=0
+  let arc=0,peak=0,quarter=0,stalled=0,split
   c.lever=1
   while(s.tick<20*HZ){
     const before=course(a)
@@ -40,9 +40,12 @@ export function halfTurn(jet,kmh,height=1500,sign=1,pack=defaultPack,simulate=fl
     arc+=sign*angle(course(a)-before)*toDeg
     peak=Math.max(peak,a.normalG)
     if(a.stalled)stalled++
-    if(!quarter&&arc>=90)quarter=s.tick
+    if(!quarter&&arc>=90){
+      quarter=s.tick
+      if(detail)split={quarterSpeed:fmt(a.speed*3.6),quarterHeight:fmt(a.y-height)}
+    }
     if(arc>=180)return {kmh,sec:fmt(s.tick/HZ),quarter:fmt(quarter/HZ),exit:fmt(a.speed*3.6),
-      deltaHeight:fmt(a.y-height),energyChange:fmt(energyHeight(a)-initial),peakG:fmt(peak),stalled}
+      deltaHeight:fmt(a.y-height),energyChange:fmt(energyHeight(a)-initial),peakG:fmt(peak),stalled,...split}
   }
   throw Error('半圈超时 '+jet)
 }

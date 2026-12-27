@@ -257,3 +257,51 @@ test('真实镜头投影 · 环视能看见目标和预瞄点时保留提前量�
   }
   assert.deepEqual(s,before)
 })
+
+test('机动环视 · 一像素碰动或来回抖动不固定天空，累积净移动后才环视',()=>{
+  for(const key of ['pull','dive','yawLeft','yawRight']){
+    const {s,a,c,move,steer}=rig()
+    c.down(key,false)
+    for(let i=0;i<36;i++){
+      move(i%2?-1:1,0)
+      step(s,[steer(),{}]);c.center(1/HZ,false)
+      assert.deepEqual(c.viewAngles(a),[0,0])
+    }
+    // 900 × .008 = 7.2 pixels. Overlapping pitch and rudder must not reset the sum.
+    move(3);c.down(key==='pull'?'yawRight':'pull',false);move(4)
+    assert.deepEqual(c.viewAngles(a),[0,0])
+    move(1)
+    assert.ok(c.viewAngles(a).relative)
+    near(c.look[0],-.8*3.95/900)
+    move(1)
+    near(c.look[0],-1.8*3.95/900)
+    c.clear()
+    assert.deepEqual(c.viewAngles(a),[0,0])
+  }
+})
+
+test('机动环视 · 斜拖和分包消耗一次起步距离，显式环视不设门槛',()=>{
+  const one=rig(),chunks=rig()
+  for(const r of [one,chunks])r.c.down('dive',false)
+  one.move(12,-16)
+  for(let n=0;n<4;n++)chunks.move(3,-4)
+  near(one.c.look[0],chunks.c.look[0]);near(one.c.look[1],chunks.c.look[1])
+  assert.ok(one.c.look[0]<0&&one.c.look[1]<0)
+  for(const how of ['before','after','touch']){
+    const {c,a,move}=rig()
+    if(how==='before')c.down('look',false)
+    if(how==='touch')c.touchLook=true
+    c.down('pull',false)
+    if(how==='after')c.down('look',false)
+    move(1)
+    assert.ok(c.viewAngles(a).relative,how)
+    near(c.look[0],-3.95/900)
+  }
+  const {c,a,move}=rig()
+  c.down('look',false);c.down('pull',false);c.keys.delete('look')
+  move(1)
+  assert.deepEqual(c.viewAngles(a),[0,0])
+  c.clear();c.down('pull',true);move(20,0,true)
+  assert.equal(c.looking(true),false)
+  assert.ok(c.stick[0]>0)
+})

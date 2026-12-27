@@ -1,6 +1,15 @@
 # 苍穹竞技场 · 实测与验收清单
 
-## E3 · 高速入弯与键盘机动环视
+## E4 · 俯仰松杆与高速转向
+
+- 先运行 `node --test tests/pitch-speed.test.mjs tests/turn-entry.test.mjs tests/mouse-flight.test.mjs tests/body.test.mjs`。覆盖 W/S 的短点、长按、反打、同时滚转、脚舵、倒飞环视、旧设置、新输入、低空松杆、失速恢复、重载、受损、版本选择、录像快照和过线时刻。[完整条件与复测命令](reports/energy-e4.md)。
+- 构建离线页后，在全新浏览器配置运行 `node tests/browser/energy.mjs` 与 `node tests/browser/mouse.mjs`。读取实际绘制的机头点和文字。苍鲸急转要求两版相同，隼影和逐电要求 E4 先过线且消耗更多速度。逐项检查默认环视、1 像素微动、主动拖动、设置保存、机库七种尺寸、接管、重开、首届挑战分流。
+- 用 `tests/browser/touch.mjs` 与 `tests/browser/gamepad.mjs` 复核触控和模拟手柄，程序对局使用[成对试飞](../tools/envelope/e4-duels.mjs)。提交前重新执行类型检查、全套测试、两种构建与首届复算，记录失败的原因。
+- 真人复核请先试机翼水平时的 S、W，再试横滚中松杆和转弯后追击。记录机型、挂载、高度、入场速度、操作持续时间、默认环视开关、低空辅助或失速是否介入。眼睛看向侧面时先松键观察镜头，再观察飞机本身，分辨回正和回弹。触屏、手柄与浏览器中的模拟输入要分别记录。
+
+本轮实测使用 Node.js 24.22.2。58 项操控与飞行专项检查通过。全套与多线程对战同时运行时，一次脚本执行超时，一次 Windows 测试缓存文件改名失败。两组测试单跑均通过，批量对战结束后单独执行 `npm test`，1,104 项全部通过，无跳过。未改测试时限、比赛计算额度或原裁判。浏览器自动化复核了鼠标、模拟触控、模拟手柄、接管、机库和首届入口。未用实体手柄或真机触屏复核。
+
+## E3 · 高速入弯与键盘机动环视（当时版本）
 
 - 运行 `node --test tests/turn-entry.test.mjs tests/mouse-flight.test.mjs`。检查双向压坡、响应、低速一致性、连续指向、急停、反打、挂载、损伤、首秒读数与接管。更多条件和误差统计见[试飞记录](reports/energy-e3.md)。
 - 构建后运行 `node tests/browser/energy.mjs`，检查「首秒抢角」、E3 与 E2 各自的出弯读数、916 km/h 平飞直达、接管重开和首届分流。用 `node tests/browser/mouse.mjs` 检查新配置下的 W/S 环视、手动关闭后的白圈与重新打开后的保存。

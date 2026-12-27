@@ -1,4 +1,4 @@
-import trial from '../docs/reports/energy-e3.json' with {type:'json'}
+import trial from '../docs/reports/energy-e4.json' with {type:'json'}
 import {jetIds,type Airframe} from './fleet.ts'
 
 // Precompute offline with tools/envelope. Never run 20 full manoeuvres
@@ -6,7 +6,7 @@ import {jetIds,type Airframe} from './fleet.ts'
 type FlightCard=Pick<typeof trial.samples[number],
   'jet'|'heightM'|'gain3Kmh'|'slow180Sec'|'exit180Kmh'|'mouseReverseTicks'>
 export function comparisonFor(profile:{hz:number,samples:FlightCard[],revision?:string}){
-  const physical=profile.revision==='E2'||profile.revision==='E3',height=physical?1500:1000
+  const physical=['E2','E3','E4'].includes(profile.revision??''),height=physical?1500:1000
   const columns=[
     {heading:'增速',label:'三秒增速',unit:'km/h',hint:'从 666 km/h 全油门直飞三秒的速度增量'},
     {heading:'掉头',label:'低速掉头',unit:'秒',hint:'从 450 km/h 改变航迹 180° 的用时'},

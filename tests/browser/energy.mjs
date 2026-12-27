@@ -1,7 +1,7 @@
 // Run against the built offline game. Capture text actually painted on the
 // HUD and use visible controls to enter, take over and leave the new tour.
 import assert from 'node:assert/strict'
-import calibrated from '../../docs/reports/energy-e3.json' with {type:'json'}
+import calibrated from '../../docs/reports/energy-e4.json' with {type:'json'}
 import {mkdirSync} from 'node:fs'
 import {join} from 'node:path'
 const {chromium}=await import(process.env.PLAYWRIGHT??'playwright')
@@ -42,12 +42,12 @@ try{
     }
     proto.fillText=function(label,...a){
       if(this.canvas.id==='hud'&&label==='半圈航迹')window.trackSeen=true
-      if(this.canvas.id==='hud'&&/^E[23]  /.test(label))window.comparison.push(label)
+      if(this.canvas.id==='hud'&&/^E[34]  /.test(label))window.comparison.push(label)
       return fillText.call(this,label,...a)
     }
   })
   await open('')
-  assert.match(await page.innerText('#flightEdition'),/试飞 E3/)
+  assert.match(await page.innerText('#flightEdition'),/试飞 E4/)
   await photo('home')
   await open('hangar=jets&jet=orca&pack='+calibrated.pack)
   await page.waitForSelector('#energyTest')
@@ -106,25 +106,35 @@ try{
   await page.waitForFunction(()=>window.comparison?.filter(v=>v.includes('首秒')).length===2)
   const first=await page.evaluate(()=>window.comparison)
   const mark=profile.entry.marks[calibrated.hz]
-  assert.equal(first[0],'E3  首秒  机头 '+mark.nose.toFixed(1)+'°  ·  航迹 '+mark.course.toFixed(1)+'°')
-  assert.match(first[1],/^E2  首秒 .*机头 .*航迹 /)
+  assert.equal(first[0],'E4  首秒  机头 '+mark.nose.toFixed(1)+'°  ·  航迹 '+mark.course.toFixed(1)+'°')
+  assert.match(first[1],/^E3  首秒 .*机头 .*航迹 /)
   await photo('entry')
+  await page.locator('#chapters button').filter({hasText:'转过 90°'}).click()
+  await page.waitForFunction(()=>window.comparison?.filter(v=>v.includes('90° ')&&v.includes('秒')).length===2)
+  const quarter=await page.evaluate(()=>window.comparison)
+  const current=profile.turns.find(v=>v.kmh===916)
+  for(const [i,r]of [current,profile.e3].entries()){
+    assert.ok(quarter[i].startsWith((i?'E3':'E4')+'  90° '+r.quarter.toFixed(2)+' 秒'))
+  }
+  await photo('quarter')
   await page.locator('#chapters button').last().click()
-  await page.waitForFunction(()=>window.comparison?.filter(v=>v.includes('秒')).length===2)
+  await page.waitForFunction(()=>window.comparison?.filter(v=>v.includes('出弯')).length===2)
   const lines=await page.evaluate(()=>window.comparison)
   assert.equal(await page.evaluate(()=>window.trackSeen),true)
   console.log('HUD',lines)
-  assert.match(lines[0],/^E3  出弯/)
-  assert.match(lines[1],/^E2  出弯/)
+  assert.match(lines[0],/^E4  出弯/)
+  assert.match(lines[1],/^E3  出弯/)
   const results=lines.map(line=>line.slice(2).match(/[\d.]+/g).map(Number))
   const target=profile.turns.find(r=>r.kmh===916)
-  for(const [i,r] of [target,profile.e2].entries()){
+  for(const [i,r] of [target,profile.e3].entries()){
     const height=Math.round(r.deltaHeight)
     const delta=height===0?'等高':(height>0?'升':'降')+Math.abs(height)+' 米'
     assert.ok(lines[i].endsWith(delta))
     assert.deepEqual(results[i].slice(0,2),[+r.sec.toFixed(2),Math.round(r.exit)])
   }
-  assert.notDeepEqual(results[0],results[1])
+  // Orca has the same level turn in both revisions. A change in time or
+  // speed here is a regression. Check the faster pair separately below.
+  assert.deepEqual(results[0],results[1])
   await photo('half')
   await page.click('#backLive')
   await page.waitForSelector('#energyTest')
@@ -133,6 +143,29 @@ try{
   await page.waitForSelector('#chapters button')
   await ready()
   await page.click('#backLive')
+  for(const jet of ['falcon','volt']){
+    const data=calibrated.samples.find(s=>s.jet===jet)
+    const turn=data.turns.find(r=>r.kmh===916)
+    await open('tour=coast&route=energy&jet='+jet+'&pack='+calibrated.pack)
+    await page.waitForSelector('#chapters button')
+    await page.locator('#chapters button').filter({hasText:'转过 90°'}).click()
+    await page.waitForFunction(()=>window.comparison?.filter(s=>s.includes('90° ')&&s.includes('秒')).length===2)
+    const quarter=await page.evaluate(()=>window.comparison)
+    for(const [i,r]of [turn,data.e3].entries()){
+      assert.ok(quarter[i].startsWith((i?'E3':'E4')+'  90° '+r.quarter.toFixed(2)+' 秒'))
+    }
+    assert.ok(turn.quarter<data.e3.quarter)
+    await photo(jet+'-90')
+    await page.locator('#chapters button').last().click()
+    await page.waitForFunction(()=>window.comparison?.filter(s=>s.includes('出弯')).length===2)
+    const finish=await page.evaluate(()=>window.comparison)
+    for(const [i,r]of [turn,data.e3].entries()){
+      const mark=(i?'E3':'E4')+'  出弯 '+r.sec.toFixed(2)+' 秒  ·  '+Math.round(r.exit)+' km/h'
+      assert.ok(finish[i].startsWith(mark),finish[i])
+    }
+    assert.ok(turn.sec<data.e3.sec&&turn.exit<data.e3.exit)
+    await photo(jet+'-180')
+  }
   await open('hangar=jets&jet=falcon&pack=PPMMSSSS&curve=1')
   await page.waitForSelector('#envelope[open]')
   assert.match(await page.innerText('#curveJet'),/隼影/)
@@ -147,7 +180,7 @@ try{
   await page.click('#curveFly')
   await page.waitForSelector('#play')
   async function inspectPoint(){
-    await resumeAndInspect(/自由飞行.*试飞 E3/)
+    await resumeAndInspect(/自由飞行.*试飞 E4/)
     const flight=await page.locator('#inspectData b').allTextContents()
     assert.ok(Math.abs(parseInt(flight[0])-selectedSpeed)<90,flight.join(' '))
     assert.ok(Math.abs(parseInt(flight[1])-3000)<20)
@@ -164,7 +197,7 @@ try{
   await open('fly=free&map=coast&start=entry&jet=volt&pack='+calibrated.pack)
   await page.waitForSelector('#play')
   for(let i=0;i<2;i++){
-    await resumeAndInspect(/自由飞行.*试飞 E3/)
+    await resumeAndInspect(/自由飞行.*试飞 E4/)
     const point=await page.locator('#inspectData b').allTextContents()
     assert.ok(Math.abs(parseInt(point[0])-916)<55,point.join(' '))
     assert.ok(Math.abs(parseInt(point[1])-1500)<10)
@@ -175,11 +208,23 @@ try{
       await page.waitForSelector('#paused',{state:'hidden'})
     }
   }
+  await open('fly=free&map=coast&start=entry&jet=falcon&kmh=1200&pack='+calibrated.pack)
+  await page.waitForSelector('#play')
+  for(let i=0;i<2;i++){
+    await resumeAndInspect(/自由飞行.*试飞 E4/)
+    const point=await page.locator('#inspectData b').allTextContents()
+    assert.ok(Math.abs(parseInt(point[0])-1200)<55,point.join(' '))
+    assert.ok(Math.abs(parseInt(point[1])-1500)<10)
+    if(!i){
+      await page.click('#restartMatch')
+      await page.waitForSelector('#paused',{state:'hidden'})
+    }
+  }
   await open('tour=coast&route=energy&jet=wisp&frame=245')
   await page.waitForFunction(()=>window.comparison?.length===2)
   await photo('turn')
   await page.click('#take')
-  await resumeAndInspect(/试飞 E3/)
+  await resumeAndInspect(/试飞 E4/)
   await photo('takeover')
   await open('hangar=sky')
   if(await page.isVisible('#skyLaunch')){

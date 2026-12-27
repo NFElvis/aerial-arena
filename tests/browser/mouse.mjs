@@ -70,7 +70,11 @@ try{
   for(const key of ['w','s']){
     await open('fly=free&map=coast&jet=falcon')
     await move(1,0);await tick()
-    await page.keyboard.down(key);await move(70,0);await tick()
+    const base=await page.evaluate(()=>window.painted.nose)
+    await page.keyboard.down(key);await move(1,0);await tick(5)
+    const steady=await page.evaluate(()=>window.painted)
+    assert.ok(base&&steady.nose&&Math.abs(base[1]-steady.nose[1])<6&&!steady.pending,key)
+    await move(70,0);await tick()
     const glance=await snapshot('glance-'+key)
     assert.ok(glance.nose&&glance.nose[0]<550&&!glance.pending,key)
     await page.keyboard.up(key);await tick()

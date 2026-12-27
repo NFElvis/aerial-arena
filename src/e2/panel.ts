@@ -4,7 +4,7 @@ import type {Kit} from '../catalog.ts'
 import type {TestPoint} from './entry.ts'
 import {envelopeFor} from './envelope.ts'
 import {massOf} from './model.ts'
-import {revision} from '../e3/revision.ts'
+import {revision} from '../e4/limits.ts'
 
 // Compute only when requested, once per loadout/altitude. Each point is
 // evaluated with the actual force model, never inferred from the nameplate.
@@ -40,7 +40,7 @@ export function envelopePanel(trial:(point?:TestPoint)=>void){
   function update(previous?:number){
     const a=create(true,0,{blue:selected,physics:'realistic'}).p[0]
     a.y=levels[index]
-    curve=envelopeFor(a)
+    curve=envelopeFor(Object.assign(a,{flightModel:revision}))
     const {points,peak,best}=curve
     if(!points.length)throw Error('此配置没有可用的飞行数据')
     slider.min=String(points[0].speed)

@@ -2,11 +2,36 @@
 
 [启动与安装](README.md#install) · [驾驶与观战](docs/PLAYING.md) · [程序接口](BOT.md) · [文件赛](tools/duet/README.md) · [第一届苍穹杯](cups/01/) · [验收清单](docs/PLAYTESTS.md)
 
+## E4 交接 · 2026-12-27
+
+当前分支 `flight/pitch-and-speed-e4`，从 [E3 的 028a3bc](https://github.com/NFElvis/aerial-arena/commit/028a3bccad51779156b2bdc8dbe0b1cd11c9e813) 接续。E4 是试飞版。正式环境继续用 `main` 的 [7a7d779](https://github.com/NFElvis/aerial-arena/commit/7a7d77901dcf505b1c017ce2167df857cd409edb) 和首届规则。版本标记与正式比赛版本号分开。比较两版时，用不同的工作目录和各自构建的页面。
+
+### 先飞一遍
+
+在本分支根目录使用 Node.js 24。首次运行 `npm ci`，接着运行 `npm run build`，双击 `dist/index.html`。也可 `npm start` 后打开[隼影试飞](http://127.0.0.1:4179/?fly=free&map=coast&start=entry&jet=falcon&pack=MMMMSSLB)或[逐电对照](http://127.0.0.1:4179/?tour=coast&route=energy&jet=volt&pack=MMMMSSLB&part=entry)。自由试飞链接可附加 `&kmh=1050`，限云岬群岛、普通拟真、自由飞行且起点为 `entry`。接受 150～1,500 的整数，省略或填错仍以 916 km/h 入场。确认大厅和普通拟真暂停页显示「试飞 E4」，首届挑战暂停页显示「首届规则」。
+
+1. 在平飞时按 S 半秒，松开后等一秒，试 W、短点、连续反打和带滚转松杆。机头应收住，浅蓝色航迹点继续靠近。检查低速失速后能低头恢复。按 Z 回正和低空辅助会主动改变俯仰。
+2. 默认按住 W、S、Q、E 中任一个，轻碰鼠标不应固定镜头。主动拖动仍能环视，松开最后一个方向键镜头回正。C 直接环视。关掉「键盘机动时鼠标环视」再试，松键后应追向预先摆好的白圈。保留旧设置。
+3. 机库选均衡挂载，点「急转对比」。首秒读机头和航迹，两个角度节点读各自过线时的用时、空速、高度。916 km/h 入弯，隼影 90° / 180° 为 4.30 / 8.10 秒，逐电为 4.28 / 8.13 秒。苍鲸等三机水平大弯与 E3 相同。按 T 接管，检查重开和返回整备。
+
+### 改动入口
+
+- [版本路由](src/e4/session.ts)与[构建插件](tools/envelope/physical-plugin.mjs)分开生成各版模拟。普通拟真双方、重开和接管使用同一套规则，王牌和盲飞练习成绩分版保存。直接导入 `src/core.ts` 仍是首届版。`node tools/duel.mjs hunter hunter 2 --fleet=E3` 复核旧试飞版。
+- [松杆控制](src/e4/control.ts)把未介入、直接俯仰、松杆三个状态记入飞机快照。新输入、指向圈、回正、越界或低空辅助优先。经[舵面与刚体积分](src/e2/forces.ts)消除剩余转速。低空中立时，沿用[障碍物检测](src/terrain.ts)检查桥面，保留桥下通道。[环视输入](src/controls.ts)独立于飞机状态。
+- [机体限制](src/e4/limits.ts)与[气动模型](src/e2/model.ts)只为隼影、逐电放宽有升力余量时的正过载指令。标准挂载设计上限为 9.9 g 和 10.0 g。增大升力会消耗更多速度，持续保速能力仍受推力限制。参数为虚构机体的游戏取舍。
+- [实飞对比](src/energyTour.ts)记录各自航迹过线时刻。[机库数据](docs/reports/energy-e4.json)由 `node tools/envelope/e4-bench.mjs --write` 生成。更改飞控后同时核对曲线、五机卡片和实飞读数。E2、E3 的报告独立保留。
+
+### 验收和后续
+
+详见[试飞记录](docs/reports/energy-e4.md)、[测试清单](docs/PLAYTESTS.md)和[复测命令](tools/envelope/README.md)。基本检查为 `npm run check`、`npm test`、`npm run build` 和 `npm run build:site`。本轮 Node.js 24.22.2 类型检查通过，独立执行全套 1,104 项测试全部通过，无跳过。首届存档运行 `node cups/01/verify.mjs`。抽取上半场 4934、7743 和下半场 5214、6537、6627、6856 复算，操作、逐秒状态和裁决均一致，校正 0 次。
+
+下一轮优先在实机试连续短点、滚转中压低机头和高速首轮交会，再观察多次交会后存速是否够用。低速失速、倒飞、地形保护与主动看向侧后方需分开判断。自动化覆盖模拟触摸和手柄，实际操纵手感仍需真人试飞。尚未合并到正式规则。
+
 ## 第一届环境与开发分支
 
-第一届比赛沿用 0.35.5、选手包 06.5、`arena-1v1-r7`。封存依据见[原始对局与回放](cups/01/results/README.md)、[裁判信息](cups/01/results/engine.json)和[冻结检查](tools/frozen.mjs)。本次键鼠改动只影响真人驾驶和显示。开发和调参使用独立分支，旧环境保留原规则、计分、飞行程序、依赖与回放。更改比赛内核时另建版本，保留旧赛入口及原有核对值。
+第一届比赛沿用 0.35.5、选手包 06.5、`arena-1v1-r7`。封存依据见[原始对局与回放](cups/01/results/README.md)、[裁判信息](cups/01/results/engine.json)和[冻结检查](tools/frozen.mjs)。普通试飞版的键鼠与气动调整不改变首届计分。开发和调参使用独立分支，旧环境保留原规则、计分、飞行程序、依赖与回放。更改比赛内核时另建版本，保留旧赛入口及原有核对值。
 
-## 飞行试验 E3
+## 飞行试验 E3（历史分支）
 
 - [新飞控](src/e3/response.ts)负责入弯压坡、俯仰响应、跟随拖动和宽弧转弯。仅改变操纵需求。[基础气动](src/e2/model.ts)、[力与力矩积分](src/e2/forces.ts)和[定高曲线](src/e2/envelope.ts)与 E2 共用。E2 调用不带新飞控的积分入口。
 - [主界面](src/main.ts)经[试飞入口](src/e3/session.ts)选择规则。新建状态、配平、双方驾驶、接管与重开使用同一版本。首届挑战、文件赛、正式裁判和旧演示独立。王牌与盲飞练习战绩分版保存。键鼠普通模式的机动环视默认开启，保留先前保存的开关。

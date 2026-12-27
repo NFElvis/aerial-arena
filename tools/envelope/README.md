@@ -1,6 +1,22 @@
 # 五机飞行包线
 
-在仓库根目录使用 Node.js 24 和已安装的依赖。[E3 测量条件](../../docs/reports/energy-e3.md)包括首秒抢角、稳定指向、反打、移动跟随、盘旋和高度变化。以下命令不写入游戏存档。
+在仓库根目录使用 Node.js 24 和已安装的依赖。先读 [E4 试飞说明](../../docs/reports/energy-e4.md)。以下命令不计正式比赛成绩，也不写入玩家存档。
+
+```sh
+node tools/envelope/e4-bench.mjs --release --conditions --tracking --sweep
+node tools/envelope/e4-bench.mjs --stress --cup
+node tools/envelope/e2-routes.mjs --e4 --extra
+node --test tests/pitch-speed.test.mjs tests/mouse-flight.test.mjs tests/turn-entry.test.mjs
+node tools/duel.mjs hunter hunter 2 --fleet=E4
+```
+
+`--release` 比较五机松杆，`--stress` 增加八秒观察、受损重载和低空俯冲，`--cup` 用相同输入对照首届受力模型，`--conditions` 让两架重点机型飞不同高度、速度和挂载，`--tracking` 测移动指向，`--sweep` 覆盖定高转弯、不同横向输入和反打。`--write` 会重建 [E4 机库数据](../../docs/reports/energy-e4.json)，仅在模型改动后使用。重建后同时核对整备卡片、曲线、急转画面和报告。只改文案无需刷新数据。
+
+完整对战对照用 `node tools/envelope/e4-duels.mjs ace` 和 `node tools/envelope/e4-duels.mjs hunter`。单条命令各跑 E3 与 E4 同条件的 1,200 局，耗时数分钟。只统计不同机型之间的胜率，同时保留同机对战检查耗时与结束原因。少量抽查可沿用 `node tools/envelope/duels.mjs --fleet=E4 --skill=ace --seeds=2 --out=.cache/e4-ace`，它的种子和对阵不同。
+
+## E3 与 E2 存档
+
+[E3 测量条件](../../docs/reports/energy-e3.md)包括首秒抢角、稳定指向、反打、移动跟随、盘旋和高度变化。
 
 ```sh
 node tools/envelope/e3-bench.mjs --tracking --conditions --sweep
