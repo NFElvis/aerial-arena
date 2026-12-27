@@ -34,8 +34,13 @@ export function previewFrame(a:Plane,b:Plane,lane=0,gun=a.gun){
     gap=left
   }
 }
-export function leadCue(a:Plane,b:Plane,view:Pick<View,'glance'|'width'|'height'|'project'>,mode:number,watch:boolean):Cue|undefined{
-  if(view.glance||![0,3,6].includes(mode))return
+export function leadCue(a:Plane,b:Plane,view:Pick<View,'glance'|'width'|'height'|'project'>&{pilotSight?:boolean},mode:number,watch:boolean):Cue|undefined{
+  if(![0,3,6].includes(mode))return
+  if(view.glance){
+    // A glance can keep a valid solution on screen, but looking behind
+    // the wing must not advertise a shot into the rear hemisphere.
+    if(watch||!view.pilotSight||position(b).sub(position(a)).dot(ahead(a))<=0)return
+  }
   const linked=a.gun==='pod'||a.podLinked&&!a.spareReload
   const primary=a.gun==='pod'?undefined:previewFrame(a,b)
   const p=primary??(linked?previewFrame(a,b,0,'pod'):undefined)

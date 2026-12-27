@@ -56,8 +56,9 @@ export class View{
   private wingClouds=[new WingCloud(this.weather),new WingCloud(this.weather)]
   budget=new FrameBudget()
   private mistColor=new T.Color()
-  goal:{x:number,y:number,back:boolean}|null=null
+  goal:{x:number,y:number,back:boolean,turn?:number}|null=null
   glance=false
+  pilotSight=false
   rivalVisible?:boolean
   targetView=new TargetView()
   camera=new T.PerspectiveCamera(57,1,.35,48000)
@@ -258,6 +259,9 @@ export class View{
     this.cockpit.visible=inside
     const glance=tracking||!!(freeLook.relative||freeLook[0]||freeLook[1])
     this.glance=!!orbit||glance
+    // A pilot can still see the gun line through a slewed lens. Free
+    // observer or replay cameras must not acquire a new aiming overlay.
+    this.pilotSight=!!live&&!orbit&&!end&&!film&&!close&&(mode===0||first)
     this.goal=null
     this.map=mode===2&&!orbit&&!end?overview(s,history,this.width,this.height,this.wideMap):null
     this.boundary.update(a,showGuides&&!this.map&&!end)
@@ -331,6 +335,10 @@ export class View{
     if(live!==null&&(live?live.active:a.mouseAim)&&!this.glance&&!end&&(mode===0||first)){
       const nose=this.project(p.clone().addScaledVector(dir,2000))
       this.goal=steeringCue(a,this.width,this.height,mode,steady,nose,live)
+      if(live){
+        const d=a.yaw-live.yaw
+        this.goal.turn=Math.atan2(Math.sin(d),Math.cos(d))*180/Math.PI
+      }
       // During the return the nose is away from centre. Trim only the
       // projected line at the screen edge, preserving its true direction.
       if(glance)fitReturningCue(this.goal,nose,this.width,this.height)

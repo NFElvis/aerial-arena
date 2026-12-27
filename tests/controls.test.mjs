@@ -68,6 +68,7 @@ test('按住 C 环视只移动视线，松开平滑复位，原有鼠标指向�
 test('键盘俯仰或偏航覆盖旧指向，滚转可同时使用，松开后从当前机头重新指向',()=>{
   for(const key of ['KeyW','KeyS','KeyQ','KeyE']){
     const {a,ctl,press,up,drag,tick}=setup()
+    ctl.maneuverLook=true
     drag(220,-50)
     press(key);press('KeyD')
     drag(160,80)
@@ -94,6 +95,7 @@ test('键盘俯仰或偏航覆盖旧指向，滚转可同时使用，松开后�
 test('按住俯仰环视时可持续注视同一片天空，C 与方向键按任意顺序抬起都不抢镜头',()=>{
   for(const key of ['KeyC','KeyS']){
     const {a,ctl,press,up,drag,tick}=setup()
+    ctl.maneuverLook=true
     press('KeyS');press('KeyC')
     drag(-528,72)
     const cam=new PerspectiveCamera(59,16/9)
@@ -135,6 +137,7 @@ test('单独滚转保留指向，专家模式的拉起键也不会意外环视',
 
 test('俯仰时不移动鼠标仍跟随机身，环视横向可跨越正后方，不受屏幕宽度限制',()=>{
   const {a,ctl,press,drag,tick}=setup()
+  ctl.maneuverLook=true
   press('KeyS');tick(18)
   assert.deepEqual(ctl.look,[0,0])
   drag(620,-23)

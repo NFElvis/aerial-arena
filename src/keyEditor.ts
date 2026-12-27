@@ -168,7 +168,7 @@ export function updateGuide(map:Keymap,k:Keymap){
     ['俯冲 / 拉起',k.dive+' / '+k.pull],['左右滚转',k.bankLeft+' / '+k.bankRight],
     ['偏航微调机头',k.yawLeft+' / '+k.yawRight],
     ['增加 / 减少油门',k.powerUp+' / '+k.powerDown],['推满加力 / 回正',k.boost+' / '+k.level],
-    ['收放机动襟翼',k.flaps],
+    ['收放机动襟翼',k.flaps],['鼠标操纵回中',k.centerAim],
     ['主武器 / 装填',k.fire+' / '+k.reload],['锁定后发射导弹',k.missile],
     ['换组 / 双岚联动',k.cycleStore+' / '+k.swapPod],
     ['放大',k.zoom],['释放诱饵',k.flare],

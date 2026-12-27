@@ -576,7 +576,7 @@
 <p>想看完整赛事，进入「赛事中心 → 锦标赛」排赛后选择「无剧透转播」。导播的「精编」会加快空白段，在赛后换角度回看一次关键交锋。点「精编」切换为「全程」，保留原始比赛节奏。手动选镜可退出智能导播。</p>
 <p>真人迎战王牌，请选「开始对战 → 王牌挑战」。看两架飞机对战，请选「赛事中心」。点击任一方的「换人」挑选普通 AI、王牌或本机程序，也可以直接导入自己的 .js 文件。「裁判试赛」让双方换座各打一局，赛后能保存录像。</p>
 <p>右上角显示「鼠标已锁定」后可连续转向。按 Esc 释放并暂停。窗口内先把鼠标移到中央或单击画面启用操控。开始操控后左键执行绑定动作，按 <b data-bind="lock"></b> 或点右上角「锁定鼠标」可重试锁定。</p>
-<p>移动鼠标控制空心圆，机头标记会追上它。按住 <b data-bind="dive"></b> 向机腹压杆，<b data-bind="pull"></b> 向座舱顶拉起。倒飞时拉起会向地面转。按住 <b data-bind="look"></b>、俯仰或偏航键时可移动鼠标环视。<b data-bind="yawLeft"></b> / <b data-bind="yawRight"></b> 用于左右微调机头，大幅转弯用滚转配合拉起。单独滚转仍可用鼠标指向。</p>
+<p>移动鼠标指定白圈方向，大幅横扫能一把转向身后。<b data-bind="centerAim"></b> 取消指向，<b data-bind="look"></b> 按住环视。<b data-bind="dive"></b> 俯冲，<b data-bind="pull"></b> 向座舱顶拉起，倒飞时会朝地面转。<b data-bind="yawLeft"></b> / <b data-bind="yawRight"></b> 微调机头。默认按住俯仰或偏航键时也可移动白圈，松键后再转过去。</p>
 <p>轻推鼠标可以微调机头，大幅横拉会先压翼再转弯。踩 <b data-bind="yawLeft"></b> / <b data-bind="yawRight"></b> 时机头先偏，实际航迹随后改变。浅蓝色小点和带翼圆圈都指向实际航迹，靠近机头时会与机头标记合并。</p>
 <p>按 <b data-bind="flaps"></b> 放下机动襟翼，再按收回。持续急转会更快掉速。速度超过 560 km/h 时逐渐限制展开，达到 820 km/h 时进入待放状态。</p>
 <p>对战时按住 <b data-bind="targetView"></b> 观察对手，机身仍由你操控。目标被遮挡时镜头回正。按 <b data-bind="reload"></b> 提前装填主武器。按住 <b data-bind="boost"></b> 临时推满油门，达到满油门后加力，松开回到预设档位。</p>
@@ -600,8 +600,8 @@
 <fieldset id="controlMode">
   <legend>默认操控方式</legend>
   <div class="piloting">
-    <label><input type="radio" name="pilotMode" value="mouse"><span>键鼠普通 <i>推荐入门</i></span><small>鼠标移动白圈，飞机自动倾斜转向，机头追随白圈。</small></label>
-    <label><input type="radio" name="pilotMode" value="mouse-expert"><span>键鼠专家</span><small>鼠标左右让机翼倾斜，上下控制抬头和低头。转弯要自己配合两个动作。</small></label>
+    <label><input type="radio" name="pilotMode" value="mouse"><span>键鼠普通 <i>推荐入门</i></span><small>白圈指定航向，向两侧大幅横扫可大角度转弯。按<b data-bind="centerAim"></b>取消指向。</small></label>
+    <label><input type="radio" name="pilotMode" value="mouse-expert"><span>键鼠专家</span><small>左右滚转，上下俯仰。看杆位小圆盘，按<b data-bind="centerAim"></b>回中，按 <b data-bind="level"></b> 改平。</small></label>
     <label><input type="radio" name="pilotMode" value="pad"><span>手柄普通</span><small>左摇杆左右控制转向，飞机帮你压翼过弯。默认前推低头，后拉抬头。</small></label>
     <label><input type="radio" name="pilotMode" value="pad-expert"><span>手柄专家</span><small>左摇杆左右直接翻滚，前后控制机头。先倾斜机翼，再拉杆转弯。</small></label>
   </div>
@@ -611,6 +611,8 @@
 <p class="row"><span>点按保持目标视角<small>对战中按一下 <b data-bind="targetView"></b> 观察对手，再按一次返回。适合同时按三个键会漏键的键盘。关闭时按住观察。</small></span><input type="checkbox" aria-label="点按保持目标视角" id="toggleView"></p>
 <p class="row">鼠标灵敏度<input aria-label="鼠标灵敏度" id="sens" type="range" min="0.5" max="2" step="0.1" value="1"></p>
 <p class="row"><span>锁鼠原始输入<small>锁定时优先直接读取鼠标位移，减少系统加速的影响。下次锁定时生效，不支持时自动使用常规输入。</small></span><input type="checkbox" aria-label="锁鼠原始输入" id="rawMouse"></p>
+<p class="row"><span>键盘机动时鼠标环视<small>普通模式下，按俯仰或偏航键时改用鼠标环视。关闭时可以预先移动白圈，随时按住 <b data-bind="look"></b> 环视。</small></span><input type="checkbox" aria-label="键盘机动时鼠标环视" id="maneuverLook"></p>
+<p class="row"><span>专家鼠标自动回中<small>默认停手后保持杆位，按<b data-bind="centerAim"></b>回中。开启后恢复旧版手感，停手会自动松杆。</small></span><input type="checkbox" aria-label="专家鼠标自动回中" id="springStick"></p>
 <div id="padOptions" hidden>
 <p class="row"><span>反转手柄俯仰<small>默认前推俯冲，后拉抬头。十字键 ↓ 收放襟翼、↑ 装填。单按 LB / RB 偏航，同时按住回正。X 换组，同时按下左右摇杆释放诱饵。长按 Y 观察对手。完整键位见「键位映射」的「手柄」页。</small></span><input type="checkbox" aria-label="反转手柄俯仰" id="padInvert"></p>
 <p class="row"><span>摇杆死区　<output id="deadValue">8%</output><small>放开摇杆后仍会转向时，适当调大。</small></span><input aria-label="摇杆死区" id="deadZone" type="range" min="2" max="30" step="1" value="8"></p>

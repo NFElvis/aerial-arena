@@ -16,17 +16,31 @@ function tilted(x:number,y:number,tilt:number){
   return {x:Math.atan2(right,z),y:Math.atan2(c*up-s*forward,Math.hypot(right,z))}
 }
 
+const longTurn=155*Math.PI/180
+const halfAngle=(w:number,h:number)=>Math.min(1.4,1.21*(w*.5)/Math.max(h,340))
+
+// Unlocked windows have a physical edge. Reserve the outer fifth on either
+// side for long turns without speeding up centre aim, free look or a stick.
+// Difference of endpoint positions makes coalesced and split drags agree.
+export function windowSweep(x:number,dx:number,w:number,h:number){
+  const r=w*.5,end=x-r,from=end-dx
+  if(!dx||r<90||Math.max(Math.abs(from),Math.abs(end))>r)return dx
+  const extra=Math.max(0,longTurn*(r-38)/halfAngle(w,h)-r*.96)
+  const reach=(v:number)=>Math.sign(v)*Math.max(0,(Math.abs(v)/r-.60)/.36)**2
+  return dx+extra*(reach(end)-reach(from))
+}
+
 // A steering cue represents remaining turn, not a 3D point behind the lens.
 // Use the same two axes and units for mouse input and the line on the HUD.
 // Ignore small cinematic banking. Follow the transported horizon in loops.
-function frame(a:Plane,w:number,h:number,roll:number,first:boolean){
+function frame(a:Plane,w:number,h:number,roll:number,first:boolean,wide=true){
   const right=Math.max(1,w*.5-38)
   const origin=h*(first?.5:.41)
   const top=Math.max(1,origin-Math.min(64,h*.19))
   const bottom=Math.max(1,h-origin-Math.min(94,h*.24))
   // The inset is fixed in pixels. Normalize by the usable width so two
   // displays of the same aspect ratio have the same turn at the edge.
-  const scale=Math.min(1.4,1.21*(w*.5)/Math.max(h,340))/right*(1-.58*a.zoom)
+  const scale=halfAngle(w,h)/right*(1-.58*a.zoom)
   // At normal attitudes retain the existing mouse scale exactly. At
   // vertical, world heading can flip 180° in one tick. Use the same
   // local frame for drawing and for the inverse mouse mapping.
@@ -34,14 +48,32 @@ function frame(a:Plane,w:number,h:number,roll:number,first:boolean){
   const pitch=a.pitch-tilt
   const flat=Math.max(.54,Math.cos(pitch))
   const c=Math.cos(roll),s=Math.sin(roll)
-  function pixels(horizontal:number,vertical:number){
+  // Stick to the original angular sensitivity even for a long drag. The
+  // active area extends beyond the screen, but stops short of ±180°.
+  // Ease into the old frame near a vertical loop or a side-on cockpit.
+  const fade=(1-smooth((Math.abs(a.pitch)-.48)/.40))*(1-smooth(Math.abs(s)/.42))
+  const reach=longTurn*(1-.58*a.zoom)*flat/scale
+  const extent=wide?right+Math.max(0,reach-right)*fade:right
+  // Compress only the drawing near the edges. The inner part of the ring
+  // still follows small pointer deltas pixel for pixel. Reversing the mouse
+  // uses the actual angle, never discarded motion or the folded HUD point.
+  const knee=right*.58
+  const curve=1/(right-knee)-1/(extent-knee)
+  function fold(x:number,reverse=false){
+    const d=Math.abs(x)-knee
+    if(d<=0)return x
+    return Math.sign(x)*(knee+d/(1+(reverse?-curve:curve)*d))
+  }
+  function pixels(horizontal:number,vertical:number,raw=false){
     if(tilt){
       const local=tilted(horizontal,a.pitch+vertical,tilt)
       horizontal=local.x
       vertical=local.y-pitch
     }
     const u=horizontal*flat/scale,v=-vertical/scale
-    return {x:clamp(u*c-v*s,-right,right),y:clamp(u*s+v*c,-top,bottom)}
+    const x=u*c-v*s,y=u*s+v*c
+    if(raw)return {x,y}
+    return {x:fold(clamp(x,-extent,extent)),y:clamp(y,-top,bottom)}
   }
   function destination(x:number,y:number){
     const u=clamp((x*c+y*s)*scale/flat,-2.89,2.89)
@@ -49,7 +81,7 @@ function frame(a:Plane,w:number,h:number,roll:number,first:boolean){
     const v=clamp(pitch-(y*c-x*s)*scale,-1.535-Math.min(guard,0),1.535-Math.max(guard,0))
     return tilt?tilted(u,v,-tilt):{x:u,y:v}
   }
-  return {right,top,bottom,pixels,destination}
+  return {extent,top,bottom,pixels,destination,unfold:(x:number)=>fold(clamp(x,-right,right),true)}
 }
 
 type Pixel={x:number,y:number}
@@ -70,13 +102,16 @@ export function steeringCue(a:Plane,w:number,h:number,mode:number,steady:boolean
   // target over the interpolated pose, without touching the aircraft or replay.
   const horizontal=live?angle(a.yaw-live.yaw):a.lookX
   const vertical=live?live.pitch-a.pitch:a.lookY
-  const {x,y}=frame(a,w,h,pointerBank(a,mode,steady),mode!==0).pixels(horizontal,vertical)
+  const {x,y}=frame(a,w,h,pointerBank(a,mode,steady),mode!==0,live?.wide).pixels(horizontal,vertical)
   return {x:nose.x+x,y:nose.y+y,back:false}
 }
 
 // Relative travel moves a destination on the sky. Moving the camera never
 // changes that destination. Holding the mouse still lets the nose catch up.
 export class SkyCursor {
+  // Measured flight cards and scripted comparison tours use the old, fixed
+  // screen-width stimulus. A player can sweep beyond it even after takeover.
+  wide=true
   yaw=0
   pitch=0
   active=false
@@ -94,7 +129,8 @@ export class SkyCursor {
   rebase(before:Plane,after:Plane,w:number,h:number,mode:number,steady:boolean){
     if(!this.active)return
     const offset=steeringCue(before,w,h,mode,steady,{x:0,y:0},this)
-    const dest=frame(after,w,h,pointerBank(after,mode,steady),mode!==0).destination(offset.x,offset.y)
+    const f=frame(after,w,h,pointerBank(after,mode,steady),mode!==0,this.wide)
+    const dest=f.destination(f.unfold(offset.x),offset.y)
     this.yaw=angle(after.yaw-dest.x)
     this.pitch=dest.y
     // Preserve the rebased direction for immediate replay and takeover.
@@ -105,13 +141,26 @@ export class SkyCursor {
   move(a:Plane,dx:number,dy:number,height:number,sensitivity:number,bank=0,width=height*16/9,first=false){
     if(!dx&&!dy)return
     if(!this.active){this.yaw=a.yaw;this.pitch=a.pitch;this.active=true}
-    const f=frame(a,width,height,bank,first)
-    const offset=f.pixels(angle(a.yaw-this.yaw),this.pitch-a.pitch)
-    // Discard excess travel at the edge. Reversing by one pixel must pull
-    // the cue back immediately, even after repeated outward mouse events.
-    const x=clamp(offset.x+dx*sensitivity,-f.right,f.right)
-    const y=clamp(offset.y+dy*sensitivity,-f.top,f.bottom)
+    const f=frame(a,width,height,bank,first,this.wide)
+    const offset=f.pixels(angle(a.yaw-this.yaw),this.pitch-a.pitch,true)
+    // Zoom or a resized window may temporarily place an existing destination
+    // beyond a new limit. Allow travel back in, never a snap on a tiny nudge.
+    const x=clamp(offset.x+dx*sensitivity,Math.min(-f.extent,offset.x),Math.max(f.extent,offset.x))
+    const y=clamp(offset.y+dy*sensitivity,Math.min(-f.top,offset.y),Math.max(f.bottom,offset.y))
+    this.place(a,f,x,y)
+  }
+  // Re-anchor a pending handoff to the latest pose while the keyboard is
+  // flying the aircraft. No invisible, old sky target survives a roll.
+  offset(a:Plane,x:number,y:number,height:number,bank:number,width:number,first:boolean){
+    const f=frame(a,width,height,bank,first,this.wide)
+    x=clamp(x,-f.extent,f.extent)
+    y=clamp(y,-f.top,f.bottom)
+    this.place(a,f,x,y)
+    return {x,y}
+  }
+  private place(a:Plane,f:ReturnType<typeof frame>,x:number,y:number){
     const dest=f.destination(x,y)
+    this.active=true
     this.yaw=angle(a.yaw-dest.x)
     this.pitch=dest.y
   }

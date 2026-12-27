@@ -321,6 +321,7 @@ function flapTour(){
   const runs=[true,false].map(flaps=>{
     const s=create(true,0,{map:'coast',physics:'realistic',blue:{jet:'falcon'}})
     const a=s.p[0],c=new FlightControls()
+    c.cursor.wide=false // Same 61.6° command as the recorded flap comparison.
     Object.assign(a,{x:0,y:1000,z:1370,yaw:0,speed:540/3.6,throttle:1,lever:1})
     c.lever=1
     trimStart(a)

@@ -24,6 +24,7 @@ import {inSight,lastContact,sightRange} from './sight.ts'
 import {cockpitIndicators,type CockpitIndicators} from './cockpitAlerts.ts'
 import {type View,views} from './view.ts'
 import {drawMap} from './mapHud.ts'
+import {stickGauge,turnHint} from './mouseHud.ts'
 import {drawLead,leadCue} from './lead.ts'
 import type {Keymap} from './bindings.ts'
 import {reviewLayers,hasOverlay} from './reviewInterface.ts'
@@ -39,6 +40,8 @@ export class Hud {
   review=reviewLayers()
   blind=false
   eventLabel?:string
+  mouseStick?:[number,number]
+  pendingTurn=false
   gEffects=false
   ctx:CanvasRenderingContext2D
   private radar=new Radar()
@@ -192,18 +195,20 @@ export class Hud {
       line(x,y,tx,ty,color,width)
       g.restore()
     }
-    const aimP=view.glance||!sight?{x:mid,y:h*.41,back:true}:view.project(position(a).addScaledVector(ahead(a),2000))
+    const showSight=sight&&(!view.glance||!watch&&view.pilotSight)
+    const aimP=showSight?view.project(position(a).addScaledVector(ahead(a),2000)):{x:mid,y:h*.41,back:true}
     const compass=seat?.glass||!layers.flight?layout.headingY:compassStrip(g,a,layout)
     const bar=this.upperBar
     const clockTop=ending?finalClock(g,layout,ending,elapsed,Math.max(compass,Y+16*(layout.compact?.84:ui)),bar?.left,(s.court?.end??LIMIT)>LIMIT):compass
     const top=bar&&bar.left<mid+101?Math.max(clockTop,bar.bottom):clockTop
-    if((layers.flight||layers.aim)&&sight&&!(seat&&view.glance)){
+    if((layers.flight||layers.aim)&&sight){
+      const instruments=layers.flight&&!(seat&&view.glance)
       const x=aimP.x,y=aimP.y
       const {tapeOffset:u}=layout
       // Keep a clear horizontal lane through the nose. Anchor the tapes to
       // the nominal sight height so camera vibration cannot shake the text.
       const iy=(camera===0?.442:.486)*h
-      if(layers.flight&&!aimP.back&&x>0&&x<w&&y>0&&y<h){
+      if(instruments&&!view.glance&&!aimP.back&&x>0&&x<w&&y>0&&y<h){
         if(seat?.glass)combinerFlight(g,a,view,seat,x,y)
         else attitude(g,a,view,layout,x,y)
       }
@@ -230,7 +235,7 @@ export class Hud {
       // Keep the speed tape's warning colour in both views without that text.
       const hint=watch||this.blind?'':handlingHint(a)
       const tip=hint.startsWith('低速')?'':hint
-      if(layers.flight)for(const sign of [-1,1]){
+      if(instruments)for(const sign of [-1,1]){
         if(seat?.glass){
           tapes.push(combinerReadout(g,a,seat,aimP,sign,slow,clearance,stressed,tip,crowded,strain))
           continue
@@ -255,7 +260,7 @@ export class Hud {
           flightPathMark(g,p.x,p.y,gap<=18)
         }
       }
-      if(layers.aim&&!view.glance&&!a.manual&&!a.returnTurn&&!a.returnDive&&((!watch&&!touch&&!control)||(replay&&a.mouseAim&&view.goal))){
+      if(layers.aim&&!view.glance&&!a.manual&&!a.returnTurn&&!a.returnDive&&((!watch&&!touch&&(!control||this.pendingTurn))||(replay&&a.mouseAim&&view.goal))){
         const dest=view.goal??{x,y,back:false}
         const mx=dest.x,my=dest.y
         const range=Math.hypot(mx-x,my-y)
@@ -264,6 +269,7 @@ export class Hud {
           leader(x+u*24,y+v*24,mx-u*19,my-v*19,'#ebefffa6',1.4,true)
         }
         steering(g,mx,my,range,layout)
+        if(!watch&&view.goal?.turn!==undefined)turnHint(g,view.goal.turn,mx,my,layout)
       }
       if(layers.hit&&a.scoreAge<.18&&!s.free&&noseVisible){
         for(const dx of [-1,1])for(const dy of [-1,1])line(x+dx*13,y+dy*13,x+dx*18,y+dy*18,warm,2.3)
@@ -436,5 +442,7 @@ export class Hud {
     }
     if(layers.status)conditionHud(g,this.blind?{...a,jet:'falcon'}:a,layout,s.free,masked?null:r.range,preview,systems,this.blind,watch||replay||touch?undefined:gamepad?{...this.keys,cycleStore:'X',swapPod:'←'}:this.keys)
     if(hints)keyHints(g,layout,t,s.free,this.keys,gamepad,a.manual)
+    if(this.mouseStick&&!watch&&!touch&&!gamepad&&layers.aim&&sight)
+      stickGauge(g,this.mouseStick,this.keys.centerAim,layout,camera===6)
   }
 }

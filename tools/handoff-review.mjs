@@ -123,6 +123,7 @@ export function mountReview(){
 // and camera measurement, independent of GPU latency or display scan-out.
 export function viewReturn(key,dx,dy,hz){
   const {a,c,tick,move}=rig(185,1650,0),camera=new PerspectiveCamera(56,16/9)
+  c.maneuverLook=true // Measure a deliberate keyboard glance, not a queued direction.
   move(245)
   for(let i=0;i<24;i++)tick()
   c.down(key,false)

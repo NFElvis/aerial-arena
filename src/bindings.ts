@@ -8,6 +8,7 @@ export const actions={
   powerUp:['增加油门','WheelUp',0],powerDown:['减少油门','WheelDown',0],
   boost:['加力','ShiftLeft',0],level:['回正','KeyZ',0],
   flaps:['收放机动襟翼','KeyF',0],expert:['切换专家操控','KeyX',0],
+  centerAim:['鼠标操纵回中','Mouse1',0],
   fire:['主武器','Mouse0',1],zoom:['放大','Mouse2',1],
   missile:['发射导弹','Space',1],flare:['释放诱饵','KeyG',1],
   cycleStore:['切换挂载','Tab',1],swapPod:['双岚联动开关','Digit4',1],
@@ -112,6 +113,13 @@ export function fromSaved(raw:string):Keymap{
           base[id]=k>='A'?'Key'+k:'Digit'+k
           if(!conflict(base,id))break
         }
+      }
+    }
+    // Keep a player's existing middle-button mapping intact on upgrade.
+    if(!Object.hasOwn(data,'centerAim')&&conflict(base,'centerAim')){
+      for(const key of 'BUIOPKGHFYNMABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'){
+        base.centerAim=(key>='A'?'Key':'Digit')+key
+        if(!conflict(base,'centerAim'))break
       }
     }
     if(valid(base))return base

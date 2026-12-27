@@ -99,6 +99,9 @@ export function manualRoll(jet,y,v,sign=1){
 // Change direction on the first tick past 45°. Count only the reverse leg.
 export function reverse(jet,y,v,sign=1,mouse=false){
   const s=start(jet,y,v),a=s.p[0],c=new FlightControls()
+  // Compare airframes at the original 1280 × 720 edge angle, so the
+  // reversal clock never includes extra travel across a wider input field.
+  c.cursor.wide=false
   c.lever=1
   let switchAt=0
   for(let i=1;i<=4*HZ;i++){
@@ -124,6 +127,7 @@ export function pull(jet,y,v){
 
 export function mouseTurn(jet,y,v,degrees,sign=1){
   const s=start(jet,y,v),a=s.p[0],c=new FlightControls()
+  c.cursor.wide=false
   c.lever=1
   let arc=0
   for(let i=1;i<=20*HZ;i++){

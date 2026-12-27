@@ -54,8 +54,12 @@ test('不同宽高、俯角、变焦和灵敏度下指向圈不越界，到边�
       const edge=point()
       assert.ok(edge.x>24&&edge.x<w-24)
       near(edge.y,nose.y)
+      const before=d.yaw
       d.move(a,-sign,0,h,1,0,w)
-      near(point().x,edge.x-sign)
+      const turnPerPixel=Math.min(1.4,1.21*(w*.5)/Math.max(h,340))*(1-.58*zoom)/(w*.5-38)
+      assert.ok((edge.x-point().x)*sign>0,'the cue responds to the first pixel')
+      if(!pitch)near(angle(d.yaw-before),sign*turnPerPixel)
+      if(Math.abs(pitch)>.9)near(point().x,edge.x-sign)
       d.move(a,0,h*10,h,1,0,w)
       assert.ok(point().y<h-22)
       d.move(a,0,-h*10,h,1,0,w)
@@ -74,7 +78,11 @@ test('相同宽高比下，右侧极限指向在 720p 至 4K 保持相同，变�
       return -d.yaw
     })
     for(const theta of angles)near(theta,angles[0])
-    near(angles[0],1.21*8/9*(1-.58*zoom))
+    near(angles[0],155*Math.PI/180*(1-.58*zoom))
+    const reference=new SkyCursor()
+    reference.wide=false
+    reference.move(a,5000,0,900,1)
+    near(-reference.yaw,1.21*8/9*(1-.58*zoom))
   }
 })
 
@@ -182,7 +190,7 @@ test('交换键位先生成草稿，跨组冲突和无法交换的滚轮都不�
   assert.equal(bindingFor(flip.map,'WheelUp',false),'powerDown')
   const button=rebind(k,'look','Mouse1').map
   assert.equal(bindingFor(button,'Mouse1',false),'look')
-  assert.equal(bindingFor(button,'KeyC',false),undefined)
+  assert.equal(bindingFor(button,'KeyC',false),'centerAim')
   assert.equal(bindingFor(button,'KeyC',true),'watchCamera')
   assert.equal(legends(button).look,'中键')
 })

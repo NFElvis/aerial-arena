@@ -14,6 +14,30 @@ export class FlightControls {
   keys=new Set<Binding>()
   cursor=new SkyCursor()
   direct:Pair=[0,0]
+  // Optional previous controls for pilots who use a key as their free-look clutch.
+  maneuverLook=false
+  springStick=false
+  private pending?:{x:number,y:number,h:number,w:number,first:boolean,body:boolean}
+  private overlayCursor=new SkyCursor()
+  get aimingAfterKeys(){return !!this.pending&&this.cursor.active}
+  // A held offset follows the rendered pose between ticks. Do not write the
+  // interpolated camera's direction back to the next simulation step.
+  displayCursor(a:Plane){
+    const p=this.pending
+    if(!p||!this.cursor.active)return this.cursor
+    this.overlayCursor.offset(a,p.x,p.y,p.h,pointerBank(a,p.body?6:0,false),p.w,p.first)
+    return this.overlayCursor
+  }
+  // Expert mode has a virtual stick. Unlike a direction in the sky its
+  // deflection is fixed to the aircraft. A small centre zone prevents drift.
+  get stick():Pair{
+    const [x,y]=this.direct
+    const r=Math.hypot(x,y)
+    if(r<=.045)return [0,0]
+    const d=(Math.min(r,1)-.045)/.955
+    const gain=d*(.42+.58*d)/r
+    return [x*gain,y*gain]
+  }
   look:Pair=[0,0]
   touchLook=false
   touchBoost=false
@@ -42,6 +66,7 @@ export class FlightControls {
     this.taps=0
   }
   resetAim(){
+    this.pending=undefined
     this.cursor.reset()
     this.direct=[0,0]
   }
@@ -68,13 +93,14 @@ export class FlightControls {
     return !expert&&directionKeys.some(k=>this.keys.has(k))
   }
   get freeLook(){return this.touchLook||this.keys.has('look')}
-  looking(expert:boolean){return this.freeLook||this.override(expert)}
+  looking(expert:boolean){return this.freeLook||this.maneuverLook&&this.override(expert)}
   down(code:Binding,expert:boolean){
     if(this.keys.has(code))return
+    const overriding=this.override(expert)
     this.keys.add(code)
     if(directionKeys.includes(code)||code==='bankLeft'||code==='bankRight')this.axisTaps.add(code)
     if(this.looking(expert))this.returningView=false
-    if(this.override(expert))this.resetAim()
+    if(code==='centerAim'||(!overriding&&this.override(expert)))this.resetAim()
     // Include taps shorter than one simulation step without relying on OS repeat.
     if(code==='powerUp')this.taps|=1
     if(code==='powerDown')this.taps|=2
@@ -107,21 +133,45 @@ export class FlightControls {
     this.look[1]=clamp(this.look[1]+vertical,-limit,limit)
     if(chase)this.viewAngles(a)
   }
-  pointer(a:Plane,dx:number,dy:number,height:number,sens:number,bank:number,expert:boolean,chase=true,width=height*16/9){
-    if(!dx&&!dy)return
+  // While a pitch/yaw key is down, keyboard commands alone reach physics.
+  // Deliberate mouse travel prepares a visible offset for release. It
+  // follows the nose instead of accumulating a stale direction through a loop.
+  private preview(a:Plane){
+    const p=this.pending
+    if(!p)return
+    if(Math.hypot(p.x,p.y)<Math.max(5,p.h*.008)){
+      this.cursor.reset()
+      return
+    }
+    const bank=pointerBank(a,p.body?6:0,false)
+    Object.assign(p,this.cursor.offset(a,p.x,p.y,p.h,bank,p.w,p.first))
+  }
+  pointer(a:Plane,dx:number,dy:number,height:number,sens:number,bank:number,expert:boolean,chase=true,width=height*16/9,body=false){
+    if((!dx&&!dy)||this.keys.has('centerAim'))return
     if(this.looking(expert)){
       const scale=3.95*sens/Math.max(440,height)
       this.glance(a,dx*scale,dy*scale,chase)
       return
     }
     if(a.returnTurn||a.returnDive||this.keys.has('level'))return
+    if(this.override(expert)){
+      const {x,y}=this.pending??{x:0,y:0}
+      this.pending={x:x+dx*sens,y:y+dy*sens,h:height,w:width,first:!chase,body}
+      this.preview(a)
+      return
+    }
+    if(this.pending){this.preview(a);this.pending=undefined}
     // A new mouse sample after a sub-tick key tap wins. A tap that has
     // no later steering input still reaches one simulation step.
     if(!expert&&this.axisTaps.size)for(const k of directionKeys)this.axisTaps.delete(k)
     if(expert){
-      const scale=16.2*sens/Math.max(440,height)*(1-.58*a.zoom)
-      this.direct[0]=clamp(this.direct[0]+dx*scale)
-      this.direct[1]=clamp(this.direct[1]-dy*scale)
+      const scale=(this.springStick?16.2:8)*sens/Math.max(440,height)*(1-.58*a.zoom)
+      const x=this.direct[0]+dx*scale,y=this.direct[1]-dy*scale
+      if(this.springStick)this.direct=[clamp(x),clamp(y)]
+      else{
+        const r=Math.max(1,Math.hypot(x,y))
+        this.direct=[x/r,y/r]
+      }
     }else this.cursor.move(a,dx,dy,height,sens,chase?pointerBank(a,0,false):bank,width,!chase)
   }
   center(dt:number,expert:boolean){
@@ -154,16 +204,23 @@ export class FlightControls {
     const bankKey=this.axis('bankRight','bankLeft')
     const level=this.keys.has('level')||!!pad?.level||!!(trim&4)
     if(level)expert=false
-    const keyboard=this.override(expert)||(!expert&&this.axisTaps.size>0&&directionKeys.some(k=>this.axisTaps.has(k)))
+    const held=this.override(expert)
+    const keyboard=held||(!expert&&this.axisTaps.size>0&&directionKeys.some(k=>this.axisTaps.has(k)))
     this.axisTaps.clear()
     const returning=a.returnTurn||a.returnDive
-    if(level||keyboard||returning)this.resetAim()
-    else if(expert||stick[0]||stick[1])this.cursor.reset()
+    if(level||returning||this.keys.has('centerAim'))this.resetAim()
+    else if(expert||stick[0]||stick[1]){
+      this.pending=undefined;this.cursor.reset()
+    }else if(this.pending){
+      this.preview(a)
+      if(!held)this.pending=undefined
+    }else if(keyboard)this.resetAim()
     let guide:Action
     if(expert){
-      guide={right:bankKey+stick[0]+this.direct[0],up:vertical+stick[1]+this.direct[1]}
-      this.direct[0]*=.89;this.direct[1]*=.89
-    }else if(this.cursor.active)guide=this.cursor.guide(a)
+      const [roll,pitch]=this.springStick?this.direct:this.stick
+      guide={right:bankKey||stick[0]||roll,up:vertical||stick[1]||pitch}
+      if(this.springStick){this.direct[0]*=.89;this.direct[1]*=.89}
+    }else if(!keyboard&&this.cursor.active)guide=this.cursor.guide(a)
     else guide={right:stick[0],up:vertical+stick[1]}
     let yaw=rudder
     // Classic flight applies yaw directly. Split only a player's pointer

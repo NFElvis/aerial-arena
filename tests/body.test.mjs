@@ -98,6 +98,7 @@ test('持续拉起能越过垂直姿态完成一圈，追尾与座舱在插值�
 test('越过垂直姿态后环视，第一像素和松手都不会倒转镜头',()=>{
   const s=create(true),a=s.p[0],ctl=new FlightControls()
   const cam=new PerspectiveCamera(56,16/9,.35,48000)
+  ctl.maneuverLook=true
   ctl.down('pull',false)
   const tick=()=>step(s,[ctl.steer(a,false,[0,0]),{}])
   for(let i=0;i<220&&Math.abs(a.horizon)<3;i++)tick()

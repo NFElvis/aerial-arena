@@ -28,7 +28,7 @@ import {cameras,endingChoices,linkedView} from './replayTools.ts'
 import {reviewMenu} from './reviewMenu.ts'
 import {bindingFor,fromSaved,saveBindings,legends,type Binding} from './bindings.ts'
 import {keyEditor,updateGuide} from './keyEditor.ts'
-import {pointerBank} from './steering.ts'
+import {pointerBank,windowSweep} from './steering.ts'
 import {FlightMouse,WindowStart,type LockState} from './mouseLock.ts'
 import {flyTour,flightRoute,trackingCue,powerCue,handoffCue,clockCue,diagonalCue,type FlightRoute} from './tour.ts'
 import {guns,rangeStatus,kitCapacity,arenaIds,fromLink,matchSetup,missiles,configure,kitName,type Setup} from './catalog.ts'
@@ -100,6 +100,7 @@ const touch=landscape.mobile
 const touchHint='左杆操纵 · 拖屏环视'
 document.documentElement.classList.toggle('touchPilot',touch)
 if(touch){
+  for(const id of ['maneuverLook','springStick'])input(id).closest('p')!.hidden=true
   for(const [value,title,detail] of [
     ['mouse','触控普通','左杆左右转向，上推俯冲、下拉抬头。右手拖屏环视。'],
     ['mouse-expert','触控专家','左杆左右滚转、上下俯仰。底部可单独踩舵，按住回正。']
@@ -225,7 +226,7 @@ let level=0
 let padLevelShown=false
 let cuePreview=false
 const showCue=()=>cuePreview||input('gunAssist').checked
-const buttons=['padInvert','rawMouse','toggleView','gunAssist','lowAssist','flightPath','stable','heatHaze','condensation','groundMotion','gEffects','adaptive','fps','audio','centerTour']
+const buttons=['padInvert','rawMouse','maneuverLook','springStick','toggleView','gunAssist','lowAssist','flightPath','stable','heatHaze','condensation','groundMotion','gEffects','adaptive','fps','audio','centerTour']
 const pilotModes=Array.from(document.querySelectorAll<HTMLInputElement>('#controlMode input'))
 const savedMode=read('controlMode','')
 let controlMode=pilotModes.find(o=>o.value===savedMode)??pilotModes[read('expert','0')==='1'?1:0]
@@ -278,6 +279,12 @@ function lobbySetup():Setup{
   return {...equipment.active(),physics:'realistic'}
 }
 for(const id of buttons)input(id).checked=read(id,enabledByDefault.includes(id)?'1':'0')==='1'
+function mouseOptions(){
+  controls.maneuverLook=input('maneuverLook').checked
+  controls.springStick=input('springStick').checked
+  controls.resetAim()
+}
+mouseOptions()
 // An explicitly silent visit never opens the audio device or changes the
 // normal game's saved master switch, even after a settings edit.
 if(silentVisit){
@@ -498,6 +505,7 @@ for(const id of [...buttons,'quality','sens','ride','hangarMotion'])input(id).on
   changeSettings()
   if(id==='quality'||id==='heatHaze'||id==='adaptive')resize()
   if(id==='gunAssist')cuePreview=false
+  if(id==='maneuverLook'||id==='springStick')mouseOptions()
   if(id==='audio'&&input('audio').checked&&canWakeEndAudio())sound.kick()
 }
 const toggleAudio=()=>{
@@ -2083,13 +2091,16 @@ function draw(){
     if(studio?.kind==='review'&&!modal&&!paused&&!obscured()&&input('audio').checked){
       sound.step(run.frames[Math.floor(studio.tick)],focus,false,undefined,run.frames)
     }
-  }else view.draw(blind?blindView(rendered):rendered,run.frames,focus,camera,orbit,input('stable').checked,gaze(rendered),replay?.53:0,driving()?dest:recordedCursor?undefined:null,
+  }else view.draw(blind?blindView(rendered):rendered,run.frames,focus,camera,orbit,input('stable').checked,gaze(rendered),replay?.53:0,
+    driving()?controls.displayCursor(rendered.p[focus]):recordedCursor?undefined:null,
     !paused&&!loading&&!modal&&input('groundMotion').checked,renderTick,reviewBlend(watching(),clean,(renderTick-chaseEntry)/HZ),
     !air&&!clean&&(!watching()||hud.review.guides),targetHeld(),!paused&&!loading&&!modal)
   if(wasTracking!==view.targetView.active)show('windowStart',windowStart.waiting&&!view.targetView.active)
   hud.eventLabel=run.invited?invitation?.heading:isSkyId(run.featured)?
     '苍穹杯 · '+halfName(skyEntry(run.featured).half)+(replay?' 回放':''):undefined
   hud.gEffects=input('gEffects').checked
+  hud.mouseStick=driving()&&manual&&!touch&&!padMode()&&!controls.springStick?controls.direct:undefined
+  hud.pendingTurn=driving()&&controls.aimingAfterKeys
   if(air&&!clean){
     const rate=autoPace()?air.edit.beats[at]:speed
     const line=air.render(rendered,view,focus,view.broadcastShot!,renderTick,rate,autoPace(),announcer.captions,studio)
@@ -2252,7 +2263,7 @@ function controlLabel(){
     const held=(['pull','dive','bankLeft','bankRight','yawLeft','yawRight'] as const).filter(k=>keyset.has(k))
     return '目标视角'+(held.length?' · '+held.map(k=>labels[k]).join('+'):'')
   }
-  if(controls.override(manual))return controls.look[0]||controls.look[1]?'键盘接管 · 环视':'键盘接管'
+  if(controls.override(manual))return controls.aimingAfterKeys?'松键转向白圈':controls.looking(manual)?'键盘接管 · 环视':'键盘接管'
   if(controls.freeLook)return '自由视角'
   if(padMode()){
     if(!flightPad.ready)return '请松开手柄按键并回中'
@@ -2369,7 +2380,9 @@ canvas.onmousemove=e=>{
   }
   const a=state.p[focus]
   const bank=pointerBank(a,camera,input('stable').checked)
-  controls.pointer(a,dx,dy,innerHeight,Number(input('sens').value),bank,manual,camera===0,innerWidth)
+  const travel=locked||manual||controls.freeLook||controls.override(manual)||Math.abs(Math.sin(bank))>.12?
+    dx:windowSweep(e.clientX,dx,innerWidth,innerHeight)
+  controls.pointer(a,travel,dy,innerHeight,Number(input('sens').value),bank,manual,camera===0,innerWidth,camera===6&&!input('stable').checked)
 }
 function releaseKey(code:string){
   const command=pressed.get(code)
@@ -2408,7 +2421,11 @@ function press(code:string,id:Binding){
     return
   }
   if(id==='flaps')requestFlaps()
-  if(id==='expert'){manual=!manual;controls.resetAim();say(manual?'专家操控  ·  '+(padMode()?'LB+RB':labels.level)+' 回正':padMode()?'手柄 · 辅助转向':'鼠标指向')}
+  if(id==='expert'){
+    manual=!manual;controls.resetAim()
+    const tip=padMode()?'LB+RB 回正':!touch&&!controls.springStick?labels.centerAim+' 回中  ·  '+labels.level+' 改平':labels.level+' 回正'
+    say(manual?'专家操控  ·  '+tip:padMode()?'手柄 · 辅助转向':'鼠标指向')
+  }
   if(id==='level'){manual=false;controls.resetAim()}
   if(id==='lock'&&!padMode())mouse.request()
   if(id==='fire')tap=true

@@ -7,6 +7,7 @@ import {FlightControls} from '../src/controls.ts'
 const round=n=>+n.toFixed(2)
 export function turnTrial(jet,kmh,seconds,height=1000,dir=1){
   const s=start(jet,height,kmh),a=s.p[0],c=new FlightControls()
+  c.cursor.wide=false // Keep the reference stimulus identical to flapTour.
   c.lever=1
   let arc=0,stall=0,peak=0,half=null,deflection=0
   const sample={}
