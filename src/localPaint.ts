@@ -1,4 +1,5 @@
 import {jetIds,type Airframe} from './fleet.ts'
+import {skyCup} from './skyCup.ts'
 import {allowedPaint,dropImage,imageCount,imagePaint,installPaint,originalPaint,ravenArt,ravenPrint,type ImagePaint,type PaintScope} from './paint.ts'
 
 declare const RAVEN_SHEETS:Record<number,string>
@@ -23,6 +24,18 @@ async function loadRavenArt(){
   })
 }
 
+async function loadCupArt(){
+  if(!skyCup)return
+  const decoded=await Promise.all(skyCup.sheets.map(async({url,...sheet})=>{
+    const img=new Image()
+    img.src=url
+    try{
+      await img.decode()
+      return {...sheet,image:await createImageBitmap(img)}
+    }catch{console.warn('未能读取涂装',sheet.name)}
+  }))
+  for(const sheet of decoded)if(sheet)installPaint({...sheet,mode:'sheet'})
+}
 type RecordImage=Omit<ImagePaint,'image'>&{blob:Blob}
 const store='images'
 const max=8
@@ -47,6 +60,7 @@ function transaction<T>(mode:IDBTransactionMode,op:(s:IDBObjectStore)=>IDBReques
 export function loadPaints(){
   return ready??=(async()=>{
     await loadRavenArt()
+    await loadCupArt()
     try{
       db=await connect()
       db.onversionchange=()=>{db?.close();db=undefined}

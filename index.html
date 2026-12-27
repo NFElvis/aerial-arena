@@ -129,6 +129,7 @@
     <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="planesTool" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M21 8a6 6 0 0 1-8 6L6.8 20.2a2.2 2.2 0 0 1-3-3L10 11a6 6 0 0 1 7-8l-4 4 4 4 4-4Z"/></symbol></svg>
     <div class="launchList">
       <button id="duelBtn" aria-current="true" aria-haspopup="dialog" data-detail="三档训练对手　 /　王牌挑战"><svg aria-hidden="true"><use href="#go"/></svg><span>开始对战</span></button>
+      <button id="skyCupBtn" hidden data-detail="第一届苍穹杯　 /　挑战十名 AI 选手"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12v5c0 5-3 8-6 8s-6-3-6-8zM6 5H2q0 7 5 7m11-7h4q0 7-5 7m-5 4v5m-4 0h8"/><path d="m10 8 2 2 2-2"/></svg><span>苍穹杯挑战</span></button>
       <button id="freeBtn" data-detail="独自升空，自由探索当前空域"><svg aria-hidden="true"><use href="#jet"/></svg><span>自由飞行</span></button>
       <button id="watchBtn" aria-haspopup="dialog" data-detail="自由观战　 /　裁判试赛　 /　锦标赛"><svg aria-hidden="true"><use href="#watch"/></svg><span>赛事中心</span></button>
       <button id="fleetBtn" data-detail="选择机体、武器挂载与涂装"><svg aria-hidden="true"><use href="#planesTool"/></svg><span>战机整备</span></button>
@@ -145,6 +146,39 @@
     </div>
   </footer>
 </div>
+<section id="skyBay" aria-labelledby="skyTitle" hidden>
+  <div class="skyRail">
+    <div class="skyHead">
+      <button id="skyBack" aria-label="返回大厅" title="返回大厅 (Esc)"><svg><use href="#arrow"/></svg></button>
+      <h2 id="skyTitle">苍穹杯挑战</h2>
+    </div>
+    <div id="skyPhases" role="group" aria-label="选择参赛版本">
+      <button id="skyFirst" aria-pressed="false" aria-controls="skyList">上半场</button>
+      <button id="skyFinal" aria-pressed="true" aria-controls="skyList">下半场</button>
+    </div>
+    <div id="skyList" role="group" aria-label="参赛选手"></div>
+    <div class="skyProgress"><span>本半场已战胜</span><b id="skyCleared"></b></div>
+  </div>
+  <div id="skyArt" aria-hidden="true"><img id="skyPortrait" alt=""></div>
+  <div class="skyStage">
+    <div class="skyIntro" aria-live="polite">
+      <div class="skyEdition"><span>第一届苍穹杯</span><i></i><span id="skyRound"></span></div>
+      <div class="skyIdentity"><h3 id="skyName"></h3><span id="skySign"></span></div>
+      <div class="skyHistory"><button id="skyResults" aria-expanded="false" aria-controls="skyRank">查看赛绩</button><span id="skyRank" hidden></span></div>
+    </div>
+    <div class="skySpec">
+      <div><strong id="skyPlane"></strong><span id="skyGun"></span></div>
+      <div id="skyKit"></div>
+    </div>
+    <div class="skyRecord"><small id="skyScope"></small><strong id="skyScore"></strong></div>
+    <div class="skyActions">
+      <button id="skyPlayer" class="skyPicker"><svg aria-hidden="true"><use href="#jet"/></svg><span><small>我的战机</small><b id="skyPlayerName"></b></span><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+      <button id="skyMap" class="skyPicker"><svg aria-hidden="true"><use href="#pin"/></svg><span><small>作战空域</small><b id="skyArea"></b></span><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+      <button id="skyLaunch"><span></span><svg aria-hidden="true"><use href="#go"/></svg></button>
+    </div>
+    <div class="skyHints"><span>↑ ↓　选手</span><span>← →　半场</span><span>拖动　环视战机</span><span>Enter　出击</span></div>
+  </div>
+</section>
 <section id="aceBay" aria-labelledby="aceTitle" hidden>
   <div class="aceRail">
     <div class="aceHead">

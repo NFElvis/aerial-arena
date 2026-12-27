@@ -2,6 +2,7 @@ import {BRAIN,bot,clone,create,sense,step,type Action,type Match,type Slot} from
 import type {Setup} from './catalog.ts'
 import type {Program} from './runtime.ts'
 import {isOpponent,isCompetitive,roster,type Opponent} from './challengers.ts'
+import {isSkyId,type SkyId} from './skyCup.ts'
 
 type Brain=Pick<Program,'request'>
 
@@ -33,19 +34,20 @@ export async function aceFrames(seed:number,setup:Setup,blue:Brain,red?:Brain){
 }
 
 type Score={wins:number,losses:number,draws:number}
-type RatedRun={challenge?:Opponent,pilots:[string,string],takenAt?:number,scored?:boolean}
+export type Challenge=Opponent|SkyId
+type RatedRun={challenge?:Challenge,pilots:[string,string],takenAt?:number,scored?:boolean}
 const clean=(n:unknown)=>typeof n==='number' && Number.isSafeInteger(n) && n>=0 && n<1e9?n:0
 // Keep earlier challenges visible without awarding a victory against today's pilots.
-const key=(id:Opponent)=>(isCompetitive(id)?'competitive351.':'ace351.')+id
+const key=(id:Challenge)=>(isSkyId(id)?'skyCup.':isCompetitive(id)?'competitive351.':'ace351.')+id
 export function scorebook(read:(key:string,fallback:string)=>string,save:(key:string,value:string)=>boolean){
-  const local=new Map<Opponent,Score>()
+  const local=new Map<Challenge,Score>()
   function stored(name:string):Score{
     try{
       const s=JSON.parse(read(name,'{}'))
       return {wins:clean(s?.wins),losses:clean(s?.losses),draws:clean(s?.draws)}
     }catch{return {wins:0,losses:0,draws:0}}
   }
-  function score(id:Opponent){
+  function score(id:Challenge){
     const memory=local.get(id)
     return memory?{...memory}:stored(key(id))
   }
@@ -58,7 +60,7 @@ export function scorebook(read:(key:string,fallback:string)=>string,save:(key:st
   }
   function award(run:RatedRun,winner:Match['winner']){
     const id=run.challenge
-    if(!isOpponent(id)||run.scored||winner===null||run.takenAt!==undefined||
+    if(!(isOpponent(id)||isSkyId(id))||run.scored||winner===null||run.takenAt!==undefined||
         run.pilots[0]!=='user'||run.pilots[1]!==id)return
     run.scored=true
     const result=score(id)

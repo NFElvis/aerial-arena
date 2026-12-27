@@ -33,9 +33,9 @@ export function paintRack(render:()=>void){
   }
   function show(){
     const user=imagePaint(choice),art=ravenPrint(choice)
-    button('paintRemove').hidden=!user||!!art
+    button('paintRemove').hidden=!user||choice<256
     el('prepTitle').textContent=paintName(choice)
-    el('prepType').textContent=fleet[jet].name+'  ·  '+(art?'插画涂装':user?user.mode==='badge'?'本机翼徽':'本机涂装':choice===seat?'出厂配色':'机队涂装')
+    el('prepType').textContent=fleet[jet].name+'  ·  '+(art?'插画涂装':user&&choice<256?'赛事涂装':user?user.mode==='badge'?'本机翼徽':'本机涂装':choice===seat?'出厂配色':'机队涂装')
     el('prepNote').textContent=art?.description??preset(choice)?.description??(user?'整备确认后跟随这架战机，换边不改变程序的涂装。':'使用原有的识别色、翼带与尾徽。自制涂装可以先下载本机型模板。')
     const keep=list.scrollTop
     list.replaceChildren()

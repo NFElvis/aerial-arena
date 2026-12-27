@@ -3,6 +3,7 @@ import { build } from 'esbuild'
 import {acceleration} from './engine/plugin.mjs'
 import {portable,hash} from './engine/artifact.mjs'
 import {openTools} from './duet/open/build.mjs'
+import {loadSkyCup} from './sky-cup-assets.mjs'
 import {frozen} from './invite/version.mjs'
 import { ruleBuild } from './rule-build.mjs'
 import {webRevision,stampShell} from './web-version.mjs'
@@ -23,6 +24,15 @@ const refereeBuild=await ruleBuild()
 const publicSite=process.argv.includes('--public-sites')
 const output=publicSite?'dist-public':'dist'
 const text=path=>readFile(path,'utf8')
+// The cup is assembled exclusively from the checked-in, published archive.
+const wantCup=process.argv.includes('--with-cup')
+const skipCup=process.argv.includes('--no-cup')
+if(wantCup&&skipCup)throw Error('请只选 --with-cup 或 --no-cup')
+const matchesCup=refereeBuild.fingerprint===frozen.fingerprint
+if(wantCup&&!matchesCup)throw Error('当前模拟内核与第一届苍穹杯不符')
+const includeCup=wantCup||(!publicSite&&!skipCup&&matchesCup)
+const skyCup=includeCup?await loadSkyCup(refereeBuild.fingerprint):null
+if(!publicSite&&!skipCup&&!matchesCup)console.warn('内核版本已变更，本次构建不加载第一届苍穹杯')
 const image=async(path,quality)=>'data:image/webp;base64,'+(await sharp(path).webp({quality,effort:5}).toBuffer()).toString('base64')
 const bundle=async(entry,define={})=>(await build({
   // Accelerate new contests in the worker. Keep the original JS interpreter
@@ -31,12 +41,18 @@ const bundle=async(entry,define={})=>(await build({
   entryPoints:[entry],bundle:true,write:false,platform:'browser',format:'iife',target:['es2022'],minify:true,
   external:['fs','path','crypto','node:*','module'],define
 })).outputFiles[0].text
-const [shell,css,sky,worker,example,rival,licenses,effects,pkg]=await Promise.all([
+const [shell,styles,sky,worker,example,rival,licenses,effects,pkg]=await Promise.all([
   text('index.html'),Promise.all(['style','hangar','panels','mission','flightUI','pack','debrief','challenge','watch','contest','cup','broadcast','paint','launch','syncReview'].map(key=>text('src/'+key+'.css'))).then(styles=>styles.join('\n')),image('assets/sky.png',93),
   bundle('src/worker.ts'),text('examples/pilot.js'),text('examples/rival.js'),Promise.all(['three','quickjs-emscripten-core','@jitl/quickjs-singlefile-cjs-release-sync'].map(p=>text('node_modules/'+p+'/LICENSE'))),
   bundle('src/effectWorker.ts'),text('package.json')
 ])
 if(refereeBuild.fingerprint===frozen.fingerprint)licenses.push(await text('engine/NOTICE.txt'))
+if(skyCup){
+  licenses.push(skyCup.notice)
+  console.log('苍穹杯挑战 · '+skyCup.pilots.length+' 席 · 上下半场 · '+skyCup.sheets.length+' 套涂装')
+  delete skyCup.notice
+}
+const css=skyCup?styles+'\n'+await text('src/skyBay.css'):styles
 const cards={}
 for(const map of arenaIds){
   const path=map==='coast'||map==='canyon'?'assets/'+map+'-v11.jpg':'assets/course-'+map+'.jpg'
@@ -88,6 +104,7 @@ const ravenSheets=publicSite?{}:Object.fromEntries(await Promise.all(ravenArt.ma
 const js=await bundle('src/browserEntry.ts',{
   ...await packedCabin(),
   RAVEN_SHEETS:JSON.stringify(ravenSheets),
+  SKY_CUP:JSON.stringify(skyCup),
   PUBLIC_SITE:JSON.stringify(publicSite),
   REFEREE_BUILD:JSON.stringify({...refereeBuild,runner:'web-worker-1/'+hash(worker)}),
   COURT_EXAMPLE:JSON.stringify(await courtExample(refereeBuild)),CAST_EXAMPLE:JSON.stringify(await broadcastExample(refereeBuild)),

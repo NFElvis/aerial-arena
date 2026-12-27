@@ -10,6 +10,7 @@ const separation=(a:Point,b:Point)=>Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))
 // Gestures only update the target. Rendering is coalesced by Parking.draw().
 export class HangarControls {
   state=preset(false)
+  showcase=false
   clear=0
   private focusPhase=0
   private target={...this.state}
@@ -89,12 +90,14 @@ export class HangarControls {
   }
   move(edit:boolean,gear=false){
     this.stop()
+    this.showcase=false
     this.home=preset(edit,gear)
     this.transition(this.home,780)
   }
-  portrait(){
+  portrait(showcase=false){
     this.stop()
-    this.home={angle:-.38,tilt:.345,zoom:.91,edit:.95}
+    this.showcase=showcase
+    this.home=showcase?{angle:.025,tilt:.355,zoom:1,edit:.95}:{angle:-.38,tilt:.345,zoom:.91,edit:.95}
     this.transition(this.home,590)
   }
   private transition(to:Pose,duration:number){

@@ -44,13 +44,16 @@ import {preparation} from './preparation.ts'
 import {Parking} from './parking.ts'
 import {clipPosition,crossingClip,difficulties,duelOpening,exhibition,exhibitionPilots,playerOpening} from './exhibition.ts'
 import {aceLink,callsign,isAce,squad,type AceId} from './aceReplay.ts'
-import {aceFrames,recoverPilot,scorebook,recordLine} from './aceMatch.ts'
+import {aceFrames,recoverPilot,scorebook,recordLine,type Challenge} from './aceMatch.ts'
+import {newCourt} from './contestRules.ts'
+import {skyCup,isSkyId,skyLabel,skyEntry,halfName,skySetup,type SkyId} from './skyCup.ts'
+import {skyBay} from './skyBay.ts'
 import {aceBay} from './aceBay.ts'
 import {loadPaints,selection} from './localPaint.ts'
 import {playerPaint} from './paint.ts'
 import {filmOwner,screening} from './inviteFilm.ts'
 import {paintNumber} from './acePaint.ts'
-import {crew,isOpponent,isCompetitive,cardOwner,challengeSetup,roster,type Opponent} from './challengers.ts'
+import {crew,isOpponent,isCompetitive,cardOwner,challengeSetup,roster} from './challengers.ts'
 import {pickOverhead} from './overhead.ts'
 import {highlights,practicePoint,type SceneMark} from './chapters.ts'
 import {analyseFlight,drawDebrief} from './debrief.ts'
@@ -156,10 +159,10 @@ const touchPad=touch?touchFlight($,controls,{
   group:()=>switchEquipment('cycleStore'),pod:()=>switchEquipment('swapPod')
 }):undefined
 const stick:[number,number]=touchPad?.stick??[0,0]
-type Choice=Pilot|'customB'|AceId
+type Choice=Pilot|'customB'|AceId|SkyId
 type Slots=[Choice,Choice]
 type RecordGame={frames:Match[],pilots:Slots,seed:number,free:boolean,from:number,source:[string,string],original?:RecordGame,takenAt?:number,crossing?:boolean,
-  reel?:Reel,lineup?:WatchLine,official?:Sortie,invited?:boolean,challenge?:Opponent,scored?:boolean,liveries?:[number,number],featured?:Opponent,training?:boolean}
+  reel?:Reel,lineup?:WatchLine,official?:Sortie,invited?:boolean,challenge?:Challenge,scored?:boolean,liveries?:[number,number],featured?:Challenge,training?:boolean}
 let run:RecordGame,state:Match,at=0,last:RecordGame|undefined
 let livePlayer:Slot|null=null
 let tour:ReturnType<typeof flyTour>|undefined
@@ -205,7 +208,9 @@ function placeBar(){
 const brains:(Program|undefined)[]=[]
 const actions:[Action,Action]=[{},{}]
 const players=difficulties
-const label=(p:Choice)=>isAce(p)?callsign(p):p==='customB'?'程序 B':p==='custom'?'程序 A':calls[p]
+const label=(p:Choice)=>isSkyId(p)?skyEntry(p).pilot.name:isAce(p)?callsign(p):p==='customB'?'程序 B':p==='custom'?'程序 A':calls[p]
+const challengeName=(id:Challenge)=>isSkyId(id)?skyLabel(id):crew[id].callsign
+const bayTitle=()=>run.lineup?'返回 赛事中心':isSkyId(run.featured)?'返回苍穹杯':'返回王牌挑战'
 function names(){
   if(tour)return [tour.title,'']
   if(run.crossing)return ['蓝方试飞','红方试飞']
@@ -517,7 +522,8 @@ async function fullscreen(){
   }catch{say(touch?'当前浏览器未开放全屏，请保持横屏':'当前浏览器未开放全屏，请使用 F11')}
 }
 btn('full',fullscreen)
-const modes=Array.from(document.querySelectorAll<HTMLButtonElement>('.launchList button'))
+$('skyCupBtn').hidden=!skyCup
+const modes=Array.from(document.querySelectorAll<HTMLButtonElement>('.launchList button:not([hidden])'))
 let chosen=modes[0]
 function highlightMode(next:HTMLButtonElement){
   if(chosen===next)return
@@ -626,7 +632,7 @@ function dialog(id='',clip?:URLSearchParams,draftPair=false){
   }
   if(id==='paused'){
     show('pauseAces',!!run.featured||!!run.lineup)
-    write('pauseBayTitle',run.lineup?'返回 赛事中心':'返回王牌挑战')
+    write('pauseBayTitle',bayTitle())
     show('restartMatch',!run.official)
     show('backCourt',!!run.official)
     show('filmPaint',!!run.invited)
@@ -687,7 +693,7 @@ for(const key of players)write(key+'Note',trainingLevels[key].note)
 pick(0)
 refreshSetup(equipment.active())
 void loadPaints().then(()=>{
-  if(!game&&!loading&&$('prep').hidden&&!bay.active)parking.show(equipment.active().blue)
+  if(!game&&!loading&&$('prep').hidden&&!currentBay())parking.show(equipment.active().blue)
 })
 const records=scorebook(read,save)
 const bay=aceBay(parking,records,equipment.active,id=>{
@@ -697,8 +703,14 @@ const bay=aceBay(parking,records,equipment.active,id=>{
   $('acesBtn').focus({preventScroll:true})
 })
 btn('acesBtn',()=>{library.collapse();dialog();bay.open()})
+const sky=skyCup&&skyBay(skyCup,parking,records,equipment.active,id=>{
+  void start(['user',id],false,undefined,undefined,undefined,undefined,skySetup(lobbySetup(),id),{challenge:id})
+})
+const currentBay=()=>sky?.active?'skyBay':bay.active?'aceBay':''
+function closeBay(){bay.close(false);sky?.close(false)}
+btn('skyCupBtn',()=>{library.collapse();dialog();sky?.open()})
 function dareTarget(){
-  if(!run.featured||run.pilots.includes('user'))return
+  if(!isOpponent(run.featured)||run.pilots.includes('user'))return
   const target=run.pilots[focus]
   return isOpponent(target)?target:run.featured
 }
@@ -715,7 +727,8 @@ function returnToBay(){
   if(run.lineup){returnToWatch();return}
   const id=run.featured
   home()
-  bay.open(id)
+  if(isSkyId(id))sky?.open(id)
+  else bay.open(id)
 }
 btn('backAces',returnToBay)
 btn('pauseAces',returnToBay)
@@ -734,15 +747,16 @@ function restoreCaller(){
     playOfficial(record,options,undefined,mark)
     return
   }
-  if(caller==='aceBay'){dialog();bay.open()}
+  if(caller==='skyBay'){dialog();sky?.open()}
+  else if(caller==='aceBay'){dialog();bay.open()}
   else dialog(caller)
   if(target)$(target).focus({preventScroll:true})
   caller=origin=''
 }
 const maps=arenaPicker(map=>{equipment.selectMap(map);restoreCaller()})
 function openMaps(source:string,query?:URLSearchParams){
-  caller=bay.active?'aceBay':modal;origin=source
-  bay.close(false)
+  caller=currentBay()||modal;origin=source
+  closeBay()
   const linkMap=query?fromLink(query).map:undefined
   dialog('maps')
   maps.open(linkMap&&query?.get('map')===linkMap?linkMap:equipment.active().map)
@@ -777,14 +791,14 @@ const prep=preparation(parking,{
   }
 })
 function openPrep(source:string,side:Side,query?:URLSearchParams){
-  caller=bay.active?'aceBay':modal;origin=source
-  bay.close(false)
+  caller=currentBay()||modal;origin=source
+  closeBay()
   dialog()
   prep.open(side,caller==='match',query,caller==='match'?watchRoom.paintOnly(side==='red'?1:0):undefined)
 }
-for(const id of ['fleetBtn','fleetPick','duelPlayer','watchBlue','acePlayer'])btn(id,()=>openPrep(id,'blue'))
+for(const id of ['fleetBtn','fleetPick','duelPlayer','watchBlue','acePlayer','skyPlayer'])btn(id,()=>openPrep(id,'blue'))
 for(const id of ['duelRival','watchRed'])btn(id,()=>openPrep(id,'red'))
-for(const id of ['footerKit','mapSelectBtn','duelMap','watchMap','aceMap'])btn(id,()=>openMaps(id))
+for(const id of ['footerKit','mapSelectBtn','duelMap','watchMap','aceMap','skyMap'])btn(id,()=>openMaps(id))
 btn('tour',()=>{parking.controls.tour();$('tour').blur()})
 btn('homeCamera',()=>{parking.reset();$('homeCamera').blur()})
 
@@ -1239,14 +1253,15 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
   const config=training?{...initial,red:trainingKit(initial.red,training)}:initial
   if(link&&!link.has('physics')&&(preview==='handling'||preview==='pedals'||preview==='survey'||preview==='loop'||preview==='edge'||link.has('fly')))
     config.physics='realistic'
-  const ace=pilots.find(isOpponent)
+  const cupPilot=pilots.find(isSkyId)
+  const ace=cupPilot??pilots.find(isOpponent)
   const where=arenas[config.map].name
   write('loadingName',reel?.list?reel.title+' · '+where:
     ace&&branch!==undefined?'正在恢复对局 · '+where:
-    challenge?'挑战'+crew[challenge].callsign+' · '+where:'正在进入'+where)
+    challenge?'挑战'+challengeName(challenge)+' · '+where:'正在进入'+where)
   $('loading').classList.toggle('nextBroadcast',continuing)
   if(continuing&&official)write('loadingName',reel!.title+'　/　'+official.fixture.players.map(p=>p.callsign).join('  VS  '))
-  show('loading');dialog();release();parking.suspend();bay.close(false)
+  show('loading');dialog();release();parking.suspend();closeBay()
   suspendOnStart=false
   // Request while the choice, restart or takeover is still a user gesture.
   // A direct URL load has no such gesture. Leave L and the canvas available.
@@ -1268,11 +1283,12 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
     resize()
     const source=branch===undefined?lineup?.source??[...sources] as [string,string]:run.source
     if(!official)await Promise.all(pilots.map(async(p,i)=>{
-      if(p!=='custom'&&p!=='customB'&&!isAce(p))return
+      if(p!=='custom'&&p!=='customB'&&!isAce(p)&&!isSkyId(p))return
       const ai=brains[i]=new Program()
-      try{await ai.request(isAce(p)?{source:squad[p],builtIn:true}:{source:source[p==='customB'?1:0]})}
+      try{await ai.request(isSkyId(p)?{source:skyEntry(p).entry.source,builtIn:true,cupSeed:seed>>>0}:
+        isAce(p)?{source:squad[p],builtIn:true}:{source:source[p==='customB'?1:0]})}
       catch(e){throw Error((i?'红方':'蓝方')+' · '+(lineup?.names[i]??label(p))+' 的程序无法启动。请检查代码或重新换人。'+errorDetail(e))}
-      if(branch!==undefined&&(isAce(p)||run.lineup)&&cycle===version){
+      if(branch!==undefined&&(isSkyId(p)||isAce(p)||run.lineup)&&cycle===version){
         const saved=await recoverPilot(ai,run.frames,i as Slot,branch)
         if(saved&&cycle===version){
           actions[i as Slot]=saved
@@ -1305,6 +1321,7 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
       run={...run,original,takenAt:branch,pilots,frames:run.frames.slice(0,branch+1)}
     }else{
       state=create(free,seed,config)
+      if(cupPilot)state.court=newCourt()
       if(blind)state.p[0].throttle=state.p[0].lever=1
       run={free,seed,pilots,source,frames:[clone(state)],from:0,challenge,lineup}
     }
@@ -1318,6 +1335,7 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
         if(card)return selection(run.invited?filmOwner(card.identity):card.identity,jet,paintNumber(cardOwner(card)??'',i))
         if(paints)return paints[i]
         if(lineup?.paints)return lineup.paints[i]
+        if(isSkyId(pilot))return skyEntry(pilot).entry.paint
         if(isOpponent(pilot))return paintNumber(pilot,i)
         if(pilot==='custom'||pilot==='customB')return selection('id:local.'+(pilot==='custom'?'A':'B'),jet,i)
         return selection(playerPaint(i?'red':'blue'),jet,i)
@@ -1837,13 +1855,13 @@ function finish(){
   show('finishDare',!!opponent)
   if(opponent)write('finishDare','驾驶我的战机挑战'+crew[opponent].callsign)
   show('backAces',!!run.featured||!!run.lineup)
-  write('backAces',run.lineup?'返回 赛事中心':'返回王牌挑战')
+  write('backAces',bayTitle())
   show('aceResult',!!run.featured)
   if(run.featured){
     const id=run.featured
     const kind=run.scored&&run.takenAt===undefined?
       recordLine(records.score(id))+(records.volatile()?'　仅本页':''):run.takenAt!==undefined||run.pilots.includes('user')?'接管练习 · 不计战绩':'观战 · 不计战绩'
-    write('aceResult',(isCompetitive(id)?'竞技王牌':'王牌挑战')+'　/　'+crew[id].callsign+'　·　'+kind)
+    write('aceResult',(isSkyId(id)?'苍穹杯':isCompetitive(id)?'竞技王牌':'王牌挑战')+'　/　'+challengeName(id)+'　·　'+kind)
   }
   show('practice',point!==undefined)
   if(point!==undefined)write('practice','从 '+clock(point)+' 重飞我的战机')
@@ -2069,7 +2087,8 @@ function draw(){
     !paused&&!loading&&!modal&&input('groundMotion').checked,renderTick,reviewBlend(watching(),clean,(renderTick-chaseEntry)/HZ),
     !air&&!clean&&(!watching()||hud.review.guides),targetHeld(),!paused&&!loading&&!modal)
   if(wasTracking!==view.targetView.active)show('windowStart',windowStart.waiting&&!view.targetView.active)
-  hud.eventLabel=run.invited?invitation?.heading:undefined
+  hud.eventLabel=run.invited?invitation?.heading:isSkyId(run.featured)?
+    '苍穹杯 · '+halfName(skyEntry(run.featured).half)+(replay?' 回放':''):undefined
   hud.gEffects=input('gEffects').checked
   if(air&&!clean){
     const rate=autoPace()?air.edit.beats[at]:speed
@@ -2106,7 +2125,7 @@ window.addEventListener('keydown',e=>{if(e.isTrusted)clearPadFocus()},true)
 function pollMenu(now:number){
   const pad=standardPad(navigator,flightPad.index)
   const screen=!pad||loading||document.hidden||!document.hasFocus()?'':modal||
-    (!game?(bay.active?'aceBay':$('prep').hidden?'lobby':'prep'):picker.active?'reviewMenu':displayMenu.active?'layerMenu':
+    (!game?(currentBay()||($('prep').hidden?'lobby':'prep')):picker.active?'reviewMenu':displayMenu.active?'layerMenu':
       ending?'finale':watching()?'bar':'flight')
   const key=menuPad.poll(pad,screen,now)
   if(!screen){
@@ -2428,7 +2447,7 @@ window.addEventListener('keydown',e=>{
   if(!modal&&!game&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&parking.controls.key(e.code,e.repeat)){
     e.preventDefault();return
   }
-  if(!modal&&!game&&bay.active&&bay.key(e))return
+  if(!modal&&!game&&(sky?.key(e)||bay.key(e)))return
   if(!modal&&!game&&prep.key(e))return
   const c=e.code
   if(picker.active){
@@ -2502,7 +2521,7 @@ window.addEventListener('keydown',e=>{
     return
   }
   if(!game){
-    if(e.ctrlKey||bay.active)return
+    if(e.ctrlKey||currentBay())return
     if(c==='ArrowUp'||c==='ArrowDown'){
       e.preventDefault()
       const next=(modes.indexOf(chosen)+(c==='ArrowDown'?1:-1)+modes.length)%modes.length
@@ -2569,7 +2588,7 @@ lockButton.onclick=async()=>{
   }
 }
 if(landscape.canLock)window.addEventListener('click',e=>{
-  if(e.isTrusted&&e.target instanceof Element&&e.target.closest('.launchList button,#confirmMenu,#last,#play,#launchDuel,#watchStart,#aceLaunch,#acesBtn,#resume'))landscape.enter()
+  if(e.isTrusted&&e.target instanceof Element&&e.target.closest('.launchList button,#confirmMenu,#last,#play,#launchDuel,#watchStart,#aceLaunch,#skyLaunch,#acesBtn,#resume'))landscape.enter()
 },true)
 function orientScreen(blocked:boolean){
   $('arenaSurface').inert=blocked
@@ -2656,6 +2675,11 @@ function openInitialScreen(){
   else if(link.get('hangar')==='aces'){
     highlightMode($<HTMLButtonElement>('duelBtn'))
     bay.open(link.get('pilot')??undefined)
+  }
+  else if(link.get('hangar')==='sky'&&sky){
+    highlightMode($<HTMLButtonElement>('skyCupBtn'))
+    const id=link.get('pilot')
+    sky.open(isSkyId(id)?id:undefined)
   }
   else if(link.get('hangar')==='difficulty')$('duelBtn').click()
   else if(link.get('hangar')==='cup')dialog('cup')

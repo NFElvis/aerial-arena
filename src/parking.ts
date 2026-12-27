@@ -413,14 +413,17 @@ export class Parking {
       // manual orbit are independent. Only the automatic tour moves to centre.
       const reserved=1-clear
       const rail=Math.min(.4,Math.max(.306,296/w+.045))
-      const shift=(.226+(rail-.226)*e)*reserved
-      const width=narrow?.914:.918-shift-.084*clear
-      const height=narrow?.76-(.44-.015*e)*reserved:.66-(.085+.048*e)*reserved
+      // The cup pairs the aircraft with a pilot illustration on the right.
+      // Frame the actual hull in the free space between the roster and portrait.
+      const showcase=this.controls.showcase
+      const shift=(showcase?(narrow?-.36:-.06):.226+(rail-.226)*e)*reserved
+      const width=showcase?(narrow?.554:.409)*reserved+.834*clear:narrow?.914:.918-shift-.084*clear
+      const height=showcase?(narrow?.24:.385)*reserved+.66*clear:narrow?.76-(.44-.015*e)*reserved:.66-(.085+.048*e)*reserved
       cam.zoom=Math.min(width*2/(x1-x0),height*2/(y1-y0))*state.zoom
       cam.updateProjectionMatrix()
       const p=cam.projectionMatrix.elements
-      p[8]=(x0+x1)*.5*cam.zoom-(narrow?0:shift)
-      p[9]=(y0+y1)*.5*cam.zoom-(narrow?(.39+.012*e)*reserved:(.076*e-.011)*reserved)
+      p[8]=(x0+x1)*.5*cam.zoom-(narrow&&!showcase?0:shift)
+      p[9]=(y0+y1)*.5*cam.zoom-(showcase?(narrow?.37:.055)*reserved:narrow?(.39+.012*e)*reserved:(.076*e-.011)*reserved)
       this.updatePins(cam,reserved)
       this.sampling.offset(p,vw,vh)
       cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()

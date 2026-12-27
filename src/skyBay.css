@@ -1,0 +1,174 @@
+/* The aircraft stays interactive through the open centre of the hangar. */
+#lobby .launchList #skyCupBtn svg{color:#ffcf87}
+#skyBay{
+  --edge:3.3vw;--wide:21.1vw;--start:calc(var(--edge) + var(--wide) + 3.1vw);
+  position:absolute;inset:0;overflow:hidden;isolation:isolate;letter-spacing:.04em;
+  font:500 clamp(13px,min(1.15vw,2.05vh),25px)/1.4 var(--sans);
+  background:linear-gradient(90deg,#050e18fa 0,#071421ee 21%,#07162412 29%,transparent 55%,#061523af 100%),
+    linear-gradient(0deg,#050e19 0%,#061423f7 14%,#071426b5 27%,transparent 49%,#09112344 66%,#050e1cde 100%);
+}
+#skyBay .skyRail{position:absolute;inset:4.8vh auto 4.6vh var(--edge);width:var(--wide);
+  display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:1.7vh}
+#skyBay .skyHead{display:flex;align-items:center;gap:1em;margin-bottom:.8vh}
+#lobby #skyBack{width:2.55em;height:2.55em;border:var(--hair);background:#cbe0ff09}
+#lobby #skyBack:hover{border-color:#ffb982}
+#skyBack svg{transform:rotate(180deg)}
+#lobby #skyTitle{font-weight:650;font-size:1.68em;letter-spacing:.09em;margin:0}
+#skyPhases{display:grid;grid-template-columns:1fr 1fr;gap:.35em}
+#lobby #skyPhases button{font-weight:600;letter-spacing:.09em;color:#c0cfdc;
+  height:5.6vh;min-height:30px;border-bottom:2px solid #7791ab50;background:#cde8fd09}
+#lobby #skyPhases button:hover{background:#eff6ff1a;color:white}
+#lobby #skyPhases [aria-pressed=true]{color:#ffbf90;background:linear-gradient(0deg,#ff93512e,transparent);border-color:#ff9153}
+#skyList{display:grid;grid-template-rows:repeat(10,minmax(36px,1fr));gap:.49vh;min-height:0;
+  overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;pointer-events:auto}
+#lobby #skyList button{position:relative;display:grid;grid-template-columns:1.06em 5.35em 1fr auto;
+  min-height:0;align-items:center;text-align:left;gap:.64em;padding:0 .82em 0 .6em;
+  border-left:3px solid transparent;overflow:hidden;
+  background:linear-gradient(102deg,#d4ebff13,#accfec07);color:#dce6ee}
+#lobby #skyList button:hover{background-color:#e1f1ff11;color:#fff}
+#lobby #skyList button:focus-visible{outline:1px solid #fff9;outline-offset:-1px}
+#lobby #skyList [aria-pressed=true]{border-color:var(--accent);color:white;
+  background:linear-gradient(98deg,color-mix(in srgb,var(--accent) 23%,#182737),#2d4156a1)}
+#skyList i{font:500 .89em var(--digits);color:#97afc0;text-align:center}
+#skyList small{font-size:.83em;color:#adbfce;letter-spacing:.06em}
+#skyList [aria-pressed=true] :is(i,small){color:var(--accent)}
+#skyList strong{font-size:1.11em;letter-spacing:.015em;font-weight:600}
+#skyList b{position:absolute;right:.18em;top:0;color:#80ecc2;font-size:.78em}
+.skyAvatar{display:block;position:relative;width:100%;height:100%;overflow:hidden;
+  clip-path:polygon(11% 0,100% 0,89% 100%,0 100%);
+  background:linear-gradient(125deg,color-mix(in srgb,var(--accent) 60%,#122235),#22364a)}
+.skyAvatar img{position:absolute;top:51%;left:50%;max-width:none;pointer-events:none}
+#skyList [aria-pressed=false] .skyAvatar{filter:saturate(.8) brightness(.9)}
+.skyProgress{display:flex;align-items:center;justify-content:space-between;color:#b4c7d6;font-size:.89em;padding:.65em 0 0;border-top:var(--hair)}
+.skyProgress b{font:600 1.23em var(--digits);color:#fafbff;letter-spacing:.075em}
+#skyArt{position:absolute;inset:0 0 0 65%;isolation:isolate;z-index:-1;overflow:hidden;
+  mask-image:linear-gradient(0deg,transparent 12%,#0006 25%,black 39%);
+  background:radial-gradient(ellipse 68% 68% at 67% 45%,color-mix(in srgb,var(--accent) 24%,transparent),transparent)}
+#skyArt:before{content:"";position:absolute;inset:0 -10% 0 37%;transform:skewX(-13deg);
+  background:repeating-linear-gradient(transparent 0 6px,#baddff07 6px 7px),
+    linear-gradient(140deg,color-mix(in srgb,var(--accent) 17%,#111e2d),#12253c8c);
+  border-left:1px solid color-mix(in srgb,var(--accent) 38%,transparent);
+  box-shadow:-1vw 0 0 #ecf6ff09,-1.3vw 0 0 #ecf6ff14}
+#skyPortrait{position:absolute;top:5.6vh;left:60%;width:calc(min(30vw,55vh)*var(--size));max-width:none;
+  filter:drop-shadow(0 0 1.05em #04132673)}
+#skyBay .skyStage{position:absolute;inset:5.9vh var(--edge) 4.6vh var(--start);display:flex;flex-direction:column;align-items:stretch}
+.skyIntro{align-self:start;text-shadow:0 2px 8px #030c18a6}
+.skyEdition,.skyIdentity,.skyHistory,.skySpec>div:first-child,.skyHints{display:flex;align-items:center}
+.skyEdition{gap:1em;font-size:.96em;color:#e9f0f4;letter-spacing:.13em}
+.skyEdition>span:first-child{color:var(--accent);font-weight:600}
+.skyEdition:before{content:"";width:1.95em;height:3px;background:var(--accent)}
+.skyEdition i{width:1px;height:.85em;background:#d9edff91;transform:skewX(-21deg)}
+.skyIdentity{gap:1.14em;align-items:baseline;margin:.7vh 0}
+#lobby #skyName{font:680 3.72em/1.14 var(--digits);margin:0;letter-spacing:.018em}
+#skySign{font:500 1.09em var(--digits);letter-spacing:.06em;color:#f5f8ff}
+.skyHistory{gap:1em;font-size:.89em;height:2.32em;letter-spacing:0}
+#lobby #skyResults{justify-content:start;gap:.72em;color:#deebf6;height:100%;padding:0 .83em;border:var(--hair);background:#0615246b}
+#skyResults:after{content:"";border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(-45deg);width:.42em;height:.42em}
+#lobby #skyResults:hover,#lobby #skyResults[aria-expanded=true]{color:var(--accent);border-color:var(--accent)}
+#skyResults[aria-expanded=true]:after{transform:rotate(135deg)}
+#skyRank{font-weight:600;text-shadow:0 1px 3px #061324}
+.skySpec{margin-top:auto;width:72%;text-shadow:0 1px 5px #000d}
+#skyPlane{font:620 1.74em var(--digits);letter-spacing:.04em}
+#skyGun{border-left:1px solid #bbc9d680;padding-left:1em;margin-left:1em;font-weight:600;color:var(--accent)}
+#skyKit{margin-top:.55em;line-height:1.65;color:#e4edf3;letter-spacing:.025em}
+.skyRecord{position:absolute;right:0;bottom:18.6vh;text-align:right;display:grid;gap:.38em;
+  text-shadow:0 1px 4px #000,0 0 1em #010914,0 2px 8px #061220}
+#skyScope{font-size:.9em;color:#f0f5ff}
+#skyScore{font:600 1.2em var(--digits);letter-spacing:.06em}
+.skyActions{display:grid;grid-template-columns:1fr .97fr 1.08fr;gap:1.2vw;margin:2.7vh 0 2.1vh}
+#lobby #skyBay .skyPicker,#lobby #skyLaunch{height:9.1vh;min-height:43px;border-radius:2px}
+#lobby #skyBay .skyPicker{justify-content:start;gap:1em;text-align:left;padding:0 1.18em;
+  border:var(--hair);color:#fff;background:#b2d5fc0a}
+#lobby #skyBay .skyPicker:hover{background:#d2e6ff14;border-color:#c2e0ff8a}
+.skyPicker span{display:grid;gap:.18em}
+.skyPicker small{color:#bdccde;font-size:.85em}
+.skyPicker b{font-size:1.07em;font-weight:600}
+#lobby .skyPicker svg{color:#c7daeb}
+#lobby .skyPicker svg:last-child{margin-left:auto;width:1em}
+#lobby #skyLaunch{font-size:1.33em;font-weight:680;background:linear-gradient(115deg,#ffb675,#ff8644);color:#27170f;text-shadow:none;
+  box-shadow:inset 0 1px 0 #ffd5a6,0 3px 17px #fa66111f}
+#lobby #skyLaunch:hover{background:#ffbc8d}
+#lobby #skyLaunch svg{width:1em}
+.skyHints{font-size:.85em;letter-spacing:.04em;gap:2.25em;color:#b1c6d7}
+.touchPilot .skyHints{visibility:hidden}
+@media(max-width:1180px),(max-height:655px){
+  #skyBay{--edge:2.6vw;--wide:22.2vw;font-size:clamp(11px,min(1.31vw,2.28vh),15px)}
+  #lobby #skyList button{grid-template-columns:.9em 4.25em 1fr auto;gap:.5em;padding:0 .55em}
+  #lobby #skyBay .skyPicker{gap:.65em;padding:0 .85em}
+  #skyList strong{font-size:1.04em}
+}
+@media(max-height:570px) and (orientation:landscape),(max-width:900px) and (min-aspect-ratio:11/10){
+  #skyBay{--edge:2.3vw;--wide:23vw;--start:28vw}
+  #skyBay .skyRail,#skyBay .skyStage{top:3.45vh;bottom:3.45vh}
+  #skyBay .skyRail{gap:1.3vh}
+  #skyBay .skyHead{gap:.8em;margin:0}
+  #lobby #skyTitle{font-size:1.45em}
+  #lobby #skyList button{grid-template-columns:4.3em 1fr auto;gap:.54em;padding:0 .5em 0 0}
+  #skyList i,.skyHints,#lobby .skyPicker svg:first-child{display:none}
+  #skyList{grid-template-rows:repeat(10,minmax(32px,1fr))}
+  #skyList small{font-size:.92em}
+  #skyPhases button{font-size:1.06em}
+  .skyProgress{padding-top:.36em}
+  #lobby #skyName{font-size:min(3.14em,7.6vh)}
+  .skyEdition{font-size:.9em}
+  .skyIdentity{margin:.45vh 0}
+  .skyHistory{font-size:.94em}
+  #skyPlane{font-size:1.46em}
+  #skyKit{margin-top:.3em;line-height:1.4;font-size:.96em}
+  .skyActions{margin:2.3vh 0 0}
+  .skyRecord{bottom:calc(max(43px,9.1vh) + 2.3vh);gap:.16em}
+  #lobby #skyBay .skyPicker{gap:.4em;padding:0 .65em}
+  #lobby #skyLaunch{font-size:1.18em}
+  #lobby .launchMenu h1{margin-bottom:2.5vh}
+  .touchPilot #lobby .launchList button{height:max(27px,8.5vh)}
+}
+@media(max-width:740px) and (orientation:landscape){
+  #skyList small,.skyPicker svg,#skyLaunch svg{display:none}
+  #lobby #skyList button{grid-template-columns:3.2em 1fr}
+  .skySpec{width:70%}
+  #skyKit{letter-spacing:0}
+  .skyRecord{font-size:.85em}
+  #skySign,#skyGun{font-size:.92em}
+  #lobby #skyLaunch{font-size:1.1em}
+}
+/* Fit every seat on short landscape screens without scrolling past I and J. */
+@media(max-height:520px) and (min-aspect-ratio:111/100){
+  #skyList{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(5,minmax(37px,1fr));gap:1vh .45vw}
+  #lobby #skyList button{display:flex;flex-direction:column;gap:.08em;padding:0 0 .12em;border-left:0;border-bottom:2px solid transparent}
+  #skyList small{display:none}
+  #skyList .skyAvatar{flex:1;min-height:0;width:min(100%,15.5vh);clip-path:none}
+  #skyList strong{font-size:clamp(10px,1.35vw,12px);letter-spacing:0;line-height:1.25}
+  #skyList b{background:#081321d9;padding:0 .25em}
+  #skyList [aria-pressed=true] strong{color:var(--accent)}
+}
+@media(max-aspect-ratio:11/10){
+  #skyBay{--edge:4vw;font-size:clamp(11px,1.85vw,19px);
+    background:linear-gradient(0deg,#050f1c 29%,#071522f2 41%,#09172877 54%,transparent 69%,#061422f2 95%)}
+  #skyBay .skyRail{inset:2.5vh var(--edge) 17vh;width:auto;display:flex;flex-direction:column;gap:1vh}
+  #skyBay .skyHead{margin:0}
+  #skyPhases{position:absolute;right:0;top:0;width:44%}
+  #lobby #skyPhases button{height:3em}
+  #skyList{display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(2,minmax(0,1fr));height:19vh;gap:.7vw;margin-top:auto}
+  #lobby #skyList button{display:flex;flex-direction:column;gap:.25em;padding:0 0 .3em;border-left:0;border-bottom:2px solid transparent}
+  #skyList .skyAvatar{flex:1;min-height:0;clip-path:none}
+  #skyList small,#skyList i,.skyHints,#skyBay .skyPicker svg,#skyLaunch svg{display:none}
+  #skyList strong{font-size:min(1.1em,2.7vw)}
+  .skyProgress{flex-direction:row;justify-content:end;gap:1em}
+  #skyArt{inset:10vh 0 42vh 55%;mask-image:linear-gradient(0deg,transparent 0%,black 38%,black 90%,transparent)}
+  #skyPortrait{top:5%;left:56%;width:calc(min(44vw,40vh)*var(--size));mask-image:linear-gradient(0deg,transparent,black 22%)}
+  #skyBay .skyStage{inset:11vh var(--edge) 3vh}
+  .skyHistory{font-size:.85em}
+  #lobby #skyName{font-size:min(3.15em,7vw)}
+  #skySign{font-size:.91em}
+  .skySpec{position:absolute;top:36vh;width:100%}
+  #skyPlane{font-size:1.36em}
+  #skyKit{font-size:.94em}
+  .skyRecord{bottom:10.9vh;left:0;display:flex;align-items:center;gap:1em;font-size:.87em}
+  .skyActions{margin:auto 0 0;gap:1.6vw}
+  #lobby #skyBay .skyPicker{justify-content:center;padding:0 .35em}
+  #lobby #skyLaunch{font-size:1.04em}
+}
+@media(max-width:510px) and (max-aspect-ratio:11/10){
+  #skyRank{white-space:pre-line;font-size:1.06em;line-height:1.6}
+  .skyHistory{margin-top:.8em;gap:.55em}
+}

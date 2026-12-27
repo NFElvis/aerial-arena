@@ -129,6 +129,18 @@ export function navigate(screen:string,key?:Command){
   const by=key==='Previous'||key==='ArrowLeft'||key==='ArrowUp'?-1:1
   if(screen==='cup'&&el instanceof HTMLSelectElement&&(key==='ArrowLeft'||key==='ArrowRight')){adjust(el,by);return}
   if((screen==='match'||screen==='cup')&&key!=='Enter'&&key!=='Previous'&&key!=='Next')return moveInLobby(items,el,key)
+  if(screen==='skyBay'){
+    if(key==='Previous'||key==='Next'){
+      root.querySelector<HTMLButtonElement>('#skyPhases [aria-pressed=false]')?.click()
+      return
+    }
+    if(el.closest('#skyList')){
+      if(key==='ArrowLeft')return focus(get('skyBack'))
+      if(key==='ArrowRight')return focus(get('skyLaunch'))
+      press(el,key)
+      return
+    }
+  }
   if(screen==='aceBay'&&(key==='Previous'||key==='Next')){
     root.querySelector<HTMLButtonElement>('#aceClasses [aria-pressed=false]')?.click()
     return
