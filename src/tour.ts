@@ -75,6 +75,8 @@ function itinerary(frames:Match[],route:FlightRoute,chapters:number[],comparison
     ?[['high','drop','recover'],['高空','俯冲','改平']]
     :route==='ridge'
     ?[['start','rise','pass','level'],['对准雪峰','低空辅助','越过山脊','收稳']]
+    :route==='energy'&&chapters.length===5
+    ?[['start','entry','quarter','half','recover'],['同速入弯','首秒抢角','转过 90°','新版出弯','出弯对比']]
     :route==='energy'
     ?[['start','quarter','half','recover'],['同速入弯','转过 90°','新版出弯','出弯对比']]
     :route==='flaps'

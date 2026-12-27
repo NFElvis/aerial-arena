@@ -2,7 +2,7 @@ import {Vector3,type Quaternion} from 'three'
 import {airframes,densityRatio,soundSpeed,surfaceMoment} from '../airdata.ts'
 import type {Plane} from '../core.ts'
 import {wingBias} from '../damage.ts'
-import {rotateBody,bendVelocity} from '../rigidBody.ts'
+import {rotateBody,bendVelocity,type Triplet} from '../rigidBody.ts'
 import {g,designs,loadEnvelope,loading,trimAngle,liftSlope,liftAtZero,flapLift,wing,acceleration,inertiaOf} from './model.ts'
 
 export const incidenceGain=6.7,yawDamping=6.2,rudderRate=.48,sideSlope=1.9
@@ -13,9 +13,17 @@ export function controlTravel(a:Plane){
 }
 type Command={normal:number,rollRate:number,direct:boolean}
 
+// Optional feedback changes rate requests only. E2 passes no controller.
+// Both variants share trim, force limits, surface stops, inertia and energy.
+export type RateControl={
+  rudderGain:(a:Plane)=>number
+  roll:(a:Plane,rate:number)=>number
+  pitch:(a:Plane,rate:number,error:number,perG:number,alphaRate:number,load:number,inertia:Triplet)=>number
+}
+
 // Preserve the 120 Hz force and rigid body integration. Air-relative forces
 // curve velocity, then drag, thrust and gravity do longitudinal work.
-export function integrate(a:Plane,q:Quaternion,velocity:Vector3,command:Command,dt:number){
+export function integrate(a:Plane,q:Quaternion,velocity:Vector3,command:Command,dt:number,control?:RateControl){
   const bodySpec=airframes[a.jet]
   const oldX=velocity.x,oldY=velocity.y,oldZ=velocity.z
   const v=Math.max(1,velocity.length()),inv=q.clone().invert()
@@ -67,14 +75,19 @@ export function integrate(a:Plane,q:Quaternion,velocity:Vector3,command:Command,
   const guard=smooth((alpha-stop+2.6*perG)/(2.15*perG))
   const stallGuard=command.direct?0:smooth((alpha-critical+.16)/.105)
   const damping=Math.max(.60*stallGuard,.42*guard)*Math.max(0,alphaRate)
-  const targetPitch=clip(pathRate+incidenceGain*bodySpec.pitch*clip(incidence-alpha)-damping,-.95,1.15)*(1-.23*a.tail)
+  const inertia=inertiaOf(a)
+  const rate=incidenceGain*bodySpec.pitch*clip(incidence-alpha)
+  const demand=control?control.pitch(a,rate,incidence-alpha,perG,alphaRate,command.normal,inertia):rate
+  const targetPitch=clip(pathRate+demand-damping,-.95,1.15)*(1-.23*a.tail)
+  const travel=controlTravel(a)*(control?control.rudderGain(a):1)
   const targetYaw=clip(across/Math.max(55,v)+(1-trim)*a.rollVelocity*sa+
-    yawDamping*(beta-trim*finIncidence)+rudderRate*controlTravel(a)*a.rudder,-1.65,1.65)*(1-.25*a.tail)
+    yawDamping*(beta-trim*finIncidence)+rudderRate*travel*a.rudder,-1.65,1.65)*(1-.25*a.tail)
   const authority=clip(pressure/37,0,1)
   // The instructor requests body rates. Only bounded moments and the
   // gyroscopic term can actually change them, also in direct control.
   const [mx,my,mz]=bodySpec.moments
-  const [roll,aileron]=surfaceMoment(a.rollVelocity,command.rollRate*authority,mx,2.5,dynamic,0)
+  const rollRate=command.rollRate*authority
+  const [roll,aileron]=surfaceMoment(a.rollVelocity,control?control.roll(a,rollRate):rollRate,mx,2.5,dynamic,0)
   const [pitch,elevator]=surfaceMoment(a.pitchVelocity,targetPitch,my,1.15,dynamic,1.45*sa)
   const [yaw,rudder]=surfaceMoment(a.yawVelocity,targetYaw,mz,.96,dynamic,-1.5*sb)
   a.surfaceRoll=aileron;a.surfacePitch=elevator;a.surfaceYaw=rudder
@@ -84,7 +97,7 @@ export function integrate(a:Plane,q:Quaternion,velocity:Vector3,command:Command,
   // the extra torque fades. Equal damage on both sides cancels the bias.
   const strain=smooth((Math.abs(normal)/g-1)/5)
   const imbalance=mx*wingBias(a)*(.088+.048*strain)*clip(dynamic/12500,0,1)
-  rotateBody(q,a,[roll*(1-.74*a.wing)+imbalance,pitch*(1-.52*a.tail),yaw*(1-.62*a.tail)],inertiaOf(a),dt)
+  rotateBody(q,a,[roll*(1-.74*a.wing)+imbalance,pitch*(1-.52*a.tail),yaw*(1-.62*a.tail)],inertia,dt)
 
   bendVelocity(velocity,liftDir,sideDir,normal,lateral,dt)
   velocity.setLength(Math.max(0,velocity.length()-resistance*dt)).addScaledVector(forward,thrust*dt)

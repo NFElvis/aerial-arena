@@ -276,7 +276,7 @@
   <div class="prepActions">
     <button id="inspectModel"><svg><use href="#cameraGlyph"/></svg>模型特写</button>
     <button id="manualJet" title="驾驶这套配置自由飞行">试飞</button>
-    <button id="energyTest" title="当前配置从 916 km/h 急转半圈，比较 E2 和 E1 的出弯时间和速度">急转对比</button>
+    <button id="energyTest" title="当前配置从 916 km/h 急转半圈，比较 E3 与 E2 的首秒机头指向、实际航迹和出弯速度">急转对比</button>
     <button id="previewKit" title="用这套配置进行一场 AI 对战">试战</button>
     <span id="prepLoad"></span>
     <button id="savePrep">确认整备 <kbd>Enter</kbd></button>
@@ -324,7 +324,7 @@
     <footer>
       <span>水平转弯估算 · 无加力 · 收襟翼</span>
       <div class="curveActions">
-        <button id="curveDemo" title="在海拔 1,500 米从 916 km/h 同速入弯，对照 E2 与 E1">916 km/h 急转对比</button>
+        <button id="curveDemo" title="在海拔 1,500 米从 916 km/h 同速入弯，对照 E3 与 E2">916 km/h 急转对比</button>
         <button id="curveFly">以当前速度试飞</button>
       </div>
     </footer>
@@ -622,9 +622,9 @@
 <p>想看完整赛事，进入「赛事中心 → 锦标赛」排赛后选择「无剧透转播」。导播的「精编」会加快空白段，在赛后换角度回看一次关键交锋。点「精编」切换为「全程」，保留原始比赛节奏。手动选镜可退出智能导播。</p>
 <p>真人迎战王牌，请选「开始对战 → 王牌挑战」。看两架飞机对战，请选「赛事中心」。点击任一方的「换人」挑选普通 AI、王牌或本机程序，也可以直接导入自己的 .js 文件。「裁判试赛」让双方换座各打一局，赛后能保存录像。</p>
 <p>右上角显示「鼠标已锁定」后可连续转向。按 Esc 释放并暂停。窗口内先把鼠标移到中央或单击画面启用操控。开始操控后左键执行绑定动作，按 <b data-bind="lock"></b> 或点右上角「锁定鼠标」可重试锁定。</p>
-<p>移动鼠标指定白圈方向，大幅横扫能一把转向身后。<b data-bind="centerAim"></b> 取消指向，<b data-bind="look"></b> 按住环视。<b data-bind="dive"></b> 俯冲，<b data-bind="pull"></b> 向座舱顶拉起，倒飞时会朝地面转。<b data-bind="yawLeft"></b> / <b data-bind="yawRight"></b> 微调机头。默认按住俯仰或偏航键时也可移动白圈，松键后再转过去。</p>
+<p>移动鼠标指定白圈方向，大幅横扫能一把转向身后。<b data-bind="centerAim"></b> 取消指向，<b data-bind="look"></b> 按住环视。<b data-bind="dive"></b> 俯冲，<b data-bind="pull"></b> 向座舱顶拉起，倒飞时会朝地面转。<b data-bind="yawLeft"></b> / <b data-bind="yawRight"></b> 微调机头。键鼠普通模式下，按住俯仰或偏航键可用鼠标环视，松键后视角回正。</p>
 <p>轻推鼠标可以微调机头，大幅横拉会先压翼再转弯。踩 <b data-bind="yawLeft"></b> / <b data-bind="yawRight"></b> 时机头先偏，实际航迹随后改变。浅蓝色小点和带翼圆圈都指向实际航迹，靠近机头时会与机头标记合并。</p>
-<p>战机整备中的「机动曲线」可查看不同速度下的转向能力。「急转对比」让 E2 与 E1 同速入弯，可以随时接管。重拉时若速度下降，松杆改平或俯冲可重新加速。首届挑战与裁判保留原版规则。</p>
+<p>战机整备中的「机动曲线」可查看不同速度下的转向能力。「急转对比」让 E3 与 E2 同速入弯。点「首秒抢角」看机头和航迹各转了多少度，按 T 随时接管。重拉时若速度下降，松杆改平或俯冲可重新加速。首届挑战与裁判保留原版规则。</p>
 <p>按 <b data-bind="flaps"></b> 放下机动襟翼，再按收回。持续急转会更快掉速。速度超过 560 km/h 时逐渐限制展开，达到 820 km/h 时进入待放状态。</p>
 <p>对战时按住 <b data-bind="targetView"></b> 观察对手，机身仍由你操控。目标被遮挡时镜头回正。按 <b data-bind="reload"></b> 提前装填主武器。按住 <b data-bind="boost"></b> 临时推满油门，达到满油门后加力，松开回到预设档位。</p>
 <p>受损时，看机况图上变色的部位。单侧机翼受损后急转更容易偏滚，尾翼受损会让抬头和偏航变慢。动力舱耐久反映部件损伤，可用推力表示同油门下还能发挥的普通推力比例。耐久归零时仅保留 30% 应急推力，无法加力。</p>
@@ -658,7 +658,7 @@
 <p class="row"><span>点按保持目标视角<small>对战中按一下 <b data-bind="targetView"></b> 观察对手，再按一次返回。适合同时按三个键会漏键的键盘。关闭时按住观察。</small></span><input type="checkbox" aria-label="点按保持目标视角" id="toggleView"></p>
 <p class="row">鼠标灵敏度<input aria-label="鼠标灵敏度" id="sens" type="range" min="0.5" max="2" step="0.1" value="1"></p>
 <p class="row"><span>锁鼠原始输入<small>锁定时优先直接读取鼠标位移，减少系统加速的影响。下次锁定时生效，不支持时自动使用常规输入。</small></span><input type="checkbox" aria-label="锁鼠原始输入" id="rawMouse"></p>
-<p class="row"><span>键盘机动时鼠标环视<small>普通模式下，按俯仰或偏航键时改用鼠标环视。关闭时可以预先移动白圈，随时按住 <b data-bind="look"></b> 环视。</small></span><input type="checkbox" aria-label="键盘机动时鼠标环视" id="maneuverLook"></p>
+<p class="row"><span>键盘机动时鼠标环视<small>键鼠普通模式默认开启。关闭后可在机动中移动白圈，松键时转向白圈。两种方式均可按住 <b data-bind="look"></b> 环视。</small></span><input type="checkbox" aria-label="键盘机动时鼠标环视" id="maneuverLook" checked></p>
 <p class="row"><span>专家鼠标自动回中<small>默认停手后保持杆位，按<b data-bind="centerAim"></b>回中。开启后恢复旧版手感，停手会自动松杆。</small></span><input type="checkbox" aria-label="专家鼠标自动回中" id="springStick"></p>
 <div id="padOptions" hidden>
 <p class="row"><span>反转手柄俯仰<small>默认前推俯冲，后拉抬头。十字键 ↓ 收放襟翼、↑ 装填。单按 LB / RB 偏航，同时按住回正。X 换组，同时按下左右摇杆释放诱饵。长按 Y 观察对手。完整键位见「键位映射」的「手柄」页。</small></span><input type="checkbox" aria-label="反转手柄俯仰" id="padInvert"></p>

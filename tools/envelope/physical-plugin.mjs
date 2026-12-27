@@ -6,7 +6,7 @@ const src=fileURLToPath(new URL('../../src/',import.meta.url))
 // E2 borrows the same stick instructor, surface servos, rigid-body solver
 // and replay history as C1. Replace the force law in an isolated copy only.
 // Anchors are checked once per bundle; fail closed if the source is revised.
-function physicalController(source){
+function physicalController(source,entry){
   let s=source.replaceAll('\r\n','\n')
   function at(text){
     const i=s.indexOf(text)
@@ -43,6 +43,23 @@ function physicalController(source){
   replace('  a.stalled=Math.abs(a.alpha)>(a.stalled?12*rad:critical)',
     '  const critical=designs[a.jet].critical\n  a.stalled=Math.abs(a.alpha)>(a.stalled?critical-.006:critical)')
   if(/pullDrag|loadFade|extraLoad|v\/spec\.top/.test(s))throw Error('E2 仍包含旧版经验补偿')
+  if(entry){
+    s="import {bankRate,entryControl,pointingGain,entryBlend,rudderGain,followBank,trackDrag,supportTurn,trackingBlend} from './e3/response.ts'\n"+s
+    replace('a.flightModel="E2"','a.flightModel="E3"')
+    replace('clip(-bankError*6.8,-maxRoll,maxRoll)','bankRate(a,bankError,maxRoll)')
+    replace('const yawAuthority=rudderRate*controlTravel(a)','const yawAuthority=rudderRate*controlTravel(a)*rudderGain(a)')
+    replace('function trackPointer(a:Plane,c:Request|null,dt:number){',
+      'function trackPointer(a:Plane,c:Request|null,dt:number){\n'+
+      '  if(c&&entryBlend(a)>0)return trackDrag(a,c.sweep,c.drop,dt)')
+    replace('const lead=(1-arc)*smooth((a.cursorRun-',
+      "const lead=(a.jet==='falcon'?1:trackingBlend(a))*(1-arc)*smooth((a.cursorRun-")
+    replace('goal:target*(1-brake)','goal:followBank(a,target,arc)*(1-brake)')
+    replace('  const maxRoll=maxRollRate(a,bankControl||!!cursor)',
+      '  if(cursor&&c.skyTarget)supportTurn(a,cursor)\n  const maxRoll=maxRollRate(a,bankControl||!!cursor)')
+    const gain='quick?1.14+.14*smooth((Math.hypot(x,y)-.035)/.10):1'
+    replace(gain,'('+gain+')*pointingGain(a,x,y)')
+    replace('integrate(a,q,velocity,command,dt*.5)','integrate(a,q,velocity,command,dt*.5,entryControl)')
+  }
   return s
 }
 
@@ -57,16 +74,22 @@ function physicalCore(source){
       '      a.lowAssist=aid.active;right=aid.right;up=aid.up')
 }
 
-export const physicalFlight={name:'physical-flight',setup(build){
-  const namespace='physical-flight'
+// Separate module graphs let the comparison fly both revisions in lockstep
+// without any global switch or per-frame mutation of airframe data.
+function register(build,edition){
+  const namespace='physical-flight-'+edition
   const resolve=file=>({path:join(src,file),namespace})
-  build.onResolve({filter:/^arena:e2$/},()=>resolve('core.ts'))
-  build.onResolve({filter:/^arena:e2-aero$/},()=>resolve('aero.ts'))
+  build.onResolve({filter:new RegExp('^arena:'+edition+'$')},()=>resolve('core.ts'))
+  build.onResolve({filter:new RegExp('^arena:'+edition+'-aero$')},()=>resolve('aero.ts'))
   build.onResolve({filter:/^\.\/(aero|flight|valley|fleetPilot|combatPilot)\.ts$/,namespace},a=>resolve(a.path))
   build.onLoad({filter:/\.ts$/,namespace},async({path})=>{
     const code=await readFile(path,'utf8')
     return {loader:'ts',resolveDir:src,watchFiles:[path],
-      contents:path===join(src,'aero.ts')?physicalController(code):
+      contents:path===join(src,'aero.ts')?physicalController(code,edition==='e3'):
         path===join(src,'core.ts')?physicalCore(code):code}
   })
+}
+export const physicalFlight={name:'physical-flight',setup(build){
+  register(build,'e2')
+  register(build,'e3')
 }}

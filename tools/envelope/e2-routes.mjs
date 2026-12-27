@@ -5,10 +5,10 @@ import {HZ} from '../../src/core.ts'
 import {jetIds} from '../../src/fleet.ts'
 import {defaultPack} from '../../src/payload.ts'
 import {ground} from '../../src/terrain.ts'
-import {practiceStep as fly} from './physical.mjs'
+import {practiceStep,entryStep} from './physical.mjs'
 
 export function route({map='coast',jet='falcon',kmh=1050,pack=defaultPack,
-  yaw=0,mode='half',seconds=24,lowAssist=true,manual=false}={}){
+  yaw=0,mode='half',seconds=24,lowAssist=true,manual=false}={},fly=practiceStep){
   const setup=matchSetup(new URLSearchParams({map,jet,pack}))
   const s=fly.create(true,92,setup),a=s.p[0]
   if(a.pack!==pack||a.map!==map||a.jet!==jet)throw Error('试飞配置不符')
@@ -33,17 +33,18 @@ function summary(name,rows){
     meanAssistSec:+(rows.reduce((n,r)=>n+r.assist,0)/(rows.length*HZ)).toFixed(3)}
 }
 if(import.meta.main){
+  const simulate=process.argv.includes('--e3')?entryStep:practiceStep
   const modes=['full','half','reverse']
   const coast=[]
   for(const jet of jetIds)for(const kmh of [350,450,550,666,800,916,1050,1250])
     for(const pack of [defaultPack,'PPMMSSSS','--------','RRMSLLNB'])for(const mode of modes)
-      coast.push(route({jet,kmh,pack,mode}))
+      coast.push(route({jet,kmh,pack,mode},simulate))
   const results=[summary('coast-24s',coast)]
   for(const lowAssist of [false,true]){
     const all=[]
     for(const map of arenaIds)for(const jet of jetIds)for(const kmh of [710,1120])
       for(const yaw of [-.61,.94])for(const mode of modes)
-        all.push(route({map,jet,kmh,yaw,mode,lowAssist,seconds:22}))
+        all.push(route({map,jet,kmh,yaw,mode,lowAssist,seconds:22},simulate))
     const label=lowAssist?'on':'off'
     for(const map of arenaIds)results.push(summary(map+' '+label,all.filter(r=>r.map===map)))
     results.push(summary('all-22s '+label,all))

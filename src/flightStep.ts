@@ -7,6 +7,6 @@ export type FlightStep=typeof step & {
   create?:typeof create
   bot?:typeof bot
   trim?:typeof trimStart
-  comparison?:typeof step
+  comparison?:FlightStep
   revision?:string
 }

@@ -15,10 +15,10 @@ import type {WatchLine} from './watchRoster.ts'
 import {flyingStyles} from './pilotProfile.ts'
 import {blindPanel,blindView,drawJet} from './blindTrial.ts'
 import {HZ,STEP,BRAIN,setupOf,create,clone,bot,sense,relative,clamp,calls,type Pilot,type Slot,type Match,type Action} from './core.ts'
-import {flightFor,practiceStep} from './e2/session.ts'
-import {setTestPoint,type TestPoint} from './e2/entry.ts'
+import {flightFor,practiceStep} from './e3/session.ts'
+import {comparisonStart,setTestPoint,type TestPoint} from './e2/entry.ts'
 import type {FlightStep} from './flightStep.ts'
-import {revision as energyRevision} from './e2/model.ts'
+import {revision as energyRevision} from './e3/revision.ts'
 import {trainingPilot,trainingLevels,trainingKit} from './training.ts'
 import {interpolate,replayBetween} from './interpolate.ts'
 import {exampleFor} from './legacy.ts'
@@ -276,7 +276,7 @@ window.addEventListener('gamepaddisconnected',e=>{
   showPadStatus()
 })
 const silentVisit=blind||link.get('silent')==='1'
-const enabledByDefault=['gunAssist','audio','rawMouse','lowAssist','heatHaze','condensation','groundMotion','gEffects','adaptive','flightPath','centerTour']
+const enabledByDefault=['maneuverLook','gunAssist','audio','rawMouse','lowAssist','heatHaze','condensation','groundMotion','gEffects','adaptive','flightPath','centerTour']
 // A single set of flight rules for every new lobby session. Old links
 // and replays choose their own rules when they are explicitly opened.
 function lobbySetup():Setup{
@@ -1436,7 +1436,7 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
     if(blind)say('统一外形 · 试试连续压弯和反打 · 按 Esc 或暂停猜机型',4200)
     else if(reel&&!air)say('锦标赛 · '+reel.title+'　可收藏当前时刻',2200)
     else if(official&&!air)say((run.invited?invitation!.heading:'试赛原局')+' · 只读回放，未运行参赛代码',2200)
-    else if(tour?.route==='energy'){if(!paused&&!clean&&at===0)say('同速急转 180°  ·  全油门，不开加力  ·  可随时接管',2400)}
+    else if(tour?.route==='energy'){if(!paused&&!clean&&at===0)say('同速入弯  ·  先看机头和航迹，再看出弯  ·  按 T 接管',2400)}
     else if(tour){if(!paused&&!clean&&at===0)say(arenas[config.map].name+'  ·  可随时接管战机',1750)}
     else if(preview==='trial')say('挂载试战  ·  '+labels.take+' 接管  ·  '+labels.focus+' 换机',1620)
     else if(branch!==undefined)say('已接管'+(focus?'红方':'蓝方')+'战机')
@@ -2713,7 +2713,14 @@ function openInitialScreen(){
       pick(players.indexOf(opponent))
       void start(['user',opponent],false,seed,undefined,undefined,link)
     }
-    else void start(['user',players[level]],true,1237,undefined,undefined,link)
+    else {
+      // The comparison's exact start, with control from the very first
+      // frame. Only a standalone free flight on this map can opt in.
+      const entry=link.get('fly')==='free'&&link.get('map')==='coast'&&link.get('start')==='entry'&&
+        (link.get('physics')??'realistic')==='realistic'
+      void start(['user',players[level]],true,entry?92:1237,undefined,undefined,link,undefined,
+        {testPoint:entry?comparisonStart:undefined})
+    }
   }else if(['jets','chart','arms','paint'].includes(link.get('hangar')??''))openPrep('fleetBtn','blue',link)
   else if(link.get('hangar')==='maps')openMaps('mapSelectBtn',link)
   else if(link.get('hangar')==='aces'){

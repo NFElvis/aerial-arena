@@ -90,9 +90,33 @@ test('长扫后放大或缩小窗口 · 轻推另一轴不会突然丢失航向�
   near(resumed.pitch,c.cursor.pitch)
 })
 
-test('键盘接管 · 轻碰不抢镜头，松开最后一根轴才把白圈交回，翻滚中也不沿用旧天空坐标',()=>{
+test('默认机动环视 · 俯仰和偏航由按键驾驶，鼠标只改镜头，释放后不回追旧指向',()=>{
+  for(const key of ['pull','dive','yawLeft','yawRight']){
+    const {c,a,move,steer}=rig()
+    move(150)
+    c.down(key,false)
+    assert.ok(c.looking(false)&&!c.cursor.active)
+    move(240,30)
+    const action=steer()
+    assert.ok(c.viewAngles(a).relative)
+    assert.ok(!c.aimingAfterKeys&&action.bodyAxes&&action.skyTarget===undefined)
+    assert.equal(action.up,key==='pull'?1:key==='dive'?-1:0)
+    assert.equal(action.rudder,key==='yawRight'?1:key==='yawLeft'?-1:0)
+    c.keys.delete(key)
+    assert.equal(steer().skyTarget,undefined)
+    assert.equal(c.looking(false),false)
+    for(let i=0;i<120;i++)c.center(1/60,false)
+    assert.deepEqual(c.look,[0,0])
+    move(20)
+    assert.equal(steer().skyTarget,true)
+    assert.ok(!c.looking(true))
+  }
+})
+
+test('关闭机动环视 · 轻碰不抢镜头，松开最后一根轴才把白圈交回，翻滚中也不沿用旧天空坐标',()=>{
   for(const pitch of ['pull','dive'])for(const yaw of ['yawLeft','yawRight']){
     const {a,s,c,move,steer,cue}=rig()
+    c.maneuverLook=false
     move(-550)
     c.down(pitch,false);c.down('bankLeft',false)
     move(3,-1)
@@ -125,6 +149,7 @@ test('键盘接管 · 轻碰不抢镜头，松开最后一根轴才把白圈交�
 test('白圈使用当前绘制姿态，连续滚转时没有一帧的滞后，也不会反写实际操纵量',()=>{
   for(const mode of [0,6]){
     const {s,a,c,steer}=rig()
+    c.maneuverLook=false
     c.down('pull',false);c.down('bankLeft',false)
     c.pointer(a,168,0,720,1,0,false,mode===0,1280,mode===6)
     for(let i=0;i<75;i++){
@@ -142,6 +167,7 @@ test('白圈使用当前绘制姿态，连续滚转时没有一帧的滞后，�
 
 test('自由环视、机动中取消与松键后立刻移鼠标互不串扰',()=>{
   const {c,move,steer,cue}=rig()
+  c.maneuverLook=false
   c.down('pull',false);move(100)
   c.down('look',false);move(-110)
   assert.ok(c.viewAngles(create(true).p[0]).relative)

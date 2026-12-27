@@ -14,8 +14,9 @@ export class FlightControls {
   keys=new Set<Binding>()
   cursor=new SkyCursor()
   direct:Pair=[0,0]
-  // Optional previous controls for pilots who use a key as their free-look clutch.
-  maneuverLook=false
+  // In assisted keyboard flight, pitch/yaw keys free the mouse to look around.
+  // Pilots may instead opt into queuing a new direction on key release.
+  maneuverLook=true
   springStick=false
   private pending?:{x:number,y:number,h:number,w:number,first:boolean,body:boolean}
   private overlayCursor=new SkyCursor()

@@ -1,10 +1,14 @@
 import type {Plane} from '../core.ts'
 import {liftLimit as originalLimit,lowSpeed as originalLow} from '../flight.ts'
 import {revision,stallSpeed,designs} from './model.ts'
+import {revision as entryRevision} from '../e3/revision.ts'
 
-// This marker is added by E2 trim, including on an automatic respawn.
-// No marker is present on a first-cup frame.
-export const physical=(a:Plane)=>(a as Plane & {flightModel?:string}).flightModel===revision
+// Physical trim marks the frame, including on automatic respawn. A first-cup
+// frame has no marker, even while an E3 comparison is open in another tab.
+export function physical(a:Plane){
+  const id=(a as Plane & {flightModel?:string}).flightModel
+  return id===revision||id===entryRevision
+}
 export function liftLimit(a:Plane){
   if(!physical(a))return originalLimit(a)
   return stallSpeed(a)*Math.sqrt(Math.max(1,Math.abs(a.normalG)))

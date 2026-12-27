@@ -6,12 +6,12 @@
 
 第一届比赛沿用 0.35.5、选手包 06.5、`arena-1v1-r7`。封存依据见[原始对局与回放](cups/01/results/README.md)、[裁判信息](cups/01/results/engine.json)和[冻结检查](tools/frozen.mjs)。本次键鼠改动只影响真人驾驶和显示。开发和调参使用独立分支，旧环境保留原规则、计分、飞行程序、依赖与回放。更改比赛内核时另建版本，保留旧赛入口及原有核对值。
 
-## 飞行试验 E2
+## 飞行试验 E3
 
-- [升力、阻力和推力](src/e2/model.ts)、[刚体受力与控制](src/e2/forces.ts)、[机动曲线求解](src/e2/envelope.ts)使用同一组参数。修改后按[五机试飞记录](docs/reports/energy-e2.md)重新生成对比数据，检查机库、接管和冻结环境。
-- [主界面](src/main.ts)通过[分流入口](src/e2/session.ts)为每场选择飞行规则。新建状态、配平、内置驾驶、步进、接管与重开使用同一版本。自由试飞的曲线选点只应用于新建的单机自由飞行。拟真对战的双方同时使用 E2。旧演示、首届挑战及正式裁判不切换版本。
-- 浏览器主线程与[普通对战工具](tools/duel.mjs)共用[独立打包插件](tools/envelope/physical-plugin.mjs)。它从首届代码读取控制器，在构建时替换受力部分，接入点发生漂移会中止。直接导入 `src/core.ts` 或进入正式裁判依旧得到首届实现。保留[上一版 E1](docs/reports/energy-e1.md)供同输入对照。
-- E2 只代表试飞版。王牌和盲飞练习战绩分版保存，正式赛果、首届挑战和计分独立保留。
+- [新飞控](src/e3/response.ts)负责入弯压坡、俯仰响应、跟随拖动和宽弧转弯。仅改变操纵需求。[基础气动](src/e2/model.ts)、[力与力矩积分](src/e2/forces.ts)和[定高曲线](src/e2/envelope.ts)与 E2 共用。E2 调用不带新飞控的积分入口。
+- [主界面](src/main.ts)经[试飞入口](src/e3/session.ts)选择规则。新建状态、配平、双方驾驶、接管与重开使用同一版本。首届挑战、文件赛、正式裁判和旧演示独立。王牌与盲飞练习战绩分版保存。键鼠普通模式的机动环视默认开启，保留先前保存的开关。
+- [打包插件](tools/envelope/physical-plugin.mjs)从封存的控制器生成独立的 E2 和 E3 模块。接入点不唯一时中止构建。直接导入 `src/core.ts` 仍得到首届实现。运行 `node tools/duel.mjs hunter hunter 2 --fleet=E2` 可单独对照上一版。
+- [试飞台](tools/envelope/e3-bench.mjs)按 60 Hz 统计机头、航迹、指向稳定时间及各机出弯。调整后按[测量说明](docs/reports/energy-e3.md)重测，核对机库、首秒读数、出弯、接管与首届隔离。保留[原 E2 数据](docs/reports/energy-e2.json)。
 
 ## 接手后的前五分钟
 

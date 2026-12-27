@@ -1,14 +1,15 @@
 # 五机飞行包线
 
-在仓库根目录使用 Node.js 24 和已安装的依赖。E2 的端点、曲线和对局复核见[试飞报告](../../docs/reports/energy-e2.md)。以下命令不写入任何游戏存档。
+在仓库根目录使用 Node.js 24 和已安装的依赖。[E3 测量条件](../../docs/reports/energy-e3.md)包括首秒抢角、稳定指向、反打、移动跟随、盘旋和高度变化。以下命令不写入游戏存档。
 
 ```sh
-node tools/envelope/e2-bench.mjs
-node --test tests/physical-flight.test.mjs
-node tools/envelope/duels.mjs --fleet=E2 --skill=ace --seeds=2 --out=.cache/e2-ace
+node tools/envelope/e3-bench.mjs --tracking --conditions --sweep
+node tools/envelope/e2-routes.mjs --e3
+node --test tests/turn-entry.test.mjs tests/physical-flight.test.mjs
+node tools/envelope/duels.mjs --fleet=E3 --skill=ace --seeds=2 --out=.cache/e3-ace
 ```
 
-只在需要更新机库静态数字时为第一条命令加 `--write`，并核对 [PLAYING.md 的机型表](../../docs/PLAYING.md)。将对局参数改为 `--fleet=E1` 或 `--fleet=C1` 并另选输出路径可复核旧版。E1 的独立测量使用 `node tools/envelope/energy.mjs`，见[旧测量条件](../../docs/reports/energy-e1.md)。
+只在更新机库实测数据时运行 `node tools/envelope/e3-bench.mjs --write`，然后检查整备页和 [PLAYING.md](../../docs/PLAYING.md) 的五机表。E2 的对照工具保留原默认值。运行 `node tools/envelope/e2-bench.mjs` 对照[原记录](../../docs/reports/energy-e2.md)。普通对局可以指定 `--fleet=E2`、`--fleet=E1` 或 `--fleet=C1`。不同版本的结果请另选输出路径。
 
 ## 原版 C1 工具
 

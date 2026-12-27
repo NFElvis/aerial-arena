@@ -1,7 +1,7 @@
 // Run against the built offline game. Capture text actually painted on the
 // HUD and use visible controls to enter, take over and leave the new tour.
 import assert from 'node:assert/strict'
-import calibrated from '../../docs/reports/energy-e2.json' with {type:'json'}
+import calibrated from '../../docs/reports/energy-e3.json' with {type:'json'}
 import {mkdirSync} from 'node:fs'
 import {join} from 'node:path'
 const {chromium}=await import(process.env.PLAYWRIGHT??'playwright')
@@ -42,12 +42,12 @@ try{
     }
     proto.fillText=function(label,...a){
       if(this.canvas.id==='hud'&&label==='半圈航迹')window.trackSeen=true
-      if(this.canvas.id==='hud'&&/^E[12]  /.test(label))window.comparison.push(label)
+      if(this.canvas.id==='hud'&&/^E[23]  /.test(label))window.comparison.push(label)
       return fillText.call(this,label,...a)
     }
   })
   await open('')
-  assert.match(await page.innerText('#flightEdition'),/试飞 E2/)
+  assert.match(await page.innerText('#flightEdition'),/试飞 E3/)
   await photo('home')
   await open('hangar=jets&jet=orca&pack='+calibrated.pack)
   await page.waitForSelector('#energyTest')
@@ -101,16 +101,29 @@ try{
   await page.waitForSelector('#chapters button')
   await ready()
   assert.equal(await page.innerText('#backLive'),'返回整备')
+  assert.equal(await page.locator('#chapters button').count(),5)
+  await page.locator('#chapters button').filter({hasText:'首秒抢角'}).click()
+  await page.waitForFunction(()=>window.comparison?.filter(v=>v.includes('首秒')).length===2)
+  const first=await page.evaluate(()=>window.comparison)
+  const mark=profile.entry.marks[calibrated.hz]
+  assert.equal(first[0],'E3  首秒  机头 '+mark.nose.toFixed(1)+'°  ·  航迹 '+mark.course.toFixed(1)+'°')
+  assert.match(first[1],/^E2  首秒 .*机头 .*航迹 /)
+  await photo('entry')
   await page.locator('#chapters button').last().click()
   await page.waitForFunction(()=>window.comparison?.filter(v=>v.includes('秒')).length===2)
   const lines=await page.evaluate(()=>window.comparison)
   assert.equal(await page.evaluate(()=>window.trackSeen),true)
   console.log('HUD',lines)
-  assert.match(lines[0],/^E2  出弯/)
-  assert.match(lines[1],/^E1  出弯/)
+  assert.match(lines[0],/^E3  出弯/)
+  assert.match(lines[1],/^E2  出弯/)
   const results=lines.map(line=>line.slice(2).match(/[\d.]+/g).map(Number))
   const target=profile.turns.find(r=>r.kmh===916)
-  assert.deepEqual(results[0],[+target.sec.toFixed(2),Math.round(target.exit),Math.abs(Math.round(target.deltaHeight))])
+  for(const [i,r] of [target,profile.e2].entries()){
+    const height=Math.round(r.deltaHeight)
+    const delta=height===0?'等高':(height>0?'升':'降')+Math.abs(height)+' 米'
+    assert.ok(lines[i].endsWith(delta))
+    assert.deepEqual(results[i].slice(0,2),[+r.sec.toFixed(2),Math.round(r.exit)])
+  }
   assert.notDeepEqual(results[0],results[1])
   await photo('half')
   await page.click('#backLive')
@@ -134,7 +147,7 @@ try{
   await page.click('#curveFly')
   await page.waitForSelector('#play')
   async function inspectPoint(){
-    await resumeAndInspect(/自由飞行.*试飞 E2/)
+    await resumeAndInspect(/自由飞行.*试飞 E3/)
     const flight=await page.locator('#inspectData b').allTextContents()
     assert.ok(Math.abs(parseInt(flight[0])-selectedSpeed)<90,flight.join(' '))
     assert.ok(Math.abs(parseInt(flight[1])-3000)<20)
@@ -148,11 +161,25 @@ try{
   await inspectPoint()
   await page.click('#resumePrep')
   await page.waitForSelector('#curveOpen')
+  await open('fly=free&map=coast&start=entry&jet=volt&pack='+calibrated.pack)
+  await page.waitForSelector('#play')
+  for(let i=0;i<2;i++){
+    await resumeAndInspect(/自由飞行.*试飞 E3/)
+    const point=await page.locator('#inspectData b').allTextContents()
+    assert.ok(Math.abs(parseInt(point[0])-916)<55,point.join(' '))
+    assert.ok(Math.abs(parseInt(point[1])-1500)<10)
+    assert.equal(parseInt(point[2]),100)
+    assert.match(await page.innerText('#inspectName'),/逐电/)
+    if(!i){
+      await page.click('#restartMatch')
+      await page.waitForSelector('#paused',{state:'hidden'})
+    }
+  }
   await open('tour=coast&route=energy&jet=wisp&frame=245')
   await page.waitForFunction(()=>window.comparison?.length===2)
   await photo('turn')
   await page.click('#take')
-  await resumeAndInspect(/试飞 E2/)
+  await resumeAndInspect(/试飞 E3/)
   await photo('takeover')
   await open('hangar=sky')
   if(await page.isVisible('#skyLaunch')){

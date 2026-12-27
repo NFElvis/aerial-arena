@@ -7,7 +7,8 @@ import {mkdir,writeFile} from 'node:fs/promises'
 import {join} from 'node:path'
 import {jetIds} from '../../src/fleet.ts'
 import {trialSets} from './trials.mjs'
-import {revision} from '../../src/e2/model.ts'
+import {revision as previous} from '../../src/e2/model.ts'
+import {revision} from '../../src/e3/revision.ts'
 import {energyRevision} from '../../src/energy.ts'
 import {arenaIds} from '../../src/catalog.ts'
 
@@ -15,7 +16,7 @@ const {values:{fleet,out,seeds,skill}}=parseArgs({options:{
   fleet:{type:'string',default:'C1'},out:{type:'string',default:'.cache/fleet'},
   seeds:{type:'string',default:'12'},skill:{type:'string',default:'hunter'}
 }})
-if(![revision,energyRevision,...trialSets].includes(fleet)||!['hunter','rookie','ace'].includes(skill)||!Number.isInteger(+seeds)||+seeds<1||+seeds>5000)
+if(![revision,previous,energyRevision,...trialSets].includes(fleet)||!['hunter','rookie','ace'].includes(skill)||!Number.isInteger(+seeds)||+seeds<1||+seeds>5000)
   throw Error('Invalid fleet, skill or seed count')
 const pairs=jetIds.flatMap((a,i)=>jetIds.slice(i+1).map(b=>({a,b,maps:{},outcomes:{}})))
 const jobs=arenaIds.flatMap(map=>pairs.map(pair=>({map,pair})))

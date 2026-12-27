@@ -16,7 +16,7 @@ import {integrate} from '../src/e2/forces.ts'
 import {setTestPoint} from '../src/e2/entry.ts'
 import {physical} from '../src/e2/instruments.ts'
 import {turnCostHint} from '../src/flightHints.ts'
-import {flightComparison} from '../src/flightComparison.ts'
+import {comparisonFor} from '../src/flightComparison.ts'
 import {readout} from '../src/ratings.ts'
 import {energyTour} from '../src/energyTour.ts'
 import {route} from '../tools/envelope/e2-routes.mjs'
@@ -194,7 +194,7 @@ test('E2 · 机库与试飞同源，四项分工保留，转弯损失的高度�
     assert.ok(row.climb.deltaHeight>0&&row.climb.v<800&&row.dive.deltaHeight<0&&row.dive.v>800)
     assert.equal(row.e1.kmh,hard.kmh)
     assert.notEqual(row.e1.exit,hard.exit)
-    const stats=flightComparison(jet)
+    const stats=comparisonFor(reference)(jet)
     assert.deepEqual(stats.map(c=>c.value),[Math.round(row.gain3Kmh),+row.slow180Sec.toFixed(2),
       Math.round(hard.exit),+(row.mouseReverseTicks/HZ).toFixed(2)])
     assert.deepEqual(stats.map(c=>c.peak),['volt','wisp','orca','raven'].map(k=>k===jet))

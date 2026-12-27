@@ -63,6 +63,24 @@ try{
       return fillText.call(this,text,...args)
     }
   })
+  await open('settings=control')
+  assert.equal(await page.isChecked('#maneuverLook'),true)
+  assert.equal(await page.isChecked('#springStick'),false)
+  await snapshot('defaults')
+  for(const key of ['w','s']){
+    await open('fly=free&map=coast&jet=falcon')
+    await move(1,0);await tick()
+    await page.keyboard.down(key);await move(70,0);await tick()
+    const glance=await snapshot('glance-'+key)
+    assert.ok(glance.nose&&glance.nose[0]<550&&!glance.pending,key)
+    await page.keyboard.up(key);await tick()
+    assert.ok(!(await snapshot('release-'+key)).pending)
+  }
+  await open('settings=control')
+  await page.uncheck('#maneuverLook')
+  await page.reload({waitUntil:'domcontentloaded'})
+  await page.waitForSelector('#maneuverLook')
+  assert.equal(await page.isChecked('#maneuverLook'),false)
   // A standard replay fixture starts both jets level with a short approach.
   await open('watch=duel&bump=head&frame=38&cue=1&view=chase')
   await page.waitForSelector('#take')

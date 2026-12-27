@@ -1,4 +1,4 @@
-import trial from '../docs/reports/energy-e2.json' with {type:'json'}
+import trial from '../docs/reports/energy-e3.json' with {type:'json'}
 import {jetIds,type Airframe} from './fleet.ts'
 
 // Precompute offline with tools/envelope. Never run 20 full manoeuvres
@@ -6,11 +6,11 @@ import {jetIds,type Airframe} from './fleet.ts'
 type FlightCard=Pick<typeof trial.samples[number],
   'jet'|'heightM'|'gain3Kmh'|'slow180Sec'|'exit180Kmh'|'mouseReverseTicks'>
 export function comparisonFor(profile:{hz:number,samples:FlightCard[],revision?:string}){
-  const e2=profile.revision==='E2',height=e2?1500:1000
+  const physical=profile.revision==='E2'||profile.revision==='E3',height=physical?1500:1000
   const columns=[
     {heading:'增速',label:'三秒增速',unit:'km/h',hint:'从 666 km/h 全油门直飞三秒的速度增量'},
     {heading:'掉头',label:'低速掉头',unit:'秒',hint:'从 450 km/h 改变航迹 180° 的用时'},
-    {heading:'出弯',label:'出弯速度',unit:'km/h',hint:'从 '+(e2?916:666)+' km/h 改变航迹 180° 后的速度'},
+    {heading:'出弯',label:'出弯速度',unit:'km/h',hint:'从 '+(physical?916:666)+' km/h 改变航迹 180° 后的速度'},
     {heading:'反打',label:'反向压坡',unit:'秒',hint:'从 666 km/h 右倾 45° 到左倾 45° 的用时'}
   ]
   const scores=jetIds.map(id=>{

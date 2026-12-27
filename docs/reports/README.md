@@ -2,6 +2,7 @@
 
 [06.2 陪练与反馈验收](kit-062.md) · 当前办赛请看 [06.5 多人文件赛](../../tools/duet/README.md)，真人训练见[玩法说明](../PLAYING.md)。以下是各版本开发时的测量和画面记录，旧入口、片段链接和固定帧号可能已经失效。
 
+- [高速入弯试飞 E3 · 机头、航迹与稳定跟瞄](energy-e3.md) · [实测记录](energy-e3.json)
 - [机动与能量试飞 E2 · 力平衡、实飞与局限](energy-e2.md) · [实测记录](energy-e2.json)
 - [高速急转试飞 E1 · 五机测量与复飞](energy-e1.md) · [实测记录](energy-e1.json)
 - [机库环视与整备](hangar-orbit.md) · [早期写实画面改造](realism-visual-pass.md)

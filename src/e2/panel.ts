@@ -3,7 +3,8 @@ import {fleet} from '../fleet.ts'
 import type {Kit} from '../catalog.ts'
 import type {TestPoint} from './entry.ts'
 import {envelopeFor} from './envelope.ts'
-import {massOf,revision} from './model.ts'
+import {massOf} from './model.ts'
+import {revision} from '../e3/revision.ts'
 
 // Compute only when requested, once per loadout/altitude. Each point is
 // evaluated with the actual force model, never inferred from the nameplate.

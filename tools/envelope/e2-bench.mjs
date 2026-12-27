@@ -46,24 +46,24 @@ export function halfTurn(jet,kmh,height=1500,sign=1,pack=defaultPack,simulate=fl
   }
   throw Error('半圈超时 '+jet)
 }
-function reverse(jet){
-  const s=start(jet,666),a=s.p[0],c=new FlightControls()
+function reverse(jet,simulate){
+  const s=start(jet,666,1500,defaultPack,simulate),a=s.p[0],c=new FlightControls()
   c.lever=1
   let from=0
   while(s.tick<5*HZ){
     c.pointer(a,from?-60:60,0,720,1,0,false,true,1280)
-    fly(s,[c.steer(a,false,[0,0]),{}])
+    simulate(s,[c.steer(a,false,[0,0]),{}])
     check(a)
     if(!from&&-a.bank>=Math.PI/4)from=s.tick
     if(from&&a.bank>=Math.PI/4)return s.tick-from
   }
   throw Error('反打超时 '+jet)
 }
-export function line(jet,kmh,seconds,deg=0,boost=false,y=1500,pack=defaultPack){
-  const s=start(jet,kmh,y,pack),a=s.p[0],pitch=deg/toDeg,initial=energyHeight(a)
+export function line(jet,kmh,seconds,deg=0,boost=false,y=1500,pack=defaultPack,simulate=fly){
+  const s=start(jet,kmh,y,pack,simulate),a=s.p[0],pitch=deg/toDeg,initial=energyHeight(a)
   a.pitch+=pitch;a.vy=Math.sin(pitch)*a.speed;a.vz=-Math.cos(pitch)*a.speed
   for(let i=0;i<seconds*HZ;i++){
-    fly(s,[{lever:1,boost},{}])
+    simulate(s,[{lever:1,boost},{}])
     check(a)
   }
   return {v:fmt(a.speed*3.6),deltaHeight:fmt(a.y-y),energyChange:fmt(energyHeight(a)-initial)}
@@ -72,8 +72,8 @@ export function line(jet,kmh,seconds,deg=0,boost=false,y=1500,pack=defaultPack){
 // Independent dynamic check of the computed sustained turn. Only pose,
 // speed, lever and body rates at t=0 come from the calculation. Thereafter
 // we fly normal controls. Small bank corrections hold the selected height.
-export function orbit(jet,kmh,height=1500,sign=1,pack=defaultPack){
-  const s=start(jet,kmh,height,pack),a=s.p[0]
+export function orbit(jet,kmh,height=1500,sign=1,pack=defaultPack,simulate=fly){
+  const s=start(jet,kmh,height,pack,simulate),a=s.p[0]
   const p=performanceAt(a)
   if(!p?.steady)throw Error('无法保持平飞 '+jet+' '+kmh)
   const {bodyG,normal,alpha,rate,thrust}=p.steady
@@ -91,7 +91,7 @@ export function orbit(jet,kmh,height=1500,sign=1,pack=defaultPack){
     const n=bodyG*(a.speed/(kmh/3.6))**2
     const up=Math.min(1,(n-base)/(loadEnvelope(a).limit-base))
     const right=(-w.z+4*(a.bank-target)+sign*.17*(a.vy+.65*(a.y-height))/normal)/maxRollRate(a,true)
-    fly(s,[{manual:true,up,right,lever},{}]);check(a)
+    simulate(s,[{manual:true,up,right,lever},{}]);check(a)
     if(i>=4*HZ)arc+=sign*angle(course(a)-before)*toDeg
     if(a.stalled)stall++
     h=Math.max(h,Math.abs(a.y-height))
@@ -100,25 +100,28 @@ export function orbit(jet,kmh,height=1500,sign=1,pack=defaultPack){
   return {kmh,expected:fmt(rate),measured:fmt(arc/8),error:fmt(arc/8-rate),
     heightDrift:fmt(h),speedDrift:fmt(v),stall}
 }
-export function profile(jet){
-  const a=start(jet,666).p[0]
+export const profile=jet=>measureProfile(jet,fly)
+export function measureProfile(jet,simulate){
+  const a=start(jet,666,1500,defaultPack,simulate).p[0]
   const {peak,best,top}=envelopeFor(a)
-  const turns=[450,550,666,800,916,1050].map(v=>halfTurn(jet,v))
+  const turns=[450,550,666,800,916,1050].map(v=>halfTurn(jet,v,1500,1,defaultPack,simulate))
   return {jet,heightM:a.y,massKg:massOf(a),stallKmh:fmt(stallSpeed(a)*3.6),levelTopKmh:top,
     burstKmh:peak.speed,burstRate:fmt(peak.rate),sustainKmh:best.speed,sustainRate:fmt(best.rate),
-    boostSec:fmt(100/fleet[jet].drain*packReserve(defaultPack)),gain3Kmh:fmt(line(jet,666,3).v-666),slow180Sec:turns[0].sec,
-    exit180Kmh:turns[4].exit,mouseReverseTicks:reverse(jet),turns,
-    e1:halfTurn(jet,comparisonStart.kmh,comparisonStart.height,1,defaultPack,fly.comparison),
-    circle:orbit(jet,best.speed),climb:line(jet,800,5,60,false,900),dive:line(jet,800,5,-45,false,2500)}
+    boostSec:fmt(100/fleet[jet].drain*packReserve(defaultPack)),gain3Kmh:fmt(line(jet,666,3,0,false,1500,defaultPack,simulate).v-666),slow180Sec:turns[0].sec,
+    exit180Kmh:turns[4].exit,mouseReverseTicks:reverse(jet,simulate),turns,
+    [simulate.comparison.revision?.toLowerCase()??'e1']:
+      halfTurn(jet,comparisonStart.kmh,comparisonStart.height,1,defaultPack,simulate.comparison),
+    circle:orbit(jet,best.speed,1500,1,defaultPack,simulate),
+    climb:line(jet,800,5,60,false,900,defaultPack,simulate),dive:line(jet,800,5,-45,false,2500,defaultPack,simulate)}
 }
 // Raw assisted steering has a different task from mouse steering. Roll-in
 // and reversals are included. Terrain overrides are counted separately.
-export function bankTrial(jet,kmh,height=1500,pack=defaultPack,mode='full'){
-  const s=start(jet,kmh,height,pack),a=s.p[0]
+export function bankTrial(jet,kmh,height=1500,pack=defaultPack,mode='full',simulate=fly){
+  const s=start(jet,kmh,height,pack,simulate),a=s.p[0]
   let drift=0,overridden=0,stall=0,peak=0
   for(let i=0;i<12*HZ;i++){
     const right=mode==='full'?1:mode==='half'?.5:(Math.floor(i/(3*HZ))%2?-1:1)
-    fly(s,[{right,lever:1},{}])
+    simulate(s,[{right,lever:1},{}])
     if(a.lowAssist)overridden++
     if(a.returnDive||a.returnTurn||a.crashed||a.respawned||
       !Number.isFinite(a.x+a.y+a.z+a.speed+a.normalG))throw Error('横向试验越界或坠机 '+jet)
@@ -128,17 +131,17 @@ export function bankTrial(jet,kmh,height=1500,pack=defaultPack,mode='full'){
   }
   return {drift:fmt(drift),overridden,stall,peak:fmt(peak),v:fmt(a.speed*3.6)}
 }
-export function sweep(){
+export function sweep(simulate=fly){
   const tests=[]
   const packs=[defaultPack,'PPMMSSSS','--------','RRMSLLNB']
   for(const jet of jetIds)for(const h of [500,1500,3000])for(const pack of packs){
     for(const v of [350,450,550,666,800,916,1050,1250])for(const mode of ['full','half','reverse']){
-      tests.push({mode,...bankTrial(jet,v,h,pack,mode)})
+      tests.push({mode,...bankTrial(jet,v,h,pack,mode,simulate)})
     }
     if(pack==='RRMSLLNB')continue
-    const {best,peak}=envelopeFor(start(jet,700,h,pack).p[0])
+    const {best,peak}=envelopeFor(start(jet,700,h,pack,simulate).p[0])
     for(const v of [best.speed,peak.speed])for(const sign of [1,-1]){
-      const c=orbit(jet,v,h,sign,pack)
+      const c=orbit(jet,v,h,sign,pack,simulate)
       tests.push({mode:'orbit',drift:c.heightDrift,speed:c.speedDrift,error:Math.abs(c.error),stall:c.stall})
     }
   }
