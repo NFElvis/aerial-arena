@@ -1,5 +1,5 @@
 import {clamp,toDeg,type Plane} from './core.ts'
-import {liftLimit} from './flight.ts'
+import {liftLimit} from './e2/instruments.ts'
 import {flapLabel} from './flaps.ts'
 import type {View} from './view.ts'
 import {arc,stroke,segment,polygon,label,backing,phosphor,white,amber,pale,skyBlue,tau,type Layout,type Context} from './hudCanvas.ts'

@@ -259,9 +259,9 @@
     <div id="compareSheet" hidden>
       <div class="sheetHead" id="testColumns"><span>机型</span></div>
       <div id="fleetRows" role="group" aria-label="全机型性能，选择一行预览战机"></div>
-      <div class="sheetTail"><span title="全油门、不开加力。悬停查看各项测试方法。">千米实测 · 橙色为单项最佳</span><button id="saveChart" aria-live="polite">保存对比图</button></div>
+      <div class="sheetTail"><span title="全油门、不开加力。橙色为单项最佳，悬停查看测试方法。">1,500 米 · 均衡挂载</span><button id="saveChart" aria-live="polite">保存对比图</button></div>
     </div>
-    <div id="performance" aria-label="机型性能">
+    <div id="performance" aria-label="机型性能" title="海拔 1,500 米、均衡挂载下的参考值。当前配置请看机动曲线。">
       <div class="perfHead"><span id="baseline"></span><button id="compareFleet" aria-controls="compareSheet" aria-keyshortcuts="C" title="切换五机对比 (C)"><span id="compareLabel">五机对比</span><svg aria-hidden="true"><use href="#arrow"/></svg></button></div>
       <div id="perfRows"></div>
     </div>
@@ -269,14 +269,14 @@
     <div class="prepOptions"><button id="randomKit"><svg><use href="#dice"/></svg>随机选择</button><button id="defaultKit">恢复默认</button></div>
   </div>
   <div class="prepCaption" aria-live="polite">
-    <div><strong id="prepTitle"></strong><span id="prepType"></span></div>
+    <div><strong id="prepTitle"></strong><span id="prepType"></span><button id="curveOpen" aria-haspopup="dialog" aria-controls="envelope">机动曲线 <span aria-hidden="true">↗</span></button></div>
     <p id="prepNote"></p>
     <small id="packShortcut"></small>
   </div>
   <div class="prepActions">
     <button id="inspectModel"><svg><use href="#cameraGlyph"/></svg>模型特写</button>
     <button id="manualJet" title="驾驶这套配置自由飞行">试飞</button>
-    <button id="energyTest" title="当前配置从 916 km/h 急转半圈，比较新版与首届的出弯时间和速度">急转对比</button>
+    <button id="energyTest" title="当前配置从 916 km/h 急转半圈，比较 E2 和 E1 的出弯时间和速度">急转对比</button>
     <button id="previewKit" title="用这套配置进行一场 AI 对战">试战</button>
     <span id="prepLoad"></span>
     <button id="savePrep">确认整备 <kbd>Enter</kbd></button>
@@ -285,6 +285,51 @@
 <div id="viewHelp">拖动旋转 · 滚轮缩放</div>
 </div>
 </main>
+<dialog id="envelope" aria-labelledby="curveTitle">
+  <div class="curvePage">
+    <header class="curveHeader">
+      <div><h2 id="curveTitle"><span id="curveJet"></span>　机动曲线</h2><small id="curveLoad"></small></div>
+      <div class="curveLevels" role="group" aria-label="试飞海拔">
+        <span>海拔</span><button data-alt="500">500 m</button><button data-alt="1500">1,500 m</button><button data-alt="3000">3,000 m</button>
+      </div>
+      <button aria-label="关闭机动曲线" id="curveExit">×</button>
+    </header>
+    <div class="curveBody">
+      <div class="curveChart">
+        <div class="curveAxes"><span>转向速度　°/秒</span><span>空速　km/h</span></div>
+        <svg id="curvePlot" viewBox="0 0 740 294" preserveAspectRatio="none" role="img" aria-label="水平转弯速度曲线，蓝色实线为瞬时转向，橙色虚线为持续盘旋。可拖动图表选择空速。">
+          <g id="curveGrid"></g>
+          <path id="instantPath"/><path id="steadyPath"/>
+          <circle id="peakA" r="4"/><circle id="peakB" r="4"/>
+          <g id="curveCursor"><path d="M0 23V254" stroke="#d6e5f4" stroke-dasharray="3 4"/>
+            <circle id="instantDot" r="6"/><circle id="steadyDot" r="6"/>
+          </g>
+        </svg>
+        <input id="curveSpeed" type="range" step="5" aria-label="选择空速，单位公里每小时">
+        <div class="curveRead"><strong><span id="curveKmh"></span> <small>km/h</small></strong><span id="curveBurst"></span><span id="curveHold"></span></div>
+        <div id="curveHint" role="status"></div>
+      </div>
+      <div class="curveSide">
+        <button id="seekInstant" title="查看最快瞬时转向">
+          <span>瞬时转向最快</span><strong><b id="instantPeak"></b> km/h</strong>
+          <small>全力拉杆，抢到第一轮射角</small>
+        </button>
+        <button id="seekSteady" title="查看最快持续盘旋">
+          <span>持续盘旋最快</span><strong><b id="steadyPeak"></b> km/h</strong>
+          <small>保持高度和速度，绕圈不掉速</small>
+        </button>
+        <div class="curveMax">平飞极速 <b id="curveTop"></b></div>
+      </div>
+    </div>
+    <footer>
+      <span>水平转弯估算 · 无加力 · 收襟翼</span>
+      <div class="curveActions">
+        <button id="curveDemo" title="在海拔 1,500 米从 916 km/h 同速入弯，对照 E2 与 E1">916 km/h 急转对比</button>
+        <button id="curveFly">以当前速度试飞</button>
+      </div>
+    </footer>
+  </div>
+</dialog>
 <section id="play" hidden>
 <canvas id="world"></canvas>
 <canvas id="hud" tabindex="-1" aria-label="飞行画面"></canvas>
@@ -579,7 +624,7 @@
 <p>右上角显示「鼠标已锁定」后可连续转向。按 Esc 释放并暂停。窗口内先把鼠标移到中央或单击画面启用操控。开始操控后左键执行绑定动作，按 <b data-bind="lock"></b> 或点右上角「锁定鼠标」可重试锁定。</p>
 <p>移动鼠标指定白圈方向，大幅横扫能一把转向身后。<b data-bind="centerAim"></b> 取消指向，<b data-bind="look"></b> 按住环视。<b data-bind="dive"></b> 俯冲，<b data-bind="pull"></b> 向座舱顶拉起，倒飞时会朝地面转。<b data-bind="yawLeft"></b> / <b data-bind="yawRight"></b> 微调机头。默认按住俯仰或偏航键时也可移动白圈，松键后再转过去。</p>
 <p>轻推鼠标可以微调机头，大幅横拉会先压翼再转弯。踩 <b data-bind="yawLeft"></b> / <b data-bind="yawRight"></b> 时机头先偏，实际航迹随后改变。浅蓝色小点和带翼圆圈都指向实际航迹，靠近机头时会与机头标记合并。</p>
-<p>高速急转时，入弯前几秒能拉得更紧，持续拉杆则会消耗速度。松杆平飞再加速，可以准备下一次回攻。在战机整备中点「急转对比」可观看并接管。首届挑战与裁判保留原版规则。</p>
+<p>战机整备中的「机动曲线」可查看不同速度下的转向能力。「急转对比」让 E2 与 E1 同速入弯，可以随时接管。重拉时若速度下降，松杆改平或俯冲可重新加速。首届挑战与裁判保留原版规则。</p>
 <p>按 <b data-bind="flaps"></b> 放下机动襟翼，再按收回。持续急转会更快掉速。速度超过 560 km/h 时逐渐限制展开，达到 820 km/h 时进入待放状态。</p>
 <p>对战时按住 <b data-bind="targetView"></b> 观察对手，机身仍由你操控。目标被遮挡时镜头回正。按 <b data-bind="reload"></b> 提前装填主武器。按住 <b data-bind="boost"></b> 临时推满油门，达到满油门后加力，松开回到预设档位。</p>
 <p>受损时，看机况图上变色的部位。单侧机翼受损后急转更容易偏滚，尾翼受损会让抬头和偏航变慢。动力舱耐久反映部件损伤，可用推力表示同油门下还能发挥的普通推力比例。耐久归零时仅保留 30% 应急推力，无法加力。</p>

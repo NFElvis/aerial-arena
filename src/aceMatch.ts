@@ -1,3 +1,4 @@
+import type {FlightStep} from './flightStep.ts'
 import {BRAIN,bot,clone,create,sense,step,type Action,type Match,type Slot} from './core.ts'
 import type {Setup} from './catalog.ts'
 import type {Program} from './runtime.ts'
@@ -19,13 +20,13 @@ export async function recoverPilot(brain:Brain,frames:Match[],seat:Slot,at:numbe
   return at%BRAIN?last:undefined
 }
 
-export async function aceFrames(seed:number,setup:Setup,blue:Brain,red?:Brain,simulate=step){
-  const s=create(false,seed,setup),frames=[clone(s)]
+export async function aceFrames(seed:number,setup:Setup,blue:Brain,red?:Brain,simulate:FlightStep=step){
+  const s=(simulate.create??create)(false,seed,setup),frames=[clone(s)]
   let actions:[Action,Action]=[{},{}]
   while(s.winner===null){
     if(s.tick%BRAIN===0){
       const a=sense(s,0),b=sense(s,1)
-      actions=await Promise.all([blue.request({view:a}),red?red.request({view:b}):bot(b,'ace')])
+      actions=await Promise.all([blue.request({view:a}),red?red.request({view:b}):(simulate.bot??bot)(b,'ace')])
     }
     simulate(s,actions)
     frames.push(clone(s))

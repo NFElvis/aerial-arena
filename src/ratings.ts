@@ -1,9 +1,9 @@
+import report from '../docs/reports/energy-e2.json' with {type:'json'}
 import {create,HZ,step,toDeg} from './core.ts'
 import {fleet,jetIds,type Airframe} from './fleet.ts'
 
-// Run two independent manoeuvres once for each baseline airframe. The
-// comparison poster must not show classic figures in the realistic lobby.
-function measure(jet:Airframe,realistic:boolean){
+// Frozen comparison measurements remain available for the older models.
+export function measure(jet:Airframe,realistic:boolean){
   const spec=fleet[jet]
   const start=()=>create(true,0,{blue:{jet},physics:realistic?'realistic':undefined})
   const turn=start(),roll=start()
@@ -19,15 +19,20 @@ function measure(jet:Airframe,realistic:boolean){
     {label:'连续加力',value:+(100/spec.drain).toFixed(1),unit:'秒'}
   ]
 }
-function sheet(realistic:boolean){
-  const rows=jetIds.map(id=>measure(id,realistic))
+function sheet(rows:ReturnType<typeof measure>[]){
   return {rows,limits:rows[0].map((_,k)=>Math.max(...rows.map(stats=>stats[k].value)))}
 }
-const classic=sheet(false)
-let realisticSheet:ReturnType<typeof sheet>|undefined
-function table(realistic:boolean){
-  return realistic?(realisticSheet??=sheet(true)):classic
-}
+const classic=sheet(jetIds.map(id=>measure(id,false)))
+const physical=sheet(jetIds.map(id=>{
+  const r=report.samples.find(x=>x.jet===id)!
+  return [
+    {label:'平飞极速',value:r.levelTopKmh,unit:'km/h'},
+    {label:'瞬时转率',value:+r.burstRate.toFixed(1),unit:'°/s'},
+    {label:'持续转率',value:+r.sustainRate.toFixed(1),unit:'°/s'},
+    {label:'连续加力',value:+r.boostSec.toFixed(1),unit:'秒'}
+  ]
+}))
+const table=(realistic:boolean)=>realistic?physical:classic
 export const readout=(id:Airframe,realistic=false)=>table(realistic).rows[jetIds.indexOf(id)]
 export const ratingLimits=(realistic=false)=>table(realistic).limits
 export const maxima=classic.limits

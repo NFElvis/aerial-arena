@@ -1,5 +1,6 @@
 import { readFile,writeFile,mkdir,readdir } from 'node:fs/promises'
 import { build } from 'esbuild'
+import {physicalFlight} from './envelope/physical-plugin.mjs'
 import {energyFlight} from './envelope/energy-plugin.mjs'
 import {acceleration} from './engine/plugin.mjs'
 import {portable,hash} from './engine/artifact.mjs'
@@ -38,13 +39,13 @@ const image=async(path,quality)=>'data:image/webp;base64,'+(await sharp(path).we
 const bundle=async(entry,define={})=>(await build({
   // Accelerate new contests in the worker. Keep the original JS interpreter
   // for archived matches and independent replay verification on the main thread.
-  plugins:entry==='src/browserEntry.ts'?[energyFlight]:
+  plugins:entry==='src/browserEntry.ts'?[energyFlight,physicalFlight]:
     entry==='src/worker.ts'&&matchesCup?[openTools,acceleration(portable())]:[],
   entryPoints:[entry],bundle:true,write:false,platform:'browser',format:'iife',target:['es2022'],minify:true,
   external:['fs','path','crypto','node:*','module'],define
 })).outputFiles[0].text
 const [shell,styles,sky,worker,example,rival,licenses,effects,pkg]=await Promise.all([
-  text('index.html'),Promise.all(['style','hangar','panels','mission','flightUI','pack','debrief','challenge','watch','contest','cup','broadcast','paint','launch','syncReview'].map(key=>text('src/'+key+'.css'))).then(styles=>styles.join('\n')),image('assets/sky.png',93),
+  text('index.html'),Promise.all(['style','hangar','envelope','panels','mission','flightUI','pack','debrief','challenge','watch','contest','cup','broadcast','paint','launch','syncReview'].map(key=>text('src/'+key+'.css'))).then(styles=>styles.join('\n')),image('assets/sky.png',93),
   bundle('src/worker.ts'),text('examples/pilot.js'),text('examples/rival.js'),Promise.all(['three','quickjs-emscripten-core','@jitl/quickjs-singlefile-cjs-release-sync'].map(p=>text('node_modules/'+p+'/LICENSE'))),
   bundle('src/effectWorker.ts'),text('package.json')
 ])

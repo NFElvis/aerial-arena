@@ -1,6 +1,6 @@
 import {jetIds,fleet,type Airframe} from './fleet.ts'
 import {iconPaths} from './planform.ts'
-import {energyRevision} from './energy.ts'
+import {revision as energyRevision} from './e2/model.ts'
 import {flightComparison} from './flightComparison.ts'
 
 // The printable comparison and the inline table use the same measurements.
@@ -20,7 +20,7 @@ export function lineup(out:HTMLCanvasElement,render?:(id:Airframe)=>HTMLCanvasEl
   const white='#f2f8ff',hint='#a8c2d8'
   g.fillStyle='#ff7841';g.fillRect(47,43,6,45)
   type('苍穹竞技场',74,84,47,white,900)
-  type(energyRevision+' 机动实测 · 海拔 1,000 米',360,83,30,hint)
+  type(energyRevision+' 机动实测 · 海拔 1,500 米',360,83,30,hint)
   type('AERIAL ARENA    /    FLEET '+String(jetIds.length).padStart(2,'0'),1754,81,24,'#adc5d9',700,'right',mono)
   for(const [i,id] of jetIds.entries()){
     const spec=fleet[id],color=spec.color
@@ -61,6 +61,6 @@ export function lineup(out:HTMLCanvasElement,render?:(id:Airframe)=>HTMLCanvasEl
     }
     g.restore()
   }
-  type('无加力，全油门。低速掉头从 450 km/h 开始，其余从 666 km/h 开始。掉头和出弯均转 180°，反向压坡从右倾 45° 到左倾 45°。',46,929,21,hint,500)
+  type('均衡挂载，满油门，无加力。掉头 450 km/h 入弯，出弯 916 km/h 入弯，均转 180°。增速与反打从 666 km/h 开始。',46,929,21,hint,500)
   type('游戏内测试数据',1752,929,21,hint,600,'right')
 }

@@ -14,9 +14,11 @@ import {watchLobby} from './watchLobby.ts'
 import type {WatchLine} from './watchRoster.ts'
 import {flyingStyles} from './pilotProfile.ts'
 import {blindPanel,blindView,drawJet} from './blindTrial.ts'
-import {HZ,STEP,BRAIN,setupOf,create,clone,bot,sense,relative,step,clamp,calls,type Pilot,type Slot,type Match,type Action} from './core.ts'
-import {flightFor,practiceStep} from './practiceFlight.ts'
-import {energyRevision} from './energy.ts'
+import {HZ,STEP,BRAIN,setupOf,create,clone,bot,sense,relative,clamp,calls,type Pilot,type Slot,type Match,type Action} from './core.ts'
+import {flightFor,practiceStep} from './e2/session.ts'
+import {setTestPoint,type TestPoint} from './e2/entry.ts'
+import type {FlightStep} from './flightStep.ts'
+import {revision as energyRevision} from './e2/model.ts'
 import {trainingPilot,trainingLevels,trainingKit} from './training.ts'
 import {interpolate,replayBetween} from './interpolate.ts'
 import {exampleFor} from './legacy.ts'
@@ -164,7 +166,7 @@ const touchPad=touch?touchFlight($,controls,{
 const stick:[number,number]=touchPad?.stick??[0,0]
 type Choice=Pilot|'customB'|AceId|SkyId
 type Slots=[Choice,Choice]
-type RecordGame={simulate:typeof step,frames:Match[],pilots:Slots,seed:number,free:boolean,from:number,source:[string,string],original?:RecordGame,takenAt?:number,crossing?:boolean,
+type RecordGame={simulate:FlightStep,testPoint?:TestPoint,frames:Match[],pilots:Slots,seed:number,free:boolean,from:number,source:[string,string],original?:RecordGame,takenAt?:number,crossing?:boolean,
   reel?:Reel,lineup?:WatchLine,official?:Sortie,invited?:boolean,challenge?:Challenge,scored?:boolean,liveries?:[number,number],featured?:Challenge,training?:boolean}
 let run:RecordGame,state:Match,at=0,last:RecordGame|undefined
 let livePlayer:Slot|null=null
@@ -792,10 +794,10 @@ const prep=preparation(parking,{
     dialog('planeLab')
     studio.open(kit,paint,query)
   },
-  energy(kit,paint){
-    fitting=true
+  energy(kit,paint,testPoint){
+    fitting=!testPoint
     const setup=configure({map:'coast',blue:kit,physics:'realistic'})
-    void start(['user','rookie'],true,92,undefined,'energy',undefined,setup,{paints:[paint,0]})
+    void start(['user','rookie'],true,92,undefined,testPoint?undefined:'energy',undefined,setup,{paints:[paint,0],testPoint})
   },
   fly(kit,side,duel,paint){
     const config=caller==='match'?{...watchRoom.setup(),[duel?side:'blue']:kit}:equipment.preview(side,kit,duel)
@@ -970,7 +972,7 @@ btn('resumePrep',()=>home(true))
 function restart(seed:number,remix=false){
   const preview=remix?undefined:tour?.route??(fitting?'trial':undefined)
   const challenge=run.takenAt===undefined?run.challenge:undefined
-  void start([...run.pilots],!remix&&run.free,seed,undefined,preview,undefined,setupOf(state),{challenge,lineup:run.lineup,inherit:run.simulate})
+  void start([...run.pilots],!remix&&run.free,seed,undefined,preview,undefined,setupOf(state),{challenge,lineup:run.lineup,inherit:run.simulate,testPoint:remix?undefined:run.testPoint})
 }
 onClass('retry',()=>restart(run.seed))
 btn('otherSeed',()=>restart((run.seed+1+Math.floor(Math.random()*2999))%3000,true))
@@ -1196,7 +1198,7 @@ async function checkDrafts(pair:boolean){
   const pending=[...drafts]
   for(const i of ids){
     let p:Program|undefined
-    const trial=create(false,0,lobbySetup())
+    const trial=practiceStep.create(false,0,lobbySetup())
     try{
       p=new Program()
       await p.request({source:pending[i]})
@@ -1252,7 +1254,7 @@ function fail(e:unknown,watch=game&&!!run?.lineup){
 }
 const frame=()=>new Promise<void>(r=>{requestAnimationFrame(()=>r());setTimeout(r,80)})
 async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*3000),branch?:number,preview?:FlightRoute|'trial',link?:URLSearchParams,selected?:Setup,
-  {challenge,official,lineup,reel,mark,paints,inherit}:Pick<RecordGame,'challenge'|'official'|'lineup'|'reel'>&{mark?:Moment,paints?:[number,number],inherit?:typeof step}={}){
+  {challenge,official,lineup,reel,mark,paints,inherit,testPoint}:Pick<RecordGame,'challenge'|'official'|'lineup'|'reel'|'testPoint'>&{mark?:Moment,paints?:[number,number],inherit?:FlightStep}={}){
   if(loading)return
   const continuing=!!air&&!!reel?.list
   const carrySpeed=continuing?speed:1
@@ -1344,10 +1346,11 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
       const original=run.original??(run.frames.at(-1)?.winner!=null?run:undefined)
       run={...run,original,takenAt:branch,pilots,frames:run.frames.slice(0,branch+1)}
     }else{
-      state=create(free,seed,config)
+      state=(simulate.create??create)(free,seed,config)
       if(cupPilot)state.court=newCourt()
       if(blind)state.p[0].throttle=state.p[0].lever=1
-      run={simulate,free,seed,pilots,source,frames:[clone(state)],from:0,challenge,lineup}
+      if(testPoint&&simulate===practiceStep)setTestPoint(state,testPoint,practiceStep.trim)
+      run={simulate,free,seed,pilots,source,frames:[clone(state)],from:0,challenge,lineup,testPoint}
     }
     if(branch===undefined){
       run.featured=lineup?undefined:ace
@@ -2028,7 +2031,10 @@ function checkInputs(){
       const context=(run.lineup?.names[i]??label(run.pilots[i]))+' · '+(i?'红方':'蓝方')+' · '+observation.time.toFixed(1)+' 秒'
       pending.push(program.request({view:observation}).then(a=>{if(cycle===version)actions[i]=a})
         .catch(e=>{throw Error(context+' · '+errorDetail(e))}))
-    }else actions[i]=run.training&&i===1?trainingPilot(observation,run.pilots[i] as typeof players[number]):bot(observation,run.pilots[i] as Pilot)
+    }else{
+      const pilot=run.simulate.bot??bot
+      actions[i]=run.training&&i===1?trainingPilot(observation,run.pilots[i] as typeof players[number],pilot):pilot(observation,run.pilots[i] as Pilot)
+    }
   }
   if(!pending.length){readyAt=block;return true}
   calculating=true
@@ -2154,7 +2160,7 @@ window.addEventListener('pointerdown',clearPadFocus,true)
 window.addEventListener('keydown',e=>{if(e.isTrusted)clearPadFocus()},true)
 function pollMenu(now:number){
   const pad=standardPad(navigator,flightPad.index)
-  const screen=!pad||loading||document.hidden||!document.hasFocus()?'':modal||
+  const screen=!pad||loading||document.hidden||!document.hasFocus()?'':prep.envelope.active?'envelope':modal||
     (!game?(currentBay()||($('prep').hidden?'lobby':'prep')):picker.active?'reviewMenu':displayMenu.active?'layerMenu':
       ending?'finale':watching()?'bar':'flight')
   const key=menuPad.poll(pad,screen,now)
@@ -2163,7 +2169,8 @@ function pollMenu(now:number){
   }else if(key||screen!==padScreen&&document.body.classList.contains('padFocus')){
     document.body.classList.add('padFocus')
     if(screen==='bar')wakeControls()
-    navigate(screen,key)
+    if(screen==='envelope')prep.envelope.pad(key)
+    else navigate(screen,key)
   }
   padScreen=screen
 }
@@ -2478,6 +2485,7 @@ $('play').oncontextmenu=e=>e.preventDefault()
 window.addEventListener('keyup',e=>releaseKey(e.code))
 window.addEventListener('keydown',e=>{
   if(loading||landscape.blocked)return
+  if(prep.envelope.active)return
   if(!game&&!modal&&library.key(e))return
   if(displayMenu.key(e))return
   if(!modal&&!game&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&parking.controls.key(e.code,e.repeat)){

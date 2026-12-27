@@ -140,6 +140,7 @@
 #panel :is(#paused,#finish) h2:before{display:none}
 .flightStamp{font-size:.96em;color:#ecf3f7;display:flex;align-items:center;letter-spacing:.07em;gap:1.1em}
 .flightStamp:before{content:"";width:1.95em;height:2px;background:var(--hot)}
+#pauseZone{letter-spacing:.015em;text-wrap:balance}
 .flightStamp time{font:500 1.05em var(--digits);color:#ffb890}
 .pauseMenu{width:clamp(272px,24vw,420px);flex:none}
 .pauseActions{display:grid;gap:.14em}

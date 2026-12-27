@@ -1,0 +1,92 @@
+#lobby #curveOpen{min-height:32px;padding:0 .68em;gap:.35em;color:#aee9fb;border:1px solid #8fd6ff62;border-radius:4px;background:#0b20359e;font-size:.9em;white-space:nowrap}
+#lobby #curveOpen:hover{background:#16405c;color:white}
+#envelope{--instant:#85e3ff;--steady:#ffbc81;background:#101f2e;color:#f7fbff;border:1px solid #91bad450;border-radius:12px;width:min(970px,95vw);max-width:none;max-height:94vh;max-height:94dvh;padding:0;box-shadow:0 20px 80px #03080ed1;font-size:clamp(13px,1.25vw,16px)}
+#envelope::backdrop{background:#020913ba;backdrop-filter:blur(5px)}
+.curvePage{padding:1.55em 1.85em 1.35em;background:linear-gradient(120deg,#152a3c,#0d1927 80%);font-variant-numeric:tabular-nums}
+.curveHeader,.curveLevels,.curvePage footer,.curveAxes,.curveRead,.curveMax{display:flex;align-items:center;justify-content:space-between}
+.curveHeader{gap:.9em;border-bottom:var(--line);padding-bottom:1.08em}
+#curveTitle{margin:0 0 .18em;font-size:1.42em;letter-spacing:.035em;font-weight:600}
+#curveTitle span{color:#e4f4ff}
+#curveLoad,.curvePage small,.curvePage footer>span,.curveAxes,.curveMax,.curveLevels span{color:#abc2d6}
+#envelope button{background:transparent;border-radius:5px;min-height:36px;line-height:1.3}
+#envelope button:hover{background:#7fbadd22}
+#envelope :focus-visible{outline:2px solid #c3edff;outline-offset:3px}
+.curveLevels{margin-left:auto;gap:.2em;font-size:.91em}
+.curveLevels span{margin-right:.7em}
+.curveLevels button{padding:.25em .85em;white-space:nowrap}
+#envelope .curveLevels button[aria-pressed=true]{color:#f6fdff;background:#315878}
+#envelope #curveExit{font-size:1.6em;width:1.5em;padding:0;color:#d9ebfa}
+.curveBody{display:grid;grid-template-columns:minmax(0,1fr) min(27%,225px);gap:1.8em;padding:1.4em 0}
+.curveChart{display:flex;flex-direction:column;justify-content:center}
+.curveAxes{font-size:.86em;margin:0 .35em}
+#curvePlot{display:block;width:100%;height:clamp(142px,32vh,262px);touch-action:none;cursor:crosshair;overflow:visible}
+#curveGrid path{fill:none;stroke:#a6cde02e;stroke-width:1}
+#curveGrid text{font-size:16px;stroke:none;fill:#b5cbdc;font-family:var(--sans);font-weight:550}
+#instantPath,#steadyPath{fill:none;stroke:var(--instant);stroke-width:3;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+#steadyPath{stroke:var(--steady);stroke-dasharray:7 4}
+#peakA,#instantDot{fill:var(--instant)}
+#peakB,#steadyDot{fill:var(--steady)}
+#curveCursor circle{stroke:#0c1b2b;stroke-width:2}
+#envelope #curveSpeed{display:block;align-self:flex-start;margin:.15em 0 .45em;height:18px;accent-color:#b2ddef;cursor:ew-resize;touch-action:pan-y}
+.curveRead{font:600 1.2em var(--digits);justify-content:center;gap:1.7em}
+#curveKmh{font-size:1.3em}
+#curveBurst,#envelope #seekInstant{color:var(--instant)}
+#curveHold,#envelope #seekSteady{color:var(--steady)}
+#curveHint{text-align:center;font-size:.88em;color:#d4e2ec;margin-top:.18em}
+.curveSide{display:flex;flex-direction:column;gap:.8em;justify-content:center}
+#envelope .curveSide button{display:flex;flex-flow:column;align-items:flex-start;gap:.32em;text-align:left;padding:.95em 1em;border:1px solid #a9cfe738;background:#a6d7fb09}
+#envelope .curveSide button:hover{background:#a6d7fb18}
+.curveSide button span{font-size:.94em;font-weight:600;display:flex;align-items:center;gap:.5em}
+.curveSide button span:before{content:"";display:inline-block;width:1.25em;border-top:2px solid}
+#seekSteady span:before{border-top-style:dashed}
+.curveSide strong{font:500 .95em var(--digits)}
+.curveSide b{font:600 1.95em var(--digits);letter-spacing:.01em}
+.curveSide small{font-size:.81em;line-height:1.45}
+.curveMax{margin:.2em 1em 0;font-size:.92em}
+.curveMax b{margin-left:.4em;font-size:1.12em;color:white}
+.curvePage footer{border-top:var(--line);padding-top:1em;gap:.6em}
+.curvePage footer>span{font-size:.88em}
+.curveActions{display:flex;gap:.7em;align-items:center}
+#envelope .curveActions button{font-weight:600;white-space:nowrap;padding:.55em 1em}
+#envelope #curveDemo{border:1px solid #a8d3ee49;color:#cfe5f4}
+#envelope #curveFly{background:#ff8b53;color:#17202a;min-width:11em}
+#envelope #curveFly:hover{background:#ffa36d}
+@media(max-width:760px),(max-height:525px){
+  #lobby #curveOpen{min-height:25px;font-size:12px}
+  #envelope{width:97vw;max-height:97dvh;font-size:12px}
+  .curvePage{padding:.8em 1.1em}
+  .curveBody{padding:.78em 0;gap:1.4em;grid-template-columns:minmax(0,1fr) 29%}
+  .curveHeader{gap:.5em;padding-bottom:.6em}
+  #curveTitle{font-size:1.18em}
+  .curveLevels button{padding:.25em .65em}
+  #envelope button{min-height:29px}
+  #curvePlot{height:clamp(105px,36vh,205px)}
+  #curveGrid text{font-size:22px}
+  .curveMax{margin-inline:.35em}
+  .curveMax b{white-space:nowrap}
+  .curvePage footer>span{font-size:.86em;line-height:1.3}
+  #envelope .curveActions button{padding:.45em .65em}
+  .curveRead{font-size:1.08em}
+  .curveSide{gap:.55em}
+  #envelope .curveSide button{padding:.56em .8em;gap:.2em}
+  .curveSide b{font-size:1.5em}
+  .curvePage footer{padding-top:.6em}
+}
+@media(max-height:355px){
+  .curvePage{padding:.5em 1em}
+  .curveBody{padding:.45em 0}
+  #curvePlot{height:33vh}
+  #curveGrid text{font-size:24px}
+  .curveHeader{padding-bottom:.4em}
+  #envelope #curveSpeed{height:12px}
+  .curveSide small{display:none}
+}
+@media(max-width:530px) and (orientation:portrait){
+  .curveHeader{flex-wrap:wrap}
+  .curveLevels{order:3;width:100%;justify-content:flex-start}
+  .curveBody{display:block}
+  #curvePlot{height:35vw}
+  .curveSide{display:grid;grid-template-columns:1fr 1fr;margin-top:1em}
+  .curveMax{grid-column:1/-1}
+  .curvePage footer{flex-direction:column}
+}

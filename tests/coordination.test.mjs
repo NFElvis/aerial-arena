@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {jetIds} from '../src/fleet.ts'
-import {ratingLimits,readout} from '../src/ratings.ts'
+import {measure,ratingLimits,readout} from '../src/ratings.ts'
 import {clone,create,HZ,step,toDeg} from '../src/core.ts'
 import {FlightControls} from '../src/controls.ts'
 import {dipTrial,rollTrial} from '../tools/flight-lab.mjs'
@@ -57,16 +57,16 @@ test('按键拉起可以中断自动翻滚，倒飞时依然按机身方向，�
   assert.ok(a.axialRoll<.01&&a.vy<0&&a.pitch<0)
   assert.deepEqual(s,fork)
 })
-test('机库与横向对比按模式测量滚转和首秒转向，切换不污染旧版读数',()=>{
+test('保留初版机库的历史滚转和首秒转向测量，切换不污染旧版读数',()=>{
   for(const jet of jetIds){
-    const real=readout(jet,true)
+    const real=measure(jet,true)
     // The hangar measures full manual travel. A one-key automatic roll
     // deliberately uses the steadier rate also used by the autopilot.
     const r=rollTrial(jet,1,true)
     assert.equal(real[2].value,Math.round(r.peak))
     assert.ok(real[1].value<readout(jet)[1].value)
-    assert.ok(real[2].value<=ratingLimits(true)[2])
+    assert.ok(readout(jet,true)[2].value<=ratingLimits(true)[2])
   }
-  assert.equal(readout('raven',true)[2].value,180)
+  assert.equal(measure('raven',true)[2].value,180)
   assert.equal(readout('raven')[2].value,248)
 })

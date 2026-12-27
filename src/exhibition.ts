@@ -1,3 +1,4 @@
+import type {FlightStep} from './flightStep.ts'
 import {BRAIN,bot,clamp,clone,create,HZ,sense,step,type Action} from './core.ts'
 import {trimStart} from './aero.ts'
 import {recordSight} from './sight.ts'
@@ -45,12 +46,13 @@ export function duelOpening(query:URLSearchParams){
 
 // Only precompute when a sharing link asks to start at a specific moment.
 // Live matches continue to step in the game loop, including custom pilots.
-export function exhibition(seed:number,config?:Setup,pilots:ReturnType<typeof duelOpening>['pilots']=exhibitionPilots,simulate=step){
-  const s=create(false,seed,config),frames=[clone(s)]
+export function exhibition(seed:number,config?:Setup,pilots:ReturnType<typeof duelOpening>['pilots']=exhibitionPilots,simulate:FlightStep=step){
+  const s=(simulate.create??create)(false,seed,config),frames=[clone(s)]
   let input:[Action,Action]=[{},{}]
   while(s.winner===null){
     if(s.tick%BRAIN===0){
-      input=[bot(sense(s,0),pilots[0]),bot(sense(s,1),pilots[1])]
+      const pilot=simulate.bot??bot
+      input=[pilot(sense(s,0),pilots[0]),pilot(sense(s,1),pilots[1])]
     }
     simulate(s,input)
     frames.push(clone(s))

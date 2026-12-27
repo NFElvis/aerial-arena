@@ -1,10 +1,14 @@
 # 苍穹竞技场 · 实测与验收清单
 
-## E1 · 高速急转试飞
+## E2 · 机动与能量
 
-- 入口与测量条件见[试飞记录](reports/energy-e1.md)。运行 `node --test tests/energy-flight.test.mjs tests/skyCup.test.mjs tests/frozen.test.mjs`，核对双版本、飞机受损、同输入直飞、五机急转、松杆恢复、左右对称、回放接管和分版战绩。
-- 离线构建后运行 `node tests/browser/energy.mjs`。用独立浏览器配置检查战机整备、窄屏按钮、出弯读数、半圈航迹、返回整备、接管及首届挑战的暂停页。设置 `ENERGY_CHECK_DIR` 可保存实机画面。浏览器配置与下面的键鼠测试相同。
-- 用 Edge 检查模拟键鼠、横屏触控和标准手柄。模拟输入可验证功能，真实手感需要另行试飞。
+- 运行 `node --test tests/physical-flight.test.mjs tests/energy-flight.test.mjs tests/skyCup.test.mjs tests/frozen.test.mjs`，检查受力、机动曲线、定高盘旋、挂载离架、接管、分版读数与首届隔离。[测量条件与局限](reports/energy-e2.md)。
+- 先离线构建，按下方键鼠说明配置浏览器。运行 `node tests/browser/energy.mjs`。检查不同宽度的战机整备、切换海拔、速度选点、按选点试飞及重开、双机出弯读数、接管和首届挑战。可用 `ENERGY_CHECK_DIR` 保存截图。
+- 同时检查键鼠、模拟触控和模拟标准手柄。模拟输入不能替代真机手感。
+
+## E1 · 历史测量
+
+[旧测量条件](reports/energy-e1.md)和 `tests/energy-flight.test.mjs` 保留 E1 与首届的对照。
 
 ## 0.35.5 · 键鼠和射击提示
 

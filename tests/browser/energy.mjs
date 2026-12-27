@@ -1,13 +1,14 @@
 // Run against the built offline game. Capture text actually painted on the
 // HUD and use visible controls to enter, take over and leave the new tour.
 import assert from 'node:assert/strict'
+import calibrated from '../../docs/reports/energy-e2.json' with {type:'json'}
 import {mkdirSync} from 'node:fs'
 import {join} from 'node:path'
 const {chromium}=await import(process.env.PLAYWRIGHT??'playwright')
 const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true,
   args:['--mute-audio','--enable-unsafe-swiftshader','--disable-background-networking']})
 const page=await browser.newPage({viewport:{width:1366,height:768}})
-page.setDefaultTimeout(60000)
+page.setDefaultTimeout(100000)
 const errors=[]
 page.on('pageerror',e=>errors.push(e.message))
 const out=process.env.ENERGY_CHECK_DIR
@@ -41,21 +42,22 @@ try{
     }
     proto.fillText=function(label,...a){
       if(this.canvas.id==='hud'&&label==='半圈航迹')window.trackSeen=true
-      if(this.canvas.id==='hud'&&/^(新版|首届)  /.test(label))window.comparison.push(label)
+      if(this.canvas.id==='hud'&&/^E[12]  /.test(label))window.comparison.push(label)
       return fillText.call(this,label,...a)
     }
   })
   await open('')
-  assert.match(await page.innerText('#flightEdition'),/试飞 E1/)
+  assert.match(await page.innerText('#flightEdition'),/试飞 E2/)
   await photo('home')
-  await open('hangar=jets&jet=orca')
+  await open('hangar=jets&jet=orca&pack='+calibrated.pack)
   await page.waitForSelector('#energyTest')
   assert.match(await page.innerText('#prepTitle'),/苍鲸/)
   await photo('hangar')
+  const profile=calibrated.samples.find(a=>a.jet==='orca')
   for(const [width,height] of [[844,390],[740,360],[640,360],[568,320],[524,320],[1024,768],[1366,768]]){
     await page.setViewportSize({width,height})
     await page.waitForFunction(()=>document.querySelector('#energyTest').getBoundingClientRect().width>0)
-    const fits=await page.locator('.prepActions button:visible, .prepOptions button:visible').evaluateAll(items=>items.every(b=>{
+    const fits=await page.locator('.prepActions button:visible, .prepOptions button:visible, #curveOpen:visible').evaluateAll(items=>items.every(b=>{
       const r=b.getBoundingClientRect()
       return r.x>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&
         b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))&&
@@ -72,8 +74,30 @@ try{
     })
     await photo('menu-'+width)
     assert.ok(fits,'整备按钮越界或重叠 '+width)
+    if(width!==1366&&width!==844&&width!==524)continue
+    await page.click('#curveOpen')
+    await page.waitForSelector('#envelope[open]')
+    assert.match(await page.innerText('#curveJet'),/苍鲸/)
+    assert.equal(await page.innerText('#curveTop'),profile.levelTopKmh+' km/h')
+    assert.equal(await page.inputValue('#curveSpeed'),String(profile.burstKmh))
+    assert.equal(await page.innerText('#curveBurst'),profile.burstRate.toFixed(1)+'°/秒')
+    await photo('curve-'+width)
+    assert.ok(await page.locator('#envelope').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'曲线横向越界 '+width)
+    await page.click('#seekSteady')
+    assert.equal(await page.innerText('#curveKmh'),String(profile.sustainKmh))
+    assert.equal(await page.innerText('#curveHold'),profile.sustainRate.toFixed(1)+'°/秒')
+    await page.click('#envelope [data-alt="3000"]')
+    assert.notEqual(await page.innerText('#instantPeak'),String(profile.burstKmh))
+    await page.locator('#curveSpeed').press('End')
+    assert.equal(await page.innerText('#curveHold'),'无法保速')
+    await page.click('#curvePlot',{position:{x:125,y:58}})
+    assert.ok(Number(await page.inputValue('#curveSpeed'))<900)
+    await page.keyboard.press('Escape')
+    await page.waitForSelector('#envelope',{state:'hidden'})
+    assert.ok(await page.isVisible('#energyTest'))
   }
-  await page.click('#energyTest')
+  await page.click('#curveOpen')
+  await page.click('#curveDemo')
   await page.waitForSelector('#chapters button')
   await ready()
   assert.equal(await page.innerText('#backLive'),'返回整备')
@@ -82,17 +106,53 @@ try{
   const lines=await page.evaluate(()=>window.comparison)
   assert.equal(await page.evaluate(()=>window.trackSeen),true)
   console.log('HUD',lines)
-  const [[time,speed],[oldTime,oldSpeed]]=lines.map(line=>line.match(/[\d.]+/g).map(Number))
-  assert.ok(time<oldTime&&speed<916&&oldSpeed>916)
+  assert.match(lines[0],/^E2  出弯/)
+  assert.match(lines[1],/^E1  出弯/)
+  const results=lines.map(line=>line.slice(2).match(/[\d.]+/g).map(Number))
+  const target=profile.turns.find(r=>r.kmh===916)
+  assert.deepEqual(results[0],[+target.sec.toFixed(2),Math.round(target.exit),Math.abs(Math.round(target.deltaHeight))])
+  assert.notDeepEqual(results[0],results[1])
   await photo('half')
   await page.click('#backLive')
   await page.waitForSelector('#energyTest')
   assert.match(await page.innerText('#prepTitle'),/苍鲸/)
+  await page.click('#energyTest')
+  await page.waitForSelector('#chapters button')
+  await ready()
+  await page.click('#backLive')
+  await open('hangar=jets&jet=falcon&pack=PPMMSSSS&curve=1')
+  await page.waitForSelector('#envelope[open]')
+  assert.match(await page.innerText('#curveJet'),/隼影/)
+  assert.notEqual(await page.innerText('#curveTop'),calibrated.samples[0].levelTopKmh+' km/h')
+  await page.click('#curveExit')
+  await page.click('#curveOpen')
+  await page.click('#envelope [data-alt="3000"]')
+  await page.click('#seekSteady')
+  const selectedSpeed=Number(await page.inputValue('#curveSpeed'))
+  assert.ok((await page.innerText('#curveFly')).includes(String(selectedSpeed)))
+  await photo('custom-speed')
+  await page.click('#curveFly')
+  await page.waitForSelector('#play')
+  async function inspectPoint(){
+    await resumeAndInspect(/自由飞行.*试飞 E2/)
+    const flight=await page.locator('#inspectData b').allTextContents()
+    assert.ok(Math.abs(parseInt(flight[0])-selectedSpeed)<90,flight.join(' '))
+    assert.ok(Math.abs(parseInt(flight[1])-3000)<20)
+    assert.equal(parseInt(flight[2]),100)
+    assert.match(await page.innerText('#inspectName'),/隼影/)
+  }
+  await inspectPoint()
+  await photo('custom-flight')
+  await page.click('#restartMatch')
+  await page.waitForSelector('#paused',{state:'hidden'})
+  await inspectPoint()
+  await page.click('#resumePrep')
+  await page.waitForSelector('#curveOpen')
   await open('tour=coast&route=energy&jet=wisp&frame=245')
   await page.waitForFunction(()=>window.comparison?.length===2)
   await photo('turn')
   await page.click('#take')
-  await resumeAndInspect(/试飞 E1/)
+  await resumeAndInspect(/试飞 E2/)
   await photo('takeover')
   await open('hangar=sky')
   if(await page.isVisible('#skyLaunch')){

@@ -1,6 +1,16 @@
 # 五机飞行包线
 
-在仓库根目录使用 Node 24 和已安装的项目依赖。工具只在进程内选择机体表，不改游戏存档。原飞行包线脚本保留 C1 的测量条件。当前分支的 E1 试飞测量请运行 `node tools/envelope/energy.mjs`。对战比较可使用 `node tools/envelope/duels.mjs --fleet=E1 --seeds=2`，换成 `--fleet=C1` 可复核原版。见[测量条件](../../docs/reports/energy-e1.md)。
+在仓库根目录使用 Node.js 24 和已安装的依赖。E2 的端点、曲线和对局复核见[试飞报告](../../docs/reports/energy-e2.md)。以下命令不写入任何游戏存档。
+
+```sh
+node tools/envelope/e2-bench.mjs
+node --test tests/physical-flight.test.mjs
+node tools/envelope/duels.mjs --fleet=E2 --skill=ace --seeds=2 --out=.cache/e2-ace
+```
+
+只在需要更新机库静态数字时为第一条命令加 `--write`，并核对 [PLAYING.md 的机型表](../../docs/PLAYING.md)。将对局参数改为 `--fleet=E1` 或 `--fleet=C1` 并另选输出路径可复核旧版。E1 的独立测量使用 `node tools/envelope/energy.mjs`，见[旧测量条件](../../docs/reports/energy-e1.md)。
+
+## 原版 C1 工具
 
 ```sh
 node --test tests/envelope.test.mjs

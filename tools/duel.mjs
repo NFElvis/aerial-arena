@@ -1,6 +1,7 @@
 import {readFile} from 'node:fs/promises'
 import {bot,sense,step,create,HZ,BRAIN,LIMIT} from '../src/core.ts'
 import {jetIds} from '../src/fleet.ts'
+import {revision} from '../src/e2/model.ts'
 import {energyRevision} from '../src/energy.ts'
 import {installTrial,trialSets,trialSet} from './envelope/trials.mjs'
 import {compile} from '../src/brain.ts'
@@ -16,7 +17,7 @@ if(process.argv.slice(2).includes('--official')){
 async function exhibition(){
   const [a='examples/pilot.js',b='hunter',count='12',...flags]=process.argv.slice(2)
   const settings=new URLSearchParams()
-  const supported={fleet:[energyRevision,...trialSets],map:arenaIds,jet:jetIds,red_jet:jetIds,gun:primaryIds,missile:specials,red_gun:primaryIds,red_missile:specials,physics:['realistic','classic']}
+  const supported={fleet:[revision,energyRevision,...trialSets],map:arenaIds,jet:jetIds,red_jet:jetIds,gun:primaryIds,missile:specials,red_gun:primaryIds,red_missile:specials,physics:['realistic','classic']}
   for(const flag of flags){
     const [key,value]=flag.replace(/^--/,'').split('=')
     if(key==='pack'||key==='red_pack'){
@@ -29,9 +30,10 @@ async function exhibition(){
   if(!settings.has('physics'))settings.set('physics','realistic')
   if(settings.get('physics')==='classic'&&settings.has('fleet'))
     throw Error('机体性能组只适用于拟真飞行')
-  const trial=settings.get('fleet')??(settings.get('physics')==='realistic'?energyRevision:'C1')
+  const trial=settings.get('fleet')??(settings.get('physics')==='realistic'?revision:'C1')
   let simulate=step
-  if(trial===energyRevision)simulate=(await import('./envelope/energy.mjs')).flight.practiceStep
+  if(trial===revision)simulate=(await import('./envelope/physical.mjs')).practiceStep
+  else if(trial===energyRevision)simulate=(await import('./envelope/energy.mjs')).flight.practiceStep
   else installTrial(trialSet(trial))
   const setup=matchSetup(settings)
   const wins=[0,0,0],n=Number(count)
@@ -39,7 +41,7 @@ async function exhibition(){
   const pilots=[null,null]
   async function load(name,i){
     if(['rookie','hunter','ace'].includes(name))
-      return ()=>({tick:v=>bot(v,name),dispose(){}})
+      return ()=>({tick:v=>(simulate.bot??bot)(v,name),dispose(){}})
     // Built-ins use the very same header validation, hashes, loadouts and VM
     // as a .pilot.js exported by the browser. Never evaluate guest code here.
     const id=name.startsWith('ace:')?name.slice(4):undefined
@@ -60,7 +62,7 @@ async function exhibition(){
   for(let j=0;j<n;j++){
    // Alternate starting positions, keeping each kit attached to its program.
    const config=j%2?{...setup,blue:setup.red,red:setup.blue}:setup
-   const s=create(false,Math.floor(j/2),config),p=await Promise.all(players.map(f=>f()))
+   const s=(simulate.create??create)(false,Math.floor(j/2),config),p=await Promise.all(players.map(f=>f()))
    let touched=false,lastLoss=0
    if(j%2)p.reverse()
    try{

@@ -25,7 +25,7 @@ export function performancePanel(pick:(id:Airframe)=>void){
     const head=el('testColumns')
     for(const {heading,unit,hint} of flightComparison('falcon')){
       const title=document.createElement('span')
-      title.title='海拔 1,000 米，全油门、不开加力。'+hint
+      title.title='海拔 1,500 米，均衡挂载，全油门、不开加力。'+hint
       title.innerHTML=heading+'<small>'+unit+(unit==='秒'?' ↓':' ↑')+'</small>'
       head.append(title)
     }

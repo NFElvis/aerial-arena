@@ -1,3 +1,5 @@
+import {envelopePanel} from './e2/panel.ts'
+import type {TestPoint} from './e2/entry.ts'
 import {paintRack} from './paintRack.ts'
 import {playerPaint} from './paint.ts'
 import {configure,guns,kitName,type Gun,type Kit,type Setup} from './catalog.ts'
@@ -31,7 +33,7 @@ type Actions={
   finish:(side:Side,kit?:Kit)=>void
   inspect:(kit:Kit,paint:number,query?:URLSearchParams)=>void
   fly:(kit:Kit,side:Side,duel:boolean,paint:number)=>void
-  energy:(kit:Kit,paint:number)=>void
+  energy:(kit:Kit,paint:number,testPoint?:TestPoint)=>void
   cancelExport:()=>void
 }
 
@@ -88,6 +90,7 @@ export function preparation(scene:Parking,actions:Actions){
     for(const key of tabs)el(buttons[key]).setAttribute('aria-pressed',String(key===tab))
     el('performance').hidden=tab!=='jet'
     el('energyTest').hidden=tab!=='jet'
+    el('curveOpen').hidden=tab!=='jet'
     el('gearStats').hidden=tab!=='gun'
     el('packEditor').hidden=tab!=='missile'
     el('paintPanel').hidden=tab!=='paint'
@@ -114,6 +117,7 @@ export function preparation(scene:Parking,actions:Actions){
     compare(false)
   }
   function leave(){
+    if(envelope.active)envelope.close()
     actions.cancelExport()
     scene.markStores()
     panel.hidden=true
@@ -145,7 +149,10 @@ export function preparation(scene:Parking,actions:Actions){
   el('savePrep').onclick=()=>end(true)
   el('compareFleet').onclick=()=>compare(!comparing)
   el('inspectModel').onclick=()=>inspect()
-  el('energyTest').onclick=()=>{actions.cancelExport();actions.energy({...draft},rack.chosen())}
+  const trial=(point?:TestPoint)=>{actions.cancelExport();actions.energy({...draft},rack.chosen(),point)}
+  const envelope=envelopePanel(trial)
+  el('curveOpen').onclick=()=>envelope.show(draft)
+  el('energyTest').onclick=()=>trial()
   el('manualJet').onclick=()=>{actions.cancelExport();actions.fly({...draft},side,false,rack.chosen())}
   el('previewKit').onclick=()=>{actions.cancelExport();actions.fly({...draft},side,true,rack.chosen())}
   el('copyKit').onclick=()=>{draft=editKit(actions.read()[side==='blue'?'red':'blue']);editor.reset();display();reveal()}
@@ -158,6 +165,7 @@ export function preparation(scene:Parking,actions:Actions){
     display();reveal()
   }
   return {
+    envelope,
     open(target:Side,watch:boolean,query?:URLSearchParams,owner?:PaintTarget){
       only=owner
       panel.classList.toggle('paintOnly',!!only)
@@ -173,6 +181,7 @@ export function preparation(scene:Parking,actions:Actions){
       page(only||query?.get('hangar')==='paint'?'paint':query?.get('hangar')==='arms'?(query.has('gun')&&!query.has('pack')&&!query.has('missile')?'gun':'missile'):'jet',true)
       if(query?.get('hangar')==='chart')compare(true)
       if(query?.has('pose'))inspect(query)
+      else if(!only&&query?.get('hangar')==='jets'&&query.get('curve')==='1')envelope.show(draft)
     },
     close(){if(!panel.hidden)end()},
     key(ev:KeyboardEvent){

@@ -7,7 +7,7 @@ import {throttlePercent} from './flightInstruments.ts'
 
 const get=(id:string)=>document.getElementById(id)!
 export function inspection(a:Plane,time:string,mode:string){
-  get('pauseZone').textContent=arenas[a.map].name+'　/　'+mode
+  get('pauseZone').textContent=arenas[a.map].name+' / '+mode
   get('pauseTime').textContent=time
   get('inspectName').textContent=jetName(a.jet)
   get('inspectLife').textContent=Math.round(a.life)+'%'

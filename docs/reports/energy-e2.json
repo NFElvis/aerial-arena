@@ -1,0 +1,542 @@
+{
+  "revision": "E2",
+  "hz": 60,
+  "pack": "MMMMSSLB",
+  "samples": [
+    {
+      "jet": "falcon",
+      "heightM": 1500,
+      "massKg": 12250,
+      "stallKmh": 228.0271,
+      "levelTopKmh": 1165,
+      "burstKmh": 695,
+      "burstRate": 26.5106,
+      "sustainKmh": 500,
+      "sustainRate": 19.1031,
+      "boostSec": 5.6818,
+      "gain3Kmh": 57.1884,
+      "slow180Sec": 9.7,
+      "exit180Kmh": 856.4369,
+      "mouseReverseTicks": 50,
+      "turns": [
+        {
+          "kmh": 450,
+          "sec": 9.7,
+          "quarter": 5.3167,
+          "exit": 520.9026,
+          "deltaHeight": -206.0593,
+          "energyChange": 64.7616,
+          "peakG": 5.1684,
+          "stalled": 0
+        },
+        {
+          "kmh": 550,
+          "sec": 8.7667,
+          "quarter": 4.6333,
+          "exit": 550.1369,
+          "deltaHeight": -154.793,
+          "energyChange": -154.2002,
+          "peakG": 5.7945,
+          "stalled": 0
+        },
+        {
+          "kmh": 666,
+          "sec": 7.8833,
+          "quarter": 4.0667,
+          "exit": 590.3891,
+          "deltaHeight": -91.383,
+          "energyChange": -465.1087,
+          "peakG": 8.2245,
+          "stalled": 0
+        },
+        {
+          "kmh": 800,
+          "sec": 7.8667,
+          "quarter": 4.2667,
+          "exit": 696.1401,
+          "deltaHeight": -65.1878,
+          "energyChange": -676.502,
+          "peakG": 8.9284,
+          "stalled": 0
+        },
+        {
+          "kmh": 916,
+          "sec": 9.1333,
+          "quarter": 4.8333,
+          "exit": 856.4369,
+          "deltaHeight": -99.391,
+          "energyChange": -514.72,
+          "peakG": 8.9686,
+          "stalled": 0
+        },
+        {
+          "kmh": 1050,
+          "sec": 10.45,
+          "quarter": 5.45,
+          "exit": 997.0956,
+          "deltaHeight": -154.3679,
+          "energyChange": -580.4316,
+          "peakG": 8.98,
+          "stalled": 0
+        }
+      ],
+      "e1": {
+        "kmh": 916,
+        "sec": 8.65,
+        "quarter": 4.3,
+        "exit": 787.6221,
+        "deltaHeight": -78.3274,
+        "energyChange": -938.742,
+        "peakG": 10.9565,
+        "stalled": 0
+      },
+      "circle": {
+        "kmh": 500,
+        "expected": 19.1031,
+        "measured": 19.0969,
+        "error": -0.0062,
+        "heightDrift": 0.0971,
+        "speedDrift": 0.0496,
+        "stall": 0
+      },
+      "climb": {
+        "v": 739.2812,
+        "deltaHeight": 926.9029,
+        "energyChange": 559.2101
+      },
+      "dive": {
+        "v": 1000.7437,
+        "deltaHeight": -882.9292,
+        "energyChange": 539.1971
+      }
+    },
+    {
+      "jet": "wisp",
+      "heightM": 1500,
+      "massKg": 8850,
+      "stallKmh": 199.056,
+      "levelTopKmh": 1065,
+      "burstKmh": 585,
+      "burstRate": 29.4175,
+      "sustainKmh": 405,
+      "sustainRate": 20.205,
+      "boostSec": 5.2083,
+      "gain3Kmh": 44.851,
+      "slow180Sec": 8.15,
+      "exit180Kmh": 870.116,
+      "mouseReverseTicks": 79,
+      "turns": [
+        {
+          "kmh": 450,
+          "sec": 8.15,
+          "quarter": 4.3167,
+          "exit": 452.1612,
+          "deltaHeight": -129.6992,
+          "energyChange": -122.0286,
+          "peakG": 5.08,
+          "stalled": 0
+        },
+        {
+          "kmh": 550,
+          "sec": 7.3167,
+          "quarter": 3.7833,
+          "exit": 483.8061,
+          "deltaHeight": -75.1094,
+          "energyChange": -344.3256,
+          "peakG": 7.3305,
+          "stalled": 0
+        },
+        {
+          "kmh": 666,
+          "sec": 6.9833,
+          "quarter": 3.8333,
+          "exit": 556.2691,
+          "deltaHeight": -39.6089,
+          "energyChange": -567.2517,
+          "peakG": 8.3107,
+          "stalled": 0
+        },
+        {
+          "kmh": 800,
+          "sec": 8.5333,
+          "quarter": 4.55,
+          "exit": 735.0091,
+          "deltaHeight": -57.648,
+          "energyChange": -450.119,
+          "peakG": 8.3625,
+          "stalled": 0
+        },
+        {
+          "kmh": 916,
+          "sec": 9.8167,
+          "quarter": 5.1333,
+          "exit": 870.116,
+          "deltaHeight": -95.5376,
+          "energyChange": -417.9528,
+          "peakG": 8.3793,
+          "stalled": 0
+        },
+        {
+          "kmh": 1050,
+          "sec": 10.9833,
+          "quarter": 5.75,
+          "exit": 970.3743,
+          "deltaHeight": -152.8113,
+          "energyChange": -785.7032,
+          "peakG": 8.3813,
+          "stalled": 0
+        }
+      ],
+      "e1": {
+        "kmh": 916,
+        "sec": 10.4833,
+        "quarter": 5.1833,
+        "exit": 828.2716,
+        "deltaHeight": -99.4621,
+        "energyChange": -701.4651,
+        "peakG": 9.6084,
+        "stalled": 0
+      },
+      "circle": {
+        "kmh": 405,
+        "expected": 20.205,
+        "measured": 20.1986,
+        "error": -0.0064,
+        "heightDrift": 0.247,
+        "speedDrift": 0.0854,
+        "stall": 0
+      },
+      "climb": {
+        "v": 716.9034,
+        "deltaHeight": 912.7221,
+        "energyChange": 416.8322
+      },
+      "dive": {
+        "v": 976.5354,
+        "deltaHeight": -871.8261,
+        "energyChange": 361.9887
+      }
+    },
+    {
+      "jet": "volt",
+      "heightM": 1500,
+      "massKg": 14500,
+      "stallKmh": 231.8655,
+      "levelTopKmh": 1255,
+      "burstKmh": 715,
+      "burstRate": 26.6904,
+      "sustainKmh": 535,
+      "sustainRate": 20.0504,
+      "boostSec": 4.3103,
+      "gain3Kmh": 71.3004,
+      "slow180Sec": 9.65,
+      "exit180Kmh": 869.6917,
+      "mouseReverseTicks": 80,
+      "turns": [
+        {
+          "kmh": 450,
+          "sec": 9.65,
+          "quarter": 5.3,
+          "exit": 542.479,
+          "deltaHeight": -205.6591,
+          "energyChange": 155.4253,
+          "peakG": 5.4262,
+          "stalled": 0
+        },
+        {
+          "kmh": 550,
+          "sec": 8.7667,
+          "quarter": 4.6667,
+          "exit": 570.7757,
+          "deltaHeight": -157.1683,
+          "energyChange": -65.5633,
+          "peakG": 5.9786,
+          "stalled": 0
+        },
+        {
+          "kmh": 666,
+          "sec": 7.95,
+          "quarter": 4.1333,
+          "exit": 609.3129,
+          "deltaHeight": -97.3869,
+          "energyChange": -381.7971,
+          "peakG": 8.1093,
+          "stalled": 0
+        },
+        {
+          "kmh": 800,
+          "sec": 7.65,
+          "quarter": 4.1833,
+          "exit": 697.5504,
+          "deltaHeight": -56.2684,
+          "energyChange": -659.8504,
+          "peakG": 9.2565,
+          "stalled": 0
+        },
+        {
+          "kmh": 916,
+          "sec": 8.95,
+          "quarter": 4.75,
+          "exit": 869.6917,
+          "deltaHeight": -73.0938,
+          "energyChange": -398.4133,
+          "peakG": 9.277,
+          "stalled": 0
+        },
+        {
+          "kmh": 1050,
+          "sec": 10.35,
+          "quarter": 5.3833,
+          "exit": 1037.8019,
+          "deltaHeight": -116.8196,
+          "energyChange": -217.0101,
+          "peakG": 9.2937,
+          "stalled": 0
+        }
+      ],
+      "e1": {
+        "kmh": 916,
+        "sec": 8.4333,
+        "quarter": 4.2667,
+        "exit": 773.7888,
+        "deltaHeight": -58.6988,
+        "energyChange": -1004.0877,
+        "peakG": 11.4262,
+        "stalled": 0
+      },
+      "circle": {
+        "kmh": 535,
+        "expected": 20.0504,
+        "measured": 20.044,
+        "error": -0.0065,
+        "heightDrift": 0.263,
+        "speedDrift": 0.0806,
+        "stall": 0
+      },
+      "climb": {
+        "v": 763.6179,
+        "deltaHeight": 941.8923,
+        "energyChange": 718.0908
+      },
+      "dive": {
+        "v": 1025.2307,
+        "deltaHeight": -894.7818,
+        "energyChange": 722.5151
+      }
+    },
+    {
+      "jet": "orca",
+      "heightM": 1500,
+      "massKg": 18750,
+      "stallKmh": 227.166,
+      "levelTopKmh": 1120,
+      "burstKmh": 655,
+      "burstRate": 25.2398,
+      "sustainKmh": 515,
+      "sustainRate": 19.8291,
+      "boostSec": 8.3333,
+      "gain3Kmh": 50.6919,
+      "slow180Sec": 9.8,
+      "exit180Kmh": 905.9661,
+      "mouseReverseTicks": 106,
+      "turns": [
+        {
+          "kmh": 450,
+          "sec": 9.8,
+          "quarter": 5.3833,
+          "exit": 523.5102,
+          "deltaHeight": -175.3096,
+          "energyChange": 106.2253,
+          "peakG": 5.2052,
+          "stalled": 0
+        },
+        {
+          "kmh": 550,
+          "sec": 8.8167,
+          "quarter": 4.6833,
+          "exit": 556.1906,
+          "deltaHeight": -116.4209,
+          "energyChange": -89.4803,
+          "peakG": 5.8574,
+          "stalled": 0
+        },
+        {
+          "kmh": 666,
+          "sec": 7.95,
+          "quarter": 4.1833,
+          "exit": 602.5045,
+          "deltaHeight": -43.8143,
+          "energyChange": -360.6831,
+          "peakG": 7.9969,
+          "stalled": 0
+        },
+        {
+          "kmh": 800,
+          "sec": 9.1,
+          "quarter": 4.85,
+          "exit": 762.4325,
+          "deltaHeight": -46.2295,
+          "energyChange": -277.1477,
+          "peakG": 8.0557,
+          "stalled": 0
+        },
+        {
+          "kmh": 916,
+          "sec": 10.4833,
+          "quarter": 5.4833,
+          "exit": 905.9661,
+          "deltaHeight": -89.5859,
+          "energyChange": -161.507,
+          "peakG": 8.1731,
+          "stalled": 0
+        },
+        {
+          "kmh": 1050,
+          "sec": 11.7833,
+          "quarter": 6.15,
+          "exit": 1014.7132,
+          "deltaHeight": -160.474,
+          "energyChange": -447.1003,
+          "peakG": 8.3272,
+          "stalled": 0
+        }
+      ],
+      "e1": {
+        "kmh": 916,
+        "sec": 9.6167,
+        "quarter": 4.85,
+        "exit": 857.3894,
+        "deltaHeight": -57.868,
+        "energyChange": -466.7749,
+        "peakG": 10.2989,
+        "stalled": 0
+      },
+      "circle": {
+        "kmh": 515,
+        "expected": 19.8291,
+        "measured": 19.8226,
+        "error": -0.0065,
+        "heightDrift": 0.237,
+        "speedDrift": 0.042,
+        "stall": 0
+      },
+      "climb": {
+        "v": 727.9638,
+        "deltaHeight": 919.9109,
+        "energyChange": 486.8905
+      },
+      "dive": {
+        "v": 989.6421,
+        "deltaHeight": -877.5614,
+        "energyChange": 457.635
+      }
+    },
+    {
+      "jet": "raven",
+      "heightM": 1500,
+      "massKg": 11750,
+      "stallKmh": 218.0088,
+      "levelTopKmh": 1115,
+      "burstKmh": 680,
+      "burstRate": 28.404,
+      "sustainKmh": 470,
+      "sustainRate": 19.6758,
+      "boostSec": 4.8077,
+      "gain3Kmh": 52.306,
+      "slow180Sec": 8.9833,
+      "exit180Kmh": 836.2392,
+      "mouseReverseTicks": 44,
+      "turns": [
+        {
+          "kmh": 450,
+          "sec": 8.9833,
+          "quarter": 4.85,
+          "exit": 501.7236,
+          "deltaHeight": -200.586,
+          "energyChange": -6.9242,
+          "peakG": 5.2357,
+          "stalled": 0
+        },
+        {
+          "kmh": 550,
+          "sec": 8.1167,
+          "quarter": 4.25,
+          "exit": 531.2867,
+          "deltaHeight": -143.0322,
+          "energyChange": -222.6365,
+          "peakG": 6.2475,
+          "stalled": 0
+        },
+        {
+          "kmh": 666,
+          "sec": 7.3,
+          "quarter": 3.7333,
+          "exit": 572.9604,
+          "deltaHeight": -80.6975,
+          "energyChange": -534.1895,
+          "peakG": 8.9113,
+          "stalled": 0
+        },
+        {
+          "kmh": 800,
+          "sec": 7.4333,
+          "quarter": 4.05,
+          "exit": 686.5888,
+          "deltaHeight": -58.5976,
+          "energyChange": -721.8688,
+          "peakG": 9.3328,
+          "stalled": 0
+        },
+        {
+          "kmh": 916,
+          "sec": 8.65,
+          "quarter": 4.5833,
+          "exit": 836.2392,
+          "deltaHeight": -74.932,
+          "energyChange": -624.7607,
+          "peakG": 9.3602,
+          "stalled": 0
+        },
+        {
+          "kmh": 1050,
+          "sec": 9.8167,
+          "quarter": 5.1667,
+          "exit": 960.5534,
+          "deltaHeight": -110.6022,
+          "energyChange": -818.0978,
+          "peakG": 9.3659,
+          "stalled": 0
+        }
+      ],
+      "e1": {
+        "kmh": 916,
+        "sec": 9.2,
+        "quarter": 4.4,
+        "exit": 834.0073,
+        "deltaHeight": -72.966,
+        "energyChange": -637.46,
+        "peakG": 11.535,
+        "stalled": 0
+      },
+      "circle": {
+        "kmh": 470,
+        "expected": 19.6758,
+        "measured": 19.6699,
+        "error": -0.0058,
+        "heightDrift": 0.0669,
+        "speedDrift": 0.0624,
+        "stall": 0
+      },
+      "climb": {
+        "v": 730.0957,
+        "deltaHeight": 920.9251,
+        "energyChange": 500.1338
+      },
+      "dive": {
+        "v": 990.239,
+        "deltaHeight": -878.4591,
+        "energyChange": 461.3873
+      }
+    }
+  ]
+}

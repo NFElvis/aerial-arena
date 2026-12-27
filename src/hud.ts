@@ -1,5 +1,6 @@
 import {fleet,jetName} from './fleet.ts'
-import {handlingHint,lowSpeed} from './flight.ts'
+import {handlingHint} from './flight.ts'
+import {lowSpeed} from './e2/instruments.ts'
 import {courtCaption} from './contestRules.ts'
 import {damageNotice,partName,statusLine} from './damage.ts'
 import {guns,missiles,channelWidth,LINK_TICKS} from './catalog.ts'
@@ -156,7 +157,7 @@ export class Hud {
     const ruling=layers.match&&s.court?courtCaption(s):''
     if(ruling)label(g,ruling,pad,Y+row*infoLine++,leftSize-1,amber,'left',false,true,cap)
     if(layers.match&&comparison){
-      const u=layout.compact?1:ui,width=Math.min(216*u,mid-pad-15)
+      const u=layout.compact?1:ui,width=Math.min((this.turnTrace?292:216)*u,mid-pad-15)
       const lines=comparison.split('\n')
       if(width>0)for(const [i,line] of lines.entries()){
         const y=Y+row*infoLine++

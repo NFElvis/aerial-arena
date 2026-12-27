@@ -20,12 +20,12 @@ export function trainingKit(kit:Kit,tier:BuiltinPilot):Kit{
 
 // Start with the same airframe-aware navigation and terrain protection as
 // free exhibition. The three practice pilots have different rules of engagement.
-export function trainingPilot(v:Observation,tier:BuiltinPilot):Action{
+export function trainingPilot(v:Observation,tier:BuiltinPilot,fly=bot):Action{
   const a=v.self,r=v.target,t=v.time
   // Ordinary flies a relaxed intercept. Inside the merge, use the more
   // precise lead controller, but keep the same limited weapons and trigger.
   const tracking=tier==='hunter'&&v.visible&&r.range<1500
-  const cmd=bot(v,tracking?'ace':tier)
+  const cmd=fly(v,tracking?'ace':tier)
   const risk=Math.min(v.clearance,a.y-v.terrainAhead,a.y-(v.terrainFan?.center.near??0))
   const safe=risk>320+Math.max(0,-a.vy)*2.8&&!v.obstacleAhead&&!a.returnDive&&!a.returnTurn&&v.edge>1150&&a.y<3850
   const inbound=v.incomingTime??Infinity

@@ -7,12 +7,13 @@ import {newCourt} from '../src/contestRules.ts'
 import {matchSetup} from '../src/catalog.ts'
 import {scorebook} from '../src/aceMatch.ts'
 import {turnCostHint} from '../src/flightHints.ts'
-import {flightComparison} from '../src/flightComparison.ts'
+import {comparisonFor} from '../src/flightComparison.ts'
 import {flyTour} from '../src/tour.ts'
 import {start,mouseTurn} from '../tools/envelope/measure.mjs'
 import {flight,measureEnergy} from '../tools/envelope/energy.mjs'
 import reference from '../docs/reports/energy-e1.json' with {type:'json'}
 
+const flightComparison=comparisonFor(reference)
 const {practiceStep,flightFor}=flight
 const loaded=['wisp','orca','raven']
 const close=(x,y)=>assert.ok(Math.abs(x-y)<.001,x+' vs '+y)
