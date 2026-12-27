@@ -1,6 +1,7 @@
 import {readFile} from 'node:fs/promises'
 import {bot,sense,step,create,HZ,BRAIN,LIMIT} from '../src/core.ts'
 import {jetIds} from '../src/fleet.ts'
+import {energyRevision} from '../src/energy.ts'
 import {installTrial,trialSets,trialSet} from './envelope/trials.mjs'
 import {compile} from '../src/brain.ts'
 import {arenaIds,matchSetup} from '../src/catalog.ts'
@@ -15,7 +16,7 @@ if(process.argv.slice(2).includes('--official')){
 async function exhibition(){
   const [a='examples/pilot.js',b='hunter',count='12',...flags]=process.argv.slice(2)
   const settings=new URLSearchParams()
-  const supported={fleet:trialSets,map:arenaIds,jet:jetIds,red_jet:jetIds,gun:primaryIds,missile:specials,red_gun:primaryIds,red_missile:specials,physics:['realistic','classic']}
+  const supported={fleet:[energyRevision,...trialSets],map:arenaIds,jet:jetIds,red_jet:jetIds,gun:primaryIds,missile:specials,red_gun:primaryIds,red_missile:specials,physics:['realistic','classic']}
   for(const flag of flags){
     const [key,value]=flag.replace(/^--/,'').split('=')
     if(key==='pack'||key==='red_pack'){
@@ -26,10 +27,12 @@ async function exhibition(){
     settings.set(key,value)
   }
   if(!settings.has('physics'))settings.set('physics','realistic')
-  const trial=trialSet(settings.get('fleet'))
   if(settings.get('physics')==='classic'&&settings.has('fleet'))
     throw Error('机体性能组只适用于拟真飞行')
-  installTrial(trial)
+  const trial=settings.get('fleet')??(settings.get('physics')==='realistic'?energyRevision:'C1')
+  let simulate=step
+  if(trial===energyRevision)simulate=(await import('./envelope/energy.mjs')).flight.practiceStep
+  else installTrial(trialSet(trial))
   const setup=matchSetup(settings)
   const wins=[0,0,0],n=Number(count)
   if(!Number.isInteger(n)||n<1||n>10000) throw Error('对局数应在 1 到 10000 之间')
@@ -65,7 +68,7 @@ async function exhibition(){
      while(s.winner===null){
        if(s.tick%BRAIN===0)actions=p.map((brain,i)=>brain.tick(sense(s,i)))
        const before=s.p[0].life+s.p[1].life
-       step(s,actions)
+       simulate(s,actions)
        if(s.collision)touched=true
        if(s.p[0].life+s.p[1].life<before)lastLoss=s.tick
      }

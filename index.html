@@ -60,7 +60,7 @@
   <header>
     <div class="brand">
       <svg aria-hidden="true"><use href="#mark"/></svg><strong>AERIAL ARENA</strong>
-      <small id="gameVersion" title="{{BUILD_DETAIL}}">v{{VERSION}} <span>{{BUILD_LABEL}}</span></small>
+      <small id="gameVersion" title="{{BUILD_DETAIL}}">v{{VERSION}} <span>{{BUILD_LABEL}}</span><b id="flightEdition" title="普通飞行使用新版机动，第一届苍穹杯与裁判保留原规则"></b></small>
     </div>
     <nav aria-label="游戏选项">
       <button id="guide" aria-label="操作指南" title="操作指南"><svg><use href="#keys"/></svg><span>操作指南</span></button>
@@ -162,7 +162,7 @@
   <div id="skyArt" aria-hidden="true"><img id="skyPortrait" alt=""></div>
   <div class="skyStage">
     <div class="skyIntro" aria-live="polite">
-      <div class="skyEdition"><span>第一届苍穹杯</span><i></i><span id="skyRound"></span></div>
+      <div class="skyEdition"><span>第一届苍穹杯 · 原版规则</span><i></i><span id="skyRound"></span></div>
       <div class="skyIdentity"><h3 id="skyName"></h3><span id="skySign"></span></div>
       <div class="skyHistory"><button id="skyResults" aria-expanded="false" aria-controls="skyRank">查看赛绩</button><span id="skyRank" hidden></span></div>
     </div>
@@ -276,6 +276,7 @@
   <div class="prepActions">
     <button id="inspectModel"><svg><use href="#cameraGlyph"/></svg>模型特写</button>
     <button id="manualJet" title="驾驶这套配置自由飞行">试飞</button>
+    <button id="energyTest" title="当前配置从 916 km/h 急转半圈，比较新版与首届的出弯时间和速度">急转对比</button>
     <button id="previewKit" title="用这套配置进行一场 AI 对战">试战</button>
     <span id="prepLoad"></span>
     <button id="savePrep">确认整备 <kbd>Enter</kbd></button>
@@ -578,6 +579,7 @@
 <p>右上角显示「鼠标已锁定」后可连续转向。按 Esc 释放并暂停。窗口内先把鼠标移到中央或单击画面启用操控。开始操控后左键执行绑定动作，按 <b data-bind="lock"></b> 或点右上角「锁定鼠标」可重试锁定。</p>
 <p>移动鼠标指定白圈方向，大幅横扫能一把转向身后。<b data-bind="centerAim"></b> 取消指向，<b data-bind="look"></b> 按住环视。<b data-bind="dive"></b> 俯冲，<b data-bind="pull"></b> 向座舱顶拉起，倒飞时会朝地面转。<b data-bind="yawLeft"></b> / <b data-bind="yawRight"></b> 微调机头。默认按住俯仰或偏航键时也可移动白圈，松键后再转过去。</p>
 <p>轻推鼠标可以微调机头，大幅横拉会先压翼再转弯。踩 <b data-bind="yawLeft"></b> / <b data-bind="yawRight"></b> 时机头先偏，实际航迹随后改变。浅蓝色小点和带翼圆圈都指向实际航迹，靠近机头时会与机头标记合并。</p>
+<p>高速急转时，入弯前几秒能拉得更紧，持续拉杆则会消耗速度。松杆平飞再加速，可以准备下一次回攻。在战机整备中点「急转对比」可观看并接管。首届挑战与裁判保留原版规则。</p>
 <p>按 <b data-bind="flaps"></b> 放下机动襟翼，再按收回。持续急转会更快掉速。速度超过 560 km/h 时逐渐限制展开，达到 820 km/h 时进入待放状态。</p>
 <p>对战时按住 <b data-bind="targetView"></b> 观察对手，机身仍由你操控。目标被遮挡时镜头回正。按 <b data-bind="reload"></b> 提前装填主武器。按住 <b data-bind="boost"></b> 临时推满油门，达到满油门后加力，松开回到预设档位。</p>
 <p>受损时，看机况图上变色的部位。单侧机翼受损后急转更容易偏滚，尾翼受损会让抬头和偏航变慢。动力舱耐久反映部件损伤，可用推力表示同油门下还能发挥的普通推力比例。耐久归零时仅保留 30% 应急推力，无法加力。</p>

@@ -1,0 +1,348 @@
+{
+  "revision": "E1",
+  "hz": 60,
+  "samples": [
+    {
+      "jet": "falcon",
+      "heightM": 1000,
+      "gain3Kmh": 92.37002,
+      "slow180Sec": 6.85,
+      "exit180Kmh": 718.13976,
+      "mouseReverseTicks": 43
+    },
+    {
+      "jet": "wisp",
+      "heightM": 1000,
+      "gain3Kmh": 72.53383,
+      "slow180Sec": 6.51667,
+      "exit180Kmh": 682.89829,
+      "mouseReverseTicks": 61
+    },
+    {
+      "jet": "volt",
+      "heightM": 1000,
+      "gain3Kmh": 138.55421,
+      "slow180Sec": 6.76667,
+      "exit180Kmh": 605.92696,
+      "mouseReverseTicks": 62
+    },
+    {
+      "jet": "orca",
+      "heightM": 1000,
+      "gain3Kmh": 83.49082,
+      "slow180Sec": 6.61667,
+      "exit180Kmh": 732.771,
+      "mouseReverseTicks": 78
+    },
+    {
+      "jet": "raven",
+      "heightM": 1000,
+      "gain3Kmh": 95.29008,
+      "slow180Sec": 6.81667,
+      "exit180Kmh": 664.33971,
+      "mouseReverseTicks": 36
+    }
+  ],
+  "turns": [
+    {
+      "jet": "falcon",
+      "kmh": 550,
+      "heightM": 1500,
+      "original": {
+        "seconds": 6.43333,
+        "exit": 529.24849,
+        "heightChange": -42.08203
+      },
+      "trial": {
+        "seconds": 6.43333,
+        "exit": 529.24849,
+        "heightChange": -42.08203
+      }
+    },
+    {
+      "jet": "falcon",
+      "kmh": 800,
+      "heightM": 1500,
+      "original": {
+        "seconds": 8.66667,
+        "exit": 769.92085,
+        "heightChange": -61.2829
+      },
+      "trial": {
+        "seconds": 8.61667,
+        "exit": 769.47268,
+        "heightChange": -60.93441
+      }
+    },
+    {
+      "jet": "falcon",
+      "kmh": 916,
+      "heightM": 1500,
+      "original": {
+        "seconds": 8.83333,
+        "exit": 787.21006,
+        "heightChange": -67.52961
+      },
+      "trial": {
+        "seconds": 8.68333,
+        "exit": 786.77527,
+        "heightChange": -66.31593
+      }
+    },
+    {
+      "jet": "falcon",
+      "kmh": 1050,
+      "heightM": 1500,
+      "original": {
+        "seconds": 9.13333,
+        "exit": 803.32443,
+        "heightChange": -73.42488
+      },
+      "trial": {
+        "seconds": 8.91667,
+        "exit": 803.607,
+        "heightChange": -71.37701
+      }
+    },
+    {
+      "jet": "wisp",
+      "kmh": 550,
+      "heightM": 1500,
+      "original": {
+        "seconds": 6.31667,
+        "exit": 452.835,
+        "heightChange": -34.11724
+      },
+      "trial": {
+        "seconds": 6.31667,
+        "exit": 452.835,
+        "heightChange": -34.11724
+      }
+    },
+    {
+      "jet": "wisp",
+      "kmh": 800,
+      "heightM": 1500,
+      "original": {
+        "seconds": 10.23333,
+        "exit": 848.41181,
+        "heightChange": -64.4315
+      },
+      "trial": {
+        "seconds": 9.6,
+        "exit": 760.70148,
+        "heightChange": -61.08349
+      }
+    },
+    {
+      "jet": "wisp",
+      "kmh": 916,
+      "heightM": 1500,
+      "original": {
+        "seconds": 11.78333,
+        "exit": 976.4702,
+        "heightChange": -80.65268
+      },
+      "trial": {
+        "seconds": 10.53333,
+        "exit": 825.35989,
+        "heightChange": -71.72666
+      }
+    },
+    {
+      "jet": "wisp",
+      "kmh": 1050,
+      "heightM": 1500,
+      "original": {
+        "seconds": 12.86667,
+        "exit": 1023.37246,
+        "heightChange": -97.69842
+      },
+      "trial": {
+        "seconds": 11.55,
+        "exit": 897.89315,
+        "heightChange": -84.9877
+      }
+    },
+    {
+      "jet": "volt",
+      "kmh": 550,
+      "heightM": 1500,
+      "original": {
+        "seconds": 6.6,
+        "exit": 529.46001,
+        "heightChange": -50.76947
+      },
+      "trial": {
+        "seconds": 6.6,
+        "exit": 529.46001,
+        "heightChange": -50.76947
+      }
+    },
+    {
+      "jet": "volt",
+      "kmh": 800,
+      "heightM": 1500,
+      "original": {
+        "seconds": 8.1,
+        "exit": 715.21044,
+        "heightChange": -55.48368
+      },
+      "trial": {
+        "seconds": 8.01667,
+        "exit": 713.20958,
+        "heightChange": -54.96319
+      }
+    },
+    {
+      "jet": "volt",
+      "kmh": 916,
+      "heightM": 1500,
+      "original": {
+        "seconds": 8.76667,
+        "exit": 780.354,
+        "heightChange": -63.58578
+      },
+      "trial": {
+        "seconds": 8.5,
+        "exit": 775.16107,
+        "heightChange": -61.61756
+      }
+    },
+    {
+      "jet": "volt",
+      "kmh": 1050,
+      "heightM": 1500,
+      "original": {
+        "seconds": 9.23333,
+        "exit": 830.46786,
+        "heightChange": -70.40718
+      },
+      "trial": {
+        "seconds": 8.86667,
+        "exit": 826.87703,
+        "heightChange": -67.21389
+      }
+    },
+    {
+      "jet": "orca",
+      "kmh": 550,
+      "heightM": 1500,
+      "original": {
+        "seconds": 6.35,
+        "exit": 548.64369,
+        "heightChange": -31.49513
+      },
+      "trial": {
+        "seconds": 6.35,
+        "exit": 548.64369,
+        "heightChange": -31.49513
+      }
+    },
+    {
+      "jet": "orca",
+      "kmh": 800,
+      "heightM": 1500,
+      "original": {
+        "seconds": 9.58333,
+        "exit": 906.11025,
+        "heightChange": -55.57271
+      },
+      "trial": {
+        "seconds": 8.9,
+        "exit": 787.34575,
+        "heightChange": -52.37041
+      }
+    },
+    {
+      "jet": "orca",
+      "kmh": 916,
+      "heightM": 1500,
+      "original": {
+        "seconds": 10.91667,
+        "exit": 1027.773,
+        "heightChange": -68.42749
+      },
+      "trial": {
+        "seconds": 9.7,
+        "exit": 859.47418,
+        "heightChange": -60.92219
+      }
+    },
+    {
+      "jet": "orca",
+      "kmh": 1050,
+      "heightM": 1500,
+      "original": {
+        "seconds": 12.06667,
+        "exit": 1096.7543,
+        "heightChange": -85.03564
+      },
+      "trial": {
+        "seconds": 10.63333,
+        "exit": 932.14418,
+        "heightChange": -71.94279
+      }
+    },
+    {
+      "jet": "raven",
+      "kmh": 550,
+      "heightM": 1500,
+      "original": {
+        "seconds": 6.45,
+        "exit": 501.52646,
+        "heightChange": -49.87501
+      },
+      "trial": {
+        "seconds": 6.45,
+        "exit": 501.52646,
+        "heightChange": -49.87501
+      }
+    },
+    {
+      "jet": "raven",
+      "kmh": 800,
+      "heightM": 1500,
+      "original": {
+        "seconds": 9,
+        "exit": 860.44436,
+        "heightChange": -57.85665
+      },
+      "trial": {
+        "seconds": 8.41667,
+        "exit": 762.53743,
+        "heightChange": -54.83645
+      }
+    },
+    {
+      "jet": "raven",
+      "kmh": 916,
+      "heightM": 1500,
+      "original": {
+        "seconds": 10.38333,
+        "exit": 1006.42331,
+        "heightChange": -72.58149
+      },
+      "trial": {
+        "seconds": 9.23333,
+        "exit": 833.88162,
+        "heightChange": -64.54529
+      }
+    },
+    {
+      "jet": "raven",
+      "kmh": 1050,
+      "heightM": 1500,
+      "original": {
+        "seconds": 11.6,
+        "exit": 1101.34406,
+        "heightChange": -88.9172
+      },
+      "trial": {
+        "seconds": 10.18333,
+        "exit": 919.29618,
+        "heightChange": -76.64174
+      }
+    }
+  ]
+}

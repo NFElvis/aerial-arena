@@ -2,6 +2,7 @@ import {create,clone,step,HZ,clamp,angle,EDGE,CEILING,type Match,type Plane} fro
 import {configure,type Selection,type Arena} from './catalog.ts'
 import {SkyCursor} from './steering.ts'
 import {FlightControls} from './controls.ts'
+import {energyTour,type TurnTrace} from './energyTour.ts'
 import {trimStart} from './aero.ts'
 import {boundaryState} from './boundary.ts'
 import {climateBands,flyThroughX} from './weather.ts'
@@ -53,7 +54,7 @@ const faultTitles={intact:'隼影 · 完好对照',leftWing:'隼影 · 左翼失
 const faults:Record<keyof typeof faultTitles,Component|null>={
   intact:null,leftWing:'port',rightWing:'starboard',powerLoss:'engine',tailLoss:'tail',hullLoss:'hull'
 }
-const routeTitles={...faultTitles,tour:'低空试飞',skim:'超低空',cloud:'穿云试飞',speed:'高速试飞',handling:'操控对照',
+const routeTitles={...faultTitles,energy:'高速急转 · 180°',tour:'低空试飞',skim:'超低空',cloud:'穿云试飞',speed:'高速试飞',handling:'操控对照',
   pedals:'座舱 · 脚蹬联动',flaps:'隼影 · 襟翼取舍',
   handoff:'隼影 · 键鼠交接',clock:'隼影 · 下半圈转向',diagonal:'隼影 · 高速斜拉',
   tracking:'隼影 · 鼠标试飞',power:'隼影 · 满油门试飞',ridge:'隼影 · 雪峰试飞',bank:'隼影 · 连续转向',survey:'高空俯冲',edge:'高速回场',boundary:'隼影 · 空域边界',loop:'垂直回环'}
@@ -61,7 +62,7 @@ export type FlightRoute=keyof typeof routeTitles
 export function flightRoute(input?:string|null):FlightRoute{
   return input&&Object.hasOwn(routeTitles,input)?input as FlightRoute:'tour'
 }
-function itinerary(frames:Match[],route:FlightRoute,chapters:number[],comparison?:string[]){
+function itinerary(frames:Match[],route:FlightRoute,chapters:number[],comparison?:string[],trace?:TurnTrace){
   const [keys,labels]=Object.hasOwn(faults,route)
     ?[['start','boost','bank','pull'],['平飞','加力','滚转','拉起']]
     :route==='boundary'
@@ -74,6 +75,8 @@ function itinerary(frames:Match[],route:FlightRoute,chapters:number[],comparison
     ?[['high','drop','recover'],['高空','俯冲','改平']]
     :route==='ridge'
     ?[['start','rise','pass','level'],['对准雪峰','低空辅助','越过山脊','收稳']]
+    :route==='energy'
+    ?[['start','quarter','half','recover'],['同速入弯','转过 90°','新版出弯','出弯对比']]
     :route==='flaps'
     ?[['start','turn','half','cost'],['入弯','前两秒','半圈','持续掉速']]
     :route==='power'
@@ -97,7 +100,7 @@ function itinerary(frames:Match[],route:FlightRoute,chapters:number[],comparison
     :route==='cloud'
       ?[['boost','cloud','climb','turn'],['加力','穿云','出云','急转']]
       :[['light','sea','bridge','roll'],routeNames[frames[0].p[0].map]]
-  return {frames,route,title:routeTitles[route],keys,labels,chapters,comparison,high:route==='cloud',skim:route==='skim'}
+  return {frames,route,title:routeTitles[route],keys,labels,chapters,comparison,trace,high:route==='cloud',skim:route==='skim'}
 }
 function line(gates:number[][],z:number,k:number){
   const i=gates.findIndex(p=>p[0]<=z)
@@ -542,7 +545,12 @@ function pedalTour(config:Selection){
   return itinerary(frames,'pedals',[0,HZ,3.5*HZ,6.5*HZ])
 }
 
-export function flyTour(route:FlightRoute,config:Selection){
+export function flyTour(route:FlightRoute,config:Selection,simulate?:typeof step){
+  if(route==='energy'){
+    if(!simulate||simulate===step)throw Error('急转对照需要试飞版')
+    const {frames,chapters,comparison,trace}=energyTour(config,simulate)
+    return itinerary(frames,route,chapters,comparison,trace)
+  }
   if(route==='flaps')return flapTour()
   if(route==='pedals')return pedalTour(config)
   if(route==='boundary')return boundaryTour()

@@ -1,6 +1,6 @@
 # 五机飞行包线
 
-在仓库根目录使用 Node 24 和已安装的项目依赖。工具只在进程内选择机体表，不改游戏存档。省略 `--fleet` 与当前游戏一致，使用 C1。
+在仓库根目录使用 Node 24 和已安装的项目依赖。工具只在进程内选择机体表，不改游戏存档。原飞行包线脚本保留 C1 的测量条件。当前分支的 E1 试飞测量请运行 `node tools/envelope/energy.mjs`。对战比较可使用 `node tools/envelope/duels.mjs --fleet=E1 --seeds=2`，换成 `--fleet=C1` 可复核原版。见[测量条件](../../docs/reports/energy-e1.md)。
 
 ```sh
 node --test tests/envelope.test.mjs

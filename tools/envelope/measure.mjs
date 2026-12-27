@@ -97,7 +97,7 @@ export function manualRoll(jet,y,v,sign=1){
   throw Error('Roll timed out')
 }
 // Change direction on the first tick past 45°. Count only the reverse leg.
-export function reverse(jet,y,v,sign=1,mouse=false){
+export function reverse(jet,y,v,sign=1,mouse=false,simulate=step){
   const s=start(jet,y,v),a=s.p[0],c=new FlightControls()
   // Compare airframes at the original 1280 × 720 edge angle, so the
   // reversal clock never includes extra travel across a wider input field.
@@ -107,7 +107,7 @@ export function reverse(jet,y,v,sign=1,mouse=false){
   for(let i=1;i<=4*HZ;i++){
     const right=switchAt?-sign:sign
     if(mouse)c.pointer(a,60*right,0,720,1,0,false,true,1280)
-    step(s,[mouse?c.steer(a,false,[0,0]):{manual:true,right,lever:1},{}])
+    simulate(s,[mouse?c.steer(a,false,[0,0]):{manual:true,right,lever:1},{}])
     check(a)
     if(!switchAt&&-a.bank*sign>=Math.PI/4)switchAt=i
     if(switchAt&&a.bank*sign>=Math.PI/4)return i-switchAt
@@ -125,7 +125,7 @@ export function pull(jet,y,v){
   return stallTicks
 }
 
-export function mouseTurn(jet,y,v,degrees,sign=1){
+export function mouseTurn(jet,y,v,degrees,sign=1,simulate=step){
   const s=start(jet,y,v),a=s.p[0],c=new FlightControls()
   c.cursor.wide=false
   c.lever=1
@@ -133,7 +133,7 @@ export function mouseTurn(jet,y,v,degrees,sign=1){
   for(let i=1;i<=20*HZ;i++){
     const before=Math.atan2(a.vx,-a.vz)
     c.pointer(a,60*sign,0,720,1,0,false,true,1280)
-    step(s,[c.steer(a,false,[0,0]),{}])
+    simulate(s,[c.steer(a,false,[0,0]),{}])
     check(a)
     arc+=sign*angle(Math.atan2(a.vx,-a.vz)-before)*toDeg
     if(arc>=degrees)return {seconds:snap(i/HZ),exit:snap(a.speed*3.6),heightChange:snap(a.y-y)}
@@ -143,10 +143,10 @@ export function mouseTurn(jet,y,v,degrees,sign=1){
 
 export const mouse90=(jet,y,v,sign=1)=>mouseTurn(jet,y,v,90,sign)
 
-export function sprint(jet,y,v,boost=false){
+export function sprint(jet,y,v,boost=false,simulate=step){
   const s=start(jet,y,v),a=s.p[0]
   for(let i=0;i<3*HZ;i++){
-    step(s,[{lever:1,boost},{}])
+    simulate(s,[{lever:1,boost},{}])
     check(a)
   }
   return {gain:snap(a.speed*3.6-v),heightChange:snap(a.y-y)}

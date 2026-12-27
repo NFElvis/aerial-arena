@@ -1,6 +1,7 @@
 import {kitLabel} from './kitLabel.ts'
 import {crew,roster,competitiveRoster,opponents,isCompetitive,isOpponent,assigned,type Opponent} from './challengers.ts'
 import {badge,paintNumber,tailNumber} from './acePaint.ts'
+import {energyRevision} from './energy.ts'
 import {recordLine,type scorebook} from './aceMatch.ts'
 import {guns,kitName,type Setup} from './catalog.ts'
 import {arenas} from './venues.ts'
@@ -59,7 +60,7 @@ export function aceBay(parking:Parking,book:ReturnType<typeof scorebook>,setup:(
     text('aceStyle',p.move)
     text('aceHint',p.counter)
     text('aceScore',recordLine(book.score(id)))
-    text('aceScope',(elite?'竞技战绩':'常驻战绩')+(book.volatile()?' · 仅本页':' · 本机'))
+    text('aceScope',energyRevision+(elite?' 竞技战绩':' 常驻战绩')+(book.volatile()?' · 仅本页':' · 本机'))
     const prior=book.previous(id)
     text('acePrevious',prior?'上期　'+recordLine(prior):'')
     get('acePrevious').hidden=!prior

@@ -11,7 +11,8 @@ import {terrainFan} from '../src/terrainFan.ts'
 import {loadEnvelope} from '../src/aero.ts'
 import {start,reverse,mouseTurn,sprint} from '../tools/envelope/measure.mjs'
 import {jetIds} from '../src/fleet.ts'
-import {flightComparison} from '../src/flightComparison.ts'
+import {comparisonFor} from '../src/flightComparison.ts'
+import c1 from '../docs/reports/flight-v351.json' with {type:'json'}
 
 test('双向入场 · 颜色交换连同私人偏移一起交换位置，每座只知道自己的偏移',()=>{
   for(const map of arenaIds){
@@ -138,6 +139,7 @@ test('弯道扫描按本机速度方向和当前滚转投影，只读地形，�
 })
 
 test('C1 实际控制 · 低速抢弯、高速加速、保速长弯、反打各有不同领先机体',()=>{
+  const flightComparison=comparisonFor(c1)
   const rows=jetIds.map(id=>({
     id,slow:mouseTurn(id,1000,450,180).seconds,gain:sprint(id,1000,666).gain,
     exit:mouseTurn(id,1000,666,180).exit,swap:reverse(id,1000,666,1,true)

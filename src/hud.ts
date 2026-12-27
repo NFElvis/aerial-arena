@@ -8,11 +8,13 @@ import {closingTime,finalClock,hitCaption,rivalReadout,stageText} from './duelHu
 import {boundaryLabel,boundaryState} from './boundary.ts'
 import {finalDamage,finishingHit} from './hitFeedback.ts'
 import {Radar} from './radar.ts'
+import {drawTurnPlot} from './turnPlot.ts'
+import type {TurnTrace} from './energyTour.ts'
 import {drawIncoming} from './threatHud.ts'
 import {inbound} from './inbound.ts'
 import {warningBand} from './warning.ts'
 import {loadVision,drawLoadVision} from './loadVision.ts'
-import {keyHints,alertCaption} from './flightHints.ts'
+import {keyHints,alertCaption,turnCostHint} from './flightHints.ts'
 import {conditionHud} from './conditionHud.ts'
 import {visibleMonitor} from './cabinDimensions.ts'
 import {label,hudLayout,phosphor,pale,white,amber,stroke,type ThumbArea} from './hudCanvas.ts'
@@ -43,6 +45,8 @@ export class Hud {
   mouseStick?:[number,number]
   pendingTurn=false
   gEffects=false
+  energy=false
+  turnTrace?:TurnTrace
   ctx:CanvasRenderingContext2D
   private radar=new Radar()
   barHeight=0
@@ -152,12 +156,13 @@ export class Hud {
     const ruling=layers.match&&s.court?courtCaption(s):''
     if(ruling)label(g,ruling,pad,Y+row*infoLine++,leftSize-1,amber,'left',false,true,cap)
     if(layers.match&&comparison){
-      const y=Y+row*infoLine++,u=layout.compact?1:ui
-      const width=Math.min(216*u,mid-pad-15)
-      if(width>0){
+      const u=layout.compact?1:ui,width=Math.min(216*u,mid-pad-15)
+      const lines=comparison.split('\n')
+      if(width>0)for(const [i,line] of lines.entries()){
+        const y=Y+row*infoLine++
         g.fillStyle='#071622b5';g.fillRect(pad,y-10*u,width,20*u)
-        g.fillStyle='#98e1f4';g.fillRect(pad,y-10*u,2*u,20*u)
-        label(g,comparison,pad+8*u,y,13*u,white,'left',false,false,Math.max(1,width-14*u))
+        g.fillStyle=i?'#ffbb76':'#98e1f4';g.fillRect(pad,y-10*u,2*u,20*u)
+        label(g,line,pad+8*u,y,13*u,i?'#ffe0bb':white,'left',false,false,Math.max(1,width-14*u))
       }
     }else if(layers.match&&handling&&!tiny){
       const cue=t<1?'平飞':t<1.5?'鼠标向右':t<5?'反向左拉':t<7?'微调':t<11.5?'右翻滚':
@@ -234,7 +239,8 @@ export class Hud {
       // The frozen flight module also supplies a low-speed coaching line.
       // Keep the speed tape's warning colour in both views without that text.
       const hint=watch||this.blind?'':handlingHint(a)
-      const tip=hint.startsWith('低速')?'':hint
+      const coach=this.energy&&!watch&&!this.blind&&!s.court&&!slow&&!hazard&&strain>=0
+      const tip=hint.startsWith('低速')?'':coach?turnCostHint(a,hint):hint
       if(instruments)for(const sign of [-1,1]){
         if(seat?.glass){
           tapes.push(combinerReadout(g,a,seat,aimP,sign,slow,clearance,stressed,tip,crowded,strain))
@@ -423,7 +429,10 @@ export class Hud {
       visibleMonitor(which,view.cockpit.matrix,seat.focal,w,h,usable)??
       (w>=470&&h>=510&&!touch?view.cockpit.displays.repeat(g,which,layout):undefined))
     const nav=layers.radar?monitor('nav'):undefined,systems=layers.status?monitor('systems'):undefined
-    if(layers.radar&&!nav)this.radar.draw(g,s,id,history,layout,masked,view.relief)
+    if(layers.radar&&!nav){
+      if(this.turnTrace&&s.free&&replay)drawTurnPlot(g,layout,this.turnTrace,s.tick)
+      else this.radar.draw(g,s,id,history,layout,masked,view.relief)
+    }
     const notice=layers.alerts&&boundaryLabel(edge)
     if(notice){
       const color=edge.urgent?'#ff925d':amber

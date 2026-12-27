@@ -47,6 +47,10 @@ test('苍穹杯分半场计分，接管、录像和重复结算均不计分，�
   assert.deepEqual(ledger().score(a),{wins:1,losses:0,draws:0})
   assert.deepEqual(ledger().score(b),{wins:0,losses:1,draws:0})
   assert.equal(ledger().cleared(),0)
+  const trial=scorebook((k,v)=>saved.get(k)??v,(k,v)=>!!saved.set(k,v),'E1')
+  assert.deepEqual(trial.score(a),ledger().score(a))
+  trial.award({challenge:b,pilots:['user',b]},0)
+  assert.deepEqual(ledger().score(b),{wins:1,losses:1,draws:0})
 })
 
 test('杯赛挑战使用受限推演和比赛时钟，重飞能复现操作，本地导入不继承比赛接口',async()=>{

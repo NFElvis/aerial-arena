@@ -38,6 +38,7 @@
 #gameVersion{display:inline-flex;align-items:baseline;gap:.62em;padding-left:1em;border-left:1px solid #d3e3ec60;
   pointer-events:auto;user-select:text;-webkit-user-select:text;
   color:#e7eff5;font:600 max(13px,.87em)/1.25 var(--digits);white-space:nowrap;letter-spacing:.03em}
+#flightEdition{font-weight:600;color:#ffc48d;white-space:nowrap}
 #gameVersion span{color:#bdced9;font:500 .91em/1.2 var(--mono);letter-spacing:0}
 @media(max-width:500px){
   #lobby .brand{display:grid;grid-template-columns:auto 1fr;row-gap:.12em}
@@ -348,6 +349,12 @@
   .prepOptions{font-size:.88em}
   .sheetTail,.perfHead{font-size:.94em}
   #perfRows{gap:.82vh}
+}
+/* On a short landscape screen the two random/reset buttons share this row. */
+@media(min-width:521px) and (max-width:690px) and (max-height:530px) and (min-aspect-ratio:11/10){
+  #lobby #prep[data-category=jet] .prepActions{gap:.9em}
+  #lobby #prep[data-category=jet] #inspectModel svg{display:none}
+  #lobby #prep[data-category=jet] .prepOptions{left:59%}
 }
 @media(max-width:490px){
   #lobby .brand{gap:.6em}

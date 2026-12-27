@@ -15,6 +15,8 @@ import type {WatchLine} from './watchRoster.ts'
 import {flyingStyles} from './pilotProfile.ts'
 import {blindPanel,blindView,drawJet} from './blindTrial.ts'
 import {HZ,STEP,BRAIN,setupOf,create,clone,bot,sense,relative,step,clamp,calls,type Pilot,type Slot,type Match,type Action} from './core.ts'
+import {flightFor,practiceStep} from './practiceFlight.ts'
+import {energyRevision} from './energy.ts'
 import {trainingPilot,trainingLevels,trainingKit} from './training.ts'
 import {interpolate,replayBetween} from './interpolate.ts'
 import {exampleFor} from './legacy.ts'
@@ -162,7 +164,7 @@ const touchPad=touch?touchFlight($,controls,{
 const stick:[number,number]=touchPad?.stick??[0,0]
 type Choice=Pilot|'customB'|AceId|SkyId
 type Slots=[Choice,Choice]
-type RecordGame={frames:Match[],pilots:Slots,seed:number,free:boolean,from:number,source:[string,string],original?:RecordGame,takenAt?:number,crossing?:boolean,
+type RecordGame={simulate:typeof step,frames:Match[],pilots:Slots,seed:number,free:boolean,from:number,source:[string,string],original?:RecordGame,takenAt?:number,crossing?:boolean,
   reel?:Reel,lineup?:WatchLine,official?:Sortie,invited?:boolean,challenge?:Challenge,scored?:boolean,liveries?:[number,number],featured?:Challenge,training?:boolean}
 let run:RecordGame,state:Match,at=0,last:RecordGame|undefined
 let livePlayer:Slot|null=null
@@ -650,7 +652,9 @@ function dialog(id='',clip?:URLSearchParams,draftPair=false){
     show('pauseDare',!!opponent)
     if(opponent)write('dareText','从头挑战'+crew[opponent].callsign)
     const frame=replay?run.frames[at]:state
-    inspection(frame.p[focus],clock(frame.tick),replay?'回放':watching()?'观战':frame.free?'自由飞行':'对战')
+    const mode=replay?'回放':watching()?'观战':frame.free?'自由飞行':'对战'
+    const flight=run.simulate===practiceStep?'试飞 '+energyRevision:frame.court?'首届规则':''
+    inspection(frame.p[focus],clock(frame.tick),flight?mode+' · '+flight:mode)
     write('resumeText',replay?'返回回放':watching()?'继续观战':'继续飞行')
     show('resumePrep',!$('prep').hidden)
     const point=takeoverPoint()
@@ -703,7 +707,8 @@ refreshSetup(equipment.active())
 void loadPaints().then(()=>{
   if(!game&&!loading&&$('prep').hidden&&!currentBay())parking.show(equipment.active().blue)
 })
-const records=scorebook(read,save)
+write('flightEdition','试飞 '+energyRevision)
+const records=scorebook(read,save,energyRevision)
 const bay=aceBay(parking,records,equipment.active,id=>{
   void start(['user',id],false,undefined,undefined,undefined,undefined,challengeSetup(lobbySetup(),id,equipment.active().map),{challenge:id})
 },id=>squad[id],()=>{
@@ -786,6 +791,11 @@ const prep=preparation(parking,{
   inspect(kit,paint,query){
     dialog('planeLab')
     studio.open(kit,paint,query)
+  },
+  energy(kit,paint){
+    fitting=true
+    const setup=configure({map:'coast',blue:kit,physics:'realistic'})
+    void start(['user','rookie'],true,92,undefined,'energy',undefined,setup,{paints:[paint,0]})
   },
   fly(kit,side,duel,paint){
     const config=caller==='match'?{...watchRoom.setup(),[duel?side:'blue']:kit}:equipment.preview(side,kit,duel)
@@ -960,7 +970,7 @@ btn('resumePrep',()=>home(true))
 function restart(seed:number,remix=false){
   const preview=remix?undefined:tour?.route??(fitting?'trial':undefined)
   const challenge=run.takenAt===undefined?run.challenge:undefined
-  void start([...run.pilots],!remix&&run.free,seed,undefined,preview,undefined,setupOf(state),{challenge,lineup:run.lineup})
+  void start([...run.pilots],!remix&&run.free,seed,undefined,preview,undefined,setupOf(state),{challenge,lineup:run.lineup,inherit:run.simulate})
 }
 onClass('retry',()=>restart(run.seed))
 btn('otherSeed',()=>restart((run.seed+1+Math.floor(Math.random()*2999))%3000,true))
@@ -1196,7 +1206,7 @@ async function checkDrafts(pair:boolean){
         if(modal!=='workshop')return false
         const cmd=await p.request({view:sense(trial,i)})
         if(trial.tick>=2*HZ||trial.winner!==null)break
-        for(let j=0;j<BRAIN;j++)step(trial,i?[{},cmd]:[cmd,{}])
+        for(let j=0;j<BRAIN;j++)practiceStep(trial,i?[{},cmd]:[cmd,{}])
       }
     }catch(e){status('程序 '+(i?'B':'A')+' · '+(trial.tick/HZ).toFixed(1)+' 秒 · '+errorDetail(e));return false}
     finally{p?.close()}
@@ -1242,7 +1252,7 @@ function fail(e:unknown,watch=game&&!!run?.lineup){
 }
 const frame=()=>new Promise<void>(r=>{requestAnimationFrame(()=>r());setTimeout(r,80)})
 async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*3000),branch?:number,preview?:FlightRoute|'trial',link?:URLSearchParams,selected?:Setup,
-  {challenge,official,lineup,reel,mark,paints}:Pick<RecordGame,'challenge'|'official'|'lineup'|'reel'>&{mark?:Moment,paints?:[number,number]}={}){
+  {challenge,official,lineup,reel,mark,paints,inherit}:Pick<RecordGame,'challenge'|'official'|'lineup'|'reel'>&{mark?:Moment,paints?:[number,number],inherit?:typeof step}={}){
   if(loading)return
   const continuing=!!air&&!!reel?.list
   const carrySpeed=continuing?speed:1
@@ -1262,6 +1272,12 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
   if(link&&!link.has('physics')&&(preview==='handling'||preview==='pedals'||preview==='survey'||preview==='loop'||preview==='edge'||link.has('fly')))
     config.physics='realistic'
   const cupPilot=pilots.find(isSkyId)
+  if(preview==='energy'){
+    config.physics='realistic'
+    config.map='coast'
+  }
+  const simulate=branch!==undefined?run.simulate:inherit??
+    flightFor(config.physics==='realistic',!!(cupPilot||official),preview)
   const ace=cupPilot??pilots.find(isOpponent)
   const where=arenas[config.map].name
   write('loadingName',reel?.list?reel.title+' · '+where:
@@ -1306,7 +1322,7 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
     }))
     if(cycle!==version)return
     const mySlot=branch===undefined?-1:run.pilots.indexOf('user')
-    tour=preview&&preview!=='trial'?flyTour(preview,config):undefined
+    tour=preview&&preview!=='trial'?flyTour(preview,config,simulate):undefined
     const bump=link?.get('watch')==='duel'?link.get('bump'):null
     const crossing=bump==='head'||bump==='wing'
     const endLink=link?.get('watch')==='duel'&&link.get('ending')==='1'
@@ -1314,14 +1330,14 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
     const clip=!!official||preview==='trial'||endLink||reportLink||crossing||link?.get('watch')==='duel'&&(link.has('frame')||link.has('at')||link.get('director')==='1')
     if(clip){
       const frames=official?reviewSortie(official,courtBuild()).frames:
-        isAce(pilots[0])?await aceFrames(seed,config,brains[0]!,brains[1]):
-        crossing?crossingClip(bump==='wing'):exhibition(seed,config,link?duelOpening(link).pilots:exhibitionPilots)
+        isAce(pilots[0])?await aceFrames(seed,config,brains[0]!,brains[1],simulate):
+        crossing?crossingClip(bump==='wing'):exhibition(seed,config,link?duelOpening(link).pilots:exhibitionPilots,simulate)
       if(cycle!==version)return
       state=clone(frames[frames.length-1])
-      run={free:false,seed:state.seed,pilots,source:official?['','']:source,frames,from:0,crossing,official,reel,invited:!!invitation&&link?.get('invite')==='1'}
+      run={simulate,free:false,seed:state.seed,pilots,source:official?['','']:source,frames,from:0,crossing,official,reel,invited:!!invitation&&link?.get('invite')==='1'}
     }else if(tour){
       state=clone(tour.frames[tour.frames.length-1])
-      run={free:true,seed:state.seed,pilots,source,frames:tour.frames,from:0}
+      run={simulate,free:true,seed:state.seed,pilots,source,frames:tour.frames,from:0}
     }else if(branch!==undefined){
       state=clone(run.frames[branch])
       // Keep one complete reference, no chain of discarded practice runs.
@@ -1331,7 +1347,7 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
       state=create(free,seed,config)
       if(cupPilot)state.court=newCourt()
       if(blind)state.p[0].throttle=state.p[0].lever=1
-      run={free,seed,pilots,source,frames:[clone(state)],from:0,challenge,lineup}
+      run={simulate,free,seed,pilots,source,frames:[clone(state)],from:0,challenge,lineup}
     }
     if(branch===undefined){
       run.featured=lineup?undefined:ace
@@ -1417,6 +1433,7 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
     if(blind)say('统一外形 · 试试连续压弯和反打 · 按 Esc 或暂停猜机型',4200)
     else if(reel&&!air)say('锦标赛 · '+reel.title+'　可收藏当前时刻',2200)
     else if(official&&!air)say((run.invited?invitation!.heading:'试赛原局')+' · 只读回放，未运行参赛代码',2200)
+    else if(tour?.route==='energy'){if(!paused&&!clean&&at===0)say('同速急转 180°  ·  全油门，不开加力  ·  可随时接管',2400)}
     else if(tour){if(!paused&&!clean&&at===0)say(arenas[config.map].name+'  ·  可随时接管战机',1750)}
     else if(preview==='trial')say('挂载试战  ·  '+labels.take+' 接管  ·  '+labels.focus+' 换机',1620)
     else if(branch!==undefined)say('已接管'+(focus?'红方':'蓝方')+'战机')
@@ -2099,6 +2116,8 @@ function draw(){
   hud.eventLabel=run.invited?invitation?.heading:isSkyId(run.featured)?
     '苍穹杯 · '+halfName(skyEntry(run.featured).half)+(replay?' 回放':''):undefined
   hud.gEffects=input('gEffects').checked
+  hud.energy=run.simulate===practiceStep
+  hud.turnTrace=tour?.trace
   hud.mouseStick=driving()&&manual&&!touch&&!padMode()&&!controls.springStick?controls.direct:undefined
   hud.pendingTurn=driving()&&controls.aimingAfterKeys
   if(air&&!clean){
@@ -2223,7 +2242,7 @@ function advance(time:number,paint:boolean){
             if(!inputFrame){pausePilot();return}
             actions[livePlayer]=inputFrame
           }
-          step(state,actions)
+          run.simulate(state,actions)
           if(run.free&&state.p[focus].respawned){
             const before=run.frames[state.tick-1].p[focus]
             dest.rebase(before,state.p[focus],innerWidth,innerHeight,camera,input('stable').checked)
@@ -2652,7 +2671,7 @@ function openInitialScreen(){
     blindPanel(read,save,()=>{
       dialog('blindResult')
       return state.p[0].jet
-    })
+    },energyRevision)
     btn('blindNext',()=>launch())
     btn('blindRetry',()=>launch(state.p[0].jet))
     onClass('blindExit',home)

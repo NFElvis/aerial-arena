@@ -19,7 +19,7 @@ export async function recoverPilot(brain:Brain,frames:Match[],seat:Slot,at:numbe
   return at%BRAIN?last:undefined
 }
 
-export async function aceFrames(seed:number,setup:Setup,blue:Brain,red?:Brain){
+export async function aceFrames(seed:number,setup:Setup,blue:Brain,red?:Brain,simulate=step){
   const s=create(false,seed,setup),frames=[clone(s)]
   let actions:[Action,Action]=[{},{}]
   while(s.winner===null){
@@ -27,7 +27,7 @@ export async function aceFrames(seed:number,setup:Setup,blue:Brain,red?:Brain){
       const a=sense(s,0),b=sense(s,1)
       actions=await Promise.all([blue.request({view:a}),red?red.request({view:b}):bot(b,'ace')])
     }
-    step(s,actions)
+    simulate(s,actions)
     frames.push(clone(s))
   }
   return frames
@@ -38,8 +38,10 @@ export type Challenge=Opponent|SkyId
 type RatedRun={challenge?:Challenge,pilots:[string,string],takenAt?:number,scored?:boolean}
 const clean=(n:unknown)=>typeof n==='number' && Number.isSafeInteger(n) && n>=0 && n<1e9?n:0
 // Keep earlier challenges visible without awarding a victory against today's pilots.
-const key=(id:Challenge)=>(isSkyId(id)?'skyCup.':isCompetitive(id)?'competitive351.':'ace351.')+id
-export function scorebook(read:(key:string,fallback:string)=>string,save:(key:string,value:string)=>boolean){
+const legacyKey=(id:Challenge)=>(isSkyId(id)?'skyCup.':isCompetitive(id)?'competitive351.':'ace351.')+id
+export function scorebook(read:(key:string,fallback:string)=>string,save:(key:string,value:string)=>boolean,revision=''){
+  // Original Cup matches still use the first-cup rules and player record.
+  const key=(id:Challenge)=>!revision||isSkyId(id)?legacyKey(id):revision+'.'+legacyKey(id)
   const local=new Map<Challenge,Score>()
   function stored(name:string):Score{
     try{
@@ -52,6 +54,10 @@ export function scorebook(read:(key:string,fallback:string)=>string,save:(key:st
     return memory?{...memory}:stored(key(id))
   }
   function previous(id:Opponent){
+    if(revision){
+      const prior=stored(legacyKey(id))
+      if(prior.wins+prior.losses+prior.draws)return prior
+    }
     if(isCompetitive(id))return
     for(const prefix of ['ace350.','ace340.','ace324.']){
       const p=stored(prefix+id)

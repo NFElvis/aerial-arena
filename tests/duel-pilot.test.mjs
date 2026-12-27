@@ -29,6 +29,10 @@ test('duel 两局换边时装备与计分跟随选手，旧程序仍用命令行
   await writeFile(right,second)
   const files=await duel('--jet=wisp','--gun=heavy')
   assert.deepEqual(files.wins,[0,2])
+  assert.equal(files.fleet,'E1')
+  const original=await duel('--fleet=C1')
+  assert.equal(original.fleet,'C1')
+  assert.deepEqual(original.wins,files.wins)
   assert.equal(files.setup.red.missile,'swift')
   assert.deepEqual(files.pilots,[{identity:'id:demo.a',sha256:(await parse(first)).sha256},
     {identity:'id:demo.b',sha256:(await parse(second)).sha256}])

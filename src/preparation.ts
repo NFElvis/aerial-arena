@@ -31,6 +31,7 @@ type Actions={
   finish:(side:Side,kit?:Kit)=>void
   inspect:(kit:Kit,paint:number,query?:URLSearchParams)=>void
   fly:(kit:Kit,side:Side,duel:boolean,paint:number)=>void
+  energy:(kit:Kit,paint:number)=>void
   cancelExport:()=>void
 }
 
@@ -48,6 +49,8 @@ export function preparation(scene:Parking,actions:Actions){
     const choices=comparing?el('fleetRows'):list
     choices.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'})
   }
+  // Keep the current aircraft visible when rotating a narrow screen.
+  window.addEventListener('resize',()=>{if(!panel.hidden&&tab==='jet')reveal()})
   function display(){
     rack.sync(draft.jet)
     scene.show(draft,rack.chosen())
@@ -84,6 +87,7 @@ export function preparation(scene:Parking,actions:Actions){
     panel.dataset.category=tab
     for(const key of tabs)el(buttons[key]).setAttribute('aria-pressed',String(key===tab))
     el('performance').hidden=tab!=='jet'
+    el('energyTest').hidden=tab!=='jet'
     el('gearStats').hidden=tab!=='gun'
     el('packEditor').hidden=tab!=='missile'
     el('paintPanel').hidden=tab!=='paint'
@@ -141,6 +145,7 @@ export function preparation(scene:Parking,actions:Actions){
   el('savePrep').onclick=()=>end(true)
   el('compareFleet').onclick=()=>compare(!comparing)
   el('inspectModel').onclick=()=>inspect()
+  el('energyTest').onclick=()=>{actions.cancelExport();actions.energy({...draft},rack.chosen())}
   el('manualJet').onclick=()=>{actions.cancelExport();actions.fly({...draft},side,false,rack.chosen())}
   el('previewKit').onclick=()=>{actions.cancelExport();actions.fly({...draft},side,true,rack.chosen())}
   el('copyKit').onclick=()=>{draft=editKit(actions.read()[side==='blue'?'red':'blue']);editor.reset();display();reveal()}

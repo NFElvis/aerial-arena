@@ -12,7 +12,8 @@ export function blindView(frame:Match):Match{
 }
 
 type Guess={actual:Airframe,guess:Airframe|null,date:string}
-export const scoreKey='fleetGuesses.v2.'+flightRevision
+const historyFor=(revision:string)=>'fleetGuesses.v2.'+revision
+export const scoreKey=historyFor(flightRevision)
 export function readGuesses(raw:string):Guess[]{
   try{
     const data=JSON.parse(raw)
@@ -23,17 +24,17 @@ export function readGuesses(raw:string):Guess[]{
 }
 
 export function blindPanel(read:(key:string,fallback:string)=>string,save:(key:string,value:string)=>boolean,
-  reveal:()=>Airframe){
+  reveal:()=>Airframe,revision=flightRevision){
   let local:Guess[]|undefined
   const node=(id:string)=>document.getElementById(id)!
-  const title=flightRevision
+  const title=revision,historyKey=historyFor(revision)
   const label=(id:Airframe|null)=>id?fleet[id].name:'没认出'
   node('blindSet').textContent='五机盲飞　/　'+title
   function submit(guess:Airframe|null){
     const actual=reveal()
-    const previous=local??readGuesses(read(scoreKey,'[]'))
+    const previous=local??readGuesses(read(historyKey,'[]'))
     const rows=[...previous,{actual,guess,date:new Date().toISOString()}].slice(-200)
-    const saved=save(scoreKey,JSON.stringify(rows))
+    const saved=save(historyKey,JSON.stringify(rows))
     local=saved?undefined:rows
     const hits=rows.filter(g=>g.actual===g.guess).length
     node('blindAnswer').textContent=(actual===guess?'猜中了 · ':'本次是 ')+label(actual)

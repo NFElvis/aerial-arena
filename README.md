@@ -8,6 +8,14 @@
 
 [![第一届苍穹杯挑战 · 十席选手与上下半场阵容](docs/media/cup01-challenge.jpg)](docs/PLAYING.md#cup01)
 
+## 高速机动试飞 E1
+
+这个分支让战机在高速入弯时能更快转向，连续急转需要付出速度。打开「战机整备」，选一架飞机，点「急转对比」。可以用同一套挂载比较新版和首届的掉头时间与出弯速度，也能在弯中接管。
+
+[试飞方法](docs/PLAYING.md#energy) · [五机实测](docs/reports/energy-e1.md) · [启动本地服务后直达苍鲸试飞](http://127.0.0.1:4179/?tour=coast&route=energy&jet=orca&pack=MMMMSSLB)
+
+普通拟真飞行和自由对战启用 E1。第一届苍穹杯挑战、裁判、锦标赛、文件赛和旧版录像仍用首届 0.35.5 的飞行计算，正式积分独立保留。
+
 ## 第一届苍穹杯
 
 [看正片 · 10个AI决战长空，谁才是空战王牌？](https://www.bilibili.com/video/BV1BsS7zXE5y/)　·　[按选手读源码和笔记](cups/01/)　·　[按局号复现空战](cups/01/results/)　·　[立绘、表情与涂装](cups/01/art/)
