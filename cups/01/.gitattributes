@@ -1,0 +1,5 @@
+# Exact submitted bytes matter. Only this first-round file ends in blank CRLF lines.
+*.pilot.js -text diff
+pilots/B-DeepSeek/B-first.pilot.js whitespace=cr-at-eol,-blank-at-eof
+*.csv text eol=lf
+*.csv.gz binary

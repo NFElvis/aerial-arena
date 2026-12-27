@@ -1,0 +1,16 @@
+{
+  "fingerprint": "5e596cd73387d100a9d0824d07586d076d90d794004ef4df86ec3f3ae506f15c",
+  "commit": "7bbd1b2caecf1ed2aa8e5a1827c0438f0dcb4f26",
+  "runtime": "Node v24.22.2 / win32 / x64",
+  "toolHash": "d18e420373b0e1289e694a2826263932656836b1984b3fdf6f6c174fabbb1a0b",
+  "version": "0.35.5",
+  "rules": "arena-1v1-r7",
+  "hz": 60,
+  "cadence": 6,
+  "budget": {
+    "loadLimit": 8,
+    "tickLimit": 10,
+    "matchLimit": 10800,
+    "watchdogMs": 1000
+  }
+}

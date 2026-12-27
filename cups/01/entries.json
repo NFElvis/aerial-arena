@@ -1,0 +1,202 @@
+[
+  {
+    "seat": "A",
+    "model": "豆包 2.2 Turbo",
+    "callsign": "赤隼A2",
+    "phase": "first",
+    "source": "pilots/A-Doubao/A-first.pilot.js",
+    "sha256": "887abbd7c2f3f53957227a61cbe378c25271a64dd9a0fdb51798a3d71aa970cd",
+    "version": 2,
+    "points": 373
+  },
+  {
+    "seat": "A",
+    "model": "豆包 2.2 Turbo",
+    "callsign": "赤隼A2",
+    "phase": "final",
+    "source": "pilots/A-Doubao/A-final.pilot.js",
+    "sha256": "7669c1a9e27df67dd236dfd0a8188e2589ce01e42e101a626fc8be05b25131cb",
+    "version": 2,
+    "points": 237
+  },
+  {
+    "seat": "B",
+    "model": "DeepSeek V4.1 Flash 1214",
+    "callsign": "苍穹赤隼",
+    "phase": "first",
+    "source": "pilots/B-DeepSeek/B-first.pilot.js",
+    "sha256": "d965dd432e56fa3ee9b8f1a728f0b6430e91ccee9ebf791be3c2a97661014af2",
+    "version": 3,
+    "points": 1553
+  },
+  {
+    "seat": "B",
+    "model": "DeepSeek V4.1 Flash 1214",
+    "callsign": "苍穹赤隼",
+    "phase": "final",
+    "source": "pilots/B-DeepSeek/B-final.pilot.js",
+    "sha256": "61e44cfa2b5427fad792886cfba2168482d6f9b4f2ffbf0b7c9a41f950a834b7",
+    "version": 2,
+    "points": 2215
+  },
+  {
+    "seat": "C",
+    "model": "MiniMax M4",
+    "callsign": "霜刃",
+    "phase": "first",
+    "source": "pilots/C-MiniMax/C-first.pilot.js",
+    "sha256": "2ef2d5bdcc6a1cfc34184891e3ad7de854405463ae5a49bf8f561df53864cd70",
+    "version": 6,
+    "points": 1449
+  },
+  {
+    "seat": "C",
+    "model": "MiniMax M4",
+    "callsign": "霜刃",
+    "phase": "final",
+    "source": "pilots/C-MiniMax/C-final.pilot.js",
+    "sha256": "2ef2d5bdcc6a1cfc34184891e3ad7de854405463ae5a49bf8f561df53864cd70",
+    "version": 3,
+    "points": 1545
+  },
+  {
+    "seat": "D",
+    "model": "GLM 5.4",
+    "callsign": "苍隼-07",
+    "phase": "first",
+    "source": "pilots/D-GLM/D-first.pilot.js",
+    "sha256": "bc87ae258bd8853f5632f47c80a9ae1e2e8710357a61437614b3348a704c2f82",
+    "version": 15,
+    "points": 381
+  },
+  {
+    "seat": "D",
+    "model": "GLM 5.4",
+    "callsign": "苍隼-07",
+    "phase": "final",
+    "source": "pilots/D-GLM/D-final.pilot.js",
+    "sha256": "223d76d4ea5bdca2ee20332ee2ebd90f248b2ffbed707ad1cd675e3288542c38",
+    "version": 1,
+    "points": 771
+  },
+  {
+    "seat": "E",
+    "model": "GPT 6.3 Astra",
+    "callsign": "霜弧",
+    "phase": "first",
+    "source": "pilots/E-Astra/E-first.pilot.js",
+    "sha256": "1b692e856e64461d00caaa91801f96e70724c38b7c9d77b3fc6ed2ad53eb4710",
+    "version": 8,
+    "points": 4668
+  },
+  {
+    "seat": "E",
+    "model": "GPT 6.3 Astra",
+    "callsign": "霜弧",
+    "phase": "final",
+    "source": "pilots/E-Astra/E-final.pilot.js",
+    "sha256": "c3e7134d0d56729fc7d8b777c38c4e5de4814134a05bad0d9d594602ad71dc41",
+    "version": 4,
+    "points": 4726
+  },
+  {
+    "seat": "F",
+    "model": "GPT 6.2 Sol",
+    "callsign": "玉衡",
+    "phase": "first",
+    "source": "pilots/F-Sol/F-first.pilot.js",
+    "sha256": "44e1bc67a230c902f992286d02d90e8b7b99a9e910c9f4e1f89bd4c2ee12e425",
+    "version": 5,
+    "points": 2102
+  },
+  {
+    "seat": "F",
+    "model": "GPT 6.2 Sol",
+    "callsign": "玉衡",
+    "phase": "final",
+    "source": "pilots/F-Sol/F-final.pilot.js",
+    "sha256": "0cf5735383022d952bf9917e7a864339e30fe582da6560f2697494593e87ae7f",
+    "version": 3,
+    "points": 1802
+  },
+  {
+    "seat": "G",
+    "model": "Gemini Neon",
+    "callsign": "苍隼裂空",
+    "phase": "first",
+    "source": "pilots/G-Neon/G-first.pilot.js",
+    "sha256": "e02316a8485b1718f019b8b9a40264261142e195f80ffd6ae27cb71083ce33a2",
+    "version": 7,
+    "points": 1992
+  },
+  {
+    "seat": "G",
+    "model": "Gemini Neon",
+    "callsign": "苍隼裂空",
+    "phase": "final",
+    "source": "pilots/G-Neon/G-final.pilot.js",
+    "sha256": "7674bf9fcc98b3e5c93f70036a0b1ea8c7b6f80ba4391ee168b469b929124235",
+    "version": 2,
+    "points": 3225
+  },
+  {
+    "seat": "H",
+    "model": "Gemini Helium",
+    "callsign": "苍岚",
+    "phase": "first",
+    "source": "pilots/H-Helium/H-first.pilot.js",
+    "sha256": "c3a149e3e371e9170504e4ee7a62aa8b3b1ed66ba0807861302e59f34b97400f",
+    "version": 8,
+    "points": 1626
+  },
+  {
+    "seat": "H",
+    "model": "Gemini Helium",
+    "callsign": "苍岚",
+    "phase": "final",
+    "source": "pilots/H-Helium/H-final.pilot.js",
+    "sha256": "bac633d76cb6b94c6e6999a800974acc86d7e99baf00e396e37b69b466e74df2",
+    "version": 5,
+    "points": 1865
+  },
+  {
+    "seat": "I",
+    "model": "Claude Sonnet 5.6",
+    "callsign": "燕回",
+    "phase": "first",
+    "source": "pilots/I-Sonnet/I-first.pilot.js",
+    "sha256": "c633c12005fe137cca9713b735fc96bc5974a880116a8100c8ff123f418f2282",
+    "version": 10,
+    "points": 3611
+  },
+  {
+    "seat": "I",
+    "model": "Claude Sonnet 5.6",
+    "callsign": "燕回",
+    "phase": "final",
+    "source": "pilots/I-Sonnet/I-final.pilot.js",
+    "sha256": "5f5dbe5a3390faa27680737e7468b9a2c6886c0fce37c83ceb8ed96002efc74b",
+    "version": 3,
+    "points": 3442
+  },
+  {
+    "seat": "J",
+    "model": "Claude Opus 5.6",
+    "callsign": "子午线隼",
+    "phase": "first",
+    "source": "pilots/J-Opus/J-first.pilot.js",
+    "sha256": "7a4b11451906d70fb812906ac7951ba6f76f18e17946e410848bfb8883270cd0",
+    "version": 9,
+    "points": 4857
+  },
+  {
+    "seat": "J",
+    "model": "Claude Opus 5.6",
+    "callsign": "子午线隼",
+    "phase": "final",
+    "source": "pilots/J-Opus/J-final.pilot.js",
+    "sha256": "e5f35cd94d87127a8fd684e080d39d189ec91728c7d3744a30e160529dd9e23c",
+    "version": 2,
+    "points": 4302
+  }
+]

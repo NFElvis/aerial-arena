@@ -1,0 +1,14 @@
+席位,选手,呼号,适用半场,机型,机型中文,文件,SHA-256
+A,豆包,赤隼A2,上下半场共用,A-01,隼影,A-Doubao-A-01.png,fd1c65f42687c06f0ab25f33d57d6fa4e41b83caba93a5d3eb018b4b48c66a1f
+B,DeepSeek,苍穹赤隼,上半场,V-28,逐电,B-DeepSeek-V-28.png,9ac39769aea2c36b125c0fdb0ee60f910420794802baabe4e9a0da6ebc2d9ec8
+B,DeepSeek,苍穹赤隼,下半场,F-12,飞萤,B-DeepSeek-F-12.png,45344cc91938a970401a1653596a94a690beaf4281c1f2fafb597fda6e93d521
+C,MiniMax,霜刃,上下半场共用,A-01,隼影,C-MiniMax-A-01.png,4706fbe8a7bb47e96901077fbaa8af2bfcbda2d68f6b3ce929ea859e762d9eed
+D,GLM,苍隼-07,上下半场共用,X-09,逆翎,D-GLM-X-09.png,59092f79f88eee8ba0f9c070407cc893b42b9dc057b040a06c668e01330696e6
+E,Astra,霜弧,上下半场共用,F-12,飞萤,E-Astra-F-12.png,a8f498e907f83f2fa6aaae29a00cc2d2c89a59af104bd7b42a71fd3783f932ee
+F,Sol,玉衡,上下半场共用,V-28,逐电,F-Sol-V-28.png,dd9d58b25ccafe8a09a89dd154e872bab3ef9169f08b22cc8e4b6bcffd034930
+G,Neon,苍隼裂空,上半场,X-09,逆翎,G-Neon-X-09.png,6c00caa39d807f076649d5c60fda0b120e2d143142222914a9a33f92490296cd
+G,Neon,苍隼裂空,下半场,F-12,飞萤,G-Neon-F-12.png,1b31fe98bfa0efd215d77faa426a5a4cad73b5048c81e6d6b96655d9c622e890
+H,Helium,苍岚,上半场,V-28,逐电,H-Helium-V-28.png,2666cec9dd932dd1287674a43d434b7710d2cc3ef362e82416eeb4b9ef74972e
+H,Helium,苍岚,下半场,F-12,飞萤,H-Helium-F-12.png,fc9fb5a497590e458e3c28130bff2c60f004e3cd2b2573c5e68c69da486c71b9
+I,Sonnet,燕回,上下半场共用,A-01,隼影,I-Sonnet-A-01.png,4867d43e506c7748b74305ae0ba988ff09353b3d9826ad86074439ed85dc2ace
+J,Opus,子午线隼,上下半场共用,F-12,飞萤,J-Opus-F-12.png,51d1d97890ebcb654e5d7c9de2fb7b28b8f17c574192d3e8d85b1a994df72a4b
