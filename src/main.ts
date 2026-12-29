@@ -15,10 +15,11 @@ import type {WatchLine} from './watchRoster.ts'
 import {flyingStyles} from './pilotProfile.ts'
 import {blindPanel,blindView,drawJet} from './blindTrial.ts'
 import {HZ,STEP,BRAIN,setupOf,create,clone,bot,sense,relative,clamp,calls,type Pilot,type Slot,type Match,type Action} from './core.ts'
-import {flightFor,practiceStep} from './e4/session.ts'
+import {flightFor,practiceStep} from './e5/session.ts'
+import {availableFlap} from './e5/flaps.ts'
 import {linkedTestPoint,setTestPoint,type TestPoint} from './e2/entry.ts'
 import type {FlightStep} from './flightStep.ts'
-import {revision as energyRevision} from './e4/limits.ts'
+import {revision as energyRevision} from './e5/revision.ts'
 import {trainingPilot,trainingLevels,trainingKit} from './training.ts'
 import {interpolate,replayBetween} from './interpolate.ts'
 import {exampleFor} from './legacy.ts'
@@ -778,6 +779,7 @@ function openMaps(source:string,query?:URLSearchParams){
 }
 let fittingSeat:Slot=0,fittingStores=false
 const prep=preparation(parking,{
+  firstCup:()=>caller==='skyBay',
   owner:side=>watchRoom.owner(side==='red'?1:0),
   ephemeral:()=>say('涂装选择只在本次打开期间有效',2600),
   labels:()=>prefersPad()&&standardPad(navigator)?{cycleStore:'X',swapPod:'←'}:labels,
@@ -1274,12 +1276,14 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
   if(link&&!link.has('physics')&&(preview==='handling'||preview==='pedals'||preview==='survey'||preview==='loop'||preview==='edge'||link.has('fly')))
     config.physics='realistic'
   const cupPilot=pilots.find(isSkyId)
+  const bump=link?.get('watch')==='duel'?link.get('bump'):null
+  const crossing=bump==='head'||bump==='wing'
   if(preview==='energy'){
     config.physics='realistic'
     config.map='coast'
   }
   const simulate=branch!==undefined?run.simulate:inherit??
-    flightFor(config.physics==='realistic',!!(cupPilot||official),preview)
+    flightFor(config.physics==='realistic',!!(cupPilot||official),crossing?'crossing':preview)
   const ace=cupPilot??pilots.find(isOpponent)
   const where=arenas[config.map].name
   write('loadingName',reel?.list?reel.title+' · '+where:
@@ -1325,8 +1329,6 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
     if(cycle!==version)return
     const mySlot=branch===undefined?-1:run.pilots.indexOf('user')
     tour=preview&&preview!=='trial'?flyTour(preview,config,simulate):undefined
-    const bump=link?.get('watch')==='duel'?link.get('bump'):null
-    const crossing=bump==='head'||bump==='wing'
     const endLink=link?.get('watch')==='duel'&&link.get('ending')==='1'
     const reportLink=link?.get('watch')==='duel'&&link.get('report')==='1'
     const clip=!!official||preview==='trial'||endLink||reportLink||crossing||link?.get('watch')==='duel'&&(link.has('frame')||link.has('at')||link.get('director')==='1')
@@ -1953,7 +1955,7 @@ function requestFlaps(){
   if(!a.realistic){say('这段旧版飞行不支持襟翼');return}
   flapToggle=!flapToggle
   const on=flapToggle?!a.flaps:a.flaps
-  say(!on?'襟翼收回':a.speed*3.6>=820?'襟翼待放 · 减速后展开':'襟翼展开',1150)
+  say(!on?'襟翼收回':availableFlap(a)<.005?'襟翼待放 · 减速后展开':'襟翼展开',1150)
 }
 function requestReload(){
   if(!driving())return

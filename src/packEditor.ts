@@ -1,9 +1,10 @@
 import {adjust,copies,describePack,glyph,isSpecial,occupied,packed,recipes,pointsByCard,rows,cardFor,slots,START_EMPTY,units,widthOf,wingOrder,wingName,reserved,maxGroups,grazePoints,type Module,type Special} from './payload.ts'
 import {guns,minimumRange,missiles,type Kit} from './catalog.ts'
 import {HZ} from './core.ts'
+import {podPause} from './e5/weapons.ts'
 import {runs} from './inbound.ts'
 
-export function packDetail(key:Module){
+export function packDetail(key:Module,firstCup=false){
   const part=rows.find(r=>r.key===key)!,card=cardFor(key),limit=maxGroups(key)
   const cost=widthOf(key)+' 格'+(limit<slots?' / 上限 '+limit+' 组':'')
   const feel=card==='twin'?'两拍各 '+pointsByCard.twin+' 点':
@@ -16,10 +17,16 @@ export function packDetail(key:Module){
     const lock=+(m.lock/HZ).toFixed(2)
     note+=range+'，锁定需 '+lock+' 秒。巡航 '+runs[card].pace*HZ+' 米/秒。'
   }else if(key==='P')note+='射程 '+guns.pod.range+' 米。'
-  return {type:[part.tag,cost,feel].filter(Boolean).join(' · '),note}
+  const type=[part.tag,cost,feel].filter(Boolean).join(' · ')
+  if(firstCup)return {type,note}
+  if(key==='P')note+='E5 每轮最后一对打出后等待 '+(podPause/HZ).toFixed(2)+' 秒。'
+  if(key==='F')note+='E5 每舱重 55 千克，会增加阻力。'
+  if(key==='R')note+='E5 减轻挂重，转向更快，受诱饵干扰时间缩短。'
+  if(key==='L')note+='E5 转向较慢，受诱饵干扰更久。'
+  return {type,note}
 }
 
-export function packEditor(root:HTMLElement,read:()=>Kit,commit:(kit:Kit)=>void,labels:()=>{cycleStore:string,swapPod:string},mark:(key:Module,index:number)=>void){
+export function packEditor(root:HTMLElement,read:()=>Kit,commit:(kit:Kit)=>void,labels:()=>{cycleStore:string,swapPod:string},mark:(key:Module,index:number)=>void,firstCup=()=>false){
   let selected:Module='M',pin=-1
   const labelsFor=(key:Module)=>rows.find(r=>r.key===key)!
   const board=()=>read().pack??START_EMPTY
@@ -118,7 +125,7 @@ export function packEditor(root:HTMLElement,read:()=>Kit,commit:(kit:Kit)=>void,
     const k=labels()
     root.querySelector('.packTip')!.textContent=first?'首选 '+missiles[kit.missile].name+'　点名称更改，点翼位查看':'可保留空位，主武器不占挂载槽'
     document.getElementById('prepTitle')!.textContent=part.name
-    const {type,note}=packDetail(part.key)
+    const {type,note}=packDetail(part.key,firstCup())
     document.getElementById('prepType')!.textContent=type
     document.getElementById('prepNote')!.textContent=note
     document.getElementById('packShortcut')!.textContent=k.cycleStore+'  换组'+(copies(s,'P')||part.key==='P'?'   /   '+k.swapPod+'  双岚联动':'')

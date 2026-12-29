@@ -1,6 +1,29 @@
 # 五机飞行包线
 
-在仓库根目录使用 Node.js 24 和已安装的依赖。先读 [E4 试飞说明](../../docs/reports/energy-e4.md)。以下命令不计正式比赛成绩，也不写入玩家存档。
+在仓库根目录使用 Node.js 24 和已安装的依赖。
+
+## E5 偏航、机动襟翼与整备平衡
+
+[试飞与平衡记录](../../docs/reports/energy-e5.md) · [机库数据](../../docs/reports/energy-e5.json)。省略 --write 时不覆盖已有数据。运行批量对战时建议避开限时程序测试。
+
+```sh
+node tools/envelope/e5-bench.mjs --release --sweep --write
+node tools/envelope/e2-routes.mjs --e5 --extra
+node --test tests/e5-controls.test.mjs tests/e5-balance.test.mjs
+node tools/envelope/e4-duels.mjs hunter --e5
+node tools/envelope/e4-duels.mjs ace --e5
+node tools/envelope/e5-kits.mjs --workers=8 --variants=classic,heavy,laser,noPod,noExtraFlares,swift,comet,twin,standard,horizon,podToStandard,flaresToBoost
+node tools/envelope/e5-kits.mjs --samples=3 --variants=heavy,laser
+node tools/envelope/e5-kits.mjs --board=MMSSNNFF --variants=classic,heavy,laser
+npm run build
+node tools/envelope/e5-launcher.mjs
+```
+
+E5 对战沿用 E4 的八个开局，分别测两档内置驾驶。装备脚本只换同机对手的一项配置，每个组合跑两次、第二次换边。加 --quick 只测一张图和飞萤。正式复演使用 cups/01 下的脚本。
+
+## E4 存档
+
+先读 [E4 试飞说明](../../docs/reports/energy-e4.md)。以下命令不计正式比赛成绩，也不写入玩家存档。
 
 ```sh
 node tools/envelope/e4-bench.mjs --release --conditions --tracking --sweep

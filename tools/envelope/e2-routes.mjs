@@ -5,7 +5,7 @@ import {HZ} from '../../src/core.ts'
 import {jetIds} from '../../src/fleet.ts'
 import {defaultPack} from '../../src/payload.ts'
 import {ground} from '../../src/terrain.ts'
-import {practiceStep,entryStep,e4Step} from './physical.mjs'
+import {practiceStep,entryStep,e4Step,e5Step} from './physical.mjs'
 
 export function route({map='coast',jet='falcon',kmh=1050,pack=defaultPack,
   yaw=0,mode='half',seconds=24,lowAssist=true,manual=false}={},fly=practiceStep){
@@ -33,7 +33,7 @@ function summary(name,rows){
     meanAssistSec:+(rows.reduce((n,r)=>n+r.assist,0)/(rows.length*HZ)).toFixed(3)}
 }
 if(import.meta.main){
-  const simulate=process.argv.includes('--e4')?e4Step:process.argv.includes('--e3')?entryStep:practiceStep
+  const simulate=process.argv.includes('--e5')?e5Step:process.argv.includes('--e4')?e4Step:process.argv.includes('--e3')?entryStep:practiceStep
   const modes=['full','half','reverse']
   const coast=[]
   for(const jet of jetIds)for(const kmh of [350,450,550,666,800,916,1050,1250])

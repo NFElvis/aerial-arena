@@ -19,7 +19,7 @@ type Command={normal:number,rollRate:number,direct:boolean}
 export type RateControl={
   rudderGain:(a:Plane)=>number
   center?:(a:Plane,goal:number,base:number,error:number,alpha:number,inertia:Triplet,perG:number)=>number
-  yaw?:(a:Plane,rate:number)=>number
+  yaw?:(a:Plane,rate:number,coordinated:number,inertia:Triplet)=>number
   roll:(a:Plane,rate:number)=>number
   pitch:(a:Plane,rate:number,error:number,perG:number,alphaRate:number,load:number,inertia:Triplet)=>number
 }
@@ -96,7 +96,8 @@ export function integrate(a:Plane,q:Quaternion,velocity:Vector3,command:Command,
   const rollRate=command.rollRate*authority
   const [roll,aileron]=surfaceMoment(a.rollVelocity,control?control.roll(a,rollRate):rollRate,mx,2.5,dynamic,0)
   const [pitch,elevator]=surfaceMoment(a.pitchVelocity,targetPitch,my,1.15,dynamic,1.45*sa)
-  const [yaw,rudder]=surfaceMoment(a.yawVelocity,control?.yaw?control.yaw(a,targetYaw):targetYaw,mz,.96,dynamic,-1.5*sb)
+  const [yaw,rudder]=surfaceMoment(a.yawVelocity,control?.yaw?control.yaw(a,targetYaw,
+    (-g*sideDir.y/Math.max(55,v)+(1-trim)*a.rollVelocity*sa)*(1-.25*a.tail),inertia):targetYaw,mz,.96,dynamic,-1.5*sb)
   a.surfaceRoll=aileron;a.surfacePitch=elevator;a.surfaceYaw=rudder
   // Off-centre loss of lift creates a moment toward the damaged side.
   // Remaining surfaces can oppose it, but have less travel to spare.

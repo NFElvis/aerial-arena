@@ -113,7 +113,7 @@ node tools/duel.mjs examples/aces/falcon.pilot.js examples/aces/volt.pilot.js 2 
 
 **0.30.3**　`view.closeTime` 表示双方连续可见且距离在 800 米内的时长，单位为秒，最多记录 60 秒。中途失去视野或离开该距离就归零。飞行员内部的临时机动状态不属于自编输入协议。新旧程序仍按原来的频率运行。
 
-**0.30.2**　拟真飞行中，`pilot(view)` 返回 `{flaps:true}` 要求放下机动襟翼。每次决策返回目标状态，传 `false` 或省略都会请求收回。用 `view.self.flaps` 看当前开关，用 `view.self.flapPosition` 看实际行程（0 到 1）。速度在 560 到 820 km/h 之间时逐渐限制展开，更快时保持待放。不要在每个决策步反转开关。真人、内置程序和自编程序共用收放速度和空气阻力。[实际飞行对照](docs/reports/flight-v30-2.md)
+**0.30.2**　拟真飞行中，`pilot(view)` 返回 `{flaps:true}` 要求放下机动襟翼。每次决策返回目标状态，传 `false` 或省略都会请求收回。用 `view.self.flaps` 看当前开关，用 `view.self.flapPosition` 看实际行程（0 到 1）。首届规则在 560 到 820 km/h 之间逐渐限制展开，更快时保持待放。E5 试飞根据气流压力和马赫数限制行程，程序应读取实际放量。不要在每个决策步反转开关。真人、内置程序和自编程序共用收放速度和空气阻力。[实际飞行对照](docs/reports/flight-v30-2.md)
 
 **0.26.0**　云层会逐渐缩短拟真对局的可见距离。程序先读 `view.visible`，`view.self.clouded` 表示本帧因云量与间距丢失目标。进云后近处的对手仍可见。
 
@@ -181,7 +181,7 @@ node tools/duel.mjs examples/aces/falcon.pilot.js examples/aces/volt.pilot.js 2 
 | `view.loadout.minRange`、`view.loadout.maxRange` | 所选挂载在游戏里的锁定距离区间。长空为 1500 到 4800，其他型号下限为 0 |
 | `view.linked`、`view.self.channel` | 天衡仍在续引，及剩余宽限步数。保持时为 30，中断或结束后为 0。断开后弹体仍在场景中 |
 | `view.self.heat`、`view.self.overheat` | 流光的热量百分比和强制冷却剩余步数 |
-| `view.self.cd`、`view.self.chain` | 主武器剩余冷却步数。雷鸣固定间隔 45 步，每发标称 14。棱镜当前连续命中数，三连中奖励后归零 |
+| `view.self.cd`、`view.self.chain` | 主武器剩余冷却步数。雷鸣首届间隔 45 步，每发标称 14。E5 试飞间隔 39 步，每发标称 17。棱镜当前连续命中数，三连中奖励后归零 |
 | `view.self.drain`、`view.self.splashAge` | 本机加力封锁剩余步数，上一次由本机造成近炸损伤后经过的秒数 |
 
 双岚两侧各一发，`shots` 和 `hits` 分开计数。双星两枚分开计数，双中缩短冷却。震星的近炸触发区也能产生一次命中。旧程序读取 `view.locked` 或 `view.incoming` 的逻辑仍然有效。当前版本的选项已调整。

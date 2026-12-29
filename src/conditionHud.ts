@@ -1,3 +1,5 @@
+import {isE5} from './e5/revision.ts'
+import {pulsePower} from './e5/weapons.ts'
 import {readyIn,focusLevel,rampLength,restBeforeCharge} from './armament.ts'
 import {HZ,MAX_DECOYS,type Plane} from './core.ts'
 import {activeCount,packFlares,packReserve,totalStores,hasPod,specials} from './payload.ts'
@@ -20,7 +22,7 @@ function primaryStatus(a:Plane,preview:boolean){
   if(a.gun==='stream'||a.gun==='laser'&&a.pack){
     const heat='热'+Math.min(99,Math.round(a.heat))+'%'
     if(a.gun==='stream')return (a.spinUp===rampLength?'全速 ':'')+heat
-    if(a.focusHits)return '聚焦'+focusLevel(a)+' '+heat
+    if(a.focusHits)return '聚焦'+(isE5(a)?pulsePower(a.focusHits):focusLevel(a))+' '+heat
     if(a.heat>0)return heat
     if(a.ammo<guns.laser.clip&&(a.restTicks??0)>restBeforeCharge)return '回充中'
     return ''

@@ -195,6 +195,11 @@ test('整备卡读取八格实际伤害、射程和锁定时间，明确双发�
   assert.ok(packDetail('N').type.includes('擦伤 '+grazePoints))
   assert.ok(packDetail('D').type.includes('两拍各 '+pointsByCard.twin))
   assert.ok(packDetail('P').type.includes('每对 '+2*guns.pod.damage))
+  assert.equal(Object.fromEntries(gunStats('heavy',true)).单发,17)
+  for(const key of ['P','F','R','L']){
+    assert.match(packDetail(key).note,/E5/)
+    assert.doesNotMatch(packDetail(key,true).note,/E5/)
+  }
 })
 
 test('星弦与流光分别显示热量和过热时长，主炮冷却不盖住敌方锁定，双岚显示自己的开关与装填',()=>{

@@ -3,7 +3,7 @@ import {clamp,HZ,DECOY_CD,type Plane} from './core.ts'
 import {guns,missiles} from './catalog.ts'
 import {canBegin,primaryReload,readyIn} from './armament.ts'
 import {activeCount} from './payload.ts'
-import {flapTravel} from './flaps.ts'
+import {availableFlap} from './e5/flaps.ts'
 
 type TouchActions={
   driving:()=>boolean
@@ -163,7 +163,7 @@ export function touchFlight(get:(id:string)=>HTMLElement,controls:FlightControls
       if(!expert)controls.clearTrim()
     }
     const a=actions.pilot(),gun=guns[a.gun],card=missiles[a.missile]
-    const waiting=a.flaps&&a.flapPosition<.005&&flapTravel(a.speed)<.005
+    const waiting=a.flaps&&a.flapPosition<.005&&availableFlap(a)<.005
     const opening=a.flapPosition>.005||a.flaps
     wings(waiting?'wait':a.flaps?'on':opening?'closing':'idle',
       waiting?'待放':opening?Math.round(a.flapPosition*100)+'%':'',a.flapPosition,a.flaps)

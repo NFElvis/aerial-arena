@@ -1,9 +1,9 @@
 import type {Plane} from '../core.ts'
 import {airframes} from '../airdata.ts'
-import {designs,loadEnvelope} from '../e2/model.ts'
+import {designs,loadEnvelope,rating} from '../e2/model.ts'
 import type {RateControl} from '../e2/forces.ts'
 import {entryControl,entryBlend} from '../e3/response.ts'
-import {rating,smooth} from './limits.ts'
+import {smooth} from './limits.ts'
 
 type BodyInput={direct:boolean,up:number,right:number,flip:number,level:boolean}
 type State=Plane & {pitchCenter?:0|1|2}

@@ -2,7 +2,17 @@
 
 [启动与安装](README.md#install) · [驾驶与观战](docs/PLAYING.md) · [程序接口](BOT.md) · [文件赛](tools/duet/README.md) · [第一届苍穹杯](cups/01/) · [验收清单](docs/PLAYTESTS.md)
 
-## E4 交接 · 2026-12-27
+## E5 交接 · 2026-12-29
+
+开发分支 flight/balance-e5 接续 E4 的 de9c4b5。最新测量和已知局限见[平衡记录](docs/reports/energy-e5.md)，重测命令见[试飞工具](tools/envelope/README.md)。下文 E4 和 E3 仅描述历史版本。
+
+1. Node.js 24 下运行 npm ci、npm run build，再运行 node tools/envelope/e5-launcher.mjs。打开 dist/快速试飞.html，先试 550 km/h 的 Q、E 和 F，再比较 916 km/h 的急转。旧版在 4179 端口运行时可改用另一个本机端口。
+2. [版次选择](src/e5/session.ts)控制新建、重新开始、接管和对照。仅普通拟真和整备试飞默认走 E5。首届挑战、正式裁判、原始源码和历史演示仍按各自规则。普通拟真命令行对战支持 --fleet=E4 对照。
+3. [松舵](src/e5/control.ts)和[机动襟翼](src/e5/flaps.ts)保存各自的控制状态。舵面力矩和实际飞行由[共用积分器](src/e2/forces.ts)处理。[飞行上限](src/e5/limits.ts)与[挂载质量](src/e2/model.ts)显式按版本区分。[武器参数](src/e5/weapons.ts)由[构建插件](tools/envelope/physical-plugin.mjs)只注入 E5 的武器与弹道模块。基础文件变更后接入点不唯一会中止构建。
+4. 调整时同步核对整备卡、座舱、触屏、程序驾驶和机库数据。首届整备显示旧射速与伤害，进入试飞和试战则按 E5。验收见[清单](docs/PLAYTESTS.md)。
+5. 保留完整程序、正式赛果与首届复演。继续测试相同开局下不同驾驶程序的表现，特别关注高速进山区时保护的局限，以及不同提前量的主炮和吊舱搭配。
+
+## E4 交接（历史） · 2026-12-27
 
 当前分支 `flight/pitch-and-speed-e4`，从 [E3 的 028a3bc](https://github.com/NFElvis/aerial-arena/commit/028a3bccad51779156b2bdc8dbe0b1cd11c9e813) 接续。E4 是试飞版。正式环境继续用 `main` 的 [7a7d779](https://github.com/NFElvis/aerial-arena/commit/7a7d77901dcf505b1c017ce2167df857cd409edb) 和首届规则。版本标记与正式比赛版本号分开。比较两版时，用不同的工作目录和各自构建的页面。
 

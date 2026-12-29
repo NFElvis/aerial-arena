@@ -8,15 +8,13 @@
 
 [![第一届苍穹杯挑战 · 十席选手与上下半场阵容](docs/media/cup01-challenge.jpg)](docs/PLAYING.md#cup01)
 
-## 飞行试验 E4 · 松杆与高速抢角
+## 试飞 E5 · 偏航、机动襟翼与五机平衡
 
-选「战机整备 → 隼影 → 试飞」，按住 S 半秒再松开，随后试 W。观察机头标记和浅蓝色航迹点。松杆时机头先停下，飞机仍沿弧线飞行。按住 W、S、Q 或 E 时，轻碰鼠标会继续跟机，主动拖动仍能环视。按 C 可以直接环视。
+构建后打开 `dist/index.html`。运行 `node tools/envelope/e5-launcher.mjs` 可在旁边生成 `快速试飞.html`，任选一架对照 E4，或从云岬上空直接试飞。
 
-打开「急转对比」看隼影和逐电。点「首秒抢角」看炮口先转了多少，点「转过 90°」和「出弯对比」看各自的航迹用时、速度和高度。按 T 可随时接管。在 1,500 米、916 km/h、均衡挂载、满油门无加力下，隼影转半圈从 9.00 秒缩短到 8.10 秒，逐电从 8.80 秒缩短到 8.13 秒。代价是出弯各少约 37 和 33 km/h。
-
-本地服务启动后可直接打开[隼影试飞](http://127.0.0.1:4179/?fly=free&map=coast&start=entry&jet=falcon&pack=MMMMSSLB)、[逐电试飞](http://127.0.0.1:4179/?fly=free&map=coast&start=entry&jet=volt&pack=MMMMSSLB)或[逐电首秒对比](http://127.0.0.1:4179/?tour=coast&route=energy&jet=volt&pack=MMMMSSLB&part=entry)。另见[驾驶说明](docs/PLAYING.md#energy)、[五机实测与取舍](docs/reports/energy-e4.md)和[开发交接](HANDOFF.md)。
-
-本开发分支的普通拟真对战、自由飞行和普通观战使用 E4。首届苍穹杯挑战、正式裁判、文件赛、经典飞行和旧演示保留各自的飞行规则。首届比赛成绩不变。
+- [550 km/h 试襟翼](http://127.0.0.1:4179/?fly=free&map=coast&start=entry&jet=falcon&pack=MMMMSSLB&kmh=550)按 F，观察升降率与掉速。放量随气流压力变化。
+- [916 km/h 试松舵](http://127.0.0.1:4179/?fly=free&map=coast&start=entry&jet=falcon&pack=MMMMSSLB)点按或长按 Q、E，松开后看机头收住、航迹跟上。[苍鲸半圈对照](http://127.0.0.1:4179/?tour=coast&route=energy&jet=orca&pack=MMMMSSLB)可按 T 接管。
+- 普通拟真对战、王牌、自由飞行和普通观战使用 E5。首届挑战、正式裁判、文件赛、经典飞行和历史演示保留旧规则。详见[驾驶说明](docs/PLAYING.md#energy)、[平衡记录](docs/reports/energy-e5.md)和[开发交接](HANDOFF.md)。
 
 ## 第一届苍穹杯
 
@@ -57,7 +55,7 @@
 
 [主办人操作手册](tools/duet/README.md) · [公开物理手册](tools/duet/kit/PHYSICS.md) · [操控约定](tools/duet/kit/CONTROLS.md) · [裁判和计分](docs/COMPETITION.md)
 
-当前内核为 0.35.5，规则为 `arena-1v1-r7`。雷鸣统一为满威力重炮，首发立即发射，此后每 0.75 秒一发。0.35.4 / 06.4 旧赛请用[原版本](https://github.com/NFElvis/aerial-arena/tree/6406fef)。0.35.3 / 06.3 旧赛请用[原版本](https://github.com/NFElvis/aerial-arena/tree/7ccab2d)。0.35.2 旧赛事沿用[原版工具](https://github.com/NFElvis/aerial-arena/tree/5701983)。06.5 实战工具由文件赛裁判提供，网页适合观看录像。[第一届公开档案](cups/01/)单独存放正式参赛源码。办赛所需的身份文件和密钥由每场比赛独立生成。旧的 [同机邀请赛](docs/INVITATION.md) 使用独立流程。
+首届比赛内核为 0.35.5，规则为 `arena-1v1-r7`。雷鸣统一为满威力重炮，首发立即发射，此后每 0.75 秒一发。0.35.4 / 06.4 旧赛请用[原版本](https://github.com/NFElvis/aerial-arena/tree/6406fef)。0.35.3 / 06.3 旧赛请用[原版本](https://github.com/NFElvis/aerial-arena/tree/7ccab2d)。0.35.2 旧赛事沿用[原版工具](https://github.com/NFElvis/aerial-arena/tree/5701983)。06.5 实战工具由文件赛裁判提供，网页适合观看录像。[第一届公开档案](cups/01/)单独存放正式参赛源码。办赛所需的身份文件和密钥由每场比赛独立生成。旧的 [同机邀请赛](docs/INVITATION.md) 使用独立流程。
 
 <a id="install"></a>
 ## 在新电脑上启动

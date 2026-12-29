@@ -60,7 +60,7 @@ function physicalController(source,edition){
     replace(gain,'('+gain+')*pointingGain(a,x,y)')
     replace('integrate(a,q,velocity,command,dt*.5)','integrate(a,q,velocity,command,dt*.5,entryControl)')
   }
-  if(edition==='e4'){
+  if(edition==='e4'||edition==='e5'){
     s="import {pilotControl,pitchInput,followGain,rollSupport} from './e4/control.ts'\n"+s
     replace('a.flightModel="E3"','a.flightModel="E4";a.pitchCenter=0')
     replace('  const maxRoll=maxRollRate(a,bankControl||!!cursor)',
@@ -68,6 +68,18 @@ function physicalController(source,edition){
     replace('const target=rollAlone?1:0','const target=rollAlone?rollSupport(a):0')
     replace('*pointingGain(a,x,y)','*pointingGain(a,x,y)*followGain(a,x,y)')
     replace('dt*.5,entryControl)','dt*.5,pilotControl)')
+  }
+  if(edition==='e5'){
+    replace('return rate*airframes[a.jet].roll','return rate*rollGain(a)*airframes[a.jet].roll')
+    replace("import {moveFlaps} from './flaps.ts'", "import {moveFlaps,flapCommand} from './e5/flaps.ts'")
+    replace("import {pilotControl,pitchInput,followGain,rollSupport} from './e4/control.ts'",
+      "import {pilotControl,pilotInput,followGain,rollSupport,rollGain} from './e5/control.ts'")
+    replace('a.flightModel="E4";a.pitchCenter=0',
+      'a.flightModel="E5";a.pitchCenter=0;a.yawCenter=0;a.flapTrim=flapLift(a)')
+    replace('  pitchInput(a,c)','  pilotInput(a,c)')
+    replace('  a.rollInput=clip(rollRate/maxRoll)',
+      '  command=flapCommand(a,command,base,pitch,!cursor&&!c.level&&!rolling&&!a.lowAssist)\n'+
+      '  a.rollInput=clip(rollRate/maxRoll)')
   }
   return s
 }
@@ -83,6 +95,29 @@ function physicalCore(source){
       '      a.lowAssist=aid.active;right=aid.right;up=aid.up')
 }
 
+// Mount the E5 weapon schedule only inside its isolated graph. Both
+// primary and paired shots must enter the same copy of projectiles.ts.
+function equipment(source,armament){
+  let s=source
+  const changes=armament?[
+    ['active?1:-.65','active?rampLength/tuning.spinTicks:-.65'],
+    ['a.podBurst?3:podPause','a.podBurst?3:tuning.podPause'],
+    ['a.burst?3:g.beat','a.burst?3:tuning.cadence[a.gun]'],
+    ['rotary?5:6.2','rotary?5:tuning.pulseHeat']
+  ]:[
+    ['power:bolt?guns[gun].damage:0',"power:bolt?(gun==='heavy'?tuning.heavyDamage:guns[gun].damage):0"],
+    ['piece.power=focusLevel(a)','piece.power=tuning.pulsePower(a.focusHits)'],
+    ['(.0021+.000022*a.heat)','tuning.spread(a.heat)'],
+    ['(k-spec.hold+7)','(k-tuning.echoTicks(p.card,spec.hold)+7)'],
+    ['const arc=spec.turn*ease','const arc=tuning.turnScale(p.card)*spec.turn*ease']
+  ]
+  for(const [before,after]of changes){
+    if(s.split(before).length!==2)throw Error('E5 装备接入点已变化 '+before)
+    s=s.replace(before,after)
+  }
+  return "import * as tuning from './e5/weapons.ts'\n"+s
+}
+
 // Separate module graphs let the comparison fly two revisions in lockstep
 // without any global switch or per-frame mutation of airframe data.
 function register(build,edition){
@@ -91,15 +126,19 @@ function register(build,edition){
   build.onResolve({filter:new RegExp('^arena:'+edition+'$')},()=>resolve('core.ts'))
   build.onResolve({filter:new RegExp('^arena:'+edition+'-aero$')},()=>resolve('aero.ts'))
   build.onResolve({filter:/^\.\/(aero|flight|valley|fleetPilot|combatPilot)\.ts$/,namespace},a=>resolve(a.path))
+  if(edition==='e5')build.onResolve({filter:/^\.\/(armament|projectiles)\.ts$/,namespace},a=>resolve(a.path))
   build.onLoad({filter:/\.ts$/,namespace},async({path})=>{
     const code=await readFile(path,'utf8')
     return {loader:'ts',resolveDir:src,watchFiles:[path],
       contents:path===join(src,'aero.ts')?physicalController(code,edition):
-        path===join(src,'core.ts')?physicalCore(code):code}
+        path===join(src,'core.ts')?physicalCore(code):
+        path===join(src,'armament.ts')?equipment(code,true):
+        path===join(src,'projectiles.ts')?equipment(code,false):code}
   })
 }
 export const physicalFlight={name:'physical-flight',setup(build){
   register(build,'e2')
   register(build,'e3')
   register(build,'e4')
+  register(build,'e5')
 }}

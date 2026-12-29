@@ -1,6 +1,13 @@
 # 苍穹竞技场 · 实测与验收清单
 
-## E4 · 俯仰松杆与高速转向
+## E5 · 松舵、襟翼和装备平衡
+
+- 运行 node --test tests/e5-controls.test.mjs tests/e5-balance.test.mjs。检查五机左右舵、单帧轻点、反打、触摸脚蹬、模拟手柄、倾斜飞行、快照接管、白圈定向、部分拉杆、失速恢复、襟翼过渡、双向急转、过载与阻力、弹道、伤害和卸重。
+- 构建后运行 node tests/browser/e5-input.mjs，观察画面罗盘和升降率。550 km/h 放襟翼，916 km/h 浅放，1,300 km/h 待放。再运行 node tests/browser/energy.mjs，核对机库多尺寸、各机 E5 与 E4 过线、接管、重开、首届整备和历史演示。两个脚本使用单独的浏览器配置，后台静音，要求 Playwright 和可用的 Chromium 系浏览器。
+- 运行 npm run check、npm test、npm run build、npm run build:site 和 node cups/01/verify.mjs。首届上下半场各抽一局检查操作、逐秒状态和判决。自动化通过不代表实体手柄或手机实测通过。
+- [试飞和对战结果](reports/energy-e5.md) · [复测命令](../tools/envelope/README.md)
+
+## E4（历史） · 俯仰松杆与高速转向
 
 - 先运行 `node --test tests/pitch-speed.test.mjs tests/turn-entry.test.mjs tests/mouse-flight.test.mjs tests/body.test.mjs`。覆盖 W/S 的短点、长按、反打、同时滚转、脚舵、倒飞环视、旧设置、新输入、低空松杆、失速恢复、重载、受损、版本选择、录像快照和过线时刻。[完整条件与复测命令](reports/energy-e4.md)。
 - 构建离线页后，在全新浏览器配置运行 `node tests/browser/energy.mjs` 与 `node tests/browser/mouse.mjs`。读取实际绘制的机头点和文字。苍鲸急转要求两版相同，隼影和逐电要求 E4 先过线且消耗更多速度。逐项检查默认环视、1 像素微动、主动拖动、设置保存、机库七种尺寸、接管、重开、首届挑战分流。

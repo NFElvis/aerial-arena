@@ -276,7 +276,7 @@
   <div class="prepActions">
     <button id="inspectModel"><svg><use href="#cameraGlyph"/></svg>模型特写</button>
     <button id="manualJet" title="驾驶这套配置自由飞行">试飞</button>
-    <button id="energyTest" title="当前配置从 916 km/h 急转半圈，比较 E4 与 E3 的首秒抢角及 90°、180° 用时、速度和高度">急转对比</button>
+    <button id="energyTest" title="当前配置从 916 km/h 急转半圈，比较 E5 与 E4 的首秒抢角及 90°、180° 用时、速度和高度">急转对比</button>
     <button id="previewKit" title="用这套配置进行一场 AI 对战">试战</button>
     <span id="prepLoad"></span>
     <button id="savePrep">确认整备 <kbd>Enter</kbd></button>
@@ -324,7 +324,7 @@
     <footer>
       <span>水平转弯估算 · 无加力 · 收襟翼</span>
       <div class="curveActions">
-        <button id="curveDemo" title="在海拔 1,500 米从 916 km/h 同速入弯，对照 E4 与 E3">916 km/h 急转对比</button>
+        <button id="curveDemo" title="在海拔 1,500 米从 916 km/h 同速入弯，对照 E5 与 E4">916 km/h 急转对比</button>
         <button id="curveFly">以当前速度试飞</button>
       </div>
     </footer>
@@ -583,7 +583,7 @@
     <div>切换导弹<span>点按换组</span></div>
     <div>释放干扰弹<span>点按诱饵</span></div>
   </div>
-  <p>松开「加速」恢复滑杆上的预设油门。襟翼键显示实际展开比例，高速时显示「待放」，减速后自动展开。再点一次可收回或取消待放。</p>
+  <p>松开「加速」恢复滑杆上的预设油门。襟翼键显示实际展开比例，E5 高速时浅放，超过允许范围显示「待放」，减速后自动展开。再点一次可收回或取消待放。</p>
   <p>在「设置 → 操控」选「触控专家」，左杆横向改为滚转。按住左舵或右舵微调机头，按住「回正」恢复平飞，松手继续专家操控。</p>
   <p>装有双岚吊舱时，点「联动」开关齐射。主武器、导弹和诱饵旁的数字分别显示剩余弹量、当前组可发射次数和诱饵余量。</p>
 </div>
@@ -624,8 +624,8 @@
 <p>右上角显示「鼠标已锁定」后可连续转向。按 Esc 释放并暂停。窗口内先把鼠标移到中央或单击画面启用操控。开始操控后左键执行绑定动作，按 <b data-bind="lock"></b> 或点右上角「锁定鼠标」可重试锁定。</p>
 <p>移动鼠标指定白圈方向，大幅横扫能一把转向身后。<b data-bind="centerAim"></b> 取消指向，<b data-bind="look"></b> 按住环视。<b data-bind="dive"></b> 俯冲，<b data-bind="pull"></b> 向座舱顶拉起，倒飞时会朝地面转。<b data-bind="yawLeft"></b> / <b data-bind="yawRight"></b> 微调机头。键鼠普通模式下，按住俯仰或偏航键再拖动鼠标可环视，松键后视角回正。</p>
 <p>轻推鼠标可以微调机头，大幅横拉会先压翼再转弯。踩 <b data-bind="yawLeft"></b> / <b data-bind="yawRight"></b> 时机头先偏，实际航迹随后改变。浅蓝色小点和带翼圆圈都指向实际航迹，靠近机头时会与机头标记合并。</p>
-<p>战机整备中的「机动曲线」可查看不同速度下的转向能力。「急转对比」让 E4 与 E3 同速入弯。点「首秒抢角」看机头和航迹，再点「转过 90°」或「出弯对比」看用时、速度和高度。按 T 随时接管。重拉时若速度下降，松杆改平或俯冲可重新加速。首届挑战与裁判保留原版规则。</p>
-<p>按 <b data-bind="flaps"></b> 放下机动襟翼，再按收回。持续急转会更快掉速。速度超过 560 km/h 时逐渐限制展开，达到 820 km/h 时进入待放状态。</p>
+<p>战机整备中的「机动曲线」可查看不同速度下的转向能力。「急转对比」让 E5 与 E4 同速入弯。点「首秒抢角」看机头和航迹，再点「转过 90°」或「出弯对比」看用时、速度和高度。按 T 随时接管。重拉时若速度下降，松杆改平或俯冲可重新加速。首届挑战与裁判保留原版规则。</p>
+<p>按 <b data-bind="flaps"></b> 放下机动襟翼，再按收回。持续急转会更快掉速。平杆放出会短暂抬升，适度拉杆能用上更多升力。E5 随气流压力减小放量，高速只浅放，接近音速时收起待放。</p>
 <p>对战时按住 <b data-bind="targetView"></b> 观察对手，机身仍由你操控。目标被遮挡时镜头回正。按 <b data-bind="reload"></b> 提前装填主武器。按住 <b data-bind="boost"></b> 临时推满油门，达到满油门后加力，松开回到预设档位。</p>
 <p>受损时，看机况图上变色的部位。单侧机翼受损后急转更容易偏滚，尾翼受损会让抬头和偏航变慢。动力舱耐久反映部件损伤，可用推力表示同油门下还能发挥的普通推力比例。耐久归零时仅保留 30% 应急推力，无法加力。</p>
 <p>按 <b data-bind="camera"></b> 循环切换驾驶镜头。持续急转会掉速，过载读数变黄时适当放松操纵，或向上滚动滚轮补油。</p>
@@ -913,7 +913,7 @@
 <h4>当前装备</h4>
 <p><code>loadout.remaining</code> 各组余量<br><code>loadout.selected / queued</code> 当前组与待切换组<br><code>loadout.pod</code> 机上装有双岚<br><code>self.podLinked</code> 双岚联动已开启<br><code>self.spareAmmo / spareReload</code> 双岚余弹和自动装填剩余帧数<br><code>self.podShots</code> 双岚发射数，已计入 <code>self.shots</code></p>
 <h4>对局状态</h4>
-<p><code>self.hitAge / other.hitAge</code> 距上次受损秒数<br><code>locked / incoming / inRange</code> 锁定、来袭、准星提示<br><code>linked / self.channel</code> 续引状态与剩余帧数<br><code>self.heat / self.overheat</code> 热量与过热剩余帧数<br><code>self.cd</code> 主武器剩余冷却步数（雷鸣每 45 步一发）<br><code>incomingRange</code> 最近来袭距离或 null</p>
+<p><code>self.hitAge / other.hitAge</code> 距上次受损秒数<br><code>locked / incoming / inRange</code> 锁定、来袭、准星提示<br><code>linked / self.channel</code> 续引状态与剩余帧数<br><code>self.heat / self.overheat</code> 热量与过热剩余帧数<br><code>self.cd</code> 主武器剩余冷却步数（雷鸣在 E5 每 39 步一发，首届规则每 45 步一发）<br><code>incomingRange</code> 最近来袭距离或 null</p>
 </aside></div>
 <div id="workActions">
 <div id="status" aria-live="polite"></div>

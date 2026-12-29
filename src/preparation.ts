@@ -1,3 +1,4 @@
+import {weaponNote,heavyDamage} from './e5/weapons.ts'
 import {envelopePanel} from './e2/panel.ts'
 import type {TestPoint} from './e2/entry.ts'
 import {paintRack} from './paintRack.ts'
@@ -18,14 +19,15 @@ type Tab=typeof tabs[number]
 const ids={jet:jetIds,gun:primaryIds,missile:specials}
 const buttons={jet:'chooseJet',gun:'chooseGun',missile:'chooseMissile',paint:'choosePaint'}
 const sample=<T>(items:T[])=>items[Math.floor(Math.random()*items.length)]
-export function gunStats(id:Gun){
+export function gunStats(id:Gun,trial=false){
   const g=guns[id]
-  const damage=id==='laser'?'1 → 3':g.damage
+  const damage=id==='laser'?'1 → 3':trial&&id==='heavy'?heavyDamage:g.damage
   return [['单发',damage],['射程',g.range+' m'],['容量',g.clip],
     id==='laser'?['回充','自动']:['装填',+(g.reload/HZ).toFixed(2)+' 秒']]
 }
 export type PaintTarget={scope:string,kit:Kit,name:string}
 type Actions={
+  firstCup:()=>boolean
   owner:(side:Side)=>string
   ephemeral:()=>void
   labels:()=>{cycleStore:string,swapPod:string}
@@ -42,7 +44,7 @@ export function preparation(scene:Parking,actions:Actions){
   let base=actions.read().blue,draft={...base},side:Side='blue',tab:Tab='jet',comparing=false
   const rack=paintRack(display)
   let only:PaintTarget|undefined
-  const editor=packEditor(el('packEditor'),()=>draft,kit=>{draft=kit;display()},actions.labels,(key,pin)=>scene.markStores(key,pin))
+  const editor=packEditor(el('packEditor'),()=>draft,kit=>{draft=kit;display()},actions.labels,(key,pin)=>scene.markStores(key,pin),actions.firstCup)
   const editKit=(kit:Kit)=>packed(kit,kit.pack??(isSpecial(kit.missile)?singlePack(kit.missile):defaultPack))
   const perf=performancePanel((id:Airframe)=>{draft.jet=id;display()})
   const reveal=()=>{
@@ -63,11 +65,11 @@ export function preparation(scene:Parking,actions:Actions){
     if(tab==='paint'){rack.show();return}
     el('prepTitle').textContent=tab==='jet'?spec.name:g.name
     el('prepType').textContent=tab==='jet'?spec.code+'  ·  '+spec.role+'  ·  '+spec.design:g.tag
-    el('prepNote').textContent=tab==='jet'?spec.note:g.note
+    el('prepNote').textContent=tab==='jet'?spec.note:actions.firstCup()?g.note:weaponNote(draft.gun)
     for(const child of list.querySelectorAll('button'))child.setAttribute('aria-pressed',String(child.dataset.id===draft[tab]))
     if(tab==='jet')perf.show(draft.jet,base.jet)
     else{
-      el('gearStats').innerHTML=gunStats(draft.gun).map(([name,value])=>'<div><span>'+name+'</span><b>'+value+'</b></div>').join('')
+      el('gearStats').innerHTML=gunStats(draft.gun,!actions.firstCup()).map(([name,value])=>'<div><span>'+name+'</span><b>'+value+'</b></div>').join('')
     }
   }
   function compare(on:boolean){
@@ -174,7 +176,7 @@ export function preparation(scene:Parking,actions:Actions){
       draft=editKit(linkedDraft(base,query))
       rack.reset(only?.scope??(watch?actions.owner(side):playerPaint(side)),draft.jet,side==='red'?1:0)
       el('savePrep').firstChild!.textContent=only?'确认涂装 ':'确认整备 '
-      el('prepHeading').textContent=only?only.name+' · 涂装':watch?(target==='blue'?'蓝方整备':'红方整备'):target==='blue'?'战机整备':'对手整备'
+      el('prepHeading').textContent=only?only.name+' · 涂装':actions.firstCup()?'首届整备 · 试飞用 E5':watch?(target==='blue'?'蓝方整备':'红方整备'):target==='blue'?'战机整备':'对手整备'
       el('copyKit').hidden=!!only||side==='blue'&&!watch
       el('copyKit').textContent=watch?(target==='blue'?'沿用红方':'沿用蓝方'):'沿用我的配置'
       panel.hidden=false;lobby.classList.add('preparing')

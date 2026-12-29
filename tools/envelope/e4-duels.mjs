@@ -52,9 +52,10 @@ function summary(rows,edition){
 if(isMainThread){
   const skill=process.argv[2]??'ace'
   if(!['ace','hunter'].includes(skill))throw Error('expected ace or hunter')
-  const count=Math.min(5,availableParallelism())
+  const latest=process.argv.includes('--e5')
+  const count=Math.min(latest?10:5,availableParallelism())
   const groups=await Promise.all(Array.from({length:count},async(_,id)=>{
-    const worker=new Worker(new URL(import.meta.url),{workerData:{id,count,skill}})
+    const worker=new Worker(new URL(import.meta.url),{workerData:{id,count,skill,latest}})
     const rows=[]
     worker.on('message',row=>rows.push(row))
     const [status]=await once(worker,'exit')
@@ -63,15 +64,19 @@ if(isMainThread){
   }))
   const rows=groups.flat()
   assert.equal(rows.length,cases.length)
-  const untouched=rows.filter(r=>[r.a,r.b].every(jet=>jet!=='falcon'&&jet!=='volt'))
-  console.log(JSON.stringify({skill,seeds,unchangedPairs:untouched.length,
-    differences:untouched.filter(r=>JSON.stringify(r.E3)!==JSON.stringify(r.E4)).length,
-    E3:summary(rows,'E3'),E4:summary(rows,'E4')},null,2))
+  if(latest)console.log(JSON.stringify({skill,seeds,E5:summary(rows,'E5')},null,2))
+  else{
+    const untouched=rows.filter(r=>[r.a,r.b].every(jet=>jet!=='falcon'&&jet!=='volt'))
+    console.log(JSON.stringify({skill,seeds,unchangedPairs:untouched.length,
+      differences:untouched.filter(r=>JSON.stringify(r.E3)!==JSON.stringify(r.E4)).length,
+      E3:summary(rows,'E3'),E4:summary(rows,'E4')},null,2))
+  }
 }else{
-  const {entryStep,e4Step}=await import('./physical.mjs')
-  const {id,count,skill}=workerData
+  const {entryStep,e4Step,e5Step}=await import('./physical.mjs')
+  const {id,count,skill,latest}=workerData
   for(let i=id;i<cases.length;i+=count){
     const c=cases[i]
-    parentPort.postMessage({...c,E3:match(entryStep,c,skill),E4:match(e4Step,c,skill)})
+    if(latest)parentPort.postMessage({...c,E5:match(e5Step,c,skill)})
+    else parentPort.postMessage({...c,E3:match(entryStep,c,skill),E4:match(e4Step,c,skill)})
   }
 }

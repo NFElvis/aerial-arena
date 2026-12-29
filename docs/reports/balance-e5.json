@@ -1,0 +1,2827 @@
+{
+  "duels": [
+    {
+      "skill": "hunter",
+      "seeds": [
+        8190,
+        8192,
+        8191,
+        8230,
+        8196,
+        8199,
+        8193,
+        8197
+      ],
+      "E5": {
+        "matches": 1200,
+        "medianSeconds": 61.35,
+        "draws": 10,
+        "stalledPercent": 0.11039456596485696,
+        "endings": {
+          "战机被击毁": 1160,
+          "时间结束": 40
+        },
+        "wins": {
+          "falcon": {
+            "won": 214,
+            "played": 384,
+            "percent": 55.73
+          },
+          "wisp": {
+            "won": 167,
+            "played": 384,
+            "percent": 43.49
+          },
+          "volt": {
+            "won": 187,
+            "played": 384,
+            "percent": 48.7
+          },
+          "orca": {
+            "won": 181,
+            "played": 384,
+            "percent": 47.14
+          },
+          "raven": {
+            "won": 205,
+            "played": 384,
+            "percent": 53.39
+          }
+        }
+      }
+    },
+    {
+      "skill": "ace",
+      "seeds": [
+        8190,
+        8192,
+        8191,
+        8230,
+        8196,
+        8199,
+        8193,
+        8197
+      ],
+      "E5": {
+        "matches": 1200,
+        "medianSeconds": 76.41666666666667,
+        "draws": 4,
+        "stalledPercent": 0.22556968769638513,
+        "endings": {
+          "战机被击毁": 1152,
+          "时间结束": 45,
+          "触地坠毁": 3
+        },
+        "wins": {
+          "falcon": {
+            "won": 207,
+            "played": 384,
+            "percent": 53.91
+          },
+          "wisp": {
+            "won": 223,
+            "played": 384,
+            "percent": 58.07
+          },
+          "volt": {
+            "won": 172,
+            "played": 384,
+            "percent": 44.79
+          },
+          "orca": {
+            "won": 195,
+            "played": 384,
+            "percent": 50.78
+          },
+          "raven": {
+            "won": 160,
+            "played": 384,
+            "percent": 41.67
+          }
+        }
+      }
+    }
+  ],
+  "kits": [
+    {
+      "reference": {
+        "gun": "stream",
+        "pack": "PPSSNNFF",
+        "missile": "swift"
+      },
+      "pairs": {
+        "classic": {
+          "kit": {
+            "gun": "classic",
+            "pack": "PPSSNNFF",
+            "missile": "swift"
+          },
+          "all": {
+            "E4": {
+              "matches": 120,
+              "draws": 0,
+              "medianSeconds": 89.78,
+              "endings": {
+                "战机被击毁": 107,
+                "时间结束": 13
+              },
+              "wonBothSides": {
+                "reference": 12,
+                "alternative": 5
+              },
+              "reference": {
+                "won": 67,
+                "winPercent": 55.83,
+                "damage": 9143,
+                "damagePerGame": 76.19,
+                "flares": 247,
+                "extraFlares": 31,
+                "weapons": {
+                  "nova": {
+                    "fired": 217,
+                    "hits": 122,
+                    "damage": 2613
+                  },
+                  "stream": {
+                    "fired": 9837,
+                    "hits": 831,
+                    "damage": 2461.83
+                  },
+                  "pod": {
+                    "fired": 7906,
+                    "hits": 709,
+                    "damage": 2101.17
+                  },
+                  "swift": {
+                    "fired": 220,
+                    "hits": 83,
+                    "damage": 1967
+                  }
+                }
+              },
+              "alternative": {
+                "won": 53,
+                "winPercent": 44.17,
+                "damage": 8446,
+                "damagePerGame": 70.38,
+                "flares": 254,
+                "extraFlares": 36,
+                "weapons": {
+                  "nova": {
+                    "fired": 214,
+                    "hits": 121,
+                    "damage": 2640
+                  },
+                  "classic": {
+                    "fired": 11102,
+                    "hits": 1090,
+                    "damage": 2167.9
+                  },
+                  "pod": {
+                    "fired": 6970,
+                    "hits": 580,
+                    "damage": 1703.1
+                  },
+                  "swift": {
+                    "fired": 215,
+                    "hits": 81,
+                    "damage": 1935
+                  }
+                }
+              }
+            },
+            "E5": {
+              "matches": 120,
+              "draws": 0,
+              "medianSeconds": 88.04,
+              "endings": {
+                "战机被击毁": 107,
+                "时间结束": 13
+              },
+              "wonBothSides": {
+                "reference": 13,
+                "alternative": 3
+              },
+              "reference": {
+                "won": 70,
+                "winPercent": 58.33,
+                "damage": 8929,
+                "damagePerGame": 74.41,
+                "flares": 238,
+                "extraFlares": 25,
+                "weapons": {
+                  "nova": {
+                    "fired": 206,
+                    "hits": 108,
+                    "damage": 2256
+                  },
+                  "stream": {
+                    "fired": 10161,
+                    "hits": 895,
+                    "damage": 2648.83
+                  },
+                  "pod": {
+                    "fired": 7720,
+                    "hits": 698,
+                    "damage": 2047.17
+                  },
+                  "swift": {
+                    "fired": 212,
+                    "hits": 83,
+                    "damage": 1977
+                  }
+                }
+              },
+              "alternative": {
+                "won": 50,
+                "winPercent": 41.67,
+                "damage": 8241,
+                "damagePerGame": 68.67,
+                "flares": 238,
+                "extraFlares": 27,
+                "weapons": {
+                  "nova": {
+                    "fired": 202,
+                    "hits": 101,
+                    "damage": 2143
+                  },
+                  "classic": {
+                    "fired": 15394,
+                    "hits": 1199,
+                    "damage": 2378.5
+                  },
+                  "pod": {
+                    "fired": 6880,
+                    "hits": 574,
+                    "damage": 1691.5
+                  },
+                  "swift": {
+                    "fired": 215,
+                    "hits": 86,
+                    "damage": 2028
+                  }
+                }
+              }
+            }
+          },
+          "hunter": {
+            "E4": [
+              29,
+              0,
+              31
+            ],
+            "E5": [
+              25,
+              0,
+              35
+            ]
+          },
+          "ace": {
+            "E4": [
+              24,
+              0,
+              36
+            ],
+            "E5": [
+              25,
+              0,
+              35
+            ]
+          }
+        },
+        "heavy": {
+          "kit": {
+            "gun": "heavy",
+            "pack": "PPSSNNFF",
+            "missile": "swift"
+          },
+          "all": {
+            "E4": {
+              "matches": 360,
+              "draws": 4,
+              "medianSeconds": 98.18,
+              "endings": {
+                "战机被击毁": 313,
+                "时间结束": 47
+              },
+              "wonBothSides": {
+                "reference": 67,
+                "alternative": 13
+              },
+              "reference": {
+                "won": 232,
+                "winPercent": 64.44,
+                "damage": 28752,
+                "damagePerGame": 79.87,
+                "flares": 743,
+                "extraFlares": 106,
+                "weapons": {
+                  "nova": {
+                    "fired": 653,
+                    "hits": 337,
+                    "damage": 7075
+                  },
+                  "stream": {
+                    "fired": 32602,
+                    "hits": 3075,
+                    "damage": 9080.67
+                  },
+                  "pod": {
+                    "fired": 26968,
+                    "hits": 2435,
+                    "damage": 7155.56
+                  },
+                  "swift": {
+                    "fired": 658,
+                    "hits": 233,
+                    "damage": 5440.78
+                  }
+                }
+              },
+              "alternative": {
+                "won": 124,
+                "winPercent": 34.44,
+                "damage": 22738,
+                "damagePerGame": 63.16,
+                "flares": 768,
+                "extraFlares": 117,
+                "weapons": {
+                  "nova": {
+                    "fired": 629,
+                    "hits": 335,
+                    "damage": 7078
+                  },
+                  "heavy": {
+                    "fired": 3559,
+                    "hits": 322,
+                    "damage": 4284
+                  },
+                  "pod": {
+                    "fired": 15024,
+                    "hits": 2010,
+                    "damage": 5905
+                  },
+                  "swift": {
+                    "fired": 648,
+                    "hits": 229,
+                    "damage": 5471
+                  }
+                }
+              }
+            },
+            "E5": {
+              "matches": 360,
+              "draws": 2,
+              "medianSeconds": 96.34,
+              "endings": {
+                "战机被击毁": 308,
+                "时间结束": 52
+              },
+              "wonBothSides": {
+                "reference": 43,
+                "alternative": 27
+              },
+              "reference": {
+                "won": 196,
+                "winPercent": 54.44,
+                "damage": 26735,
+                "damagePerGame": 74.26,
+                "flares": 737,
+                "extraFlares": 96,
+                "weapons": {
+                  "nova": {
+                    "fired": 640,
+                    "hits": 339,
+                    "damage": 7186.97
+                  },
+                  "stream": {
+                    "fired": 30232,
+                    "hits": 2667,
+                    "damage": 7911.12
+                  },
+                  "pod": {
+                    "fired": 23228,
+                    "hits": 2128,
+                    "damage": 6266.91
+                  },
+                  "swift": {
+                    "fired": 654,
+                    "hits": 230,
+                    "damage": 5370
+                  }
+                }
+              },
+              "alternative": {
+                "won": 162,
+                "winPercent": 45,
+                "damage": 24349,
+                "damagePerGame": 67.64,
+                "flares": 748,
+                "extraFlares": 99,
+                "weapons": {
+                  "nova": {
+                    "fired": 630,
+                    "hits": 339,
+                    "damage": 7165
+                  },
+                  "heavy": {
+                    "fired": 3884,
+                    "hits": 350,
+                    "damage": 5510.26
+                  },
+                  "pod": {
+                    "fired": 15976,
+                    "hits": 2061,
+                    "damage": 6029.74
+                  },
+                  "swift": {
+                    "fired": 648,
+                    "hits": 237,
+                    "damage": 5644
+                  }
+                }
+              }
+            }
+          },
+          "hunter": {
+            "E4": [
+              71,
+              2,
+              107
+            ],
+            "E5": [
+              91,
+              0,
+              89
+            ]
+          },
+          "ace": {
+            "E4": [
+              53,
+              2,
+              125
+            ],
+            "E5": [
+              71,
+              2,
+              107
+            ]
+          },
+          "extraOpenings": {
+            "E4": [
+              87,
+              3,
+              150
+            ],
+            "E5": [
+              109,
+              1,
+              130
+            ]
+          }
+        },
+        "laser": {
+          "kit": {
+            "gun": "laser",
+            "pack": "PPSSNNFF",
+            "missile": "swift"
+          },
+          "all": {
+            "E4": {
+              "matches": 360,
+              "draws": 1,
+              "medianSeconds": 100.25,
+              "endings": {
+                "战机被击毁": 268,
+                "时间结束": 92
+              },
+              "wonBothSides": {
+                "reference": 105,
+                "alternative": 6
+              },
+              "reference": {
+                "won": 278,
+                "winPercent": 77.22,
+                "damage": 30320,
+                "damagePerGame": 84.22,
+                "flares": 724,
+                "extraFlares": 90,
+                "weapons": {
+                  "nova": {
+                    "fired": 675,
+                    "hits": 358,
+                    "damage": 7403
+                  },
+                  "stream": {
+                    "fired": 33752,
+                    "hits": 3227,
+                    "damage": 9553
+                  },
+                  "pod": {
+                    "fired": 28302,
+                    "hits": 2648,
+                    "damage": 7803.33
+                  },
+                  "swift": {
+                    "fired": 683,
+                    "hits": 237,
+                    "damage": 5560.67
+                  }
+                }
+              },
+              "alternative": {
+                "won": 81,
+                "winPercent": 22.5,
+                "damage": 18523,
+                "damagePerGame": 51.45,
+                "flares": 796,
+                "extraFlares": 122,
+                "weapons": {
+                  "nova": {
+                    "fired": 617,
+                    "hits": 324,
+                    "damage": 6790
+                  },
+                  "laser": {
+                    "fired": 31281,
+                    "hits": 3700,
+                    "damage": 5101
+                  },
+                  "pod": {
+                    "fired": 25900,
+                    "hits": 474,
+                    "damage": 1405
+                  },
+                  "swift": {
+                    "fired": 632,
+                    "hits": 220,
+                    "damage": 5227
+                  }
+                }
+              }
+            },
+            "E5": {
+              "matches": 360,
+              "draws": 1,
+              "medianSeconds": 100.38,
+              "endings": {
+                "时间结束": 75,
+                "战机被击毁": 285
+              },
+              "wonBothSides": {
+                "reference": 93,
+                "alternative": 5
+              },
+              "reference": {
+                "won": 268,
+                "winPercent": 74.44,
+                "damage": 30364,
+                "damagePerGame": 84.34,
+                "flares": 714,
+                "extraFlares": 79,
+                "weapons": {
+                  "nova": {
+                    "fired": 674,
+                    "hits": 361,
+                    "damage": 7501
+                  },
+                  "stream": {
+                    "fired": 34444,
+                    "hits": 3143,
+                    "damage": 9287.28
+                  },
+                  "pod": {
+                    "fired": 26388,
+                    "hits": 2502,
+                    "damage": 7339.5
+                  },
+                  "swift": {
+                    "fired": 682,
+                    "hits": 264,
+                    "damage": 6236.22
+                  }
+                }
+              },
+              "alternative": {
+                "won": 91,
+                "winPercent": 25.28,
+                "damage": 19973,
+                "damagePerGame": 55.48,
+                "flares": 785,
+                "extraFlares": 110,
+                "weapons": {
+                  "nova": {
+                    "fired": 612,
+                    "hits": 325,
+                    "damage": 6808
+                  },
+                  "laser": {
+                    "fired": 36111,
+                    "hits": 3820,
+                    "damage": 6305
+                  },
+                  "pod": {
+                    "fired": 21388,
+                    "hits": 459,
+                    "damage": 1362
+                  },
+                  "swift": {
+                    "fired": 636,
+                    "hits": 232,
+                    "damage": 5498
+                  }
+                }
+              }
+            }
+          },
+          "hunter": {
+            "E4": [
+              42,
+              1,
+              137
+            ],
+            "E5": [
+              49,
+              1,
+              130
+            ]
+          },
+          "ace": {
+            "E4": [
+              39,
+              0,
+              141
+            ],
+            "E5": [
+              42,
+              0,
+              138
+            ]
+          },
+          "extraOpenings": {
+            "E4": [
+              54,
+              0,
+              186
+            ],
+            "E5": [
+              61,
+              1,
+              178
+            ]
+          }
+        },
+        "noPod": {
+          "kit": {
+            "gun": "stream",
+            "pack": "SSNNFF--",
+            "missile": "swift"
+          },
+          "all": {
+            "E4": {
+              "matches": 120,
+              "draws": 1,
+              "medianSeconds": 103.17,
+              "endings": {
+                "时间结束": 23,
+                "战机被击毁": 97
+              },
+              "wonBothSides": {
+                "reference": 19,
+                "alternative": 9
+              },
+              "reference": {
+                "won": 70,
+                "winPercent": 58.33,
+                "damage": 9235,
+                "damagePerGame": 76.96,
+                "flares": 247,
+                "extraFlares": 27,
+                "weapons": {
+                  "nova": {
+                    "fired": 212,
+                    "hits": 111,
+                    "damage": 2315
+                  },
+                  "stream": {
+                    "fired": 8997,
+                    "hits": 939,
+                    "damage": 2791
+                  },
+                  "pod": {
+                    "fired": 7156,
+                    "hits": 764,
+                    "damage": 2247
+                  },
+                  "swift": {
+                    "fired": 218,
+                    "hits": 80,
+                    "damage": 1882
+                  }
+                }
+              },
+              "alternative": {
+                "won": 49,
+                "winPercent": 40.83,
+                "damage": 7859,
+                "damagePerGame": 65.49,
+                "flares": 251,
+                "extraFlares": 33,
+                "weapons": {
+                  "nova": {
+                    "fired": 215,
+                    "hits": 113,
+                    "damage": 2336
+                  },
+                  "stream": {
+                    "fired": 12042,
+                    "hits": 1277,
+                    "damage": 3797.11
+                  },
+                  "swift": {
+                    "fired": 220,
+                    "hits": 74,
+                    "damage": 1725.89
+                  }
+                }
+              }
+            },
+            "E5": {
+              "matches": 120,
+              "draws": 1,
+              "medianSeconds": 105.52,
+              "endings": {
+                "时间结束": 23,
+                "战机被击毁": 97
+              },
+              "wonBothSides": {
+                "reference": 23,
+                "alternative": 10
+              },
+              "reference": {
+                "won": 73,
+                "winPercent": 60.83,
+                "damage": 8928,
+                "damagePerGame": 74.4,
+                "flares": 244,
+                "extraFlares": 21,
+                "weapons": {
+                  "nova": {
+                    "fired": 213,
+                    "hits": 112,
+                    "damage": 2343
+                  },
+                  "stream": {
+                    "fired": 10599,
+                    "hits": 850,
+                    "damage": 2525.27
+                  },
+                  "pod": {
+                    "fired": 7716,
+                    "hits": 666,
+                    "damage": 1952.55
+                  },
+                  "swift": {
+                    "fired": 221,
+                    "hits": 92,
+                    "damage": 2107.18
+                  }
+                }
+              },
+              "alternative": {
+                "won": 46,
+                "winPercent": 38.33,
+                "damage": 8319,
+                "damagePerGame": 69.33,
+                "flares": 252,
+                "extraFlares": 33,
+                "weapons": {
+                  "nova": {
+                    "fired": 220,
+                    "hits": 113,
+                    "damage": 2349
+                  },
+                  "stream": {
+                    "fired": 11359,
+                    "hits": 1316,
+                    "damage": 3905
+                  },
+                  "swift": {
+                    "fired": 222,
+                    "hits": 87,
+                    "damage": 2065
+                  }
+                }
+              }
+            }
+          },
+          "hunter": {
+            "E4": [
+              20,
+              0,
+              40
+            ],
+            "E5": [
+              19,
+              0,
+              41
+            ]
+          },
+          "ace": {
+            "E4": [
+              29,
+              1,
+              30
+            ],
+            "E5": [
+              27,
+              1,
+              32
+            ]
+          }
+        },
+        "noExtraFlares": {
+          "kit": {
+            "gun": "stream",
+            "pack": "PPSSNN--",
+            "missile": "swift"
+          },
+          "all": {
+            "E4": {
+              "matches": 120,
+              "draws": 0,
+              "medianSeconds": 81.36,
+              "endings": {
+                "战机被击毁": 111,
+                "时间结束": 9
+              },
+              "wonBothSides": {
+                "reference": 12,
+                "alternative": 10
+              },
+              "reference": {
+                "won": 62,
+                "winPercent": 51.67,
+                "damage": 8803,
+                "damagePerGame": 73.36,
+                "flares": 236,
+                "extraFlares": 23,
+                "weapons": {
+                  "nova": {
+                    "fired": 212,
+                    "hits": 123,
+                    "damage": 2764
+                  },
+                  "stream": {
+                    "fired": 8969,
+                    "hits": 730,
+                    "damage": 2170
+                  },
+                  "pod": {
+                    "fired": 7228,
+                    "hits": 686,
+                    "damage": 2012
+                  },
+                  "swift": {
+                    "fired": 211,
+                    "hits": 79,
+                    "damage": 1857
+                  }
+                }
+              },
+              "alternative": {
+                "won": 58,
+                "winPercent": 48.33,
+                "damage": 8410,
+                "damagePerGame": 70.08,
+                "flares": 214,
+                "extraFlares": 0,
+                "weapons": {
+                  "nova": {
+                    "fired": 210,
+                    "hits": 113,
+                    "damage": 2446
+                  },
+                  "stream": {
+                    "fired": 9430,
+                    "hits": 746,
+                    "damage": 2210.33
+                  },
+                  "pod": {
+                    "fired": 7874,
+                    "hits": 676,
+                    "damage": 1991.67
+                  },
+                  "swift": {
+                    "fired": 214,
+                    "hits": 75,
+                    "damage": 1762
+                  }
+                }
+              }
+            },
+            "E5": {
+              "matches": 120,
+              "draws": 0,
+              "medianSeconds": 84.57,
+              "endings": {
+                "战机被击毁": 112,
+                "时间结束": 8
+              },
+              "wonBothSides": {
+                "reference": 11,
+                "alternative": 8
+              },
+              "reference": {
+                "won": 63,
+                "winPercent": 52.5,
+                "damage": 8679,
+                "damagePerGame": 72.33,
+                "flares": 249,
+                "extraFlares": 31,
+                "weapons": {
+                  "nova": {
+                    "fired": 207,
+                    "hits": 115,
+                    "damage": 2420
+                  },
+                  "stream": {
+                    "fired": 9554,
+                    "hits": 729,
+                    "damage": 2157.33
+                  },
+                  "pod": {
+                    "fired": 7070,
+                    "hits": 617,
+                    "damage": 1807.67
+                  },
+                  "swift": {
+                    "fired": 213,
+                    "hits": 96,
+                    "damage": 2294
+                  }
+                }
+              },
+              "alternative": {
+                "won": 57,
+                "winPercent": 47.5,
+                "damage": 8642,
+                "damagePerGame": 72.02,
+                "flares": 211,
+                "extraFlares": 0,
+                "weapons": {
+                  "nova": {
+                    "fired": 206,
+                    "hits": 113,
+                    "damage": 2309
+                  },
+                  "stream": {
+                    "fired": 9048,
+                    "hits": 825,
+                    "damage": 2430.83
+                  },
+                  "pod": {
+                    "fired": 6678,
+                    "hits": 585,
+                    "damage": 1720.17
+                  },
+                  "swift": {
+                    "fired": 218,
+                    "hits": 91,
+                    "damage": 2182
+                  }
+                }
+              }
+            }
+          },
+          "hunter": {
+            "E4": [
+              30,
+              0,
+              30
+            ],
+            "E5": [
+              28,
+              0,
+              32
+            ]
+          },
+          "ace": {
+            "E4": [
+              28,
+              0,
+              32
+            ],
+            "E5": [
+              29,
+              0,
+              31
+            ]
+          }
+        },
+        "swift": {
+          "kit": {
+            "gun": "stream",
+            "pack": "PPSSSSFF",
+            "missile": "swift"
+          },
+          "all": {
+            "E4": {
+              "matches": 120,
+              "draws": 1,
+              "medianSeconds": 89.29,
+              "endings": {
+                "战机被击毁": 108,
+                "时间结束": 12
+              },
+              "wonBothSides": {
+                "reference": 13,
+                "alternative": 14
+              },
+              "reference": {
+                "won": 58,
+                "winPercent": 48.33,
+                "damage": 8008,
+                "damagePerGame": 66.73,
+                "flares": 228,
+                "extraFlares": 12,
+                "weapons": {
+                  "nova": {
+                    "fired": 198,
+                    "hits": 105,
+                    "damage": 2202
+                  },
+                  "stream": {
+                    "fired": 8176,
+                    "hits": 848,
+                    "damage": 2509.83
+                  },
+                  "pod": {
+                    "fired": 6708,
+                    "hits": 673,
+                    "damage": 1978.17
+                  },
+                  "swift": {
+                    "fired": 201,
+                    "hits": 56,
+                    "damage": 1318
+                  }
+                }
+              },
+              "alternative": {
+                "won": 61,
+                "winPercent": 50.83,
+                "damage": 8397,
+                "damagePerGame": 69.97,
+                "flares": 249,
+                "extraFlares": 40,
+                "weapons": {
+                  "swift": {
+                    "fired": 432,
+                    "hits": 146,
+                    "damage": 3457
+                  },
+                  "stream": {
+                    "fired": 10890,
+                    "hits": 851,
+                    "damage": 2507.67
+                  },
+                  "pod": {
+                    "fired": 9316,
+                    "hits": 840,
+                    "damage": 2432.33
+                  }
+                }
+              }
+            },
+            "E5": {
+              "matches": 120,
+              "draws": 1,
+              "medianSeconds": 90.8,
+              "endings": {
+                "战机被击毁": 103,
+                "时间结束": 17
+              },
+              "wonBothSides": {
+                "reference": 8,
+                "alternative": 14
+              },
+              "reference": {
+                "won": 53,
+                "winPercent": 44.17,
+                "damage": 7962,
+                "damagePerGame": 66.35,
+                "flares": 232,
+                "extraFlares": 11,
+                "weapons": {
+                  "nova": {
+                    "fired": 205,
+                    "hits": 107,
+                    "damage": 2197
+                  },
+                  "stream": {
+                    "fired": 8262,
+                    "hits": 762,
+                    "damage": 2262.5
+                  },
+                  "pod": {
+                    "fired": 6166,
+                    "hits": 616,
+                    "damage": 1816.5
+                  },
+                  "swift": {
+                    "fired": 198,
+                    "hits": 71,
+                    "damage": 1686
+                  }
+                }
+              },
+              "alternative": {
+                "won": 66,
+                "winPercent": 55,
+                "damage": 8917,
+                "damagePerGame": 74.31,
+                "flares": 251,
+                "extraFlares": 40,
+                "weapons": {
+                  "swift": {
+                    "fired": 447,
+                    "hits": 153,
+                    "damage": 3623
+                  },
+                  "stream": {
+                    "fired": 10817,
+                    "hits": 998,
+                    "damage": 2943
+                  },
+                  "pod": {
+                    "fired": 8532,
+                    "hits": 815,
+                    "damage": 2351
+                  }
+                }
+              }
+            }
+          },
+          "hunter": {
+            "E4": [
+              33,
+              0,
+              27
+            ],
+            "E5": [
+              37,
+              1,
+              22
+            ]
+          },
+          "ace": {
+            "E4": [
+              28,
+              1,
+              31
+            ],
+            "E5": [
+              29,
+              0,
+              31
+            ]
+          }
+        },
+        "comet": {
+          "kit": {
+            "gun": "stream",
+            "pack": "PPRRSSFF",
+            "missile": "swift"
+          },
+          "all": {
+            "E4": {
+              "matches": 120,
+              "draws": 0,
+              "medianSeconds": 82.08,
+              "endings": {
+                "战机被击毁": 111,
+                "时间结束": 9
+              },
+              "wonBothSides": {
+                "reference": 24,
+                "alternative": 5
+              },
+              "reference": {
+                "won": 79,
+                "winPercent": 65.83,
+                "damage": 9175,
+                "damagePerGame": 76.46,
+                "flares": 195,
+                "extraFlares": 1,
+                "weapons": {
+                  "nova": {
+                    "fired": 206,
+                    "hits": 114,
+                    "damage": 2366
+                  },
+                  "stream": {
+                    "fired": 10208,
+                    "hits": 997,
+                    "damage": 2944.5
+                  },
+                  "pod": {
+                    "fired": 8360,
+                    "hits": 741,
+                    "damage": 2191.5
+                  },
+                  "swift": {
+                    "fired": 208,
+                    "hits": 70,
+                    "damage": 1673
+                  }
+                }
+              },
+              "alternative": {
+                "won": 41,
+                "winPercent": 34.17,
+                "damage": 7492,
+                "damagePerGame": 62.43,
+                "flares": 237,
+                "extraFlares": 23,
+                "weapons": {
+                  "comet": {
+                    "fired": 110,
+                    "hits": 23,
+                    "damage": 1278
+                  },
+                  "stream": {
+                    "fired": 8038,
+                    "hits": 735,
+                    "damage": 2167.33
+                  },
+                  "pod": {
+                    "fired": 6172,
+                    "hits": 608,
+                    "damage": 1781.67
+                  },
+                  "swift": {
+                    "fired": 218,
+                    "hits": 96,
+                    "damage": 2265
+                  }
+                }
+              }
+            },
+            "E5": {
+              "matches": 120,
+              "draws": 0,
+              "medianSeconds": 85.32,
+              "endings": {
+                "战机被击毁": 113,
+                "时间结束": 7
+              },
+              "wonBothSides": {
+                "reference": 19,
+                "alternative": 10
+              },
+              "reference": {
+                "won": 69,
+                "winPercent": 57.5,
+                "damage": 8974,
+                "damagePerGame": 74.78,
+                "flares": 192,
+                "extraFlares": 1,
+                "weapons": {
+                  "nova": {
+                    "fired": 210,
+                    "hits": 119,
+                    "damage": 2420
+                  },
+                  "stream": {
+                    "fired": 10027,
+                    "hits": 917,
+                    "damage": 2711.33
+                  },
+                  "pod": {
+                    "fired": 7372,
+                    "hits": 727,
+                    "damage": 2114.67
+                  },
+                  "swift": {
+                    "fired": 212,
+                    "hits": 72,
+                    "damage": 1728
+                  }
+                }
+              },
+              "alternative": {
+                "won": 51,
+                "winPercent": 42.5,
+                "damage": 7835,
+                "damagePerGame": 65.29,
+                "flares": 244,
+                "extraFlares": 32,
+                "weapons": {
+                  "comet": {
+                    "fired": 109,
+                    "hits": 27,
+                    "damage": 1512
+                  },
+                  "stream": {
+                    "fired": 8805,
+                    "hits": 757,
+                    "damage": 2229.33
+                  },
+                  "pod": {
+                    "fired": 6376,
+                    "hits": 595,
+                    "damage": 1738.67
+                  },
+                  "swift": {
+                    "fired": 212,
+                    "hits": 100,
+                    "damage": 2355
+                  }
+                }
+              }
+            }
+          },
+          "hunter": {
+            "E4": [
+              23,
+              0,
+              37
+            ],
+            "E5": [
+              28,
+              0,
+              32
+            ]
+          },
+          "ace": {
+            "E4": [
+              18,
+              0,
+              42
+            ],
+            "E5": [
+              23,
+              0,
+              37
+            ]
+          }
+        },
+        "twin": {
+          "kit": {
+            "gun": "stream",
+            "pack": "PPDDSSFF",
+            "missile": "swift"
+          },
+          "all": {
+            "E4": {
+              "matches": 120,
+              "draws": 1,
+              "medianSeconds": 82.63,
+              "endings": {
+                "战机被击毁": 108,
+                "时间结束": 12
+              },
+              "wonBothSides": {
+                "reference": 15,
+                "alternative": 11
+              },
+              "reference": {
+                "won": 63,
+                "winPercent": 52.5,
+                "damage": 8564,
+                "damagePerGame": 71.37,
+                "flares": 210,
+                "extraFlares": 4,
+                "weapons": {
+                  "nova": {
+                    "fired": 206,
+                    "hits": 112,
+                    "damage": 2304
+                  },
+                  "swift": {
+                    "fired": 214,
+                    "hits": 63,
+                    "damage": 1501
+                  },
+                  "stream": {
+                    "fired": 10189,
+                    "hits": 887,
+                    "damage": 2642.17
+                  },
+                  "pod": {
+                    "fired": 8438,
+                    "hits": 715,
+                    "damage": 2116.83
+                  }
+                }
+              },
+              "alternative": {
+                "won": 56,
+                "winPercent": 46.67,
+                "damage": 7633,
+                "damagePerGame": 63.61,
+                "flares": 235,
+                "extraFlares": 22,
+                "weapons": {
+                  "twin": {
+                    "fired": 228,
+                    "hits": 62,
+                    "damage": 1474
+                  },
+                  "stream": {
+                    "fired": 9593,
+                    "hits": 834,
+                    "damage": 2441.5
+                  },
+                  "pod": {
+                    "fired": 7858,
+                    "hits": 682,
+                    "damage": 1978.5
+                  },
+                  "swift": {
+                    "fired": 219,
+                    "hits": 73,
+                    "damage": 1739
+                  }
+                }
+              }
+            },
+            "E5": {
+              "matches": 120,
+              "draws": 2,
+              "medianSeconds": 88.37,
+              "endings": {
+                "战机被击毁": 107,
+                "时间结束": 13
+              },
+              "wonBothSides": {
+                "reference": 14,
+                "alternative": 13
+              },
+              "reference": {
+                "won": 61,
+                "winPercent": 50.83,
+                "damage": 8785,
+                "damagePerGame": 73.21,
+                "flares": 210,
+                "extraFlares": 2,
+                "weapons": {
+                  "nova": {
+                    "fired": 207,
+                    "hits": 100,
+                    "damage": 2054
+                  },
+                  "stream": {
+                    "fired": 10728,
+                    "hits": 948,
+                    "damage": 2822
+                  },
+                  "pod": {
+                    "fired": 7874,
+                    "hits": 707,
+                    "damage": 2092
+                  },
+                  "swift": {
+                    "fired": 217,
+                    "hits": 77,
+                    "damage": 1817
+                  }
+                }
+              },
+              "alternative": {
+                "won": 57,
+                "winPercent": 47.5,
+                "damage": 8393,
+                "damagePerGame": 69.94,
+                "flares": 240,
+                "extraFlares": 25,
+                "weapons": {
+                  "twin": {
+                    "fired": 228,
+                    "hits": 67,
+                    "damage": 1608
+                  },
+                  "stream": {
+                    "fired": 9939,
+                    "hits": 912,
+                    "damage": 2680.17
+                  },
+                  "pod": {
+                    "fired": 7348,
+                    "hits": 726,
+                    "damage": 2113.83
+                  },
+                  "swift": {
+                    "fired": 225,
+                    "hits": 84,
+                    "damage": 1991
+                  }
+                }
+              }
+            }
+          },
+          "hunter": {
+            "E4": [
+              33,
+              0,
+              27
+            ],
+            "E5": [
+              34,
+              1,
+              25
+            ]
+          },
+          "ace": {
+            "E4": [
+              23,
+              1,
+              36
+            ],
+            "E5": [
+              23,
+              1,
+              36
+            ]
+          }
+        },
+        "standard": {
+          "kit": {
+            "gun": "stream",
+            "pack": "PPMMSSFF",
+            "missile": "swift"
+          },
+          "all": {
+            "E4": {
+              "matches": 120,
+              "draws": 0,
+              "medianSeconds": 92.43,
+              "endings": {
+                "战机被击毁": 104,
+                "时间结束": 16
+              },
+              "wonBothSides": {
+                "reference": 18,
+                "alternative": 12
+              },
+              "reference": {
+                "won": 66,
+                "winPercent": 55,
+                "damage": 8511,
+                "damagePerGame": 70.92,
+                "flares": 246,
+                "extraFlares": 27,
+                "weapons": {
+                  "nova": {
+                    "fired": 206,
+                    "hits": 118,
+                    "damage": 2317
+                  },
+                  "stream": {
+                    "fired": 11160,
+                    "hits": 860,
+                    "damage": 2553
+                  },
+                  "pod": {
+                    "fired": 9500,
+                    "hits": 688,
+                    "damage": 2025
+                  },
+                  "swift": {
+                    "fired": 216,
+                    "hits": 68,
+                    "damage": 1616
+                  }
+                }
+              },
+              "alternative": {
+                "won": 54,
+                "winPercent": 45,
+                "damage": 8467,
+                "damagePerGame": 70.56,
+                "flares": 247,
+                "extraFlares": 31,
+                "weapons": {
+                  "standard": {
+                    "fired": 208,
+                    "hits": 49,
+                    "damage": 1644
+                  },
+                  "stream": {
+                    "fired": 10358,
+                    "hits": 746,
+                    "damage": 2179.67
+                  },
+                  "pod": {
+                    "fired": 8646,
+                    "hits": 685,
+                    "damage": 2003.33
+                  },
+                  "swift": {
+                    "fired": 224,
+                    "hits": 110,
+                    "damage": 2640
+                  }
+                }
+              }
+            },
+            "E5": {
+              "matches": 120,
+              "draws": 2,
+              "medianSeconds": 88.32,
+              "endings": {
+                "战机被击毁": 108,
+                "时间结束": 10,
+                "空中相撞": 2
+              },
+              "wonBothSides": {
+                "reference": 11,
+                "alternative": 15
+              },
+              "reference": {
+                "won": 54,
+                "winPercent": 45,
+                "damage": 8051,
+                "damagePerGame": 67.09,
+                "flares": 237,
+                "extraFlares": 19,
+                "weapons": {
+                  "nova": {
+                    "fired": 201,
+                    "hits": 107,
+                    "damage": 2124
+                  },
+                  "stream": {
+                    "fired": 9119,
+                    "hits": 799,
+                    "damage": 2377.67
+                  },
+                  "pod": {
+                    "fired": 6976,
+                    "hits": 664,
+                    "damage": 1946.33
+                  },
+                  "swift": {
+                    "fired": 203,
+                    "hits": 67,
+                    "damage": 1603
+                  }
+                }
+              },
+              "alternative": {
+                "won": 64,
+                "winPercent": 53.33,
+                "damage": 8662,
+                "damagePerGame": 72.18,
+                "flares": 234,
+                "extraFlares": 26,
+                "weapons": {
+                  "standard": {
+                    "fired": 207,
+                    "hits": 51,
+                    "damage": 1630.14
+                  },
+                  "stream": {
+                    "fired": 10101,
+                    "hits": 770,
+                    "damage": 2263.17
+                  },
+                  "pod": {
+                    "fired": 7836,
+                    "hits": 662,
+                    "damage": 1925.69
+                  },
+                  "swift": {
+                    "fired": 221,
+                    "hits": 119,
+                    "damage": 2843
+                  }
+                }
+              }
+            }
+          },
+          "hunter": {
+            "E4": [
+              29,
+              0,
+              31
+            ],
+            "E5": [
+              36,
+              0,
+              24
+            ]
+          },
+          "ace": {
+            "E4": [
+              25,
+              0,
+              35
+            ],
+            "E5": [
+              28,
+              2,
+              30
+            ]
+          }
+        },
+        "horizon": {
+          "kit": {
+            "gun": "stream",
+            "pack": "PPSSLLFF",
+            "missile": "swift"
+          },
+          "all": {
+            "E4": {
+              "matches": 120,
+              "draws": 2,
+              "medianSeconds": 83.63,
+              "endings": {
+                "战机被击毁": 103,
+                "时间结束": 16,
+                "触地坠毁": 1
+              },
+              "wonBothSides": {
+                "reference": 5,
+                "alternative": 25
+              },
+              "reference": {
+                "won": 38,
+                "winPercent": 31.67,
+                "damage": 6642,
+                "damagePerGame": 55.35,
+                "flares": 240,
+                "extraFlares": 34,
+                "weapons": {
+                  "nova": {
+                    "fired": 193,
+                    "hits": 94,
+                    "damage": 1879
+                  },
+                  "swift": {
+                    "fired": 197,
+                    "hits": 58,
+                    "damage": 1379
+                  },
+                  "stream": {
+                    "fired": 7683,
+                    "hits": 573,
+                    "damage": 1704
+                  },
+                  "pod": {
+                    "fired": 6588,
+                    "hits": 568,
+                    "damage": 1680
+                  }
+                }
+              },
+              "alternative": {
+                "won": 80,
+                "winPercent": 66.67,
+                "damage": 9941,
+                "damagePerGame": 82.84,
+                "flares": 219,
+                "extraFlares": 25,
+                "weapons": {
+                  "horizon": {
+                    "fired": 183,
+                    "hits": 91,
+                    "damage": 3283
+                  },
+                  "swift": {
+                    "fired": 230,
+                    "hits": 124,
+                    "damage": 2946
+                  },
+                  "stream": {
+                    "fired": 9692,
+                    "hits": 705,
+                    "damage": 2077.17
+                  },
+                  "pod": {
+                    "fired": 8138,
+                    "hits": 564,
+                    "damage": 1634.83
+                  }
+                }
+              }
+            },
+            "E5": {
+              "matches": 120,
+              "draws": 0,
+              "medianSeconds": 76.29,
+              "endings": {
+                "战机被击毁": 114,
+                "时间结束": 6
+              },
+              "wonBothSides": {
+                "reference": 8,
+                "alternative": 24
+              },
+              "reference": {
+                "won": 44,
+                "winPercent": 36.67,
+                "damage": 7503,
+                "damagePerGame": 62.52,
+                "flares": 237,
+                "extraFlares": 31,
+                "weapons": {
+                  "nova": {
+                    "fired": 197,
+                    "hits": 109,
+                    "damage": 2198
+                  },
+                  "swift": {
+                    "fired": 205,
+                    "hits": 59,
+                    "damage": 1416
+                  },
+                  "stream": {
+                    "fired": 7530,
+                    "hits": 728,
+                    "damage": 2161.5
+                  },
+                  "pod": {
+                    "fired": 5742,
+                    "hits": 589,
+                    "damage": 1727.5
+                  }
+                }
+              },
+              "alternative": {
+                "won": 76,
+                "winPercent": 63.33,
+                "damage": 9226,
+                "damagePerGame": 76.88,
+                "flares": 232,
+                "extraFlares": 30,
+                "weapons": {
+                  "horizon": {
+                    "fired": 179,
+                    "hits": 64,
+                    "damage": 2321
+                  },
+                  "swift": {
+                    "fired": 228,
+                    "hits": 124,
+                    "damage": 2975
+                  },
+                  "stream": {
+                    "fired": 8905,
+                    "hits": 756,
+                    "damage": 2215
+                  },
+                  "pod": {
+                    "fired": 6694,
+                    "hits": 594,
+                    "damage": 1715
+                  }
+                }
+              }
+            }
+          },
+          "hunter": {
+            "E4": [
+              45,
+              1,
+              14
+            ],
+            "E5": [
+              46,
+              0,
+              14
+            ]
+          },
+          "ace": {
+            "E4": [
+              35,
+              1,
+              24
+            ],
+            "E5": [
+              30,
+              0,
+              30
+            ]
+          }
+        },
+        "podToStandard": {
+          "kit": {
+            "gun": "stream",
+            "pack": "MMSSNNFF",
+            "missile": "swift"
+          },
+          "all": {
+            "E4": {
+              "matches": 120,
+              "draws": 1,
+              "medianSeconds": 90.47,
+              "endings": {
+                "战机被击毁": 104,
+                "时间结束": 16
+              },
+              "wonBothSides": {
+                "reference": 12,
+                "alternative": 25
+              },
+              "reference": {
+                "won": 46,
+                "winPercent": 38.33,
+                "damage": 7184,
+                "damagePerGame": 59.87,
+                "flares": 341,
+                "extraFlares": 119,
+                "weapons": {
+                  "nova": {
+                    "fired": 192,
+                    "hits": 116,
+                    "damage": 2276
+                  },
+                  "stream": {
+                    "fired": 7438,
+                    "hits": 666,
+                    "damage": 1973.67
+                  },
+                  "pod": {
+                    "fired": 5926,
+                    "hits": 485,
+                    "damage": 1431.33
+                  },
+                  "swift": {
+                    "fired": 201,
+                    "hits": 64,
+                    "damage": 1503
+                  }
+                }
+              },
+              "alternative": {
+                "won": 73,
+                "winPercent": 60.83,
+                "damage": 9008,
+                "damagePerGame": 75.07,
+                "flares": 229,
+                "extraFlares": 28,
+                "weapons": {
+                  "standard": {
+                    "fired": 204,
+                    "hits": 48,
+                    "damage": 1553
+                  },
+                  "stream": {
+                    "fired": 12443,
+                    "hits": 1179,
+                    "damage": 3495.51
+                  },
+                  "swift": {
+                    "fired": 219,
+                    "hits": 105,
+                    "damage": 2520
+                  },
+                  "nova": {
+                    "fired": 182,
+                    "hits": 71,
+                    "damage": 1439.49
+                  }
+                }
+              }
+            },
+            "E5": {
+              "matches": 120,
+              "draws": 1,
+              "medianSeconds": 97.58,
+              "endings": {
+                "战机被击毁": 102,
+                "时间结束": 18
+              },
+              "wonBothSides": {
+                "reference": 4,
+                "alternative": 25
+              },
+              "reference": {
+                "won": 39,
+                "winPercent": 32.5,
+                "damage": 7427,
+                "damagePerGame": 61.89,
+                "flares": 350,
+                "extraFlares": 123,
+                "weapons": {
+                  "nova": {
+                    "fired": 201,
+                    "hits": 116,
+                    "damage": 2384
+                  },
+                  "stream": {
+                    "fired": 8757,
+                    "hits": 645,
+                    "damage": 1921
+                  },
+                  "pod": {
+                    "fired": 6520,
+                    "hits": 533,
+                    "damage": 1572
+                  },
+                  "swift": {
+                    "fired": 209,
+                    "hits": 65,
+                    "damage": 1550
+                  }
+                }
+              },
+              "alternative": {
+                "won": 80,
+                "winPercent": 66.67,
+                "damage": 9729,
+                "damagePerGame": 81.08,
+                "flares": 239,
+                "extraFlares": 30,
+                "weapons": {
+                  "standard": {
+                    "fired": 205,
+                    "hits": 56,
+                    "damage": 1803
+                  },
+                  "stream": {
+                    "fired": 12727,
+                    "hits": 1211,
+                    "damage": 3577.84
+                  },
+                  "swift": {
+                    "fired": 227,
+                    "hits": 117,
+                    "damage": 2808
+                  },
+                  "nova": {
+                    "fired": 188,
+                    "hits": 76,
+                    "damage": 1540.16
+                  }
+                }
+              }
+            }
+          },
+          "hunter": {
+            "E4": [
+              33,
+              1,
+              26
+            ],
+            "E5": [
+              39,
+              1,
+              20
+            ]
+          },
+          "ace": {
+            "E4": [
+              40,
+              0,
+              20
+            ],
+            "E5": [
+              41,
+              0,
+              19
+            ]
+          }
+        },
+        "flaresToBoost": {
+          "kit": {
+            "gun": "stream",
+            "pack": "PPSSNNBB",
+            "missile": "swift"
+          },
+          "all": {
+            "E4": {
+              "matches": 120,
+              "draws": 0,
+              "medianSeconds": 88.08,
+              "endings": {
+                "战机被击毁": 108,
+                "时间结束": 12
+              },
+              "wonBothSides": {
+                "reference": 14,
+                "alternative": 6
+              },
+              "reference": {
+                "won": 68,
+                "winPercent": 56.67,
+                "damage": 9060,
+                "damagePerGame": 75.5,
+                "flares": 237,
+                "extraFlares": 28,
+                "weapons": {
+                  "nova": {
+                    "fired": 214,
+                    "hits": 130,
+                    "damage": 2858
+                  },
+                  "stream": {
+                    "fired": 9886,
+                    "hits": 800,
+                    "damage": 2369.67
+                  },
+                  "pod": {
+                    "fired": 8210,
+                    "hits": 693,
+                    "damage": 2038.33
+                  },
+                  "swift": {
+                    "fired": 217,
+                    "hits": 76,
+                    "damage": 1794
+                  }
+                }
+              },
+              "alternative": {
+                "won": 52,
+                "winPercent": 43.33,
+                "damage": 8360,
+                "damagePerGame": 69.67,
+                "flares": 218,
+                "extraFlares": 0,
+                "weapons": {
+                  "nova": {
+                    "fired": 202,
+                    "hits": 109,
+                    "damage": 2308
+                  },
+                  "stream": {
+                    "fired": 9504,
+                    "hits": 748,
+                    "damage": 2222
+                  },
+                  "pod": {
+                    "fired": 7782,
+                    "hits": 661,
+                    "damage": 1965
+                  },
+                  "swift": {
+                    "fired": 213,
+                    "hits": 78,
+                    "damage": 1865
+                  }
+                }
+              }
+            },
+            "E5": {
+              "matches": 120,
+              "draws": 2,
+              "medianSeconds": 87.61,
+              "endings": {
+                "战机被击毁": 110,
+                "时间结束": 10
+              },
+              "wonBothSides": {
+                "reference": 7,
+                "alternative": 9
+              },
+              "reference": {
+                "won": 58,
+                "winPercent": 48.33,
+                "damage": 8771,
+                "damagePerGame": 73.09,
+                "flares": 242,
+                "extraFlares": 23,
+                "weapons": {
+                  "nova": {
+                    "fired": 207,
+                    "hits": 123,
+                    "damage": 2708
+                  },
+                  "stream": {
+                    "fired": 8730,
+                    "hits": 759,
+                    "damage": 2238.5
+                  },
+                  "pod": {
+                    "fired": 6280,
+                    "hits": 587,
+                    "damage": 1712.5
+                  },
+                  "swift": {
+                    "fired": 213,
+                    "hits": 89,
+                    "damage": 2112
+                  }
+                }
+              },
+              "alternative": {
+                "won": 60,
+                "winPercent": 50,
+                "damage": 8876,
+                "damagePerGame": 73.97,
+                "flares": 215,
+                "extraFlares": 0,
+                "weapons": {
+                  "nova": {
+                    "fired": 213,
+                    "hits": 122,
+                    "damage": 2530.43
+                  },
+                  "stream": {
+                    "fired": 9737,
+                    "hits": 869,
+                    "damage": 2573.46
+                  },
+                  "pod": {
+                    "fired": 7376,
+                    "hits": 621,
+                    "damage": 1809.33
+                  },
+                  "swift": {
+                    "fired": 218,
+                    "hits": 84,
+                    "damage": 1962.78
+                  }
+                }
+              }
+            }
+          },
+          "hunter": {
+            "E4": [
+              26,
+              0,
+              34
+            ],
+            "E5": [
+              26,
+              1,
+              33
+            ]
+          },
+          "ace": {
+            "E4": [
+              26,
+              0,
+              34
+            ],
+            "E5": [
+              34,
+              1,
+              25
+            ]
+          }
+        }
+      },
+      "bySkillColumns": [
+        "alternativeWins",
+        "draws",
+        "referenceWins"
+      ]
+    },
+    {
+      "reference": {
+        "gun": "stream",
+        "pack": "MMSSNNFF",
+        "missile": "swift"
+      },
+      "pairs": {
+        "classic": {
+          "kit": {
+            "gun": "classic",
+            "pack": "MMSSNNFF",
+            "missile": "swift"
+          },
+          "all": {
+            "E4": {
+              "matches": 120,
+              "draws": 0,
+              "medianSeconds": 102.08,
+              "endings": {
+                "战机被击毁": 100,
+                "时间结束": 20
+              },
+              "wonBothSides": {
+                "reference": 9,
+                "alternative": 12
+              },
+              "reference": {
+                "won": 57,
+                "winPercent": 47.5,
+                "damage": 8608,
+                "damagePerGame": 71.73,
+                "flares": 335,
+                "extraFlares": 111,
+                "weapons": {
+                  "standard": {
+                    "fired": 190,
+                    "hits": 42,
+                    "damage": 1409
+                  },
+                  "stream": {
+                    "fired": 10675,
+                    "hits": 1064,
+                    "damage": 3165
+                  },
+                  "swift": {
+                    "fired": 212,
+                    "hits": 103,
+                    "damage": 2469
+                  },
+                  "nova": {
+                    "fired": 168,
+                    "hits": 73,
+                    "damage": 1565
+                  }
+                }
+              },
+              "alternative": {
+                "won": 63,
+                "winPercent": 52.5,
+                "damage": 8898,
+                "damagePerGame": 74.15,
+                "flares": 325,
+                "extraFlares": 109,
+                "weapons": {
+                  "standard": {
+                    "fired": 198,
+                    "hits": 43,
+                    "damage": 1438
+                  },
+                  "classic": {
+                    "fired": 18183,
+                    "hits": 1697,
+                    "damage": 3394
+                  },
+                  "swift": {
+                    "fired": 220,
+                    "hits": 108,
+                    "damage": 2556
+                  },
+                  "nova": {
+                    "fired": 170,
+                    "hits": 69,
+                    "damage": 1510
+                  }
+                }
+              }
+            },
+            "E5": {
+              "matches": 120,
+              "draws": 0,
+              "medianSeconds": 99.43,
+              "endings": {
+                "战机被击毁": 96,
+                "时间结束": 24
+              },
+              "wonBothSides": {
+                "reference": 6,
+                "alternative": 22
+              },
+              "reference": {
+                "won": 44,
+                "winPercent": 36.67,
+                "damage": 8016,
+                "damagePerGame": 66.8,
+                "flares": 341,
+                "extraFlares": 114,
+                "weapons": {
+                  "standard": {
+                    "fired": 199,
+                    "hits": 42,
+                    "damage": 1403
+                  },
+                  "stream": {
+                    "fired": 10550,
+                    "hits": 929,
+                    "damage": 2762
+                  },
+                  "swift": {
+                    "fired": 218,
+                    "hits": 105,
+                    "damage": 2520
+                  },
+                  "nova": {
+                    "fired": 166,
+                    "hits": 60,
+                    "damage": 1331
+                  }
+                }
+              },
+              "alternative": {
+                "won": 76,
+                "winPercent": 63.33,
+                "damage": 9276,
+                "damagePerGame": 77.3,
+                "flares": 339,
+                "extraFlares": 116,
+                "weapons": {
+                  "standard": {
+                    "fired": 203,
+                    "hits": 47,
+                    "damage": 1518
+                  },
+                  "classic": {
+                    "fired": 19581,
+                    "hits": 1831,
+                    "damage": 3662
+                  },
+                  "swift": {
+                    "fired": 223,
+                    "hits": 110,
+                    "damage": 2626
+                  },
+                  "nova": {
+                    "fired": 175,
+                    "hits": 65,
+                    "damage": 1470
+                  }
+                }
+              }
+            }
+          },
+          "hunter": {
+            "E4": [
+              37,
+              0,
+              23
+            ],
+            "E5": [
+              40,
+              0,
+              20
+            ]
+          },
+          "ace": {
+            "E4": [
+              26,
+              0,
+              34
+            ],
+            "E5": [
+              36,
+              0,
+              24
+            ]
+          }
+        },
+        "heavy": {
+          "kit": {
+            "gun": "heavy",
+            "pack": "MMSSNNFF",
+            "missile": "swift"
+          },
+          "all": {
+            "E4": {
+              "matches": 120,
+              "draws": 1,
+              "medianSeconds": 114.39,
+              "endings": {
+                "战机被击毁": 76,
+                "时间结束": 44
+              },
+              "wonBothSides": {
+                "reference": 15,
+                "alternative": 8
+              },
+              "reference": {
+                "won": 66,
+                "winPercent": 55,
+                "damage": 8910,
+                "damagePerGame": 74.25,
+                "flares": 339,
+                "extraFlares": 114,
+                "weapons": {
+                  "standard": {
+                    "fired": 197,
+                    "hits": 39,
+                    "damage": 1313
+                  },
+                  "stream": {
+                    "fired": 11038,
+                    "hits": 1166,
+                    "damage": 3464
+                  },
+                  "swift": {
+                    "fired": 226,
+                    "hits": 103,
+                    "damage": 2457
+                  },
+                  "nova": {
+                    "fired": 193,
+                    "hits": 75,
+                    "damage": 1676
+                  }
+                }
+              },
+              "alternative": {
+                "won": 53,
+                "winPercent": 44.17,
+                "damage": 7722,
+                "damagePerGame": 64.35,
+                "flares": 353,
+                "extraFlares": 122,
+                "weapons": {
+                  "standard": {
+                    "fired": 198,
+                    "hits": 42,
+                    "damage": 1302
+                  },
+                  "heavy": {
+                    "fired": 1820,
+                    "hits": 164,
+                    "damage": 2188
+                  },
+                  "swift": {
+                    "fired": 222,
+                    "hits": 104,
+                    "damage": 2496
+                  },
+                  "nova": {
+                    "fired": 165,
+                    "hits": 76,
+                    "damage": 1736
+                  }
+                }
+              }
+            },
+            "E5": {
+              "matches": 120,
+              "draws": 2,
+              "medianSeconds": 114.95,
+              "endings": {
+                "时间结束": 33,
+                "战机被击毁": 87
+              },
+              "wonBothSides": {
+                "reference": 11,
+                "alternative": 11
+              },
+              "reference": {
+                "won": 59,
+                "winPercent": 49.17,
+                "damage": 8947,
+                "damagePerGame": 74.56,
+                "flares": 334,
+                "extraFlares": 108,
+                "weapons": {
+                  "standard": {
+                    "fired": 205,
+                    "hits": 45,
+                    "damage": 1491
+                  },
+                  "stream": {
+                    "fired": 12513,
+                    "hits": 1094,
+                    "damage": 3239
+                  },
+                  "swift": {
+                    "fired": 219,
+                    "hits": 112,
+                    "damage": 2661
+                  },
+                  "nova": {
+                    "fired": 183,
+                    "hits": 67,
+                    "damage": 1556
+                  }
+                }
+              },
+              "alternative": {
+                "won": 59,
+                "winPercent": 49.17,
+                "damage": 8127,
+                "damagePerGame": 67.72,
+                "flares": 345,
+                "extraFlares": 120,
+                "weapons": {
+                  "standard": {
+                    "fired": 201,
+                    "hits": 45,
+                    "damage": 1530
+                  },
+                  "heavy": {
+                    "fired": 1650,
+                    "hits": 152,
+                    "damage": 2378
+                  },
+                  "swift": {
+                    "fired": 223,
+                    "hits": 110,
+                    "damage": 2640
+                  },
+                  "nova": {
+                    "fired": 162,
+                    "hits": 73,
+                    "damage": 1579
+                  }
+                }
+              }
+            }
+          },
+          "hunter": {
+            "E4": [
+              29,
+              0,
+              31
+            ],
+            "E5": [
+              36,
+              1,
+              23
+            ]
+          },
+          "ace": {
+            "E4": [
+              24,
+              1,
+              35
+            ],
+            "E5": [
+              23,
+              1,
+              36
+            ]
+          }
+        },
+        "laser": {
+          "kit": {
+            "gun": "laser",
+            "pack": "MMSSNNFF",
+            "missile": "swift"
+          },
+          "all": {
+            "E4": {
+              "matches": 120,
+              "draws": 0,
+              "medianSeconds": 111.8,
+              "endings": {
+                "时间结束": 41,
+                "战机被击毁": 79
+              },
+              "wonBothSides": {
+                "reference": 24,
+                "alternative": 7
+              },
+              "reference": {
+                "won": 77,
+                "winPercent": 64.17,
+                "damage": 9199,
+                "damagePerGame": 76.66,
+                "flares": 330,
+                "extraFlares": 109,
+                "weapons": {
+                  "standard": {
+                    "fired": 205,
+                    "hits": 56,
+                    "damage": 1851
+                  },
+                  "stream": {
+                    "fired": 10595,
+                    "hits": 1084,
+                    "damage": 3217.03
+                  },
+                  "swift": {
+                    "fired": 221,
+                    "hits": 104,
+                    "damage": 2479
+                  },
+                  "nova": {
+                    "fired": 191,
+                    "hits": 74,
+                    "damage": 1651.97
+                  }
+                }
+              },
+              "alternative": {
+                "won": 43,
+                "winPercent": 35.83,
+                "damage": 7468,
+                "damagePerGame": 62.23,
+                "flares": 354,
+                "extraFlares": 125,
+                "weapons": {
+                  "standard": {
+                    "fired": 196,
+                    "hits": 46,
+                    "damage": 1557
+                  },
+                  "laser": {
+                    "fired": 11325,
+                    "hits": 1353,
+                    "damage": 1861
+                  },
+                  "swift": {
+                    "fired": 214,
+                    "hits": 105,
+                    "damage": 2497
+                  },
+                  "nova": {
+                    "fired": 164,
+                    "hits": 77,
+                    "damage": 1553
+                  }
+                }
+              }
+            },
+            "E5": {
+              "matches": 120,
+              "draws": 1,
+              "medianSeconds": 103.01,
+              "endings": {
+                "战机被击毁": 93,
+                "时间结束": 27
+              },
+              "wonBothSides": {
+                "reference": 17,
+                "alternative": 13
+              },
+              "reference": {
+                "won": 63,
+                "winPercent": 52.5,
+                "damage": 8983,
+                "damagePerGame": 74.86,
+                "flares": 324,
+                "extraFlares": 103,
+                "weapons": {
+                  "standard": {
+                    "fired": 210,
+                    "hits": 50,
+                    "damage": 1652
+                  },
+                  "stream": {
+                    "fired": 11435,
+                    "hits": 1077,
+                    "damage": 3194
+                  },
+                  "swift": {
+                    "fired": 221,
+                    "hits": 112,
+                    "damage": 2675
+                  },
+                  "nova": {
+                    "fired": 174,
+                    "hits": 63,
+                    "damage": 1462
+                  }
+                }
+              },
+              "alternative": {
+                "won": 56,
+                "winPercent": 46.67,
+                "damage": 8271,
+                "damagePerGame": 68.92,
+                "flares": 342,
+                "extraFlares": 114,
+                "weapons": {
+                  "standard": {
+                    "fired": 198,
+                    "hits": 57,
+                    "damage": 1884
+                  },
+                  "laser": {
+                    "fired": 12127,
+                    "hits": 1346,
+                    "damage": 2284
+                  },
+                  "swift": {
+                    "fired": 210,
+                    "hits": 110,
+                    "damage": 2637
+                  },
+                  "nova": {
+                    "fired": 166,
+                    "hits": 68,
+                    "damage": 1466
+                  }
+                }
+              }
+            }
+          },
+          "hunter": {
+            "E4": [
+              23,
+              0,
+              37
+            ],
+            "E5": [
+              36,
+              1,
+              23
+            ]
+          },
+          "ace": {
+            "E4": [
+              20,
+              0,
+              40
+            ],
+            "E5": [
+              20,
+              0,
+              40
+            ]
+          }
+        }
+      },
+      "bySkillColumns": [
+        "alternativeWins",
+        "draws",
+        "referenceWins"
+      ]
+    }
+  ],
+  "samples": 6960
+}

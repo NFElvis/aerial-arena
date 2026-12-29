@@ -1,6 +1,6 @@
 import type {View} from './view.ts'
 import {clamp,toDeg,type Plane} from './core.ts'
-import {flapLabel} from './flaps.ts'
+import {flapLabel} from './e5/flaps.ts'
 import {headingOf,pitchMarks,presetLabel,throttlePercent} from './flightInstruments.ts'
 import {label,phosphor,amber,skyBlue,stroke,segment,polygon,type Layout,type Context} from './hudCanvas.ts'
 import type {Point} from './flightLabels.ts'

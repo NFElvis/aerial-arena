@@ -4,7 +4,9 @@
 import {airframes,densityRatio} from '../airdata.ts'
 import {fleet,type Airframe} from '../fleet.ts'
 import {thrustFraction} from '../damage.ts'
-import {rating,commandLimit} from '../e4/limits.ts'
+import {rating as previousRating,commandLimit} from '../e4/limits.ts'
+import {ratings,highSpeedLimit} from '../e5/limits.ts'
+import {isE5} from '../e5/revision.ts'
 import type {Plane} from '../core.ts'
 
 export const revision='E2'
@@ -40,19 +42,25 @@ const stores:Record<string,readonly [number,number]>={
   M:[92,.008],S:[70,.006],L:[142,.012],N:[101,.009],D:[87,.008],
   R:[175,.02],P:[132,.041],B:[100,.008],F:[39,.004]
 }
+// Per occupied slot. A paired pod stays mounted even when disabled.
+// E5 uses the same inventory and departure rules as the cup.
+const trialStores:typeof stores={
+  ...stores,P:[152,.048],F:[55,.006],R:[159,.017]
+}
 const storeKey:Record<string,string>={standard:'M',swift:'S',horizon:'L',nova:'N',twin:'D',comet:'R'}
 export function payload(a:Loadout){
+  const table=isE5(a)?trialStores:stores
   let mass=0,area=0
   if(a.stock!==undefined){
     for(let i=0;i<a.stock.length;i++){
-      const item=stores[a.stock[i]]
+      const item=table[a.stock[i]]
       if(item){mass+=item[0];area+=item[1]}
     }
   }else{
-    const unit=stores[storeKey[a.missile]]
+    const unit=table[storeKey[a.missile]]
     const count=a.rockets*(a.missile==='comet'?2:1)
     if(unit){mass+=unit[0]*count;area+=unit[1]*count}
-    if(a.gun==='pod'){mass+=264;area+=.082}
+    if(a.gun==='pod'){mass+=2*table.P[0];area+=2*table.P[1]}
   }
   return {mass,area}
 }
@@ -77,6 +85,7 @@ export function trimAngle(a:Plane,v:number){
   return Math.max(-.08,Math.min(designs[a.jet].critical,
     (g/Math.max(1,pressure(a.y,v)/loading(a))-liftAtZero-.12*flapLift(a))/liftSlope(a)))
 }
+export const rating=(a:Plane)=>isE5(a)?ratings[a.jet]:previousRating(a)
 export function loadEnvelope(a:Plane){
   // A structural ceiling. At low q the attainable lift is lower, even with
   // full stick. Holding the stick does not change this ceiling over time.
@@ -86,7 +95,8 @@ export function loadEnvelope(a:Plane){
   if(rated){
     const mass=massOf(a)
     const available=pressure(a.y,a.speed)*wingArea(a)*(liftAtZero+p.slope*p.critical)/(mass*g)
-    limit=commandLimit(limit,rated,available,mass,p.basic)
+    limit=isE5(a)?highSpeedLimit(limit,rated,available,mass,p.basic,pressure(a.y,a.speed)):
+      commandLimit(limit,rated,available,mass,p.basic)
   }
   return {limit:limit*health,negative:p.negative*health}
 }
