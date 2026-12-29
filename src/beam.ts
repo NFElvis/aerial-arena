@@ -32,9 +32,8 @@ export function interpolateBeam(a:Plane,b:Plane,out:Emitter,f:number,replay:bool
   out.laserBeam={x,y,z,hit:selected.hit}
 }
 
-// One thin, depth-tested ribbon per active emitter. Size both edges in
-// the current lens, so a distant hit never widens the line in the cockpit.
-// A translucent cyan fringe keeps the pale core readable against clouds.
+// One depth-tested ribbon per emitter. Its centre runs from the actual
+// port to the recorded stop. Expand only across that axis in screen space.
 export class LaserBeams extends T.InstancedMesh<T.PlaneGeometry,T.ShaderMaterial>{
   private pose=new T.Matrix4()
   private direction=new T.Vector3()
@@ -43,32 +42,55 @@ export class LaserBeams extends T.InstancedMesh<T.PlaneGeometry,T.ShaderMaterial
   private size=new T.Vector3(1,1,1)
   constructor(){
     const material=new T.ShaderMaterial({
-      uniforms:{height:{value:720}},transparent:true,side:T.DoubleSide,
+      uniforms:{height:{value:720}},transparent:true,side:T.DoubleSide,premultipliedAlpha:true,
       forceSinglePass:true,depthWrite:false,toneMapped:false,
       vertexShader:`
         uniform float height;
         varying vec2 brush;
         void main(){
           mat4 pose=modelViewMatrix*instanceMatrix;
-          float u=position.y+.5;
-          vec4 p=pose*vec4(0.,0.,u,1.);
           bool ortho=projectionMatrix[3][3]>.5;
-          vec3 wing=cross(pose[2].xyz,ortho?vec3(0.,0.,-1.):pose[3].xyz);
-          vec3 side=dot(wing,wing)>.000001?normalize(wing):vec3(1.,0.,0.);
-          float pixel=2.*(ortho?1.:max(.01,-p.z))/(height*projectionMatrix[1][1]);
-          p.xyz+=side*position.x*clamp(.037,2.35*pixel,3.8*pixel);
-          gl_Position=projectionMatrix*p;
-          brush=vec2(position.x,length(pose[2].xyz)*u);
+          vec3 origin=pose[3].xyz,ray=pose[2].xyz;
+          float lo=0.,hi=1.;
+          // The first-person camera may sit ahead of the physical port.
+          // Clip the axis before perspective division without changing range.
+          if(!ortho){
+            float plane=-projectionMatrix[3][2]/(projectionMatrix[2][2]-1.)-.0001;
+            if(min(origin.z,origin.z+ray.z)>plane){
+              gl_Position=vec4(2.,2.,2.,1.);
+              return;
+            }
+            if(origin.z>plane)lo=(plane-origin.z)/ray.z;
+            if(origin.z+ray.z>plane)hi=(plane-origin.z)/ray.z;
+          }
+          vec4 a=projectionMatrix*vec4(origin+lo*ray,1.);
+          vec4 b=projectionMatrix*vec4(origin+hi*ray,1.);
+          vec2 halfFrame=.5*height*vec2(projectionMatrix[1][1]/projectionMatrix[0][0],1.);
+          vec2 line=(b.xy/b.w-a.xy/a.w)*halfFrame;
+          vec2 side=vec2(-line.y,line.x)/max(.00001,length(line));
+          float u=position.y+.5;
+          vec4 clip=mix(a,b,u);
+          float scale=clamp(.38+.62*height/810.,.82,1.7);
+          float across=position.x*3.45;
+          clip.xy+=side*across*scale*clip.w/halfFrame;
+          gl_Position=clip;
+          // Constant apparent width on a stern pass, physical distance
+          // along the beam for the gentle falloff.
+          brush=vec2(across*clip.w,length(ray)*mix(lo,hi,u));
         }`,
       fragmentShader:`
         varying vec2 brush;
         void main(){
-          float r=brush.x*brush.x;
-          float core=exp(-11.*r);
-          float scatter=exp(-3.5*r);
-          float fall=exp(-.00069*brush.y);
-          vec3 tint=mix(vec3(.19,.57,.56),vec3(.82,.99,.96),core);
-          gl_FragColor=vec4(tint,(.49*core+.18*scatter)*fall);
+          float d=abs(brush.x*gl_FragCoord.w);
+          float core=exp2(-1.5*d*d);
+          float fall=1.-.28*smoothstep(80.,1050.,brush.y);
+          float hot=.93*core*fall;
+          // The pale centre carries the beam over water. Through sunlit
+          // clouds a soft, desaturated teal shoulder supplies contrast.
+          float edge=d-1.34;
+          float rim=.56*exp2(-1.7*edge*edge)*fall*(1.-hot)*(1.-smoothstep(2.65,3.45,d));
+          vec3 tint=mix(vec3(.17,.70,.71),vec3(.77,1.,.97),core);
+          gl_FragColor=vec4(tint*hot+vec3(.085,.27,.29)*rim,hot+rim);
         }`
     })
     super(new T.PlaneGeometry(2,1,1,8),material,2)

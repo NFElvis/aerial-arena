@@ -1,5 +1,6 @@
 import {isE5} from './e5/revision.ts'
 import {pulsePower} from './e5/weapons.ts'
+import {isE8} from './e8/revision.ts'
 import * as e6 from './e6/weapons.ts'
 import {readyIn,focusLevel,rampLength,restBeforeCharge} from './armament.ts'
 import {HZ,MAX_DECOYS,type Plane} from './core.ts'
@@ -45,8 +46,8 @@ export function inventory(a:Plane,distance:number|null,preview:boolean){
   // belongs to the selected rack. In-flight reports use the actual rounds.
   const retry=!trial&&a.followUp
   const status=relay?signal:!trial&&a.flight>0&&!a.diverted?(a.missile==='twin'&&a.waveHits?'已中一枚':'飞行中'):
-    !(trial?count:a.rockets)?'用尽':!trial&&a.missile==='horizon'&&a.warming?'预热 '+seconds(a.warming):recovery?seconds(recovery):
-    locked?'已锁定':retry?'可补发':distanceBand<0?'过近':distanceBand>0?'过远':''
+    !(trial?count:a.rockets)?'用尽':!trial&&a.missile==='horizon'&&a.warming?'预热 '+seconds(a.warming):recovery?(isE8(a)?'挂架 ':'')+seconds(recovery):
+    locked?'已锁定':isE8(a)&&a.lock>0?'锁定 '+seconds(m.lock-a.lock):retry?'可补发':distanceBand<0?'过近':distanceBand>0?'过远':''
   const pulse=a.flareAge<decoySpan
   return [
     {name:gun.name,kind:beam?'热量':a.gun==='laser'?'激光':a.gun==='pod'?'吊舱':'机炮',

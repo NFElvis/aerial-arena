@@ -1,5 +1,5 @@
 import {muzzle} from '../gunMount.ts'
-import {isE8,stream,pointsByCard as currentPower} from '../e8/weapons.ts'
+import {isE8,stream,railTicks as liveTicks,pointsByCard as currentPower} from '../e8/weapons.ts'
 import type {Match,Action,Plane,Slot} from '../core.ts'
 import {guns,missiles,podPause,spinTicks,railTicks,pointsByCard,runs} from './weapons.ts'
 import {activeCount,hasPod,isSpecial,nextType} from '../payload.ts'
@@ -88,7 +88,7 @@ export function beginGroup(s:Match,i:Slot){
   const a=s.p[i],id=a.missile
   if(!isSpecial(id))throw Error('E6 不支持旧演示挂载 '+id)
   a.waveHits=a.missedBy=a.salvoHits=0
-  a.exitFrame=0;a.recycle=railTicks;a.departure=s.tick
+  a.exitFrame=0;a.recycle=isE8(a)?liveTicks:railTicks;a.departure=s.tick
   a.lock=0;a.diverted=false
   const count=missiles[id].cost
   for(let n=0;n<count;n++){

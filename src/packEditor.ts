@@ -22,6 +22,7 @@ export function packDetail(key:Module,firstCup:boolean|'E6'|'E8'=false){
       const m=rules.missiles[card],flight=rules.runs[card]
       const lock=+(m.lock/HZ).toFixed(2)
       note=m.note+'射程 '+m.range+' 米，锁定 '+lock+' 秒，峰速 '+Math.round(flight.pace*HZ)+' 米/秒。'
+      if(firstCup==='E8')note+='各弹种共用 '+m.cycle/HZ+' 秒挂架恢复，再重新锁定。'
       return {type,note}
     }
     const m=missiles[card],min=minimumRange(card)

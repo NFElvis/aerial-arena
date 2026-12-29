@@ -63,7 +63,7 @@ footer{gap:10px;color:#9eb8cb;font-size:13px;margin-top:14px;flex-wrap:wrap}kbd{
 <p class="notes" id="description"></p>
 <div class="actions"><a class="link orange" id="cross">侧向交会</a><a class="link" id="close">近距追尾</a><a class="link" id="far">远距追击</a></div></article>
 </section>
-<footer><span>锁定变金后按 <kbd>空格</kbd> 发射，<kbd>Tab</kbd> 切换弹种。远距从 3,550 米开始，先试长空。</span><a id="kit"></a></footer>
+<footer><span>锁定变金后按 <kbd>空格</kbd> 发射，<kbd>Tab</kbd> 切换弹种。挂架共用 3 秒恢复，再锁定约 0.6 秒。</span><a id="kit"></a></footer>
 </main>
 <script>
 const weapons=${JSON.stringify(gunInfo)},cards=${JSON.stringify(missileInfo)}

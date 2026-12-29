@@ -1,18 +1,27 @@
 import {Vector3} from 'three'
 import {clamp,type Plane,type Match} from './core.ts'
 import {inbound} from './inbound.ts'
+import {isE8} from './e8/revision.ts'
 import {warningBand} from './warning.ts'
 import {label,tau,type Context} from './hudCanvas.ts'
 import type {View} from './view.ts'
 
 type Danger=NonNullable<ReturnType<typeof inbound>>
 type Pt={x:number,y:number,back:boolean}
-export function defenseCue(a:Plane,seconds:number,key:string,watch:boolean,card?:Danger['piece']['card']){
-  const phase=warningBand(seconds,card,a)
+export function defenseCue(a:Plane,seconds:number,key:string,watch:boolean,card?:Danger['piece']['card'],ageTicks=Infinity){
+  const phase=warningBand(seconds,card,a,ageTicks)
   if(a.flareAge<.28)return '已释放'
   if(phase==='close')return '来弹逼近'
   if(phase==='break'&&a.flares>0&&!a.flareCD)return watch?'诱饵时机':key+' 诱饵'
   if(phase==='far')return ''
+  if(isE8(a)){
+    // A barrel roll may leave the velocity vector virtually unchanged.
+    // Keep the manoeuvre visible when the dispenser is unavailable.
+    const steer=Math.abs(a.bank)>.60&&Math.abs(a.normalG)<1.65?'拉杆转弯':'变向'
+    if(!a.flares)return steer+' · 无诱饵'
+    if(a.flareCD)return steer+' · 冷却 '+(a.flareCD/60).toFixed(1)+'s'
+    return steer
+  }
   if(!a.flares)return '诱饵用尽'
   if(a.flareCD)return '冷却 '+(a.flareCD/60).toFixed(1)+' 秒'
   return '变向'
@@ -30,7 +39,7 @@ export function drawIncoming(g:Context,view:View,a:Plane,threat:Danger,aim:Pt,
   sight:boolean,key:string,watch:boolean,s:Match){
   const tick=s.tick
   const w=view.width,h=view.height
-  const p=threat.piece,phase=warningBand(threat.time,p.card,a)
+  const p=threat.piece,phase=warningBand(threat.time,p.card,a,tick-p.born)
   const hot=phase==='close'||phase==='break'
   const color=hot?'#ff6944':phase==='turn'?'#ffb442':'#ffda91'
   const outline='#230e0ad9'
@@ -106,7 +115,7 @@ export function drawIncoming(g:Context,view:View,a:Plane,threat:Danger,aim:Pt,
     }
     ink(zoom*1.9,color)
     g.restore()
-    const text=defenseCue(a,threat.time,key,watch,p.card)
+    const text=defenseCue(a,threat.time,key,watch,p.card,tick-p.born)
     if(text&&h>=345){
       const size=Math.round(zoom*13)
       const offset=Math.min(u*.93+24*zoom,w*.16)

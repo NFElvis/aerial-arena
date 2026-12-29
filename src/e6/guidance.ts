@@ -65,7 +65,7 @@ export function pursue(s:Match,p:Round,from:Vector3,dir:Vector3){
     // the reduced front-aspect tracking margin smoothly, without any
     // minimum distance gate. A dead-straight shot can still hit.
     const nose=isE8(b)?Math.max(0,-(b.vx*dir.x+b.vy*dir.y+b.vz*dir.z)/Math.max(1,b.speed)):0
-    const penalty=id==='horizon'?0:id==='comet'?.62:id==='swift'?.46:.54
+    const penalty=id==='horizon'?.16:id==='comet'?.62:id==='swift'?.46:.54
     const aspect=1-penalty*blend((nose-.33)/.65)
     const budget=r.turn*active*grip*authority*aspect
     if(bank.lengthSq()>1e-12&&budget>0){

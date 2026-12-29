@@ -2,10 +2,12 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {angle,clone,HZ,toDeg} from '../src/core.ts'
 import {FlightControls} from '../src/controls.ts'
+import {fineAim} from '../src/e8/mouse.ts'
 import {jetIds} from '../src/fleet.ts'
 import {decodeAction} from '../src/programAction.ts'
 import {e7Step as before,e8Step as fly} from '../tools/envelope/physical.mjs'
 import {start} from '../tools/envelope/e2-bench.mjs'
+import {sweep} from '../tools/envelope/e8-mouse.mjs'
 
 function setup(jet='falcon',kmh=916,sim=fly){
   const s=start(jet,kmh,1500,undefined,sim),c=new FlightControls()
@@ -54,6 +56,48 @@ test('E8 · 连续细移不再触发高速追踪的大坡度，单像素仍然�
   }
   const legacy=drag(20,20,'falcon',916,before)
   assert.ok(legacy.bank>25&&Math.abs(legacy.yaw-drag(20,20).yaw)<.02)
+})
+
+test('E8 · 横向误差每增加 0.05°，方向舵与压坡交界都没有阶跃',()=>{
+  for(const sign of [-1,1])for(const run of [0,.2]){
+    const {a}=setup()
+    Object.assign(a,{cursorRun:run,cursorVX:sign*.15})
+    let last=0
+    for(let i=0;i<=180;i++){
+      const degrees=i*.05
+      a.lookX=sign*degrees/toDeg
+      // Keep the requested bank constant to isolate the share passed on
+      // to the ailerons. The full simulation is exercised separately.
+      const cursor={goal:sign,rudder:0,arc:0}
+      fineAim(a,cursor,1)
+      const bank=sign*cursor.goal
+      assert.ok(bank>=last&&bank-last<.025)
+      if(degrees<3.4)assert.ok(bank===0)
+      if(degrees>8.4)assert.equal(bank,1)
+      last=bank
+    }
+  }
+})
+
+test('E8 · 同速跟瞄、连续折返、停止在不同输入采样间隔下保持平滑',()=>{
+  for(const cadence of [1,2,4]){
+    const slow=sweep({rate:-3,cadence}),cross=sweep({rate:9,cadence})
+    const id=JSON.stringify({cadence,slow,cross})
+    assert.ok(slow.error<.43&&slow.over<.08&&slow.bank<.1,id)
+    assert.ok(cross.error<1&&cross.over<.42&&cross.travel<13,id)
+    assert.ok(cross.entry>.4&&cross.entry<.65&&cross.reverse!==null&&cross.reverse<.2,id)
+    assert.ok(cross.bank>40&&cross.bank<55&&cross.peak<115&&cross.turn<135&&cross.unwind<130,id)
+  }
+})
+
+test('E8 · 五机不同动压下缓拖不歪翼，快拖及时入弯并允许反打',()=>{
+  for(const jet of jetIds)for(const kmh of [666,1050]){
+    const slow=sweep({jet,kmh,rate:3}),turn=sweep({jet,kmh,rate:-9})
+    const id=JSON.stringify({jet,kmh,slow,turn})
+    assert.ok(slow.error<.46&&slow.bank<1&&slow.over<.08,id)
+    assert.ok(turn.entry!==null&&turn.entry<.65&&turn.bank>30&&turn.bank<75,id)
+    assert.ok(turn.reverse!==null&&turn.reverse<.25&&turn.error<1.55&&turn.over<.45,id)
+  }
 })
 
 test('E8 · 中间幅度逐步增加坡度，拖到大角度仍然压坡转弯',()=>{

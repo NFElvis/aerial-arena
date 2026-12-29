@@ -1,5 +1,15 @@
 # 苍穹竞技场 · 实测与验收清单
 
+## E8 · 跟瞄过渡与导弹规避
+
+使用 Node.js 24 在仓库根目录分别运行，按需单独复测。
+
+- `node tools/envelope/e8-mouse.mjs` 测量五机、三档速度、四档白圈移动速度的连续横拖和折返。每项横拖 2.5 秒，折返 2.5 秒，停鼠 2 秒。角度均用度，时间用秒。
+- `node tools/envelope/e8-chase.mjs .cache/chase.json` 让脚本通过真实鼠标控制器驾驶，与还击的游隼、夜枭交手。前五局用靶场位置开始，后三局正常对战。脚本会把目标可见时的读数换成模拟鼠标移动，不能代表真人。
+- `node tools/envelope/e8-salvo.mjs` 持续请求发射，分别核对六种导弹和切换弹种的离架时间。
+- `node tools/envelope/e8-evasion.mjs` 比较青隼和长空的 288 种固定场景。加 `--near` 检查长空开始制导前后的近距提示。两类脚本均不让目标免伤，采用实际命中结算。
+- 构建后串行运行 `node tests/browser/e8-beam-pixels.mjs` 和 `node tests/browser/e8-follow.mjs`。第一项覆盖亮暗底色、变焦方向与深度，第二项借助真实游戏页面检查亮云前、峡湾、咬尾时的激光与导弹倒计时。浏览器环境沿用下节。
+
 ## E8 · 鼠标小角度修正与曳光
 
 用 Node.js 24 执行 `node --test tests/e8-mouse.test.mjs tests/e8-muzzle.test.mjs`，检查五机两侧微移、缓慢连续移动、反打、接管和炮口位置。使用下节相同的无头浏览器环境，构建后分别运行以下脚本。

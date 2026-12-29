@@ -1,4 +1,4 @@
-import {isE8} from './e8/revision.ts'
+import {isE8,runs} from './e8/weapons.ts'
 import {missiles,type Missile} from './catalog.ts'
 import {inbound} from './e6/inbound.ts'
 import {isE6,missiles as trialMissiles} from './e6/weapons.ts'
@@ -6,11 +6,14 @@ import type {Match,Slot} from './core.ts'
 
 // Allow time to read the cue. A shorter afterimage needs a later signal.
 // The bar, sight and cockpit audio all use the same clock and current card.
-export function warningBand(seconds:number,id?:Missile,plane?:object){
+export function warningBand(seconds:number,id?:Missile,plane?:object,ageTicks=Infinity){
   const signal=id==='horizon'?.64:id==='twin'?.68:id==='swift'?.74:.82
   // Give a human time to roll in before the AI's defensive turn.
   // The later flare signal stays tied to the existing release window.
-  const turn=plane&&isE8(plane)?(id==='horizon'?1.72:2):id==='nova'?1.72:id==='horizon'?1.55:1.35
+  const turn=plane&&isE8(plane)?(id==='horizon'?2.75:id==='standard'?2.5:2):id==='nova'?1.72:id==='horizon'?1.55:1.35
+  // Before a long-delay round can steer, an early flare may expire.
+  // Give the turn cue until the seeker can actually respond.
+  if(plane&&isE8(plane)&&id==='horizon'&&ageTicks<runs.horizon.guide&&seconds<=signal)return 'turn'
   return seconds>turn?'far':seconds>signal?'turn':seconds>signal*.36?'break':'close'
 }
 

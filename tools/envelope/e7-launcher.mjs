@@ -65,7 +65,7 @@ article{background:#10202f;border:1px solid #2a4256;border-radius:8px;padding:18
 <div class="lower"><article><h2>鼠标微调与曳光试射</h2>
 <p>轻移白圈用方向舵修正，拉远再压坡。去峡湾按住左键，观察流光的曳光弹。</p>
 <div class="row actions"><a class="go primary" id="trim">平飞微调</a><a class="go primary" id="sweep">峡湾试射</a></div>
-<div class="row actions"><a class="go" id="fire">近距跟射</a><a class="go" id="lab">机炮慢放</a></div><div class="row actions"><a class="go" id="duel">均衡对战</a><a class="go" id="gunsOnly">纯炮对战</a><a class="go" id="watch">观战逐电</a></div></article>
+<div class="row actions"><a class="go" id="fire">近距跟射</a><a class="go" id="beam">星弦试射</a><a class="go" id="lab">机炮慢放</a></div><div class="row actions"><a class="go" id="duel">均衡对战</a><a class="go" id="gunsOnly">纯炮对战</a><a class="go" id="watch">观战逐电</a></div></article>
 <article id="playlist"><h2>机炮与命中试听</h2><div class="play"><b id="track"></b><audio controls preload="metadata" id="sound"></audio></div><div id="clips"></div></article></div>
 <footer>两场对战均由夜枭驾驶逐电。纯炮使用流光与双岚，均衡使用猎隼与导弹。观战按 Tab 换机，T 可接管。</footer></main>
 <script>
@@ -92,6 +92,7 @@ function draw(){
  const free={fly:'free',start:'entry',seed:382,pack:'MMMMSSLB',gun:'stream'}
  $('trim').href=link({...free,map:'coast',kmh:916})
  $('sweep').href=link({...free,map:'fjord',kmh:780})
+ $('beam').href=link({fly:'duel',drill:'trail',gun:'laser',pack:'MMMMSSLB'})
  $('fire').href=link({fly:'duel',drill:'trail',gun:'stream',pack:'MMSSNNFF'})
  $('lab').href=link({hangar:'jets',gun:'stream',pose:'weapon'})
  const rival={map:'coast',seed:18245,red_jet:'volt'}

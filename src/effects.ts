@@ -429,6 +429,7 @@ export class Effects {
     const top=camera instanceof T.OrthographicCamera
     const clear=isE7(s.p[focus])&&!top&&!end&&!s.p[focus].clouded
     this.traces.layers.set(clear?1:0)
+    this.beams.layers.set(clear?1:0)
     this.muzzles.layers.set(clear?1:0)
     this.embers.layers.set(clear?1:0)
     this.vapour.visible=!top&&!end
@@ -988,6 +989,6 @@ export class Effects {
     this.muzzles.flush();this.beams.flush(height);fog.flush(px);light.flush(px)
     const foreground=this.soot.used+this.heat.used>0
     this.heat.flush(px);this.soot.flush(px)
-    return !!this.ink?.flush()||foreground||clear&&!!(this.traces.count||this.muzzles.count||this.embers.count)
+    return !!this.ink?.flush()||foreground||clear&&!!(this.beams.count||this.traces.count||this.muzzles.count||this.embers.count)
   }
 }
