@@ -8,13 +8,14 @@
 
 ```sh
 node tools/envelope/e8-tempo.mjs --draws 2 --seed 27191 --workers 5 --out .cache/f83-hold960.json
+node tools/envelope/e8-tempo.mjs --draws 1 --seed 68211 --focus volt --workers 4 --out .cache/volt83-83.json
 node tools/envelope/e83-loadouts.mjs --sets=all --draws=2 --workers=5 --seed=18254 --out=.cache/kit83-final.json
 node tools/envelope/e83-loadouts.mjs --sets=all --workers=3 --draws=3 --seed=49410 --only=guns/classic/stream,guns/classic/heavy,guns/classic/laser,missiles/SS/MM,missiles/DD/MM,missiles/NN/MM,modules/SS/balanced,recipes/cup/balanced --out=.cache/kit83-confirm.json
 node tools/envelope/e83-loadout-summary.mjs .cache/kit83-final.json
 node tools/envelope/e83-report.mjs
 ```
 
-最后一步需要离线包中的 `81-hold384.json` 和 `82-hold960.json` 放入 `.cache/`。要重跑旧样本，分别在独立目录检出 `f2d62ff` 和 `e16b4d7`，仅带入当前的 `tools/envelope/e8-tempo.mjs` 统计工具。沿用第一条命令的种子和批次，E8.1 增加 `--focus volt`，分别输出上述文件。`e83-report.mjs` 会核对赛程、换边和未调整驾驶的三机相互对战结果，生成 `.cache/review83/机体与配装实测.html`。
+最后一步需要离线包中的 `81-hold384.json`、`82-hold960.json` 和 `volt83-82.json` 放入 `.cache/`。要重跑旧样本，分别在独立目录检出 `f2d62ff` 和 `e16b4d7`，仅带入当前的 `tools/envelope/e8-tempo.mjs` 统计工具。沿用第一条命令的种子和批次，E8.1 增加 `--focus volt`，分别输出前两个文件。E8.2 另按第二条命令运行，输出第三个文件。`e83-report.mjs` 会核对赛程、换边和未调整驾驶的三机相互对战结果，生成 `.cache/review83/机体与配装实测.html`。
 
 ## E8 交战节奏
 

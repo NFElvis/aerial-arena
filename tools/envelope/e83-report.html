@@ -44,6 +44,7 @@ el('intro').textContent='五机换边对战 '+comparisons.all_all.after.n+' 局�
 function fleetView(){
  const {prior,planes,before,after}=comparisons[state.kit+'_'+state.level],v=planes.volt
  const {baseline:x,updated:y}=v
+ const [fresh82,fresh83]=data.extraVolt[state.kit+'_'+state.level]
  const record=a=>a.w+' / '+a.n
  return tiles([['逐电胜率',rate(y),record(y)+' 胜 · E8.2 为 '+rate(x)],['逐电储备耗空时间',one(y.empty)+'%', 'E8.2 为 '+one(x.empty)+'%'],['对局时长中位数',one(after.median)+' 秒','E8.2 为 '+one(before.median)+' 秒'],['打满 150 秒',after.timeout+' / '+after.n+' 局','E8.2 为 '+before.timeout+' 局']])+
  '<h2>五机同装对战</h2><p>每架飞机对其余四架均等出场。短线标出 50%，增减单位为百分点。机体、武器和回充参数与 E8.2 相同。</p>'+
@@ -52,6 +53,7 @@ function fleetView(){
  return tr([jet(j),bar(u.w/u.n),u.w+' / '+u.d+' / '+(u.n-u.w-u.d),rate(b),diff(100*(u.w/u.n-b.w/b.n)),one(u.kmh),one(u.empty)+'%'],j==='volt')}))+
  '<h2>逐电的加力分配</h2><p>同一组地图和开局。E8.1 松开就回充，E8.2 增加 2 秒等待并调整点火节奏，E8.3 进一步调整短距回攻和盘旋。</p>'+
  table(['版本','胜率','胜 / 出场','均速（公里/时）','低于 600 公里/时','达到 800 公里/时','加力中','耗空'],[prior,x,y].map((s,i)=>tr(['E8.'+(i+1),rate(s),record(s),one(s.kmh),one(s.slow)+'%',one(s.fast)+'%',one(s.lit)+'%',one(s.empty)+'%'],i===2)))+
+ '<p class="note"><b>逐电另换开局复核</b>　E8.2 赢 '+record(fresh82)+' 场（'+rate(fresh82)+'），E8.3 赢 '+record(fresh83)+' 场（'+rate(fresh83)+'）。这批只测逐电，没有并入主表。</p>'+
  '<h2>分对手胜率</h2><p>从左侧机体的角度读表。括号内为胜场和出场数。</p>'+
  table(['己方 / 对手',...jets.map(j=>icons[j].name)],jets.map(j=>tr([jet(j),...jets.map(k=>{
  if(j===k)return '—'
@@ -98,7 +100,7 @@ function checks(){
 }
 function notes(){
  return '<h2>怎样读这份实测</h2>'+
- '<p><b>机体对战</b>　六张地图上，五架飞机两两对战，游隼对游隼、夜枭对夜枭。每图两组开局，每组蓝红换边。均衡组为猎隼配 MMMMSSLB，纯炮组为流光配双岚和两具诱饵舱 PPFF----。两套各 480 局。E8.2 和 E8.3 各跑完整 960 局，E8.1 只重跑逐电参战的 384 局。首轮用另一批开局筛选驾驶策略。后续调整还参考了本表涉及逐电和逆翎的部分开局。试验方案的胜场没有并入正式结果。</p>'+
+ '<p><b>机体对战</b>　六张地图上，五架飞机两两对战，游隼对游隼、夜枭对夜枭。每图两组开局，每组蓝红换边。均衡组为猎隼配 MMMMSSLB，纯炮组为流光配双岚和两具诱饵舱 PPFF----。两套各 480 局。E8.2 和 E8.3 各跑完整 960 局，E8.1 只重跑逐电参战的 384 局。首轮用另一批开局筛选驾驶策略。后续调整还参考了本表涉及逐电和逆翎的部分开局。试验方案的胜场没有并入正式结果。驾驶策略确定后另用一批新开局，对逐电分别复核 192 局。</p>'+
  '<p><b>速度与余量</b>　均速先对每局取平均再平均各局。低速、高速、点火、储备为零均按累计飞行时间计算，百分比可相互重叠。每秒模拟 60 步，驾驶员每秒作 10 次决策。</p>'+
  '<p><b>装备试验</b>　共 '+data.equipmentGames+' 局，各对照采用同一批 '+(12*data.draws)+' 个种子，五机轮换，同机同图同档对手换边。新开局复核另跑 576 局。主炮按两两对战统计，其他各项对固定的基准方案。不同表的对手不同，胜率不能直接横比。激光按实际照射扣血计，叠羽逐枚统计。同一帧多种武器命中时按原始威力分摊实际扣血，碰撞和撞地不计为武器伤害。</p>'+
  '<p><b>误差范围</b>　'+gear.method+' 区间跨过 50% 时，单凭这批对局难以确认哪一方更强。装备还会影响驾驶员的开火、选弹和机动时机，因此这里测的是整套实战表现。</p>'+

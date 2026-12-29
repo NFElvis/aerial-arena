@@ -15,6 +15,8 @@ const {values:v}=parseArgs({options:{
   after:{type:'string',default:'.cache/f83-hold960.json'},
   kits:{type:'string',default:'.cache/kit83-final.json'},
   check:{type:'string',default:'.cache/kit83-confirm.json'},
+  baseVolt:{type:'string',default:'.cache/volt83-82.json'},
+  newVolt:{type:'string',default:'.cache/volt83-83.json'},
   out:{type:'string',default:'.cache/review83'}
 }})
 const get=path=>JSON.parse(read(path,'utf8'))
@@ -103,7 +105,17 @@ for(const [key,set] of Object.entries(extra.sets))for(const next of set.pairs){
   const sideWins=[0,1].map(i=>selected.filter(r=>r.games[i].winner===0).length)
   checks.push({key,base,next,byJet,sideWins})
 }
-const data={icons,comparisons,gear,checks,equipmentGames:equipment.rows.length*2,
+const vp=[get(v.baseVolt),get(v.newVolt)]
+assert.deepEqual(vp[0].rows.map(identity),vp[1].rows.map(identity))
+const trainingSeeds=new Set(before.rows.map(r=>r.seed))
+assert.ok(vp[0].rows.every(r=>!trainingSeeds.has(r.seed)&&r.pair.includes('volt')))
+assert.equal(vp[0].rows.length,96)
+for(const doc of vp)for(const row of doc.rows)
+  assert.deepEqual(row.games.map(g=>g.swap),[0,1])
+const extraVolt=Object.fromEntries(['all','balanced','gun'].flatMap(k=>
+  ['all','ace','hunter'].map(level=>[k+'_'+level,vp.map(doc=>plane(compact(doc)
+    .filter(g=>(k==='all'||g.kit===k)&&(level==='all'||g.level===level)),'volt'))])))
+const data={icons,comparisons,extraVolt,gear,checks,equipmentGames:equipment.rows.length*2,
   checkGames:check.rows.length*2,draws:equipment.draws,seed:equipment.seed}
 const json=JSON.stringify(data,(k,x)=>typeof x==='number'?+x.toFixed(5):x)
 const template=read(new URL('./e83-report.html',import.meta.url),'utf8')
