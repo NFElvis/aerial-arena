@@ -1,4 +1,4 @@
-// node tools/envelope/e84-report.mjs --out .cache/review84 --after .cache/k84-final.json --tag release
+// node tools/envelope/e84-report.mjs --data docs/reports/e84 --out .cache/review84-archive
 import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {basename,join} from 'node:path'
 import {parseArgs} from 'node:util'
@@ -7,18 +7,26 @@ import {summarizeKits} from './e83-loadout-summary.mjs'
 
 const {values:v}=parseArgs({options:{
   out:{type:'string',default:'.cache/review84'},
-  before:{type:'string',default:'.cache/kit83-final.json'},
-  brain:{type:'string',default:'.cache/k84-brain.json'},
-  after:{type:'string',default:'.cache/k84-final.json'},
+  data:{type:'string',default:'.cache'},
+  baseline:{type:'string'},
+  before:{type:'string'},
+  brain:{type:'string'},
+  after:{type:'string'},
   tag:{type:'string',default:'release'},
-  fresh:{type:'string',default:'.cache/k84-guns-fresh.json'}
+  fresh:{type:'string'}
 }})
+// Archived results must be readable without mixing in a local test run.
+const baselineDir=v.baseline??v.data
+v.before??=join(baselineDir,'kit83-final.json')
+v.brain??=join(baselineDir,'k84-brain.json')
+v.after??=join(v.data,'k84-final.json')
+v.fresh??=join(v.data,'k84-guns-fresh.json')
 const read=p=>JSON.parse(readFileSync(p,'utf8'))
 const [old,brain,current]=[v.before,v.brain,v.after].map(read)
 const rounds=new Set(current.rows.map(r=>r.draw))
 const baseline={...old,rows:old.rows.filter(r=>rounds.has(r.draw))}
 const fresh=existsSync(v.fresh)?read(v.fresh):null
-const player=(what,tag)=>read('.cache/e84-'+what+'-'+tag+'.json')
+const player=(what,tag)=>read(join(tag==='before'?baselineDir:v.data,'e84-'+what+'-'+tag+'.json'))
 const [prior,next]=['before',v.tag].map(tag=>player('trigger',tag))
 const [rails,test]=['before',v.tag].map(tag=>player('stores',tag))
 const key=r=>[r.set,...r.pair,r.jet,r.map,r.level,r.seed,r.lane,r.draw].join('/')

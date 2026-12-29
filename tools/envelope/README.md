@@ -4,7 +4,26 @@
 
 ## E8.4 火力与配装复测
 
-在项目根目录按序执行。第一组同机换装 1,680 局，第二组独立纯炮 432 局，第三组异机节奏抽样 160 局。扳机和导弹脚本使用固定输入，复现操作窗口和伤害，不纳入 AI 胜率。
+### 直接查看当时的结果
+
+先读[火力与配装结论](../../docs/reports/fire-e84.md)。[原始记录](../../docs/reports/e84/)都来自本地模拟。下列命令只读取仓库记录，不需要离线发行包或已有缓存，也不重新打比赛。
+
+```sh
+node tools/envelope/e84-report.mjs --data docs/reports/e84 --out .cache/review84-archive
+```
+
+打开 `.cache/review84-archive/火力与配装实测.html`。终端末尾应显示 `1680 480 432`，分别是主测局数、只改驾驶的配对样本数和另一批纯炮开局的局数。480 局是主测的子集。原交付网页的 SHA-256 文件校验值为 `063ede5ae48940fa0a1c4b160b765632f966e7e0362563c096ca8683bf787556`。
+
+| 归档文件 | 用途 |
+| --- | --- |
+| `kit83-final.json`、`k84-brain.json`、`k84-final.json` | E8.3、只改驾驶的中间试验、E8.4 的同机换装记录 |
+| `k84-guns-fresh.json` | 独立开局的纯炮对战 |
+| `e84-trigger-{before,release}.json`、`e84-stores-{before,release}.json` | 改动前后的固定扳机输入与导弹试射 |
+| `f83-hold960.json`、`k84-tempo.json` | [交战节奏抽测](../../docs/reports/fire-e84.md#交战节奏抽测)对应的旧版全组与新版抽样，单独对照相同开局，不参与网页生成 |
+
+### 重新模拟当前源码
+
+在仓库根目录按序执行。第一组同机换装 1,680 局，第二组独立纯炮 432 局，第三组异机节奏抽样 160 局。扳机和导弹脚本使用固定输入，复现操作窗口和伤害，不纳入 AI 胜率。以下命令将写入 `.cache/` 下的同名文件，保留仓库归档不动。需要降低机器负载时可把 `--workers` 调为 1。
 
 ```sh
 node tools/envelope/e83-loadouts.mjs --sets=all --draws=2 --seed=18254 --workers=4 --out=.cache/k84-final.json
@@ -12,10 +31,10 @@ node tools/envelope/e83-loadouts.mjs --sets=guns --draws=3 --seed=49410 --worker
 node tools/envelope/e8-tempo.mjs --draws=1 --quick --seed=27191 --workers=2 --out=.cache/k84-tempo.json
 node tools/envelope/e84-trigger.mjs --out .cache/e84-trigger-release.json
 node tools/envelope/e84-stores.mjs --out .cache/e84-stores-release.json
-node tools/envelope/e84-report.mjs --after .cache/k84-final.json --tag release --out .cache/review84
+node tools/envelope/e84-report.mjs --baseline docs/reports/e84 --out .cache/review84
 ```
 
-生成报告还需将离线包“实测数据”目录中的 `kit83-final.json`、`k84-brain.json`、`e84-trigger-before.json`、`e84-stores-before.json` 放入 `.cache/`。前者为 E8.3 两轮基线。`k84-brain.json` 是使用旧武器数值的中间驾驶版本，取 480 局配对样本，最终版又微调了发射判断。单独重跑旧版扳机和导弹试射时，将两个工具复制到 E8.3 源码树的对应目录。
+`--data` 指定当前输入目录，默认为 `.cache/`。`--baseline` 可单独指定旧版与中间试验目录，省略时沿用输入目录。最后一步把本次重测与仓库里的四份历史数据配对。中间试验保留旧武器数值，最终版又微调了发射判断。单独复测旧版扳机和导弹试射时，将两个工具复制到 E8.3 的 `c0000a7` 源码树对应目录，输出另存。不要用新版覆盖历史对照。
 
 ## E8.3 驾驶与配装复测
 

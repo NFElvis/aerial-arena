@@ -2,6 +2,8 @@
 
 [06.2 陪练与反馈验收](kit-062.md) · 当前办赛请看 [06.5 多人文件赛](../../tools/duet/README.md)，真人训练见[玩法说明](../PLAYING.md)。以下是各版本开发时的测量和画面记录，旧入口、片段链接和固定帧号可能已经失效。
 
+- [E8.4 火力与配装](fire-e84.md) · [原始记录](e84/) · [重建交互报告](../../tools/envelope/README.md#直接查看当时的结果)
+- [E8.3 五机驾驶与配装](ai-e83.md)
 - [跟瞄、导弹与星弦更新](follow-e8.md)
 - [交战节奏与逐电 E8](tempo-e8.md) · [六图换边](balance-e8.json) · [单炮和重挂载](balance-e8-sample.json) · [逐电驾驶对照](volt-e8.json)
 - [五机与武器演出 E7](airframes-e7.md) · [试飞](energy-e7.json) · [六图换边](balance-e7.json)
