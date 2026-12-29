@@ -79,7 +79,7 @@ export function leadCue(a:Plane,b:Plane,view:Pick<View,'glance'|'width'|'height'
 
 export function drawLead(g:CanvasRenderingContext2D,cue:Cue,small:boolean){
   const {mark,target}=cue,dx=target.x-mark.x,dy=target.y-mark.y
-  const gap=Math.hypot(dx,dy),size=small?9:12
+  const gap=Math.hypot(dx,dy),size=small?6:7.5
   g.save()
   g.translate(mark.x,mark.y)
   g.lineCap='round';g.lineJoin='round';g.shadowBlur=0;g.shadowOffsetY=0
@@ -96,12 +96,12 @@ export function drawLead(g:CanvasRenderingContext2D,cue:Cue,small:boolean){
     for(const sx of [-1,1])for(const sy of [-1,1]){
       g.moveTo(sx*size*.42,sy*size);g.lineTo(sx*size,sy*size);g.lineTo(sx*size,sy*size*.42)
     }
-    g.strokeStyle='#1b1730de';g.lineWidth=4.2;g.stroke()
-    g.strokeStyle='#ffd17d';g.lineWidth=2.1;g.stroke()
+    g.strokeStyle='#1b1730b5';g.lineWidth=2.9;g.stroke()
+    g.strokeStyle='#ffd17d';g.lineWidth=1.45;g.stroke()
   }
   for(const p of [mark,...(cue.pair??[])]){
     if(cue.podOnly&&p===mark)continue
-    g.beginPath();g.arc(p.x-mark.x,p.y-mark.y,p===mark?2:2.8,0,Math.PI*2)
+    g.beginPath();g.arc(p.x-mark.x,p.y-mark.y,p===mark?1.5:2.1,0,Math.PI*2)
     g.fillStyle=p===mark?'#fff4d6':'#ffc184';g.fill();g.strokeStyle='#241c2b';g.lineWidth=1;g.stroke()
   }
   g.restore()

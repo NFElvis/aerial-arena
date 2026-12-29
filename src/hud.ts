@@ -21,7 +21,7 @@ import {conditionHud} from './conditionHud.ts'
 import {visibleMonitor} from './cabinDimensions.ts'
 import {label,hudLayout,phosphor,pale,white,amber,stroke,type ThumbArea} from './hudCanvas.ts'
 import {callout,edgeMarkerY,markerArea,type Point} from './flightLabels.ts'
-import {compassStrip,attitude,flightTape,flightSight,flightPathMark,steering} from './flightInstruments.ts'
+import {compassStrip,attitude,flightTape,flightSight,flightPathMark,sightScale,steering} from './flightInstruments.ts'
 import {seatLayout,combinerFlight,combinerReadout,combinerNose} from './combinerHud.ts'
 import {ahead,clamp,orientation,position,relative,inZone,toDeg,HZ,LIMIT,CEILING,type Match,type Slot} from './core.ts'
 import {inSight,lastContact,sightRange} from './sight.ts'
@@ -204,8 +204,10 @@ export class Hud {
     }
     const showSight=sight&&(!view.glance||!watch&&view.pilotSight)
     const aimP=showSight?view.project(position(a).addScaledVector(ahead(a),2000)):{x:mid,y:h*.41,back:true}
-    const crowdedSight=isE7(a)&&layers.aim&&!s.free&&!masked&&!aimP.back&&showSight&&
-      Math.hypot(view.project(position(b)).x-aimP.x,view.project(position(b)).y-aimP.y)<30*ui
+    const pip=sightScale(layout)
+    const target=s.free||masked?null:view.project(position(b))
+    const crowdedSight=layers.aim&&target&&!target.back&&!aimP.back&&showSight&&
+      Math.hypot(target.x-aimP.x,target.y-aimP.y)<22*pip
     const compass=seat?.glass||!layers.flight?layout.headingY:compassStrip(g,a,layout)
     const bar=this.upperBar
     const clockTop=ending?finalClock(g,layout,ending,elapsed,Math.max(compass,Y+16*(layout.compact?.84:ui)),bar?.left,(s.court?.end??LIMIT)>LIMIT):compass
@@ -221,7 +223,6 @@ export class Hud {
         if(seat?.glass)combinerFlight(g,a,view,seat,x,y)
         else attitude(g,a,view,layout,x,y)
       }
-      const target=s.free||masked?null:view.project(position(b))
       if(layers.aim&&!view.glance&&!s.free&&!masked&&a.missile==='relay'&&(a.channel>0||a.lock>0)){
         // Draw the actual game focus boundary at the marked avatar's depth.
         // Remain registered during zoom, banking and offset chase cameras.
@@ -274,17 +275,17 @@ export class Hud {
         const dest=view.goal??{x,y,back:false}
         const mx=dest.x,my=dest.y
         const range=Math.hypot(mx-x,my-y)
-        if(range>43&&noseVisible){
+        if(range>36*pip&&noseVisible){
           const u=(mx-x)/range,v=(my-y)/range
-          leader(x+u*24,y+v*24,mx-u*19,my-v*19,'#ebefffa6',1.4,true)
+          leader(x+u*17*pip,y+v*17*pip,mx-u*12*pip,my-v*12*pip,'#ebefff96',1.05,true)
         }
-        if(!crowdedSight||range>32*ui)steering(g,mx,my,range,layout)
+        if(!crowdedSight||range>16*pip)steering(g,mx,my,range,layout)
         if(!watch&&view.goal?.turn!==undefined)turnHint(g,view.goal.turn,mx,my,layout)
       }
       if(layers.hit&&a.scoreAge<.35&&!s.free&&noseVisible){
         if(isE7(a))hitReticle(g,layout,s,id,x,y)
         else if(a.scoreAge<.18)for(const dx of [-1,1])for(const dy of [-1,1])
-          line(x+dx*13,y+dy*13,x+dx*18,y+dy*18,warm,2.3)
+          line(x+dx*9*pip,y+dy*9*pip,x+dx*14*pip,y+dy*14*pip,warm,2)
       }
     }
     const hints=t<10&&!watch&&camera!==6&&!touch&&!small&&w>910
@@ -329,7 +330,7 @@ export class Hud {
         if(layers.frame&&!merged){
           for(let k=0;k<4;k++){
             g.rotate(Math.PI/2);g.beginPath();g.moveTo(-size,-size*.49);g.lineTo(-size,-size);g.lineTo(-size*.49,-size)
-            stroke(g,col,2,1.5)
+            stroke(g,col,1.6,1.4)
           }
         }
         if(layers.frame&&j!==id&&relay&&sight&&a.channel>0){
@@ -337,16 +338,17 @@ export class Hud {
           g.fillStyle=channelColor;g.fillRect(-size,-size-8,size*2*a.channel/LINK_TICKS,4)
         }
         if(layers.frame&&j!==id&&a.lock>0&&camera!==2&&camera!==1){
-          g.lineWidth=locked?2.25:2;g.strokeStyle=locked?warm:'#ffffffe6'
+          g.lineWidth=locked?1.65:1.35;g.strokeStyle=locked?warm:'#ffffffe6'
           g.beginPath()
           if(merged){
+            const radius=clamp(10+3800/r.range,18,44)
             for(const side of [0,Math.PI]){
-              const sweep=.48*a.lock/m.lock
-              g.arc(0,0,size+14,side-sweep,side+sweep)
-              stroke(g,locked?warm:ice,1.7,1.3)
+              const sweep=.35*a.lock/m.lock
+              g.arc(0,0,radius,side-sweep,side+sweep)
+              stroke(g,locked?warm:ice,1.45,1.25)
               g.beginPath()
             }
-          }else{g.arc(0,0,size+7,-Math.PI/2,-Math.PI/2+tau*a.lock/m.lock);g.stroke()}
+          }else{g.arc(0,0,size+5,-Math.PI/2,-Math.PI/2+tau*a.lock/m.lock);g.stroke()}
         }
         g.restore()
         if(!layers.name&&!showData)return
@@ -419,7 +421,7 @@ export class Hud {
       if(camera===2)marker(id)
     }
     if(cue){
-      const aligned=crowdedSight&&Math.hypot(cue.mark.x-aimP.x,cue.mark.y-aimP.y)<12*ui
+      const aligned=crowdedSight&&Math.hypot(cue.mark.x-aimP.x,cue.mark.y-aimP.y)<9*pip
       if(!aligned)drawLead(g,cue,small)
       else if(cue.pair?.some(p=>Math.hypot(p.x-aimP.x,p.y-aimP.y)>12*ui))
         drawLead(g,{...cue,podOnly:true},small)

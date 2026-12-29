@@ -84,18 +84,18 @@ export function hitReticle(g:Context,l:Layout,s:Match,id:0|1,x:number,y:number){
   const strong=hit.loss>=12||hit.critical||hit.fatal
   const t=age/(strong?.35:.24)
   if(t>=1)return
-  const u=l.dense?.76:l.compact?.89:l.unit
+  const u=l.dense?.76:l.compact?.89:Math.min(l.unit,1.18)
   const kick=Math.min(1,hit.loss/12)*(1-t)**3
-  const inner=(12+4*kick)*u,outer=inner+(strong?9:6)*u
+  const inner=(9+2.5*kick)*u,outer=inner+(strong?6:4.5)*u
   g.save()
   g.globalAlpha=clamp((1-t)*1.8,0,1)
   g.beginPath()
   for(const dx of [-1,1])for(const dy of [-1,1]){
     g.moveTo(x+dx*inner,y+dy*inner);g.lineTo(x+dx*outer,y+dy*outer)
   }
-  g.strokeStyle='#181008dc';g.lineWidth=(strong?5.4:4.3)*u;g.stroke()
+  g.strokeStyle='#181008dc';g.lineWidth=(strong?4.2:3.35)*u;g.stroke()
   g.strokeStyle=hit.graze?'#ffdfaa':strong?'#ff9552':'#ffda7c'
-  g.lineWidth=(strong?3.2:2.45)*u;g.stroke()
+  g.lineWidth=(strong?2.65:2)*u;g.stroke()
   g.strokeStyle='#fffbeb';g.lineWidth=1.04*u;g.stroke()
   g.restore()
 }

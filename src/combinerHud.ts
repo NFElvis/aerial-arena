@@ -1,7 +1,7 @@
 import type {View} from './view.ts'
 import {clamp,toDeg,type Plane} from './core.ts'
 import {flapLabel} from './e5/flaps.ts'
-import {headingOf,pitchMarks,presetLabel,throttlePercent} from './flightInstruments.ts'
+import {headingOf,noseMark,pitchMarks,presetLabel,throttlePercent} from './flightInstruments.ts'
 import {label,phosphor,amber,skyBlue,stroke,segment,polygon,type Layout,type Context} from './hudCanvas.ts'
 import type {Point} from './flightLabels.ts'
 
@@ -148,14 +148,5 @@ export function combinerReadout(g:Context,a:Plane,seat:SeatLayout,origin:Point,s
 }
 
 export function combinerNose(g:Context,x:number,y:number,ink:string,scale:number){
-  g.save();g.translate(x,y);g.scale(scale,scale)
-  g.beginPath()
-  for(const d of [-1,1]){
-    segment(g,d*23,0,d*12,0);g.lineTo(d*8,4);g.lineTo(d*4,0)
-  }
-  segment(g,0,-5,0,-9)
-  stroke(g,ink,1.68,1.9)
-  g.beginPath();g.arc(0,0,1.55,0,Math.PI*2)
-  g.fillStyle=ink;g.fill()
-  g.restore()
+  noseMark(g,x,y,ink,clamp(scale*.86,.85,1.12))
 }

@@ -192,17 +192,25 @@ export function flightTape(g:Context,a:Plane,layout:Layout,sign:number,x:number,
   g.restore()
 }
 
-export function flightSight(g:Context,x:number,y:number,ink:string,layout:Layout){
-  const u=layout.compact?.84:layout.unit
-  g.save();g.translate(x,y);g.scale(u,u);g.lineJoin='round'
+// One fixed boresight for the chase and cockpit views. Leave the middle
+// open around the dot so a distant aircraft stays visible while tracking.
+export function sightScale(layout:Layout){
+  return layout.compact?.88:Math.min(layout.unit,1.18)
+}
+
+export function noseMark(g:Context,x:number,y:number,ink:string,u:number){
+  g.save();g.translate(x,y);g.scale(u,u)
+  g.lineCap='round'
   g.beginPath()
-  for(const d of [-1,1]){
-    segment(g,d*30,0,d*14,0);g.lineTo(d*9,5);g.lineTo(d*4,0)
-  }
-  segment(g,0,-5,0,-11)
-  stroke(g,ink,1.8,2.4)
-  arc(g,0,0,1.45,0,tau,ink,1,ink)
+  for(const d of [-1,1])segment(g,d*6,0,d*14,0)
+  segment(g,0,-6,0,-10)
+  stroke(g,ink,1.36,1.45)
+  arc(g,0,0,1.45,0,tau,'#0a1224ad',.75,ink)
   g.restore()
+}
+
+export function flightSight(g:Context,x:number,y:number,ink:string,layout:Layout){
+  noseMark(g,x,y,ink,sightScale(layout))
 }
 
 // Give the ring and all three arms one continuous dark rim on bright sky.
@@ -221,16 +229,21 @@ export function flightPathMark(g:Context,x:number,y:number,compact:boolean){
   stroke(g,ink,1.7,2.6)
 }
 
+// Hide only the redundant ring at the nose. The angular target and
+// the movement of a single mouse sample are independent of this fade.
 export function steering(g:Context,x:number,y:number,range:number,layout:Layout){
-  const size=(range<9?21:16)*(layout.compact?.87:layout.unit)
-  g.save();g.translate(x,y)
+  const u=sightScale(layout)
+  const fade=clamp((range/u-2)/10,0,1)
+  if(!fade)return
+  g.save();g.translate(x,y);g.scale(u,u)
+  g.globalAlpha*=fade*fade*(3-2*fade)
+  g.lineCap='round'
   g.beginPath()
   for(let i=0;i<4;i++){
-    const a=i*tau/4
-    g.moveTo(size*Math.cos(a+.16),size*Math.sin(a+.16))
-    g.arc(0,0,size,a+.16,a+tau/4-.16)
+    const a=i*tau/4+.24
+    g.moveTo(9*Math.cos(a),9*Math.sin(a))
+    g.arc(0,0,9,a,(i+1)*tau/4-.24)
   }
-  stroke(g,range<9?'#fffdf8d1':'#fffffc',range<9?1.25:2,1.8)
-  if(range>13)arc(g,0,0,1.8,0,tau,white,1,white)
+  stroke(g,'#fffffcf0',1.35,1.45)
   g.restore()
 }
