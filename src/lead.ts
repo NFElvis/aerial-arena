@@ -8,7 +8,7 @@ import {outlet,travel,podDirection} from './projectiles.ts'
 import type {View} from './view.ts'
 
 type Pixel={x:number,y:number,back:boolean}
-export type Cue={target:Pixel,mark:Pixel,pair?:Pixel[],podOnly?:boolean}
+export type Cue={target:Pixel,mark:Pixel,pair?:Pixel[],podOnly?:boolean,beam?:boolean}
 
 // Display only. Walk a ghost of the game avatar along its current motion,
 // one game frame at a time. Never peek into the future frames of a replay.
@@ -57,6 +57,9 @@ export function leadCue(a:Plane,b:Plane,view:Pick<View,'glance'|'width'|'height'
     if(watch||!view.pilotSight||position(b).sub(position(a)).dot(ahead(a))<=0)return
   }
   const linked=a.gun==='pod'||a.podLinked&&!a.spareReload
+  // Keep the direct bearing for the sight colour, but a continuous
+  // beam has no travel time and needs no lead symbol.
+  const beam=a.gun==='laser'&&isE6(a)
   const primary=a.gun==='pod'?undefined:previewFrame(a,b)
   const p=primary??(linked?previewFrame(a,b,0,'pod'):undefined)
   if(!p)return
@@ -71,19 +74,21 @@ export function leadCue(a:Plane,b:Plane,view:Pick<View,'glance'|'width'|'height'
       const dot=view.project(p)
       if(!dot.back&&dot.x>8&&dot.x<view.width-8&&dot.y>20&&dot.y<bottom)pair.push(dot)
     }
-    if(pair.length===2)return {target,mark,pair,podOnly:!primary}
+    if(pair.length===2)return {target,mark,pair,podOnly:!primary,beam}
     if(!primary)return
   }
-  return {target,mark}
+  return {target,mark,beam}
 }
 
 export function drawLead(g:CanvasRenderingContext2D,cue:Cue,small:boolean){
+  if(cue.beam&&!cue.pair)return
+  const showPrimary=!cue.beam&&!cue.podOnly
   const {mark,target}=cue,dx=target.x-mark.x,dy=target.y-mark.y
   const gap=Math.hypot(dx,dy),size=small?6:7.5
   g.save()
   g.translate(mark.x,mark.y)
   g.lineCap='round';g.lineJoin='round';g.shadowBlur=0;g.shadowOffsetY=0
-  if(gap>size+27){
+  if(!cue.beam&&gap>size+27){
     g.setLineDash([2.5,4]);g.beginPath()
     g.moveTo(dx*(size+5)/gap,dy*(size+5)/gap)
     g.lineTo(dx*(1-15/gap),dy*(1-15/gap))
@@ -91,7 +96,7 @@ export function drawLead(g:CanvasRenderingContext2D,cue:Cue,small:boolean){
     g.strokeStyle='#ffdeb0ed';g.lineWidth=1.4;g.stroke()
     g.setLineDash([])
   }
-  if(!cue.podOnly){
+  if(showPrimary){
     g.beginPath()
     for(const sx of [-1,1])for(const sy of [-1,1]){
       g.moveTo(sx*size*.42,sy*size);g.lineTo(sx*size,sy*size);g.lineTo(sx*size,sy*size*.42)
@@ -99,8 +104,8 @@ export function drawLead(g:CanvasRenderingContext2D,cue:Cue,small:boolean){
     g.strokeStyle='#1b1730b5';g.lineWidth=2.9;g.stroke()
     g.strokeStyle='#ffd17d';g.lineWidth=1.45;g.stroke()
   }
-  for(const p of [mark,...(cue.pair??[])]){
-    if(cue.podOnly&&p===mark)continue
+  const dots=cue.pair??[]
+  for(const p of showPrimary?[mark,...dots]:dots){
     g.beginPath();g.arc(p.x-mark.x,p.y-mark.y,p===mark?1.5:2.1,0,Math.PI*2)
     g.fillStyle=p===mark?'#fff4d6':'#ffc184';g.fill();g.strokeStyle='#241c2b';g.lineWidth=1;g.stroke()
   }

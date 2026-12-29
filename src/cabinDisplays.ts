@@ -11,6 +11,7 @@ import {chartRange} from './contours.ts'
 import {Radar} from './radar.ts'
 import {headingOf,shownThrottle,throttlePercent} from './flightInstruments.ts'
 import {silhouette} from './conditionHud.ts'
+import {recoveryCountdown} from './e8/afterburner.ts'
 import {damageLevel,conditionInk} from './airframeDiagram.ts'
 import {components} from './damage.ts'
 import {hudLayout,arc,segment,tau,type Context,type Layout} from './hudCanvas.ts'
@@ -365,7 +366,7 @@ function systems(g:Context,a:Plane){
     text(g,n+'%',161,y,12.3,ink,'right')
     g.fillStyle=loss?ink:'#8ba2c57e';g.fillRect(125,y-3,1.75,6)
   }
-  text(g,a.drain?'WAIT':a.boosting?'AUG':'BST',10,129,11.5,aug)
+  text(g,a.drain?'WAIT':a.boosting?'AUG':recoveryCountdown(a)||'BST',10,129,11.5,aug)
   for(let i=0;i<16;i++){
     g.fillStyle=i<Math.round(boost*.16)?aug:'#445064'
     g.fillRect(45+i*4.7,126,3.3,6)

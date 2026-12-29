@@ -610,7 +610,7 @@
   <div><svg viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="22" opacity=".8"/><circle cx="27" cy="27" r="12" stroke-dasharray="2 4" opacity=".6"/><path d="M27 21l-4 10 4-2 4 2Z"/><path d="m40 11 3 9-6-4" stroke="#ff9278"/></svg>
     <span><strong>左下雷达</strong>上方是机头方向，N 指北。橙色地形接近或高于当前高度，空心箭头表示对方被地形挡住。</span></div>
   <div><i id="guideJet" aria-hidden="true"></i>
-    <span><strong>右侧机体图</strong>外圈表示剩余加力，旁边的大数字是整机完整度。受损处变黄或变红，斜纹表示失效。暂停后可逐项查看。</span></div>
+    <span><strong>右侧机体图</strong>外圈表示剩余加力，倒计时结束后开始回充。旁边的大数字是整机完整度。受损处变黄或变红，斜纹表示失效。暂停后可逐项查看。</span></div>
 </div>
 <p>左边看速度和油门，右边看海拔和升降速度。接近地面时，高度下方会改为显示离地距离。</p>
 </details>
@@ -626,7 +626,7 @@
 <p>轻推鼠标可以微调机头，大幅横拉会先压翼再转弯。踩 <b data-bind="yawLeft"></b> / <b data-bind="yawRight"></b> 时机头先偏，实际航迹随后改变。浅蓝色小点和带翼圆圈都指向实际航迹，靠近机头时会与机头标记合并。</p>
 <p>战机整备中的「机动曲线」可查看不同速度下的转向能力。「急转对比」让 E8 与 E6 同速入弯。点「首秒抢角」看机头和航迹，再点「转过 90°」或「出弯对比」看用时、速度和高度。按 T 随时接管。重拉时若速度下降，松杆改平或俯冲可重新加速。首届挑战与裁判保留原版规则。</p>
 <p>按 <b data-bind="flaps"></b> 放下机动襟翼，再按收回。持续急转会更快掉速。平杆放出会短暂抬升，适度拉杆能用上更多升力。E8 随气流压力减小放量，高速只浅放，接近音速时收起待放。</p>
-<p>对战时按住 <b data-bind="targetView"></b> 观察对手，机身仍由你操控。目标被遮挡时镜头回正。按 <b data-bind="reload"></b> 提前装填机炮。星弦按住照射，松开散热，无需换弹。按住 <b data-bind="boost"></b> 临时推满油门，达到满油门后加力，松开回到预设档位。</p>
+<p>对战时按住 <b data-bind="targetView"></b> 观察对手，机身仍由你操控。目标被遮挡时镜头回正。按 <b data-bind="reload"></b> 提前装填机炮。星弦按住照射，松开散热，无需换弹。按住 <b data-bind="boost"></b> 临时推满油门，达到满油门后加力，松开回到预设档位。试飞 E8 连续停喷 2 秒后开始回充，剩余储备可随时使用。</p>
 <p>受损时，看机况图上变色的部位。单侧机翼受损后急转更容易偏滚，尾翼受损会让抬头和偏航变慢。动力舱耐久反映部件损伤，可用推力表示同油门下还能发挥的普通推力比例。耐久归零时仅保留 30% 应急推力，无法加力。</p>
 <p>按 <b data-bind="camera"></b> 循环切换驾驶镜头。持续急转会掉速，过载读数变黄时适当放松操纵，或向上滚动滚轮补油。</p>
 <p>观战和回放时，点「视角」或按 <b data-bind="watchCamera"></b> 打开选单。「观察」可拖动画面环视、滚轮缩放、单击回正。「同框」可同时看两架飞机。按 <b data-bind="take"></b> 接管战机。</p>
@@ -667,7 +667,7 @@
 </div>
 <p class="row"><span>低空辅助<small>接近地面时辅助拉起，键盘接管或专家操控时暂停。桥体和楼群需自行避让。</small></span><input type="checkbox" aria-label="低空辅助" id="lowAssist"></p>
 <p class="row"><span>航迹指示<small>浅蓝色带翼小圆圈指向实际飞行方向。转弯或失速时，观察它与机头标记的偏差。</small></span><input type="checkbox" aria-label="航迹指示" id="flightPath"></p>
-<p class="row"><span>武器提前量预瞄<small>机炮看琥珀色方框中心，星弦直接照准机身，联动双岚看两个小点。各自进入射程后显示，仍需手动瞄准。</small></span><input type="checkbox" aria-label="武器提前量预瞄" id="gunAssist"></p>
+<p class="row"><span>武器提前量预瞄<small>机炮看琥珀色方框中心，星弦持续激光不显示预瞄框，直接照准机身。联动双岚看两个小点。各自进入射程后显示，仍需手动瞄准。</small></span><input type="checkbox" aria-label="武器提前量预瞄" id="gunAssist"></p>
 </div>
 <div id="pictureGroup" hidden>
 <button class="wide" id="full" title="全屏 (N)"><svg><use href="#expand"/></svg>切换全屏</button>

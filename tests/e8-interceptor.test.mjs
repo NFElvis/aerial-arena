@@ -82,7 +82,9 @@ test('E8 · 同输入逐电沿用 E7 动力，内置飞行员可复现开局高�
       before(old,[slow,{}])
       now(modern,[fast,{}])
       before(same,[fast,{}])
-      for(const k of ['x','y','z','vx','vy','vz','pitch','bank','yaw','normalG','boost','speed']){
+      // Same thrust and motion during the pass. E8 waits to replenish.
+      assert.ok(modern.p[0].boost<=same.p[0].boost)
+      for(const k of ['x','y','z','vx','vy','vz','pitch','bank','yaw','normalG','boosting','surge','speed']){
         assert.equal(modern.p[0][k],same.p[0][k],k)
       }
     }

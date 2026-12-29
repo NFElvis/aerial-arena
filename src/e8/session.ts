@@ -4,6 +4,7 @@ import {practiceStep as previous} from '../e6/session.ts'
 import {step} from '../core.ts'
 // Identical airframes to E7. Retain E6 as the historical handling reference.
 import {revision} from './revision.ts'
+import {paceBoost} from './afterburner.ts'
 import type {FlightStep} from '../flightStep.ts'
 
 // UI practice and unscored bot duels. A court always flies the frozen
@@ -12,7 +13,8 @@ const simulate:typeof step=(s,inputs)=>{
   if(s.court||!s.p[0].realistic)return step(s,inputs)
   run(s,inputs)
 }
-export const practiceStep=Object.assign(simulate,{create,bot,trim:trimStart,comparison:previous,revision})
+const pilot:typeof bot=(o,skill)=>paceBoost(o,bot(o,skill))
+export const practiceStep=Object.assign(simulate,{create,bot:pilot,trim:trimStart,comparison:previous,revision})
 export function flightFor(realistic:boolean,official:boolean,preview?:string):FlightStep{
   const ordinary=!preview||preview==='trial'||preview==='energy'
   return realistic&&!official&&ordinary?practiceStep:step

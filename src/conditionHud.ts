@@ -1,6 +1,7 @@
 import {isE5} from './e5/revision.ts'
 import {pulsePower} from './e5/weapons.ts'
 import {isE8} from './e8/revision.ts'
+import {recoveryCountdown} from './e8/afterburner.ts'
 import * as e6 from './e6/weapons.ts'
 import {readyIn,focusLevel,rampLength,restBeforeCharge} from './armament.ts'
 import {HZ,MAX_DECOYS,type Plane} from './core.ts'
@@ -120,6 +121,15 @@ export function silhouette(g:Context,a:Plane,cx:number,cy:number,span:number,ins
   g.restore()
 }
 
+function reserveLabel(a:Plane,prefix:string){
+  if(a.realistic&&a.engine>=1)return '动力受限'
+  if(a.drain)return '加力暂停'
+  const pct=Math.round(a.boost)+'%',wait=recoveryCountdown(a)
+  if(wait)return pct+' 等'+wait
+  const capacity=packReserve(a.pack)
+  return prefix+pct+(capacity>1?' ×'+capacity:'')
+}
+
 export function reserve(g:Context,a:Plane,cx:number,cy:number,r:number){
   const pct=a.realistic&&a.engine>=1?0:a.boost
   const start=tau*.34,sweep=tau*.82
@@ -187,8 +197,7 @@ function touchSystems(g:Context,a:Plane,layout:Layout,blind:boolean,free:boolean
     label(g,life,right,cy-header*.23,large?20:16,health,'right',true)
     g.fillStyle='#ccd7e854';g.fillRect(tx,cy-1,right-tx,3)
     g.fillStyle=health;g.fillRect(tx,cy-1,(right-tx)*a.life/100,3)
-    const boost=a.realistic&&a.engine>=1?'动力受限':a.drain?'加力暂停':
-      '加力 '+Math.round(a.boost)+'%'+(packReserve(a.pack)>1?' ×'+packReserve(a.pack):'')
+    const boost=reserveLabel(a,'加力 ')
     label(g,boost,right,cy+header*.25,size,a.drain||a.boosting?amber:pale,'right',false,true,right-tx)
   }else label(g,'机体  '+life,right,cy,13,health,'right',true)
   lines.forEach((row,i)=>label(g,row.line,right,base+(i+.52)*line,size,row.color,'right',false,true,width))
@@ -251,9 +260,7 @@ export function conditionHud(g:Context,a:Plane,layout:Layout,free:boolean,distan
   g.restore()
   if(!panel){
     reserve(g,a,cx,cy,radius)
-    const boost=Math.round(a.boost)+'%'+(packReserve(a.pack)>1?' ×'+packReserve(a.pack):'')
-    const power=a.realistic&&a.engine>=1?'动力受限':a.drain?'加力暂停':dense?boost:
-      (a.boosting?'加力中 ':free&&a.boost>=99.9?'储备 ':'加力 ')+boost
+    const power=reserveLabel(a,dense?'':a.boosting?'加力中 ':free&&a.boost>=99.9?'储备 ':'加力 ')
     label(g,power,cx,cy+radius+3*u,compact?11:12*u,a.drain||a.boosting?amber:phosphor,'center',false,true,2*radius+11)
     const health=conditionInk(1-a.life/100)
     const maxName=right-cx-radius-10*u

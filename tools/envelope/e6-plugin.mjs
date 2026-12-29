@@ -27,6 +27,9 @@ export function combatRevision(file,source,edition='e6'){
   }
   if(file==='core.ts'){
     if(edition==='e8'){
+      s="import {reserveRate} from './e8/afterburner.ts'\n"+s
+      replace('burst:0,drain:0,x,y,z','burst:0,drain:0,boostWait:0,x,y,z')
+      replace('a.boosting?-spec.drain:!c.boost?spec.charge:0','reserveRate(a,!!c.boost,spec)')
       replace('skyTarget:!!c.skyTarget','skyTarget:!!c.skyTarget,mouseAssist:!!c.mouseAssist')
       s="import {intercept} from './e8/interceptor.ts'\nimport {tactics} from './e8/tactics.ts'\n"+s
       replace("return {...flight,...combatPilot(o,skill),flare}",
