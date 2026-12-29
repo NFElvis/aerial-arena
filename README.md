@@ -8,7 +8,13 @@
 
 [![第一届苍穹杯挑战 · 十席选手与上下半场阵容](docs/media/cup01-challenge.jpg)](docs/PLAYING.md#cup01)
 
-## 试飞 E8 · 跟瞄、导弹发射节奏与星弦
+## 试飞 E8.4 · 火力与配装
+
+**本分支为 `combat/tempo-e8`，游戏内显示「试飞 E8」。** 从这里开始读[开发交接](HANDOFF.md#e84)、[武器试飞](docs/PLAYING.md#e84-武器试飞)、[五机驾驶对照](docs/reports/ai-e83.md)和[火力与配装实测](docs/reports/fire-e84.md)。[复原实测网页](tools/envelope/README.md#直接查看当时的结果)仅需仓库数据。第一届苍穹杯沿用冻结规则。
+
+E8.4 的内置飞行员会分别估算主炮和双岚的提前量，按交会角度和实际航迹选择挂载。猎隼适合短点射，流光松开后散热更快，雷鸣弹速提高，星弦持续直瞄。先在[武器试飞台](http://127.0.0.1:4191/range)打 520 米尾追，再试横穿和导弹规避。
+
+### 跟瞄、导弹发射节奏与星弦
 
 [星弦跟射](http://127.0.0.1:4191/?fly=duel&drill=trail&jet=falcon&gun=laser&pack=MMMMSSLB) · [平飞微调](http://127.0.0.1:4191/?fly=free&start=entry&jet=falcon&kmh=916&map=coast&gun=stream&seed=382&pack=MMMMSSLB) · [峡湾试射](http://127.0.0.1:4191/?fly=free&start=entry&jet=volt&kmh=780&map=fjord&gun=stream&seed=382&pack=MMMMSSLB)。普通拟真键鼠驾驶时，轻移白圈由方向舵修正，拖远后逐步压坡。流光、猎隼、雷鸣与双岚按真实弹道显示渐隐曳光。
 
