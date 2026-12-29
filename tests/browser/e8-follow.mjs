@@ -57,7 +57,7 @@ try{
     await page.evaluate(()=>{
       const h=document.querySelector('#hud')
       if(!document.getElementById('windowStart').hidden)
-        h.dispatchEvent(new MouseEvent('mousemove',{movementX:0,clientX:640,clientY:360,bubbles:true}))
+        h.dispatchEvent(new MouseEvent('mousemove',{movementX:-60,clientX:640,clientY:360,bubbles:true}))
     })
   }
   const fire=down=>page.evaluate(on=>{

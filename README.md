@@ -10,13 +10,13 @@
 
 ## 试飞 E8 · 跟瞄、导弹发射节奏与星弦
 
-[星弦跟射](http://127.0.0.1:4190/?fly=duel&drill=trail&jet=falcon&gun=laser&pack=MMMMSSLB) · [平飞微调](http://127.0.0.1:4190/?fly=free&start=entry&jet=falcon&kmh=916&map=coast&gun=stream&seed=382&pack=MMMMSSLB) · [峡湾试射](http://127.0.0.1:4190/?fly=free&start=entry&jet=volt&kmh=780&map=fjord&gun=stream&seed=382&pack=MMMMSSLB)。普通拟真键鼠驾驶时，轻移白圈由方向舵修正，拖远后逐步压坡。流光、猎隼、雷鸣与双岚按真实弹道显示渐隐曳光。
+[星弦跟射](http://127.0.0.1:4191/?fly=duel&drill=trail&jet=falcon&gun=laser&pack=MMMMSSLB) · [平飞微调](http://127.0.0.1:4191/?fly=free&start=entry&jet=falcon&kmh=916&map=coast&gun=stream&seed=382&pack=MMMMSSLB) · [峡湾试射](http://127.0.0.1:4191/?fly=free&start=entry&jet=volt&kmh=780&map=fjord&gun=stream&seed=382&pack=MMMMSSLB)。普通拟真键鼠驾驶时，轻移白圈由方向舵修正，拖远后逐步压坡。流光、猎隼、雷鸣与双岚按真实弹道显示渐隐曳光。
 
-[本机试飞中心](http://127.0.0.1:4190/trials) · [逆翎近看](http://127.0.0.1:4190/?hangar=jets&jet=raven&pose=detail) · [流光跟射](http://127.0.0.1:4190/?fly=duel&drill=trail&jet=falcon&gun=stream&pack=MMSSNNFF) · [五机实测和参考](docs/reports/airframes-e7.md) · [对局节奏和武器调整](docs/reports/tempo-e8.md)
+[本机试飞中心](http://127.0.0.1:4191/trials) · [逆翎近看](http://127.0.0.1:4191/?hangar=jets&jet=raven&pose=detail) · [流光跟射](http://127.0.0.1:4191/?fly=duel&drill=trail&jet=falcon&gun=stream&pack=MMSSNNFF) · [五机实测和参考](docs/reports/airframes-e7.md) · [本轮跟瞄与武器实测](docs/reports/follow-e8.md) · [前一轮交战节奏](docs/reports/tempo-e8.md)
 
-- 构建后打开 `dist/index.html`。运行 `node tools/envelope/e7-launcher.mjs` 可生成 `dist/试飞中心.html` 和 `dist/武器试飞.html`。有本地机库实拍和音效检查结果时一并嵌入。若用默认端口，把上面链接的 4190 改成 4179。
+- 构建后打开 `dist/index.html`。运行 `node tools/envelope/e7-launcher.mjs` 可生成 `dist/试飞中心.html` 和 `dist/武器试飞.html`。有本地机库实拍和音效检查结果时一并嵌入。若用默认端口，把上面链接的 4191 改成 4179。
 - 普通拟真、王牌、自由飞行和普通观战使用 E8。战机整备页的「急转对比」同时飞 E8 和 E6。首届挑战、正式裁判、文件赛、经典飞行和历史演示保留各自规则。下文较早的示例链接和旧版定帧仅供参考。
-- [550 km/h 试襟翼](http://127.0.0.1:4190/?fly=free&map=coast&start=entry&jet=falcon&pack=MMMMSSLB&kmh=550)按 F，看放量与升降率。[916 km/h 试松舵](http://127.0.0.1:4190/?fly=free&map=coast&start=entry&jet=falcon&pack=MMMMSSLB)点按 Q、E。[苍鲸半圈对照](http://127.0.0.1:4190/?tour=coast&route=energy&jet=orca&pack=MMMMSSLB)可按 T 接管。
+- [550 km/h 试襟翼](http://127.0.0.1:4191/?fly=free&map=coast&start=entry&jet=falcon&pack=MMMMSSLB&kmh=550)按 F，看放量与升降率。[916 km/h 试松舵](http://127.0.0.1:4191/?fly=free&map=coast&start=entry&jet=falcon&pack=MMMMSSLB)点按 Q、E。[苍鲸半圈对照](http://127.0.0.1:4191/?tour=coast&route=energy&jet=orca&pack=MMMMSSLB)可按 T 接管。
 
 ## 第一届苍穹杯
 
