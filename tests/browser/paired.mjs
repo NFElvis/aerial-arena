@@ -1,3 +1,4 @@
+import {windowedPage} from './windowed.mjs'
 // Run after tests/director/rehearse.mjs and npm run build. Only the
 // disposable four-script fixture is eligible for this muted UI test.
 import {join,resolve,relative} from 'node:path'
@@ -17,7 +18,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROME,
 const viewer=await watchCup(dir,state)
 const errors=[]
 try{
- const page=await browser.newPage({viewport:{width:1440,height:790}})
+ const page=await windowedPage(browser,{viewport:{width:1440,height:790}})
  page.on('pageerror',e=>{console.error(e.message);errors.push(e.message)})
  page.on('console',line=>{if(line.type()==='error')console.error(line.text().slice(0,220))})
  await page.goto(viewer.origin+'/?silent=1')

@@ -1,10 +1,11 @@
+import {windowedPage} from './windowed.mjs'
 // Optional Chromium checks after npm run build. Point PLAYWRIGHT at the
 // installed module and CHROME at the browser when neither uses the default.
 import assert from 'node:assert/strict'
 const {chromium}=await import(process.env.PLAYWRIGHT??'playwright')
 const browser=await chromium.launch({executablePath:process.env.CHROME,
   args:['--mute-audio','--enable-unsafe-swiftshader','--disable-background-networking']})
-const page=await browser.newPage({viewport:{width:844,height:390},isMobile:true,hasTouch:true})
+const page=await windowedPage(browser,{viewport:{width:844,height:390},isMobile:true,hasTouch:true})
 const errors=[]
 page.on('pageerror',error=>errors.push(error.message))
 const tick=(n=2)=>page.evaluate(n=>new Promise(done=>{

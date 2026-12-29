@@ -1,10 +1,11 @@
+import {windowedPage} from './windowed.mjs'
 // Optional real browser test after npm run build, with npm start running.
 // Install Playwright separately. Never open the normal audio entry point.
 import assert from 'node:assert/strict'
 const {chromium}=await import(process.env.PLAYWRIGHT??'playwright')
 const browser=await chromium.launch({executablePath:process.env.CHROME,args:['--mute-audio','--enable-unsafe-swiftshader']})
 try{
-  const page=await browser.newPage({viewport:{width:1280,height:800}})
+  const page=await windowedPage(browser,{viewport:{width:1280,height:800}})
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
   await page.addInitScript(()=>{

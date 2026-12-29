@@ -1,3 +1,4 @@
+import {windowedPage} from './windowed.mjs'
 // Optional integration check. Use a fresh, muted browser profile after
 // npm run build. Inspect the actual projected canvas marks, not game state.
 import assert from 'node:assert/strict'
@@ -7,7 +8,7 @@ const {chromium}=await import(process.env.PLAYWRIGHT??'playwright')
 const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true,
   args:['--mute-audio','--enable-unsafe-swiftshader','--disable-background-networking']})
 const errors=[]
-const page=await browser.newPage({viewport:{width:1280,height:720}})
+const page=await windowedPage(browser,{viewport:{width:1280,height:720}})
 page.on('pageerror',e=>errors.push(e.message))
 const out=process.env.MOUSE_CHECK_DIR
 if(out)mkdirSync(out,{recursive:true})

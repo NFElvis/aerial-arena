@@ -1,3 +1,4 @@
+import {windowedPage} from './windowed.mjs'
 // Run against the built offline game. Capture text actually painted on the
 // HUD and use visible controls to enter, take over and leave the new tour.
 import assert from 'node:assert/strict'
@@ -7,7 +8,7 @@ import {join} from 'node:path'
 const {chromium}=await import(process.env.PLAYWRIGHT??'playwright')
 const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true,
   args:['--mute-audio','--enable-unsafe-swiftshader','--disable-background-networking']})
-const page=await browser.newPage({viewport:{width:1366,height:768}})
+const page=await windowedPage(browser,{viewport:{width:1366,height:768}})
 page.setDefaultTimeout(100000)
 const errors=[]
 page.on('pageerror',e=>errors.push(e.message))

@@ -1,3 +1,4 @@
+import {windowedPage} from './windowed.mjs'
 // Offline acceptance after npm run build. Observe the actual compass,
 // variometer and flap labels. No game state or flight model is imported.
 import assert from 'node:assert/strict'
@@ -6,7 +7,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROME,headless:
   args:['--mute-audio','--enable-unsafe-swiftshader','--disable-background-networking']})
 const errors=[]
 async function open(kmh,touch=false){
-  const page=await browser.newPage({viewport:touch?{width:844,height:390}:{width:1280,height:720},
+  const page=await windowedPage(browser,{viewport:touch?{width:844,height:390}:{width:1280,height:720},
     hasTouch:touch,isMobile:touch})
   page.setDefaultTimeout(90000)
   page.on('pageerror',e=>errors.push(e.message))

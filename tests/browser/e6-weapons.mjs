@@ -1,3 +1,4 @@
+import {windowedPage} from './windowed.mjs'
 // Offline UI acceptance. Read the real hangar, the touch controls, the HUD
 // text painted on screen and the colour of the rendered beam. No game API.
 import assert from 'node:assert/strict'
@@ -15,7 +16,7 @@ const shot=(page,id)=>page.screenshot({path:join(out,id+'.png')})
 const duel='fly=duel&drill=trail&jet=falcon&gun=laser&pack=MMSSNNFF'
 async function open(query,touch=false){
   const viewport=touch?{width:844,height:390}:{width:1366,height:768}
-  const page=await browser.newPage({viewport,isMobile:touch,hasTouch:touch})
+  const page=await windowedPage(browser,{viewport,isMobile:touch,hasTouch:touch})
   page.setDefaultTimeout(90000)
   page.on('pageerror',e=>errors.push(e.message))
   page.on('console',m=>{if(m.type()==='error'&&/shader|webgl/i.test(m.text()))errors.push(m.text())})
@@ -60,7 +61,7 @@ async function open(query,touch=false){
       return fillText.call(this,text,...args)
     }
   })
-  if(!touch)await page.mouse.move(viewport.width/2,viewport.height/2)
+  if(!touch)await page.mouse.move(24,40)
   const url=new URL('../../dist/index.html',import.meta.url)
   url.search='silent=1&quality=0&'+query
   await page.goto(url.href,{waitUntil:'domcontentloaded'})
@@ -164,7 +165,12 @@ async function cyanRows(buffer){
 async function desktop(){
   const page=await open(duel)
   await sample(page,60)
-  if(await page.isVisible('#windowStart'))await page.mouse.click(683,384)
+  // Approach the centre from the menu in windowed mode. Requesting a
+  // pointer lock can recenter the host cursor during a screenshot and
+  // steer the plane away from this fixed 520 m reference shot.
+  await page.mouse.move(683,384,{steps:4})
+  await page.waitForSelector('#windowStart',{state:'hidden'})
+  assert.ok(await page.evaluate(()=>!document.pointerLockElement))
   const idle=await cyanRows(await shot(page,'before'))
   await page.mouse.down()
   const first=await sample(page,300)
@@ -173,6 +179,8 @@ async function desktop(){
   const early=await cyanRows(await shot(page,'laser-early'))
   const later=await sample(page,600)
   assert.match(later,/照射中/)
+  assert.match(later,/000°/)
+  assert.match(later,/命中/)
   const held=await cyanRows(await shot(page,'laser-held'))
   await page.mouse.up()
   const cooling=await sample(page,150)
