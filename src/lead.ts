@@ -4,7 +4,8 @@ import {guns} from './catalog.ts'
 import {guns as trialGuns,isE6} from './e6/weapons.ts'
 import {isE8} from './e8/revision.ts'
 import {muzzle} from './gunMount.ts'
-import {outlet,travel,podDirection} from './projectiles.ts'
+import {strideOf} from './e8/rounds.ts'
+import {outlet,podDirection} from './projectiles.ts'
 import type {View} from './view.ts'
 
 type Pixel={x:number,y:number,back:boolean}
@@ -28,7 +29,7 @@ export function previewFrame(a:Plane,b:Plane,lane=0,gun=a.gun){
     if(direction.lengthSq()<1)return
     return position(a).addScaledVector(direction.normalize(),2000)
   }
-  const stride=travel[gun]
+  const stride=strideOf(a,gun)
   let gap=ghost.distanceTo(origin)
   for(let spent=0;spent<limit;spent+=stride){
     const n=Math.min(1,(limit-spent)/stride)

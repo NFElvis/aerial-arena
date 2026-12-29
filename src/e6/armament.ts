@@ -1,4 +1,5 @@
 import {muzzle} from '../gunMount.ts'
+import {strideOf,spreadOnShot} from '../e8/rounds.ts'
 import {isE8,stream,railTicks as liveTicks,pointsByCard as currentPower} from '../e8/weapons.ts'
 import type {Match,Action,Plane,Slot} from '../core.ts'
 import {guns,missiles,podPause,spinTicks,railTicks,pointsByCard,runs} from './weapons.ts'
@@ -31,13 +32,16 @@ function shell(s:Match,i:Slot,lane:number,gun:Gun){
     // The cup and E6/E7 have one legacy origin for every model. From E8
     // the projectile starts at the very same transformed port as the flash.
     const origin=muzzle(a,lane,gun)
-    p.x=origin.x;p.y=origin.y;p.z=origin.z
+    p.x=origin.x;p.y=origin.y;p.z=origin.z;p.pace=strideOf(a,gun)
   }
   p.gun=gun;p.power=guns[gun].damage
-  if(gun==='stream'){
+  if(gun==='stream'||gun==='classic'&&isE8(a)){
     // A fixed pattern indexed by main rounds alone, as in E5.
     const n=a.shots-(a.podShots??0)-1,phi=n*2.3999632297
-    const radius=(.0021+(isE8(a)?stream.spread:.000034)*a.heat)*Math.sqrt((n*7%17)/16)
+    const width=gun==='classic'?spreadOnShot(a,s.tick,n):
+      isE8(a)?stream.coldSpread+stream.spread*a.heat:.0021+.000034*a.heat
+    if(!width)return
+    const radius=width*Math.sqrt((n*7%17)/16)
     const d=new Vector3(radius*Math.cos(phi),radius*Math.sin(phi),-1).normalize().applyQuaternion(frameOf(a))
     p.dx=d.x;p.dy=d.y;p.dz=d.z
   }
@@ -64,7 +68,9 @@ export function playPrimary(s:Match,i:Slot,c:Action){
   // The beam is resolved against this frame's poses by illuminate().
   if(a.gun==='laser')return
   if(a.gun==='stream'){
-    const ramp=(a.spinUp??0)+(c.fire&&!a.reload?12/spinTicks:-.65)
+    const live=isE8(a)
+    const ramp=(a.spinUp??0)+(c.fire&&!a.reload?12/spinTicks:live?-stream.coast:-.65)
+    if(live&&!c.fire&&!a.overheat)a.heat=Math.max(0,a.heat-stream.releaseCooling)
     a.spinUp=a.overheat?0:ramp>12-1e-8?12:Math.max(0,ramp)
   }
   if(c.reload&&a.ammo<g.clip&&!a.reload&&!a.burst)a.reload=g.reload

@@ -33,7 +33,7 @@ export function combatRevision(file,source,edition='e6'){
       replace('skyTarget:!!c.skyTarget','skyTarget:!!c.skyTarget,mouseAssist:!!c.mouseAssist')
       s="import {intercept} from './e8/interceptor.ts'\nimport {tactics} from './e8/tactics.ts'\n"+s
       replace("return {...flight,...combatPilot(o,skill),flare}",
-        "return tactics(o,skill,intercept(o,skill,{...flight,...combatPilot(o,skill),flare}))")
+        "return tactics(o,skill,intercept(o,skill,{...flight,flare}))")
     }
     s="import {illuminate} from './e6/laser.ts'\nimport {sweepScene} from './projectiles.ts'\n"+s
     s=s.replaceAll("from './catalog.ts'","from './e6/weapons.ts'")
@@ -104,7 +104,12 @@ export function combatRevision(file,source,edition='e6'){
     replace("right=(gesture<.27||gesture>.74?-1:1)*(skill==='ace'?1:.73)",
       "right=(skill==='hunter'&&Math.abs(a.bank)>.43?-Math.sign(a.bank):gesture<.27||gesture>.74?-1:1)*(skill==='ace'?1:.81)")
   }
-  if(file==='fastTrack.ts')replace('const pace=travel[a.gun]*HZ',"const pace=a.gun==='laser'?Infinity:travel[a.gun]*HZ")
+  if(file==='fastTrack.ts'){
+    if(edition==='e8'){
+      s="import {strideOf} from './e8/rounds.ts'\n"+s
+      replace('const pace=travel[a.gun]*HZ',"const pace=a.gun==='laser'?Infinity:strideOf(a,a.gun)*HZ")
+    }else replace('const pace=travel[a.gun]*HZ',"const pace=a.gun==='laser'?Infinity:travel[a.gun]*HZ")
+  }
   if(edition==='e8')s=s.replaceAll("from './e6/weapons.ts'","from './e8/weapons.ts'")
   return s
 }

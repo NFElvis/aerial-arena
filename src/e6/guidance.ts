@@ -5,7 +5,7 @@ import {isSpecial,type Special} from '../payload.ts'
 import {blend} from '../inbound.ts'
 import {densityRatio} from '../airdata.ts'
 import {runs} from './weapons.ts'
-import {isE8,runs as live} from '../e8/weapons.ts'
+import {isE8,runs as live,secondTwin} from '../e8/weapons.ts'
 
 export type Round=Piece & {
   engineOn?:boolean, arc?:number,
@@ -29,7 +29,8 @@ export function nextSpeed(id:Special,age:number,speed:number,effort:number,densi
 export function pursue(s:Match,p:Round,from:Vector3,dir:Vector3){
   const id=p.card
   if(!id||!isSpecial(id))throw Error('无效的 E6 弹种')
-  const b=s.p[1-p.owner],r=(isE8(b)?live:runs)[id],age=s.tick-p.born
+  const b=s.p[1-p.owner],age=s.tick-p.born
+  const r=!isE8(b)?runs[id]:id==='twin'&&p.beat===2?secondTwin:live[id]
   p.engineOn=age>=r.ignition&&age<r.ignition+r.burn
   const density=densityRatio(p.y),speed=p.pace
   const active=blend((age-r.guide+1)/(r.full-r.guide+1))

@@ -1,31 +1,7 @@
 import type {Action,VisibleObservation} from '../core.ts'
-import {clamp,angle,relative,HZ,BRAIN} from '../core.ts'
-import {travel} from '../projectiles.ts'
-import {muzzle} from '../gunMount.ts'
-
-// Use only the pilot's last two visible readings. Unlike an unguided round,
-// a pilot needs time to bank and to move the nose after issuing a command.
-// Estimate that lag separately from travel time and never steer a projectile.
-export function aimPoint(o:VisibleObservation,lag:number){
-  const {self:a,other:b,target:r}=o
-  const sample=a.track&&Math.abs(o.time-a.track.time-BRAIN/HZ)<.001?a.track:undefined
-  const k=HZ/BRAIN
-  const ax=sample?clamp((b.vx-sample.vx)*k,-98,98):0
-  const ay=sample?clamp((b.vy-sample.vy)*k,-98,98):0
-  const az=sample?clamp((b.vz-sample.vz)*k,-98,98):0
-  const speed=a.gun==='laser'?Infinity:travel[a.gun]*HZ
-  const origin=muzzle(a)
-  const dx=b.x-origin.x-a.vx*lag,dy=b.y-origin.y-a.vy*lag,dz=b.z-origin.z-a.vz*lag
-  let dt=r.range/speed,x=dx,y=dy,z=dz
-  for(let i=0;i<3;i++){
-    const t=dt+lag,h=.45*t*t/(1+.45*t*t)
-    x=dx+b.vx*t+ax*h
-    y=dy+b.vy*t+ay*h
-    z=dz+b.vz*t+az*h
-    dt=Math.hypot(x,y,z)/speed
-  }
-  return relative(a,{x:a.x+x,y:a.y+y,z:a.z+z})
-}
+import {clamp,angle} from '../core.ts'
+import {trackingPoint} from './gunnery.ts'
+export {aimPoint} from './gunnery.ts'
 
 function canTurn(o:VisibleObservation,command:Action){
   const a=o.self
@@ -71,7 +47,7 @@ function follow(o:VisibleObservation,skill:'hunter'|'ace',command:Action):Action
   const expert=skill==='ace',w=clamp((1360-r.range)/350,0,1)*clamp((.55-Math.abs(r.right))/.25,0,1)
   if(w<=0)return result
   const lag=expert?.17:.185
-  const shot=aimPoint(o,lag)
+  const shot=trackingPoint(o,lag)
   const gain=expert?1.58:1.37
   result.cursorX=clamp(command.cursorX+w*angle(shot.right*gain-command.cursorX))
   result.cursorY=clamp(command.cursorY+w*(shot.up*gain-command.cursorY))

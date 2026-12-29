@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>苍穹竞技场 · E8.4 火力与配装实测</title>
+<style>
+:root{color-scheme:dark;--sea:#09111d;--panel:#0f1b29;--rule:#273b4d;--white:#edf5fc;--muted:#a6bbcf;--cyan:#67e6dc;--amber:#ffba73}
+*{box-sizing:border-box}
+body{margin:0;color:var(--white);background:radial-gradient(ellipse 950px 330px at 70% 0,#122e3e,transparent),var(--sea);font:15px/1.65 "Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1200px;margin:auto;padding:30px 30px 55px}
+header{position:relative;overflow:hidden;padding:0 0 3px}
+header svg{position:absolute;right:1%;height:174px;width:390px;top:-11px;color:#76b9ca;opacity:.78;pointer-events:none}
+.brand{color:var(--cyan);font-weight:650;letter-spacing:1.8px;font-size:13px}
+.brand span{color:var(--muted);font-weight:400;letter-spacing:.8px}
+h1{font-size:clamp(29px,3.6vw,40px);margin:12px 0 2px;letter-spacing:2px;line-height:1.38}
+h2{font-size:20px;margin:26px 0 3px;letter-spacing:.5px}
+section:first-child>h2{margin-top:19px}
+small,footer,p,aside,.dim{color:var(--muted)}
+p{margin:5px 0 15px;font-size:14px}
+small{display:block;font-size:12px;letter-spacing:.2px}
+strong{font-weight:650}
+.up,.bar strong{color:var(--cyan)}
+.down{color:var(--amber)}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:8px 0 18px}
+article{padding:14px 17px 15px;border-radius:9px;background:linear-gradient(132deg,#1a2b3d 0,#101d2b 88%);border:1px solid #263749}
+article b{display:block;font-size:26px;line-height:1.65}
+article:first-child b{color:var(--cyan)}
+article:nth-child(3) b{color:var(--amber)}
+sup{vertical-align:baseline;font-weight:500;font-size:14px}
+button{background:none;font:inherit;color:inherit;cursor:pointer;white-space:nowrap;transition:background .18s,color .18s}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+nav button{padding:5px 15px;border:1px solid var(--rule);font-size:14px;border-radius:6px;color:var(--muted)}
+nav button:hover{color:var(--white);border-color:#648390}
+button:focus-visible,.scroll:focus-visible{outline:2px solid var(--amber);outline-offset:-2px}
+nav button[aria-pressed=true]{background:var(--cyan);color:#072425;font-weight:650}
+main>.switcher>nav{gap:29px;margin:0 0 20px;border-bottom:1px solid var(--rule);overflow-x:auto;flex-wrap:nowrap}
+main>.switcher>nav button{font-size:15px;letter-spacing:.5px;padding:10px 1px 12px;border:0;border-radius:0;border-bottom:3px solid transparent}
+main>.switcher>nav button[aria-pressed=true]{color:var(--cyan);background:none;border-color:var(--cyan)}
+.scroll{border-radius:8px;border:1px solid var(--rule);overflow:auto;margin:12px 0 16px}
+table{width:100%;text-align:right;white-space:nowrap;font-size:14px;border-collapse:collapse}
+th,td{padding:10px 14px;border-bottom:1px solid #243446}
+th{color:#c1d2e2;font-size:13px;font-weight:500;background:#172637}
+td{background:var(--panel)}
+td:first-child,th:first-child{position:sticky;left:0;text-align:left;z-index:1}
+td:first-child strong{font-size:15px}
+tr:last-child td{border:0}
+tr:hover td{background:#182b3c}
+.bar{display:inline-flex;justify-content:flex-end;align-items:center;gap:10px}
+.bar i{display:block;position:relative;width:94px;height:6px;border-radius:1px;background:#263d50}
+.bar i::after{content:"";position:absolute;top:-3px;bottom:-3px;left:50%;width:1px;background:#daeafbaa}
+.bar em{display:block;height:100%;border-radius:1px;background:linear-gradient(90deg,#5095bc,#76dcd9)}
+.bar strong{display:block;min-width:51px}
+code{font:12.5px/1.8 Consolas,monospace;letter-spacing:.25px;color:#a7c2da;overflow-wrap:anywhere}
+aside{border-left:2px solid var(--amber);padding:6px 12px;margin:18px 0;font-size:14px;background:#19222d}
+footer{margin-top:28px;border-top:1px solid var(--rule);padding-top:15px;font-size:13px}
+footer span{color:var(--cyan);margin-right:10px}
+@media(max-width:900px){header svg{width:275px;right:-6%}main>.switcher>nav{gap:18px}}
+@media(max-width:730px){
+main{padding:18px 13px 36px}header svg{right:-68px;opacity:.14}header p{position:relative}
+.brand{font-size:11px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}article{padding:11px}
+article b{font-size:21px}article small{letter-spacing:0;font-size:11px}sup{font-size:12px}
+nav button{padding:5px 9px;font-size:13px}main>.switcher>nav{gap:15px;margin-bottom:15px}
+main>.switcher>nav button{font-size:14px}h2{font-size:18px}p,aside{font-size:13px}
+th,td{padding:9px 10px}.bar i{width:58px}table{font-size:13px}.scroll{border-radius:6px}
+}
+@media print{body{print-color-adjust:exact}.panel[hidden]{display:block}nav{display:none}section{break-inside:avoid}.scroll{overflow:visible}table{font-size:10px}th,td{padding:4px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand">苍穹竞技场　/　试飞 E8.4　<span>离线战报</span></div>
+  <h1>火力与配装实测</h1>
+  <p>同机换装，看实战胜率与命中。固定扳机输入，看每次开火能打出多少伤害。</p>
+  <svg aria-hidden="true" viewBox="0 0 390 174" fill="none" stroke="currentColor">
+    <g opacity=".3"><circle cx="263" cy="80" r="74" stroke-dasharray="1 6.75" stroke-width="7"/>
+    <circle cx="263" cy="80" r="60"/><path d="M20 80H376M263 0V158M55 126L366 8" stroke-dasharray="4 6"/></g>
+    <path d="M16 120L189 88M65 126L206 95M111 128L195 107" stroke="#ffba73" opacity=".6"/>
+    <path d="M164 95L188 90M85 116L121 110M200 84L239 79" stroke="#ffcf97" stroke-width="2"/>
+    <g transform="translate(263 80) rotate(70)" fill="#5b8ba2" stroke="#9fc7d6" stroke-linejoin="round">
+      <path d="M0-47L4-35L7-12L34 12L34 17L8 11L7 23L18 32L18 36L4 32L0 36L-4 32L-18 36L-18 32L-7 23L-8 11L-34 17L-34 12L-7-12L-4-35Z"/>
+      <path d="M0-34L3-23L0-9L-3-23Z" fill="#163346"/><path d="M-4 0V31M4 0V31"/>
+    </g>
+    <g stroke="#67e6dc" stroke-width="2"><path d="M216 55V38H233M293 38H310V55M216 105V122H233M293 122H310V105"/></g>
+  </svg>
+</header>
+<div class="tiles"><!--tiles--></div>
+<!--content-->
+<footer><span>读表说明</span><!--note--> 伤差按场均实扣减去受到的武器伤害计算。首届比赛保留原版规则。</footer>
+</main>
+<script>
+for(const group of document.querySelectorAll('.switcher')){
+  const buttons=[...group.firstElementChild.children]
+  const panels=[...group.children].slice(1)
+  buttons.forEach((button,index)=>button.addEventListener('click',()=>{
+    buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)))
+    panels.forEach((p,i)=>p.hidden=index!==i)
+    button.scrollIntoView({block:'nearest',inline:'nearest'})
+  }))
+}
+</script>
+</body>
+</html>
