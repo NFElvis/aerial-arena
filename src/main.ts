@@ -1,3 +1,6 @@
+import {setRange,parseDrill,drillName,drone,type Drill} from './e6/range.ts'
+import {gunLine} from './e6/telemetry.ts'
+import {sense} from './e6/observe.ts'
 import {FilmWindow} from './filmWindow.ts'
 import {LandscapeMode} from './landscape.ts'
 import {touchFlight} from './touchFlight.ts'
@@ -14,12 +17,13 @@ import {watchLobby} from './watchLobby.ts'
 import type {WatchLine} from './watchRoster.ts'
 import {flyingStyles} from './pilotProfile.ts'
 import {blindPanel,blindView,drawJet} from './blindTrial.ts'
-import {HZ,STEP,BRAIN,setupOf,create,clone,bot,sense,relative,clamp,calls,type Pilot,type Slot,type Match,type Action} from './core.ts'
-import {flightFor,practiceStep} from './e5/session.ts'
+import {HZ,STEP,BRAIN,setupOf,create,clone,bot,relative,clamp,calls,type Pilot,type Slot,type Match,type Action} from './core.ts'
+import {flightFor,practiceStep} from './e6/session.ts'
+import * as e6 from './e6/weapons.ts'
 import {availableFlap} from './e5/flaps.ts'
 import {linkedTestPoint,setTestPoint,type TestPoint} from './e2/entry.ts'
 import type {FlightStep} from './flightStep.ts'
-import {revision as energyRevision} from './e5/revision.ts'
+import {revision as energyRevision} from './e6/revision.ts'
 import {trainingPilot,trainingLevels,trainingKit} from './training.ts'
 import {interpolate,replayBetween} from './interpolate.ts'
 import {exampleFor} from './legacy.ts'
@@ -167,7 +171,7 @@ const touchPad=touch?touchFlight($,controls,{
 const stick:[number,number]=touchPad?.stick??[0,0]
 type Choice=Pilot|'customB'|AceId|SkyId
 type Slots=[Choice,Choice]
-type RecordGame={simulate:FlightStep,testPoint?:TestPoint,frames:Match[],pilots:Slots,seed:number,free:boolean,from:number,source:[string,string],original?:RecordGame,takenAt?:number,crossing?:boolean,
+type RecordGame={simulate:FlightStep,drill?:Drill,testPoint?:TestPoint,frames:Match[],pilots:Slots,seed:number,free:boolean,from:number,source:[string,string],original?:RecordGame,takenAt?:number,crossing?:boolean,
   reel?:Reel,lineup?:WatchLine,official?:Sortie,invited?:boolean,challenge?:Challenge,scored?:boolean,liveries?:[number,number],featured?:Challenge,training?:boolean}
 let run:RecordGame,state:Match,at=0,last:RecordGame|undefined
 let livePlayer:Slot|null=null
@@ -219,6 +223,7 @@ const challengeName=(id:Challenge)=>isSkyId(id)?skyLabel(id):crew[id].callsign
 const bayTitle=()=>run.lineup?'返回 赛事中心':isSkyId(run.featured)?'返回苍穹杯':'返回王牌挑战'
 function names(){
   if(tour)return [tour.title,'']
+  if(run.drill)return ['试飞机','无武装靶机']
   if(run.crossing)return ['蓝方试飞','红方试飞']
   if(run.official)return run.official.fixture.players.map(p=>p.callsign)
   if(run.lineup)return run.pilots.map((p,i)=>p==='custom'||p==='customB'?run.lineup!.names[i]:label(p))
@@ -581,7 +586,7 @@ function describePlane(key:'duelRival'|'duelPlayer',kit:Setup['red'],title:strin
   $(key).title='整备 '+model+' · '+title
 }
 function describeRival(kit:Setup['red']){
-  const title=players[level]==='rookie'?'机动与热诱弹':players[level]==='hunter'?guns[kit.gun].name+' · '+guns[kit.gun].tag:kitName(kit)
+  const title=players[level]==='rookie'?'机动与热诱弹':players[level]==='hunter'?guns[kit.gun].name+' · '+e6.guns[kit.gun].tag:kitName(kit)
   describePlane('duelRival',kit,title)
 }
 const targetHold=new ViewHold()
@@ -655,7 +660,7 @@ function dialog(id='',clip?:URLSearchParams,draftPair=false){
     show('pauseDare',!!opponent)
     if(opponent)write('dareText','从头挑战'+crew[opponent].callsign)
     const frame=replay?run.frames[at]:state
-    const mode=replay?'回放':watching()?'观战':frame.free?'自由飞行':'对战'
+    const mode=replay?'回放':watching()?'观战':run.drill?drillName[run.drill]:frame.free?'自由飞行':'对战'
     const flight=run.simulate===practiceStep?'试飞 '+energyRevision:frame.court?'首届规则':''
     inspection(frame.p[focus],clock(frame.tick),flight?mode+' · '+flight:mode)
     write('resumeText',replay?'返回回放':watching()?'继续观战':'继续飞行')
@@ -686,7 +691,7 @@ function dialog(id='',clip?:URLSearchParams,draftPair=false){
 }
 let fitting=false
 const parking=new Parking($('parkedJet') as HTMLCanvasElement)
-const studio=aircraftStudio()
+const studio=aircraftStudio(practiceStep)
 function applyHangarQuality(){parking.setQuality(Number(input('quality').value),input('adaptive').checked)}
 function applyHangarCamera(){parking.controls.configure(hangarMotion.value,input('centerTour').checked)}
 applyHangarQuality()
@@ -779,7 +784,7 @@ function openMaps(source:string,query?:URLSearchParams){
 }
 let fittingSeat:Slot=0,fittingStores=false
 const prep=preparation(parking,{
-  firstCup:()=>caller==='skyBay',
+  firstCup:()=>caller==='skyBay'||caller==='match'&&watchRoom.scoring,
   owner:side=>watchRoom.owner(side==='red'?1:0),
   ephemeral:()=>say('涂装选择只在本次打开期间有效',2600),
   labels:()=>prefersPad()&&standardPad(navigator)?{cycleStore:'X',swapPod:'←'}:labels,
@@ -795,6 +800,14 @@ const prep=preparation(parking,{
   inspect(kit,paint,query){
     dialog('planeLab')
     studio.open(kit,paint,query)
+  },
+  target(kit,paint,stores){
+    fitting=false
+    const drill=stores&&kit.pack?.includes('L')&&kit.missile==='horizon'?'far':
+      stores&&kit.pack?.includes('S')&&kit.missile==='swift'?'cross':'trail'
+    const setup=configure({map:'coast',physics:'realistic',blue:kit,
+      red:{jet:'falcon',gun:'classic',pack:'--------',missile:'standard'}})
+    void start(['user','rookie'],false,92,undefined,undefined,undefined,setup,{drill,paints:[paint,0]})
   },
   energy(kit,paint,testPoint){
     fitting=!testPoint
@@ -974,7 +987,7 @@ btn('resumePrep',()=>home(true))
 function restart(seed:number,remix=false){
   const preview=remix?undefined:tour?.route??(fitting?'trial':undefined)
   const challenge=run.takenAt===undefined?run.challenge:undefined
-  void start([...run.pilots],!remix&&run.free,seed,undefined,preview,undefined,setupOf(state),{challenge,lineup:run.lineup,inherit:run.simulate,testPoint:remix?undefined:run.testPoint})
+  void start([...run.pilots],!remix&&run.free,seed,undefined,preview,undefined,setupOf(state),{challenge,lineup:run.lineup,inherit:run.simulate,drill:remix?undefined:run.drill,testPoint:remix?undefined:run.testPoint})
 }
 onClass('retry',()=>restart(run.seed))
 btn('otherSeed',()=>restart((run.seed+1+Math.floor(Math.random()*2999))%3000,true))
@@ -1256,7 +1269,7 @@ function fail(e:unknown,watch=game&&!!run?.lineup){
 }
 const frame=()=>new Promise<void>(r=>{requestAnimationFrame(()=>r());setTimeout(r,80)})
 async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*3000),branch?:number,preview?:FlightRoute|'trial',link?:URLSearchParams,selected?:Setup,
-  {challenge,official,lineup,reel,mark,paints,inherit,testPoint}:Pick<RecordGame,'challenge'|'official'|'lineup'|'reel'|'testPoint'>&{mark?:Moment,paints?:[number,number],inherit?:FlightStep}={}){
+  {challenge,official,lineup,reel,mark,paints,inherit,testPoint,drill}:Pick<RecordGame,'drill'|'challenge'|'official'|'lineup'|'reel'|'testPoint'>&{mark?:Moment,paints?:[number,number],inherit?:FlightStep}={}){
   if(loading)return
   const continuing=!!air&&!!reel?.list
   const carrySpeed=continuing?speed:1
@@ -1352,7 +1365,8 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
       if(cupPilot)state.court=newCourt()
       if(blind)state.p[0].throttle=state.p[0].lever=1
       if(testPoint&&simulate===practiceStep)setTestPoint(state,testPoint,practiceStep.trim)
-      run={simulate,free,seed,pilots,source,frames:[clone(state)],from:0,challenge,lineup,testPoint}
+      if(drill&&simulate===practiceStep)setRange(state,drill,practiceStep.trim)
+      run={simulate,free,seed,pilots,source,frames:[clone(state)],from:0,challenge,lineup,testPoint,drill}
     }
     if(branch===undefined){
       run.featured=lineup?undefined:ace
@@ -1436,6 +1450,8 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
       else if(!paused&&!at)sound.broadcastCue('intro')
     }
     if(blind)say('统一外形 · 试试连续压弯和反打 · 按 Esc 或暂停猜机型',4200)
+    else if(drill)say(drillName[drill]+' · 靶机不还击 · '+(drill!=='trail'?'金色锁定后发射导弹':
+      state.p[0].gun==='laser'?'持续照射，松开散热':'瞄准后按住主武器'),3000)
     else if(reel&&!air)say('锦标赛 · '+reel.title+'　可收藏当前时刻',2200)
     else if(official&&!air)say((run.invited?invitation!.heading:'试赛原局')+' · 只读回放，未运行参赛代码',2200)
     else if(tour?.route==='energy'){if(!paused&&!clean&&at===0)say('同速入弯  ·  先看机头和航迹，再看出弯  ·  按 T 接管',2400)}
@@ -1907,7 +1923,7 @@ function finish(){
     const health='机况 '+(before?before.life+'% → ':'')+p.life+'%'
     const attempts=kitCapacity(p)-p.rockets
     const detail=before?'本段变化 '+(p.life-before.life)+' 个百分点':
-      '命中　主武器'+(p.podShots?'+双岚':'')+' '+(p.shots?p.hits+'/'+p.shots:'—')+'　导弹 '+(attempts?p.rocketHits+'/'+attempts:'—')
+      gunLine(p)+'　导弹 '+(attempts?p.rocketHits+'/'+attempts:'—')
     const flight=report?.flight[i]
     const speeds=flight?'　均速 '+flight.mean+' · 峰值 '+flight.peak+' km/h':''
     const activity=flight?(flight.returns?'　回场 '+flight.returns+' 次':'')+(flight.changes?'　换组 '+flight.changes+' 次':''):''
@@ -1918,8 +1934,8 @@ function finish(){
       const span=document.createElement('span');span.textContent=txt;div.append(span)
       if(txt===title&&(pilot==='rookie'||pilot==='hunter'||pilot==='ace')&&!run.crossing){
         const style=document.createElement('small')
-        style.textContent=run.training&&i===1?trainingLevels[pilot].name:flyingStyles[pilot].name
-        style.title=run.training&&i===1?trainingLevels[pilot].note:flyingStyles[pilot].notes[p.jet]
+        style.textContent=run.drill&&i===1?drillName[run.drill]:run.training&&i===1?trainingLevels[pilot].name:flyingStyles[pilot].name
+        style.title=run.drill&&i===1?'固定开局，靶机无武装':run.training&&i===1?trainingLevels[pilot].note:flyingStyles[pilot].notes[p.jet]
         span.append(style)
       }
       if(txt===health+speeds&&flight)span.title='累计爬升 '+flight.climb+' 米'
@@ -1937,7 +1953,7 @@ function switchEquipment(id:'cycleStore'|'swapPod'){
     if(!choice||choice===p.missile&&!(p.queued||selectedStore))say(p.rockets?'仅剩一种挂载':'没有可切换的挂载',760)
     else{
       selectedStore=choice;launchTap=false
-      say(((p.flight||p.salvo)&&choice!==p.missile?'下一组 · ':'挂载 · ')+missiles[choice].name,860)
+      say((!e6.isE6(p)&&(p.flight||p.salvo)&&choice!==p.missile?'下一组 · ':'挂载 · ')+missiles[choice].name,860)
     }
   }
   if(id==='swapPod'){
@@ -1960,6 +1976,7 @@ function requestFlaps(){
 function requestReload(){
   if(!driving())return
   const a=state.p[focus]
+  if(e6.isE6(a)&&a.gun==='laser'){say('星弦无需装填 · 松开散热',800);return}
   if(a.reload)return
   if(a.ammo>=guns[a.gun].clip){say('主武器已满',650);return}
   if(a.burst){say('连发中',500);return}
@@ -1968,15 +1985,18 @@ function requestReload(){
 function requestLaunch(){
   if(run.free||watching()||modal||!game||ending||loading)return
   const a=state.p[focus],b=state.p[1-focus]
+  const modern=e6.isE6(a)
+  const range=modern?e6.rangeStatus:rangeStatus
   if(a.salvo)say('叠羽第二枚即将离架',460)
-  else if(a.flight)say('当前挂载仍在飞行',520)
+  else if(!modern&&a.flight)say('当前挂载仍在飞行',520)
   else if(a.rockets===0)say(kitCapacity(a)?'导弹已耗尽':'本局未携带导弹',680)
-  else if(a.missile==='horizon'&&a.warming)say('长空预热中，可换组',550)
-  else if(readyIn(a)>0)say(a.missile==='horizon'?'长空恢复中，可换组':'挂载恢复中',550)
+  else if(!modern&&a.missile==='horizon'&&a.warming)say('长空预热中，可换组',550)
+  else if(modern&&a.recycle>0)say('挂架准备中',550)
+  else if(!modern&&readyIn(a)>0)say(a.missile==='horizon'?'长空恢复中，可换组':'挂载恢复中',550)
   else if(!inSight(a,b))say('对手不在视野内',720)
-  else if(a.lock===missiles[a.missile].lock)launchTap=true
-  else if(rangeStatus(a.missile,relative(a,b).range)<0)say('长空 · 目标过近',720)
-  else if(rangeStatus(a.missile,relative(a,b).range)>0)say('目标过远',720)
+  else if(a.lock===(modern?e6.missiles:missiles)[a.missile].lock)launchTap=true
+  else if(range(a.missile,relative(a,b).range)<0)say('长空 · 目标过近',720)
+  else if(range(a.missile,relative(a,b).range)>0)say('目标过远',720)
   else say('等待金色锁定提示',720)
 }
 function requestDecoy(){
@@ -2028,6 +2048,7 @@ function checkInputs(){
   const pending:Promise<void>[]=[],version=cycle
   for(const i of [0,1] as const){
     if(i===livePlayer||run.free)continue
+    if(run.drill&&i===1){actions[i]=drone(run.drill,state.tick);continue}
     const observation=sense(state,i),program=brains[i]
     if(program){
       const context=(run.lineup?.names[i]??label(run.pilots[i]))+' · '+(i?'红方':'蓝方')+' · '+observation.time.toFixed(1)+' 秒'
@@ -2710,6 +2731,13 @@ function openInitialScreen(){
       void start(visitingAce??[...opening.pilots],false,opening.seed,undefined,undefined,link)
     }
     else if(sharedTour)void start(['user','rookie'],true,92,undefined,flightRoute(link.get('route')),link)
+    else if(link.get('fly')==='duel'&&parseDrill(link.get('drill'))){
+      const drill=parseDrill(link.get('drill'))
+      const config=matchSetup(link)
+      config.physics='realistic';config.map='coast'
+      config.red={jet:'falcon',gun:'classic',pack:'--------',missile:'standard'}
+      void start(['user','rookie'],false,92,undefined,undefined,link,config,{drill})
+    }
     else if(link.get('fly')==='duel'){
       const {seed,opponent}=playerOpening(link)
       pick(players.indexOf(opponent))

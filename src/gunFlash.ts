@@ -1,8 +1,10 @@
 import * as T from 'three'
 import {guns,type Gun} from './catalog.ts'
+import {guns as liveGuns,isE6} from './e6/weapons.ts'
 
-export function shotAppearance(gun:Gun,flash:number,power?:number){
-  const size=gun==='heavy'?(power===guns.heavy.damage?1.57:1.14):gun==='laser'?.59:gun==='stream'?.77:.96
+export function shotAppearance(gun:Gun,flash:number,power?:number,frame?:object){
+  const heavy=frame&&isE6(frame)?liveGuns.heavy:guns.heavy
+  const size=gun==='heavy'?(power===heavy.damage?1.57:1.14):gun==='laser'?.59:gun==='stream'?.77:.96
   return {size,life:power!==undefined?1:flash===2?.39:.15}
 }
 

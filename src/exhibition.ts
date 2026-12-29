@@ -1,5 +1,6 @@
+import {sense} from './e6/observe.ts'
 import type {FlightStep} from './flightStep.ts'
-import {BRAIN,bot,clamp,clone,create,HZ,sense,step,type Action} from './core.ts'
+import {BRAIN,bot,clamp,clone,create,HZ,step,type Action} from './core.ts'
 import {trimStart} from './aero.ts'
 import {recordSight} from './sight.ts'
 

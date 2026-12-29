@@ -246,6 +246,7 @@ export function watchLobby(base:()=>Setup,sources:Pair<string>,actions:Actions){
   }
   return {
     setup,closeRoster,setMode,owner,
+    get scoring(){return scoring},
     paintOnly(i:Slot){
       const p=picks[i]
       if(typeof p!=='string'&&fixed(p))return {scope:owner(i),name:titleOf(p),kit:setup()[i?'red':'blue']}

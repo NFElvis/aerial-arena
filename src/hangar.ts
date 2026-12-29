@@ -2,7 +2,9 @@ import {jetIds,jetName,type Airframe} from './fleet.ts'
 import {lineup} from './lineup.ts'
 import {Showroom,motions,type Motion} from './showroom.ts'
 import {guns,type Kit} from './catalog.ts'
+import {guns as liveGuns} from './e6/weapons.ts'
 import {primaryIds} from './payload.ts'
+import type {FlightStep} from './flightStep.ts'
 
 const node=(id:string)=>document.getElementById(id)!
 const button=(id:string)=>node(id) as HTMLButtonElement
@@ -10,7 +12,7 @@ const pressed=(el:HTMLElement,value:boolean)=>el.setAttribute('aria-pressed',Str
 
 // Optional photography and surface animation. This viewer can never edit
 // a mission or change the comparison baseline in the live hangar.
-export function aircraftStudio(){
+export function aircraftStudio(simulate?:FlightStep){
   let studio:Showroom|undefined
   const preview=node('gunPreview') as HTMLSelectElement,weapon=button('poseGun')
   const trial=button('trialBurst'),door=button('portDoor')
@@ -18,8 +20,11 @@ export function aircraftStudio(){
     studio?.setDoor(on);pressed(door,on);door.textContent=on?'关炮门':'开炮门'
   }
   door.onclick=()=>openDoor(door.getAttribute('aria-pressed')!=='true')
-  trial.onclick=()=>{openDoor(false);studio?.trial()}
-  for(const gun of primaryIds)preview.add(new Option('预览 · '+guns[gun].name+' · '+guns[gun].tag,gun))
+  trial.onclick=()=>{openDoor(false);studio?.trial(simulate)}
+  for(const gun of primaryIds){
+    const tag=(simulate?.revision==='E6'?liveGuns:guns)[gun].tag
+    preview.add(new Option('预览 · '+guns[gun].name+' · '+tag,gun))
+  }
   preview.onchange=()=>studio?.previewGun(primaryIds[preview.selectedIndex])
   function viewer(){
     return studio??=new Showroom(node('modelViewer') as HTMLCanvasElement,()=>{},on=>{

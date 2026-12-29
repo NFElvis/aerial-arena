@@ -1,5 +1,9 @@
 import * as T from 'three'
 import type {Missile} from './catalog.ts'
+import type {Round} from './e6/guidance.ts'
+import {slots} from './payload.ts'
+
+export const engineOf=(item:Round)=>item.engineOn
 
 // Visual envelope only. Each motor is sampled at its recorded age, including
 // older smoke samples and the two independent departures of a twin rack.
@@ -10,7 +14,9 @@ export const plume:Record<Missile,{width:number,life:number,tone:number,fade:num
   pulse:{width:.66,life:35,tone:.71,fade:77},relay:{width:.98,life:51,tone:.74,fade:104}
 }
 const ease=T.MathUtils.smoothstep
-export function motorLight(kind:Missile,age:number){
+export function motorLight(kind:Missile,age:number,powered?:boolean){
+  // Newer recordings carry ignition and burnout on each individual round.
+  if(powered!==undefined)return powered?1:0
   const ignition=ease(age,1,6),fade=plume[kind].fade
   const boost=kind==='horizon'?1-.76*ease(age,22,33)+.76*ease(age,44,52):1
   return ignition*boost*(1-.54*ease(age,fade*.48,fade))*(1-ease(age,fade,fade+32))
@@ -22,7 +28,7 @@ export function motorLight(kind:Missile,age:number){
 export class MissileExhaust extends T.InstancedMesh<T.BoxGeometry,T.ShaderMaterial>{
   private pose=new T.Matrix4()
   private size=new T.Vector3()
-  private heat=new T.InstancedBufferAttribute(new Float32Array(4*3),3).setUsage(T.DynamicDrawUsage)
+  private heat=new T.InstancedBufferAttribute(new Float32Array(slots*2*3),3).setUsage(T.DynamicDrawUsage)
   constructor(){
     const geometry=new T.BoxGeometry(2,2,1).translate(0,0,.5)
     const material=new T.ShaderMaterial({
@@ -63,7 +69,7 @@ export class MissileExhaust extends T.InstancedMesh<T.BoxGeometry,T.ShaderMateri
           gl_FragColor=vec4(1.-exp(-gas*jet.r*1.49),1.);
         }`
     })
-    super(geometry,material,4)
+    super(geometry,material,slots*2)
     geometry.setAttribute('motor',this.heat)
     this.instanceMatrix.setUsage(T.DynamicDrawUsage)
     this.frustumCulled=false

@@ -1,3 +1,4 @@
+import {impactLabel} from './e6/telemetry.ts'
 import {HZ,LIMIT,clamp,relative,skyDist,type Match,type Slot} from './core.ts'
 import {sides} from './contestRules.ts'
 import {behindTarget,pursuitMoment} from './pursuit.ts'
@@ -84,7 +85,7 @@ function chooseReplay(frames:Match[],from:number,plan:Rundown,second:boolean){
     const hit=s.strikes?.[c.side]
     if(!hit||hit.tick!==s.tick||hit.fatal)continue
     const rocket=s.contacts.find(m=>m.owner===c.side&&m.kind==='chaser'&&m.part)
-    const weapon=rocket?.card?missiles[rocket.card].name:'机炮'
+    const weapon=impactLabel(s,c.side,rocket?.card?missiles[rocket.card].name:'机炮')
     if(rocket||hit.loss>=18)offer(s.tick,c.side,rocket?'导弹命中':'近距重击',
       weapon+'命中'+zoneName(hit),(second?128:78)+Math.min(38,hit.loss),rocket?.id)
   }

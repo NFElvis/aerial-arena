@@ -5,7 +5,9 @@ import {paintKillFire} from './killFire.ts'
 import {damagedSpiral,endContact,paintEndContact,paintEndWake,type EndExposure} from './endGlow.ts'
 import * as T from 'three'
 import {guns,missiles} from './catalog.ts'
-import {MissileExhaust,motorLight,plume} from './missileExhaust.ts'
+import {MissileExhaust,engineOf,motorLight,plume} from './missileExhaust.ts'
+import {slots} from './payload.ts'
+import {LaserBeams,beamOf,continuous} from './beam.ts'
 import {position,orientation,clamp,HZ,type Match,type Plane} from './core.ts'
 import {gameProp,storeSize,storeLength} from './airframe.ts'
 import type {Scar} from './impactResponse.ts'
@@ -125,7 +127,7 @@ class VapourPath extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial>{
   private across=new V()
   constructor(){
     const g=new T.BufferGeometry()
-    const n=4*60*6
+    const n=2*slots*60*6
     g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*3),3).setUsage(T.DynamicDrawUsage))
     g.setAttribute('color',new T.BufferAttribute(new Float32Array(n*4),4).setUsage(T.DynamicDrawUsage))
     const idx=[]
@@ -151,14 +153,14 @@ class VapourPath extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial>{
         const previous=history[frame.tick-1]
         if(!previous||previous.tick!==frame.tick-1)continue
         const item=previous.projectiles.find(m=>m.kind==='chaser'&&m.id===hit.id)
-        if(!item)continue
+        if(!item||engineOf(item)===false)continue
         const victim=frame.p[1-item.owner],length=storeLength(item.card??frame.p[item.owner].missile)
         axis.set(item.dx,item.dy,item.dz)
         const last=placeRound(contactPoint(hit,victim),axis,length,victim).addScaledVector(axis,-1.54*length-.07)
         ends.set(hit.id,{p:last,tick:frame.tick})
       }
       for(const item of frame.projectiles){
-        if(item.kind!=='chaser'||frame.tick-item.born<2)continue
+        if(item.kind!=='chaser'||frame.tick-item.born<2||engineOf(item)===false)continue
         const id=item.card??frame.p[item.owner].missile,style=plume[id]
         if(k>=style.life)continue
         // Attach the first strip to the actual motor, not the collision
@@ -176,7 +178,7 @@ class VapourPath extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial>{
             const sample=frame.tick+(end===p?0:1)
             const spread=.14+age*(1.02+.4*rng(sample+item.id))
             const width=Math.max(spread,Math.min(3.2,end.distanceTo(camera.position)*angular*1.17))*style.width
-            const strength=(closing===item.id?fade:1)*(1-age)**1.42*(.46+.10*rng(sample+item.id))*motorLight(id,sample-item.born)
+            const strength=(closing===item.id?fade:1)*(1-age)**1.42*(.46+.10*rng(sample+item.id))*motorLight(id,sample-item.born,engineOf(item))
             const i=count*6+(end===p?3:0)
             for(let j=-1;j<=1;j++){
               const span=width*j
@@ -192,7 +194,11 @@ class VapourPath extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial>{
     }
     this.geometry.setDrawRange(0,count*12)
     this.visible=count>0
-    if(count){position.needsUpdate=true;color.needsUpdate=true}
+    if(count)for(const attribute of [position,color] as T.BufferAttribute[]){
+      attribute.clearUpdateRanges()
+      attribute.addUpdateRange(0,count*6*attribute.itemSize)
+      attribute.needsUpdate=true
+    }
   }
 }
 type PathEnd={p:T.Vector3,tick:number}
@@ -201,8 +207,9 @@ export class Effects {
   vapour=new VapourPath()
   exhaust=new MissileExhaust()
   muzzles=new GunFlash()
+  beams=new LaserBeams()
   fog:Layer;light:Layer
-  streaks=Array.from({length:4},()=>{
+  streaks=Array.from({length:2*slots},()=>{
     const m=gameProp().clone()
     m.material=(m.material as T.MeshStandardMaterial).clone()
     return m
@@ -223,7 +230,7 @@ export class Effects {
   // One representative of each shared layout. An instance colour changes
   // the shader even when there are no traces or embers on the opening frame.
   combatMaterials(){
-    return [this.streaks[0],this.exhaust,this.muzzles,this.vapour,this.traces,this.chips,this.embers]
+    return [this.streaks[0],this.exhaust,this.muzzles,this.beams,this.vapour,this.traces,this.chips,this.embers]
   }
   constructor(scene:T.Scene){
     this.scene=scene
@@ -233,7 +240,7 @@ export class Effects {
     this.chips.frustumCulled=false
     this.embers.frustumCulled=false
     this.embers.renderOrder=7
-    scene.add(...this.streaks,this.exhaust,this.muzzles,this.traces,this.vapour,this.chips,this.embers)
+    scene.add(...this.streaks,this.exhaust,this.muzzles,this.beams,this.traces,this.vapour,this.chips,this.embers)
     this.fog=new Layer(scene,false);this.light=new Layer(scene,true)
   }
   // Every puff and loose panel comes from the moving shell at its own
@@ -399,7 +406,7 @@ export class Effects {
       portrait?1-T.MathUtils.smoothstep(portrait.age,.004,.059):1)
     const p=new V(),temp=new V()
     for(const m of this.streaks)m.visible=false
-    this.exhaust.count=0;this.muzzles.count=0
+    this.exhaust.count=0;this.muzzles.count=0;this.beams.count=0
     const bump=s.collision
     if(bump&&!top){
       const age=(s.tick-bump.tick)/HZ+end
@@ -459,7 +466,11 @@ export class Effects {
         }
         continue
       }
-      const m=this.streaks[item.owner*2+item.lane%2]
+      // Several rounds may share a wing. The two legacy slots per seat
+      // are retained for old films, with extra slots for overlapping flights.
+      const primary=this.streaks[item.owner*2+item.lane%2]
+      const m=primary.visible?this.streaks.find(other=>!other.visible):primary
+      if(!m)continue
       const id=item.card??s.p[item.owner].missile,style=plume[id]
       const tint=new T.Color(missiles[id].tint)
       m.visible=true;m.scale.copy(storeSize(id))
@@ -467,7 +478,7 @@ export class Effects {
       m.position.copy(p)
       m.lookAt(temp.copy(p).sub(unit))
       ;(m.material as T.MeshStandardMaterial).color.setHex(0xf1f2ed).lerp(tint,.13)
-      const bright=motorLight(id,age)*(.96+.07*rng(s.tick+item.id))
+      const bright=motorLight(id,age,engineOf(item))*(.96+.07*rng(s.tick+item.id))
       temp.copy(p).addScaledVector(unit,-1.48*m.scale.z)
       if(top){
         const icon=clamp(14/px,4,100)*style.width
@@ -491,7 +502,7 @@ export class Effects {
       const width=m.scale.x
       const minimum=Math.min(width*2.65,pixel*1.42/.274)
       m.scale.x=m.scale.y=width+Math.max(0,minimum-width)*T.MathUtils.smoothstep(age,2,12)
-      if(age<12){
+      if(age<12&&engineOf(item)!==false){
         const a=age/12
         temp.addScaledVector(unit,-.65-2.4*a)
         fog.add(temp,.42+2.8*a,.71,.71,.68,(1-a)*.18)
@@ -508,7 +519,7 @@ export class Effects {
         const kind=item.card??frame.p[item.owner].missile,style=plume[kind]
         if(k>=style.life)continue
         const r=k/style.life,seed=item.id+frame.tick
-        const fire=motorLight(kind,frame.tick-item.born)
+        const fire=motorLight(kind,frame.tick-item.born,engineOf(item))
         if(fire<=.001)continue
         const length=storeLength(kind)
         unit.set(item.dx,item.dy,item.dz)
@@ -529,6 +540,7 @@ export class Effects {
         const victim=frame.p[1-hit.owner],old=history[frame.tick-1]?.p[1-hit.owner]
         const part=hit.side<0?'port':'starboard'
         const detached=hit.surface==='wing'&&victim[part]>=.6&&!!old&&old[part]<.6
+        if(hit.gun==='laser'&&continuous(frame.p[hit.owner])&&!detached)continue
         const age=k/HZ+end,motion=(1-Math.exp(-age*3.6))/3.6
         const count=detached?6:hit.kind==='chaser'?(hit.part==='engine'?3:5):1,pose=orientation(victim)
         for(let j=0;j<count&&this.chips.count<56;j++){
@@ -551,7 +563,8 @@ export class Effects {
         const u=(k+end*HZ)/(heavy?28:13)
         if(u>=1)continue
         contactPoint(hit,frame.p[1-hit.owner],p)
-        if(!k&&!heavy&&!end){
+        const beam=hit.gun==='laser'&&continuous(frame.p[hit.owner])
+        if(!k&&!heavy&&!end&&!beam){
           const shooter=frame.p[hit.owner]
           temp.set(hit.fromX,hit.fromY,hit.fromZ)
           const first=history[frame.tick-1]?.projectiles.some(o=>o.id===hit.id&&o.born===frame.tick-1)
@@ -573,6 +586,9 @@ export class Effects {
           paintEndContact(subject.p,hit,portrait,ink,end)
           continue
         }
+        // Continuous heating has one hot contact at the recorded tip,
+        // without a second tracer, metal spray or explosive pulse per tick.
+        if(beam)continue
         if(!top&&!hit.splash&&hit.part&&hit.lx!==undefined){
           this.strike(hit,frame.p[1-hit.owner],s.p[1-hit.owner],k/HZ+end,camera,px,transform)
           continue
@@ -654,10 +670,22 @@ export class Effects {
       if(a.life>0&&!end){
         // A short, axial flash leaves the lip readable in close shots.
         // At distance keep a single glint instead of enlarging the jet.
-        if(a.flash&&a.gun!=='pod'){
+        const beam=beamOf(a)
+        if(beam&&!top){
+          const tip=muzzle(a,-1,'laser')
+          p.set(beam.x,beam.y,beam.z)
+          this.beams.emit(tip,p)
+          const pixel=tip.distanceTo(camera.position)/px
+          light.add(tip,clamp(.36,4*pixel,14*pixel),.34,.88,.9,.8)
+          if(beam.hit){
+            const unit=p.distanceTo(camera.position)/px
+            light.add(p,clamp(.86,6*unit,17*unit),1,.74,.37,quiet?.7:1.4)
+          }
+        }
+        if(a.flash&&a.gun!=='pod'&&!continuous(a)){
           const shot=s.projectiles.find(o=>o.owner===id&&o.kind==='bolt'&&o.gun!=='pod'&&o.born===s.tick)
           const pulse=a.gun==='laser',heavy=a.gun==='heavy',stream=a.gun==='stream'
-          const {size,life}=shotAppearance(a.gun,a.flash,shot?.power)
+          const {size,life}=shotAppearance(a.gun,a.flash,shot?.power,a)
           const c=new T.Color(pulse?guns.laser.tint:stream?0xffb46c:0xff953f)
           const tip=muzzle(a),pixel=dist*angular
           light.add(tip,Math.max(size,Math.min(5,7*pixel)),c.r,c.g,c.b,.93*life)
@@ -872,7 +900,7 @@ export class Effects {
       this.embers.instanceMatrix.needsUpdate=true
       this.embers.instanceColor!.needsUpdate=true
     }
-    this.muzzles.flush();fog.flush(px);light.flush(px)
+    this.muzzles.flush();this.beams.flush(height);fog.flush(px);light.flush(px)
     return this.ink?.flush()??false
   }
 }

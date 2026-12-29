@@ -2,6 +2,15 @@
 
 [启动与安装](README.md#install) · [驾驶与观战](docs/PLAYING.md) · [程序接口](BOT.md) · [文件赛](tools/duet/README.md) · [第一届苍穹杯](cups/01/) · [验收清单](docs/PLAYTESTS.md)
 
+## E6 交接 · 2026-12-29
+
+开发分支 `combat/weapons-e6` 从 E5 `dcc9fd5` 接续。以下 E5 及之前各节保留当时的记录。
+
+1. [版次选择](src/e6/session.ts)让新建普通拟真、普通观战、接管和重开使用 E6。急转对照显示 E6 与 E4，飞行力学与 E5 相同。首届选手源码、裁判、正式复算仍冻结。
+2. [构建接入](tools/envelope/e6-plugin.mjs)只处理独立副本。飞行入口要在 [physical-plugin.mjs](tools/envelope/physical-plugin.mjs) 和测试、命令行中保持一致。旧裁判的依赖树不能直接引用 E6。找不到唯一替换位置时中止构建。
+3. [参数](src/e6/weapons.ts)、[开火及库存](src/e6/armament.ts)、[连续照射](src/e6/laser.ts)、[推进与追踪](src/e6/guidance.ts)、[来弹](src/e6/inbound.ts)、[对外观察](src/e6/observe.ts)、[靶场](src/e6/range.ts)。严格区分星弦照射帧、实弹和双岚发数。旧卡保留首届数值。
+4. [实测、方法和限制](docs/reports/weapons-e6.md) · [检查清单](docs/PLAYTESTS.md) · [重测命令](tools/envelope/README.md)。构建后运行 `node tools/envelope/e6-launcher.mjs` 再打开 `dist/武器试飞.html`。版本号仍按基础游戏 0.35.5，确认大厅左上角和暂停页有「试飞 E6」。
+
 ## E5 交接 · 2026-12-29
 
 开发分支 flight/balance-e5 接续 E4 的 de9c4b5。最新测量和已知局限见[平衡记录](docs/reports/energy-e5.md)，重测命令见[试飞工具](tools/envelope/README.md)。下文 E4 和 E3 仅描述历史版本。

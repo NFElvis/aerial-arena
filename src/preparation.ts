@@ -1,4 +1,5 @@
-import {weaponNote,heavyDamage} from './e5/weapons.ts'
+import {heavyDamage} from './e5/weapons.ts'
+import {guns as trialGuns,laser,weaponNote} from './e6/weapons.ts'
 import {envelopePanel} from './e2/panel.ts'
 import type {TestPoint} from './e2/entry.ts'
 import {paintRack} from './paintRack.ts'
@@ -19,9 +20,12 @@ type Tab=typeof tabs[number]
 const ids={jet:jetIds,gun:primaryIds,missile:specials}
 const buttons={jet:'chooseJet',gun:'chooseGun',missile:'chooseMissile',paint:'choosePaint'}
 const sample=<T>(items:T[])=>items[Math.floor(Math.random()*items.length)]
-export function gunStats(id:Gun,trial=false){
-  const g=guns[id]
-  const damage=id==='laser'?'1 → 3':trial&&id==='heavy'?heavyDamage:g.damage
+export function gunStats(id:Gun,trial:boolean|'E6'=false){
+  const g=(trial==='E6'?trialGuns:guns)[id]
+  if(trial==='E6'&&id==='laser')return [
+    ['近距每秒',laser.dps+' 点'],['射程',g.range+' m'],
+    ['持续照射',laser.ticks/HZ+' 秒'],['过热恢复',laser.pause/HZ+' 秒']]
+  const damage=id==='laser'?'1 → 3':trial===true&&id==='heavy'?heavyDamage:g.damage
   return [['单发',damage],['射程',g.range+' m'],['容量',g.clip],
     id==='laser'?['回充','自动']:['装填',+(g.reload/HZ).toFixed(2)+' 秒']]
 }
@@ -36,6 +40,7 @@ type Actions={
   inspect:(kit:Kit,paint:number,query?:URLSearchParams)=>void
   fly:(kit:Kit,side:Side,duel:boolean,paint:number)=>void
   energy:(kit:Kit,paint:number,testPoint?:TestPoint)=>void
+  target:(kit:Kit,paint:number,stores:boolean)=>void
   cancelExport:()=>void
 }
 
@@ -58,18 +63,19 @@ export function preparation(scene:Parking,actions:Actions){
   function display(){
     rack.sync(draft.jet)
     scene.show(draft,rack.chosen())
-    const spec=fleet[draft.jet],g=guns[draft.gun]
+    const cup=actions.firstCup()
+    const spec=fleet[draft.jet],g=(cup?guns:trialGuns)[draft.gun]
     el('prepLoad').textContent=jetName(draft.jet)+'  /  '+kitName(draft)
     el('prepLoad').title=el('prepLoad').textContent!
     if(tab==='missile'){editor.show();return}
     if(tab==='paint'){rack.show();return}
     el('prepTitle').textContent=tab==='jet'?spec.name:g.name
     el('prepType').textContent=tab==='jet'?spec.code+'  ·  '+spec.role+'  ·  '+spec.design:g.tag
-    el('prepNote').textContent=tab==='jet'?spec.note:actions.firstCup()?g.note:weaponNote(draft.gun)
+    el('prepNote').textContent=tab==='jet'?spec.note:cup?g.note:weaponNote(draft.gun)
     for(const child of list.querySelectorAll('button'))child.setAttribute('aria-pressed',String(child.dataset.id===draft[tab]))
     if(tab==='jet')perf.show(draft.jet,base.jet)
     else{
-      el('gearStats').innerHTML=gunStats(draft.gun,!actions.firstCup()).map(([name,value])=>'<div><span>'+name+'</span><b>'+value+'</b></div>').join('')
+      el('gearStats').innerHTML=gunStats(draft.gun,cup?false:'E6').map(([name,value])=>'<div><span>'+name+'</span><b>'+value+'</b></div>').join('')
     }
   }
   function compare(on:boolean){
@@ -91,7 +97,10 @@ export function preparation(scene:Parking,actions:Actions){
     panel.dataset.category=tab
     for(const key of tabs)el(buttons[key]).setAttribute('aria-pressed',String(key===tab))
     el('performance').hidden=tab!=='jet'
-    el('energyTest').hidden=tab!=='jet'
+    const test=el('energyTest')
+    test.hidden=tab==='paint'||tab!=='jet'&&actions.firstCup()
+    test.textContent=tab==='jet'?'急转对比':'靶场试射'
+    test.title=tab==='jet'?'当前配置从 916 km/h 入弯，比较 E6 与 E4 的实际航迹':'驾驶当前配置攻击无武装靶机，不影响战绩'
     el('curveOpen').hidden=tab!=='jet'
     el('gearStats').hidden=tab!=='gun'
     el('packEditor').hidden=tab!=='missile'
@@ -112,7 +121,8 @@ export function preparation(scene:Parking,actions:Actions){
           '<span>'+fleet[id].code+'</span>'+fleet[id].name,fleet[id].role)
       }
     }else if(tab==='gun'){
-      for(const [i,id] of primaryIds.entries())row(id,'<i>0'+(i+1)+'</i>',guns[id].name,guns[id].tag)
+      const cards=actions.firstCup()?guns:trialGuns
+      for(const [i,id] of primaryIds.entries())row(id,'<i>0'+(i+1)+'</i>',cards[id].name,cards[id].tag)
     }
     display()
     list.scrollTop=0
@@ -154,7 +164,13 @@ export function preparation(scene:Parking,actions:Actions){
   const trial=(point?:TestPoint)=>{actions.cancelExport();actions.energy({...draft},rack.chosen(),point)}
   const envelope=envelopePanel(trial)
   el('curveOpen').onclick=()=>envelope.show(draft)
-  el('energyTest').onclick=()=>trial()
+  el('energyTest').onclick=()=>{
+    if(tab==='jet')trial()
+    else if((tab==='gun'||tab==='missile')&&!actions.firstCup()){
+      actions.cancelExport()
+      actions.target({...draft},rack.chosen(),tab==='missile')
+    }
+  }
   el('manualJet').onclick=()=>{actions.cancelExport();actions.fly({...draft},side,false,rack.chosen())}
   el('previewKit').onclick=()=>{actions.cancelExport();actions.fly({...draft},side,true,rack.chosen())}
   el('copyKit').onclick=()=>{draft=editKit(actions.read()[side==='blue'?'red':'blue']);editor.reset();display();reveal()}
@@ -176,7 +192,7 @@ export function preparation(scene:Parking,actions:Actions){
       draft=editKit(linkedDraft(base,query))
       rack.reset(only?.scope??(watch?actions.owner(side):playerPaint(side)),draft.jet,side==='red'?1:0)
       el('savePrep').firstChild!.textContent=only?'确认涂装 ':'确认整备 '
-      el('prepHeading').textContent=only?only.name+' · 涂装':actions.firstCup()?'首届整备 · 试飞用 E5':watch?(target==='blue'?'蓝方整备':'红方整备'):target==='blue'?'战机整备':'对手整备'
+      el('prepHeading').textContent=only?only.name+' · 涂装':actions.firstCup()?'首届整备 · 试飞用 E6':watch?(target==='blue'?'蓝方整备':'红方整备'):target==='blue'?'战机整备':'对手整备'
       el('copyKit').hidden=!!only||side==='blue'&&!watch
       el('copyKit').textContent=watch?(target==='blue'?'沿用红方':'沿用蓝方'):'沿用我的配置'
       panel.hidden=false;lobby.classList.add('preparing')

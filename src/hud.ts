@@ -4,15 +4,15 @@ import {lowSpeed} from './e2/instruments.ts'
 import {courtCaption} from './contestRules.ts'
 import {damageNotice,partName,statusLine} from './damage.ts'
 import {guns,missiles,channelWidth,LINK_TICKS} from './catalog.ts'
+import {isE6,missiles as trialMissiles} from './e6/weapons.ts'
 import {arenas} from './venues.ts'
-import {closingTime,finalClock,hitCaption,rivalReadout,stageText} from './duelHud.ts'
+import {closingTime,finalClock,hitCaption,rivalReadout,stageText,type CaptionObstacle} from './duelHud.ts'
 import {boundaryLabel,boundaryState} from './boundary.ts'
 import {finalDamage,finishingHit} from './hitFeedback.ts'
 import {Radar} from './radar.ts'
 import {drawTurnPlot} from './turnPlot.ts'
 import type {TurnTrace} from './energyTour.ts'
 import {drawIncoming} from './threatHud.ts'
-import {inbound} from './inbound.ts'
 import {warningBand} from './warning.ts'
 import {loadVision,drawLoadVision} from './loadVision.ts'
 import {keyHints,alertCaption,turnCostHint} from './flightHints.ts'
@@ -118,7 +118,7 @@ export class Hud {
       if(layers.hit&&!s.free)hitCaption(g,layout,s,id,{barHeight:this.barHeight})
       return
     }
-    const m=missiles[a.missile]
+    const trial=isE6(a),m=(trial?trialMissiles:missiles)[a.missile]
     const masked=!s.free&&camera!==2&&!(view.rivalVisible??inSight(a,b))
     const last=masked?lastContact(s,id):null
     const r=relative(a,masked?last??a:b),aim=!masked&&inZone(a,b)
@@ -291,6 +291,8 @@ export class Hud {
       lane.bottom=Math.max(lane.top+17,lane.bottom)
       return lane
     }
+    const avoidHit:CaptionObstacle[]|undefined=trial&&touch&&layout.dense&&s.strikes?.[id]?
+      [{x:aimP.x,y:aimP.y,half:35,height:35},...tapes.map(p=>({...p,half:45,height:45}))]:undefined
     const marker=(j:number)=>{
       const unit=s.p[j],p=view.project(position(unit))
       let x=p.x,y=p.y
@@ -316,6 +318,7 @@ export class Hud {
         readout(x,y+29,0,86,13,true)
       }else if(visible){
         const size=camera===2?32:clamp(10+2900/r.range,20,44)
+        avoidHit?.push({x,y,half:size+9,height:size+9})
         g.save();g.translate(x,y)
         if(layers.frame){
           for(let k=0;k<4;k++){
@@ -341,19 +344,26 @@ export class Hud {
         const font=layout.dense?12:layout.compact?13:Math.round(14*ui)
         if(labels){
           const {x:tx,y:ty,dir,span,dy}=labels,align=dir>0?'left':'right'
+          avoidHit?.push({x:tx+dir*span/2,y:ty,half:span/2+4,height:dy+13})
           const v=Math.atan2(ty-y,tx-x)
           leader(x+Math.cos(v)*(size+5),y+Math.sin(v)*(size+5),tx-dir*5,ty,col,1.35)
           if(layers.name)label(g,title,tx,ty-(showData?dy:0),font,col,align,false,true,span)
           readout(tx,ty+(layers.name?dy:0),dir,span,font)
         }else{
+          avoidHit?.push({x,y,half:56,height:size+32})
           if(layers.name)text(title,x,y-size-20,font,col)
           readout(x,y+size+19,0,Math.min(106,2*x-10,2*(w-x)-10),font)
         }
       }
     }
     let alarm=''
-    const threat=incoming&&layers.alerts?inbound(s,id):undefined
-    if(incoming)alarm=missiles[b.missile].name+'来袭'+(threat&&threat.count>1?' ×'+threat.count:'')
+    const threat=incoming&&layers.alerts?alert.threat:undefined
+    if(incoming){
+      const card=threat?.piece.card??b.missile
+      const mixed=trial&&threat&&threat.count>1&&s.projectiles.some(p=>
+        p.kind==='chaser'&&p.owner!==id&&!p.passed&&p.card!==card)
+      alarm=missiles[card].name+(mixed?'等来袭':'来袭')+(threat&&threat.count>1?' ×'+threat.count:'')
+    }
     else if(hazard)alarm='前方  ·  '+hazard.name
     else if(steep)alarm='下降过快'
     else if(a.returnTurn)alarm=(edge.outside?'越界  ·  ':a.returnDive?'超高  ·  ':'')+(a.returnTurn>0?'自动右转回场':'自动左转回场')
@@ -381,6 +391,7 @@ export class Hud {
     if(!layers.alerts)alarm=''
     const ay=Math.max(Math.round(h*(small?.245:.196)),top+22)
     const warning=alarm?{y:ay,half:incoming?127:preparing?94:Math.min(165,18+alarm.length*(small?7:8*ui)),height:18}:undefined
+    if(warning)avoidHit?.push({x:mid,...warning})
     if(threat&&camera!==15){
       drawIncoming(g,view,a,threat,aimP,sight,gamepad?'L3+R3':touch?'点按':this.keys.flare,watch||replay,s)
     }
@@ -416,13 +427,14 @@ export class Hud {
         box(mid-span,ay+13,span*2,2,'#ffffff35')
         box(mid-span,ay+13,2*span*alert.amount,2,tint)
         text(alarm,mid-span+10,ay,small?12:15,tint,'left')
-        text(b.nearest<0?'—':Math.round(threat?.range??b.nearest)+' m',mid+span-10,ay,small?12:15,ice,'right',true)
+        const distance=threat?.range??b.nearest
+        text(distance<0?'—':Math.round(distance)+' m',mid+span-10,ay,small?12:15,ice,'right',true)
       }
       if(preparing)text(alarm,mid,ay,small?13:16,warm)
       else if(!incoming)alertCaption(g,alarm,mid,ay,small?13:Math.round(16*ui),amber)
     }
     if(layers.hit&&!s.free)hitCaption(g,layout,s,id,{
-      cockpit:!!seat,glass:seat?.glass,barHeight:bar?0:this.barHeight,barLeft:bar?.left,
+      cockpit:!!seat,glass:seat?.glass,barHeight:bar?0:this.barHeight,barLeft:bar?.left,avoid:avoidHit,
       top:warning?warning.y+warning.height:masked&&layers.alerts?top+45:top
     })
     const usable=touch||watch&&w<740?layout.bottom:h
@@ -451,7 +463,7 @@ export class Hud {
       label(g,notice,pad+width/2,yy,small?12:14,color,'center',false,false,width-12)
     }
     if(layers.status)conditionHud(g,this.blind?{...a,jet:'falcon'}:a,layout,s.free,masked?null:r.range,preview,systems,this.blind,watch||replay||touch?undefined:gamepad?{...this.keys,cycleStore:'X',swapPod:'←'}:this.keys)
-    if(hints)keyHints(g,layout,t,s.free,this.keys,gamepad,a.manual)
+    if(hints)keyHints(g,layout,t,s.free,this.keys,gamepad,a.manual,trial&&a.gun==='laser')
     if(this.mouseStick&&!watch&&!touch&&!gamepad&&layers.aim&&sight)
       stickGauge(g,this.mouseStick,this.keys.centerAim,layout,camera===6)
   }

@@ -1,6 +1,6 @@
 import type {Plane} from '../core.ts'
 import {ground,skyline,aboveSkyline,crossing,obstructionAhead} from '../terrain.ts'
-import {isE5} from '../e5/revision.ts'
+import {usesE5Flight} from '../e5/revision.ts'
 import {isE4,smooth} from '../e4/limits.ts'
 import {roof} from '../regions.ts'
 import {g,pressure,loading,maxLift,loadEnvelope,designs,rating} from './model.ts'
@@ -49,7 +49,7 @@ function prediction(a:Plane,roll:number){
 // predicted deck strike needs altitude above the deck, not above sea level.
 // Query the actual solid volume so a clear underpass stays open.
 function deckClearance(a:Plane,roll:number){
-  if(a.map!=='coast'||a.mouseAim||(!isE4(a)&&!isE5(a)))return -1
+  if(a.map!=='coast'||a.mouseAim||(!isE4(a)&&!usesE5Flight(a)))return -1
   const hit=obstructionAhead(a)
   if(hit?.name!=='跨海桥')return -1
   const delay=.26+Math.abs(a.bank)/Math.max(1.6,roll)

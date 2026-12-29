@@ -1,3 +1,4 @@
+import {combatRevision} from './e6-plugin.mjs'
 import {readFile} from 'node:fs/promises'
 import {fileURLToPath} from 'node:url'
 import {join} from 'node:path'
@@ -126,9 +127,15 @@ function register(build,edition){
   build.onResolve({filter:new RegExp('^arena:'+edition+'$')},()=>resolve('core.ts'))
   build.onResolve({filter:new RegExp('^arena:'+edition+'-aero$')},()=>resolve('aero.ts'))
   build.onResolve({filter:/^\.\/(aero|flight|valley|fleetPilot|combatPilot)\.ts$/,namespace},a=>resolve(a.path))
+  if(edition==='e6')build.onResolve({filter:/^\.\/(projectiles|fastTrack)\.ts$/,namespace},a=>resolve(a.path))
   if(edition==='e5')build.onResolve({filter:/^\.\/(armament|projectiles)\.ts$/,namespace},a=>resolve(a.path))
   build.onLoad({filter:/\.ts$/,namespace},async({path})=>{
     const code=await readFile(path,'utf8')
+    if(edition==='e6'){
+      const file=path.slice(src.length)
+      const source=file==='aero.ts'?physicalController(code,'e5'):file==='core.ts'?physicalCore(code):code
+      return {loader:'ts',resolveDir:src,watchFiles:[path],contents:combatRevision(file,source)}
+    }
     return {loader:'ts',resolveDir:src,watchFiles:[path],
       contents:path===join(src,'aero.ts')?physicalController(code,edition):
         path===join(src,'core.ts')?physicalCore(code):
@@ -141,4 +148,5 @@ export const physicalFlight={name:'physical-flight',setup(build){
   register(build,'e3')
   register(build,'e4')
   register(build,'e5')
+  register(build,'e6')
 }}

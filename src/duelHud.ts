@@ -1,5 +1,7 @@
 import {describeHit} from './hitFeedback.ts'
 import {missiles} from './catalog.ts'
+import {isE6,runs} from './e6/weapons.ts'
+import {isSpecial} from './payload.ts'
 import {HZ,LIMIT,clamp,type Match} from './core.ts'
 import {amber,label,white,type Context,type Layout} from './hudCanvas.ts'
 
@@ -42,7 +44,18 @@ export function finalClock(g:Context,l:Layout,phase:NonNullable<ReturnType<typeo
 export function stageText(s:Match,id:0|1){
   const a=s.p[id],active=a.flight||a.salvo
   if(!a.pack)return ''
-  if(active){
+  if(isE6(a)&&active){
+    // A selected group can change while earlier missiles remain airborne.
+    // Name a single outgoing type only when all live rounds agree.
+    const flying=s.projectiles.filter(p=>p.owner===id&&p.kind==='chaser'&&!p.passed)
+    const card=flying[0]?.card
+    if(flying.length>1)return (card&&flying.every(p=>p.card===card)?missiles[card].name:'导弹')+' · '+flying.length+' 枚在途'
+    if(card&&isSpecial(card)){
+      const age=s.tick-flying[0].born,r=runs[card]
+      return missiles[card].name+(age<r.ignition?' · 离架':age<r.guide?' · 加速':
+        age>=r.ignition+r.burn?' · 滑翔':' · 追逐中')
+    }
+  }else if(active){
     const name=missiles[a.missile].name
     if(a.salvo)return name+' · 首枚离架'
     if(a.missile==='twin')return name+(a.waveHits?' · 已中一枚':' · 次枚在途')
@@ -53,6 +66,7 @@ export function stageText(s:Match,id:0|1){
   const name=missiles[a.resultCard].name
   if(a.resultCard==='twin'&&a.resultHits){
     if(a.resultHits===2)return name+' · 双枚命中'
+    if(isE6(a))return name+' · 单枚命中'
     return name+(a.salvoHits===2?' · 次枚命中':' · 首枚命中')
   }
   return ''
@@ -60,7 +74,8 @@ export function stageText(s:Match,id:0|1){
 
 // The camera reads the outgoing hit of the viewed aircraft. One short
 // line stays on the same anchor during a burst, including a paused replay.
-type CaptionSpace={barHeight:number,top?:number,cockpit?:boolean,glass?:boolean,barLeft?:number}
+export type CaptionObstacle={x:number,y:number,half:number,height:number}
+type CaptionSpace={barHeight:number,top?:number,cockpit?:boolean,glass?:boolean,barLeft?:number,avoid?:CaptionObstacle[]}
 export function hitCaption(g:Context,l:Layout,s:Match,id:0|1,space:CaptionSpace){
   const hit=s.strikes?.[id],age=s.p[id].scoreAge
   if(!hit||age<0||age>=1.5)return
@@ -73,16 +88,30 @@ export function hitCaption(g:Context,l:Layout,s:Match,id:0|1,space:CaptionSpace)
   // the sight and the instruments. Use the space below the flight name.
   const left=Math.min(l.w*.36,barLeft)
   const beside=cockpit&&l.compact&&!l.tiny&&left>=200&&l.h>=310
-  const x=beside?left/2:l.w/2,bottom=l.h-barHeight-(l.dense?42:49)*u
+  let x=beside?left/2:l.w/2
+  const bottom=l.h-barHeight-(l.dense?42:49)*u
   // Portrait instruments occupy the full width below the nose. In a
   // cockpit keep a lane above the projected compass and below alerts.
   const upper=Math.max(l.h*(glass?.255:.31),top+34*u)
   const above=(cockpit||l.tiny||l.touch)&&upper<l.h*(glass?.285:.375)
-  const y=beside?Math.max(l.dense?88:118,l.h*.24):Math.min(above?upper:l.h*.79,bottom)
+  let y=beside?Math.max(l.dense?88:118,l.h*.24):Math.min(above?upper:l.h*.79,bottom)
   const ink=hit.fatal||hit.critical||change===3?'#ff9773':hit.graze?'#b7daf4':major?'#ffc16d':'#ffdf97'
   const word=(major?22:20)*u,zone=Math.max(1,Math.min(19*u,(2*x-120*u)/area.length))
   const width=58*u+area.length*zone
   const half=Math.min(x-10*u,Math.max(92*u,width*.5+40*u))
+  if(space.avoid){
+    // Keep the caption still through a continuous burst. The upper-left
+    // gap clears the aim point and lock badge on a short landscape screen.
+    // If the target moves there, use the gap between the two thumb pads.
+    const clear=(cx:number,cy:number)=>!space.avoid!.some(r=>
+      Math.abs(cx-r.x)<half+r.half+5&&Math.abs(cy-r.y)<18*u+r.height+5)
+    const side=l.w*.215,high=Math.max(96,l.h*.26)
+    const lo=l.rx+1.6*l.radius+half+8,hi=(l.thumbs?.keysLeft??l.w*.7)-half-8
+    const center=clamp(l.w/2,lo,Math.max(lo,hi))
+    const low=Math.min(bottom,l.h*(s.p[id].manual?.73:.87))
+    if(side>half+9&&clear(side,high)){x=side;y=high}
+    else if(hi>=lo&&clear(center,low)){x=center;y=low}
+  }
   const flash=major&&hit.loss===hit.total?Math.max(0,1-age/.18)**2:0
   g.save()
   g.globalAlpha=clamp((duration-age)/.3,0,1)

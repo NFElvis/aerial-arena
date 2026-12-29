@@ -3,14 +3,14 @@ import {densityRatio,soundSpeed} from '../airdata.ts'
 import {flapLabel as legacyLabel,flapTravel} from '../flaps.ts'
 import {designs,flapLift,g,liftAtZero,liftSlope,loading,pressure} from '../e2/model.ts'
 import {smooth} from '../e4/limits.ts'
-import {isE5} from './revision.ts'
+import {usesE5Flight} from './revision.ts'
 
 type State=Plane & {flapTrim?:number}
 
 // The last fifth is shallow manoeuvre camber. Schedule travel by dynamic
 // pressure, with a separate compressibility stop near the speed of sound.
 export function availableFlap(a:Plane){
-  if(!isE5(a))return flapTravel(a.speed)
+  if(!usesE5Flight(a))return flapTravel(a.speed)
   const equivalent=3.6*a.speed*Math.sqrt(densityRatio(a.y))
   const main=.8*(1-smooth(equivalent,560,820))
   const shallow=.2*(1-smooth(equivalent,670,1050))
@@ -43,6 +43,6 @@ export function flapCommand(a:State,command:number,base:number,pitch:number,enab
   return command+Math.max(0,Math.min(cap-command,demand))
 }
 export function flapLabel(a:Plane){
-  if(!isE5(a)||!a.flaps)return legacyLabel(a)
+  if(!usesE5Flight(a)||!a.flaps)return legacyLabel(a)
   return a.flapPosition<.005&&availableFlap(a)<.005?'襟翼待放':'襟翼 '+Math.round(a.flapPosition*100)+'%'
 }

@@ -1,3 +1,4 @@
+import {hasBeam} from './e6/telemetry.ts'
 import {HZ,type Match,type Slot} from './core.ts'
 import {guns,missiles} from './catalog.ts'
 
@@ -45,6 +46,15 @@ export function pursuitMoment(frames:Match[],from:number):Pursuit|undefined{
     if(seat!==undefined&&t-held>=HZ*.5){
       tail[seat]=t
       const reversed=t-tail[1-seat]<=10*HZ
+      if(hasBeam(s.p[seat])&&t>from){
+        const contact=s.contacts.find(c=>c.owner===seat&&c.gun==='laser'&&c.part&&c.power)
+        if(contact){
+          const [a,b]=s.p
+          const range=Math.round(Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z))
+          const at=Math.max(from,reversed?tail[1-seat]-HZ:held-2*HZ,t-12*HZ)
+          releases.set(contact.id,{at,launch:t,seat,reversed,weapon:guns.laser.name,range})
+        }
+      }
       for(const p of s.projectiles){
         if(p.born!==t||p.owner!==seat||!p.gun&&!p.card)continue
         const [a,b]=s.p

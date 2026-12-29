@@ -1,3 +1,4 @@
+import {exposure,hasBeam,seconds} from './e6/telemetry.ts'
 import {HZ,skyDist,type Match,type Slot} from './core.ts'
 import {partName} from './damage.ts'
 import {pursuitMoment} from './pursuit.ts'
@@ -9,7 +10,7 @@ export type Moment={tick:number,title:string,note:string,seat:Slot,priority:numb
 type Point={tick:number,life:[number,number]}
 export type Report={
   from:number,end:number,headline:string,curve:Point[],moments:Moment[],
-  closing?:{tick:number,opponent:number,hits:number,shots:number,seat:Slot}
+  closing?:{tick:number,opponent:number,hits:number,shots:number,seat:Slot,illumination?:number,beamHits?:number}
   near:number,quiet:number,passes:number,deficit:number,
   weapons:WeaponReport
   flight:{mean:number,peak:number,climb:number,returns:number,changes:number}[]
@@ -49,6 +50,13 @@ export function analyseFlight(frames:Match[],start=0,player:Slot|null=null):Repo
       if(!own.rockets&&!own.flight&&!own.salvo){
         const final=last.p[player]
         closing={tick,seat:player,opponent:s.p[1-player].life,hits:final.hits-own.hits,shots:final.shots-own.shots}
+        if(hasBeam(final)){
+          const f=exposure(final),start=exposure(own)
+          closing.illumination=f.on-start.on
+          closing.beamHits=f.hit-start.hit
+          closing.shots-=closing.illumination
+          closing.hits-=closing.beamHits
+        }
       }
     }
     const range=skyDist(a,b)
@@ -263,6 +271,10 @@ export function drawDebrief(root:HTMLElement,r:Report|undefined,seek:(frame:numb
     rewind.className='closingReview'
     rewind.textContent=stamp(c.tick)+'　末枚结算后对手机况 '+c.opponent+'%'+(c.opponent?'　其后命中 '+c.hits+' 发':'')+'　回看 ›'
     rewind.title='回看最后一次挂载结算。之后共开火 '+c.shots+' 发，含双岚。'
+    if(c.illumination!==undefined){
+      rewind.textContent=stamp(c.tick)+'　末枚结算后对手机况 '+c.opponent+'%　星弦照中 '+seconds(c.beamHits??0)+'　回看 ›'
+      rewind.title='末枚结算后星弦照射 '+seconds(c.illumination)+(c.shots?'，双岚命中 '+c.hits+'/'+c.shots+' 发':'')
+    }
     rewind.onclick=()=>seek(momentStart(r,c.tick),c.seat)
     root.append(rewind)
   }

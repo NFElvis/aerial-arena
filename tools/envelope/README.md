@@ -2,6 +2,26 @@
 
 在仓库根目录使用 Node.js 24 和已安装的依赖。
 
+## E6 武器试射与换边对照
+
+从根目录运行。第一个命令需先构建游戏。四组对战结果在 `.cache/`，正式交卷只读，旧程序由游戏的隔离解释器执行。对照见[武器报告](../../docs/reports/weapons-e6.md)。
+
+```sh
+node tools/envelope/e6-launcher.mjs
+node tools/envelope/e6-range.mjs --write
+node tools/envelope/e6-duels.mjs --edition=E5
+node tools/envelope/e6-duels.mjs --edition=E6
+node tools/envelope/e6-duels.mjs --edition=E5 --varied
+node tools/envelope/e6-duels.mjs --edition=E6 --varied
+node tools/envelope/e6-cup-check.mjs
+node tools/envelope/e6-cup-check.mjs --extra=1
+node tools/envelope/e6-cup-check.mjs --extra=2
+node tools/envelope/e6-cup-check.mjs --combine
+node tools/envelope/e6-report.mjs
+```
+
+可加 `--quick` 在云岬用飞萤做小样本检查，`--workers=4` 调整内置对抗并发数。`--varied` 为另一批开局，主要看整套预设。前三名的三个批次需使用同一版本和参数。`--combine` 会校验开局和设置。重新评估时应保留上一轮数据，内置对抗用 `--out`，三席复测用 `--series=r数字` 指定各自的输出。
+
 ## E5 偏航、机动襟翼与整备平衡
 
 [试飞与平衡记录](../../docs/reports/energy-e5.md) · [机库数据](../../docs/reports/energy-e5.json)。省略 --write 时不覆盖已有数据。运行批量对战时建议避开限时程序测试。

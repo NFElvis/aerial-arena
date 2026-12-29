@@ -1,5 +1,11 @@
 # 苍穹竞技场 · 实测与验收清单
 
+## E6 · 武器靶场和六弹
+
+- 运行 `npm run check` 和 `npm test`。`tests/e6-ordnance.test.mjs` 核对离架、滑行、追踪、重锁、威胁排序、首秒火力及旧规则隔离。`tests/e6-beam.test.mjs` 包括五机炮门、分区损伤、桥面遮挡、同时击毁、过热和回放。`tests/beam-presentation.test.mjs` 与 `tests/e6-weapon-ui.test.mjs` 核对显示、声音状态和整备。
+- 构建带首届挑战的本机版本，运行 `node tests/browser/e6-weapons.mjs`。检查连续激光、松手、触控热量、命中条、整备页、重开、返回整备及首届旧卡。接着运行 `node tests/browser/e5-input.mjs` 与 `node tests/browser/energy.mjs` 对照偏航、襟翼、五机急转与接管。使用浏览器静音自动化，触屏为模拟输入。
+- [复测命令](../tools/envelope/README.md) · [三组换边与限制](reports/weapons-e6.md)。首届档案另用 `node cups/01/verify.mjs`、`node cups/01/replay.mjs first 7743` 和 `node cups/01/replay.mjs final 5214` 复核。
+
 ## E5 · 松舵、襟翼和装备平衡
 
 - 运行 node --test tests/e5-controls.test.mjs tests/e5-balance.test.mjs。检查五机左右舵、单帧轻点、反打、触摸脚蹬、模拟手柄、倾斜飞行、快照接管、白圈定向、部分拉杆、失速恢复、襟翼过渡、双向急转、过载与阻力、弹道、伤害和卸重。

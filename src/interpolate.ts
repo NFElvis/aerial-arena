@@ -1,3 +1,4 @@
+import {isE6} from './e6/revision.ts'
 import {angle,clone,orientation,type Match} from './core.ts'
 import {mountRest,type Mount} from './ride.ts'
 import {Euler,Vector3} from 'three'
@@ -6,6 +7,8 @@ import {exportPose} from './rigidBody.ts'
 import {contactPoint} from './contactArt.ts'
 import {socket} from './stage.ts'
 import {muzzle} from './gunMount.ts'
+import {interpolateBeam} from './beam.ts'
+import {engineOf} from './missileExhaust.ts'
 
 const mountKeys=Object.keys(mountRest) as (keyof Mount)[]
 
@@ -15,8 +18,8 @@ const mountKeys=Object.keys(mountRest) as (keyof Mount)[]
 export function replayBetween(prev:Match|undefined,now:Match,f:number){
   if(!prev||prev.tick+1!==now.tick||f>=1||f<0)return now
   if(f===0)return prev
-  if(!now.contacts.length&&now.collision?.tick!==now.tick&&now.winner===null)return interpolate(prev,now,f)
-  const image=interpolate(prev,{...now,winner:null},f)
+  if(!now.contacts.length&&now.collision?.tick!==now.tick&&now.winner===null)return interpolate(prev,now,f,true)
+  const image=interpolate(prev,{...now,winner:null},f,true)
   if(prev.court)image.court=prev.court
   image.contacts=[]
   image.strikes=prev.strikes
@@ -53,13 +56,28 @@ export function replayBetween(prev:Match|undefined,now:Match,f:number){
 
 // Only interpolate the graphics. Hits, decisions, timers and replay branching
 // always read one whole simulation frame and are independent of refresh rate.
-export function interpolate(prev:Match|undefined,now:Match,f:number):Match{
+export function interpolate(prev:Match|undefined,now:Match,f:number,replay=false):Match{
   if(!prev||prev.tick+1!==now.tick||now.winner!==null||f>=1||f<0)return now
   const s=clone(now)
   if(prev.court)s.court=prev.court
+  // A subframe before release cannot show a spent rack or warn of a
+  // future round. The flight itself still interpolates continuously.
+  const priorArms=replay&&isE6(now.p[0])
+  if(priorArms)s.projectiles=s.projectiles.filter(p=>p.born!==now.tick)
   for(const i of [0,1] as const){
     const a=prev.p[i],b=s.p[i]
-    if(Math.abs(a.y-b.y)>60||a.manual!==b.manual)continue
+    if(priorArms){
+      const keys=['stock','missile','lock','rockets','recycle','flight','nearest','diverted',
+        'departure','departureLane','resultHits','resultCard','resultTick','feedback','waveHits',
+        'salvoHits','podCd','podFlash','podBurst','podLinked','spareAmmo','spareReload','ammo',
+        'cd','flash','heat','overheat','reload','shots','hits','podShots','rocketHits'] as const
+      const prior=a as unknown as Record<string,unknown>,next=b as unknown as Record<string,unknown>
+      for(const key of keys)next[key]=prior[key]
+    }
+    if(Math.abs(a.y-b.y)>60||a.manual!==b.manual){
+      if(replay)interpolateBeam(a,now.p[i],b,f,true)
+      continue
+    }
     for(const k of ['x','y','z','speed','speedRate','stall','sustained','zoom','surge','pitch','lookY','turn','lift','load',...mountKeys,'rollInput','rudder','vx','vy','vz'] as const)
       b[k]=a[k]+(b[k]-a[k])*f
     for(const k of ['yaw','bank','spin','lookX','horizon'] as const)b[k]=a[k]+angle(b[k]-a[k])*f
@@ -79,10 +97,12 @@ export function interpolate(prev:Match|undefined,now:Match,f:number):Match{
       const up=new Vector3(0,1,0).applyQuaternion(sky).applyQuaternion(orientation(b,0).invert())
       b.horizon=Math.atan2(-up.x,up.y)
     }
+    interpolateBeam(a,current,b,f,replay)
   }
   for(const item of s.projectiles){
     const prior=prev.projectiles.find(p=>p.id===item.id)
     if(prior){
+      if(replay&&engineOf(prior)!==undefined)Object.assign(item,{engineOn:engineOf(prior)})
       for(const k of ['x','y','z'] as const)item[k]=prior[k]+(item[k]-prior[k])*f
     }else{
       const a=s.p[item.owner]

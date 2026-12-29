@@ -1,0 +1,927 @@
+{
+  "revision": "E6",
+  "hz": 60,
+  "trials": [
+    {
+      "id": "standard",
+      "points": 44,
+      "flight": {
+        "ignition": 5,
+        "guide": 7,
+        "full": 21,
+        "pace": 16,
+        "rise": 38,
+        "burn": 105,
+        "turn": 0.0105,
+        "lead": 0.48,
+        "drag": 0.0019,
+        "induced": 0.003,
+        "hold": 32,
+        "ticks": 280
+      },
+      "trail": {
+        "drill": "trail",
+        "trigger": 60,
+        "acquired": 36,
+        "released": 1,
+        "ignition": 5,
+        "firstTurn": 7,
+        "firstHit": 59,
+        "peak": 959,
+        "direct": 1,
+        "glances": 0,
+        "loss": 44,
+        "closest": 18.47,
+        "samples": [
+          {
+            "age": 0,
+            "speed": 256.9,
+            "lit": false
+          },
+          {
+            "age": 12,
+            "speed": 451.5,
+            "lit": true
+          },
+          {
+            "age": 24,
+            "speed": 746.1,
+            "lit": true
+          },
+          {
+            "age": 36,
+            "speed": 958.5,
+            "lit": true
+          },
+          {
+            "age": 48,
+            "speed": 952.6,
+            "lit": true
+          }
+        ]
+      },
+      "cross": {
+        "drill": "cross",
+        "trigger": 60,
+        "acquired": 36,
+        "released": 1,
+        "ignition": 5,
+        "firstTurn": 7,
+        "firstHit": null,
+        "peak": 956,
+        "direct": 0,
+        "glances": 0,
+        "loss": 0,
+        "closest": 9.47,
+        "samples": [
+          {
+            "age": 0,
+            "speed": 256.9,
+            "lit": false
+          },
+          {
+            "age": 12,
+            "speed": 451.5,
+            "lit": true
+          },
+          {
+            "age": 24,
+            "speed": 730.5,
+            "lit": true
+          },
+          {
+            "age": 36,
+            "speed": 956.1,
+            "lit": true
+          },
+          {
+            "age": 48,
+            "speed": 941.1,
+            "lit": true
+          },
+          {
+            "age": 60,
+            "speed": 939.1,
+            "lit": true
+          },
+          {
+            "age": 72,
+            "speed": 931.3,
+            "lit": true
+          },
+          {
+            "age": 84,
+            "speed": 938.4,
+            "lit": true
+          }
+        ]
+      },
+      "far": {
+        "drill": "far",
+        "trigger": 60,
+        "acquired": null,
+        "released": 0,
+        "ignition": null,
+        "firstTurn": null,
+        "firstHit": null,
+        "peak": 0,
+        "direct": 0,
+        "glances": 0,
+        "loss": 0,
+        "closest": null,
+        "samples": []
+      }
+    },
+    {
+      "id": "swift",
+      "points": 32,
+      "flight": {
+        "ignition": 1,
+        "guide": 2,
+        "full": 6,
+        "pace": 13.6,
+        "rise": 18,
+        "burn": 55,
+        "turn": 0.016,
+        "lead": 0.56,
+        "drag": 0.0049,
+        "induced": 0.009,
+        "hold": 31,
+        "ticks": 222
+      },
+      "trail": {
+        "drill": "trail",
+        "trigger": 60,
+        "acquired": 36,
+        "released": 1,
+        "ignition": 1,
+        "firstTurn": 2,
+        "firstHit": 59,
+        "peak": 813,
+        "direct": 1,
+        "glances": 0,
+        "loss": 32,
+        "closest": 15.9,
+        "samples": [
+          {
+            "age": 0,
+            "speed": 256.9,
+            "lit": false
+          },
+          {
+            "age": 12,
+            "speed": 779.3,
+            "lit": true
+          },
+          {
+            "age": 24,
+            "speed": 800,
+            "lit": true
+          },
+          {
+            "age": 36,
+            "speed": 792,
+            "lit": true
+          },
+          {
+            "age": 48,
+            "speed": 790.4,
+            "lit": true
+          }
+        ]
+      },
+      "cross": {
+        "drill": "cross",
+        "trigger": 60,
+        "acquired": 36,
+        "released": 1,
+        "ignition": 1,
+        "firstTurn": 2,
+        "firstHit": 85,
+        "peak": 813,
+        "direct": 1,
+        "glances": 0,
+        "loss": 32,
+        "closest": 12.86,
+        "samples": [
+          {
+            "age": 0,
+            "speed": 256.9,
+            "lit": false
+          },
+          {
+            "age": 12,
+            "speed": 743.8,
+            "lit": true
+          },
+          {
+            "age": 24,
+            "speed": 798.9,
+            "lit": true
+          },
+          {
+            "age": 36,
+            "speed": 789.8,
+            "lit": true
+          },
+          {
+            "age": 48,
+            "speed": 786.6,
+            "lit": true
+          },
+          {
+            "age": 60,
+            "speed": 763.7,
+            "lit": false
+          },
+          {
+            "age": 72,
+            "speed": 701.4,
+            "lit": false
+          },
+          {
+            "age": 84,
+            "speed": 616.5,
+            "lit": false
+          }
+        ]
+      },
+      "far": {
+        "drill": "far",
+        "trigger": 60,
+        "acquired": null,
+        "released": 0,
+        "ignition": null,
+        "firstTurn": null,
+        "firstHit": null,
+        "peak": 0,
+        "direct": 0,
+        "glances": 0,
+        "loss": 0,
+        "closest": null,
+        "samples": []
+      }
+    },
+    {
+      "id": "horizon",
+      "points": 46,
+      "flight": {
+        "ignition": 29,
+        "guide": 40,
+        "full": 72,
+        "pace": 23,
+        "rise": 62,
+        "burn": 177,
+        "turn": 0.0042,
+        "lead": 0.63,
+        "drag": 0.0011,
+        "induced": 0.002,
+        "hold": 24,
+        "ticks": 350
+      },
+      "trail": {
+        "drill": "trail",
+        "trigger": 60,
+        "acquired": 36,
+        "released": 1,
+        "ignition": 29,
+        "firstTurn": 40,
+        "firstHit": 79,
+        "peak": 1293,
+        "direct": 1,
+        "glances": 0,
+        "loss": 46,
+        "closest": 23.44,
+        "samples": [
+          {
+            "age": 0,
+            "speed": 256.8,
+            "lit": false
+          },
+          {
+            "age": 12,
+            "speed": 256.3,
+            "lit": false
+          },
+          {
+            "age": 24,
+            "speed": 255.8,
+            "lit": false
+          },
+          {
+            "age": 36,
+            "speed": 433.1,
+            "lit": true
+          },
+          {
+            "age": 48,
+            "speed": 689,
+            "lit": true
+          },
+          {
+            "age": 60,
+            "speed": 935,
+            "lit": true
+          },
+          {
+            "age": 72,
+            "speed": 1172.6,
+            "lit": true
+          }
+        ]
+      },
+      "cross": {
+        "drill": "cross",
+        "trigger": 60,
+        "acquired": 36,
+        "released": 1,
+        "ignition": 29,
+        "firstTurn": 40,
+        "firstHit": null,
+        "peak": 1377,
+        "direct": 0,
+        "glances": 0,
+        "loss": 0,
+        "closest": 243.01,
+        "samples": [
+          {
+            "age": 0,
+            "speed": 256.8,
+            "lit": false
+          },
+          {
+            "age": 12,
+            "speed": 256.3,
+            "lit": false
+          },
+          {
+            "age": 24,
+            "speed": 255.8,
+            "lit": false
+          },
+          {
+            "age": 36,
+            "speed": 433.1,
+            "lit": true
+          },
+          {
+            "age": 48,
+            "speed": 689,
+            "lit": true
+          },
+          {
+            "age": 60,
+            "speed": 935,
+            "lit": true
+          },
+          {
+            "age": 72,
+            "speed": 1172.6,
+            "lit": true
+          },
+          {
+            "age": 84,
+            "speed": 1376.5,
+            "lit": true
+          },
+          {
+            "age": 96,
+            "speed": 1373.8,
+            "lit": true
+          }
+        ]
+      },
+      "far": {
+        "drill": "far",
+        "trigger": 60,
+        "acquired": 36,
+        "released": 1,
+        "ignition": 29,
+        "firstTurn": 40,
+        "firstHit": 237,
+        "peak": 1379,
+        "direct": 1,
+        "glances": 0,
+        "loss": 46,
+        "closest": 15.62,
+        "samples": [
+          {
+            "age": 0,
+            "speed": 256.8,
+            "lit": false
+          },
+          {
+            "age": 12,
+            "speed": 256.3,
+            "lit": false
+          },
+          {
+            "age": 24,
+            "speed": 255.8,
+            "lit": false
+          },
+          {
+            "age": 36,
+            "speed": 433.1,
+            "lit": true
+          },
+          {
+            "age": 48,
+            "speed": 689,
+            "lit": true
+          },
+          {
+            "age": 60,
+            "speed": 935,
+            "lit": true
+          },
+          {
+            "age": 72,
+            "speed": 1190,
+            "lit": true
+          },
+          {
+            "age": 84,
+            "speed": 1378.7,
+            "lit": true
+          },
+          {
+            "age": 96,
+            "speed": 1373.8,
+            "lit": true
+          },
+          {
+            "age": 108,
+            "speed": 1370.5,
+            "lit": true
+          },
+          {
+            "age": 120,
+            "speed": 1369.8,
+            "lit": true
+          },
+          {
+            "age": 132,
+            "speed": 1369.6,
+            "lit": true
+          },
+          {
+            "age": 144,
+            "speed": 1369.6,
+            "lit": true
+          },
+          {
+            "age": 156,
+            "speed": 1369.5,
+            "lit": true
+          },
+          {
+            "age": 168,
+            "speed": 1369.5,
+            "lit": true
+          },
+          {
+            "age": 180,
+            "speed": 1369.6,
+            "lit": true
+          },
+          {
+            "age": 192,
+            "speed": 1369.6,
+            "lit": true
+          },
+          {
+            "age": 204,
+            "speed": 1369.6,
+            "lit": true
+          },
+          {
+            "age": 216,
+            "speed": 1355.8,
+            "lit": false
+          },
+          {
+            "age": 228,
+            "speed": 1340.6,
+            "lit": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "nova",
+      "points": 39,
+      "flight": {
+        "ignition": 4,
+        "guide": 9,
+        "full": 26,
+        "pace": 12.3,
+        "rise": 31,
+        "burn": 94,
+        "turn": 0.0093,
+        "lead": 0.28,
+        "drag": 0.0023,
+        "induced": 0.004,
+        "hold": 40,
+        "ticks": 292
+      },
+      "trail": {
+        "drill": "trail",
+        "trigger": 60,
+        "acquired": 36,
+        "released": 1,
+        "ignition": 4,
+        "firstTurn": 9,
+        "firstHit": 73,
+        "peak": 737,
+        "direct": 1,
+        "glances": 0,
+        "loss": 39,
+        "closest": 10.54,
+        "samples": [
+          {
+            "age": 0,
+            "speed": 257,
+            "lit": false
+          },
+          {
+            "age": 12,
+            "speed": 462.4,
+            "lit": true
+          },
+          {
+            "age": 24,
+            "speed": 730.9,
+            "lit": true
+          },
+          {
+            "age": 36,
+            "speed": 734.3,
+            "lit": true
+          },
+          {
+            "age": 48,
+            "speed": 728.2,
+            "lit": true
+          },
+          {
+            "age": 60,
+            "speed": 726.9,
+            "lit": true
+          },
+          {
+            "age": 72,
+            "speed": 726.6,
+            "lit": true
+          }
+        ]
+      },
+      "cross": {
+        "drill": "cross",
+        "trigger": 60,
+        "acquired": 36,
+        "released": 1,
+        "ignition": 4,
+        "firstTurn": 9,
+        "firstHit": null,
+        "peak": 734,
+        "direct": 0,
+        "glances": 0,
+        "loss": 0,
+        "closest": 64.56,
+        "samples": [
+          {
+            "age": 0,
+            "speed": 257,
+            "lit": false
+          },
+          {
+            "age": 12,
+            "speed": 462.4,
+            "lit": true
+          },
+          {
+            "age": 24,
+            "speed": 714.4,
+            "lit": true
+          },
+          {
+            "age": 36,
+            "speed": 727.9,
+            "lit": true
+          },
+          {
+            "age": 48,
+            "speed": 711.6,
+            "lit": true
+          },
+          {
+            "age": 60,
+            "speed": 708.4,
+            "lit": true
+          },
+          {
+            "age": 72,
+            "speed": 707.8,
+            "lit": true
+          },
+          {
+            "age": 84,
+            "speed": 707.7,
+            "lit": true
+          },
+          {
+            "age": 96,
+            "speed": 707.6,
+            "lit": true
+          },
+          {
+            "age": 108,
+            "speed": 686.8,
+            "lit": false
+          }
+        ]
+      },
+      "far": {
+        "drill": "far",
+        "trigger": 60,
+        "acquired": null,
+        "released": 0,
+        "ignition": null,
+        "firstTurn": null,
+        "firstHit": null,
+        "peak": 0,
+        "direct": 0,
+        "glances": 0,
+        "loss": 0,
+        "closest": null,
+        "samples": []
+      }
+    },
+    {
+      "id": "twin",
+      "points": 28,
+      "flight": {
+        "ignition": 3,
+        "guide": 5,
+        "full": 15,
+        "pace": 14.8,
+        "rise": 26,
+        "burn": 70,
+        "turn": 0.0122,
+        "lead": 0.42,
+        "drag": 0.0038,
+        "induced": 0.005,
+        "hold": 26,
+        "ticks": 242
+      },
+      "trail": {
+        "drill": "trail",
+        "trigger": 60,
+        "acquired": 36,
+        "released": 2,
+        "ignition": 3,
+        "firstTurn": 5,
+        "firstHit": 58,
+        "peak": 885,
+        "direct": 2,
+        "glances": 0,
+        "loss": 56,
+        "closest": 13.35,
+        "samples": [
+          {
+            "age": 0,
+            "speed": 256.9,
+            "lit": false
+          },
+          {
+            "age": 12,
+            "speed": 583.8,
+            "lit": true
+          },
+          {
+            "age": 24,
+            "speed": 885.2,
+            "lit": true
+          },
+          {
+            "age": 36,
+            "speed": 872.4,
+            "lit": true
+          },
+          {
+            "age": 48,
+            "speed": 867.1,
+            "lit": true
+          }
+        ]
+      },
+      "cross": {
+        "drill": "cross",
+        "trigger": 60,
+        "acquired": 36,
+        "released": 2,
+        "ignition": 3,
+        "firstTurn": 5,
+        "firstHit": null,
+        "peak": 885,
+        "direct": 0,
+        "glances": 0,
+        "loss": 0,
+        "closest": 9.97,
+        "samples": [
+          {
+            "age": 0,
+            "speed": 256.9,
+            "lit": false
+          },
+          {
+            "age": 12,
+            "speed": 577.4,
+            "lit": true
+          },
+          {
+            "age": 24,
+            "speed": 881.6,
+            "lit": true
+          },
+          {
+            "age": 36,
+            "speed": 866.1,
+            "lit": true
+          },
+          {
+            "age": 48,
+            "speed": 860.6,
+            "lit": true
+          },
+          {
+            "age": 60,
+            "speed": 853.6,
+            "lit": true
+          },
+          {
+            "age": 72,
+            "speed": 841.6,
+            "lit": true
+          },
+          {
+            "age": 84,
+            "speed": 786.3,
+            "lit": false
+          }
+        ]
+      },
+      "far": {
+        "drill": "far",
+        "trigger": 60,
+        "acquired": null,
+        "released": 0,
+        "ignition": null,
+        "firstTurn": null,
+        "firstHit": null,
+        "peak": 0,
+        "direct": 0,
+        "glances": 0,
+        "loss": 0,
+        "closest": null,
+        "samples": []
+      }
+    },
+    {
+      "id": "comet",
+      "points": 72,
+      "flight": {
+        "ignition": 12,
+        "guide": 16,
+        "full": 37,
+        "pace": 18.5,
+        "rise": 44,
+        "burn": 146,
+        "turn": 0.0088,
+        "lead": 0.66,
+        "drag": 0.0014,
+        "induced": 0.003,
+        "hold": 24,
+        "ticks": 300
+      },
+      "trail": {
+        "drill": "trail",
+        "trigger": 60,
+        "acquired": 36,
+        "released": 1,
+        "ignition": 12,
+        "firstTurn": 16,
+        "firstHit": 62,
+        "peak": 1109,
+        "direct": 1,
+        "glances": 0,
+        "loss": 72,
+        "closest": 16.59,
+        "samples": [
+          {
+            "age": 0,
+            "speed": 256.9,
+            "lit": false
+          },
+          {
+            "age": 12,
+            "speed": 281.3,
+            "lit": true
+          },
+          {
+            "age": 24,
+            "speed": 571.6,
+            "lit": true
+          },
+          {
+            "age": 36,
+            "speed": 863.5,
+            "lit": true
+          },
+          {
+            "age": 48,
+            "speed": 1108.7,
+            "lit": true
+          },
+          {
+            "age": 60,
+            "speed": 1104.3,
+            "lit": true
+          }
+        ]
+      },
+      "cross": {
+        "drill": "cross",
+        "trigger": 60,
+        "acquired": 36,
+        "released": 1,
+        "ignition": 12,
+        "firstTurn": 16,
+        "firstHit": null,
+        "peak": 1106,
+        "direct": 0,
+        "glances": 0,
+        "loss": 0,
+        "closest": 88.67,
+        "samples": [
+          {
+            "age": 0,
+            "speed": 256.9,
+            "lit": false
+          },
+          {
+            "age": 12,
+            "speed": 281.3,
+            "lit": true
+          },
+          {
+            "age": 24,
+            "speed": 571.6,
+            "lit": true
+          },
+          {
+            "age": 36,
+            "speed": 847.2,
+            "lit": true
+          },
+          {
+            "age": 48,
+            "speed": 1106.1,
+            "lit": true
+          },
+          {
+            "age": 60,
+            "speed": 1092.1,
+            "lit": true
+          },
+          {
+            "age": 72,
+            "speed": 1080.5,
+            "lit": true
+          },
+          {
+            "age": 84,
+            "speed": 1090,
+            "lit": true
+          }
+        ]
+      },
+      "far": {
+        "drill": "far",
+        "trigger": 60,
+        "acquired": null,
+        "released": 0,
+        "ignition": null,
+        "firstTurn": null,
+        "firstHit": null,
+        "peak": 0,
+        "direct": 0,
+        "glances": 0,
+        "loss": 0,
+        "closest": null,
+        "samples": []
+      }
+    }
+  ]
+}

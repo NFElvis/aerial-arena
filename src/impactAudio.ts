@@ -1,6 +1,6 @@
 import {noiseStream,effectRate,resonator} from './audioDsp.ts'
 import {guns,gunIds,type Gun} from './catalog.ts'
-import {accents,accentSample,rotaryBed,impactSample,type Accent} from './weaponAudio.ts'
+import {accents,accentSample,rotaryBed,beamBed,impactSample,type Accent} from './weaponAudio.ts'
 export {effectRate,impactSample}
 
 // Different material responses for an air surge, a stressed panel, a hard
@@ -15,9 +15,10 @@ const bodies={
 } as const
 export type Texture=keyof typeof bodies
 export const textures=Object.keys(bodies) as Texture[]
-export type Effect=Gun|Texture|Accent|'rotary'|'fire'
+export type Effect=Gun|Texture|Accent|'rotary'|'fire'|'beam'
 export function effectSample(kind:Effect,take:number){
   if(kind==='rotary')return rotaryBed()
+  if(kind==='beam')return beamBed()
   if(kind==='fire')return rushingFire(take)
   if(Object.hasOwn(guns,kind))return impactSample(kind as Gun,take)
   if(Object.hasOwn(bodies,kind))return textureSample(kind as Texture,take)
@@ -26,7 +27,7 @@ export function effectSample(kind:Effect,take:number){
 // The same manifest is used for generation and the offline worker audit.
 export const effectBank=Array.from({length:6},(_,take)=>{
   const kinds:Effect[]=take<4?[...gunIds,...accents,...textures,'fire']:[...gunIds]
-  if(take===0)kinds.unshift('rotary')
+  if(take===0)kinds.unshift('rotary','beam')
   return kinds.map(kind=>({kind,take,key:kind+take}))
 }).flat()
 

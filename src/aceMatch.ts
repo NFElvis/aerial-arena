@@ -1,5 +1,6 @@
+import {sense} from './e6/observe.ts'
 import type {FlightStep} from './flightStep.ts'
-import {BRAIN,bot,clone,create,sense,step,type Action,type Match,type Slot} from './core.ts'
+import {BRAIN,bot,clone,create,step,type Action,type Match,type Slot} from './core.ts'
 import type {Setup} from './catalog.ts'
 import type {Program} from './runtime.ts'
 import {isOpponent,isCompetitive,roster,type Opponent} from './challengers.ts'

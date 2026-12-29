@@ -1,3 +1,4 @@
+import {impactLabel} from './e6/telemetry.ts'
 import {HZ,LIMIT,relative,skyDist,type Match,type Slot} from './core.ts'
 import {sides,lateHit,nearScore,type Pair} from './contestRules.ts'
 import {behindTarget} from './pursuit.ts'
@@ -105,7 +106,7 @@ export function evidence(frames:Match[],from:number,names:string[],prior?:Pair<n
       const shot=s.strikes?.[i]
       if(!shot||shot.tick!==t||shot.loss<=0)continue
       const missile=s.contacts.find(m=>m.owner===i&&m.kind==='chaser'&&m.part&&m.power)
-      const weapon=shot.gun?'机炮':missile?.card?missiles[missile.card].name:'导弹'
+      const weapon=impactLabel(s,i,shot.gun?'机炮':missile?.card?missiles[missile.card].name:'导弹')
       const turnaround=p.life>r.life&&old.life<prev.p[j].life
       const part=zoneName(shot)
       if(turnaround){

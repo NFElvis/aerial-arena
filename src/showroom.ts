@@ -6,6 +6,7 @@ import {exterior} from './outerShape.ts'
 import {kitCapacity,type Kit,type Gun} from './catalog.ts'
 import {gunPort} from './gunMount.ts'
 import {BurstPreview} from './gunPreview.ts'
+import type {FlightStep} from './flightStep.ts'
 import {skyTexture} from './sky.ts'
 
 export const motions=['auto','pull','push','left','right','port','starboard','neutral'] as const
@@ -142,11 +143,11 @@ export class Showroom {
     this.onBurst(false)
     this.needsFrame=this.renderer.shadowMap.needsUpdate=true
   }
-  trial(){
+  trial(simulate?:FlightStep){
     if(!this.jet||!this.weapon)return
     if(this.burst?.playing){this.finishBurst();return}
     this.burst??=new BurstPreview(this.scene)
-    this.burst.play(this.jet.model,this.weapon)
+    this.burst.play(this.jet.model,this.weapon,simulate)
     this.onBurst(true)
     this.needsFrame=true
   }
@@ -290,7 +291,7 @@ export class Showroom {
     const pose=sampleMotion(this.motion,this.demoClock)
     if(this.readout&&this.readout.textContent!==pose.name)this.readout.textContent=pose.name
     const firing=this.burst?.playing
-    const shot=firing?this.burst?.advance(dt):undefined
+    const shot=firing?this.burst?.advance(dt,this.renderer.domElement.height):undefined
     if(firing&&!shot)this.onBurst(false)
     const wasOpen=jet.primary.visible
     jet.primary.inspect=!!this.weapon&&this.heldDoor&&!shot

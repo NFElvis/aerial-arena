@@ -1,6 +1,7 @@
 import type {FlightControls} from './controls.ts'
 import {clamp,HZ,DECOY_CD,type Plane} from './core.ts'
 import {guns,missiles} from './catalog.ts'
+import * as e6 from './e6/weapons.ts'
 import {canBegin,primaryReload,readyIn} from './armament.ts'
 import {activeCount} from './payload.ts'
 import {availableFlap} from './e5/flaps.ts'
@@ -127,7 +128,10 @@ export function touchFlight(get:(id:string)=>HTMLElement,controls:FlightControls
   bind('tm',actions.launch)
   bind('td',actions.decoy)
   bind('tflaps',actions.flaps)
-  bind('treload',actions.reload)
+  const reloadKey=get('treload'),fireKey=get('tf')
+  const fireIcon=get('roundsRead').previousElementSibling as SVGElement|null
+  const fireLabel=fireKey.lastElementChild
+  bind('treload',()=>{if(!reloadKey.hidden)actions.reload()})
   bind('tgroup',actions.group)
   bind('tswap',actions.pod)
   const trims=get('touchTrim')
@@ -155,6 +159,7 @@ export function touchFlight(get:(id:string)=>HTMLElement,controls:FlightControls
   const fire=indicator('tf','roundsRead'),missile=indicator('tm','missileRead')
   const boost=indicator('tb'),flare=indicator('td','decoyRead'),link=indicator('tswap')
   const seconds=(ticks:number)=>(Math.max(1,Math.ceil(ticks*10/HZ))/10).toFixed(1)+'s'
+  let showingBeam=false
   function sync(){
     syncPower()
     const expert=actions.expert()
@@ -162,20 +167,32 @@ export function touchFlight(get:(id:string)=>HTMLElement,controls:FlightControls
       trims.hidden=!expert
       if(!expert)controls.clearTrim()
     }
-    const a=actions.pilot(),gun=guns[a.gun],card=missiles[a.missile]
+    const a=actions.pilot(),trial=e6.isE6(a),beam=trial&&a.gun==='laser'
+    const gun=(trial?e6.guns:guns)[a.gun],card=(trial?e6.missiles:missiles)[a.missile]
     const waiting=a.flaps&&a.flapPosition<.005&&availableFlap(a)<.005
     const opening=a.flapPosition>.005||a.flaps
     wings(waiting?'wait':a.flaps?'on':opening?'closing':'idle',
       waiting?'待放':opening?Math.round(a.flapPosition*100)+'%':'',a.flapPosition,a.flaps)
-    const loading=a.reload>0,hot=a.overheat>0&&a.overheat>=a.reload
-    const ammo=a.ammo/gun.clip
-    reload(loading?'busy':ammo>=1?'full':'idle',loading?seconds(a.reload):'',loading?1-a.reload/primaryReload(a):0)
-    fire(hot?'hot':loading?'busy':ammo<.2?'low':'idle',hot?'过热':String(a.ammo),ammo)
+    if(beam!==showingBeam){
+      showingBeam=beam
+      reloadKey.hidden=beam
+      if(fireIcon)fireIcon.style.display=beam?'none':''
+      if(fireLabel)fireLabel.textContent=beam?'热量':'主武器'
+      fireKey.setAttribute('aria-label',beam?'按住星弦持续照射，松开散热':'按住主武器射击')
+    }
+    if(beam){
+      fire(a.overheat?'hot':a.heat>=75?'low':'idle',a.overheat?'过热':Math.round(a.heat)+'%',a.heat/100)
+    }else{
+      const loading=a.reload>0,hot=a.overheat>0&&a.overheat>=a.reload
+      const ammo=a.ammo/gun.clip
+      reload(loading?'busy':ammo>=1?'full':'idle',loading?seconds(a.reload):'',loading?1-a.reload/(trial?gun.reload:primaryReload(a)):0)
+      fire(hot?'hot':loading?'busy':ammo<.2?'low':'idle',hot?'过热':String(a.ammo),ammo)
+    }
     boost(a.engine>=1&&a.realistic?'empty':a.boosting?'on':a.drain?'busy':'idle','',
       a.engine>=1&&a.realistic?0:a.boost/100)
     const count=a.stock?activeCount(a.stock,a.missile):a.rockets/card.cost
-    const cool=readyIn(a),canFire=canBegin(a)
-    missile(a.flight||a.salvo?'away':!count?'empty':cool?'busy':canFire&&a.lock===card.lock?'locked':'idle',
+    const cool=trial?e6.readyIn(a):readyIn(a),canFire=trial?e6.canBegin(a):canBegin(a)
+    missile(!trial&&(a.flight||a.salvo)?'away':!count?'empty':cool?'busy':canFire&&a.lock===card.lock?'locked':'idle',
       String(count),canFire?a.lock/card.lock:0)
     flare(!a.flares?'empty':a.flareCD?'busy':'idle',
       a.flares&&a.flareCD?seconds(a.flareCD):String(a.flares),a.flares?1-a.flareCD/DECOY_CD:0)

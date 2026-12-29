@@ -1,3 +1,4 @@
+import type {Emitter} from './e6/laser.ts'
 import {gunIds,guns,missileIds,missiles,type Gun,type Missile} from './catalog.ts'
 import {activeCount,hasPod,specials} from './payload.ts'
 import type {Match,Plane,Slot} from './core.ts'
@@ -31,7 +32,10 @@ function sheet(a:Plane){
   if(a.pack){
     for(const id of specials)if(activeCount(a.pack,id))byWeapon[id]=count()
   }else byWeapon[a.missile]=count()
-  return {byWeapon,total:count(),joint:0,prior:count(),mixed:0,collision:0,terrain:0}
+  // This file also supplies weaponReceipt to the frozen first-cup worker.
+  // Keep runtime display dependencies local to the tree-shaken UI code.
+  const beam=(a as {flightModel?:string}).flightModel==='E6'&&a.gun==='laser'
+  return {byWeapon,beam,total:count(),joint:0,prior:count(),mixed:0,collision:0,terrain:0}
 }
 type Sheet=ReturnType<typeof sheet>
 export type WeaponReport=[Sheet,Sheet]
@@ -52,6 +56,12 @@ export function weaponLedger(start:Match){
     }
     for(const i of [0,1] as const){
       const side=sides[i]
+      const beam=(s.p[i] as Emitter).laserBeam
+      if(beam){
+        const exposure=line(side,'laser')
+        exposure.shots++
+        if(beam.hit)exposure.hits++
+      }
       const collision=s.collision?.tick===s.tick?s.collision.loss[i]:0
       side.collision+=collision
       if(s.p[i].crashed&&!previous.p[i].crashed)
@@ -61,12 +71,12 @@ export function weaponLedger(start:Match){
       if(!hit)continue
       for(const c of hit.contacts){
         const row=c.key==='prior'?side.prior:line(side,c.key)
-        row.hits++
+        if(!beam||c.key!=='laser')row.hits++
         if(c.graze)row.graze++
         row.points+=c.points
         if(hit.shared)row.shared=true
         if(c.key!=='prior'){
-          side.total.hits++
+          if(!beam||c.key!=='laser')side.total.hits++
           if(c.graze)side.total.graze++
           side.total.points+=c.points
         }
@@ -78,9 +88,10 @@ export function weaponLedger(start:Match){
   return {sides,record}
 }
 
-function cells(row:Count|undefined){
+function cells(row:Count|undefined,time=false){
   if(!row)return '<td colspan="3" aria-label="未装备">—</td>'
-  return '<td>'+row.shots+'</td><td>'+row.hits+'</td><td class="dealt" style="--points:'+row.points+'%">'+
+  const value=(n:number)=>time?(n/60).toFixed(2)+' 秒':String(n)
+  return '<td>'+value(row.shots)+'</td><td>'+value(row.hits)+'</td><td class="dealt" style="--points:'+row.points+'%">'+
     row.points+(row.shared?'<sup>*</sup>':'')+'</td>'
 }
 
@@ -91,11 +102,12 @@ export function weaponTable(sides:WeaponReport,partial:boolean){
   let body=''
   const row=(id:Weapon,name:string)=>{
     const a=blue.byWeapon[id],b=red.byWeapon[id]
-    if(a||b)body+='<tr><th scope="row">'+name+'</th>'+cells(a)+cells(b)+'</tr>'
+    if(a||b)body+='<tr><th scope="row">'+name+'</th>'+cells(a,blue.beam&&id==='laser')+cells(b,red.beam&&id==='laser')+'</tr>'
   }
   for(const id of gunIds)row(id,guns[id].name)
   for(const id of missileIds)row(id,missiles[id].name)
   const notes=[(partial?'仅统计本段发射的弹药，':'逐发统计，')+'伤害只计实际扣除的机况。']
+  if(blue.beam||red.beam)notes.push('星弦按出光与照中时长统计，合计只累加实体弹药的发数和所有武器的伤害。')
   if(blue.joint||red.joint){
     body+='<tr><th scope="row">合击</th>'+sides.map(s=>'<td colspan="2"></td><td class="dealt">'+(s.joint||'—')+'</td>').join('')+'</tr>'
     notes.push('* 多件武器同时命中，超出剩余机况时，无法拆分的伤害单列为合击。')

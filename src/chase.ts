@@ -5,6 +5,7 @@ import {exterior} from './outerShape.ts'
 import {ground} from './terrain.ts'
 import {lensLift} from './finaleCamera.ts'
 import {pace,buffet} from './ride.ts'
+import {continuous} from './beam.ts'
 
 // A high cliff behind a wing can be hundreds of metres above the aircraft.
 // Retract along the intended camera arm instead of lifting the lens over it.
@@ -137,7 +138,8 @@ export function chase(cam:PerspectiveCamera,a:Plane,t:number,narrow:number,stead
   const up=new Vector3(0,1,0).applyQuaternion(rotation)
   const look=new Vector3(0,0,-1).applyQuaternion(rotation)
   const shock=Math.max(0,1-a.hitAge*3.1)*(a.impact===2?1.35:.52)
-  const pulse=(Math.sin(t*127)+Math.sin(t*87+.3)*.48)*((a.flash>0?.0018:0)+shock*.011)
+  const recoil=a.flash>0&&!continuous(a) ? .0018 : 0
+  const pulse=(Math.sin(t*127)+Math.sin(t*87+.3)*.48)*(recoil+shock*.011)
   const separated=a.realistic?clamp((Math.abs(a.alpha)-.2)*8,0,1):0
   // An impaired airframe shudders under load. It settles when unloaded,
   // and steady mode and zoom attenuate it like the rest of the mount.

@@ -1,3 +1,4 @@
+import {hasBeam,exposure,seconds} from './e6/telemetry.ts'
 import {HZ,LIMIT,position,skyDist,type Match,type Slot} from './core.ts'
 import {sides,WINDOW,lateHit,nearScore} from './contestRules.ts'
 import {originalKit} from './stores.ts'
@@ -98,7 +99,8 @@ export function broadcastDesk(frames:Match[],from:number,names:string[],list?:Pl
   const [a,b]=end.p
   line('飞行员',names[0],names[1])
   line('剩余机况',a.life+'%',b.life+'%')
-  line('机炮命中',String(a.hits),String(b.hits))
+  line('机炮命中',String(exposure(a).podHits),String(exposure(b).podHits))
+  if(hasBeam(a)||hasBeam(b))line('星弦照中',hasBeam(a)?seconds(exposure(a).hit):'—',hasBeam(b)?seconds(exposure(b).hit):'—')
   line('导弹命中',String(a.rocketHits),String(b.rocketHits))
   line('机动规避',String(a.dodges),String(b.dodges))
   if(episode)line('本组得分',String(episode.after[0]),String(episode.after[1]))

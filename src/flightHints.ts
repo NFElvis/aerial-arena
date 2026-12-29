@@ -21,15 +21,15 @@ export function turnCostHint(a:Plane,hint:string){
 
 // Leave the aircraft and both instruments clear. Prefer one concise row of
 // actual bound keys to a paragraph, including after the player remaps them.
-export function keyHints(g:Context,layout:Layout,time:number,free:boolean,k:Keymap,gamepad=false,manual=false){
+export function keyHints(g:Context,layout:Layout,time:number,free:boolean,k:Keymap,gamepad=false,manual=false,beam=false){
   const {w,h,unit,pad,width}=layout
   const groups=gamepad?[
     ...free?[['左摇杆',manual?'滚转俯仰':'转向俯仰'],['LB / RB','微调机头'],['LT / RT','调速']]:[['A','主武器'],['B','导弹']],
-    ['↑','装填'],['↓','襟翼'],
+    ...beam?[]:[['↑','装填']],['↓','襟翼'],
     ...free?[]:[['X','换组'],[padFlareChord.replace(' + ','+'),'诱饵'],['长按 Y','观察']],['LB+RB','回正'],['Start','暂停']]:
     free?[[k.dive,'俯冲'],[k.pull,'拉起'],[k.bankLeft+' / '+k.bankRight,'滚转'],
     [k.yawLeft+' / '+k.yawRight,'微调机头'],[k.powerUp+' / '+k.powerDown,'油门'],[k.flaps,'襟翼'],[k.look,'环视'],['Esc','暂停']]:
-    [[k.fire,'主武器'],[k.reload,'装填'],[k.zoom,'放大'],[k.missile,'导弹'],[k.cycleStore,'切换'],[k.flare,'诱饵'],[k.flaps,'襟翼'],[k.targetView,'观察'],['Esc','暂停']]
+    [[k.fire,beam?'持续照射':'主武器'],...beam?[]:[[k.reload,'装填']],[k.zoom,'放大'],[k.missile,'导弹'],[k.cycleStore,'切换'],[k.flare,'诱饵'],[k.flaps,'襟翼'],[k.targetView,'观察'],['Esc','暂停']]
   const keyWidths=groups.map(([key])=>Math.max(24,Array.from(key).reduce((n,c)=>n+(c.charCodeAt(0)>127?13:7),12)))
   const gaps=groups.map(([,name])=>30+name.length*13.5)
   const span=keyWidths.reduce((sum,n,i)=>sum+n+gaps[i],-20)

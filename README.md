@@ -8,13 +8,15 @@
 
 [![第一届苍穹杯挑战 · 十席选手与上下半场阵容](docs/media/cup01-challenge.jpg)](docs/PLAYING.md#cup01)
 
-## 试飞 E5 · 偏航、机动襟翼与五机平衡
+## 试飞 E6 · 持续激光、六种导弹与武器靶场
 
-构建后打开 `dist/index.html`。运行 `node tools/envelope/e5-launcher.mjs` 可在旁边生成 `快速试飞.html`，任选一架对照 E4，或从云岬上空直接试飞。
+构建后打开「战机整备 → 主武器或挂载 → 靶场试射」。运行 `node tools/envelope/e6-launcher.mjs` 还会生成 `dist/武器试飞.html`，可自选飞机、主武器、导弹和吊舱，对比同一架靶机的三条航线。
 
-- [550 km/h 试襟翼](http://127.0.0.1:4179/?fly=free&map=coast&start=entry&jet=falcon&pack=MMMMSSLB&kmh=550)按 F，观察升降率与掉速。放量随气流压力变化。
-- [916 km/h 试松舵](http://127.0.0.1:4179/?fly=free&map=coast&start=entry&jet=falcon&pack=MMMMSSLB)点按或长按 Q、E，松开后看机头收住、航迹跟上。[苍鲸半圈对照](http://127.0.0.1:4179/?tour=coast&route=energy&jet=orca&pack=MMMMSSLB)可按 T 接管。
-- 普通拟真对战、王牌、自由飞行和普通观战使用 E5。首届挑战、正式裁判、文件赛、经典飞行和历史演示保留旧规则。详见[驾驶说明](docs/PLAYING.md#energy)、[平衡记录](docs/reports/energy-e5.md)和[开发交接](HANDOFF.md)。
+- [星弦近距跟射](http://127.0.0.1:4186/?fly=duel&drill=trail&gun=laser&pack=MMSSNNFF)按住左键持续照射，松开散热。[雨燕横穿](http://127.0.0.1:4186/?fly=duel&drill=cross&missile=swift&pack=MMSSLLFF)与[长空远追](http://127.0.0.1:4186/?fly=duel&drill=far&missile=horizon&pack=MMSSLLFF)等金色锁定后按空格。详见[武器手册与实战对照](docs/reports/weapons-e6.md)。
+
+- [550 km/h 试襟翼](http://127.0.0.1:4186/?fly=free&map=coast&start=entry&jet=falcon&pack=MMMMSSLB&kmh=550)按 F，观察升降率与掉速。放量随气流压力变化。
+- [916 km/h 试松舵](http://127.0.0.1:4186/?fly=free&map=coast&start=entry&jet=falcon&pack=MMMMSSLB)点按或长按 Q、E，松开后看机头收住、航迹跟上。[苍鲸半圈对照](http://127.0.0.1:4186/?tour=coast&route=energy&jet=orca&pack=MMMMSSLB)可按 T 接管。
+- 普通拟真对战、王牌、自由飞行和普通观战使用 E6，沿用 E5 的偏航、襟翼与高速机动。首届挑战、正式裁判、文件赛、经典飞行和历史演示保留旧规则。详见[驾驶说明](docs/PLAYING.md#energy)、[平衡记录](docs/reports/energy-e5.md)和[开发交接](HANDOFF.md)。
 
 ## 第一届苍穹杯
 
@@ -131,7 +133,7 @@ npm run dev
 
 [整备与射击](docs/PLAYING.md) · [换装对照与参数](docs/reports/armament-v32-2.md) · [五机试赛](docs/reports/cup-v32-3.md) · [程序接口](BOT.md)
 
-猎隼适合中距离跟瞄，流光近身爆发，雷鸣每发标称 14 点，星弦贴近后连续聚焦。双岚默认和主炮一起开火，按 4 切换联动。赛后在「对局报告 → 武器明细」逐项对照两方的实际收益。内置飞行员在高处会继续跟瞄、错层避碰，游隼与夜枭根据交会条件决定选组和开火。
+猎隼适合中距离跟瞄，流光近身爆发，E6 雷鸣每发标称 16 点，星弦直接瞄机身持续照射。双岚默认和主炮一起开火，按 4 切换联动。赛后在「对局报告 → 武器明细」逐项对照两方的实际收益。内置飞行员在高处会继续跟瞄、错层避碰，游隼与夜枭根据交会条件决定选组和开火。
 
 [看逆翎最后一发逆转](http://127.0.0.1:4179/?watch=duel&blue=hunter&red=hunter&map=pillars&seed=128&gun=stream&pack=PPMMSSSS&missile=standard&jet=raven&red_gun=heavy&red_pack=RRMSLLNB&red_missile=comet&red_jet=falcon&at=49&view=chase) · [对照这一局的武器明细](http://127.0.0.1:4179/?watch=duel&blue=hunter&red=hunter&map=pillars&seed=128&gun=stream&pack=PPMMSSSS&missile=standard&jet=raven&red_gun=heavy&red_pack=RRMSLLNB&red_missile=comet&red_jet=falcon&report=1) · [更多战例](docs/reports/cup-v32-3.md)
 

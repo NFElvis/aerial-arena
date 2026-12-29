@@ -1,5 +1,6 @@
 import {isE5} from './e5/revision.ts'
 import {pulsePower} from './e5/weapons.ts'
+import * as e6 from './e6/weapons.ts'
 import {readyIn,focusLevel,rampLength,restBeforeCharge} from './armament.ts'
 import {HZ,MAX_DECOYS,type Plane} from './core.ts'
 import {activeCount,packFlares,packReserve,totalStores,hasPod,specials} from './payload.ts'
@@ -13,6 +14,8 @@ import {label,polygon,arc,stroke,segment,amber,white,pale,phosphor,coral,skyBlue
 
 const seconds=(ticks:number)=>ticks?Math.max(.1,ticks/HZ).toFixed(1)+'s':''
 function primaryStatus(a:Plane,preview:boolean){
+  if(a.gun==='laser'&&e6.isE6(a))
+    return a.overheat?'过热 '+seconds(a.overheat):a.flash?'照射中':a.heat>0?'散热中':'就绪'
   // If the two timers overlap, show the one that actually gates the next shot.
   if(a.overheat&&a.overheat>=a.reload)return '过热 '+seconds(a.overheat)
   if(a.reload)return '装填 '+seconds(a.reload)
@@ -30,22 +33,30 @@ function primaryStatus(a:Plane,preview:boolean){
   return preview?'预瞄':''
 }
 export function inventory(a:Plane,distance:number|null,preview:boolean){
-  const gun=guns[a.gun],m=missiles[a.missile]
-  const distanceBand=distance===null?0:rangeStatus(a.missile,distance),relay=a.missile==='relay'&&a.flight>0
+  const trial=e6.isE6(a),beam=trial&&a.gun==='laser'
+  const gun=(trial?e6.guns:guns)[a.gun],m=(trial?e6.missiles:missiles)[a.missile]
+  const distanceBand=distance===null?0:(trial?e6.rangeStatus:rangeStatus)(a.missile,distance)
+  const relay=a.missile==='relay'&&a.flight>0
   const locked=distance!==null&&a.lock===m.lock
   const signal=a.channel===LINK_TICKS?'续引中':a.channel?'返回蓝框':'失联直飞'
-  const recovery=readyIn(a)
-  const status=relay?signal:a.flight>0&&!a.diverted?(a.missile==='twin'&&a.waveHits?'已中一枚':'飞行中'):!a.rockets?'用尽':a.missile==='horizon'&&a.warming?'预热 '+seconds(a.warming):recovery?seconds(recovery):
-    locked?'已锁定':a.followUp?'可补发':distanceBand<0?'过近':distanceBand>0?'过远':''
+  const recovery=trial?e6.readyIn(a):readyIn(a)
+  const count=a.stock?activeCount(a.stock,a.missile):a.rockets/m.cost
+  // In E6 an outgoing weapon can coexist with a fresh lock. This row
+  // belongs to the selected rack. In-flight reports use the actual rounds.
+  const retry=!trial&&a.followUp
+  const status=relay?signal:!trial&&a.flight>0&&!a.diverted?(a.missile==='twin'&&a.waveHits?'已中一枚':'飞行中'):
+    !(trial?count:a.rockets)?'用尽':!trial&&a.missile==='horizon'&&a.warming?'预热 '+seconds(a.warming):recovery?seconds(recovery):
+    locked?'已锁定':retry?'可补发':distanceBand<0?'过近':distanceBand>0?'过远':''
   const pulse=a.flareAge<decoySpan
   return [
-    {name:gun.name,kind:a.gun==='laser'?'激光':a.gun==='pod'?'吊舱':'机炮',value:a.ammo,full:gun.clip,status:primaryStatus(a,preview),
-      color:a.overheat||a.heat>=75||a.reload||a.ammo<gun.clip*.2?amber:white},
+    {name:gun.name,kind:beam?'热量':a.gun==='laser'?'激光':a.gun==='pod'?'吊舱':'机炮',
+      heat:beam,value:beam?Math.round(a.heat):a.ammo,full:beam?100:gun.clip,status:primaryStatus(a,preview),
+      color:a.overheat||a.heat>=75||!beam&&(a.reload||a.ammo<gun.clip*.2)?amber:white},
     {name:a.pack&&!totalStores(a.pack)?'空载':m.name,kind:a.pack?'':m.cost>1?'双联':'导弹',
-      value:a.stock?activeCount(a.stock,a.missile):a.rockets/m.cost,
+      value:count,
       full:a.pack?activeCount(a.pack,a.missile):capacity(a.gun)/m.cost,
-      status:a.salvo?'等待次枚':a.queued?'待切 '+missiles[a.queued].name:a.pack&&!totalStores(a.pack)?'':status,
-      color:relay?(a.channel===LINK_TICKS?skyBlue:a.channel?amber:coral):a.followUp||locked?amber:a.rockets?white:coral},
+      status:!trial&&a.salvo?'等待次枚':a.queued?'待切 '+missiles[a.queued].name:a.pack&&!totalStores(a.pack)?'':status,
+      color:relay?(a.channel===LINK_TICKS?skyBlue:a.channel?amber:coral):retry||locked?amber:(trial?count:a.rockets)?white:coral},
     {name:'诱饵',kind:'',value:a.flares,full:MAX_DECOYS+packFlares(a.pack),status:pulse?'释放中':!a.flares?'用尽':seconds(a.flareCD),
       color:pulse?amber:a.flares?white:coral}
   ]
@@ -201,7 +212,7 @@ export function conditionHud(g:Context,a:Plane,layout:Layout,free:boolean,distan
   const {compact,dense,width,right}=layout
   const u=compact?1:layout.unit
   const left=right-width
-  const count=!free?3:a.heat>0||a.overheat||a.reload>0||a.ammo<rows[0].full||hasPod(a.pack)?1:0
+  const count=!free?3:rows[0].heat||a.heat>0||a.overheat||a.reload>0||a.ammo<rows[0].full||hasPod(a.pack)?1:0
   const other=!free&&a.stock?specials.filter(id=>id!==a.missile&&activeCount(a.stock!,id))
     .map(id=>missiles[id].name+activeCount(a.stock!,id)):[]
   const hint=(key?:string)=>key?key+'  ':''
@@ -261,20 +272,20 @@ export function conditionHud(g:Context,a:Plane,layout:Layout,free:boolean,distan
   extra.forEach(({line,color},i)=>label(g,line,right,bottom-foot+(i+.73)*spacing,compact?11:12*u,color,'right',false,true,width))
   if(dense){
     const visible=rows.slice(0,count)
-    label(g,visible.map(row=>row.name+' '+row.value).join('  '),right,
+    label(g,visible.map(row=>row.name+(row.heat?' 热'+row.value+'%':' '+row.value)).join('  '),right,
       bottom-6,11,white,'right',false,true,width+5)
     const warning=visible.find(row=>row.status&&row.color!==white)??(a.heat>0?visible[0]:undefined)
     if(warning)label(g,warning.name+' '+warning.status,right,start-8,11,warning.color,'right',false,true,width)
   }else{
     for(let i=0;i<count;i++){
       const row=rows[i],y=bottom-(count-i-.5)*spacing
-      const text=compact?row.name:row.name+(row.kind?' '+row.kind:'')
+      const text=compact&&!row.heat?row.name:row.name+(row.kind?' '+row.kind:'')
       const font=compact?12:13*u
       label(g,text,left,y,font,pale,'left',false,true,width*.42)
       const countX=right-(i===0&&!row.status?27*u:0)
-      label(g,String(row.value),countX,y+.5,compact?15:18*u,row.color,'right',true)
+      label(g,String(row.value)+(row.heat?'%':''),countX,y+.5,compact?15:18*u,row.color,'right',true)
       if(i===0&&!row.status)label(g,'/'+row.full,right,y+1,font-1,pale,'right',true,true,26*u)
-      if(row.status)label(g,row.status,right-(i===0?36:25)*u,y,font-1,row.color,'right',false,true,width*.41)
+      if(row.status)label(g,row.status,right-(row.heat?54:i===0?36:25)*u,y,font-1,row.color,'right',false,true,width*(row.heat?.3:.41))
       else if(i>0)resourceMarks(g,right-24*u-row.full*7*u,y,row.full,row.value,u)
     }
   }

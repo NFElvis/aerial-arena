@@ -2,6 +2,14 @@
 
 在[赛事中心](http://127.0.0.1:4179/?hangar=match)和锦标赛报名页可为本机程序[设置外观](docs/PLAYING.md#给自己和程序选涂装)。偏好跟随身份与机型，涂装图片请单独保存，勿写入代码。
 
+## 普通拟真试飞 E6
+
+运行 `node tools/duel.mjs hunter ace 2 --fleet=E6` 时使用新版，`--fleet=E5` 可回测上一版。正式文件赛、首届挑战和经典模式走各自的旧规则。下文按历史版本保留接口。新接入请看[E6 数据与复测](docs/reports/weapons-e6.md)。
+
+- `view.self.flightModel` 为 `E6`。星弦按住 `fire` 直接照射。用 `heat` 和 `overheat` 判断热量和剩余强制散热步数。`ammo` 和 `clip` 对星弦仅为旧接口占位，`reload` 无效。`shots - (podShots ?? 0)` 是开光步数，`beamHits ?? 0` 是照中步数，除以 60 得秒数。双岚仍按弹数计。
+- `view.loadout.minRange` 为 0，`maxRange` 是捕获距离上限。雨燕无补射，长空无预热，叠羽一次消耗两枚。`retry` 为假，`horizonWait` 和 `pending` 为 0。`view.self.flight` 表示仍有在途弹体，选择下一组和再次锁定不受其阻断。检查 `recycle`、`locked` 和剩余整组数。六弹共享恢复，切换会重锁。
+- `view.incomingRange` 取最近来弹，`incomingType` 与 `incomingTime` 指预计最先抵达的来弹。高速远弹可能先到，别用对方当前所选型号推断在途弹种。
+
 ## 0.35.5 参赛接口
 
 正式模型赛请使用 [06 文件赛](tools/duet/README.md) 生成独立席位。每席在开发期可用完整实验室，在实战可用全局 [AA 物理工具](tools/duet/kit/PHYSICS.md)。普通网页编辑器和下文的通用试赛接口不注入 AA。
@@ -181,7 +189,7 @@ node tools/duel.mjs examples/aces/falcon.pilot.js examples/aces/volt.pilot.js 2 
 | `view.loadout.minRange`、`view.loadout.maxRange` | 所选挂载在游戏里的锁定距离区间。长空为 1500 到 4800，其他型号下限为 0 |
 | `view.linked`、`view.self.channel` | 天衡仍在续引，及剩余宽限步数。保持时为 30，中断或结束后为 0。断开后弹体仍在场景中 |
 | `view.self.heat`、`view.self.overheat` | 流光的热量百分比和强制冷却剩余步数 |
-| `view.self.cd`、`view.self.chain` | 主武器剩余冷却步数。雷鸣首届间隔 45 步，每发标称 14。E5 试飞间隔 39 步，每发标称 17。棱镜当前连续命中数，三连中奖励后归零 |
+| `view.self.cd`、`view.self.chain` | 主武器剩余冷却步数。雷鸣首届间隔 45 步，每发标称 14。E5 试飞间隔 39 步，每发标称 17。E6 间隔 44 步，每发标称 16。棱镜当前连续命中数，三连中奖励后归零 |
 | `view.self.drain`、`view.self.splashAge` | 本机加力封锁剩余步数，上一次由本机造成近炸损伤后经过的秒数 |
 
 双岚两侧各一发，`shots` 和 `hits` 分开计数。双星两枚分开计数，双中缩短冷却。震星的近炸触发区也能产生一次命中。旧程序读取 `view.locked` 或 `view.incoming` 的逻辑仍然有效。当前版本的选项已调整。

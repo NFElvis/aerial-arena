@@ -1,11 +1,13 @@
 import * as T from 'three'
 import {guns,type Gun} from './catalog.ts'
 import {isE5} from './e5/revision.ts'
+import {isE6,guns as latest} from './e6/weapons.ts'
 import {cadence} from './e5/weapons.ts'
 import {rampLength} from './armament.ts'
 import type {Plane} from './core.ts'
 import type {Airframe} from './fleet.ts'
 import {gunPort} from './gunMount.ts'
+import {continuous} from './beam.ts'
 
 type Point=[number,number,number]
 type Profile=[z:number,r:number]
@@ -282,8 +284,9 @@ export class PrimaryWeapon extends T.Mesh<T.BufferGeometry,T.MeshStandardMateria
     const beat=guns.stream.beat+((a.spinUp??0)<rampLength?1:0)
     const phase=cd?1-Math.min(1,(cd-fraction)/beat):0
     const turn=((a.shots??0)-(a.podShots??0)+phase)*tau/6
-    const kick=Math.max(0,1-Math.abs((isE5(a)?cadence.heavy:guns.heavy.beat)-1-cd-fraction)/4)
+    const interval=isE6(a)?latest.heavy.beat:isE5(a)?cadence.heavy:guns.heavy.beat
+    const kick=Math.max(0,1-Math.abs(interval-1-cd-fraction)/4)
     this.motion.set(Math.cos(turn),Math.sin(turn),.010*kick)
-    this.glow.set(.16*heat**3+.61*flash,a.overheat?.03:.2+.8*flash)
+    this.glow.set(.16*heat**3+.61*flash,a.overheat?.03:continuous(a)&&flash?1:.2+.8*flash)
   }
 }

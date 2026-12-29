@@ -2,7 +2,7 @@ import {fleet} from './fleet.ts'
 import {engineBed,motorMix,recording,windBed} from './engineAudio.ts'
 import {missiles} from './catalog.ts'
 import {effectRate,effectSample,type Effect} from './impactAudio.ts'
-import {RotarySound,shotGroup,departureCues,type Cue} from './weaponMix.ts'
+import {BeamSound,RotarySound,shotGroup,departureCues,launchCues,type Cue} from './weaponMix.ts'
 import {contactTake,recentContact,strikeCues} from './strikeAudio.ts'
 import {mixDefaults,outputGraph,type Group} from './mixer.ts'
 import {clamp,type Match,type Slot} from './core.ts'
@@ -10,7 +10,8 @@ import {inSight} from './sight.ts'
 import {crossing,ground} from './terrain.ts'
 import type {VoiceClips} from './localCockpitVoices.ts'
 import {CockpitAudio,type AlertStatus} from './cockpitAudio.ts'
-import {inbound} from './inbound.ts'
+import {inbound} from './e6/inbound.ts'
+import {isE6,missiles as trialMissiles} from './e6/weapons.ts'
 import {warningBand} from './warning.ts'
 import {LibraryPlayer} from './localPlayback.ts'
 import type {AlertCue,CockpitIndicators,VoiceLanguage} from './cockpitAlerts.ts'
@@ -79,6 +80,7 @@ export class Sound{
   private nextContact=[0,0]
   private tones=new Map<AudioScheduledSourceNode,GainNode>()
   private rotary=new RotarySound()
+  private beam=new BeamSound()
   private impacts=new Map<string,AudioBuffer>()
   private warming?:Promise<number>
   private passing?:{jet:AudioBufferSourceNode,pan:StereoPannerNode,level:GainNode,eq:BiquadFilterNode}
@@ -103,7 +105,7 @@ export class Sound{
   lock=0
   lastWarn=-1
   private building=false
-  private warnedPiece=-1
+  private warnedPieces=new Set<number>()
   flares=0
   shots=0
   podShots=0
@@ -123,7 +125,7 @@ export class Sound{
     // A silent input may leave target smoothing idle until the next clip.
     // Give every fader an explicit end time, including exact zero.
     const gain=this.output.groups[group].gain,t=this.ctx.currentTime,v=gain.value
-    if(group==='events'&&!this.levels.events)this.rotary.stop(t)
+    if(group==='events'&&!this.levels.events){this.rotary.stop(t);this.beam.stop(t)}
     gain.cancelScheduledValues(t)
     gain.setValueAtTime(v,t)
     gain.linearRampToValueAtTime(this.levels[group]/100,t+.024)
@@ -381,6 +383,8 @@ export class Sound{
   }
   private hush(t:number){
     this.rotary.stop(t)
+    this.beam.stop(t)
+    this.warnedPieces.clear()
     this.cockpit?.stop()
     this.building=false;this.lastWarn=-1;this.nextFlex=0;this.nextContact.fill(0)
     // Pause, seek and global mute also fade scheduled warnings, not just
@@ -438,14 +442,15 @@ export class Sound{
     if(this.lastTick<0)this.wake()
     if(!this.engine)this.buildBeds(c,this.output!.groups.flight)
     const t=c.currentTime,a=s.p[id]
+    const trial=isE6(a)
     if(id!==this.lastId||s.tick<this.lastTick||this.lastTick>=0&&s.tick-this.lastTick>=25)this.hush(t)
     const live=a.life>0&&s.winner===null&&this.levels.alerts>0?indicators:undefined
     const callout=this.cockpit?.flight(live,this.language)
     const quiet=callout
     this.library.flight()
     const building=live?.alert.stage==='building'
-    const threat=live?.incoming?inbound(s,id):undefined
-    if(!threat)this.warnedPiece=-1
+    const threat=live?.incoming?live.alert.threat??inbound(s,id):undefined
+    if(!threat)this.warnedPieces.clear()
     const m=motorMix(a,inside),alive=a.life>0
     this.events!.gain.setTargetAtTime((inside?.67:.88)*(quiet?.84:1),t,.034)
     this.eventFilter!.frequency.setTargetAtTime(inside?1370:4720,t,.051)
@@ -507,6 +512,7 @@ export class Sound{
       }
       if(a.drain&&!this.drain)this.emit('latch',take,0,.72)
       if(this.levels.events&&c.state==='running'){
+        this.beam.update(c,this.events!,()=>this.sample('beam',0),s,id,inside)
         const cues=shotGroup(s,id,this.lastTick,this.shots,inside,history,this.podShots)
         this.playCues(cues)
         const coast=this.rotary.update(c,this.events!,()=>this.sample('rotary',0),a,s.tick,cues.some(e=>e.kind==='stream'),inside)
@@ -515,6 +521,7 @@ export class Sound{
           const received=id!==owner
           if(received?a.life>=this.lastLife||a.crashed:a.hits<=this.hits&&a.rocketHits<=this.heavyHits)continue
           const hit=recentContact(s,owner,this.lastTick,history)
+          if(trial&&hit?.gun==='laser')continue
           if(!hit?.part){
             // Standalone older clips and airframe collisions can lack an
             // individual projectile. A collision already has a contact cue.
@@ -533,7 +540,9 @@ export class Sound{
         }
       }
       if(a.evadeAge<this.lastEvade&&a.evadeKind===1)this.emit('rush',take,mix.pan,1.36,.85)
-      if(a.rockets<this.rockets){
+      if(trial){
+        if(this.levels.events&&c.state==='running')this.playCues(launchCues(s,id,this.lastTick,inside,history))
+      }else if(a.rockets<this.rockets){
         // The two beats may straddle a dropped frame. Keep both wing cues.
         if(history&&s.tick-this.lastTick>1&&this.rockets-a.rockets===2&&a.pack){
           for(let j=this.lastTick+1;j<=s.tick;j++){
@@ -547,14 +556,15 @@ export class Sound{
         }else this.playCues(departureCues(a,take,inside))
       }
       if(a.flares<this.flares)this.emit('vent',take,0,1.2)
-      if(a.lock===missiles[a.missile].lock&&this.lock<missiles[a.missile].lock)this.tone(680,842,.029,.135)
+      const lock=(trial?trialMissiles:missiles)[a.missile].lock
+      if(a.lock===lock&&this.lock<lock)this.tone(680,842,.029,.135)
       // One soft directional cue at the red arc, including the second
       // member of a pair. Rewinding and spectator mode are silent here.
-      if(threat&&warningBand(threat.time,threat.piece.card)==='break'&&this.warnedPiece!==threat.piece.id){
+      if(threat&&warningBand(threat.time,threat.piece.card)==='break'&&!this.warnedPieces.has(threat.piece.id)){
         const p=threat.piece
         const side=((p.x-a.x)*Math.cos(a.yaw)-(p.z-a.z)*Math.sin(a.yaw))/Math.max(1,threat.range)
         if(!live?.['pull-up'])this.tone(1080,620,callout?.017:.032,.115,true,.65*clamp(side*2))
-        this.warnedPiece=p.id
+        this.warnedPieces.add(p.id)
       }
       // The cockpit owns all spoken alerts and their matching beeps.
       // Only a brief early indication precedes the confirmed states.

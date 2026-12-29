@@ -69,6 +69,36 @@ export function impactSample(kind:Gun,take:number){
   return samples
 }
 
+// Laser cooling and power electronics heard through the mounting. No
+// gunshot cycle or pitch sweep. Crossfade two sections of the same bed.
+export function beamBed(){
+  const n=Math.round(hz*1.48),overlap=Math.round(hz*.088)
+  const out=new Float32Array(n),noise=noiseStream(912704)
+  const enclosure=resonator(362,.29),pump=resonator(754,.14),air=resonator(2110,.67)
+  const fan=pole(1560),dc=pole(76)
+  let pressure=0
+  for(let i=-overlap;i<n;i++){
+    const x=noise()
+    pressure+=.0016*(noise()-pressure)
+    const y=.82*enclosure(x)+.39*pump(x)+(.49+.93*pressure)*air(noise())+.46*fan(x)
+    const v=.173*Math.tanh(1.73*(y-dc(y)))
+    if(i<0)out[n+i]=v
+    else if(i<n-overlap)out[i]=v
+    else{
+      const t=(i+overlap-n)*Math.PI/(2*overlap)
+      out[i]=out[i]*Math.sin(t)+v*Math.cos(t)
+    }
+  }
+  joinLoop(out,hz)
+  // Zero crossing at the buffer boundary keeps single-play previews quiet.
+  const correction=out[0]
+  for(let i=0;i<32;i++){
+    const shift=correction*.5*(1+Math.cos(Math.PI*i/32))
+    out[i]-=shift;out[n-1-i]-=shift
+  }
+  return out
+}
+
 // The sustained growl is one phase-continuous, noise-excited voice.
 // Pressure impulses, drive chatter and the open air reach the listener
 // separately. A short overlap hides the loop join even at changing speeds.

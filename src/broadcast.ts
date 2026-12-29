@@ -1,3 +1,4 @@
+import {impactLabel} from './e6/telemetry.ts'
 import {HZ,relative,skyDist,type Match,type Slot} from './core.ts'
 import {sides} from './contestRules.ts'
 import {missiles} from './catalog.ts'
@@ -83,7 +84,7 @@ export function rundown(frames:Match[],from=0):Rundown{
       const info=describeHit(hit)
       if(winner===i&&lead){
         const impact=s.contacts.find(c=>c.owner===i&&c.part&&c.card)
-        const weapon=impact?.card?missiles[impact.card].name:hit.gun?'机炮':'导弹'
+        const weapon=impactLabel(s,i,impact?.card?missiles[impact.card].name:hit.gun?'机炮':'导弹')
         turn={tick:t,side:i,title:p.life<previous.p[j].life?'反超':'取得领先',detail:weapon+'命中'+zoneName(hit),rank:10}
       }
       cue(t,i,hit.fatal?info.result:lead&&p.life<previous.p[j].life?'机况反超':reverse?'转守为攻':info.result,info.area,hit.fatal?12:reverse||lead?10:info.major?8:6)

@@ -1,5 +1,6 @@
 import {missiles,type Missile} from './catalog.ts'
-import {inbound} from './inbound.ts'
+import {inbound} from './e6/inbound.ts'
+import {isE6,missiles as trialMissiles} from './e6/weapons.ts'
 import type {Match,Slot} from './core.ts'
 
 // Allow time to read the cue. A shorter afterimage needs a later signal.
@@ -13,17 +14,22 @@ export function warningBand(seconds:number,id?:Missile){
 // Presentation only. Reconstruct from the displayed frame so changing the
 // viewing seat or seeking backwards cannot carry a warning into another clip.
 export type WarningStage='clear'|'building'|'locked'|'incoming'
-export function warning(s:Match,id:Slot):{stage:WarningStage,amount:number}{
+export function warning(s:Match,id:Slot):{stage:WarningStage,amount:number,threat?:ReturnType<typeof inbound>}{
   const other=s.p[1-id]
   if(s.free||s.winner!==null)return {stage:'clear',amount:0}
-  if(other.flight&&!other.diverted){
-    const risk=inbound(s,id)
-    if(risk)return {stage:'incoming',amount:1-Math.min(1,risk.time/1.65)}
+  const trial=isE6(other)
+  // A spent or diverted missile must not mask another active threat,
+  // or the lock on the launcher's newly selected group. Keep the same
+  // estimated arrival for the warning, the bearing and the cockpit lamp.
+  const legacyFlight=!trial&&other.flight&&!other.diverted
+  const threat=trial||legacyFlight?inbound(s,id):undefined
+  if(threat)return {stage:'incoming',amount:1-Math.min(1,threat.time/1.65),threat}
+  if(legacyFlight){
     if(s.projectiles.some(p=>p.modern&&p.owner!==id&&p.passed))return {stage:'clear',amount:0}
     const near=other.nearest<0?0:1-Math.min(1,other.nearest/1400)
     return {stage:'incoming',amount:near}
   }
-  const progress=other.lock/missiles[other.missile].lock
+  const progress=other.lock/(trial?trialMissiles:missiles)[other.missile].lock
   if(progress>=1)return {stage:'locked',amount:1}
   // Ignore a few isolated frames. A passing glance should stay quiet.
   if(progress>=.2)return {stage:'building',amount:progress}

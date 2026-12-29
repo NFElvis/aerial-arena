@@ -1,3 +1,4 @@
+import {isE6} from './e6/revision.ts'
 // Player practice only. Do not change the frozen referees or replay pilots.
 import {bot,clamp,angle,HZ,type Action,type Observation} from './core.ts'
 import type {Kit} from './catalog.ts'
@@ -79,10 +80,10 @@ export function trainingPilot(v:Observation,tier:BuiltinPilot,fly=bot):Action{
     }
     return cmd
   }
-  // Full loadout, one pressure wave at a time. Keep the paired second
-  // shot under the normal magazine rules. Do not bypass lock or ammo.
+  // Historical practice had an extra pacing gate. On E6 the full
+  // opponent uses the same rack and lock rules as the user.
   const elapsed=a.departure==null?Infinity:t-a.departure/HZ
-  cmd.missile=!!(v.visible&&cmd.missile&&t>10&&r.range>240&&elapsed>(a.followUp?2.3:7.5))
+  if(!isE6(a))cmd.missile=!!(v.visible&&cmd.missile&&t>10&&r.range>240&&elapsed>(a.followUp?2.3:7.5))
   if(safe&&v.visible&&!v.incoming&&a.speed>165&&r.range>3700&&a.y<2400){
     // Begin above the merge when there is space to descend.
     cmd.up=Math.max(cmd.up??0,clamp((Math.min(2450,v.other.y+480)-a.y)/960-a.vy*.009,0,.48))

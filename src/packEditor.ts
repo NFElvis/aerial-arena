@@ -2,23 +2,38 @@ import {adjust,copies,describePack,glyph,isSpecial,occupied,packed,recipes,point
 import {guns,minimumRange,missiles,type Kit} from './catalog.ts'
 import {HZ} from './core.ts'
 import {podPause} from './e5/weapons.ts'
+import * as e6 from './e6/weapons.ts'
 import {runs} from './inbound.ts'
 
-export function packDetail(key:Module,firstCup=false){
+export function packDetail(key:Module,firstCup:boolean|'E6'=false){
   const part=rows.find(r=>r.key===key)!,card=cardFor(key),limit=maxGroups(key)
   const cost=widthOf(key)+' 格'+(limit<slots?' / 上限 '+limit+' 组':'')
-  const feel=card==='twin'?'两拍各 '+pointsByCard.twin+' 点':
-    card==='nova'?'正中 '+pointsByCard.nova+' / 擦伤 '+grazePoints:
-    card?'单次 '+pointsByCard[card]+' 点':key==='P'?'每对 '+2*guns.pod.damage+' 点':''
+  const trial=firstCup==='E6'
+  const points=trial?e6.pointsByCard:pointsByCard,pod=trial?e6.guns.pod:guns.pod
+  const feel=card==='twin'?(trial?'每枚 ':'两拍各 ')+points.twin+' 点':
+    card==='nova'?'正中 '+points.nova+' / 擦伤 '+(trial?e6.grazePoints:grazePoints):
+    card?'单次 '+points[card]+' 点':key==='P'?'每对 '+2*pod.damage+' 点':''
+  const tag=trial&&card?e6.missiles[card].tag:part.tag
+  const type=[tag,cost,feel].filter(Boolean).join(' · ')
   let note:string=part.note
   if(card){
+    if(trial){
+      const m=e6.missiles[card],flight=e6.runs[card]
+      const lock=+(m.lock/HZ).toFixed(2)
+      note=m.note+'射程 '+m.range+' 米，锁定 '+lock+' 秒，峰速 '+Math.round(flight.pace*HZ)+' 米/秒。'
+      return {type,note}
+    }
     const m=missiles[card],min=minimumRange(card)
     const range=min?min+' 至 '+m.range+' 米':m.range+' 米内'
     const lock=+(m.lock/HZ).toFixed(2)
     note+=range+'，锁定需 '+lock+' 秒。巡航 '+runs[card].pace*HZ+' 米/秒。'
-  }else if(key==='P')note+='射程 '+guns.pod.range+' 米。'
-  const type=[part.tag,cost,feel].filter(Boolean).join(' · ')
-  if(firstCup)return {type,note}
+  }else if(key==='P')note+='射程 '+pod.range+' 米。'
+  if(firstCup===true)return {type,note}
+  if(trial){
+    if(key==='P')note+='每轮结束后等待 '+(e6.podPause/HZ).toFixed(2)+' 秒。'
+    if(key==='F')note+='额外挂载会增加重量和阻力。'
+    return {type,note}
+  }
   if(key==='P')note+='E5 每轮最后一对打出后等待 '+(podPause/HZ).toFixed(2)+' 秒。'
   if(key==='F')note+='E5 每舱重 55 千克，会增加阻力。'
   if(key==='R')note+='E5 减轻挂重，转向更快，受诱饵干扰时间缩短。'
@@ -118,6 +133,8 @@ export function packEditor(root:HTMLElement,read:()=>Kit,commit:(kit:Kit)=>void,
       row.querySelector<HTMLButtonElement>('.sub')!.disabled=n===0
       row.querySelector<HTMLButtonElement>('.plus')!.disabled=adjust(s,key,1)===s
       const info=row.querySelector<HTMLButtonElement>('.partInfo')!
+      const card=cardFor(key)
+      if(card)info.querySelector('small')!.textContent=(firstCup()?rows[i].tag:e6.missiles[card].tag)+(widthOf(key)===2?' · 2 格':'')
       info.title=(n&&cardFor(key)?'设为首选 · ':'查看 · ')+name
       info.setAttribute('aria-label',info.title)
       info.setAttribute('aria-pressed',String(first===key))
@@ -125,7 +142,7 @@ export function packEditor(root:HTMLElement,read:()=>Kit,commit:(kit:Kit)=>void,
     const k=labels()
     root.querySelector('.packTip')!.textContent=first?'首选 '+missiles[kit.missile].name+'　点名称更改，点翼位查看':'可保留空位，主武器不占挂载槽'
     document.getElementById('prepTitle')!.textContent=part.name
-    const {type,note}=packDetail(part.key,firstCup())
+    const {type,note}=packDetail(part.key,firstCup()?true:'E6')
     document.getElementById('prepType')!.textContent=type
     document.getElementById('prepNote')!.textContent=note
     document.getElementById('packShortcut')!.textContent=k.cycleStore+'  换组'+(copies(s,'P')||part.key==='P'?'   /   '+k.swapPod+'  双岚联动':'')

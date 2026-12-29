@@ -1,6 +1,8 @@
 import {Quaternion} from 'three'
 import {HZ,position,openView,ahead,type Plane} from './core.ts'
 import {guns} from './catalog.ts'
+import {guns as trialGuns,isE6} from './e6/weapons.ts'
+import {muzzle} from './gunMount.ts'
 import {outlet,travel,podDirection} from './projectiles.ts'
 import type {View} from './view.ts'
 
@@ -11,8 +13,18 @@ export type Cue={target:Pixel,mark:Pixel,pair?:Pixel[],podOnly?:boolean}
 // one game frame at a time. Never peek into the future frames of a replay.
 export function previewFrame(a:Plane,b:Plane,lane=0,gun=a.gun){
   if(!a.life||!b.life)return
-  const origin=outlet(a,lane,gun),ghost=position(b),limit=guns[gun].range
+  const trial=isE6(a),beam=trial&&gun==='laser'
+  const origin=beam?muzzle(a,-1,gun):outlet(a,lane,gun)
+  const ghost=position(b),limit=(trial?trialGuns:guns)[gun].range
   if(ghost.distanceToSquared(origin)>limit*limit||!openView(a,b))return
+  // The E6 beam hits along the muzzle axis on this tick. Project the
+  // present bearing on the same sight plane as the nose cross. Linked
+  // pod rounds still take time to fly and retain both converging marks.
+  if(beam){
+    const direction=ghost.sub(origin)
+    if(direction.lengthSq()<1)return
+    return position(a).addScaledVector(direction.normalize(),2000)
+  }
   const stride=travel[gun]
   let gap=ghost.distanceTo(origin)
   for(let spent=0;spent<limit;spent+=stride){

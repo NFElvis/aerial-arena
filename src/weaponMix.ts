@@ -4,6 +4,10 @@ import type {Match,Plane,Slot} from './core.ts'
 import {impactEvents,type Effect} from './impactAudio.ts'
 import {guns,type Gun} from './catalog.ts'
 import {rampLength} from './armament.ts'
+import {isSpecial} from './payload.ts'
+import {runs} from './e6/weapons.ts'
+import {beamOf,continuous} from './beam.ts'
+import type {Round} from './e6/guidance.ts'
 
 export type Cue={kind:Effect,take:number,pan:number,rate:number,level:number,delay:number}
 function cue(kind:Effect,take:number,pan:number,rate:number,level:number,delay=0):Cue{
@@ -32,7 +36,7 @@ export function gunCues(kind:Gun,power:number,hit:ReturnType<typeof impactEvents
   return [cue(kind,take,pan,rate,level*1.07,delay)]
 }
 
-export function departureCues(a:Plane,take:number,inside:boolean){
+export function departureCues(a:Pick<Plane,'departureLane'|'missile'>,take:number,inside:boolean){
   const side=a.departureLane===undefined?0:(a.departureLane%2?1:-1)*(inside?.32:.62)
   const pair=a.missile==='twin',weight=a.missile==='comet',quick=a.missile==='swift'
   const rate=weight?.78:pair?1.06:quick?1.15:a.missile==='horizon'?.88:1
@@ -45,6 +49,32 @@ export function departureCues(a:Plane,take:number,inside:boolean){
   return cues
 }
 
+// A departure makes a mechanical sound. The motor starts later, if the
+// round is still present. The selected weapon can change between the two.
+export function launchCues(s:Match,id:Slot,lastTick:number,inside:boolean,history?:Match[]){
+  const cues:Cue[]=[]
+  if(lastTick<0||s.tick<=lastTick||s.tick-lastTick>=25)return cues
+  for(let tick=lastTick+1;tick<=s.tick;tick++){
+    const frame=tick===s.tick?s:history?.[tick]
+    if(!frame||frame.tick!==tick)continue
+    for(const p of frame.projectiles as Round[]){
+      if(p.kind!=='chaser'||p.owner!==id||!p.card||!isSpecial(p.card))continue
+      const split=p.born===tick,lit=p.engineOn&&tick-p.born===runs[p.card].ignition
+      if(!split&&!lit)continue
+      const card={missile:p.card,departureLane:p.lane}
+      const list=departureCues(card,(p.lane+p.born)%4,inside)
+      for(const cue of list){
+        const motor=cue.kind==='rush'||cue.kind==='bloom'
+        if(motor?!lit:!split)continue
+        if(motor)cue.delay=0
+        if(p.card==='twin')cue.level*=.69
+        cues.push(cue)
+      }
+    }
+  }
+  return cues
+}
+
 // Use two counters even without history. A wing-only discharge must not
 // start the rotor, nor change the sound of a simultaneous cannon shot.
 export function shotGroup(s:Match,id:Slot,prevTick:number,prevShots:number,inside:boolean,history?:Match[],prevPod=history?.[prevTick]?.p[id].podShots??0){
@@ -54,11 +84,13 @@ export function shotGroup(s:Match,id:Slot,prevTick:number,prevShots:number,insid
   const collect=(frame:Match,previous:number,oldPod:number,delta:number,offset:number)=>{
     const p=frame.p[id],kind=p.gun
     const pod=p.podShots??0
-    const power=kind==='laser'?
-      frame.projectiles.find(o=>o.owner===id&&o.kind==='bolt'&&o.gun!=='pod'&&o.born===frame.tick)?.power??guns[kind].damage:0
-    for(const hit of impactEvents(kind,previous-oldPod,p.shots-pod,delta)){
-      hit.delay+=offset
-      cues.push(...gunCues(kind,power,hit,inside))
+    if(!continuous(p)){
+      const power=kind==='laser'?
+        frame.projectiles.find(o=>o.owner===id&&o.kind==='bolt'&&o.gun!=='pod'&&o.born===frame.tick)?.power??guns[kind].damage:0
+      for(const hit of impactEvents(kind,previous-oldPod,p.shots-pod,delta)){
+        hit.delay+=offset
+        cues.push(...gunCues(kind,power,hit,inside))
+      }
     }
     for(const hit of impactEvents('pod',oldPod,pod,delta)){
       hit.delay+=offset
@@ -73,7 +105,8 @@ export function shotGroup(s:Match,id:Slot,prevTick:number,prevShots:number,insid
     for(let i=s.tick;i>prevTick&&fired.length<3;i--){
       const frame=i===s.tick?s:history[i],before=history[i-1]
       if(!frame||!before||frame.tick!==i||before.tick!==i-1)break
-      if(frame.p[id].shots>before.p[id].shots)fired.push(frame)
+      const a=frame.p[id],b=before.p[id]
+      if(continuous(a)?(a.podShots??0)>(b.podShots??0):a.shots>b.shots)fired.push(frame)
     }
     for(const [j,frame] of fired.reverse().entries()){
       const p=history[frame.tick-1].p[id]
@@ -81,6 +114,39 @@ export function shotGroup(s:Match,id:Slot,prevTick:number,prevShots:number,insid
     }
   }
   return cues
+}
+
+// A single uninterrupted noise bed follows the actual beam, never trigger
+// input or a shot counter. Release the gain if rendering is interrupted.
+export class BeamSound{
+  private voice?:{source:AudioBufferSourceNode,level:GainNode}
+  stop(t:number){
+    const v=this.voice
+    if(!v)return
+    this.voice=undefined
+    v.level.gain.cancelScheduledValues(t)
+    v.level.gain.setTargetAtTime(0,t,.006)
+    v.source.stop(t+.036)
+  }
+  update(c:AudioContext,bus:AudioNode,buffer:()=>AudioBuffer,s:Match,id:Slot,inside:boolean){
+    const t=c.currentTime,a=s.p[id],outgoing=beamOf(a)
+    const incoming=!s.free&&beamOf(s.p[1-id])?.hit
+    if((!outgoing&&!incoming)||a.life<=0||a.respawned||s.winner!==null){this.stop(t);return}
+    if(!this.voice){
+      const source=c.createBufferSource(),level=c.createGain()
+      source.buffer=buffer();source.loop=true
+      level.gain.value=0;source.connect(level).connect(bus)
+      source.onended=()=>{source.disconnect();level.disconnect()}
+      source.start(t)
+      this.voice={source,level}
+    }
+    const {source,level}=this.voice
+    source.playbackRate.setTargetAtTime(outgoing?.hit ? 1.05 : incoming ? .85 : .96,t,.045)
+    const gain=(outgoing?.hit ? .89 : outgoing ? .69 : .48)*(inside?1.14:1)
+    level.gain.cancelScheduledValues(t)
+    level.gain.setTargetAtTime(gain,t,.013)
+    level.gain.setTargetAtTime(0,t+.19,.035)
+  }
 }
 
 type Rotor={source:AudioBufferSourceNode,level:GainNode,last:number,spin:number}

@@ -1,0 +1,2303 @@
+{
+  "scenarios": {
+    "notes": [
+      "每个开局同机型同档程序，双向交换座次，双方初选雨燕。五组替换吊舱，三组更换主炮，分组胜率均含平局。",
+      "实扣机况取当帧武器伤害回执，排除飞机接触与地形。同帧多种武器按本帧标称伤害比例分摊实际损失。",
+      "每局终结原因只计一次。依据当帧致命伤害，涉及多种型号或同时相撞、触地时归入 mixed。近炸归所属弹种。",
+      "发射和命中距离均为对应帧双方机身中心相距米数的算术平均值。双发逐枚统计，吊舱成对射击计两发。",
+      "E5 星弦计脉冲数，E6 星弦计照射帧和接触帧，包括只累计热量的照射。两版星弦使用量单位不同。",
+      "firstHitSec 和 combatSpanSec 是有武器伤害对局的首次命中时间与首末命中间隔中位数。"
+    ],
+    "sets": {
+      "standard": [
+        {
+          "pack": "PPSSNNFF",
+          "gun": "stream",
+          "missile": "swift"
+        },
+        {
+          "pack": "MMSSNNFF",
+          "gun": "stream",
+          "missile": "swift"
+        }
+      ],
+      "swift": [
+        {
+          "pack": "PPSSNNFF",
+          "gun": "stream",
+          "missile": "swift"
+        },
+        {
+          "pack": "SSSSNNFF",
+          "gun": "stream",
+          "missile": "swift"
+        }
+      ],
+      "horizon": [
+        {
+          "pack": "PPSSNNFF",
+          "gun": "stream",
+          "missile": "swift"
+        },
+        {
+          "pack": "SSLLNNFF",
+          "gun": "stream",
+          "missile": "swift"
+        }
+      ],
+      "twin": [
+        {
+          "pack": "PPSSNNFF",
+          "gun": "stream",
+          "missile": "swift"
+        },
+        {
+          "pack": "DDSSNNFF",
+          "gun": "stream",
+          "missile": "swift"
+        }
+      ],
+      "comet": [
+        {
+          "pack": "PPSSNNFF",
+          "gun": "stream",
+          "missile": "swift"
+        },
+        {
+          "pack": "RRSSNNFF",
+          "gun": "stream",
+          "missile": "swift"
+        }
+      ],
+      "classic": [
+        {
+          "pack": "MMSSNNFF",
+          "gun": "stream",
+          "missile": "swift"
+        },
+        {
+          "pack": "MMSSNNFF",
+          "gun": "classic",
+          "missile": "swift"
+        }
+      ],
+      "heavy": [
+        {
+          "pack": "MMSSNNFF",
+          "gun": "stream",
+          "missile": "swift"
+        },
+        {
+          "pack": "MMSSNNFF",
+          "gun": "heavy",
+          "missile": "swift"
+        }
+      ],
+      "laser": [
+        {
+          "pack": "MMSSNNFF",
+          "gun": "stream",
+          "missile": "swift"
+        },
+        {
+          "pack": "MMSSNNFF",
+          "gun": "laser",
+          "missile": "swift"
+        }
+      ]
+    },
+    "E5": {
+      "games": 960,
+      "wins": {
+        "alternative": 567,
+        "reference": 387,
+        "draw": 6
+      },
+      "medianSec": 100.567,
+      "meanSec": 100.926,
+      "firstHitSec": 16.65,
+      "combatSpanSec": 77.333,
+      "under20s": 3,
+      "endingCategories": {
+        "missile": 165,
+        "timeout": 169,
+        "pod": 65,
+        "cannon": 514,
+        "laser": 27,
+        "mixed": 20
+      },
+      "missileDamagePercent": 60.429,
+      "endings": {
+        "standard": 24,
+        "timeout": 169,
+        "pod": 65,
+        "stream": 440,
+        "swift": 38,
+        "nova": 92,
+        "classic": 45,
+        "laser": 27,
+        "mixed": 20,
+        "heavy": 29,
+        "horizon": 7,
+        "comet": 4
+      },
+      "weapons": {
+        "nova": {
+          "fired": 2996,
+          "hits": 1347,
+          "damage": 28300.158,
+          "fireMeters": 1504.336,
+          "hitMeters": 962.046,
+          "splash": 852,
+          "hitPercent": 44.96,
+          "damagePercent": 20.749
+        },
+        "stream": {
+          "fired": 141819,
+          "hits": 12719,
+          "damage": 37659.842,
+          "fireMeters": 585.999,
+          "hitMeters": 508.239,
+          "splash": 0,
+          "hitPercent": 8.968,
+          "damagePercent": 27.611
+        },
+        "pod": {
+          "fired": 32068,
+          "hits": 2715,
+          "damage": 7989,
+          "fireMeters": 583.001,
+          "hitMeters": 485.455,
+          "splash": 0,
+          "hitPercent": 8.466,
+          "damagePercent": 5.857
+        },
+        "swift": {
+          "fired": 3644,
+          "hits": 1565,
+          "damage": 37182,
+          "fireMeters": 995.562,
+          "hitMeters": 562.113,
+          "splash": 0,
+          "hitPercent": 42.947,
+          "damagePercent": 27.26
+        },
+        "standard": {
+          "fired": 1421,
+          "hits": 342,
+          "damage": 11281,
+          "fireMeters": 2231.145,
+          "hitMeters": 1455.482,
+          "splash": 0,
+          "hitPercent": 24.068,
+          "damagePercent": 8.271
+        },
+        "horizon": {
+          "fired": 178,
+          "hits": 63,
+          "damage": 2337,
+          "fireMeters": 2651.409,
+          "hitMeters": 1976.776,
+          "splash": 0,
+          "hitPercent": 35.393,
+          "damagePercent": 1.713
+        },
+        "twin": {
+          "fired": 234,
+          "hits": 63,
+          "damage": 1512,
+          "fireMeters": 2157.771,
+          "hitMeters": 1355.994,
+          "splash": 0,
+          "hitPercent": 26.923,
+          "damagePercent": 1.109
+        },
+        "comet": {
+          "fired": 115,
+          "hits": 34,
+          "damage": 1811,
+          "fireMeters": 2690.519,
+          "hitMeters": 1775.714,
+          "splash": 0,
+          "hitPercent": 29.565,
+          "damagePercent": 1.328
+        },
+        "classic": {
+          "fired": 19581,
+          "hits": 1831,
+          "damage": 3662,
+          "fireMeters": 654.73,
+          "hitMeters": 522.923,
+          "splash": 0,
+          "hitPercent": 9.351,
+          "damagePercent": 2.685
+        },
+        "heavy": {
+          "fired": 1650,
+          "hits": 152,
+          "damage": 2378,
+          "fireMeters": 662.096,
+          "hitMeters": 507.314,
+          "splash": 0,
+          "hitPercent": 9.212,
+          "damagePercent": 1.743
+        },
+        "laser": {
+          "fired": 12127,
+          "hits": 1346,
+          "damage": 2284,
+          "fireMeters": 673.209,
+          "hitMeters": 785.698,
+          "splash": 0,
+          "hitPercent": 11.099,
+          "damagePercent": 1.675
+        }
+      },
+      "bySkill": {
+        "hunter": {
+          "games": 480,
+          "wins": {
+            "alternative": 296,
+            "reference": 180,
+            "draw": 4
+          },
+          "medianSec": 88.383,
+          "meanSec": 95.868,
+          "firstHitSec": 14.883,
+          "combatSpanSec": 70.067,
+          "under20s": 3,
+          "endingCategories": {
+            "missile": 135,
+            "timeout": 85,
+            "pod": 32,
+            "cannon": 199,
+            "laser": 17,
+            "mixed": 12
+          },
+          "missileDamagePercent": 70.195
+        },
+        "ace": {
+          "games": 480,
+          "wins": {
+            "reference": 207,
+            "alternative": 271,
+            "draw": 2
+          },
+          "medianSec": 107.4,
+          "meanSec": 105.985,
+          "firstHitSec": 17.733,
+          "combatSpanSec": 83.725,
+          "under20s": 0,
+          "endingCategories": {
+            "cannon": 315,
+            "pod": 33,
+            "missile": 30,
+            "laser": 10,
+            "timeout": 84,
+            "mixed": 8
+          },
+          "missileDamagePercent": 49.291
+        }
+      },
+      "byTest": {
+        "replacePods": {
+          "games": 600,
+          "wins": {
+            "alternative": 376,
+            "reference": 221,
+            "draw": 3
+          },
+          "medianSec": 97.575,
+          "meanSec": 97.883,
+          "firstHitSec": 16.692,
+          "combatSpanSec": 75.025,
+          "under20s": 2,
+          "endingCategories": {
+            "missile": 97,
+            "timeout": 85,
+            "pod": 65,
+            "cannon": 335,
+            "mixed": 18
+          },
+          "missileDamagePercent": 57
+        },
+        "changeGun": {
+          "games": 360,
+          "wins": {
+            "alternative": 191,
+            "reference": 166,
+            "draw": 3
+          },
+          "medianSec": 105.325,
+          "meanSec": 105.999,
+          "firstHitSec": 16.617,
+          "combatSpanSec": 81.592,
+          "under20s": 1,
+          "endingCategories": {
+            "cannon": 179,
+            "timeout": 84,
+            "laser": 27,
+            "missile": 68,
+            "mixed": 2
+          },
+          "missileDamagePercent": 66.062
+        }
+      },
+      "byVariant": {
+        "standard": {
+          "games": 120,
+          "wins": {
+            "alternative": 80,
+            "reference": 39,
+            "draw": 1
+          },
+          "medianSec": 97.575,
+          "meanSec": 99.178,
+          "firstHitSec": 16.533,
+          "combatSpanSec": 79.517,
+          "under20s": 0,
+          "endingCategories": {
+            "missile": 16,
+            "timeout": 18,
+            "cannon": 74,
+            "mixed": 4,
+            "pod": 8
+          },
+          "missileDamagePercent": 58.785
+        },
+        "swift": {
+          "games": 120,
+          "wins": {
+            "reference": 55,
+            "alternative": 64,
+            "draw": 1
+          },
+          "medianSec": 103.567,
+          "meanSec": 99.917,
+          "firstHitSec": 17.408,
+          "combatSpanSec": 78.25,
+          "under20s": 0,
+          "endingCategories": {
+            "timeout": 14,
+            "pod": 16,
+            "missile": 19,
+            "cannon": 67,
+            "mixed": 4
+          },
+          "missileDamagePercent": 57.754
+        },
+        "horizon": {
+          "games": 120,
+          "wins": {
+            "alternative": 87,
+            "reference": 33
+          },
+          "medianSec": 88.017,
+          "meanSec": 92.767,
+          "firstHitSec": 15.342,
+          "combatSpanSec": 67.542,
+          "under20s": 2,
+          "endingCategories": {
+            "timeout": 18,
+            "pod": 13,
+            "cannon": 65,
+            "missile": 24
+          },
+          "missileDamagePercent": 59.78
+        },
+        "twin": {
+          "games": 120,
+          "wins": {
+            "alternative": 71,
+            "reference": 48,
+            "draw": 1
+          },
+          "medianSec": 102.967,
+          "meanSec": 101.959,
+          "firstHitSec": 17.45,
+          "combatSpanSec": 79.325,
+          "under20s": 0,
+          "endingCategories": {
+            "cannon": 72,
+            "timeout": 21,
+            "mixed": 3,
+            "missile": 15,
+            "pod": 9
+          },
+          "missileDamagePercent": 53.685
+        },
+        "comet": {
+          "games": 120,
+          "wins": {
+            "alternative": 74,
+            "reference": 46
+          },
+          "medianSec": 94.458,
+          "meanSec": 95.592,
+          "firstHitSec": 16.458,
+          "combatSpanSec": 72.25,
+          "under20s": 0,
+          "endingCategories": {
+            "missile": 23,
+            "cannon": 57,
+            "timeout": 14,
+            "pod": 19,
+            "mixed": 7
+          },
+          "missileDamagePercent": 55.169
+        },
+        "classic": {
+          "games": 120,
+          "wins": {
+            "alternative": 76,
+            "reference": 44
+          },
+          "medianSec": 99.433,
+          "meanSec": 103.251,
+          "firstHitSec": 16.5,
+          "combatSpanSec": 80.208,
+          "under20s": 0,
+          "endingCategories": {
+            "cannon": 75,
+            "timeout": 24,
+            "missile": 21
+          },
+          "missileDamagePercent": 62.85
+        },
+        "heavy": {
+          "games": 120,
+          "wins": {
+            "alternative": 59,
+            "reference": 59,
+            "draw": 2
+          },
+          "medianSec": 114.95,
+          "meanSec": 110.594,
+          "firstHitSec": 16.667,
+          "combatSpanSec": 88.317,
+          "under20s": 0,
+          "endingCategories": {
+            "timeout": 33,
+            "cannon": 67,
+            "missile": 18,
+            "mixed": 2
+          },
+          "missileDamagePercent": 67.102
+        },
+        "laser": {
+          "games": 120,
+          "wins": {
+            "alternative": 56,
+            "reference": 63,
+            "draw": 1
+          },
+          "medianSec": 103.008,
+          "meanSec": 104.153,
+          "firstHitSec": 16.617,
+          "combatSpanSec": 80,
+          "under20s": 1,
+          "endingCategories": {
+            "laser": 27,
+            "timeout": 27,
+            "cannon": 37,
+            "missile": 29
+          },
+          "missileDamagePercent": 68.251
+        }
+      }
+    },
+    "E6": {
+      "games": 960,
+      "wins": {
+        "alternative": 609,
+        "reference": 345,
+        "draw": 6
+      },
+      "medianSec": 74.992,
+      "meanSec": 85.378,
+      "firstHitSec": 16.833,
+      "combatSpanSec": 50.4,
+      "under20s": 59,
+      "endingCategories": {
+        "timeout": 197,
+        "cannon": 361,
+        "pod": 46,
+        "missile": 327,
+        "laser": 17,
+        "mixed": 11,
+        "terrain": 1
+      },
+      "missileDamagePercent": 75.406,
+      "endings": {
+        "timeout": 197,
+        "stream": 315,
+        "pod": 46,
+        "swift": 97,
+        "nova": 150,
+        "classic": 27,
+        "standard": 77,
+        "heavy": 19,
+        "laser": 17,
+        "twin": 2,
+        "mixed": 11,
+        "terrain": 1,
+        "comet": 1
+      },
+      "weapons": {
+        "nova": {
+          "fired": 2936,
+          "hits": 977,
+          "damage": 26687,
+          "fireMeters": 1601.563,
+          "hitMeters": 1085.405,
+          "splash": 566,
+          "hitPercent": 33.277,
+          "damagePercent": 21.862
+        },
+        "swift": {
+          "fired": 3332,
+          "hits": 1358,
+          "damage": 42248,
+          "fireMeters": 1117.571,
+          "hitMeters": 702.224,
+          "splash": 0,
+          "hitPercent": 40.756,
+          "damagePercent": 34.609
+        },
+        "stream": {
+          "fired": 103738,
+          "hits": 10395,
+          "damage": 20716,
+          "fireMeters": 531.064,
+          "hitMeters": 474.231,
+          "splash": 0,
+          "hitPercent": 10.02,
+          "damagePercent": 16.97
+        },
+        "pod": {
+          "fired": 25718,
+          "hits": 2809,
+          "damage": 5572,
+          "fireMeters": 528.152,
+          "hitMeters": 458.485,
+          "splash": 0,
+          "hitPercent": 10.922,
+          "damagePercent": 4.565
+        },
+        "standard": {
+          "fired": 1409,
+          "hits": 386,
+          "damage": 15983.622,
+          "fireMeters": 2196.682,
+          "hitMeters": 1228.202,
+          "splash": 0,
+          "hitPercent": 27.395,
+          "damagePercent": 13.094
+        },
+        "horizon": {
+          "fired": 224,
+          "hits": 62,
+          "damage": 2852,
+          "fireMeters": 3287.393,
+          "hitMeters": 2363.318,
+          "splash": 0,
+          "hitPercent": 27.679,
+          "damagePercent": 2.336
+        },
+        "twin": {
+          "fired": 236,
+          "hits": 65,
+          "damage": 1780,
+          "fireMeters": 2132.056,
+          "hitMeters": 1248.108,
+          "splash": 0,
+          "hitPercent": 27.542,
+          "damagePercent": 1.458
+        },
+        "comet": {
+          "fired": 115,
+          "hits": 35,
+          "damage": 2499,
+          "fireMeters": 2805.434,
+          "hitMeters": 1968.231,
+          "splash": 0,
+          "hitPercent": 30.435,
+          "damagePercent": 2.047
+        },
+        "classic": {
+          "fired": 9573,
+          "hits": 913,
+          "damage": 1823,
+          "fireMeters": 634.161,
+          "hitMeters": 486.868,
+          "splash": 0,
+          "hitPercent": 9.537,
+          "damagePercent": 1.493
+        },
+        "heavy": {
+          "fired": 876,
+          "hits": 75,
+          "damage": 1014,
+          "fireMeters": 640.797,
+          "hitMeters": 436.386,
+          "splash": 0,
+          "hitPercent": 8.562,
+          "damagePercent": 0.831
+        },
+        "laser": {
+          "fired": 26034,
+          "hits": 1915,
+          "damage": 897.378,
+          "fireMeters": 580.136,
+          "hitMeters": 626.44,
+          "splash": 0,
+          "hitPercent": 7.356,
+          "damagePercent": 0.735
+        }
+      },
+      "bySkill": {
+        "hunter": {
+          "games": 480,
+          "wins": {
+            "alternative": 321,
+            "reference": 154,
+            "draw": 5
+          },
+          "medianSec": 75.592,
+          "meanSec": 86.406,
+          "firstHitSec": 16.033,
+          "combatSpanSec": 51.5,
+          "under20s": 47,
+          "endingCategories": {
+            "timeout": 117,
+            "cannon": 137,
+            "pod": 21,
+            "missile": 196,
+            "laser": 7,
+            "mixed": 1,
+            "terrain": 1
+          },
+          "missileDamagePercent": 81.443
+        },
+        "ace": {
+          "games": 480,
+          "wins": {
+            "alternative": 288,
+            "reference": 191,
+            "draw": 1
+          },
+          "medianSec": 73.9,
+          "meanSec": 84.35,
+          "firstHitSec": 17.75,
+          "combatSpanSec": 47.775,
+          "under20s": 12,
+          "endingCategories": {
+            "cannon": 224,
+            "missile": 131,
+            "timeout": 80,
+            "pod": 25,
+            "laser": 10,
+            "mixed": 10
+          },
+          "missileDamagePercent": 69.239
+        }
+      },
+      "byTest": {
+        "replacePods": {
+          "games": 600,
+          "wins": {
+            "alternative": 427,
+            "reference": 172,
+            "draw": 1
+          },
+          "medianSec": 84.083,
+          "meanSec": 89.008,
+          "firstHitSec": 16.833,
+          "combatSpanSec": 57.492,
+          "under20s": 50,
+          "endingCategories": {
+            "timeout": 133,
+            "cannon": 254,
+            "pod": 46,
+            "missile": 156,
+            "mixed": 10,
+            "terrain": 1
+          },
+          "missileDamagePercent": 68.535
+        },
+        "changeGun": {
+          "games": 360,
+          "wins": {
+            "alternative": 182,
+            "reference": 173,
+            "draw": 5
+          },
+          "medianSec": 57.317,
+          "meanSec": 79.327,
+          "firstHitSec": 16.7,
+          "combatSpanSec": 34.683,
+          "under20s": 9,
+          "endingCategories": {
+            "cannon": 107,
+            "timeout": 64,
+            "missile": 171,
+            "laser": 17,
+            "mixed": 1
+          },
+          "missileDamagePercent": 85.651
+        }
+      },
+      "byVariant": {
+        "standard": {
+          "games": 120,
+          "wins": {
+            "alternative": 90,
+            "reference": 30
+          },
+          "medianSec": 84,
+          "meanSec": 93.424,
+          "firstHitSec": 15.533,
+          "combatSpanSec": 64.767,
+          "under20s": 2,
+          "endingCategories": {
+            "timeout": 29,
+            "cannon": 52,
+            "pod": 10,
+            "missile": 27,
+            "mixed": 2
+          },
+          "missileDamagePercent": 74.02
+        },
+        "swift": {
+          "games": 120,
+          "wins": {
+            "alternative": 78,
+            "reference": 42
+          },
+          "medianSec": 87.442,
+          "meanSec": 95.374,
+          "firstHitSec": 36.308,
+          "combatSpanSec": 51.883,
+          "under20s": 0,
+          "endingCategories": {
+            "cannon": 52,
+            "pod": 10,
+            "missile": 24,
+            "timeout": 32,
+            "mixed": 2
+          },
+          "missileDamagePercent": 64.741
+        },
+        "horizon": {
+          "games": 120,
+          "wins": {
+            "alternative": 92,
+            "reference": 28
+          },
+          "medianSec": 70.092,
+          "meanSec": 78.941,
+          "firstHitSec": 15.083,
+          "combatSpanSec": 50.342,
+          "under20s": 15,
+          "endingCategories": {
+            "missile": 39,
+            "timeout": 22,
+            "cannon": 51,
+            "mixed": 2,
+            "pod": 6
+          },
+          "missileDamagePercent": 71.074
+        },
+        "twin": {
+          "games": 120,
+          "wins": {
+            "alternative": 82,
+            "reference": 37,
+            "draw": 1
+          },
+          "medianSec": 91.733,
+          "meanSec": 95.93,
+          "firstHitSec": 16.975,
+          "combatSpanSec": 68.667,
+          "under20s": 4,
+          "endingCategories": {
+            "cannon": 52,
+            "timeout": 29,
+            "missile": 25,
+            "pod": 10,
+            "mixed": 3,
+            "terrain": 1
+          },
+          "missileDamagePercent": 65.544
+        },
+        "comet": {
+          "games": 120,
+          "wins": {
+            "alternative": 85,
+            "reference": 35
+          },
+          "medianSec": 75.658,
+          "meanSec": 81.37,
+          "firstHitSec": 15.308,
+          "combatSpanSec": 53.925,
+          "under20s": 29,
+          "endingCategories": {
+            "missile": 41,
+            "pod": 10,
+            "cannon": 47,
+            "timeout": 21,
+            "mixed": 1
+          },
+          "missileDamagePercent": 67.255
+        },
+        "classic": {
+          "games": 120,
+          "wins": {
+            "alternative": 66,
+            "reference": 52,
+            "draw": 2
+          },
+          "medianSec": 55.725,
+          "meanSec": 77.324,
+          "firstHitSec": 16.7,
+          "combatSpanSec": 34.2,
+          "under20s": 4,
+          "endingCategories": {
+            "cannon": 44,
+            "timeout": 17,
+            "missile": 59
+          },
+          "missileDamagePercent": 83.725
+        },
+        "heavy": {
+          "games": 120,
+          "wins": {
+            "alternative": 60,
+            "reference": 59,
+            "draw": 1
+          },
+          "medianSec": 58.725,
+          "meanSec": 79.994,
+          "firstHitSec": 16.7,
+          "combatSpanSec": 34.792,
+          "under20s": 3,
+          "endingCategories": {
+            "timeout": 23,
+            "cannon": 42,
+            "missile": 55
+          },
+          "missileDamagePercent": 86.184
+        },
+        "laser": {
+          "games": 120,
+          "wins": {
+            "alternative": 56,
+            "reference": 62,
+            "draw": 2
+          },
+          "medianSec": 62.033,
+          "meanSec": 80.665,
+          "firstHitSec": 16.7,
+          "combatSpanSec": 34.683,
+          "under20s": 2,
+          "endingCategories": {
+            "missile": 57,
+            "cannon": 21,
+            "laser": 17,
+            "timeout": 24,
+            "mixed": 1
+          },
+          "missileDamagePercent": 87.115
+        }
+      }
+    }
+  },
+  "presets": {
+    "notes": [
+      "不同开局，常用整备组合，同机同档，交换座次，各组合胜率含平局。",
+      "实扣机况取当帧武器伤害回执，排除飞机接触与地形。同帧多种武器按本帧标称伤害比例分摊实际损失。",
+      "每局终结原因只计一次。依据当帧致命伤害，涉及多种型号或同时相撞、触地时归入 mixed。近炸归所属弹种。",
+      "发射和命中距离均为对应帧双方机身中心相距米数的算术平均值。双发逐枚统计，吊舱成对射击计两发。",
+      "E5 星弦计脉冲数，E6 星弦计照射帧和接触帧，包括只累计热量的照射。两版星弦使用量单位不同。",
+      "firstHitSec 和 combatSpanSec 是有武器伤害对局的首次命中时间与首末命中间隔中位数。"
+    ],
+    "sets": {
+      "balanced": [
+        {
+          "pack": "MMMMSSLB",
+          "gun": "classic",
+          "missile": "standard"
+        },
+        {
+          "pack": "MMMMSSLB",
+          "gun": "classic",
+          "missile": "standard"
+        }
+      ],
+      "close": [
+        {
+          "pack": "PPMMSSSS",
+          "gun": "stream",
+          "missile": "swift"
+        },
+        {
+          "pack": "MMSSSSNF",
+          "gun": "laser",
+          "missile": "swift"
+        }
+      ],
+      "heavy": [
+        {
+          "pack": "RRMSLLNB",
+          "gun": "heavy",
+          "missile": "comet"
+        },
+        {
+          "pack": "DDDDMSNB",
+          "gun": "classic",
+          "missile": "twin"
+        }
+      ],
+      "far": [
+        {
+          "pack": "MMSSLLBB",
+          "gun": "heavy",
+          "missile": "horizon"
+        },
+        {
+          "pack": "MMSSNNFB",
+          "gun": "laser",
+          "missile": "nova"
+        }
+      ]
+    },
+    "E5": {
+      "games": 480,
+      "wins": {
+        "reference": 242,
+        "alternative": 238
+      },
+      "medianSec": 78.667,
+      "meanSec": 88.436,
+      "firstHitSec": 16.408,
+      "combatSpanSec": 58.792,
+      "under20s": 11,
+      "endingCategories": {
+        "cannon": 156,
+        "pod": 12,
+        "laser": 48,
+        "timeout": 74,
+        "missile": 185,
+        "mixed": 4,
+        "terrain": 1
+      },
+      "missileDamagePercent": 73.077,
+      "endings": {
+        "classic": 81,
+        "pod": 12,
+        "laser": 48,
+        "timeout": 74,
+        "heavy": 56,
+        "standard": 78,
+        "stream": 19,
+        "twin": 11,
+        "swift": 41,
+        "nova": 35,
+        "horizon": 20,
+        "mixed": 4,
+        "terrain": 1
+      },
+      "weapons": {
+        "standard": {
+          "fired": 1494,
+          "hits": 486,
+          "damage": 15286,
+          "fireMeters": 1903.442,
+          "hitMeters": 1176.475,
+          "splash": 0,
+          "hitPercent": 32.53,
+          "damagePercent": 22.929
+        },
+        "classic": {
+          "fired": 40845,
+          "hits": 3457,
+          "damage": 6914,
+          "fireMeters": 685.296,
+          "hitMeters": 509.703,
+          "splash": 0,
+          "hitPercent": 8.464,
+          "damagePercent": 10.371
+        },
+        "swift": {
+          "fired": 1683,
+          "hits": 716,
+          "damage": 16821.4,
+          "fireMeters": 1015.25,
+          "hitMeters": 659.468,
+          "splash": 0,
+          "hitPercent": 42.543,
+          "damagePercent": 25.232
+        },
+        "horizon": {
+          "fired": 503,
+          "hits": 181,
+          "damage": 6509,
+          "fireMeters": 2700.043,
+          "hitMeters": 2039.802,
+          "splash": 0,
+          "hitPercent": 35.984,
+          "damagePercent": 9.763
+        },
+        "stream": {
+          "fired": 8368,
+          "hits": 595,
+          "damage": 1751.167,
+          "fireMeters": 622.752,
+          "hitMeters": 527.367,
+          "splash": 0,
+          "hitPercent": 7.11,
+          "damagePercent": 2.627
+        },
+        "pod": {
+          "fired": 6564,
+          "hits": 554,
+          "damage": 1630.433,
+          "fireMeters": 581.029,
+          "hitMeters": 452.572,
+          "splash": 0,
+          "hitPercent": 8.44,
+          "damagePercent": 2.446
+        },
+        "laser": {
+          "fired": 23336,
+          "hits": 2246,
+          "damage": 3635,
+          "fireMeters": 662.372,
+          "hitMeters": 784.378,
+          "splash": 0,
+          "hitPercent": 9.625,
+          "damagePercent": 5.452
+        },
+        "nova": {
+          "fired": 364,
+          "hits": 181,
+          "damage": 3916,
+          "fireMeters": 1285.816,
+          "hitMeters": 804.431,
+          "splash": 90,
+          "hitPercent": 49.725,
+          "damagePercent": 5.874
+        },
+        "comet": {
+          "fired": 115,
+          "hits": 37,
+          "damage": 2072,
+          "fireMeters": 2405.183,
+          "hitMeters": 1549.804,
+          "splash": 0,
+          "hitPercent": 32.174,
+          "damagePercent": 3.108
+        },
+        "heavy": {
+          "fired": 3969,
+          "hits": 264,
+          "damage": 4018,
+          "fireMeters": 598.75,
+          "hitMeters": 440.786,
+          "splash": 0,
+          "hitPercent": 6.652,
+          "damagePercent": 6.027
+        },
+        "twin": {
+          "fired": 407,
+          "hits": 175,
+          "damage": 4114,
+          "fireMeters": 1224.742,
+          "hitMeters": 673.348,
+          "splash": 0,
+          "hitPercent": 42.998,
+          "damagePercent": 6.171
+        }
+      },
+      "bySkill": {
+        "hunter": {
+          "games": 240,
+          "wins": {
+            "reference": 125,
+            "alternative": 115
+          },
+          "medianSec": 71.792,
+          "meanSec": 81.912,
+          "firstHitSec": 13.5,
+          "combatSpanSec": 55.742,
+          "under20s": 11,
+          "endingCategories": {
+            "cannon": 62,
+            "pod": 5,
+            "laser": 21,
+            "timeout": 29,
+            "missile": 121,
+            "mixed": 2
+          },
+          "missileDamagePercent": 77.037
+        },
+        "ace": {
+          "games": 240,
+          "wins": {
+            "reference": 117,
+            "alternative": 123
+          },
+          "medianSec": 83.275,
+          "meanSec": 94.961,
+          "firstHitSec": 17.05,
+          "combatSpanSec": 63.517,
+          "under20s": 0,
+          "endingCategories": {
+            "missile": 64,
+            "pod": 7,
+            "cannon": 94,
+            "timeout": 45,
+            "laser": 27,
+            "mixed": 2,
+            "terrain": 1
+          },
+          "missileDamagePercent": 68.517
+        }
+      },
+      "byTest": {
+        "preset": {
+          "games": 480,
+          "wins": {
+            "reference": 242,
+            "alternative": 238
+          },
+          "medianSec": 78.667,
+          "meanSec": 88.436,
+          "firstHitSec": 16.408,
+          "combatSpanSec": 58.792,
+          "under20s": 11,
+          "endingCategories": {
+            "cannon": 156,
+            "pod": 12,
+            "laser": 48,
+            "timeout": 74,
+            "missile": 185,
+            "mixed": 4,
+            "terrain": 1
+          },
+          "missileDamagePercent": 73.077
+        }
+      },
+      "byVariant": {
+        "balanced": {
+          "games": 120,
+          "wins": {
+            "reference": 60,
+            "alternative": 60
+          },
+          "medianSec": 71.667,
+          "meanSec": 73.817,
+          "firstHitSec": 16.292,
+          "combatSpanSec": 47.917,
+          "under20s": 4,
+          "endingCategories": {
+            "cannon": 46,
+            "missile": 66,
+            "timeout": 8
+          },
+          "missileDamagePercent": 75.136
+        },
+        "close": {
+          "games": 120,
+          "wins": {
+            "reference": 50,
+            "alternative": 70
+          },
+          "medianSec": 84.075,
+          "meanSec": 93.107,
+          "firstHitSec": 16.633,
+          "combatSpanSec": 68.158,
+          "under20s": 0,
+          "endingCategories": {
+            "pod": 12,
+            "laser": 32,
+            "cannon": 19,
+            "missile": 39,
+            "timeout": 14,
+            "mixed": 4
+          },
+          "missileDamagePercent": 69.179
+        },
+        "heavy": {
+          "games": 120,
+          "wins": {
+            "alternative": 64,
+            "reference": 56
+          },
+          "medianSec": 74.85,
+          "meanSec": 82.986,
+          "firstHitSec": 16.533,
+          "combatSpanSec": 55.108,
+          "under20s": 4,
+          "endingCategories": {
+            "timeout": 16,
+            "cannon": 56,
+            "missile": 48
+          },
+          "missileDamagePercent": 74.013
+        },
+        "far": {
+          "games": 120,
+          "wins": {
+            "reference": 76,
+            "alternative": 44
+          },
+          "medianSec": 112.942,
+          "meanSec": 103.836,
+          "firstHitSec": 15.65,
+          "combatSpanSec": 75.008,
+          "under20s": 3,
+          "endingCategories": {
+            "cannon": 35,
+            "timeout": 36,
+            "missile": 32,
+            "laser": 16,
+            "terrain": 1
+          },
+          "missileDamagePercent": 74.221
+        }
+      }
+    },
+    "E6": {
+      "games": 480,
+      "wins": {
+        "reference": 285,
+        "alternative": 194,
+        "draw": 1
+      },
+      "medianSec": 42.192,
+      "meanSec": 49.698,
+      "firstHitSec": 15.317,
+      "combatSpanSec": 25.233,
+      "under20s": 154,
+      "endingCategories": {
+        "missile": 333,
+        "cannon": 79,
+        "mixed": 3,
+        "timeout": 20,
+        "pod": 13,
+        "laser": 32
+      },
+      "missileDamagePercent": 90.734,
+      "endings": {
+        "standard": 166,
+        "nova": 16,
+        "heavy": 26,
+        "twin": 2,
+        "swift": 106,
+        "mixed": 3,
+        "timeout": 20,
+        "classic": 45,
+        "pod": 13,
+        "comet": 42,
+        "laser": 32,
+        "stream": 8,
+        "horizon": 1
+      },
+      "weapons": {
+        "horizon": {
+          "fired": 640,
+          "hits": 137,
+          "damage": 6278,
+          "fireMeters": 3622.794,
+          "hitMeters": 2418.382,
+          "splash": 0,
+          "hitPercent": 21.406,
+          "damagePercent": 10.052
+        },
+        "standard": {
+          "fired": 1282,
+          "hits": 604,
+          "damage": 22715,
+          "fireMeters": 2081.167,
+          "hitMeters": 1412.024,
+          "splash": 0,
+          "hitPercent": 47.114,
+          "damagePercent": 36.37
+        },
+        "swift": {
+          "fired": 1357,
+          "hits": 648,
+          "damage": 19218,
+          "fireMeters": 1104.214,
+          "hitMeters": 713.427,
+          "splash": 0,
+          "hitPercent": 47.752,
+          "damagePercent": 30.771
+        },
+        "classic": {
+          "fired": 14308,
+          "hits": 1099,
+          "damage": 2193,
+          "fireMeters": 595.648,
+          "hitMeters": 438.159,
+          "splash": 0,
+          "hitPercent": 7.681,
+          "damagePercent": 3.511
+        },
+        "laser": {
+          "fired": 37487,
+          "hits": 2593,
+          "damage": 1266,
+          "fireMeters": 548.903,
+          "hitMeters": 611.118,
+          "splash": 0,
+          "hitPercent": 6.917,
+          "damagePercent": 2.027
+        },
+        "stream": {
+          "fired": 3497,
+          "hits": 229,
+          "damage": 457.333,
+          "fireMeters": 540.529,
+          "hitMeters": 430.616,
+          "splash": 0,
+          "hitPercent": 6.548,
+          "damagePercent": 0.732
+        },
+        "pod": {
+          "fired": 2958,
+          "hits": 306,
+          "damage": 606.667,
+          "fireMeters": 498.794,
+          "hitMeters": 406.695,
+          "splash": 0,
+          "hitPercent": 10.345,
+          "damagePercent": 0.971
+        },
+        "nova": {
+          "fired": 286,
+          "hits": 98,
+          "damage": 2445,
+          "fireMeters": 1411.576,
+          "hitMeters": 992.746,
+          "splash": 65,
+          "hitPercent": 34.266,
+          "damagePercent": 3.915
+        },
+        "comet": {
+          "fired": 104,
+          "hits": 72,
+          "damage": 4272,
+          "fireMeters": 2448.463,
+          "hitMeters": 1808.545,
+          "splash": 0,
+          "hitPercent": 69.231,
+          "damagePercent": 6.84
+        },
+        "twin": {
+          "fired": 270,
+          "hits": 63,
+          "damage": 1740,
+          "fireMeters": 1804.828,
+          "hitMeters": 974.925,
+          "splash": 0,
+          "hitPercent": 23.333,
+          "damagePercent": 2.786
+        },
+        "heavy": {
+          "fired": 1452,
+          "hits": 91,
+          "damage": 1264,
+          "fireMeters": 538.826,
+          "hitMeters": 366.036,
+          "splash": 0,
+          "hitPercent": 6.267,
+          "damagePercent": 2.024
+        }
+      },
+      "bySkill": {
+        "hunter": {
+          "games": 240,
+          "wins": {
+            "reference": 144,
+            "alternative": 95,
+            "draw": 1
+          },
+          "medianSec": 37.683,
+          "meanSec": 48.638,
+          "firstHitSec": 15.133,
+          "combatSpanSec": 21.108,
+          "under20s": 92,
+          "endingCategories": {
+            "missile": 177,
+            "cannon": 31,
+            "mixed": 2,
+            "timeout": 13,
+            "pod": 3,
+            "laser": 14
+          },
+          "missileDamagePercent": 92.558
+        },
+        "ace": {
+          "games": 240,
+          "wins": {
+            "alternative": 99,
+            "reference": 141
+          },
+          "medianSec": 46.042,
+          "meanSec": 50.759,
+          "firstHitSec": 15.5,
+          "combatSpanSec": 27.625,
+          "under20s": 62,
+          "endingCategories": {
+            "missile": 156,
+            "cannon": 48,
+            "pod": 10,
+            "timeout": 7,
+            "laser": 18,
+            "mixed": 1
+          },
+          "missileDamagePercent": 88.779
+        }
+      },
+      "byTest": {
+        "preset": {
+          "games": 480,
+          "wins": {
+            "reference": 285,
+            "alternative": 194,
+            "draw": 1
+          },
+          "medianSec": 42.192,
+          "meanSec": 49.698,
+          "firstHitSec": 15.317,
+          "combatSpanSec": 25.233,
+          "under20s": 154,
+          "endingCategories": {
+            "missile": 333,
+            "cannon": 79,
+            "mixed": 3,
+            "timeout": 20,
+            "pod": 13,
+            "laser": 32
+          },
+          "missileDamagePercent": 90.734
+        }
+      },
+      "byVariant": {
+        "balanced": {
+          "games": 120,
+          "wins": {
+            "reference": 60,
+            "alternative": 60
+          },
+          "medianSec": 39.142,
+          "meanSec": 41.331,
+          "firstHitSec": 13.683,
+          "combatSpanSec": 22.067,
+          "under20s": 38,
+          "endingCategories": {
+            "missile": 102,
+            "cannon": 18
+          },
+          "missileDamagePercent": 94.388
+        },
+        "close": {
+          "games": 120,
+          "wins": {
+            "reference": 59,
+            "alternative": 61
+          },
+          "medianSec": 49.508,
+          "meanSec": 58.259,
+          "firstHitSec": 16.05,
+          "combatSpanSec": 31.767,
+          "under20s": 5,
+          "endingCategories": {
+            "missile": 72,
+            "mixed": 3,
+            "timeout": 4,
+            "pod": 13,
+            "laser": 20,
+            "cannon": 8
+          },
+          "missileDamagePercent": 89.537
+        },
+        "heavy": {
+          "games": 120,
+          "wins": {
+            "reference": 80,
+            "alternative": 39,
+            "draw": 1
+          },
+          "medianSec": 18.158,
+          "meanSec": 41.093,
+          "firstHitSec": 14.092,
+          "combatSpanSec": 3.25,
+          "under20s": 69,
+          "endingCategories": {
+            "missile": 82,
+            "timeout": 4,
+            "cannon": 34
+          },
+          "missileDamagePercent": 88.035
+        },
+        "far": {
+          "games": 120,
+          "wins": {
+            "reference": 86,
+            "alternative": 34
+          },
+          "medianSec": 45.567,
+          "meanSec": 58.111,
+          "firstHitSec": 14.558,
+          "combatSpanSec": 27.625,
+          "under20s": 42,
+          "endingCategories": {
+            "cannon": 19,
+            "missile": 77,
+            "timeout": 12,
+            "laser": 12
+          },
+          "missileDamagePercent": 90.168
+        }
+      }
+    }
+  },
+  "cup": {
+    "notes": [
+      "三席首届下半场原装程序均按首届规则训练和优化。每对六图各三条固定开局，交换座次，同一程序两版两侧使用相同随机种子。",
+      "程序先与公开清单核对文件校验值，再由项目 QuickJS 解释器运行。首届 AA 06 辅助工具和内部预测仍采用首届模型，实际对局采用各版自由对战，无裁判积分及加时。",
+      "伤害按当帧实扣机况计，排除地形和相撞，同帧多件武器按标称伤害比例分配。多型号同帧致命单列混合，每局只记一次终结。",
+      "这是三份旧程序适应新规则的有限样本，无法代表新规则下重新训练后的强度或真人胜率。"
+    ],
+    "roster": {
+      "E": {
+        "entry": {
+          "seat": "E",
+          "model": "GPT 6.3 Astra",
+          "callsign": "霜弧",
+          "phase": "final",
+          "source": "pilots/E-Astra/E-final.pilot.js",
+          "sha256": "c3e7134d0d56729fc7d8b777c38c4e5de4814134a05bad0d9d594602ad71dc41",
+          "version": 4,
+          "points": 4726
+        },
+        "kit": {
+          "jet": "wisp",
+          "gun": "stream",
+          "missile": "nova",
+          "pack": "PPSSNNFF"
+        }
+      },
+      "J": {
+        "entry": {
+          "seat": "J",
+          "model": "Claude Opus 5.6",
+          "callsign": "子午线隼",
+          "phase": "final",
+          "source": "pilots/J-Opus/J-final.pilot.js",
+          "sha256": "e5f35cd94d87127a8fd684e080d39d189ec91728c7d3744a30e160529dd9e23c",
+          "version": 2,
+          "points": 4302
+        },
+        "kit": {
+          "jet": "wisp",
+          "gun": "stream",
+          "missile": "swift",
+          "pack": "PPRRSSFF"
+        }
+      },
+      "I": {
+        "entry": {
+          "seat": "I",
+          "model": "Claude Sonnet 5.6",
+          "callsign": "燕回",
+          "phase": "final",
+          "source": "pilots/I-Sonnet/I-final.pilot.js",
+          "sha256": "5f5dbe5a3390faa27680737e7468b9a2c6886c0fce37c83ceb8ed96002efc74b",
+          "version": 3,
+          "points": 3442
+        },
+        "kit": {
+          "jet": "falcon",
+          "gun": "stream",
+          "missile": "swift",
+          "pack": "PPSSSSFF"
+        }
+      }
+    },
+    "draws": [
+      [
+        8190,
+        8191,
+        8196,
+        8193,
+        8197,
+        8192
+      ],
+      [
+        10205,
+        10289,
+        10341,
+        10436,
+        10483,
+        10555
+      ],
+      [
+        11200,
+        11275,
+        11342,
+        11412,
+        11480,
+        11559
+      ]
+    ],
+    "decoyCooldownTicks": 360,
+    "E5": {
+      "games": 108,
+      "wins": {
+        "J": 40,
+        "draw": 11,
+        "E": 31,
+        "I": 26
+      },
+      "endings": {
+        "mixed": 13,
+        "comet": 6,
+        "collision": 13,
+        "stream": 40,
+        "pod": 22,
+        "swift": 11,
+        "terrain": 2,
+        "timeout": 1
+      },
+      "endingCategories": {
+        "mixed": 13,
+        "missile": 17,
+        "collision": 13,
+        "main": 40,
+        "pod": 22,
+        "terrain": 2,
+        "timeout": 1
+      },
+      "medianSec": 25.308,
+      "meanSec": 28.774,
+      "contacts": 13,
+      "under20s": 42,
+      "firstHitSec": 16.892,
+      "combatSpanSec": 2.558,
+      "categories": {
+        "missile": {
+          "fired": 423,
+          "hits": 119,
+          "damage": 3416.087,
+          "sharePercent": 22.715
+        },
+        "pod": {
+          "fired": 5004,
+          "hits": 1249,
+          "damage": 3671.833,
+          "sharePercent": 24.415
+        },
+        "main": {
+          "fired": 6919,
+          "hits": 2678,
+          "damage": 7951.08,
+          "sharePercent": 52.87
+        }
+      },
+      "weapons": {
+        "nova": {
+          "fired": 112,
+          "hits": 16,
+          "damage": 272,
+          "sharePercent": 1.809
+        },
+        "pod": {
+          "fired": 5004,
+          "hits": 1249,
+          "damage": 3671.833,
+          "sharePercent": 24.415
+        },
+        "stream": {
+          "fired": 6919,
+          "hits": 2678,
+          "damage": 7951.08,
+          "sharePercent": 52.87
+        },
+        "swift": {
+          "fired": 271,
+          "hits": 73,
+          "damage": 1602.222,
+          "sharePercent": 10.654
+        },
+        "comet": {
+          "fired": 40,
+          "hits": 30,
+          "damage": 1541.864,
+          "sharePercent": 10.252
+        }
+      },
+      "byPair": {
+        "EJ": {
+          "games": 36,
+          "wins": {
+            "J": 27,
+            "draw": 3,
+            "E": 6
+          },
+          "endings": {
+            "mixed": 6,
+            "comet": 6,
+            "collision": 4,
+            "stream": 11,
+            "pod": 8,
+            "swift": 1
+          },
+          "endingCategories": {
+            "mixed": 6,
+            "missile": 7,
+            "collision": 4,
+            "main": 11,
+            "pod": 8
+          },
+          "medianSec": 19.983,
+          "meanSec": 26.592,
+          "contacts": 4,
+          "under20s": 18,
+          "firstHitSec": 17.992,
+          "combatSpanSec": 1.9,
+          "categories": {
+            "missile": {
+              "fired": 122,
+              "hits": 39,
+              "damage": 1670.864,
+              "sharePercent": 34.366
+            },
+            "pod": {
+              "fired": 1688,
+              "hits": 380,
+              "damage": 1118.667,
+              "sharePercent": 23.008
+            },
+            "main": {
+              "fired": 2303,
+              "hits": 697,
+              "damage": 2072.469,
+              "sharePercent": 42.626
+            }
+          },
+          "weapons": {
+            "nova": {
+              "fired": 44,
+              "hits": 8,
+              "damage": 128,
+              "sharePercent": 2.633
+            },
+            "pod": {
+              "fired": 1688,
+              "hits": 380,
+              "damage": 1118.667,
+              "sharePercent": 23.008
+            },
+            "stream": {
+              "fired": 2303,
+              "hits": 697,
+              "damage": 2072.469,
+              "sharePercent": 42.626
+            },
+            "swift": {
+              "fired": 45,
+              "hits": 1,
+              "damage": 1,
+              "sharePercent": 0.021
+            },
+            "comet": {
+              "fired": 33,
+              "hits": 30,
+              "damage": 1541.864,
+              "sharePercent": 31.713
+            }
+          }
+        },
+        "EI": {
+          "games": 36,
+          "wins": {
+            "E": 25,
+            "draw": 2,
+            "I": 9
+          },
+          "endings": {
+            "stream": 17,
+            "pod": 8,
+            "mixed": 4,
+            "collision": 2,
+            "terrain": 1,
+            "swift": 3,
+            "timeout": 1
+          },
+          "endingCategories": {
+            "main": 17,
+            "pod": 8,
+            "mixed": 4,
+            "collision": 2,
+            "terrain": 1,
+            "missile": 3,
+            "timeout": 1
+          },
+          "medianSec": 31.4,
+          "meanSec": 37.431,
+          "contacts": 2,
+          "under20s": 0,
+          "firstHitSec": 17.233,
+          "combatSpanSec": 13.258,
+          "categories": {
+            "missile": {
+              "fired": 177,
+              "hits": 30,
+              "damage": 630,
+              "sharePercent": 13.889
+            },
+            "pod": {
+              "fired": 1810,
+              "hits": 451,
+              "damage": 1321,
+              "sharePercent": 29.123
+            },
+            "main": {
+              "fired": 2423,
+              "hits": 874,
+              "damage": 2585,
+              "sharePercent": 56.989
+            }
+          },
+          "weapons": {
+            "nova": {
+              "fired": 68,
+              "hits": 8,
+              "damage": 144,
+              "sharePercent": 3.175
+            },
+            "pod": {
+              "fired": 1810,
+              "hits": 451,
+              "damage": 1321,
+              "sharePercent": 29.123
+            },
+            "stream": {
+              "fired": 2423,
+              "hits": 874,
+              "damage": 2585,
+              "sharePercent": 56.989
+            },
+            "swift": {
+              "fired": 109,
+              "hits": 22,
+              "damage": 486,
+              "sharePercent": 10.714
+            }
+          }
+        },
+        "JI": {
+          "games": 36,
+          "wins": {
+            "draw": 6,
+            "J": 13,
+            "I": 17
+          },
+          "endings": {
+            "collision": 7,
+            "swift": 7,
+            "mixed": 3,
+            "pod": 6,
+            "stream": 12,
+            "terrain": 1
+          },
+          "endingCategories": {
+            "collision": 7,
+            "missile": 7,
+            "mixed": 3,
+            "pod": 6,
+            "main": 12,
+            "terrain": 1
+          },
+          "medianSec": 17.117,
+          "meanSec": 22.3,
+          "contacts": 7,
+          "under20s": 24,
+          "firstHitSec": 15.192,
+          "combatSpanSec": 1.825,
+          "categories": {
+            "missile": {
+              "fired": 124,
+              "hits": 50,
+              "damage": 1115.222,
+              "sharePercent": 19.77
+            },
+            "pod": {
+              "fired": 1506,
+              "hits": 418,
+              "damage": 1232.167,
+              "sharePercent": 21.843
+            },
+            "main": {
+              "fired": 2193,
+              "hits": 1107,
+              "damage": 3293.611,
+              "sharePercent": 58.387
+            }
+          },
+          "weapons": {
+            "swift": {
+              "fired": 117,
+              "hits": 50,
+              "damage": 1115.222,
+              "sharePercent": 19.77
+            },
+            "pod": {
+              "fired": 1506,
+              "hits": 418,
+              "damage": 1232.167,
+              "sharePercent": 21.843
+            },
+            "stream": {
+              "fired": 2193,
+              "hits": 1107,
+              "damage": 3293.611,
+              "sharePercent": 58.387
+            },
+            "comet": {
+              "fired": 7,
+              "hits": 0,
+              "damage": 0,
+              "sharePercent": 0
+            }
+          }
+        }
+      }
+    },
+    "E6": {
+      "games": 108,
+      "wins": {
+        "J": 30,
+        "E": 46,
+        "draw": 7,
+        "I": 25
+      },
+      "endings": {
+        "stream": 56,
+        "mixed": 16,
+        "terrain": 3,
+        "pod": 16,
+        "collision": 9,
+        "swift": 5,
+        "comet": 3
+      },
+      "endingCategories": {
+        "main": 56,
+        "mixed": 16,
+        "terrain": 3,
+        "pod": 16,
+        "collision": 9,
+        "missile": 8
+      },
+      "medianSec": 30.217,
+      "meanSec": 37.68,
+      "contacts": 13,
+      "under20s": 22,
+      "firstHitSec": 16.817,
+      "combatSpanSec": 13.05,
+      "categories": {
+        "missile": {
+          "fired": 612,
+          "hits": 167,
+          "damage": 5309.941,
+          "sharePercent": 37.825
+        },
+        "pod": {
+          "fired": 5304,
+          "hits": 1462,
+          "damage": 2901.255,
+          "sharePercent": 20.667
+        },
+        "main": {
+          "fired": 7295,
+          "hits": 2921,
+          "damage": 5826.804,
+          "sharePercent": 41.507
+        }
+      },
+      "weapons": {
+        "nova": {
+          "fired": 142,
+          "hits": 56,
+          "damage": 1589,
+          "sharePercent": 11.319
+        },
+        "pod": {
+          "fired": 5304,
+          "hits": 1462,
+          "damage": 2901.255,
+          "sharePercent": 20.667
+        },
+        "stream": {
+          "fired": 7295,
+          "hits": 2921,
+          "damage": 5826.804,
+          "sharePercent": 41.507
+        },
+        "swift": {
+          "fired": 400,
+          "hits": 102,
+          "damage": 3140.941,
+          "sharePercent": 22.375
+        },
+        "comet": {
+          "fired": 70,
+          "hits": 9,
+          "damage": 580,
+          "sharePercent": 4.132
+        }
+      },
+      "byPair": {
+        "EJ": {
+          "games": 36,
+          "wins": {
+            "J": 13,
+            "E": 22,
+            "draw": 1
+          },
+          "endings": {
+            "stream": 21,
+            "mixed": 5,
+            "terrain": 1,
+            "pod": 6,
+            "swift": 1,
+            "collision": 2
+          },
+          "endingCategories": {
+            "main": 21,
+            "mixed": 5,
+            "terrain": 1,
+            "pod": 6,
+            "missile": 1,
+            "collision": 2
+          },
+          "medianSec": 39.792,
+          "meanSec": 48.37,
+          "contacts": 2,
+          "under20s": 0,
+          "firstHitSec": 18.058,
+          "combatSpanSec": 21.75,
+          "categories": {
+            "missile": {
+              "fired": 211,
+              "hits": 63,
+              "damage": 1932.529,
+              "sharePercent": 38.767
+            },
+            "pod": {
+              "fired": 1832,
+              "hits": 526,
+              "damage": 1039,
+              "sharePercent": 20.843
+            },
+            "main": {
+              "fired": 2517,
+              "hits": 1012,
+              "damage": 2013.471,
+              "sharePercent": 40.391
+            }
+          },
+          "weapons": {
+            "nova": {
+              "fired": 70,
+              "hits": 48,
+              "damage": 1413,
+              "sharePercent": 28.345
+            },
+            "pod": {
+              "fired": 1832,
+              "hits": 526,
+              "damage": 1039,
+              "sharePercent": 20.843
+            },
+            "stream": {
+              "fired": 2517,
+              "hits": 1012,
+              "damage": 2013.471,
+              "sharePercent": 40.391
+            },
+            "swift": {
+              "fired": 107,
+              "hits": 13,
+              "damage": 375.529,
+              "sharePercent": 7.533
+            },
+            "comet": {
+              "fired": 34,
+              "hits": 2,
+              "damage": 144,
+              "sharePercent": 2.889
+            }
+          }
+        },
+        "EI": {
+          "games": 36,
+          "wins": {
+            "E": 24,
+            "draw": 5,
+            "I": 7
+          },
+          "endings": {
+            "stream": 21,
+            "pod": 4,
+            "collision": 5,
+            "mixed": 2,
+            "swift": 3,
+            "terrain": 1
+          },
+          "endingCategories": {
+            "main": 21,
+            "pod": 4,
+            "collision": 5,
+            "mixed": 2,
+            "missile": 3,
+            "terrain": 1
+          },
+          "medianSec": 33.117,
+          "meanSec": 40.53,
+          "contacts": 7,
+          "under20s": 1,
+          "firstHitSec": 17.117,
+          "combatSpanSec": 14.017,
+          "categories": {
+            "missile": {
+              "fired": 249,
+              "hits": 34,
+              "damage": 964,
+              "sharePercent": 22.367
+            },
+            "pod": {
+              "fired": 1874,
+              "hits": 591,
+              "damage": 1180.667,
+              "sharePercent": 27.394
+            },
+            "main": {
+              "fired": 2449,
+              "hits": 1083,
+              "damage": 2165.333,
+              "sharePercent": 50.24
+            }
+          },
+          "weapons": {
+            "nova": {
+              "fired": 72,
+              "hits": 8,
+              "damage": 176,
+              "sharePercent": 4.084
+            },
+            "pod": {
+              "fired": 1874,
+              "hits": 591,
+              "damage": 1180.667,
+              "sharePercent": 27.394
+            },
+            "stream": {
+              "fired": 2449,
+              "hits": 1083,
+              "damage": 2165.333,
+              "sharePercent": 50.24
+            },
+            "swift": {
+              "fired": 177,
+              "hits": 26,
+              "damage": 788,
+              "sharePercent": 18.283
+            }
+          }
+        },
+        "JI": {
+          "games": 36,
+          "wins": {
+            "I": 18,
+            "J": 17,
+            "draw": 1
+          },
+          "endings": {
+            "stream": 14,
+            "mixed": 9,
+            "pod": 6,
+            "comet": 3,
+            "collision": 2,
+            "swift": 1,
+            "terrain": 1
+          },
+          "endingCategories": {
+            "main": 14,
+            "mixed": 9,
+            "pod": 6,
+            "missile": 4,
+            "collision": 2,
+            "terrain": 1
+          },
+          "medianSec": 17.925,
+          "meanSec": 24.139,
+          "contacts": 4,
+          "under20s": 21,
+          "firstHitSec": 14.783,
+          "combatSpanSec": 1.708,
+          "categories": {
+            "missile": {
+              "fired": 152,
+              "hits": 70,
+              "damage": 2413.412,
+              "sharePercent": 50.884
+            },
+            "pod": {
+              "fired": 1598,
+              "hits": 345,
+              "damage": 681.588,
+              "sharePercent": 14.37
+            },
+            "main": {
+              "fired": 2329,
+              "hits": 826,
+              "damage": 1648,
+              "sharePercent": 34.746
+            }
+          },
+          "weapons": {
+            "swift": {
+              "fired": 116,
+              "hits": 63,
+              "damage": 1977.412,
+              "sharePercent": 41.691
+            },
+            "pod": {
+              "fired": 1598,
+              "hits": 345,
+              "damage": 681.588,
+              "sharePercent": 14.37
+            },
+            "stream": {
+              "fired": 2329,
+              "hits": 826,
+              "damage": 1648,
+              "sharePercent": 34.746
+            },
+            "comet": {
+              "fired": 36,
+              "hits": 7,
+              "damage": 436,
+              "sharePercent": 9.192
+            }
+          }
+        }
+      }
+    }
+  }
+}
