@@ -83,6 +83,32 @@ export function tactics(o:VisibleObservation,skill:'hunter'|'ace',initial:Action
   const command=follow(o,skill,initial)
   const {self:a,other:b,target:r}=o
   const offTail=Math.abs(r.right)
+
+  if(a.jet==='volt'&&canTurn(o,command)&&!a.stalled&&a.wing<.5&&a.engine<.55&&r.range<2100){
+    const align=(a.vx*b.vx+a.vy*b.vy+a.vz*b.vz)/Math.max(1,a.speed*b.speed)
+    if(r.range<790&&align>.3&&offTail<.85)return command
+    // Accelerate on the exit without widening a committed turn.
+    const opening=command.leg==='space'||command.leg==='open'
+    if(opening||r.range>640&&offTail>.62&&a.normalG<4.2){
+      const burn=a.speed<(a.boosting?204:183)&&a.boost>(a.boosting?0:30)
+      return {...command,thrust:Math.max(command.thrust??0,clamp(.72+.028*(215-a.speed))),
+        boost:command.boost||burn,flaps:false}
+    }
+    if(a.normalG>5&&a.speed>157&&a.hitAge>1.4&&offTail>.7&&a.boost<34&&command.boost)
+      return {...command,thrust:1,boost:false}
+  }
+  if(a.jet==='raven'&&canTurn(o,command)&&!a.stalled&&a.wing<.5&&a.engine<.55&&
+    r.range>190&&r.range<1120&&offTail>.78&&a.hitAge>.82&&a.speed>142&&Math.min(o.closeTime,a.hitAge,b.hitAge)<4.2){
+    // Spend speed on the initial crossing. End the cut on low speed
+    // or a stale circle, and leave a defensive break alone.
+    const banked=Math.abs(a.bank)>.5
+    const side=banked&&offTail>2.52?-Math.sign(a.bank):Math.sign(r.right)
+    const up=clamp(((b.y-a.y)*.00046-a.pitch)*1.6,-.49,.6)
+    return {...command,right:side,up,cursorX:undefined,cursorY:undefined,
+      thrust:clamp(.62+(163-a.speed)*.03),boost:a.boosting&&a.speed<155&&a.boost>7,
+      flaps:banked&&a.speed>(a.flaps?165:180)&&a.speed<214,
+      leg:'settle',legEnd:o.time+.32,restUntil:o.time+3}
+  }
   if((a.jet==='orca'||a.jet==='wisp')&&canTurn(o,command)&&!a.stalled&&a.wing<.55&&a.engine<.55&&r.range>170&&r.range<1150&&offTail>.66){
     // A wide wing needs a long arc. Avoid changing bank just because
     // the target crossed the tail. Pay for a tighter bend with airspeed.

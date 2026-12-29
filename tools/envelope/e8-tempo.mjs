@@ -30,6 +30,7 @@ function duel(engine,{pair,kit,seed,map,level},swap){
   for(const i of sides)assert.ok(s.p[i].pack===choice(i).pack&&s.p[i].flightModel===engine.revision)
   let first=0,close=0,arc=0,prev,actions,gun=0,rocket=0,opening=0,firstHit=0,last=0,terminal
   let shots=0,nearShots=0,min=Infinity
+  const flight=pair.map(jet=>({jet,lit:0,empty:0,kmh:0,fast:0,slow:0,merge:null}))
   const launched={},landed={},early={}
   const add=(m,k)=>m[k]=(m[k]??0)+1
   while(s.winner===null){
@@ -37,6 +38,15 @@ function duel(engine,{pair,kit,seed,map,level},swap){
     engine(s,actions)
     const t=s.tick,d=skyDist(a,b)
     min=Math.min(d,min)
+    for(const i of sides){
+      const p=s.p[i],f=flight[i^swap]
+      f.lit+=Number(p.boosting)
+      f.empty+=Number(p.boost<=0)
+      f.kmh+=p.speed*3.6
+      f.fast+=Number(p.speed*3.6>=800)
+      f.slow+=Number(p.speed*3.6<600)
+      if(d<900&&!first)f.merge={kmh:round(p.speed*3.6),reserve:round(p.boost)}
+    }
     if(d<900&&!first)first=t
     if(d<1200){
       close++
@@ -74,7 +84,8 @@ function duel(engine,{pair,kit,seed,map,level},swap){
     if(t>LIMIT)throw Error('overtime')
   }
   for(const p of s.p)assert.ok(Number.isFinite(p.life+p.x+p.y+p.z+p.speed))
-  return {swap,winner:s.winner===2?'draw':pair[s.winner^swap],duration:s.tick,reason:s.reason,
+  for(const f of flight)f.kmh=round(f.kmh/s.tick)
+  return {swap,flight,winner:s.winner===2?'draw':pair[s.winner^swap],duration:s.tick,reason:s.reason,
     terminal:s.reason==='战机被击毁'?terminal:s.reason,min:Math.round(min),first,close,arc:round(arc),
     sustained:!!first&&close>=HZ*5&&arc>=Math.PI/3,firstHit,last,gun:round(gun),rocket:round(rocket),
     opening:round(opening),shots,nearShots,hits:a.hits+b.hits,launched,landed,early}
@@ -107,16 +118,22 @@ if(!isMainThread){
     parentPort.postMessage({i:task.i,games:sides.map(i=>duel(engine,task.job,i))})
   })
 }else{
-  const {values:{edition,workers,sets,draws,out,quick,report}}=parseArgs({options:{
+  const {values:{edition,workers,sets,draws,out,quick,report,seed,focus}}=parseArgs({options:{
     edition:{type:'string',default:'E8'},workers:{type:'string',default:'7'},sets:{type:'string',default:'balanced,gun'},
+    seed:{type:'string',default:'18245'},focus:{type:'string'},
     draws:{type:'string',default:'2'},quick:{type:'boolean'},out:{type:'string'},report:{type:'boolean'}}})
   const jobs=[]
+  assert.ok(Number.isSafeInteger(+seed)&&+seed>=0)
+  const filter=focus?focus.split(','):[]
+  assert.ok(filter.every(id=>jetIds.includes(id)))
+  if(filter.length||+seed!==18245)assert.ok(out&&!report,'custom draw needs --out')
   assert.ok(['E7','E8'].includes(edition)&&Number.isInteger(+workers)&&+workers>0&&+workers<=20&&+draws>0&&+draws<=8)
   for(let i=0;i<+draws;i++)for(const [m,map] of arenaIds.entries())for(const level of ['hunter','ace'])
     for(const kit of sets.split(','))for(const [j,a] of jetIds.entries())for(const b of jetIds.slice(j+1)){
+      if(filter.length&&![a,b].some(j=>filter.includes(j)))continue
       assert.ok(kits[kit]||mixed[kit])
       if(quick&&(m+j+jetIds.indexOf(b))%3!==0)continue
-      jobs.push({map,level,kit,seed:18245+m+6*i,pair:[a,b]})
+      jobs.push({map,level,kit,seed:+seed+m+arenaIds.length*i,pair:[a,b]})
     }
   await mkdir('.cache',{recursive:true})
   const path=id=>'.cache/e8-tempo-'+id+(quick?'-sample':'')+'.json'
@@ -146,6 +163,7 @@ if(!isMainThread){
       const [code]=await once(worker,'exit')
       assert.equal(code,0)
     }))
+    assert.equal(done,jobs.length)
     const results=group(rows,r=>r.kit)
     await writeFile(out??path(edition),JSON.stringify({edition,results,rows})+'\n')
     for(const [name,r] of Object.entries(results))console.log(name,JSON.stringify(r))

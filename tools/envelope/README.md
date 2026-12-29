@@ -2,6 +2,20 @@
 
 在仓库根目录使用 Node.js 24 和已安装的依赖。
 
+## E8.3 驾驶与配装复测
+
+五机对战默认按两套同装、六图、两档、换边比较。测试驾驶时只用各机在该决策时刻看得见的信息。`--focus volt` 可只保留逐电出场的组合。装备测试双方同款机，使用统一的机型轮换表。`--only` 用 `组名/左方/右方` 选择独立对比。详情见[实测说明](../../docs/reports/ai-e83.md)。
+
+```sh
+node tools/envelope/e8-tempo.mjs --draws 2 --seed 27191 --workers 5 --out .cache/f83-hold960.json
+node tools/envelope/e83-loadouts.mjs --sets=all --draws=2 --workers=5 --seed=18254 --out=.cache/kit83-final.json
+node tools/envelope/e83-loadouts.mjs --sets=all --workers=3 --draws=3 --seed=49410 --only=guns/classic/stream,guns/classic/heavy,guns/classic/laser,missiles/SS/MM,missiles/DD/MM,missiles/NN/MM,modules/SS/balanced,recipes/cup/balanced --out=.cache/kit83-confirm.json
+node tools/envelope/e83-loadout-summary.mjs .cache/kit83-final.json
+node tools/envelope/e83-report.mjs
+```
+
+最后一步需要离线包中的 `81-hold384.json` 和 `82-hold960.json` 放入 `.cache/`。要重跑旧样本，分别在独立目录检出 `f2d62ff` 和 `e16b4d7`，仅带入当前的 `tools/envelope/e8-tempo.mjs` 统计工具。沿用第一条命令的种子和批次，E8.1 增加 `--focus volt`，分别输出上述文件。`e83-report.mjs` 会核对赛程、换边和未调整驾驶的三机相互对战结果，生成 `.cache/review83/机体与配装实测.html`。
+
 ## E8 交战节奏
 
 在仓库根目录依次执行。第一组每版 960 局，第二组每版 400 局。最后一项固定 E7 引擎，只换逐电驾驶输入，每种策略 192 局。逐局明细留在 `.cache/`，汇总写入 [docs/reports](../../docs/reports/tempo-e8.md)。
