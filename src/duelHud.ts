@@ -1,6 +1,7 @@
 import {describeHit} from './hitFeedback.ts'
 import {missiles} from './catalog.ts'
 import {isE6,runs} from './e6/weapons.ts'
+import {isE7} from './e7/revision.ts'
 import {isSpecial} from './payload.ts'
 import {HZ,LIMIT,clamp,type Match} from './core.ts'
 import {amber,label,white,type Context,type Layout} from './hudCanvas.ts'
@@ -75,6 +76,29 @@ export function stageText(s:Match,id:0|1){
 // The camera reads the outgoing hit of the viewed aircraft. One short
 // line stays on the same anchor during a burst, including a paused replay.
 export type CaptionObstacle={x:number,y:number,half:number,height:number}
+// The sight reacts to actual life loss, including a combined receipt for
+// several rounds. Leave a clear centre and never display a predicted hit.
+export function hitReticle(g:Context,l:Layout,s:Match,id:0|1,x:number,y:number){
+  const hit=s.strikes?.[id],age=s.p[id].scoreAge
+  if(!hit||hit.tick>s.tick||hit.loss<=0||age<0||s.free)return
+  const strong=hit.loss>=12||hit.critical||hit.fatal
+  const t=age/(strong?.35:.24)
+  if(t>=1)return
+  const u=l.dense?.76:l.compact?.89:l.unit
+  const kick=Math.min(1,hit.loss/12)*(1-t)**3
+  const inner=(12+4*kick)*u,outer=inner+(strong?9:6)*u
+  g.save()
+  g.globalAlpha=clamp((1-t)*1.8,0,1)
+  g.beginPath()
+  for(const dx of [-1,1])for(const dy of [-1,1]){
+    g.moveTo(x+dx*inner,y+dy*inner);g.lineTo(x+dx*outer,y+dy*outer)
+  }
+  g.strokeStyle='#181008dc';g.lineWidth=(strong?5.4:4.3)*u;g.stroke()
+  g.strokeStyle=hit.graze?'#ffdfaa':strong?'#ff9552':'#ffda7c'
+  g.lineWidth=(strong?3.2:2.45)*u;g.stroke()
+  g.strokeStyle='#fffbeb';g.lineWidth=1.04*u;g.stroke()
+  g.restore()
+}
 type CaptionSpace={barHeight:number,top?:number,cockpit?:boolean,glass?:boolean,barLeft?:number,avoid?:CaptionObstacle[]}
 export function hitCaption(g:Context,l:Layout,s:Match,id:0|1,space:CaptionSpace){
   const hit=s.strikes?.[id],age=s.p[id].scoreAge
@@ -96,8 +120,10 @@ export function hitCaption(g:Context,l:Layout,s:Match,id:0|1,space:CaptionSpace)
   const above=(cockpit||l.tiny||l.touch)&&upper<l.h*(glass?.285:.375)
   let y=beside?Math.max(l.dense?88:118,l.h*.24):Math.min(above?upper:l.h*.79,bottom)
   const ink=hit.fatal||hit.critical||change===3?'#ff9773':hit.graze?'#b7daf4':major?'#ffc16d':'#ffdf97'
-  const word=(major?22:20)*u,zone=Math.max(1,Math.min(19*u,(2*x-120*u)/area.length))
-  const width=58*u+area.length*zone
+  // Reserve a fixed-width receipt so numbers stay still across 9 → 10.
+  const damage=isE7(s.p[id])&&x>114*u?52*u:0
+  const word=(major?22:20)*u,zone=Math.max(1,Math.min(19*u,(2*x-120*u-damage)/area.length))
+  const width=58*u+area.length*zone+damage
   const half=Math.min(x-10*u,Math.max(92*u,width*.5+40*u))
   if(space.avoid){
     // Keep the caption still through a continuous burst. The upper-left
@@ -127,10 +153,14 @@ export function hitCaption(g:Context,l:Layout,s:Match,id:0|1,space:CaptionSpace)
     g.strokeStyle='#081321b8';g.lineWidth=4*u;g.stroke()
     g.strokeStyle=ink;g.lineWidth=2*u;g.stroke()
   }
-  const divider=x+(2*word-area.length*zone)*.5
+  const divider=x+(2*word-area.length*zone-damage)*.5
   label(g,result,divider-9*u,y,word,ink,'right')
   g.fillStyle=ink;g.fillRect(divider-u,y-1.5*u,3*u,3*u)
   label(g,area,divider+9*u,y,zone,white,'left')
+  if(damage){
+    const end=divider+9*u+area.length*zone+damage
+    label(g,'−'+hit.total,end,y,20*u,ink,'right',true,true,damage-6*u)
+  }
   g.restore()
 }
 

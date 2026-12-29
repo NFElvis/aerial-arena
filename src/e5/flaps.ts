@@ -1,7 +1,7 @@
 import type {Plane} from '../core.ts'
 import {densityRatio,soundSpeed} from '../airdata.ts'
 import {flapLabel as legacyLabel,flapTravel} from '../flaps.ts'
-import {designs,flapLift,g,liftAtZero,liftSlope,loading,pressure} from '../e2/model.ts'
+import {designFor,flapLift,g,liftAtZero,liftSlope,loading,pressure} from '../e2/model.ts'
 import {smooth} from '../e4/limits.ts'
 import {usesE5Flight} from './revision.ts'
 
@@ -33,7 +33,7 @@ export function moveFlaps(a:State,requested:boolean,dt:number){
 export function flapCommand(a:State,command:number,base:number,pitch:number,enabled:boolean){
   const f=flapLift(a)
   if(!enabled||!f||pitch<0||a.stalled)return command
-  const spec=designs[a.jet],p=pressure(a.y,a.speed)/(loading(a)*g)
+  const spec=designFor(a),p=pressure(a.y,a.speed)/(loading(a)*g)
   const clean=Math.max(-.08,Math.min(spec.critical,(command/Math.max(.01,p)-liftAtZero)/spec.slope))
   const extra=p*(.12+.6*clean)
   const pulling=smooth(command-base,0,2.1)

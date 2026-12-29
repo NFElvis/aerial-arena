@@ -1,6 +1,6 @@
 import type {Plane} from '../core.ts'
 import {airframes} from '../airdata.ts'
-import {designs,loadEnvelope,rating} from '../e2/model.ts'
+import {designFor,loadEnvelope,rating} from '../e2/model.ts'
 import type {RateControl} from '../e2/forces.ts'
 import {entryControl,entryBlend} from '../e3/response.ts'
 import {smooth} from './limits.ts'
@@ -46,7 +46,7 @@ export const pilotControl:RateControl={
     if(a.pitchCenter===2){
       const free=1-smooth(Math.abs(a.rudder),.01,.15)
       const slip=1-smooth(Math.abs(a.beta),.048,.12)
-      const weight=free*slip*(1-smooth(Math.abs(a.alpha)-designs[a.jet].critical,-.05,0))
+      const weight=free*slip*(1-smooth(Math.abs(a.alpha)-designFor(a).critical,-.05,0))
       const damp=Math.max(-1.2,Math.min(1.2,-1.8*a.yawVelocity))
       return rate+(damp-rate)*weight
     }
@@ -73,7 +73,7 @@ export const pilotControl:RateControl={
     // A saturated or damaged surface will take longer.
     const feedback=Math.max(1.5,Math.min(7,tau/.017-1))
     const brake=Math.max(-1.75,Math.min(1.75,-feedback*rate+.047*base))
-    const critical=designs[a.jet].critical
+    const critical=designFor(a).critical
     const recovery=smooth(Math.abs(alpha)-critical,-.028,.004)
     return base+weight*(1-recovery)*(brake-base)
   }

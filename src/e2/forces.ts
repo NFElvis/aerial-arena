@@ -1,9 +1,11 @@
+import {isE7} from '../e7/revision.ts'
+import {aircraft,rollAuthority} from '../e7/aircraft.ts'
 import {Vector3,type Quaternion} from 'three'
 import {airframes,densityRatio,soundSpeed,surfaceMoment} from '../airdata.ts'
 import type {Plane} from '../core.ts'
 import {wingBias} from '../damage.ts'
 import {rotateBody,bendVelocity,type Triplet} from '../rigidBody.ts'
-import {g,designs,loadEnvelope,loading,trimAngle,liftSlope,liftAtZero,flapLift,wing,acceleration,inertiaOf} from './model.ts'
+import {g,designFor,loadEnvelope,loading,trimAngle,liftSlope,liftAtZero,flapLift,wing,acceleration,inertiaOf} from './model.ts'
 
 export const incidenceGain=6.7,yawDamping=6.2,rudderRate=.48,sideSlope=1.9
 const clip=(x:number,l=-1,h=1)=>Math.min(h,Math.max(l,x))
@@ -43,7 +45,7 @@ export function integrate(a:Plane,q:Quaternion,velocity:Vector3,command:Command,
   const mach=v/soundSpeed(a.y)
   const flap=flapLift(a)
   const {lift,separation}=wing(a,alpha,beta)
-  const {critical}=designs[a.jet]
+  const {critical}=designFor(a)
   // During a pure axial roll the rudder and elevator share the support
   // load as the wings rotate. Both trim increments are limited by dynamic
   // pressure; a stalled or damaged aircraft can still sink. No pose reset.
@@ -79,7 +81,8 @@ export function integrate(a:Plane,q:Quaternion,velocity:Vector3,command:Command,
   const stallGuard=command.direct?0:smooth((alpha-critical+.16)/.105)
   const damping=Math.max(.60*stallGuard,.42*guard)*Math.max(0,alphaRate)
   const inertia=inertiaOf(a)
-  const rate=incidenceGain*bodySpec.pitch*clip(incidence-alpha)
+  const response=isE7(a)?aircraft[a.jet].pitch:1
+  const rate=incidenceGain*bodySpec.pitch*response*clip(incidence-alpha)
   const demand=control?control.pitch(a,rate,incidence-alpha,perG,alphaRate,command.normal,inertia):rate
   const requested=clip(pathRate+demand-damping,-.95,1.15)
   const pitchRate=control?.center
@@ -93,8 +96,9 @@ export function integrate(a:Plane,q:Quaternion,velocity:Vector3,command:Command,
   // The instructor requests body rates. Only bounded moments and the
   // gyroscopic term can actually change them, also in direct control.
   const [mx,my,mz]=bodySpec.moments
-  const rollRate=command.rollRate*authority
-  const [roll,aileron]=surfaceMoment(a.rollVelocity,control?control.roll(a,rollRate):rollRate,mx,2.5,dynamic,0)
+  const outer=isE7(a)?rollAuthority(a,alpha,dynamic):1
+  const rollRate=command.rollRate*authority*Math.min(1,outer)
+  const [roll,aileron]=surfaceMoment(a.rollVelocity,control?control.roll(a,rollRate):rollRate,mx*outer,2.5,dynamic,0)
   const [pitch,elevator]=surfaceMoment(a.pitchVelocity,targetPitch,my,1.15,dynamic,1.45*sa)
   const [yaw,rudder]=surfaceMoment(a.yawVelocity,control?.yaw?control.yaw(a,targetYaw,
     (-g*sideDir.y/Math.max(55,v)+(1-trim)*a.rollVelocity*sa)*(1-.25*a.tail),inertia):targetYaw,mz,.96,dynamic,-1.5*sb)

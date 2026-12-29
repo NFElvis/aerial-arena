@@ -1,7 +1,8 @@
+import {rollCommand} from '../e7/aircraft.ts'
 import {entryBlend} from '../e3/response.ts'
 import type {Plane} from '../core.ts'
 import {airframes} from '../airdata.ts'
-import {designs} from '../e2/model.ts'
+import {designFor} from '../e2/model.ts'
 import type {RateControl} from '../e2/forces.ts'
 import {pilotControl as previous,pitchInput} from '../e4/control.ts'
 import {smooth} from '../e4/limits.ts'
@@ -29,7 +30,7 @@ export const pilotControl:RateControl={
       smooth(slip,.00025,.002),smooth(Math.abs(a.rudder),.001,.02))
     // Yield to the normal coordination loop in a roll or a stall.
     const steady=1-smooth(Math.abs(a.rollVelocity),.05,.65)
-    const attached=(1-smooth(slip,.09,.17))*(1-smooth(Math.abs(a.alpha)-designs[a.jet].critical,-.055,0))
+    const attached=(1-smooth(slip,.09,.17))*(1-smooth(Math.abs(a.alpha)-designFor(a).critical,-.055,0))
     const weight=motion*steady*attached
     if(!weight){a.yawCenter=0;return previous.yaw!(a,rate,coordinated,inertia)}
     // Arrest angular velocity via the finite rudder moment. Do not set a
@@ -45,5 +46,5 @@ export const pilotControl:RateControl={
 // avoid demanding a full roll at the same time as a maximum pull.
 export function rollGain(a:Plane){
   const effort=a.jet==='orca'?.16:a.jet==='raven'?.08:.12
-  return 1+effort*entryBlend(a)*(1-smooth(Math.abs(a.normalG),3,8))
+  return rollCommand(a)*(1+effort*entryBlend(a)*(1-smooth(Math.abs(a.normalG),3,8)))
 }

@@ -19,33 +19,35 @@ export function gunCues(kind:Gun,power:number,hit:ReturnType<typeof impactEvents
   if(kind==='pod'){
     // The wings play together, with different takes and a small air-path
     // offset. Retain a strong centre if both channels collapse to mono.
-    const side=pan>0?1:-1,width=inside?.43:.73
-    return [cue(kind,take,width*side,rate*.97,level*.98,delay),
-      cue(kind,(take+3)%6,-width*side,rate*1.025,level*.93,delay+.0048)]
+    const side=pan>0?1:-1,width=inside?.42:.68
+    return [cue(kind,take,width*side,rate*.91,level*.93,delay),
+      cue(kind,(take+3)%6,-width*side,rate*1.045,level*.87,delay+.0064)]
   }
   if(kind==='heavy'){
-    return [cue(kind,take,pan,rate*.87,level*1.29,delay),
-      cue('bloom',take%4,0,rate*.94,inside?1.27:1.08,delay+.009),
-      cue('eject',(take+1)%4,.24,rate*.76,.54,delay+.084)]
+    return [cue(kind,take,pan,rate*.92,level*1.16,delay),
+      cue('bloom',take%4,0,rate*.97,inside?1.06:.99,delay+.018),
+      cue('eject',(take+1)%4,.21,rate*.73,.56,delay+.118)]
   }
   if(kind==='laser'){
     const focus=Math.max(0,Math.min(2,power-1))
     return [cue(kind,take,pan,rate*(1-.066*focus),level*(1.17+.075*focus),delay)]
   }
-  if(kind==='stream')return [cue(kind,take,pan,rate,.86*level,delay)]
-  return [cue(kind,take,pan,rate,level*1.07,delay)]
+  if(kind==='stream')return [cue(kind,take,pan,rate,.72*level,delay)]
+  return [cue(kind,take,pan,rate,level*1.08,delay)]
 }
 
 export function departureCues(a:Pick<Plane,'departureLane'|'missile'>,take:number,inside:boolean){
   const side=a.departureLane===undefined?0:(a.departureLane%2?1:-1)*(inside?.32:.62)
   const pair=a.missile==='twin',weight=a.missile==='comet',quick=a.missile==='swift'
-  const rate=weight?.78:pair?1.06:quick?1.15:a.missile==='horizon'?.88:1
+  const distant=a.missile==='horizon',proximity=a.missile==='nova'
+  const rate=weight?.74:pair?1.09:quick?1.23:distant?.89:proximity?.94:1
   const cues=[
-    cue('eject',take,side,rate,weight?1.33:1.22),
-    cue('release',(take+2)%4,side*.67,rate,pair?.94:weight?1.23:1.09,.029),
-    cue('rush',(take+1)%4,side*.27,rate*1.07,pair?.56:.75,.086)
+    cue('eject',take,side,rate,weight?1.22:1.04),
+    cue('release',(take+2)%4,side*.71,rate,pair?.93:weight?1.12:1,.017),
+    cue(distant?'rush':'plume',(take+1)%4,side*.39,rate*(quick?1.12:proximity?.87:1),
+      pair?.79:weight?1.09:distant?1.17:.92,.061)
   ]
-  if(weight||a.missile==='horizon')cues.push(cue('bloom',take,0,weight?.82:1.13,weight?.85:.55,.055))
+  if(weight||distant) cues.push(cue('bloom',take,0,weight?.86:1.13,weight?.79:.72,.076))
   return cues
 }
 
@@ -64,10 +66,13 @@ export function launchCues(s:Match,id:Slot,lastTick:number,inside:boolean,histor
       const card={missile:p.card,departureLane:p.lane}
       const list=departureCues(card,(p.lane+p.born)%4,inside)
       for(const cue of list){
-        const motor=cue.kind==='rush'||cue.kind==='bloom'
+        const motor=cue.kind==='rush'||cue.kind==='plume'||cue.kind==='bloom'
         if(motor?!lit:!split)continue
-        if(motor)cue.delay=0
-        if(p.card==='twin')cue.level*=.69
+        if(motor)cue.delay=cue.kind==='bloom'?.015:0
+        if(p.card==='twin'){
+          cue.level*=.68
+          if(p.beat===2)cue.delay+=.005
+        }
         cues.push(cue)
       }
     }
@@ -141,8 +146,8 @@ export class BeamSound{
       this.voice={source,level}
     }
     const {source,level}=this.voice
-    source.playbackRate.setTargetAtTime(outgoing?.hit ? 1.05 : incoming ? .85 : .96,t,.045)
-    const gain=(outgoing?.hit ? .89 : outgoing ? .69 : .48)*(inside?1.14:1)
+    source.playbackRate.setTargetAtTime((outgoing?.hit?1.03:incoming?.79:.91)+.05*a.heat/100,t,.045)
+    const gain=(outgoing?.hit ? .95 : outgoing ? .68 : .58)*(inside?1.12:1)
     level.gain.cancelScheduledValues(t)
     level.gain.setTargetAtTime(gain,t,.013)
     level.gain.setTargetAtTime(0,t+.19,.035)
@@ -170,9 +175,9 @@ export class RotarySound{
     if(coast)this.coasting=v
     const f=v.level.gain
     f.cancelScheduledValues(t)
-    f.setTargetAtTime(0,t,coast?.034:.003)
-    if(coast)v.source.playbackRate.setTargetAtTime(.33,t,.059)
-    v.source.stop(t+(coast?.164:.016))
+    f.setTargetAtTime(0,t,coast?.028:.003)
+    if(coast)v.source.playbackRate.setTargetAtTime(.53,t,.074)
+    v.source.stop(t+(coast?.174:.016))
   }
   update(c:AudioContext,bus:AudioNode,buffer:()=>AudioBuffer,a:Plane,tick:number,fired:boolean,inside:boolean){
     const t=c.currentTime
@@ -188,7 +193,7 @@ export class RotarySound{
     if(!fired)return 0
     if(!v){
       const source=c.createBufferSource(),level=c.createGain()
-      source.buffer=buffer();source.loop=true;source.playbackRate.value=.53+.42*spin
+      source.buffer=buffer();source.loop=true;source.playbackRate.value=.74+.26*spin
       level.gain.value=0;source.connect(level).connect(bus)
       source.onended=()=>{
         if(this.coasting?.source===source)this.coasting=undefined
@@ -199,10 +204,10 @@ export class RotarySound{
     }
     const r=this.voice!
     r.last=tick;r.spin=spin
-    r.source.playbackRate.setTargetAtTime(.54+.5*spin,t,.051)
+    r.source.playbackRate.setTargetAtTime(.74+.26*spin,t,.035)
     const f=r.level.gain
     f.cancelScheduledValues(t)
-    f.setTargetAtTime((.17+.39*spin)*(inside?1.12:1),t,.018)
+    f.setTargetAtTime((.33+.43*spin)*(inside?1.09:1),t,.013)
     f.setTargetAtTime(0,t+.14,.036)
     return 0
   }

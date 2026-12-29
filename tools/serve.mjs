@@ -38,9 +38,10 @@ createServer(async(req,res)=>{
     catch{if(!res.headersSent)res.writeHead(404).end();else res.destroy()}
     return
   }
-  if(!['/','/index.html'].includes(path)){res.writeHead(404).end();return}
+  const localPage=!site&&(path==='/trials'?'试飞中心.html':path==='/range'?'武器试飞.html':undefined)
+  if(!localPage&&!['/','/index.html'].includes(path)){res.writeHead(404).end();return}
   try{
-    const content=await readFile(file)
+    const content=await readFile(localPage?new URL(localPage,file):file)
     res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Content-Length':content.length})
     res.end(req.method==='HEAD'?undefined:content)
   }catch{res.writeHead(503).end('Please run npm run '+(site?'build:site':'build'))}

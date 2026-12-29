@@ -1,3 +1,4 @@
+import {roleNote} from './e7/aircraft.ts'
 import {heavyDamage} from './e5/weapons.ts'
 import {guns as trialGuns,laser,weaponNote} from './e6/weapons.ts'
 import {envelopePanel} from './e2/panel.ts'
@@ -71,7 +72,7 @@ export function preparation(scene:Parking,actions:Actions){
     if(tab==='paint'){rack.show();return}
     el('prepTitle').textContent=tab==='jet'?spec.name:g.name
     el('prepType').textContent=tab==='jet'?spec.code+'  ·  '+spec.role+'  ·  '+spec.design:g.tag
-    el('prepNote').textContent=tab==='jet'?spec.note:cup?g.note:weaponNote(draft.gun)
+    el('prepNote').textContent=tab==='jet'?(cup?spec.note:roleNote[draft.jet]):cup?g.note:weaponNote(draft.gun)
     for(const child of list.querySelectorAll('button'))child.setAttribute('aria-pressed',String(child.dataset.id===draft[tab]))
     if(tab==='jet')perf.show(draft.jet,base.jet)
     else{
@@ -100,7 +101,7 @@ export function preparation(scene:Parking,actions:Actions){
     const test=el('energyTest')
     test.hidden=tab==='paint'||tab!=='jet'&&actions.firstCup()
     test.textContent=tab==='jet'?'急转对比':'靶场试射'
-    test.title=tab==='jet'?'当前配置从 916 km/h 入弯，比较 E6 与 E4 的实际航迹':'驾驶当前配置攻击无武装靶机，不影响战绩'
+    test.title=tab==='jet'?'当前配置从 916 km/h 入弯，比较 E7 与 E6 的实际航迹':'驾驶当前配置攻击无武装靶机，不影响战绩'
     el('curveOpen').hidden=tab!=='jet'
     el('gearStats').hidden=tab!=='gun'
     el('packEditor').hidden=tab!=='missile'
@@ -192,7 +193,7 @@ export function preparation(scene:Parking,actions:Actions){
       draft=editKit(linkedDraft(base,query))
       rack.reset(only?.scope??(watch?actions.owner(side):playerPaint(side)),draft.jet,side==='red'?1:0)
       el('savePrep').firstChild!.textContent=only?'确认涂装 ':'确认整备 '
-      el('prepHeading').textContent=only?only.name+' · 涂装':actions.firstCup()?'首届整备 · 试飞用 E6':watch?(target==='blue'?'蓝方整备':'红方整备'):target==='blue'?'战机整备':'对手整备'
+      el('prepHeading').textContent=only?only.name+' · 涂装':actions.firstCup()?'首届整备 · 试飞用 E7':watch?(target==='blue'?'蓝方整备':'红方整备'):target==='blue'?'战机整备':'对手整备'
       el('copyKit').hidden=!!only||side==='blue'&&!watch
       el('copyKit').textContent=watch?(target==='blue'?'沿用红方':'沿用蓝方'):'沿用我的配置'
       panel.hidden=false;lobby.classList.add('preparing')

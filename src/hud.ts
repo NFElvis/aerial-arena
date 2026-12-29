@@ -6,7 +6,8 @@ import {damageNotice,partName,statusLine} from './damage.ts'
 import {guns,missiles,channelWidth,LINK_TICKS} from './catalog.ts'
 import {isE6,missiles as trialMissiles} from './e6/weapons.ts'
 import {arenas} from './venues.ts'
-import {closingTime,finalClock,hitCaption,rivalReadout,stageText,type CaptionObstacle} from './duelHud.ts'
+import {closingTime,finalClock,hitCaption,hitReticle,rivalReadout,stageText,type CaptionObstacle} from './duelHud.ts'
+import {isE7} from './e7/revision.ts'
 import {boundaryLabel,boundaryState} from './boundary.ts'
 import {finalDamage,finishingHit} from './hitFeedback.ts'
 import {Radar} from './radar.ts'
@@ -203,6 +204,8 @@ export class Hud {
     }
     const showSight=sight&&(!view.glance||!watch&&view.pilotSight)
     const aimP=showSight?view.project(position(a).addScaledVector(ahead(a),2000)):{x:mid,y:h*.41,back:true}
+    const crowdedSight=isE7(a)&&layers.aim&&!s.free&&!masked&&!aimP.back&&showSight&&
+      Math.hypot(view.project(position(b)).x-aimP.x,view.project(position(b)).y-aimP.y)<30*ui
     const compass=seat?.glass||!layers.flight?layout.headingY:compassStrip(g,a,layout)
     const bar=this.upperBar
     const clockTop=ending?finalClock(g,layout,ending,elapsed,Math.max(compass,Y+16*(layout.compact?.84:ui)),bar?.left,(s.court?.end??LIMIT)>LIMIT):compass
@@ -275,11 +278,13 @@ export class Hud {
           const u=(mx-x)/range,v=(my-y)/range
           leader(x+u*24,y+v*24,mx-u*19,my-v*19,'#ebefffa6',1.4,true)
         }
-        steering(g,mx,my,range,layout)
+        if(!crowdedSight||range>32*ui)steering(g,mx,my,range,layout)
         if(!watch&&view.goal?.turn!==undefined)turnHint(g,view.goal.turn,mx,my,layout)
       }
-      if(layers.hit&&a.scoreAge<.18&&!s.free&&noseVisible){
-        for(const dx of [-1,1])for(const dy of [-1,1])line(x+dx*13,y+dy*13,x+dx*18,y+dy*18,warm,2.3)
+      if(layers.hit&&a.scoreAge<.35&&!s.free&&noseVisible){
+        if(isE7(a))hitReticle(g,layout,s,id,x,y)
+        else if(a.scoreAge<.18)for(const dx of [-1,1])for(const dy of [-1,1])
+          line(x+dx*13,y+dy*13,x+dx*18,y+dy*18,warm,2.3)
       }
     }
     const hints=t<10&&!watch&&camera!==6&&!touch&&!small&&w>910
@@ -320,7 +325,8 @@ export class Hud {
         const size=camera===2?32:clamp(10+2900/r.range,20,44)
         avoidHit?.push({x,y,half:size+9,height:size+9})
         g.save();g.translate(x,y)
-        if(layers.frame){
+        const merged=crowdedSight&&j!==id
+        if(layers.frame&&!merged){
           for(let k=0;k<4;k++){
             g.rotate(Math.PI/2);g.beginPath();g.moveTo(-size,-size*.49);g.lineTo(-size,-size);g.lineTo(-size*.49,-size)
             stroke(g,col,2,1.5)
@@ -332,7 +338,15 @@ export class Hud {
         }
         if(layers.frame&&j!==id&&a.lock>0&&camera!==2&&camera!==1){
           g.lineWidth=locked?2.25:2;g.strokeStyle=locked?warm:'#ffffffe6'
-          g.beginPath();g.arc(0,0,size+7,-Math.PI/2,-Math.PI/2+tau*a.lock/m.lock);g.stroke()
+          g.beginPath()
+          if(merged){
+            for(const side of [0,Math.PI]){
+              const sweep=.48*a.lock/m.lock
+              g.arc(0,0,size+14,side-sweep,side+sweep)
+              stroke(g,locked?warm:ice,1.7,1.3)
+              g.beginPath()
+            }
+          }else{g.arc(0,0,size+7,-Math.PI/2,-Math.PI/2+tau*a.lock/m.lock);g.stroke()}
         }
         g.restore()
         if(!layers.name&&!showData)return
@@ -346,7 +360,7 @@ export class Hud {
           const {x:tx,y:ty,dir,span,dy}=labels,align=dir>0?'left':'right'
           avoidHit?.push({x:tx+dir*span/2,y:ty,half:span/2+4,height:dy+13})
           const v=Math.atan2(ty-y,tx-x)
-          leader(x+Math.cos(v)*(size+5),y+Math.sin(v)*(size+5),tx-dir*5,ty,col,1.35)
+          if(!merged)leader(x+Math.cos(v)*(size+5),y+Math.sin(v)*(size+5),tx-dir*5,ty,col,1.35)
           if(layers.name)label(g,title,tx,ty-(showData?dy:0),font,col,align,false,true,span)
           readout(tx,ty+(layers.name?dy:0),dir,span,font)
         }else{
@@ -404,7 +418,12 @@ export class Hud {
       }
       if(camera===2)marker(id)
     }
-    if(cue)drawLead(g,cue,small)
+    if(cue){
+      const aligned=crowdedSight&&Math.hypot(cue.mark.x-aimP.x,cue.mark.y-aimP.y)<12*ui
+      if(!aligned)drawLead(g,cue,small)
+      else if(cue.pair?.some(p=>Math.hypot(p.x-aimP.x,p.y-aimP.y)>12*ui))
+        drawLead(g,{...cue,podOnly:true},small)
+    }
     if(layers.alerts&&masked&&!alarm){
       const terrain=last&&(watch||replay)&&Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)<sightRange-200
       const status=a.clouded?'云中视距不足':terrain?'地形遮挡':last?'失去视野':'未发现对手'

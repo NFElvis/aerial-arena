@@ -14,7 +14,7 @@ export const parseDrill=(id:string|null):Drill|undefined=>id==='trail'||id==='cr
 // or position correction. The drone breaks after the initial pass.
 export function setRange(s:Match,drill:Drill,trim:(a:Plane)=>void){
   if(s.tick||s.court||s.free||s.p[0].map!=='coast'||!s.p.every(isE6))
-    throw Error('武器靶场仅限 E6 云岬练习开局')
+    throw Error('武器靶场仅限新版云岬练习开局')
   const [a,b]=s.p
   for(const p of [a,b]){
     Object.assign(p,{x:0,y:1900,z:2400,yaw:0,speed:215,lever:.26,throttle:.26})

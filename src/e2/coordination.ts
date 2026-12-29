@@ -1,6 +1,6 @@
 import type {Plane} from '../core.ts'
 import {densityRatio,soundSpeed} from '../airdata.ts'
-import {designs,engineForce,g,loading,liftAtZero,liftSlope,flapLift,massOf,pressure} from './model.ts'
+import {designFor,engineForce,g,loading,liftAtZero,liftSlope,flapLift,massOf,pressure} from './model.ts'
 
 type Guided=Plane & {turnSlope?:number|null}
 const clip=(v:number,lo=0,hi=1)=>Math.min(hi,Math.max(lo,v))
@@ -20,7 +20,7 @@ export function coordinate(a:Guided,active:boolean,side:number,vertical:number,
   if(!active||!side||excess<-.46)return
   // Estimate available normal force at the assisted angle-of-attack stop,
   // including the component of engine thrust normal to the path.
-  const pitch=designs[a.jet].critical-.009
+  const pitch=designFor(a).critical-.009
   const lift=liftAtZero+.12*flapLift(a)+liftSlope(a)*pitch
   const prop=engineForce(a,densityRatio(a.y),a.speed/soundSpeed(a.y))/massOf(a)
   const n=Math.min(limit,(pressure(a.y,a.speed)/loading(a)*lift+Math.sin(pitch)*prop)/g)

@@ -68,14 +68,35 @@ export function canopy(id:Airframe,b:Builder,top:(x:number,z:number)=>number){
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setIndex(f)
   geo.computeVertexNormals();add(geo,glass)
+  const seal=new T.MeshStandardMaterial({color:0x0e151b,roughness:.79,metalness:.045})
+  const frame=new T.MeshStandardMaterial({color:0x65717a,roughness:.415,metalness:.72})
   for(const side of [-1,1]){
     const sill=r.map((_,k)=>arc(k,side*Math.PI/2))
     add(tube(sill,.042),edge)
     add(tube(sill.map(([x,a,q])=>[x,a+.031,q]),.016),black)
     for(let j=1;j<sill.length-1;j++){
+      // At flight distance each pin is a fraction of a pixel. Spend those
+      // triangles on the continuous canopy frame and visible intake instead.
+      if(!b.display&&j%3!==1)continue
       const [x,a,q]=sill[j]
       const pin=b.display?new T.CylinderGeometry(.014,.014,.009,8).rotateZ(Math.PI/2):new T.OctahedronGeometry(.012)
       add(pin.translate(x+.039*side,a,q),silver)
+    }
+    // The seal sits behind the metallic sill. Give it a lip, depth and
+    // two real catches instead of hiding the edge of the dome with paint.
+    const path=r.map((_,k)=>arc(k,side*1.455,1.018))
+    for(let j=1;j<r.length;j++){
+      const prev=j-1
+      b.surface([sill[prev],sill[j],path[j],path[prev]],seal)
+      if(b.display){
+        const up=(i:number)=>arc(i,side*1.415,1.02)
+        b.surface([path[prev],path[j],up(j),up(prev)],frame)
+      }
+    }
+    for(const q of [-.71,1.1]){
+      const k=r.findIndex(t=>t[0]===q),p=path[k]
+      add(new T.BoxGeometry(.066,.091,.166).translate(...p),edge)
+      if(b.display)add(new T.BoxGeometry(.026,.049,.096).translate(p[0]+.032*side,p[1],p[2]),trim)
     }
   }
   for(const cut of [-1.53,1.89,2.31]){
@@ -93,8 +114,10 @@ export function canopy(id:Airframe,b:Builder,top:(x:number,z:number)=>number){
   const suit=new T.MeshStandardMaterial({color:0x464934,roughness:.81,metalness:.035})
   const helmet=new T.MeshStandardMaterial({color:0x86877c,roughness:.45,metalness:.18})
   const visor=new T.MeshStandardMaterial({color:0x20252c,roughness:.119,metalness:.52})
-  const oval=(x:number,v:number,q:number,dx:number,dy:number,dz:number,m:T.Material,n=12)=>
-    add(new T.SphereGeometry(1,n,Math.ceil(n*.62)).scale(dx*w,dy*h,dz*l).translate(...local(x,v,q)),m)
+  const oval=(x:number,v:number,q:number,dx:number,dy:number,dz:number,m:T.Material,n=12)=>{
+    const slices=b.display?n:Math.max(8,Math.round(n*.78))
+    add(new T.SphereGeometry(1,slices,Math.ceil(slices*.62)).scale(dx*w,dy*h,dz*l).translate(...local(x,v,q)),m)
+  }
   oval(0,.028,.06,.983,.228,2.1,coal)
   oval(0,.113,-1,.86,.314,.66,black)
   oval(0,.17,.79,.68,.42,.51,coal)
@@ -110,6 +133,16 @@ export function canopy(id:Airframe,b:Builder,top:(x:number,z:number)=>number){
     const a=bands[i-1],c=bands[i]
     b.surface([a[j],c[j],c[j+1],a[j+1]],i===2?black:edge)
   }
+  // Ejection rails and the sight projector are visible above the coaming.
+  // Keep both on the inside of the canopy, even on the narrow single jet.
+  const optic=new T.MeshStandardMaterial({color:0x497f77,roughness:.16,metalness:.41})
+  b.surface([local(-.246,.42,-.882),local(.246,.42,-.882),
+    local(.189,.721,-.744),local(-.189,.721,-.744)],optic)
+  const pad=(x:number,y:number,q:number,dx:number,dy:number,dz:number,m:T.Material)=>
+    add(new T.BoxGeometry(dx*w,dy*h,dz*l).translate(...local(x,y,q)),m)
+  pad(0,.534,.99,.558,.28,.041,seal)
+  pad(0,.577,1.018,.357,.087,.021,trim)
+  if(b.display)for(const x of [-.118,.012,.106])pad(x,.578,1.035,.028,.072,.017,black)
   if(!b.parked){
     oval(0,.576,.356,.286,.286,.216,black)
     oval(0,.693,.344,.302,.263,.207,helmet,18)
@@ -126,6 +159,20 @@ export function canopy(id:Airframe,b:Builder,top:(x:number,z:number)=>number){
     const block=(x:number,v:number,q:number,dx:number,dy:number,dz:number,m:T.Material)=>
       add(new T.BoxGeometry(dx*w,dy*h,dz*l).translate(...local(s*x,v,q)),m)
     block(.48,.46,.827,.127,.76,.28,black);block(.46,.78,.829,.166,.042,.296,titanium)
+    block(.483,.475,1.004,.067,.549,.055,frame)
+    if(b.display){
+      // The two independent buckles follow their straps down the seat.
+      block(.486,.593,1.039,.049,.056,.023,silver)
+      block(.478,.35,1.043,.111,.097,.061,seal)
+      block(.226,.399,.043,.102,.077,.088,trim)
+      block(.22,.401,.01,.056,.049,.034,black)
+      add(tube([local(s*.564,.297,-.73),local(s*.648,.308,-.104),
+        local(s*.592,.294,.769),local(s*.523,.491,1.061)],.012),seal)
+      // Anti-glare hood, with separate sloped bezels and a glass lens.
+      block(.329,.413,-.833,.175,.068,.271,seal)
+      block(.337,.465,-.769,.116,.029,.138,frame)
+      block(.333,.485,-.759,.079,.017,.074,optic)
+    }
     block(.418,.24,1.38,.11,.29,.94,edge);block(.465,.34,1.177,.088,.07,.3,accent)
     block(.62,.176,.04,.127,.156,1.94,titanium)
     block(.614,.248,-.122,.127,.047,1.6,black)
@@ -214,10 +261,38 @@ export function inlet(id:Airframe,side:number,b:Builder){
   band(layers.at(-1)!,inner,edge)
   band(inner,dark,coal)
   surface(dark,coal)
-  for(const u of [-.36,0,.36]){
+  // A recessed guide-vane stage behind the splitter. The roots lean
+  // into the intake and the dull pressure face alternates with a thinner
+  // leading edge. The stage is stationary and shadowed by the lip.
+  const blades={falcon:13,wisp:11,volt:14,orca:12,raven:13}[id]
+  const step=Math.PI*2/blades
+  const hub=(t:number,r:number,d:number)=>at(-.055+Math.cos(t)*r,.052+Math.sin(t)*r,d)
+  const vanes=new T.MeshStandardMaterial({color:0x394046,roughness:.54,metalness:.57})
+  const cavity=new T.MeshStandardMaterial({color:0x0c1116,roughness:.91,metalness:.06})
+  for(let j=0;j<blades;j++){
+    const t=j*step
+    surface([hub(t,.124,.509),hub(t+step*.92,.112,.561),hub(t+step*1.18,.519,.582),
+      hub(t+step*.52,.501,.528)],j%3?vanes:black)
+    if(b.display)surface([hub(t,.124,.506),hub(t+.035,.126,.511),hub(t+step*.55,.506,.53),
+      hub(t+step*.52,.501,.526)],edge)
+    surface([hub(t,.134,.508),hub(t+step,.134,.508),at(-.054,.051,.422)],cavity)
+  }
+  const guides=id==='volt'?[-.47,-.23,.17,.39]:id==='wisp'?[-.32,.23]:[-.416,-.196,.292]
+  for(const u of guides){
     const a=at(u-.038,.619,.311),c=at(u,-.559,.346)
     surface([a,c,at(u+.124,-.529,.548),at(u+.08,.603,.566)],black)
     surface([a,c,at(u+.024,-.566,.333),at(u-.017,.638,.301)],edge)
+  }
+  // Splitter along the inboard wall, ahead of the recessed nose of the
+  // duct. Do not mount anything across the adjacent gun port.
+  surface([at(-.78,.781,.052),at(-.747,-.673,.115),at(-.61,-.47,.475),at(-.693,.572,.371)],black)
+  surface([at(-.78,.781,.052),at(-.747,-.673,.115),at(-.712,-.663,.114),at(-.749,.761,.049)],titanium)
+  if(b.display){
+    band(rim(.987,-.028),rim(.974,-.035),silver)
+    band(rim(.892,.083),rim(.886,.112),cavity)
+    for(const t of [-.5,-.29,-.09,.151,.378,.575]){
+      add(new T.OctahedronGeometry(.016).translate(...at(t,.984,-.02)),titanium)
+    }
   }
   const shoulder=rim(1.071,.66,.018),back=rim(1.098,1.684,.115)
   band(layers[0],shoulder,paint,.049,.298);band(shoulder,back,b.cowl,.298,.655)

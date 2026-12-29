@@ -2,6 +2,14 @@
 
 [启动与安装](README.md#install) · [驾驶与观战](docs/PLAYING.md) · [程序接口](BOT.md) · [文件赛](tools/duet/README.md) · [第一届苍穹杯](cups/01/) · [验收清单](docs/PLAYTESTS.md)
 
+## E7 交接 · 2026-12-29
+
+`flight/airframes-e7` 从 `c0ef1f9` 接续。五机使用同一组外形站位和分版受力计算，E7 继承 E6 武器。旧版本的裁判、依赖和提交文件不变。避免在 `src/weaponReport.ts` 顶层引入新的运行时依赖，首届封存工具也会打包这个模块。
+
+- [机体设计](src/e7/aircraft.ts) · [飞行入口](src/e7/session.ts) · [整备、对战与外观实测](docs/reports/airframes-e7.md) · [验收](docs/PLAYTESTS.md)
+- [近景结构](src/servicePanels.ts) · [机炮](src/gunFlash.ts) · [烟迹](src/gunSmoke.ts) · [弹着](src/effects.ts) · [命中提示](src/duelHud.ts) · [武器混音](src/weaponMix.ts)
+- 测量和离线交付用[工具说明](tools/envelope/README.md)。自动化只使用单独浏览器页面并禁用原生指针锁。以下各节对应历史版本。
+
 ## E6 交接 · 2026-12-29
 
 开发分支 `combat/weapons-e6` 从 E5 `dcc9fd5` 接续。以下 E5 及之前各节保留当时的记录。

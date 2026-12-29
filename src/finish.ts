@@ -5,7 +5,8 @@ import {exterior,leadingSetback,skinRows,paintExtent} from './outerShape.ts'
 import {inletPatch} from './sculpt.ts'
 import {panels,ridge,keelSheets,shoulders} from './hulls.ts'
 import {nozzles} from './nozzles.ts'
-import {hinge,finPatch} from './surfaces.ts'
+import {hinge,finPatch,boundaries} from './surfaces.ts'
+import {coolers} from './servicePanels.ts'
 import {ownerOf,recognition} from './acePaint.ts'
 import {camouflage,imagePaint} from './paint.ts'
 import {livery,insignia,wingFlash} from './livery.ts'
@@ -70,11 +71,11 @@ export function enamel(team:number,id:Airframe,scale=1){
   type PT=[number,number]
   // Softly contrasting, swept fields of paint across the shoulders. Do this
   // before laying down the access seams so a panel is never a flat sticker.
-  const field=(pts:PT[],ink:string,rough:number)=>{
+  const field=(pts:PT[],ink:string,rough:number,metal=42)=>{
     for(const ctx of channels){
       ctx.beginPath()
       pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y))
-      ctx.closePath();ctx.fillStyle=ctx===g?ink:'rgb(134,'+rough+',49)';ctx.fill()
+      ctx.closePath();ctx.fillStyle=ctx===g?ink:'rgb(134,'+rough+','+metal+')';ctx.fill()
     }
   }
   // A worn paint boundary has a soft outer layer and a sharper centre,
@@ -103,18 +104,22 @@ export function enamel(team:number,id:Airframe,scale=1){
       if(relief){relief.lineWidth=1.1;relief.strokeStyle='#6ea378';relief.stroke(path)}
       return
     }
-    g.lineWidth=5.1;g.strokeStyle='#17232d0e';g.stroke(path)
-    g.save();g.translate(.41,.96);g.strokeStyle='#e8e9da36';g.lineWidth=1.08;g.stroke(path);g.restore()
-    g.strokeStyle='#131c2162';g.lineWidth=.94;g.stroke(path)
-    if(relief){relief.lineWidth=1.29;relief.strokeStyle='#56ac62';relief.stroke(path)}
+    g.lineWidth=5.3;g.strokeStyle='#17232d17';g.stroke(path)
+    g.save();g.translate(.53,1.16);g.strokeStyle='#e8e9da56';g.lineWidth=1.15;g.stroke(path);g.restore()
+    g.strokeStyle='#131c2181';g.lineWidth=1.08;g.stroke(path)
+    if(relief){
+      relief.save();relief.translate(.48,1.06)
+      relief.lineWidth=1.33;relief.strokeStyle='#a07977';relief.stroke(path);relief.restore()
+      relief.lineWidth=1.44;relief.strokeStyle='#45b142';relief.stroke(path)
+    }
     if(!fasten)return
     for(let i=1;i<points.length;i++){
       const [x,y]=points[i-1],dx=points[i][0]-x,dy=points[i][1]-y,d=Math.hypot(dx,dy)
       for(let j=4;j<d-2;j+=7){
         const u=x+(j*dx-3*dy)/d,v=y+(j*dy+3*dx)/d
-        g.fillStyle='#1821246b';g.fillRect(u,v,1.18,1.21)
-        g.fillStyle='#f5f8f450';g.fillRect(u+.22,v+1.23,1.18,.62)
-        if(relief){relief.fillStyle='#4a839b';relief.fillRect(u,v,1.35,1.4)}
+        g.fillStyle='#18212487';g.fillRect(u,v,1.3,1.32)
+        g.fillStyle='#f5f8f46a';g.fillRect(u+.22,v+1.27,1.25,.66)
+        if(relief){relief.fillStyle='#5276ae';relief.fillRect(u,v,1.35,1.4)}
       }
     }
   }
@@ -132,6 +137,14 @@ export function enamel(team:number,id:Airframe,scale=1){
     }
     field(points,pick<.62?'#26324220':'#eaefe51a',rough)
     seam(points,w>24)
+    if(w>22&&h>17){
+      // Recessed quarter-turn catches, on the free edge opposite the hinge.
+      for(const v of [.29,.71]){
+        g.fillStyle='#11191ec4';g.fillRect(x+w-5.1,y+v*h-1.45,2.9,3.3)
+        g.fillStyle='#ccd4ccb4';g.fillRect(x+w-4.1,y+v*h-.8,.96,2.2)
+        if(relief){relief.fillStyle='#447fb9';relief.fillRect(x+w-5,y+v*h-1.4,2.8,3.2)}
+      }
+    }
   }
   // Low contrast repairs are deliberately irregular, not a tiled grid.
   for(let i=0;i<192;i++){
@@ -146,7 +159,8 @@ export function enamel(team:number,id:Airframe,scale=1){
   const snout:PT[]=[[X(-1.38),Z(nose+.07)],[X(-.713),Z(nose-.024)],[X(-.358),Z(nose+.037)],
     [X(-.263),Z(nose-.056)],[X(.263),Z(nose-.056)],[X(.358),Z(nose+.037)],
     [X(.713),Z(nose-.024)],[X(1.38),Z(nose+.07)]]
-  const ceramic=owner==='voyager'?band+'eb':id==='volt'||id==='wisp'?shadow+'91':id==='raven'?'#78808b94':primer+'66'
+  const ceramic=owner==='voyager'?band+'eb':id==='volt'?'#686c70c4':id==='wisp'?'#4c6168bc':
+    id==='raven'?'#303746c8':id==='orca'?'#44504ae6':'#495462ba'
   field([[X(-1.4),0],...snout,[X(1.4),0]],ceramic,182)
   seam(snout,false)
   for(const s of [-1,1]){
@@ -182,6 +196,43 @@ export function enamel(team:number,id:Airframe,scale=1){
       return [U(x),Z(a+(b-a)*t+leadingSetback(id,x,t))]
     }
     const stations=[.23,.37,.47,.615,.79,.93,1]
+    // Distinct fixed spars, replaceable leading-edge strips and separate
+    // actuator doors. Follow the real control split on the forward-swept
+    // model as well. These layers sit under the pilot's own wing art.
+    if(!clean){
+      const [inner,split,outer]=boundaries[id].map(x=>x/half)
+      const foil=(p:PT[])=>p.map(([x,t])=>W(x,t))
+      const service=(p:PT[],ink:string,rough:number,metal=55)=>{
+        const path=foil(p)
+        field(path,ink,rough,metal)
+        seam([...path,path[0]],false)
+      }
+      const leading=[inner,split,(split+outer)/2,outer]
+      for(let j=1;j<leading.length;j++){
+        const a=leading[j-1],c=leading[j]
+        service([[a,.041],[c,.041],[c,.126],[a,.126]],j%2?'#24313d52':'#ebeee646',j%2?139:119,116)
+      }
+      const sweepSign=id==='raven'?-1:1
+      service([[inner,.2],[split,.2],[split-.012,.267],[split-.027,.54],
+        [inner+.03,.54],[inner,.43]],'#35405038',179)
+      service([[split,.205],[outer-.043,.205],[outer-.016,.354],
+        [outer-.015,.53],[split+.013,.53]],'#c7d0d330',131)
+      for(const [a,c] of [[inner,split],[split,outer]]){
+        const shade=a===inner?'#1a243761':'#27364b4a'
+        service([[a,.758],[c,.758],[c,.949],[a,.949]],shade,a===inner?187:157)
+        field([W(a,.934),W(c,.934),W(c,.967),W(a,.967)],'#c1c5bd68',108,168)
+        for(const fraction of [.2,.79]){
+          const u=a+(c-a)*fraction,r=.137/half
+          const path:PT[]=[[u-r,.72],[u-r,.6],[u-.5*r,.546],[u+r,.546],[u+r,.72]]
+          service(path,'#212c3c68',146,129)
+          const [px,py]=W(u,.765)
+          g.fillStyle='#252d37';g.fillRect(px-4,py,8,3.6)
+          g.fillStyle='#bac0be';g.fillRect(px-3,py+2,6,1.25)
+        }
+        const i=a+.355*(c-a),j=a+.62*(c-a)
+        service([[i,.599],[j,.599],[j+.006*sweepSign,.687],[i+.006*sweepSign,.687]],'#15212e41',117,114)
+      }
+    }
     const sweep=stations.map(p=>W(p,.064))
     const edgeStations=stations.slice(id==='falcon'||id==='raven'?2:1)
     field([...edgeStations.map(p=>W(p,0)),...sweep.slice(stations.length-edgeStations.length).reverse()],primer+'88',169)
@@ -290,6 +341,25 @@ export function enamel(team:number,id:Airframe,scale=1){
     const ridgeEdge=ribs.map(([z,w]):PT=>[U(w*1.19),Z(z-.074)])
     field([...rim,...ridgeEdge.reverse()],'#141f2839',178)
     seam(rim,false)
+    if(!clean){
+      // Continuous service plate around the real deck louvres. The small
+      // soot tails start at their aft edges and run with the airflow.
+      const [cx,cz,w,l,angle,n]=coolers[id]
+      const tab=(u:number,v:number):PT=>[U(cx+w*u),Z(cz+angle*w*u+l*v-.086)]
+      const surround=[tab(-.58,-.11),tab(.48,-.11),tab(.61,-.043),tab(.61,1.04),
+        tab(.43,1.14),tab(-.43,1.14),tab(-.61,1.06),tab(-.61,-.06)]
+      field(surround,'#1a242e9a',131,119)
+      seam([...surround,surround[0]])
+      for(let j=0;j<n;j++){
+        const t=j/n
+        field([tab(-.49,t),tab(.49,t),tab(.49,t+.97/n),tab(-.49,t+.97/n)],'#111c21be',188)
+      }
+      const [px,py]=tab(-.45,1)
+      const streak=g.createLinearGradient(px,py,px,py+sy*1.65)
+      streak.addColorStop(0,'#221b1990');streak.addColorStop(.37,'#34231634');streak.addColorStop(1,'#271d1400')
+      g.fillStyle=streak
+      for(let k=0;k<7;k++)g.fillRect(px+s*k*sx*w*.13,py,s*sx*w*(k%3?.117:.048),sy*1.65)
+    }
     const fin=id==='orca'?2.91:id==='wisp'?0:id==='raven'?2.02:id==='volt'?1.759:1.79
     const shadeAt=(axis:number,z:number,rx:number,rz:number,tone:string)=>{
       g.save();g.translate(U(axis),Z(z));g.scale(sx*rx,sy*rz)
@@ -330,12 +400,16 @@ export function enamel(team:number,id:Airframe,scale=1){
     const cover:PT[]=[[inner,lip],[inner,lip-.635],[inner+.185,lip-.749],[inner+.268,lip-.992],
       [outer-.36,lip-.991],[outer-.22,lip-.776],[outer,lip-.774],[outer,lip+.2],[inner,lip+.2]]
     const trim=line(cover)
-    field(trim,'#73635551',125)
+    field(trim,clean?'#73635551':'#534f4edb',118,168)
     seam(trim.slice(0,-2))
     for(let i=0;i<9;i++){
       const u=inner+(outer-inner)*i/9
-      g.fillStyle=i%2===0?'#44383829':'#a09b8e38'
-      g.fillRect(U(u),Z(lip-.633),s*sx*(outer-inner)*.103,sy*.706)
+      const v=inner+(outer-inner)*(i+1)/9
+      const t=lip-.62-.1*(i%3)
+      field(line([[u,t],[v,t],[v,lip+.07],[u,lip+.07]]),
+        i%2===0?'#272a32ac':i%3?'#b4a89186':'#8695a685',103+12*(i%4),182+16*(i%3))
+      seam(line([[u,t],[u,lip+.05]]),false)
+      g.fillStyle='#080e18b2';g.fillRect(U(u),Z(lip-.25),s*sx*(outer-inner)/9,1.8)
     }
     for(let j=0;j<24;j++){
       const u=x+(rnd()-.5)*sx*1.75,a=Z(lip-.24-rnd()*1.09)
@@ -395,6 +469,11 @@ export function enamel(team:number,id:Airframe,scale=1){
   for(const v of [.12,.311,.661,.85])seam([fin(.03,v),fin(.574,v-.023),fin(.628,v),fin(.99,v)],v<.4)
   field([fin(.731,.094),fin(.976,.09),fin(.976,.87),fin(.731,.87)],'#15233337',177)
   field([fin(.124,.095),fin(.495,.102),fin(.54,.294),fin(.157,.272)],'#202c3b2c',183)
+  field([fin(.028,.022),fin(.17,.027),fin(.173,.881),fin(.082,.899)],'#0c1a2b5a',162,121)
+  for(const h of [.158,.43,.785]){
+    field([fin(.672,h-.016),fin(.874,h-.016),fin(.874,h+.048),fin(.686,h+.048)],'#0b1423a1',116,155)
+    field([fin(.748,h),fin(.867,h),fin(.847,h+.027),fin(.748,h+.027)],'#a4a398cb',108,196)
+  }
   hatch(left+58,top+fh-57,31,20,5)
   for(let j=0;j<89;j++){
     const x=left+rnd()*fw,y=top+rnd()*fh

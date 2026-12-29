@@ -34,7 +34,8 @@ function sheet(a:Plane){
   }else byWeapon[a.missile]=count()
   // This file also supplies weaponReceipt to the frozen first-cup worker.
   // Keep runtime display dependencies local to the tree-shaken UI code.
-  const beam=(a as {flightModel?:string}).flightModel==='E6'&&a.gun==='laser'
+  const model=(a as {flightModel?:string}).flightModel
+  const beam=(model==='E6'||model==='E7')&&a.gun==='laser'
   return {byWeapon,beam,total:count(),joint:0,prior:count(),mixed:0,collision:0,terrain:0}
 }
 type Sheet=ReturnType<typeof sheet>

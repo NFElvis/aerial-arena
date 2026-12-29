@@ -2,6 +2,7 @@ import * as T from 'three'
 import type {Airframe} from './fleet.ts'
 import {canopy,inlet,loft,wingSkin,placards,type Builder,type Pt} from './sculpt.ts'
 import {fuselage,panels,ridge,shoulders} from './hulls.ts'
+import {engineCover} from './servicePanels.ts'
 
 function fillet(id:Airframe,side:number,b:Builder,top:(x:number,z:number)=>number){
   const vertices:number[]=[],faces:number[]=[]
@@ -32,6 +33,7 @@ export function makeVariant(id:Airframe,team:number,b:Builder){
     wingSkin(id,side,b)
     inlet(id,side,b)
     fillet(id,side,b,body.top)
+    engineCover(id,side,b,body.top)
     if(id==='orca'){
       // Outboard fins continue aft of the main shell on individual booms.
       shell([[-2.455,.018,.026,.26],[-2.193,.249,.184,.3],[-1.443,.437,.382,.35],

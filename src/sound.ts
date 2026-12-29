@@ -343,7 +343,7 @@ export class Sound{
     if(s.winner===null||s.winner===2||s.reason!=='战机被击毁')return
     const h=recentContact(s,s.winner,s.tick-1)
     if(!h?.part)return
-    const cues=strikeCues({part:h.part,side:h.side,power:h.power!,heavy:false,graze:!!h.splash},
+    const cues=strikeCues({part:h.part,side:h.side,power:h.power!,heavy:false,graze:!!h.splash,finishing:true},
       contactTake(h.id),false,0,false)
     this.playCues(cues)
   }
@@ -516,12 +516,11 @@ export class Sound{
         const cues=shotGroup(s,id,this.lastTick,this.shots,inside,history,this.podShots)
         this.playCues(cues)
         const coast=this.rotary.update(c,this.events!,()=>this.sample('rotary',0),a,s.tick,cues.some(e=>e.kind==='stream'),inside)
-        if(coast>0)this.emit('brake',take,.06,.78+.23*coast,.5+.95*coast)
+        if(coast>0)this.emit('brake',take,.06,.78+.23*coast,.43+.84*coast)
         for(const owner of [0,1] as const){
           const received=id!==owner
           if(received?a.life>=this.lastLife||a.crashed:a.hits<=this.hits&&a.rocketHits<=this.heavyHits)continue
           const hit=recentContact(s,owner,this.lastTick,history)
-          if(trial&&hit?.gun==='laser')continue
           if(!hit?.part){
             // Standalone older clips and airframe collisions can lack an
             // individual projectile. A collision already has a contact cue.
@@ -532,11 +531,12 @@ export class Sound{
             }
             continue
           }
-          const heavy=hit.kind==='chaser'
+          const heavy=hit.kind==='chaser',beam=trial&&hit.gun==='laser'
           if(!heavy&&t<this.nextContact[owner])continue
-          this.playCues(strikeCues({part:hit.part,power:hit.power!,side:hit.side,heavy,
+          const repeated=this.nextContact[owner]>0&&t<this.nextContact[owner]+.105
+          this.playCues(strikeCues({part:hit.part,power:hit.power!,side:hit.side,heavy,beam,repeated,
             graze:!!hit.splash},contactTake(hit.id),received,mix.pan,inside))
-          this.nextContact[owner]=t+(heavy?.13:.084)
+          this.nextContact[owner]=t+(heavy?.115:beam?.112:.044)
         }
       }
       if(a.evadeAge<this.lastEvade&&a.evadeKind===1)this.emit('rush',take,mix.pan,1.36,.85)

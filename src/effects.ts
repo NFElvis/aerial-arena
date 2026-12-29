@@ -15,7 +15,9 @@ import {sectionAt,wings} from './planform.ts'
 import {nozzles} from './nozzles.ts'
 import type {Contact} from './projectiles.ts'
 import {clearBarrel,muzzle} from './gunMount.ts'
-import {GunFlash,gunTracers,shotAppearance} from './gunFlash.ts'
+import {GunFlash,gunTracers,roundStyle,shotAppearance} from './gunFlash.ts'
+import {beltIndex,drawGunSmoke} from './gunSmoke.ts'
+import {isE7} from './e7/revision.ts'
 import {components,type Component} from './damage.ts'
 import {fragmentPosition,splitAt} from './wreckage.ts'
 import {breaks,pathPose,tornPosition,wingRelease,type FatePair,type FlightPath} from './aftermath.ts'
@@ -58,7 +60,7 @@ class Layer {
   geom=new T.BufferGeometry()
   mat:T.ShaderMaterial
   used=0
-  constructor(scene:T.Scene,add:boolean){
+  constructor(scene:T.Scene,add:boolean,front=false){
     const g=this.geom
     for(const [k,a,n] of [['position',this.xyz,3],['colour',this.rgba,4],['diameter',this.diam,1]] as const)
       g.setAttribute(k,new T.BufferAttribute(a,n).setUsage(T.DynamicDrawUsage))
@@ -105,6 +107,7 @@ class Layer {
         }`
     })
     const points=new T.Points(g,mat);points.frustumCulled=false;points.renderOrder=add?6:5
+    if(front)points.layers.set(1)
     scene.add(points)
   }
   add(p:T.Vector3,size:number,r:number,g:number,b:number,a:number){
@@ -209,6 +212,8 @@ export class Effects {
   muzzles=new GunFlash()
   beams=new LaserBeams()
   fog:Layer;light:Layer
+  private soot:Layer
+  private heat:Layer
   streaks=Array.from({length:2*slots},()=>{
     const m=gameProp().clone()
     m.material=(m.material as T.MeshStandardMaterial).clone()
@@ -242,6 +247,7 @@ export class Effects {
     this.embers.renderOrder=7
     scene.add(...this.streaks,this.exhaust,this.muzzles,this.beams,this.traces,this.vapour,this.chips,this.embers)
     this.fog=new Layer(scene,false);this.light=new Layer(scene,true)
+    this.soot=new Layer(scene,false,true);this.heat=new Layer(scene,true,true)
   }
   // Every puff and loose panel comes from the moving shell at its own
   // release time. A reverse seek therefore has no lingering future trail.
@@ -336,36 +342,56 @@ export class Effects {
   // Reconstruct a short fan of hot metal in the body's frame. The flash
   // remains at the breach, while free fragments inherit velocity and slow
   // in the slipstream. No state survives a camera cut or a reverse seek.
-  private strike(hit:Contact,victim:Plane,current:Plane,age:number,camera:T.Camera,px:number,m:T.Object3D){
+  private strike(hit:Contact,victim:Plane,current:Plane,age:number,camera:T.Camera,px:number,m:T.Object3D,quiet:boolean){
     const wing=hit.surface==='wing',tail=hit.part==='tail',motor=hit.part==='engine'
     const heavy=hit.kind==='chaser',energy=clamp(Math.sqrt((hit.power??2)/34),.21,1.2)
-    const span=(heavy?.32:.16)*(motor?1.4:tail?1.14:1),u=age/span
+    const shell=hit.gun==='heavy',rotary=hit.gun==='stream'
+    const span=(heavy?.32:shell?.33:rotary?.285:.23)*(motor?1.26:tail?1.14:1),u=age/span
     if(u>=1)return
     const anchor=contactPoint(hit,victim),q=orientation(victim)
     const pixel=clamp(anchor.distanceTo(camera.position)/px,.015,1.85)
-    const scale=(heavy?1.7:1)*(.52+.63*energy),fade=(1-u)**1.6
+    const near=!heavy&&isE7(victim)&&!victim.clouded&&anchor.distanceToSquared(camera.position)<1350**2
+    const scale=(heavy?1.7:shell?1.28:rotary?1.17:hit.gun==='pod'?.92:1)*(.6+.63*energy),fade=(1-u)**1.6
     const p=new V(),v=new V(),next=new V()
     const color=new T.Color()
-    if(u<.58){
-      p.set(hit.lx!,hit.ly!,hit.lz!).applyQuaternion(orientation(current)).add(position(current))
-      const diameter=Math.max(3.45*scale,pixel*(heavy?17:8))
-      this.light.add(p,diameter*(1+.7*u),1,motor?.49:.78,wing?.68:.34,(1-u/.58)*2.32)
-      if(heavy)this.light.add(anchor,diameter*1.9,1,.31,.07,1.13*fade)
+    if(u<.78){
+      // The incandescent opening moves with the damaged panel. Only the
+      // fast white core dies immediately. The warm rim outlives the sparks.
+      contactPoint(hit,current,p)
+      const localPixel=p.distanceTo(camera.position)/px
+      const diameter=clamp(4.2*scale,localPixel*(heavy?23:shell?21:15),localPixel*(heavy?76:52))
+      const exposure=quiet?.58:1,peak=Math.max(0,1-age/(shell||heavy?.092:.066))
+      this.light.add(p,diameter*.58,1,.93,.74,peak*2.9*exposure)
+      this.light.add(p,diameter*(1+.56*u),1,motor?.36:.52,.096,2.05*fade*exposure)
+      if(heavy)this.light.add(anchor,diameter*1.9,1,.31,.07,1.13*fade*exposure)
+      // A short, dark-edged puff behind the hot particles preserves
+      // contrast on bright clouds. Avoid covering a close-up canopy.
+      const shade=wing?.38:motor?.115:.22
+      this.fog.add(p,diameter*(.44+1.28*u),shade,shade*.95,shade*.88,.44*fade)
+      if(near){
+        // Several hundred metres of clear air can lie in front of the
+        // background cloud deck. Composite the near soot against that
+        // deck, retaining the opaque depth of the skin and the terrain.
+        const d=clamp(7.6*scale,localPixel*25,localPixel*58)
+        this.soot.add(p,d*(.8+u),.098,.083,.075,.74*fade)
+        this.heat.add(p,d*.94,1,.27,.025,1.54*fade*exposure)
+        this.heat.add(p,d*.46,1,.89,.62,2.7*peak*exposure)
+      }
     }
-    const count=Math.round((wing?10:tail?9:motor?12:7)*scale)
+    const count=Math.round((wing?14:tail?13:motor?15:12)*scale)
     const drag=motor?6:wing?9:11
     for(let j=0;j<count;j++){
       const seed=hit.id+j*31,side=hit.side
-      const life=.48+.52*rng(seed+3)
+      const life=.32+.68*rng(seed+3)
       if(u>life)continue
       const strength=1-u/life
       const spread=2*rng(seed)-1,lift=2*rng(seed+1)-1
-      const aft=8+23*rng(seed+2)
-      if(wing)v.set(side*(12+14*spread),lift*8,aft)
-      else if(tail)v.set(spread*12,12+lift*19,aft*.7)
-      else if(motor)v.set(spread*6,lift*5,aft*1.8)
-      else v.set(spread*17,lift*16+3,aft*.55)
-      v.multiplyScalar(scale).applyQuaternion(q)
+      const aft=11+36*rng(seed+2)
+      if(wing)v.set(side*(18+18*spread),lift*16,aft)
+      else if(tail)v.set(spread*19,14+lift*23,aft*.7)
+      else if(motor)v.set(spread*17,lift*16,aft*1.47)
+      else v.set(spread*25,lift*26+3,aft*.55)
+      v.multiplyScalar(scale*(.82+.92*rng(seed+4))*(near?1.52:1)).applyQuaternion(q)
       const delay=.5+.9*rng(seed+7)
       const fall=Math.exp(-age*drag*delay)
       p.copy(anchor).addScaledVector(v,age)
@@ -373,21 +399,23 @@ export class Effects {
       p.addScaledVector(next,(1-fall)/(drag*delay))
       p.y-=age*age*13
       next.multiplyScalar(fall-1).add(v);next.y-=age*26
-      const length=clamp(next.length()*.009,.19,1.84)*strength
+      const length=clamp(next.length()*(near?.023:.012),.25,near?4.1:2.18)*strength
       if(this.embers.count<this.embers.instanceMatrix.count-12){
-        const width=Math.max(.021*scale,.58*pixel)*(.45+.55*strength)
+        const width=clamp(.031*scale,(near?1.02:.62)*pixel,1.8*pixel)*(.42+.58*strength)
         m.position.copy(p);m.lookAt(next.normalize().add(p))
         m.scale.set(width,width,length)
         m.updateMatrix()
         const index=this.embers.count++
         this.embers.setMatrixAt(index,m.matrix)
-        color.setRGB(1,(wing?.84:motor?.37:.65)*strength,wing?.5*strength:.09)
-        this.embers.setColorAt(index,color.multiplyScalar(1.65*strength))
+        color.setRGB(1,(wing?.86:motor?.47:.68)*strength,.52*strength**3)
+        this.embers.setColorAt(index,color.multiplyScalar((quiet?1.32:2.12)*strength))
       }
-      if(j%2===0)this.light.add(p,Math.max(.4*scale,pixel*2.15),1,wing?.78:.4,.14,1.37*strength)
+      if(j%2===0)this.light.add(p,clamp(.42*scale,pixel*2.7,pixel*9),1,wing?.78:.4,.14,(quiet?.83:1.38)*strength)
+      if(near&&j%2===0)this.heat.add(p,clamp(.78*scale,pixel*4.1,pixel*9),1,.43,.047,1.14*strength)
       if(j%3===0){
         const grey=wing?.61:tail?.43:motor?.115:.23
-        this.fog.add(p,(.78+4.7*u)*scale,grey,grey,grey+.026,(wing?.25:.46)*fade)
+        this.fog.add(p,clamp((.78+5.6*u)*scale,pixel*2.8,pixel*39),grey,grey,grey+.026,(wing?.25:.43)*fade)
+        if(near)this.soot.add(p,clamp((1.9+9*u)*scale,pixel*(7+10*u),pixel*34),.14,.127,.115,.48*fade)
       }
     }
   }
@@ -398,6 +426,10 @@ export class Effects {
     // Measure its apparent size at a common screen height across quality levels.
     const angular=height/(900*px)
     const top=camera instanceof T.OrthographicCamera
+    const clear=isE7(s.p[focus])&&!top&&!end&&!s.p[focus].clouded
+    this.traces.layers.set(clear?1:0)
+    this.muzzles.layers.set(clear?1:0)
+    this.embers.layers.set(clear?1:0)
     this.vapour.visible=!top&&!end
     const losses=portrait&&!top?endContact(s,portrait):undefined
     const subject=losses?.[0]
@@ -425,18 +457,23 @@ export class Effects {
     // Only game coordinates and saved history feed the effects. Do not
     // reconstruct a path by connecting the two avatars when rendering.
     const traces=this.traces,transform=new T.Object3D()
+    traces.material.uniforms.height.value=Math.max(1,height)
     traces.count=0;this.chips.count=0;this.embers.count=0;this.embers.visible=false
-    const trace=(owner:number,start:T.Vector3,finish:T.Vector3,kind=s.p[owner].gun,exposure=0)=>{
-      const length=start.distanceTo(finish)
-      if(length<.01||traces.count>=96||top)return
-      const spec=guns[kind]
-      const w=kind==='laser'?.018:kind==='heavy'?.036:.024
+    const trace=(owner:number,start:T.Vector3,finish:T.Vector3,born:number,kind=s.p[owner].gun,exposure=0)=>{
+      const span=start.distanceTo(finish)
+      if(span<.01||traces.count>=96||top)return
+      const spec=roundStyle(kind,beltIndex(history[born]?.p[owner],kind,born))
+      const length=Math.min(span,spec.length)*(1-.75*exposure)
+      const w=spec.width
+      start.lerp(finish,1-length/span)
       transform.position.copy(start).lerp(finish,.5)
       transform.lookAt(finish)
       transform.scale.set(w,w,length)
       transform.updateMatrix()
       traces.setMatrixAt(traces.count,transform.matrix)
-      traces.setColorAt(traces.count++,new T.Color(owner===1?0xff7447:spec.tint).multiplyScalar(1.38*(1-.84*exposure)))
+      const color=new T.Color(spec.tint).multiplyScalar(spec.light*(1-.84*exposure))
+      traces.setColorAt(traces.count++,color)
+      return color
     }
     const unit=new V()
     for(const item of s.projectiles){
@@ -459,10 +496,13 @@ export class Effects {
           // On a frontal close-up, shorten only the outgoing additive
           // brush. Its world space head stays exactly where it was filmed.
           const exposure=focus===item.owner?meter:0
-          const crop=gun==='laser'||age===1&&gun!=='pod'?0:gun==='stream'?.49:.27
-          trace(item.owner,temp.lerp(p,crop+(1-crop)*.84*exposure),p,item.gun,exposure)
-          const c=new T.Color(guns[item.gun??s.p[item.owner].gun].tint)
-          if(!top)light.add(p,clamp(camera.position.distanceTo(p)*.011,.58,12)*(item.gun==='laser'?.72+item.power*.25:1),c.r,c.g,c.b,.94*(1-.79*exposure))
+          if(age>1&&gun!=='laser')temp.copy(p).addScaledVector(unit,-prev.pace)
+          const c=trace(item.owner,temp,p,item.born,gun,exposure)
+          if(c){
+            const pixel=camera.position.distanceTo(p)/px
+            const diameter=clamp(gun==='heavy'?.52:.23,3.2*pixel,7.2*pixel)
+            light.add(p,diameter,c.r,c.g,c.b,gun==='laser'?.68:Math.min(.87,c.r))
+          }
         }
         continue
       }
@@ -561,14 +601,16 @@ export class Effects {
       for(const hit of frame.contacts){
         const heavy=hit.kind==='chaser',water=hit.surface==='water'
         const u=(k+end*HZ)/(heavy?28:13)
-        if(u>=1)continue
+        if(u>=1&&(heavy||!hit.part||hit.splash||top||hit.lx===undefined))continue
         contactPoint(hit,frame.p[1-hit.owner],p)
         const beam=hit.gun==='laser'&&continuous(frame.p[hit.owner])
         if(!k&&!heavy&&!end&&!beam){
           const shooter=frame.p[hit.owner]
           temp.set(hit.fromX,hit.fromY,hit.fromZ)
-          const first=history[frame.tick-1]?.projectiles.some(o=>o.id===hit.id&&o.born===frame.tick-1)
-          if(!first||clearBarrel(temp,p,shooter,hit.gun??shooter.gun))trace(hit.owner,temp,p,hit.gun)
+          const piece=history[frame.tick-1]?.projectiles.find(o=>o.id===hit.id)
+          const first=piece?.born===frame.tick-1
+          if(!first||clearBarrel(temp,p,shooter,hit.gun??shooter.gun))
+            trace(hit.owner,temp,p,piece?.born??frame.tick,hit.gun,hit.owner===focus?meter:0)
         }
         if(hit.owner===focus&&hit.side&&frame.tick<rivalSince)continue
         if(!top&&heavy&&!hit.splash&&hit.part){
@@ -590,7 +632,7 @@ export class Effects {
         // without a second tracer, metal spray or explosive pulse per tick.
         if(beam)continue
         if(!top&&!hit.splash&&hit.part&&hit.lx!==undefined){
-          this.strike(hit,frame.p[1-hit.owner],s.p[1-hit.owner],k/HZ+end,camera,px,transform)
+          this.strike(hit,frame.p[1-hit.owner],s.p[1-hit.owner],k/HZ+end,camera,px,transform,quiet)
           continue
         }
         if(hit.splash&&frame.p[hit.owner].pack){
@@ -668,6 +710,10 @@ export class Effects {
         paintKillFire(track,loss.hit,ex,end,ink)
       }
       if(a.life>0&&!end){
+        if(!top&&dist*angular<.9){
+          drawGunSmoke(fog,s,history,id,since,camera.position,px,id===focus?meter:0)
+          if(clear&&dist<300)drawGunSmoke(this.soot,s,history,id,since,camera.position,px,id===focus?meter:0)
+        }
         // A short, axial flash leaves the lip readable in close shots.
         // At distance keep a single glint instead of enlarging the jet.
         const beam=beamOf(a)
@@ -686,26 +732,26 @@ export class Effects {
           const shot=s.projectiles.find(o=>o.owner===id&&o.kind==='bolt'&&o.gun!=='pod'&&o.born===s.tick)
           const pulse=a.gun==='laser',heavy=a.gun==='heavy',stream=a.gun==='stream'
           const {size,life}=shotAppearance(a.gun,a.flash,shot?.power,a)
-          const c=new T.Color(pulse?guns.laser.tint:stream?0xffb46c:0xff953f)
+          const c=new T.Color(pulse?guns.laser.tint:stream?0xffaa46:heavy?0xff8d35:0xffc270)
           const tip=muzzle(a),pixel=dist*angular
-          light.add(tip,Math.max(size,Math.min(5,7*pixel)),c.r,c.g,c.b,.93*life)
+          const lit=life*(quiet?.69:1)*(1-(id===focus?.77*meter:0))
+          const span=clamp(size,6*pixel,42*pixel)
+          light.add(tip,span,c.r,c.g,c.b,lit)
           if(!top&&pixel<.32){
-            this.muzzles.emit(tip,q,a.gun,size,life,a.shots-(a.podShots??0))
+            this.muzzles.emit(tip,q,a.gun,size,lit,a.shots-(a.podShots??0))
             if(!pulse){
-              const spread=heavy?.43:.25
-              for(const sign of [-1,1]){
-                p.set(-.22,sign*spread,-.31).multiplyScalar(size).applyQuaternion(q).add(tip)
-                fog.add(p,size*.85,.59,.54,.49,life*.26)
-              }
+              p.set(0,0,-size*.34).applyQuaternion(q).add(tip)
+              light.add(p,span*.66,1,.83,.48,lit*1.24)
             }
           }
         }
         if(a.podFlash||a.flash&&a.gun==='pod'){
-          const c=new T.Color(guns.pod.tint)
+          const c=new T.Color(0xff8742)
           for(const side of [-1,-2]){
             const tip=muzzle(a,side,'pod')
-            light.add(tip,1.52,c.r,c.g,c.b,.85)
-            if(!top&&dist*angular<.32)this.muzzles.emit(tip,q,'pod',.71,(a.podFlash||a.flash)/2,s.tick+side)
+            const intensity=(a.podFlash||a.flash)>1?.85:.25
+            light.add(tip,clamp(.72,dist*angular*4,dist*angular*24),c.r,c.g,c.b,intensity)
+            if(!top&&dist*angular<.32)this.muzzles.emit(tip,q,'pod',.72,intensity,s.tick+side)
           }
         }
       }
@@ -901,6 +947,8 @@ export class Effects {
       this.embers.instanceColor!.needsUpdate=true
     }
     this.muzzles.flush();this.beams.flush(height);fog.flush(px);light.flush(px)
-    return this.ink?.flush()??false
+    const foreground=this.soot.used+this.heat.used>0
+    this.heat.flush(px);this.soot.flush(px)
+    return !!this.ink?.flush()||foreground||clear&&!!(this.traces.count||this.muzzles.count||this.embers.count)
   }
 }

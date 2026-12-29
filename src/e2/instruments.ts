@@ -1,6 +1,6 @@
 import type {Plane} from '../core.ts'
 import {liftLimit as originalLimit,lowSpeed as originalLow} from '../flight.ts'
-import {revision,stallSpeed,designs} from './model.ts'
+import {revision,stallSpeed,designFor} from './model.ts'
 import {revision as entryRevision} from '../e3/revision.ts'
 import {usesE5Flight} from '../e5/revision.ts'
 import {isE4} from '../e4/limits.ts'
@@ -18,5 +18,5 @@ export function liftLimit(a:Plane){
 export function lowSpeed(a:Plane){
   if(!physical(a))return originalLow(a)
   return a.stalled||a.speed<stallSpeed(a)*1.23||
-    Math.abs(a.alpha)>designs[a.jet].critical*.93&&a.speedRate<0
+    Math.abs(a.alpha)>designFor(a).critical*.93&&a.speedRate<0
 }

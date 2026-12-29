@@ -49,7 +49,7 @@ export class LaserBeams extends T.InstancedMesh<T.PlaneGeometry,T.ShaderMaterial
           vec3 wing=cross(pose[2].xyz,ortho?vec3(0.,0.,-1.):pose[3].xyz);
           vec3 side=dot(wing,wing)>.000001?normalize(wing):vec3(1.,0.,0.);
           float pixel=2.*(ortho?1.:max(.01,-p.z))/(height*projectionMatrix[1][1]);
-          p.xyz+=side*position.x*clamp(.047,2.9*pixel,5.*pixel);
+          p.xyz+=side*position.x*clamp(.037,2.35*pixel,3.8*pixel);
           gl_Position=projectionMatrix*p;
           brush=vec2(position.x,length(pose[2].xyz)*u);
         }`,
@@ -60,8 +60,8 @@ export class LaserBeams extends T.InstancedMesh<T.PlaneGeometry,T.ShaderMaterial
           float core=exp(-11.*r);
           float scatter=exp(-3.5*r);
           float fall=exp(-.00069*brush.y);
-          vec3 tint=mix(vec3(.025,.64,.59),vec3(.85,1.,.98),core);
-          gl_FragColor=vec4(tint,(.56*core+.27*scatter)*fall);
+          vec3 tint=mix(vec3(.19,.57,.56),vec3(.82,.99,.96),core);
+          gl_FragColor=vec4(tint,(.49*core+.18*scatter)*fall);
         }`
     })
     super(new T.PlaneGeometry(2,1,1,8),material,2)

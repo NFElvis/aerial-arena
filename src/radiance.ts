@@ -107,12 +107,14 @@ export const enamelLight=`
   float grazing=pow(1.-facing,4.);
   float polish=1.-smoothstep(.21,.84,roughnessFactor);
   vec3 band=environmentBand(bounce,.042+.42*roughnessFactor);
-  vec3 surfaceTint=mix(vec3(.8),diffuseColor.rgb,metalnessFactor*.65);
-  float rim=(.018+.073*metalnessFactor+.176*grazing)*polish;
+  // Powder coat has a muted broad highlight. Reserve the sharp sky strip
+  // for machined edges, fasteners and unpainted exhaust leaves.
+  vec3 surfaceTint=mix(vec3(.67),diffuseColor.rgb,metalnessFactor*.48);
+  float rim=(.011+.115*metalnessFactor+.139*grazing)*polish;
   outgoingLight+=band*surfaceTint*rim;
   // Restrict the warm streak to sun-facing edges and bare alloy.
   float glint=pow(max(0.,dot(bounce,lightVector)),mix(36.,148.,polish));
-  outgoingLight+=directTint*glint*polish*(.055+.24*metalnessFactor);
+  outgoingLight+=directTint*glint*polish*(.026+.33*metalnessFactor);
   outgoingLight+=fireBounce(vViewPosition,normal,reflect(-eyeN,normal));
   #include <opaque_fragment>
 `
@@ -130,11 +132,11 @@ export const canopyLight=`
   float haze=1.-smoothstep(.012,.154,abs(height-.071));
   float line=1.-smoothstep(.004,.032,abs(height-.013));
   vec3 film=min(vec3(1.),diffuseColor.rgb*5.1+.17);
-  vec3 coat=mix(vec3(1.12,.76,.41),vec3(.72,.91,1.1),facing);
+  vec3 coat=mix(vec3(1.08,.79,.5),vec3(.68,.91,1.07),facing);
   vec3 sheen=film*directTint*(.13*haze+.29*line);
-  outgoingLight=outgoingLight*.52+diffuseColor.rgb*(.21+edge*.42)
-    +band*coat*(.104+.68*edge)+sheen*skyStrength+directTint*gleam*1.61;
+  outgoingLight=outgoingLight*.38+diffuseColor.rgb*(.19+edge*.34)
+    +band*coat*(.075+.76*edge)+sheen*skyStrength+directTint*gleam*1.52;
   outgoingLight+=fireBounce(vViewPosition,normal,reflect(-eyeN,normal))*.63;
-  diffuseColor.a=clamp(.296+.69*edge+.12*haze+dot(outgoingLight,vec3(.26,.42,.13)),.31,.982);
+  diffuseColor.a=clamp(.25+.695*edge+.105*haze+dot(outgoingLight,vec3(.22,.36,.11)),.265,.975);
   #include <opaque_fragment>
 `

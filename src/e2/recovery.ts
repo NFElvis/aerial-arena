@@ -3,7 +3,7 @@ import {ground,skyline,aboveSkyline,crossing,obstructionAhead} from '../terrain.
 import {usesE5Flight} from '../e5/revision.ts'
 import {isE4,smooth} from '../e4/limits.ts'
 import {roof} from '../regions.ts'
-import {g,pressure,loading,maxLift,loadEnvelope,designs,rating} from './model.ts'
+import {g,pressure,loading,maxLift,loadEnvelope,designFor,rating} from './model.ts'
 
 const clip=(v:number,lo=0,hi=1)=>Math.min(hi,Math.max(lo,v))
 
@@ -23,7 +23,7 @@ function prediction(a:Plane,roll:number){
   // With extra lift available the turn can cross a ridge between two
   // old probe positions. Tighten spacing, keeping the same lookahead
   // and the same authority. Leave the original sampling intact at zero.
-  const base=designs[a.jet].positive,extra=rating(a)-base
+  const base=designFor(a).positive,extra=rating(a)-base
   const resolution=extra>0?smooth((limit-base)/extra,0,1):0
   const step=clip((urban?32:69)/v,.12,.42)/(1+resolution)
   let force=0

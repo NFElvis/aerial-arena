@@ -1,6 +1,6 @@
 import {densityRatio,soundSpeed} from '../airdata.ts'
 import type {Plane} from '../core.ts'
-import {designs,dragParts,engineForce,g,loadEnvelope,massOf,pressure,wing,wingArea} from './model.ts'
+import {designFor,dragParts,engineForce,g,loadEnvelope,massOf,pressure,wing,wingArea} from './model.ts'
 
 // Quasi-steady, coordinated horizontal turn. Use the same force law as
 // the game, no side slip or roll transient. Resolve thrust along BOTH
@@ -27,7 +27,7 @@ export function performanceAt(a:Plane,boost=false){
       normal:(lift+max*sa)/weight,ps:v*(max*ca-drag)/weight}
   }
   // Body-normal load is what the accelerometer and the limiter see.
-  const critical=designs[a.jet].critical-.009
+  const critical=designFor(a).critical-.009
   const cap=bound(-.07,critical,x=>sample(x).bodyG<=limit)
   const peak=sample(cap)
   if(peak.normal<1)return null

@@ -1,0 +1,1627 @@
+{
+  "revision": "E7",
+  "hz": 60,
+  "pack": "MMMMSSLB",
+  "samples": [
+    {
+      "jet": "falcon",
+      "heightM": 1500,
+      "massKg": 12250,
+      "stallKmh": 225.0209,
+      "levelTopKmh": 1165,
+      "burstKmh": 685,
+      "burstRate": 26.9198,
+      "sustainKmh": 495,
+      "sustainRate": 19.5568,
+      "boostSec": 5.6818,
+      "gain3Kmh": 56.7824,
+      "slow180Sec": 9.5667,
+      "exit180Kmh": 804.2805,
+      "mouseReverseTicks": 45,
+      "turns": [
+        {
+          "kmh": 450,
+          "sec": 9.5667,
+          "quarter": 5.2333,
+          "exit": 516.3226,
+          "deltaHeight": -183.9323,
+          "energyChange": 68.1996,
+          "peakG": 5.205,
+          "stalled": 0
+        },
+        {
+          "kmh": 550,
+          "sec": 8.6167,
+          "quarter": 4.5667,
+          "exit": 546.1966,
+          "deltaHeight": -133.1423,
+          "energyChange": -149.5447,
+          "peakG": 5.951,
+          "stalled": 0
+        },
+        {
+          "kmh": 666,
+          "sec": 7.6333,
+          "quarter": 3.95,
+          "exit": 593.5724,
+          "deltaHeight": -106.9589,
+          "energyChange": -465.8576,
+          "peakG": 8.4307,
+          "stalled": 0
+        },
+        {
+          "kmh": 800,
+          "sec": 7.3667,
+          "quarter": 3.8833,
+          "exit": 677.0096,
+          "deltaHeight": -5.8456,
+          "energyChange": -720.5047,
+          "peakG": 9.81,
+          "stalled": 0
+        },
+        {
+          "kmh": 916,
+          "sec": 7.9,
+          "quarter": 4.2167,
+          "exit": 804.2805,
+          "deltaHeight": -0.3865,
+          "energyChange": -756.4747,
+          "peakG": 10.0847,
+          "stalled": 0
+        },
+        {
+          "kmh": 1050,
+          "sec": 9.1,
+          "quarter": 4.8,
+          "exit": 955.1823,
+          "deltaHeight": -1.1961,
+          "energyChange": -749.1718,
+          "peakG": 10.1015,
+          "stalled": 0
+        }
+      ],
+      "e6": {
+        "kmh": 916,
+        "sec": 7.7,
+        "quarter": 4.1,
+        "exit": 781.9689,
+        "deltaHeight": -0.7966,
+        "energyChange": -896.1191,
+        "peakG": 10.2681,
+        "stalled": 0
+      },
+      "circle": {
+        "kmh": 495,
+        "expected": 19.5568,
+        "measured": 19.5518,
+        "error": -0.005,
+        "heightDrift": 0.3758,
+        "speedDrift": 0.1143,
+        "stall": 0
+      },
+      "climb": {
+        "v": 738.2515,
+        "deltaHeight": 926.2342,
+        "energyChange": 552.5558
+      },
+      "dive": {
+        "v": 999.4308,
+        "deltaHeight": -882.3638,
+        "energyChange": 529.4315
+      },
+      "entry": {
+        "bank60": 21,
+        "sixG": 17,
+        "course45": 137,
+        "peak": 10.0847,
+        "marks": {
+          "18": {
+            "nose": 9.5603,
+            "course": 1.5994,
+            "load": 6.9941,
+            "speed": 919.0294
+          },
+          "30": {
+            "nose": 13.8898,
+            "course": 5.4807,
+            "load": 9.3187,
+            "speed": 917.3915
+          },
+          "60": {
+            "nose": 25.5459,
+            "course": 16.3135,
+            "load": 10.0414,
+            "speed": 911.8349
+          }
+        }
+      },
+      "geometry": {
+        "area": 41.2407,
+        "span": 13.7,
+        "outerSweep": 35.1838,
+        "critical": 16.2,
+        "rollAtLimit": 0.5934
+      },
+      "gates": [
+        {
+          "kmh": 800,
+          "old": {
+            "kmh": 800,
+            "sec": 7.3667,
+            "quarter": 3.8667,
+            "exit": 665.8222,
+            "deltaHeight": -7.5836,
+            "energyChange": -781.3437,
+            "peakG": 9.8277,
+            "stalled": 0,
+            "quarterSpeed": 735.9193,
+            "quarterHeight": 0.5101
+          },
+          "now": {
+            "kmh": 800,
+            "sec": 7.3667,
+            "quarter": 3.8833,
+            "exit": 677.0096,
+            "deltaHeight": -5.8456,
+            "energyChange": -720.5047,
+            "peakG": 9.81,
+            "stalled": 0,
+            "quarterSpeed": 742.17,
+            "quarterHeight": 0.0652
+          }
+        },
+        {
+          "kmh": 916,
+          "old": {
+            "kmh": 916,
+            "sec": 7.7,
+            "quarter": 4.1,
+            "exit": 781.9689,
+            "deltaHeight": -0.7966,
+            "energyChange": -896.1191,
+            "peakG": 10.2681,
+            "stalled": 0,
+            "quarterSpeed": 855.6622,
+            "quarterHeight": 1.7579
+          },
+          "now": {
+            "kmh": 916,
+            "sec": 7.9,
+            "quarter": 4.2167,
+            "exit": 804.2805,
+            "deltaHeight": -0.3865,
+            "energyChange": -756.4747,
+            "peakG": 10.0847,
+            "stalled": 0,
+            "quarterSpeed": 866.7381,
+            "quarterHeight": 1.5946
+          }
+        },
+        {
+          "kmh": 1050,
+          "old": {
+            "kmh": 1050,
+            "sec": 8.8333,
+            "quarter": 4.6833,
+            "exit": 933.3213,
+            "deltaHeight": -1.1229,
+            "energyChange": -911.5158,
+            "peakG": 10.2881,
+            "stalled": 0,
+            "quarterSpeed": 991.8617,
+            "quarterHeight": 1.1266
+          },
+          "now": {
+            "kmh": 1050,
+            "sec": 9.1,
+            "quarter": 4.8,
+            "exit": 955.1823,
+            "deltaHeight": -1.1961,
+            "energyChange": -749.1718,
+            "peakG": 10.1015,
+            "stalled": 0,
+            "quarterSpeed": 1002.4457,
+            "quarterHeight": 0.6125
+          }
+        },
+        {
+          "kmh": 1200,
+          "old": {
+            "kmh": 1200,
+            "sec": 9.8667,
+            "quarter": 5.2333,
+            "exit": 1033.8141,
+            "deltaHeight": -4.7101,
+            "energyChange": -1465.1561,
+            "peakG": 10.2887,
+            "stalled": 0,
+            "quarterSpeed": 1102.6868,
+            "quarterHeight": -1.2671
+          },
+          "now": {
+            "kmh": 1200,
+            "sec": 10.1167,
+            "quarter": 5.35,
+            "exit": 1047.5211,
+            "deltaHeight": -5.4728,
+            "energyChange": -1353.6837,
+            "peakG": 10.1003,
+            "stalled": 0,
+            "quarterSpeed": 1108.5033,
+            "quarterHeight": -2.2648
+          }
+        }
+      ],
+      "roll": {
+        "level": {
+          "alpha": 2.68,
+          "angle": 41.1194,
+          "stall": 0,
+          "exit": 475.7254
+        },
+        "loaded": {
+          "alpha": 11.7964,
+          "angle": 34.5129,
+          "stall": 0,
+          "exit": 462.357
+        },
+        "previous": {
+          "alpha": 12.1606,
+          "angle": 41.9631,
+          "stall": 0,
+          "exit": 461.6973
+        }
+      },
+      "pedal": {
+        "held": 5.9329,
+        "path": 1.4461,
+        "after": 6.0432,
+        "slip": 1.8387,
+        "drift": 0.111,
+        "drop": 0.0007,
+        "endSlip": 0.2897,
+        "travel": 0.1882
+      },
+      "flaps": [
+        {
+          "up": 0,
+          "clean": {
+            "peak": 1.0119,
+            "mean": 1.0105,
+            "end": 1.0103,
+            "height": 0.4864,
+            "exit": 591.0464,
+            "position": 0,
+            "stalls": 0
+          },
+          "now": {
+            "peak": 1.4339,
+            "mean": 1.2052,
+            "end": 1.0648,
+            "height": 5.0988,
+            "exit": 582.2089,
+            "position": 1,
+            "stalls": 0
+          }
+        },
+        {
+          "up": 0.35,
+          "clean": {
+            "peak": 3.96,
+            "mean": 3.5749,
+            "end": 3.7651,
+            "height": 48.0101,
+            "exit": 561.9461,
+            "position": 0,
+            "stalls": 0
+          },
+          "now": {
+            "peak": 4.7245,
+            "mean": 4.1932,
+            "end": 4.4207,
+            "height": 57.2703,
+            "exit": 539.2084,
+            "position": 1,
+            "stalls": 0
+          }
+        }
+      ]
+    },
+    {
+      "jet": "wisp",
+      "heightM": 1500,
+      "massKg": 8690,
+      "stallKmh": 189.2852,
+      "levelTopKmh": 1045,
+      "burstKmh": 550,
+      "burstRate": 30.6958,
+      "sustainKmh": 355,
+      "sustainRate": 19.7896,
+      "boostSec": 5.2083,
+      "gain3Kmh": 43.9934,
+      "slow180Sec": 7.75,
+      "exit180Kmh": 835.4502,
+      "mouseReverseTicks": 68,
+      "turns": [
+        {
+          "kmh": 450,
+          "sec": 7.75,
+          "quarter": 4.05,
+          "exit": 416.0661,
+          "deltaHeight": -102.3847,
+          "energyChange": -218.0035,
+          "peakG": 5.5574,
+          "stalled": 0
+        },
+        {
+          "kmh": 550,
+          "sec": 6.95,
+          "quarter": 3.5333,
+          "exit": 446.47,
+          "deltaHeight": -60.029,
+          "energyChange": -465.8876,
+          "peakG": 8.0384,
+          "stalled": 0
+        },
+        {
+          "kmh": 666,
+          "sec": 6.85,
+          "quarter": 3.75,
+          "exit": 543.1049,
+          "deltaHeight": -56.4122,
+          "energyChange": -640.9908,
+          "peakG": 8.4046,
+          "stalled": 0
+        },
+        {
+          "kmh": 800,
+          "sec": 7.8833,
+          "quarter": 4.15,
+          "exit": 705.6266,
+          "deltaHeight": -0.4708,
+          "energyChange": -559.4702,
+          "peakG": 8.9394,
+          "stalled": 0
+        },
+        {
+          "kmh": 916,
+          "sec": 8.9,
+          "quarter": 4.6667,
+          "exit": 835.4502,
+          "deltaHeight": 0.9833,
+          "energyChange": -554.0341,
+          "peakG": 9.0181,
+          "stalled": 0
+        },
+        {
+          "kmh": 1050,
+          "sec": 9.9833,
+          "quarter": 5.25,
+          "exit": 932.9913,
+          "deltaHeight": -1.8723,
+          "energyChange": -914.6886,
+          "peakG": 9.0183,
+          "stalled": 0
+        }
+      ],
+      "e6": {
+        "kmh": 916,
+        "sec": 8.9667,
+        "quarter": 4.7,
+        "exit": 836.2994,
+        "deltaHeight": 0.8054,
+        "energyChange": -548.6272,
+        "peakG": 8.9651,
+        "stalled": 0
+      },
+      "circle": {
+        "kmh": 355,
+        "expected": 19.7896,
+        "measured": 19.7856,
+        "error": -0.004,
+        "heightDrift": 1.2822,
+        "speedDrift": 0.3708,
+        "stall": 0
+      },
+      "climb": {
+        "v": 714.8232,
+        "deltaHeight": 911.1942,
+        "energyChange": 403.5871
+      },
+      "dive": {
+        "v": 973.2513,
+        "deltaHeight": -870.7119,
+        "energyChange": 337.9121
+      },
+      "entry": {
+        "bank60": 19,
+        "sixG": 14,
+        "course45": 148,
+        "peak": 9.0181,
+        "marks": {
+          "18": {
+            "nose": 8.4091,
+            "course": 2.0985,
+            "load": 8.154,
+            "speed": 916.7674
+          },
+          "30": {
+            "nose": 11.256,
+            "course": 5.7886,
+            "load": 8.3656,
+            "speed": 915.0994
+          },
+          "60": {
+            "nose": 21.5031,
+            "course": 15.5354,
+            "load": 9.0007,
+            "speed": 910.8084
+          }
+        }
+      },
+      "geometry": {
+        "area": 36.7306,
+        "span": 12.36,
+        "outerSweep": 32.1966,
+        "critical": 17.8,
+        "rollAtLimit": 0.5934
+      },
+      "gates": [
+        {
+          "kmh": 800,
+          "old": {
+            "kmh": 800,
+            "sec": 7.9,
+            "quarter": 4.1667,
+            "exit": 706.9657,
+            "deltaHeight": -0.8006,
+            "energyChange": -552.3582,
+            "peakG": 8.8906,
+            "stalled": 0,
+            "quarterSpeed": 756.5471,
+            "quarterHeight": 2.0619
+          },
+          "now": {
+            "kmh": 800,
+            "sec": 7.8833,
+            "quarter": 4.15,
+            "exit": 705.6266,
+            "deltaHeight": -0.4708,
+            "energyChange": -559.4702,
+            "peakG": 8.9394,
+            "stalled": 0,
+            "quarterSpeed": 756.0364,
+            "quarterHeight": 2.4203
+          }
+        },
+        {
+          "kmh": 916,
+          "old": {
+            "kmh": 916,
+            "sec": 8.9667,
+            "quarter": 4.7,
+            "exit": 836.2994,
+            "deltaHeight": 0.8054,
+            "energyChange": -548.6272,
+            "peakG": 8.9651,
+            "stalled": 0,
+            "quarterSpeed": 877.8929,
+            "quarterHeight": 2.4138
+          },
+          "now": {
+            "kmh": 916,
+            "sec": 8.9,
+            "quarter": 4.6667,
+            "exit": 835.4502,
+            "deltaHeight": 0.9833,
+            "energyChange": -554.0341,
+            "peakG": 9.0181,
+            "stalled": 0,
+            "quarterSpeed": 876.8912,
+            "quarterHeight": 2.5321
+          }
+        },
+        {
+          "kmh": 1050,
+          "old": {
+            "kmh": 1050,
+            "sec": 10.1,
+            "quarter": 5.3,
+            "exit": 942.5106,
+            "deltaHeight": -1.4723,
+            "energyChange": -844.051,
+            "peakG": 8.9663,
+            "stalled": 0,
+            "quarterSpeed": 988.6097,
+            "quarterHeight": 0.8966
+          },
+          "now": {
+            "kmh": 1050,
+            "sec": 9.9833,
+            "quarter": 5.25,
+            "exit": 932.9913,
+            "deltaHeight": -1.8723,
+            "energyChange": -914.6886,
+            "peakG": 9.0183,
+            "stalled": 0,
+            "quarterSpeed": 981.1662,
+            "quarterHeight": 0.5669
+          }
+        },
+        {
+          "kmh": 1200,
+          "old": {
+            "kmh": 1200,
+            "sec": 11.0167,
+            "quarter": 5.85,
+            "exit": 1002.5769,
+            "deltaHeight": -6.1454,
+            "energyChange": -1716.8431,
+            "peakG": 8.9608,
+            "stalled": 0,
+            "quarterSpeed": 1070.372,
+            "quarterHeight": -1.9223
+          },
+          "now": {
+            "kmh": 1200,
+            "sec": 10.8333,
+            "quarter": 5.7667,
+            "exit": 985.2141,
+            "deltaHeight": -6.8314,
+            "energyChange": -1853.3089,
+            "peakG": 9.0132,
+            "stalled": 0,
+            "quarterSpeed": 1055.182,
+            "quarterHeight": -2.5483
+          }
+        }
+      ],
+      "roll": {
+        "level": {
+          "alpha": 1.7836,
+          "angle": 63.9106,
+          "stall": 0,
+          "exit": 471.8992
+        },
+        "loaded": {
+          "alpha": 8.1015,
+          "angle": 62.8024,
+          "stall": 0,
+          "exit": 461.4021
+        },
+        "previous": {
+          "alpha": 8.9228,
+          "angle": 58.7636,
+          "stall": 0,
+          "exit": 461.1896
+        }
+      },
+      "pedal": {
+        "held": 5.6271,
+        "path": 1.2685,
+        "after": 5.7225,
+        "slip": 1.4548,
+        "drift": 0.0966,
+        "drop": 0.0012,
+        "endSlip": 0.1503,
+        "travel": 0.1566
+      },
+      "flaps": [
+        {
+          "up": 0,
+          "clean": {
+            "peak": 1.0078,
+            "mean": 1.007,
+            "end": 1.0068,
+            "height": 0.2636,
+            "exit": 583.7162,
+            "position": 0,
+            "stalls": 0
+          },
+          "now": {
+            "peak": 1.4891,
+            "mean": 1.2283,
+            "end": 1.0681,
+            "height": 5.5586,
+            "exit": 573.2665,
+            "position": 1,
+            "stalls": 0
+          }
+        },
+        {
+          "up": 0.35,
+          "clean": {
+            "peak": 3.6929,
+            "mean": 3.4077,
+            "end": 3.5424,
+            "height": 45.1014,
+            "exit": 560.4507,
+            "position": 0,
+            "stalls": 0
+          },
+          "now": {
+            "peak": 4.4826,
+            "mean": 4.078,
+            "end": 4.2551,
+            "height": 55.5817,
+            "exit": 538.4639,
+            "position": 1,
+            "stalls": 0
+          }
+        }
+      ]
+    },
+    {
+      "jet": "volt",
+      "heightM": 1500,
+      "massKg": 15350,
+      "stallKmh": 237.4306,
+      "levelTopKmh": 1400,
+      "burstKmh": 725,
+      "burstRate": 25.8974,
+      "sustainKmh": 555,
+      "sustainRate": 19.8931,
+      "boostSec": 4.3103,
+      "gain3Kmh": 78.8586,
+      "slow180Sec": 9.9,
+      "exit180Kmh": 799.3685,
+      "mouseReverseTicks": 70,
+      "turns": [
+        {
+          "kmh": 450,
+          "sec": 9.9,
+          "quarter": 5.4667,
+          "exit": 555.5097,
+          "deltaHeight": -206.9155,
+          "energyChange": 210.456,
+          "peakG": 5.4396,
+          "stalled": 0
+        },
+        {
+          "kmh": 550,
+          "sec": 9.0167,
+          "quarter": 4.8167,
+          "exit": 583.0003,
+          "deltaHeight": -166.2005,
+          "energyChange": -19.1073,
+          "peakG": 5.9667,
+          "stalled": 0
+        },
+        {
+          "kmh": 666,
+          "sec": 8.1167,
+          "quarter": 4.2333,
+          "exit": 622.0738,
+          "deltaHeight": -122.0343,
+          "energyChange": -344.6257,
+          "peakG": 7.7945,
+          "stalled": 0
+        },
+        {
+          "kmh": 800,
+          "sec": 7.55,
+          "quarter": 3.9833,
+          "exit": 680.4037,
+          "deltaHeight": -6.7907,
+          "energyChange": -703.3246,
+          "peakG": 9.6439,
+          "stalled": 0
+        },
+        {
+          "kmh": 916,
+          "sec": 7.6667,
+          "quarter": 4.0667,
+          "exit": 799.3685,
+          "deltaHeight": -1.1384,
+          "energyChange": -788.216,
+          "peakG": 10.535,
+          "stalled": 0
+        },
+        {
+          "kmh": 1050,
+          "sec": 8.9,
+          "quarter": 4.6667,
+          "exit": 995.3445,
+          "deltaHeight": 0.7852,
+          "energyChange": -439.0042,
+          "peakG": 10.5719,
+          "stalled": 0
+        }
+      ],
+      "e6": {
+        "kmh": 916,
+        "sec": 7.6333,
+        "quarter": 4.0667,
+        "exit": 794.287,
+        "deltaHeight": -0.9797,
+        "energyChange": -819.9164,
+        "peakG": 10.4766,
+        "stalled": 0
+      },
+      "circle": {
+        "kmh": 555,
+        "expected": 19.8931,
+        "measured": 19.887,
+        "error": -0.0062,
+        "heightDrift": 0.1893,
+        "speedDrift": 0.0975,
+        "stall": 0
+      },
+      "climb": {
+        "v": 776.5149,
+        "deltaHeight": 949.8258,
+        "energyChange": 804.1676
+      },
+      "dive": {
+        "v": 1038.1862,
+        "deltaHeight": -901.03,
+        "energyChange": 821.4351
+      },
+      "entry": {
+        "bank60": 21,
+        "sixG": 20,
+        "course45": 133,
+        "peak": 10.535,
+        "marks": {
+          "18": {
+            "nose": 8.1469,
+            "course": 1.1728,
+            "load": 5.2218,
+            "speed": 922.0718
+          },
+          "30": {
+            "nose": 15.7364,
+            "course": 4.8174,
+            "load": 9.8402,
+            "speed": 921.8871
+          },
+          "60": {
+            "nose": 28.2219,
+            "course": 16.3538,
+            "load": 10.5302,
+            "speed": 915.6972
+          }
+        }
+      },
+      "geometry": {
+        "area": 46.5918,
+        "span": 14.22,
+        "outerSweep": 43.243,
+        "critical": 17.6,
+        "rollAtLimit": 0.7511
+      },
+      "gates": [
+        {
+          "kmh": 800,
+          "old": {
+            "kmh": 800,
+            "sec": 7.35,
+            "quarter": 3.8833,
+            "exit": 675.5712,
+            "deltaHeight": -6.4683,
+            "energyChange": -728.7812,
+            "peakG": 9.8197,
+            "stalled": 0,
+            "quarterSpeed": 742.9953,
+            "quarterHeight": 0.039
+          },
+          "now": {
+            "kmh": 800,
+            "sec": 7.55,
+            "quarter": 3.9833,
+            "exit": 680.4037,
+            "deltaHeight": -6.7907,
+            "energyChange": -703.3246,
+            "peakG": 9.6439,
+            "stalled": 0,
+            "quarterSpeed": 746.8041,
+            "quarterHeight": -0.5605
+          }
+        },
+        {
+          "kmh": 916,
+          "old": {
+            "kmh": 916,
+            "sec": 7.6333,
+            "quarter": 4.0667,
+            "exit": 794.287,
+            "deltaHeight": -0.9797,
+            "energyChange": -819.9164,
+            "peakG": 10.4766,
+            "stalled": 0,
+            "quarterSpeed": 862.6707,
+            "quarterHeight": 1.2669
+          },
+          "now": {
+            "kmh": 916,
+            "sec": 7.6667,
+            "quarter": 4.0667,
+            "exit": 799.3685,
+            "deltaHeight": -1.1384,
+            "energyChange": -788.216,
+            "peakG": 10.535,
+            "stalled": 0,
+            "quarterSpeed": 866.7942,
+            "quarterHeight": 1.0121
+          }
+        },
+        {
+          "kmh": 1050,
+          "old": {
+            "kmh": 1050,
+            "sec": 8.8333,
+            "quarter": 4.65,
+            "exit": 967.943,
+            "deltaHeight": -0.0143,
+            "energyChange": -651.446,
+            "peakG": 10.5075,
+            "stalled": 0,
+            "quarterSpeed": 1013.0803,
+            "quarterHeight": 1.3696
+          },
+          "now": {
+            "kmh": 1050,
+            "sec": 8.9,
+            "quarter": 4.6667,
+            "exit": 995.3445,
+            "deltaHeight": 0.7852,
+            "energyChange": -439.0042,
+            "peakG": 10.5719,
+            "stalled": 0,
+            "quarterSpeed": 1027.9238,
+            "quarterHeight": 1.4098
+          }
+        },
+        {
+          "kmh": 1200,
+          "old": {
+            "kmh": 1200,
+            "sec": 9.9333,
+            "quarter": 5.2167,
+            "exit": 1086.2425,
+            "deltaHeight": -2.7983,
+            "energyChange": -1025.9655,
+            "peakG": 10.5082,
+            "stalled": 0,
+            "quarterSpeed": 1136.2162,
+            "quarterHeight": -0.4012
+          },
+          "now": {
+            "kmh": 1200,
+            "sec": 10.05,
+            "quarter": 5.25,
+            "exit": 1124.7338,
+            "deltaHeight": -1.7594,
+            "energyChange": -690.1222,
+            "peakG": 10.5729,
+            "stalled": 0,
+            "quarterSpeed": 1159.6014,
+            "quarterHeight": -0.26
+          }
+        }
+      ],
+      "roll": {
+        "level": {
+          "alpha": 3.3395,
+          "angle": 45.8159,
+          "stall": 0,
+          "exit": 483.7933
+        },
+        "loaded": {
+          "alpha": 14.626,
+          "angle": 39.2527,
+          "stall": 0,
+          "exit": 467.1865
+        },
+        "previous": {
+          "alpha": 13.8049,
+          "angle": 46.9991,
+          "stall": 0,
+          "exit": 465.002
+        }
+      },
+      "pedal": {
+        "held": 4.9927,
+        "path": 0.7649,
+        "after": 5.1097,
+        "slip": 1.8928,
+        "drift": 0.1174,
+        "drop": 0.0005,
+        "endSlip": 0.3391,
+        "travel": 0.2602
+      },
+      "flaps": [
+        {
+          "up": 0,
+          "clean": {
+            "peak": 1.016,
+            "mean": 1.0136,
+            "end": 1.0131,
+            "height": 0.7671,
+            "exit": 605.0448,
+            "position": 0,
+            "stalls": 0
+          },
+          "now": {
+            "peak": 1.4152,
+            "mean": 1.1974,
+            "end": 1.0654,
+            "height": 5.0809,
+            "exit": 596.6959,
+            "position": 1,
+            "stalls": 0
+          }
+        },
+        {
+          "up": 0.35,
+          "clean": {
+            "peak": 4.1141,
+            "mean": 3.6336,
+            "end": 3.8233,
+            "height": 50.3696,
+            "exit": 570.7211,
+            "position": 0,
+            "stalls": 0
+          },
+          "now": {
+            "peak": 4.9052,
+            "mean": 4.2578,
+            "end": 4.4864,
+            "height": 59.3209,
+            "exit": 545.0606,
+            "position": 1,
+            "stalls": 0
+          }
+        }
+      ]
+    },
+    {
+      "jet": "orca",
+      "heightM": 1500,
+      "massKg": 18650,
+      "stallKmh": 211.9705,
+      "levelTopKmh": 1070,
+      "burstKmh": 600,
+      "burstRate": 26.5598,
+      "sustainKmh": 470,
+      "sustainRate": 20.7919,
+      "boostSec": 8.3333,
+      "gain3Kmh": 46.5294,
+      "slow180Sec": 9.1,
+      "exit180Kmh": 868.0829,
+      "mouseReverseTicks": 78,
+      "turns": [
+        {
+          "kmh": 450,
+          "sec": 9.1,
+          "quarter": 5,
+          "exit": 490.1264,
+          "deltaHeight": -115.6921,
+          "energyChange": 32.7172,
+          "peakG": 5.2071,
+          "stalled": 0
+        },
+        {
+          "kmh": 550,
+          "sec": 8.1333,
+          "quarter": 4.35,
+          "exit": 525.7066,
+          "deltaHeight": -63.4945,
+          "energyChange": -166.3025,
+          "peakG": 6.6316,
+          "stalled": 0
+        },
+        {
+          "kmh": 666,
+          "sec": 7.8333,
+          "quarter": 4.2667,
+          "exit": 613.8534,
+          "deltaHeight": -51.4227,
+          "energyChange": -313.9839,
+          "peakG": 7.821,
+          "stalled": 0
+        },
+        {
+          "kmh": 800,
+          "sec": 8.45,
+          "quarter": 4.45,
+          "exit": 745.4727,
+          "deltaHeight": 2.8041,
+          "energyChange": -328.7234,
+          "peakG": 8.6084,
+          "stalled": 0
+        },
+        {
+          "kmh": 916,
+          "sec": 9.5,
+          "quarter": 4.9833,
+          "exit": 868.0829,
+          "deltaHeight": 2.1654,
+          "energyChange": -334.1524,
+          "peakG": 8.6947,
+          "stalled": 0
+        },
+        {
+          "kmh": 1050,
+          "sec": 10.6167,
+          "quarter": 5.5833,
+          "exit": 961.3534,
+          "deltaHeight": -0.9518,
+          "energyChange": -702.3984,
+          "peakG": 8.6913,
+          "stalled": 0
+        }
+      ],
+      "e6": {
+        "kmh": 916,
+        "sec": 9,
+        "quarter": 4.7333,
+        "exit": 853.7176,
+        "deltaHeight": 0.3374,
+        "energyChange": -433.2868,
+        "peakG": 9.0684,
+        "stalled": 0
+      },
+      "circle": {
+        "kmh": 470,
+        "expected": 20.7919,
+        "measured": 20.7866,
+        "error": -0.0053,
+        "heightDrift": 0.3424,
+        "speedDrift": 0.111,
+        "stall": 0
+      },
+      "climb": {
+        "v": 720.2567,
+        "deltaHeight": 915.1623,
+        "energyChange": 438.2314
+      },
+      "dive": {
+        "v": 980.3759,
+        "deltaHeight": -873.3731,
+        "energyChange": 390.0082
+      },
+      "entry": {
+        "bank60": 28,
+        "sixG": 21,
+        "course45": 161,
+        "peak": 8.6947,
+        "marks": {
+          "18": {
+            "nose": 7.0155,
+            "course": 1.0449,
+            "load": 4.4747,
+            "speed": 918.5058
+          },
+          "30": {
+            "nose": 11.0639,
+            "course": 3.9282,
+            "load": 8.0495,
+            "speed": 917.865
+          },
+          "60": {
+            "nose": 19.4473,
+            "course": 12.9655,
+            "load": 8.3419,
+            "speed": 915.4872
+          }
+        }
+      },
+      "geometry": {
+        "area": 65.744,
+        "span": 17.76,
+        "outerSweep": 14.3796,
+        "critical": 16.2,
+        "rollAtLimit": 0.5934
+      },
+      "gates": [
+        {
+          "kmh": 800,
+          "old": {
+            "kmh": 800,
+            "sec": 8.0833,
+            "quarter": 4.2333,
+            "exit": 722.6431,
+            "deltaHeight": -0.6564,
+            "energyChange": -464.0407,
+            "peakG": 8.9624,
+            "stalled": 0,
+            "quarterSpeed": 763.4064,
+            "quarterHeight": 1.3316
+          },
+          "now": {
+            "kmh": 800,
+            "sec": 8.45,
+            "quarter": 4.45,
+            "exit": 745.4727,
+            "deltaHeight": 2.8041,
+            "energyChange": -328.7234,
+            "peakG": 8.6084,
+            "stalled": 0,
+            "quarterSpeed": 775.6886,
+            "quarterHeight": 3.7292
+          }
+        },
+        {
+          "kmh": 916,
+          "old": {
+            "kmh": 916,
+            "sec": 9,
+            "quarter": 4.7333,
+            "exit": 853.7176,
+            "deltaHeight": 0.3374,
+            "energyChange": -433.2868,
+            "peakG": 9.0684,
+            "stalled": 0,
+            "quarterSpeed": 888.2469,
+            "quarterHeight": 1.4724
+          },
+          "now": {
+            "kmh": 916,
+            "sec": 9.5,
+            "quarter": 4.9833,
+            "exit": 868.0829,
+            "deltaHeight": 2.1654,
+            "energyChange": -334.1524,
+            "peakG": 8.6947,
+            "stalled": 0,
+            "quarterSpeed": 893.2755,
+            "quarterHeight": 3.0432
+          }
+        },
+        {
+          "kmh": 1050,
+          "old": {
+            "kmh": 1050,
+            "sec": 10.2167,
+            "quarter": 5.35,
+            "exit": 972.6713,
+            "deltaHeight": -1.7141,
+            "energyChange": -617.0476,
+            "peakG": 9.071,
+            "stalled": 0,
+            "quarterSpeed": 1008.2542,
+            "quarterHeight": 0.0764
+          },
+          "now": {
+            "kmh": 1050,
+            "sec": 10.6167,
+            "quarter": 5.5833,
+            "exit": 961.3534,
+            "deltaHeight": -0.9518,
+            "energyChange": -702.3984,
+            "peakG": 8.6913,
+            "stalled": 0,
+            "quarterSpeed": 998.4188,
+            "quarterHeight": 1.1651
+          }
+        },
+        {
+          "kmh": 1200,
+          "old": {
+            "kmh": 1200,
+            "sec": 11.2333,
+            "quarter": 5.95,
+            "exit": 1043.6404,
+            "deltaHeight": -6.9874,
+            "energyChange": -1387.1242,
+            "peakG": 9.0635,
+            "stalled": 0,
+            "quarterSpeed": 1101.0157,
+            "quarterHeight": -3.1558
+          },
+          "now": {
+            "kmh": 1200,
+            "sec": 11.5667,
+            "quarter": 6.15,
+            "exit": 1018.5584,
+            "deltaHeight": -5.8953,
+            "energyChange": -1589.5195,
+            "peakG": 8.6812,
+            "stalled": 0,
+            "quarterSpeed": 1080.4147,
+            "quarterHeight": -1.6217
+          }
+        }
+      ],
+      "roll": {
+        "level": {
+          "alpha": 2.331,
+          "angle": 23.8475,
+          "stall": 0,
+          "exit": 472.0614
+        },
+        "loaded": {
+          "alpha": 9.3572,
+          "angle": 23.2283,
+          "stall": 0,
+          "exit": 463.5866
+        },
+        "previous": {
+          "alpha": 10.9182,
+          "angle": 32.2445,
+          "stall": 0,
+          "exit": 463.1496
+        }
+      },
+      "pedal": {
+        "held": 4.718,
+        "path": 0.7501,
+        "after": 4.8744,
+        "slip": 1.6145,
+        "drift": 0.1571,
+        "drop": 0.0007,
+        "endSlip": 0.2395,
+        "travel": 0.5522
+      },
+      "flaps": [
+        {
+          "up": 0,
+          "clean": {
+            "peak": 1.0109,
+            "mean": 1.0094,
+            "end": 1.0092,
+            "height": 0.3831,
+            "exit": 584.6048,
+            "position": 0,
+            "stalls": 0
+          },
+          "now": {
+            "peak": 1.4427,
+            "mean": 1.21,
+            "end": 1.0653,
+            "height": 5.1428,
+            "exit": 575.6473,
+            "position": 1,
+            "stalls": 0
+          }
+        },
+        {
+          "up": 0.35,
+          "clean": {
+            "peak": 3.5561,
+            "mean": 3.1569,
+            "end": 3.3436,
+            "height": 39.6021,
+            "exit": 565.1531,
+            "position": 0,
+            "stalls": 0
+          },
+          "now": {
+            "peak": 4.2286,
+            "mean": 3.7372,
+            "end": 3.9711,
+            "height": 48.7607,
+            "exit": 546.7125,
+            "position": 1,
+            "stalls": 0
+          }
+        }
+      ]
+    },
+    {
+      "jet": "raven",
+      "heightM": 1500,
+      "massKg": 11850,
+      "stallKmh": 202.2841,
+      "levelTopKmh": 1115,
+      "burstKmh": 620,
+      "burstRate": 30.5986,
+      "sustainKmh": 405,
+      "sustainRate": 20.181,
+      "boostSec": 4.8077,
+      "gain3Kmh": 57.019,
+      "slow180Sec": 8.15,
+      "exit180Kmh": 815.9481,
+      "mouseReverseTicks": 35,
+      "turns": [
+        {
+          "kmh": 450,
+          "sec": 8.15,
+          "quarter": 4.3333,
+          "exit": 455.5143,
+          "deltaHeight": -151.9431,
+          "energyChange": -132.2989,
+          "peakG": 5.006,
+          "stalled": 0
+        },
+        {
+          "kmh": 550,
+          "sec": 7.35,
+          "quarter": 3.7833,
+          "exit": 484.2964,
+          "deltaHeight": -110.2451,
+          "energyChange": -377.5941,
+          "peakG": 7.2114,
+          "stalled": 0
+        },
+        {
+          "kmh": 666,
+          "sec": 6.6333,
+          "quarter": 3.4167,
+          "exit": 529.6884,
+          "deltaHeight": -69.2029,
+          "energyChange": -710.4051,
+          "peakG": 9.1593,
+          "stalled": 0
+        },
+        {
+          "kmh": 800,
+          "sec": 6.9,
+          "quarter": 3.65,
+          "exit": 656.8196,
+          "deltaHeight": -5.8655,
+          "energyChange": -826.4695,
+          "peakG": 10.1295,
+          "stalled": 0
+        },
+        {
+          "kmh": 916,
+          "sec": 7.7667,
+          "quarter": 4.1167,
+          "exit": 815.9481,
+          "deltaHeight": 1.3208,
+          "energyChange": -680.3967,
+          "peakG": 10.2533,
+          "stalled": 0
+        },
+        {
+          "kmh": 1050,
+          "sec": 9,
+          "quarter": 4.75,
+          "exit": 953.4095,
+          "deltaHeight": 0.9093,
+          "energyChange": -760.3778,
+          "peakG": 10.2408,
+          "stalled": 0
+        }
+      ],
+      "e6": {
+        "kmh": 916,
+        "sec": 7.7,
+        "quarter": 4.1,
+        "exit": 790.8229,
+        "deltaHeight": 0.762,
+        "energyChange": -839.7766,
+        "peakG": 10.1846,
+        "stalled": 0
+      },
+      "circle": {
+        "kmh": 405,
+        "expected": 20.181,
+        "measured": 20.1757,
+        "error": -0.0054,
+        "heightDrift": 0.4777,
+        "speedDrift": 0.1707,
+        "stall": 0
+      },
+      "climb": {
+        "v": 737.4377,
+        "deltaHeight": 925.3081,
+        "energyChange": 546.9049
+      },
+      "dive": {
+        "v": 996.707,
+        "deltaHeight": -882.0013,
+        "energyChange": 508.4039
+      },
+      "entry": {
+        "bank60": 18,
+        "sixG": 15,
+        "course45": 132,
+        "peak": 10.2533,
+        "marks": {
+          "18": {
+            "nose": 10.5237,
+            "course": 1.9486,
+            "load": 8.5479,
+            "speed": 918.6189
+          },
+          "30": {
+            "nose": 15.2864,
+            "course": 6.1577,
+            "load": 9.824,
+            "speed": 916.889
+          },
+          "60": {
+            "nose": 27.1097,
+            "course": 17.448,
+            "load": 10.2492,
+            "speed": 911.2668
+          }
+        }
+      },
+      "geometry": {
+        "area": 40.8576,
+        "span": 15.16,
+        "outerSweep": -36.9665,
+        "critical": 20.8,
+        "rollAtLimit": 0.9419
+      },
+      "gates": [
+        {
+          "kmh": 800,
+          "old": {
+            "kmh": 800,
+            "sec": 7.0167,
+            "quarter": 3.7167,
+            "exit": 660.4468,
+            "deltaHeight": -5.6024,
+            "energyChange": -807.4095,
+            "peakG": 10.0145,
+            "stalled": 0,
+            "quarterSpeed": 734.2155,
+            "quarterHeight": 2.1293
+          },
+          "now": {
+            "kmh": 800,
+            "sec": 6.9,
+            "quarter": 3.65,
+            "exit": 656.8196,
+            "deltaHeight": -5.8655,
+            "energyChange": -826.4695,
+            "peakG": 10.1295,
+            "stalled": 0,
+            "quarterSpeed": 735.2435,
+            "quarterHeight": 1.8836
+          }
+        },
+        {
+          "kmh": 916,
+          "old": {
+            "kmh": 916,
+            "sec": 7.7,
+            "quarter": 4.1,
+            "exit": 790.8229,
+            "deltaHeight": 0.762,
+            "energyChange": -839.7766,
+            "peakG": 10.1846,
+            "stalled": 0,
+            "quarterSpeed": 858.3337,
+            "quarterHeight": 3.0584
+          },
+          "now": {
+            "kmh": 916,
+            "sec": 7.7667,
+            "quarter": 4.1167,
+            "exit": 815.9481,
+            "deltaHeight": 1.3208,
+            "energyChange": -680.3967,
+            "peakG": 10.2533,
+            "stalled": 0,
+            "quarterSpeed": 872.1106,
+            "quarterHeight": 2.945
+          }
+        },
+        {
+          "kmh": 1050,
+          "old": {
+            "kmh": 1050,
+            "sec": 8.8333,
+            "quarter": 4.6667,
+            "exit": 924.0148,
+            "deltaHeight": 0.0315,
+            "energyChange": -978.3636,
+            "peakG": 10.1934,
+            "stalled": 0,
+            "quarterSpeed": 983.8222,
+            "quarterHeight": 2.5817
+          },
+          "now": {
+            "kmh": 1050,
+            "sec": 9,
+            "quarter": 4.75,
+            "exit": 953.4095,
+            "deltaHeight": 0.9093,
+            "energyChange": -760.3778,
+            "peakG": 10.2408,
+            "stalled": 0,
+            "quarterSpeed": 998.9504,
+            "quarterHeight": 2.8164
+          }
+        },
+        {
+          "kmh": 1200,
+          "old": {
+            "kmh": 1200,
+            "sec": 9.8,
+            "quarter": 5.2167,
+            "exit": 1012.3327,
+            "deltaHeight": -3.0164,
+            "energyChange": -1636.3817,
+            "peakG": 10.1932,
+            "stalled": 0,
+            "quarterSpeed": 1086.7792,
+            "quarterHeight": 0.9042
+          },
+          "now": {
+            "kmh": 1200,
+            "sec": 10.3167,
+            "quarter": 5.55,
+            "exit": 1032.668,
+            "deltaHeight": -2.9765,
+            "energyChange": -1472.7399,
+            "peakG": 10.0677,
+            "stalled": 0,
+            "quarterSpeed": 1095.2655,
+            "quarterHeight": 0.7335
+          }
+        }
+      ],
+      "roll": {
+        "level": {
+          "alpha": 2.6788,
+          "angle": 69.771,
+          "stall": 0,
+          "exit": 476.5241
+        },
+        "loaded": {
+          "alpha": 12.0952,
+          "angle": 66.7486,
+          "stall": 0,
+          "exit": 462.734
+        },
+        "previous": {
+          "alpha": 12.2523,
+          "angle": 62.8287,
+          "stall": 0,
+          "exit": 460.171
+        }
+      },
+      "pedal": {
+        "held": 5.3736,
+        "path": 0.9978,
+        "after": 5.4673,
+        "slip": 1.7719,
+        "drift": 0.0945,
+        "drop": 0.0008,
+        "endSlip": 0.2674,
+        "travel": 0.1579
+      },
+      "flaps": [
+        {
+          "up": 0,
+          "clean": {
+            "peak": 1.0098,
+            "mean": 1.0086,
+            "end": 1.0083,
+            "height": 0.454,
+            "exit": 591.8278,
+            "position": 0,
+            "stalls": 0
+          },
+          "now": {
+            "peak": 1.427,
+            "mean": 1.2003,
+            "end": 1.0619,
+            "height": 4.9999,
+            "exit": 582.9779,
+            "position": 1,
+            "stalls": 0
+          }
+        },
+        {
+          "up": 0.35,
+          "clean": {
+            "peak": 4.087,
+            "mean": 3.6987,
+            "end": 3.8494,
+            "height": 51.3366,
+            "exit": 562.8226,
+            "position": 0,
+            "stalls": 0
+          },
+          "now": {
+            "peak": 4.8664,
+            "mean": 4.3491,
+            "end": 4.5377,
+            "height": 60.9365,
+            "exit": 538.5552,
+            "position": 1,
+            "stalls": 0
+          }
+        }
+      ]
+    }
+  ]
+}

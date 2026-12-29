@@ -18,6 +18,7 @@ import {physical} from '../src/e2/instruments.ts'
 import {turnCostHint} from '../src/flightHints.ts'
 import {comparisonFor} from '../src/flightComparison.ts'
 import {readout} from '../src/ratings.ts'
+import current from '../docs/reports/energy-e7.json' with {type:'json'}
 import {energyTour} from '../src/energyTour.ts'
 import {route} from '../tools/envelope/e2-routes.mjs'
 import {flight,practiceStep as run} from '../tools/envelope/physical.mjs'
@@ -198,8 +199,9 @@ test('E2 · 机库与试飞同源，四项分工保留，转弯损失的高度�
     assert.deepEqual(stats.map(c=>c.value),[Math.round(row.gain3Kmh),+row.slow180Sec.toFixed(2),
       Math.round(hard.exit),+(row.mouseReverseTicks/HZ).toFixed(2)])
     assert.deepEqual(stats.map(c=>c.peak),['volt','wisp','orca','raven'].map(k=>k===jet))
-    assert.deepEqual(readout(jet,true).map(c=>c.value),[row.levelTopKmh,+row.burstRate.toFixed(1),
-      +row.sustainRate.toFixed(1),+row.boostSec.toFixed(1)])
+    const live=current.samples.find(x=>x.jet===jet)
+    assert.deepEqual(readout(jet,true).map(c=>c.value),[live.levelTopKmh,+live.burstRate.toFixed(1),
+      +live.sustainRate.toFixed(1),+live.boostSec.toFixed(1)])
   }
 })
 

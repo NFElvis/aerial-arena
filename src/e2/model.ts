@@ -1,3 +1,6 @@
+import {spans} from '../planform.ts'
+import {aircraft,twistLimit} from '../e7/aircraft.ts'
+import {isE7} from '../e7/revision.ts'
 // Fictional airframes. SI throughout: kg, m², N, m/s, radians. Wing area,
 // span and the rigid-body moments belong to the existing airframes. The
 // following are design estimates, not performance data for actual aircraft.
@@ -35,6 +38,9 @@ export const designs:Record<Airframe,Design>={
 }
 
 type Loadout=Pick<Plane,'jet'|'gun'|'missile'|'rockets'|'stock'>
+export const designFor=(a:Pick<Plane,'jet'>):Design=>isE7(a)?aircraft[a.jet]:designs[a.jet]
+const areaOf=(a:Plane)=>isE7(a)?aircraft[a.jet].area:airframes[a.jet].area
+
 // Per occupied bay. R and P use two cells, D carries two separate rounds.
 // Area is equivalent flat-plate drag area in m². An empty rail is already
 // in the clean profile. Pods stay aboard after ammunition is spent.
@@ -64,32 +70,47 @@ export function payload(a:Loadout){
   }
   return {mass,area}
 }
-export const massOf=(a:Loadout)=>designs[a.jet].basic+payload(a).mass
+export const massOf=(a:Loadout)=>designFor(a).basic+payload(a).mass
 // Preserve each model's radii of gyration at the new combat mass.
 export function inertiaOf(a:Plane):readonly [number,number,number]{
   const spec=airframes[a.jet],ratio=massOf(a)/spec.mass
   const [i,j,k]=spec.inertia
+  if(isE7(a)){
+    const spec=aircraft[a.jet]
+    // Reuse the span stations of the visible hardpoints. A double-width
+    // heavy uses one pair with the same lateral arm on both sides.
+    // Retain the original pitch radii and symmetrize lateral loads.
+    const base=spec.basic/airframes[a.jet].mass
+    let extra=0
+    if(a.stock)for(let n=0;n<a.stock.length;n++){
+      const m=trialStores[a.stock[n]]?.[0]??0
+      extra+=m*spans[a.jet][3-(n>>1)]**2
+    }
+    else extra=i*(ratio-base)
+    const roll=i*base*spec.inertia+extra
+    return [roll,j*ratio,(k-i)*ratio+roll]
+  }
   return [i*ratio,j*ratio,k*ratio]
 }
-export const wingArea=(a:Plane)=>airframes[a.jet].area*(1-.31*a.wing)
+export const wingArea=(a:Plane)=>areaOf(a)*(1-.31*a.wing)
 export const loading=(a:Plane)=>massOf(a)/wingArea(a)
 export const flapLift=(a:Plane)=>a.flapPosition*(1-.64*a.wing)
 export const liftAtZero=.12
-export const liftSlope=(a:Plane)=>designs[a.jet].slope+.6*flapLift(a)
-export const maxLift=(a:Plane)=>liftAtZero+.12*flapLift(a)+liftSlope(a)*designs[a.jet].critical
+export const liftSlope=(a:Plane)=>designFor(a).slope+.6*flapLift(a)
+export const maxLift=(a:Plane)=>liftAtZero+.12*flapLift(a)+liftSlope(a)*designFor(a).critical
 export const pressure=(height:number,speed:number)=>.6125*densityRatio(height)*speed*speed
 export function stallSpeed(a:Plane){
   return Math.sqrt(g*loading(a)/(.6125*densityRatio(a.y)*maxLift(a)))
 }
 export function trimAngle(a:Plane,v:number){
-  return Math.max(-.08,Math.min(designs[a.jet].critical,
+  return Math.max(-.08,Math.min(designFor(a).critical,
     (g/Math.max(1,pressure(a.y,v)/loading(a))-liftAtZero-.12*flapLift(a))/liftSlope(a)))
 }
-export const rating=(a:Plane)=>usesE5Flight(a)?ratings[a.jet]:previousRating(a)
+export const rating=(a:Plane)=>isE7(a)?twistLimit(a.jet,pressure(a.y,a.speed)):usesE5Flight(a)?ratings[a.jet]:previousRating(a)
 export function loadEnvelope(a:Plane){
   // A structural ceiling. At low q the attainable lift is lower, even with
   // full stick. Holding the stick does not change this ceiling over time.
-  const p=designs[a.jet],health=(1-.32*a.wing)*(1-.22*a.tail)*(1-.28*a.hull)
+  const p=designFor(a),health=(1-.32*a.wing)*(1-.22*a.tail)*(1-.28*a.hull)
   const rated=rating(a)
   let limit=p.positive
   if(rated){
@@ -107,18 +128,18 @@ export const inducedFactor=(jet:Airframe)=>1/(Math.PI*designs[jet].efficiency*as
 // Keep coefficient and force distinct: D_i = k L²/(q S). The wave term
 // accounts for compressibility and moves earlier under load.
 export function wing(a:Plane,alpha:number,beta:number){
-  const {critical}=designs[a.jet]
+  const {critical}=designFor(a)
   const abs=Math.abs(alpha),separation=smooth((abs-critical)/(13*rad))
   const attached=liftAtZero+.12*flapLift(a)+liftSlope(a)*Math.max(-critical,Math.min(critical,alpha))
   return {lift:attached*(1-.74*separation)*unit((Math.PI*.5-abs)/.8)*Math.cos(beta)**2,separation}
 }
-export function waveDrag(jet:Airframe,mach:number,cl:number){
-  const {rise,wave}=designs[jet]
+export function waveDrag(jet:Airframe,mach:number,cl:number,spec=designs[jet]){
+  const {rise,wave}=spec
   const start=rise-.095*Math.min(1.5,Math.abs(cl))
   return wave*(smooth((mach-start)/(1.075-start))-.33*smooth((mach-1.075)/.42))
 }
 export function engineForce(a:Plane,density:number,mach:number){
-  const p=designs[a.jet],power=unit((a.throttle+1)*.5)
+  const p=designFor(a),power=unit((a.throttle+1)*.5)
   // A broad minimum at subsonic speed; ram recovery at higher Mach.
   // Bound the fit outside the flying range, never clamp actual airspeed.
   const m=Math.min(mach,1.5)
@@ -131,11 +152,13 @@ export function engineForce(a:Plane,density:number,mach:number){
   return lapse*thrustFraction(a.engine)*(p.dry+(p.wet-p.dry)*burner)*lever**2.26
 }
 export function dragParts(a:Plane,mach:number,cl:number,beta:number,separation:number){
-  const spec=designs[a.jet],area=wingArea(a)
-  const induced=inducedFactor(a.jet)*cl*cl
-  const wave=waveDrag(a.jet,mach,cl)
+  const spec=designFor(a),area=wingArea(a)
+  const layout=isE7(a)?aircraft[a.jet]:undefined
+  const k=layout?1/(Math.PI*layout.efficiency*layout.aspect):inducedFactor(a.jet)
+  const induced=(k+(layout?layout.vortex*smooth((Math.abs(cl)-.55)/.95):0))*cl*cl
+  const wave=waveDrag(a.jet,mach,cl,spec)
   const profile=(spec.cd0+.013*(1.6*a.wing+.45*a.engine+.7*a.tail+1.9*a.hull))*
-    airframes[a.jet].area/area
+    areaOf(a)/area
   const stores=payload(a).area/area
   const controls=a.flapPosition*(.024+.021*cl*cl)+.002*a.rollInput**2
   const unsteady=.41*separation+.74*Math.sin(beta)**2

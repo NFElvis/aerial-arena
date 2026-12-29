@@ -5,6 +5,7 @@ import type {Airframe} from './fleet.ts'
 import type {Builder,Pt} from './sculpt.ts'
 import {leadingSetback,skinRows} from './outerShape.ts'
 import {sectionAt,tails,ravenForeplane,fins} from './planform.ts'
+import {hingeDrive} from './servicePanels.ts'
 
 type Kind='inner'|'aileron'|'stabilator'|'canard'|'rudder'
 type Point=(span:number,chord:number,face:number)=>Pt
@@ -113,12 +114,17 @@ export function wingSkin(id:Airframe,side:number,b:Builder){
       b.surface([up(x,lo),up(y,lo),up(y,hi),up(x,hi)],m)
     }
     if(id!=='falcon'||x>=2.43)band(.006,.02,b.edge)
+    if(x>=start&&y<=end){
+      band(.116,.128,b.edge)
+      band(.128,.135,b.trim)
+    }
     if(cut(y,1))band(hinge-.008,hinge,b.black)
     if(x>=tip*.958)for(let j=2;j<cuts.length;j++)
       band(cuts[j-1],cuts[j],x<tip*.976?b.trim:x<tip*.993?b.accent:b.edge)
   }
   for(const outer of [false,true]){
     const a=outer?split:start,c=outer?end:split
+    for(const k of [.2,.79])hingeDrive(b,foil,lerp(a,c,k),hinge)
     const pin=(x:number)=>foil(x,hinge,0)
     // The thin dark knuckle fills the reveal, even at full deflection.
     const p=vector(pin(a)),q=vector(pin(c)),d=q.clone().sub(p)

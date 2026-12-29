@@ -8,15 +8,13 @@
 
 [![第一届苍穹杯挑战 · 十席选手与上下半场阵容](docs/media/cup01-challenge.jpg)](docs/PLAYING.md#cup01)
 
-## 试飞 E6 · 持续激光、六种导弹与武器靶场
+## 试飞 E7 · 五机、机炮与战损反馈
 
-构建后打开「战机整备 → 主武器或挂载 → 靶场试射」。运行 `node tools/envelope/e6-launcher.mjs` 还会生成 `dist/武器试飞.html`，可自选飞机、主武器、导弹和吊舱，对比同一架靶机的三条航线。
+[本机试飞中心](http://127.0.0.1:4187/trials) · [逆翎近看](http://127.0.0.1:4187/?hangar=jets&jet=raven&pose=detail) · [流光跟射](http://127.0.0.1:4187/?fly=duel&drill=trail&jet=falcon&gun=stream&pack=MMSSNNFF) · [五机实测和参考](docs/reports/airframes-e7.md) · [武器规则](docs/reports/weapons-e6.md)
 
-- [星弦近距跟射](http://127.0.0.1:4186/?fly=duel&drill=trail&gun=laser&pack=MMSSNNFF)按住左键持续照射，松开散热。[雨燕横穿](http://127.0.0.1:4186/?fly=duel&drill=cross&missile=swift&pack=MMSSLLFF)与[长空远追](http://127.0.0.1:4186/?fly=duel&drill=far&missile=horizon&pack=MMSSLLFF)等金色锁定后按空格。详见[武器手册与实战对照](docs/reports/weapons-e6.md)。
-
-- [550 km/h 试襟翼](http://127.0.0.1:4186/?fly=free&map=coast&start=entry&jet=falcon&pack=MMMMSSLB&kmh=550)按 F，观察升降率与掉速。放量随气流压力变化。
-- [916 km/h 试松舵](http://127.0.0.1:4186/?fly=free&map=coast&start=entry&jet=falcon&pack=MMMMSSLB)点按或长按 Q、E，松开后看机头收住、航迹跟上。[苍鲸半圈对照](http://127.0.0.1:4186/?tour=coast&route=energy&jet=orca&pack=MMMMSSLB)可按 T 接管。
-- 普通拟真对战、王牌、自由飞行和普通观战使用 E6，沿用 E5 的偏航、襟翼与高速机动。首届挑战、正式裁判、文件赛、经典飞行和历史演示保留旧规则。详见[驾驶说明](docs/PLAYING.md#energy)、[平衡记录](docs/reports/energy-e5.md)和[开发交接](HANDOFF.md)。
+- 构建后打开 `dist/index.html`。运行 `node tools/envelope/e7-launcher.mjs` 可生成 `dist/试飞中心.html` 和 `dist/武器试飞.html`。有本地机库实拍和音效检查结果时一并嵌入。若用默认端口，把上面链接的 4187 改成 4179。
+- 普通拟真、王牌、自由飞行和普通观战使用 E7。战机整备页的「急转对比」同时飞 E7 和 E6。首届挑战、正式裁判、文件赛、经典飞行和历史演示保留各自规则。下文较早的示例链接和旧版定帧仅供参考。
+- [550 km/h 试襟翼](http://127.0.0.1:4187/?fly=free&map=coast&start=entry&jet=falcon&pack=MMMMSSLB&kmh=550)按 F，看放量与升降率。[916 km/h 试松舵](http://127.0.0.1:4187/?fly=free&map=coast&start=entry&jet=falcon&pack=MMMMSSLB)点按 Q、E。[苍鲸半圈对照](http://127.0.0.1:4187/?tour=coast&route=energy&jet=orca&pack=MMMMSSLB)可按 T 接管。
 
 ## 第一届苍穹杯
 

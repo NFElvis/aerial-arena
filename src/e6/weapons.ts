@@ -15,7 +15,7 @@ export const guns:typeof oldGuns={
   pod:{...oldGuns.pod,damage:2,note:'每轮三对，430 米交汇。受挂重和阻力影响，短暂补火后需要间歇。'},
   laser:{...oldGuns.laser,tag:'持续激光',note:'按住连续照射，直接跟住机身。距离越远效果越弱，双岚仍需提前瞄准。松手散热，过热后暂停 2 秒。'}
 }
-export const weaponNote=(gun:Gun)=>'E6 · '+guns[gun].note
+export const weaponNote=(gun:Gun)=>'E7 · '+guns[gun].note
 export const pointsByCard={standard:44,swift:32,horizon:46,nova:39,twin:28,comet:72}
 export const grazePoints=22,novaRadius=18
 

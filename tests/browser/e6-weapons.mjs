@@ -66,7 +66,7 @@ async function open(query,touch=false){
   url.search='silent=1&quality=0&'+query
   await page.goto(url.href,{waitUntil:'domcontentloaded'})
   await page.waitForFunction(()=>document.getElementById('loading')?.hidden)
-  assert.match(await page.textContent('#flightEdition'),/试飞 E6/)
+  assert.match(await page.textContent('#flightEdition'),/试飞 E7/)
   if(query===duel)await page.waitForFunction(()=>!!window.sample)
   return page
 }
@@ -119,7 +119,7 @@ async function hangar(){
     await page.waitForFunction(()=>document.getElementById('loading')?.hidden)
     if(!await page.isVisible('#paused'))await page.keyboard.press('Escape')
     await page.waitForSelector('#pauseZone')
-    assert.match(await page.innerText('#pauseZone'),/近距跟射.*试飞 E6/)
+    assert.match(await page.innerText('#pauseZone'),/近距跟射.*试飞 E7/)
     if(!round){
       await page.click('#restartMatch')
       await page.waitForSelector('#paused',{state:'hidden'})
@@ -239,7 +239,7 @@ try{
   await hangar()
   await firstCup()
   assert.deepEqual(errors,[])
-  console.log('E6 离线武器与首届对照检查通过',out)
+  console.log('E7 离线武器与首届对照检查通过',out)
 }catch(error){
   console.error(errors)
   for(const context of browser.contexts())for(const page of context.pages())await shot(page,'issue').catch(()=>{})

@@ -24,7 +24,7 @@ function physicalController(source,edition){
     s=s.slice(0,i)+value+s.slice(j)
   }
   block('const liftSlope=4.85', 'function pressurePerMass(',
-    "import {designs,loading,trimAngle,liftSlope,liftAtZero,flapLift,stallSpeed,loadEnvelope} from './e2/model.ts'\n"+
+    "import {designFor,loading,trimAngle,liftSlope,liftAtZero,flapLift,stallSpeed,loadEnvelope} from './e2/model.ts'\n"+
     "import {integrate,controlTravel,incidenceGain,yawDamping,rudderRate,sideSlope} from './e2/forces.ts'\n"+
     "import {coordinate} from './e2/coordination.ts'\n"+
     "export {loadEnvelope,stallSpeed}\n")
@@ -42,7 +42,7 @@ function physicalController(source,edition){
     '  if(guide)command-=guide.w*Math.max(0,command-guide.cap)')
   block('// Steady lift curves', 'export function advanceFlight(')
   replace('  a.stalled=Math.abs(a.alpha)>(a.stalled?12*rad:critical)',
-    '  const critical=designs[a.jet].critical\n  a.stalled=Math.abs(a.alpha)>(a.stalled?critical-.006:critical)')
+    '  const critical=designFor(a).critical\n  a.stalled=Math.abs(a.alpha)>(a.stalled?critical-.006:critical)')
   if(/pullDrag|loadFade|extraLoad|v\/spec\.top/.test(s))throw Error('E2 仍包含旧版经验补偿')
   if(edition!=='e2'){
     s="import {bankRate,entryControl,pointingGain,entryBlend,rudderGain,followBank,trackDrag,supportTurn,trackingBlend} from './e3/response.ts'\n"+s
@@ -127,14 +127,15 @@ function register(build,edition){
   build.onResolve({filter:new RegExp('^arena:'+edition+'$')},()=>resolve('core.ts'))
   build.onResolve({filter:new RegExp('^arena:'+edition+'-aero$')},()=>resolve('aero.ts'))
   build.onResolve({filter:/^\.\/(aero|flight|valley|fleetPilot|combatPilot)\.ts$/,namespace},a=>resolve(a.path))
-  if(edition==='e6')build.onResolve({filter:/^\.\/(projectiles|fastTrack)\.ts$/,namespace},a=>resolve(a.path))
+  const combat=edition==='e6'||edition==='e7'
+  if(combat)build.onResolve({filter:/^\.\/(projectiles|fastTrack)\.ts$/,namespace},a=>resolve(a.path))
   if(edition==='e5')build.onResolve({filter:/^\.\/(armament|projectiles)\.ts$/,namespace},a=>resolve(a.path))
   build.onLoad({filter:/\.ts$/,namespace},async({path})=>{
     const code=await readFile(path,'utf8')
-    if(edition==='e6'){
+    if(combat){
       const file=path.slice(src.length)
       const source=file==='aero.ts'?physicalController(code,'e5'):file==='core.ts'?physicalCore(code):code
-      return {loader:'ts',resolveDir:src,watchFiles:[path],contents:combatRevision(file,source)}
+      return {loader:'ts',resolveDir:src,watchFiles:[path],contents:combatRevision(file,source,edition)}
     }
     return {loader:'ts',resolveDir:src,watchFiles:[path],
       contents:path===join(src,'aero.ts')?physicalController(code,edition):
@@ -149,4 +150,5 @@ export const physicalFlight={name:'physical-flight',setup(build){
   register(build,'e4')
   register(build,'e5')
   register(build,'e6')
+  register(build,'e7')
 }}

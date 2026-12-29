@@ -1,5 +1,9 @@
 # 苍穹竞技场 · 实测与验收清单
 
+## E7 · 五机、实弹与命中
+
+运行 `npm run check`、`npm test` 及[构建和实拍](../tools/envelope/README.md)。键盘、触摸、持续激光、旧武器和急转接管继续由 `tests/browser/e5-input.mjs`、`tests/browser/e6-weapons.mjs`、`tests/browser/energy.mjs` 覆盖。新增 `tests/browser/e7-flight.mjs` 使用页面内鼠标事件，检查窗口模式与真实伤害提示并保存五机照片。禁止在验收中申请系统指针锁。音效使用离线混音，无需开启扬声器。复演和档案校验沿用下节命令。
+
 ## E6 · 武器靶场和六弹
 
 - 运行 `npm run check` 和 `npm test`。`tests/e6-ordnance.test.mjs` 核对离架、滑行、追踪、重锁、威胁排序、首秒火力及旧规则隔离。`tests/e6-beam.test.mjs` 包括五机炮门、分区损伤、桥面遮挡、同时击毁、过热和回放。`tests/beam-presentation.test.mjs` 与 `tests/e6-weapon-ui.test.mjs` 核对显示、声音状态和整备。

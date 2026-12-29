@@ -11,6 +11,7 @@ import {anchors,racks} from './stage.ts'
 import {fleet,type Airframe} from './fleet.ts'
 import {fins,sectionAt} from './planform.ts'
 import {makeVariant} from './variants.ts'
+import {metalwork} from './servicePanels.ts'
 import {nozzles,rimFactor} from './nozzles.ts'
 import {tailStation} from './hulls.ts'
 import type {ParkedParts,Slot as MaterialSlot} from './parkedParts.ts'
@@ -123,15 +124,15 @@ export class Jet extends T.Group {
     const display=mode!=='flight',parked=mode==='parked'
     const atlas=prepared?.atlas??(parked?enamel(team,id,2):finish(team,id))
     const scheme=livery(id,team)
-    const paint=mat(0xffffff,.85,.969),lower=scheme.lower?mat(scheme.lower,.28,.96):mat(0xd0d5d4,.71,.99)
+    const paint=mat(0xffffff,.88,1),lower=scheme.lower?mat(scheme.lower,.28,.96):mat(0xd0d5d4,.71,.99)
     const fittings=mat(0xffffff,1,1)
     fittings.vertexColors=true
     for(const m of [paint,lower]){
-      m.map=atlas.map;m.bumpMap=m.roughnessMap=m.metalnessMap=atlas.surface;m.bumpScale=.0096
-      m.envMapIntensity=.87
-      if(display){m.roughness*=.79;m.bumpScale=.016;m.envMapIntensity=1.13}
+      m.map=atlas.map;m.bumpMap=m.roughnessMap=m.metalnessMap=atlas.surface;m.bumpScale=.013
+      m.envMapIntensity=.77
+      if(display){m.roughness*=.97;m.bumpScale=.018;m.envMapIntensity=.94}
     }
-    const silver=mat(0xacaea6,.7,.42), edge=mat(0x50585d,.45,.58), black=mat(0x20252b,.18,.67),titanium=mat(0x63605d,.65,.473)
+    const silver=mat(0xb4bab9,.81,.33), edge=mat(0x46515b,.5,.53), black=mat(0x181d22,.12,.74),titanium=mat(0x76736f,.78,.405)
     // The mesh is merged in aircraft space, so the stain stays on the
     // corresponding panel during a roll and disappears on replay rewind.
     const accent=mat(scheme.signal,.27,.47)
@@ -185,6 +186,11 @@ export class Jet extends T.Group {
             #endif`)
         }
         if(material!==fittings){
+          // Read stamped panel recesses from the same red channel that
+          // displaces the normals. It survives a completely custom livery.
+          // No extra textures or lookups, including on the moving skins.
+          shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',
+            '#include <roughnessmap_fragment>\n'+metalwork)
           shader.uniforms.portCentre={value:this.primary.centre}
           shader.uniforms.portOpen=this.primary.gate
           shader.fragmentShader='uniform vec4 portCentre; uniform float portOpen;\n'+shader.fragmentShader
@@ -218,9 +224,9 @@ export class Jet extends T.Group {
     const coal=mat(0x101624,.35,.62)
     const trim=mat(0xa4a49b,.26,.57)
     const film={falcon:0x8d521f,wisp:0x195158,volt:0x634328,orca:0x324b41,raven:0x453b61}
-    const glass=new T.MeshPhysicalMaterial({color:film[id],metalness:.24,roughness:.128,
-      clearcoat:.98,clearcoatRoughness:.068,transparent:true,opacity:.66,depthWrite:false,envMapIntensity:.87})
-    if(display){glass.roughness=.075;glass.clearcoatRoughness=.042;glass.envMapIntensity=1.36}
+    const glass=new T.MeshPhysicalMaterial({color:film[id],metalness:.09,roughness:.107,
+      clearcoat:.78,clearcoatRoughness:.065,transparent:true,opacity:.66,depthWrite:false,envMapIntensity:.87})
+    if(display){glass.roughness=.085;glass.clearcoatRoughness=.045;glass.envMapIntensity=1.12}
     glass.onBeforeCompile=shader=>{
       Object.assign(shader.uniforms,light.uniforms)
       shader.fragmentShader=reflectionInputs+shader.fragmentShader.replace('#include <opaque_fragment>',canopyLight)
@@ -315,8 +321,12 @@ export class Jet extends T.Group {
       }
       g.setIndex(ix);g.computeVertexNormals();add(g,m)
     }
-    const bronze=mat(0x66594e,.77,.416),oxide=mat(0x484b52,.74,.49),burnt=mat(0x282529,.56,.58)
-    const heatBlue=mat(0x3a4655,.79,.37),lipMetal=mat(0x78787b,.79,.36)
+    const bronze=mat(0x897460,.8,.407),oxide=mat(0x50565e,.77,.52),burnt=mat(0x211e20,.43,.74)
+    const heatBlue=mat(0x455168,.84,.38),lipMetal=mat(0x999998,.86,.32)
+    // Keep the existing exit plane and perimeter. Only the overlapping
+    // metal leaves, their overlap angle and ceramic liner are different.
+    const leaves={falcon:18,wisp:22,volt:20,orca:16,raven:18}[id]
+    const arc=TAU/leaves
     const nozzle=(side:number)=>{
       const {y,z,width,height,length}=tail,x=side*tail.x
       tailX=x
@@ -329,10 +339,10 @@ export class Jet extends T.Group {
       shell([[seat-.05,.958,.958,.04],[seat+.017,.958,.958,.04],[seat+.058,.945,.945,.04]],burnt,x)
       shell([[seat+.054,.946,.946,.04],[root-.034,.94,.94,.04],[root+.014,.918,.918,.04]],heatBlue,x)
       shell([[seat+.04,.953,.953,.04],[seat+.056,.949,.949,.04]],lipMetal,x)
-      for(let j=0;j<24;j++){
+      for(let j=0;j<leaves;j++){
         const pt=(t:number,r:number,z:number):Pt=>[x+Math.cos(t)*r,.04+Math.sin(t)*r,z]
-        const t=j/24*TAU,t1=t+.247
-        const petal=j%5===1?bronze:j%3?oxide:j%4?burnt:titanium
+        const t=j*arc,t1=t+arc-.011
+        const petal=j%5===1?bronze:j%3?oxide:j%4?heatBlue:titanium
         surface([pt(t,.925,root),pt(t1,.925,root),pt(t1,.89,6.59),pt(t,.89,6.59)],oxide)
         surface([pt(t,.89,6.59),pt(t1,.89,6.59),pt(t1,.774,7.3),pt(t,.774,7.3)],petal)
         // Overlapping nozzle leaves, narrow fastener straps and uneven
@@ -345,7 +355,16 @@ export class Jet extends T.Group {
         surface([pt(t,.774,7.3),pt(t1,.774,7.3),pt(t1,.7,7.265),pt(t,.7,7.265)],j%2?oxide:titanium)
         surface([pt(t+.04,.842,6.991),pt(t1-.04,.842,6.991),pt(t1-.03,.813,7.149),pt(t+.03,.813,7.149)],j%3?heatBlue:oxide)
         surface([pt(t+.087,.872,6.786),pt(t1-.068,.872,6.786),pt(t1-.083,.858,6.893),pt(t+.103,.858,6.893)],j%2?lipMetal:titanium)
-        surface([pt(t+.065,.935,root),pt(t1-.056,.935,root),pt(t1-.075,.858,6.87),pt(t+.086,.858,6.87)],j%2?titanium:bronze)
+        const mid=(t+t1)/2
+        surface([pt(t+.05,.935,root),pt(t1-.05,.935,root),pt(t1-.067,.858,6.87),pt(t+.067,.858,6.87)],j%2?titanium:bronze)
+        // A raised fold down the centre of the pressure-driven leaf.
+        // The two planes pick up separate specular bands in a roll.
+        for(const s of [-1,1])surface([pt(mid,.957,root+.07),pt(mid+s*.054,.935,root+.07),
+          pt(mid+s*.034,.844,6.954),pt(mid,.859,6.961)],s===1?oxide:lipMetal)
+        if(display){
+          surface([pt(t+.017,.881,6.782),pt(t+.064,.881,6.782),pt(t+.055,.816,7.123),pt(t+.021,.816,7.123)],heatBlue)
+          for(const z of [root+.068,6.65])add(new T.OctahedronGeometry(.022).translate(...pt(mid,z<6.6?.955:.91,z)),lipMetal)
+        }
         surface([pt(t,.70,7.265),pt(t1,.70,7.265),pt(t1,.43,7.08),pt(t,.43,7.08)],coal)
       }
       // Recessed throat, with the afterglow deep inside the metal lip.
@@ -353,11 +372,12 @@ export class Jet extends T.Group {
       shell([[6.88,.448,.448,.04],[6.83,.426,.426,.04],[6.79,.404,.404,.04],
         [6.74,.393,.393,.04],[6.681,.368,.368,.04],[6.58,.314,.314,.04]],ring,x,40)
       shell([[6.59,.33,.33,.04],[6.52,.26,.26,.04],[6.49,.16,.16,.04],[6.47,.027,.027,.04]],core,x,28)
-      for(let j=0;j<24;j++){
+      for(let j=0;j<leaves;j++){
         const pt=(t:number,r:number,z:number):Pt=>[x+Math.cos(t)*r,.04+Math.sin(t)*r,z]
-        const t=j/24*TAU
-        surface([pt(t,.684,7.272),pt(t+.239,.684,7.272),pt(t+.251,.446,7.107),pt(t+.039,.446,7.107)],j%3?burnt:oxide)
-        surface([pt(t,.684,7.272),pt(t+.023,.684,7.272),pt(t+.058,.446,7.107),pt(t+.039,.446,7.107)],j%3?oxide:titanium)
+        const t=j*arc
+        surface([pt(t,.684,7.272),pt(t+arc-.01,.684,7.272),pt(t+arc+.022,.446,7.107),pt(t+.039,.446,7.107)],j%4?burnt:oxide)
+        surface([pt(t,.684,7.272),pt(t+.027,.684,7.272),pt(t+.067,.446,7.107),pt(t+.039,.446,7.107)],j%3?oxide:titanium)
+        surface([pt(t,.565,7.212),pt(t+arc-.028,.565,7.212),pt(t+arc-.034,.531,7.19),pt(t+.006,.531,7.19)],j%2?heatBlue:bronze)
       }
       nozzleTransform=undefined
       const light=new T.Sprite(new T.SpriteMaterial({map:glow,color:0xff6239,blending:T.AdditiveBlending,depthWrite:false}))

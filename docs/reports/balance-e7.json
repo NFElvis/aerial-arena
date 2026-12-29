@@ -1,0 +1,1051 @@
+{
+  "kits": {
+    "balanced": {
+      "pack": "MMMMSSLB",
+      "gun": "classic",
+      "missile": "standard"
+    },
+    "gun": {
+      "pack": "PPFF----",
+      "gun": "stream",
+      "missile": "standard"
+    }
+  },
+  "repeats": 2,
+  "E6": {
+    "all": {
+      "games": 960,
+      "median": 69.92,
+      "under20s": 176,
+      "timeouts": 222,
+      "collisions": 1,
+      "stats": {
+        "falcon": {
+          "flights": 384,
+          "wins": 194,
+          "draws": 4
+        },
+        "wisp": {
+          "flights": 384,
+          "wins": 279,
+          "draws": 4
+        },
+        "volt": {
+          "flights": 384,
+          "wins": 147,
+          "draws": 5
+        },
+        "orca": {
+          "flights": 384,
+          "wins": 141,
+          "draws": 3
+        },
+        "raven": {
+          "flights": 384,
+          "wins": 189,
+          "draws": 4
+        }
+      }
+    },
+    "kit": {
+      "balanced": {
+        "games": 480,
+        "median": 35.9,
+        "under20s": 176,
+        "timeouts": 3,
+        "collisions": 0,
+        "stats": {
+          "falcon": {
+            "flights": 192,
+            "wins": 93,
+            "draws": 3
+          },
+          "wisp": {
+            "flights": 192,
+            "wins": 117,
+            "draws": 2
+          },
+          "volt": {
+            "flights": 192,
+            "wins": 87,
+            "draws": 3
+          },
+          "orca": {
+            "flights": 192,
+            "wins": 96,
+            "draws": 0
+          },
+          "raven": {
+            "flights": 192,
+            "wins": 82,
+            "draws": 2
+          }
+        }
+      },
+      "gun": {
+        "games": 480,
+        "median": 140.04,
+        "under20s": 0,
+        "timeouts": 219,
+        "collisions": 1,
+        "stats": {
+          "falcon": {
+            "flights": 192,
+            "wins": 101,
+            "draws": 1
+          },
+          "wisp": {
+            "flights": 192,
+            "wins": 162,
+            "draws": 2
+          },
+          "volt": {
+            "flights": 192,
+            "wins": 60,
+            "draws": 2
+          },
+          "orca": {
+            "flights": 192,
+            "wins": 45,
+            "draws": 3
+          },
+          "raven": {
+            "flights": 192,
+            "wins": 107,
+            "draws": 2
+          }
+        }
+      }
+    },
+    "skill": {
+      "hunter": {
+        "games": 480,
+        "median": 93.49,
+        "under20s": 115,
+        "timeouts": 162,
+        "collisions": 1,
+        "stats": {
+          "falcon": {
+            "flights": 192,
+            "wins": 102,
+            "draws": 3
+          },
+          "wisp": {
+            "flights": 192,
+            "wins": 123,
+            "draws": 3
+          },
+          "volt": {
+            "flights": 192,
+            "wins": 73,
+            "draws": 4
+          },
+          "orca": {
+            "flights": 192,
+            "wins": 80,
+            "draws": 2
+          },
+          "raven": {
+            "flights": 192,
+            "wins": 94,
+            "draws": 4
+          }
+        }
+      },
+      "ace": {
+        "games": 480,
+        "median": 61.73,
+        "under20s": 61,
+        "timeouts": 60,
+        "collisions": 0,
+        "stats": {
+          "falcon": {
+            "flights": 192,
+            "wins": 92,
+            "draws": 1
+          },
+          "wisp": {
+            "flights": 192,
+            "wins": 156,
+            "draws": 1
+          },
+          "volt": {
+            "flights": 192,
+            "wins": 74,
+            "draws": 1
+          },
+          "orca": {
+            "flights": 192,
+            "wins": 61,
+            "draws": 1
+          },
+          "raven": {
+            "flights": 192,
+            "wins": 95,
+            "draws": 0
+          }
+        }
+      }
+    },
+    "pair": {
+      "falcon,wisp": {
+        "games": 96,
+        "median": 79.81,
+        "under20s": 22,
+        "timeouts": 22,
+        "collisions": 0,
+        "stats": {
+          "falcon": {
+            "flights": 96,
+            "wins": 23,
+            "draws": 2
+          },
+          "wisp": {
+            "flights": 96,
+            "wins": 71,
+            "draws": 2
+          },
+          "volt": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "orca": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "raven": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          }
+        }
+      },
+      "falcon,volt": {
+        "games": 96,
+        "median": 72.44,
+        "under20s": 21,
+        "timeouts": 22,
+        "collisions": 0,
+        "stats": {
+          "falcon": {
+            "flights": 96,
+            "wins": 59,
+            "draws": 2
+          },
+          "wisp": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "volt": {
+            "flights": 96,
+            "wins": 35,
+            "draws": 2
+          },
+          "orca": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "raven": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          }
+        }
+      },
+      "falcon,orca": {
+        "games": 96,
+        "median": 58.18,
+        "under20s": 19,
+        "timeouts": 22,
+        "collisions": 0,
+        "stats": {
+          "falcon": {
+            "flights": 96,
+            "wins": 57,
+            "draws": 0
+          },
+          "wisp": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "volt": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "orca": {
+            "flights": 96,
+            "wins": 39,
+            "draws": 0
+          },
+          "raven": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          }
+        }
+      },
+      "falcon,raven": {
+        "games": 96,
+        "median": 80.03,
+        "under20s": 14,
+        "timeouts": 22,
+        "collisions": 0,
+        "stats": {
+          "falcon": {
+            "flights": 96,
+            "wins": 55,
+            "draws": 0
+          },
+          "wisp": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "volt": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "orca": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "raven": {
+            "flights": 96,
+            "wins": 41,
+            "draws": 0
+          }
+        }
+      },
+      "wisp,volt": {
+        "games": 96,
+        "median": 64.97,
+        "under20s": 16,
+        "timeouts": 21,
+        "collisions": 1,
+        "stats": {
+          "falcon": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "wisp": {
+            "flights": 96,
+            "wins": 76,
+            "draws": 1
+          },
+          "volt": {
+            "flights": 96,
+            "wins": 19,
+            "draws": 1
+          },
+          "orca": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "raven": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          }
+        }
+      },
+      "wisp,orca": {
+        "games": 96,
+        "median": 63.18,
+        "under20s": 24,
+        "timeouts": 20,
+        "collisions": 0,
+        "stats": {
+          "falcon": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "wisp": {
+            "flights": 96,
+            "wins": 69,
+            "draws": 1
+          },
+          "volt": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "orca": {
+            "flights": 96,
+            "wins": 26,
+            "draws": 1
+          },
+          "raven": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          }
+        }
+      },
+      "wisp,raven": {
+        "games": 96,
+        "median": 72.48,
+        "under20s": 20,
+        "timeouts": 21,
+        "collisions": 0,
+        "stats": {
+          "falcon": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "wisp": {
+            "flights": 96,
+            "wins": 63,
+            "draws": 0
+          },
+          "volt": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "orca": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "raven": {
+            "flights": 96,
+            "wins": 33,
+            "draws": 0
+          }
+        }
+      },
+      "volt,orca": {
+        "games": 96,
+        "median": 86.35,
+        "under20s": 10,
+        "timeouts": 25,
+        "collisions": 0,
+        "stats": {
+          "falcon": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "wisp": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "volt": {
+            "flights": 96,
+            "wins": 57,
+            "draws": 0
+          },
+          "orca": {
+            "flights": 96,
+            "wins": 39,
+            "draws": 0
+          },
+          "raven": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          }
+        }
+      },
+      "volt,raven": {
+        "games": 96,
+        "median": 55.73,
+        "under20s": 14,
+        "timeouts": 22,
+        "collisions": 0,
+        "stats": {
+          "falcon": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "wisp": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "volt": {
+            "flights": 96,
+            "wins": 36,
+            "draws": 2
+          },
+          "orca": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "raven": {
+            "flights": 96,
+            "wins": 58,
+            "draws": 2
+          }
+        }
+      },
+      "orca,raven": {
+        "games": 96,
+        "median": 58.13,
+        "under20s": 16,
+        "timeouts": 25,
+        "collisions": 0,
+        "stats": {
+          "falcon": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "wisp": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "volt": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "orca": {
+            "flights": 96,
+            "wins": 37,
+            "draws": 2
+          },
+          "raven": {
+            "flights": 96,
+            "wins": 57,
+            "draws": 2
+          }
+        }
+      }
+    }
+  },
+  "E7": {
+    "all": {
+      "games": 960,
+      "median": 73.64,
+      "under20s": 194,
+      "timeouts": 230,
+      "collisions": 0,
+      "stats": {
+        "falcon": {
+          "flights": 384,
+          "wins": 216,
+          "draws": 4
+        },
+        "wisp": {
+          "flights": 384,
+          "wins": 225,
+          "draws": 2
+        },
+        "volt": {
+          "flights": 384,
+          "wins": 152,
+          "draws": 2
+        },
+        "orca": {
+          "flights": 384,
+          "wins": 172,
+          "draws": 3
+        },
+        "raven": {
+          "flights": 384,
+          "wins": 188,
+          "draws": 3
+        }
+      }
+    },
+    "kit": {
+      "balanced": {
+        "games": 480,
+        "median": 31.62,
+        "under20s": 194,
+        "timeouts": 5,
+        "collisions": 0,
+        "stats": {
+          "falcon": {
+            "flights": 192,
+            "wins": 102,
+            "draws": 3
+          },
+          "wisp": {
+            "flights": 192,
+            "wins": 102,
+            "draws": 1
+          },
+          "volt": {
+            "flights": 192,
+            "wins": 90,
+            "draws": 2
+          },
+          "orca": {
+            "flights": 192,
+            "wins": 90,
+            "draws": 2
+          },
+          "raven": {
+            "flights": 192,
+            "wins": 91,
+            "draws": 2
+          }
+        }
+      },
+      "gun": {
+        "games": 480,
+        "median": 145.97,
+        "under20s": 0,
+        "timeouts": 225,
+        "collisions": 0,
+        "stats": {
+          "falcon": {
+            "flights": 192,
+            "wins": 114,
+            "draws": 1
+          },
+          "wisp": {
+            "flights": 192,
+            "wins": 123,
+            "draws": 1
+          },
+          "volt": {
+            "flights": 192,
+            "wins": 62,
+            "draws": 0
+          },
+          "orca": {
+            "flights": 192,
+            "wins": 82,
+            "draws": 1
+          },
+          "raven": {
+            "flights": 192,
+            "wins": 97,
+            "draws": 1
+          }
+        }
+      }
+    },
+    "skill": {
+      "hunter": {
+        "games": 480,
+        "median": 86.52,
+        "under20s": 122,
+        "timeouts": 168,
+        "collisions": 0,
+        "stats": {
+          "falcon": {
+            "flights": 192,
+            "wins": 109,
+            "draws": 2
+          },
+          "wisp": {
+            "flights": 192,
+            "wins": 94,
+            "draws": 2
+          },
+          "volt": {
+            "flights": 192,
+            "wins": 84,
+            "draws": 1
+          },
+          "orca": {
+            "flights": 192,
+            "wins": 86,
+            "draws": 3
+          },
+          "raven": {
+            "flights": 192,
+            "wins": 102,
+            "draws": 2
+          }
+        }
+      },
+      "ace": {
+        "games": 480,
+        "median": 65.92,
+        "under20s": 72,
+        "timeouts": 62,
+        "collisions": 0,
+        "stats": {
+          "falcon": {
+            "flights": 192,
+            "wins": 107,
+            "draws": 2
+          },
+          "wisp": {
+            "flights": 192,
+            "wins": 131,
+            "draws": 0
+          },
+          "volt": {
+            "flights": 192,
+            "wins": 68,
+            "draws": 1
+          },
+          "orca": {
+            "flights": 192,
+            "wins": 86,
+            "draws": 0
+          },
+          "raven": {
+            "flights": 192,
+            "wins": 86,
+            "draws": 1
+          }
+        }
+      }
+    },
+    "pair": {
+      "falcon,wisp": {
+        "games": 96,
+        "median": 74.71,
+        "under20s": 22,
+        "timeouts": 21,
+        "collisions": 0,
+        "stats": {
+          "falcon": {
+            "flights": 96,
+            "wins": 44,
+            "draws": 1
+          },
+          "wisp": {
+            "flights": 96,
+            "wins": 51,
+            "draws": 1
+          },
+          "volt": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "orca": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "raven": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          }
+        }
+      },
+      "falcon,volt": {
+        "games": 96,
+        "median": 55.88,
+        "under20s": 19,
+        "timeouts": 19,
+        "collisions": 0,
+        "stats": {
+          "falcon": {
+            "flights": 96,
+            "wins": 60,
+            "draws": 1
+          },
+          "wisp": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "volt": {
+            "flights": 96,
+            "wins": 35,
+            "draws": 1
+          },
+          "orca": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "raven": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          }
+        }
+      },
+      "falcon,orca": {
+        "games": 96,
+        "median": 61.73,
+        "under20s": 19,
+        "timeouts": 18,
+        "collisions": 0,
+        "stats": {
+          "falcon": {
+            "flights": 96,
+            "wins": 51,
+            "draws": 1
+          },
+          "wisp": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "volt": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "orca": {
+            "flights": 96,
+            "wins": 44,
+            "draws": 1
+          },
+          "raven": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          }
+        }
+      },
+      "falcon,raven": {
+        "games": 96,
+        "median": 87.8,
+        "under20s": 14,
+        "timeouts": 25,
+        "collisions": 0,
+        "stats": {
+          "falcon": {
+            "flights": 96,
+            "wins": 61,
+            "draws": 1
+          },
+          "wisp": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "volt": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "orca": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "raven": {
+            "flights": 96,
+            "wins": 34,
+            "draws": 1
+          }
+        }
+      },
+      "wisp,volt": {
+        "games": 96,
+        "median": 90.18,
+        "under20s": 17,
+        "timeouts": 29,
+        "collisions": 0,
+        "stats": {
+          "falcon": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "wisp": {
+            "flights": 96,
+            "wins": 68,
+            "draws": 0
+          },
+          "volt": {
+            "flights": 96,
+            "wins": 28,
+            "draws": 0
+          },
+          "orca": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "raven": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          }
+        }
+      },
+      "wisp,orca": {
+        "games": 96,
+        "median": 67.25,
+        "under20s": 27,
+        "timeouts": 20,
+        "collisions": 0,
+        "stats": {
+          "falcon": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "wisp": {
+            "flights": 96,
+            "wins": 50,
+            "draws": 1
+          },
+          "volt": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "orca": {
+            "flights": 96,
+            "wins": 45,
+            "draws": 1
+          },
+          "raven": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          }
+        }
+      },
+      "wisp,raven": {
+        "games": 96,
+        "median": 77.83,
+        "under20s": 21,
+        "timeouts": 21,
+        "collisions": 0,
+        "stats": {
+          "falcon": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "wisp": {
+            "flights": 96,
+            "wins": 56,
+            "draws": 0
+          },
+          "volt": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "orca": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "raven": {
+            "flights": 96,
+            "wins": 40,
+            "draws": 0
+          }
+        }
+      },
+      "volt,orca": {
+        "games": 96,
+        "median": 79.06,
+        "under20s": 22,
+        "timeouts": 32,
+        "collisions": 0,
+        "stats": {
+          "falcon": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "wisp": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "volt": {
+            "flights": 96,
+            "wins": 53,
+            "draws": 0
+          },
+          "orca": {
+            "flights": 96,
+            "wins": 43,
+            "draws": 0
+          },
+          "raven": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          }
+        }
+      },
+      "volt,raven": {
+        "games": 96,
+        "median": 70.69,
+        "under20s": 14,
+        "timeouts": 22,
+        "collisions": 0,
+        "stats": {
+          "falcon": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "wisp": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "volt": {
+            "flights": 96,
+            "wins": 36,
+            "draws": 1
+          },
+          "orca": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "raven": {
+            "flights": 96,
+            "wins": 59,
+            "draws": 1
+          }
+        }
+      },
+      "orca,raven": {
+        "games": 96,
+        "median": 63.17,
+        "under20s": 19,
+        "timeouts": 23,
+        "collisions": 0,
+        "stats": {
+          "falcon": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "wisp": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "volt": {
+            "flights": 0,
+            "wins": 0,
+            "draws": 0
+          },
+          "orca": {
+            "flights": 96,
+            "wins": 40,
+            "draws": 1
+          },
+          "raven": {
+            "flights": 96,
+            "wins": 55,
+            "draws": 1
+          }
+        }
+      }
+    }
+  }
+}

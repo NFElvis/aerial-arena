@@ -260,20 +260,52 @@ export function fuselage(id:Airframe,b:Builder){
     }
   }
   b.add(unwrap(id,dense,stride,p,indices),b.paint)
+  // Radome lock ring. Sample both edges at their real longitudinal
+  // stations; the nearest sampled hull row can lie ahead of the seam.
+  const cap=exterior[id].cap
+  function contour(z:number,j:number,offset:number){
+    const k=Math.max(1,dense.findIndex(row=>row[0]>=z)),u=(z-dense[k-1][0])/(dense[k][0]-dense[k-1][0])
+    const a=((k-1)*stride+j)*3,c=a+stride*3
+    const x=T.MathUtils.lerp(p[a],p[c],u),y=T.MathUtils.lerp(p[a+1],p[c+1],u)
+    const f=1+offset/Math.max(.05,Math.hypot(x,y))
+    return [x*f,y*f,z]
+  }
+  function band(z:number,dz:number,m:T.Material){
+    const points:number[]=[],faces:number[]=[]
+    for(let j=0;j<stride;j++){
+      const i=j*2,k=(i+2)%(2*stride)
+      points.push(...contour(z,j,.006),...contour(z+dz,j,.011))
+      faces.push(i,i+1,k,k,i+1,k+1)
+    }
+    const ring=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(points,3))
+    ring.setIndex(faces);ring.computeVertexNormals()
+    b.add(ring,m)
+  }
+  // The optional outer trim sits on the closed shell. Geometry-only
+  // builders that sample the bare shell have no metal materials.
+  if(b.black&&b.titanium){
+    band(cap-.022,.04,b.black)
+    band(cap+.018,.021,b.titanium)
+  }
   if(b.display){
-    // A recessed join around the nose cap, with raised fasteners along
-    // the two shoulders. Follow each variant's actual section.
-    const cap=exterior[id].cap
-    const k=dense.findIndex(row=>row[0]>=cap)
-    const rim=rings[k]
-    const points=[...rim,...rim.slice(1,-1).reverse().map(([x,y])=>[-x,y])]
-      .map(([x,y])=>new T.Vector3(x*1.003,y*1.003,dense[k][0]))
-    b.add(new T.TubeGeometry(new T.CatmullRomCurve3(points,true),112,.009,6,true),b.edge)
+    // Narrow conductive strips run lengthwise over the dielectric nose.
+    // Stop both at the lock ring and short of the very tip.
+    for(const j of [0,7,13,18,26,31,37]){
+      const rows=dense.filter(row=>row[0]>dense[0][0]+.58&&row[0]<cap-.065)
+      const points=[...rows.map(row=>row[0]),cap-.041].map(z=>new T.Vector3(...contour(z,j,.003)))
+      if(points.length>2)b.add(new T.TubeGeometry(new T.CatmullRomCurve3(points),24,.006,5),b.titanium)
+    }
     for(const side of [-1,1])for(const [i,row] of dense.entries()){
       const z=row[0]
       if(z<cap+.08||z>cap+2.8||i%2)continue
       const [x,y]=rings[i][11]
       b.add(new T.SphereGeometry(.014,8,5).translate(side*x,y,z),b.titanium)
+    }
+    // Recessed static ports on the cheek, behind the dielectric joint.
+    for(const side of [-1,1])for(const d of [.24,.315,.39]){
+      const [x,y,z]=contour(cap+d,13,.005)
+      b.add(new T.CylinderGeometry(.025,.025,.013,10).rotateZ(Math.PI/2).translate(side*x,y,z),b.trim)
+      b.add(new T.CylinderGeometry(.012,.012,.019,8).rotateZ(Math.PI/2).translate(side*x,y,z),b.black)
     }
   }
   // Stitch the upper and lower contours locally. A planar triangulation

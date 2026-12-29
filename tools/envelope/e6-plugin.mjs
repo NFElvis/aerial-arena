@@ -1,7 +1,7 @@
 // The first-cup judge fingerprints core.ts and its entire import graph.
 // Build an isolated E6 entry, reusing the same collision, trauma and flight
 // code. Reject moved or duplicate hooks rather than silently mixing versions.
-export function combatRevision(file,source){
+export function combatRevision(file,source,edition='e6'){
   let s=source.replaceAll('\r\n','\n')
   function at(key){
     const i=s.indexOf(key)
@@ -18,7 +18,7 @@ export function combatRevision(file,source){
     s=s.slice(0,i)+value+s.slice(j)
   }
   if(file==='aero.ts'){
-    replace('a.flightModel="E5"','a.flightModel="E6";if(a.pack)a.warming=0')
+    replace('a.flightModel="E5"','a.flightModel="'+edition.toUpperCase()+'";if(a.pack)a.warming=0')
   }
   if(file==='core.ts'){
     s="import {illuminate} from './e6/laser.ts'\nimport {sweepScene} from './projectiles.ts'\n"+s

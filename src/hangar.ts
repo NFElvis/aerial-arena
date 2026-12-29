@@ -22,7 +22,7 @@ export function aircraftStudio(simulate?:FlightStep){
   door.onclick=()=>openDoor(door.getAttribute('aria-pressed')!=='true')
   trial.onclick=()=>{openDoor(false);studio?.trial(simulate)}
   for(const gun of primaryIds){
-    const tag=(simulate?.revision==='E6'?liveGuns:guns)[gun].tag
+    const tag=(simulate?.revision==='E7'||simulate?.revision==='E6'?liveGuns:guns)[gun].tag
     preview.add(new Option('预览 · '+guns[gun].name+' · '+tag,gun))
   }
   preview.onchange=()=>studio?.previewGun(primaryIds[preview.selectedIndex])

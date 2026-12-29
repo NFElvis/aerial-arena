@@ -6,7 +6,8 @@ import {revision as previous} from '../src/e2/model.ts'
 import {revision as entry} from '../src/e3/revision.ts'
 import {revision as e4} from '../src/e4/limits.ts'
 import {revision as e5} from '../src/e5/revision.ts'
-import {revision} from '../src/e6/revision.ts'
+import {revision as e6} from '../src/e6/revision.ts'
+import {revision} from '../src/e7/revision.ts'
 import {energyRevision} from '../src/energy.ts'
 import {installTrial,trialSets,trialSet} from './envelope/trials.mjs'
 import {compile} from '../src/brain.ts'
@@ -22,7 +23,7 @@ if(process.argv.slice(2).includes('--official')){
 async function exhibition(){
   const [a='examples/pilot.js',b='hunter',count='12',...flags]=process.argv.slice(2)
   const settings=new URLSearchParams()
-  const supported={fleet:[revision,e5,e4,entry,previous,energyRevision,...trialSets],map:arenaIds,jet:jetIds,red_jet:jetIds,gun:primaryIds,missile:specials,red_gun:primaryIds,red_missile:specials,physics:['realistic','classic']}
+  const supported={fleet:[revision,e6,e5,e4,entry,previous,energyRevision,...trialSets],map:arenaIds,jet:jetIds,red_jet:jetIds,gun:primaryIds,missile:specials,red_gun:primaryIds,red_missile:specials,physics:['realistic','classic']}
   for(const flag of flags){
     const [key,value]=flag.replace(/^--/,'').split('=')
     if(key==='pack'||key==='red_pack'){
@@ -37,7 +38,8 @@ async function exhibition(){
     throw Error('机体性能组只适用于拟真飞行')
   const trial=settings.get('fleet')??(settings.get('physics')==='realistic'?revision:'C1')
   let simulate=step
-  if(trial===revision)simulate=(await import('./envelope/physical.mjs')).e6Step
+  if(trial===revision)simulate=(await import('./envelope/physical.mjs')).e7Step
+  else if(trial===e6)simulate=(await import('./envelope/physical.mjs')).e6Step
   else if(trial===e5)simulate=(await import('./envelope/physical.mjs')).e5Step
   else if(trial===e4)simulate=(await import('./envelope/physical.mjs')).e4Step
   else if(trial===entry)simulate=(await import('./envelope/physical.mjs')).entryStep

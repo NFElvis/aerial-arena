@@ -2,6 +2,21 @@
 
 在仓库根目录使用 Node.js 24 和已安装的依赖。
 
+## E7 五机对照
+
+```sh
+node tools/envelope/e7-bench.mjs --write
+node tools/envelope/e7-duels.mjs --edition=E6 --repeat=2
+node tools/envelope/e7-duels.mjs --edition=E7 --repeat=2
+node tools/envelope/e7-duels.mjs --report --repeat=2
+npm run build -- --with-cup
+node tests/browser/e7-flight.mjs
+node tools/e7-soundcheck.mjs
+node tools/envelope/e7-launcher.mjs
+```
+
+第一项生成机库与对照表。`--sweep` 追加多速度盘旋与转向复核。对战脚本以相同配置和程序两两换边，`--repeat=2` 每图两组开局。试飞中心读取本地五机实拍与离线混音，缺失时仍可用纯数据入口。浏览器验收需 Playwright 与 Chrome，音频依赖说明见 `tools/e7-soundcheck.mjs`。两项均可跳过，直接生成入口。普通本机服务允许 `/trials` 和 `/range`，公开构建不加载这些本地文件。
+
 ## E6 武器试射与换边对照
 
 从根目录运行。第一个命令需先构建游戏。四组对战结果在 `.cache/`，正式交卷只读，旧程序由游戏的隔离解释器执行。对照见[武器报告](../../docs/reports/weapons-e6.md)。
