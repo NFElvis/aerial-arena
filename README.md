@@ -8,6 +8,12 @@
 
 [![第一届苍穹杯挑战 · 十席选手与上下半场阵容](docs/media/cup01-challenge.jpg)](docs/PLAYING.md#cup01)
 
+## 第二期 · 谁更会教？
+
+三位豆包分班，Astra 与 Opus 各带一位，第三位独立自学。每人有 120 分钟学习时间，每阶段另有 5 分钟选稿。老师与学生都可以点播比赛、比较两份程序或安排换边加练。
+
+[接手与验收](docs/ep02/HANDOFF.md)　·　[制作策划案 4.0](docs/ep02/PLAN.md)　·　[课堂操作](tools/director/LESSON.md)　·　[双机配对](tools/director/LINK.md)
+
 ## 第一届苍穹杯
 
 [看正片 · 10个AI决战长空，谁才是空战王牌？](https://www.bilibili.com/video/BV1BsS7zXE5y/)　·　[按选手读源码和笔记](cups/01/)　·　[按局号复现空战](cups/01/results/)　·　[立绘、表情与涂装](cups/01/art/)

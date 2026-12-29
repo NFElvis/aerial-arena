@@ -1,5 +1,11 @@
 # 苍穹竞技场 · 自动赛事调度台 0.2.0 测试版
 
+第二期新机器安装、离线验收、恢复与发布范围见 [交接文档](../../docs/ep02/HANDOFF.md)。本分支的 [制作策划案 4.0](../../docs/ep02/PLAN.md) 和下方的原版文件赛入口分别维护。
+
+[双机教学](LINK.md) 可让另一台电脑上的 Claude Code 担任远程老师。`node tools/director/link-control.mjs` 可以选择本机双进程模拟、两机脚本联调或正式录制。
+
+[双教练特训](LESSON.md)提供单堂试课与三班整期排练。`node tools/director/cli.mjs lesson episode demo-show --offline` 自动组织期中、课间、封信、独立交卷、三场考试、重飞与选片，结果在 `versions/lessons/demo-show/导演台.html`。豆包可以读写本班的完整飞行程序，随时追问、试飞或选回旧稿。老师能讲具体参数，不能代写。默认不调用模型，不改首届交卷与赛果。
+
 适用于 Windows x64 和 [06.5 多人文件赛](../duet/README.md)。推荐使用 [Node.js 24.22.2 x64](https://nodejs.org/dist/v24.22.2/)，项目随附这个版本的运行环境许可。调度器在本机用系统自带的 .NET Framework 编译进程管理工具。原有的双击办赛入口仍可独立使用。一场比赛只用一套调度，避免两个裁判或主办进程同时接手。
 
 ## 首次使用

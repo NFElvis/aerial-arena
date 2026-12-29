@@ -2,6 +2,12 @@
 
 [启动与安装](README.md#install) · [驾驶与观战](docs/PLAYING.md) · [程序接口](BOT.md) · [文件赛](tools/duet/README.md) · [第一届苍穹杯](cups/01/) · [验收清单](docs/PLAYTESTS.md)
 
+## 第二期 · 谁更会教？
+
+本分支 `feature/ep02-teaching` 以首届封存提交 [7a7d779](https://github.com/NFElvis/aerial-arena/commit/7a7d77901dcf505b1c017ce2167df857cd409edb) 为基线。新同事先读 [第二期交接文档](docs/ep02/HANDOFF.md)，制作同事直接看 [完整策划案 4.0](docs/ep02/PLAN.md)。教学程序在 [赛事调度台](tools/director/LESSON.md)，与首届游戏和公示赛果分开。
+
+首次安装依赖后，运行 `node tools/director/link-control.mjs` 并选择 1，可用本地脚本模拟两台电脑。选择 2 进行两台电脑的脚本联调。选择 3 会进入真实模型录制的确认流程。当前验证止于本机模拟，下一步为两台真机的纯脚本联调。
+
 ## 接手后的前五分钟
 
 | 目标 | 入口 | 核对点 |

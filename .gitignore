@@ -74,6 +74,12 @@ credentials.json
 *~
 
 # Credentials and machine-specific settings
+# Per-episode pairing and replies, including a locally unpacked companion.
+pair.json
+.aerial-arena-coach/
+/tools/director/link/device.json
+/tools/director/link/runtime/
+/tools/director/link/reply-*.json
 .env
 .env.*
 !.env.example

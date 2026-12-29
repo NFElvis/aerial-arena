@@ -16,6 +16,7 @@ import {connect} from './connection.mjs'
 import {wakeSeat} from './service.mjs'
 const help=[
  '苍穹竞技场 · 选手包 '+kitVersion+' · 赛事调度台 '+directorVersion+'　默认不启动裁判或选手',
+ '  lesson --help          双教练课堂 · 三班整期排练、选片、单班试课，独立于首届赛事',
  '  doctor                 本机检查，仅查询版本和帮助',
  '  init 赛号 工作区       建立空报名表及只读看板，不启动比赛',
  '  panel 赛号 工作区      首次建表，之后只刷新和打开看板',
@@ -30,6 +31,7 @@ const help=[
 import {resourceText} from './fairness.mjs'
 export async function main(argv){
   const [command,name,arg]=argv
+  if(command==='lesson')return (await import('./lesson.mjs')).lesson(argv.slice(1))
   if(command==='--version'){console.log(help[0]);return}
   if(!command||command==='--help'){console.log(help.join('\n'));return}
   if(command==='doctor'){
