@@ -231,9 +231,9 @@ export function flightPathMark(g:Context,x:number,y:number,compact:boolean){
 
 // Hide only the redundant ring at the nose. The angular target and
 // the movement of a single mouse sample are independent of this fade.
-export function steering(g:Context,x:number,y:number,range:number,layout:Layout){
+export function steering(g:Context,x:number,y:number,range:number,layout:Layout,crowded=false){
   const u=sightScale(layout)
-  const fade=clamp((range/u-2)/10,0,1)
+  const fade=clamp((range/u-(crowded?9:2))/10,0,1)
   if(!fade)return
   g.save();g.translate(x,y);g.scale(u,u)
   g.globalAlpha*=fade*fade*(3-2*fade)

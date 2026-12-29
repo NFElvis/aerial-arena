@@ -268,7 +268,7 @@ export class Hud {
         const gap=Math.hypot(p.x-x,p.y-y)
         const pedal=a.realistic&&Math.abs(a.pedal)>.08
         if(!p.back&&p.x>20&&p.x<w-20&&p.y>compass+18&&p.y<h-66&&(gap>18||pedal&&gap>10)){
-          flightPathMark(g,p.x,p.y,gap<=18)
+          flightPathMark(g,p.x,p.y,gap<=26*pip)
         }
       }
       if(layers.aim&&!view.glance&&!a.manual&&!a.returnTurn&&!a.returnDive&&((!watch&&!touch&&(!control||this.pendingTurn))||(replay&&a.mouseAim&&view.goal))){
@@ -279,7 +279,7 @@ export class Hud {
           const u=(mx-x)/range,v=(my-y)/range
           leader(x+u*17*pip,y+v*17*pip,mx-u*12*pip,my-v*12*pip,'#ebefff96',1.05,true)
         }
-        if(!crowdedSight||range>16*pip)steering(g,mx,my,range,layout)
+        steering(g,mx,my,range,layout,!!crowdedSight)
         if(!watch&&view.goal?.turn!==undefined)turnHint(g,view.goal.turn,mx,my,layout)
       }
       if(layers.hit&&a.scoreAge<.35&&!s.free&&noseVisible){

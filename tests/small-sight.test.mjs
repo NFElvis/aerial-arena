@@ -52,3 +52,17 @@ test('指向圈与机头重合时不重复绘制，分开后渐显且位置不�
     for(const p of rings)assert.ok(p.x===640+d&&p.y===300&&p.r<=10)
   }
 })
+
+test('咬尾时推迟白圈显现，离开目标后仍指向原鼠标位置',()=>{
+  for(const d of [8,14,21]){
+    const {g,rings}=capture()
+    steering(g,640+d,300,d,hudLayout(1280,720),true)
+    if(d===8)assert.equal(rings.length,0)
+    else{
+      assert.equal(rings.length,4)
+      assert.equal(rings[0].x,640+d)
+      if(d===14)assert.ok(rings[0].opacity>.4&&rings[0].opacity<.65)
+      else assert.equal(rings[0].opacity,1)
+    }
+  }
+})
