@@ -32,37 +32,29 @@ test('机头点保持投影位置，手机、追尾与座舱的短线不覆盖�
       assert.equal(rings[0].x,x);assert.equal(rings[0].y,y)
       assert.equal(lines.length,6)
       const arms=lines.map(([i,j])=>Math.hypot(i-x,j-y))
-      assert.ok(Math.min(...arms)>4&&Math.max(...arms)<17)
-      assert.ok(Math.max(...arms)>11)
+      assert.ok(Math.min(...arms)>6&&Math.max(...arms)<25)
+      assert.ok(Math.max(...arms)>17)
     }
   }
 })
-test('指向圈与机头重合时不重复绘制，分开后渐显且位置不漂',()=>{
-  const l=hudLayout(1280,720)
-  let last=0
-  for(let d=0;d<=22;d++){
-    const {g,rings}=capture()
-    steering(g,640+d,300,d,l)
-    assert.equal(g.globalAlpha,1)
-    if(d===0)assert.equal(rings.length,0)
-    if(d>=12)assert.equal(rings.length,4)
-    const alpha=rings[0]?.opacity??0
-    assert.ok(alpha>=last&&alpha-last<.18)
-    last=alpha
-    for(const p of rings)assert.ok(p.x===640+d&&p.y===300&&p.r<=10)
-  }
-})
-
-test('咬尾时推迟白圈显现，离开目标后仍指向原鼠标位置',()=>{
-  for(const d of [8,14,21]){
-    const {g,rings}=capture()
-    steering(g,640+d,300,d,hudLayout(1280,720),true)
-    if(d===8)assert.equal(rings.length,0)
-    else{
+test('白圈在准星正中、轻微偏移和大幅转弯时都完整可见，尺寸与亮度恒定',()=>{
+  for(const [w,h] of [[1280,720],[844,390],[1920,1080],[3840,2160]]){
+    const l=hudLayout(w,h)
+    const {g,lines}=capture()
+    flightSight(g,0,0,'white',l)
+    let radius
+    for(const d of [0,.5,1,3,8,14,21,65,220]){
+      const {g,rings}=capture()
+      steering(g,w/2+d,h/2,l)
+      assert.equal(g.globalAlpha,1)
       assert.equal(rings.length,4)
-      assert.equal(rings[0].x,640+d)
-      if(d===14)assert.ok(rings[0].opacity>.4&&rings[0].opacity<.65)
-      else assert.equal(rings[0].opacity,1)
+      radius??=rings[0].r
+      for(const p of rings){
+        assert.equal(p.x,w/2+d);assert.equal(p.y,h/2)
+        assert.equal(p.r,radius);assert.equal(p.opacity,1)
+      }
     }
+    assert.ok(radius>=11&&radius<16)
+    assert.ok(radius<Math.max(...lines.map(([x])=>x)))
   }
 })

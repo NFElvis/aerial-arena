@@ -275,11 +275,11 @@ export class Hud {
         const dest=view.goal??{x,y,back:false}
         const mx=dest.x,my=dest.y
         const range=Math.hypot(mx-x,my-y)
-        if(range>36*pip&&noseVisible){
+        if(range>46*pip&&noseVisible){
           const u=(mx-x)/range,v=(my-y)/range
-          leader(x+u*17*pip,y+v*17*pip,mx-u*12*pip,my-v*12*pip,'#ebefff96',1.05,true)
+          leader(x+u*24*pip,y+v*24*pip,mx-u*16*pip,my-v*16*pip,'#ebefff96',1.05,true)
         }
-        steering(g,mx,my,range,layout,!!crowdedSight)
+        steering(g,mx,my,layout)
         if(!watch&&view.goal?.turn!==undefined)turnHint(g,view.goal.turn,mx,my,layout)
       }
       if(layers.hit&&a.scoreAge<.35&&!s.free&&noseVisible){
@@ -327,7 +327,7 @@ export class Hud {
         avoidHit?.push({x,y,half:size+9,height:size+9})
         g.save();g.translate(x,y)
         const merged=crowdedSight&&j!==id
-        if(layers.frame&&!merged){
+        if(layers.frame){
           for(let k=0;k<4;k++){
             g.rotate(Math.PI/2);g.beginPath();g.moveTo(-size,-size*.49);g.lineTo(-size,-size);g.lineTo(-size*.49,-size)
             stroke(g,col,1.6,1.4)
@@ -341,7 +341,7 @@ export class Hud {
           g.lineWidth=locked?1.65:1.35;g.strokeStyle=locked?warm:'#ffffffe6'
           g.beginPath()
           if(merged){
-            const radius=clamp(10+3800/r.range,18,44)
+            const radius=size+5
             for(const side of [0,Math.PI]){
               const sweep=.35*a.lock/m.lock
               g.arc(0,0,radius,side-sweep,side+sweep)
@@ -420,12 +420,8 @@ export class Hud {
       }
       if(camera===2)marker(id)
     }
-    if(cue){
-      const aligned=crowdedSight&&Math.hypot(cue.mark.x-aimP.x,cue.mark.y-aimP.y)<9*pip
-      if(!aligned)drawLead(g,cue,small)
-      else if(cue.pair?.some(p=>Math.hypot(p.x-aimP.x,p.y-aimP.y)>12*ui))
-        drawLead(g,{...cue,podOnly:true},small)
-    }
+    // Crossing the nose should never toggle the lead box or the pod dots.
+    if(cue)drawLead(g,cue,small)
     if(layers.alerts&&masked&&!alarm){
       const terrain=last&&(watch||replay)&&Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)<sightRange-200
       const status=a.clouded?'云中视距不足':terrain?'地形遮挡':last?'失去视野':'未发现对手'

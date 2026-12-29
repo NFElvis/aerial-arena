@@ -202,9 +202,9 @@ export function noseMark(g:Context,x:number,y:number,ink:string,u:number){
   g.save();g.translate(x,y);g.scale(u,u)
   g.lineCap='round'
   g.beginPath()
-  for(const d of [-1,1])segment(g,d*6,0,d*14,0)
-  segment(g,0,-6,0,-10)
-  stroke(g,ink,1.36,1.45)
+  for(const d of [-1,1])segment(g,d*8,0,d*21,0)
+  segment(g,0,-8,0,-15)
+  stroke(g,ink,1.5,1.55)
   arc(g,0,0,1.45,0,tau,'#0a1224ad',.75,ink)
   g.restore()
 }
@@ -229,21 +229,18 @@ export function flightPathMark(g:Context,x:number,y:number,compact:boolean){
   stroke(g,ink,1.7,2.6)
 }
 
-// Hide only the redundant ring at the nose. The angular target and
-// the movement of a single mouse sample are independent of this fade.
-export function steering(g:Context,x:number,y:number,range:number,layout:Layout,crowded=false){
-  const u=sightScale(layout)
-  const fade=clamp((range/u-(crowded?9:2))/10,0,1)
-  if(!fade)return
+// The mouse destination is a separate reference even when centred.
+// The gaps leave room for the boresight arms at zero deflection.
+export function steering(g:Context,x:number,y:number,layout:Layout){
+  const u=sightScale(layout),r=13
   g.save();g.translate(x,y);g.scale(u,u)
-  g.globalAlpha*=fade*fade*(3-2*fade)
   g.lineCap='round'
   g.beginPath()
   for(let i=0;i<4;i++){
     const a=i*tau/4+.16
-    g.moveTo(9*Math.cos(a),9*Math.sin(a))
-    g.arc(0,0,9,a,(i+1)*tau/4-.16)
+    g.moveTo(r*Math.cos(a),r*Math.sin(a))
+    g.arc(0,0,r,a,(i+1)*tau/4-.16)
   }
-  stroke(g,'#fffffcf0',1.35,1.45)
+  stroke(g,'#fffffcf0',1.4,1.5)
   g.restore()
 }
