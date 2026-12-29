@@ -1,5 +1,13 @@
 # 苍穹竞技场 · 实测与验收清单
 
+## E8 · 鼠标小角度修正与曳光
+
+用 Node.js 24 执行 `node --test tests/e8-mouse.test.mjs tests/e8-muzzle.test.mjs`，检查五机两侧微移、缓慢连续移动、反打、接管和炮口位置。使用下节相同的无头浏览器环境，构建后分别运行以下脚本。
+
+- `node tests/browser/e8-mouse.mjs` 读取座舱坡度表和罗盘。连续 20 次、每次移动一个像素和一次移动 20 像素要分别测试。可追加旧游戏文件路径复现。
+- `node tests/browser/e8-tracer-pixels.mjs` 读取显卡绘制的像素，核对三档分辨率的迎头与追尾形状、侧向长度、遮挡与镜头近处的裁切。
+- `node tests/browser/e8-tracers.mjs` 输出五架飞机、两幅天空下的实弹画面至 `.cache/e8-tracers/`，带 `-hud` 的图保留仪表。截图为程序输入下的浏览器实拍。
+
 ## E8 · 交战节奏与炮口
 
 [跑换边对照与逐电单项](../tools/envelope/README.md)，按[统计定义](reports/tempo-e8.md)分开检查纯炮超时、导弹速胜和持续近战。用 `tests/e8-*.test.mjs` 核对炮口、热量、预警和驾驶输入，用下节的浏览器脚本检查左右侧机炮与慢放。保留首届档案验证和上下半场复演。

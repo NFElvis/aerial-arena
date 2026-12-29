@@ -62,11 +62,12 @@ article{background:#10202f;border:1px solid #2a4256;border-radius:8px;padding:18
 <div class="text"><em id="code"></em><h1 id="title"></h1><span id="design"></span><p id="note"></p>
 <div class="row"><a id="flight" class="go primary">驾驶试飞</a><a id="close" class="go">机体特写</a><a id="compare" class="go">急转对比</a></div></div></div>
 <div class="stats" id="metrics"></div><div class="bar"><span>海拔 1,500 米 · 均衡挂载 · 满油门，无加力 · 450 公里时速低速掉头，916 公里时速高速出弯</span><a id="curve">查看机动曲线 ↗</a></div>
-<div class="lower"><article><h2>炮口试射与实战　<em>云岬群岛</em></h2>
-<p>520 米跟射可对照炮口与曳光。两种实战使用同一开局，夜枭驾驶逐电。按 Esc 可重来。</p>
-<div class="row actions"><a class="go primary" id="fire">近距跟射</a><a class="go" id="lab">机炮慢放</a></div><div class="row actions"><a class="go" id="duel">均衡对战</a><a class="go" id="gunsOnly">纯炮对战</a><a class="go" id="watch">观战逐电</a></div></article>
+<div class="lower"><article><h2>鼠标微调与曳光试射</h2>
+<p>轻移白圈用方向舵修正，拉远再压坡。去峡湾按住左键，观察流光的曳光弹。</p>
+<div class="row actions"><a class="go primary" id="trim">平飞微调</a><a class="go primary" id="sweep">峡湾试射</a></div>
+<div class="row actions"><a class="go" id="fire">近距跟射</a><a class="go" id="lab">机炮慢放</a></div><div class="row actions"><a class="go" id="duel">均衡对战</a><a class="go" id="gunsOnly">纯炮对战</a><a class="go" id="watch">观战逐电</a></div></article>
 <article id="playlist"><h2>机炮与命中试听</h2><div class="play"><b id="track"></b><audio controls preload="metadata" id="sound"></audio></div><div id="clips"></div></article></div>
-<footer>纯炮双方均为流光与双岚，均衡双方均为猎隼与导弹。观战按 Tab 换机，T 可接管。首届挑战保留比赛规则。</footer></main>
+<footer>两场对战均由夜枭驾驶逐电。纯炮使用流光与双岚，均衡使用猎隼与导弹。观战按 Tab 换机，T 可接管。</footer></main>
 <script>
 const jets=${JSON.stringify(craft)},clips=${JSON.stringify(clips)},sky=${JSON.stringify(sky)}
 const $=id=>document.getElementById(id)
@@ -88,6 +89,9 @@ function draw(){
  $('compare').href=link({tour:'coast',route:'energy',pack:'MMMMSSLB'})
  $('close').href=link({hangar:'jets',pose:rear?'rear':'detail'})
  $('curve').href=link({hangar:'jets',curve:1,pack:'MMMMSSLB'})
+ const free={fly:'free',start:'entry',seed:382,pack:'MMMMSSLB',gun:'stream'}
+ $('trim').href=link({...free,map:'coast',kmh:916})
+ $('sweep').href=link({...free,map:'fjord',kmh:780})
  $('fire').href=link({fly:'duel',drill:'trail',gun:'stream',pack:'MMSSNNFF'})
  $('lab').href=link({hangar:'jets',gun:'stream',pose:'weapon'})
  const rival={map:'coast',seed:18245,red_jet:'volt'}

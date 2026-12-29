@@ -8,7 +8,9 @@
 
 [![第一届苍穹杯挑战 · 十席选手与上下半场阵容](docs/media/cup01-challenge.jpg)](docs/PLAYING.md#cup01)
 
-## 试飞 E8 · 交战节奏、逐电截击与五机炮口
+## 试飞 E8 · 鼠标微调、曳光与交战节奏
+
+[平飞微调](http://127.0.0.1:4188/?fly=free&start=entry&jet=falcon&kmh=916&map=coast&gun=stream&seed=382&pack=MMMMSSLB) · [峡湾试射](http://127.0.0.1:4188/?fly=free&start=entry&jet=volt&kmh=780&map=fjord&gun=stream&seed=382&pack=MMMMSSLB)。普通拟真键鼠驾驶时，轻移白圈由方向舵修正，拖远后逐步压坡。流光、猎隼、雷鸣与双岚按真实弹道显示渐隐曳光。
 
 [本机试飞中心](http://127.0.0.1:4188/trials) · [逆翎近看](http://127.0.0.1:4188/?hangar=jets&jet=raven&pose=detail) · [流光跟射](http://127.0.0.1:4188/?fly=duel&drill=trail&jet=falcon&gun=stream&pack=MMSSNNFF) · [五机实测和参考](docs/reports/airframes-e7.md) · [对局节奏和武器调整](docs/reports/tempo-e8.md)
 

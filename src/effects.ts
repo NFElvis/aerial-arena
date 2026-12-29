@@ -13,7 +13,7 @@ import {gameProp,storeSize,storeLength} from './airframe.ts'
 import type {Scar} from './impactResponse.ts'
 import {sectionAt,wings} from './planform.ts'
 import {nozzles} from './nozzles.ts'
-import type {Contact} from './projectiles.ts'
+import type {Contact,Piece} from './projectiles.ts'
 import {clearBarrel,muzzle} from './gunMount.ts'
 import {GunFlash,gunTracers,roundStyle,shotAppearance} from './gunFlash.ts'
 import {beltIndex,drawGunSmoke} from './gunSmoke.ts'
@@ -467,7 +467,8 @@ export class Effects {
       // Preserve BOTH first-stroke anchors in E8, even when the camera
       // changes mid-shot. Only detached rounds have a cropped tail.
       const attached=isE8(s.p[owner])&&s.tick===born+1&&kind!=='pod'&&kind!=='laser'
-      const length=attached?span:Math.min(span,spec.length)*(1-.75*exposure)
+      const shutter=isE8(s.p[owner])&&spec.luminous?1.9:1
+      const length=attached?span:Math.min(span,spec.length*shutter)*(1-.75*exposure)
       const w=spec.width
       start.lerp(finish,1-length/span)
       transform.position.copy(start).lerp(finish,.5)
@@ -476,11 +477,27 @@ export class Effects {
       transform.updateMatrix()
       traces.setMatrixAt(traces.count,transform.matrix)
       traces.geometry.attributes.attached.setX(traces.count,Number(attached))
+      traces.geometry.attributes.luminous.setX(traces.count,Number(spec.luminous))
       const color=new T.Color(spec.tint).multiplyScalar(spec.light*(1-.84*exposure))
       traces.setColorAt(traces.count++,color)
       return color
     }
     const unit=new V()
+    // Use the same shutter interval in flight, in slow motion and on the
+    // frame of contact. The recorded direction never points at a future hit.
+    const trail=(piece:Piece,shooter:Plane,gun:Plane['gun'])=>{
+      unit.set(piece.dx,piece.dy,piece.dz)
+      let travel=piece.pace
+      if(isE8(shooter)){
+        travel*=2
+        // Before two full ticks have passed, don't draw behind the gun.
+        if(s.tick-piece.born===2){
+          const forward=unit.dot(temp.copy(p).sub(muzzle(shooter,piece.lane,gun)))
+          travel=clamp(forward,0,travel)
+        }
+      }
+      temp.copy(p).addScaledVector(unit,-travel)
+    }
     for(const item of s.projectiles){
       // A finished snapshot stays on screen as the camera pulls away.
       // Do not replay frozen streaks across the expanding plume.
@@ -508,12 +525,12 @@ export class Effects {
           // On a frontal close-up, shorten only the outgoing additive
           // brush. Its world space head stays exactly where it was filmed.
           const exposure=focus===item.owner?meter:0
-          if(age>1&&gun!=='laser')temp.copy(p).addScaledVector(unit,-prev.pace)
+          if(age>1&&gun!=='laser')trail(prev,shooter,gun)
           const c=trace(item.owner,temp,p,item.born,gun,exposure)
-          if(c){
+          if(c&&gun==='laser'){
             const pixel=camera.position.distanceTo(p)/px
-            const diameter=clamp(gun==='heavy'?.52:.23,3.2*pixel,7.2*pixel)
-            light.add(p,diameter,c.r,c.g,c.b,gun==='laser'?.68:Math.min(.87,c.r))
+            const diameter=clamp(.23,3.2*pixel,7.2*pixel)
+            light.add(p,diameter,c.r,c.g,c.b,.68)
           }
         }
         continue
@@ -621,6 +638,7 @@ export class Effects {
           temp.set(hit.fromX,hit.fromY,hit.fromZ)
           const piece=history[frame.tick-1]?.projectiles.find(o=>o.id===hit.id)
           const first=piece?.born===frame.tick-1
+          if(piece&&!first&&isE8(shooter))trail(piece,shooter,hit.gun??shooter.gun)
           if(!first||clearBarrel(temp,p,shooter,hit.gun??shooter.gun))
             trace(hit.owner,temp,p,piece?.born??frame.tick,hit.gun,hit.owner===focus?meter:0)
         }
@@ -703,7 +721,10 @@ export class Effects {
     }
     this.chips.instanceMatrix.needsUpdate=true
     traces.instanceMatrix.needsUpdate=true
-    if(traces.count)traces.geometry.attributes.attached.needsUpdate=true
+    if(traces.count){
+      traces.geometry.attributes.attached.needsUpdate=true
+      traces.geometry.attributes.luminous.needsUpdate=true
+    }
     if(traces.instanceColor)traces.instanceColor.needsUpdate=true
     for(const id of [0,1] as const){
       const since=id===focus?0:rivalSince

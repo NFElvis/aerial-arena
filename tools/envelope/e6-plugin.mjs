@@ -18,10 +18,16 @@ export function combatRevision(file,source,edition='e6'){
     s=s.slice(0,i)+value+s.slice(j)
   }
   if(file==='aero.ts'){
+    if(edition==='e8'){
+      s="import {fineAim} from './e8/mouse.ts'\n"+s
+      replace('  if(cursor&&c.skyTarget)supportTurn(a,cursor)',
+        '  if(cursor&&c.skyTarget)supportTurn(a,cursor)\n  if(cursor&&c.mouseAssist)fineAim(a,cursor,cosPath)')
+    }
     replace('a.flightModel="E5"','a.flightModel="'+edition.toUpperCase()+'";if(a.pack)a.warming=0')
   }
   if(file==='core.ts'){
     if(edition==='e8'){
+      replace('skyTarget:!!c.skyTarget','skyTarget:!!c.skyTarget,mouseAssist:!!c.mouseAssist')
       s="import {intercept} from './e8/interceptor.ts'\nimport {tactics} from './e8/tactics.ts'\n"+s
       replace("return {...flight,...combatPilot(o,skill),flare}",
         "return tactics(o,skill,intercept(o,skill,{...flight,...combatPilot(o,skill),flare}))")

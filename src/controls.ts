@@ -3,6 +3,7 @@ import {angle,clamp,orientation,type Action,type Plane} from './core.ts'
 import {pointerBank,SkyCursor} from './steering.ts'
 import {centerFraction,centerLook,type ViewAngles} from './chase.ts'
 import {applyTriggers,type PadInput} from './gamepad.ts'
+import {isE8} from './e8/revision.ts'
 import type {Binding} from './bindings.ts'
 
 type Pair=[number,number]
@@ -255,8 +256,11 @@ export class FlightControls {
     // A shoulder button alone behaves like Q/E, even while banked. Do
     // not take away assisted steering when the left stick is also in use.
     const pedalsOnly=!!pad?.yaw&&!pad.right&&!pad.up
-    const action:Action={...guide,bankKey,rudder:yaw,bodyAxes:keyboard||(!expert&&pedalsOnly),level,manual:expert,
+    const action:Action & {mouseAssist?:boolean}={...guide,bankKey,rudder:yaw,bodyAxes:keyboard||(!expert&&pedalsOnly),level,manual:expert,
       lever:this.throttle(),boost:false}
+    // Keep this hint on live E8 sky targets only. Fixed-width comparison
+    // runs and program pointer commands keep their own control law.
+    if(guide.skyTarget&&this.cursor.wide&&!bankKey&&isE8(a))action.mouseAssist=true
     applyTriggers(action,this.touchBoost||this.keys.has('boost')?1:pad?.power??0,a.throttle)
     return action
   }

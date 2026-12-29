@@ -6,16 +6,16 @@ import {guns as liveGuns,isE6} from './e6/weapons.ts'
 // index, not the frame number, identifies the tracer through its whole life.
 // Length is the visible exposure in metres, independent of projectile speed.
 const belts={
-  stream:{every:3,tint:0xff8b34,length:18.8,width:.049,light:1.48},
-  heavy:{every:1,tint:0xffae58,length:18.95,width:.065,light:1.72},
-  classic:{every:2,tint:0xffce7b,length:12.3,width:.038,light:1.17},
-  pod:{every:3,tint:0xff703a,length:8.6,width:.032,light:1.02},
-  burst:{every:2,tint:0xffc273,length:6.9,width:.027,light:1.2}
+  stream:{luminous:true,every:3,tint:0xff8b34,length:18.8,width:.049,light:1.48},
+  heavy:{luminous:true,every:1,tint:0xffae58,length:18.95,width:.065,light:1.72},
+  classic:{luminous:true,every:2,tint:0xffce7b,length:12.3,width:.038,light:1.17},
+  pod:{luminous:true,every:3,tint:0xff703a,length:8.6,width:.032,light:1.02},
+  burst:{luminous:true,every:2,tint:0xffc273,length:6.9,width:.027,light:1.2}
 }
 export function roundStyle(gun:Gun,ordinal:number){
-  if(gun==='laser')return {tint:guns.laser.tint,length:Infinity,width:.018,light:1.38}
+  if(gun==='laser')return {tint:guns.laser.tint,length:Infinity,width:.018,light:1.38,luminous:true}
   const belt=belts[gun],tracer=(ordinal-1)%belt.every===0
-  return tracer?belt:{tint:0xffac69,length:6.4,width:.02,light:.42}
+  return tracer?belt:{tint:0xffac69,length:6.4,width:.02,light:.42,luminous:false}
 }
 
 export function shotAppearance(gun:Gun,flash:number,power?:number,frame?:object){
@@ -111,60 +111,101 @@ export class GunFlash extends T.InstancedMesh<T.BoxGeometry,T.ShaderMaterial>{
   }
 }
 
-// Resolve the bright tip at low render scales. Use the actual distance of
-// each vertex so a long-lens camera cannot widen the streak at the gun.
+// Build a soft, finite exposure in *projected* pixels. A round travelling
+// straight towards the eye resolves to one point, without an invented heading.
+// The two extra strips carry the rounded ends at their real depth.
 export function gunTracers(){
   const shader=new T.ShaderMaterial({
-    transparent:true,depthWrite:false,blending:T.NormalBlending,side:T.DoubleSide,
-    toneMapped:false,forceSinglePass:true,
+    transparent:true,depthWrite:false,blending:T.NormalBlending,premultipliedAlpha:true,
+    side:T.DoubleSide,toneMapped:false,forceSinglePass:true,
     uniforms:{height:{value:720}},
     vertexShader:`
       uniform float height;
       attribute float attached;
+      attribute float luminous;
       varying vec2 brush;
+      varying vec4 shape;
       varying vec3 tint;
       void main(){
         mat4 pose=modelViewMatrix*instanceMatrix;
-        vec4 p=pose*vec4(0.,0.,position.y,1.);
-        vec3 wing=cross(pose[2].xyz,pose[3].xyz);
-        vec3 lateral=dot(wing,wing)>.000001?normalize(wing):vec3(1.,0.,0.);
-        float nearWidth=length(pose[0].xyz);
-        float pixel=2.*max(.01,-p.z)/(height*projectionMatrix[1][1]);
-        float width=clamp(nearWidth*1.55,2.3*pixel,3.9*pixel);
-        p.xyz+=lateral*position.x*width;
-        // Foreshortening can hide the entire glowing tail on a stern
-        // pass. Expose a short extra stroke backwards along its tangent.
-        vec2 axis=vec2(lateral.y,-lateral.x);
-        if(dot(axis,pose[2].xy*(-p.z)+p.xy*pose[2].z)<0.)axis=-axis;
-        float back=.5-position.y;
-        float projected=abs(dot(axis,pose[2].xy+p.xy*pose[2].z/max(.01,-p.z)))/pixel;
-        // A first stroke already terminates at the visible gun. Extending
-        // its screen-space tail behind the port would put it in the skin.
-        p.xy-=axis*back*pixel*(1.-attached)*max(0.,(instanceColor.r>.9?8.:3.8)-projected);
-        gl_Position=projectionMatrix*p;
-        brush=vec2(position.x,position.y+.5);
+        vec3 tail=pose[3].xyz-.5*pose[2].xyz;
+        vec3 head=tail+pose[2].xyz;
+        // Clip in view space before the perspective divide. A round which
+        // has flown behind the camera must not flash across the whole screen.
+        float plane=-projectionMatrix[3][2]/(projectionMatrix[2][2]-1.)-.0001;
+        if(min(head.z,tail.z)>plane){
+          gl_Position=vec4(2.,2.,2.,1.);
+          return;
+        }
+        if(tail.z>plane)tail=mix(tail,head,(plane-tail.z)/(head.z-tail.z));
+        if(head.z>plane)head=mix(head,tail,(plane-head.z)/(tail.z-head.z));
+        vec4 a=projectionMatrix*vec4(tail,1.);
+        vec4 b=projectionMatrix*vec4(head,1.);
+        float focus=.5*height*projectionMatrix[1][1];
+        vec2 halfFrame=vec2(focus/projectionMatrix[0][0],.5*height);
+        vec2 line=(b.xy/b.w-a.xy/a.w)*halfFrame;
+        float span=length(line);
+        vec2 axis=span>.0001?line/span:vec2(0.,1.);
+        vec2 normal=vec2(-axis.y,axis.x);
+        float scale=clamp(height/900.,.62,1.9);
+        float width=length(pose[0].xyz);
+        float nearSize=width*focus/max(1.,min(a.w,b.w));
+        float radius=clamp(.72*scale+.52*nearSize,.70,1.36*scale+.30);
+        float room=7.*radius;
+        float side=position.x*room;
+        float t=step(0.,position.y);
+        float cap=sign(position.y)*step(.3,abs(position.y))*room;
+        if(attached>.5&&t<.5)cap=0.;
+        vec4 clip=mix(a,b,t);
+        clip.xy+=(normal*side+axis*cap)*clip.w/halfFrame;
+        gl_Position=clip;
+        // Undo perspective interpolation for the distance in screen pixels.
+        brush=vec2(side,cap+(t-1.)*span)*clip.w;
+        shape=vec4(span,radius,luminous,max(a.w,b.w)*900./focus);
         tint=instanceColor;
       }`,
     fragmentShader:`
       varying vec2 brush;
+      varying vec4 shape;
       varying vec3 tint;
       void main(){
-        float x=brush.x*brush.x, t=brush.y;
-        float core=exp(-11.*x);
-        float halo=exp(-3.4*x);
-        float ramp=smoothstep(.0,.73,t)*(.52+.59*t);
-        float head=smoothstep(.69,.94,t)*(1.-smoothstep(.97,1.,t));
-        float strength=min(1.,tint.r);
-        vec3 gold=mix(vec3(.42,.095,.017),vec3(1.,.47+.29*tint.g,.12),smoothstep(.0,.7,t));
-        vec3 heat=mix(gold,vec3(1.,.985,.81),.95*core*head);
-        vec3 rim=mix(vec3(.21,.069,.018),heat,smoothstep(.1,.67,halo));
-        float alpha=(1.-smoothstep(.32,1.,x))*smoothstep(.0,.32,t)*strength;
-        gl_FragColor=vec4(rim,alpha*.97);
-        if(tint.b>tint.r)gl_FragColor=vec4(tint,(.83*core+.46*halo)*ramp);
+        vec2 d=brush*gl_FragCoord.w;
+        float span=shape.x, radius=shape.y, distanceToEye=shape.w;
+        float t=1.+clamp(d.y/max(.0001,span),-1.,0.);
+        float longStroke=smoothstep(.15,4.*radius,span);
+        float progress=mix(1.,t,longStroke);
+        float dr=d.y-clamp(d.y,-span,0.);
+        float r2=(d.x*d.x+dr*dr)/(radius*radius);
+        float hot=exp2(-1.65*r2/(.38+.62*progress));
+        float amber=exp2(-.48*r2);
+        float glow=exp2(-.11*r2);
+        float tip=exp2(-.48*dot(d,d)/(radius*radius));
+        float burn=smoothstep(.0,.87,progress)*(.37+.63*progress);
+        float visibility=1.-.66*smoothstep(380.,1620.,distanceToEye);
+        // Most of a belt is unlit ball ammunition. Its passing glint is
+        // visible only nearby, never as a second row of orange dots.
+        if(shape.z<.5){
+          float glint=(1.-smoothstep(60.,246.,distanceToEye))*longStroke;
+          float alpha=.48*hot*burn*glint*min(1.,tint.r/.42);
+          gl_FragColor=vec4(vec3(1.,.79,.52)*alpha,alpha*.68);
+          return;
+        }
+        float strength=min(1.18,max(tint.r,tint.b))*visibility;
+        float core=hot*burn;
+        float shell=amber*burn;
+        vec3 fire=mix(vec3(1.,.33,.065),vec3(1.,.76+.18*tint.g,.38),progress);
+        vec3 flame=vec3(1.,.32+.16*tint.g,.042);
+        if(tint.b>tint.r){fire=vec3(.64,.94,1.);flame=vec3(.12,.53,1.);}
+        // Soft amber radiance surrounds a fine, white-hot leading edge.
+        // The premultiplied fringe adds light without an opaque dark rim.
+        float alpha=clamp(strength*(core*.67+shell*.32+tip*.14),0.,1.);
+        vec3 light=fire*core*.86+flame*(shell*.54+glow*burn*.116)+vec3(1.,.96,.77)*tip*.42;
+        gl_FragColor=vec4(light*strength,alpha);
       }`
   })
-  const strokes=new T.InstancedMesh(new T.PlaneGeometry(2,1,1,4),shader,96)
-  strokes.geometry.setAttribute('attached',new T.InstancedBufferAttribute(new Float32Array(96),1).setUsage(T.DynamicDrawUsage))
+  const strokes=new T.InstancedMesh(new T.PlaneGeometry(2,1,1,3),shader,96)
+  for(const field of ['attached','luminous'])
+    strokes.geometry.setAttribute(field,new T.InstancedBufferAttribute(new Float32Array(96),1).setUsage(T.DynamicDrawUsage))
   strokes.instanceMatrix.setUsage(T.DynamicDrawUsage)
   return strokes
 }
