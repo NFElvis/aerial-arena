@@ -33,7 +33,7 @@ export class GunFlash extends T.InstancedMesh<T.BoxGeometry,T.ShaderMaterial>{
   constructor(){
     const g=new T.BoxGeometry(2,2,1).translate(0,0,-.5)
     const mat=new T.ShaderMaterial({
-      transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,
+      transparent:true,depthWrite:false,blending:T.AdditiveBlending,premultipliedAlpha:true,toneMapped:false,
       vertexShader:`
         attribute vec4 shot;
         varying vec3 eye,entry;
@@ -82,7 +82,10 @@ export class GunFlash extends T.InstancedMesh<T.BoxGeometry,T.ShaderMaterial>{
                    (1.-smoothstep(.31,1.,z));
             }
           }
-          gl_FragColor=vec4(1.-exp(-gas*ds*fire.x*2.6),1.);
+          // RGB already represents emitted light. On the transparent
+          // hangar canvas an empty part of the volume must add no alpha.
+          vec3 light=1.-exp(-gas*ds*fire.x*2.6);
+          gl_FragColor=vec4(light,max(light.r,max(light.g,light.b)));
         }`
     })
     super(g,mat,6)

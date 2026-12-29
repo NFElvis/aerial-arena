@@ -196,6 +196,8 @@ test('E8 · 首个模拟步内碰到目标，慢放仍从实录枪口发出，�
 
 test('E8 · 机库慢放与实机发射口一致，旧战局仍保留原弹道',()=>{
   const scene=new Scene(),preview=new BurstPreview(scene)
+  assert.equal(preview.flash.material.premultipliedAlpha,true)
+  assert.match(preview.flash.material.fragmentShader,/vec4\(light,max\(light\.r,max\(light\.g,light\.b\)\)\)/)
   for(const id of jetIds){
     const jet=new Jet(0,halo,id,undefined,'studio')
     for(const gun of primaryIds){
