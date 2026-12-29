@@ -206,7 +206,7 @@ export class Hud {
     const aimP=showSight?view.project(position(a).addScaledVector(ahead(a),2000)):{x:mid,y:h*.41,back:true}
     const pip=sightScale(layout)
     const target=s.free||masked?null:view.project(position(b))
-    const crowdedSight=layers.aim&&target&&!target.back&&!aimP.back&&showSight&&
+    const crowdedSight=(isE7(a)||!!s.court)&&layers.aim&&target&&!target.back&&!aimP.back&&showSight&&
       Math.hypot(target.x-aimP.x,target.y-aimP.y)<22*pip
     const compass=seat?.glass||!layers.flight?layout.headingY:compassStrip(g,a,layout)
     const bar=this.upperBar

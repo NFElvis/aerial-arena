@@ -240,9 +240,9 @@ export function steering(g:Context,x:number,y:number,range:number,layout:Layout)
   g.lineCap='round'
   g.beginPath()
   for(let i=0;i<4;i++){
-    const a=i*tau/4+.24
+    const a=i*tau/4+.16
     g.moveTo(9*Math.cos(a),9*Math.sin(a))
-    g.arc(0,0,9,a,(i+1)*tau/4-.24)
+    g.arc(0,0,9,a,(i+1)*tau/4-.16)
   }
   stroke(g,'#fffffcf0',1.35,1.45)
   g.restore()
