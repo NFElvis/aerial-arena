@@ -10,7 +10,7 @@ const {values:v}=parseArgs({options:{
   before:{type:'string',default:'.cache/kit83-final.json'},
   brain:{type:'string',default:'.cache/k84-brain.json'},
   after:{type:'string',default:'.cache/k84-final.json'},
-  tag:{type:'string',default:'tune'},
+  tag:{type:'string',default:'release'},
   fresh:{type:'string',default:'.cache/k84-guns-fresh.json'}
 }})
 const read=p=>JSON.parse(readFileSync(p,'utf8'))

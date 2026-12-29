@@ -1,6 +1,6 @@
 import {muzzle} from '../gunMount.ts'
 import {strideOf,spreadOnShot} from '../e8/rounds.ts'
-import {isE8,stream,railTicks as liveTicks,pointsByCard as currentPower} from '../e8/weapons.ts'
+import {isE8,stream,podPause as livePodPause,railTicks as liveTicks,pointsByCard as currentPower} from '../e8/weapons.ts'
 import type {Match,Action,Plane,Slot} from '../core.ts'
 import {guns,missiles,podPause,spinTicks,railTicks,pointsByCard,runs} from './weapons.ts'
 import {activeCount,hasPod,isSpecial,nextType} from '../payload.ts'
@@ -54,7 +54,7 @@ function pod(s:Match,i:Slot,trigger:boolean){
     a.podBurst=Math.min(3,a.spareAmmo/2)
   }
   a.podBurst--
-  a.podCd=a.podBurst?3:podPause
+  a.podCd=a.podBurst?3:isE8(a)?livePodPause:podPause
   a.podFlash=2
   a.spareAmmo-=2
   a.podShots=(a.podShots??0)+2

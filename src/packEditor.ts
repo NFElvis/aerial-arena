@@ -32,7 +32,7 @@ export function packDetail(key:Module,firstCup:boolean|'E6'|'E8'=false){
   }else if(key==='P')note+='射程 '+pod.range+' 米。'
   if(firstCup===true)return {type,note}
   if(trial){
-    if(key==='P')note+='每轮结束后等待 '+(e6.podPause/HZ).toFixed(2)+' 秒。'
+    if(key==='P')note+='每轮结束后等待 '+(rules.podPause/HZ).toFixed(2)+' 秒。'
     if(key==='P'&&firstCup==='E8')note+='两枚小点表示左右炮的提前量，星弦直瞄时可关闭联动省弹。'
     if(key==='F')note+='额外挂载会增加重量和阻力。'
     return {type,note}

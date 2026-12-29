@@ -7,6 +7,7 @@ export {isE8} from './revision.ts'
 // All six cards share one recovery clock for players and bots.
 // A new lock can start on the tick when the rack is ready.
 export const railTicks=180
+export const podPause=28
 export const stream={heat:4.9,pause:96,coldSpread:.00155,spread:.000025,releaseCooling:.24,coast:.4}
 export const heavyStride=21.5
 export const classicSpread=.0028

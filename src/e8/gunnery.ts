@@ -84,7 +84,7 @@ export function gunnery(o:VisibleObservation,skill:'hunter'|'ace',command:Action
     const error=Math.hypot(shot.right*axis,shot.up)
     const hot=clamp((a.heat-58)/32,0,1)
     const width=a.gun==='laser'?.059-.047*hot:a.gun==='stream'?.102-.086*hot:
-      a.gun==='heavy'?.042:.082
+      a.gun==='heavy'?.058:.082
     if(shot.range>g.range||error>width*tight+near)return result
     // Ease off at long range when the mount has walked off the sight.
     // A close shot or a brief crossing is worth taking immediately.

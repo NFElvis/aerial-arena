@@ -65,7 +65,7 @@ test('E8.4 · 星弦和双岚的横穿瞄点分离，过热时只在双岚提前
   shoot(s,c)
   assert.deepEqual(s.projectiles.map(p=>p.gun),['pod','pod'])
   a.podBurst=0
-  a.podCd=34
+  a.podCd=28
   const pause=read(s)
   assert.ok(trackingPoint(pause,.17).right>aimPoint(pause,.17).right+.10)
   assert.equal(order(s).fire,false)

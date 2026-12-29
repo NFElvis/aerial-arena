@@ -10,9 +10,9 @@
 node tools/envelope/e83-loadouts.mjs --sets=all --draws=2 --seed=18254 --workers=4 --out=.cache/k84-final.json
 node tools/envelope/e83-loadouts.mjs --sets=guns --draws=3 --seed=49410 --workers=3 --out=.cache/k84-guns-fresh.json
 node tools/envelope/e8-tempo.mjs --draws=1 --quick --seed=27191 --workers=2 --out=.cache/k84-tempo.json
-node tools/envelope/e84-trigger.mjs --out .cache/e84-trigger-tune.json
-node tools/envelope/e84-stores.mjs --out .cache/e84-stores-tune.json
-node tools/envelope/e84-report.mjs --after .cache/k84-final.json --tag tune --out .cache/review84
+node tools/envelope/e84-trigger.mjs --out .cache/e84-trigger-release.json
+node tools/envelope/e84-stores.mjs --out .cache/e84-stores-release.json
+node tools/envelope/e84-report.mjs --after .cache/k84-final.json --tag release --out .cache/review84
 ```
 
 生成报告还需将离线包“实测数据”目录中的 `kit83-final.json`、`k84-brain.json`、`e84-trigger-before.json`、`e84-stores-before.json` 放入 `.cache/`。前者为 E8.3 两轮基线。`k84-brain.json` 是使用旧武器数值的中间驾驶版本，取 480 局配对样本，最终版又微调了发射判断。单独重跑旧版扳机和导弹试射时，将两个工具复制到 E8.3 源码树的对应目录。

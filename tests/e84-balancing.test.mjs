@@ -86,3 +86,16 @@ test('E8.4 · 双轨仍同帧离架，两个追踪参数不同，两枚仍能同
   assert.equal(s.projectiles.length,2)
   assert.ok(s.projectiles.every(p=>p.lured))
 })
+
+test('E8.4 · 双岚仍为三对一轮，0.6 秒后补按能起射，松开只完成已打出的这一轮',()=>{
+  for(const fly of [old,live]){
+    const s=start('classic',fly),a=s.p[0],events=[]
+    for(let tick=1;tick<=55;tick++){
+      const before=a.podShots
+      fly(s,[{fire:tick===1||tick===37,pod:true},{}])
+      if(a.podShots>before)events.push(tick)
+    }
+    assert.deepEqual(events,fly===live?[1,4,7,37,40,43]:[1,4,7])
+    assert.equal(a.spareAmmo,72-2*events.length)
+  }
+})
