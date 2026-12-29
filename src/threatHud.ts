@@ -8,7 +8,7 @@ import type {View} from './view.ts'
 type Danger=NonNullable<ReturnType<typeof inbound>>
 type Pt={x:number,y:number,back:boolean}
 export function defenseCue(a:Plane,seconds:number,key:string,watch:boolean,card?:Danger['piece']['card']){
-  const phase=warningBand(seconds,card)
+  const phase=warningBand(seconds,card,a)
   if(a.flareAge<.28)return '已释放'
   if(phase==='close')return '来弹逼近'
   if(phase==='break'&&a.flares>0&&!a.flareCD)return watch?'诱饵时机':key+' 诱饵'
@@ -30,7 +30,7 @@ export function drawIncoming(g:Context,view:View,a:Plane,threat:Danger,aim:Pt,
   sight:boolean,key:string,watch:boolean,s:Match){
   const tick=s.tick
   const w=view.width,h=view.height
-  const p=threat.piece,phase=warningBand(threat.time,p.card)
+  const p=threat.piece,phase=warningBand(threat.time,p.card,a)
   const hot=phase==='close'||phase==='break'
   const color=hot?'#ff6944':phase==='turn'?'#ffb442':'#ffda91'
   const outline='#230e0ad9'

@@ -44,31 +44,34 @@ try{
     url.search='silent=1&quality=2&'+query
     await page.goto(url.href,{waitUntil:'domcontentloaded'})
     await page.waitForFunction(()=>document.getElementById('loading')?.hidden)
-    assert.match(await page.innerText('#flightEdition'),/试飞 E7/)
+    assert.match(await page.innerText('#flightEdition'),/试飞 E8/)
     assert.ok(await page.evaluate(()=>!document.pointerLockElement&&!Element.prototype.requestPointerLock))
   }
   const shot=name=>page.screenshot({path:dir+name+'.jpg',quality:96})
   const advance=ms=>page.evaluate(n=>window.advance(n),ms)
-  await open('fly=duel&drill=trail&jet=falcon&gun=stream&pack=MMSSNNFF')
-  await page.waitForFunction(()=>!!window.advance)
-  await advance(40)
-  await page.evaluate(()=>{
-    const hud=document.querySelector('#hud')
-    const emit=type=>hud.dispatchEvent(new MouseEvent(type,{button:0,clientX:720,clientY:405,bubbles:true}))
-    if(!document.getElementById('windowStart').hidden)
-      hud.dispatchEvent(new MouseEvent('mousemove',{movementX:-60,clientX:720,clientY:405,bubbles:true}))
-    emit('mousedown')
-  })
-  let hit=false
-  for(const ms of [250,200,150,100,100,100,100,100,100]){
-    const log=await advance(ms)
-    const seen=log.match(/−\d+/g)
-    if(seen&&/命中|重击|重创/.test(log))hit=true
-    console.log(ms,seen,log.match(/\d+°/g)?.[0])
-    await shot('stream-'+(await page.evaluate(()=>window.shot=(window.shot??0)+1)))
+  for(const jet of ['falcon','volt','raven','orca','wisp']){
+    await open('fly=duel&drill=trail&jet='+jet+'&gun=stream&pack=MMSSNNFF')
+    await page.waitForFunction(()=>!!window.advance)
+    await advance(40)
+    await page.evaluate(()=>{
+      const hud=document.querySelector('#hud')
+      const emit=type=>hud.dispatchEvent(new MouseEvent(type,{button:0,clientX:720,clientY:405,bubbles:true}))
+      if(!document.getElementById('windowStart').hidden)
+        hud.dispatchEvent(new MouseEvent('mousemove',{movementX:-60,clientX:720,clientY:405,bubbles:true}))
+      emit('mousedown')
+    })
+    let hit=false
+    for(const ms of [250,200,150,100,100,100,100,100,100]){
+      const log=await advance(ms)
+      const seen=log.match(/−\d+/g)
+      if(seen&&/命中|重击|重创/.test(log))hit=true
+      console.log(ms,seen,log.match(/\d+°/g)?.[0])
+      const index=await page.evaluate(()=>window.shot=(window.shot??0)+1)
+      if(index===4||index===6)await shot('stream-'+jet+'-'+index)
+    }
+    await page.evaluate(()=>window.dispatchEvent(new MouseEvent('mouseup',{button:0})))
+    assert.ok(hit,jet+' 未检测到实弹伤害读数')
   }
-  await page.evaluate(()=>window.dispatchEvent(new MouseEvent('mouseup',{button:0})))
-  assert.ok(hit,'未检测到实弹伤害读数')
   for(const jet of ['raven','falcon','volt','orca','wisp']){
     await open('hangar=jets&jet='+jet+'&pose=detail&gun=stream')
     await page.waitForSelector('#modelViewer')

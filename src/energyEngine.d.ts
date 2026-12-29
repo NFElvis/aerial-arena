@@ -56,3 +56,12 @@ declare module 'arena:e7' {
 declare module 'arena:e7-aero' {
   export const trimStart:typeof import('./aero.ts').trimStart
 }
+
+declare module 'arena:e8' {
+  export const step:typeof import('./core.ts').step
+  export const create:typeof import('./core.ts').create
+  export const bot:typeof import('./core.ts').bot
+}
+declare module 'arena:e8-aero' {
+  export const trimStart:typeof import('./aero.ts').trimStart
+}

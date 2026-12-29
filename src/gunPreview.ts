@@ -4,6 +4,7 @@ import {packed} from './payload.ts'
 import type {Airframe} from './fleet.ts'
 import type {Gun} from './catalog.ts'
 import {gunPort} from './gunMount.ts'
+import {isE8} from './e8/revision.ts'
 import {GunFlash,shotAppearance} from './gunFlash.ts'
 import {LaserBeams,beamOf} from './beam.ts'
 import type {FlightStep} from './flightStep.ts'
@@ -55,7 +56,7 @@ export class BurstPreview {
       this.beam.emit(this.origin,this.end)
     }else if(a.flash){
       const {size,life}=shotAppearance(a.gun,a.flash,power,a)
-      this.flash.emit(this.origin,this.axis,a.gun,size,life,a.shots)
+      this.flash.emit(this.origin,this.axis,a.gun,size,life,a.shots,isE8(a))
     }
     this.flash.flush();this.beam.flush(height)
     return {a,time}

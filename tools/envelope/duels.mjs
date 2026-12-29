@@ -12,7 +12,8 @@ import {revision as entry} from '../../src/e3/revision.ts'
 import {revision as e4} from '../../src/e4/limits.ts'
 import {revision as e5} from '../../src/e5/revision.ts'
 import {revision as e6} from '../../src/e6/revision.ts'
-import {revision} from '../../src/e7/revision.ts'
+import {revision as e7} from '../../src/e7/revision.ts'
+import {revision} from '../../src/e8/revision.ts'
 import {energyRevision} from '../../src/energy.ts'
 import {arenaIds} from '../../src/catalog.ts'
 
@@ -20,7 +21,7 @@ const {values:{fleet,out,seeds,skill}}=parseArgs({options:{
   fleet:{type:'string',default:'C1'},out:{type:'string',default:'.cache/fleet'},
   seeds:{type:'string',default:'12'},skill:{type:'string',default:'hunter'}
 }})
-if(![revision,e6,e5,e4,entry,previous,energyRevision,...trialSets].includes(fleet)||!['hunter','rookie','ace'].includes(skill)||!Number.isInteger(+seeds)||+seeds<1||+seeds>5000)
+if(![revision,e7,e6,e5,e4,entry,previous,energyRevision,...trialSets].includes(fleet)||!['hunter','rookie','ace'].includes(skill)||!Number.isInteger(+seeds)||+seeds<1||+seeds>5000)
   throw Error('Invalid fleet, skill or seed count')
 const pairs=jetIds.flatMap((a,i)=>jetIds.slice(i+1).map(b=>({a,b,maps:{},outcomes:{}})))
 const jobs=arenaIds.flatMap(map=>pairs.map(pair=>({map,pair})))

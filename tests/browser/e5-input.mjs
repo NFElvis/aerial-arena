@@ -50,7 +50,7 @@ async function open(kmh,touch=false){
   url.search='silent=1&quality=0&fly=free&map=coast&physics=realistic&start=entry&jet=falcon&pack=MMMMSSLB&kmh='+kmh
   await page.goto(url.href,{waitUntil:'domcontentloaded'})
   await page.waitForFunction(()=>document.getElementById('loading')?.hidden&&!!window.sample)
-  assert.match(await page.textContent('#flightEdition'),/试飞 E7/)
+  assert.match(await page.textContent('#flightEdition'),/试飞 E8/)
   return {page,sample:ms=>page.evaluate(ms=>window.sample(ms),ms)}
 }
 
@@ -105,5 +105,5 @@ try{
     await page.close()
   }
   assert.deepEqual(errors,[])
-  console.log('E7 离线键盘松舵、襟翼升速与触屏高速保护检查通过')
+  console.log('E8 离线键盘松舵、襟翼升速与触屏高速保护检查通过')
 }finally{await browser.close()}

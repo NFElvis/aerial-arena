@@ -2,9 +2,9 @@
 
 在[赛事中心](http://127.0.0.1:4179/?hangar=match)和锦标赛报名页可为本机程序[设置外观](docs/PLAYING.md#给自己和程序选涂装)。偏好跟随身份与机型，涂装图片请单独保存，勿写入代码。
 
-## 普通拟真试飞 E7
+## 普通拟真试飞 E8
 
-`node tools/duel.mjs hunter ace 2 --fleet=E7` 与当前普通拟真网页共用五机模型。`view.self.flightModel` 为 `E7`。机体参数、挂架卸载后的惯量和大迎角控制变化见[五机实测](docs/reports/airframes-e7.md)，武器和热量继续使用下文 E6 接口。`--fleet=E6` 可直接对照旧机体。正式比赛继续使用原裁判。
+`node tools/duel.mjs hunter ace 2 --fleet=E8` 使用当前网页的普通拟真规则。`view.self.flightModel` 为 `E8`。E8 沿用[五机气动模型](docs/reports/airframes-e7.md)，武器接口沿用 E6，弹道起点、导弹与流光数值见[本版调整](docs/reports/tempo-e8.md)。内置游隼与夜枭会利用可见读数预判机动。自编程序仍须自行操纵。用 `--fleet=E7` 对照上一版，正式比赛沿用原裁判。
 
 ## 普通拟真试飞 E6（上一版）
 

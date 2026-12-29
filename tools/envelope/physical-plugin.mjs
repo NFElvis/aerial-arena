@@ -127,7 +127,7 @@ function register(build,edition){
   build.onResolve({filter:new RegExp('^arena:'+edition+'$')},()=>resolve('core.ts'))
   build.onResolve({filter:new RegExp('^arena:'+edition+'-aero$')},()=>resolve('aero.ts'))
   build.onResolve({filter:/^\.\/(aero|flight|valley|fleetPilot|combatPilot)\.ts$/,namespace},a=>resolve(a.path))
-  const combat=edition==='e6'||edition==='e7'
+  const combat=edition==='e6'||edition==='e7'||edition==='e8'
   if(combat)build.onResolve({filter:/^\.\/(projectiles|fastTrack)\.ts$/,namespace},a=>resolve(a.path))
   if(edition==='e5')build.onResolve({filter:/^\.\/(armament|projectiles)\.ts$/,namespace},a=>resolve(a.path))
   build.onLoad({filter:/\.ts$/,namespace},async({path})=>{
@@ -151,4 +151,5 @@ export const physicalFlight={name:'physical-flight',setup(build){
   register(build,'e5')
   register(build,'e6')
   register(build,'e7')
+  register(build,'e8')
 }}

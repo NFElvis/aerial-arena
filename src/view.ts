@@ -23,6 +23,7 @@ import {TargetView} from './targetView.ts'
 import {chase,escort,pairView,clearBoom,glanceFrom,observerView,sightReturning,type ViewAngles} from './chase.ts'
 import {fitReturningCue,steeringCue,type SkyCursor} from './steering.ts'
 import {Effects} from './effects.ts'
+import {isE8} from './e8/revision.ts'
 import {endContact} from './endGlow.ts'
 import {fireLight} from './killFire.ts'
 import {ground} from './terrain.ts'
@@ -388,7 +389,9 @@ export class View{
           }
           jet.visible=false
         }
-        if(lookBack&&steady)jet.rotation.z=unit.horizon
+        // In E8 the camera can be stabilised, but the wing, its gun and
+        // the flash must all stay in the aircraft's actual roll frame.
+        if(lookBack&&steady&&!isE8(unit))jet.rotation.z=unit.horizon
       }
       if(!this.map)for(const p of jet.plumes)p.material.uniforms.heat.value*=1-.13*local.inside
       // World-scale aircraft and tracks agree at any viewing distance.
@@ -400,7 +403,7 @@ export class View{
         if(wake.visible)wake.trace(history,s,j,sign,cam,this.weather,renderTick,j===id?0:rivalSince)
       }
     }
-    const foreground=this.fx.draw(s,history,lens,this.renderer.domElement.height,end,id,rivalSince,paths,artwork,meter,steady)
+    const foreground=this.fx.draw(s,history,lens,this.renderer.domElement.height,end,id,rivalSince,paths,artwork,meter,steady,renderTick)
     if(this.map)this.renderer.render(this.scene,lens)
     else{
       const flow=inMotion&&!steady&&!end&&!this.glance&&a.zoom<.02&&(mode===0||first)&&this.quality>0

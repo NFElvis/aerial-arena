@@ -5,6 +5,7 @@ import {isSpecial,type Special} from '../payload.ts'
 import {blend} from '../inbound.ts'
 import {densityRatio} from '../airdata.ts'
 import {runs} from './weapons.ts'
+import {isE8,runs as live} from '../e8/weapons.ts'
 
 export type Round=Piece & {
   engineOn?:boolean, arc?:number,
@@ -28,7 +29,7 @@ export function nextSpeed(id:Special,age:number,speed:number,effort:number,densi
 export function pursue(s:Match,p:Round,from:Vector3,dir:Vector3){
   const id=p.card
   if(!id||!isSpecial(id))throw Error('无效的 E6 弹种')
-  const b=s.p[1-p.owner],r=runs[id],age=s.tick-p.born
+  const b=s.p[1-p.owner],r=(isE8(b)?live:runs)[id],age=s.tick-p.born
   p.engineOn=age>=r.ignition&&age<r.ignition+r.burn
   const density=densityRatio(p.y),speed=p.pace
   const active=blend((age-r.guide+1)/(r.full-r.guide+1))
@@ -60,7 +61,13 @@ export function pursue(s:Match,p:Round,from:Vector3,dir:Vector3){
     // At slow speed the fins lose authority. At high speed, the same
     // lateral force produces a smaller change in heading.
     const authority=Math.min(1,density*speed/(r.pace*.55),r.pace*.67/Math.max(.01,speed))
-    const budget=r.turn*active*grip*authority
+    // A head-on target offers a much shorter correction window. Model
+    // the reduced front-aspect tracking margin smoothly, without any
+    // minimum distance gate. A dead-straight shot can still hit.
+    const nose=isE8(b)?Math.max(0,-(b.vx*dir.x+b.vy*dir.y+b.vz*dir.z)/Math.max(1,b.speed)):0
+    const penalty=id==='horizon'?0:id==='comet'?.62:id==='swift'?.46:.54
+    const aspect=1-penalty*blend((nose-.33)/.65)
+    const budget=r.turn*active*grip*authority*aspect
     if(bank.lengthSq()>1e-12&&budget>0){
       const arc=Math.min(dir.angleTo(aim),budget)
       dir.applyAxisAngle(bank.normalize(),arc)

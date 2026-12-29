@@ -14,7 +14,7 @@ async function inline(file,type){
 }
 const links=jetIds.map(id=>{
   const jet=fleet[id],paths=iconPaths(id)
-  return '<button data-jet="'+id+'" aria-pressed="'+(id==='raven')+'"><svg viewBox="-11 -13 22 23" aria-hidden="true">'+
+  return '<button data-jet="'+id+'" aria-pressed="'+(id==='falcon')+'"><svg viewBox="-11 -13 22 23" aria-hidden="true">'+
     [paths.wing,paths.body,paths.fin].map(d=>'<path d="'+d+'"/>').join('')+'</svg><span>'+jet.name+'<small>'+jet.code+'</small></span></button>'
 }).join('')
 const sky=await inline('assets/coast-v11.jpg','image/jpeg')
@@ -33,7 +33,7 @@ for(const name of (await readdir(path('.cache/e7-audio/')).catch(()=>[])).sort()
   clips.push({title:name.slice(3,-4),src:await inline('.cache/e7-audio/'+name,'audio/wav')})
 }
 const html=`<!doctype html><html lang="zh-CN"><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>苍穹竞技场 · E7 试飞中心</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>苍穹竞技场 · E8 试飞中心</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#e8eff4;background:#0a121b;font:15px/1.6 "Microsoft YaHei UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
 main{width:min(1140px,96%);margin:auto;padding:20px 15px 36px}nav,nav div,.row,.jets,.jets button,.bar,.stats,.play{display:flex;align-items:center;gap:10px}
@@ -56,21 +56,21 @@ article{background:#10202f;border:1px solid #2a4256;border-radius:8px;padding:18
 @media(max-width:680px){main{padding:10px 6px 24px}nav,nav div,.jets{gap:5px}nav b{font-size:15px}nav a{font-size:13px}nav em{display:none}.jets button{flex-direction:column;font-size:14px;height:66px}.jets svg{height:30px}.jets small{display:none}.hero{display:flex;flex-direction:column}.hero:before{display:none}#airframe{position:static;width:100%;height:auto;aspect-ratio:2/1}#swap{top:8px;bottom:auto;right:8px}.text{width:100%;padding:12px 15px 18px}h1{font-size:28px;display:inline;margin-right:9px}#note{width:100%;margin:10px 0;min-height:0}.stats{display:grid;grid-template-columns:1fr 1fr;padding:10px 0}.stats div:nth-child(2){border:none}.stats b{font-size:21px}.bar{display:block}.bar a{display:block;margin-top:5px}article{padding:15px}.row{gap:6px}.go{font-size:13px;padding:9px 11px}.play{flex-wrap:wrap}.play audio{width:100%;flex:auto}}
 </style>
 <main>
-<nav><b>苍穹竞技场　<em>E7 / 试飞中心</em></b><div><a id="range" href="武器试飞.html">武器靶场</a>　<a href="index.html">进入大厅 ↗</a></div></nav>
+<nav><b>苍穹竞技场　<em>E8 / 试飞中心</em></b><div><a id="range" href="武器试飞.html">武器靶场</a>　<a href="index.html">进入大厅 ↗</a></div></nav>
 <div class="jets" role="group" aria-label="选择飞机">${links}</div>
 <div class="hero"><img id="airframe" alt=""><button id="swap">看尾部</button>
 <div class="text"><em id="code"></em><h1 id="title"></h1><span id="design"></span><p id="note"></p>
 <div class="row"><a id="flight" class="go primary">驾驶试飞</a><a id="close" class="go">机体特写</a><a id="compare" class="go">急转对比</a></div></div></div>
 <div class="stats" id="metrics"></div><div class="bar"><span>海拔 1,500 米 · 均衡挂载 · 满油门，无加力 · 450 公里时速低速掉头，916 公里时速高速出弯</span><a id="curve">查看机动曲线 ↗</a></div>
-<div class="lower"><article><h2>流光试射　<em>520 m</em></h2>
-<p>靶机不还击。对准机身按住左键，观察枪口和曳光。命中后，准星四角和部位提示会按实际损伤变化。短扫后松开散热。</p>
-<div class="row actions"><a class="go primary" id="fire">近距跟射</a><a class="go" id="lab">机炮慢放</a><a class="go" id="duel">挑战夜枭</a></div></article>
+<div class="lower"><article><h2>炮口试射与实战　<em>云岬群岛</em></h2>
+<p>520 米跟射可对照炮口与曳光。两种实战使用同一开局，夜枭驾驶逐电。按 Esc 可重来。</p>
+<div class="row actions"><a class="go primary" id="fire">近距跟射</a><a class="go" id="lab">机炮慢放</a></div><div class="row actions"><a class="go" id="duel">均衡对战</a><a class="go" id="gunsOnly">纯炮对战</a><a class="go" id="watch">观战逐电</a></div></article>
 <article id="playlist"><h2>机炮与命中试听</h2><div class="play"><b id="track"></b><audio controls preload="metadata" id="sound"></audio></div><div id="clips"></div></article></div>
-<footer>实测数据来自游戏内同条件试飞。按 Esc 可暂停或重来。首届挑战保留比赛规则。</footer></main>
+<footer>纯炮双方均为流光与双岚，均衡双方均为猎隼与导弹。观战按 Tab 换机，T 可接管。首届挑战保留比赛规则。</footer></main>
 <script>
 const jets=${JSON.stringify(craft)},clips=${JSON.stringify(clips)},sky=${JSON.stringify(sky)}
 const $=id=>document.getElementById(id)
-let jet="raven",rear=false
+let jet="falcon",rear=false
 if(location.protocol!=='file:')$('range').href='range'
 function draw(){
  const a=jets[jet]
@@ -90,7 +90,11 @@ function draw(){
  $('curve').href=link({hangar:'jets',curve:1,pack:'MMMMSSLB'})
  $('fire').href=link({fly:'duel',drill:'trail',gun:'stream',pack:'MMSSNNFF'})
  $('lab').href=link({hangar:'jets',gun:'stream',pose:'weapon'})
- $('duel').href=link({fly:'duel',gun:'stream',level:'ace',map:'coast',pack:'MMMMSSLB'})
+ const rival={map:'coast',seed:18245,red_jet:'volt'}
+ const gunnery={...rival,gun:'stream',pack:'PPFF----',red_gun:'stream',red_pack:'PPFF----'}
+ $('duel').href=link({...rival,fly:'duel',gun:'classic',level:'ace',pack:'MMMMSSLB',red_gun:'classic',red_pack:'MMMMSSLB'})
+ $('gunsOnly').href=link({...gunnery,fly:'duel',level:'ace'})
+ $('watch').href=link({...gunnery,watch:'duel',blue:'ace',red:'ace',view:'pair'})
  for(const btn of document.querySelectorAll('[data-jet]'))btn.setAttribute('aria-pressed',String(btn.dataset.jet===jet))
 }
 for(const b of document.querySelectorAll('[data-jet]'))b.onclick=()=>{jet=b.dataset.jet;draw()}

@@ -2,7 +2,7 @@
 import {readFile,writeFile,access} from 'node:fs/promises'
 import {fleet,jetIds} from '../../src/fleet.ts'
 import {primaryIds,specials,glyph} from '../../src/payload.ts'
-import {guns,missiles,runs,pointsByCard,laser,grazePoints} from '../../src/e6/weapons.ts'
+import {guns,missiles,runs,pointsByCard,laser,grazePoints} from '../../src/e8/weapons.ts'
 import {iconPaths} from '../../src/planform.ts'
 const url=file=>new URL('../../'+file,import.meta.url)
 await access(url('dist/index.html'))
@@ -28,7 +28,7 @@ const missileInfo=Object.fromEntries(specials.map(id=>{
 const choices=specials.map(id=>`<button data-id="${id}" aria-pressed="${id==='swift'}">${missiles[id].name}<small>${missiles[id].tag}</small></button>`).join('')
 const html=`<!doctype html><html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">
-<title>苍穹竞技场 · E7 武器靶场</title>
+<title>苍穹竞技场 · E8 武器靶场</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#08131f;color:#f0f7fc;font:15px/1.55 "Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;font-variant-numeric:tabular-nums}
 main{max-width:1152px;margin:auto;padding:20px 24px 32px}nav,header,.bar,footer,.buttons,.stats,.actions,.switch,.mark{display:flex;align-items:center}nav,header,.bar,footer,.stats,.switch{justify-content:space-between}nav{margin-bottom:18px}nav b{letter-spacing:.12em;font-size:17px}nav i{font:700 15px Consolas,monospace;color:#8cdfff;letter-spacing:.025em}nav a{margin-left:25px}
@@ -48,7 +48,7 @@ footer{gap:10px;color:#9eb8cb;font-size:13px;margin-top:14px;flex-wrap:wrap}kbd{
 @media(max-width:940px){main{padding:14px}section{grid-template-columns:1fr 1fr}.buttons{gap:4px}article{padding:14px}.stats{padding:12px}.stats b{font-size:17px}.actions a{font-size:13px}.notes{min-height:72px}}
 @media(max-width:760px){section{grid-template-columns:1fr}nav b{font-size:14px}nav i{font-size:13px}nav a{margin-left:10px;font-size:13px}header{display:block;padding:18px;background-color:#556677;background-blend-mode:normal,multiply}header p{color:#eef8ff;font-size:13px}header a{margin-top:12px;font-size:14px}.jets svg{display:none}.jets button{padding:5px}.jets small{font-size:11px}.jets span{text-align:center;font-size:14px}.notes{min-height:0}main{padding:12px}.buttons button{font-size:14px}small{font-size:11px}.switch span{font-size:12px}.actions{padding-top:8px}.stats{gap:4px}.stats b{font-size:15px}.bar{font-size:13px}}
 </style>
-<main><nav><b>苍穹竞技场　<i>E7</i></b><div><a href="index.html?hangar=jets">战机整备</a><a href="index.html">进入大厅 ↗</a></div></nav>
+<main><nav><b>苍穹竞技场　<i>E8</i></b><div><a href="index.html?hangar=jets">战机整备</a><a href="index.html">进入大厅 ↗</a></div></nav>
 <header><div><strong>云岬群岛　 /　海拔 1,900 米</strong><h1>武器靶场</h1><p>选择机型和武器，用相同开局追击无武装靶机。按 Esc 可重新开始。</p></div>
 <a class="link orange" id="quick" href="index.html?fly=duel&amp;drill=trail&amp;jet=falcon&amp;gun=laser&amp;pack=MMSSNNFF">直接试星弦　↗</a></header>
 <div class="buttons jets" role="group" aria-label="机型">${jet}</div>

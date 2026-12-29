@@ -3,22 +3,23 @@ import {guns,minimumRange,missiles,type Kit} from './catalog.ts'
 import {HZ} from './core.ts'
 import {podPause} from './e5/weapons.ts'
 import * as e6 from './e6/weapons.ts'
+import * as e8 from './e8/weapons.ts'
 import {runs} from './inbound.ts'
 
-export function packDetail(key:Module,firstCup:boolean|'E6'=false){
+export function packDetail(key:Module,firstCup:boolean|'E6'|'E8'=false){
   const part=rows.find(r=>r.key===key)!,card=cardFor(key),limit=maxGroups(key)
   const cost=widthOf(key)+' 格'+(limit<slots?' / 上限 '+limit+' 组':'')
-  const trial=firstCup==='E6'
-  const points=trial?e6.pointsByCard:pointsByCard,pod=trial?e6.guns.pod:guns.pod
+  const trial=typeof firstCup==='string',rules=firstCup==='E8'?e8:e6
+  const points=trial?rules.pointsByCard:pointsByCard,pod=trial?rules.guns.pod:guns.pod
   const feel=card==='twin'?(trial?'每枚 ':'两拍各 ')+points.twin+' 点':
-    card==='nova'?'正中 '+points.nova+' / 擦伤 '+(trial?e6.grazePoints:grazePoints):
+    card==='nova'?'正中 '+points.nova+' / 擦伤 '+(trial?rules.grazePoints:grazePoints):
     card?'单次 '+points[card]+' 点':key==='P'?'每对 '+2*pod.damage+' 点':''
-  const tag=trial&&card?e6.missiles[card].tag:part.tag
+  const tag=trial&&card?rules.missiles[card].tag:part.tag
   const type=[tag,cost,feel].filter(Boolean).join(' · ')
   let note:string=part.note
   if(card){
     if(trial){
-      const m=e6.missiles[card],flight=e6.runs[card]
+      const m=rules.missiles[card],flight=rules.runs[card]
       const lock=+(m.lock/HZ).toFixed(2)
       note=m.note+'射程 '+m.range+' 米，锁定 '+lock+' 秒，峰速 '+Math.round(flight.pace*HZ)+' 米/秒。'
       return {type,note}
@@ -142,7 +143,7 @@ export function packEditor(root:HTMLElement,read:()=>Kit,commit:(kit:Kit)=>void,
     const k=labels()
     root.querySelector('.packTip')!.textContent=first?'首选 '+missiles[kit.missile].name+'　点名称更改，点翼位查看':'可保留空位，主武器不占挂载槽'
     document.getElementById('prepTitle')!.textContent=part.name
-    const {type,note}=packDetail(part.key,firstCup()?true:'E6')
+    const {type,note}=packDetail(part.key,firstCup()?true:'E8')
     document.getElementById('prepType')!.textContent=type
     document.getElementById('prepNote')!.textContent=note
     document.getElementById('packShortcut')!.textContent=k.cycleStore+'  换组'+(copies(s,'P')||part.key==='P'?'   /   '+k.swapPod+'  双岚联动':'')

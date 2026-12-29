@@ -18,6 +18,7 @@ import {clearBarrel,muzzle} from './gunMount.ts'
 import {GunFlash,gunTracers,roundStyle,shotAppearance} from './gunFlash.ts'
 import {beltIndex,drawGunSmoke} from './gunSmoke.ts'
 import {isE7} from './e7/revision.ts'
+import {isE8} from './e8/revision.ts'
 import {components,type Component} from './damage.ts'
 import {fragmentPosition,splitAt} from './wreckage.ts'
 import {breaks,pathPose,tornPosition,wingRelease,type FatePair,type FlightPath} from './aftermath.ts'
@@ -419,7 +420,7 @@ export class Effects {
       }
     }
   }
-  draw(s:Match,history:Match[],camera:T.PerspectiveCamera|T.OrthographicCamera,height:number,end:number,focus=0,rivalSince=0,paths?:FatePair,portrait?:EndExposure,meter=0,quiet=false){
+  draw(s:Match,history:Match[],camera:T.PerspectiveCamera|T.OrthographicCamera,height:number,end:number,focus=0,rivalSince=0,paths?:FatePair,portrait?:EndExposure,meter=0,quiet=false,renderTick=s.tick){
     const {fog,light}=this
     const px=.5*height*camera.projectionMatrix.elements[5]
     // The two-aircraft lens can magnify a distant motor several times.
@@ -463,7 +464,10 @@ export class Effects {
       const span=start.distanceTo(finish)
       if(span<.01||traces.count>=96||top)return
       const spec=roundStyle(kind,beltIndex(history[born]?.p[owner],kind,born))
-      const length=Math.min(span,spec.length)*(1-.75*exposure)
+      // Preserve BOTH first-stroke anchors in E8, even when the camera
+      // changes mid-shot. Only detached rounds have a cropped tail.
+      const attached=isE8(s.p[owner])&&s.tick===born+1&&kind!=='pod'&&kind!=='laser'
+      const length=attached?span:Math.min(span,spec.length)*(1-.75*exposure)
       const w=spec.width
       start.lerp(finish,1-length/span)
       transform.position.copy(start).lerp(finish,.5)
@@ -471,6 +475,7 @@ export class Effects {
       transform.scale.set(w,w,length)
       transform.updateMatrix()
       traces.setMatrixAt(traces.count,transform.matrix)
+      traces.geometry.attributes.attached.setX(traces.count,Number(attached))
       const color=new T.Color(spec.tint).multiplyScalar(spec.light*(1-.84*exposure))
       traces.setColorAt(traces.count++,color)
       return color
@@ -489,9 +494,16 @@ export class Effects {
           temp.set(prev.x,prev.y,prev.z)
           const shooter=s.p[item.owner],gun=item.gun??shooter.gun
           if(age===1){
-            const frame=history[s.tick],hit=frame?.contacts.find(o=>o.id===item.id)
-            const length=hit?contactPoint(hit,frame.p[1-hit.owner]).distanceTo(temp):prev.pace
-            if(!clearBarrel(temp,p,shooter,gun,history[s.tick-1].p[item.owner],length))continue
+            if(isE8(shooter)){
+              // The recorded head already follows the real bore. Join
+              // only its tail to this interpolated pose, without reading
+              // the contact of the upcoming whole simulation tick.
+              if(!clearBarrel(temp,p,shooter,gun))continue
+            }else{
+              const frame=history[s.tick],hit=frame?.contacts.find(o=>o.id===item.id)
+              const length=hit?contactPoint(hit,frame.p[1-hit.owner]).distanceTo(temp):prev.pace
+              if(!clearBarrel(temp,p,shooter,gun,history[s.tick-1].p[item.owner],length))continue
+            }
           }
           // On a frontal close-up, shorten only the outgoing additive
           // brush. Its world space head stays exactly where it was filmed.
@@ -691,6 +703,7 @@ export class Effects {
     }
     this.chips.instanceMatrix.needsUpdate=true
     traces.instanceMatrix.needsUpdate=true
+    if(traces.count)traces.geometry.attributes.attached.needsUpdate=true
     if(traces.instanceColor)traces.instanceColor.needsUpdate=true
     for(const id of [0,1] as const){
       const since=id===focus?0:rivalSince
@@ -711,8 +724,9 @@ export class Effects {
       }
       if(a.life>0&&!end){
         if(!top&&dist*angular<.9){
-          drawGunSmoke(fog,s,history,id,since,camera.position,px,id===focus?meter:0)
-          if(clear&&dist<300)drawGunSmoke(this.soot,s,history,id,since,camera.position,px,id===focus?meter:0)
+          const ageTick=isE8(a)?renderTick:s.tick
+          drawGunSmoke(fog,s,history,id,since,camera.position,px,id===focus?meter:0,ageTick)
+          if(clear&&dist<300)drawGunSmoke(this.soot,s,history,id,since,camera.position,px,id===focus?meter:0,ageTick)
         }
         // A short, axial flash leaves the lip readable in close shots.
         // At distance keep a single glint instead of enlarging the jet.
@@ -728,8 +742,12 @@ export class Effects {
             light.add(p,clamp(.86,6*unit,17*unit),1,.74,.37,quiet?.7:1.4)
           }
         }
-        if(a.flash&&a.gun!=='pod'&&!continuous(a)){
-          const shot=s.projectiles.find(o=>o.owner===id&&o.kind==='bolt'&&o.gun!=='pod'&&o.born===s.tick)
+        if(a.flash&&a.gun!=='pod'&&!continuous(a)&&!(top&&isE8(a))){
+          // A fractional replay frame holds the previous weapon counters.
+          // Find its confirmed release, even before a close-range impact.
+          const prev=history[s.tick-1]
+          const release=isE8(a)&&prev?.p[id].cd===a.cd&&prev.p[id].shots===a.shots?prev:s
+          const shot=release.projectiles.find(o=>o.owner===id&&o.kind==='bolt'&&o.gun!=='pod'&&o.born===release.tick)
           const pulse=a.gun==='laser',heavy=a.gun==='heavy',stream=a.gun==='stream'
           const {size,life}=shotAppearance(a.gun,a.flash,shot?.power,a)
           const c=new T.Color(pulse?guns.laser.tint:stream?0xffaa46:heavy?0xff8d35:0xffc270)
@@ -738,7 +756,7 @@ export class Effects {
           const span=clamp(size,6*pixel,42*pixel)
           light.add(tip,span,c.r,c.g,c.b,lit)
           if(!top&&pixel<.32){
-            this.muzzles.emit(tip,q,a.gun,size,lit,a.shots-(a.podShots??0))
+            this.muzzles.emit(tip,q,a.gun,size,lit,a.shots-(a.podShots??0),isE8(a))
             if(!pulse){
               p.set(0,0,-size*.34).applyQuaternion(q).add(tip)
               light.add(p,span*.66,1,.83,.48,lit*1.24)

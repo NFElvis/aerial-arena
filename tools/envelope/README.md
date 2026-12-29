@@ -2,6 +2,22 @@
 
 在仓库根目录使用 Node.js 24 和已安装的依赖。
 
+## E8 交战节奏
+
+在仓库根目录依次执行。第一组每版 960 局，第二组每版 400 局。最后一项固定 E7 引擎，只换逐电驾驶输入，每种策略 192 局。逐局明细留在 `.cache/`，汇总写入 [docs/reports](../../docs/reports/tempo-e8.md)。
+
+```sh
+node tools/envelope/e8-tempo.mjs --edition=E7
+node tools/envelope/e8-tempo.mjs --edition=E8
+node tools/envelope/e8-tempo.mjs --report
+node tools/envelope/e8-tempo.mjs --edition=E7 --sets=classic,stream,heavy,laser,heavyPair --quick --draws=1
+node tools/envelope/e8-tempo.mjs --edition=E8 --sets=classic,stream,heavy,laser,heavyPair --quick --draws=1
+node tools/envelope/e8-tempo.mjs --report --sets=classic,stream,heavy,laser,heavyPair --quick --draws=1
+node tools/envelope/e8-interceptor.mjs --edition=study --write
+```
+
+下节的浏览器、音效与入口脚本沿用原文件名。当前页面与试飞中心显示 E8，飞行曲线沿用 E7。
+
 ## E7 五机对照
 
 ```sh

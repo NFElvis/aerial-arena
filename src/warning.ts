@@ -1,3 +1,4 @@
+import {isE8} from './e8/revision.ts'
 import {missiles,type Missile} from './catalog.ts'
 import {inbound} from './e6/inbound.ts'
 import {isE6,missiles as trialMissiles} from './e6/weapons.ts'
@@ -5,9 +6,11 @@ import type {Match,Slot} from './core.ts'
 
 // Allow time to read the cue. A shorter afterimage needs a later signal.
 // The bar, sight and cockpit audio all use the same clock and current card.
-export function warningBand(seconds:number,id?:Missile){
+export function warningBand(seconds:number,id?:Missile,plane?:object){
   const signal=id==='horizon'?.64:id==='twin'?.68:id==='swift'?.74:.82
-  const turn=id==='nova'?1.72:id==='horizon'?1.55:1.35
+  // Give a human time to roll in before the AI's defensive turn.
+  // The later flare signal stays tied to the existing release window.
+  const turn=plane&&isE8(plane)?(id==='horizon'?1.72:2):id==='nova'?1.72:id==='horizon'?1.55:1.35
   return seconds>turn?'far':seconds>signal?'turn':seconds>signal*.36?'break':'close'
 }
 
@@ -23,7 +26,7 @@ export function warning(s:Match,id:Slot):{stage:WarningStage,amount:number,threa
   // estimated arrival for the warning, the bearing and the cockpit lamp.
   const legacyFlight=!trial&&other.flight&&!other.diverted
   const threat=trial||legacyFlight?inbound(s,id):undefined
-  if(threat)return {stage:'incoming',amount:1-Math.min(1,threat.time/1.65),threat}
+  if(threat)return {stage:'incoming',amount:1-Math.min(1,threat.time/(isE8(other)?2.2:1.65)),threat}
   if(legacyFlight){
     if(s.projectiles.some(p=>p.modern&&p.owner!==id&&p.passed))return {stage:'clear',amount:0}
     const near=other.nearest<0?0:1-Math.min(1,other.nearest/1400)

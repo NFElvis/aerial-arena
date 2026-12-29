@@ -27,7 +27,7 @@ export function shotAppearance(gun:Gun,flash:number,power?:number,frame?:object)
 // One draw for both aircraft and up to four linked pods. Sample a short
 // volume facing local -Z so a side shot never resolves into a row of dots.
 export class GunFlash extends T.InstancedMesh<T.BoxGeometry,T.ShaderMaterial>{
-  private params=new T.InstancedBufferAttribute(new Float32Array(6*3),3).setUsage(T.DynamicDrawUsage)
+  private params=new T.InstancedBufferAttribute(new Float32Array(6*4),4).setUsage(T.DynamicDrawUsage)
   private size=new T.Vector3()
   private pose=new T.Matrix4()
   constructor(){
@@ -35,8 +35,9 @@ export class GunFlash extends T.InstancedMesh<T.BoxGeometry,T.ShaderMaterial>{
     const mat=new T.ShaderMaterial({
       transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,
       vertexShader:`
-        attribute vec3 shot;
-        varying vec3 eye,entry,fire;
+        attribute vec4 shot;
+        varying vec3 eye,entry;
+        varying vec4 fire;
         void main(){
           mat4 pose=modelMatrix*instanceMatrix;
           eye=(inverse(pose)*vec4(cameraPosition,1.)).xyz;
@@ -45,7 +46,8 @@ export class GunFlash extends T.InstancedMesh<T.BoxGeometry,T.ShaderMaterial>{
           gl_Position=projectionMatrix*viewMatrix*pose*vec4(position,1.);
         }`,
       fragmentShader:`
-        varying vec3 eye,entry,fire;
+        varying vec3 eye,entry;
+        varying vec4 fire;
         void main(){
           vec3 ray=normalize(entry-eye);
           vec3 end=mix(vec3(-1.),vec3(1.,1.,0.),step(vec3(0.),ray));
@@ -67,6 +69,9 @@ export class GunFlash extends T.InstancedMesh<T.BoxGeometry,T.ShaderMaterial>{
               float lobes=pow(max(0.,cos(a*3.+fire.z+z*1.8)),3.);
               float w=(.15+.45*smoothstep(.0,.24,z))*(1.-.72*z)*edge;
               w*=1.+spin*(.18+.58*lobes)*smoothstep(.06,.31,z);
+              // At the lip gas still fits inside the bore. Let it expand
+              // outside the gun, not over the whole shoulder of the jet.
+              if(fire.w>0.)w=mix(fire.w,w,smoothstep(0.,.12,z));
               float hot=exp(-3.*r*r/(w*w));
               float flare=exp(-.92*r*r/(w*w));
               // Twin gas jets over the heavy gun's brakes.
@@ -86,14 +91,15 @@ export class GunFlash extends T.InstancedMesh<T.BoxGeometry,T.ShaderMaterial>{
     this.frustumCulled=false;this.renderOrder=6
     this.count=0;this.visible=false
   }
-  emit(port:T.Vector3,q:T.Quaternion,gun:Gun,size:number,life:number,seed:number){
+  emit(port:T.Vector3,q:T.Quaternion,gun:Gun,size:number,life:number,seed:number,aligned=false){
     if(this.count>=this.instanceMatrix.count)return
     const pulse=gun==='laser',heavy=gun==='heavy',rotary=gun==='stream'
     const radius=size*(pulse?.28:heavy?.53:rotary?.43:.34)
     const reach=pulse?1.77:rotary?1.46+.23*Math.sin(5.13*seed):heavy?1.22:1.06
     this.size.set(radius,radius,size*reach*(.34+.66*life))
     this.setMatrixAt(this.count,this.pose.compose(port,q,this.size))
-    this.params.setXYZ(this.count++,life,pulse?-1:heavy?1:rotary?2:0,(seed*2.4)%(2*Math.PI))
+    const bore=aligned?(rotary?.0109:heavy?.037:.024)*.65/radius:0
+    this.params.setXYZW(this.count++,life,pulse?-1:heavy?1:rotary?2:0,(seed*2.4)%(2*Math.PI),bore)
   }
   flush(){
     this.visible=this.count>0
@@ -111,6 +117,7 @@ export function gunTracers(){
     uniforms:{height:{value:720}},
     vertexShader:`
       uniform float height;
+      attribute float attached;
       varying vec2 brush;
       varying vec3 tint;
       void main(){
@@ -128,7 +135,9 @@ export function gunTracers(){
         if(dot(axis,pose[2].xy*(-p.z)+p.xy*pose[2].z)<0.)axis=-axis;
         float back=.5-position.y;
         float projected=abs(dot(axis,pose[2].xy+p.xy*pose[2].z/max(.01,-p.z)))/pixel;
-        p.xy-=axis*back*pixel*max(0.,(instanceColor.r>.9?8.:3.8)-projected);
+        // A first stroke already terminates at the visible gun. Extending
+        // its screen-space tail behind the port would put it in the skin.
+        p.xy-=axis*back*pixel*(1.-attached)*max(0.,(instanceColor.r>.9?8.:3.8)-projected);
         gl_Position=projectionMatrix*p;
         brush=vec2(position.x,position.y+.5);
         tint=instanceColor;
@@ -152,6 +161,7 @@ export function gunTracers(){
       }`
   })
   const strokes=new T.InstancedMesh(new T.PlaneGeometry(2,1,1,4),shader,96)
+  strokes.geometry.setAttribute('attached',new T.InstancedBufferAttribute(new Float32Array(96),1).setUsage(T.DynamicDrawUsage))
   strokes.instanceMatrix.setUsage(T.DynamicDrawUsage)
   return strokes
 }

@@ -2,6 +2,7 @@ import {Quaternion} from 'three'
 import {HZ,position,openView,ahead,type Plane} from './core.ts'
 import {guns} from './catalog.ts'
 import {guns as trialGuns,isE6} from './e6/weapons.ts'
+import {isE8} from './e8/revision.ts'
 import {muzzle} from './gunMount.ts'
 import {outlet,travel,podDirection} from './projectiles.ts'
 import type {View} from './view.ts'
@@ -14,7 +15,9 @@ export type Cue={target:Pixel,mark:Pixel,pair?:Pixel[],podOnly?:boolean}
 export function previewFrame(a:Plane,b:Plane,lane=0,gun=a.gun){
   if(!a.life||!b.life)return
   const trial=isE6(a),beam=trial&&gun==='laser'
-  const origin=beam?muzzle(a,-1,gun):outlet(a,lane,gun)
+  // Unscored E8 shots and beams leave the aircraft's model-specific
+  // port. Keep the legacy outlet for historical projectiles and films.
+  const origin=beam||isE8(a)?muzzle(a,lane,gun):outlet(a,lane,gun)
   const ghost=position(b),limit=(trial?trialGuns:guns)[gun].range
   if(ghost.distanceToSquared(origin)>limit*limit||!openView(a,b))return
   // The E6 beam hits along the muzzle axis on this tick. Project the

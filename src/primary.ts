@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {guns,type Gun} from './catalog.ts'
 import {isE5} from './e5/revision.ts'
+import {isE8} from './e8/revision.ts'
 import {isE6,guns as latest} from './e6/weapons.ts'
 import {cadence} from './e5/weapons.ts'
 import {rampLength} from './armament.ts'
@@ -66,7 +67,7 @@ export const portSkin=`
 
 // One indexed mesh for the exposed thermal lining, blast channel and bore.
 // The shape and ground clearance come from the merged airframe itself.
-function build(gun:Gun,detail:boolean,skin:ReturnType<typeof shoulder>){
+function build(gun:Gun,detail:boolean,skin:ReturnType<typeof shoulder>,aligned:boolean){
   const points:number[]=[],indices:number[]=[],colours:number[]=[],tags:number[]=[]
   const n=detail?32:12,small=detail?14:6
   const tint=new T.Color()
@@ -165,16 +166,19 @@ function build(gun:Gun,detail:boolean,skin:ReturnType<typeof shoulder>){
   disc(.042,port,soot,n,offset)
   if(laser){
     tube([[-.018,.051],[-.014,.043],[-.004,.041]],steel)
-    tube([[-.003,.041],[.001,.039]],0x284555)
-    disc(.002,.039,0x142f47,n,0,0,4,2)
+    tube([[-.003,.041],[aligned?0:.001,.039]],0x284555)
+    disc(aligned?0:.002,.039,0x142f47,n,0,0,4,2)
   }else{
     for(let i=0;i<(rotor?6:1);i++){
       const a=tau*i/6,x=offset*(1-Math.cos(a)),y=axle*Math.sin(a)
       const r=rotor?.0109:heavy?.037:.024,t=rotor?1:heavy?2:0
       const count=rotor?small:n
-      tube([[.019,r*1.09],[.001,r],[-.002,r*.9]],steel,count,x,y,t)
-      tube([[-.002,r*.9],[-.001,r*.65]],lip,count,x,y,t)
-      tube([[-.001,r*.65],[.029,r*.65]],soot,count,x,y,t,1)
+      // Local z=0 is the launch plane, including the firing bore of
+      // the six-barrel rotor. The liner and breech extend aft (+Z).
+      const front=aligned?0:-.002
+      tube([[.019,r*1.09],[front+.003,r],[front,r*.9]],steel,count,x,y,t)
+      tube([[front,r*.9],[front+.001,r*.65]],lip,count,x,y,t)
+      tube([[front+.001,r*.65],[.029,r*.65]],soot,count,x,y,t,1)
       disc(.029,r*.65,soot,count,x,y,t,1)
     }
     if(rotor)disc(.009,.010,steel,small,offset,0,1)
@@ -215,6 +219,7 @@ export class PrimaryWeapon extends T.Mesh<T.BufferGeometry,T.MeshStandardMateria
   readonly gate={value:0}
   private detailed:boolean
   private equipped?:Gun
+  private aligned=false
   private surface!:ReturnType<typeof shoulder>
   private motion=new T.Vector3(1,0,0)
   private glow=new T.Vector2()
@@ -275,17 +280,21 @@ export class PrimaryWeapon extends T.Mesh<T.BufferGeometry,T.MeshStandardMateria
       a.gun==='stream'&&!!a.spinUp||a.gun==='laser'&&(a.restTicks??120)<8&&!!a.shots)
     this.gate.value=this.visible?1:0
     if(!this.visible)return
-    if(this.equipped!==a.gun){
+    const aligned=isE8(a)
+    if(this.equipped!==a.gun||this.aligned!==aligned){
       this.geometry.dispose()
-      this.geometry=build(a.gun,this.detailed,this.surface)
-      this.equipped=a.gun
+      this.geometry=build(a.gun,this.detailed,this.surface,aligned)
+      this.equipped=a.gun;this.aligned=aligned
     }
     const fraction=(t*60+1e-6)%1
-    const beat=guns.stream.beat+((a.spinUp??0)<rampLength?1:0)
-    const phase=cd?1-Math.min(1,(cd-fraction)/beat):0
+    // Each integer sector puts one tube exactly on the fixed firing
+    // station. Hold the indexed sector throughout the firing sample;
+    // rotate over the remaining interval. Pod shots never turn the drum.
+    const beat=guns.stream.beat+((a.spinUp??0)<rampLength&&!(aligned&&a.overheat)?1:0)
+    const phase=!cd?0:aligned?Math.max(0,1-(cd-fraction)/(beat-1)):1-Math.min(1,(cd-fraction)/beat)
     const turn=((a.shots??0)-(a.podShots??0)+phase)*tau/6
     const interval=isE6(a)?latest.heavy.beat:isE5(a)?cadence.heavy:guns.heavy.beat
-    const kick=Math.max(0,1-Math.abs(interval-1-cd-fraction)/4)
+    const kick=aligned&&cd===interval?0:Math.max(0,1-Math.abs(interval-1-cd-fraction)/4)
     this.motion.set(Math.cos(turn),Math.sin(turn),.010*kick)
     this.glow.set(.16*heat**3+.61*flash,a.overheat?.03:continuous(a)&&flash?1:.2+.8*flash)
   }

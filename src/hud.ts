@@ -439,7 +439,7 @@ export class Hud {
         box(mid-94,ay+14,188,3,'#ffdc8c38')
         box(mid-94,ay+14,188*alert.amount,3,tint)
       }else if(incoming){
-        const phase=threat&&warningBand(threat.time,threat.piece.card)
+        const phase=threat&&warningBand(threat.time,threat.piece.card,a)
         const tint=phase==='turn'||phase==='far'?warm:'#ff8261'
         const span=small?90:110
         box(mid-span,ay-15,span*2,30,'#121921d9')

@@ -3,6 +3,7 @@ import type {Plane} from './core.ts'
 import {muzzle} from './gunMount.ts'
 import {frameOf} from './projectiles.ts'
 import {isE6} from './e6/revision.ts'
+import {isE8} from './e8/revision.ts'
 import type {Beam,Emitter} from './e6/laser.ts'
 
 export const continuous=(a:Pick<Plane,'gun'>)=>a.gun==='laser'&&isE6(a)
@@ -16,6 +17,12 @@ export function interpolateBeam(a:Plane,b:Plane,out:Emitter,f:number,replay:bool
   const before=beamOf(a),after=beamOf(b)
   const selected=replay?before:after
   if(replay)out.flash=a.flash
+  if(replay&&isE8(b)){
+    // The elapsed illumination, hit counter and damage fraction must
+    // agree with the same confirmed beam shown at this replay sample.
+    out.beamHits=(a as Emitter).beamHits
+    out.laserDose=(a as Emitter).laserDose
+  }
   if(!selected){delete out.laserBeam;return}
   const distance=(p:Plane,e:Beam)=>muzzle(p,-1,'laser').distanceTo(e)
   const start=before&&distance(a,before),end=after&&distance(b,after)

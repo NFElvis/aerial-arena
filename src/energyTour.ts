@@ -64,7 +64,7 @@ function pass(config:Selection,simulate:FlightStep){
 export function energyTour(config:Selection,simulate:FlightStep){
   const trial=pass(config,simulate),cup=pass(config,simulate.comparison??step)
   const prior=simulate.comparison?.revision??(simulate.comparison?'E1':'首届')
-  const current=simulate.revision==='E7'||simulate.revision==='E6'||simulate.revision==='E5'||simulate.revision==='E4',entry=current||simulate.revision==='E3'
+  const current=simulate.revision==='E8'||simulate.revision==='E7'||simulate.revision==='E6'||simulate.revision==='E5'||simulate.revision==='E4',entry=current||simulate.revision==='E3'
   const frames:Match[]=[],comparison:string[]=[]
   // Keep the last two readings on screen while the trial jet regains speed.
   for(;;){

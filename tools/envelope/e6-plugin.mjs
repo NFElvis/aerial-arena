@@ -21,6 +21,11 @@ export function combatRevision(file,source,edition='e6'){
     replace('a.flightModel="E5"','a.flightModel="'+edition.toUpperCase()+'";if(a.pack)a.warming=0')
   }
   if(file==='core.ts'){
+    if(edition==='e8'){
+      s="import {intercept} from './e8/interceptor.ts'\nimport {tactics} from './e8/tactics.ts'\n"+s
+      replace("return {...flight,...combatPilot(o,skill),flare}",
+        "return tactics(o,skill,intercept(o,skill,{...flight,...combatPilot(o,skill),flare}))")
+    }
     s="import {illuminate} from './e6/laser.ts'\nimport {sweepScene} from './projectiles.ts'\n"+s
     s=s.replaceAll("from './catalog.ts'","from './e6/weapons.ts'")
     replace("import {inbound} from './inbound.ts'","import {inbound} from './e6/inbound.ts'")
@@ -36,6 +41,11 @@ export function combatRevision(file,source,edition='e6'){
       "eta<(skill==='ace'?1.26:1.15)&&(!defend||eta<1.08)")
     replace("eta<(skill==='ace'?.65:.81)&&a.flares>0&&!a.flareCD&&(skill==='ace'||defend||gesture<.72)",
       "eta<(skill==='ace'?.65:.72)&&a.flares>0&&!a.flareCD")
+    if(edition==='e8'){
+      // Start banking while there is still time to change the flight path.
+      replace("eta<(skill==='ace'?1.26:1.15)&&(!defend||eta<1.08)",
+        "eta<(long?(skill==='ace'?1.42:1.36):(skill==='ace'?1.86:1.72))")
+    }
     replace('if(a.overheat)a.overheat--',"if(a.overheat&&!--a.overheat&&a.gun==='laser')a.heat=0")
     replace('if(a.heat)a.heat=',"if(a.heat&&a.gun!=='laser')a.heat=")
     replace('if(free||continuePair(s,i))return','if(free)return')
@@ -73,10 +83,19 @@ export function combatRevision(file,source,edition='e6'){
     replace('const dt=d/(travel[a.gun]*HZ)',"const dt=a.gun==='laser'?0:d/(travel[a.gun]*HZ)")
   }
   if(file==='fleetPilot.ts'){
+    if(edition==='e8'){
+      // A stale legEnd used to hold the same break for several seconds.
+      replace("if(!widen&&!reverse&&!matched){","if(a.leg==='open'||a.leg==='reverse'||!widen&&!reverse&&!matched){")
+      replace("  const straight=fast?2.85:h.patience>.5?1.7:2.1+.32*h.carry",
+        "  const straight=fast?2.4:h.patience>.5?1.5:1.8+.25*h.carry")
+      replace("  const duration=straight+.45*a.style+.38*a.wing+(stretch?1.8:0)",
+        "  const duration=straight+.45*a.style+.38*a.wing+(stretch?.85:0)")
+    }
     replace('.16+r.range/10800-normal','.16-normal')
     replace("right=(gesture<.27||gesture>.74?-1:1)*(skill==='ace'?1:.73)",
       "right=(skill==='hunter'&&Math.abs(a.bank)>.43?-Math.sign(a.bank):gesture<.27||gesture>.74?-1:1)*(skill==='ace'?1:.81)")
   }
   if(file==='fastTrack.ts')replace('const pace=travel[a.gun]*HZ',"const pace=a.gun==='laser'?Infinity:travel[a.gun]*HZ")
+  if(edition==='e8')s=s.replaceAll("from './e6/weapons.ts'","from './e8/weapons.ts'")
   return s
 }

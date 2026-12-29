@@ -1,6 +1,6 @@
 import {roleNote} from './e7/aircraft.ts'
 import {heavyDamage} from './e5/weapons.ts'
-import {guns as trialGuns,laser,weaponNote} from './e6/weapons.ts'
+import {guns as trialGuns,laser,weaponNote} from './e8/weapons.ts'
 import {envelopePanel} from './e2/panel.ts'
 import type {TestPoint} from './e2/entry.ts'
 import {paintRack} from './paintRack.ts'
@@ -101,7 +101,7 @@ export function preparation(scene:Parking,actions:Actions){
     const test=el('energyTest')
     test.hidden=tab==='paint'||tab!=='jet'&&actions.firstCup()
     test.textContent=tab==='jet'?'急转对比':'靶场试射'
-    test.title=tab==='jet'?'当前配置从 916 km/h 入弯，比较 E7 与 E6 的实际航迹':'驾驶当前配置攻击无武装靶机，不影响战绩'
+    test.title=tab==='jet'?'当前配置从 916 km/h 入弯，比较 E8 与 E6 的实际航迹':'驾驶当前配置攻击无武装靶机，不影响战绩'
     el('curveOpen').hidden=tab!=='jet'
     el('gearStats').hidden=tab!=='gun'
     el('packEditor').hidden=tab!=='missile'
@@ -193,7 +193,7 @@ export function preparation(scene:Parking,actions:Actions){
       draft=editKit(linkedDraft(base,query))
       rack.reset(only?.scope??(watch?actions.owner(side):playerPaint(side)),draft.jet,side==='red'?1:0)
       el('savePrep').firstChild!.textContent=only?'确认涂装 ':'确认整备 '
-      el('prepHeading').textContent=only?only.name+' · 涂装':actions.firstCup()?'首届整备 · 试飞用 E7':watch?(target==='blue'?'蓝方整备':'红方整备'):target==='blue'?'战机整备':'对手整备'
+      el('prepHeading').textContent=only?only.name+' · 涂装':actions.firstCup()?'首届整备 · 试飞用 E8':watch?(target==='blue'?'蓝方整备':'红方整备'):target==='blue'?'战机整备':'对手整备'
       el('copyKit').hidden=!!only||side==='blue'&&!watch
       el('copyKit').textContent=watch?(target==='blue'?'沿用红方':'沿用蓝方'):'沿用我的配置'
       panel.hidden=false;lobby.classList.add('preparing')

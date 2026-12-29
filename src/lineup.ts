@@ -1,6 +1,6 @@
 import {jetIds,fleet,type Airframe} from './fleet.ts'
 import {iconPaths} from './planform.ts'
-import {revision as energyRevision} from './e7/revision.ts'
+import {revision as energyRevision} from './e8/revision.ts'
 import {flightComparison} from './flightComparison.ts'
 
 // The printable comparison and the inline table use the same measurements.

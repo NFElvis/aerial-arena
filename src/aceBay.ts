@@ -1,7 +1,7 @@
 import {kitLabel} from './kitLabel.ts'
 import {crew,roster,competitiveRoster,opponents,isCompetitive,isOpponent,assigned,type Opponent} from './challengers.ts'
 import {badge,paintNumber,tailNumber} from './acePaint.ts'
-import {revision as energyRevision} from './e7/revision.ts'
+import {revision as energyRevision} from './e8/revision.ts'
 import {recordLine,type scorebook} from './aceMatch.ts'
 import {guns,kitName,type Setup} from './e6/weapons.ts'
 import {arenas} from './venues.ts'

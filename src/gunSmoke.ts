@@ -24,7 +24,7 @@ export function beltIndex(a:Plane|undefined,gun:Gun,born:number){
 // slipstream. Reconstruct at most the last 28 frames, without a timer or
 // a particle store that might leak across a replay cut.
 export function drawGunSmoke(fog:Smoke,s:Match,history:Match[],id:Slot,since:number,
-  eye:Vector3,px:number,exposure:number){
+  eye:Vector3,px:number,exposure:number,renderTick=s.tick){
   const shooter=s.p[id]
   if(!shooter.shots||shooter.gun==='laser'&&!shooter.podShots)return
   if(history[s.tick-29]?.p[id].shots===shooter.shots)return
@@ -35,7 +35,7 @@ export function drawGunSmoke(fog:Smoke,s:Match,history:Match[],id:Slot,since:num
     const old=frame.p[id]
     if(old.respawned)break
     if(!old.flash&&!old.podFlash)continue
-    const age=back/HZ
+    const age=Math.max(0,renderTick-frame.tick)/HZ
     for(const piece of frame.projectiles){
       if(piece.kind!=='bolt'||piece.born!==frame.tick||piece.owner!==id)continue
       const gun=piece.gun??old.gun

@@ -1,5 +1,9 @@
 # 苍穹竞技场 · 实测与验收清单
 
+## E8 · 交战节奏与炮口
+
+[跑换边对照与逐电单项](../tools/envelope/README.md)，按[统计定义](reports/tempo-e8.md)分开检查纯炮超时、导弹速胜和持续近战。用 `tests/e8-*.test.mjs` 核对炮口、热量、预警和驾驶输入，用下节的浏览器脚本检查左右侧机炮与慢放。保留首届档案验证和上下半场复演。
+
 ## E7 · 五机、实弹与命中
 
 运行 `npm run check`、`npm test` 及[构建和实拍](../tools/envelope/README.md)。键盘、触摸、持续激光、旧武器和急转接管继续由 `tests/browser/e5-input.mjs`、`tests/browser/e6-weapons.mjs`、`tests/browser/energy.mjs` 覆盖。新增 `tests/browser/e7-flight.mjs` 使用页面内鼠标事件，检查窗口模式与真实伤害提示并保存五机照片。禁止在验收中申请系统指针锁。音效使用离线混音，无需开启扬声器。复演和档案校验沿用下节命令。

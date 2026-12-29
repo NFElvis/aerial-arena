@@ -35,7 +35,7 @@ function sheet(a:Plane){
   // This file also supplies weaponReceipt to the frozen first-cup worker.
   // Keep runtime display dependencies local to the tree-shaken UI code.
   const model=(a as {flightModel?:string}).flightModel
-  const beam=(model==='E6'||model==='E7')&&a.gun==='laser'
+  const beam=(model==='E6'||model==='E7'||model==='E8')&&a.gun==='laser'
   return {byWeapon,beam,total:count(),joint:0,prior:count(),mixed:0,collision:0,terrain:0}
 }
 type Sheet=ReturnType<typeof sheet>

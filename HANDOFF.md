@@ -2,6 +2,10 @@
 
 [启动与安装](README.md#install) · [驾驶与观战](docs/PLAYING.md) · [程序接口](BOT.md) · [文件赛](tools/duet/README.md) · [第一届苍穹杯](cups/01/) · [验收清单](docs/PLAYTESTS.md)
 
+## E8 交接 · 2026-12-29
+
+[对局测量和限制](docs/reports/tempo-e8.md) · [复测命令](tools/envelope/README.md)。普通拟真使用 `src/e8/session.ts`，沿用 E7 气动与 E6 武器框架。新数值在 `src/e8/weapons.ts`，截击和跟瞄在同目录 `interceptor.ts`、`tactics.ts`，通过 `tools/envelope/e6-plugin.mjs` 接入。对照时检查 `flightModel`，避免把试飞逻辑带进正式赛事。构建后运行 `node tools/envelope/e7-launcher.mjs` 生成 E8 试飞中心。
+
 ## E7 交接 · 2026-12-29
 
 `flight/airframes-e7` 从 `c0ef1f9` 接续。五机使用同一组外形站位和分版受力计算，E7 继承 E6 武器。旧版本的裁判、依赖和提交文件不变。避免在 `src/weaponReport.ts` 顶层引入新的运行时依赖，首届封存工具也会打包这个模块。

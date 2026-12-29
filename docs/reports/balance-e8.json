@@ -1,0 +1,915 @@
+{
+  "hz": 60,
+  "limit": 9000,
+  "draws": 2,
+  "description": "900 米为接近标记。sustained 还需要在 1200 米内累计飞行至少 5 秒，双方平均累计航向转过至少 60 度。",
+  "kits": {
+    "balanced": {
+      "pack": "MMMMSSLB",
+      "gun": "classic",
+      "missile": "standard"
+    },
+    "gun": {
+      "pack": "PPFF----",
+      "gun": "stream",
+      "missile": "standard"
+    }
+  },
+  "E7": {
+    "balanced": {
+      "all": {
+        "games": 480,
+        "medianSec": 31.617,
+        "timeout": 5,
+        "under20": 194,
+        "noPass": 37,
+        "near": 443,
+        "stayed": 264,
+        "sustained": 265,
+        "noHit": 0,
+        "noGun": 268,
+        "last30Quiet": 1,
+        "closeSec": 11.077,
+        "openingPerPlane": 48.004,
+        "shots": 26376,
+        "hits": 1714,
+        "nearShots": 19948,
+        "hitPercent": 6.498,
+        "gun": 3420.998,
+        "missile": 67461.002,
+        "launched": {
+          "horizon": 861,
+          "standard": 1890,
+          "swift": 1186
+        },
+        "landed": {
+          "standard": 1274,
+          "swift": 478,
+          "horizon": 130
+        },
+        "earlyHits": {
+          "standard": 920,
+          "swift": 39,
+          "horizon": 121
+        },
+        "endings": {
+          "missile": 397,
+          "classic": 69,
+          "时间结束": 5,
+          "mixed": 9
+        },
+        "wins": {
+          "wisp": 102,
+          "volt": 90,
+          "falcon": 102,
+          "orca": 90,
+          "raven": 91,
+          "draw": 5
+        }
+      },
+      "level": {
+        "hunter": {
+          "games": 240,
+          "medianSec": 19.95,
+          "timeout": 3,
+          "under20": 122,
+          "noPass": 25,
+          "near": 215,
+          "stayed": 113,
+          "sustained": 113,
+          "noHit": 0,
+          "noGun": 166,
+          "last30Quiet": 0,
+          "closeSec": 9.535,
+          "openingPerPlane": 51.171,
+          "shots": 11155,
+          "hits": 585,
+          "nearShots": 8291,
+          "hitPercent": 5.244,
+          "gun": 1166.292,
+          "missile": 34665.708,
+          "launched": {
+            "horizon": 429,
+            "standard": 906,
+            "swift": 576
+          },
+          "landed": {
+            "standard": 631,
+            "swift": 265,
+            "horizon": 73
+          },
+          "earlyHits": {
+            "standard": 486,
+            "swift": 27,
+            "horizon": 68
+          },
+          "endings": {
+            "missile": 203,
+            "时间结束": 3,
+            "classic": 28,
+            "mixed": 6
+          },
+          "wins": {
+            "wisp": 41,
+            "volt": 48,
+            "falcon": 54,
+            "orca": 43,
+            "raven": 50,
+            "draw": 4
+          }
+        },
+        "ace": {
+          "games": 240,
+          "medianSec": 38.808,
+          "timeout": 2,
+          "under20": 72,
+          "noPass": 12,
+          "near": 228,
+          "stayed": 151,
+          "sustained": 152,
+          "noHit": 0,
+          "noGun": 102,
+          "last30Quiet": 1,
+          "closeSec": 12.619,
+          "openingPerPlane": 44.837,
+          "shots": 15221,
+          "hits": 1129,
+          "nearShots": 11657,
+          "hitPercent": 7.417,
+          "gun": 2254.706,
+          "missile": 32795.294,
+          "launched": {
+            "horizon": 432,
+            "standard": 984,
+            "swift": 610
+          },
+          "landed": {
+            "standard": 643,
+            "swift": 213,
+            "horizon": 57
+          },
+          "earlyHits": {
+            "standard": 434,
+            "horizon": 53,
+            "swift": 12
+          },
+          "endings": {
+            "missile": 194,
+            "classic": 41,
+            "时间结束": 2,
+            "mixed": 3
+          },
+          "wins": {
+            "wisp": 61,
+            "falcon": 48,
+            "volt": 42,
+            "orca": 47,
+            "raven": 41,
+            "draw": 1
+          }
+        }
+      },
+      "draw": {
+        "a": {
+          "games": 240,
+          "medianSec": 20.625,
+          "timeout": 3,
+          "under20": 118,
+          "noPass": 22,
+          "near": 218,
+          "stayed": 117,
+          "sustained": 117,
+          "noHit": 0,
+          "noGun": 126,
+          "last30Quiet": 0,
+          "closeSec": 10.289,
+          "openingPerPlane": 49.362,
+          "shots": 12630,
+          "hits": 856,
+          "nearShots": 9354,
+          "hitPercent": 6.778,
+          "gun": 1708.589,
+          "missile": 32787.411,
+          "launched": {
+            "horizon": 436,
+            "standard": 924,
+            "swift": 529
+          },
+          "landed": {
+            "standard": 615,
+            "swift": 222,
+            "horizon": 83
+          },
+          "earlyHits": {
+            "standard": 465,
+            "swift": 13,
+            "horizon": 77
+          },
+          "endings": {
+            "missile": 206,
+            "classic": 28,
+            "时间结束": 3,
+            "mixed": 3
+          },
+          "wins": {
+            "wisp": 49,
+            "volt": 45,
+            "falcon": 49,
+            "orca": 50,
+            "raven": 46,
+            "draw": 1
+          }
+        },
+        "b": {
+          "games": 240,
+          "medianSec": 35.767,
+          "timeout": 2,
+          "under20": 76,
+          "noPass": 15,
+          "near": 225,
+          "stayed": 147,
+          "sustained": 148,
+          "noHit": 0,
+          "noGun": 142,
+          "last30Quiet": 1,
+          "closeSec": 11.865,
+          "openingPerPlane": 46.646,
+          "shots": 13746,
+          "hits": 858,
+          "nearShots": 10594,
+          "hitPercent": 6.242,
+          "gun": 1712.409,
+          "missile": 34673.591,
+          "launched": {
+            "horizon": 425,
+            "standard": 966,
+            "swift": 657
+          },
+          "landed": {
+            "standard": 659,
+            "swift": 256,
+            "horizon": 47
+          },
+          "earlyHits": {
+            "standard": 455,
+            "swift": 26,
+            "horizon": 44
+          },
+          "endings": {
+            "missile": 191,
+            "classic": 41,
+            "时间结束": 2,
+            "mixed": 6
+          },
+          "wins": {
+            "wisp": 53,
+            "falcon": 53,
+            "volt": 45,
+            "orca": 40,
+            "raven": 45,
+            "draw": 4
+          }
+        }
+      }
+    },
+    "gun": {
+      "all": {
+        "games": 480,
+        "medianSec": 145.975,
+        "timeout": 225,
+        "under20": 0,
+        "noPass": 0,
+        "near": 480,
+        "stayed": 480,
+        "sustained": 480,
+        "noHit": 0,
+        "noGun": 0,
+        "last30Quiet": 39,
+        "closeSec": 54.416,
+        "openingPerPlane": 0,
+        "shots": 200145,
+        "hits": 27788,
+        "nearShots": 200142,
+        "hitPercent": 13.884,
+        "gun": 55508,
+        "missile": 0,
+        "launched": {},
+        "landed": {},
+        "earlyHits": {},
+        "endings": {
+          "时间结束": 225,
+          "stream": 139,
+          "pod": 93,
+          "mixed": 23
+        },
+        "wins": {
+          "falcon": 114,
+          "volt": 62,
+          "orca": 82,
+          "raven": 97,
+          "wisp": 123,
+          "draw": 2
+        }
+      },
+      "level": {
+        "hunter": {
+          "games": 240,
+          "medianSec": 150,
+          "timeout": 165,
+          "under20": 0,
+          "noPass": 0,
+          "near": 240,
+          "stayed": 240,
+          "sustained": 240,
+          "noHit": 0,
+          "noGun": 0,
+          "last30Quiet": 35,
+          "closeSec": 62.088,
+          "openingPerPlane": 0,
+          "shots": 113136,
+          "hits": 12477,
+          "nearShots": 113133,
+          "hitPercent": 11.028,
+          "gun": 24940,
+          "missile": 0,
+          "launched": {},
+          "landed": {},
+          "earlyHits": {},
+          "endings": {
+            "时间结束": 165,
+            "stream": 46,
+            "pod": 25,
+            "mixed": 4
+          },
+          "wins": {
+            "falcon": 55,
+            "volt": 36,
+            "orca": 43,
+            "raven": 52,
+            "wisp": 53,
+            "draw": 1
+          }
+        },
+        "ace": {
+          "games": 240,
+          "medianSec": 109.875,
+          "timeout": 60,
+          "under20": 0,
+          "noPass": 0,
+          "near": 240,
+          "stayed": 240,
+          "sustained": 240,
+          "noHit": 0,
+          "noGun": 0,
+          "last30Quiet": 4,
+          "closeSec": 46.743,
+          "openingPerPlane": 0,
+          "shots": 87009,
+          "hits": 15311,
+          "nearShots": 87009,
+          "hitPercent": 17.597,
+          "gun": 30568,
+          "missile": 0,
+          "launched": {},
+          "landed": {},
+          "earlyHits": {},
+          "endings": {
+            "pod": 68,
+            "时间结束": 60,
+            "stream": 93,
+            "mixed": 19
+          },
+          "wins": {
+            "wisp": 70,
+            "falcon": 59,
+            "volt": 26,
+            "orca": 39,
+            "raven": 45,
+            "draw": 1
+          }
+        }
+      },
+      "draw": {
+        "a": {
+          "games": 240,
+          "medianSec": 140.35,
+          "timeout": 105,
+          "under20": 0,
+          "noPass": 0,
+          "near": 240,
+          "stayed": 240,
+          "sustained": 240,
+          "noHit": 0,
+          "noGun": 0,
+          "last30Quiet": 17,
+          "closeSec": 55.252,
+          "openingPerPlane": 0,
+          "shots": 101408,
+          "hits": 14078,
+          "nearShots": 101405,
+          "hitPercent": 13.883,
+          "gun": 28120,
+          "missile": 0,
+          "launched": {},
+          "landed": {},
+          "earlyHits": {},
+          "endings": {
+            "时间结束": 105,
+            "stream": 75,
+            "pod": 50,
+            "mixed": 10
+          },
+          "wins": {
+            "falcon": 57,
+            "volt": 32,
+            "orca": 42,
+            "raven": 50,
+            "wisp": 59
+          }
+        },
+        "b": {
+          "games": 240,
+          "medianSec": 149.817,
+          "timeout": 120,
+          "under20": 0,
+          "noPass": 0,
+          "near": 240,
+          "stayed": 240,
+          "sustained": 240,
+          "noHit": 0,
+          "noGun": 0,
+          "last30Quiet": 22,
+          "closeSec": 53.58,
+          "openingPerPlane": 0,
+          "shots": 98737,
+          "hits": 13710,
+          "nearShots": 98737,
+          "hitPercent": 13.885,
+          "gun": 27388,
+          "missile": 0,
+          "launched": {},
+          "landed": {},
+          "earlyHits": {},
+          "endings": {
+            "mixed": 13,
+            "时间结束": 120,
+            "pod": 43,
+            "stream": 64
+          },
+          "wins": {
+            "falcon": 57,
+            "wisp": 64,
+            "raven": 47,
+            "orca": 40,
+            "volt": 30,
+            "draw": 2
+          }
+        }
+      }
+    }
+  },
+  "E8": {
+    "balanced": {
+      "all": {
+        "games": 480,
+        "medianSec": 46.658,
+        "timeout": 16,
+        "under20": 39,
+        "noPass": 23,
+        "near": 457,
+        "stayed": 370,
+        "sustained": 397,
+        "noHit": 0,
+        "noGun": 40,
+        "last30Quiet": 3,
+        "closeSec": 24.896,
+        "openingPerPlane": 8.222,
+        "shots": 47446,
+        "hits": 11265,
+        "nearShots": 33611,
+        "hitPercent": 23.743,
+        "gun": 22386.609,
+        "missile": 30173.391,
+        "launched": {
+          "horizon": 837,
+          "standard": 2285,
+          "swift": 1346
+        },
+        "landed": {
+          "standard": 548,
+          "swift": 329,
+          "horizon": 18
+        },
+        "earlyHits": {
+          "standard": 155,
+          "swift": 49,
+          "horizon": 12
+        },
+        "endings": {
+          "classic": 298,
+          "时间结束": 16,
+          "missile": 156,
+          "mixed": 10
+        },
+        "wins": {
+          "falcon": 107,
+          "volt": 91,
+          "orca": 110,
+          "raven": 79,
+          "wisp": 93
+        }
+      },
+      "level": {
+        "hunter": {
+          "games": 240,
+          "medianSec": 44.167,
+          "timeout": 9,
+          "under20": 21,
+          "noPass": 23,
+          "near": 217,
+          "stayed": 167,
+          "sustained": 191,
+          "noHit": 0,
+          "noGun": 25,
+          "last30Quiet": 2,
+          "closeSec": 24.756,
+          "openingPerPlane": 11.581,
+          "shots": 23992,
+          "hits": 5591,
+          "nearShots": 16822,
+          "hitPercent": 23.304,
+          "gun": 11104.644,
+          "missile": 14995.356,
+          "launched": {
+            "horizon": 423,
+            "standard": 1138,
+            "swift": 667
+          },
+          "landed": {
+            "standard": 270,
+            "swift": 157,
+            "horizon": 13
+          },
+          "earlyHits": {
+            "standard": 103,
+            "swift": 42,
+            "horizon": 10
+          },
+          "endings": {
+            "classic": 153,
+            "时间结束": 9,
+            "missile": 73,
+            "mixed": 5
+          },
+          "wins": {
+            "falcon": 51,
+            "volt": 52,
+            "orca": 52,
+            "raven": 45,
+            "wisp": 40
+          }
+        },
+        "ace": {
+          "games": 240,
+          "medianSec": 48,
+          "timeout": 7,
+          "under20": 18,
+          "noPass": 0,
+          "near": 240,
+          "stayed": 203,
+          "sustained": 206,
+          "noHit": 0,
+          "noGun": 15,
+          "last30Quiet": 1,
+          "closeSec": 25.037,
+          "openingPerPlane": 4.862,
+          "shots": 23454,
+          "hits": 5674,
+          "nearShots": 16789,
+          "hitPercent": 24.192,
+          "gun": 11281.965,
+          "missile": 15178.035,
+          "launched": {
+            "horizon": 414,
+            "standard": 1147,
+            "swift": 679
+          },
+          "landed": {
+            "swift": 172,
+            "standard": 278,
+            "horizon": 5
+          },
+          "earlyHits": {
+            "standard": 52,
+            "swift": 7,
+            "horizon": 2
+          },
+          "endings": {
+            "classic": 145,
+            "missile": 83,
+            "时间结束": 7,
+            "mixed": 5
+          },
+          "wins": {
+            "wisp": 53,
+            "volt": 39,
+            "falcon": 56,
+            "orca": 58,
+            "raven": 34
+          }
+        }
+      },
+      "draw": {
+        "a": {
+          "games": 240,
+          "medianSec": 46.192,
+          "timeout": 4,
+          "under20": 26,
+          "noPass": 18,
+          "near": 222,
+          "stayed": 171,
+          "sustained": 182,
+          "noHit": 0,
+          "noGun": 19,
+          "last30Quiet": 1,
+          "closeSec": 24.164,
+          "openingPerPlane": 10.338,
+          "shots": 22854,
+          "hits": 5645,
+          "nearShots": 15872,
+          "hitPercent": 24.7,
+          "gun": 11211.622,
+          "missile": 15098.378,
+          "launched": {
+            "horizon": 421,
+            "standard": 1110,
+            "swift": 640
+          },
+          "landed": {
+            "standard": 261,
+            "swift": 181,
+            "horizon": 7
+          },
+          "earlyHits": {
+            "standard": 98,
+            "swift": 33,
+            "horizon": 6
+          },
+          "endings": {
+            "classic": 154,
+            "时间结束": 4,
+            "missile": 77,
+            "mixed": 5
+          },
+          "wins": {
+            "falcon": 48,
+            "volt": 49,
+            "orca": 55,
+            "raven": 42,
+            "wisp": 46
+          }
+        },
+        "b": {
+          "games": 240,
+          "medianSec": 46.958,
+          "timeout": 12,
+          "under20": 13,
+          "noPass": 5,
+          "near": 235,
+          "stayed": 199,
+          "sustained": 215,
+          "noHit": 0,
+          "noGun": 21,
+          "last30Quiet": 2,
+          "closeSec": 25.629,
+          "openingPerPlane": 6.106,
+          "shots": 24592,
+          "hits": 5620,
+          "nearShots": 17739,
+          "hitPercent": 22.853,
+          "gun": 11174.987,
+          "missile": 15075.013,
+          "launched": {
+            "horizon": 416,
+            "standard": 1175,
+            "swift": 706
+          },
+          "landed": {
+            "standard": 287,
+            "swift": 148,
+            "horizon": 11
+          },
+          "earlyHits": {
+            "standard": 57,
+            "swift": 16,
+            "horizon": 6
+          },
+          "endings": {
+            "classic": 144,
+            "missile": 79,
+            "时间结束": 12,
+            "mixed": 5
+          },
+          "wins": {
+            "wisp": 47,
+            "volt": 42,
+            "orca": 55,
+            "falcon": 59,
+            "raven": 37
+          }
+        }
+      }
+    },
+    "gun": {
+      "all": {
+        "games": 480,
+        "medianSec": 94.075,
+        "timeout": 63,
+        "under20": 0,
+        "noPass": 0,
+        "near": 480,
+        "stayed": 480,
+        "sustained": 480,
+        "noHit": 0,
+        "noGun": 0,
+        "last30Quiet": 19,
+        "closeSec": 45.053,
+        "openingPerPlane": 0,
+        "shots": 137060,
+        "hits": 31610,
+        "nearShots": 137050,
+        "hitPercent": 23.063,
+        "gun": 63116,
+        "missile": 0,
+        "launched": {},
+        "landed": {},
+        "earlyHits": {},
+        "endings": {
+          "stream": 269,
+          "mixed": 43,
+          "时间结束": 63,
+          "pod": 105
+        },
+        "wins": {
+          "falcon": 118,
+          "volt": 96,
+          "orca": 102,
+          "wisp": 81,
+          "raven": 83
+        }
+      },
+      "level": {
+        "hunter": {
+          "games": 240,
+          "medianSec": 104.567,
+          "timeout": 49,
+          "under20": 0,
+          "noPass": 0,
+          "near": 240,
+          "stayed": 240,
+          "sustained": 240,
+          "noHit": 0,
+          "noGun": 0,
+          "last30Quiet": 13,
+          "closeSec": 49.374,
+          "openingPerPlane": 0,
+          "shots": 75143,
+          "hits": 15229,
+          "nearShots": 75135,
+          "hitPercent": 20.267,
+          "gun": 30402,
+          "missile": 0,
+          "launched": {},
+          "landed": {},
+          "earlyHits": {},
+          "endings": {
+            "stream": 125,
+            "mixed": 23,
+            "时间结束": 49,
+            "pod": 43
+          },
+          "wins": {
+            "falcon": 57,
+            "volt": 47,
+            "orca": 56,
+            "wisp": 36,
+            "raven": 44
+          }
+        },
+        "ace": {
+          "games": 240,
+          "medianSec": 81.208,
+          "timeout": 14,
+          "under20": 0,
+          "noPass": 0,
+          "near": 240,
+          "stayed": 240,
+          "sustained": 240,
+          "noHit": 0,
+          "noGun": 0,
+          "last30Quiet": 6,
+          "closeSec": 40.732,
+          "openingPerPlane": 0,
+          "shots": 61917,
+          "hits": 16381,
+          "nearShots": 61915,
+          "hitPercent": 26.456,
+          "gun": 32714,
+          "missile": 0,
+          "launched": {},
+          "landed": {},
+          "earlyHits": {},
+          "endings": {
+            "stream": 144,
+            "pod": 62,
+            "mixed": 20,
+            "时间结束": 14
+          },
+          "wins": {
+            "wisp": 45,
+            "falcon": 61,
+            "volt": 49,
+            "orca": 46,
+            "raven": 39
+          }
+        }
+      },
+      "draw": {
+        "a": {
+          "games": 240,
+          "medianSec": 94.133,
+          "timeout": 30,
+          "under20": 0,
+          "noPass": 0,
+          "near": 240,
+          "stayed": 240,
+          "sustained": 240,
+          "noHit": 0,
+          "noGun": 0,
+          "last30Quiet": 7,
+          "closeSec": 44.573,
+          "openingPerPlane": 0,
+          "shots": 67165,
+          "hits": 15766,
+          "nearShots": 67163,
+          "hitPercent": 23.474,
+          "gun": 31500,
+          "missile": 0,
+          "launched": {},
+          "landed": {},
+          "earlyHits": {},
+          "endings": {
+            "stream": 137,
+            "mixed": 19,
+            "时间结束": 30,
+            "pod": 54
+          },
+          "wins": {
+            "falcon": 59,
+            "volt": 52,
+            "orca": 51,
+            "wisp": 39,
+            "raven": 39
+          }
+        },
+        "b": {
+          "games": 240,
+          "medianSec": 93.942,
+          "timeout": 33,
+          "under20": 0,
+          "noPass": 0,
+          "near": 240,
+          "stayed": 240,
+          "sustained": 240,
+          "noHit": 0,
+          "noGun": 0,
+          "last30Quiet": 12,
+          "closeSec": 45.533,
+          "openingPerPlane": 0,
+          "shots": 69895,
+          "hits": 15844,
+          "nearShots": 69887,
+          "hitPercent": 22.668,
+          "gun": 31616,
+          "missile": 0,
+          "launched": {},
+          "landed": {},
+          "earlyHits": {},
+          "endings": {
+            "stream": 132,
+            "时间结束": 33,
+            "pod": 51,
+            "mixed": 24
+          },
+          "wins": {
+            "wisp": 42,
+            "falcon": 59,
+            "orca": 51,
+            "volt": 44,
+            "raven": 44
+          }
+        }
+      }
+    }
+  }
+}

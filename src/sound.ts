@@ -560,7 +560,7 @@ export class Sound{
       if(a.lock===lock&&this.lock<lock)this.tone(680,842,.029,.135)
       // One soft directional cue at the red arc, including the second
       // member of a pair. Rewinding and spectator mode are silent here.
-      if(threat&&warningBand(threat.time,threat.piece.card)==='break'&&!this.warnedPieces.has(threat.piece.id)){
+      if(threat&&warningBand(threat.time,threat.piece.card,a)==='break'&&!this.warnedPieces.has(threat.piece.id)){
         const p=threat.piece
         const side=((p.x-a.x)*Math.cos(a.yaw)-(p.z-a.z)*Math.sin(a.yaw))/Math.max(1,threat.range)
         if(!live?.['pull-up'])this.tone(1080,620,callout?.017:.032,.115,true,.65*clamp(side*2))

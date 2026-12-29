@@ -1,3 +1,5 @@
+import {muzzle} from '../gunMount.ts'
+import {isE8,stream,pointsByCard as currentPower} from '../e8/weapons.ts'
 import type {Match,Action,Plane,Slot} from '../core.ts'
 import {guns,missiles,podPause,spinTicks,railTicks,pointsByCard,runs} from './weapons.ts'
 import {activeCount,hasPod,isSpecial,nextType} from '../payload.ts'
@@ -25,11 +27,17 @@ function shell(s:Match,i:Slot,lane:number,gun:Gun){
   const a=s.p[i]
   spawnPiece(s,i,lane,1,gun)
   const p=s.projectiles.at(-1)!
+  if(isE8(a)&&gun!=='pod'){
+    // The cup and E6/E7 have one legacy origin for every model. From E8
+    // the projectile starts at the very same transformed port as the flash.
+    const origin=muzzle(a,lane,gun)
+    p.x=origin.x;p.y=origin.y;p.z=origin.z
+  }
   p.gun=gun;p.power=guns[gun].damage
   if(gun==='stream'){
     // A fixed pattern indexed by main rounds alone, as in E5.
     const n=a.shots-(a.podShots??0)-1,phi=n*2.3999632297
-    const radius=(.0021+.000034*a.heat)*Math.sqrt((n*7%17)/16)
+    const radius=(.0021+(isE8(a)?stream.spread:.000034)*a.heat)*Math.sqrt((n*7%17)/16)
     const d=new Vector3(radius*Math.cos(phi),radius*Math.sin(phi),-1).normalize().applyQuaternion(frameOf(a))
     p.dx=d.x;p.dy=d.y;p.dz=d.z
   }
@@ -70,8 +78,8 @@ export function playPrimary(s:Match,i:Slot,c:Action){
   shell(s,i,-1,a.gun)
   if(a.gun==='pod'&&a.ammo>0){a.shots++;a.ammo--;shell(s,i,-2,'pod')}
   if(a.gun==='stream'){
-    a.heat=Math.min(100,a.heat+5.5)
-    if(a.heat>=100){a.overheat=HEAT_PAUSE;a.spinUp=0}
+    a.heat=Math.min(100,a.heat+(isE8(a)?stream.heat:5.5))
+    if(a.heat>=100){a.overheat=isE8(a)?stream.pause:HEAT_PAUSE;a.spinUp=0}
   }
   if(!a.ammo){a.reload=g.reload;a.burst=0}
 }
@@ -89,7 +97,7 @@ export function beginGroup(s:Match,i:Slot){
     if(!n)a.departureLane=lane
     spawnPiece(s,i,lane,n+1)
     const p=s.projectiles.at(-1)!
-    p.power=pointsByCard[id];p.remaining=runs[id].ticks;p.modern=true
+    p.power=(isE8(a)?currentPower:pointsByCard)[id];p.remaining=runs[id].ticks;p.modern=true
     launchVelocity(p,a)
     a.rockets--;a.flight=Math.max(a.flight,p.remaining)
   }
