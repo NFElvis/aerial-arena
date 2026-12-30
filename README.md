@@ -2,7 +2,9 @@
 
 ## R1 · 围猎折锋
 
-本分支提供独立的双机、三机挑战和多机回放。使用 Node.js 24 安装依赖后，执行 `node tools/raid/build.mjs`，打开 `dist/raid/index.html`。下方为原游戏的介绍和入口。
+这里保留 R1 试玩基线。第二期后续开发请从 [R2 协作入口](https://github.com/NFElvis/aerial-arena/blob/integration/raid-r2/docs/raid/START.md) 开始。
+
+双机、三机挑战和多机回放已独立打包。使用 Node.js 24 在根目录执行 `npm ci` 和 `node tools/raid/build.mjs`，再打开 `dist/raid/index.html`。下方为原游戏的介绍和入口。
 
 [R1 试玩和构建](docs/raid/README.md) · [选手练习](docs/raid/选手练习.md) · [协作任务书](docs/raid/协作任务书.md)
 
@@ -16,7 +18,7 @@
 
 ## 试飞 E8.4 · 火力与配装
 
-**本分支为 `combat/tempo-e8`，游戏内显示「试飞 E8」。** 从这里开始读[开发交接](HANDOFF.md#e84)、[武器试飞](docs/PLAYING.md#e84-武器试飞)、[五机驾驶对照](docs/reports/ai-e83.md)和[火力与配装实测](docs/reports/fire-e84.md)。[复原实测网页](tools/envelope/README.md#直接查看当时的结果)仅需仓库数据。第一届苍穹杯沿用冻结规则。
+**历史分支 `combat/tempo-e8`，游戏内显示「试飞 E8」。** 从这里开始读[开发交接](HANDOFF.md#e84)、[武器试飞](docs/PLAYING.md#e84-武器试飞)、[五机驾驶对照](docs/reports/ai-e83.md)和[火力与配装实测](docs/reports/fire-e84.md)。[复原实测网页](tools/envelope/README.md#直接查看当时的结果)仅需仓库数据。第一届苍穹杯沿用冻结规则。
 
 E8.4 的内置飞行员会分别估算主炮和双岚的提前量，按交会角度和实际航迹选择挂载。猎隼适合短点射，流光松开后散热更快，雷鸣弹速提高，星弦持续直瞄。先在[武器试飞台](http://127.0.0.1:4191/range)打 520 米尾追，再试横穿和导弹规避。
 

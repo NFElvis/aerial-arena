@@ -7,7 +7,8 @@ import {createHash} from 'node:crypto'
 import {buildEngine,loadEngine,settings} from './train.mjs'
 const root=fileURLToPath(new URL('../../',import.meta.url))
 const base=join(root,'examples','director-lab')
-const out=join(root,'dist','director-lab')
+const fromSource=process.argv.includes('--from-source')
+const out=fromSource?join(root,'dist','raid-labs','导播工作台'):join(root,'dist','director-lab')
 const specs=[[4608,2,'ace'],[4631,3,'ace'],[4672,2,'elite']]
 const bundle=await buildEngine(),engine=await loadEngine(bundle)
 const version=createHash('sha256').update(bundle).digest('hex')
@@ -48,7 +49,7 @@ function capture(config){
 async function entry(file){
   try{return await lstat(file)}catch(e){if(e.code==='ENOENT')return null;throw e}
 }
-for(const dir of [join(root,'dist'),out,join(out,'data')]){
+for(const dir of [join(root,'dist'),...(fromSource?[join(root,'dist','raid-labs')]:[]),out,join(out,'data')]){
   const st=await entry(dir)
   if(st&&(!st.isDirectory()||st.isSymbolicLink()))throw Error('导播目录含异常路径')
   if(!st)await mkdir(dir)
@@ -66,5 +67,5 @@ for(const [seed,team,boss] of specs){
   console.log(seed,team+' 对 1',data.frames.length+' 帧',data.signature)
 }
 for(const file of ['director.mjs','check.mjs','preview.html.in','README.md'])
-  await save(file,await readFile(join(base,file)),file==='director.mjs')
-console.log('dist/director-lab/ 已生成。确认 director.mjs 是自己的代码后，在包内运行 node check.mjs。')
+  await save(file,await readFile(join(base,file)),!fromSource&&file==='director.mjs')
+console.log(out+' 已生成。确认 director.mjs 是自己的代码后，在包内运行 node check.mjs。')

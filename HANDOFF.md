@@ -2,15 +2,17 @@
 
 ## R1 · 双机及三机围猎折锋
 
+本页保留 R1 构建和旧版本的复查方法。开发第二期后续模块请从 [integration/raid-r2](https://github.com/NFElvis/aerial-arena/tree/integration/raid-r2) 的 [双人交接](https://github.com/NFElvis/aerial-arena/blob/integration/raid-r2/docs/raid/START.md) 开始，向该集成分支提交合并请求。
+
 从 E8.4 的 `0f0c27e` 开出 `challenge/formation-r1`。先读 [R1 试玩和构建](docs/raid/README.md)、[双程序练习](docs/raid/选手练习.md)和[行岳与多机导播分工](docs/raid/协作任务书.md)。R1 的独立构建命令为 `node tools/raid/build.mjs`。普通游戏继续使用原有构建命令。
 
 [启动与安装](README.md#install) · [驾驶与观战](docs/PLAYING.md) · [程序接口](BOT.md) · [文件赛](tools/duet/README.md) · [第一届苍穹杯](cups/01/) · [验收清单](docs/PLAYTESTS.md)
 
 <a id="e84"></a>
 
-## E8.4 开发交接 · 2026-12-30
+## E8.4 历史交接 · 2026-12-30
 
-**继续开发请从 `combat/tempo-e8` 开始。** [首届环境](https://github.com/NFElvis/aerial-arena/tree/7a7d779)保留在 `main`。普通拟真与首届挑战分开运行。大厅里的 `0.35.5` 是基础游戏版本，「试飞 E8」标识规则系列，E8.4 是本轮火力与配装更新。区分小版本请看提交号。
+**仅复查 E8.4 时使用 `combat/tempo-e8`。下文的克隆与启动步骤只针对旧版。** [首届环境](https://github.com/NFElvis/aerial-arena/tree/7a7d779)保留在 `main`。普通拟真与首届挑战分开运行。大厅里的 `0.35.5` 是基础游戏版本，「试飞 E8」标识规则系列，E8.4 是本轮火力与配装更新。区分小版本请看提交号。
 
 | 需要找回的内容 | 对应提交 |
 | --- | --- |

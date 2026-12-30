@@ -4,7 +4,8 @@ import {fileURLToPath} from 'node:url'
 import {build} from 'esbuild'
 const root=new URL('../../',import.meta.url)
 const src=name=>new URL('examples/boss-lab/'+name,root)
-const dist=name=>new URL('dist/ally-lab/'+name,root)
+const prefix=process.argv.includes('--from-source')?'dist/raid-labs/行岳工作台/':'dist/ally-lab/'
+const dist=name=>new URL(prefix+name,root)
 const [page,kit,license]=await Promise.all([
   readFile(src('index.html'),'utf8'),
   build({entryPoints:[fileURLToPath(src('preview.js'))],format:'iife',bundle:true,write:false,
@@ -19,4 +20,4 @@ await Promise.all([
   copyFile(src('行岳.js'),dist('行岳.js')),
   writeFile(dist('第三方许可.txt'),'Three.js / OrbitControls\n\n'+license)
 ])
-console.log('行岳 · 美术预览 → dist/ally-lab/预览.html')
+console.log('行岳 · 美术预览 → '+prefix+'预览.html')
