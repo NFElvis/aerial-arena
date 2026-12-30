@@ -4,7 +4,7 @@ import {execFileSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 const root=new URL('../../.cache/r2-voices/',import.meta.url)
 export async function radioAssets(render=false){
-  const actors={'折锋':['Kangkang',1.16,.84],'塔台':['Huihui',1.24,.98],'僚机':['Yaoyao',1.20,.97]}
+  const actors={'折锋':['Kangkang',1.16,.84],'塔台':['Huihui',1.24,.98],'僚机':['Yaoyao',1.20,.97],'机务':['Yaoyao',1.21,.86]}
   const contents=JSON.stringify(Object.entries(calls).map(([key,[who,text]])=>{
     const [voice,rate,pitch]=actors[who]
     return {key,voice:'Microsoft '+voice,text,rate,pitch}

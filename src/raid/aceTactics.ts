@@ -1,6 +1,7 @@
 import {angle,clamp} from '../core.ts'
 import {aimPoint} from '../e8/gunnery.ts'
 import {guns} from '../e8/weapons.ts'
+import {relicPlan,scissors,crossRoll,snap} from './relicTactics.ts'
 import type {Raid,RaidInput,RaidPlane,RaidSense} from './types.ts'
 
 // Live and replayed inputs request the same manoeuvre via Action.vector.
@@ -11,8 +12,8 @@ export type Tactics={
   tangent:number,arc:number,idle:number,levelTicks:number,pitchDemand:number,extraMoment:number
 }
 const flips=5,rise=6,split=7,extend=8,breakIn=9
-const duration=[0,0,0,0,0,154,344,349,136,141]
-const titles=['','','','','','过失速反咬','跃升翻顶','倒扣俯冲','加力脱离','折返截击']
+const duration=[0,0,0,0,0,154,344,349,136,141,145,110,146]
+const titles=['','','','','','过失速反咬','跃升翻顶','倒扣俯冲','加力脱离','折返截击','滚剪交会','侧滚横切','翻身反咬']
 export const freshTactics=():Tactics=>({mode:0,since:0,side:0,next:0,last:0,sorties:0,lastExit:-1200,
   tangent:0,arc:0,idle:0,levelTicks:0,pitchDemand:0,extraMoment:0})
 const unit=(v:number)=>clamp(v,0,1)
@@ -46,12 +47,16 @@ export function duelResponse(o:RaidSense,base:RaidInput){
   const beam=alert?.kind==='sun'&&warning<.58
   const gun=alert?.kind==='lance'&&warning<.78
   const volley=alert?.kind==='salvo'&&warning<.26
-  if(beam||gun||(volley||frost)&&!alone||alone&&incoming!==null&&incoming<(fan?1.16:.63)){
+  const crossing=o.bursts?.some(q=>{
+    const time=q.ticks/60
+    return time>.32&&Math.hypot(a.x+a.vx*time-q.x,a.y+a.vy*time-q.y,a.z+a.vz*time-q.z)<q.radius+22
+  })
+  if(beam||gun||crossing||(volley||frost)&&!alone||alone&&incoming!==null&&incoming<(fan?1.16:.63)){
     const side=Math.abs(a.bank)>.38?-Math.sign(a.bank):o.id===2?-1:1
     c.cursorX=c.cursorY=undefined
     c.thrust=1;c.boost=a.boost>14&&a.speed<230
-    c.right=beam ? .25*side : side
-    c.up=beam?(a.vy<0&&o.clearance>580?-.92:.95):clamp(.16-.8*a.pitch,-.32,.5)
+    c.right=beam||crossing ? .25*side : side
+    c.up=beam||crossing?(a.vy<0&&o.clearance>580?-.92:.95):clamp(.16-.8*a.pitch,-.32,.5)
     if(fan&&!beam&&!gun){
       c.right=.12*side
       c.up=clamp((a.y>1020?-.74:.72)-a.pitch*1.45)
@@ -83,6 +88,7 @@ export function duelResponse(o:RaidSense,base:RaidInput){
 // This layer uses the visible target and our own state. No reads from the
 // other side's controls, resources, search state or future flight path.
 export function attackPlan(s:Raid,o:RaidSense,prior:RaidInput):RaidInput{
+  if(s.p[0].relic)return relicPlan(s,o,prior)
   const a=s.p[0],t=a.tactics!,c={...prior,vector:0}
   if(!o.visible||t.mode||a.returnTurn||a.returnDive||a.lowAssist||o.obstacleAhead||a.stalled)return c
   const b=o.other,r=o.target,d=r.range
@@ -158,6 +164,7 @@ export function attackPlan(s:Raid,o:RaidSense,prior:RaidInput):RaidInput{
 function finish(a:RaidPlane,t:Tactics,now:number){
   t.last=t.mode;t.mode=0;t.arc=0;t.idle=0
   t.next=now+(t.last===extend?3:t.last===flips?215:193)
+  if(a.relic&&t.last!==extend)t.next=now+(a.stage===3?95:a.stage===2?147:118)
   a.vectorTime=0;a.vectorBurn=0;t.extraMoment=0
 }
 
@@ -173,8 +180,9 @@ export function beforeFlight(s:Raid,c:RaidInput){
   t.pitchDemand=0;t.extraMoment=0;a.vectorBurn=0
   const request=Math.abs(c.vector??0)
   const nozzle=!a.modules?.vector.disabled&&a.engine<.65
-  if(!t.mode&&now>=t.next&&request>=flips&&request<=breakIn&&Number.isInteger(request)&&
-      (!a.returnTurn&&!a.returnDive&&!a.lowAssist)&&(request!==flips||nozzle)){
+  const available=a.relic?(a.stage===1?request===scissors||request===crossRoll:request<=(a.stage===3?snap:crossRoll)):request<=breakIn
+  if(!t.mode&&now>=t.next&&request>=flips&&available&&Number.isInteger(request)&&
+      (!a.returnTurn&&!a.returnDive&&!a.lowAssist)&&(request!==flips&&request!==snap||nozzle)){
     t.mode=request;t.since=now;t.side=Math.sign(c.vector!);t.sorties++
     if(request===extend)t.lastExit=now
     a.vectorMode=request;a.vectorSide=t.side
@@ -182,10 +190,10 @@ export function beforeFlight(s:Raid,c:RaidInput){
   }
   if(!t.mode)return
   const k=now-t.since,m=t.mode,side=t.side
-  if(k>20&&m!==flips&&m!==rise&&m!==split&&(a.lock>=4||c.fire||c.missile)){
+  if(k>20&&(m===extend||m===breakIn)&&(a.lock>=4||c.fire||c.missile)){
     finish(a,t,now);return
   }
-  if(k>=duration[m]||a.returnTurn||a.returnDive||a.lowAssist||m===flips&&!nozzle){
+  if(k>=duration[m]||a.returnTurn||a.returnDive||a.lowAssist||(m===flips||m===snap)&&!nozzle){
     finish(a,t,now);return
   }
   a.vectorTime=duration[m]-k
@@ -201,7 +209,27 @@ export function beforeFlight(s:Raid,c:RaidInput){
     const force=mix*(1-a.engine)*(1-.55*a.tail)*unit((257-a.speed)/63)
     a.vectorBurn=force;t.pitchDemand=pitch;t.extraMoment=extra*force
   }
-  if(m===flips){
+  if(m===scissors){
+    // The first pass uses aileron and elevator only, pulling across one
+    // side of the sight, reversing roll and pulling away before crossing.
+    c.boost=false;c.thrust=a.speed>208?-.57:.36
+    if(k<47)bank(-1.33*side,.71)
+    else if(k<98)bank(1.35*side,.67)
+    else bank(1.56*side,.96)
+  }else if(m===crossRoll){
+    c.manual=true
+    if(k<74){c.right=side;c.up=k<25?.81:.32}
+    else bank(-side*1.08,.83)
+  }else if(m===snap){
+    // Use a short pitch impulse in a bank, bleed speed at high incidence
+    // and unload towards the outside of the overshooting attacker.
+    if(k<23)bank(-side*.82,.67)
+    else if(k<103){
+      c.manual=true;c.right=clamp(-a.rollVelocity*.19);c.up=.82
+      if(k<77&&a.alpha<1.88)thrust(unit((k-23)/9),2.91,9.8)
+      else if(a.alpha>.33)thrust(.75,-.94,-.82)
+    }else bank(side*1.34,clamp(.64-a.pitch))
+  }else if(m===flips){
     // Post-stall pitch-up. The airframe rotates against the old velocity,
     // then unloads the wing and must accelerate again after the pass.
     if(k<26)bank(0,.54)

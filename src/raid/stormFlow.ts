@@ -3,12 +3,14 @@ import {orientation,position} from '../core.ts'
 import type {Raid,RaidPlane} from './types.ts'
 import {XF_Nozzle,XF_Special} from './aceModelLayout.ts'
 import {X39_Nozzle} from './aceModel39Layout.ts'
+import {X01_Nozzle,x01Point,x01Tip} from './aceModel01Layout.ts'
 import type {Puffs} from './visualPlumes.ts'
 
 const V=T.Vector3
 const smooth=T.MathUtils.smoothstep
-type Stripe={tick:number,center:T.Vector3,out:T.Vector3,up:T.Vector3,density:number}
-type WakeRing={tick:number,center:T.Vector3,right:T.Vector3,up:T.Vector3,dir:T.Vector3,intensity:number,jet?:boolean}
+type Flight={stage:number,sweep:number,x:number,z:number,innerX:number,innerZ:number,burn:number,vent:number,kick:number}
+type Stripe={tick:number,center:T.Vector3,out:T.Vector3,up:T.Vector3,density:number,flight?:Flight}
+type WakeRing={tick:number,center:T.Vector3,right:T.Vector3,up:T.Vector3,dir:T.Vector3,intensity:number,jet?:boolean,break?:boolean}
 
 // Moisture peels off the lifting surfaces in the aircraft's recorded pose.
 // Once shed, a swirl follows its own world-space history. A paused frame,
@@ -18,6 +20,7 @@ export class StormFlow extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial> {
   private rings:WakeRing[]=[]
   private passed=new Map<number,number>()
   private duel=false
+  private relic=false
   private lastMerge=-100
   private p=new V()
   private n=new V()
@@ -28,7 +31,7 @@ export class StormFlow extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial> {
   private side=new V()
   private oldSide=new V()
   constructor(){
-    const g=new T.BufferGeometry(),count=2*169*6,index=[]
+    const g=new T.BufferGeometry(),count=6*196*6,index=[]
     for(let i=0;i<count;i+=6)index.push(i,i+1,i+3,i+3,i+1,i+4,i+1,i+2,i+4,i+4,i+2,i+5)
     g.setIndex(index)
     for(const [key,size] of [['position',3],['color',4]] as const){
@@ -46,15 +49,33 @@ export class StormFlow extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial> {
     if(boss.aceMark!==2)return
     const tick=s.tick
     this.duel=boss.duel===true
+    this.relic=boss.relic===true
     if(boss.life){
       const k=Math.max(smooth(boss.normalG,2,7.3),smooth(boss.load,.34,.95),
         smooth(boss.alpha,.18,.46)*.9,boss.vectorBurn??0)
       const q=orientation(boss)
       const density=this.duel?Math.max(.12+.23*boss.surge,smooth(Math.abs(boss.normalG),1.4,6.1),k)
           *smooth(boss.speed,57,126):k*smooth(boss.speed,93,168)
-      this.track.push({tick,center:position(boss),out:new V(1,0,0).applyQuaternion(q),
-        up:new V(0,1,0).applyQuaternion(q),density})
-      if(this.track.length>(this.duel?169:72))this.track.shift()
+      const sample:Stripe={tick,center:position(boss),out:new V(1,0,0).applyQuaternion(q),
+        up:new V(0,1,0).applyQuaternion(q),density}
+      if(this.relic){
+        const stage=boss.stage??1,sweep=boss.sweep??0
+        const [x,,z]=x01Tip(sweep,1)
+        const [innerX,,innerZ]=x01Point(sweep,1,12.66,.37,4.78)
+        const elapsed=tick-(s.phase?.since??0)
+        const vent=stage>1?smooth(elapsed,0,18)*(1-smooth(elapsed,84,113)):0
+        const move=boss.tactics,age=move?tick-move.since:0
+        const kick=move?.mode?(.38+.62*(1-smooth(age,39,104))):0
+        const burn=Math.max(boss.surge,boss.vectorBurn??0,.82*kick)
+        sample.flight={stage,sweep,x,z,innerX,innerZ,burn,vent,kick}
+        sample.density=Math.max(.19+.30*burn,kick,vent,density,.61*smooth(Math.abs(boss.rollVelocity),1.4,3.4))
+        if(move?.mode&&age===0){
+          const dir=new V(boss.vx,boss.vy,boss.vz).normalize()
+          this.rings.push({tick,dir,right:sample.out,up:sample.up,center:sample.center,intensity:1,break:true})
+        }
+      }
+      this.track.push(sample)
+      if(this.track.length>(this.relic?196:this.duel?169:72))this.track.shift()
       // Condensation shed on a fast, close crossing. Use actual relative
       // velocity and first frame after closest approach, not camera distance.
       if(this.duel&&tick-this.lastMerge>52)for(let i=1;i<s.p.length;i++){
@@ -75,7 +96,7 @@ export class StormFlow extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial> {
         break
       }
     }
-    while(this.rings.length&&this.rings[0].tick<tick-33)this.rings.shift()
+    while(this.rings.length&&this.rings[0].tick<tick-(this.relic?57:33))this.rings.shift()
     for(const [id,born] of this.passed)if(tick-born>50)this.passed.delete(id)
     for(const shot of s.projectiles){
       if(!shot.passed||shot.kind!=='chaser'||shot.closest>65||this.passed.has(shot.id)||!s.p[shot.target]?.life)continue
@@ -86,9 +107,34 @@ export class StormFlow extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial> {
         up:dir.clone().cross(right),intensity:1-smooth(shot.closest,24,65)})
     }
   }
-  private ribbonPoint(s:Stripe,sign:number,tick:number,p:T.Vector3){
+  private ribbonPoint(s:Stripe,sign:number,tick:number,p:T.Vector3,lane:number){
     const dt=(tick-s.tick)/60,angle=sign*(dt*8-.25)
     this.v.crossVectors(s.out,s.up)
+    if(s.flight){
+      const f=s.flight
+      // Each point keeps the sweep angle it had when shed. Old wakes
+      // never move when the outer panels articulate or the camera cuts.
+      const curl=dt*(.54+1.46*s.density)*(1+.17*f.sweep)
+      const phase=sign*(dt*(5.7+f.stage)+s.tick*.012)
+      if(lane===1){
+        // Hot exhaust disperses in the crosswind faster than the wing wake.
+        return p.copy(s.center).addScaledVector(s.out,sign*(X01_Nozzle[0]+dt*1.35))
+          .addScaledVector(s.up,X01_Nozzle[1]+dt*.94)
+          .addScaledVector(this.v,X01_Nozzle[2]+2+dt*7)
+      }
+      if(lane===2){
+        const bleed=f.vent>.05
+        // Seam vortices on the moving outer panel. A burst of condensation
+        // vents from the fuselage ports while the sweep actuators travel.
+        const x=sign*(bleed?2.51:f.innerX),y=bleed?1.15:.37,z=bleed?9.23:f.innerZ
+        return p.copy(s.center).addScaledVector(s.out,x+sign*dt*(bleed?12:1.37)-.53*curl*Math.sin(phase))
+          .addScaledVector(s.up,y+dt*(bleed?9:1.12)-.58*curl*Math.cos(phase))
+          .addScaledVector(this.v,z+dt*3)
+      }
+      return p.copy(s.center).addScaledVector(s.out,sign*(f.x-.87*dt)+curl*Math.sin(phase))
+        .addScaledVector(s.up,.67+curl*Math.cos(phase)-dt*(.75+1.03*s.density))
+        .addScaledVector(this.v,f.z+dt*4.6)
+    }
     if(this.duel){
       const curl=dt*(.54+.6*s.density)
       return p.copy(s.center).addScaledVector(s.out,sign*(11.96-.84*dt)+curl*Math.sin(angle))
@@ -102,28 +148,59 @@ export class StormFlow extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial> {
   private ribbons(tick:number,eye:T.Vector3,haze:Puffs){
     const {position:pos,color}=this.geometry.attributes
     const {a,b,n,side,track}=this
-    const life=this.duel?166:70
     let at=0,last=-1
-    for(const sign of [-1,1])for(let i=1;i<track.length;i++){
+    for(let lane=0;lane<(this.relic?3:1);lane++)for(const sign of [-1,1])for(let i=1;i<track.length;i++){
       const x=track[i-1],y=track[i]
+      const engine=lane===1,seam=lane===2
+      const f=y.flight
+      const life=f?(engine?49:seam?104:192):this.duel?166:70
       if(tick-y.tick>=life||y.tick!==x.tick+1||Math.max(x.density,y.density)<.015)continue
-      this.ribbonPoint(x,sign,tick,a);this.ribbonPoint(y,sign,tick,b)
+      if(engine&&(!f||f.burn<.16))continue
+      if(seam&&(!f||f.vent<.05&&f.stage===1||(f.vent>.05)!==((x.flight?.vent??0)>.05)))continue
+      this.ribbonPoint(x,sign,tick,a,lane);this.ribbonPoint(y,sign,tick,b,lane)
       const range=eye.distanceTo(b)
-      if(range>2450)continue
+      if(range>(this.relic?4600:2450))continue
       side.subVectors(eye,b).cross(n.subVectors(b,a)).normalize()
       if(last===i-1&&i>1&&side.dot(this.oldSide)<0)side.negate()
       for(const sample of [x,y]){
         const p=sample===x?a:b
         const normal=sample===x&&i>1&&last===i-1?this.oldSide:side
         const age=(tick-sample.tick)/life
-        const fade=sample.density*(this.duel?1-smooth(age,.015,.99):(1-age)**2)*(1-smooth(range,1350,2450))
-        const r=this.duel?.226+age*2.18+eye.distanceTo(p)*.00153:.135+age*.79+eye.distanceTo(p)*.00119
+        let fade=sample.density*(this.duel?1-smooth(age,.015,.99):(1-age)**2)*(1-smooth(range,1350,2450))
+        let r=this.duel?.226+age*2.18+eye.distanceTo(p)*.00153:.135+age*.79+eye.distanceTo(p)*.00119
+        let red=.84-.19*age,green=.94-.14*age,blue=1
+        const f=sample.flight
+        if(f){
+          const far=smooth(range,210,1190)
+          const swirl=1+.084*Math.sin(.12*sample.tick+tick*.034)
+          const strength=engine?f.burn:seam?Math.max(f.vent,.78*sample.density*smooth(f.sweep,.39,.8)):sample.density
+          fade=strength*(1-smooth(age,.08,1))*(1-smooth(range,2470,4600))*smooth(range,4,25)
+          r=(.36+2.97*age+.34*sample.density+range*.00263)*swirl
+          if(seam){
+            r*=f.vent>.05?1.94:.73
+            fade*=.68+.2*far
+          }
+          if(engine){
+            const amber=1-smooth(age,.04,.87)
+            red=.6+.4*amber;green=.71-.21*amber;blue=.86-.67*amber
+            fade*=.45+.39*far;r*=1.18
+          }else{
+            const sunlit=(f.stage===3?.25*f.kick:0)+.27*f.vent
+            red=.81+.13*far+.08*f.sweep-.29*age+sunlit
+            green=.95-.21*age-.19*sunlit;blue=1-.11*age-.47*sunlit
+            fade*=.88+.32*far
+          }
+        }
         for(const shift of [-r,0,r]){
           pos.setXYZ(at,p.x+normal.x*shift,p.y+normal.y*shift,p.z+normal.z*shift)
-          if(this.duel)color.setXYZW(at++,.84-.19*age,.94-.14*age,1,shift?0:fade*.84)
+          if(this.duel)color.setXYZW(at++,red,green,blue,shift?0:fade*.84)
           else color.setXYZW(at++,.85,.90,.97,shift?0:fade*.57)
         }
-        if(sample===x&&range<980)haze.addPoint(p,r*(this.duel?3.1:2.5),.85,.89,.97,fade*(this.duel?.27:.14))
+        if(sample===x&&range<980){
+          if(f){
+            if(lane===0||i%3===0)haze.addPoint(p,r*3.8,red,green,blue,fade*(engine?.16:.24))
+          }else haze.addPoint(p,r*(this.duel?3.1:2.5),.85,.89,.97,fade*(this.duel?.27:.14))
+        }
       }
       last=i;this.oldSide.copy(side)
     }
@@ -131,6 +208,60 @@ export class StormFlow extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial> {
     this.geometry.setDrawRange(0,at*2)
     if(at)for(const attr of [pos,color])if(attr instanceof T.BufferAttribute){
       attr.clearUpdateRanges();attr.addUpdateRange(0,at*attr.itemSize);attr.needsUpdate=true
+    }
+  }
+  private relicBody(a:RaidPlane,eye:T.Vector3,tick:number,haze:Puffs,hot:Puffs){
+    const s=this.track.at(-1),f=s?.flight
+    if(!s||!f)return
+    const dist=eye.distanceTo(s.center)
+    if(dist>4400)return
+    const q=this.q.copy(orientation(a)),p=this.p
+    const far=smooth(dist,135,785),fade=1-smooth(dist,2350,4400)
+    const power=f.burn*(1-.7*a.engine)
+    const fog=smooth(s.density,.28,.94)
+    const r=1+dist*.0061
+    for(const sign of [-1,1]){
+      p.set(sign*X01_Nozzle[0],X01_Nozzle[1],X01_Nozzle[2]+.4).applyQuaternion(q).add(a)
+      hot.addPoint(p,r*4.03,1,.31,.079,power*fade*.71)
+      hot.addPoint(p,r*1.69,1,.84,.58,power*fade*far)
+      if(f.kick>.02||f.vent>.02){
+        // Steam lifts from the two inboard cooler banks. The initial roll
+        // pushes a short, broader puff clear of the dorsal heat exchangers.
+        const steam=Math.max(f.vent,.66*f.kick)*fade
+        p.set(sign*2.51,1.15,9.23).applyQuaternion(q).add(a)
+        hot.addPoint(p,r*3.8,1,.36,.089,f.vent*.74*fade)
+        for(let j=0;j<7;j++){
+          const phase=.41*Math.sin(tick*.14+j*.63)
+          p.set(sign*(2.51+.32*j),1.24+j*(.44+.19*f.vent)+phase,9.23+1.43*j).applyQuaternion(q).add(a)
+          haze.addPoint(p,2.5+j*1.32+r*1.17,.92,.9,.84,(.36-.037*j)*steam)
+        }
+      }
+      if(fog<.01||dist>2450)continue
+      // Air rolls up over the lifting surface as the spar changes angle.
+      // The lower-detail branch keeps the manoeuvre readable from 1 km.
+      const cells=dist>750?6:12
+      for(let j=0;j<cells;j++){
+        const x=j/(cells-1)
+        const [u,v,z]=x01Point(f.sweep,sign,5.61+12.31*x,.13+.52*x,-.21+3.21*x*x)
+        const shear=.28*Math.cos(.21*tick+x*6.3+sign*.77)
+        for(let i=0;i<(dist>750?2:4);i++){
+          const t=i*(1-.46*x)
+          p.set(u,v+.56+t*.24+shear,z+1.54*t).applyQuaternion(q).add(a)
+          const radius=(2.4+i*1.29)*(1.12-.52*x)+far*r*.74
+          haze.addPoint(p,radius,.85,.9,.98,fog*(.19+.091*far-.038*i)*fade)
+        }
+      }
+      p.set(sign*f.x,.67,f.z).applyQuaternion(q).add(a)
+      haze.addPoint(p,r*2.27,.9,.94,1,(.43+.42*f.kick)*fog*fade)
+    }
+    const collar=Math.max(a.vectorBurn??0,f.kick,smooth(a.speed,256,317))*fade
+    if(collar<.09||dist>1700)return
+    const side=6.1+f.sweep*2.7
+    for(let j=0;j<32;j++){
+      const angle=j*Math.PI/16,flutter=.52*Math.sin(angle*7+tick*.14)
+      p.set((side+flutter)*Math.cos(angle),(2.74+flutter)*Math.sin(angle),4.1+flutter)
+        .applyQuaternion(q).add(a)
+      haze.addPoint(p,4.1+far*r*.78,.83,.91,1,collar*(.14+.083*far))
     }
   }
   private body(a:RaidPlane,eye:T.Vector3,tick:number,haze:Puffs,hot:Puffs){
@@ -216,8 +347,24 @@ export class StormFlow extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial> {
     const a=s.p[0]
     if(a.aceMark!==2)return
     this.ribbons(tick,eye,haze)
-    if(a.life)this.body(a,eye,tick,haze,hot)
+    if(a.life){
+      if(a.relic)this.relicBody(a,eye,tick,haze,hot)
+      else this.body(a,eye,tick,haze,hot)
+    }
     for(const ring of this.rings){
+      if(ring.break){
+        const u=(tick-ring.tick)/56,range=eye.distanceTo(ring.center)
+        if(u<0||u>1||range>2400)continue
+        const spread=11+29*(1-Math.exp(-u*3.21))
+        for(let i=0;i<54;i++){
+          const a=i*Math.PI/27,phase=Math.sin(a*6+u*4),r=spread+phase*1.64
+          this.p.copy(ring.center).addScaledVector(ring.dir,13*u+phase*2.6)
+            .addScaledVector(ring.up,.56*r*Math.sin(a)).addScaledVector(ring.right,r*Math.cos(a))
+          const k=(1-smooth(u,.14,1))*smooth(range,8,61)*(.64+.36*Math.abs(Math.cos(a)))
+          haze.addPoint(this.p,6.8+r*.23+range*.005,.84,.91,1,.33*k)
+        }
+        continue
+      }
       const dt=(tick-ring.tick)/32
       if(dt<0||dt>1||eye.distanceToSquared(ring.center)>1000**2)continue
       if(ring.jet){

@@ -140,9 +140,16 @@ export class RaidSound{
           this.sweep(384,175,1.37,.06,.64)
           this.shot('beam',.49)
         }
+        if(s.p[0].relic&&e.type==='phase'){
+          this.shot('eject',.21,0,-.7);this.shot('plume',.29,0,.68)
+          this.sweep(98,49,1.48,.19,-.4)
+        }
         if(e.type==='launch'&&e.weapon==='lance'){
           this.shot('shock',.46)
-          for(let j=0;j<3;j++)this.sweep(176,34,.48,.21,j%2?.28:-.28,j*.1)
+          if(s.p[0].relic){
+            this.sweep(1190,73,.19,.2,.6)
+            this.sweep(240,29,.86,.28,-.47)
+          }else for(let j=0;j<3;j++)this.sweep(176,34,.48,.21,j%2?.28:-.28,j*.1)
         }
       }
       if(e.type==='launch')this.shot('plume',e.actor===id?.6:.18)
@@ -150,6 +157,19 @@ export class RaidSound{
       if(e.type==='hit'&&e.target===id)this.shot('frameHit',.32)
       if(e.type==='hit'&&e.actor===id&&s.tick-this.alert>=4){this.shot('panel',.21);this.alert=s.tick}
       if(e.type==='kill'||e.type==='crash')this.shot('shock',.85)
+    }
+    if(s.p[0].relic){
+      if(s.contacts.some(h=>h.airburst)){
+        this.shot('shock',.39);this.sweep(92,35,.63,.17,.4)
+      }
+      for(const q of s.projectiles)if(q.special==='lance'&&q.target===id){
+        const dx=a.x-q.x,dy=a.y-q.y,dz=a.z-q.z
+        const along=dx*q.dx+dy*q.dy+dz*q.dz
+        if(along>0&&along<=q.pace&&dx*dx+dy*dy+dz*dz-along*along<190**2){
+          const pan=Math.sign(dx*q.dz-dz*q.dx)*.84
+          this.shot('shock',.35,0,pan);this.sweep(882,68,.47,.22,pan)
+        }
+      }
     }
     if(s.p[0].duel)for(const q of s.projectiles)if(q.special==='salvo'&&q.born===s.tick){
       const side=q.lane%2?.64:-.64

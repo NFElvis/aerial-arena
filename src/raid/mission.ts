@@ -1,11 +1,13 @@
 import type {Raid} from './types.ts'
-import {skyDist} from '../core.ts'
+import {skyDist,openView,clamp} from '../core.ts'
+import {ground} from '../terrain.ts'
 import {maxLife} from './ace.ts'
 import {freshZones} from './zones.ts'
 
 export const aceZones={vector:{capacity:32},control:{capacity:36},radar:{capacity:28}}
+export const relicZones={...aceZones,radar:{capacity:46}}
 
-export type PhaseClock={index:number,since:number}
+export type PhaseClock={index:number,since:number,merge?:number}
 export type PhaseRule<Context>={name:string,minTicks:number,enter:(context:Context)=>boolean}
 export function advancePhase<T>(clock:PhaseClock,rules:ReadonlyArray<PhaseRule<T>>,tick:number,context:T){
   const next=rules[clock.index+1]
@@ -21,27 +23,58 @@ export const profiles:ReadonlyArray<PhaseRule<Raid>>=[
     s.p.some((p,i)=>i>0&&!p.life)}
 ]
 export const duelPhase=['破阵','猎杀','黑日']
+export const relicPhase=['示范飞行','离群值','最后一架']
+const chapters:ReadonlyArray<PhaseRule<Raid>>=[
+  {name:relicPhase[0],minTicks:0,enter:()=>true},
+  {name:relicPhase[1],minTicks:750,enter:s=>s.tick>=1200||s.tick-(s.phase?.merge??Infinity)>=214||
+    s.p[0].life<=.72*maxLife(s.config,0)},
+  {name:relicPhase[2],minTicks:525,enter:s=>s.tick>=2650||s.p[0].life<=.44*maxLife(s.config,0)||
+    s.p.slice(1).some(p=>p.life<30)}
+]
+function approach(s:Raid){
+  const [a,b]=s.p
+  const dx=a.x-b.x,dz=a.z-b.z,len=Math.hypot(dx,dz)
+  for(let distance=4740;distance<len;distance+=280){
+    const x=b.x+dx*distance/len,z=b.z+dz*distance/len
+    let y=Math.max(b.y+65,a.y*.68+b.y*.32)
+    for(let dt=0;dt<7;dt+=.25)y=Math.max(y,ground(x+a.vx*dt,z+a.vz*dt,a.map)+450)
+    if(y<3450&&openView({...a,x,y,z},b)){Object.assign(a,{x,y,z});break}
+  }
+}
 export function initMission(s:Raid){
-  if(s.config.rules!=='R2'&&s.config.rules!=='R3')return
+  if(s.config.rules!=='R2'&&s.config.rules!=='R3'&&s.config.rules!=='R4')return
   s.sides=s.p.map((_,i)=>i?1:0)
   s.objectives=[0]
   if(s.config.boss!=='spar'){
-    if(s.config.rules==='R3'){
+    if(s.config.rules==='R4'){
+      approach(s)
+      Object.assign(s.p[0],{relic:true,duel:true,sweep:0,powerUnit:{ready:0,salvo:1,lance:4,sun:0,fence:3}})
+    }else if(s.config.rules==='R3'){
       s.p[0].duel=true
       s.p[0].powerUnit={ready:140,salvo:1,lance:4,sun:3}
     }
     s.p[0].aceMark=2;s.p[0].stage=1
-    s.p[0].modules=freshZones(aceZones)
+    s.p[0].modules=freshZones(s.p[0].relic?relicZones:aceZones)
     s.phase={index:0,since:0}
   }
 }
 export function transition(s:Raid){
   if(!s.phase)return
-  const name=advancePhase(s.phase,profiles,s.tick,s)
+  const boss=s.p[0]
+  if(boss.relic&&s.phase.merge===undefined&&s.p.slice(1).some(p=>p.life>0&&skyDist(p,boss)<610))s.phase.merge=s.tick
+  const name=advancePhase(s.phase,boss.relic?chapters:profiles,s.tick,s)
+  if(boss.relic){
+    const k=clamp((s.tick-s.phase.since)/111,0,1),blend=k*k*(3-2*k)
+    boss.sweep=s.phase.index===0?0:s.phase.index===1?.55*blend:.55+.45*blend
+  }
   if(name){
     const a=s.p[0]
     a.stage=(s.phase.index+1) as 2|3
-    s.events.push({type:'phase',tick:s.tick+1,actor:0,target:s.target[0],detail:a.duel?duelPhase[s.phase.index]:name,value:a.stage})
+    if(a.relic&&a.powerUnit){
+      a.powerUnit.ready=s.tick+103
+      delete a.arsenal
+    }
+    s.events.push({type:'phase',tick:s.tick+1,actor:0,target:s.target[0],detail:a.duel&&!a.relic?duelPhase[s.phase.index]:name,value:a.stage})
   }
 }
 export function friendly(s:Raid,i:number,j:number){

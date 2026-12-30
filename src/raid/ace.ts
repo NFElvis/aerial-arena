@@ -6,14 +6,15 @@ import {duelistBefore,duelistPilot,duelistRound} from './duelist.ts'
 import {freshTactics} from './aceTactics.ts'
 
 export function aceKit(c:RaidConfig):Kit{
-  if(c.rules==='R3'&&c.boss==='ace'&&c.team.length===1)
+  if((c.rules==='R3'||c.rules==='R4')&&c.boss==='ace'&&c.team.length===1)
     return {jet:'raven',gun:'classic',pack:'DDMMFFBB',missile:'standard'}
-  if((c.rules==='R2'||c.rules==='R3')&&c.boss!=='spar')return {jet:'raven',gun:'classic',pack:'DDDDMMFF',missile:'standard'}
+  if((c.rules==='R2'||c.rules==='R3'||c.rules==='R4')&&c.boss!=='spar')return {jet:'raven',gun:'classic',pack:'DDDDMMFF',missile:'standard'}
   return c.boss==='spar'?{jet:'raven',gun:'classic',pack:'MMMMSSLB',missile:'standard'}:
     {jet:'raven',gun:'classic',pack:c.boss==='elite'?'DDNNSSFF':'DDDDNNFF',missile:'twin'}
 }
 export function maxLife(c:RaidConfig,id:number){
   if(id||c.boss==='spar')return 100
+  if(c.rules==='R4')return (c.boss==='elite'?[165,212,254]:[128,178,210])[c.team.length-1]
   if(c.rules==='R3')return (c.boss==='elite'?[135,168,188]:[100,150,165])[c.team.length-1]
   return c.boss==='elite'?160:135
 }
@@ -21,6 +22,13 @@ export function maxLife(c:RaidConfig,id:number){
 // still fail before the airframe, and even low-power hits register.
 export function armor(s:Raid,target:number,points:number){
   if(target!==0||s.config.boss==='spar')return points
+  if(s.p[0].relic){
+    // For a lone interceptor, the extended wing roots and open bays are
+    // the opportunity to convert a successful pass into real damage.
+    const solo=s.config.boss==='ace'?.55+.24*(s.p[0].sweep??0):.55
+    const skin=[solo,.48,.42][s.config.team.length-1]*(s.config.boss==='elite'?.87:1)
+    return Math.max(.25,Math.round(points*4*skin)*.25)
+  }
   const factor=s.p[0].duel&&s.config.team.length===1?
     (s.config.boss==='elite' ? .69 : 1):s.config.boss==='elite' ? .5 :
     s.p[0].duel ? .635 : s.p[0].aceMark===2 ? .71 : .66
@@ -29,9 +37,10 @@ export function armor(s:Raid,target:number,points:number){
 export function fitAce(s:Raid){
   const a=s.p[0]
   a.zf=s.config.boss!=='spar'
-  if(a.zf&&(s.config.rules==='R2'||s.config.rules==='R3')){
+  if(a.zf&&(s.config.rules==='R2'||s.config.rules==='R3'||s.config.rules==='R4')){
     a.aceMark=2;a.stage=1;a.frostTarget=-1;a.frostWindup=0;a.talonBurst=0
-    if(s.config.rules==='R3'){a.duel=true;a.tactics=freshTactics()}
+    if(s.config.rules==='R3'||s.config.rules==='R4'){a.duel=true;a.tactics=freshTactics()}
+    if(s.config.rules==='R4'){a.relic=true;a.sweep=0}
   }
   a.life=maxLife(s.config,0)
   a.vectorTime=0;a.vectorRest=0;a.vectorBurn=0;a.vectorSide=0

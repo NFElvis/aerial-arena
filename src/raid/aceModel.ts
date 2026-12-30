@@ -13,6 +13,9 @@ import {XF_Racks,XF_Nozzle,XF_Special} from './aceModelLayout.ts'
 import {X39_Racks,X39_Nozzle,X39_Special} from './aceModel39Layout.ts'
 import {buildObsidian} from './aceModel39Geometry.ts'
 import {obsidianPanels,obsidianFin} from './aceModel39Panels.ts'
+import {X01_Racks,X01_Nozzle,X01_Special,x01Tip} from './aceModel01Layout.ts'
+import {buildRelic} from './aceModel01Geometry.ts'
+import {relicPanels,relicFin,titaniumLight,blueGlass} from './aceModel01Panels.ts'
 
 const V=T.Vector3
 const standard=(color:number,metalness=.45,roughness=.44)=>new T.MeshStandardMaterial({
@@ -75,32 +78,42 @@ export class FlagshipModel extends T.Group{
   private stores:ReturnType<typeof gameProp>[]
   private stock=''
   private wreckGeos:T.BufferGeometry[]=[]
-  private obsidian:boolean
-  constructor(glow:T.Texture,light:Radiance,obsidian=false){
+  private readonly variant:27|39|1
+  private readonly worldToHull=new T.Matrix4()
+  constructor(glow:T.Texture,light:Radiance,variant:27|39|1=27){
     super()
-    this.obsidian=obsidian
-    this.name=obsidian?'XF-39 折锋·黑曜':'XF-27 折锋'
-    this.plumes=[heatPlume(obsidian),heatPlume(obsidian)]
-    const racks=obsidian?X39_Racks:XF_Racks
+    this.variant=variant
+    const obsidian=variant===39,relic=variant===1
+    this.name=relic?'XF-01 余烬':obsidian?'XF-39 折锋·黑曜':'XF-27 折锋'
+    this.plumes=[heatPlume(variant!==27),heatPlume(variant!==27)]
+    if(relic)for(const p of this.plumes){
+      p.material.fragmentShader=p.material.fragmentShader
+        .replace('vec3(1.48,.022,.004)','vec3(.285,.235,.332)')
+        .replace('vec3(1.61,.46,.105)','vec3(.894,.627,.513)')
+    }
+    const racks=relic?X01_Racks:obsidian?X39_Racks:XF_Racks
     this.stores=racks.map(()=>gameProp().clone())
-    const {ink,relief,belly}=obsidian?obsidianPanels():panels()
+    const maps=relic?relicPanels():obsidian?obsidianPanels():panels()
+    const {ink,relief,belly}=maps
     this.textures.push(ink,relief,belly)
-    const skin=standard(0xffffff,.34,.48)
-    skin.map=ink;skin.bumpMap=relief;skin.bumpScale=.018
-    const glass=standard(0xe79a31,.62,.134)
+    const skin=relic?standard(0xffffff,.58,.746):standard(0xffffff,.34,.48)
+    skin.map=ink;skin.bumpMap=relief;skin.bumpScale=relic?.027:.018
+    if('finish' in maps&&maps.finish instanceof T.Texture){skin.roughnessMap=maps.finish;this.textures.push(maps.finish)}
+    const glass=relic?standard(0x162749,.38,.075):standard(0xe79a31,.62,.134)
     glass.transparent=true;glass.depthWrite=false;glass.opacity=.72;glass.side=T.FrontSide
-    glass.emissive.setHex(0x471b02)
+    glass.emissive.setHex(relic?0x02070c:0x471b02)
     const finMaterials=[-1,1].map(side=>{
-      const tex=obsidian?obsidianFin(side):finSkin(side),fin=standard(0xffffff,.3,.48)
+      const tex=relic?relicFin(side):obsidian?obsidianFin(side):finSkin(side),fin=standard(0xffffff,.3,.48)
       fin.map=tex;this.textures.push(tex)
       return fin
     })
-    const wearBounds=obsidian?new T.Vector4(-8.4,1.24,4.55,12):new T.Vector4(-6.75,1.04,3.44,9.8)
+    const wearBounds=relic?new T.Vector4(-10.541,1.15,5.062,18.18):obsidian?new T.Vector4(-8.4,1.24,4.55,12):new T.Vector4(-6.75,1.04,3.44,9.8)
     for(const mat of [skin,glass,...finMaterials]){
-      mat.customProgramCacheKey=()=>mat===glass?'xf27:canopy':mat===skin?'xf27:coating':'xf27:fin'
+      mat.customProgramCacheKey=()=>(relic?'xf01:':'xf27:')+(mat===glass?'canopy':mat===skin?'coating':'fin')
       mat.onBeforeCompile=shader=>{
         Object.assign(shader.uniforms,light.uniforms)
-        shader.fragmentShader=reflectionInputs+shader.fragmentShader.replace('#include <opaque_fragment>',mat===glass?canopyLight:enamelLight)
+        const canopy=relic?blueGlass:canopyLight
+        shader.fragmentShader=reflectionInputs+shader.fragmentShader.replace('#include <opaque_fragment>',mat===glass?canopy:relic?titaniumLight:enamelLight)
         if(mat===glass)return
         shader.uniforms.wear={value:this.wear}
         shader.uniforms.shellDamage=this.shellDamage
@@ -117,14 +130,19 @@ export class FlagshipModel extends T.Group{
             .replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(underwing,vMapUv).rgb,smoothstep(.18,.68,lower));')
             .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=.088*diffuseColor.rgb;')
         }
+        if(relic){
+          shader.uniforms.worldToHull={value:this.worldToHull}
+          shader.vertexShader='uniform mat4 worldToHull;\n'+shader.vertexShader
+            .replace('panelPoint=position;','panelPoint=(worldToHull*modelMatrix*vec4(position,1.)).xyz;')
+        }
       }
     }
-    const build=obsidian?buildObsidian:buildAirframe
-    if(obsidian)this.heat.fragmentShader=this.heat.fragmentShader.replace('pow(pow(p.x,3.4)+pow(p.y,3.1),.30)','length(p)')
+    const build=relic?buildRelic:obsidian?buildObsidian:buildAirframe
+    if(variant!==27)this.heat.fragmentShader=this.heat.fragmentShader.replace('pow(pow(p.x,3.4)+pow(p.y,3.1),.30)','length(p)')
     this.kit=build(this,{
-      skin,glass,metal:standard(0x626871,.75,.39),chrome:standard(0xcbd5db,.78,.28),
+      skin,glass,metal:standard(relic?0x858891:0x626871,.75,.39),chrome:standard(0xcbd5db,.78,.28),
       pad:standard(0x212832,.57),charcoal:standard(0x1e2530,.33,.55),
-      bronze:obsidian?standard(0xffbe45,.49,.29):standard(0xe4a354,.72,.31),edge:standard(0x363d4a,.63),red:standard(0xe52818,.21,.44),
+      bronze:obsidian?standard(0xffbe45,.49,.29):standard(relic?0x76777c:0xe4a354,.72,.31),edge:standard(0x363d4a,.63),red:standard(relic?0x883631:0xe52818,.21,.44),
       white:standard(0xe5ebdc,.26,.5),dark:standard(0x06080a,.06,.83),lit:this.heat
     },finMaterials)
     for(let i=0;i<2;i++){
@@ -134,7 +152,7 @@ export class FlagshipModel extends T.Group{
         this.add(sprite)
         return sprite
       }
-      this.flares.push(halo(0xff7226))
+      this.flares.push(halo(relic?0xdca68e:0xff7226))
       const lamp=halo(side===1?0x51f9f6:0xff4422)
       if(obsidian)lamp.position.set(12*side,.62,-5.36)
       else lamp.position.set(9.81*side,.44,3.76)
@@ -152,6 +170,11 @@ export class FlagshipModel extends T.Group{
   detail(pixels:number){this.kit.detail.visible=pixels>51}
   update(a:RaidPlane,t:number,_humidity?:number,_light?:T.Color,_sheet?:number,sites?:Scars){
     this.position.copy(a);this.rotation.set(a.pitch,a.yaw,a.bank+a.spin,'YXZ')
+    const relic=this.variant===1,obsidian=this.variant===39
+    if(relic){
+      this.updateMatrix()
+      this.worldToHull.copy(this.matrix).invert()
+    }
     const stage=a.stage??1,burn=a.vectorBurn??0
     this.wear.set(a.port,a.starboard,a.engine,a.tail)
     this.shellDamage.value=a.hull
@@ -185,7 +208,7 @@ export class FlagshipModel extends T.Group{
       flaps[i*2+1].rotation.x=T.MathUtils.clamp(a.pitchVelocity*.31+.047*a.lift-side*turn*.52,-.34,.34)*(1-.6*a.tail)
       brakes[i].rotation.x=-Math.min(.91,(stage===3?.49:stage===2?.22:0)+.31*burn+.14*Math.max(0,-a.throttle))
       doors[i].rotation.z=side*1.41*open
-      rails[i].position.y=(this.obsidian?X39_Special:XF_Special)[i][1]+(1-open)*.76
+      rails[i].position.y=(relic?X01_Special:obsidian?X39_Special:XF_Special)[i][1]+(1-open)*.76
       rails[i].visible=open>.02
       this.twin[i].visible=!released&&stock.includes('D')
       const nozzle=nozzles[i]
@@ -193,18 +216,24 @@ export class FlagshipModel extends T.Group{
       nozzle.rotation.x=available?-burn*.35-a.pitchVelocity*.064-side*turn*.21:0
       nozzle.rotation.y=available?.09*burn*(a.vectorSide??0):0
       const plume=this.plumes[i],shine=this.flares[i]
-      plume.position.set(0,0,(this.obsidian?X39_Nozzle:XF_Nozzle)[2]-nozzle.position.z).applyQuaternion(nozzle.quaternion).add(nozzle.position)
+      plume.position.set(0,0,(relic?X01_Nozzle:obsidian?X39_Nozzle:XF_Nozzle)[2]-nozzle.position.z).applyQuaternion(nozzle.quaternion).add(nozzle.position)
       plume.quaternion.copy(nozzle.quaternion)
       plume.scale.set(1.79,.897,(1.22+1.37*Math.max(a.throttle,0)+8.5*a.surge+1.2*burn)*jitter)
-      if(this.obsidian)plume.scale.multiplyScalar(1.24).setY(2.22)
+      if(obsidian)plume.scale.multiplyScalar(1.24).setY(2.22)
+      if(relic)plume.scale.set(1.846,1.846,plume.scale.z*1.27)
       const u=plume.material.uniforms
       u.heat.value=(.091+.109*a.throttle+.76*a.surge+.15*burn)*(1-a.engine*.75)
       u.boost.value=a.surge;u.clock.value=t+i*.57
       plume.visible=u.heat.value>.01
       shine.position.copy(plume.position);shine.scale.set(2.04+3.21*pulse,.95+2.84*pulse,1)
-      if(this.obsidian)shine.scale.setScalar(2.61+4.46*pulse)
+      if(obsidian)shine.scale.setScalar(2.61+4.46*pulse)
+      if(relic)shine.scale.setScalar(1.86+2.913*pulse)
       shine.material.opacity=Math.min(1,.69*pulse)
       this.lamps[i].scale.setScalar(t%.96<.093?.83:.31)
+      if(relic){
+        this.lamps[i].position.set(...x01Tip(a.sweep??0,side))
+        this.lamps[i].scale.multiplyScalar(.49)
+      }
     }
     this.kit.animate?.(a,t)
     return true
@@ -241,8 +270,11 @@ export class FlagshipModel extends T.Group{
   }
 }
 export class XF27 extends FlagshipModel{
-  constructor(glow:T.Texture,light:Radiance){super(glow,light,false)}
+  constructor(glow:T.Texture,light:Radiance){super(glow,light,27)}
 }
 export class XF39 extends FlagshipModel{
-  constructor(glow:T.Texture,light:Radiance){super(glow,light,true)}
+  constructor(glow:T.Texture,light:Radiance){super(glow,light,39)}
+}
+export class XF01 extends FlagshipModel{
+  constructor(glow:T.Texture,light:Radiance){super(glow,light,1)}
 }

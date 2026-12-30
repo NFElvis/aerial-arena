@@ -14,9 +14,21 @@ export function registerVariant(build){
       const prefix='const zf={...aircraft.raven,basic:10700,dry:143000,wet:218000,positive:10.2,negative:-4.2,rated:11.5,critical:25.5*Math.PI/180,slope:4.68,efficiency:.79,inertia:.93}\\n'
       const revision='const zf2={...zf,basic:10750,dry:145000,wet:235000,positive:10.45,rated:11.8,critical:26*Math.PI/180,inertia:.91}\n'
       const duel='const zf3={...zf2,dry:154000,wet:258000,positive:10.7,rated:12.1,inertia:.88}\n'
-      sub('export const designFor=',prefix.replace('\\n','\n')+revision+duel+'export const designFor=')
-      sub(':Design=>isE7(a)?',':Design=>a.duel?zf3:a.aceMark===2?zf2:a.zf?zf:isE7(a)?')
-      sub('const spec=aircraft[a.jet]','const spec=a.duel?zf3:a.aceMark===2?zf2:a.zf?zf:aircraft[a.jet]')
+      // Match the visual sweep. The high-speed wing opens into a broader,
+      // higher-lift wing before sweeping forward. Same engines in all phases.
+      const relic=`const relicPolars=Array.from({length:101},(_,i)=>{
+        const open=Math.min(i/55,1),forward=Math.max(0,(i-55)/45)
+        return {...zf3,basic:11600,dry:165000,wet:269000,
+          positive:9.7+open*.8+forward*.5,slope:4.31+open*.56+forward*.13,
+          critical:(21+open*3+forward*3)*Math.PI/180,
+          efficiency:.72+.12*open-.045*forward,cd0:.0201+.0031*open+.0011*forward,
+          rise:.88-.055*open-.035*forward,inertia:.86+.13*open-.08*forward}
+      })
+      const relicPolar=a=>relicPolars[Math.round(100*Math.min(1,Math.max(a.sweep||0,0)))]
+      `
+      sub('export const designFor=',prefix.replace('\\n','\n')+revision+duel+relic+'export const designFor=')
+      sub(':Design=>isE7(a)?',':Design=>a.relic?relicPolar(a):a.duel?zf3:a.aceMark===2?zf2:a.zf?zf:isE7(a)?')
+      sub('const spec=aircraft[a.jet]','const spec=a.relic?relicPolar(a):a.duel?zf3:a.aceMark===2?zf2:a.zf?zf:aircraft[a.jet]')
       sub('=>isE7(a)?twistLimit','=>a.duel?zf3.rated:a.aceMark===2?zf2.rated:a.zf?zf.rated:isE7(a)?twistLimit')
     }else{
       // Thrust-vectoring opens the normal angular-rate limiter for a brief,

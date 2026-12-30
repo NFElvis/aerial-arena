@@ -9,7 +9,7 @@ import {inSight} from '../sight.ts'
 import {previewFrame} from '../lead.ts'
 import type {Raid,RaidCamera,RaidEvent,Order} from './types.ts'
 import type {Human} from './human.ts'
-import {profiles,duelPhase} from './mission.ts'
+import {profiles,duelPhase,relicPhase} from './mission.ts'
 import {transmission} from './theater.ts'
 import {duelPanel} from './duelPanel.ts'
 
@@ -64,7 +64,7 @@ export class Instruments{
   draw(s:Raid,cam:RaidCamera,camera:PerspectiveCamera,ctrl:Human,human:boolean,replay:boolean,relief?:Float32Array){
     this.clear()
     const c=this.c,w=innerWidth,h=innerHeight,small=w<790,compact=h<520,id=cam.focus,a=s.p[id]
-    if(human&&a.life&&s.config.rules==='R3'){
+    if(human&&a.life&&(s.config.rules==='R3'||s.config.rules==='R4')){
       duelPanel(c,s,cam,camera,ctrl,this.hurt,this.hit,s.tick<this.until?this.message:'',relief)
       return
     }
@@ -121,7 +121,7 @@ export class Instruments{
       const warn=!!boss.frostWindup&&boss.frostTarget===id&&human
       const color=['#ffe1a3','#a2ebff','#ff957a'][stage.index]
       for(let j=0;j<3;j++)line(w/2-21+15*j,46,w/2-9+15*j,46,j<=stage.index?color:'#14243494',2)
-      text(['Ⅰ','Ⅱ','Ⅲ'][stage.index]+'  '+(boss.duel?duelPhase[stage.index]:profiles[stage.index].name),w/2,64,color,12,'center',true)
+      text(['Ⅰ','Ⅱ','Ⅲ'][stage.index]+'  '+(boss.relic?relicPhase[stage.index]:boss.duel?duelPhase[stage.index]:profiles[stage.index].name),w/2,64,color,12,'center',true)
       if(warn)text('霜刃锁定　·　脱离航线',w/2,87,red,16,'center',true)
       else if(!compact&&s.tick<this.until)text(this.message,w/2,84,gold,13)
       if(!boss.duel&&stage.index&&flash>=0&&flash<138&&!compact&&!warn){

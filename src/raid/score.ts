@@ -130,7 +130,7 @@ export class EclipseSound{
     if(s.radio?.cue&&s.radio.since===s.tick)this.say(s.radio.cue)
     const warn=s.events.find(e=>e.type==='warning'&&e.target===id)
     if(warn){
-      const notes=warn.weapon==='salvo'?[1510,940,1510,940]:warn.weapon==='sun'?[580,870,1160,1740]:
+      const notes=warn.weapon==='fence'?[1140,800,540]:warn.weapon==='salvo'?[1510,940,1510,940]:warn.weapon==='sun'?[580,870,1160,1740]:
         warn.weapon==='lance'?[690,690,1390]:[1250,1345,1440]
       notes.forEach((hz,i)=>this.tone(now+i*.115,hz,.085,.092,'ping'))
     }
@@ -145,8 +145,9 @@ export class EclipseSound{
       this.index=stage;this.next=now;this.beat=0
       this.hiss(now,.95,.16,520)
     }
+    if(s.p[0].relic&&stage===2&&s.tick-s.phase.since<75)return
     this.stems.gain.setTargetAtTime(this.voice ? .29 : .58,now,.09)
-    const d=15/[104,128,148][stage]
+    const d=15/(s.p[0].relic?[84,122,158]:[104,128,148])[stage]
     if(this.next<now-.13)this.next=now
     while(this.next<now+.09){
       this.measure(this.beat++,Math.max(now,this.next),d,stage);this.next+=d

@@ -5,6 +5,7 @@ import {Vector3} from 'three'
 import {frameOf} from '../projectiles.ts'
 import {XF_Muzzle} from './aceModelLayout.ts'
 import {X39_Muzzle} from './aceModel39Layout.ts'
+import {X01_Muzzle} from './aceModel01Layout.ts'
 import {beforeFlight} from './aceTactics.ts'
 import type {World} from './physicsPilot.ts'
 import type {Raid,RaidInput,RaidPlane,RaidRound} from './types.ts'
@@ -28,7 +29,7 @@ export function duelistBias(a:RaidPlane,held:boolean,d:number,angle:number,threa
 
 function barrelAim(o:VisibleObservation,lag:number,stride:number){
   const {self:a,other:b}=o
-  const muzzle=(a as RaidPlane).duel?X39_Muzzle:XF_Muzzle
+  const muzzle=(a as RaidPlane).relic?X01_Muzzle:(a as RaidPlane).duel?X39_Muzzle:XF_Muzzle
   const at=new Vector3(...muzzle).applyQuaternion(frameOf(a)).add(a)
   let t=o.target.range/(stride*60)
   let x=0,y=0,z=0
@@ -121,8 +122,23 @@ export function duelistPilot(s:Raid,o:VisibleObservation,base:RaidInput):RaidInp
 // override, including a long held request, must see the same warning window.
 export function duelistBefore(s:Raid,action:RaidInput){
   const a=s.p[0],id=s.target[0],hard=s.config.boss==='elite'
+  // Interlock the rails in the first chapter, including during replay
+  // or a manual override. No stored lock to cash in on transformation.
+  if(a.relic&&a.stage===1){
+    a.lock=0;a.recycle=Math.max(a.recycle,2)
+    action.missile=false;action.pod=false
+    if(action.fire){
+      const seen=(s as World).tracks[id].sight?.tick===s.tick-1
+      const r=seen?relative(a,s.p[id]):null
+      if(!r||r.range>1260||r.range<118||Math.hypot(r.right*Math.cos(a.pitch),r.up)>.29)
+        action.fire=false
+    }
+  }
   const pair=a.missile==='twin'
-  if(pair&&(a.stage??1)>=2&&!a.modules?.radar.disabled&&!a.recycle&&a.lock>=5&&a.stock?.includes('D')&&s.p[id].life>0){
+  // The emitter and missile seeker share a tracking channel. Reserve it
+  // throughout a committed shot so the pilot gets one readable warning.
+  const reserved=a.relic&&(!!a.arsenal||!!a.vent)
+  if(!reserved&&pair&&(a.stage??1)>=2&&!a.modules?.radar.disabled&&!a.recycle&&a.lock>=5&&a.stock?.includes('D')&&s.p[id].life>0){
     a.frostWindup=a.frostTarget===id?Math.min(frostWarning,(a.frostWindup??0)+1):1
     a.frostTarget=id
     if(a.frostWindup===1)s.events.push({type:'warning',tick:s.tick,actor:0,target:id,
@@ -130,6 +146,10 @@ export function duelistBefore(s:Raid,action:RaidInput){
   }else{a.frostWindup=0;a.frostTarget=-1}
   if(pair&&(a.frostWindup??0)<frostWarning)action.missile=false
   if(a.talonBurst)action.fire=true
+  if(reserved){
+    action.missile=false
+    if(a.arsenal?.kind==='lance'||(a.vent??0)>54){action.fire=false;a.talonBurst=0}
+  }
   if(a.duel)return beforeFlight(s,action)
   if(a.modules?.vector.disabled){a.vectorTime=0;a.vectorBurn=0;return}
 
@@ -165,7 +185,7 @@ export function duelistRound(s:Raid,r:RaidRound){
       s.events.push({type:'burst',tick:s.tick,actor:0,target:r.target,detail:'鹞击短扫',weapon:'talon',value:a.talonBurst})
     }
     a.talonBurst--
-    r.special='talon';r.pace=talonStride;r.power=hard?7:single?5:6
+    r.special='talon';r.pace=talonStride;r.power=hard?7:a.relic?(single?4:5):single?5:6
     a.cd=a.talonBurst?2:hard?12:15
   }else{
     if(r.card==='twin'){

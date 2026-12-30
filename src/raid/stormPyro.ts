@@ -3,7 +3,7 @@ import {orientation,position} from '../core.ts'
 import type {RaidPlane} from './types.ts'
 import type {Puffs} from './visualPlumes.ts'
 
-type Burst={time:number,p:T.Vector3,v:T.Vector3,q:T.Quaternion}
+type Burst={time:number,p:T.Vector3,v:T.Vector3,q:T.Quaternion,relic?:boolean}
 const V=T.Vector3,smooth=T.MathUtils.smoothstep
 const hash=(n:number)=>{const r=3842.913*Math.sin(n*12.471+.056);return r-Math.floor(r)}
 const steps=12,capacity=(32+40)*steps*6
@@ -33,7 +33,7 @@ export class StormPyro extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial>{
   }
   reset(){this.salvo=undefined;this.visible=false}
   deploy(a:RaidPlane,time:number){
-    this.salvo={p:position(a),q:orientation(a),v:new V(a.vx,a.vy,a.vz),time}
+    this.salvo={p:position(a),q:orientation(a),v:new V(a.vx,a.vy,a.vz),time,relic:a.relic}
   }
   private path(eye:T.Vector3,t:number,seed:number,fade:number,hot:Puffs,haze:Puffs,debris=false){
     const {position,color}=this.geometry.attributes
@@ -82,7 +82,9 @@ export class StormPyro extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial>{
       if(fade<.01)continue
       const theta=(pair/15-.55)*1.73+(hash(k+2)-.5)*.16
       const force=61+hash(k+4)*49
-      this.start.set(sign*3.47,-.33,7.84).applyQuaternion(f.q).add(f.p).addScaledVector(f.v,delay)
+      if(f.relic)this.start.set(sign*4.06,-.34,10.74)
+      else this.start.set(sign*3.47,-.33,7.84)
+      this.start.applyQuaternion(f.q).add(f.p).addScaledVector(f.v,delay)
       this.out.set(sign*Math.cos(theta)*force,Math.sin(theta)*force*.86,18+hash(k+1)*21).applyQuaternion(f.q)
       this.path(eye,t,k,fade,hot,haze)
     }
@@ -98,7 +100,8 @@ export class StormPyro extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial>{
       const delay=[0,.21,.36,.54][i],t=age-delay
       if(t<0)continue
       const fade=1-smooth(t,.07,i===3?1.45:.82)
-      this.start.set(i===1?2.09:i===2?-2.09:0,.2,i===0?-6:i===3?1:8.45)
+      const nacelle=plane.relic?2.51:2.09
+      this.start.set(i===1?nacelle:i===2?-nacelle:0,.2,i===0?-6:i===3?1:plane.relic?12.8:8.45)
           .applyQuaternion(q).add(p).addScaledVector(this.v,(1-Math.exp(-delay*2.8))*.26)
       const center=this.p.copy(this.start).addScaledVector(this.v,(1-Math.exp(-t*2.9))*.28)
       const size=(i===3?35:19)*(1-Math.exp(-t*7))

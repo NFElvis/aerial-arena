@@ -8,6 +8,13 @@ import {position,orientation} from '../core.ts'
 import {clearBoom} from '../chase.ts'
 import {flagship} from './aceModel.ts'
 
+// Reflect the sequence for the return stroke. A complete cycle never
+// jumps back at the loop boundary, even at slow or variable frame rates.
+export function previewSweep(t:number){
+  const k=12-Math.abs(t%24-12)
+  return .55*T.MathUtils.smoothstep(k,2.25,5.35)+.45*T.MathUtils.smoothstep(k,7.6,10.42)
+}
+
 // One continuous fly-by. Every pose derives only from the saved aircraft
 // transform and shot time. After the opening pass, orbit back for spectators.
 export function portrait(cam:T.PerspectiveCamera,a:RaidPlane,seconds:number){
@@ -16,7 +23,7 @@ export function portrait(cam:T.PerspectiveCamera,a:RaidPlane,seconds:number){
   const step=u<=1?u+.04*Math.sin(u*2*Math.PI):1+.24*(u-1)
   const angle=-2.91+2.49*step
   const rise=.134+.51*Math.sin(Math.min(1,step)*Math.PI)+.09*Math.cos(angle*2)
-  const size=a.duel?1.38:flagship(a)?1:.78
+  const size=a.relic?1.8:a.duel?1.38:flagship(a)?1:.78
   const offset=new T.Vector3(Math.sin(angle),rise,Math.cos(angle))
   const zoom=1-.075*Math.sin(Math.min(1,u)*Math.PI)
   const reach=32*size*zoom*Math.max(1,1.42/cam.aspect)

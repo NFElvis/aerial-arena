@@ -8,7 +8,7 @@ import {X39_Laser,X39_Muzzle,X39_Salvo} from './aceModel39Layout.ts'
 import type {Raid,Arsenal,Aim,RaidPlane,RaidRound,RaidContact} from './types.ts'
 
 type Mode=Arsenal['kind']
-const names={salvo:'赤潮',lance:'贯星',sun:'日冕'}
+const names={salvo:'赤潮',lance:'贯星',sun:'日冕',fence:'断层'}
 const mount=(p:RaidPlane,offset:Aim)=>new V(...offset).applyQuaternion(frameOf(p)).add(p)
 const velocity=(p:RaidPlane)=>new V(p.vx,p.vy,p.vz)
 const speed=54
@@ -111,7 +111,7 @@ function sweep(s:Raid,r:Arsenal,origin:V,aim:V){
 
 export function weapons(s:Raid){
   const a=s.p[0],bank=a.powerUnit
-  if(!bank||!a.duel||!a.life)return
+  if(!bank||!a.duel||!a.life||a.relic)return
   if(a.arsenal)a.arsenal.age++
   else acquire(s)
   const r=a.arsenal
@@ -137,7 +137,7 @@ export function weapons(s:Raid){
     r.aim=coordinates(position(b).addScaledVector(velocity(b),lead+freeze/60))
   }
   if(step===0){
-    bank[kind]--;bank.previous=kind
+    bank[kind]=(bank[kind]??1)-1;bank.previous=kind
     s.events.push({tick:s.tick,type:'launch',actor:0,target:r.target,detail:names[kind]+(kind==='salvo'?'六联齐射':kind==='lance'?'重炮':'横扫'),weapon:kind})
   }
   const aim=asVec(r.aim)

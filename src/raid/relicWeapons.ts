@@ -1,0 +1,137 @@
+import {Vector3 as V} from 'three'
+import {ahead,position,skyDist,clamp} from '../core.ts'
+import {inSight} from '../sight.ts'
+import {frameOf} from '../projectiles.ts'
+import {sweepScene} from 'arena:e8'
+import {X01_Muzzle,X01_Salvo,X01_Fence} from './aceModel01Layout.ts'
+import type {Raid,RaidPlane,Arsenal,Aim,RaidRound} from './types.ts'
+
+const xyz=(v:V):Aim=>[v.x,v.y,v.z]
+const at=(p:RaidPlane,station:Aim)=>new V(...station).applyQuaternion(frameOf(p)).add(p)
+const speed=142,reach=5520
+const size=66
+export const fenceLane=[0,-1,1,-2,2]
+const names={fence:'断层空爆弹',lance:'贯星电磁炮',salvo:'赤潮齐射'}
+type NewKind=keyof typeof names
+const visible=(a:RaidPlane,p:RaidPlane)=>p.life>0&&inSight({...a,clouded:p.clouded},p)
+const hard=(s:Raid)=>s.config.boss==='elite'
+// Aim stops following before launch. Keep the same clock on the pilot's HUD.
+export const commitTicks=(s:Raid)=>hard(s)?43:56
+
+// R4. A firing run has a declared wind-up, a committed line, then recoil.
+// Acquisition only reads the same visible pose that a player can see.
+// Weapon entry is disabled while the new wing spars are still in motion.
+function select(s:Raid){
+  const a=s.p[0],bank=a.powerUnit!,final=a.stage===3
+  if(a.stage===1||s.tick<bank.ready||s.tick%6||a.arsenal||a.talonBurst)return
+  let best=-1
+  for(const [i,p] of s.p.entries()){
+    if(!i||!visible(a,p))continue
+    const d=skyDist(a,p),ray=position(p).sub(a).normalize(),front=ahead(a).dot(ray)
+    if(s.projectiles.some(q=>q.owner===0&&q.target===i&&q.kind==='chaser'&&!q.passed))continue
+    let kind:NewKind
+    if(!final&&bank.salvo>0&&!a.modules?.radar.disabled&&front>.17&&d>510&&d<3520)kind='salvo'
+    else if(final&&bank.lance>0&&d>340&&d<4570&&front>.80)kind='lance'
+    else if(final&&bank.fence&&d>330&&d<2300&&(bank.previous!=='fence'||!bank.lance||s.tick>bank.ready+220))kind='fence'
+    else continue
+    const crossing=-ahead(p).dot(ray)
+    const score=front+(kind==='lance'?2+.84*crossing:0)+(i===s.target[0]?.51:0)+(i===1?.26:0)
+    if(score<=best)continue
+    best=score
+    const sign=(s.config.seed+(bank.fence??0)+bank.lance)%2?1:-1
+    const axis=new V().crossVectors(ray,new V(0,1,0))
+    if(axis.lengthSq()<.001)axis.set(1,0,0)
+    axis.normalize().multiplyScalar(sign);axis.y=sign*.42;axis.normalize()
+    const charge=kind==='lance'?(hard(s)?76:94):kind==='salvo'?68:49
+    a.arsenal={kind,age:0,target:i,side:sign,charge,duration:kind==='salvo'?49:kind==='lance'?22:28,
+      origin:xyz(position(a)),end:xyz(position(p)),axis:xyz(axis),velocity:[p.vx,p.vy,p.vz],aim:xyz(position(p)),fired:0}
+  }
+  const r=a.arsenal as Arsenal|undefined
+  if(r)s.events.push({type:'warning',tick:s.tick,actor:0,target:r.target,weapon:r.kind,value:r.charge,
+    detail:r.kind==='lance'?'电磁炮充能':r.kind==='fence'?'断层布设':'赤潮开舱'})
+}
+
+function fire(s:Raid,r:Arsenal){
+  const a=s.p[0],b=s.p[r.target],rail=r.fired,kind=r.kind as NewKind
+  const origin=at(a,kind==='lance'?X01_Muzzle:kind==='salvo'?X01_Salvo[rail]:X01_Fence[rail])
+  const aim=new V(...r.aim)
+  const salvo=kind==='salvo',fence=kind==='fence'
+  const lateral=rail%2?1:-1
+  if(fence)aim.addScaledVector(new V(...r.axis),fenceLane[rail]*101)
+  const ray=aim.clone().sub(origin)
+  const d=ray.length()
+  ray.normalize()
+  if(salvo){
+    const fan=new V(lateral*(.33-.045*(rail>>1)),[.19,.36,.04][rail>>1],0).applyQuaternion(frameOf(a))
+    ray.add(fan).normalize()
+  }
+  // Staggered canisters share a burst time. Once released they fly on
+  // straight segments. The pilot can cross the marked volume before it fires.
+  const delay=96-(r.age-r.charge)
+  const q:RaidRound={owner:0,target:r.target,id:-(s.tick*8+1),born:s.tick,lane:rail,rail,
+    x:origin.x,y:origin.y,z:origin.z,dx:ray.x,dy:ray.y,dz:ray.z,kind:salvo?'chaser':'bolt',
+    special:kind,power:salvo?(hard(s)?13:10):fence?(hard(s)?31:24):hard(s)?67:51,
+    pace:salvo?5.4:fence?d/delay:speed,remaining:salvo?267:fence?d+1:reach,
+    lured:false,steered:false,closest:origin.distanceTo(position(b)),
+    ...(salvo?{card:'standard' as const,beat:1,modern:true}:{gun:'heavy' as const}),
+    ...(fence?{pop:s.tick+delay,burst:xyz(aim),radius:size}:{})}
+  s.projectiles.push(q)
+  if(!r.fired){
+    const bank=a.powerUnit!
+    if(kind==='lance')a.vent=hard(s)?92:144
+    bank[kind]=(bank[kind]??1)-1;bank.previous=kind
+    s.events.push({tick:s.tick,type:'launch',actor:0,target:r.target,weapon:kind,detail:names[kind]})
+  }
+  r.fired++
+}
+
+export function relicWeapons(s:Raid){
+  const a=s.p[0],bank=a.powerUnit
+  if(!a.life||!bank)return
+  if(a.vent)a.vent--
+  if(a.arsenal)a.arsenal.age++
+  else select(s)
+  const r=a.arsenal
+  if(!r)return
+  const p=s.p[r.target],dt=r.age-r.charge,kind=r.kind
+  const abort=(reason:string)=>{
+    if(!r.fired)s.events.push({tick:s.tick,type:'burst',actor:0,target:r.target,weapon:'abort',detail:reason})
+    bank.ready=s.tick+(r.fired?(hard(s)?287:355):85)
+    delete a.arsenal
+  }
+  if(dt>=r.duration||!p.life){abort('脱离射界');return}
+  if(kind==='salvo'&&a.modules?.radar.disabled){abort('雷达损毁');return}
+  const o=at(a,kind==='lance'?X01_Muzzle:kind==='salvo'?X01_Salvo[0]:X01_Fence[0])
+  r.origin=xyz(o)
+  const transit=kind==='lance'?o.distanceTo(position(p))/speed:kind==='fence'?96:0
+  const freeze=kind==='lance'?commitTicks(s):kind==='fence'?13:0
+  if(dt<=-freeze||kind==='salvo'){
+    if(!visible(a,p)){abort('目标脱离视线');return}
+    r.velocity=[p.vx,p.vy,p.vz]
+    r.aim=xyz(position(p).addScaledVector(new V(...r.velocity),(transit+Math.max(-dt,0))/60))
+  }
+  const dir=new V(...r.aim).sub(o).normalize()
+  if(kind==='lance'){
+    if(!r.fired&&dir.dot(ahead(a))<.64){abort('炮口失去射界');return}
+    const end=o.clone().addScaledVector(dir,reach),scene=sweepScene(o,end,a.map,1,reach)
+    r.end=xyz(scene?end.lerpVectors(o,end,scene.time):end)
+    if(dt===0)fire(s,r)
+  }else if(kind==='salvo'){
+    if(dir.dot(ahead(a))<-.04){abort('弹舱失去射界');return}
+    if(dt>=0&&dt%7===0&&r.fired<6)fire(s,r)
+  }else if(dt>=0&&dt%4===0&&r.fired<5)fire(s,r)
+}
+
+export function detonate(s:Raid,q:RaidRound,at:V){
+  const radius=q.radius??size
+  const center={id:q.id,owner:q.owner,kind:'bolt' as const,gun:'heavy' as const,special:'fence' as const,
+    surface:'body' as const,side:0,x:at.x,y:at.y,z:at.z,fromX:q.x,fromY:q.y,fromZ:q.z}
+  s.contacts.push({...center,airburst:true,radius,target:-1})
+  for(const [j,p] of s.p.entries()){
+    if(j===q.owner||!p.life)continue
+    const distance=position(p).distanceTo(at)
+    if(distance>=radius||sweepScene(at,position(p),p.map,1))continue
+    const power=Math.round(q.power*clamp(1-distance/radius,0,1))
+    if(power>0)s.contacts.push({...center,id:q.id-j,part:'hull',target:j,power,splash:true,x:p.x,y:p.y,z:p.z})
+  }
+}

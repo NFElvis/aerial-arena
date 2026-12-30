@@ -14,12 +14,14 @@ import {StormFlow} from './stormFlow.ts'
 import {StormPyro} from './stormPyro.ts'
 import {XF_Muzzle,XF_Nozzle} from './aceModelLayout.ts'
 import {X39_Muzzle,X39_Nozzle} from './aceModel39Layout.ts'
+import {X01_Muzzle,X01_Nozzle,x01Point} from './aceModel01Layout.ts'
 
 const V=T.Vector3
 const portOf=(a:RaidPlane,lane=-1,gun=a.gun)=>a.aceMark===2&&gun!=='pod'?
-  new V(...(a.duel?X39_Muzzle:XF_Muzzle)).applyQuaternion(orientation(a)).add(a):muzzle(a,lane,gun)
-// The special weapons have independent models, luminous cores and trails.
-const separateFX=(q:RaidRound|RaidContact)=>q.special==='salvo'||q.special==='lance'||q.special==='sun'
+  new V(...(a.relic?X01_Muzzle:a.duel?X39_Muzzle:XF_Muzzle)).applyQuaternion(orientation(a)).add(a):muzzle(a,lane,gun)
+// Special ammunition owns its light and trail. The XF-01's salvo also
+// uses the regular solid missile model and motor at close range.
+const separateFX=(q:RaidRound|RaidContact)=>q.special==='salvo'||q.special==='lance'||q.special==='sun'||q.special==='fence'
 const seed=(n:number)=>{const v=Math.sin(n*11.06+.79)*51776.48;return v-Math.floor(v)}
 type Burn={time:number,hit:RaidContact,v:T.Vector3}
 type Flare={time:number,p:T.Vector3,q:T.Quaternion,v:T.Vector3}
@@ -82,8 +84,9 @@ export class RaidEffects {
         const strength=Math.max(a.engine*1.3,a.hull*.9,a.port*.73,a.starboard*.73)
         if(strength>.21){
           const side=a.hitPart==='port'?-1:a.hitPart==='starboard'?1:0
-          const nozzle=a.duel?X39_Nozzle:XF_Nozzle
-          const at=a.aceMark===2?(side?(a.duel?new V(side*7.45,.38,-1.5):new V(side*6.25,.26,3.5)):
+          const nozzle=a.relic?X01_Nozzle:a.duel?X39_Nozzle:XF_Nozzle
+          const at=a.aceMark===2?(side?(a.relic?new V(...x01Point(a.sweep??0,side,12,.39,2.4)):
+            a.duel?new V(side*7.45,.38,-1.5):new V(side*6.25,.26,3.5)):
             new V((s.tick%4?-1:1)*nozzle[0],nozzle[1],nozzle[2])):new V(side*3,.12,side?2:6)
           const p=at.applyQuaternion(orientation(a)).add(position(a))
           this.vents.push({time:t,p,r:strength})
@@ -96,6 +99,7 @@ export class RaidEffects {
       else this.flares.push({time:t,p:position(a),v:new V(a.vx,a.vy,a.vz),q:orientation(a)})
     }
     for(const h of s.contacts){
+      if(h.airburst)continue // One cloud per detonation, never an extra explosion per affected aircraft.
       const a=s.p[h.target]
       if(!a&&h.gun==='laser'&&s.tick%4)continue
       this.burns.push({time:t,hit:{...h},v:a?new V(a.vx,a.vy,a.vz):new V()})
@@ -268,7 +272,7 @@ export class RaidEffects {
     let n=0
     if(t<=s.tick/HZ){
       for(const r of s.projectiles){
-        if(separateFX(r))continue
+        if(separateFX(r)&&!(r.special==='salvo'&&s.p[r.owner].relic))continue
         this.round(r,n,s.p[r.owner],s.tick,c.position)
         if(r.kind==='chaser')n++
       }

@@ -1,5 +1,7 @@
 import * as T from 'three'
 import {Puffs} from './visualPlumes.ts'
+import {LanceWake} from './lanceWake.ts'
+import {RelicBurst} from './relicBurst.ts'
 import type {Raid} from './types.ts'
 const V=T.Vector3, tau=Math.PI*2, up=new V(0,1,0)
 const limit=2304
@@ -9,10 +11,19 @@ type Blast=Trail&{d:T.Vector3,kind:string}
 type Color=[number,number,number]
 const white:Color=[1,.94,.73],sun:Color=[1,.124,.027],gold:Color=[1,.49,.09],hot:Color=[1,.84,.38]
 
+export interface FXBrush{
+  cam:T.Camera,light:Puffs,haze:Puffs,ribbon:Ribbons,halo:Ribbons
+  size(p:T.Vector3):number
+  line(a:T.Vector3,b:T.Vector3,width:number,col:Color,alpha:number,tail?:number,floor?:number):void
+  lens(p:T.Vector3,size:number,k:number,col:Color):void
+}
+
 // World-space, feathered ribbons. Width is in metres with a small pixel floor.
 // The opaque core survives against the sky. Only the lens halo is additive.
 class Ribbons extends T.Mesh<T.BufferGeometry,T.ShaderMaterial>{
   private used=0
+  private along=new V()
+  private eye=new V()
   constructor(additive:boolean){
     const geo=new T.BufferGeometry()
     const faces=[]
@@ -31,7 +42,7 @@ class Ribbons extends T.Mesh<T.BufferGeometry,T.ShaderMaterial>{
   }
   stroke(a:T.Vector3,b:T.Vector3,width:number,endWidth:number,color:Color,alpha:number,endAlpha:number,cam:T.Camera){
     if(this.used>=limit||Math.max(alpha,endAlpha)<.002)return
-    const axis=b.clone().sub(a).cross(cam.position.clone().sub(a)).normalize()
+    const axis=this.along.subVectors(b,a).cross(this.eye.subVectors(cam.position,a)).normalize()
     const attr=this.geometry.attributes
     for(let j=0;j<4;j++){
       const k=4*this.used+j,p=j<2?a:b,sign=j%2?1:-1
@@ -60,17 +71,25 @@ export class SpecialFX{
   private cloud=new T.Group()
   private tails=new Map<number,Trail[]>()
   private shocks:Blast[]=[]
-  constructor(scene:T.Scene){
-    this.cloud.add(this.light,this.haze,this.ribbon,this.halo)
+  private wake:LanceWake
+  private burst=new RelicBurst()
+  constructor(scene:T.Scene,frame?:T.WebGLRenderTarget){
+    this.wake=new LanceWake(frame)
+    this.cloud.add(this.light,this.haze,this.ribbon,this.halo,this.wake)
     scene.add(this.cloud)
   }
-  reset(){this.tails.clear();this.shocks=[]}
+  reset(){this.tails.clear();this.shocks=[];this.wake.reset();this.burst.reset()}
   record(s:Raid){
     if(!s.p[0].duel)return
+    if(s.p[0].relic){
+      this.wake.record(s)
+      this.burst.record(s)
+    }
     for(const q of s.projectiles)if(q.special==='salvo'||q.special==='lance'){
+      if(s.p[0].relic&&q.special==='lance')continue
       const line=this.tails.get(q.id)??[]
       line.push({tick:s.tick,p:new V(q.x,q.y,q.z)});this.tails.set(q.id,line)
-      if(q.born===s.tick){
+      if(q.born===s.tick&&!s.p[0].relic){
         const d=new V(q.dx,q.dy,q.dz)
         this.shocks.push({p:new V(q.x,q.y,q.z),d,tick:s.tick,kind:q.special})
       }
@@ -114,7 +133,13 @@ export class SpecialFX{
       for(const side of [-1,1])this.halo.stroke(p,p.clone().addScaledVector(x,side*beam*2.4),beam*.056,.02,col,k*.69,0,cam)
     }
     const r=s.p[0].arsenal
-    if(r&&s.p[0].life&&r.kind!=='salvo'&&r.end!==r.origin){
+    let refraction=false
+    if(s.p[0].relic){
+      const brush:FXBrush={cam,light:this.light,haze:this.haze,ribbon:this.ribbon,halo:this.halo,size,line,lens}
+      refraction=this.wake.draw(s,brush,t*60)
+      this.burst.draw(s,brush,t*60)
+    }
+    if(r&&s.p[0].life&&r.kind!=='salvo'&&r.kind!=='fence'&&r.end!==r.origin){
       const o=new V(...r.origin),end=new V(...r.end),v=end.clone().sub(o)
       const f=Math.min(1,r.age/r.charge),d=v.clone().normalize()
       const firing=r.age>=r.charge
@@ -127,8 +152,23 @@ export class SpecialFX{
           const p=o.clone().add(new V(Math.cos(a),hash(i*91.67)*2-1,Math.sin(a)).multiplyScalar(5*scale*b*b))
           this.light.addPoint(p,.23+.48*f,...hot,.75*b)
         }
-        this.halo.stroke(o,end,Math.max(.036,size(o)*1.22),Math.max(.052,size(end)*1.22),col,.55+f*.35,.33+f*.49,cam)
-        this.ribbon.stroke(o,end,Math.max(.03,size(o)*.8),Math.max(.032,size(end)*.8),col,.5,.65,cam)
+        if(s.p[0].relic){
+          // A thin broken fire-control trace. A single ribbon spanning the
+          // whole shot would grow to screen-filling width next to the camera.
+          const to=v.length(),p=new V(),q=new V()
+          for(let u=0;u<to;){
+            p.copy(o).addScaledVector(d,u)
+            const px=size(p),length=Math.max(1.25,px*14)
+            q.copy(o).addScaledVector(d,Math.min(to,u+length))
+            const k=T.MathUtils.smoothstep(cam.position.distanceTo(p),3,16)
+            this.ribbon.stroke(p,q,px*2,size(q)*2,[.21,.085,.045],k*.55,k*.55,cam)
+            this.ribbon.stroke(p,q,px*1.14,size(q)*1.14,col,k*.87,k*.87,cam)
+            u+=length*1.7
+          }
+        }else{
+          this.halo.stroke(o,end,Math.max(.036,size(o)*1.22),Math.max(.052,size(end)*1.22),col,.55+f*.35,.33+f*.49,cam)
+          this.ribbon.stroke(o,end,Math.max(.03,size(o)*.8),Math.max(.032,size(end)*.8),col,.5,.65,cam)
+        }
       }else if(r.kind==='sun'){
         const f=Math.min(1,(r.age-r.charge+1)/5,(r.duration+r.charge-r.age)/5)
         const power=f*(1+.08*Math.sin(t*50))
@@ -168,10 +208,13 @@ export class SpecialFX{
       }
       if(pkt){
         const p=head.p
-        lens(p,lance?9:4.6,lance?1.72:1.14,lance?gold:sun)
+        const physical=s.p[0].relic&&!lance
+        const clear=physical?T.MathUtils.smoothstep(cam.position.distanceTo(p),18,108):1
+        lens(p,lance?9:4.6,(lance?1.72:1.14)*clear,lance?gold:sun)
         if(!lance){
           const d=new V(pkt.dx,pkt.dy,pkt.dz)
-          line(p,p.clone().addScaledVector(d,-18),.49,sun,1.3,.01)
+          const source=physical?p.clone().addScaledVector(d,-1.54):p
+          line(source,p.clone().addScaledVector(d,-18),.49,sun,.38+.92*clear,.01)
         }
       }
     }
@@ -182,11 +225,13 @@ export class SpecialFX{
         if(a<6)lens(b.p,5,1-a/6,gold)
         continue
       }
-      const impact=b.kind==='impact',k=1-a/44
+      const impact=b.kind==='impact'
+      const exposure=impact&&s.p[0].relic ? .38+.62*T.MathUtils.smoothstep(cam.position.distanceTo(b.p),19,99) : 1
+      const k=(1-a/44)*exposure
       const radius=impact?6+2*a:1+.62*a
       const p=b.p.clone().addScaledVector(d,impact?0:1.65*a)
       ring(p,d,radius,k*k*(impact?.8:.49),impact?sun:hot)
-      if(a<10)lens(p,impact?28:14,(1-a/10)*1.6,gold)
+      if(a<10)lens(p,impact?28:14,(1-a/10)*1.6*exposure,gold)
       for(let j=0;j<14;j++){
         const v=new V(hash(j*11)-.5,hash(j*41+3)-.5,hash(j*7)-.5)
         const spot=b.p.clone().addScaledVector(v,radius)
@@ -196,6 +241,6 @@ export class SpecialFX{
       }
     }
     this.ribbon.flush();this.halo.flush();this.light.flush(px);this.haze.flush(px)
-    return this.ribbon.visible||this.halo.visible||this.light.visible
+    return refraction||this.ribbon.visible||this.halo.visible||this.light.visible
   }
 }

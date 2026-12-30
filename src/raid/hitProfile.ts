@@ -3,6 +3,7 @@ import type {Component} from '../damage.ts'
 import {sweepHull} from '../projectiles.ts'
 import {XF_Body,XF_Wing,XF_Fin,XF_Tail,type XFSection} from './aceModelLayout.ts'
 import {X39_Body,X39_Wing,X39_Tail,X39_Fin,X39_Canard} from './aceModel39Layout.ts'
+import {X01_Body,X01_Engine,X01_Glove,X01_Tail,X01_Fin,X01_Wing,x01Point,x01Fin,x01Index,x01Pose} from './aceModel01Layout.ts'
 import {cell,box,compile,cast,type Pose,type Shape} from './volumes.ts'
 import type {RaidPlane} from './types.ts'
 
@@ -32,6 +33,35 @@ function makeFighter(obsidian=false){
 }
 export const interceptorShape=makeFighter()
 export const obsidianShape=makeFighter(true)
+// Only construct a sweep pose when a shot or a proximity query needs it.
+// Max. tip error between poses is under 25 cm. The centreline and twin
+// engine cells stay separate so shots through the rear channel miss.
+const sweepSteps=48,poses:Shape<Component>[]=[]
+export function relicShape(sweep=0):Shape<Component>{
+  const key=x01Index(sweep,sweepSteps)
+  if(poses[key])return poses[key]
+  const pose=x01Pose(key,sweepSteps)
+  const section=(z:number,x:number,w:number,b:number,t:number)=>[
+    new V(x-w,b,z),new V(x+w,b,z),new V(x+w,t,z),new V(x-w,t,z)]
+  const cells:Shape<Component>['cells']=[]
+  function loft(part:Component,rings:V[][]){
+    for(let i=1;i<rings.length;i++)cells.push(cell(part,rings[i-1],rings[i]))
+  }
+  loft('hull',X01_Body.map(([z,w,b,t])=>section(z,0,w,b,t)))
+  for(const side of [-1,1]){
+    const engine=X01_Engine.map(([z,x,y,w,h,d])=>section(z,x*side,w,y-d,y+h))
+    loft('hull',engine.slice(0,6));loft('engine',engine.slice(5))
+    for(const rows of [X01_Glove,X01_Tail,X01_Wing,X01_Fin]){
+      const fin=rows===X01_Fin
+      loft(fin||rows===X01_Tail?'tail':side<0?'port':'starboard',rows.map(([x,l,t,y,h])=>{
+        const pt=(z:number,d:number)=>fin?new V(...x01Fin(pose,side,x+d,y,z)):
+          rows===X01_Wing?new V(...x01Point(pose,side,x,y+d,z)):new V(x*side,y+d,z)
+        return [pt(l,-h),pt(t,-h),pt(t,h),pt(l,h)]
+      }))
+    }
+  }
+  return poses[key]=compile<Component>(cells)
+}
 // The application registers shared, read-only templates at module load.
 // Only their names enter snapshots. Structured cloning loses vector methods.
 const profiles=new Map<string,Shape<Component>>()
@@ -40,6 +70,7 @@ export function registerProfile(id:string,shape:Shape<Component>){
   profiles.set(id,shape)
 }
 export function profileOf(p:RaidPlane){
+  if(p.relic&&!p.profile)return relicShape(p.sweep)
   if(!p.profile)return p.duel?obsidianShape:p.aceMark===2?interceptorShape:undefined
   const shape=profiles.get(p.profile)
   if(!shape)throw Error('未注册碰撞轮廓 '+p.profile)

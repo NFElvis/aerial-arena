@@ -25,8 +25,11 @@ export const raidWorld={name:'raid-world',setup(build){
     // silhouette from each model's collision and render sections.
     contents="import {XF_Body,XF_Wing,XF_Tail,XF_Fin} from './raid/aceModelLayout.ts'\n"+contents
     contents="import {X39_Body,X39_Wing,X39_Tail,X39_Fin,X39_Canard} from './raid/aceModel39Layout.ts'\n"+contents
-    at('c.width=256*jetIds.length;', 'c.width=256*(jetIds.length+2);')
-    at('modelCount:{value:jetIds.length}', 'modelCount:{value:jetIds.length+2}')
+    contents="import {X01_Body,X01_Engine,X01_Glove,X01_Tail,X01_Fin,X01_Wing,X01_Tiles,x01Point,x01Fin,x01Index,x01Pose} from './raid/aceModel01Layout.ts'\n"+contents
+    at('c.width=256*jetIds.length;', 'c.width=256*(jetIds.length+2+X01_Tiles);')
+    at('modelCount:{value:jetIds.length}', 'modelCount:{value:jetIds.length+2+X01_Tiles}')
+    at('if(max(abs(p.x),abs(p.y))>15.8)return 0.;',
+      'if(jet.w>=modelCount-${X01_Tiles}.)p*=.666666667; if(max(abs(p.x),abs(p.y))>15.8)return 0.;')
     at('for(const part of Object.values(iconPaths(id)))ctx.fill(new Path2D(part))\n  }',
       `for(const part of Object.values(iconPaths(id)))ctx.fill(new Path2D(part))
   }
@@ -41,6 +44,28 @@ export const raidWorld={name:'raid-world',setup(build){
       for(const [x,z] of piece)ctx.lineTo(side*x,z)
       for(const [x,,z] of [...piece].reverse())ctx.lineTo(side*x,z)
       ctx.fill()
+    }
+  }
+  // Fold, deploy and reverse sweep. Each XF-01 tile covers 48 m instead
+  // of 32. The footprint shader applies the corresponding coordinate scale.
+  for(let i=0;i<X01_Tiles;i++){
+    const u=x01Pose(i,X01_Tiles-1)
+    ctx.setTransform(256/48,0,0,256/48,128+256*(jetIds.length+2+i),128)
+    const trace=(pts:number[][])=>{
+      ctx.beginPath()
+      for(const [x,z] of pts)ctx.lineTo(x,z)
+      ctx.closePath();ctx.fill()
+    }
+    trace([...X01_Body.map(([z,w])=>[w,z]),...[...X01_Body].reverse().map(([z,w])=>[-w,z])])
+    for(const s of [-1,1]){
+      trace([...X01_Engine.map(([z,x,,w])=>[s*(x+w),z]),...[...X01_Engine].reverse().map(([z,x,,w])=>[s*(x-w),z])])
+      for(const rows of [X01_Glove,X01_Tail,X01_Wing,X01_Fin]){
+        const vertex=(x:number,y:number,z:number)=>{
+          const a=rows===X01_Wing?x01Point(u,s,x,y,z):rows===X01_Fin?x01Fin(u,s,x,y,z):[s*x,y,z]
+          return [a[0],a[2]]
+        }
+        trace([...rows.map(([x,z,,y])=>vertex(x,y,z)),...[...rows].reverse().map(([x,,z,y])=>vertex(x,y,z))])
+      }
     }
   }`)
     at('uniform vec4 fly0,fly1;',`uniform vec4 raidJets[${shadowSlots}];\nuniform int activeJets;`)
@@ -63,7 +88,7 @@ export const raidWorld={name:'raid-world',setup(build){
       if(a.life<=0)continue
       const j=activeJets.value++
       if(j>=planes.length)throw Error('R1 飞机数超过阴影容量')
-      planes[j].set(a.x,a.y,a.z,a.zf&&a.aceMark===2?jetIds.length+(a.duel?1:0):jetIds.indexOf(a.jet))`)
+      planes[j].set(a.x,a.y,a.z,a.zf&&a.aceMark===2?jetIds.length+(a.relic?2+x01Index(a.sweep??0,X01_Tiles-1):a.duel?1:0):jetIds.indexOf(a.jet))`)
     return {contents,loader:'ts',watchFiles:[path]}
   })
 }}

@@ -6,7 +6,8 @@ import {illuminate} from 'arena:raid-beam'
 import {trace,hitRadius} from './hitProfile.ts'
 import {XF_Muzzle,XF_Racks,XF_Special} from './aceModelLayout.ts'
 import {X39_Muzzle,X39_Racks,X39_Special} from './aceModel39Layout.ts'
-import {friendly,aceZones} from './mission.ts'
+import {X01_Muzzle,X01_Racks,X01_Special} from './aceModel01Layout.ts'
+import {friendly,aceZones,relicZones} from './mission.ts'
 import {cloudClarity} from '../weather.ts'
 import {sightRange} from '../sight.ts'
 import {strikeZone} from './zones.ts'
@@ -17,6 +18,7 @@ import {muzzle} from '../gunMount.ts'
 import {pair,type World} from './physicsPilot.ts'
 import {armor,tuneRound} from './ace.ts'
 import {weapons} from './arsenal.ts'
+import {relicWeapons,detonate} from './relicWeapons.ts'
 import type {RaidRound,RaidEvent} from './types.ts'
 
 type Pose=ReturnType<typeof capturePose>
@@ -76,11 +78,14 @@ function advance(s:World,before:Pose[],now:Pose[]){
   const survivors:RaidRound[]=[]
   for(const a of s.p){a.nearest=-1;a.flight=0;a.tagged=false;a.diverted=false}
   for(const q of s.projectiles){
-    const length=s.config.rules==='R3'&&q.kind==='bolt'?Math.min(q.remaining,q.pace):undefined
+    const length=(s.config.rules==='R3'||s.config.rules==='R4')&&q.kind==='bolt'?Math.min(q.remaining,q.pace):undefined
     const a=s.p[q.owner],from=point(q),to=next(s,q,from)
     const hit=firstHull(s,q,from,to,before,now),h=hit?.body
     const scene=sweepScene(from,to,a.map,Math.min(1,h?.time??1),length)
     const surface=scene?.surface??h?.hit
+    if(!surface&&q.special==='fence'&&q.pop!==undefined&&s.tick>=q.pop){
+      detonate(s,q,q.burst?new Vector3(...q.burst):to);continue
+    }
     const touched=!!hit&&!scene
     const splash=touched&&!!hit?.splash
     if(surface){
@@ -128,7 +133,7 @@ function beam(s:World,i:number,now:Pose[]){
   // The boss can be in clear air to one shooter and hidden to another.
   // A crossing friendly has its own line of sight, independent of both locks.
   const prior=a.clouded
-  if((s.config.rules==='R2'||s.config.rules==='R3')&&c.fire){
+  if((s.config.rules==='R2'||s.config.rules==='R3'||s.config.rules==='R4')&&c.fire){
     const clouded=i&&id?cloudClarity(a.map,a,s.p[id],s.tick/60,sightRange)<.02:s.tracks[i||id].clouded
     a.clouded=clouded
     if(v.p[1].clouded!==clouded)v.p[1]={...v.p[1],clouded}
@@ -152,8 +157,8 @@ function shoot(s:World,i:number){
     const q:RaidRound={...piece,id:s.tick*64+i*16+piece.id%16,owner:i,target}
     tuneRound(s,q)
     if(a.aceMark===2){
-      const station=q.kind==='bolt'?(a.duel?X39_Muzzle:XF_Muzzle):q.special==='frost'?
-        (a.duel?X39_Special:XF_Special)[(q.beat??1)-1]:(a.duel?X39_Racks:XF_Racks)[q.lane]
+      const station=q.kind==='bolt'?(a.relic?X01_Muzzle:a.duel?X39_Muzzle:XF_Muzzle):q.special==='frost'?
+        (a.relic?X01_Special:a.duel?X39_Special:XF_Special)[(q.beat??1)-1]:(a.relic?X01_Racks:a.duel?X39_Racks:XF_Racks)[q.lane]
       const p=new Vector3(...station).applyQuaternion(frameOf(a)).add(point(a))
       q.x=p.x;q.y=p.y;q.z=p.z
       if(q.kind==='chaser')q.closest=p.distanceTo(point(b))
@@ -171,7 +176,8 @@ function resolve(s:World){
   for(const h of s.contacts){
     const {target:j,owner:i,part,power}=h
     if(!part||!power||j<0)continue
-    const v=h.power=Math.min(hp[j],armor(s,j,power))
+    const vent=s.p[j].relic&&s.p[j].vent&&(part==='engine'||part==='hull')
+    const v=h.power=Math.min(hp[j],vent?power:armor(s,j,power))
     if(v<=0)continue
     hp[j]-=v
     const hit=parts[j]
@@ -198,7 +204,7 @@ function resolve(s:World){
         if(!h.part||!h.power)continue
         const key=h.part==='engine'?'vector':h.part==='tail'?'control':h.part==='hull'&&h.lz!==undefined&&h.lz< -5?'radar':null
         if(!key)continue
-        const result=strikeZone(aceZones,a.modules,key,h.power)
+        const result=strikeZone(a.relic?relicZones:aceZones,a.modules,key,h.power)
         if(result.disabledNow)s.events.push({type:'module',actor:i,target:i,tick:s.tick,weapon:key,
           detail:({vector:'喷口作动器',control:'尾舵',radar:'测距雷达'})[key]+'失效'})
       }
@@ -211,7 +217,8 @@ function resolve(s:World){
 export function combat(s:World,active:number[],before:Pose[]){
   const now=before.length||active.some(i=>s.p[i].gun==='laser')?s.p.map(capturePose):[]
   advance(s,before,now)
-  if(s.p[0].duel)weapons(s)
+  if(s.p[0].relic)relicWeapons(s)
+  else if(s.p[0].duel)weapons(s)
   for(const i of active)if(s.p[i].life){
     if(s.p[i].gun==='laser')beam(s,i,now)
     shoot(s,i)

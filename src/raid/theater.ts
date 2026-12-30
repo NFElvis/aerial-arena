@@ -39,7 +39,7 @@ export function pass(s:Raid,t:number):Raid{
   return {...s,p:s.p.map((p,i)=>i?p:{...p,x:4700-travel*Math.sin(yaw),y:750+t*7,z:1200-travel*Math.cos(yaw),
     yaw,pitch:.032,bank:.08+.42*Math.sin(t*.76),surge:.44+.48*clamp(t-3.2),throttle:.98,load:.12,flash:0})}
 }
-export function titles(c:CanvasRenderingContext2D,t:number,duel=false){
+export function titles(c:CanvasRenderingContext2D,t:number,duel=false,relic=false){
   const w=innerWidth,h=innerHeight,b=Math.round(h*.085),x=w*.062,small=w<760
   const n=Math.min(w/25,h/14),base=h-b-h*.103
   c.save()
@@ -48,15 +48,15 @@ export function titles(c:CanvasRenderingContext2D,t:number,duel=false){
   c.fillStyle=fade;c.fillRect(0,0,w,h)
   c.fillStyle='#030509';c.fillRect(0,0,w,b);c.fillRect(0,h-b,w,b)
   c.fillStyle='#d4cabc';c.textBaseline='middle';c.font=(small?11:13)+'px '+font
-  c.textAlign='left';c.fillText('云岬群岛　 /　 17:42　　'+(small?'':'失联后的第 1096 天'),x,b/2)
+  c.textAlign='left';c.fillText('云岬群岛　 /　 17:42　　'+(small?'':relic?'最后一批飞行员退役后第 365 天':'失联后的第 1096 天'),x,b/2)
   c.textAlign='right';c.fillText(small?'点按跳过':'空格 或 点击跳过',w-x,h-b/2)
   c.globalAlpha=clamp(t*3);c.textAlign='left'
   c.fillStyle='#ffae77';c.fillRect(x,base-n*1.11,Math.min(260,w*.31)*clamp(t*.98),2)
   c.fillStyle='#fff';c.shadowColor='#07101b';c.shadowBlur=12
   c.font='bold '+n+'px '+font;c.fillText('折 锋',x,base-n*.38)
-  c.font='600 '+n*.5+'px Arial';c.fillText(duel?'XF-39  /  黑曜':'XF-27',x+n*2.74,base-n*.3)
+  c.font='600 '+n*.5+'px Arial';c.fillText(relic?'XF-01  /  余烬':duel?'XF-39  /  黑曜':'XF-27',x+n*2.74,base-n*.3)
   c.globalAlpha=clamp((t-.63)*1.8);c.font=Math.max(12,Math.min(18,n*.41))+'px '+font
-  c.fillStyle='#ffdaa9';c.fillText(duel?'旧频道重新接通。那是教官的声音。':'三年前，教官与这架原型机一同坠海。',x,base+n*.6)
+  c.fillStyle='#ffdaa9';c.fillText(relic?'首代无人机飞行教官　周衡　 /　已退役':duel?'旧频道重新接通。那是教官的声音。':'三年前，教官与这架原型机一同坠海。',x,base+n*.6)
   c.shadowBlur=0;c.globalAlpha=clamp(Math.max(1-4*t,(t-4.88)*3.125))
   c.fillStyle='#030509';c.fillRect(0,0,w,h)
   c.restore()

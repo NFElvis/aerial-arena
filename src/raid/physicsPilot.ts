@@ -41,11 +41,16 @@ export function senseRaid(s:Raid,id:number):RaidSense{
   const o=sense(v,slot),allies:RaidSense['allies']=[]
   if(id)for(let j=1;j<s.p.length;j++)if(j!==id&&s.p[j].life)allies.push({...s.p[j],id:j})
   const boss=s.p[0],r=boss.arsenal
-  const warning=s.config.rules==='R3'&&id>0?
+  const warning=(s.config.rules==='R3'||s.config.rules==='R4')&&id>0?
     r?.target===id?{kind:r.kind,ticks:Math.max(0,r.charge-r.age)}:
     boss.frostTarget===id&&boss.frostWindup?{kind:'frost' as const,ticks:Math.max(0,30-boss.frostWindup)}:undefined
     :undefined
-  return {...o,id,targetId,order:s.order,allies,...(warning?{warning}:{})}
+  const bursts=s.config.rules==='R4'&&id>0?s.projectiles.flatMap(q=>{
+    if(q.special!=='fence'||q.target!==id||!q.burst||!q.radius||q.pop===undefined)return []
+    const [x,y,z]=q.burst
+    return [{x,y,z,radius:q.radius,ticks:Math.max(0,q.pop-s.tick)}]
+  }):undefined
+  return {...o,id,targetId,order:s.order,allies,...(warning?{warning}:{}),...(bursts?.length?{bursts}:{})}
 }
 
 // Choose from currently visible threats. The firing solution and approaching
@@ -68,6 +73,7 @@ export function chooseTarget(s:World){
     const incoming=s.projectiles.some(p=>p.kind==='chaser'&&p.target===0&&p.owner===i&&!p.passed)
     const score=-.00078*r.range-Math.min(2.4,angle)*1.06+(window?1.42:0)+
       (danger?1.04:0)+(incoming?.33:0)+(b.life<=32?.28:0)+
+      (a.relic&&i===1?(a.stage===1?4:threat<.91?.64:.21):0)+
       (old===i?.52+a.lock*.018+(s.tick<s.switchAfter?1.5:0):0)+
       (a.duel&&old===i&&r.range>260&&angle<.35&&a.lock>0&&!a.recycle?1.65:0)+
       (a.aceMark===2?duelistBias(a,i===old,r.range,angle,threat,b.speed,b.life):0)
