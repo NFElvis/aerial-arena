@@ -2,7 +2,7 @@ import * as T from 'three'
 import type {RaidPlane} from './types.ts'
 import type {XFPoint as Pt,XFSection} from './aceModelLayout.ts'
 import {foil,skin,meshOf,finEnd,workshop,type Station,type Materials} from './aceModelGeometry.ts'
-import {relicUV} from './aceModel01Panels.ts'
+import {relicUV,instructorTag} from './aceModel01Panels.ts'
 import {X01_Pivot,X01_Wing,X01_Glove,X01_Body,X01_Engine,X01_Tail,X01_Fin,X01_Nozzle,X01_Salvo,
   X01_Muzzle,X01_Special,X01_Racks,X01_Fence,x01Point,x01Split,x01Sweep} from './aceModel01Layout.ts'
 
@@ -24,16 +24,23 @@ function barrel(rows:Station[],facets=32,squareIntake=false){
 }
 
 function pressureShell(w:Shop,m:Materials){
-  const {add,box,rod,sphere,detail}=w
+  const {add,box,rod,detail}=w
   const deck=[-.095,.08,.44,.78,1.097,1.112,1.163,1.224,1.302,1.345,1.375]
   const hull:Station[]=X01_Body.map(([z,r,bot,top],i)=>{
     const y=i===0?-.12:i===1?-.115:i===2?-.069:.028
     return [z,0,y,r,(deck[i]??top)-y,y-bot]
   })
   add(skin(hull),m.skin)
+  // Lay the name stencil on the same shoulder facet as the pressure shell.
+  // It lives in a free corner of the main atlas and drops out at distance.
+  for(const side of sides){
+    const rows=hull.slice(6,8).map(([z,,y,w,h])=>[[.479,.816],[.627,.59]].map(
+      ([f,r]):Pt=>[side*(w*f+.012),y+r*h+.013,z]))
+    add(meshOf(rows,(i,j)=>instructorTag(side<0?i:1-i,j),()=>false),m.skin,detail)
+  }
   rod(m.metal,[0,-.12,-22.13],[0,-.12,-21.881],.012,.095)
-  // Framed tandem pressure dome. Both seats, harness and gun sight are
-  // behind the glass. No painted-on specular highlight.
+  // The reclaimed twin-seat dome now shelters the instructor and a bank
+  // of flight recorders that occupy the aft seat rails.
   const canopy:Station[]=[
     [-15.412,0,1.018,.155,.023,.141],[-15.092,0,1.031,.418,.171,.229],[-14.366,0,1.084,.66,.55,.289],
     [-13.489,0,1.111,.765,.822,.295],[-12.693,0,1.117,.842,.97,.29],[-11.896,0,1.132,.89,1.025,.31],
@@ -72,17 +79,64 @@ function pressureShell(w:Shop,m:Materials){
       box(m.metal,[side*(1.957+.195*u),.836+.088*u,-8.075+u],[.457,.023,.031],[-.128,side*.352,-.061*side],detail)
     }
   }
-  for(const [z,y] of [[-11.509,1.166],[-8.973,1.248]]){
-    box(m.dark,[0,y+.129,z],[1.097,.378,1.428],[-.083,0,0],detail)
-    box(m.edge,[0,y+.461,z+.431],[.747,.884,.433],[-.254,0,0],detail)
-    box(m.pad,[0,y+.79,z+.379],[.521,.261,.307],[-.18,0,0],detail)
-    sphere(m.pad,[0,y+.321,z],[.36,.412,.323])
-    sphere(m.white,[0,y+.73,z-.104],[.246,.256,.271])
-    sphere(m.dark,[0,y+.739,z-.23],[.25,.133,.191])
-    rod(m.edge,[0,y+.639,z-.34],[.167,y+.28,z-.3],.066,.054)
-    box(m.pad,[0,y+.192,z-.851],[.934,.374,.413],[.187,0,0],detail)
-    box(m.metal,[0,y+.507,z-.87],[.487,.278,.023],[.349,0,0],detail)
-    for(const side of sides)rod(m.metal,[side*.277,y+.491,z+.122],[side*.148,y+.216,z-.283],.043)
+  cockpit(w,m)
+}
+
+function cockpit(w:Shop,m:Materials){
+  const {add,box,rod,detail}=w
+  const orb=(mat:T.Material,p:Pt,scale:Pt,n=12,s=8)=>{
+    add(new T.SphereGeometry(1,n,s).scale(...scale).translate(...p),mat,detail)
+  }
+  const visor=new T.MeshStandardMaterial({color:0x35211b,roughness:.13,metalness:.83,envMapIntensity:1.45})
+  const panelLight=new T.MeshStandardMaterial({color:0x0b303d,emissive:0x61b9bf,emissiveIntensity:.38})
+  const backing:Station[]=[[-13.352,0,1.224,.568,.302,.142],[-12.72,0,1.244,.673,.284,.134],
+    [-12.331,0,1.26,.633,.193,.108],[-12.101,0,1.254,.516,.098,.107]]
+  add(skin(backing,true),m.pad,detail)
+  box(m.dark,[0,1.254,-11.555],[1.089,.276,1.346],[0,0,0],detail)
+  box(m.edge,[0,1.627,-11.068],[.831,.889,.382],[-.162,0,0],detail)
+  box(m.pad,[0,1.878,-11.164],[.541,.431,.307],[-.13,0,0],detail)
+  orb(m.charcoal,[0,1.484,-11.539],[.372,.341,.321])
+  // A single muted grey helmet, brow seal, amber face shield and breather.
+  orb(m.metal,[0,1.891,-11.637],[.229,.222,.251],20,12)
+  orb(m.dark,[0,1.886,-11.744],[.223,.139,.19])
+  orb(visor,[0,1.888,-11.789],[.214,.119,.163],20,10)
+  orb(m.charcoal,[0,1.791,-11.849],[.125,.112,.119])
+  rod(m.pad,[0,1.772,-11.924],[.122,1.579,-11.99],.047,.057)
+  rod(m.edge,[.122,1.579,-11.99],[.341,1.417,-11.884],.061,.054)
+  box(m.dark,[0,1.264,-12.37],[1.054,.401,.166],[-.252,0,0],detail)
+  box(panelLight,[0,1.606,-12.684],[.335,.014,.214],[.107,0,0],detail)
+  box(m.bronze,[0,1.751,-12.745],[.38,.27,.017],[.367,0,0],detail)
+  for(const side of sides){
+    rod(m.pad,[side*.197,1.845,-11.615],[side*.237,1.845,-11.615],.086,.08)
+    rod(m.chrome,[side*.23,1.88,-11.68],[side*.242,1.88,-11.68],.014,.017)
+    box(m.red,[side*.187,1.988,-11.644],[.022,.056,.125],[0,0,-side*.415],detail)
+    rod(m.bronze,[side*.292,1.661,-11.439],[side*.12,1.366,-11.851],.058,.046)
+    orb(m.charcoal,[side*.325,1.513,-11.616],[.139,.171,.201])
+    rod(m.charcoal,[side*.334,1.526,-11.698],[side*.292,1.412,-12.178],.093,.079)
+    rod(m.edge,[side*.423,1.341,-11.163],[side*.423,2.071,-10.978],.042,.043)
+    box(m.metal,[side*.388,1.916,-11.075],[.124,.209,.24],[-.14,0,0],detail)
+    rod(m.pad,[side*.191,1.61,-12.709],[side*.191,1.878,-12.635],.013)
+    box(m.dark,[side*.543,1.274,-11.831],[.234,.208,1.887],[0,0,0],detail)
+    box(m.metal,[side*.549,1.391,-11.841],[.167,.028,1.689],[0,0,0],detail)
+    for(let j=0;j<7;j++){
+      box(m.pad,[side*.542,1.417,-12.489+j*.151],[.142,.043,.1],[0,0,0],detail)
+      box(j===4?m.red:panelLight,[side*.539,1.443,-12.511+j*.151],[.078,.018,.029],[0,0,0],detail)
+    }
+    // Aft equipment case, clamp bar and two conduits under the canopy.
+    box(m.charcoal,[side*.341,1.53,-9.13],[.632,.618,1.667],[-.072,0,0],detail)
+    for(let j=0;j<8;j++){
+      const z=-9.78+j*.161
+      box(m.edge,[side*.327,1.821+.009*j,z],[.521,.073,.103],[-.083,0,0],detail)
+      box(m.metal,[side*.338,1.86+.009*j,z-.031],[.502,.024,.017],[0,0,0],detail)
+    }
+    rod(m.edge,[side*.543,1.52,-10.747],[side*.633,1.771,-9.78],.034,.04)
+    rod(m.red,[side*.612,1.388,-10.294],[side*.618,1.677,-9.783],.034,.033)
+    rod(m.chrome,[side*.573,1.886,-9.957],[side*.545,1.921,-8.385],.024)
+    for(const z of [-9.672,-8.737]){
+      box(m.pad,[side*.346,1.918,z],[.636,.042,.082],[0,0,0],detail)
+      box(m.metal,[side*.586,1.67,z],[.186,.468,.101],[0,0,0],detail)
+    }
+    box(m.red,[side*.622,1.501,-9.177],[.117,.127,.445],[0,0,0],detail)
   }
 }
 
@@ -140,7 +194,9 @@ function engines(root:T.Group,w:Shop,m:Materials){
         add(meshOf(rows.map(([z,r,b])=>[pt(-b,r,z),pt(0,r+.022,z),pt(b,r,z)])),mat,nozzle)
       }
       petal(i%2?m.metal:m.edge,[.326,1.168,.478],[.674,1.229,.48],[1.209,1.147,.48],[2.264,.96,.47],[end,.949,.298])
-      petal(m.pad,[1.566,1.11,.422],[2.227,.99,.387],[end,.961,.284])
+      petal(m.bronze,[1.353,1.139,.377],[1.576,1.109,.407],[1.768,1.094,.402])
+      petal(m.pad,[1.768,1.094,.402],[2.227,.99,.387],[end,.961,.284])
+      petal(m.metal,[1.803,1.095,.036],[2.211,1.005,.051])
       petal(m.metal,[end-.06,.973,.334],[end,.961,.301],[end,.88,.289],[1.73,.852,.446])
       petal(m.chrome,[.51,1.235,.164],[.848,1.244,.172],[1.281,1.174,.064])
       rod(m.pad,pt(0,1.202,.029),pt(0,1.264,.892),.061,.064,nozzle)
@@ -269,7 +325,9 @@ function controls(w:Shop,m:Materials,heat:T.Material,mats:T.Material[]){
       elevon.quaternion.setFromAxisAngle(axes[i],elevon.rotation.x)
       fins[i].rotation.z=-s*split*.747
       jacks[i](u)
-      brakes[i].rotation.x=-(.147*split+.084*smooth(u,.19,.55)+.281*(a.vectorBurn??0)+.126*Math.max(0,-a.throttle))
+      const charging=a.arsenal?.kind==='lance'?a.arsenal:null
+      const cooling=smooth(a.vent??0,0,28)*(charging?smooth(charging.age-charging.charge,0,13):1)
+      brakes[i].rotation.x=-(.147*split+.084*smooth(u,.19,.55)+.261*(a.vectorBurn??0)+.126*Math.max(0,-a.throttle)+.396*cooling)
     }
   }
   return {flaps,brakes,articulate}

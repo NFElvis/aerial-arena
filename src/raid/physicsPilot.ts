@@ -41,11 +41,11 @@ export function senseRaid(s:Raid,id:number):RaidSense{
   const o=sense(v,slot),allies:RaidSense['allies']=[]
   if(id)for(let j=1;j<s.p.length;j++)if(j!==id&&s.p[j].life)allies.push({...s.p[j],id:j})
   const boss=s.p[0],r=boss.arsenal
-  const warning=(s.config.rules==='R3'||s.config.rules==='R4')&&id>0?
-    r?.target===id?{kind:r.kind,ticks:Math.max(0,r.charge-r.age)}:
+  const warning=(s.config.rules==='R3'||(s.config.rules==='R4'||s.config.rules==='R5'))&&id>0?
+    r&&(r.target===id||r.spread?.some(v=>v.id===id))?{kind:r.kind,ticks:Math.max(0,r.charge-r.age)}:
     boss.frostTarget===id&&boss.frostWindup?{kind:'frost' as const,ticks:Math.max(0,30-boss.frostWindup)}:undefined
     :undefined
-  const bursts=s.config.rules==='R4'&&id>0?s.projectiles.flatMap(q=>{
+  const bursts=(s.config.rules==='R4'||s.config.rules==='R5')&&id>0?s.projectiles.flatMap(q=>{
     if(q.special!=='fence'||q.target!==id||!q.burst||!q.radius||q.pop===undefined)return []
     const [x,y,z]=q.burst
     return [{x,y,z,radius:q.radius,ticks:Math.max(0,q.pop-s.tick)}]
@@ -57,6 +57,7 @@ export function senseRaid(s:Raid,id:number):RaidSense{
 // nose of each attacker compete for attention, with a bonus for a held lock.
 export function chooseTarget(s:World){
   const a=s.p[0],old=s.target[0]
+  if(a.run&&a.run.target===old&&s.p[old].life&&s.tick-a.run.seen<96)return false
   let best=-Infinity,next=old
   for(let i=1;i<s.p.length;i++){
     const b=s.p[i]

@@ -11,16 +11,18 @@ type Trace={
   near:{p:T.Vector3,tick:number,plane:number,miss:number}[]
 }
 
-// Successive open conical wavefronts along the travelled path. Each skirt
-// starts only when the round passes it, then breaks up into trailing vapour.
-// All 56 sections share a material, one indexed mesh and one draw call.
-const sides=32,sections=56,rows=7
+// The final three sections are reserved for local pressure fronts. Each can
+// belong to one flight member that the round actually passed. The cones live
+// on the recorded path, so switching cameras does not move their origins.
+const sides=36,sections=56,rows=9,passes=3
 function grid(){
-  const g=new T.BufferGeometry(),index:number[]=[],position:number[]=[],phase:number[]=[]
-  for(let k=0;k<sections;k++)for(let i=0;i<=rows;i++)for(let j=0;j<sides;j++){
+  const g=new T.BufferGeometry(),index:number[]=[],position:number[]=[],phase:number[]=[],local:number[]=[]
+  for(let k=0;k<sections+passes;k++)for(let i=0;i<=rows;i++)for(let j=0;j<sides;j++){
     const a=j*tau/sides
-    position.push(k*106+i*89/rows,Math.cos(a),Math.sin(a))
+    const begin=k*106+19*(hash(k)-.5)
+    position.push(begin+(74+17*hash(k+59))*i/rows,Math.cos(a),Math.sin(a))
     phase.push(i/rows)
+    local.push(k-sections)
     if(i){
       const row=(k*(rows+1)+i-1)*sides
       const m=row+j,n=row+(j+1)%sides
@@ -29,6 +31,7 @@ function grid(){
   }
   g.setAttribute('position',new T.Float32BufferAttribute(position,3))
   g.setAttribute('phase',new T.Float32BufferAttribute(phase,1))
+  g.setAttribute('passIndex',new T.Float32BufferAttribute(local,1))
   g.setIndex(index)
   return g
 }
@@ -39,22 +42,44 @@ class Sleeve extends T.Mesh<T.BufferGeometry,T.ShaderMaterial>{
       forceSinglePass:true,uniforms:{
         screen:{value:frame?.texture??null},zMap:{value:frame?.depthTexture??null},
         base:{value:new V()},axis:{value:new V()},wing:{value:new V()},top:{value:new V()},
-        timing:{value:new T.Vector4()},bend:{value:0}
+        timing:{value:new T.Vector4()},bend:{value:0},
+        approach:{value:Array.from({length:passes},()=>new T.Vector4())}
       },
       vertexShader:`
-        attribute float phase;
+        attribute float phase,passIndex;
         uniform vec3 base,axis,wing,top;
-        uniform vec4 timing;
+        uniform vec4 timing,approach[3];
         varying vec3 radial,eye;
         varying vec4 coords;
+        varying vec2 front;
         void main(){
-          float u=min(position.x,timing.x);
+          front=vec2(0.);
+          float u=clamp(position.x,0.,timing.x);
+          if(passIndex>=0.){
+            vec4 f=approach[int(passIndex)];
+            if(f.z<=.001){
+              radial=eye=vec3(0.);
+              coords=vec4(0.);
+              gl_Position=vec4(0.,0.,2.,1.);
+              return;
+            }
+            front=vec2(f.y,f.z);
+            // An oblique rim born upstream of the pass. The narrow end
+            // follows the projectile briefly, never beyond its last contact.
+            u=clamp(f.x-(1.-phase)*f.w+f.y*17.,0.,timing.x);
+          }
           float age=clamp(timing.y-u*timing.z,0.,3.);
           float theta=u*.022+age*3.7;
           float roll=(position.y*sin(theta)+position.z*cos(theta));
-          float wave=(1.-exp(-age*35.))*(8.7+2.35*age);
+          float wave=(1.-exp(-age*35.))*(6.6+2.35*age)*(1.+.19*sin(u*.027));
           float taper=pow(max(0.,1.-phase),.91);
           float vort=.21+wave*taper*(.97+(.091+.044*age)*roll);
+          if(front.y>0.){
+            float rise=1.-exp(-front.x*6.9);
+            float lip=2.7+38.*rise;
+            float fold=sin(roll*8.+u*.014-front.x*2.);
+            vort=.6+lip*taper*(1.+.066*roll+.022*fold*rise);
+          }
           radial=wing*position.y+top*position.z;
           vec3 p=base+axis*u+radial*vort+top*(age*.47*sin(.044*u));
           eye=cameraPosition-p;
@@ -64,13 +89,16 @@ class Sleeve extends T.Mesh<T.BufferGeometry,T.ShaderMaterial>{
       fragmentShader:`
         varying vec3 radial,eye;
         varying vec4 coords;
+        varying vec2 front;
         uniform vec4 timing;
+        uniform vec3 axis;
         uniform float bend;
         uniform sampler2D screen,zMap;
         void main(){
           float u=coords.x,age=coords.y,roll=coords.z,phase=coords.w;
           float range=length(eye);
-          float k=smoothstep(6.,38.,range)*(1.-smoothstep(2700.,6200.,range));
+          bool closePass=front.y>0.;
+          float k=smoothstep(12.,46.,range)*(1.-smoothstep(2700.,6200.,range));
           k*=(1.-smoothstep(.23,2.51,age))*smoothstep(0.,22.,min(u,timing.x-u));
           if(k<.007)discard;
           vec3 n=normalize(radial);
@@ -81,11 +109,33 @@ class Sleeve extends T.Mesh<T.BufferGeometry,T.ShaderMaterial>{
           float heat=exp(-age*3.9);
           float fine=.5+.5*sin(.129*u+roll*12.+age*4.);
           float disturbance=(.51+.28*roll+.21*fine);
+          if(closePass){
+            float lip=.126+.028*sin(roll*6.+front.x*3.);
+            float seam=phase-lip;
+            crest=exp(-abs(seam)*36.)+.22*exp(-abs(seam-.083)*51.);
+            disturbance*=.81+.19*sin(roll*14.-front.x*5.);
+            // Thin the back of the near cone when the camera grazes its
+            // side. Only the compression lip should read as a hard edge.
+            k*=front.y*(1.-.88*smoothstep(.19,.48,phase));
+          }else{
+            // The ordinary wake should not stack into a string of opaque
+            // concentric discs when looking straight into the barrel.
+            k*=.28+.56*smoothstep(.065,.48,length(cross(normalize(eye),axis)));
+          }
+          if(k<.004)discard;
           vec3 warm=vec3(1.,.45,.091);
           vec3 chill=mix(vec3(.26,.42,.64),vec3(.85,.93,1.),disturbance*.44+crest*.51);
-          vec3 medium=mix(chill,warm,heat*.65);
+          vec3 medium=mix(chill,warm,heat*(closePass?.19:.44));
           float stroke=(.085+.27*rim+1.15*crest)*(.44+.56*disturbance);
           float density=stroke*(.59+.25*heat+.23*crest);
+          if(closePass){
+            // A sharp, sunlit compression followed by a soft shadow and
+            // a thinning skirt. Keep the centre transparent over the jet.
+            float trough=exp(-abs(phase-.18)*38.);
+            medium=mix(vec3(.48,.56,.61),vec3(1.,.96,.84),crest+.25*fine);
+            medium=mix(medium,vec3(.044,.065,.081),trough);
+            density=(.053+.78*crest+.33*trough+.064*rim)*(.39+.61*disturbance);
+          }
           vec3 col=medium;
           if(bend>.0){
             // The near, sorted layer samples the completed world target,
@@ -94,12 +144,13 @@ class Sleeve extends T.Mesh<T.BufferGeometry,T.ShaderMaterial>{
             vec2 texel=1./vec2(textureSize(screen,0));
             vec2 uv=gl_FragCoord.xy*texel;
             vec2 flow=(viewMatrix*vec4(n,0.)).xy;
-            float amp=(1.8+7.*heat)*(crest+rim+.12)*(.59+disturbance);
+            float amp=closePass?(1.-2.*smoothstep(.128,.185,phase))*(2.+12.*heat)*(crest+.38):
+              (1.8+7.*heat)*(crest+rim+.12)*(.59+disturbance);
             vec2 shift=flow*texel*amp*bend;
             vec2 uv2=clamp(uv+shift,texel,1.-texel);
             float z=texture2D(zMap,uv2).x;
             float weight=step(gl_FragCoord.z-.000005,z);
-            float warp=(.13+.32*rim+.47*crest)*weight*bend;
+            float warp=(closePass?.52+.26*crest:.13+.32*rim+.47*crest)*weight*bend;
             col=mix(col,texture2D(screen,uv2).rgb,warp*.77);
             density+=warp*.21;
           }
@@ -115,6 +166,13 @@ class Sleeve extends T.Mesh<T.BufferGeometry,T.ShaderMaterial>{
     u.top.value.copy(path.up);u.wing.value.copy(path.side)
     u.timing.value.set(path.from.distanceTo(path.to),(tick-path.first)/60,1/(60*path.speed),weight)
     u.bend.value=bend
+    for(let j=0;j<passes;j++){
+      const out=u.approach.value[j] as T.Vector4,h=path.near[j]
+      if(!h){out.set(0,0,0,0);continue}
+      const dt=(tick-h.tick)/60
+      const k=(1-smooth(h.miss,27,104))*(1-smooth(dt,.12,.79))
+      out.set(h.p.distanceTo(path.from),dt,k,107+.48*h.miss)
+    }
     this.visible=true
   }
 }
@@ -188,6 +246,13 @@ export class LanceWake extends T.Group{
       }
       this.sleeves[used++].place(l,tick,bend,opacity)
       const head=this.p,tail=this.q
+      if(l.remaining>0&&tick-l.last<1){
+        // Only one luminous projectile. From an on-axis viewpoint a ribbon
+        // degenerates to a point, so give the leading edge its own exposure.
+        const m=size(l.to),k=smooth(cam.position.distanceTo(l.to),14,47)
+        light.addPoint(l.to,Math.max(2.4,16*m),1,.91,.62,1.47*k)
+        light.addPoint(l.to,Math.max(5.2,33*m),1,.38,.12,.56*k)
+      }
       // Thin high-temperature streak, opaque in its centre even over
       // bright clouds. After it cools, the wake unravels in the sea wind.
       for(let u=0;u<length;u+=44){
@@ -195,18 +260,21 @@ export class LanceWake extends T.Group{
         if(t>afterlife||t<0)continue
         const age=t/60,k=(1-smooth(t,13,afterlife))*opacity
         const heat=Math.exp(-age*2.16)
-        const at=(p:T.Vector3,q:number)=>p.copy(l.from).addScaledVector(l.dir,q)
-          .addScaledVector(l.side,age*.77*Math.sin(q*.041+age*3))
-          .addScaledVector(l.up,age*.66*Math.cos(q*.041+age*3))
+        const at=(p:T.Vector3,q:number)=>{
+          const dt=Math.max(0,(clock-q/l.speed)/60)
+          return p.copy(l.from).addScaledVector(l.dir,q)
+            .addScaledVector(l.side,dt*.89*Math.sin(q*.041+dt*3))
+            .addScaledVector(l.up,dt*.81*Math.cos(q*.041+dt*3))
+        }
         at(head,Math.min(length,u+44));at(tail,u)
-        const near=smooth(cam.position.distanceTo(head),5,26)
-        const opacityCore=k*near
-        const w=Math.max(.19+age*.19,size(head)*(1.35+heat*.48))
-        ribbon.stroke(head,tail,w*1.78,w*1.78,[.145,.193,.235],.43*opacityCore,.43*opacityCore,cam)
-        ribbon.stroke(head,tail,w,w,heat>.15?[1,.94,.76]:[.79,.88,.97],opacityCore*.93,opacityCore*.93,cam)
-        halo.stroke(head,tail,w*6,w*6,[1,.37,.073],heat*near*.89,heat*near*.89,cam)
-        if(t<43&&u%132===0)light.addPoint(head,w*11,1,.38,.12,heat*.69*near)
-        if(u%88===0)haze.addPoint(head,3.9+age*4.6,.75,.81,.86,.24*opacityCore)
+        const a=smooth(cam.position.distanceTo(head),5,24)*k
+        const b=smooth(cam.position.distanceTo(tail),5,24)*k
+        const core=.12+age*.16,width=1.15+heat*.9
+        const w=Math.max(core,size(head)*width),v=Math.max(core,size(tail)*width)
+        ribbon.stroke(head,tail,w*1.87,v*1.87,[.09,.13,.17],.47*a,.47*b,cam)
+        ribbon.stroke(head,tail,w,v,[.81+.19*heat,.89+.1*heat,.94-.22*heat],a*.97,b*.97,cam)
+        halo.stroke(head,tail,w*5.5,v*5.5,[1,.37,.073],heat*a*.94,heat*b*.94,cam)
+        if(u%88===0)haze.addPoint(head,3.9+age*4.6,.75,.81,.86,.19*a)
       }
       // A nearby pass convects the air around the actual centre of the
       // crossing. No camera shake or tint, and the effect stays in replays.
@@ -214,19 +282,15 @@ export class LanceWake extends T.Group{
         const t=(tick-h.tick)/60
         if(t<0||t>1.1||cam.position.distanceToSquared(h.p)>950**2)continue
         const k=(1-smooth(h.miss,21,104))*(1-smooth(t,.07,1.1))*opacity
-        const center=this.d.copy(h.p).addScaledVector(l.dir,5*t)
-        const r=3.4+42*(1-Math.exp(-t*3.32))
-        const hot=Math.max(0,1-1.8*t)
-        for(let i=0;i<56;i++){
-          const a=i*tau/56,f=hash(i)
-          const rad=r*(1+.067*Math.sin(a*5+t*7))
+        const center=this.d.copy(h.p).addScaledVector(l.dir,-64+11*t)
+        const r=2.7+25*(1-Math.exp(-t*5.5))
+        for(let i=0;i<42;i++){
+          const a=i*tau/42,f=hash(i)
+          const rad=r*(1+.12*Math.sin(a*5+t*7))
           head.copy(center).addScaledVector(l.side,Math.cos(a)*rad).addScaledVector(l.up,Math.sin(a)*rad)
-            .addScaledVector(l.dir,(f-.5)*r*.37)
-          haze.addPoint(head,2.1+rad*.205,.78,.84,.92,k*(.088+.145*f))
-          if(i%6||hot<=0)continue
-          tail.copy(head).addScaledVector(l.dir,-12-21*f)
-          halo.stroke(head,tail,.15,.034,[1,.59,.28],.6*k*hot,0,cam)
-          light.addPoint(head,.73+f,1,.69,.35,hot*k*.7)
+            .addScaledVector(l.dir,(f-.5)*r*.71)
+          const fade=k*smooth(cam.position.distanceTo(head),14,53)
+          haze.addPoint(head,2.1+rad*(.18+.15*f),.89,.91,.92,fade*(.068+.119*f))
         }
       }
     }

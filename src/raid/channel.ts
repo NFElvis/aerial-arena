@@ -3,6 +3,36 @@ import type {Raid} from './types.ts'
 // Broadcast times and choice are part of the recording. A playback seek never
 // asks the AI to invent another line or to speak over a warning.
 export const calls={
+  headCount:['塔台','折锋，报告机上人数。'],
+  onboard:['折锋','一人。周衡。'],
+  frontRow:['机务','老周，签字的坐在第一排。'],
+  signAgain:['折锋','看清了。再签一遍。'],
+  firstMark:['折锋','好枪。别松杆。'],
+  oldTurn:['折锋','第七课，补上删掉的半圈。'],
+  writeOff:['折锋','回头救僚机，算我飞错。'],
+  listening:['机务','你救的那个小梁，也在听。'],
+  rivets:['折锋','小梁，左翼铆得不错。'],
+  pullHard:['机务','他说，让你放心拉。'],
+  rudderLost:['机务','尾舵卡了。别硬扳！'],
+  noVector:['机务','喷口锁死。用机翼！'],
+  noRange:['折锋','雷达坏了。我眼睛没坏。'],
+  lostWing:['折锋','长机。你忘了回头。'],
+  succession:['折锋','僚机，接过来。'],
+  overtake:['折锋','谁让你飞到我前头的？'],
+  finalRoll:['折锋','最后一课。看着我。'],
+  extendLeg:['折锋','不用追。我回来接你。'],
+  turnLeg:['机务','老周，别再拉了！'],
+  returnLeg:['折锋','这次，你先转。'],
+  firingLine:['塔台','贯星充能！'],
+  passTally:['折锋','还在。好。'],
+  counterShot:['折锋','学会等我开炮了。'],
+  savedWing:['折锋','僚机打得好。'],
+  blastLine:['塔台','前方空爆！'],
+  loudspeaker:['机务','老周，台上没人坐着了。'],
+  takeClass:['折锋','第七课。你来教。'],
+  anotherPilot:['折锋','下一位。请签字的上来。'],
+  noContact:['机务','折锋，报告机上人数。'],
+  rollHome:['折锋','林岚，给我留盏灯。'],
   rollCall:['塔台','苍穹杯决赛暂停。空域里有架有人机。'],
   serial:['机务','零一号，座舱密封。老周，听得见吗？'],
   firstLesson:['折锋','你第一次学会平飞，握杆的是我。'],
@@ -63,16 +93,100 @@ export const calls={
   draw:['塔台','呼叫编队。有人听见吗？']
 } as const
 export type CueId=keyof typeof calls
-export type RadioState={cue?:CueId,since:number,spoken:Partial<Record<CueId,number>>}
+export type RadioState={cue?:CueId,since:number,spoken:Partial<Record<CueId,number>>,miss?:number}
+
+// Spacing in simulation ticks. The three linked lines run 162, 154 and
+// 153 ticks in the offline voice pack. A short tower call clears the
+// channel sooner, allowing the pilot to react to an actual near miss.
+const exchange:Partial<Record<CueId,number>>={
+  headCount:182,onboard:166,frontRow:192,oldTurn:178,writeOff:171,listening:171,
+  firingLine:121,blastLine:138
+}
+export const airTime=(cue?:CueId)=>cue&&exchange[cue]||203
+
+// R5's little exchanges use the same 60 Hz clock as the flight. There is
+// no dialogue backlog. A warning can cost us a line, never a delayed call
+// about a manoeuvre which finished several seconds ago.
+function instructor(s:Raid,radio:RadioState,wing:number,say:(cue:CueId,force?:boolean)=>boolean){
+  const a=s.p[0],phase=s.phase!,t=s.tick,age=t-phase.since,heard=radio.spoken
+  if(s.winner){
+    say(s.winner==='team'?'takeClass':s.winner==='draw'?'noContact':wing?'rollHome':'anotherPilot',true)
+    return
+  }
+  const rail=a.arsenal?.kind==='lance'?a.arsenal:undefined
+  if(phase.index===2&&radio.miss===undefined&&!heard.missedRail){
+    for(const q of s.projectiles)if(q.special==='lance'&&q.owner===0){
+      // Only a live projectile that has actually passed a surviving target
+      // qualifies. A direct hit has already removed the projectile.
+      const p=s.p[q.target]
+      if(p.life&&(q.x-p.x)*q.dx+(q.y-p.y)*q.dy+(q.z-p.z)*q.dz>100)radio.miss=t
+    }
+  }
+  // Keep the approach and shock audible. A short warning can precede the
+  // shot, but never repeat on every projectile, or cut off the previous voice.
+  if(rail){
+    if(rail.age===0&&rail.target===1)say('firingLine')
+    return
+  }
+  if(t-radio.since<airTime(radio.cue))return
+  if(phase.index===0){
+    if(t===1)say('headCount')
+    else if(!heard.onboard)say('onboard')
+    else if(!heard.frontRow)say('frontRow')
+    else if(!heard.signAgain)say('signAgain')
+    else if(s.events.some(e=>e.type==='hit'&&e.target===0))say('firstMark')
+    return
+  }
+  if(phase.index===1&&!heard.oldTurn&&age<220){say('oldTurn');return}
+  if(phase.index===2&&!heard.finalRoll&&age<190&&!a.run){say('finalRoll');return}
+  for(const e of s.events){
+    if(e.type==='module'&&say(e.weapon==='control'?'rudderLost':e.weapon==='vector'?'noVector':'noRange'))return
+    if(e.type==='kill'&&e.actor===0&&wing===1&&say(s.p[1].life?'lostWing':'succession'))return
+    if(e.type==='warning'&&e.weapon==='fence'&&e.target===1&&say('blastLine'))return
+    if(e.type==='hit'&&e.target===0&&e.actor>0){
+      if(a.vent&&say('counterShot'))return
+      if(e.actor>1&&phase.index===2&&say('savedWing'))return
+    }
+  }
+  if(phase.index===1){
+    if(heard.oldTurn&&!heard.writeOff){say('writeOff');return}
+    if(heard.writeOff&&!heard.listening){say('listening');return}
+    if(heard.listening&&!heard.rivets){say('rivets');return}
+    if(heard.rivets&&!heard.pullHard){say('pullHard');return}
+    if(s.events.some(e=>e.type==='maneuver'&&e.detail?.includes('反咬')))say('overtake')
+    return
+  }
+  if(radio.miss!==undefined){
+    const elapsed=t-radio.miss
+    if(elapsed>135)delete radio.miss
+    else if(elapsed>24&&say('missedRail'))return
+    else return
+  }
+  const run=a.run
+  if(run&&t-run.since<138){
+    if(run.leg==='extend'&&say('extendLeg'))return
+    if(run.leg==='reverse'){
+      if(heard.turnLeg)say('returnLeg')
+      else say('turnLeg')
+      return
+    }
+    if(run.leg==='pass'&&s.p[run.target]?.life&&say('passTally'))return
+  }
+  if(heard.listening&&!heard.rivets&&t-heard.listening<480&&!run){say('rivets');return}
+  if(s.config.limit-t===900)say('last')
+  else if(age>1920&&!run)say('loudspeaker')
+}
+
 export function channel(s:Raid){
   if(!s.phase)return
   const radio:RadioState=s.radio??={since:-600,spoken:{}}
   const t=s.tick,wing=s.p.slice(1).filter(a=>a.life>0).length
   function say(key:CueId,force=false){
-    if(radio.spoken[key]!==undefined||!force&&t-radio.since<203)return false
+    if(radio.spoken[key]!==undefined||!force&&t-radio.since<airTime(radio.cue))return false
     radio.cue=key;radio.since=t;radio.spoken[key]=t
     return true
   }
+  if(s.config.rules==='R5')return instructor(s,radio,wing,say)
   if(s.p[0].relic){
     if(s.winner){
       say(s.winner==='team'?'relicWin':s.winner==='draw'?'relicDraw':wing?'relicClock':'relicFail',true)

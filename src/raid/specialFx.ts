@@ -2,6 +2,7 @@ import * as T from 'three'
 import {Puffs} from './visualPlumes.ts'
 import {LanceWake} from './lanceWake.ts'
 import {RelicBurst} from './relicBurst.ts'
+import {commitTicks} from './relicWeapons.ts'
 import type {Raid} from './types.ts'
 const V=T.Vector3, tau=Math.PI*2, up=new V(0,1,0)
 const limit=2304
@@ -146,23 +147,33 @@ export class SpecialFX{
       const col=r.kind==='sun'?sun:gold
       if(!firing){
         const scale=.5+f*1.8
-        lens(o,5*scale,f+.26,col)
-        for(let i=0;i<29;i++){
+        // One charging muzzle, with the rail cooling to white at the instant
+        // of commitment. Leave the wings and the pilot's target box readable.
+        const relic=s.p[0].relic,committed=relic&&r.charge-r.age<=commitTicks(s)
+        if(relic){
+          const k=T.MathUtils.smoothstep(cam.position.distanceTo(o),22,108)
+          const intensity=(.29+f*.59+(committed?.23:0))*k
+          lens(o,1.6+scale*1.09,intensity,committed?[1,.42,.084]:[1,.21,.045])
+          const inner=o.clone().addScaledVector(d,.72+1.73*f)
+          this.light.addPoint(inner,Math.max(size(o)*6.1,1.65),1,.91,.64,1.14*intensity)
+        }else lens(o,5*scale,f+.26,col)
+        if(!relic)for(let i=0;i<29;i++){
           const a=t*2.7+i*2.4,b=(t*1.43+hash(i))%1
           const p=o.clone().add(new V(Math.cos(a),hash(i*91.67)*2-1,Math.sin(a)).multiplyScalar(5*scale*b*b))
           this.light.addPoint(p,.23+.48*f,...hot,.75*b)
         }
-        if(s.p[0].relic){
+        if(relic){
           // A thin broken fire-control trace. A single ribbon spanning the
           // whole shot would grow to screen-filling width next to the camera.
           const to=v.length(),p=new V(),q=new V()
+          const tint:Color=committed?[1,.58,.14]:[1,.8,.54]
           for(let u=0;u<to;){
             p.copy(o).addScaledVector(d,u)
             const px=size(p),length=Math.max(1.25,px*14)
             q.copy(o).addScaledVector(d,Math.min(to,u+length))
-            const k=T.MathUtils.smoothstep(cam.position.distanceTo(p),3,16)
-            this.ribbon.stroke(p,q,px*2,size(q)*2,[.21,.085,.045],k*.55,k*.55,cam)
-            this.ribbon.stroke(p,q,px*1.14,size(q)*1.14,col,k*.87,k*.87,cam)
+            const k=T.MathUtils.smoothstep(cam.position.distanceTo(p),3,16)*(committed?1:.56)
+            this.ribbon.stroke(p,q,px*2.22,size(q)*2.22,[.21,.085,.045],k*.55,k*.55,cam)
+            this.ribbon.stroke(p,q,px*1.26,size(q)*1.26,tint,k*.87,k*.87,cam)
             u+=length*1.7
           }
         }else{

@@ -1,8 +1,20 @@
 import type {Raid} from './types.ts'
+declare const R5_EDITION:boolean
 
 // The mission log belongs to the arena broadcast. Only the debrief changes
 // with the outcome, never the flight result or the controller's input.
-export const archiveCard=`<div class="archive">
+const logbook=`<div class="archive">
+<div class="code">苍穹杯　／　无人机决赛　　赛前十分钟</div>
+<h2>最后一课</h2>
+<p>周衡退役整一年，今天第一次穿回飞行服。右边口袋有张折了四折的纸，去年的退役令。名单上一共十二人，他排最后。</p>
+<p>七年前，第一代无人机跟着他学飞。每次落地，他都得向录音机报姓名，再把刚才的动作讲一遍。后来程序学会了互相对练。有人把录音开头那两秒剪掉了。</p>
+<p>第七课剪得更多。一次交会，僚机小梁没跟上，周衡掉头打掉了咬住小梁的追兵。那半圈在训练库里只剩三个字。<b>离群值。</b></p>
+<p>最后一支有人机中队解散那晚，机务林岚没交机库钥匙。旧座舱、封存的翼盒、两台报废发动机，一群没了工牌的人花了一年，拼出这架「余烬」。</p>
+<p>看台第一排坐着签退役令的人。周衡要当着他们的面，把接替他那支中队的无人机一架架打下来。</p>
+<blockquote>林岚把记录仪塞进座舱。“这回，开头两秒归我保管。”</blockquote>
+<p>接管参赛无人机，或让你的程序参战。150 秒内拦住折锋。</p>
+</div>`
+export const archiveCard=typeof R5_EDITION!=='undefined'&&R5_EDITION?logbook:`<div class="archive">
 <div class="code">苍穹杯　／　公开赛中断　　档案 001</div>
 <h2>最后一课</h2>
 <p>七年前，试飞员周衡把自己飞过的每条航线交给苍穹计划。第一代无人战斗机还不会拉起时，他每天带着一台记录仪升空，落地后再逐帧圈出它们会犯错的地方。</p>
@@ -14,6 +26,14 @@ export const archiveCard=`<div class="archive">
 </div>`
 export function closing(s:Raid){
   if(!s.p[0].relic)return ''
+  if(s.config.rules==='R5'){
+    const first='林岚把录音倒回开头。扬声器里，塔台问机上人数。'
+    const outcome=s.winner==='team'?'训练库收到一份新的第七课。小梁照着老规矩，把获胜程序的名字念进录音机。林岚按住了暂停键。“前头给我留两秒。”':
+      s.winner==='draw'?'两条航迹同时中断。林岚又呼叫了一次折锋。只有机库里那段录音能回答她的问题。':
+      s.p.some((p,i)=>i&&p.life)?'拦截窗口关闭。机库门开了一条缝。林岚打开引导灯，小梁举着两根旧指挥棒，站回一年前的位置。':
+      '最后一架参赛机失去信号。裁判在冠军栏里输入「折锋」。林岚拿起话筒。“再听一遍，他报了姓名。”'
+    return '<div class="archive"><p>'+outcome+'</p><blockquote>'+first+'“一人。周衡。”</blockquote></div>'
+  }
   const line=s.winner==='team'?'机务林岚收到一段返传录像。系统把最后那次交会标成了「离群值」。这一回，参赛程序保留了它。署名栏里是周衡和他的机组。':
     s.winner==='draw'?'两条航迹同时中断。会场的屏幕还亮着，林岚把十二名退役飞行员的名字一个个敲了上去。':
     s.p.some((p,i)=>i&&p.life)?'拦截超时。余烬退出赛区，直播切回看台。签署退役令的那排座位已经空了。':

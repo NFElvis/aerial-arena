@@ -1,0 +1,97 @@
+// Measure both the target's line of sight at release and the result of
+// the actual round. Counting a charge, overflight or tracking inset here
+// would overstate what the player would see from the chase camera.
+import {buildEngine,loadEngine,settings} from './train.mjs'
+import {writeFile,mkdir} from 'node:fs/promises'
+import {dirname} from 'node:path'
+import {Worker,isMainThread,parentPort,workerData} from 'node:worker_threads'
+import {once} from 'node:events'
+const round=n=>Math.round(n*100)/100
+function aspect(a,b){
+  const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,d=Math.hypot(dx,dy,dz)
+  const dot=(-(dx*Math.sin(a.yaw)+dz*Math.cos(a.yaw))*Math.cos(a.pitch)+dy*Math.sin(a.pitch))/Math.max(.01,d)
+  return Math.acos(Math.min(1,Math.max(-1,dot)))*180/Math.PI
+}
+function sample(engine,config){
+  const s=engine.createRaid(config),[a,p]=s.p,shots=[],legs=[],damage={},refs=new Map()
+  let stage=0,entered=0,initial=0,closest=1e6,front=0,prev,turns=0
+  while(!s.winner){
+    engine.stepRaid(s)
+    const leg=a.run?.leg
+    if(leg!==prev){
+      if(leg)legs.push([leg,s.tick,a.run.target,Math.round(a.speed)])
+      prev=leg
+    }
+    if(a.stage===3&&stage!==3){entered=s.tick;initial=Math.ceil(a.life)}
+    stage=a.stage
+    if(stage===3&&p.life){
+      const dist=Math.hypot(a.x-p.x,a.y-p.y,a.z-p.z)
+      closest=Math.min(closest,dist)
+      if(dist<=1500&&aspect(p,a)<=35&&s.tracks[1].sight?.tick===s.tick)front++
+    }
+    for(const e of s.events){
+      if(e.actor===0&&e.type==='hit')damage[e.weapon]=(damage[e.weapon]||0)+e.value
+      if(e.type==='maneuver'&&stage===3)turns++
+    }
+    for(const q of s.projectiles){
+      if(q.special!=='lance')continue
+      const b=s.p[q.target]
+      if(q.born===s.tick){
+        const angle=aspect(b,a),counter=aspect(a,b),range=Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
+        const closure=((a.vx-b.vx)*(b.x-a.x)+(a.vy-b.vy)*(b.y-a.y)+(a.vz-b.vz)*(b.z-a.z))/range
+        const frontal=angle<=35&&counter<=35&&closure>140&&s.tracks[q.target].sight?.tick===s.tick
+        const shot={tick:s.tick,id:q.target,angle:round(angle),counter:round(counter),closure:round(closure),range:Math.round(range),
+          frontal,leg,miss:9999,hit:0}
+        refs.set(q.id,shot);shots.push(shot)
+      }
+      const h=refs.get(q.id),x=b.x-q.x,y=b.y-q.y,z=b.z-q.z
+      const dx=q.dx*q.pace-b.vx/60,dy=q.dy*q.pace-b.vy/60,dz=q.dz*q.pace-b.vz/60
+      const u=Math.min(1,Math.max(0,(x*dx+y*dy+z*dz)/(dx*dx+dy*dy+dz*dz)))
+      h.miss=Math.min(h.miss,round(Math.hypot(x-u*dx,y-u*dy,z-u*dz)))
+    }
+    for(const h of s.contacts)if(h.special==='lance'&&refs.has(h.id)){
+      const v=refs.get(h.id)
+      if(v.id===h.target)v.hit=h.power
+      else v.blocked=true
+    }
+  }
+  return {seed:config.seed,winner:s.winner,duration:round(s.tick/60),reason:s.reason,entered,initial,hp:round(a.life),
+    front:round(front/60),closest:Math.round(closest),turns,damage,legs,shots,crash:a.crashed}
+}
+function summary(rows){
+  const n=(list,f)=>list.filter(f).length
+  const last=rows.filter(x=>x.entered),shots=rows.flatMap(x=>x.shots),face=shots.filter(x=>x.frontal)
+  const mean=(list,f)=>round(list.reduce((a,b)=>a+f(b),0)/Math.max(1,list.length))
+  const threats=rows.flatMap(x=>Object.keys(x.damage))
+  return {games:rows.length,wins:n(rows,r=>r.winner==='team'),clock:n(rows,r=>r.reason==='时间耗尽'),crashes:n(rows,r=>r.crash),
+    draws:n(rows,r=>r.winner==='draw'),
+    sec:mean(rows,r=>r.duration),final:last.length,life:mean(last,r=>r.initial),sight:mean(last,r=>r.front),
+    legs:['extend','reverse','attack','pass'].map(k=>last.flatMap(r=>r.legs.filter(j=>j[0]===k)).length),
+    rails:shots.length,hits:n(shots,h=>h.hit),face:face.length,frontHit:n(face,h=>h.hit),near:n(face,h=>!h.hit&&!h.blocked&&h.miss<70),
+    leader:n(face,h=>h.id===1),gamesFront:n(last,r=>r.shots.some(h=>h.frontal)),damage:Object.fromEntries([...new Set(threats)].map(k=>[k,mean(rows,r=>r.damage[k]||0)]))}
+}
+if(isMainThread){
+  const args=process.argv.slice(2)
+  if(!args.includes('--rules'))args.push('--rules','R5')
+  const {config,games,workers,out}=await settings(args)
+  const rows=[],engine=await buildEngine()
+  let i=0
+  await Promise.all(Array.from({length:Math.min(3,games,workers)},async()=>{
+    const w=new Worker(new URL(import.meta.url),{workerData:{engine}})
+    const go=()=>w.postMessage(i<games?{...config,seed:config.seed+i++}:null)
+    w.on('message',r=>{rows.push(r);go()})
+    go()
+    if((await once(w,'exit'))[0])throw Error('试飞线程异常')
+  }))
+  if(rows.length!==games)throw Error('局数异常')
+  rows.sort((a,b)=>a.seed-b.seed)
+  const report=summary(rows)
+  console.log(config.rules,config.team.length,config.boss,JSON.stringify(report))
+  if(out){
+    await mkdir(dirname(out),{recursive:true})
+    await writeFile(out,JSON.stringify({config,report,rows},null,2))
+  }
+}else{
+  const engine=await loadEngine(workerData.engine)
+  parentPort.on('message',c=>c?parentPort.postMessage(sample(engine,c)):parentPort.close())
+}

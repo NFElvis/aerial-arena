@@ -1,9 +1,13 @@
 import * as T from 'three'
-import {atStation} from './aceModelPanels.ts'
+import {atStation,xfUV} from './aceModelPanels.ts'
 import {X01_Tail,X01_Wing} from './aceModel01Layout.ts'
 
 // 40 × 45 metre orthographic atlas projected before the pivots are moved.
 export const relicUV=(u:number,v:number):[number,number]=>[.5+(u-.5)*.512,1-((1-v)*25.6+9.25)/45]
+export function instructorTag(u:number,v:number):[number,number]{
+  const [x,y]=xfUV(-19+10*u,-23+1.73*v)
+  return [x,y]
+}
 type P=[number,number]
 type C=CanvasRenderingContext2D
 const steel='#474e5a',pale='#bbbdb8',oxide='#8d392e',graphite='#242a33'
@@ -32,7 +36,10 @@ export function relicPanels(){
     g.lineJoin='bevel'
     return g
   }
-  const top=surface('#414752'),bottom=surface('#444951',2),height=surface('#808080'),finish=surface('#888888',2)
+  // RGB finish map, packed at paint time. R is contact darkening, G the
+  // original roughness channel and B the amount of bare alloy. A single
+  // texture read drives all three properties on the moving wing and hull.
+  const top=surface('#414650'),bottom=surface('#535862',2),height=surface('#808080'),finish=surface('#ffa882',2)
   const surfaces=[top,bottom,height,finish]
   let state=4915
   const rand=()=>((state=Math.imul(state,1664525)+1013904223)>>>0)/4294967296
@@ -47,9 +54,9 @@ export function relicPanels(){
     path(g,p);g.strokeStyle=c;g.lineWidth=w;g.stroke()
   }
   function panel(p:P[],n=rand()){
-    const m=Math.round(93+n*107)
-    paint(finish,'rgb('+m+','+m+','+m+')',...p)
-    paint(top,n<.52?'#8a9ba62b':'#02091645',...p)
+    const r=Math.round(117+n*108),b=Math.round(191-n*101)
+    paint(finish,'rgb(255,'+r+','+b+')',...p)
+    paint(top,n<.18?'#b6bdbe3b':n<.52?'#8a9ba62b':'#02091645',...p)
     paint(bottom,n>.34?'#28303c40':'#bcbab321',...p)
   }
   function seam(p:P[],rivet=false,w=.024){
@@ -58,7 +65,7 @@ export function relicPanels(){
     line(top,p.map(([x,z])=>[x+.024,z+.018]),'#d5d9d990',w*.59)
     line(bottom,p,'#080b10c0',w*1.19)
     line(height,p,'#171717',w*1.25)
-    line(finish,p,'#bdbdbd',w*1.7)
+    line(finish,p,'#70bb50',w*1.7)
     if(!rivet)return
     for(let i=1;i<p.length;i++){
       const [x,y]=p[i-1],dx=p[i][0]-x,dy=p[i][1]-y,d=Math.hypot(dx,dy)
@@ -137,6 +144,70 @@ export function relicPanels(){
       line(top,[[x,z],[x+.285,z+.176],[x,z+.352],[x,z]],pale,.02)
       top.fillStyle=pale;top.fillRect(x+.366,z+.153,.218,.054)
     }
+    // Worn titanium wing lips and unpainted splice strips. The small chips
+    // and scrub marks follow the local span even while a wing is moving.
+    for(const rows of [X01_Wing,X01_Tail]){
+      const pt=(x:number,t:number):P=>{const [,a,b]=atStation(rows,x);return [x,a+(b-a)*t]}
+      const edge=(t:number)=>rows.map(([x])=>pt(x,t))
+      const lip=[...edge(0),...edge(.051).reverse()]
+      paint(top,'#91918e83',...lip);paint(bottom,'#8b8d95a6',...lip)
+      paint(finish,'#ff63eb',...lip)
+      line(top,edge(.055),'#17191c',.031)
+      line(top,edge(.061),'#d7d0c899',.019)
+      for(let x=rows[0][0];x<rows.at(-1)![0]-.16;x+=.03+rand()*.198){
+        const t=rand()*.062
+        const segment=[pt(x,t),pt(x+.03+rand()*.131,t+.007)]
+        line(top,segment,rand()>.5?'#f1ede690':'#39343180',.013+rand()*.042)
+      }
+    }
+    // Old school colours remain only at the tips and the instrument spine.
+    const wing=(x:number,t:number):P=>{const [,a,b]=atStation(X01_Wing,x);return [x,a+(b-a)*t]}
+    for(const g of [top,bottom]){
+      paint(g,'#252632ed',wing(14.37,.056),wing(15.26,.056),wing(14.85,.77),wing(13.96,.77))
+      paint(g,'#a43e2eef',wing(14.51,.056),wing(15.17,.056),wing(14.76,.77),wing(14.10,.77))
+      line(g,[wing(14.66,.056),wing(14.24,.77)],'#b86c55ac',.11)
+      line(g,[wing(15.38,.056),wing(14.96,.77)],'#d3c9b9dc',.092)
+    }
+    for(const [x,z,w,h] of [[5.18,2.43,1.98,1.92],[4.11,8.2,1.11,4.974],[.46,-10.1,1.046,5.79],[3.32,-3.43,1.32,2.23],[2.54,9.81,1.01,2.33]]){
+      top.save();top.translate(x,z);top.scale(w,h)
+      const v=top.createRadialGradient(0,0,.19,0,0,1)
+      v.addColorStop(0,'#060a13f0');v.addColorStop(.62,'#060813af');v.addColorStop(1,'#15191f00')
+      top.fillStyle=v;top.fillRect(-1,-1,2,2);top.restore()
+      finish.save();finish.translate(x,z);finish.scale(w,h)
+      const mask=finish.createRadialGradient(0,0,.24,0,0,1)
+      mask.addColorStop(0,'#289457');mask.addColorStop(.52,'#3aaa65ce');mask.addColorStop(1,'#78ad6f00')
+      finish.fillStyle=mask;finish.fillRect(-1,-1,2,2);finish.restore()
+    }
+    // Replaceable engine covers, oxide tint along the hot join, and bare
+    // burnished bands where mechanics cinch the two old motors in place.
+    for(const [z,len,col] of [[9.14,1.43,'#5e555672'],[10.61,.63,'#927d706d'],[11.29,.72,'#89726990'],
+      [12.04,.64,'#5b5b6993'],[12.72,.88,'#48352f69']] as const){
+      const plate:P[]=[[1.37,z],[3.82,z],[3.72,z+len],[1.298,z+len]]
+      for(const g of [top,bottom])paint(g,col,...plate)
+      paint(finish,'#fc69eb',...plate)
+      seam([[1.42,z],[3.81,z]],true,.033)
+      line(top,[[1.49,z+.057],[3.66,z+.057]],'#adb2aeae',.065)
+    }
+    for(let j=0;j<265;j++){
+      const x=1.36+2.38*rand(),z=8.152+4.11*rand()
+      line(top,[[x,z],[x-.025,z+1.18*rand()]],rand()>.56?'#09071625':'#b5ac9826',.01+.058*rand())
+    }
+    // Raised ceramic sleeves on the bezels running down the long shoulder.
+    const rail:P[]=[[1.324,-12.992],[1.762,-10.776],[1.934,-8.05],[2.45,-5.14],[2.686,-3.192]]
+    const rim:P[]=[[1.093,-13.52],[1.277,-11.71],[1.486,-8.43],[1.83,-5.31],[2.225,-3.53]]
+    paint(top,'#929696c9',...rail,...rim.slice().reverse())
+    paint(finish,'#ff5dc4',...rail,...rim.slice().reverse())
+    seam(rail,true,.029);seam(rim,false,.041)
+    for(const z of [-10.18,-8.33,-5.711,-4.942]){
+      const x=1.636+(z+9)*.136
+      seam([[x-.295,z-.07],[x+.378,z+.051]],true,.037)
+    }
+    line(top,[[.965,-14.233],[1.196,-11.85],[1.463,-8.225],[1.431,-7.412]],'#863f32cf',.082)
+    // Inlaid panel reinforcement around the nose and spinal access points.
+    for(const [x,z,w,h] of [[.014,-18.82,.352,1.28],[.955,-14.79,.32,.826],[.047,-3.814,.549,.857],
+      [.076,-2.712,.656,1.447],[1.814,.1,.695,1.954],[2.024,2.32,.812,1.184],[1.63,3.91,.87,1.422],[7.41,2.08,1.019,.84]]){
+      service(x,z,w,h)
+    }
     for(const g of surfaces)g.restore()
   }
   badge(top,-10.89,3.211,1.253)
@@ -146,8 +217,24 @@ export function relicPanels(){
     const x=(rand()-.5)*36,z=rand()*39-22
     const l=(.07+rand()**3*2.6)
     top.fillStyle=rand()>.45?'#14181e20':'#acb2bb14';top.fillRect(x,z,.013+rand()*.048,l)
-    finish.fillStyle='#bfc7cc30';finish.fillRect(x,z,.054,l)
+    finish.fillStyle='#ffce6330';finish.fillRect(x,z,.054,l)
   }
+  // The hand-stencilled instructor's name is still there under the canopy.
+  top.save();top.translate(-19,-23)
+  top.fillStyle='#1d232c';top.fillRect(-.39,-.37,10.78,2.47)
+  top.fillStyle='#797e7f';top.fillRect(.15,.095,9.7,.035);top.fillRect(.15,1.603,9.7,.029)
+  for(const x of [.2,9.67])for(const y of [.19,1.416]){
+    top.fillStyle='#989892';top.fillRect(x,y,.11,.11)
+  }
+  paint(top,'#b55130',[.52,.317],[2.161,.317],[1.331,1.438])
+  line(top,[[.52,.317],[2.161,.317],[1.331,1.438],[.52,.317]],'#ebd6ac',.049)
+  paint(top,'#212a32',[1.012,.55],[1.666,.55],[1.331,1.038])
+  top.fillStyle='#e2dfd2';top.font='bold 1.045px "Microsoft YaHei",sans-serif'
+  top.fillText('周 衡',2.563,1.221)
+  top.font='bold .57px monospace';top.fillText('INSTRUCTOR',5.678,.798)
+  top.fillStyle='#db9b66';top.font='bold .442px monospace';top.fillText('FLT TEST / 01',5.694,1.32)
+  top.restore()
+  finish.fillStyle='#ffa464';finish.fillRect(-19.4,-23.4,10.8,2.56)
   return {ink:texture(top),relief:texture(height,false),belly:texture(bottom),finish:texture(finish,false)}
 }
 export function relicFin(k:number){
@@ -160,8 +247,9 @@ export function relicFin(k:number){
   g.fillStyle=steel;g.beginPath()
   for(const [x,z] of [[0,18],[502,21],[452,525],[172,650],[34,520]])g.lineTo(x,z)
   g.fill()
-  g.fillStyle=pale;g.fillRect(0,0,512,21)
-  g.fillStyle=oxide;g.fillRect(0,27,512,11)
+  g.fillStyle='#a73a26';g.fillRect(0,0,512,77)
+  g.fillStyle='#d28562';g.fillRect(0,0,512,8)
+  g.fillStyle=pale;g.fillRect(0,83,512,9)
   for(let j=0;j<7;j++){
     const y=88+j*103
     g.fillStyle='#0d141f';g.fillRect(0,y,512,3)
@@ -173,6 +261,11 @@ export function relicFin(k:number){
   g.restore()
   badge(g,242,423,197)
   g.font='bold 23px monospace';g.fillStyle='#a2a8aa';g.textAlign='center';g.fillText('X F / 0 1',236,477)
+  g.strokeStyle='#d5d1bd';g.lineWidth=2
+  for(let i=0;i<12;i++){
+    const x=116+i*20
+    g.beginPath();g.moveTo(x,530);g.lineTo(x+5,520);g.lineTo(x+10,530);g.stroke()
+  }
   return texture(g)
 }
 
@@ -181,7 +274,7 @@ export function relicFin(k:number){
 export const titaniumLight=`
   vec3 ray=normalize(vViewPosition);
   vec3 bounced=inverseTransformDirection(reflect(-ray,normal),viewMatrix);
-  float edge=pow(1.-clamp(dot(ray,normal),0.,1.),3.1);
+  float edge=pow(1.-clamp(dot(ray,normal),0.,1.),3.56);
   float polish=1.-smoothstep(.14,.69,roughnessFactor);
   vec3 skyBand=environmentBand(bounced,.034+.175*roughnessFactor);
   float horizon=texture2D(skyline,vec2(atan(bounced.x,-bounced.z)*.15915494,.5)).r*2.-1.;
@@ -189,28 +282,39 @@ export const titaniumLight=`
   // Two broad cloud banks with softer shoulders on the weathered finish.
   float high=bounced.y-.45-.18*bounced.x+.107*bounced.z;
   float bank=exp(-abs(high)*mix(5.,18.,polish))+.53*exp(-abs(high-.16)*mix(8.,33.,polish));
-  vec3 spec=skyBand*(.016+.034*polish+.137*edge);
-  spec+=vec3(.86,.91,1.)*bank*(.043+.079*polish*polish+.15*edge)*skyStrength;
-  spec+=vec3(.86,.91,1.)*strip*(.028+.135*polish*polish+.19*edge)*skyStrength;
-  spec+=directTint*pow(max(0.,dot(bounced,lightVector)),mix(23.,267.,polish))*(.14+.73*polish);
-  outgoingLight+=spec+fireBounce(vViewPosition,normal,reflect(-ray,normal));
+  float metal=clamp(metalnessFactor,0.,1.);
+  float sweep=pow(polish,2.07)*metal;
+  vec3 spec=skyBand*(.007+.083*sweep+.141*edge);
+  spec+=vec3(.925,.937,1.)*bank*(.013+.205*sweep+.14*edge)*skyStrength;
+  spec+=vec3(.92,.954,1.)*strip*(.012+.354*sweep+.23*edge)*skyStrength;
+  spec+=directTint*pow(max(0.,dot(bounced,lightVector)),mix(22.,167.,polish))*(.166+1.03*sweep);
+  // Long shallow reflected sky highlights follow the aircraft surfaces,
+  // never the camera. Deep panel joins remain dark at a grazing angle.
+  float cavity=1.;
+  #ifdef USE_ROUGHNESSMAP
+    cavity=texelRoughness.r;
+  #endif
+  outgoingLight=(outgoingLight+spec)*(.37+.63*cavity);
+  outgoingLight+=fireBounce(vViewPosition,normal,reflect(-ray,normal));
   #include <opaque_fragment>
 `
 
 export const blueGlass=`
   vec3 eye=normalize(vViewPosition);
   vec3 skyRay=inverseTransformDirection(reflect(-eye,normal),viewMatrix);
-  float grazing=pow(1.-abs(dot(eye,normal)),3.);
+  float grazing=pow(clamp(1.-abs(dot(eye,normal)),0.,1.),2.42);
   float land=texture2D(skyline,vec2(atan(skyRay.x,-skyRay.z)*.15915494,.5)).r*2.-1.;
   float height=skyRay.y-land;
-  float streak=1.-smoothstep(.004,.056,abs(height-.021));
+  float streak=1.-smoothstep(.002,.033,abs(height-.021));
   float bank=skyRay.y-.45-.18*skyRay.x+.107*skyRay.z;
-  float cloud=exp(-abs(bank)*21.)+.4*exp(-abs(bank-.16)*34.);
-  float sunFlash=pow(max(0.,dot(skyRay,lightVector)),570.);
-  vec3 polish=environmentBand(skyRay,.022)*vec3(.41,.57,.94)*(.16+.684*grazing);
-  outgoingLight=vec3(.004,.012,.03)+outgoingLight*.37+polish+directTint*sunFlash*2.8;
-  outgoingLight+=vec3(.74,.854,1.)*(.226*streak+.43*cloud)*skyStrength;
+  float cloud=exp(-abs(bank)*18.)+.45*exp(-abs(bank-.166)*43.);
+  float sunFlash=pow(max(0.,dot(skyRay,lightVector)),483.);
+  float backlight=pow(max(0.,dot(skyRay,lightVector)),28.);
+  vec3 coating=mix(vec3(.49,.69,1.04),vec3(.93,.79,.65),.65*grazing+.32*backlight);
+  vec3 polish=environmentBand(skyRay,.016)*coating*(.071+.72*grazing);
+  outgoingLight=vec3(.002,.005,.014)+outgoingLight*.26+polish+directTint*(sunFlash*3.1+backlight*.14);
+  outgoingLight+=vec3(.809,.899,1.)*(.213*streak+.276*cloud)*skyStrength;
   outgoingLight+=fireBounce(vViewPosition,normal,reflect(-eye,normal));
-  diffuseColor.a=clamp(.573+.41*grazing+.267*cloud+.25*streak,.54,.985);
+  diffuseColor.a=clamp(.456+.532*grazing+.327*cloud+.286*streak+.49*sunFlash,.42,.989);
   #include <opaque_fragment>
 `

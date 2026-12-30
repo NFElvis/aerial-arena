@@ -22,7 +22,7 @@ try{
   const captured=new Set()
   async function shot(name){
     await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))))
-    await p.screenshot({path:output+'/'+name+'.jpg',quality:93})
+    await p.screenshot({path:output+'/'+name+'.jpg',quality:94,animations:'disabled'})
     captured.add(name)
   }
   await p.goto(html+'?test=1&stepped=1&silent=1')
@@ -44,6 +44,7 @@ try{
       const move=(dx,dy)=>canvas.dispatchEvent(new MouseEvent('mousemove',{movementX:Math.round(dx),movementY:Math.round(dy),bubbles:true}))
       const clamp=(v,b)=>Math.max(-b,Math.min(v,b))
       const d={events:[],shots:0,moves:0,active:0,closest:1e9,stages:[],keys:new Set(),gun:false}
+      d.runs=[];d.optic=false
       window.route=d
       function hold(code,value){
         if(value!==d.keys.has(code)){k(code,value);if(value)d.keys.add(code);else d.keys.delete(code)}
@@ -96,12 +97,24 @@ try{
           if(b.stage===3&&b.sweep>.84&&b.sweep<.97&&q.sight?.visible)item=shot('last')
           if(b.tactics?.mode&&b.stage===2&&range<780&&t-b.tactics.since>33&&q.sight?.visible)item=shot('fight')
           const a1=b.arsenal
+          if(s.config.rules==='R5'&&q.flow.control===1){
+            d.optic||=!!q.flow.cam.optic
+            if(b.run?.leg&&d.runs.at(-1)?.[1]!==b.run.leg)d.runs.push([t,b.run.leg])
+            const angle=Math.acos(Math.min(1,Math.max(-1,((a.x-b.x)*Math.sin(a.yaw)*Math.cos(a.pitch)+(a.z-b.z)*Math.cos(a.yaw)*Math.cos(a.pitch)+(b.y-a.y)*Math.sin(a.pitch))/Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z))))
+            if(angle<.42&&q.sight?.visible){
+              if(b.run?.leg==='extend'&&range<850&&t-b.run.since>95)item=shot('outbound')
+              if(b.run?.leg==='reverse'&&t-b.run.since>138&&range>900)item=shot('turnback')
+              if(b.run?.leg==='pass'&&range<250)item=shot('cross-'+s.config.seed)
+              if(a1?.kind==='lance'&&a1.age===a1.charge-8)item=shot('rail-'+s.config.seed)
+            }
+          }
           if(a1?.kind==='lance'&&a1.target===1&&a1.age===a1.charge-25)item=shot('warning-'+s.config.seed)
           if(a1?.kind==='salvo'&&a1.age===a1.charge+32)item=shot('salvo')
           if(s.projectiles.some(e=>e.special==='fence'&&e.target===1&&e.pop-s.tick===49))item=shot('fence')
           if(s.projectiles.some(e=>e.special==='lance'&&e.target===1&&Math.hypot(a.x-e.x,a.y-e.y,a.z-e.z)<130))d.past=t
           if(s.contacts.some(q=>q.special==='lance'&&q.target===1))d.direct=t
           if(t-d.past===6)item=shot('wave-'+s.config.seed)
+          if(s.config.rules==='R5'&&t-d.past===15)item=shot('cone-'+s.config.seed)
           if(t-d.past===22)item=shot('trail-'+s.config.seed)
           if(Math.abs((d.direct??-999)-d.past)>4){
             if(t-d.past===10)item=shot('slip-'+s.config.seed)
@@ -120,7 +133,8 @@ try{
       const data=await p.evaluate(t=>window.simulate(t),[...captured])
       if(data.done){
         assert.ok(data.report.winner&&data.report.moves>0)
-        assert.equal(data.record.format,'AA-R4')
+        assert.equal(data.record.format,'AA-'+data.record.config.rules)
+        if(data.record.config.rules==='R5')assert.equal(data.report.optic,false)
         await writeFile(output+'/'+seed+'.raid.json',JSON.stringify(data.record))
         results.push(data.report);console.log(seed,data.report.winner,data.report.tick,data.report.active,data.report.stages,data.report.shots)
         break

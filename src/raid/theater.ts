@@ -1,4 +1,4 @@
-import {calls} from './channel.ts'
+import {calls,airTime} from './channel.ts'
 import type {Raid} from './types.ts'
 const font='"Microsoft YaHei UI",system-ui,sans-serif'
 const clamp=(v:number)=>Math.max(0,Math.min(1,v))
@@ -6,9 +6,10 @@ const clamp=(v:number)=>Math.max(0,Math.min(1,v))
 export function transmission(c:CanvasRenderingContext2D,s:Raid,y:number,hold=false){
   const line=s.radio?.cue
   if(!line)return
-  const age=s.tick-s.radio!.since,last=line==='contact'?252:198
+  const age=s.tick-s.radio!.since,last=line==='contact'?252:airTime(line)-5
   if(!hold&&age>=last)return
-  const [who,message]=calls[line],width=innerWidth,small=width<780
+  const [role,message]=calls[line],width=innerWidth,small=width<780
+  const who=role==='机务'&&s.config.rules==='R5'?'林岚':role
   const px=Math.min(small?13:17,Math.floor((width-52)/(message.length+4)))
   const color=who==='折锋'?'#ff9670':who==='塔台'?'#ffda97':'#8ce8ff'
   c.save()

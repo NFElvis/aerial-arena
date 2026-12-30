@@ -148,7 +148,7 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
     }
   }
   if(cue)drawLead(c,cue,compact)
-  const weapon=boss.arsenal,charging=weapon&&weapon.target===id
+  const weapon=boss.arsenal,charging=weapon&&(weapon.target===id||weapon.spread?.some(x=>x.id===id))
   const danger=s.projectiles.filter(q=>q.kind==='chaser'&&q.target===id&&!q.passed).sort((x,y)=>skyDist(x,a)-skyDist(y,a))[0]
   const frost=boss.frostWindup&&boss.frostTarget===id
   const alertY=dense?h*.215:Math.max(h*.175,85)
@@ -160,13 +160,16 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
     if(boss.relic&&weapon.kind==='lance'){
       const axis=position(boss).sub(a).normalize().applyQuaternion(camera.quaternion.clone().invert())
       const rear=axis.z>0
-      const sector=(rear?'后方':axis.x<-.36?'左前':axis.x>.36?'右前':'前方')
+      const close=position(boss).sub(a).normalize().dot(new V(a.vx-boss.vx,a.vy-boss.vy,a.vz-boss.vz))
+      const inbound=boss.interceptor&&vis&&axis.z<-.81&&close>160
+      const sector=inbound?'迎头':(rear?'后方':axis.x<-.36?'左前':axis.x>.36?'右前':'前方')
       const committed=remain<=commitTicks(s)/60
       alert=remain===0?'贯星已发射':sector+' · 贯星 '+remain.toFixed(1)+' s　/　'+(committed?'已锁线　拉离':'即将锁线')
       const theta=dir(position(boss))
       c.save();c.translate(m,h*.45);c.rotate(theta)
       c.beginPath();c.arc(0,0,h*.133,-.23,.23)
       stroke(c,committed?'#ff8463':amber,committed?3:1.8,1.4);c.restore()
+      if(inbound&&!compact&&remain>0&&!danger)label(c,'接近速度  '+Math.round(close)+' m/s',m,alertY+32,13,phosphor)
     }
     const t=clamp(weapon.age/weapon.charge,0,1)
     c.fillStyle='#0f1521bd';c.fillRect(m-92,alertY+14,184,3)
@@ -188,13 +191,13 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
     if(!dense&&phase.index>0&&age>=0&&age<138&&!alert){
       c.save()
       c.globalAlpha=clamp(Math.min(age/12,(138-age)/22),0,1)
-      const desc=phase.index===1?'翼面展开　　近距格斗':'主翼前掠　　电磁炮上线'
+      const desc=phase.index===1?'翼面展开　　近距格斗':boss.interceptor?'注意折返　　迎头截击':'主翼前掠　　电磁炮上线'
       label(c,phaseName(phase.index,true)+'    /    '+desc,m,alertY,17,yellow)
       c.fillStyle='#eee3cb57';c.fillRect(m-130,alertY+16,260,1)
       c.fillStyle='#ffc18b';c.fillRect(m-130,alertY+16,260*clamp(age/111,0,1),2);c.restore()
       message=''
     }
-    const near=s.projectiles.filter(q=>q.special==='fence'&&q.burst&&q.pop&&q.pop>s.tick)
+    const near=s.projectiles.filter(q=>q.special==='fence'&&q.burst&&q.pop&&q.pop>s.tick&&(!boss.interceptor||q.target===id))
     let dangerSoon=false,eta=0
     for(const q of near){
       const p=new V(...q.burst!),mark=project(p),k=(q.pop!-s.tick)/60

@@ -12,9 +12,9 @@ import {buildEngine} from './train.mjs'
 
 const root=await realpath(fileURLToPath(new URL('../../',import.meta.url)))
 const dist=join(root,'dist')
-const {values:{out:requested,r2,r3,r4}}=parseArgs({options:{out:{type:'string'},r2:{type:'boolean'},r3:{type:'boolean'},r4:{type:'boolean'}}})
-const edition=s=>r4?s.replaceAll('R1','R4'):r3?s.replaceAll('R1','R3'):r2?s.replaceAll('R1','R2'):s
-const out=resolve(root,requested??(r4?'dist/raid-practice-r4':r3?'dist/raid-practice-r3':r2?'dist/raid-practice-r2':'dist/raid-practice'))
+const {values:{out:requested,r2,r3,r4,r5}}=parseArgs({options:{out:{type:'string'},r2:{type:'boolean'},r3:{type:'boolean'},r4:{type:'boolean'},r5:{type:'boolean'}}})
+const edition=s=>r5?s.replaceAll('R1','R5'):r4?s.replaceAll('R1','R4'):r3?s.replaceAll('R1','R3'):r2?s.replaceAll('R1','R2'):s
+const out=resolve(root,requested??(r5?'dist/raid-practice-r5':r4?'dist/raid-practice-r4':r3?'dist/raid-practice-r3':r2?'dist/raid-practice-r2':'dist/raid-practice'))
 const name=basename(out)
 if(relative(dist,dirname(out))!==''||name.toLowerCase()==='raid'||
    !/^[\p{L}\p{N}][\p{L}\p{N} _-]*(?:\.[\p{L}\p{N}_-]+)*$/u.test(name)||name.endsWith(' ')||
@@ -69,8 +69,8 @@ function replace(s,needle,value){
 }
 async function portableTrainer(){
   let source=await read('tools/raid/train.mjs')
-  if(r2||r3||r4)source=replace(source,"v.rules??'R1'",edition("v.rules??'R1'"))
-    .replace('R1 编队练习',edition('R1 编队练习')).replace('（源码默认）','').replace(r4?'R4 最后一课':r3?'R3 黑日决战':'R2 日蚀行动',s=>s+'（本包默认）')
+  if(r2||r3||r4||r5)source=replace(source,"v.rules??'R1'",edition("v.rules??'R1'"))
+    .replace('R1 编队练习',edition('R1 编队练习')).replace('（源码默认）','').replace(r5?'R5 迎头决战':r4?'R4 最后一课':r3?'R3 黑日决战':'R2 日蚀行动',s=>s+'（本包默认）')
   const block=source.match(/export async function buildEngine\(\)\{[\s\S]*?\n\}/)?.[0]
   if(!block?.includes("import('esbuild')")||!block.includes('raidPhysics'))throw Error('练习引擎打包入口已变化')
   const contents=replace(source,block,
@@ -131,7 +131,7 @@ const portableGuide=replace(guide,
 await Promise.all([
   save('tools/raid/train.mjs',trainer),save('tools/raid/engine.mjs',engine),
   save('先读我.txt',text(edition(quickStart))),save('第三方许可.txt',text(notices.join('\n\n\n'))),
-  save('docs/raid/选手练习.md',edition(portableGuide)+(r4?'\n\n最后一课中，view.warning 是本人收到的预警。kind 为 lance（贯星）、salvo（赤潮）、fence（断层）或 frost（霜刃）。ticks 为预计发射前剩余步数。view.bursts 是已布设且威胁自己的定时空爆区列表，包含 x、y、z、radius 和 ticks。每秒 60 步。\n':r3?'\n\n黑日决战中，当你的飞机被专武锁定时，view.warning 可读。kind 为 lance（贯星）、salvo（赤潮）、sun（日冕）或 frost（霜刃）。ticks 表示距离预计释放的模拟步数，每秒 60 步。攻击可能中断，目标位置与敌方未来动作不会随预警提供。\n':'')),
+  save('docs/raid/选手练习.md',edition(portableGuide)+(r5||r4?'\n\n最后一课中，view.warning 是本人收到的预警。kind 为 lance（贯星）、salvo（赤潮）、fence（断层）或 frost（霜刃）。ticks 为预计发射前剩余步数。view.bursts 是已布设且威胁自己的定时空爆区列表，包含 x、y、z、radius 和 ticks。每秒 60 步。\n':r3?'\n\n黑日决战中，当你的飞机被专武锁定时，view.warning 可读。kind 为 lance（贯星）、salvo（赤潮）、sun（日冕）或 frost（霜刃）。ticks 表示距离预计释放的模拟步数，每秒 60 步。攻击可能中断，目标位置与敌方未来动作不会随预警提供。\n':'')),
   save('一键练习10局.cmd',batch(10)),save('一键练习100局.cmd',batch(100)),
   save('tools/raid/train-compare.mjs',await read('tools/raid/train-compare.mjs')),
   save('tools/raid/kit-launch.mjs',edition(await read('tools/raid/kit-launch.mjs'))),

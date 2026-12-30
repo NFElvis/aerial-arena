@@ -28,7 +28,7 @@ const chapters:ReadonlyArray<PhaseRule<Raid>>=[
   {name:relicPhase[0],minTicks:0,enter:()=>true},
   {name:relicPhase[1],minTicks:750,enter:s=>s.tick>=1200||s.tick-(s.phase?.merge??Infinity)>=214||
     s.p[0].life<=.72*maxLife(s.config,0)},
-  {name:relicPhase[2],minTicks:525,enter:s=>s.tick>=2650||s.p[0].life<=.44*maxLife(s.config,0)||
+  {name:relicPhase[2],minTicks:525,enter:s=>s.tick>=(s.config.rules==='R5'?2190:2650)||s.p[0].life<=(s.config.rules==='R5'?.58:.44)*maxLife(s.config,0)||
     s.p.slice(1).some(p=>p.life<30)}
 ]
 function approach(s:Raid){
@@ -42,13 +42,19 @@ function approach(s:Raid){
   }
 }
 export function initMission(s:Raid){
-  if(s.config.rules!=='R2'&&s.config.rules!=='R3'&&s.config.rules!=='R4')return
+  if(s.config.rules!=='R2'&&s.config.rules!=='R3'&&s.config.rules!=='R4'&&s.config.rules!=='R5')return
   s.sides=s.p.map((_,i)=>i?1:0)
   s.objectives=[0]
   if(s.config.boss!=='spar'){
-    if(s.config.rules==='R4'){
+    if(s.config.rules==='R4'||s.config.rules==='R5'){
       approach(s)
       Object.assign(s.p[0],{relic:true,duel:true,sweep:0,powerUnit:{ready:0,salvo:1,lance:4,sun:0,fence:3}})
+      if(s.config.rules==='R5'){
+        s.p[0].interceptor=true
+        // Against a formation carry an extra canister for each wingman.
+        s.p[0].powerUnit!.fence=4+s.config.team.length
+        s.p[0].powerUnit!.salvo=s.p.length>2?2:1
+      }
     }else if(s.config.rules==='R3'){
       s.p[0].duel=true
       s.p[0].powerUnit={ready:140,salvo:1,lance:4,sun:3}
@@ -65,7 +71,11 @@ export function transition(s:Raid){
   const name=advancePhase(s.phase,boss.relic?chapters:profiles,s.tick,s)
   if(boss.relic){
     const k=clamp((s.tick-s.phase.since)/111,0,1),blend=k*k*(3-2*k)
-    boss.sweep=s.phase.index===0?0:s.phase.index===1?.55*blend:.55+.45*blend
+    if(boss.interceptor&&s.phase.index===2&&k===1){
+      const current=boss.sweep??1
+      const goal=boss.run?.leg==='extend'?.17:1
+      boss.sweep=current+clamp(goal-current,-.009,.011)
+    }else boss.sweep=s.phase.index===0?0:s.phase.index===1?.55*blend:.55+.45*blend
   }
   if(name){
     const a=s.p[0]

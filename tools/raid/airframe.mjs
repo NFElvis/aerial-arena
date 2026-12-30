@@ -24,7 +24,8 @@ export function registerVariant(build){
           efficiency:.72+.12*open-.045*forward,cd0:.0201+.0031*open+.0011*forward,
           rise:.88-.055*open-.035*forward,inertia:.86+.13*open-.08*forward}
       })
-      const relicPolar=a=>relicPolars[Math.round(100*Math.min(1,Math.max(a.sweep||0,0)))]
+      const interceptorPolars=relicPolars.map(v=>({...v,dry:217000,wet:356000,efficiency:v.efficiency+.055}))
+      const relicPolar=a=>(a.interceptor?interceptorPolars:relicPolars)[Math.round(100*Math.min(1,Math.max(a.sweep||0,0)))]
       `
       sub('export const designFor=',prefix.replace('\\n','\n')+revision+duel+relic+'export const designFor=')
       sub(':Design=>isE7(a)?',':Design=>a.relic?relicPolar(a):a.duel?zf3:a.aceMark===2?zf2:a.zf?zf:isE7(a)?')
@@ -40,7 +41,7 @@ export function registerVariant(build){
       // Turning the nozzle trades forward thrust for pitch authority. Feed
       // this into the same two integration substeps as ordinary drag.
       sub('const {thrust,resistance}=acceleration','let {thrust,resistance}=acceleration')
-      sub('const wingDemand=','if(a.aceMark===2&&a.vectorBurn){thrust*=1-.26*a.vectorBurn;resistance+=v*.074*a.vectorBurn}\n  const wingDemand=')
+      sub('const wingDemand=','if(a.aceMark===2&&a.vectorBurn){thrust*=1-.26*a.vectorBurn;resistance+=v*.074*a.vectorBurn}\n  if(a.run?.leg==="reverse"&&v>175)resistance+=Math.min(1,(v-175)/34)*v*v*.00021;const wingDemand=')
     }
     return {loader:'ts',contents:code,resolveDir:dirname(path)}
   })

@@ -9,7 +9,9 @@ import {pass,titles,transmission} from './theater.ts'
 declare const R2_EDITION:boolean
 import {archiveCard,closing} from './briefing.ts'
 declare const R4_EDITION:boolean
-const lastClass=typeof R4_EDITION!=='undefined'&&R4_EDITION
+declare const R5_EDITION:boolean
+const flyby=typeof R5_EDITION!=='undefined'&&R5_EDITION
+const lastClass=flyby||typeof R4_EDITION!=='undefined'&&R4_EDITION
 declare const R3_EDITION:boolean
 const blackSun=typeof R3_EDITION!=='undefined'&&R3_EDITION
 const eclipse=typeof R2_EDITION!=='undefined'&&R2_EDITION
@@ -43,7 +45,7 @@ const difficulty={spar:'陪练',ace:'王牌',elite:'极限'}
 const modes:CameraMode[]=['chase','track','wide','missile']
 const names={chase:'追尾',track:'跟拍',wide:'全局',missile:'导弹',portrait:'特写'}
 const overlay=$<HTMLCanvasElement>('hud').getContext('2d')!
-let optical=true,wingChoice=0
+let optical=!flyby,wingChoice=0
 let opening=-1,showIntro=true,followTarget=false,filmEnd=-1
 const plans=[...recipes,{name:'纯炮',pack:'FFBB----',first:'standard'}] as const
 let count=blackSun?1:2,boss:RaidConfig['boss']='ace',preview=0,enabled=!silent,hidden=false
@@ -52,7 +54,7 @@ seed.value=String(params.has('seed')?+params.get('seed')!:randomSeed())
 function config():RaidConfig{
   let n=Number(seed.value)
   if(!Number.isSafeInteger(n)||n<1||n>2147483647)seed.value=String(n=randomSeed())
-  return {...(lastClass?{rules:'R4' as const}:blackSun?{rules:'R3' as const}:eclipse?{rules:'R2' as const}:{}),seed:n,team:kits.slice(0,count).map(x=>({...x})),boss,limit:9000}
+  return {...(flyby?{rules:'R5' as const}:lastClass?{rules:'R4' as const}:blackSun?{rules:'R3' as const}:eclipse?{rules:'R2' as const}:{}),seed:n,team:kits.slice(0,count).map(x=>({...x})),boss,limit:9000}
 }
 let s=createRaid(config()),cam:RaidCamera={focus:0,mode:'chase',hangar:true}
 let rec=new Recorder(s.config),film:Projection|undefined,lastTape:Tape|undefined
@@ -304,7 +306,8 @@ function help(back=false){
  modal('help','<h2>飞行手册</h2><p>150 秒内击落目标，至少一架友机存活。队友可能误伤，注意交叉航线。长机阵亡后僚机继续出击。</p>'+
  '<h3>驾驶</h3><p>鼠标指向，滚轮调整油门。W / S 俯冲与拉起，A / D 滚转，Q / E 偏航，Shift 加力，F 襟翼，Z 回正。C 环视，'+(blackSun?'按住 T 跟看视野内的目标，松开回到追尾，':'')+'右键放大，中键回中，X 专家操控。L 锁定鼠标，Esc 或 P 暂停。</p>'+
  '<h3>交火与指挥</h3><p>左键主炮，R 装填，空格发射，Tab 换弹，G 诱饵，4 切换双岚。导弹锁定看金色框。长机按 1 自由攻击、2 掩护长机、3 分进合击。星弦直接瞄准，不显示主炮提前量。</p>'+
- (lastClass?'<h3>最后一课</h3><p>首轮交会注意机炮。展翼后留意机头反转、赤潮齐射和霜刃。在第三幕保持侧向余速，贯星锁线时立即转向，断层空爆前飞离橙圈。躲过电磁炮后沿波痕反向寻找射手。</p><p>光电窗会按你的实际视线放大翼面和火力动作。按 I 收起或重新启用。云层和山体可以阻断跟踪。按住 T 跟看可见敌机，松开恢复。</p>':
+ (flyby?'<h3>最后一课　/　迎头决战</h3><p>滚剪交会时别丢掉空速。展翼后留心赤潮和反咬。第三幕注意两条翼尖气流，他会收翼加速，再展翼折返。接近速度显示你们每秒缩短的距离。</p><p>贯星锁线后立刻改变方向，持续直飞和匀速盘旋都容易中炮。空爆前飞离标记，散热时打机身和发动机。雷达损坏会削弱他对转弯的预判。</p><p>按住 T 跟看可见目标。按 I 可开启光电窗，默认收起。</p>':
+ lastClass?'<h3>最后一课</h3><p>首轮交会注意机炮。展翼后留意机头反转、赤潮齐射和霜刃。在第三幕保持侧向余速，贯星锁线时立即转向，断层空爆前飞离橙圈。躲过电磁炮后沿波痕反向寻找射手。</p><p>光电窗会按你的实际视线放大翼面和火力动作。按 I 收起或重新启用。云层和山体可以阻断跟踪。按住 T 跟看可见敌机，松开恢复。</p>':
  blackSun?'<h3>黑日决战</h3><p>在整备页切换单机决斗或双机、三机协同。开场可按空格跳过。留心上方黄色警报和小地图上的来弹。</p><p>贯星重炮 · 沿着预判航线三连射，蓄力读条接近结束时侧滚拉起。赤潮 · 两翼射出六枚导弹，横向穿过来袭方向，接近时转向配合 G。日冕 · 机背激光按预定轨迹横扫，迅速改变高度或利用地形遮挡。</p><p>雷达受损会阻止下一轮赤潮、霜刃和日冕。击伤尾舵可缩短鹞击，打坏作动器能破坏矢量动作。黑曜能跃升翻顶、倒扣俯冲和反咬，抢到尾后不要一直加力。</p>':
  eclipse?'<h3>迎击折锋</h3><p>开场按空格或点击跳过。按 3 让僚机拉开夹角。交会后，霜刃会从两侧合拢。听到三声告警立即横切，接近时按 G。最后阶段小心他在急转中回头短扫，拉开后再从侧后方进攻。</p><p>可击伤机首雷达、尾舵和喷口作动器，分别压制霜刃、缩短鹞击点射、阻止矢量反转。三个阶段共用一条耐久，切换时照常受伤。</p>':
  '<p>掩护时，僚机会优先在远处跟进，敌机逼近后脱离编队迎击。分进时，僚机在交会前拉开侧向距离。折锋的改型叠羽带近炸引信，看到来弹时配合转向和诱饵，别一直直冲。</p>')+
@@ -333,7 +336,7 @@ async function library(){
  modal('library','<h2>战斗录像</h2><p>可回看最近 8 局，也可以导入训练录像。需要长期保存或换电脑时，请导出文件，保留同版游戏。</p>'+
  bar(action('import','打开录像文件',true)+action('done','返回整备'))+
  '<h3>试飞精选 · 内置飞行员实战</h3>'+
- reels.map((r,i)=>row('<b>'+(lastClass?['教官与学员','双机拦截','最后一架']:blackSun?['双机突围','王牌单挑','三机绝境']:['双机掩护','三机围攻','极限对决'])[i]+'　#'+r.config.seed+'<br><small>'+difficulty[r.config.boss]+'　'+r.config.team.length+' 对 1　'+(r.ticks/60).toFixed(1)+' 秒</small></b>'+action('demo'+i,'回放'))).join('')+
+ reels.map((r,i)=>row('<b>'+(flyby?['第七课 · 四次炮击','双机 · 交叉掩护','三机 · 拦截余烬']:lastClass?['教官与学员','双机拦截','最后一架']:blackSun?['双机突围','王牌单挑','三机绝境']:['双机掩护','三机围攻','极限对决'])[i]+'　#'+r.config.seed+'<br><small>'+difficulty[r.config.boss]+'　'+r.config.team.length+' 对 1　'+(r.ticks/60).toFixed(1)+' 秒</small></b>'+action('demo'+i,'回放'))).join('')+
  (saved.length?'<h3>本机录像</h3>':'')+
  saved.map(({date,record:r},i)=>row('<b>'+difficulty[r.config.boss]+' · '+r.config.team.length+' 机　#'+r.config.seed+'<br><small>'+new Date(date).toLocaleString()+'　'+(r.ticks/60).toFixed(1)+' 秒</small></b>'+action('read'+i,'回放')+action('write'+i,'导出'))).join('')+
  '')

@@ -2,6 +2,7 @@ import {angle,clamp} from '../core.ts'
 import {aimPoint} from '../e8/gunnery.ts'
 import {guns} from '../e8/weapons.ts'
 import {relicPlan,scissors,crossRoll,snap} from './relicTactics.ts'
+import {flyRun} from './intercept.ts'
 import type {Raid,RaidInput,RaidPlane,RaidSense} from './types.ts'
 
 // Live and replayed inputs request the same manoeuvre via Action.vector.
@@ -88,7 +89,13 @@ export function duelResponse(o:RaidSense,base:RaidInput){
 // This layer uses the visible target and our own state. No reads from the
 // other side's controls, resources, search state or future flight path.
 export function attackPlan(s:Raid,o:RaidSense,prior:RaidInput):RaidInput{
-  if(s.p[0].relic)return relicPlan(s,o,prior)
+  if(s.p[0].run)return flyRun(s,o,prior)
+  if(s.p[0].relic){
+    const cmd=relicPlan(s,o,prior)
+    const a=s.p[0]
+    if(a.interceptor&&a.stage!==3&&a.boost<42&&(o.incomingTime??10)>1.4)cmd.boost=false
+    return cmd
+  }
   const a=s.p[0],t=a.tactics!,c={...prior,vector:0}
   if(!o.visible||t.mode||a.returnTurn||a.returnDive||a.lowAssist||o.obstacleAhead||a.stalled)return c
   const b=o.other,r=o.target,d=r.range

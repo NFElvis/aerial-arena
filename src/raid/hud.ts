@@ -64,7 +64,7 @@ export class Instruments{
   draw(s:Raid,cam:RaidCamera,camera:PerspectiveCamera,ctrl:Human,human:boolean,replay:boolean,relief?:Float32Array){
     this.clear()
     const c=this.c,w=innerWidth,h=innerHeight,small=w<790,compact=h<520,id=cam.focus,a=s.p[id]
-    if(human&&a.life&&(s.config.rules==='R3'||s.config.rules==='R4')){
+    if(human&&a.life&&(s.config.rules==='R3'||(s.config.rules==='R4'||s.config.rules==='R5'))){
       duelPanel(c,s,cam,camera,ctrl,this.hurt,this.hit,s.tick<this.until?this.message:'',relief)
       return
     }

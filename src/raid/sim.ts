@@ -13,6 +13,7 @@ import {combat} from './physicsCombat.ts'
 import type {Raid,RaidConfig,RaidInput} from './types.ts'
 import {initMission,transition,outcome} from './mission.ts'
 import {channel} from './channel.ts'
+import {evaluateRun} from './intercept.ts'
 export {senseRaid} from './physicsPilot.ts'
 
 export function createRaid(config:RaidConfig):Raid{
@@ -62,6 +63,7 @@ function command(s:World,overrides:(RaidInput|undefined)[]){
   // all four input streams. An early kill must interrupt the old command.
   const decision=s.tick%BRAIN===0
   const changed=(decision||!s.p[s.target[0]].life)&&chooseTarget(s)
+  if(decision&&s.config.rules==='R5')evaluateRun(s)
   s.actions=s.p.map((a,i)=>{
     if(!a.life)return {}
     const c=overrides[i]

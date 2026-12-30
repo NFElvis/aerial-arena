@@ -137,7 +137,7 @@ export function duelistBefore(s:Raid,action:RaidInput){
   const pair=a.missile==='twin'
   // The emitter and missile seeker share a tracking channel. Reserve it
   // throughout a committed shot so the pilot gets one readable warning.
-  const reserved=a.relic&&(!!a.arsenal||!!a.vent)
+  const reserved=a.relic&&(!!a.arsenal||!!a.vent&&!a.interceptor)
   if(!reserved&&pair&&(a.stage??1)>=2&&!a.modules?.radar.disabled&&!a.recycle&&a.lock>=5&&a.stock?.includes('D')&&s.p[id].life>0){
     a.frostWindup=a.frostTarget===id?Math.min(frostWarning,(a.frostWindup??0)+1):1
     a.frostTarget=id
@@ -179,13 +179,13 @@ export function duelistRound(s:Raid,r:RaidRound){
   const single=a.duel&&!hard&&s.config.team.length===1
   if(r.kind==='bolt'){
     r.remaining*=1.14
-    if(a.stage!==3){r.power=hard?5:single?3:4;a.cd=3;return}
+    if(a.stage!==3){r.power=a.interceptor?(hard?6:5):hard?5:single?3:4;a.cd=3;return}
     if(!a.talonBurst){
       a.talonBurst=Math.min(a.modules?.control.disabled?3:talonCount,a.ammo+1)
       s.events.push({type:'burst',tick:s.tick,actor:0,target:r.target,detail:'鹞击短扫',weapon:'talon',value:a.talonBurst})
     }
     a.talonBurst--
-    r.special='talon';r.pace=talonStride;r.power=hard?7:a.relic?(single?4:5):single?5:6
+    r.special='talon';r.pace=talonStride;r.power=a.interceptor?(hard?9:7):hard?7:a.relic?(single?4:5):single?5:6
     a.cd=a.talonBurst?2:hard?12:15
   }else{
     if(r.card==='twin'){

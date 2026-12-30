@@ -16,6 +16,7 @@ import {obsidianPanels,obsidianFin} from './aceModel39Panels.ts'
 import {X01_Racks,X01_Nozzle,X01_Special,x01Tip} from './aceModel01Layout.ts'
 import {buildRelic} from './aceModel01Geometry.ts'
 import {relicPanels,relicFin,titaniumLight,blueGlass} from './aceModel01Panels.ts'
+import {relicChamber,relicExhaust} from './aceModel01Heat.ts'
 
 const V=T.Vector3
 const standard=(color:number,metalness=.45,roughness=.44)=>new T.MeshStandardMaterial({
@@ -86,18 +87,14 @@ export class FlagshipModel extends T.Group{
     const obsidian=variant===39,relic=variant===1
     this.name=relic?'XF-01 余烬':obsidian?'XF-39 折锋·黑曜':'XF-27 折锋'
     this.plumes=[heatPlume(variant!==27),heatPlume(variant!==27)]
-    if(relic)for(const p of this.plumes){
-      p.material.fragmentShader=p.material.fragmentShader
-        .replace('vec3(1.48,.022,.004)','vec3(.285,.235,.332)')
-        .replace('vec3(1.61,.46,.105)','vec3(.894,.627,.513)')
-    }
+    if(relic)for(const p of this.plumes)p.material.fragmentShader=relicExhaust
     const racks=relic?X01_Racks:obsidian?X39_Racks:XF_Racks
     this.stores=racks.map(()=>gameProp().clone())
     const maps=relic?relicPanels():obsidian?obsidianPanels():panels()
     const {ink,relief,belly}=maps
     this.textures.push(ink,relief,belly)
-    const skin=relic?standard(0xffffff,.58,.746):standard(0xffffff,.34,.48)
-    skin.map=ink;skin.bumpMap=relief;skin.bumpScale=relic?.027:.018
+    const skin=relic?standard(0xffffff,.8,.78):standard(0xffffff,.34,.48)
+    skin.map=ink;skin.bumpMap=relief;skin.bumpScale=relic?.042:.018
     if('finish' in maps&&maps.finish instanceof T.Texture){skin.roughnessMap=maps.finish;this.textures.push(maps.finish)}
     const glass=relic?standard(0x162749,.38,.075):standard(0xe79a31,.62,.134)
     glass.transparent=true;glass.depthWrite=false;glass.opacity=.72;glass.side=T.FrontSide
@@ -129,6 +126,12 @@ export class FlagshipModel extends T.Group{
           shader.fragmentShader='uniform sampler2D underwing; varying float lower;\n'+shader.fragmentShader
             .replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(underwing,vMapUv).rgb,smoothstep(.18,.68,lower));')
             .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=.088*diffuseColor.rgb;')
+          if(relic)shader.fragmentShader=shader.fragmentShader
+            .replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
+              metalnessFactor=.17+.753*texelRoughness.b;
+              diffuseColor.rgb*=mix(.33,1.,texelRoughness.r);
+              roughnessFactor=clamp(roughnessFactor+.17*soot-.127*bare,.164,.89);
+              metalnessFactor=mix(metalnessFactor,.892,bare);`)
         }
         if(relic){
           shader.uniforms.worldToHull={value:this.worldToHull}
@@ -138,11 +141,12 @@ export class FlagshipModel extends T.Group{
       }
     }
     const build=relic?buildRelic:obsidian?buildObsidian:buildAirframe
-    if(variant!==27)this.heat.fragmentShader=this.heat.fragmentShader.replace('pow(pow(p.x,3.4)+pow(p.y,3.1),.30)','length(p)')
+    if(relic)this.heat.fragmentShader=relicChamber
+    else if(obsidian)this.heat.fragmentShader=this.heat.fragmentShader.replace('pow(pow(p.x,3.4)+pow(p.y,3.1),.30)','length(p)')
     this.kit=build(this,{
       skin,glass,metal:standard(relic?0x858891:0x626871,.75,.39),chrome:standard(0xcbd5db,.78,.28),
       pad:standard(0x212832,.57),charcoal:standard(0x1e2530,.33,.55),
-      bronze:obsidian?standard(0xffbe45,.49,.29):standard(relic?0x76777c:0xe4a354,.72,.31),edge:standard(0x363d4a,.63),red:standard(relic?0x883631:0xe52818,.21,.44),
+      bronze:obsidian?standard(0xffbe45,.49,.29):standard(relic?0x948071:0xe4a354,.72,.31),edge:standard(0x363d4a,.63),red:standard(relic?0x883631:0xe52818,.21,.44),
       white:standard(0xe5ebdc,.26,.5),dark:standard(0x06080a,.06,.83),lit:this.heat
     },finMaterials)
     for(let i=0;i<2;i++){
@@ -220,7 +224,7 @@ export class FlagshipModel extends T.Group{
       plume.quaternion.copy(nozzle.quaternion)
       plume.scale.set(1.79,.897,(1.22+1.37*Math.max(a.throttle,0)+8.5*a.surge+1.2*burn)*jitter)
       if(obsidian)plume.scale.multiplyScalar(1.24).setY(2.22)
-      if(relic)plume.scale.set(1.846,1.846,plume.scale.z*1.27)
+      if(relic)plume.scale.set(1.846,1.846,plume.scale.z*(1.25+.313*a.surge))
       const u=plume.material.uniforms
       u.heat.value=(.091+.109*a.throttle+.76*a.surge+.15*burn)*(1-a.engine*.75)
       u.boost.value=a.surge;u.clock.value=t+i*.57
@@ -228,7 +232,7 @@ export class FlagshipModel extends T.Group{
       shine.position.copy(plume.position);shine.scale.set(2.04+3.21*pulse,.95+2.84*pulse,1)
       if(obsidian)shine.scale.setScalar(2.61+4.46*pulse)
       if(relic)shine.scale.setScalar(1.86+2.913*pulse)
-      shine.material.opacity=Math.min(1,.69*pulse)
+      shine.material.opacity=Math.min(1,(relic?.274:.69)*pulse)
       this.lamps[i].scale.setScalar(t%.96<.093?.83:.31)
       if(relic){
         this.lamps[i].position.set(...x01Tip(a.sweep??0,side))

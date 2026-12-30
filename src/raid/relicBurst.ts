@@ -43,14 +43,31 @@ export class RelicBurst{
     const launch=shot.kind==='lance'
     const k=1-smooth(a,.018,launch?.74:.49)
     const close=smooth(cam.position.distanceTo(shot.p),9,56)
-    if(a<.18)lens(shot.p,launch?14:5.1,(1-a/.18)*close*(launch?1.29:.77),[1,.41,.07])
+    if(a<.18)lens(shot.p,launch?9:5.1,(1-a/.18)*close*(launch?1.29:.77),[1,.41,.07])
+    if(launch){
+      // The pressure collar is asymmetric when seen obliquely. It spreads
+      // across the muzzle plane, then drifts along the line of fire.
+      this.right.set(0,1,0).cross(shot.dir)
+      if(this.right.lengthSq()<.001)this.right.set(1,0,0)
+      this.right.normalize()
+      this.top.crossVectors(shot.dir,this.right)
+      const r=2+22*(1-Math.exp(-a*6.1))
+      const size=r*.39+1.37+b.size(shot.p)*2.5
+      for(let i=0;i<34;i++){
+        const theta=i*tau/34,f=hash(57+i)
+        const lip=r*(.91+.14*f+.035*Math.sin(5*theta))
+        this.p.copy(shot.p).addScaledVector(shot.dir,a*(7+9*f))
+          .addScaledVector(this.right,lip*Math.cos(theta)).addScaledVector(this.top,lip*Math.sin(theta))
+        haze.addPoint(this.p,size*(.71+.36*f),.95,.9,.78,(.14+.15*f)*k*close)
+      }
+    }
     for(let j=0;j<(launch?24:10);j++){
       const f=hash(j*3),d=this.d.set(f-.5,hash(j*3+1)-.5,hash(j*3+2)-.5)
       const p=this.p.copy(shot.p).addScaledVector(shot.dir,a*(launch?51:17))
         .addScaledVector(d,(launch?4:2)+a*(launch?38:23))
       p.y+=a*1.8
       haze.addPoint(p,(launch?4:2.7)+a*8,.79,.83,.88,k*.26*close)
-      if(j%3===0&&a<.26){
+      if(!launch&&j%3===0&&a<.26){
         light.addPoint(p,1.45+3*f,1,.57,.16,(1-a/.26)*close)
         this.q.copy(p).addScaledVector(d,3.25)
         halo.stroke(p,this.q,.33,.033,[1,.45,.09],k*close,0,cam)
