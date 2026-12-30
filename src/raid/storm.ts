@@ -1,0 +1,122 @@
+import * as T from 'three'
+import type {Weather} from '../weather.ts'
+import {sun} from '../weather.ts'
+import type {Radiance} from '../radiance.ts'
+import type {Raid} from './types.ts'
+import {shapeSky,shapeWater,shapeLand} from './stormSky.ts'
+
+// The weather density, map, team sight lines and cloud shadows are unchanged.
+// Only the direction of the rendering sun and the light it scatters change.
+const day=sun.clone(),evening=new T.Vector3(.21,.112,.97).normalize()
+
+// Thin forks use a hand-set fractal path with a luminous inner channel. Bake
+// once to a 2D angular stamp. Nothing is generated from the display frame rate.
+function lightning(){
+  const el=document.createElement('canvas')
+  el.width=el.height=512
+  const g=el.getContext('2d')!
+  let seed=1103
+  const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+  g.lineJoin='round'
+  function branch(x:number,y:number,u:number,v:number,depth:number){
+    const path=new Path2D()
+    path.moveTo(x,y)
+    function line(x:number,y:number,u:number,v:number,n:number){
+      if(n<=0){path.lineTo(u,v);return}
+      const a=(x+u)*.5+(random()-.5)*.42*Math.abs(v-y)
+      const b=(y+v)*.5+(random()-.5)*.19*Math.abs(v-y)
+      line(x,y,a,b,n-1)
+      if(depth>0&&n>=3&&n<=5&&random()<.35){
+        const side=random()<.5?-1:1
+        branch(a,b,a+side*(32+85*random())*depth/2,b+(42+random()*63)*depth/2,depth-1)
+      }
+      line(a,b,u,v,n-1)
+    }
+    line(x,y,u,v,depth+5)
+    g.lineWidth=depth===2?2.1:depth?1.05:.72
+    g.shadowColor='#88a9ff';g.shadowBlur=depth===2?8:3
+    g.strokeStyle='rgba(255,255,255,'+[.37,.65,1][depth]+')'
+    g.stroke(path)
+  }
+  branch(248,7,293,490,2)
+  const tex=new T.CanvasTexture(el)
+  return tex
+}
+
+export class StormFront {
+  private state={value:new T.Vector4()}
+  private bolt?:{value:T.Texture}
+  private key?:T.DirectionalLight
+  private fill?:T.HemisphereLight
+  private armed=false
+  private previous=new T.Color()
+  private palette(c:T.Color,a:number,b:number,d:number,advance:number){
+    return c.setHex(advance<1?a:b).lerp(this.previous.setHex(advance<1?b:d),advance<1?advance:advance-1)
+  }
+  private install(scene:T.Scene){
+    this.bolt={value:lightning()}
+    const seen=new Set<T.Material>()
+    scene.traverse(obj=>{
+      if(obj instanceof T.DirectionalLight)this.key=obj
+      if(obj instanceof T.HemisphereLight)this.fill=obj
+      if(!(obj instanceof T.Mesh))return
+      const m=obj.material
+      if(!(m instanceof T.ShaderMaterial)||seen.has(m))return
+      seen.add(m)
+      const fs=m.fragmentShader
+      if(fs.includes('uniform sampler2D sky,noiseTex;')){
+        m.uniforms.raidFork=this.bolt!
+        m.fragmentShader=shapeSky(fs)
+      }else if(fs.includes('vec3 haze(vec3 color,vec3 d)')){
+        const water=fs.includes('uniform sampler2D sky,mirror,chop;')
+        m.fragmentShader=shapeLand(water?shapeWater(fs):fs)
+      }else return
+      m.uniforms.raidWeather=this.state
+      m.needsUpdate=true
+    })
+  }
+  begin(s:Raid){
+    this.armed=s.config.rules==='R2'
+    if(this.armed)sun.copy(evening)
+  }
+  end(){
+    if(this.armed)sun.copy(day)
+  }
+  update(s:Raid,scene:T.Scene,weather:Weather,light:Radiance,t:number,hangar:boolean){
+    if(!this.armed){
+      if(this.state.value.x){
+        this.state.value.set(0,0,0,0)
+        this.key?.color.setHex(0xffe5cc)
+        this.fill?.color.setHex(0xe6f3ff)
+        this.fill?.groundColor.setHex(0x7a827d)
+        scene.fog?.color.setHex(0xbcd6ea)
+      }
+      return
+    }
+    if(!this.bolt)this.install(scene)
+    const boss=s.p[0],stage=hangar?1:boss.stage??1
+    const start=s.phase?.since
+    const progress=stage===1?0:stage-1-(start===undefined?0:1-T.MathUtils.smoothstep(t-start/60,0,2.3))
+    const squall=progress*.5
+    const cycle=Math.floor((t+2.5)/7.9),age=t+2.5-cycle*7.9
+    // A single, localized discharge every few seconds. No exposure jump,
+    // no flickering global light, no dependence on wall time while paused.
+    const flash=hangar?0:T.MathUtils.smoothstep(age,0,.12)*(1-T.MathUtils.smoothstep(age,.12,.95))
+    const az=[.83,-.71,2.63,-1.51,1.55,-2.54][cycle%6]
+    this.state.value.set(1,squall,flash*(.41+.59*squall),az)
+    const u=weather.uniforms,r=light.uniforms
+    this.palette(u.cloudShade.value,0x354d7c,0x1a395d,0x26336d,progress)
+    this.palette(u.cloudTop.value,0xffc787,0x9ebfd5,0xffb36a,progress)
+    this.palette(r.zenithTint.value,0xaacfff,0x8ab8fa,0x9999cc,progress)
+    this.palette(r.bounceTint.value,0x45627a,0x3a566f,0x4b5068,progress)
+    this.palette(r.directTint.value,0xffd39c,0xffbf87,0xff9c64,progress).multiplyScalar(light.direct)
+    if(this.key)this.palette(this.key.color,0xffd39c,0xffc397,0xffaf7d,progress)
+    if(this.fill){
+      this.palette(this.fill.color,0xc5ddff,0xb0ceff,0xbccfff,progress)
+      this.fill.groundColor.setHex(0x667383)
+      this.fill.intensity*=hangar?1.46:1.28
+    }
+    if(scene.fog)this.palette(scene.fog.color,0x9bb2c4,0x869ab8,0x8e91ac,progress)
+    scene.environmentIntensity*=hangar?.89:.8
+  }
+}

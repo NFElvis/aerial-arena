@@ -13,17 +13,20 @@ import {ground} from '../terrain.ts'
 import {fleet} from '../fleet.ts'
 import {splitAt,Wreckage} from '../wreckage.ts'
 import {RaidEffects} from './visualEffects.ts'
+import {StormFront} from './storm.ts'
 import {RaidTracks} from './visualTracks.ts'
-import {vectorRig} from './visualAce.ts'
+import {portrait,vectorRig} from './visualAce.ts'
+import {XF27,flagship} from './aceModel.ts'
 
 const V=T.Vector3,up=new V(0,1,0)
-type Hull={jet:Jet,rig?:ReturnType<typeof vectorRig>,wreck?:Wreckage}
+type Hull={jet:Jet|XF27,rig?:ReturnType<typeof vectorRig>,wreck?:Wreckage}
 const paints=[34,0,32,33]
 export class RaidView {
   readonly camera=new T.PerspectiveCamera(57,1,.35,48000)
   private scene=new T.Scene()
   private weather=new Weather()
   private sky=new Atmosphere(this.weather)
+  private storm=new StormFront()
   private light=new Radiance()
   private renderer:T.WebGLRenderer
   private world:ReturnType<typeof createWorld>
@@ -64,6 +67,14 @@ export class RaidView {
     this.last=-1
     this.history.length=0
     this.particles.reset()
+    // XF-27 fragments are cut from the articulated pose, so stock, open doors
+    // and nozzle angle must be sampled again for a different recording.
+    for(const item of this.models.values())if(item.jet instanceof XF27&&item.wreck){
+      this.scene.remove(item.wreck)
+      item.wreck.traverse(o=>{if(o instanceof T.Mesh)o.geometry.dispose()})
+      item.jet.releaseWreck()
+      delete item.wreck
+    }
   }
   effects(s:Raid){
     if(s.tick===this.last)return
@@ -80,11 +91,12 @@ export class RaidView {
     this.particles.record(s)
   }
   private mount(a:RaidPlane,id:number,boss:boolean){
-    const key=id+':'+a.jet+(boss?':ace':'')
+    const xf=boss&&flagship(a)
+    const key=id+':'+a.jet+(xf?':xf27':boss?':ace':'')
     let m=this.models.get(key)
     if(!m){
-      const jet=new Jet(id===0&&!boss?1:paints[id],this.glow,a.jet,this.light)
-      m={jet,rig:boss&&a.jet==='raven'?vectorRig(jet):undefined}
+      const jet=xf?new XF27(this.glow,this.light):new Jet(id===0&&!boss?1:paints[id],this.glow,a.jet,this.light)
+      m={jet,rig:jet instanceof Jet&&boss&&a.jet==='raven'?vectorRig(jet):undefined}
       this.scene.add(jet)
     }
     this.models.delete(key);this.models.set(key,m)
@@ -128,17 +140,21 @@ export class RaidView {
     if(cam.view?.enabled)cam.clearViewOffset()
     if(opt.hangar){
       const w=this.renderer.domElement.width,h=this.renderer.domElement.height
-      const side=-1.98-.13*Math.sin(.14*t),arm=new V(Math.sin(side),.32+.044*Math.cos(.17*t),Math.cos(side))
+      const xf=flagship(a)
+      const side=xf?-2.09-.10*Math.sin(.14*t):-1.98-.13*Math.sin(.14*t)
+      const arm=new V(Math.sin(side),xf?.003+.015*Math.cos(.17*t):.32+.044*Math.cos(.17*t),Math.cos(side))
       const px=this.renderer.domElement.clientWidth
       const portrait=px<=720&&cam.aspect<1
       // Match the prep column's minimum width on small landscape windows.
       const left=Math.max(.38,Math.min(.67,397/Math.max(1,px)))
       const span=portrait?.68:.405*(.98-left)/.60
       cam.fov=32
-      const dist=17.1*fleet[a.jet].distance/(2*Math.tan(Math.PI*cam.fov/360)*Math.min(1.03,span*cam.aspect))
+      const dist=(xf?21.75:17.1*fleet[a.jet].distance)/(2*Math.tan(Math.PI*cam.fov/360)*Math.min(1.03,span*cam.aspect))
       cam.position.copy(position(a)).add(arm.normalize().multiplyScalar(dist).applyQuaternion(orientation(a,0)))
       cam.lookAt(position(a).add(new V(0,0,-1.2).applyQuaternion(orientation(a,0))))
       cam.setViewOffset(w,h,portrait?0:(.01-left*.5)*w,portrait?.26*h:.07*h,w,h)
+    }else if(opt.mode==='portrait'){
+      portrait(cam,a,opt.shotTime??t)
     }else if(opt.mode==='wide'){
       const group=s.p.filter((p,i)=>p.life>0||this.recentLoss(s,i,t))
       if(!group.length)group.push(a)
@@ -182,9 +198,11 @@ export class RaidView {
     else if(s.tick!==this.last)this.effects(s)
     const t=hangar?this.intro:s.tick/HZ+(opt.outro??0)
     const focus=this.follow(s,opt,t)
-    const planes=hangar?s.p.map((p,j)=>j===focus?{...p,x:-427,y:895,z:730,yaw:-.65,pitch:.025,bank:.25+.03*Math.sin(t*.18),spin:0,
-      throttle:.77,surge:.055,zoom:0,flash:0,life:100,hitAge:10,load:.1}:p):s.p
+    const sceneSpot=flagship(s.p[focus])?{x:4700,y:750,z:1200}:{x:-427,y:895,z:730}
+    const planes=hangar?s.p.map((p,j)=>j===focus?{...p,...sceneSpot,yaw:-.65,pitch:.025,bank:(flagship(p)?.65:.25)+.03*Math.sin(t*.18),spin:0,
+      throttle:.77,surge:flagship(p)?.41:.055,zoom:0,flash:0,life:100,hitAge:10,load:.1}:p):s.p
     const a=planes[focus],cam=this.camera,renderer=this.renderer
+    this.storm.begin(s)
     this.weather.update(a.map,t)
     this.lens(s,opt,focus,a,t)
     const local=this.weather.sample(a),u=this.weather.uniforms
@@ -193,6 +211,7 @@ export class RaidView {
     const subject=hangar?0:focus as Slot
     const quality=this.budget.scale<.75?0:1
     this.world(t,cam,quality,visible,false,subject,local)
+    this.storm.update(s,this.scene,this.weather,this.light,t,hangar)
     for(const {jet,wreck} of this.models.values()){jet.visible=false;if(wreck)wreck.visible=false}
     for(const wake of this.wakes)wake.visible=false
     const jets:Jet[]=[]
@@ -200,7 +219,8 @@ export class RaidView {
       if(hangar&&i!==focus)continue
       const unit=planes[i],item=this.mount(unit,i,i===0&&s.config.boss!=='spar')
       const {jet}=item
-      jets.push(jet)
+      // Atmosphere uses only Object3D transforms and the shared plumes array.
+      jets.push(jet as Jet)
       const age=hangar||unit.life>0?-1:this.particles.age(i,t)
       if(age>3.2)continue
       const distance=cam.position.distanceTo(position(unit))
@@ -215,7 +235,7 @@ export class RaidView {
         item.wreck.pose(unit,age)
         jet.visible=false
       }
-      if(!hangar&&age<0&&distance<1200&&unit.load>.2)for(let k=0;k<2;k++){
+      if(!hangar&&!flagship(unit)&&age<0&&distance<1200&&unit.load>.2)for(let k=0;k<2;k++){
         const wake=this.wakes[i*2+k]
         wake.visible=true
         wake.trace(this.history,visible,i as Slot,k?-1:1,cam,this.weather,s.tick)
@@ -226,6 +246,7 @@ export class RaidView {
     if(this.tracks.visible)this.tracks.update(s,this.history,cam,renderer.domElement.height)
     const overlay=this.particles.draw(s,cam,renderer.domElement.height,t,hangar)
     this.sky.draw(renderer,this.scene,cam,jets,visible,t,!hangar&&quality>0,undefined,overlay||this.tracks.visible,this.wakes,subject)
+    this.storm.end()
     if(dt>0&&dt<.25&&!hangar){
       this.clock+=dt;this.frames++
       if(this.clock>=1){

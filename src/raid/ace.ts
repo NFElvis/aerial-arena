@@ -2,8 +2,10 @@ import type {Kit} from '../catalog.ts'
 import type {Raid, RaidConfig, RaidInput, RaidRound, RaidSense} from './types.ts'
 import {clamp} from '../core.ts'
 import {aimPoint} from '../e8/gunnery.ts'
+import {duelistBefore,duelistPilot,duelistRound} from './duelist.ts'
 
 export function aceKit(c:RaidConfig):Kit{
+  if(c.rules==='R2'&&c.boss!=='spar')return {jet:'raven',gun:'classic',pack:'DDDDMMFF',missile:'standard'}
   return c.boss==='spar'?{jet:'raven',gun:'classic',pack:'MMMMSSLB',missile:'standard'}:
     {jet:'raven',gun:'classic',pack:c.boss==='elite'?'DDNNSSFF':'DDDDNNFF',missile:'twin'}
 }
@@ -12,16 +14,21 @@ export const maxLife=(c:RaidConfig,id:number)=>id||c.boss==='spar'?100:c.boss===
 // still fail before the airframe, and even low-power hits register.
 export function armor(s:Raid,target:number,points:number){
   if(target!==0||s.config.boss==='spar')return points
-  return Math.max(.25,Math.round(points*4*(s.config.boss==='elite'?.5:.66))*.25)
+  const factor=s.config.boss==='elite' ? .5 : s.p[0].aceMark===2 ? .71 : .66
+  return Math.max(.25,Math.round(points*4*factor)*.25)
 }
 export function fitAce(s:Raid){
   const a=s.p[0]
   a.zf=s.config.boss!=='spar'
+  if(a.zf&&s.config.rules==='R2'){
+    a.aceMark=2;a.stage=1;a.frostTarget=-1;a.frostWindup=0;a.talonBurst=0
+  }
   a.life=maxLife(s.config,0)
   a.vectorTime=0;a.vectorRest=0;a.vectorBurn=0;a.vectorSide=0
 }
 export function acePilot(s:Raid,o:RaidSense,base:RaidInput):RaidInput{
   if(s.config.boss==='spar'||!o.visible)return base
+  if(s.p[0].aceMark===2)return duelistPilot(s,o,base)
   const a=s.p[0], r=o.target
   const safe=o.clearance>420&&o.edge>1150&&!o.obstacleAhead&&!a.returnTurn&&!a.returnDive&&!a.lowAssist
   const hard=s.config.boss==='elite'
@@ -79,6 +86,7 @@ export function acePilot(s:Raid,o:RaidSense,base:RaidInput):RaidInput{
 export function beforeAce(s:Raid,action:RaidInput){
   const a=s.p[0]
   if(s.config.boss==='spar'||a.life<=0)return
+  if(a.aceMark===2)return duelistBefore(s,action)
   if(a.vectorRest)a.vectorRest--
   if(action.vector&&!a.vectorTime&&!a.vectorRest&&a.boost>12&&a.engine<.55){
     a.vectorTime=55;a.vectorRest=460;a.vectorSide=Math.sign(action.vector);a.vectorMode=Math.abs(action.vector)
@@ -103,6 +111,10 @@ export function afterAce(s:Raid){
   const a=s.p[0]
   if(s.config.boss==='spar'||a.life<=0||a.crashed)return
   const hard=s.config.boss==='elite'
+  if(a.aceMark===2){
+    if(a.missile!=='twin'&&a.lock>0&&a.lock<36&&(hard||s.tick%2===0))a.lock++
+    return
+  }
   if(a.lock>0&&a.lock<36&&(hard||s.tick%2===0))a.lock++
   const dv=(1-a.engine)*(1-.55*a.wing)*clamp((369-a.speed)/80,0,1)
     *((hard?3.1:1.8)*a.surge)/60
@@ -115,6 +127,7 @@ export function afterAce(s:Raid){
 }
 export function tuneRound(s:Raid,r:RaidRound){
   if(r.owner!==0||s.config.boss==='spar')return
+  if(s.p[0].aceMark===2)return duelistRound(s,r)
   const elite=s.config.boss==='elite'
   if(r.kind==='bolt'){r.power=elite?5:4;r.remaining*=1.14;s.p[0].cd=3}
   else{

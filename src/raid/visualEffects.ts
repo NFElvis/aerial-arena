@@ -10,8 +10,12 @@ import {muzzle} from '../gunMount.ts'
 import type {Gun} from '../catalog.ts'
 import type {Scars} from '../impactResponse.ts'
 import {Puffs,Trails} from './visualPlumes.ts'
+import {StormFlow} from './stormFlow.ts'
+import {XF_Muzzle,XF_Nozzle} from './aceModelLayout.ts'
 
 const V=T.Vector3
+const portOf=(a:RaidPlane,lane=-1,gun=a.gun)=>a.aceMark===2&&gun!=='pod'?
+  new V(...XF_Muzzle).applyQuaternion(orientation(a)).add(a):muzzle(a,lane,gun)
 const seed=(n:number)=>{const v=Math.sin(n*11.06+.79)*51776.48;return v-Math.floor(v)}
 type Burn={time:number,hit:RaidContact,v:T.Vector3}
 type Flare={time:number,p:T.Vector3,q:T.Quaternion,v:T.Vector3}
@@ -26,6 +30,7 @@ export class RaidEffects {
   private flares:Flare[]=[]
   private vents:Puff[]=[]
   private trails=new Trails()
+  private flow=new StormFlow()
   private hot=new Puffs(true)
   private smoke=new Puffs(false)
   private motors=new MissileExhaust()
@@ -45,16 +50,17 @@ export class RaidEffects {
     this.tracers.frustumCulled=false
     this.tracers.renderOrder=6
     this.tracers.setColorAt(0,this.light)
-    this.layer.add(this.hot,this.smoke,this.tracers,this.motors,this.trails,...this.flashes,...this.beams,...this.rounds)
+    this.layer.add(this.hot,this.smoke,this.tracers,this.motors,this.trails,this.flow,...this.flashes,...this.beams,...this.rounds)
     scene.add(this.layer)
   }
   age(i:number,t:number){return t-(this.deaths[i]??-1e6)}
   reset(){
     this.deaths=[];this.sites=[];this.burns=[];this.flares=[];this.vents=[]
-    this.trails.reset();this.ordinal.clear()
+    this.trails.reset();this.flow.reset();this.ordinal.clear()
   }
   record(s:Raid){
     const t=s.tick/HZ
+    this.flow.record(s)
     for(let i=0;i<s.p.length;i++){
       const a=s.p[i]
       if(!a.life){
@@ -67,7 +73,9 @@ export class RaidEffects {
         const strength=Math.max(a.engine*1.3,a.hull*.9,a.port*.73,a.starboard*.73)
         if(strength>.21){
           const side=a.hitPart==='port'?-1:a.hitPart==='starboard'?1:0
-          const p=new V(side*3,.12,side?2:6).applyQuaternion(orientation(a)).add(position(a))
+          const at=a.aceMark===2?(side?new V(side*6.25,.26,3.5):
+            new V((s.tick%4?-1:1)*XF_Nozzle[0],XF_Nozzle[1],XF_Nozzle[2])):new V(side*3,.12,side?2:6)
+          const p=at.applyQuaternion(orientation(a)).add(position(a))
           this.vents.push({time:t,p,r:strength})
         }
       }
@@ -87,7 +95,7 @@ export class RaidEffects {
       }
     }
     for(const q of s.projectiles){
-      if(q.kind==='chaser')this.trails.record(q,s.tick)
+      if(q.kind==='chaser')this.trails.record(q,s.tick,s.p[q.owner].aceMark===2&&q.card==='twin')
       else if(q.born===s.tick){
         this.ordinal.set(q.id,beltIndex(s.p[q.owner],q.gun??'classic',s.tick))
         if(this.ordinal.size>256)this.ordinal.delete(this.ordinal.keys().next().value!)
@@ -97,37 +105,41 @@ export class RaidEffects {
     while(this.flares.length&&t-this.flares[0].time>2.4)this.flares.shift()
     while(this.vents.length&&t-this.vents[0].time>1.7)this.vents.shift()
   }
-  private stroke(start:T.Vector3,end:T.Vector3,gun:Gun,id:number,attached:boolean){
+  private stroke(start:T.Vector3,end:T.Vector3,gun:Gun,id:number,attached:boolean,talon=false){
     const g=this.tracers,k=g.count
     if(k>=g.instanceMatrix.count)return
     const spec=roundStyle(gun,this.ordinal.get(id)??1)
     const span=start.distanceTo(end)
     if(span<.01)return
-    const length=attached?span:Math.min(span,spec.length*(spec.luminous?1.9:1))
+    const length=attached?span:Math.min(span,spec.length*(spec.luminous?1.9:1)*(talon?1.23:1))
     const m=this.transform
     m.position.copy(end).lerp(start,.5*length/span)
     m.lookAt(end)
-    m.scale.set(spec.width,spec.width,length)
+    const width=spec.width*(talon?1.32:1)
+    m.scale.set(width,width,length)
     m.updateMatrix()
     g.setMatrixAt(k,m.matrix)
-    g.setColorAt(k,this.light.set(spec.tint).multiplyScalar(spec.light))
+    g.setColorAt(k,this.light.set(talon?0xff8b49:spec.tint).multiplyScalar(spec.light*(talon?1.35:1)))
     g.geometry.attributes.attached.setX(k,Number(attached))
     g.geometry.attributes.luminous.setX(k,Number(spec.luminous))
     g.count++
   }
-  private round(q:RaidRound,index:number,a:RaidPlane,tick:number){
+  private round(q:RaidRound,index:number,a:RaidPlane,tick:number,eye:T.Vector3){
     const age=tick-q.born,dir=this.axis.set(q.dx,q.dy,q.dz)
     const end=this.end.copy(q)
     if(q.kind==='bolt'){
       if(age<1)return
       const gun=q.gun??a.gun
-      const start=age===1?muzzle(a,q.lane,gun):this.origin.copy(end).addScaledVector(dir,-q.pace*2)
-      this.stroke(start,end,gun,q.id,age===1)
+      const start=age===1?portOf(a,q.lane,gun):this.origin.copy(end).addScaledVector(dir,-q.pace*2)
+      this.stroke(start,end,gun,q.id,age===1,q.special==='talon')
       return
     }
     const model=this.rounds[index]
     if(!model)return
     const kind=q.card??a.missile
+    const frost=a.aceMark===2&&kind==='twin'
+    const range=eye.distanceTo(end)
+    model.geometry=gameProp(frost&&range<110).geometry
     model.visible=true
     model.position.copy(end)
     model.scale.copy(storeSize(kind))
@@ -135,7 +147,13 @@ export class RaidEffects {
     const nozzle=end.addScaledVector(dir,-model.scale.z*1.46)
     const power=motorLight(kind,age,(q as {engineOn?:boolean}).engineOn)
     this.motors.emit(model,nozzle,kind,age,q.id,power)
-    this.hot.addPoint(nozzle,1.6,1,.73,.25,power)
+    if(frost){
+      // Preserve a readable missile silhouette at the 10 m chase camera.
+      const size=.83+6.37*T.MathUtils.smoothstep(range,23,240)
+      this.hot.addPoint(nozzle,size,1,.32,.064,.81*power)
+      this.hot.addPoint(nozzle,size*.39,1,.91,.67,1.7*power)
+      this.hot.addPoint(nozzle.addScaledVector(dir,-.85),size*.28,1,.66,.25,1.37*power)
+    }else this.hot.addPoint(nozzle,1.6,1,.73,.25,power)
   }
   private gun(a:RaidPlane,i:number,tick:number){
     if(!a.life)return
@@ -147,9 +165,13 @@ export class RaidEffects {
       this.hot.addPoint(from,1,.62,.95,1,.89)
       if(beam.hit)this.hot.addPoint(end,4.3,1,.88,.73,1.7)
     }else if(a.flash&&gun!=='laser'){
-      const port=muzzle(a),{size,life}=shotAppearance(gun,a.flash,a.flash>=3?gun==='heavy'?16:2:undefined,a)
+      const port=portOf(a),{size,life}=shotAppearance(gun,a.flash,a.flash>=3?gun==='heavy'?16:2:undefined,a)
       this.hot.addPoint(port,1.6*size,1,.71,.29,life)
-      flashes.emit(port,q,gun,size,life,a.shots,true)
+      if(a.aceMark===2){
+        this.hot.addPoint(port,4.4*size,1,.38,.16,.62*life)
+        this.smoke.addPoint(port,2.2*size,.66,.62,.57,.20*life)
+      }
+      flashes.emit(port,q,gun,size*(a.aceMark===2?1.35:1),life,a.shots,true)
     }
     if(a.podFlash)for(const side of [-1,-2]){
       const port=muzzle(a,side,'pod')
@@ -234,13 +256,14 @@ export class RaidEffects {
     let n=0
     if(t<=s.tick/HZ){
       for(const r of s.projectiles){
-        this.round(r,n,s.p[r.owner],s.tick)
+        this.round(r,n,s.p[r.owner],s.tick,c.position)
         if(r.kind==='chaser')n++
       }
       for(const [i,a] of s.p.entries())this.gun(a,i,s.tick)
     }
     for(;n<this.rounds.length;n++)this.rounds[n].visible=false
     this.trails.draw(c,t*HZ,this.smoke)
+    this.flow.draw(s,c.position,t*HZ,this.smoke,this.hot)
     for(const b of this.burns)this.hit(b,t,c,px)
     for(const f of this.flares)this.flare(f,t)
     for(const cloud of this.vents){

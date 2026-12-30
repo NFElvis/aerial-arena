@@ -2,6 +2,7 @@ import {effectSample,effectRate,type Effect} from '../impactAudio.ts'
 import {recording,windBed,motorMix} from '../engineAudio.ts'
 import {skyDist} from '../core.ts'
 import type {Raid} from './types.ts'
+import {EclipseSound} from './score.ts'
 
 export class RaidSound{
   ctx?:AudioContext
@@ -10,6 +11,25 @@ export class RaidSound{
   private loops:{source:AudioBufferSourceNode,level:GainNode}[]=[]
   private recent:number[]=[]
   private alert=-99
+  private crossings:number[]=[]
+  private passes=new Set<AudioBufferSourceNode>()
+  private score?:EclipseSound
+  music=true
+  radio=true
+  get voices(){return this.score?.voices??0}
+  private mix(){
+    if(!this.ctx||!this.master)return
+    const score=this.score??=new EclipseSound(this.ctx,this.master)
+    score.music=this.music;score.radio=this.radio
+    return score
+  }
+  prime(){this.mix()}
+  intro(){
+    if(!this.ctx)return
+    this.mix()?.intro()
+    this.master!.gain.setTargetAtTime(.54,this.ctx.currentTime,.05)
+    this.pass(.75,.7,.68,3.1)
+  }
   private noise(kind:Effect,n=0){
     const key=kind+n
     if(!this.clips.has(key))this.clips.set(key,this.buffer(effectSample(kind,n),effectRate))
@@ -36,8 +56,31 @@ export class RaidSound{
     void this.ctx.resume().catch(()=>{})
   }
   mute(){
+    this.score?.stop()
+    this.release()
+    for(const src of this.passes)src.stop()
+    this.passes.clear();this.crossings=[]
     if(this.ctx)this.master!.gain.setTargetAtTime(0,this.ctx.currentTime,.018)
     this.recent=[];this.alert=-99
+  }
+  release(){
+    if(this.ctx)for(const {level} of this.loops)level.gain.setTargetAtTime(0,this.ctx.currentTime,.11)
+  }
+  // Use a short pitch and stereo sweep of the licensed engine recording
+  // when the listener actually crosses another jet's closest approach.
+  private pass(strength:number,side:number,doppler:number,span=1.1){
+    const c=this.ctx!,t=c.currentTime
+    const src=c.createBufferSource(),pan=c.createStereoPanner(),amp=c.createGain()
+    src.buffer=this.loops[0].source.buffer;src.loop=true
+    src.playbackRate.setValueAtTime(1.07+.36*doppler,t)
+    src.playbackRate.linearRampToValueAtTime(.96-.29*doppler,t+.58*span)
+    pan.pan.setValueAtTime(-side*.76,t);pan.pan.linearRampToValueAtTime(side*.96,t+span*.52)
+    amp.gain.setValueAtTime(.0001,t)
+    amp.gain.linearRampToValueAtTime(.51*strength,t+span*.25)
+    amp.gain.exponentialRampToValueAtTime(.0001,t+span)
+    src.connect(amp).connect(pan).connect(this.master!)
+    src.onended=()=>this.passes.delete(src);this.passes.add(src)
+    src.start();src.stop(t+span)
   }
   private shot(k:Effect,level:number,n=0,pan=0){
     const c=this.ctx!,src=c.createBufferSource(),gain=c.createGain(),stereo=c.createStereoPanner()
@@ -47,14 +90,26 @@ export class RaidSound{
   play(s:Raid,id:number){
     if(!this.ctx)return
     const c=this.ctx,now=c.currentTime,a=s.p[id],m=motorMix(a,false)
+    if(s.phase)this.mix()?.tick(s,id)
     this.master!.gain.setTargetAtTime(.59,now,.045)
     const levels=[m.roar,.065,m.wind,a.flash&&a.gun==='laser'?.22:0]
     this.loops.forEach(({source,level},j)=>{
-      level.gain.setTargetAtTime(a.life?Math.max(0,levels[j]):0,now,.045)
+      level.gain.setTargetAtTime(a.life&&!s.winner?Math.max(0,levels[j]):0,now,.045)
       if(j<2)source.playbackRate.setTargetAtTime(m.rate,now,.08)
     })
     for(const [i,p] of s.p.entries()){
       const gain=i===id?1:Math.min(.54,180/Math.max(1,skyDist(a,p)))
+      if(s.phase&&p.life&&a.life&&i!==id&&skyDist(a,p)<240&&s.tick-(this.crossings[i]??-240)>155){
+        const x=p.x-a.x,y=p.y-a.y,z=p.z-a.z,vx=p.vx-a.vx,vy=p.vy-a.vy,vz=p.vz-a.vz
+        const v2=vx*vx+vy*vy+vz*vz,eta=-(x*vx+y*vy+z*vz)/Math.max(v2,1)
+        if(v2>170**2&&eta>0&&eta<.24){
+          const proximity=1-Math.hypot(x+vx*eta,y+vy*eta,z+vz*eta)/210
+          if(proximity>0){
+            this.crossings[i]=s.tick
+            this.pass(proximity,Math.sign(vx*Math.cos(a.yaw)-vz*Math.sin(a.yaw))||1,Math.min(1,Math.sqrt(v2)/400))
+          }
+        }
+      }
       if(this.recent[i]!=null&&p.shots>this.recent[i]&&p.gun!=='laser')
         this.shot(p.gun,gain*.5,p.shots%3,i===id?0:i%2?-.45:.45)
       this.recent[i]=p.shots

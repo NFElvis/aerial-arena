@@ -9,6 +9,8 @@ import {inSight} from '../sight.ts'
 import {previewFrame} from '../lead.ts'
 import type {Raid,RaidCamera,RaidEvent,Order} from './types.ts'
 import type {Human} from './human.ts'
+import {profiles} from './mission.ts'
+import {transmission} from './theater.ts'
 
 const blue='#91efff',red='#ff8770',gold='#ffda86',white='#f5fbff'
 export const orders:Record<Order,string>={attack:'自由攻击',cover:'掩护长机',split:'分进合击'}
@@ -19,6 +21,10 @@ export const caption=(s:Raid,e:RaidEvent)=>{
   const who=nameOf(s,e.actor),by=nameOf(s,e.target)
   switch(e.type){
     case 'order':return '僚机收到 · '+orders[e.detail as Order]
+    case 'burst':return '鹞击短扫 → '+by
+    case 'warning':return '霜刃锁定 → '+by
+    case 'phase':return '战术转换 · '+e.detail
+    case 'module':return who+' · '+e.detail
     case 'maneuver':return '折锋 · '+e.detail
     case 'kill':return who+' 击落 '+by
     case 'launch':return who+' 发射 '+e.detail+' → '+by
@@ -50,7 +56,7 @@ export class Instruments{
         if(e.target===id)this.hurt=e.tick
         if(!e.actor||!e.target)continue
       }
-      if(e.type==='flare'||e.type==='switch'||e.type==='end')continue
+      if(e.type==='flare'||e.type==='switch'||e.type==='end'||e.type==='phase')continue
       this.message=caption(s,e);this.until=s.tick+(e.type==='kill'?165:92)
     }
   }
@@ -104,8 +110,24 @@ export class Instruments{
     text((s.config.boss==='elite'?'极限 · ':'')+nameOf(s,0)+'   '+Math.ceil(s.p[0].life)+'   /   '+clock(Math.max(0,s.config.limit-s.tick)),w/2,25,white,14,'center',true)
     line((w-len)/2,37,(w+len)/2,37,'#06131bda',6)
     if(hp(0))line((w-len)/2,37,(w-len)/2+len*hp(0),37,red,4)
-    if(s.tick<this.until)text(this.message,w/2,59,gold,13)
-    const liveView=cam.mode==='chase'||cam.mode==='track'
+    const stage=s.phase
+    if(stage){
+      const boss=s.p[0],flash=s.tick-stage.since
+      const warn=!!boss.frostWindup&&boss.frostTarget===id&&human
+      const color=['#ffe1a3','#a2ebff','#ff957a'][stage.index]
+      for(let j=0;j<3;j++)line(w/2-21+15*j,46,w/2-9+15*j,46,j<=stage.index?color:'#14243494',2)
+      text(['Ⅰ','Ⅱ','Ⅲ'][stage.index]+'  '+profiles[stage.index].name,w/2,64,color,12,'center',true)
+      if(warn)text('霜刃锁定　·　脱离航线',w/2,87,red,16,'center',true)
+      else if(!compact&&s.tick<this.until)text(this.message,w/2,84,gold,13)
+      if(stage.index&&flash>=0&&flash<138&&!compact&&!warn){
+        c.save();c.globalAlpha=Math.min(1,flash/13,(138-flash)/32)
+        const hint=stage.index===1?(boss.modules?.radar.disabled?'雷达已毁　/　霜刃失效':'霜刃待发　/　双弹交叉追踪'):'近距短扫　/　小心反咬'
+        text(hint,w/2,Math.max(109,h*.17),color,16,'center',true)
+        c.restore()
+      }
+      occupied[0]=[w/2,49,Math.min(175,w*.21),51]
+    }else if(s.tick<this.until)text(this.message,w/2,59,gold,13)
+    const liveView=cam.mode==='chase'||cam.mode==='track'||cam.mode==='portrait'
     for(let i=0;i<s.p.length;i++){
       const b=s.p[i]
       if(!b.life||i===id&&liveView||human&&i===0&&!inSight(a,b))continue
@@ -164,7 +186,7 @@ export class Instruments{
       const danger=s.projectiles.filter(q=>q.kind==='chaser'&&q.target===id&&!q.passed).sort((x,y)=>skyDist(x,a)-skyDist(y,a))[0]
       if(danger){
         const eta=skyDist(danger,a)/Math.max(1,danger.pace*60)
-        text('来弹  '+Math.round(skyDist(danger,a))+' m   '+(eta<1.3&&a.flares&&!a.flareCD?'G 诱饵':'转向规避'),w/2,h*.28,red,17,'center',true)
+        text((danger.special==='frost'?'霜刃  ':'来弹  ')+Math.round(skyDist(danger,a))+' m   '+(eta<1.3&&a.flares&&!a.flareCD?'G 诱饵':'转向规避'),w/2,h*.28,red,17,'center',true)
       }
       const state=a.stalled?'失速 · 压低机头':a.lowAssist?'低空保护':a.returnTurn||a.returnDive?'边界返航':a.engine>=1?'动力失效':''
       if(state)text(state,w/2,h*.68,gold,16)
@@ -180,6 +202,7 @@ export class Instruments{
       text(guns[a.gun].name+' '+status+(a.podLinked?' · 双岚':'')+'   诱饵 '+a.flares+(a.flareCD?'  '+(a.flareCD/60).toFixed(1)+'s':''),w-20,y0,white,13,'right')
       if(!compact&&s.tick<430&&!small)text('左键 机炮    空格 导弹    G 诱饵    Tab 换弹    P 暂停',w/2,h-68,white,12)
     }else if(!replay)text('观战  /  '+nameOf(s,id)+'　　Tab 换机　 C 镜头　 T 接管　 P 暂停',w/2,h-24,white,small?11:14)
+    if(!compact)transmission(c,s,h-(human?105:replay?167:140))
     if(!small&&!compact&&cam.mode!=='wide'){
       const x=w-89,y=h-(replay?207:161),r=61
       c.fillStyle='#0517258c';c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()

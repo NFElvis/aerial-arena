@@ -5,6 +5,9 @@ import {RaidView} from './view.ts'
 import {Instruments,caption,clock,role,nameOf,orders} from './hud.ts'
 import {Human} from './human.ts'
 import {RaidSound} from './audio.ts'
+import {pass,titles,transmission} from './theater.ts'
+declare const R2_EDITION:boolean
+const eclipse=typeof R2_EDITION!=='undefined'&&R2_EDITION
 import type {Raid,RaidConfig,Order,RaidCamera,Tape,CameraMode} from './types.ts'
 import {fleet,jetIds} from '../fleet.ts'
 import {guns} from '../e8/weapons.ts'
@@ -31,7 +34,9 @@ const kits:Kit[]=[{jet:'falcon',gun:'classic',pack:'MMMMSSLB',missile:'standard'
 const bosses=['spar','ace','elite'] as const
 const difficulty={spar:'陪练',ace:'王牌',elite:'极限'}
 const modes:CameraMode[]=['chase','track','wide','missile']
-const names={chase:'追尾',track:'跟拍',wide:'全局',missile:'导弹'}
+const names={chase:'追尾',track:'跟拍',wide:'全局',missile:'导弹',portrait:'特写'}
+const overlay=$<HTMLCanvasElement>('hud').getContext('2d')!
+let opening=-1,showIntro=true
 const plans=[...recipes,{name:'纯炮',pack:'FFBB----',first:'standard'}] as const
 let count=2,boss:RaidConfig['boss']='ace',preview=0,enabled=!silent,hidden=false
 const randomSeed=()=>1+Math.floor(Math.random()*999999)
@@ -39,7 +44,7 @@ seed.value=String(params.has('seed')?+params.get('seed')!:randomSeed())
 function config():RaidConfig{
   let n=Number(seed.value)
   if(!Number.isSafeInteger(n)||n<1||n>2147483647)seed.value=String(n=randomSeed())
-  return {seed:n,team:kits.slice(0,count).map(x=>({...x})),boss,limit:9000}
+  return {...(eclipse?{rules:'R2' as const}:{}),seed:n,team:kits.slice(0,count).map(x=>({...x})),boss,limit:9000}
 }
 let s=createRaid(config()),cam:RaidCamera={focus:0,mode:'chase',hangar:true}
 let rec=new Recorder(s.config),film:Projection|undefined,lastTape:Tape|undefined
@@ -78,12 +83,13 @@ function hangar(){
  cam={focus:preview,mode:'chase',hangar:true,cut:true}
  buttons('#difficulties button').forEach((b,i)=>press(b,boss===bosses[i]))
  text('intro',boss==='spar'?'对手是标准型逆翎。和僚机互相掩护，在两分半内击落目标。':
+   eclipse?(boss==='ace'?'失联三年的原型机在云岬上空重新应答。带领僚机，在 150 秒内截停昔日教官「折锋」。':'折锋已换装高威力弹药。分头接敌，诱使他做出大迎角反转，抢在他再度加速前开火。'):
    boss==='ace'?'带领僚机拦截矢量试验机「折锋」。诱使它急转，抓住掉速后的反击机会。':
    '折锋换装加强型机炮与近距弹。分散进场，从不同方向发起攻击。')
  const b=s.p[preview],enemy=preview===0&&boss!=='spar'
- text('group',(preview===0?'拦截目标':role(preview))+'　/　'+(enemy?'X-09 V':fleet[b.jet].code))
+ text('group',(preview===0?'拦截目标':role(preview))+'　/　'+(enemy?(eclipse?'XF-27':'X-09 V'):fleet[b.jet].code))
  text('jet',enemy?'折锋':fleet[b.jet].name)
- text('profile',enemy?'前掠翼改型　·　推力矢量　·　双轨格斗弹':roleNote[b.jet])
+ text('profile',enemy?(eclipse?'双发矢量试验机　·　霜刃双联弹　·　鹞击速射炮':'前掠翼改型　·　推力矢量　·　双轨格斗弹'):roleNote[b.jet])
  html('models',s.p.map((_,i)=>'<button>'+role(i)+'</button>').join(''))
  buttons('#models button').forEach((b,i)=>{press(b,preview===i);b.onclick=()=>{preview=i;hangar()}})
  view.reset();screenDirty=true
@@ -105,7 +111,7 @@ function roster(){
  hangar()
 }
 function home(){
- lastRequest++;phase='base';film=undefined;control=-1;hidden=false;paused=false;acc=0;pendingSeek=-1
+ lastRequest++;opening=-1;phase='base';film=undefined;control=-1;hidden=false;paused=false;acc=0;pendingSeek=-1
  modal();sound.mute();human.clear();unlock();hud.reset();show('battle',false);show('base',true);show('toast',false)
  preview=0;roster();base.scrollTop=0
 }
@@ -116,7 +122,7 @@ function lock(){
 }
 function interfaceState(){
  const manual=flying(),review=phase==='film'
- show('base',phase==='base');show('battle',playing()&&!hidden)
+ show('base',phase==='base');show('battle',playing()&&!hidden&&opening<0)
  show('commands',manual&&control===1);show('touch',manual);show('deck',review||phase==='sortie'&&!manual)
  show('flightButtons',!review)
  show('view',!manual)
@@ -130,7 +136,7 @@ function interfaceState(){
 }
 function initWorld(){
  human.clear();film=undefined;control=-1;modal();unlock();hidden=false;speed=1;paused=false
- pendingSeek=-1;acc=0;autoCut=0;autoView=false
+ pendingSeek=-1;acc=0;autoCut=0;autoView=false;opening=-1
  $<HTMLSelectElement>('speed').value='1'
  sound.mute();if(enabled)sound.wake()
  hud.reset();view.reset();screenDirty=true;last=performance.now()
@@ -138,9 +144,20 @@ function initWorld(){
 function go(manual:boolean,c=config()){
  initWorld();phase='sortie'
  s=createRaid(c);rec=new Recorder(s.config)
+ if(enabled&&s.phase)sound.prime()
  cam={focus:1,mode:'chase',cut:true}
  if(manual){control=1;human.enter(s.p[1]);lock()}
  else{autoView=true;cam.mode='track'}
+ if(s.phase&&showIntro&&(!automated||params.has('intro'))){
+   opening=0
+   if(enabled)sound.intro()
+ }
+ interfaceState()
+}
+function startFlight(){
+ opening=-1;last=performance.now();acc=0
+ sound.mute();view.reset();hud.reset()
+ if(flying())human.enter(s.p[control])
  interfaceState()
 }
 function step(){
@@ -156,7 +173,7 @@ function step(){
  if(autoView)direct()
  if(s.events.some(e=>e.type==='order'))interfaceState()
  if(phase==='film'){
-   if(s.tick>=film!.tape.ticks){paused=true;cam.outro=1.2;sound.mute();interfaceState()}
+   if(s.tick>=film!.tape.ticks){paused=true;cam.outro=1.2;if(!s.phase||!s.winner)sound.mute();else sound.release();interfaceState()}
    return
  }
  if(s.winner){
@@ -173,15 +190,16 @@ function step(){
  }
 }
 function direct(){
- const key=s.events.find(e=>['launch','kill','maneuver'].includes(e.type))
+ const key=s.events.find(e=>['kill','phase','maneuver','launch','warning','burst'].includes(e.type))
  if(s.tick<autoCut&&!key&&s.p[cam.focus].life)return
- if(s.tick<autoCut-155&&key?.type!=='kill'&&s.p[cam.focus].life)return
+ if(s.tick<autoCut-155&&key?.type!=='kill'&&key?.type!=='phase'&&s.p[cam.focus].life)return
  const focus=key?.actor??(cam.focus===0?s.target[0]:0)
- cam={focus,mode:key?.type==='launch'?'missile':s.tick%840<190?'wide':'track',cut:true}
- autoCut=s.tick+(cam.mode==='missile'?120:320)
+ const close=key?.type==='phase'||key?.type==='warning'&&s.phase
+ cam={focus,mode:close?'portrait':key?.type==='launch'?'missile':s.tick%840<190?'wide':'track',cut:true}
+ autoCut=s.tick+(close?152:cam.mode==='missile'?120:320)
 }
 function take(){
- if(!playing()||s.winner)return
+ if(!playing()||s.winner||opening>=0)return
  const i=cam.focus>0&&s.p[cam.focus].life?cam.focus:s.p.findIndex((p,j)=>j>0&&p.life)
  if(i<1)return
  if(film){
@@ -198,6 +216,7 @@ function take(){
 }
 function pause(){
  if(!playing())return
+ if(opening>=0)startFlight()
  if(!flying()){
    if(phase==='film'&&s.tick===film!.tape.ticks){jump(0);paused=false}else paused=!paused
    if(paused)sound.mute();else if(enabled)sound.wake()
@@ -207,10 +226,11 @@ function pause(){
  paused=true
  modal('pause','<div class="small yellow">云岬群岛　/　开局 '+s.config.seed+'</div><h2>飞行暂停</h2><p>按 P 继续。切到观战后由机载程序接替，可以随时按 T 再接管。</p>'+
  row('鼠标灵敏度<input type="range" id="sens" min="0.4" max="2.0" step=".1" value="'+human.sensitivity+'">')+
- bar(action('resume','继续飞行',true)+action('controls','操作说明')+action('spectate','切到观战'))+
+ bar(action('resume','继续飞行',true)+action('controls','操作说明')+(eclipse?action('mixPaused','音轨'):'')+action('spectate','切到观战'))+
  bar(action('again','重新挑战')+action('partial','导出至此')+action('leave','返回整备')))
  $('sens').oninput=()=>human.sensitivity=+$<HTMLInputElement>('sens').value
  click('resume',resume);click('again',()=>go(true,s.config));click('controls',()=>help(true));click('leave',home)
+ if(eclipse)click('mixPaused',()=>mix(true))
  click('partial',()=>s.tick?download(rec.finish(s)):announce('还未起飞'))
  click('spectate',()=>{control=-1;autoView=true;resume()})
 }
@@ -220,11 +240,27 @@ function resume(){
  if(enabled)sound.wake()
  lock();interfaceState()
 }
+function mix(back=false){
+ modal('mix','<h2>演出与音轨</h2><p>无线电字幕会保留。M 键可随时切换所有声音。</p>'+
+   row('动态配乐'+action('score',''))+row('中文无线电 · 合成声'+action('speech',''))+row('出击前镜头'+action('prologue',''))+
+   bar(action('done',back?'返回暂停页':'完成',true)))
+ const sync=()=>{
+   for(const [id,on] of [['score',sound.music],['speech',sound.radio],['prologue',showIntro]] as const){
+     text(id,on?'开启':'关闭');press($(id),on)
+   }
+ }
+ click('speech',()=>{sound.radio=!sound.radio;sync()})
+ click('score',()=>{sound.music=!sound.music;sync()})
+ click('prologue',()=>{showIntro=!showIntro;sync()})
+ click('done',()=>{modal();if(back)pause()})
+ sync()
+}
 function help(back=false){
  modal('help','<h2>飞行手册</h2><p>150 秒内击落目标，至少一架友机存活。队友可能误伤，注意交叉航线。长机阵亡后僚机继续出击。</p>'+
  '<h3>驾驶</h3><p>鼠标指向，滚轮调整油门。W / S 俯冲与拉起，A / D 滚转，Q / E 偏航，Shift 加力，F 襟翼，Z 回正。C 环视，右键放大，中键回中，X 专家操控。L 锁定鼠标，Esc 或 P 暂停。</p>'+
  '<h3>交火与指挥</h3><p>左键主炮，R 装填，空格发射，Tab 换弹，G 诱饵，4 切换双岚。导弹锁定看金色框。长机按 1 自由攻击、2 掩护长机、3 分进合击。星弦直接瞄准，不显示主炮提前量。</p>'+
- '<p>掩护时，僚机会优先在远处跟进，敌机逼近后脱离编队迎击。分进时，僚机在交会前拉开侧向距离。折锋的改型叠羽带近炸引信，看到来弹时配合转向和诱饵，别一直直冲。</p>'+
+ (eclipse?'<h3>迎击折锋</h3><p>开场按空格或点击跳过。按 3 让僚机拉开夹角。交会后，霜刃会从两侧合拢。听到三声告警立即横切，接近时按 G。最后阶段小心他在急转中回头短扫，拉开后再从侧后方进攻。</p><p>可击伤机首雷达、尾舵和喷口作动器，分别压制霜刃、缩短鹞击点射、阻止矢量反转。三个阶段共用一条耐久，切换时照常受伤。</p>':
+ '<p>掩护时，僚机会优先在远处跟进，敌机逼近后脱离编队迎击。分进时，僚机在交会前拉开侧向距离。折锋的改型叠羽带近炸引信，看到来弹时配合转向和诱饵，别一直直冲。</p>')+
  '<h3>观战与回放</h3><p>Tab 换机，C 换镜头，H 隐藏或显示界面，M 声音，N 全屏，T 接管友机。空格暂停，回放时方向键逐帧。接管录像会新开分支，原录像不变。</p>'+
  '<p>触屏横屏操作左侧方向盘与右侧按钮。标准手柄左摇杆驾驶、右扳机加力、A 开火、B 导弹、X 换弹、双摇杆按下投诱饵。驾驶时不要同时操作另一款游戏。</p>'+
  '<details><summary>引擎录音与许可</summary><p>Work With Sounds / Torsten Nilsson 录制，Flygvapenmuseum 提供。'+
@@ -263,6 +299,7 @@ async function review(t:Tape){
   initWorld();phase='base';modal('load','<h2>正在校验录像</h2><p id="loadText">重建飞行状态和镜头索引…</p>'+bar(action('cancel','取消')))
   click('cancel',home)
   const p=new Projection(t)
+  if(enabled&&p.state.phase)sound.prime()
   while(!p.index(600)){
     if(request!==lastRequest)return
     text('loadText','已校验 '+Math.round(100*p.state.tick/t.ticks)+'%')
@@ -273,8 +310,13 @@ async function review(t:Tape){
   $('cues').replaceChildren()
   const chapters=$<HTMLSelectElement>('chapters')
   chapters.replaceChildren(new Option('跳转事件',''))
-  for(const event of p.events)if(['kill','launch','maneuver','crash','order'].includes(event.type)){
-    const cue=document.createElement('i');cue.style.left=(100*event.tick/t.ticks)+'%';cue.title=caption(p.state,event);$('cues').append(cue)
+  let burst=-Infinity
+  for(const event of p.events)if(['kill','launch','maneuver','crash','order','warning','module','phase','burst'].includes(event.type)){
+    if(event.type==='burst'){
+      const grouped=event.tick-burst<90;burst=event.tick
+      if(grouped)continue
+    }
+    const cue=document.createElement('i');cue.style.left=(100*event.tick/t.ticks)+'%';cue.dataset.kind=event.type;cue.title=caption(p.state,event);$('cues').append(cue)
     chapters.add(new Option(clock(event.tick)+'　'+caption(p.state,event),String(event.tick)))
   }
   seek.max=String(t.ticks);jump(0);paused=false;last=performance.now();interfaceState()
@@ -290,8 +332,8 @@ function jump(t:number){
 function cycle(){
  if(flying())return
  if(autoView){autoView=false;cam.mode='chase'}
- else if(cam.mode==='missile'){autoView=true;autoCut=0;cam.mode='track'}
- else cam.mode=modes[modes.indexOf(cam.mode)+1]
+ else if(cam.mode===(s.phase?'portrait':'missile')){autoView=true;autoCut=0;cam.mode='track'}
+ else cam.mode=cam.mode==='missile'?'portrait':modes[modes.indexOf(cam.mode)+1]
  cam.cut=true;interfaceState()
 }
 function nextFocus(){
@@ -321,13 +363,22 @@ function render(now:number){
  if(phase==='base')lastMenu=now
  const dt=Math.max(0,Math.min(.15,(now-last)/1000));last=now
  if(pendingSeek>=0){jump(pendingSeek);pendingSeek=-1}
- if(playing()&&!paused){
+ if(opening>=0){
+   if(!params.has('holdIntro')||!automated)opening+=dt
+   if(opening<5.2){
+     view.draw(pass(s,opening),{focus:0,mode:'portrait',shotTime:opening,cut:true,outro:opening},dt)
+     hud.clear();titles(overlay,opening)
+     requestAnimationFrame(render);return
+   }
+   startFlight()
+ }else if(playing()&&!paused){
    acc+=dt*speed*60
    while(acc>=1&&playing()&&!paused){acc--;step()}
  }
  if(phase==='outro'){
-   cam.outro=Math.min(2,(now-endAt)/1000)
-   if(cam.outro>=2)result()
+   const hold=s.phase?3:2
+   cam.outro=Math.min(hold,(now-endAt)/1000)
+   if(cam.outro>=hold)result()
  }
  if(flying()&&!paused){
    human.pilot.center(dt,human.expert)
@@ -344,7 +395,10 @@ function render(now:number){
      text('position',clock(s.tick)+' / '+clock(film?.tape.ticks??s.config.limit)+'　 ·　'+(film?'回放':'实况')+'　#'+s.config.seed+'　'+(s.winner?s.reason:''))
      text('trackLabel',(autoView?'导播 · ':'')+names[cam.mode]+'　'+nameOf(s,cam.focus))
    }
- }else hud.clear()
+ }else{
+   hud.clear()
+   if(phase==='outro'&&!hidden)transmission(overlay,s,innerHeight*.82,true)
+ }
  screenDirty=false;requestAnimationFrame(render)
 }
 
@@ -353,6 +407,7 @@ click('size',()=>{count=count===2?3:2;roster()})
 click('shuffle',()=>{seed.value=String(randomSeed());hangar()})
 seed.onchange=hangar
 buttons('#difficulties button').forEach((b,j)=>b.onclick=()=>{preview=0;boss=bosses[j];hangar()})
+if(eclipse)click('mix',()=>mix())
 click('sound',toggleAudio);click('mute',toggleAudio);click('fullscreen',fullscreen)
 click('library',library);click('help',()=>help());click('pause',pause)
 click('view',cycle);click('cam',cycle);click('focus',nextFocus);click('take',take)
@@ -368,7 +423,7 @@ buttons('#commands button').forEach(b=>b.onclick=()=>send(b.dataset.order as Ord
 $<HTMLInputElement>('open').onchange=async()=>{
  const input=$<HTMLInputElement>('open'),file=input.files?.[0];input.value=''
  if(!file)return
- if(file.size>32*1024*1024){announce('请选择 32 MB 以内的 R1 录像');return}
+ if(file.size>32*1024*1024){announce('请选择 32 MB 以内的游戏录像');return}
  try{await review(JSON.parse(await file.text()))}catch{announce('无法读取，请检查录像文件')}
 }
 window.addEventListener('keydown',e=>{
@@ -377,13 +432,22 @@ window.addEventListener('keydown',e=>{
  if(dialog){
    if(k==='Escape'||k==='KeyP'){
      if(dialog==='pause')resume()
-     else if(dialog==='help')$('done').click()
+     else if(dialog==='help'||dialog==='mix')$('done').click()
      else if(dialog==='library')modal()
      else if(dialog==='result'||dialog==='load')home()
    }
    return
  }
  if(!playing())return
+ if(opening>=0){
+   e.preventDefault()
+   if(!e.repeat){
+     if(k==='Space'||k==='Enter')startFlight()
+     if(k==='KeyM')toggleAudio()
+     if(k==='Escape'||k==='KeyP')pause()
+   }
+   return
+ }
  if(e.target instanceof HTMLSelectElement&&k!=='Escape')return
  if(['Tab','Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(k))e.preventDefault()
  if(e.repeat)return
@@ -406,10 +470,11 @@ window.addEventListener('keydown',e=>{
 })
 window.addEventListener('keyup',e=>human.input(e.code,false))
 window.addEventListener('mousemove',e=>{
- if(flying()&&!paused&&!dialog&&(document.pointerLockElement===canvas||e.target===canvas))
+ if(opening<0&&flying()&&!paused&&!dialog&&(document.pointerLockElement===canvas||e.target===canvas))
    human.move(s.p[control],e.movementX,e.movementY)
 })
 canvas.addEventListener('mousedown',e=>{
+ if(opening>=0){e.preventDefault();startFlight();return}
  if(!flying()||paused||dialog)return
  e.preventDefault()
  if(!document.pointerLockElement&&e.button===0)lock()
@@ -417,7 +482,7 @@ canvas.addEventListener('mousedown',e=>{
 })
 window.addEventListener('mouseup',e=>human.input('Mouse'+e.button,false))
 canvas.addEventListener('contextmenu',e=>e.preventDefault())
-canvas.addEventListener('wheel',e=>{if(flying()&&!paused){e.preventDefault();human.pilot.wheel(e.deltaY)}},{passive:false})
+canvas.addEventListener('wheel',e=>{if(opening<0&&flying()&&!paused){e.preventDefault();human.pilot.wheel(e.deltaY)}},{passive:false})
 let locked=false
 document.addEventListener('pointerlockchange',()=>{
  const current=document.pointerLockElement===canvas
@@ -445,7 +510,7 @@ view.draw(s,cam,0);show('boot',false);requestAnimationFrame(render)
 // The headless acceptance runner uses these only to compare camera-independent
 // results and equal-time seeks. No desktop control or audio is involved.
 if(automated&&params.has('test'))Object.assign(window,{raidTest:{
- get state(){return s},get flow(){return {phase,paused,control,cam,dialog}},
+ get state(){return s},get flow(){return {phase,paused,control,cam,dialog,opening,voices:sound.voices}},
  jump,step(n:number){for(let i=0;i<n&&playing()&&!s.winner;i++)step();screenDirty=true},
- record(){return rec.finish(s)},review
+ record(){return rec.finish(s)},review,pose(t:number){if(opening>=0)opening=t}
 }})

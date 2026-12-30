@@ -31,6 +31,6 @@ export async function archive(record:Tape){
 export function download(record:Tape){
   const url=URL.createObjectURL(new Blob([JSON.stringify(record)],{type:'application/json'}))
   const a=document.createElement('a')
-  a.href=url;a.download='苍穹竞技场-R1-'+record.config.seed+'-'+record.ticks+'.raid.json';a.click()
+  a.href=url;a.download='苍穹竞技场-'+(record.config.rules??'R1')+'-'+record.config.seed+'-'+record.ticks+'.raid.json';a.click()
   setTimeout(()=>URL.revokeObjectURL(url),5000)
 }

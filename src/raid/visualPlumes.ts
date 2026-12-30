@@ -84,7 +84,7 @@ type Sample={tick:number,p:T.Vector3}
 // The two missiles on a twin rail have independent burn histories. The
 // ribbon ends at the last *powered* sample, never at an inferred target.
 export class Trails extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial>{
-  private paths=new Map<number,{life:number,width:number,samples:Sample[]}>()
+  private paths=new Map<number,{life:number,width:number,samples:Sample[],frost:boolean}>()
   private side=new V()
   private dir=new V()
   constructor(){
@@ -99,11 +99,15 @@ export class Trails extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial>{
     this.frustumCulled=false
   }
   reset(){this.paths.clear()}
-  record(r:RaidRound,tick:number){
+  record(r:RaidRound,tick:number,frost=false){
     const type=r.card
     if(!type||tick===r.born||!motorLight(type,tick-r.born,(r as {engineOn?:boolean}).engineOn))return
     let path=this.paths.get(r.id)
-    if(!path){path={...plume[type],samples:[]};this.paths.set(r.id,path)}
+    if(!path){
+      path={...plume[type],samples:[],frost}
+      if(frost){path.life=63;path.width=1.08}
+      this.paths.set(r.id,path)
+    }
     const p=new V(r.x,r.y,r.z).addScaledVector(this.dir.set(r.dx,r.dy,r.dz),-storeLength(type)*1.54)
     path.samples.push({tick,p})
     if(path.samples.length>path.life+1)path.samples.shift()
@@ -112,7 +116,7 @@ export class Trails extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial>{
     let used=0
     const {position,color}=this.geometry.attributes
     const side=this.side,dir=this.dir
-    for(const [id,{samples,life,width}] of this.paths){
+    for(const [id,{samples,life,width,frost}] of this.paths){
       if(tick-samples.at(-1)!.tick>life){this.paths.delete(id);continue}
       for(let i=1;i<samples.length&&used<ribbons*6;i++){
         const a=samples[i-1],b=samples[i]
@@ -123,13 +127,17 @@ export class Trails extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial>{
         for(let j=0;j<2;j++){
           const {p,tick:t}=j?b:a,age=Math.min(1,(tick-t)/life)
           const w=(.48+.73*Math.min(3,dist*.0016)+age*3.2)*width
-          const fade=(1-age)*(.54+.09*Math.sin(t*.188))
+          const fade=(1-age)*((frost?.76:.54)+.09*Math.sin(t*.188))
+          // Only the fresh, still heated wake takes the warm tone. Old
+          // smoke decays into the same bluish haze as the storm layer.
+          const glow=frost?Math.exp(-age*9):0
+          const r=frost?.75+.25*glow:.72,g=frost?.80-.29*glow:.76,blue=frost?.87-.60*glow:.81
           for(const sign of [-1,0,1]){
             const k=w*sign
             position.setXYZ(used,p.x+side.x*k,p.y+side.y*k+age*.85,p.z+side.z*k)
-            color.setXYZW(used++,.72,.76,.81,sign?0:fade)
+            color.setXYZW(used++,r,g,blue,sign?0:fade)
           }
-          if(!j)haze.addPoint(p,w*2.2,.72,.76,.79,fade*.54)
+          if(!j)haze.addPoint(p,w*2.2,r,g,blue-.02,fade*.54)
         }
       }
     }

@@ -9,6 +9,17 @@ function stamp(s:Raid,prev=17){
   for(const p of s.p)for(const v of [p.x,p.y,p.z,p.life,p.shots,p.rockets,p.hits]){
     n=Math.imul(31,n)+Math.round(v*100)|0
   }
+  if(s.config.rules==='R2'){
+    const a=s.p[0],m=a.modules
+    for(const value of [s.phase?.index,a.frostWindup,a.talonBurst,m?.control.damage,m?.radar.damage,m?.vector.damage]){
+      n=Math.imul(n,31)+Math.round((value??0)*100)|0
+    }
+    if(s.radio?.cue&&s.radio.since===s.tick)for(const ch of s.radio.cue)n=Math.imul(n,31)+ch.charCodeAt(0)|0
+    for(const e of s.events){
+      n=Math.imul(n,31)+e.actor*7+e.target+(e.value??0)*4|0
+      for(const ch of e.type+(e.weapon??''))n=Math.imul(n,31)+ch.charCodeAt(0)|0
+    }
+  }
   return (Math.imul(n,31)+s.tick)|0
 }
 export class Recorder{
@@ -28,17 +39,17 @@ export class Recorder{
     this.hash=stamp(s,this.hash)
   }
   finish(s:Raid):Tape{
-    return {format:'AA-R1',config:this.config,inputs:this.inputs,ticks:s.tick,signature:String(this.hash)}
+    return {format:this.config.rules==='R2'?'AA-R2':'AA-R1',config:this.config,inputs:this.inputs,ticks:s.tick,signature:String(this.hash)}
   }
 }
 function requireValid(ok:unknown):asserts ok{
-  if(!ok)throw Error('文件格式不符合本版 R1 录像规范')
+  if(!ok)throw Error('文件格式不符合 R1 / R2 录像规范')
 }
 const num=(v:number,min:number,max:number)=>Number.isInteger(v)&&v>=min&&v<=max
 const numbers='right up thrust lever savedLever roll cursorX cursorY cursorLimit bankKey rudder legEnd legSide lastTurn swapUntil restUntil vector'.split(' ')
 const flags='boost fire manual level missile flare reload lowAssist gunAssist skyTarget zoom bodyAxes flaps pod mouseAssist'.split(' ')
 export function validate(t:Tape){
-  requireValid(t?.format==='AA-R1')
+  requireValid(t?.format==='AA-R1'&&(!t.config?.rules||t.config.rules==='R1')||t?.format==='AA-R2'&&t.config?.rules==='R2')
   const c=t.config
   requireValid(c&&num(c.seed,1,2147483647)&&num(c.limit,60,10800)&&num(t.ticks,1,c.limit))
   requireValid(['spar','ace','elite'].includes(c.boss)&&Array.isArray(c.team)&&num(c.team.length,1,3))

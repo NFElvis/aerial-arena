@@ -3,6 +3,7 @@ import {recordSight,type Sighting} from '../sight.ts'
 import {sense} from '../e6/observe.ts'
 import {practiceStep} from '../e8/session.ts'
 import {acePilot} from './ace.ts'
+import {duelistBias} from './duelist.ts'
 import type {Raid,RaidInput,RaidSense} from './types.ts'
 
 // Only visibility history belongs to a pair. Positions, guidance, targeting,
@@ -61,7 +62,8 @@ export function chooseTarget(s:World){
     const incoming=s.projectiles.some(p=>p.kind==='chaser'&&p.target===0&&p.owner===i&&!p.passed)
     const score=-.00078*r.range-Math.min(2.4,angle)*1.06+(window?1.42:0)+
       (danger?1.04:0)+(incoming?.33:0)+(b.life<=32?.28:0)+
-      (old===i?.52+a.lock*.018+(s.tick<s.switchAfter?1.5:0):0)
+      (old===i?.52+a.lock*.018+(s.tick<s.switchAfter?1.5:0):0)+
+      (a.aceMark===2?duelistBias(a,i===old,r.range,angle,threat,b.speed,b.life):0)
     if(score>best){best=score;next=i}
   }
   if(old===next)return false

@@ -3,7 +3,7 @@ import {BRAIN,HZ} from '../contestRules.ts'
 import {ground,obstacle} from '../terrain.ts'
 import {isPrimary,parsePack} from '../payload.ts'
 import {jetIds} from '../fleet.ts'
-import {nearPair,separate} from '../separation.ts'
+import {nearPair,separate} from 'arena:raid-contact'
 import {practiceStep} from '../e8/session.ts'
 import {setStores} from '../e6/armament.ts'
 import {capturePose} from '../projectiles.ts'
@@ -11,6 +11,8 @@ import {beforeAce,afterAce,aceKit,fitAce} from './ace.ts'
 import {type World,automatic,chooseTarget,updateTracks} from './physicsPilot.ts'
 import {combat} from './physicsCombat.ts'
 import type {Raid,RaidConfig,RaidInput} from './types.ts'
+import {initMission,transition,outcome} from './mission.ts'
+import {channel} from './channel.ts'
 export {senseRaid} from './physicsPilot.ts'
 
 export function createRaid(config:RaidConfig):Raid{
@@ -44,6 +46,7 @@ export function createRaid(config:RaidConfig):Raid{
     target:p.map((_,i)=>i?0:1),winner:null,reason:'',order:'attack',
     actions:p.map(()=>({})),damage:p.map(()=>0),friendly:p.map(()=>0),
     switchAfter:0,tracks:p.map(()=>({sight:null,clarity:1,clouded:false}))}
+  initMission(s)
   fitAce(s)
   updateTracks(s)
   return s
@@ -96,10 +99,9 @@ function movement(s:World,active:number[]){
 }
 
 function finish(s:World){
-  const boss=s.p[0].life>0,team=s.p.some((a,i)=>i>0&&a.life>0)
-  if(team&&boss&&s.tick<s.config.limit)return
-  s.winner=boss?'boss':team?'team':'draw'
-  s.reason=!boss?team?'目标已击落':'双方全灭':team?'时间耗尽':'编队全灭'
+  const result=outcome(s,s.tick>=s.config.limit)
+  if(!result)return
+  s.winner=result.winner;s.reason=result.reason
   s.events.push({tick:s.tick,type:'end',actor:0,target:0,detail:s.reason})
 }
 
@@ -109,6 +111,7 @@ export function stepRaid(state:Raid,overrides:(RaidInput|undefined)[]=[]):void{
   if(state.winner!==null)return
   const s=state as World
   s.events=[];s.contacts=[]
+  transition(s)
   command(s,overrides)
   s.tick++
   const active:number[]=[]
@@ -122,4 +125,5 @@ export function stepRaid(state:Raid,overrides:(RaidInput|undefined)[]=[]):void{
     if(p.length)finishBreak({tick:s.tick,p})
   }
   finish(s)
+  channel(s)
 }

@@ -4,6 +4,30 @@ import {paintExtent} from '../outerShape.ts'
 import {finish} from '../finish.ts'
 import type {Jet} from '../jet.ts'
 import type {RaidPlane} from './types.ts'
+import {position,orientation} from '../core.ts'
+import {clearBoom} from '../chase.ts'
+import {flagship} from './aceModel.ts'
+
+// One continuous fly-by. Every pose derives only from the saved aircraft
+// transform and shot time. After the opening pass, orbit back for spectators.
+export function portrait(cam:T.PerspectiveCamera,a:RaidPlane,seconds:number){
+  const elapsed=Math.max(0,seconds)
+  const u=elapsed/5.2
+  const step=u<=1?u+.04*Math.sin(u*2*Math.PI):1+.24*(u-1)
+  const angle=-2.91+2.49*step
+  const rise=.134+.51*Math.sin(Math.min(1,step)*Math.PI)+.09*Math.cos(angle*2)
+  const size=flagship(a)?1:.78
+  const offset=new T.Vector3(Math.sin(angle),rise,Math.cos(angle))
+  const zoom=1-.075*Math.sin(Math.min(1,u)*Math.PI)
+  const reach=32*size*zoom*Math.max(1,1.42/cam.aspect)
+  const q=orientation(a,a.horizon+.19*Math.sin(a.bank-a.horizon))
+  const pivot=position(a)
+  cam.position.copy(offset.normalize().multiplyScalar(reach).applyQuaternion(q)).add(pivot)
+  clearBoom(cam,a,4)
+  cam.up.set(0,1,0).applyQuaternion(q)
+  cam.fov=38
+  cam.lookAt(new T.Vector3(0,.46,(-4.4+7.1*Math.min(1,step))*size).applyQuaternion(q).add(pivot))
+}
 
 // Ink is in the same airframe coordinates as the panel atlas. Keep panel
 // relief and the actual shape of the moving controls underneath the stripes.

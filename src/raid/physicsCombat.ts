@@ -2,7 +2,13 @@ import {Vector3} from 'three'
 import {fire,sweepScene} from 'arena:e8'
 import {pursue,resolveRound} from 'arena:raid-guidance'
 import {capturePose,sweepHull,frameOf,type Contact} from '../projectiles.ts'
-import {illuminate} from '../e6/laser.ts'
+import {illuminate} from 'arena:raid-beam'
+import {trace,hitRadius} from './hitProfile.ts'
+import {XF_Muzzle,XF_Racks,XF_Special} from './aceModelLayout.ts'
+import {friendly,aceZones} from './mission.ts'
+import {cloudClarity} from '../weather.ts'
+import {sightRange} from '../sight.ts'
+import {strikeZone} from './zones.ts'
 import {grazePoints,novaRadius,guns,missiles} from '../e8/weapons.ts'
 import {partName,applyWear,type Component} from '../damage.ts'
 import {respondToImpact} from '../impactResponse.ts'
@@ -39,12 +45,13 @@ function next(s:World,q:RaidRound,from:Vector3){
 // Proximity fuses only consider their designated opponent; an intervening friendly
 // can still catch the round directly. Terrain is tested before committing.
 function firstHull(s:World,q:RaidRound,from:Vector3,to:Vector3,before:Pose[],now:Pose[]){
-  const bound=(32+from.distanceTo(to))**2
+  const length=from.distanceTo(to)
   let first:Collision|undefined
   for(let j=0;j<s.p.length;j++){
     const b=s.p[j]
+    const bound=(Math.max(hitRadius(b),q.kind==='chaser'?24:0)+length+(b.aceMark===2||b.profile?b.speed/60+.33:0))**2
     if(j===q.owner||!b.life||(b.x-to.x)**2+(b.y-to.y)**2+(b.z-to.z)**2>bound)continue
-    const body=sweepHull(from,to,before[j],now[j],b.jet,q.kind==='bolt'?.1:.33)
+    const body=trace(b,from,to,before[j],now[j],q.kind==='bolt'?.1:.33)
     let splash=false
     const radius=q.card==='nova'?novaRadius:q.card==='twin'&&s.p[q.owner].zf?(s.config.boss==='elite'?15:11):0
     if(!body.hit&&j===q.target&&radius){
@@ -78,7 +85,7 @@ function advance(s:World,before:Pose[],now:Pose[]){
       const part:Component|undefined=!touched?undefined:h!.hit==='wing'?(h!.side<0?'port':'starboard'):
         h!.hit==='tail'?'tail':!splash&&h!.powerBay?'engine':'hull'
       s.contacts.push({id:q.id,owner:q.owner,target:touched?hit!.target:-1,kind:q.kind,
-        gun:q.gun,card:q.card,beat:q.beat,surface,splash,side:touched?h!.side:0,
+        gun:q.gun,card:q.card,beat:q.beat,surface,splash,side:touched?h!.side:0,...(q.special?{special:q.special}:{}),
         x:pos.x,y:pos.y,z:pos.z,fromX:from.x,fromY:from.y,fromZ:from.z,
         ...(part?{part,power:splash?(q.card==='twin'?Math.round(q.power*.53):grazePoints):q.power,
           ...(!splash?{lx:h!.lx,ly:h!.ly,lz:h!.lz}:{})}:{})})
@@ -110,12 +117,21 @@ function beam(s:World,i:number,now:Pose[]){
     const origin=muzzle(a,-1,'laser')
     const end=origin.clone().addScaledVector(new Vector3(0,0,-1).applyQuaternion(frameOf(a)),guns.laser.range)
     for(let j=0;j<s.p.length;j++)if(i!==j&&s.p[j].life){
-      const h=sweepHull(origin,end,now[j],now[j],s.p[j].jet,.045)
+      const h=trace(s.p[j],origin,end,now[j],now[j],.045)
       if(h.hit&&h.time<time){id=j;time=h.time}
     }
   }
   const v=pair(s,i,id)
+  // The boss can be in clear air to one shooter and hidden to another.
+  // A crossing friendly has its own line of sight, independent of both locks.
+  const prior=a.clouded
+  if(s.config.rules==='R2'&&c.fire){
+    const clouded=i&&id?cloudClarity(a.map,a,s.p[id],s.tick/60,sightRange)<.02:s.tracks[i||id].clouded
+    a.clouded=clouded
+    if(v.p[1].clouded!==clouded)v.p[1]={...v.p[1],clouded}
+  }
   illuminate(v,0,c,{gun:0,heavy:0,port:0,starboard:0,body:0,tail:0,engine:0},sweepScene)
+  a.clouded=prior
   const hit=v.contacts[0]
   if(hit)s.contacts.push({...hit,id:s.tick*64+i*16,owner:i,target:hit.part?id:-1})
 }
@@ -132,9 +148,15 @@ function shoot(s:World,i:number){
   for(const piece of v.projectiles){
     const q:RaidRound={...piece,id:s.tick*64+i*16+piece.id%16,owner:i,target}
     tuneRound(s,q)
+    if(a.aceMark===2){
+      const station=q.kind==='bolt'?XF_Muzzle:q.special==='frost'?XF_Special[(q.beat??1)-1]:XF_Racks[q.lane]
+      const p=new Vector3(...station).applyQuaternion(frameOf(a)).add(point(a))
+      q.x=p.x;q.y=p.y;q.z=p.z
+      if(q.kind==='chaser')q.closest=p.distanceTo(point(b))
+    }
     s.projectiles.push(q)
     if(q.card&&q.beat===1)s.events.push({type:'launch',tick:s.tick,actor:i,target,
-      detail:missiles[q.card].name,value:missiles[q.card].cost})
+      detail:q.special==='frost'?'霜刃':missiles[q.card].name,value:missiles[q.card].cost,...(q.special?{weapon:q.special}:{})})
   }
 }
 
@@ -151,14 +173,14 @@ function resolve(s:World){
     const hit=parts[j]
     hit[part]=(hit[part]??0)+v
     const a=s.p[i],b=s.p[j]
-    if(i>0&&j>0)s.friendly[i]+=v
+    if(friendly(s,i,j))s.friendly[i]+=v
     else s.damage[i]+=v
     b.hitAge=0;b.impact=h.kind==='chaser'?2:1
     a.scoreAge=0;a.scoreKind=hp[j]<=35&&hp[j]+v>35?3:b.impact
     if(h.kind==='bolt')a.feedback=undefined
     groups[j].push({...h,owner:0})
     const event:RaidEvent&{weapon?:string}={tick:s.tick,type:'hit',actor:i,target:j,value:v,
-      detail:partName[part],weapon:h.card??h.gun}
+      detail:partName[part],weapon:h.special??h.card??h.gun}
     s.events.push(event)
     if(hp[j]<=0)s.events.push({...event,type:'kill',value:undefined})
   }
@@ -166,6 +188,17 @@ function resolve(s:World){
   // barrel's release or remove a missile that was already in the air.
   groups.forEach((hits,i)=>{
     if(!hits.length)return
+    const a=s.p[i]
+    if(a.aceMark===2&&a.modules){
+      for(const h of hits){
+        if(!h.part||!h.power)continue
+        const key=h.part==='engine'?'vector':h.part==='tail'?'control':h.part==='hull'&&h.lz!==undefined&&h.lz< -5?'radar':null
+        if(!key)continue
+        const result=strikeZone(aceZones,a.modules,key,h.power)
+        if(result.disabledNow)s.events.push({type:'module',actor:i,target:i,tick:s.tick,weapon:key,
+          detail:({vector:'喷口作动器',control:'尾舵',radar:'测距雷达'})[key]+'失效'})
+      }
+    }
     applyWear(s.p[i],parts[i])
     respondToImpact(s.p[i],0,hits)
   })

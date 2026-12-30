@@ -16,3 +16,10 @@ declare module 'arena:raid-guidance' {
   export function pursue(s:World,q:Round,from:V,dir:V):V
   export function resolveRound(s:World,q:Round,hit:boolean,splash:boolean,scene:boolean,distance:number):void
 }
+declare module 'arena:raid-contact' {
+  export const nearPair:typeof import('../separation.ts').nearPair
+  export const separate:typeof import('../separation.ts').separate
+}
+declare module 'arena:raid-beam' {
+  export const illuminate:typeof import('../e6/laser.ts').illuminate
+}

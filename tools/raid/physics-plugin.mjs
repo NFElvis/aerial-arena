@@ -2,6 +2,7 @@
 // batch tool opt into the *same* E8.4 flight functions at bundle time. No source
 // change in the regular build. R1 has a distinct aircraft profile.
 import {registerVariant} from './airframe.mjs'
+import {registerContacts} from './contacts.mjs'
 import {basename,dirname} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {readFile} from 'node:fs/promises'
@@ -10,6 +11,7 @@ import {physicalFlight} from '../envelope/physical-plugin.mjs'
 
 export const raidPhysics={name:'raid-physics',setup(build){
   registerVariant(build)
+  registerContacts(build)
   // One virtual copy for all R1 missiles. Each missile owns its original
   // target ID for its entire lifetime, independent of the pilot's next lock.
   const guide=fileURLToPath(new URL('../../src/e6/guidance.ts',import.meta.url))
@@ -19,8 +21,13 @@ export const raidPhysics={name:'raid-physics',setup(build){
     if(code.split(anchor).length!==3)throw Error('R1 导弹目标接入点已变化')
     const law='const budget=r.turn*active*grip*authority*aspect'
     if(code.split(law).length!==2)throw Error('R1 弹药接入点已变化')
-    return {loader:'ts',resolveDir:dirname(guide),watchFiles:[guide],contents:code.replaceAll(anchor,'s.p[p.target]')
-      .replace(law,law+"*(s.p[p.owner].zf?(s.config.boss==='elite'?1.48:1.28):1)")}
+    const aim='aim.sub(from).normalize()'
+    if(code.split(aim).length!==2)throw Error('霜刃导引接入点已变化')
+    return {loader:'ts',resolveDir:dirname(guide),watchFiles:[guide],contents:
+      "import {forkAim} from '../raid/duelistGuidance.ts'\n"+
+      code.replaceAll(anchor,'s.p[p.target]')
+        .replace(aim,"if(p.special==='frost')forkAim(p,aim,from,age,grip)\n    "+aim)
+        .replace(law,law+"*(p.special==='frost'?(s.config.boss==='elite'?1.72:1.54):s.p[p.owner].zf?(s.config.boss==='elite'?1.48:1.28):1)")}
   })
   energyFlight.setup(build)
   physicalFlight.setup({

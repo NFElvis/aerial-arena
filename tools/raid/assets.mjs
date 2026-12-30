@@ -2,7 +2,7 @@ import sharp from 'sharp'
 import {readFile} from 'node:fs/promises'
 import {fileURLToPath} from 'node:url'
 
-// R1 only uses the island arena. No cup packs, personal music, embedded
+// R1 and R2 only use the island arena. No cup packs, personal music, embedded
 // editor assets or other regions' scanned surfaces are shipped in this build.
 const path=file=>fileURLToPath(new URL('../../assets/'+file,import.meta.url))
 const url=bytes=>'data:image/webp;base64,'+bytes.toString('base64')
@@ -21,6 +21,27 @@ export const raidWorld={name:'raid-world',setup(build){
       if(split.length!==2)throw Error('R1 场景接入点有变化 '+before)
       contents=split.join(after)
     }
+    // Six silhouettes in the challenge atlas. Preserve the ordinary five
+    // indices and append the XF, using its collision and render sections.
+    contents="import {XF_Body,XF_Wing,XF_Tail,XF_Fin} from './raid/aceModelLayout.ts'\n"+contents
+    at('c.width=256*jetIds.length;', 'c.width=256*(jetIds.length+1);')
+    at('modelCount:{value:jetIds.length}', 'modelCount:{value:jetIds.length+1}')
+    at('for(const part of Object.values(iconPaths(id)))ctx.fill(new Path2D(part))\n  }',
+      `for(const part of Object.values(iconPaths(id)))ctx.fill(new Path2D(part))
+  }
+  ctx.setTransform(8,0,0,8,128+256*jetIds.length,128)
+  ctx.beginPath()
+  for(const [z,x] of XF_Body)ctx.lineTo(x,z)
+  for(const [z,x] of [...XF_Body].reverse())ctx.lineTo(-x,z)
+  ctx.fill()
+  for(const piece of [XF_Wing,XF_Tail,XF_Fin]){
+    for(const side of [-1,1]){
+      ctx.beginPath()
+      for(const [x,z] of piece)ctx.lineTo(side*x,z)
+      for(const [x,,z] of [...piece].reverse())ctx.lineTo(side*x,z)
+      ctx.fill()
+    }
+  }`)
     at('uniform vec4 fly0,fly1;',`uniform vec4 raidJets[${shadowSlots}];\nuniform int activeJets;`)
     at('uniform vec4 axis0,axis1;',`uniform vec4 raidAxes[${shadowSlots}];`)
     at('float f=max(footprint(fly0,axis0),footprint(fly1,axis1));',`float f=0.;
@@ -41,7 +62,7 @@ export const raidWorld={name:'raid-world',setup(build){
       if(a.life<=0)continue
       const j=activeJets.value++
       if(j>=planes.length)throw Error('R1 飞机数超过阴影容量')
-      planes[j].set(a.x,a.y,a.z,jetIds.indexOf(a.jet))`)
+      planes[j].set(a.x,a.y,a.z,a.zf&&a.aceMark===2?jetIds.length:jetIds.indexOf(a.jet))`)
     return {contents,loader:'ts',watchFiles:[path]}
   })
 }}

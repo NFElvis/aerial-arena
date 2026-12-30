@@ -15,8 +15,10 @@ function run(label,...args){
 }
 run('类型检查','node_modules/typescript/bin/tsc','--noEmit')
 run('R1 试玩构建','tools/raid/build.mjs')
+run('R2 日蚀行动构建','tools/raid/build.mjs','--r2')
 run('从 Git 源码重建工作台','tools/raid/workbenches.mjs')
 run('独立练习包','tools/raid/kit.mjs')
+run('R2 独立练习包','tools/raid/kit.mjs','--r2')
 const digest=v=>createHash('sha256').update(v).digest('hex')
 const kit=readFileSync(join(cwd,'dist/raid-practice/tools/raid/engine.mjs'))
 assert.equal(digest(kit),digest(await buildEngine()),'练习包与源码的模拟引擎不一致')

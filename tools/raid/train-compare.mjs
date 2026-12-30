@@ -18,7 +18,7 @@ function validate(r){
 
 export function compare(a,b){
   const old=validate(a),now=validate(b)
-  if(a.engineSha256!==b.engineSha256||a.config.boss!==b.config.boss||a.config.team.length!==b.config.team.length||
+  if(a.engineSha256!==b.engineSha256||(a.config.rules??'R1')!==(b.config.rules??'R1')||a.config.boss!==b.config.boss||a.config.team.length!==b.config.team.length||
      a.config.limit!==b.config.limit)throw Error('两组的引擎、对手、队伍规模和时限必须相同')
   if(old.size!==now.size||[...old.keys()].some(seed=>!now.has(seed)))
     throw Error('两组的开局编号不完全一致，请用相同 --seed 和 --games 重测')

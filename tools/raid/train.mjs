@@ -19,6 +19,7 @@ node tools/raid/train.mjs --games 5 --pilot1 examples/raid/leader.js --pilot2 ex
 --games  1 至 10000，默认 12 局。--seed 为第一局编号，逐局加一。
 --workers  并行数 1 至 16，默认最多 6。--team 为挑战方机数，默认 2，支持 1 至 3。
 --boss  spar 普通逆翎、ace 折锋（默认）、elite 强化折锋。
+--rules  R1 历史规则（源码默认），R2 日蚀行动与新折锋。
 --kit1 falcon:classic:MMMMSSLB  指定第 1 席机型、主炮和挂载，也可用 --kit2、--kit3。
 --pilot1 文件.js  指定长机程序，僚机用 --pilot2、--pilot3。省略的席位使用内置驾驶。
 --out 数据.json  保存汇总和逐局明细。--save 录像.raid.json  保存指定开局的回放。
@@ -40,7 +41,7 @@ function kit(spec){
   return packed({jet,gun,missile:'standard'},pack)
 }
 export async function settings(args){
-  const strings=['games','workers','seed','team','seconds','boss','out','save','replay',
+  const strings=['games','workers','seed','team','seconds','boss','out','save','replay','rules',
     'kit1','kit2','kit3','pilot1','pilot2','pilot3']
   const options=Object.fromEntries(strings.map(k=>[k,{type:'string'}]))
   const {values:v}=parseArgs({args,options})
@@ -49,6 +50,8 @@ export async function settings(args){
   const seed=number('seed',v.seed??2401,1,2147483648-games)
   const count=number('team',v.team??2,1,3)
   const boss=v.boss??'ace'
+  const rules=v.rules??'R1'
+  if(!['R1','R2'].includes(rules))throw Error('--rules 仅支持 R1 和 R2')
   if(!['ace','elite','spar'].includes(boss))throw Error('--boss 仅支持 spar、ace 和 elite')
   const limit=number('seconds',v.seconds??LIMIT/HZ,1,180)*HZ
   const team=Array.from({length:count},(_,i)=>kit(v['kit'+(i+1)]??defaults[i]))
@@ -66,7 +69,7 @@ export async function settings(args){
     if(!source.trim()||source.length>32768)throw Error('第 '+id+' 席程序长度须为 1 至 32768 个字符')
     pilots.push({id,source,name:basename(file),sha256:digest(source)})
   }
-  return {config:{seed,team,boss,limit},pilots,replay,games,workers,out:v.out,save:v.save}
+  return {config:{seed,team,boss,limit,...(rules==='R2'?{rules}:{})},pilots,replay,games,workers,out:v.out,save:v.save}
 }
 
 // Build once. All threads use the same in-memory engine snapshot even if a
@@ -197,7 +200,7 @@ async function main(){
   const args=process.argv.slice(2)
   if(args.includes('--help'))return console.log(help)
   const opts=await settings(args)
-  console.log('R1 · '+opts.config.boss+' · '+opts.config.team.length+' 对 1 · '+opts.games+' 局 · '+opts.workers+' 线程')
+  console.log((opts.config.rules??'R1')+' · '+opts.config.boss+' · '+opts.config.team.length+' 对 1 · '+opts.games+' 局 · '+opts.workers+' 线程')
   const {report,tape}=await batch(opts,(i,n)=>{if(n>=10&&(i%10===0||i===n))console.log('完成 '+i+' / '+n)})
   const {summary:s,timing:t}=report
   console.log('编队胜 '+s.wins+' / '+s.games+'，落败 '+s.losses+'，平局 '+s.draws+'，全员生还获胜 '+s.teamIntact)

@@ -12,8 +12,9 @@ import {buildEngine} from './train.mjs'
 
 const root=await realpath(fileURLToPath(new URL('../../',import.meta.url)))
 const dist=join(root,'dist')
-const {values:{out:requested}}=parseArgs({options:{out:{type:'string'}}})
-const out=resolve(root,requested??'dist/raid-practice')
+const {values:{out:requested,r2}}=parseArgs({options:{out:{type:'string'},r2:{type:'boolean'}}})
+const edition=s=>r2?s.replaceAll('R1','R2'):s
+const out=resolve(root,requested??(r2?'dist/raid-practice-r2':'dist/raid-practice'))
 const name=basename(out)
 if(relative(dist,dirname(out))!==''||name.toLowerCase()==='raid'||
    !/^[\p{L}\p{N}][\p{L}\p{N} _-]*(?:\.[\p{L}\p{N}_-]+)*$/u.test(name)||name.endsWith(' ')||
@@ -67,7 +68,9 @@ function replace(s,needle,value){
   return s.replace(needle,()=>value)
 }
 async function portableTrainer(){
-  const source=await read('tools/raid/train.mjs')
+  let source=await read('tools/raid/train.mjs')
+  if(r2)source=replace(source,"v.rules??'R1'","v.rules??'R2'")
+    .replace('R1 编队练习','R2 编队练习').replace('历史规则（源码默认），R2','历史规则，R2（本包默认）')
   const block=source.match(/export async function buildEngine\(\)\{[\s\S]*?\n\}/)?.[0]
   if(!block?.includes("import('esbuild')")||!block.includes('raidPhysics'))throw Error('练习引擎打包入口已变化')
   const contents=replace(source,block,
@@ -127,10 +130,11 @@ const portableGuide=replace(guide,
 
 await Promise.all([
   save('tools/raid/train.mjs',trainer),save('tools/raid/engine.mjs',engine),
-  save('先读我.txt',text(quickStart)),save('第三方许可.txt',text(notices.join('\n\n\n'))),
-  save('docs/raid/选手练习.md',portableGuide),
+  save('先读我.txt',text(edition(quickStart))),save('第三方许可.txt',text(notices.join('\n\n\n'))),
+  save('docs/raid/选手练习.md',edition(portableGuide)),
   save('一键练习10局.cmd',batch(10)),save('一键练习100局.cmd',batch(100)),
-  ...['tools/raid/train-compare.mjs','tools/raid/kit-launch.mjs'].map(async file=>save(file,await read(file))),
+  save('tools/raid/train-compare.mjs',await read('tools/raid/train-compare.mjs')),
+  save('tools/raid/kit-launch.mjs',edition(await read('tools/raid/kit-launch.mjs'))),
   ...['programAction.ts','contestView.ts','contestRules.ts','pilot.mjs'].map(async file=>
     save('docs/raid/接口参考/'+file+'.txt',await read((file==='pilot.mjs'?'tools/raid/':'src/')+file))),
   ...['leader','wing'].map(async (name,i)=>{
@@ -138,4 +142,4 @@ await Promise.all([
     await save(file,source);await save('选手/'+(i?'僚机':'长机')+'.js',source,true)
   })
 ])
-console.log('R1 · '+relative(root,out)+'/ · 引擎与练习工具 '+((engine.length+trainer.length)/1048576).toFixed(2)+' MiB · '+id)
+console.log(edition('R1 · ')+relative(root,out)+'/ · 引擎与练习工具 '+((engine.length+trainer.length)/1048576).toFixed(2)+' MiB · '+id)
