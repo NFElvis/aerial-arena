@@ -1,8 +1,12 @@
 # 苍穹竞技场 · Aerial Arena
 
-## R1 · 围猎折锋
+## 第二期 · 双人协作
 
-这里保留 R1 试玩基线。第二期后续开发请从 [R2 协作入口](https://github.com/NFElvis/aerial-arena/blob/integration/raid-r2/docs/raid/START.md) 开始。
+**[从这里接手](docs/raid/START.md)**　·　[八项独立任务](docs/raid/WORK.md)　·　[主负责人合并清单](docs/raid/INTEGRATE.md)　·　[R1 归档](https://github.com/NFElvis/aerial-arena/tree/challenge/formation-r1)
+
+当前集成分支为 `integration/raid-r2`。先完成一项，再依照实际进度并行推进其他模块。第一项推荐做「行岳」外观与损毁。
+
+## R1 · 围猎折锋
 
 双机、三机挑战和多机回放已独立打包。使用 Node.js 24 在根目录执行 `npm ci` 和 `node tools/raid/build.mjs`，再打开 `dist/raid/index.html`。下方为原游戏的介绍和入口。
 

@@ -1,8 +1,10 @@
 # 苍穹竞技场 · 开发指南
 
-## R1 · 双机及三机围猎折锋
+## 第二期 · R2 并行开发
 
-本页保留 R1 构建和旧版本的复查方法。开发第二期后续模块请从 [integration/raid-r2](https://github.com/NFElvis/aerial-arena/tree/integration/raid-r2) 的 [双人交接](https://github.com/NFElvis/aerial-arena/blob/integration/raid-r2/docs/raid/START.md) 开始，向该集成分支提交合并请求。
+请先读 [双人交接](docs/raid/START.md)、[任务分工和验收](docs/raid/WORK.md)及[合并清单](docs/raid/INTEGRATE.md)。后续集成线为 `integration/raid-r2`。起点是 R1 交接提交 `9bce06a`。下面各节记录当时环境，R2 尚未发布为新游戏。
+
+## R1 · 双机及三机围猎折锋
 
 从 E8.4 的 `0f0c27e` 开出 `challenge/formation-r1`。先读 [R1 试玩和构建](docs/raid/README.md)、[双程序练习](docs/raid/选手练习.md)和[行岳与多机导播分工](docs/raid/协作任务书.md)。R1 的独立构建命令为 `node tools/raid/build.mjs`。普通游戏继续使用原有构建命令。
 

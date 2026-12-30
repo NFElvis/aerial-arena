@@ -1,0 +1,28 @@
+// Run only after reviewing the checkout. The director and partner tests
+// execute local modules. Use an isolated workspace without private materials.
+import {execFileSync} from 'node:child_process'
+import {fileURLToPath} from 'node:url'
+import {globSync,readFileSync} from 'node:fs'
+import {join} from 'node:path'
+import assert from 'node:assert/strict'
+import {buildEngine} from './train.mjs'
+import {createHash} from 'node:crypto'
+const cwd=fileURLToPath(new URL('../../',import.meta.url))
+process.chdir(cwd)
+function run(label,...args){
+  console.log('\n· '+label)
+  execFileSync(process.execPath,args,{cwd,windowsHide:true,stdio:'inherit'})
+}
+run('类型检查','node_modules/typescript/bin/tsc','--noEmit')
+run('R1 试玩构建','tools/raid/build.mjs')
+run('从 Git 源码重建工作台','tools/raid/workbenches.mjs')
+run('独立练习包','tools/raid/kit.mjs')
+const digest=v=>createHash('sha256').update(v).digest('hex')
+const kit=readFileSync(join(cwd,'dist/raid-practice/tools/raid/engine.mjs'))
+assert.equal(digest(kit),digest(await buildEngine()),'练习包与源码的模拟引擎不一致')
+process.env.AA_R1_CHECK_DIST='1'
+const specs=globSync(['tests/e8*.test.mjs','tests/raid/**/*.test.mjs']).sort()
+assert.ok(specs.includes(join('tests','raid','sim.test.mjs')))
+run('R1、E8 与协作接口复核','--test','--test-concurrency=3',...specs)
+run('首届原档核验','cups/01/verify.mjs')
+console.log('集成复核通过。练习引擎 SHA-256',digest(kit))

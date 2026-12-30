@@ -1,0 +1,96 @@
+[
+  {
+    "id": "A",
+    "name": "行岳整机与机械损毁",
+    "branch": "art/xingyue",
+    "goal": "先完成可重播的行岳模型，验证十个部件、十二个定位点和随动碰撞盒。",
+    "paths": [
+      "examples/boss-lab/",
+      "tests/raid/partner/A/",
+      "docs/raid/deliveries/A/"
+    ]
+  },
+  {
+    "id": "B",
+    "name": "多机自动导播",
+    "branch": "film/raid-director",
+    "goal": "先比较三场样本中漏拍的机动和导弹发射，保留击毁前后的因果关系。",
+    "paths": [
+      "examples/director-lab/director.mjs",
+      "tests/raid/partner/B/",
+      "docs/raid/deliveries/B/"
+    ]
+  },
+  {
+    "id": "C",
+    "name": "长昼母机与分区结构",
+    "branch": "art/changzhou",
+    "goal": "做一架原创空中母机，机翼分区、机库门、动力舱与近远模型可独立查看。",
+    "paths": [
+      "examples/carrier-lab/",
+      "tools/raid/carrier-lab.mjs",
+      "tests/raid/partner/C/",
+      "docs/raid/deliveries/C/"
+    ]
+  },
+  {
+    "id": "D",
+    "name": "护航无人机与放飞演出",
+    "branch": "art/escorts",
+    "goal": "做护航机模型和从机库离架、编队、受损、坠落的独立可回看画面。",
+    "paths": [
+      "examples/escort-lab/",
+      "tools/raid/escort-lab.mjs",
+      "tests/raid/partner/D/",
+      "docs/raid/deliveries/D/"
+    ]
+  },
+  {
+    "id": "E",
+    "name": "巨兽损伤与解体特效",
+    "branch": "fx/raid-damage",
+    "goal": "按已有事件播放受击、失效、连续冒烟及解体，支持任意时间重定位和画质降级。",
+    "paths": [
+      "examples/damage-lab/",
+      "tools/raid/damage-lab.mjs",
+      "tests/raid/partner/E/",
+      "docs/raid/deliveries/E/"
+    ]
+  },
+  {
+    "id": "F",
+    "name": "任务音效与空间混音",
+    "branch": "audio/raid-mix",
+    "goal": "制作有来源记录的立体声战斗混音，支持远近、遮挡、暂停、静音和重复定位。",
+    "paths": [
+      "examples/sound-lab/",
+      "tools/raid/sound-lab.mjs",
+      "tests/raid/partner/F/",
+      "docs/raid/deliveries/F/"
+    ]
+  },
+  {
+    "id": "G",
+    "name": "训练数据复盘台",
+    "branch": "analysis/raid-review",
+    "goal": "读取练习报告，比较配对开局，列出减员、友伤、反败为胜和超时的局号。",
+    "paths": [
+      "examples/debrief-lab/",
+      "tools/raid/debrief-lab.mjs",
+      "tests/raid/partner/G/",
+      "docs/raid/deliveries/G/"
+    ]
+  },
+  {
+    "id": "H",
+    "name": "双机协同陪练",
+    "branch": "pilot/raid-squad",
+    "goal": "提交独立长僚机程序，用同开局和新开局检验掩护、分进、避让与减员续战。",
+    "paths": [
+      "examples/squad-lab/",
+      "tools/raid/squad-lab.mjs",
+      "tests/raid/partner/H/",
+      "docs/raid/deliveries/H/"
+    ]
+  }
+]
