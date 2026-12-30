@@ -1,6 +1,10 @@
 # 苍穹竞技场 · 开发指南
 
-## 第二期 · R2 并行开发
+## 从这里接手第二期
+
+**[R6「余烬」开发交接](docs/raid/HANDOFF.md)** 包含新电脑启动、试玩、练习、验证、源码位置和后续工作。继续王牌战用 `lead/raid-core`，生成页面时加 `--r6`。承担巨兽任务请走 [协作者入口](docs/raid/START.md)，向 `integration/raid-r2` 交稿。
+
+## 历史记录 · R2 并行开发
 
 请先读 [双人交接](docs/raid/START.md)、[任务分工和验收](docs/raid/WORK.md)及[合并清单](docs/raid/INTEGRATE.md)。后续集成线为 `integration/raid-r2`。起点是 R1 交接提交 `9bce06a`。下面各节记录当时环境，R2 尚未发布为新游戏。
 

@@ -1,12 +1,18 @@
 # 苍穹竞技场 · Aerial Arena
 
+## 第二期 · 最后一课 R6「余烬」
+
+**[试玩与开发交接](docs/raid/HANDOFF.md)**　·　[本版改动](docs/raid/R6.md)　·　[怎么躲空爆](docs/raid/R6-空爆对照.md)
+
+当前王牌战在 `lead/raid-core`。用 Node.js 24 在仓库根目录运行 `npm.cmd ci` 和 `node tools/raid/build.mjs --r6`，用浏览器打开 `dist/raid-r6/index.html`。选「双机 → 驾驶出击」可亲自带一名电脑僚机。无版本参数时仍生成 R1。
+
 ## 第二期 · 双人协作
 
-**[从这里接手](docs/raid/START.md)**　·　[八项独立任务](docs/raid/WORK.md)　·　[主负责人合并清单](docs/raid/INTEGRATE.md)　·　[R1 归档](https://github.com/NFElvis/aerial-arena/tree/challenge/formation-r1)
+**[巨兽协作者从这里接手](docs/raid/START.md)**　·　[八项独立任务](docs/raid/WORK.md)　·　[主负责人合并清单](docs/raid/INTEGRATE.md)　·　[R1 归档](https://github.com/NFElvis/aerial-arena/tree/challenge/formation-r1)
 
 当前集成分支为 `integration/raid-r2`。先完成一项，再依照实际进度并行推进其他模块。第一项推荐做「行岳」外观与损毁。
 
-## R1 · 围猎折锋
+## 历史版本 R1 · 围猎折锋
 
 双机、三机挑战和多机回放已独立打包。使用 Node.js 24 在根目录执行 `npm ci` 和 `node tools/raid/build.mjs`，再打开 `dist/raid/index.html`。下方为原游戏的介绍和入口。
 
