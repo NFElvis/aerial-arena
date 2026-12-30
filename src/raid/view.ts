@@ -1,0 +1,237 @@
+import * as T from 'three'
+import {type Match,type Plane,type Slot,position,orientation,HZ} from '../core.ts'
+import {type Raid,type RaidCamera,type RaidPlane} from './types.ts'
+import {chase,glanceFrom,pairView,escort} from '../chase.ts'
+import {createWorld} from '../world.ts'
+import {FrameBudget} from '../budget.ts'
+import {Weather} from '../weather.ts'
+import {Atmosphere} from '../atmosphere.ts'
+import {Radiance} from '../radiance.ts'
+import {Jet,haloMap} from '../jet.ts'
+import {Wake} from '../airflow.ts'
+import {ground} from '../terrain.ts'
+import {fleet} from '../fleet.ts'
+import {splitAt,Wreckage} from '../wreckage.ts'
+import {RaidEffects} from './visualEffects.ts'
+import {RaidTracks} from './visualTracks.ts'
+import {vectorRig} from './visualAce.ts'
+
+const V=T.Vector3,up=new V(0,1,0)
+type Hull={jet:Jet,rig?:ReturnType<typeof vectorRig>,wreck?:Wreckage}
+const paints=[34,0,32,33]
+export class RaidView {
+  readonly camera=new T.PerspectiveCamera(57,1,.35,48000)
+  private scene=new T.Scene()
+  private weather=new Weather()
+  private sky=new Atmosphere(this.weather)
+  private light=new Radiance()
+  private renderer:T.WebGLRenderer
+  private world:ReturnType<typeof createWorld>
+  private glow=haloMap()
+  private wakes=Array.from({length:8},()=>new Wake())
+  private models=new Map<string,Hull>()
+  private particles=new RaidEffects(this.scene)
+  private tracks=new RaidTracks()
+  private history:Match[]=[]
+  private budget=new FrameBudget()
+  private clock=0
+  private frames=0
+  private intro=0
+  private tint=new T.Color()
+  private last=-1
+  constructor(canvas:HTMLCanvasElement){
+    const renderer=this.renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'})
+    renderer.setClearColor(0x88a4b2)
+    renderer.shadowMap.enabled=true
+    renderer.shadowMap.type=T.PCFShadowMap
+    renderer.toneMapping=T.ACESFilmicToneMapping
+    renderer.toneMappingExposure=.96
+    this.world=createWorld(this.scene,this.weather,renderer,this.light)
+    this.scene.add(...this.wakes,this.tracks)
+    this.resize()
+  }
+  resize(){
+    const r=this.renderer,canvas=r.domElement
+    const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight
+    const scale=this.budget.scale
+    r.setPixelRatio(scale*Math.min(devicePixelRatio,1.5,Math.sqrt(2200000/(w*h))))
+    r.setSize(w,h,false)
+    this.sky.resize(r,1,scale)
+    this.camera.aspect=w/h
+    this.camera.updateProjectionMatrix()
+  }
+  reset(){
+    this.last=-1
+    this.history.length=0
+    this.particles.reset()
+  }
+  effects(s:Raid){
+    if(s.tick===this.last)return
+    if(s.tick<this.last)this.reset()
+    this.last=s.tick
+    // The two short trails use position, attitude and wing load only. Avoid
+    // copying weapon inventories or the entire pilot memory at 60 Hz.
+    this.history[s.tick]={tick:s.tick,p:s.p.map(a=>({
+      x:a.x,y:a.y,z:a.z,vx:a.vx,vy:a.vy,vz:a.vz,life:a.life,jet:a.jet,
+      yaw:a.yaw,pitch:a.pitch,bank:a.bank,spin:a.spin,port:a.port,starboard:a.starboard,
+      load:a.load,speed:a.speed
+    }))} as Match
+    if(s.tick>199)delete this.history[s.tick-200]
+    this.particles.record(s)
+  }
+  private mount(a:RaidPlane,id:number,boss:boolean){
+    const key=id+':'+a.jet+(boss?':ace':'')
+    let m=this.models.get(key)
+    if(!m){
+      const jet=new Jet(id===0&&!boss?1:paints[id],this.glow,a.jet,this.light)
+      m={jet,rig:boss&&a.jet==='raven'?vectorRig(jet):undefined}
+      this.scene.add(jet)
+    }
+    this.models.delete(key);this.models.set(key,m)
+    return m
+  }
+  private prune(){
+    while(this.models.size>7){
+      const [key,{jet,wreck}]=this.models.entries().next().value!
+      this.scene.remove(jet)
+      if(wreck){
+        this.scene.remove(wreck)
+        wreck.traverse(obj=>{
+          if(obj instanceof T.InstancedMesh)obj.dispose()
+          else if(obj instanceof T.Mesh)obj.geometry.dispose()
+        })
+      }
+      jet.retire()
+      this.models.delete(key)
+    }
+  }
+  private recentLoss(s:Raid,i:number,t:number){
+    const age=this.particles.age(i,t)
+    return s.p[i].life<=0&&age>=0&&age<(s.winner?3.2:1.7)
+  }
+  // A replay seek or Tab can select a seat lost earlier in a long fight.
+  // Keep a fresh loss in shot long enough to see it. Then take the next
+  // surviving seat in the same order as Tab, never an empty camera pivot.
+  private follow(s:Raid,opt:RaidCamera,t:number){
+    const i=s.p[opt.focus]?opt.focus:0
+    if(opt.hangar||s.p[i].life>0||this.recentLoss(s,i,t))return i
+    for(let offset=1;offset<s.p.length;offset++){
+      const next=(i+offset)%s.p.length
+      if(s.p[next].life>0)return opt.focus=next
+    }
+    const last=s.p.findIndex((_,j)=>this.recentLoss(s,j,t))
+    return opt.focus=last<0?i:last
+  }
+  private lens(s:Raid,opt:RaidCamera,focus:number,a:Plane,t:number){
+    const cam=this.camera,narrow=Math.max(1,1.34/cam.aspect)
+    cam.up.copy(up)
+    if(cam.view?.enabled)cam.clearViewOffset()
+    if(opt.hangar){
+      const w=this.renderer.domElement.width,h=this.renderer.domElement.height
+      const side=-1.98-.13*Math.sin(.14*t),arm=new V(Math.sin(side),.32+.044*Math.cos(.17*t),Math.cos(side))
+      const px=this.renderer.domElement.clientWidth
+      const portrait=px<=720&&cam.aspect<1
+      // Match the prep column's minimum width on small landscape windows.
+      const left=Math.max(.38,Math.min(.67,397/Math.max(1,px)))
+      const span=portrait?.68:.405*(.98-left)/.60
+      cam.fov=32
+      const dist=17.1*fleet[a.jet].distance/(2*Math.tan(Math.PI*cam.fov/360)*Math.min(1.03,span*cam.aspect))
+      cam.position.copy(position(a)).add(arm.normalize().multiplyScalar(dist).applyQuaternion(orientation(a,0)))
+      cam.lookAt(position(a).add(new V(0,0,-1.2).applyQuaternion(orientation(a,0))))
+      cam.setViewOffset(w,h,portrait?0:(.01-left*.5)*w,portrait?.26*h:.07*h,w,h)
+    }else if(opt.mode==='wide'){
+      const group=s.p.filter((p,i)=>p.life>0||this.recentLoss(s,i,t))
+      if(!group.length)group.push(a)
+      const box=new T.Box3().setFromPoints(group.map(position)),center=box.getCenter(new V())
+      const radius=Math.max(112,...group.map(p=>position(p).distanceTo(center)))
+      const dist=radius*3.70
+      cam.position.copy(center).addScaledVector(new V(.19,.86,.48).normalize(),dist)
+      cam.fov=2*Math.atan(Math.tan(Math.PI*24/180)/Math.min(1,cam.aspect))*180/Math.PI
+      cam.lookAt(center)
+    }else if(opt.mode==='track'){
+      const id=s.target[focus]
+      const target=s.p[id]&&(s.p[id].life>0||this.recentLoss(s,id,t))?s.p[id]:s.p.find((b,i)=>b.life>0&&i!==focus)
+      if(target&&target!==a)pairView(cam,a,target,narrow)
+      else escort(cam,a,t,narrow,true)
+    }else if(opt.mode==='missile'){
+      const rounds=s.projectiles.filter(r=>r.kind==='chaser'&&!r.passed)
+      const q=rounds.find(r=>r.owner===focus)??rounds.find(r=>r.target===focus)??rounds[0]
+      if(q){
+        const dir=new V(q.dx,q.dy,q.dz),right=dir.clone().cross(up).normalize()
+        const aircraft=s.p[q.owner],from=position(aircraft),delta=new V().copy(q).sub(from)
+        const clear=T.MathUtils.smoothstep(delta.length(),20,54)
+        const launchOffset=new V(q.lane%2?7:-7,-5,0).applyQuaternion(orientation(aircraft))
+        launchOffset.lerp(right.multiplyScalar(2.25).addScaledVector(up,1.5),clear)
+        cam.position.copy(q).addScaledVector(dir,-10*narrow).add(launchOffset)
+        cam.position.y=Math.max(cam.position.y,ground(cam.position.x,cam.position.z,a.map)+1.4)
+        cam.fov=43
+        cam.lookAt(new V(q.x,q.y,q.z).addScaledVector(dir,1.5+clear*7.5))
+      }else escort(cam,a,t,narrow,false)
+    }else{
+      chase(cam,opt.zoom?{...a,zoom:1}:a,t,narrow,false,false,false,1,this.weather.sample(a).inside)
+      if(opt.look)glanceFrom(cam,a,opt.look,false)
+    }
+    const boom=cam.position.distanceTo(position(a))
+    cam.near=opt.mode==='missile'?.26:opt.mode==='wide'?Math.max(1,boom*.001):.35+Math.min(3.65,Math.max(0,(cam.position.y-380)*.00175),Math.max(0,(boom-12)*.45))
+    cam.updateProjectionMatrix()
+    cam.updateMatrixWorld()
+  }
+  draw(s:Raid,opt:RaidCamera,dt:number){
+    const hangar=!!opt.hangar
+    if(hangar)this.intro+=Math.min(.1,Math.max(0,dt))
+    else if(s.tick!==this.last)this.effects(s)
+    const t=hangar?this.intro:s.tick/HZ+(opt.outro??0)
+    const focus=this.follow(s,opt,t)
+    const planes=hangar?s.p.map((p,j)=>j===focus?{...p,x:-427,y:895,z:730,yaw:-.65,pitch:.025,bank:.25+.03*Math.sin(t*.18),spin:0,
+      throttle:.77,surge:.055,zoom:0,flash:0,life:100,hitAge:10,load:.1}:p):s.p
+    const a=planes[focus],cam=this.camera,renderer=this.renderer
+    this.weather.update(a.map,t)
+    this.lens(s,opt,focus,a,t)
+    const local=this.weather.sample(a),u=this.weather.uniforms
+    // The R1 world build projects every live airframe in one surface pass.
+    const visible={p:hangar?[a]:planes,tick:s.tick,free:hangar} as Match
+    const subject=hangar?0:focus as Slot
+    const quality=this.budget.scale<.75?0:1
+    this.world(t,cam,quality,visible,false,subject,local)
+    for(const {jet,wreck} of this.models.values()){jet.visible=false;if(wreck)wreck.visible=false}
+    for(const wake of this.wakes)wake.visible=false
+    const jets:Jet[]=[]
+    for(let i=0;i<planes.length;i++){
+      if(hangar&&i!==focus)continue
+      const unit=planes[i],item=this.mount(unit,i,i===0&&s.config.boss!=='spar')
+      const {jet}=item
+      jets.push(jet)
+      const age=hangar||unit.life>0?-1:this.particles.age(i,t)
+      if(age>3.2)continue
+      const distance=cam.position.distanceTo(position(unit))
+      const sky=i===focus?local:this.weather.sample(unit)
+      this.tint.copy(u.cloudTop.value).lerp(u.cloudShade.value,.13+.53*sky.shade)
+      jet.visible=true
+      jet.detail(age>=0?1e4:renderer.domElement.height*9*cam.projectionMatrix.elements[5]/Math.max(1,distance))
+      jet.update(unit,t,sky.humidity,this.tint,hangar?0:1,hangar?undefined:this.particles.sites[i])
+      item.rig?.(unit,distance)
+      if(age>=splitAt){
+        if(!item.wreck){item.wreck=new Wreckage(jet);this.scene.add(item.wreck)}
+        item.wreck.pose(unit,age)
+        jet.visible=false
+      }
+      if(!hangar&&age<0&&distance<1200&&unit.load>.2)for(let k=0;k<2;k++){
+        const wake=this.wakes[i*2+k]
+        wake.visible=true
+        wake.trace(this.history,visible,i as Slot,k?-1:1,cam,this.weather,s.tick)
+      }
+    }
+    this.prune()
+    this.tracks.visible=!hangar&&opt.mode==='wide'
+    if(this.tracks.visible)this.tracks.update(s,this.history,cam,renderer.domElement.height)
+    const overlay=this.particles.draw(s,cam,renderer.domElement.height,t,hangar)
+    this.sky.draw(renderer,this.scene,cam,jets,visible,t,!hangar&&quality>0,undefined,overlay||this.tracks.visible,this.wakes,subject)
+    if(dt>0&&dt<.25&&!hangar){
+      this.clock+=dt;this.frames++
+      if(this.clock>=1){
+        if(this.budget.observe(this.frames/this.clock))this.resize()
+        this.clock=this.frames=0
+      }
+    }
+  }
+}

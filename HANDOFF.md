@@ -1,5 +1,9 @@
 # 苍穹竞技场 · 开发指南
 
+## R1 · 双机及三机围猎折锋
+
+从 E8.4 的 `0f0c27e` 开出 `challenge/formation-r1`。先读 [R1 试玩和构建](docs/raid/README.md)、[双程序练习](docs/raid/选手练习.md)和[行岳与多机导播分工](docs/raid/协作任务书.md)。R1 的独立构建命令为 `node tools/raid/build.mjs`。普通游戏继续使用原有构建命令。
+
 [启动与安装](README.md#install) · [驾驶与观战](docs/PLAYING.md) · [程序接口](BOT.md) · [文件赛](tools/duet/README.md) · [第一届苍穹杯](cups/01/) · [验收清单](docs/PLAYTESTS.md)
 
 <a id="e84"></a>

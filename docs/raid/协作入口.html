@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>苍穹竞技场 · 第二期协作工作台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:7vh 6vw;background:linear-gradient(130deg,#07131e,#132d40);min-height:100vh;font:16px/1.8 system-ui,"Microsoft YaHei",sans-serif;color:#dfebf3}
+main{max-width:1050px;margin:auto}small{letter-spacing:.18em;color:#9ddfe7;font-size:13px}h1{font-size:clamp(32px,5vw,68px);line-height:1.15;margin:22px 0}h2{margin:10px 0;font-size:26px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(350px,100%),1fr));gap:20px;margin-top:35px}article{padding:26px 30px;background:#06131f9c;border-radius:9px;border-top:3px solid #83d5de}article:first-child{border-color:#ffc174}article:first-child small{color:#ffc174}
+p{color:#becfdb}code{font:15px Consolas,monospace;color:#ffdb9b}a{color:#a8eef4}a.launch{display:inline-block;background:#9de0e6;color:#051927;padding:8px 18px;text-decoration:none;border-radius:4px;font-weight:700}article:first-child .launch{background:#ffc174}a:hover{filter:brightness(1.15)}footer{margin-top:30px;font-size:14px;color:#a9bfcd}
+</style>
+<main><small>苍穹竞技场　/　第二期　·　独立协作工程</small>
+<h1>让一场空战更好看</h1>
+<p>请先完整解压，再打开预览。两项工作可以任选一项，直接改工作台中的源文件。没有游戏仓库也能开始。</p>
+<div class="grid">
+<article><small>A　/　推荐 · 三维美术</small><h2>陆上巨兽「行岳」</h2>
+<p>为峡谷中移动的陆上要塞定型。转动炮塔、拆看装甲、单独损毁部件，检查同一套机械结构在不同状态下能否自洽。</p>
+<a class="launch" href="行岳工作台/预览.html">查看三维样机　↗</a>
+<p>先改 <code>行岳工作台/行岳.js</code>，保存后刷新。第一轮先交整机轮廓、三张取景图和可替换的脚本。</p></article>
+<article><small>B　/　程序与镜头</small><h2>多机自动导播</h2>
+<p>用三场真实模拟的飞行数据安排镜头。重点解决交会时看不清谁在追谁、跟弹漏掉发射、短时间内频繁切机等问题。</p>
+<a class="launch" href="导播工作台/预览.html">查看战术航图　↗</a>
+<p>改 <code>导播工作台/director.mjs</code>。在该目录用 Node.js 24 执行 <code>node check.mjs</code>。只运行已审阅的本地源码。</p></article>
+</div>
+<footer>完整接口、交付清单与验收步骤见 <a href="协作任务书.txt">协作任务书</a>。镜头表和诊断报告位于导播工作台。回传时只需修改过的文件与说明，保留素材来源。主工程负责战斗规则及最终集成。</footer></main></html>

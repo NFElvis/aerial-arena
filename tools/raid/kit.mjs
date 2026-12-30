@@ -1,0 +1,141 @@
+// Package a practice station without distributing Node, esbuild or npm.
+// The engine bytes match train.mjs on this checkout. Only the engine loader
+// is substituted in the trainer; its worker entry and QuickJS remain shared.
+import {build} from 'esbuild'
+import {isBuiltin} from 'node:module'
+import {readFile,writeFile,mkdir,lstat,realpath} from 'node:fs/promises'
+import {basename,dirname,join,resolve,relative} from 'node:path'
+import {parseArgs} from 'node:util'
+import {fileURLToPath} from 'node:url'
+import {createHash} from 'node:crypto'
+import {buildEngine} from './train.mjs'
+
+const root=await realpath(fileURLToPath(new URL('../../',import.meta.url)))
+const dist=join(root,'dist')
+const {values:{out:requested}}=parseArgs({options:{out:{type:'string'}}})
+const out=resolve(root,requested??'dist/raid-practice')
+const name=basename(out)
+if(relative(dist,dirname(out))!==''||name.toLowerCase()==='raid'||
+   !/^[\p{L}\p{N}][\p{L}\p{N} _-]*(?:\.[\p{L}\p{N}_-]+)*$/u.test(name)||name.endsWith(' ')||
+   /^(con|prn|nul|aux|com[0-9]|lpt[0-9])($|\.)/i.test(name))
+  throw Error('训练包只可写入 dist/ 下的独立子目录，示例 --out dist/raid-practice-final')
+async function checkTarget(path,dir=true){
+  let entry
+  try{entry=await lstat(path)}catch(e){if(e.code==='ENOENT')return false;throw e}
+  if(entry.isSymbolicLink()||relative(path,await realpath(path))!==''||
+     (dir?!entry.isDirectory():!entry.isFile()||entry.nlink!==1))
+    throw Error('训练包目标含链接或异常文件，已停止写入')
+  return true
+}
+await checkTarget(dist)
+if(await checkTarget(out)&&requested!==undefined)
+  throw Error('指定的独立包目录已存在，请换一个新的 --out 路径，避免覆盖旧选手文件')
+const read=f=>readFile(join(root,f),'utf8')
+async function save(name,bytes,editable=false){
+  const path=join(out,name)
+  for(let dir=dirname(path);dir!==out;dir=dirname(dir))await checkTarget(dir)
+  await checkTarget(path,false)
+  await mkdir(dirname(path),{recursive:true})
+  try{await writeFile(path,bytes,{flag:editable?'wx':'w'})}
+  catch(e){if(!editable||e.code!=='EEXIST')throw e}
+}
+const text=s=>'\uFEFF'+s.replaceAll(/\r?\n/g,'\r\n')
+const batch=games=>[
+  '@echo off',
+  'setlocal DisableDelayedExpansion',
+  'chcp 65001 >nul',
+  'pushd "%~dp0" || exit /b 1',
+  'set "NODE_OPTIONS="',
+  'set "NODE_PATH="',
+  'node -e "if(Number(process.versions.node.split(\'.\')[0])<24)process.exit(1)" >nul 2>&1',
+  'if errorlevel 1 (',
+  '  echo 请先安装 Node.js 24，并在重新打开的终端中确认 node -v 可用。',
+  '  popd',
+  '  pause',
+  '  exit /b 1',
+  ')',
+  'node tools/raid/kit-launch.mjs '+games,
+  'set "code=%errorlevel%"',
+  'popd',
+  'pause',
+  'exit /b %code%',
+  ''
+].join('\r\n')
+
+function replace(s,needle,value){
+  if(s.split(needle).length!==2)throw Error('独立包入口变化，请核对 '+needle.slice(0,50))
+  return s.replace(needle,()=>value)
+}
+async function portableTrainer(){
+  const source=await read('tools/raid/train.mjs')
+  const block=source.match(/export async function buildEngine\(\)\{[\s\S]*?\n\}/)?.[0]
+  if(!block?.includes("import('esbuild')")||!block.includes('raidPhysics'))throw Error('练习引擎打包入口已变化')
+  const contents=replace(source,block,
+    "export async function buildEngine(){ return readFile(new URL('./engine.mjs',import.meta.url)) }")
+    .replace('含引擎构建','含引擎载入')
+  const packaged=await build({
+    absWorkingDir:root,stdin:{contents,loader:'js',resolveDir:join(root,'tools/raid'),sourcefile:'train.mjs'},
+    bundle:true,treeShaking:true,platform:'node',target:'node24',format:'esm',write:false,metafile:true,
+    banner:{js:"import {createRequire as nodeRequire} from 'node:module';const require=nodeRequire(import.meta.url);"},
+    minify:true
+  })
+  for(const file of Object.values(packaged.metafile.outputs))for(const dep of file.imports){
+    if(dep.external&&!isBuiltin(dep.path))throw Error('独立包仍依赖外部模块 '+dep.path)
+  }
+  if(!Object.keys(packaged.metafile.inputs).some(p=>p.includes('quickjs-singlefile')))throw Error('未内嵌 QuickJS')
+  return packaged.outputFiles[0].contents
+}
+const [engine,trainer,guide]=await Promise.all([buildEngine(),portableTrainer(),read('docs/raid/选手练习.md')])
+const id=createHash('sha256').update(engine).digest('hex')
+const names=['three','quickjs-emscripten-core','@jitl/quickjs-singlefile-cjs-release-sync','@jitl/quickjs-ffi-types']
+const notices=await Promise.all(names.map(async name=>{
+  const base='node_modules/'+name+'/'
+  const pkg=JSON.parse(await read(base+'package.json'))
+  return name+' '+pkg.version+'\n\n'+await read(base+'LICENSE')
+}))
+const quickStart=`苍穹竞技场　R1　选手练习包
+
+只需系统已安装 Node.js 24。无需安装依赖，不启动浏览器，也不需要连接网络。
+整个文件夹可单独移动。请放在有写入权限的目录中。
+
+第一步　双击「一键练习10局.cmd」，先确认两架飞机都能完成训练。
+第二步　在「练习记录」里打开最新一批的「练习战报.txt」。
+第三步　把同目录的「首局.raid.json」导入同版 R1 游戏回放，看看两架飞机如何配合。
+第四步　用文本编辑器修改「选手」里的「长机.js」和「僚机.js」。原始示例放在 examples/raid。
+第五步　双击「一键练习100局.cmd」。每批都从开局 2401 开始，方便直接对照改动效果。
+
+每批单独保存战报、完整逐局记录、首局输入录像和两份选手程序快照。
+只想换一批开局时，可在本目录的终端执行下列命令。第一个数字为局数，第二个为起始编号。
+
+node tools/raid/kit-launch.mjs 10 5801
+
+要让内置驾驶员搭档、自选机体或导出其他局，请看 docs/raid/选手练习.md。
+一键练习默认读「选手」目录。命令行示例默认读 examples/raid。使用自己的代码时请改成对应路径。
+运行速度受机器负载和程序复杂度影响。仅供本地练习，成绩不计入正式比赛。
+
+本版练习引擎的 SHA-256 文件指纹
+${id}
+`
+const portableGuide=replace(guide,
+ '在游戏源码根目录使用 Node.js 24。首次安装依赖执行 `npm ci`。Windows PowerShell 如果限制 `npm.ps1`，用 `npm.cmd ci`。',
+ '在练习包根目录使用系统的 Node.js 24。所有依赖已打包，无需安装 npm 依赖。')
+ .replace('一次引擎构建','一次预编译引擎载入')
+ .replace('每批只构建一次引擎','每批只载入一次预编译引擎')
+ .replace('将示例复制到自己的练习目录。','可编辑的程序副本在 `选手/长机.js` 和 `选手/僚机.js`。双击一键练习脚本时读取这两个文件。')
+ .replaceAll('../../src/','接口参考/').replaceAll('.ts)','.ts.txt)')
+ .replaceAll('../../tools/raid/pilot.mjs','接口参考/pilot.mjs.txt')
+
+await Promise.all([
+  save('tools/raid/train.mjs',trainer),save('tools/raid/engine.mjs',engine),
+  save('先读我.txt',text(quickStart)),save('第三方许可.txt',text(notices.join('\n\n\n'))),
+  save('docs/raid/选手练习.md',portableGuide),
+  save('一键练习10局.cmd',batch(10)),save('一键练习100局.cmd',batch(100)),
+  ...['tools/raid/train-compare.mjs','tools/raid/kit-launch.mjs'].map(async file=>save(file,await read(file))),
+  ...['programAction.ts','contestView.ts','contestRules.ts','pilot.mjs'].map(async file=>
+    save('docs/raid/接口参考/'+file+'.txt',await read((file==='pilot.mjs'?'tools/raid/':'src/')+file))),
+  ...['leader','wing'].map(async (name,i)=>{
+    const file='examples/raid/'+name+'.js',source=await read(file)
+    await save(file,source);await save('选手/'+(i?'僚机':'长机')+'.js',source,true)
+  })
+])
+console.log('R1 · '+relative(root,out)+'/ · 引擎与练习工具 '+((engine.length+trainer.length)/1048576).toFixed(2)+' MiB · '+id)

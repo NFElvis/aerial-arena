@@ -1,0 +1,39 @@
+// Keep the official match graph byte-for-byte intact. The R1 page and headless
+// batch tool opt into the *same* E8.4 flight functions at bundle time. No source
+// change in the regular build. R1 has a distinct aircraft profile.
+import {registerVariant} from './airframe.mjs'
+import {basename,dirname} from 'node:path'
+import {fileURLToPath} from 'node:url'
+import {readFile} from 'node:fs/promises'
+import {energyFlight} from '../envelope/energy-plugin.mjs'
+import {physicalFlight} from '../envelope/physical-plugin.mjs'
+
+export const raidPhysics={name:'raid-physics',setup(build){
+  registerVariant(build)
+  // One virtual copy for all R1 missiles. Each missile owns its original
+  // target ID for its entire lifetime, independent of the pilot's next lock.
+  const guide=fileURLToPath(new URL('../../src/e6/guidance.ts',import.meta.url))
+  build.onResolve({filter:/^arena:raid-guidance$/},()=>({path:guide,namespace:'raid-guidance'}))
+  build.onLoad({filter:/\.ts$/,namespace:'raid-guidance'},async()=>{
+    const code=await readFile(guide,'utf8'),anchor='s.p[1-p.owner]'
+    if(code.split(anchor).length!==3)throw Error('R1 导弹目标接入点已变化')
+    const law='const budget=r.turn*active*grip*authority*aspect'
+    if(code.split(law).length!==2)throw Error('R1 弹药接入点已变化')
+    return {loader:'ts',resolveDir:dirname(guide),watchFiles:[guide],contents:code.replaceAll(anchor,'s.p[p.target]')
+      .replace(law,law+"*(s.p[p.owner].zf?(s.config.boss==='elite'?1.48:1.28):1)")}
+  })
+  energyFlight.setup(build)
+  physicalFlight.setup({
+    onResolve:build.onResolve.bind(build),
+    onLoad(options,load){
+      if(options.namespace!=='physical-flight-e8')return build.onLoad(options,load)
+      build.onLoad(options,async args=>{
+        const r=await load(args)
+        if(basename(args.path)==='core.ts'){
+          r.contents+='\nexport {fly,deploy,checkGround,finishBreak,fire,sweepScene}\n'
+        }
+        return r
+      })
+    }
+  })
+}}

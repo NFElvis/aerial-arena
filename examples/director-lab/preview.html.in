@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>多机导播 · 镜头检查台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#e3edf6;background:#09131e;font:14px/1.55 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1460px;margin:auto;padding:22px}header,.bar,.caption{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{justify-content:space-between;margin:0 0 15px}h1{margin:0;font-size:26px;letter-spacing:.07em}small,.caption,footer{color:#95aec2;font-size:13px}
+button,select{border-radius:6px;background:#152738;border:1px solid #305069;color:#ddedf8;min-height:36px;padding:6px 12px;cursor:pointer;font:inherit}
+button:hover,select:hover{background:#26425c}button:focus-visible,select:focus-visible{outline:2px solid #eabb6a}#play{background:#80e6d9;color:#061c26}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px}article,aside{border:1px solid #294054;background:#0e1d2c;border-radius:10px;overflow:hidden}
+.frame{position:relative;height:clamp(350px,58vh,800px)}canvas{width:100%;height:100%;display:block}
+#cam{position:absolute;left:15px;top:12px;padding:5px 10px;border-radius:4px;color:#ffcf79;background:#0a1725ec;pointer-events:none}
+#note{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;padding:4px 10px;background:#0a1725e8;color:#f6c17a;white-space:nowrap;border-radius:4px}
+#note:empty{display:none}.bar{padding:12px 16px}.caption{padding:0 16px 13px}.bar input{flex:1;accent-color:#79e4d3;min-width:120px}
+aside{padding:15px;display:flex;flex-direction:column;gap:12px}#cuts{flex:1;height:0;min-height:180px;contain:size;overflow:auto}
+#cuts button{text-align:left;display:block;width:100%;font-size:13px;border:0;background:none;padding:8px;color:#b2cadd}#cuts button.active,#cuts button:hover{background:#1d394b;color:#7aebdc}
+#summary{color:#8fe4dc}footer{margin-top:12px}.warn{color:#ffba70}
+@media(max-width:840px){.wrap{grid-template-columns:1fr}main{padding:12px}aside{height:355px}.bar input{order:-1;flex-basis:100%}.bar{padding:10px}.frame{height:52vh}}
+</style>
+<main>
+<header><div><small>苍穹竞技场　/　R1 多机导播</small><h1>镜头检查台</h1></div>
+<select id="film" aria-label="实战场次"><option value="0">4608　王牌 · 双机</option><option value="1">4631　王牌 · 三机</option><option value="2">4672　极限 · 双机</option></select></header>
+<div class="wrap">
+<article><div class="frame"><canvas id="map" aria-label="战术航图"></canvas><div id="cam"></div><div id="note"></div></div>
+<div class="bar"><button id="play">播放</button><input id="seek" type="range" min="0" step="1" aria-label="回放进度"><span id="time"></span>
+<select id="speed" aria-label="播放速度"><option value=".5">半速</option><option value="1" selected>原速</option><option value="2">两倍</option><option value="4">四倍</option></select></div>
+<div class="caption">北朝上　<span style="color:#ff8679">▲ 折锋</span><span style="color:#69dbcf">▲ 编队</span><span style="color:#ffd082">◎ 镜头焦点　• 导弹</span></div></article>
+<aside><div id="summary"></div><small>点镜头回看切换前一秒</small><div id="cuts"></div><button id="next">跳到下一处提醒</button></aside>
+</div><footer>航图依据模拟位置显示每次切镜的焦点。飞行轨迹只画水平投影，图标已放大。切换机位名称不改变航图角度。事件覆盖仅表示导播当时已对准相关对象，不能保证三维画面无遮挡。</footer>
+</main>
+<script>
+const films=__FILMS__
+const $=id=>document.getElementById(id),c=$('map').getContext('2d')
+const modes={wide:'全景',track:'跟拍',chase:'尾追',missile:'导弹'},names=['折锋','长机','僚机一','僚机二'],colors=['#ff8679','#69dbcf','#89c9f4','#c6edd3']
+const events={launch:'发射',hit:'命中',kill:'击落',crash:'撞毁',maneuver:'机动',flare:'诱饵',switch:'换追',order:'指令',end:'结束'}
+let tick=0,playing=false,last,handle=0,film,marked,buttons
+function pause(){playing=false;cancelAnimationFrame(handle);$('play').textContent='播放'}
+function move(to){pause();tick=Math.max(0,Math.min(+$('seek').max,to));draw()}
+function select(){
+ film=films[+$('film').value];marked=null
+ const {report:r,frames}=film,s=r.summary
+ $('seek').max=frames.at(-1).tick
+ $('summary').textContent=s.shots+' 个镜头，关键事件对准 '+s.priority.covered+'/'+s.priority.all+'，共 '+r.warnings.length+' 处提醒'
+ $('next').disabled=!r.warnings.length
+ $('cuts').replaceChildren()
+ buttons=r.cuts.map(a=>{
+  const b=document.createElement('button')
+  b.textContent=(a.startTick/60).toFixed(1)+' – '+(a.endTick/60).toFixed(1)+'　'+names[a.focus]+' · '+modes[a.mode]+(a.short?'　短':'')
+  b.onclick=()=>move(a.startTick-60)
+  $('cuts').append(b);return b
+ })
+ move(0)
+}
+function draw(){
+ const {frames,report:r}=film,idx=Math.min(frames.length-1,Math.floor(tick/6)),f=tick>=+$('seek').max?frames.at(-1):frames[idx]
+ const cut=r.cuts.findLast(a=>a.startTick<=tick)
+ if(marked!==cut){
+  if(marked)buttons[marked.id-1].classList.remove('active')
+  marked=cut;const b=buttons[cut.id-1],box=$('cuts')
+  b.classList.add('active')
+  if(!box.matches(':hover'))box.scrollTop+=b.getBoundingClientRect().top-box.getBoundingClientRect().top-box.clientHeight*.3
+ }
+ const width=c.canvas.clientWidth,height=c.canvas.clientHeight,ratio=Math.min(2,devicePixelRatio||1)
+ c.canvas.width=width*ratio;c.canvas.height=height*ratio;c.setTransform(ratio,0,0,ratio,0,0)
+ const p=f.planes.filter(a=>a.life>0||a.id===cut.focus)
+ const x=p.map(a=>a.x),z=p.map(a=>a.z)
+ const cx=(Math.max(...x)+Math.min(...x))/2,cz=(Math.max(...z)+Math.min(...z))/2
+ const scale=Math.max(1.8,(Math.max(...x)-Math.min(...x))/(width-140),(Math.max(...z)-Math.min(...z))/(height-150))
+ const point=a=>[width/2+(a.x-cx)/scale,height/2+(a.z-cz)/scale]
+ function line(a,b,color,n=1){c.strokeStyle=color;c.lineWidth=n;c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke()}
+ function ring(x,y,rad,color){c.beginPath();c.arc(x,y,rad,0,2*Math.PI);c.strokeStyle=color;c.lineWidth=2;c.stroke()}
+ const size=[100,200,500,1000,2000,5000].find(d=>d/scale>=50)||10000
+ const step=size/scale
+ for(let u=(width/2-cx/scale)%step;u<width;u+=step)line([u,0],[u,height],'#20384a')
+ for(let u=(height/2-cz/scale)%step;u<height;u+=step)line([0,u],[width,u],'#20384a')
+ for(const a of p){
+   const color=colors[a.id]
+   for(let j=Math.max(idx-30,1);j<=idx;j++){
+    c.globalAlpha=(j-idx+31)/35
+    line(point(frames[j-1].planes[a.id]),point(frames[j].planes[a.id]),color,2)
+   }
+   c.globalAlpha=1
+ }
+ for(const m of f.missiles){const [x,y]=point(m);ring(x,y,2,'#ffd082');line([x,y],[x-14*m.dx,y-14*m.dz],'#ffd082')}
+ const used=p.map(a=>{const [x,y]=point(a);return [x-19,y-19,38,38]})
+ for(const a of p){
+   const [x,y]=point(a),color=colors[a.id]
+   if(a.id===cut.focus)ring(x,y,19,'#ffd082')
+   c.save();c.translate(x,y);c.rotate(-a.yaw)
+   c.beginPath();c.moveTo(0,-14);c.lineTo(10,10);c.lineTo(0,6);c.lineTo(-10,10);c.closePath()
+   c.fillStyle=a.life?color:'#8295a1';c.fill();c.restore()
+   const label=names[a.id]+' '+Math.ceil(a.life)
+   const loc=[[22,-25],[-98,-25],[22,6],[-98,6],[-33,24],[-33,-52],[35,32],[-99,-50],[20,51],[-86,48]]
+     .map(([dx,dy])=>[Math.max(2,Math.min(x+dx,width-80)),Math.max(4,Math.min(y+dy,height-26))])
+   const [l,t]=loc.find(([l,t])=>used.every(([u,v,w,h])=>l>u+w+1||t>v+h+1||l+77<u||t+22<v))||loc[0]
+   line([x,y],[l+38,t+10],color+'65')
+   used.push([l,t,76,21]);c.fillStyle='#0a1725ea';c.fillRect(l,t,76,21);c.fillStyle=color;c.font='13px system-ui';c.fillText(label,l+4,t+15)
+ }
+ if(cut.mode==='missile'){
+   const q=f.missiles.find(a=>a.owner===cut.focus)??f.missiles.find(a=>a.target===cut.focus)
+   if(q){ring(...point(q),7,'#ffd082');c.setLineDash([4,6]);line(point(q),point(f.planes[q.target]),'#ffd08299');c.setLineDash([])}
+ }
+ c.fillStyle='#aac3d4';c.font='12px system-ui';c.fillText('网格 '+size+' m',width-104,26)
+ $('cam').textContent='镜头 '+cut.id+'　'+names[cut.focus]+' · '+modes[cut.mode]
+ const w=r.warnings.findLast(e=>e.tick<=tick&&tick-e.tick<75),e=r.events.findLast(e=>e.tick<=tick&&tick-e.tick<57)
+ $('note').textContent=w?w.kind:e?names[e.actor]+' · '+events[e.type]+' '+(e.detail||''):''
+ $('seek').value=Math.round(tick);$('time').textContent=(tick/60).toFixed(1)+' / '+r.summary.seconds.toFixed(1)+' 秒'
+}
+function loop(t){
+ if(!playing)return
+ tick=Math.min(+$('seek').max,tick+Math.min(150,t-last)*.06*Number($('speed').value));last=t;draw()
+ if(tick>=+$('seek').max)pause();else handle=requestAnimationFrame(loop)
+}
+$('film').onchange=select
+$('play').onclick=()=>{if(playing)return pause();if(tick>=+$('seek').max)tick=0;playing=true;last=performance.now();$('play').textContent='暂停';handle=requestAnimationFrame(loop)}
+$('seek').oninput=e=>move(+e.target.value)
+$('next').onclick=()=>{const w=film.report.warnings;move((w.find(a=>a.tick>tick)||w[0]).tick)}
+select()
+new ResizeObserver(draw).observe(c.canvas)
+</script></html>

@@ -1,0 +1,64 @@
+import sharp from 'sharp'
+import {readFile} from 'node:fs/promises'
+import {fileURLToPath} from 'node:url'
+
+// R1 only uses the island arena. No cup packs, personal music, embedded
+// editor assets or other regions' scanned surfaces are shipped in this build.
+const path=file=>fileURLToPath(new URL('../../assets/'+file,import.meta.url))
+const url=bytes=>'data:image/webp;base64,'+bytes.toString('base64')
+
+// Specialise the island materials inside the challenge build only. All three
+// receiving surfaces use world.ts's existing footprint and height falloff.
+// Upload live aircraft only; no extra shadow passes, textures or world clones.
+const shadowSlots=4
+const world=fileURLToPath(new URL('../../src/world.ts',import.meta.url))
+export const raidWorld={name:'raid-world',setup(build){
+  build.onLoad({filter:/[\\/]world\.ts$/},async({path})=>{
+    if(path!==world)return
+    let contents=(await readFile(path,'utf8')).replaceAll('\r\n','\n')
+    const at=(before,after)=>{
+      const split=contents.split(before)
+      if(split.length!==2)throw Error('R1 场景接入点有变化 '+before)
+      contents=split.join(after)
+    }
+    at('uniform vec4 fly0,fly1;',`uniform vec4 raidJets[${shadowSlots}];\nuniform int activeJets;`)
+    at('uniform vec4 axis0,axis1;',`uniform vec4 raidAxes[${shadowSlots}];`)
+    at('float f=max(footprint(fly0,axis0),footprint(fly1,axis1));',`float f=0.;
+ for(int j=0;j<${shadowSlots};j++){
+   if(j>=activeJets)break;
+   f=max(f,footprint(raidJets[j],raidAxes[j]));
+ }`)
+    at('const planes=[new T.Vector4(),new T.Vector4()],axes=[new T.Vector4(),new T.Vector4()]',
+      `const vectors=()=>Array.from({length:${shadowSlots}},()=>new T.Vector4())
+  const planes=vectors(),axes=vectors(),activeJets={value:0}`)
+    at('axis0:{value:axes[0]},axis1:{value:axes[1]},','raidAxes:{value:axes},activeJets,')
+    at('fly0:{value:planes[0]},fly1:{value:planes[1]},','raidJets:{value:planes},')
+    at(`for(const j of [0,1]){
+      const a=s.p[j]
+      planes[j].set(a.x,!a.life||s.free&&j===1?-100:a.y,a.z,jetIds.indexOf(a.jet))`,
+      `activeJets.value=0
+    for(const a of s.p){
+      if(a.life<=0)continue
+      const j=activeJets.value++
+      if(j>=planes.length)throw Error('R1 飞机数超过阴影容量')
+      planes[j].set(a.x,a.y,a.z,jetIds.indexOf(a.jet))`)
+    return {contents,loader:'ts',watchFiles:[path]}
+  })
+}}
+
+export async function raidDefines(){
+  const atlas=sharp(path('terrain-v11.png'))
+  const {width,height}=await atlas.metadata()
+  const w=Math.floor(width/2),h=Math.floor(height/2)
+  const [sky,facies,...coast]=await Promise.all([
+    sharp(path('sky.png')).webp({quality:93,effort:4}).toBuffer(),
+    readFile(path('realism/water/island-facies.webp')),
+    ...[0,1].map(i=>atlas.clone().extract({left:i*w+6,top:h+6,width:w-12,height:h-12})
+      .resize(640,640).webp({quality:89,effort:4}).toBuffer())
+  ])
+  // Preserve the atlas indices used by createWorld with a 1px dry-biome fallback.
+  const dry=url(await sharp({create:{width:1,height:1,channels:3,background:'#b79f80'}}).webp().toBuffer())
+  return {SKY_SOURCE:JSON.stringify(url(sky)),
+    REALISM_MAP_TILES:JSON.stringify({'water/island-facies':url(facies)}),
+    TERRAIN_SOURCE:JSON.stringify([dry,dry,...coast.map(url)])}
+}

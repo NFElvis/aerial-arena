@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>苍穹竞技场 · 围猎折锋</title><style>/*STYLE*/</style></head>
+<body>
+<canvas id="scene"></canvas><canvas id="hud"></canvas>
+<section id="base">
+<header><div class="brand"><svg viewBox="0 0 64 40" width="51" fill="currentColor"><path d="M0 9h19l9 9 3-16 3 16 9-9h20L37 26l8 10-14-5-14 5 8-10z"/></svg>苍穹竞技场 <i>编队挑战</i></div>
+<nav><button id="library">战斗录像</button><button id="sound">声音 开</button><button id="help">飞行手册</button><button id="fullscreen" title="全屏">⛶</button></nav></header>
+<section id="prep">
+<div class="small yellow">联合作战　/　01　　 云岬群岛</div>
+<h1>围猎折锋</h1>
+<div id="intro"></div>
+<div id="difficulties" class="tabs"><button>陪练</button><button>王牌</button><button>极限</button></div>
+<div class="row"><b>出击编队</b><button id="size"></button></div>
+<div id="loadouts"></div>
+<div class="row seed"><label>开局编号　<input id="seed" aria-label="开局编号" inputmode="numeric" maxlength="10"></label><button id="shuffle">换一组　⟳</button></div>
+<div class="launch"><button id="pilot" class="hot">驾驶出击　↗</button><button id="auto">观战编队</button></div>
+</section>
+<div id="hero"><small id="group"></small><strong id="jet"></strong><p id="profile"></p><div id="models" class="tabs"></div></div>
+<div id="stamp">R1　/　试飞版</div>
+</section>
+<section id="battle" hidden>
+<div id="flightButtons"><button id="pause">Ⅱ</button><button id="mute">声音</button><button id="view">镜头</button></div>
+<div id="commands"><button data-order="attack">1　进攻</button><button data-order="cover">2　掩护</button><button data-order="split">3　分进</button></div>
+<div id="touch"><div id="stick">滑动转向</div><div id="weapons"><button data-key="KeyG">诱饵</button><button data-key="ShiftLeft">加力</button><button data-key="Tab">换弹</button><button data-key="Space">导弹</button><button data-key="Mouse0">开火</button></div></div>
+<div id="deck" hidden><div class="row"><span id="position"></span><span id="trackLabel"></span><select id="chapters" aria-label="回看事件前两秒"></select></div>
+<div id="timeline"><input type="range" aria-label="回放进度" min="0" value="0" max="9000" id="seek"><div id="cues"></div></div>
+<div class="row"><button id="play">暂停</button><button id="back">−5 秒</button><button id="forward">+5 秒</button><select id="speed" aria-label="倍速"><option value=".25">0.25×</option><option value=".5">0.5×</option><option selected value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select><button id="focus">换机</button><button id="cam">换镜头</button><button id="take">接管</button><button id="save">导出</button><button id="exit">返回</button></div></div>
+</section>
+<div id="veil" hidden><article id="panel"></article></div>
+<div id="toast" hidden></div>
+<input type="file" hidden id="open" accept=".json">
+<div id="boot"><b>苍穹竞技场</b><span>正在整备联队…</span></div>
+<!--SCRIPT--></body></html>

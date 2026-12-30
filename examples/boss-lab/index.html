@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>行岳 · 外形与部件试制台</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#eef4f5;--bronze:#ffb255;--muted:#9cb2bc;--edge:#2e414c;--band:#14242d;--ocean:#78e1d2}
+body{margin:0;background:#09151d;color:var(--ink);font:14px/1.4 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+header,.rail,.row,nav,footer,.timeline,.bar{display:flex;gap:8px;align-items:center}header,.row,.bar{justify-content:space-between}
+header{height:62px;border-bottom:1px solid var(--edge);padding:0 23px;background:#0c1921}
+header div{display:flex;gap:14px;align-items:center;font-weight:700;font-size:17px;letter-spacing:.08em}
+header svg{width:43px;fill:var(--bronze)}header i{border-left:1px solid #46545a;font-weight:400;font-size:13px;font-style:normal;color:var(--muted);padding-left:14px}
+.badge{color:var(--bronze);padding:5px 10px;background:#f4972710;border:1px solid #f4972740;border-radius:3px;font-size:12px;letter-spacing:.06em}
+button,select{background:#152934;color:var(--ink);border:1px solid #37505d;border-radius:5px;padding:8px 12px;font:inherit;cursor:pointer}
+button:hover,select:hover{background:#203844;border-color:#608294}
+button[aria-pressed=true],button[data-active=true]{color:#a1f9eb;background:#54cebc18;border-color:#72e7d694}
+button.hot{background:var(--bronze);border-color:var(--bronze);color:#15212a;font-weight:700}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--bronze)}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(304px,25vw,372px);height:calc(100dvh - 62px)}
+#left{display:flex;flex-direction:column;min-height:0}
+#stage{position:relative;overflow:hidden;isolation:isolate;flex:1;background:#10222e}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#tags{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#tags span{position:absolute;padding:3px 6px 3px 11px;background:#07141de8;color:#a5f4e7;font-size:12px;border-radius:2px;white-space:nowrap}
+#tags span:before{content:'';position:absolute;left:0;top:50%;width:6px;height:6px;transform:translate(-50%,-50%);border-radius:50%;background:var(--ocean)}
+#tags .destroyed:before{background:var(--bronze)}#tags .destroyed{color:var(--bronze)}
+#stage .title{position:absolute;left:24px;top:18px;pointer-events:none;text-shadow:0 2px 8px #081219}
+h1,h2,p{margin:0}h1{font-size:clamp(34px,3.2vw,56px);letter-spacing:.16em;font-weight:800;margin:0}
+.title b{font-size:12px;letter-spacing:.12em;color:var(--bronze)}
+.title p,#extent{color:#c4d6dd;font-size:12px;letter-spacing:.08em}
+#stage nav{position:absolute;right:21px;top:20px;gap:2px}
+nav button{font-size:13px;min-width:50px;padding:8px;background:#0d202dde}
+#extent{position:absolute;bottom:15px;left:20px;color:#dfebeb;pointer-events:none}
+#legend{position:absolute;bottom:15px;right:20px;font-size:12px;color:#bad2d7;text-shadow:0 1px 4px #111;pointer-events:none}
+footer{background:#0c1922;border-top:1px solid var(--edge);padding:15px 20px;gap:12px}
+footer input{flex:1;min-width:40px}footer label{font-size:13px;color:#b8cdd6}
+#clock{white-space:nowrap;font:13px ui-monospace,monospace;color:#bdd7e0}
+aside{overflow:auto;scrollbar-width:thin;background:#0f1f28;border-left:1px solid var(--edge)}
+section{padding:17px 19px;border-bottom:1px solid var(--edge)}
+h2{font-size:15px;font-weight:600;letter-spacing:.04em}
+h2 em{color:#73d3c8;font:12px ui-monospace,monospace;margin-right:9px}
+p,small{color:var(--muted);font-size:12px;line-height:1.7}
+p{margin-top:8px}
+.bar{margin-bottom:13px}.bar button{background:none;padding:1px;border:0;color:#9bced4;font-size:12px}
+#layers,#parts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+aside button{font-size:13px;padding:7px 9px}
+#focus{margin-top:9px;width:100%;font-size:13px}
+input{cursor:pointer;accent-color:var(--bronze)}
+.axis{display:grid;grid-template-columns:62px minmax(50px,1fr) 47px;align-items:center;font-size:13px;margin:10px 0}
+output{color:#ffcc81;text-align:right}#pulse{width:100%;margin-top:3px}
+#parts button{display:flex;align-items:center;gap:6px;min-width:0}
+#parts button:before{content:'';width:5px;height:5px;border-radius:50%;background:#6cd3c3}
+#parts button[aria-pressed=true]{color:#ffc27b;border-color:#9f6238;background:#5d301c66}
+#parts button[aria-pressed=true]:before{background:#e7985b}
+#parts span{margin-left:auto;color:var(--muted);font-size:11px}
+#parts button[aria-pressed=true] span{color:#e6a264}
+#count{color:var(--bronze)}
+code{color:var(--ocean);font-size:12px}
+#error{position:fixed;top:20%;left:8%;right:8%;z-index:9;padding:20px;color:#ffdfb5;background:#2d1a11;border:1px solid #cd8843;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:920px){
+ main{grid-template-columns:minmax(0,1fr) 284px}
+ section,footer{padding:12px}
+ #stage .title{left:13px;top:10px}#stage nav{right:12px;top:15px}nav button{min-width:0;font-size:12px}
+ #legend{display:none}#extent{left:10px;font-size:11px}#parts button{padding:7px}
+}
+@media(max-width:720px){
+ main{display:block;height:auto}header{height:53px;padding:0 12px}header div{gap:9px;font-size:15px}header i{display:none}
+ #stage{min-height:max(380px,56dvh)}#stage canvas{position:absolute;inset:0}
+ #stage .title p,footer label{display:none}nav button{padding:6px}#stage nav{top:auto;bottom:40px}
+ footer{gap:5px}footer button{padding:7px;font-size:13px}#clock{font-size:11px}aside{border:0}
+}
+</style>
+<header><div><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M0 9h19l9 9 3-16 3 16 9-9h20L37 26l8 10-14-5-14 5 8-10z"/></svg>苍穹竞技场<i>造型工作台　/　陆上巨兽</i></div><span class="badge">试制占位　·　美术预览</span></header>
+<main>
+<div id="left">
+<div id="stage">
+<canvas id="model" aria-label="行岳三维模型，可拖动旋转"></canvas><div id="tags"></div>
+<div class="title"><b>Y–01　/　履带式移动要塞</b><h1>行岳</h1><p>左键转动　·　滚轮缩放　·　右键平移</p></div>
+<nav aria-label="相机预设"><button data-view="hero">全貌</button><button data-view="port">侧面</button><button data-view="top">俯视</button><button data-view="aft">尾部</button></nav>
+<div id="extent"></div><div id="legend">+Y 向上　·　−Z 向前</div>
+</div>
+<footer>
+<button id="play" class="hot">播放</button><button id="start">归零</button><label for="time">姿态循环</label>
+<input id="time" type="range" min="0" max="12" step=".01" value="0" aria-label="预览时间">
+<span id="clock"></span>
+</footer>
+</div>
+<aside>
+<section>
+<div class="bar"><h2><em>01</em>外壳与结构</h2><button id="reset">还原视图</button></div>
+<div id="layers"><button id="cut">移开装甲</button><button id="labels">显示锚点</button><button id="wire">碰撞盒</button><button id="alone">仅看碰撞盒</button></div>
+<select id="focus" aria-label="定位部件"><option value="">定位到部件…</option></select>
+<p id="hint">每格 10 米。轮廓盒只用于检查覆盖与对齐。</p>
+</section>
+<section>
+<div class="bar"><h2><em>02</em>主炮机构</h2><button id="neutral">恢复姿态</button></div>
+<label class="axis">水平转角<input type="range" min="-70" max="70" step="1" value="0" id="yaw"><output id="oYaw"></output></label>
+<label class="axis">俯仰角<input type="range" min="-6" max="35" step="1" value="12" id="pitch"><output id="oPitch"></output></label>
+<label class="axis">后坐量<input type="range" min="0" max="100" step="1" value="0" id="recoil"><output id="oRecoil"></output></label>
+<button id="pulse">演示后坐与复位</button>
+</section>
+<section>
+<div class="bar"><h2><em>03</em>损毁预览　<small id="count"></small></h2><button id="repair">全部修复</button></div>
+<div id="parts"></div>
+<p>点击部件切换完好与损毁。预览不计算伤害、命中或射击结果。</p>
+</section>
+<section><h2><em>04</em>替换原型</h2><p>修改同目录的 <code>行岳.js</code> 并保存，再刷新此页。保留部件名称、锚点和姿态接口，即可沿用预览功能。</p></section>
+</aside></main>
+<div role="alert" id="error" hidden></div>
+<script>
+window.addEventListener('error',function(e){
+  const box=document.getElementById('error')
+  box.hidden=false
+  box.textContent='预览启动失败，请检查同目录的 行岳.js。\n'+(e.message||'')+(e.lineno?'　行 '+e.lineno:'')
+})
+</script>
+<script src="./行岳.js"></script>
+<script>/*PREVIEW*/</script>
+</html>

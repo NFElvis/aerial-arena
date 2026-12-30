@@ -1,0 +1,182 @@
+import {Vector3} from 'three'
+import {fire,sweepScene} from 'arena:e8'
+import {pursue,resolveRound} from 'arena:raid-guidance'
+import {capturePose,sweepHull,frameOf,type Contact} from '../projectiles.ts'
+import {illuminate} from '../e6/laser.ts'
+import {grazePoints,novaRadius,guns,missiles} from '../e8/weapons.ts'
+import {partName,applyWear,type Component} from '../damage.ts'
+import {respondToImpact} from '../impactResponse.ts'
+import {muzzle} from '../gunMount.ts'
+import {pair,type World} from './physicsPilot.ts'
+import {armor,tuneRound} from './ace.ts'
+import type {RaidRound,RaidEvent} from './types.ts'
+
+type Pose=ReturnType<typeof capturePose>
+type Collision={target:number,splash:boolean,body:ReturnType<typeof sweepHull>}
+const point=(p:{x:number,y:number,z:number})=>new Vector3(p.x,p.y,p.z)
+
+function next(s:World,q:RaidRound,from:Vector3){
+  const dir=new Vector3(q.dx,q.dy,q.dz)
+  if(q.kind==='bolt'){
+    const d=Math.min(q.remaining,q.pace)
+    q.remaining-=d
+    return from.clone().addScaledVector(dir,d)
+  }
+  q.remaining--
+  const b=s.p[q.target]
+  if(!b.life&&!q.passed){q.passed=true;q.remaining=Math.min(q.remaining,12)}
+  if(Math.abs(b.lift)+Math.abs(b.rudder)+(b.manual?0:Math.abs(b.turn))>.001)q.steered=true
+  const to=pursue(s,q,from,dir),d=to.distanceTo(point(b))
+  if(!q.passed&&d>q.closest+2&&(q.closest<90||
+    s.tick-q.born>8&&to.clone().sub(from).dot(point(b).sub(to))<0)){
+    q.passed=true;q.remaining=Math.min(q.remaining,12)
+  }
+  q.closest=Math.min(q.closest,d)
+  return to
+}
+
+// The earliest contact wins, even if that hull was not the selected target.
+// Proximity fuses only consider their designated opponent; an intervening friendly
+// can still catch the round directly. Terrain is tested before committing.
+function firstHull(s:World,q:RaidRound,from:Vector3,to:Vector3,before:Pose[],now:Pose[]){
+  const bound=(32+from.distanceTo(to))**2
+  let first:Collision|undefined
+  for(let j=0;j<s.p.length;j++){
+    const b=s.p[j]
+    if(j===q.owner||!b.life||(b.x-to.x)**2+(b.y-to.y)**2+(b.z-to.z)**2>bound)continue
+    const body=sweepHull(from,to,before[j],now[j],b.jet,q.kind==='bolt'?.1:.33)
+    let splash=false
+    const radius=q.card==='nova'?novaRadius:q.card==='twin'&&s.p[q.owner].zf?(s.config.boss==='elite'?15:11):0
+    if(!body.hit&&j===q.target&&radius){
+      const start=from.clone().sub(point(before[j]))
+      const delta=to.clone().sub(point(b)).sub(start)
+      const t=Math.max(0,-start.dot(delta)/Math.max(1e-9,delta.lengthSq()))
+      if(t<=1&&start.addScaledVector(delta,t).lengthSq()<=radius**2){
+        const center=point(before[j]).lerp(point(b),t)
+        if(!sweepScene(from.clone().lerp(to,t),center,b.map,1)){
+          splash=true;body.time=t;body.hit='body'
+        }
+      }
+    }
+    if(body.hit&&(!first||body.time<first.body.time))first={body,splash,target:j}
+  }
+  return first
+}
+
+function advance(s:World,before:Pose[],now:Pose[]){
+  const survivors:RaidRound[]=[]
+  for(const a of s.p){a.nearest=-1;a.flight=0;a.tagged=false;a.diverted=false}
+  for(const q of s.projectiles){
+    const a=s.p[q.owner],from=point(q),to=next(s,q,from)
+    const hit=firstHull(s,q,from,to,before,now),h=hit?.body
+    const scene=sweepScene(from,to,a.map,Math.min(1,h?.time??1))
+    const surface=scene?.surface??h?.hit
+    const touched=!!hit&&!scene
+    const splash=touched&&!!hit?.splash
+    if(surface){
+      const pos=from.clone().lerp(to,scene?.time??h!.time)
+      const part:Component|undefined=!touched?undefined:h!.hit==='wing'?(h!.side<0?'port':'starboard'):
+        h!.hit==='tail'?'tail':!splash&&h!.powerBay?'engine':'hull'
+      s.contacts.push({id:q.id,owner:q.owner,target:touched?hit!.target:-1,kind:q.kind,
+        gun:q.gun,card:q.card,beat:q.beat,surface,splash,side:touched?h!.side:0,
+        x:pos.x,y:pos.y,z:pos.z,fromX:from.x,fromY:from.y,fromZ:from.z,
+        ...(part?{part,power:splash?(q.card==='twin'?Math.round(q.power*.53):grazePoints):q.power,
+          ...(!splash?{lx:h!.lx,ly:h!.ly,lz:h!.lz}:{})}:{})})
+    }
+    if(!surface&&q.remaining>0){
+      q.x=to.x;q.y=to.y;q.z=to.z
+      survivors.push(q)
+      if(q.kind==='chaser'){
+        a.flight=Math.max(a.flight,q.remaining)
+        if(!q.passed){
+          const distance=to.distanceTo(point(s.p[q.target]))
+          a.nearest=a.nearest<0?distance:Math.min(distance,a.nearest)
+        }
+      }
+    }else if(q.kind==='chaser'){
+      resolveRound(s,q,touched&&hit!.target===q.target,splash,!!scene,to.distanceTo(point(s.p[q.target])))
+    }else if(touched){a.hits++;a.tagged=true}
+  }
+  s.projectiles=survivors
+  for(const a of s.p)a.diverted=!!a.flight&&a.nearest<0
+}
+
+// E8's beam resolves instantaneous exposure, heat and fractional dose. Give
+// the emitter the nearest intersected aircraft, independent of lock-on.
+function beam(s:World,i:number,now:Pose[]){
+  const a=s.p[i],c=s.actions[i]
+  let id=s.target[i],time=Infinity
+  if(c.fire&&!a.overheat){
+    const origin=muzzle(a,-1,'laser')
+    const end=origin.clone().addScaledVector(new Vector3(0,0,-1).applyQuaternion(frameOf(a)),guns.laser.range)
+    for(let j=0;j<s.p.length;j++)if(i!==j&&s.p[j].life){
+      const h=sweepHull(origin,end,now[j],now[j],s.p[j].jet,.045)
+      if(h.hit&&h.time<time){id=j;time=h.time}
+    }
+  }
+  const v=pair(s,i,id)
+  illuminate(v,0,c,{gun:0,heavy:0,port:0,starboard:0,body:0,tail:0,engine:0},sweepScene)
+  const hit=v.contacts[0]
+  if(hit)s.contacts.push({...hit,id:s.tick*64+i*16,owner:i,target:hit.part?id:-1})
+}
+
+function shoot(s:World,i:number){
+  const target=s.target[i],v=pair(s,i,target)
+  const a=s.p[i],b=s.p[target]
+  // Visibility of the boss can differ across the team's lines of sight.
+  const wasClouded=b.clouded
+  b.clouded=s.tracks[i||target].clouded
+  if(!b.life){a.lock=0;v.free=true}
+  fire(v,0,s.actions[i])
+  b.clouded=wasClouded
+  for(const piece of v.projectiles){
+    const q:RaidRound={...piece,id:s.tick*64+i*16+piece.id%16,owner:i,target}
+    tuneRound(s,q)
+    s.projectiles.push(q)
+    if(q.card&&q.beat===1)s.events.push({type:'launch',tick:s.tick,actor:i,target,
+      detail:missiles[q.card].name,value:missiles[q.card].cost})
+  }
+}
+
+function resolve(s:World){
+  if(!s.contacts.length)return
+  const parts:Partial<Record<Component,number>>[]=s.p.map(()=>({}))
+  const hp=s.p.map(a=>a.life),groups:Contact[][]=s.p.map(()=>[])
+  for(const h of s.contacts){
+    const {target:j,owner:i,part,power}=h
+    if(!part||!power||j<0)continue
+    const v=h.power=Math.min(hp[j],armor(s,j,power))
+    if(v<=0)continue
+    hp[j]-=v
+    const hit=parts[j]
+    hit[part]=(hit[part]??0)+v
+    const a=s.p[i],b=s.p[j]
+    if(i>0&&j>0)s.friendly[i]+=v
+    else s.damage[i]+=v
+    b.hitAge=0;b.impact=h.kind==='chaser'?2:1
+    a.scoreAge=0;a.scoreKind=hp[j]<=35&&hp[j]+v>35?3:b.impact
+    if(h.kind==='bolt')a.feedback=undefined
+    groups[j].push({...h,owner:0})
+    const event:RaidEvent&{weapon?:string}={tick:s.tick,type:'hit',actor:i,target:j,value:v,
+      detail:partName[part],weapon:h.card??h.gun}
+    s.events.push(event)
+    if(hp[j]<=0)s.events.push({...event,type:'kill',value:undefined})
+  }
+  // Impacts are simultaneous. A killing shot does not erase another
+  // barrel's release or remove a missile that was already in the air.
+  groups.forEach((hits,i)=>{
+    if(!hits.length)return
+    applyWear(s.p[i],parts[i])
+    respondToImpact(s.p[i],0,hits)
+  })
+}
+
+export function combat(s:World,active:number[],before:Pose[]){
+  const now=before.length||active.some(i=>s.p[i].gun==='laser')?s.p.map(capturePose):[]
+  advance(s,before,now)
+  for(const i of active)if(s.p[i].life){
+    if(s.p[i].gun==='laser')beam(s,i,now)
+    shoot(s,i)
+  }
+  resolve(s)
+}
