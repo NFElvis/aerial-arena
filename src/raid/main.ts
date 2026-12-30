@@ -7,6 +7,8 @@ import {Human} from './human.ts'
 import {RaidSound} from './audio.ts'
 import {pass,titles,transmission} from './theater.ts'
 declare const R2_EDITION:boolean
+declare const R3_EDITION:boolean
+const blackSun=typeof R3_EDITION!=='undefined'&&R3_EDITION
 const eclipse=typeof R2_EDITION!=='undefined'&&R2_EDITION
 import type {Raid,RaidConfig,Order,RaidCamera,Tape,CameraMode} from './types.ts'
 import {fleet,jetIds} from '../fleet.ts'
@@ -14,6 +16,7 @@ import {guns} from '../e8/weapons.ts'
 import type {Kit} from '../catalog.ts'
 import {recipes,primaryIds} from '../payload.ts'
 import {roleNote} from '../e7/aircraft.ts'
+import {inSight} from '../sight.ts'
 
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
 const buttons=(sel:string)=>Array.from(document.querySelectorAll<HTMLButtonElement>(sel))
@@ -36,15 +39,15 @@ const difficulty={spar:'陪练',ace:'王牌',elite:'极限'}
 const modes:CameraMode[]=['chase','track','wide','missile']
 const names={chase:'追尾',track:'跟拍',wide:'全局',missile:'导弹',portrait:'特写'}
 const overlay=$<HTMLCanvasElement>('hud').getContext('2d')!
-let opening=-1,showIntro=true
+let opening=-1,showIntro=true,followTarget=false,filmEnd=-1
 const plans=[...recipes,{name:'纯炮',pack:'FFBB----',first:'standard'}] as const
-let count=2,boss:RaidConfig['boss']='ace',preview=0,enabled=!silent,hidden=false
+let count=blackSun?1:2,boss:RaidConfig['boss']='ace',preview=0,enabled=!silent,hidden=false
 const randomSeed=()=>1+Math.floor(Math.random()*999999)
 seed.value=String(params.has('seed')?+params.get('seed')!:randomSeed())
 function config():RaidConfig{
   let n=Number(seed.value)
   if(!Number.isSafeInteger(n)||n<1||n>2147483647)seed.value=String(n=randomSeed())
-  return {...(eclipse?{rules:'R2' as const}:{}),seed:n,team:kits.slice(0,count).map(x=>({...x})),boss,limit:9000}
+  return {...(blackSun?{rules:'R3' as const}:eclipse?{rules:'R2' as const}:{}),seed:n,team:kits.slice(0,count).map(x=>({...x})),boss,limit:9000}
 }
 let s=createRaid(config()),cam:RaidCamera={focus:0,mode:'chase',hangar:true}
 let rec=new Recorder(s.config),film:Projection|undefined,lastTape:Tape|undefined
@@ -59,7 +62,7 @@ function announce(value:string,ms=2400){
 }
 function modal(name='',body=''){
  dialog=name;show('veil',!!name);panel.innerHTML=body
- if(name){human.clear();unlock();sound.mute();show('toast',false)}
+ if(name){followTarget=false;human.clear();unlock();sound.mute();show('toast',false)}
 }
 const action=(id:string,label:string,hot=false)=>'<button id="'+id+'" '+(hot?'class="hot"':'')+'>'+label+'</button>'
 const row=(inside:string)=>'<div class="row">'+inside+'</div>'
@@ -82,21 +85,23 @@ function hangar(){
  s=createRaid(cfg);preview=Math.min(preview,count)
  cam={focus:preview,mode:'chase',hangar:true,cut:true}
  buttons('#difficulties button').forEach((b,i)=>press(b,boss===bosses[i]))
- text('intro',boss==='spar'?'对手是标准型逆翎。和僚机互相掩护，在两分半内击落目标。':
+ text('intro',boss==='spar'?'对手是标准型逆翎。在两分半内击落目标，练习瞄准、跟踪和规避。':
+   blackSun?(count===1?'僚机已经撤离。日光渐暗，云岬上空只剩你和失联三年的教官。':'教官驾驶「黑曜」重返云岬。带队穿过赤潮齐射，利用他急转后的空当，抢到尾后开火。'):
    eclipse?(boss==='ace'?'失联三年的原型机在云岬上空重新应答。带领僚机，在 150 秒内截停昔日教官「折锋」。':'折锋已换装高威力弹药。分头接敌，诱使他做出大迎角反转，抢在他再度加速前开火。'):
    boss==='ace'?'带领僚机拦截矢量试验机「折锋」。诱使它急转，抓住掉速后的反击机会。':
    '折锋换装加强型机炮与近距弹。分散进场，从不同方向发起攻击。')
  const b=s.p[preview],enemy=preview===0&&boss!=='spar'
- text('group',(preview===0?'拦截目标':role(preview))+'　/　'+(enemy?(eclipse?'XF-27':'X-09 V'):fleet[b.jet].code))
- text('jet',enemy?'折锋':fleet[b.jet].name)
- text('profile',enemy?(eclipse?'双发矢量试验机　·　霜刃双联弹　·　鹞击速射炮':'前掠翼改型　·　推力矢量　·　双轨格斗弹'):roleNote[b.jet])
+ text('group',(preview===0?'拦截目标':role(preview))+'　/　'+(enemy?(blackSun?'XF-39':eclipse?'XF-27':'X-09 V'):fleet[b.jet].code))
+ text('jet',enemy?(blackSun?'折锋 · 黑曜':'折锋'):fleet[b.jet].name)
+ text('profile',enemy?(blackSun?'剪刀翼矢量试验机　·　赤潮齐射　·　贯星重炮　·　日冕激光':eclipse?'双发矢量试验机　·　霜刃双联弹　·　鹞击速射炮':'前掠翼改型　·　推力矢量　·　双轨格斗弹'):roleNote[b.jet])
  html('models',s.p.map((_,i)=>'<button>'+role(i)+'</button>').join(''))
  buttons('#models button').forEach((b,i)=>{press(b,preview===i);b.onclick=()=>{preview=i;hangar()}})
  view.reset();screenDirty=true
 }
 function roster(){
  const options=(names:string[],i:number)=>names.map((v,j)=>'<option '+(i===j?'selected':'')+'>'+v+'</option>').join('')
- text('size',count===2?'＋ 加入第三架':'− 返回双机')
+ if(blackSun)buttons('#team button').forEach((b,i)=>press(b,i+1===count))
+ else text('size',count===2?'＋ 加入第三架':'− 返回双机')
  html('loadouts',kits.slice(0,count).map((k,i)=>'<div class="seat"><b>'+role(i+1)+'</b>'+
     '<select aria-label="'+role(i+1)+'机型">'+options(jetIds.map(j=>fleet[j].name),jetIds.indexOf(k.jet))+'</select>'+
     '<select aria-label="'+role(i+1)+'主炮">'+options(primaryIds.map(j=>guns[j].name),primaryIds.findIndex(v=>v===k.gun))+'</select>'+
@@ -123,7 +128,7 @@ function lock(){
 function interfaceState(){
  const manual=flying(),review=phase==='film'
  show('base',phase==='base');show('battle',playing()&&!hidden&&opening<0)
- show('commands',manual&&control===1);show('touch',manual);show('deck',review||phase==='sortie'&&!manual)
+ show('commands',manual&&control===1&&s.p.length>2);show('touch',manual);show('deck',review||phase==='sortie'&&!manual)
  show('flightButtons',!review)
  show('view',!manual)
  for(const k of ['back','forward','save','timeline','chapters'])show(k,review)
@@ -136,7 +141,7 @@ function interfaceState(){
 }
 function initWorld(){
  human.clear();film=undefined;control=-1;modal();unlock();hidden=false;speed=1;paused=false
- pendingSeek=-1;acc=0;autoCut=0;autoView=false;opening=-1
+ pendingSeek=-1;acc=0;autoCut=0;autoView=false;opening=-1;followTarget=false;filmEnd=-1
  $<HTMLSelectElement>('speed').value='1'
  sound.mute();if(enabled)sound.wake()
  hud.reset();view.reset();screenDirty=true;last=performance.now()
@@ -173,7 +178,16 @@ function step(){
  if(autoView)direct()
  if(s.events.some(e=>e.type==='order'))interfaceState()
  if(phase==='film'){
-   if(s.tick>=film!.tape.ticks){paused=true;cam.outro=1.2;if(!s.phase||!s.winner)sound.mute();else sound.release();interfaceState()}
+   if(s.tick>=film!.tape.ticks){
+     paused=true;cam.outro=1.2
+     if(s.p[0].duel&&s.winner){
+       filmEnd=performance.now();cam.outro=0
+       const loss=s.events.find(e=>e.type==='kill'||e.type==='crash')
+       if(loss&&autoView)cam={mode:'track',focus:loss.target,cut:true,outro:0}
+     }
+     if(!s.phase||!s.winner)sound.mute();else sound.release()
+     interfaceState()
+   }
    return
  }
  if(s.winner){
@@ -190,6 +204,24 @@ function step(){
  }
 }
 function direct(){
+ if(s.p[0].duel&&s.p[0].life){
+   const active=s.p[0].arsenal
+   if(active&&!s.events.some(e=>e.type==='kill'||e.type==='crash')){
+     const mode='track'
+     if(cam.mode!==mode||cam.focus!==0){
+       cam={mode,focus:0,cut:true}
+     }
+     autoCut=s.tick+80
+     return
+   }
+   const aerobatics=s.events.find(e=>e.type==='maneuver')
+   if(aerobatics){
+     cam={focus:0,mode:'portrait',shotTime:1.5,cut:true}
+     autoCut=s.tick+(aerobatics.detail==='跃升翻顶'||aerobatics.detail==='倒扣俯冲'?246:125)
+     return
+   }
+   if(cam.mode==='portrait'&&cam.shotTime!==undefined)cam.shotTime+=1/90
+ }
  const key=s.events.find(e=>['kill','phase','maneuver','launch','warning','burst'].includes(e.type))
  if(s.tick<autoCut&&!key&&s.p[cam.focus].life)return
  if(s.tick<autoCut-155&&key?.type!=='kill'&&key?.type!=='phase'&&s.p[cam.focus].life)return
@@ -257,9 +289,10 @@ function mix(back=false){
 }
 function help(back=false){
  modal('help','<h2>飞行手册</h2><p>150 秒内击落目标，至少一架友机存活。队友可能误伤，注意交叉航线。长机阵亡后僚机继续出击。</p>'+
- '<h3>驾驶</h3><p>鼠标指向，滚轮调整油门。W / S 俯冲与拉起，A / D 滚转，Q / E 偏航，Shift 加力，F 襟翼，Z 回正。C 环视，右键放大，中键回中，X 专家操控。L 锁定鼠标，Esc 或 P 暂停。</p>'+
+ '<h3>驾驶</h3><p>鼠标指向，滚轮调整油门。W / S 俯冲与拉起，A / D 滚转，Q / E 偏航，Shift 加力，F 襟翼，Z 回正。C 环视，'+(blackSun?'按住 T 跟看视野内的目标，松开回到追尾，':'')+'右键放大，中键回中，X 专家操控。L 锁定鼠标，Esc 或 P 暂停。</p>'+
  '<h3>交火与指挥</h3><p>左键主炮，R 装填，空格发射，Tab 换弹，G 诱饵，4 切换双岚。导弹锁定看金色框。长机按 1 自由攻击、2 掩护长机、3 分进合击。星弦直接瞄准，不显示主炮提前量。</p>'+
- (eclipse?'<h3>迎击折锋</h3><p>开场按空格或点击跳过。按 3 让僚机拉开夹角。交会后，霜刃会从两侧合拢。听到三声告警立即横切，接近时按 G。最后阶段小心他在急转中回头短扫，拉开后再从侧后方进攻。</p><p>可击伤机首雷达、尾舵和喷口作动器，分别压制霜刃、缩短鹞击点射、阻止矢量反转。三个阶段共用一条耐久，切换时照常受伤。</p>':
+ (blackSun?'<h3>黑日决战</h3><p>在整备页切换单机决斗或双机、三机协同。开场可按空格跳过。留心上方黄色警报和小地图上的来弹。</p><p>贯星重炮 · 沿着预判航线三连射，蓄力读条接近结束时侧滚拉起。赤潮 · 两翼射出六枚导弹，横向穿过来袭方向，接近时转向配合 G。日冕 · 机背激光按预定轨迹横扫，迅速改变高度或利用地形遮挡。</p><p>雷达受损会阻止下一轮赤潮、霜刃和日冕。击伤尾舵可缩短鹞击，打坏作动器能破坏矢量动作。黑曜能跃升翻顶、倒扣俯冲和反咬，抢到尾后不要一直加力。</p>':
+ eclipse?'<h3>迎击折锋</h3><p>开场按空格或点击跳过。按 3 让僚机拉开夹角。交会后，霜刃会从两侧合拢。听到三声告警立即横切，接近时按 G。最后阶段小心他在急转中回头短扫，拉开后再从侧后方进攻。</p><p>可击伤机首雷达、尾舵和喷口作动器，分别压制霜刃、缩短鹞击点射、阻止矢量反转。三个阶段共用一条耐久，切换时照常受伤。</p>':
  '<p>掩护时，僚机会优先在远处跟进，敌机逼近后脱离编队迎击。分进时，僚机在交会前拉开侧向距离。折锋的改型叠羽带近炸引信，看到来弹时配合转向和诱饵，别一直直冲。</p>')+
  '<h3>观战与回放</h3><p>Tab 换机，C 换镜头，H 隐藏或显示界面，M 声音，N 全屏，T 接管友机。空格暂停，回放时方向键逐帧。接管录像会新开分支，原录像不变。</p>'+
  '<p>触屏横屏操作左侧方向盘与右侧按钮。标准手柄左摇杆驾驶、右扳机加力、A 开火、B 导弹、X 换弹、双摇杆按下投诱饵。驾驶时不要同时操作另一款游戏。</p>'+
@@ -285,7 +318,7 @@ async function library(){
  modal('library','<h2>战斗录像</h2><p>可回看最近 8 局，也可以导入训练录像。需要长期保存或换电脑时，请导出文件，保留同版游戏。</p>'+
  bar(action('import','打开录像文件',true)+action('done','返回整备'))+
  '<h3>试飞精选 · 内置飞行员实战</h3>'+
- reels.map((r,i)=>row('<b>'+['双机掩护','三机围攻','极限对决'][i]+'　#'+r.config.seed+'<br><small>'+difficulty[r.config.boss]+'　'+r.config.team.length+' 对 1　'+(r.ticks/60).toFixed(1)+' 秒</small></b>'+action('demo'+i,'回放'))).join('')+
+ reels.map((r,i)=>row('<b>'+(blackSun?['双机突围','王牌单挑','三机绝境']:['双机掩护','三机围攻','极限对决'])[i]+'　#'+r.config.seed+'<br><small>'+difficulty[r.config.boss]+'　'+r.config.team.length+' 对 1　'+(r.ticks/60).toFixed(1)+' 秒</small></b>'+action('demo'+i,'回放'))).join('')+
  (saved.length?'<h3>本机录像</h3>':'')+
  saved.map(({date,record:r},i)=>row('<b>'+difficulty[r.config.boss]+' · '+r.config.team.length+' 机　#'+r.config.seed+'<br><small>'+new Date(date).toLocaleString()+'　'+(r.ticks/60).toFixed(1)+' 秒</small></b>'+action('read'+i,'回放')+action('write'+i,'导出'))).join('')+
  '')
@@ -324,6 +357,7 @@ async function review(t:Tape){
 }
 function jump(t:number){
  if(!film)return
+ filmEnd=-1
  sound.mute();view.reset();hud.reset()
  s=film.seek(t,v=>{view.effects(v);hud.events(v,cam.focus)})
  autoCut=0;cam.cut=true;cam.outro=s.winner?1.2:0
@@ -343,6 +377,7 @@ function nextFocus(){
  hud.reset();interfaceState()
 }
 function send(order:Order){
+ if(s.p.length<3)return
  if(control!==1){announce('只有长机可以发出指令');return}
  human.order=order
  if(s.order===order)announce('保持 · '+orders[order],1200)
@@ -357,6 +392,11 @@ function toggle(){
 }
 let lastMenu=-Infinity
 function render(now:number){
+ if(phase==='film'&&filmEnd>=0){
+   cam.outro=Math.max(0,Math.min(3.1,(now-filmEnd)/1000))
+   if(cam.outro>=3.1)filmEnd=-1
+   screenDirty=true
+ }
  if(!screenDirty&&pendingSeek<0&&(paused||dialog||phase==='base'&&now-lastMenu<32)){
    requestAnimationFrame(render);return
  }
@@ -367,7 +407,7 @@ function render(now:number){
    if(!params.has('holdIntro')||!automated)opening+=dt
    if(opening<5.2){
      view.draw(pass(s,opening),{focus:0,mode:'portrait',shotTime:opening,cut:true,outro:opening},dt)
-     hud.clear();titles(overlay,opening)
+     hud.clear();titles(overlay,opening,!!s.p[0].duel)
      requestAnimationFrame(render);return
    }
    startFlight()
@@ -376,20 +416,24 @@ function render(now:number){
    while(acc>=1&&playing()&&!paused){acc--;step()}
  }
  if(phase==='outro'){
-   const hold=s.phase?3:2
+   const hold=s.p[0].duel?3.14:s.phase?3:2
    cam.outro=Math.min(hold,(now-endAt)/1000)
    if(cam.outro>=hold)result()
  }
  if(flying()&&!paused){
    human.pilot.center(dt,human.expert)
    cam.look=human.pilot.viewAngles(s.p[control]);cam.zoom=human.pilot.keys.has('zoom')
+   if(blackSun){
+     const mode=followTarget&&inSight(s.p[control],{...s.p[0],clouded:s.p[control].clouded})?'track':'chase'
+     if(cam.mode!==mode){cam.mode=mode;cam.cut=true}
+   }
  }
  if((!paused&&!dialog||screenDirty)&&phase!=='result'){
    view.draw(s,cam,paused||dialog?0:dt)
    cam.cut=false
  }
  if(!hidden&&playing()){
-   hud.draw(s,cam,view.camera,human,flying(),phase==='film')
+   hud.draw(s,cam,view.camera,human,flying(),phase==='film',view.relief)
    if(!flying()){
      seek.value=String(s.tick)
      text('position',clock(s.tick)+' / '+clock(film?.tape.ticks??s.config.limit)+'　 ·　'+(film?'回放':'实况')+'　#'+s.config.seed+'　'+(s.winner?s.reason:''))
@@ -403,7 +447,8 @@ function render(now:number){
 }
 
 click('pilot',()=>go(true));click('auto',()=>go(false))
-click('size',()=>{count=count===2?3:2;roster()})
+if(blackSun)buttons('#team button').forEach((b,i)=>b.onclick=()=>{count=i+1;preview=0;roster()})
+else click('size',()=>{count=count===2?3:2;roster()})
 click('shuffle',()=>{seed.value=String(randomSeed());hangar()})
 seed.onchange=hangar
 buttons('#difficulties button').forEach((b,j)=>b.onclick=()=>{preview=0;boss=bosses[j];hangar()})
@@ -456,6 +501,7 @@ window.addEventListener('keydown',e=>{
  if(k==='KeyM'){toggleAudio();return}
  if(k==='KeyN'){fullscreen();return}
  if(flying()){
+   if(blackSun&&k==='KeyT'){followTarget=true;return}
    if(k==='KeyL'){if(document.pointerLockElement)unlock();else lock();return}
    if(['Digit1','Digit2','Digit3'].includes(k)){send((['attack','cover','split'] as const)[+k.slice(-1)-1]);return}
    human.input(k,true)
@@ -468,7 +514,7 @@ window.addEventListener('keydown',e=>{
    if(film&&(k==='ArrowLeft'||k==='ArrowRight'))jump(s.tick+(k==='ArrowRight'?1:-1))
  }
 })
-window.addEventListener('keyup',e=>human.input(e.code,false))
+window.addEventListener('keyup',e=>{if(e.code==='KeyT')followTarget=false;human.input(e.code,false)})
 window.addEventListener('mousemove',e=>{
  if(opening<0&&flying()&&!paused&&!dialog&&(document.pointerLockElement===canvas||e.target===canvas))
    human.move(s.p[control],e.movementX,e.movementY)
@@ -512,5 +558,10 @@ view.draw(s,cam,0);show('boot',false);requestAnimationFrame(render)
 if(automated&&params.has('test'))Object.assign(window,{raidTest:{
  get state(){return s},get flow(){return {phase,paused,control,cam,dialog,opening,voices:sound.voices}},
  jump,step(n:number){for(let i=0;i<n&&playing()&&!s.winner;i++)step();screenDirty=true},
- record(){return rec.finish(s)},review,pose(t:number){if(opening>=0)opening=t}
+ record(){return rec.finish(s)},review,pose(t:number){if(opening>=0)opening=t},
+ frame(t:number,focus:number,mode:CameraMode,clean=true){
+   if(!film)return
+   autoView=false;hidden=clean
+   cam={mode,focus,cut:true};jump(t)
+ }
 }})

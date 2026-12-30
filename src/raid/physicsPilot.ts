@@ -4,6 +4,7 @@ import {sense} from '../e6/observe.ts'
 import {practiceStep} from '../e8/session.ts'
 import {acePilot} from './ace.ts'
 import {duelistBias} from './duelist.ts'
+import {attackPlan,duelResponse} from './aceTactics.ts'
 import type {Raid,RaidInput,RaidSense} from './types.ts'
 
 // Only visibility history belongs to a pair. Positions, guidance, targeting,
@@ -39,7 +40,12 @@ export function senseRaid(s:Raid,id:number):RaidSense{
   if(v.p[1].clouded!==track.clouded)v.p[1]={...v.p[1],clouded:track.clouded}
   const o=sense(v,slot),allies:RaidSense['allies']=[]
   if(id)for(let j=1;j<s.p.length;j++)if(j!==id&&s.p[j].life)allies.push({...s.p[j],id:j})
-  return {...o,id,targetId,order:s.order,allies}
+  const boss=s.p[0],r=boss.arsenal
+  const warning=s.config.rules==='R3'&&id>0?
+    r?.target===id?{kind:r.kind,ticks:Math.max(0,r.charge-r.age)}:
+    boss.frostTarget===id&&boss.frostWindup?{kind:'frost' as const,ticks:Math.max(0,30-boss.frostWindup)}:undefined
+    :undefined
+  return {...o,id,targetId,order:s.order,allies,...(warning?{warning}:{})}
 }
 
 // Choose from currently visible threats. The firing solution and approaching
@@ -63,6 +69,7 @@ export function chooseTarget(s:World){
     const score=-.00078*r.range-Math.min(2.4,angle)*1.06+(window?1.42:0)+
       (danger?1.04:0)+(incoming?.33:0)+(b.life<=32?.28:0)+
       (old===i?.52+a.lock*.018+(s.tick<s.switchAfter?1.5:0):0)+
+      (a.duel&&old===i&&r.range>260&&angle<.35&&a.lock>0&&!a.recycle?1.65:0)+
       (a.aceMark===2?duelistBias(a,i===old,r.range,angle,threat,b.speed,b.life):0)
     if(score>best){best=score;next=i}
   }
@@ -159,6 +166,9 @@ function guard(s:World,o:RaidSense,cmd:RaidInput):RaidInput{
 
 export function automatic(s:World,i:number):RaidInput{
   const view=senseRaid(s,i)
-  const base=practiceStep.bot(view,i?'hunter':'ace')
-  return i?wing(view,base):guard(s,view,acePilot(s,view,base))
+  const solo=s.p[0].duel&&s.p.length===2
+  const base=practiceStep.bot(view,i&&!solo?'hunter':'ace')
+  if(i)return wing(view,s.p[0].duel?duelResponse(view,base):base)
+  const command=guard(s,view,acePilot(s,view,base))
+  return s.p[0].duel?attackPlan(s,view,command):command
 }

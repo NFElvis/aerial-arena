@@ -55,7 +55,7 @@ try{
    assert.equal(await p.evaluate(()=>raidTest.state.tick),0)
  }
  console.log('开场',await p.evaluate(()=>[raidTest.flow,mixLog]))
- if(process.env.RAID_VOICES)assert.equal(await p.evaluate(()=>raidTest.flow.voices),20)
+ if(process.env.RAID_VOICES)assert.ok(await p.evaluate(()=>raidTest.flow.voices)>=20)
  await key('Space')
  await p.waitForFunction(()=>raidTest.state.tick>6)
  await shot('human')

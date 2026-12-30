@@ -4,10 +4,12 @@ import {aimPoint} from '../e8/gunnery.ts'
 import {Vector3} from 'three'
 import {frameOf} from '../projectiles.ts'
 import {XF_Muzzle} from './aceModelLayout.ts'
+import {X39_Muzzle} from './aceModel39Layout.ts'
+import {beforeFlight} from './aceTactics.ts'
 import type {World} from './physicsPilot.ts'
 import type {Raid,RaidInput,RaidPlane,RaidRound} from './types.ts'
 
-// R2 only. These are frame counts, except for muzzle velocity (metres/step).
+// Shared R2/R3 equipment. Timings are ticks, muzzle velocity in metres/tick.
 export const frostWarning=30, talonCount=6, talonStride=33
 const sat=(n:number)=>clamp(n,0,1)
 
@@ -26,7 +28,8 @@ export function duelistBias(a:RaidPlane,held:boolean,d:number,angle:number,threa
 
 function barrelAim(o:VisibleObservation,lag:number,stride:number){
   const {self:a,other:b}=o
-  const at=new Vector3(...XF_Muzzle).applyQuaternion(frameOf(a)).add(a)
+  const muzzle=(a as RaidPlane).duel?X39_Muzzle:XF_Muzzle
+  const at=new Vector3(...muzzle).applyQuaternion(frameOf(a)).add(a)
   let t=o.target.range/(stride*60)
   let x=0,y=0,z=0
   for(let i=0;i<3;i++){
@@ -57,7 +60,7 @@ export function duelistPilot(s:Raid,o:VisibleObservation,base:RaidInput):RaidInp
   const ready=!a.modules?.vector.disabled&&!a.vectorRest&&!a.vectorTime&&a.engine<.55&&a.boost>13&&!a.stalled&&
     a.speed>151&&a.speed<252&&Math.abs(a.pitch)<.81
   const reverse=stage===3&&d<990&&off>1.62&&Math.abs(a.bank)>.56
-  c.vector=ready&&free&&!threat?side*(overshoot?2:vertical?3:reverse?4:crossing?1:0):0
+  c.vector=!a.duel&&ready&&free&&!threat?side*(overshoot?2:vertical?3:reverse?4:crossing?1:0):0
   if(c.vector||a.vectorTime||free&&a.speed<(a.boosting?196:177)&&!a.stalled&&a.boost>(a.boosting?1:22)){
     c.thrust=1;c.boost=true;c.flaps=false
   }
@@ -127,6 +130,7 @@ export function duelistBefore(s:Raid,action:RaidInput){
   }else{a.frostWindup=0;a.frostTarget=-1}
   if(pair&&(a.frostWindup??0)<frostWarning)action.missile=false
   if(a.talonBurst)action.fire=true
+  if(a.duel)return beforeFlight(s,action)
   if(a.modules?.vector.disabled){a.vectorTime=0;a.vectorBurn=0;return}
 
   if(a.vectorRest)a.vectorRest--
@@ -152,21 +156,22 @@ export function duelistBefore(s:Raid,action:RaidInput){
 
 export function duelistRound(s:Raid,r:RaidRound){
   const hard=s.config.boss==='elite',a=s.p[0]
+  const single=a.duel&&!hard&&s.config.team.length===1
   if(r.kind==='bolt'){
     r.remaining*=1.14
-    if(a.stage!==3){r.power=hard?5:4;a.cd=3;return}
+    if(a.stage!==3){r.power=hard?5:single?3:4;a.cd=3;return}
     if(!a.talonBurst){
       a.talonBurst=Math.min(a.modules?.control.disabled?3:talonCount,a.ammo+1)
       s.events.push({type:'burst',tick:s.tick,actor:0,target:r.target,detail:'鹞击短扫',weapon:'talon',value:a.talonBurst})
     }
     a.talonBurst--
-    r.special='talon';r.pace=talonStride;r.power=hard?7:6
+    r.special='talon';r.pace=talonStride;r.power=hard?7:single?5:6
     a.cd=a.talonBurst?2:hard?12:15
   }else{
     if(r.card==='twin'){
       r.special='frost';r.power=hard?40:31
       a.frostWindup=0;a.frostTarget=-1
-    }else r.power=hard?51:44
-    a.recycle=hard?140:164
+    }else r.power=hard?51:single?39:44
+    a.recycle=hard?140:single?183:164
   }
 }

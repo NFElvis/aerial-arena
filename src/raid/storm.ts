@@ -4,10 +4,12 @@ import {sun} from '../weather.ts'
 import type {Radiance} from '../radiance.ts'
 import type {Raid} from './types.ts'
 import {shapeSky,shapeWater,shapeLand} from './stormSky.ts'
+import {eclipseBearing} from './stormEclipse.ts'
 
 // The weather density, map, team sight lines and cloud shadows are unchanged.
 // Only the direction of the rendering sun and the light it scatters change.
 const day=sun.clone(),evening=new T.Vector3(.21,.112,.97).normalize()
+const studioSun=new T.Vector3(Math.sin(.559),.177,Math.cos(.559)).normalize()
 
 // Thin forks use a hand-set fractal path with a luminous inner channel. Bake
 // once to a 2D angular stamp. Nothing is generated from the display frame rate.
@@ -49,6 +51,9 @@ export class StormFront {
   private key?:T.DirectionalLight
   private fill?:T.HemisphereLight
   private armed=false
+  private eclipse=false
+  private seed?:number
+  private direction=new T.Vector3()
   private previous=new T.Color()
   private palette(c:T.Color,a:number,b:number,d:number,advance:number){
     return c.setHex(advance<1?a:b).lerp(this.previous.setHex(advance<1?b:d),advance<1?advance:advance-1)
@@ -75,9 +80,16 @@ export class StormFront {
       m.needsUpdate=true
     })
   }
-  begin(s:Raid){
-    this.armed=s.config.rules==='R2'
-    if(this.armed)sun.copy(evening)
+  begin(s:Raid,hangar=false){
+    this.armed=s.config.rules==='R2'||s.config.rules==='R3'
+    this.eclipse=s.config.rules==='R3'&&s.p[0].duel===true
+    if(this.eclipse){
+      if(!hangar&&this.seed!==s.config.seed){
+        this.seed=s.config.seed
+        this.direction.copy(eclipseBearing(this.seed))
+      }
+      sun.copy(hangar?studioSun:this.direction)
+    }else if(this.armed)sun.copy(evening)
   }
   end(){
     if(this.armed)sun.copy(day)
@@ -105,6 +117,31 @@ export class StormFront {
     const az=[.83,-.71,2.63,-1.51,1.55,-2.54][cycle%6]
     this.state.value.set(1,squall,flash*(.41+.59*squall),az)
     const u=weather.uniforms,r=light.uniforms
+    if(this.eclipse){
+      // Direct and indirect light follow the phases without pulsating the
+      // aircraft or cockpit. Angular lightning never controls autoexposure.
+      const interval=5.7,cycle=Math.floor((t+.18)/interval),dt=t+.18-cycle*interval
+      const pulse=T.MathUtils.smoothstep(dt,0,.16)*(1-T.MathUtils.smoothstep(dt,.18,1.28))
+      const offset=[.83,-.64,-.48,.96,.55,-.98,1.21][cycle%7]
+      this.state.value.set(2,squall,pulse*(hangar?.34:.74+squall*.25),Math.atan2(sun.x,sun.z)+offset)
+      this.palette(u.cloudShade.value,0x0d1b3b,0x091937,0x191533,progress)
+      this.palette(u.cloudTop.value,0x976c56,0x4763ac,0xac392d,progress)
+      this.palette(r.zenithTint.value,0x93caff,0x84bcff,0xafa9ed,progress)
+      this.palette(r.bounceTint.value,0x5c6d8e,0x3d628b,0x6c627a,progress)
+      this.palette(r.directTint.value,0xffc983,0xffb86a,0xff9251,progress).multiplyScalar(light.direct)
+      if(this.key){
+        this.palette(this.key.color,0xffc788,0xffb879,0xff9460,progress)
+        this.key.intensity*=1.14-.24*squall
+      }
+      if(this.fill){
+        this.palette(this.fill.color,0xd1e5ff,0xb7ddff,0xc8d6ff,progress)
+        this.fill.groundColor.setHex(0x68778b)
+        this.fill.intensity*=hangar?1.75:1.46
+      }
+      if(scene.fog)this.palette(scene.fog.color,0x7d98b5,0x637799,0x866982,progress)
+      scene.environmentIntensity*=hangar?.94:.76
+      return
+    }
     this.palette(u.cloudShade.value,0x354d7c,0x1a395d,0x26336d,progress)
     this.palette(u.cloudTop.value,0xffc787,0x9ebfd5,0xffb36a,progress)
     this.palette(r.zenithTint.value,0xaacfff,0x8ab8fa,0x9999cc,progress)

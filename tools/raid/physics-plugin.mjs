@@ -39,6 +39,16 @@ export const raidPhysics={name:'raid-physics',setup(build){
         if(basename(args.path)==='core.ts'){
           r.contents+='\nexport {fly,deploy,checkGround,finishBreak,fire,sweepScene}\n'
         }
+        if(basename(args.path)==='projectiles.ts'){
+          // Fixed-length R3 beams and bolts can be exact multiples of the
+          // 3 m sample interval. Recomputing their length after rotation may
+          // round to either side of ceil() on different JS runtimes.
+          const head='function sweepScene(from:Vector3,to:Vector3,map:Arena,stop:number)'
+          const count='Math.ceil(from.distanceTo(to)*stop/3)'
+          if(!r.contents.includes(head)||!r.contents.includes(count))throw Error('地形射线接口已变更')
+          r.contents=r.contents.replace(head,head.slice(0,-1)+',fixedLength?:number)')
+            .replace(count,'Math.ceil((fixedLength??from.distanceTo(to))*stop/3)')
+        }
         return r
       })
     }

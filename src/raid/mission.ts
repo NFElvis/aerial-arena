@@ -20,11 +20,16 @@ export const profiles:ReadonlyArray<PhaseRule<Raid>>=[
   {name:'决胜缠斗',minTicks:150,enter:s=>s.tick>=3480||s.p[0].life<=.45*maxLife(s.config,0)||
     s.p.some((p,i)=>i>0&&!p.life)}
 ]
+export const duelPhase=['破阵','猎杀','黑日']
 export function initMission(s:Raid){
-  if(s.config.rules!=='R2')return
+  if(s.config.rules!=='R2'&&s.config.rules!=='R3')return
   s.sides=s.p.map((_,i)=>i?1:0)
   s.objectives=[0]
   if(s.config.boss!=='spar'){
+    if(s.config.rules==='R3'){
+      s.p[0].duel=true
+      s.p[0].powerUnit={ready:140,salvo:1,lance:4,sun:3}
+    }
     s.p[0].aceMark=2;s.p[0].stage=1
     s.p[0].modules=freshZones(aceZones)
     s.phase={index:0,since:0}
@@ -36,7 +41,7 @@ export function transition(s:Raid){
   if(name){
     const a=s.p[0]
     a.stage=(s.phase.index+1) as 2|3
-    s.events.push({type:'phase',tick:s.tick+1,actor:0,target:s.target[0],detail:name,value:a.stage})
+    s.events.push({type:'phase',tick:s.tick+1,actor:0,target:s.target[0],detail:a.duel?duelPhase[s.phase.index]:name,value:a.stage})
   }
 }
 export function friendly(s:Raid,i:number,j:number){

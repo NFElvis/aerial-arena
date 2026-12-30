@@ -1,3 +1,5 @@
+import {eclipseSky} from './stormEclipse.ts'
+
 // R2 sky dome, water reflection and aerial perspective. All computations
 // are in linear colour. The near cloud layer still uses Atmosphere's volume
 // and its real scene depth, including terrain occlusion of the setting sun.
@@ -9,6 +11,15 @@ float rqFacing(vec3 ray) {
 vec3 rqHorizon(vec3 ray) {
  float dusk=raidWeather.y;
  float facing=rqFacing(ray);
+ if(raidWeather.x>1.5){
+   float storm=1.-abs(dusk*2.-1.);
+   vec3 cold=mix(vec3(.124,.212,.35),vec3(.231,.096,.148),dusk);
+   cold+=vec3(.012,.054,.134)*storm;
+   vec3 afterglow=mix(vec3(1.13,.49,.116),vec3(.93,.112,.041),dusk);
+   afterglow=mix(afterglow,vec3(.762,.311,.124),.56*storm);
+   return mix(cold,afterglow,.096+.76*pow(facing,3.44))+
+          vec3(.16,.056,.014)*pow(facing,25.);
+ }
  vec3 grey=mix(vec3(.252,.359,.488),vec3(.103,.156,.285),dusk);
  vec3 peach=mix(vec3(.924,.435,.147),vec3(.836,.208,.078),dusk);
  return mix(grey,peach,pow(facing,4.15))+
@@ -18,7 +29,9 @@ vec3 rqHorizon(vec3 ray) {
 
 const dome=`
 uniform sampler2D raidFork;
+${eclipseSky}
 vec3 rqSky(vec3 ray){
+ if(raidWeather.x>1.5)return r3Sky(ray);
  float dusk=raidWeather.y;
  float beam=rqFacing(ray);
  float around=clamp(dot(normalize(ray.xz+vec2(.0001)),normalize(sun.xz)),0.,1.);
@@ -107,6 +120,18 @@ export function shapeWater(fs:string){
       cloud+=mix(vec3(.49,.26,.077),vec3(.57,.196,.049),raidWeather.y)*pow(beam,47.);
       color*=mix(vec3(.82,.91,1.),vec3(.73,.77,.91),raidWeather.y);
       color+=vec3(.011,.014,.025);
+      if(raidWeather.x>1.5){
+        float dusk=raidWeather.y;
+        vec3 glint=mix(vec3(1.,.532,.132),vec3(1.,.191,.036),dusk);
+        float wake=pow(max(0.,dot(normalize(look.xz+vec2(.000001)),normalize(sun.xz))),46.);
+        cloud*=mix(vec3(.65,.76,.91),vec3(.74,.45,.61),dusk);
+        cloud+=glint*pow(beam,138.)*1.18;
+        float glitter=smoothstep(.42,.735,pattern+.18*br.x+.25*wind);
+        color=color*vec3(.48,.68,.85)+glint*wake*glitter*.29;
+        float delta=atan(look.x,look.z)-raidWeather.w;
+        float fork=mod(delta+1.0472,2.0944)-1.0472;
+        cloud+=vec3(.36,.54,1.)*exp(-90.*fork*fork)*raidWeather.z*glitter;
+      }
     }
     float blocked=0.;`)
    .replace('color+=vec3(1.,.81,.56)*(1.56*glare/(.99+glare))*(1.-blocked*.94);',`
@@ -124,6 +149,16 @@ export function shapeLand(fs:string){
    float hue=smoothstep(.04,.53,dot(color,vec3(.24,.57,.19)));
    color=color*mix(vec3(.78,.88,1.13),vec3(1.25,.94,.72),hue)+vec3(.011,.014,.019);
    color*=mix(vec3(1.),vec3(.81,.84,.98),dusk);
+   if(raidWeather.x>1.5){
+     float farBank=smoothstep(300.,6500.,l);
+     vec3 toward=normalize(d);
+     float rim=pow(rqFacing(toward),6.);
+     vec3 night=mix(vec3(.036,.083,.165),vec3(.068,.037,.095),dusk);
+     fog=mix(night,rqHorizon(toward),.126+.76*farBank);
+     color*=mix(vec3(.83,.91,1.06),vec3(1.13,.646,.474),hue*.58+rim*.34);
+     color+=night*.147;
+     veil*=.54;
+   }
    path*=1.06;
  }
  return mix(color,fog,1.-(1.-veil)*exp(-pow(path,1.38)));`)

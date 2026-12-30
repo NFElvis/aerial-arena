@@ -1,0 +1,201 @@
+import * as T from 'three'
+import {Puffs} from './visualPlumes.ts'
+import type {Raid} from './types.ts'
+const V=T.Vector3, tau=Math.PI*2, up=new V(0,1,0)
+const limit=2304
+const hash=(n:number)=>{const v=Math.sin(47.601*n+9.98)*18352.33;return v-Math.floor(v)}
+type Trail={tick:number,p:T.Vector3}
+type Blast=Trail&{d:T.Vector3,kind:string}
+type Color=[number,number,number]
+const white:Color=[1,.94,.73],sun:Color=[1,.124,.027],gold:Color=[1,.49,.09],hot:Color=[1,.84,.38]
+
+// World-space, feathered ribbons. Width is in metres with a small pixel floor.
+// The opaque core survives against the sky. Only the lens halo is additive.
+class Ribbons extends T.Mesh<T.BufferGeometry,T.ShaderMaterial>{
+  private used=0
+  constructor(additive:boolean){
+    const geo=new T.BufferGeometry()
+    const faces=[]
+    for(let i=0;i<limit*4;i+=4)faces.push(i,i+1,i+2,i+2,i+1,i+3)
+    geo.setIndex(faces)
+    for(const [key,n] of [['position',3],['color',4],['side',1]] as const){
+      geo.setAttribute(key,new T.BufferAttribute(new Float32Array(n*4*limit),n).setUsage(T.DynamicDrawUsage))
+    }
+    super(geo,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
+      toneMapped:false,blending:additive?T.AdditiveBlending:T.NormalBlending,
+      vertexShader:`attribute vec4 color;attribute float side;varying vec4 c;varying float f;
+       void main(){c=color;f=side;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader:`varying vec4 c;varying float f;
+       void main(){float a=1.-abs(f);gl_FragColor=vec4(c.rgb,c.a*a*a*(3.-2.*a));}`}))
+    this.renderOrder=additive?9:6;this.frustumCulled=false
+  }
+  stroke(a:T.Vector3,b:T.Vector3,width:number,endWidth:number,color:Color,alpha:number,endAlpha:number,cam:T.Camera){
+    if(this.used>=limit||Math.max(alpha,endAlpha)<.002)return
+    const axis=b.clone().sub(a).cross(cam.position.clone().sub(a)).normalize()
+    const attr=this.geometry.attributes
+    for(let j=0;j<4;j++){
+      const k=4*this.used+j,p=j<2?a:b,sign=j%2?1:-1
+      const r=(j<2?width:endWidth)*sign
+      attr.position.setXYZ(k,p.x+axis.x*r,p.y+axis.y*r,p.z+axis.z*r)
+      attr.side.setX(k,sign);attr.color.setXYZW(k,...color,j<2?alpha:endAlpha)
+    }
+    this.used++
+  }
+  flush(){
+    this.visible=this.used>0
+    this.geometry.setDrawRange(0,this.used*6)
+    if(this.visible)for(const attr of Object.values(this.geometry.attributes)){
+      if(!(attr instanceof T.BufferAttribute))continue
+      attr.clearUpdateRanges();attr.addUpdateRange(0,this.used*4*attr.itemSize);attr.needsUpdate=true
+    }
+    this.used=0
+  }
+}
+
+export class SpecialFX{
+  private light=new Puffs(true)
+  private haze=new Puffs(false)
+  private ribbon=new Ribbons(false)
+  private halo=new Ribbons(true)
+  private cloud=new T.Group()
+  private tails=new Map<number,Trail[]>()
+  private shocks:Blast[]=[]
+  constructor(scene:T.Scene){
+    this.cloud.add(this.light,this.haze,this.ribbon,this.halo)
+    scene.add(this.cloud)
+  }
+  reset(){this.tails.clear();this.shocks=[]}
+  record(s:Raid){
+    if(!s.p[0].duel)return
+    for(const q of s.projectiles)if(q.special==='salvo'||q.special==='lance'){
+      const line=this.tails.get(q.id)??[]
+      line.push({tick:s.tick,p:new V(q.x,q.y,q.z)});this.tails.set(q.id,line)
+      if(q.born===s.tick){
+        const d=new V(q.dx,q.dy,q.dz)
+        this.shocks.push({p:new V(q.x,q.y,q.z),d,tick:s.tick,kind:q.special})
+      }
+    }
+    for(const h of s.contacts)if(h.special==='lance'||h.special==='salvo'){
+      const p=new V(h.x,h.y,h.z)
+      this.shocks.push({p,d:p.clone().sub(new V(h.fromX,h.fromY,h.fromZ)).normalize(),tick:s.tick,kind:'impact'})
+    }
+    for(const [key,line] of this.tails){
+      while(line.length&&line[0].tick<s.tick-107)line.shift()
+      if(!line.length)this.tails.delete(key)
+    }
+    this.shocks=this.shocks.filter(sh=>s.tick-sh.tick<45)
+  }
+  draw(s:Raid,cam:T.Camera,h:number,t:number,hangar:boolean){
+    this.cloud.visible=!!s.p[0].duel&&!hangar
+    if(!this.cloud.visible)return false
+    const px=h*.5*cam.projectionMatrix.elements[5]
+    const size=(v:T.Vector3)=>cam.position.distanceTo(v)/px
+    const line=(a:T.Vector3,b:T.Vector3,w:number,col:Color,k:number,tail=1,floor=.7)=>{
+      const x=Math.max(w,size(a)*floor),y=Math.max(w,size(b)*floor)
+      this.halo.stroke(a,b,x*6,y*6,col,k*.26,k*tail*.26,cam)
+      this.halo.stroke(a,b,x*2.3,y*2.3,col,k*.76,k*tail*.76,cam)
+      this.ribbon.stroke(a,b,x,y,white,k,k*tail,cam)
+    }
+    const ring=(p:T.Vector3,d:T.Vector3,r:number,k:number,color:Color)=>{
+      const x=d.clone().cross(up).normalize(),y=x.clone().cross(d).normalize()
+      let last=p.clone().addScaledVector(x,r)
+      for(let i=1;i<=36;i++){
+        const a=i*tau/36
+        const v=p.clone().addScaledVector(x,Math.cos(a)*r).addScaledVector(y,Math.sin(a)*r)
+        this.halo.stroke(last,v,r*.072,r*.072,color,k,k,cam);last=v
+      }
+    }
+    const lens=(p:T.Vector3,d:number,k:number,col:Color)=>{
+      const r=Math.max(d,size(p)*12)
+      this.light.addPoint(p,r*2.7,...col,k*.66)
+      this.light.addPoint(p,r,...white,k*1.45)
+      const x=new V().setFromMatrixColumn(cam.matrixWorld,0)
+      const beam=Math.min(r,size(p)*44)
+      for(const side of [-1,1])this.halo.stroke(p,p.clone().addScaledVector(x,side*beam*2.4),beam*.056,.02,col,k*.69,0,cam)
+    }
+    const r=s.p[0].arsenal
+    if(r&&s.p[0].life&&r.kind!=='salvo'&&r.end!==r.origin){
+      const o=new V(...r.origin),end=new V(...r.end),v=end.clone().sub(o)
+      const f=Math.min(1,r.age/r.charge),d=v.clone().normalize()
+      const firing=r.age>=r.charge
+      const col=r.kind==='sun'?sun:gold
+      if(!firing){
+        const scale=.5+f*1.8
+        lens(o,5*scale,f+.26,col)
+        for(let i=0;i<29;i++){
+          const a=t*2.7+i*2.4,b=(t*1.43+hash(i))%1
+          const p=o.clone().add(new V(Math.cos(a),hash(i*91.67)*2-1,Math.sin(a)).multiplyScalar(5*scale*b*b))
+          this.light.addPoint(p,.23+.48*f,...hot,.75*b)
+        }
+        this.halo.stroke(o,end,Math.max(.036,size(o)*1.22),Math.max(.052,size(end)*1.22),col,.55+f*.35,.33+f*.49,cam)
+        this.ribbon.stroke(o,end,Math.max(.03,size(o)*.8),Math.max(.032,size(end)*.8),col,.5,.65,cam)
+      }else if(r.kind==='sun'){
+        const f=Math.min(1,(r.age-r.charge+1)/5,(r.duration+r.charge-r.age)/5)
+        const power=f*(1+.08*Math.sin(t*50))
+        line(o,end,1.45,col,power,1,2.2)
+        this.halo.stroke(o,end,12,24,sun,.33*power,.36*power,cam)
+        lens(o,8.7,power*1.32,sun);lens(end,15,power,sun)
+        for(let i=0;i<44;i++){
+          const u=(hash(i)+t*1.47)%1
+          const p=o.clone().addScaledVector(v,u)
+          const off=new V(Math.sin(4*i+t*18),Math.cos(4*i+t*18),.1).multiplyScalar(1.4+hash(i)*1.8)
+          this.halo.stroke(p.clone().add(off),p.addScaledVector(d,-17),1,.15,gold,.88,0,cam)
+        }
+        for(let k=0;k<4;k++){
+          const u=(t*2.57+k/4)%1
+          ring(o.clone().addScaledVector(d,6+21*u),d,1.3+u*2.6,power*(1-u)*.51,gold)
+        }
+      }
+    }
+    for(const [id,pts] of this.tails){
+      const head=pts[pts.length-1],pkt=s.projectiles.find(p=>p.id===id)
+      const lance=pkt?.special==='lance'||pts.length>1&&pts[0].p.distanceTo(pts[1].p)>28
+      const life=lance?19:104
+      if(t*60-head.tick>life)continue
+      for(let i=1;i<pts.length;i++){
+        const {p,tick}=pts[i],age=t*60-tick
+        if(age>life||age<0)continue
+        const old=pts[i-1].p,f=1-age/life
+        if(lance){
+          line(p,old,.24+.75*(1-f),gold,f*f,.94,1.42)
+          if(i%3===1)ring(p,p.clone().sub(old).normalize(),1.6+age*1.04,f*f*.38,hot)
+        }else{
+          const width=Math.max(size(p)*2.15,.56+age*.032)
+          this.ribbon.stroke(p,old,width,width,[.94,.91,.86],.65*f,.61*f,cam)
+          if(age<24)line(p,old,.36,sun,.96*(1-age/24),.91,1.34)
+          if(i%2===0)this.haze.addPoint(p,2.8+age*.135,.76,.77,.77,.21*f)
+        }
+      }
+      if(pkt){
+        const p=head.p
+        lens(p,lance?9:4.6,lance?1.72:1.14,lance?gold:sun)
+        if(!lance){
+          const d=new V(pkt.dx,pkt.dy,pkt.dz)
+          line(p,p.clone().addScaledVector(d,-18),.49,sun,1.3,.01)
+        }
+      }
+    }
+    for(const b of this.shocks){
+      const a=t*60-b.tick,d=b.d
+      if(a<0||a>=44)continue
+      if(b.kind==='salvo'){
+        if(a<6)lens(b.p,5,1-a/6,gold)
+        continue
+      }
+      const impact=b.kind==='impact',k=1-a/44
+      const radius=impact?6+2*a:1+.62*a
+      const p=b.p.clone().addScaledVector(d,impact?0:1.65*a)
+      ring(p,d,radius,k*k*(impact?.8:.49),impact?sun:hot)
+      if(a<10)lens(p,impact?28:14,(1-a/10)*1.6,gold)
+      for(let j=0;j<14;j++){
+        const v=new V(hash(j*11)-.5,hash(j*41+3)-.5,hash(j*7)-.5)
+        const spot=b.p.clone().addScaledVector(v,radius)
+        if(!impact)spot.addScaledVector(d,a*.62)
+        this.haze.addPoint(spot,(5+a*.28)*(impact?2:1),.72,.61,.54,.34*k*k)
+        if(impact)line(spot,spot.clone().addScaledVector(v,-6),.26,gold,k*k,0)
+      }
+    }
+    this.ribbon.flush();this.halo.flush();this.light.flush(px);this.haze.flush(px)
+    return this.ribbon.visible||this.halo.visible||this.light.visible
+  }
+}

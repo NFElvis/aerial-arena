@@ -16,7 +16,7 @@ export function portrait(cam:T.PerspectiveCamera,a:RaidPlane,seconds:number){
   const step=u<=1?u+.04*Math.sin(u*2*Math.PI):1+.24*(u-1)
   const angle=-2.91+2.49*step
   const rise=.134+.51*Math.sin(Math.min(1,step)*Math.PI)+.09*Math.cos(angle*2)
-  const size=flagship(a)?1:.78
+  const size=a.duel?1.38:flagship(a)?1:.78
   const offset=new T.Vector3(Math.sin(angle),rise,Math.cos(angle))
   const zoom=1-.075*Math.sin(Math.min(1,u)*Math.PI)
   const reach=32*size*zoom*Math.max(1,1.42/cam.aspect)

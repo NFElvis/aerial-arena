@@ -57,6 +57,8 @@ export class RaidSound{
   }
   mute(){
     this.score?.stop()
+    for(const src of this.tones)src.stop()
+    this.tones.clear()
     this.release()
     for(const src of this.passes)src.stop()
     this.passes.clear();this.crossings=[]
@@ -87,6 +89,21 @@ export class RaidSound{
     src.buffer=this.noise(k,n);gain.gain.value=level;stereo.pan.value=pan
     src.connect(gain).connect(stereo).connect(this.master!);src.start()
   }
+  private tones=new Set<OscillatorNode>()
+  private sweep(hz:number,end:number,seconds:number,strength:number,pan:number,delay=0){
+    const c=this.ctx!,at=c.currentTime+delay
+    const tone=c.createOscillator(),env=c.createGain(),stereo=c.createStereoPanner()
+    tone.type='triangle'
+    tone.frequency.setValueAtTime(hz,at);tone.frequency.exponentialRampToValueAtTime(end,at+seconds)
+    env.gain.setValueAtTime(.0001,at)
+    env.gain.linearRampToValueAtTime(strength,at+seconds*.1)
+    env.gain.exponentialRampToValueAtTime(strength*.51,at+seconds*.7)
+    env.gain.exponentialRampToValueAtTime(.0001,at+seconds)
+    stereo.pan.setValueAtTime(pan,at);stereo.pan.linearRampToValueAtTime(-pan,at+seconds)
+    tone.connect(env).connect(stereo).connect(this.master!)
+    tone.onended=()=>this.tones.delete(tone);this.tones.add(tone)
+    tone.start(at);tone.stop(at+seconds+.03)
+  }
   play(s:Raid,id:number){
     if(!this.ctx)return
     const c=this.ctx,now=c.currentTime,a=s.p[id],m=motorMix(a,false)
@@ -115,11 +132,28 @@ export class RaidSound{
       this.recent[i]=p.shots
     }
     for(const e of s.events){
+      if(s.p[0].duel){
+        if(e.type==='warning'&&e.weapon!=='frost')this.sweep(78,e.weapon==='lance'?520:290,(e.value??60)/60,.052,0)
+        if(e.type==='maneuver'&&e.actor===id)this.pass(.75,.65,.81)
+        if(e.type==='launch'&&e.weapon==='sun'){
+          this.sweep(117,49,1.52,.15,-.7)
+          this.sweep(384,175,1.37,.06,.64)
+          this.shot('beam',.49)
+        }
+        if(e.type==='launch'&&e.weapon==='lance'){
+          this.shot('shock',.46)
+          for(let j=0;j<3;j++)this.sweep(176,34,.48,.21,j%2?.28:-.28,j*.1)
+        }
+      }
       if(e.type==='launch')this.shot('plume',e.actor===id?.6:.18)
       if(e.type==='flare'&&e.actor===id)this.shot('eject',.35)
       if(e.type==='hit'&&e.target===id)this.shot('frameHit',.32)
       if(e.type==='hit'&&e.actor===id&&s.tick-this.alert>=4){this.shot('panel',.21);this.alert=s.tick}
       if(e.type==='kill'||e.type==='crash')this.shot('shock',.85)
+    }
+    if(s.p[0].duel)for(const q of s.projectiles)if(q.special==='salvo'&&q.born===s.tick){
+      const side=q.lane%2?.64:-.64
+      this.shot('eject',.21,0,side);this.shot('plume',.19,0,side)
     }
     if(s.tick%21===0&&s.projectiles.some(q=>q.kind==='chaser'&&q.target===id&&!q.passed)){
       const tone=c.createOscillator(),level=c.createGain()

@@ -5,6 +5,7 @@ import {capturePose,sweepHull,frameOf,type Contact} from '../projectiles.ts'
 import {illuminate} from 'arena:raid-beam'
 import {trace,hitRadius} from './hitProfile.ts'
 import {XF_Muzzle,XF_Racks,XF_Special} from './aceModelLayout.ts'
+import {X39_Muzzle,X39_Racks,X39_Special} from './aceModel39Layout.ts'
 import {friendly,aceZones} from './mission.ts'
 import {cloudClarity} from '../weather.ts'
 import {sightRange} from '../sight.ts'
@@ -15,6 +16,7 @@ import {respondToImpact} from '../impactResponse.ts'
 import {muzzle} from '../gunMount.ts'
 import {pair,type World} from './physicsPilot.ts'
 import {armor,tuneRound} from './ace.ts'
+import {weapons} from './arsenal.ts'
 import type {RaidRound,RaidEvent} from './types.ts'
 
 type Pose=ReturnType<typeof capturePose>
@@ -51,9 +53,9 @@ function firstHull(s:World,q:RaidRound,from:Vector3,to:Vector3,before:Pose[],now
     const b=s.p[j]
     const bound=(Math.max(hitRadius(b),q.kind==='chaser'?24:0)+length+(b.aceMark===2||b.profile?b.speed/60+.33:0))**2
     if(j===q.owner||!b.life||(b.x-to.x)**2+(b.y-to.y)**2+(b.z-to.z)**2>bound)continue
-    const body=trace(b,from,to,before[j],now[j],q.kind==='bolt'?.1:.33)
+    const body=trace(b,from,to,before[j],now[j],q.special==='lance'?.38:q.kind==='bolt'?.1:.33)
     let splash=false
-    const radius=q.card==='nova'?novaRadius:q.card==='twin'&&s.p[q.owner].zf?(s.config.boss==='elite'?15:11):0
+    const radius=q.special==='salvo'?16:q.special==='lance'?9:q.card==='nova'?novaRadius:q.card==='twin'&&s.p[q.owner].zf?(s.config.boss==='elite'?15:11):0
     if(!body.hit&&j===q.target&&radius){
       const start=from.clone().sub(point(before[j]))
       const delta=to.clone().sub(point(b)).sub(start)
@@ -74,9 +76,10 @@ function advance(s:World,before:Pose[],now:Pose[]){
   const survivors:RaidRound[]=[]
   for(const a of s.p){a.nearest=-1;a.flight=0;a.tagged=false;a.diverted=false}
   for(const q of s.projectiles){
+    const length=s.config.rules==='R3'&&q.kind==='bolt'?Math.min(q.remaining,q.pace):undefined
     const a=s.p[q.owner],from=point(q),to=next(s,q,from)
     const hit=firstHull(s,q,from,to,before,now),h=hit?.body
-    const scene=sweepScene(from,to,a.map,Math.min(1,h?.time??1))
+    const scene=sweepScene(from,to,a.map,Math.min(1,h?.time??1),length)
     const surface=scene?.surface??h?.hit
     const touched=!!hit&&!scene
     const splash=touched&&!!hit?.splash
@@ -87,7 +90,7 @@ function advance(s:World,before:Pose[],now:Pose[]){
       s.contacts.push({id:q.id,owner:q.owner,target:touched?hit!.target:-1,kind:q.kind,
         gun:q.gun,card:q.card,beat:q.beat,surface,splash,side:touched?h!.side:0,...(q.special?{special:q.special}:{}),
         x:pos.x,y:pos.y,z:pos.z,fromX:from.x,fromY:from.y,fromZ:from.z,
-        ...(part?{part,power:splash?(q.card==='twin'?Math.round(q.power*.53):grazePoints):q.power,
+        ...(part?{part,power:splash?(q.card==='twin'||q.special?Math.round(q.power*.53):grazePoints):q.power,
           ...(!splash?{lx:h!.lx,ly:h!.ly,lz:h!.lz}:{})}:{})})
     }
     if(!surface&&q.remaining>0){
@@ -125,7 +128,7 @@ function beam(s:World,i:number,now:Pose[]){
   // The boss can be in clear air to one shooter and hidden to another.
   // A crossing friendly has its own line of sight, independent of both locks.
   const prior=a.clouded
-  if(s.config.rules==='R2'&&c.fire){
+  if((s.config.rules==='R2'||s.config.rules==='R3')&&c.fire){
     const clouded=i&&id?cloudClarity(a.map,a,s.p[id],s.tick/60,sightRange)<.02:s.tracks[i||id].clouded
     a.clouded=clouded
     if(v.p[1].clouded!==clouded)v.p[1]={...v.p[1],clouded}
@@ -149,7 +152,8 @@ function shoot(s:World,i:number){
     const q:RaidRound={...piece,id:s.tick*64+i*16+piece.id%16,owner:i,target}
     tuneRound(s,q)
     if(a.aceMark===2){
-      const station=q.kind==='bolt'?XF_Muzzle:q.special==='frost'?XF_Special[(q.beat??1)-1]:XF_Racks[q.lane]
+      const station=q.kind==='bolt'?(a.duel?X39_Muzzle:XF_Muzzle):q.special==='frost'?
+        (a.duel?X39_Special:XF_Special)[(q.beat??1)-1]:(a.duel?X39_Racks:XF_Racks)[q.lane]
       const p=new Vector3(...station).applyQuaternion(frameOf(a)).add(point(a))
       q.x=p.x;q.y=p.y;q.z=p.z
       if(q.kind==='chaser')q.closest=p.distanceTo(point(b))
@@ -207,6 +211,7 @@ function resolve(s:World){
 export function combat(s:World,active:number[],before:Pose[]){
   const now=before.length||active.some(i=>s.p[i].gun==='laser')?s.p.map(capturePose):[]
   advance(s,before,now)
+  if(s.p[0].duel)weapons(s)
   for(const i of active)if(s.p[i].life){
     if(s.p[i].gun==='laser')beam(s,i,now)
     shoot(s,i)

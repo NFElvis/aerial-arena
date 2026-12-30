@@ -9,8 +9,9 @@ import {inSight} from '../sight.ts'
 import {previewFrame} from '../lead.ts'
 import type {Raid,RaidCamera,RaidEvent,Order} from './types.ts'
 import type {Human} from './human.ts'
-import {profiles} from './mission.ts'
+import {profiles,duelPhase} from './mission.ts'
 import {transmission} from './theater.ts'
+import {duelPanel} from './duelPanel.ts'
 
 const blue='#91efff',red='#ff8770',gold='#ffda86',white='#f5fbff'
 export const orders:Record<Order,string>={attack:'自由攻击',cover:'掩护长机',split:'分进合击'}
@@ -21,8 +22,8 @@ export const caption=(s:Raid,e:RaidEvent)=>{
   const who=nameOf(s,e.actor),by=nameOf(s,e.target)
   switch(e.type){
     case 'order':return '僚机收到 · '+orders[e.detail as Order]
-    case 'burst':return '鹞击短扫 → '+by
-    case 'warning':return '霜刃锁定 → '+by
+    case 'burst':return (e.detail??'鹞击短扫')+' → '+by
+    case 'warning':return (e.detail??'霜刃锁定')+' → '+by
     case 'phase':return '战术转换 · '+e.detail
     case 'module':return who+' · '+e.detail
     case 'maneuver':return '折锋 · '+e.detail
@@ -60,9 +61,13 @@ export class Instruments{
       this.message=caption(s,e);this.until=s.tick+(e.type==='kill'?165:92)
     }
   }
-  draw(s:Raid,cam:RaidCamera,camera:PerspectiveCamera,ctrl:Human,human:boolean,replay:boolean){
+  draw(s:Raid,cam:RaidCamera,camera:PerspectiveCamera,ctrl:Human,human:boolean,replay:boolean,relief?:Float32Array){
     this.clear()
     const c=this.c,w=innerWidth,h=innerHeight,small=w<790,compact=h<520,id=cam.focus,a=s.p[id]
+    if(human&&a.life&&s.config.rules==='R3'){
+      duelPanel(c,s,cam,camera,ctrl,this.hurt,this.hit,s.tick<this.until?this.message:'',relief)
+      return
+    }
     const text=(str:string,x:number,y:number,color=white,size=13,align:CanvasTextAlign='center',bold=false)=>{
       c.textAlign=align;c.font=(bold?'bold ':'')+size+'px "Microsoft YaHei",system-ui'
       c.lineWidth=3;c.strokeStyle='#03101dd4';c.strokeText(str,x,y);c.fillStyle=color;c.fillText(str,x,y)
@@ -116,10 +121,10 @@ export class Instruments{
       const warn=!!boss.frostWindup&&boss.frostTarget===id&&human
       const color=['#ffe1a3','#a2ebff','#ff957a'][stage.index]
       for(let j=0;j<3;j++)line(w/2-21+15*j,46,w/2-9+15*j,46,j<=stage.index?color:'#14243494',2)
-      text(['Ⅰ','Ⅱ','Ⅲ'][stage.index]+'  '+profiles[stage.index].name,w/2,64,color,12,'center',true)
+      text(['Ⅰ','Ⅱ','Ⅲ'][stage.index]+'  '+(boss.duel?duelPhase[stage.index]:profiles[stage.index].name),w/2,64,color,12,'center',true)
       if(warn)text('霜刃锁定　·　脱离航线',w/2,87,red,16,'center',true)
       else if(!compact&&s.tick<this.until)text(this.message,w/2,84,gold,13)
-      if(stage.index&&flash>=0&&flash<138&&!compact&&!warn){
+      if(!boss.duel&&stage.index&&flash>=0&&flash<138&&!compact&&!warn){
         c.save();c.globalAlpha=Math.min(1,flash/13,(138-flash)/32)
         const hint=stage.index===1?(boss.modules?.radar.disabled?'雷达已毁　/　霜刃失效':'霜刃待发　/　双弹交叉追踪'):'近距短扫　/　小心反咬'
         text(hint,w/2,Math.max(109,h*.17),color,16,'center',true)

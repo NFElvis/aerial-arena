@@ -1,0 +1,236 @@
+import {angle,clamp} from '../core.ts'
+import {aimPoint} from '../e8/gunnery.ts'
+import {guns} from '../e8/weapons.ts'
+import type {Raid,RaidInput,RaidPlane,RaidSense} from './types.ts'
+
+// Live and replayed inputs request the same manoeuvre via Action.vector.
+// The pilot does not mutate this state. All timers and angular setpoints
+// advance in beforeFlight(), including when a camera seeks past a decision.
+export type Tactics={
+  mode:number,since:number,side:number,next:number,last:number,sorties:number,lastExit:number,
+  tangent:number,arc:number,idle:number,levelTicks:number,pitchDemand:number,extraMoment:number
+}
+const flips=5,rise=6,split=7,extend=8,breakIn=9
+const duration=[0,0,0,0,0,154,344,349,136,141]
+const titles=['','','','','','过失速反咬','跃升翻顶','倒扣俯冲','加力脱离','折返截击']
+export const freshTactics=():Tactics=>({mode:0,since:0,side:0,next:0,last:0,sorties:0,lastExit:-1200,
+  tangent:0,arc:0,idle:0,levelTicks:0,pitchDemand:0,extraMoment:0})
+const unit=(v:number)=>clamp(v,0,1)
+
+// Built-ins only, before formation deconfliction. Use the same charge
+// indication as the cockpit, never the weapon aim point or its future path.
+export function duelResponse(o:RaidSense,base:RaidInput){
+  const a=o.self,c={...base},range=o.target.range
+  const alone=!o.allies.length
+  const alert=o.warning
+  const warning=alert?alert.ticks/60:Infinity
+  const frost=alert?.kind==='frost'
+  const margin=o.clearance>220+Math.max(0,-a.vy)*1.7&&a.y-o.terrainAhead>210
+  const safe=margin&&o.edge>930&&a.y<3750&&!a.lowAssist&&!o.obstacleAhead&&!a.returnTurn&&!a.returnDive&&!a.stalled
+  if(alone&&o.visible&&a.stock&&a.rockets&&!a.recycle){
+    const close=range<1280
+    const weapon=range>2960&&a.stock.includes('L')?'horizon':
+      close&&a.stock.includes('S')?'swift':a.stock.includes('M')?'standard':undefined
+    const locked=!!a.lock&&a.lock>=13
+    if(weapon&&!locked)c.select=weapon
+    if(locked)c.select=undefined
+    if(o.locked&&range>160)c.missile=true
+  }
+  if(!safe)return c
+  const incoming=o.incomingTime
+  if(incoming!==null&&a.flares&&!a.flareCD)c.flare=incoming<(o.incomingType==='twin'?.48:.63)
+  // A short diving break at the terminal stage keeps the nose within
+  // launch limits long enough to return a shot at the attacking aircraft.
+  const fan=alone&&incoming!==null&&o.incomingType==='standard'&&o.visible&&
+    (range>1900||(o.incomingCount??0)>2)
+  const beam=alert?.kind==='sun'&&warning<.58
+  const gun=alert?.kind==='lance'&&warning<.78
+  const volley=alert?.kind==='salvo'&&warning<.26
+  if(beam||gun||(volley||frost)&&!alone||alone&&incoming!==null&&incoming<(fan?1.16:.63)){
+    const side=Math.abs(a.bank)>.38?-Math.sign(a.bank):o.id===2?-1:1
+    c.cursorX=c.cursorY=undefined
+    c.thrust=1;c.boost=a.boost>14&&a.speed<230
+    c.right=beam ? .25*side : side
+    c.up=beam?(a.vy<0&&o.clearance>580?-.92:.95):clamp(.16-.8*a.pitch,-.32,.5)
+    if(fan&&!beam&&!gun){
+      c.right=.12*side
+      c.up=clamp((a.y>1020?-.74:.72)-a.pitch*1.45)
+    }
+    if(alone&&o.visible&&range<1170&&Math.hypot(o.target.right,o.target.up)<.08)c.fire=true
+    return c
+  }
+  if(!alone&&incoming!==null&&incoming<1.45||!o.visible)return c
+  const r=o.target,off=Math.hypot(r.right*Math.cos(a.pitch),r.up)
+  if(off<.4&&range<guns[a.gun].range&&range>68){
+    const shot=aimPoint(o,.05)
+    if(Math.hypot(shot.right*Math.cos(a.pitch),shot.up)<.036+9/range)c.fire=true
+    if(a.speed>o.other.speed+30&&range<540)c.boost=false
+  }
+  if(off<.24&&o.locked&&range>240&&range<1610)c.missile=true
+  if(off>1.1&&range<1430&&a.speed<164){
+    c.thrust=1;c.boost=a.boost>18
+    if(c.boost)c.flaps=false
+  }
+  if(alone&&range<1650&&off<.86){
+    const lead=aimPoint(o,.155)
+    c.cursorX=clamp(lead.right*1.64);c.cursorY=clamp(lead.up*1.64);c.cursorLimit=1
+    c.right=clamp(lead.right*2.5);c.up=clamp(lead.up*2.7)
+    if(range<710&&a.speed>176)c.boost=false
+  }
+  return c
+}
+
+// This layer uses the visible target and our own state. No reads from the
+// other side's controls, resources, search state or future flight path.
+export function attackPlan(s:Raid,o:RaidSense,prior:RaidInput):RaidInput{
+  const a=s.p[0],t=a.tactics!,c={...prior,vector:0}
+  if(!o.visible||t.mode||a.returnTurn||a.returnDive||a.lowAssist||o.obstacleAhead||a.stalled)return c
+  const b=o.other,r=o.target,d=r.range
+  const off=Math.hypot(r.right*Math.cos(a.pitch),r.up)
+  const front=off<.27&&d<1500
+  const safe=o.clearance>310&&a.y-o.terrainAhead>300+Math.max(0,-a.vy)*2&&o.edge>1290&&a.y<3550
+  const urgent=o.incomingTime!==null&&o.incomingTime<1.35
+  const behind=off>1.57&&Math.abs(a.bank)>.8
+  const side=behind?-Math.sign(a.bank):Math.sign(r.right||1)
+  const aligned=(a.vx*b.vx+a.vy*b.vy+a.vz*b.vz)/Math.max(1,b.speed*a.speed)
+  const flying=a.speed>126&&a.speed<273&&Math.abs(a.pitch)<.9
+  const danger=d<885&&off>1.72&&aligned>.19
+  const turning=Math.abs(t.arc)>3.1
+  // A named re-entry may still leave us on the very same horizontal arc.
+  // Measure uninterrupted heading change from velocity across orders. A
+  // failed turn-in must not buy the pilot another complete pursuit circle.
+  const stuck=Math.abs(t.levelTicks)>408
+  const crossed=stuck||t.last===breakIn&&Math.abs(t.levelTicks)>282
+  const canExtend=t.last!==extend&&s.tick-t.lastExit>830
+  const unhurried=front||c.missile||c.fire||a.lock>8||a.talonBurst||a.arsenal
+  const solo=s.config.team.length===1&&s.config.boss!=='elite'
+  const ready=s.tick>=t.next&&safe&&!urgent&&!unhurried&&d<1970&&(s.tick>(solo?875:1140)||danger)
+  const tailShot=d<1510&&off<.34&&d>232&&a.rockets&&a.lock>3&&!a.recycle
+  if(tailShot&&safe&&(o.incomingTime??10)>.67){
+    c.missile=true
+    if(off>.055){
+      c.right=clamp(r.right*2.16);c.up=clamp(r.up*2.22,-.65,.78)
+      c.cursorX=c.cursorY=undefined
+    }
+  }
+  if(a.boost<(a.boosting?4:16)&&!urgent)c.boost=false
+  if(crossed&&safe&&!urgent&&!front&&!c.fire&&!c.missile&&!a.arsenal&&off>.38&&a.speed>123){
+    if(s.tick>=t.next){
+      const dive=o.clearance>1410&&a.y-o.terrainAhead>1320&&a.speed<233&&a.y>b.y
+      const reverse=!a.modules?.vector.disabled&&a.engine<.5&&a.boost>7&&a.speed>137&&a.speed<213&&
+        d<890&&off>1.48&&o.clearance>490&&t.last!==flips
+      const vertical=reverse?flips:dive?split:a.speed>159&&a.y<2880&&a.speed<237?rise:extend
+      c.vector=vertical*side
+    }else if(stuck){
+      // Unload into the vertical using ordinary surfaces during recovery.
+      c.cursorX=c.cursorY=undefined;c.thrust=1
+      c.right=clamp(-a.bank*.72,-.74,.74)
+      c.up=clamp(.62-a.pitch*1.5,.04,.82)
+    }
+    return c
+  }
+  if(ready&&flying&&off>.43){
+    const nozzle=!a.modules?.vector.disabled&&a.engine<.55&&a.speed>138&&a.boost>5
+    let mode=0
+    if(solo&&!t.sorties&&d<1120&&a.speed>162&&a.speed<235&&a.y<2880)mode=rise
+    else if((danger||off>1.85&&d<610&&aligned>-.15)&&nozzle&&a.speed<218&&o.clearance>440&&t.last!==flips)mode=flips
+    else if(t.last===extend&&d>400&&s.tick<t.next+120)mode=breakIn
+    else if((turning||d<900&&off>1.43||s.tick-t.since>1010)&&!front){
+      const above=a.y-b.y
+      if(o.clearance>1230&&a.y-o.terrainAhead>1210&&a.speed>138&&a.speed<230&&(above>130||t.last===rise)&&t.last!==split)mode=split
+      else if(a.speed>162&&a.speed<231&&a.y<2770&&t.last!==rise&&(!danger||t.last===breakIn)&&d>410&&off>.82)mode=rise
+      else if(canExtend&&turning)mode=extend
+      else mode=breakIn
+    }
+    if(mode)c.vector=mode*side
+  }else if(ready&&turning&&a.speed>102&&!danger&&off>.65&&canExtend)c.vector=extend*side
+  // Hold a short offensive window after the re-entry until the target
+  // crosses the nose. A credible incoming threat always takes priority.
+  if(!c.vector&&safe&&!urgent&&!front&&d<2200&&off>.43){
+    if(s.tick<t.next||a.speed<166){
+      c.thrust=1
+      c.boost=a.speed<202&&a.boost>(a.boosting?1:16)
+      if(c.boost)c.flaps=false
+    }
+  }
+  return c
+}
+function finish(a:RaidPlane,t:Tactics,now:number){
+  t.last=t.mode;t.mode=0;t.arc=0;t.idle=0
+  t.next=now+(t.last===extend?3:t.last===flips?215:193)
+  a.vectorTime=0;a.vectorBurn=0;t.extraMoment=0
+}
+
+export function beforeFlight(s:Raid,c:RaidInput){
+  const a=s.p[0],t=a.tactics!,now=s.tick
+  const tangent=Math.atan2(a.vx,-a.vz),turn=angle(tangent-t.tangent)
+  if(now>1&&Math.abs(a.vy)<.45*a.speed&&Math.abs(turn)>.002){
+    t.levelTicks=Math.sign(turn)===Math.sign(t.levelTicks)?t.levelTicks+Math.sign(turn):Math.sign(turn)
+    t.arc=Math.sign(turn)===Math.sign(t.arc)?t.arc+turn:turn
+    t.idle=0
+  }else if(++t.idle>25){t.arc=0;t.levelTicks=0}
+  t.tangent=tangent
+  t.pitchDemand=0;t.extraMoment=0;a.vectorBurn=0
+  const request=Math.abs(c.vector??0)
+  const nozzle=!a.modules?.vector.disabled&&a.engine<.65
+  if(!t.mode&&now>=t.next&&request>=flips&&request<=breakIn&&Number.isInteger(request)&&
+      (!a.returnTurn&&!a.returnDive&&!a.lowAssist)&&(request!==flips||nozzle)){
+    t.mode=request;t.since=now;t.side=Math.sign(c.vector!);t.sorties++
+    if(request===extend)t.lastExit=now
+    a.vectorMode=request;a.vectorSide=t.side
+    s.events.push({type:'maneuver',tick:now,actor:0,target:s.target[0],detail:titles[request]})
+  }
+  if(!t.mode)return
+  const k=now-t.since,m=t.mode,side=t.side
+  if(k>20&&m!==flips&&m!==rise&&m!==split&&(a.lock>=4||c.fire||c.missile)){
+    finish(a,t,now);return
+  }
+  if(k>=duration[m]||a.returnTurn||a.returnDive||a.lowAssist||m===flips&&!nozzle){
+    finish(a,t,now);return
+  }
+  a.vectorTime=duration[m]-k
+  c.cursorX=c.cursorY=undefined;c.manual=false;c.bodyAxes=false;c.bankKey=0;c.rudder=0
+  c.thrust=1;c.boost=a.boost>0&&(a.boosting||a.boost>11);c.flaps=false
+  const bank=(target:number,pull:number)=>{
+    c.manual=true
+    c.right=clamp(angle(a.bank-target)*1.8-a.rollVelocity*.13)
+    c.up=clamp(pull)
+  }
+  const thrust=(mix:number,pitch:number,extra=0)=>{
+    if(!nozzle||a.speed<93||a.boost<=0)return
+    const force=mix*(1-a.engine)*(1-.55*a.tail)*unit((257-a.speed)/63)
+    a.vectorBurn=force;t.pitchDemand=pitch;t.extraMoment=extra*force
+  }
+  if(m===flips){
+    // Post-stall pitch-up. The airframe rotates against the old velocity,
+    // then unloads the wing and must accelerate again after the pass.
+    if(k<26)bank(0,.54)
+    else{c.manual=true;c.right=clamp(-a.rollVelocity*.18);c.up=.65}
+    if(k>15&&k<72&&a.alpha<2.1)thrust(unit((k-15)/8),2.98,10.8)
+    else if(k<123&&a.alpha>.28)thrust(.75,-1.16,-1.1)
+    if(k>118)bank(-side*1.4,clamp(.54-a.pitch))
+  }else if(m===rise){
+    // Pull up in body axes. Pass through vertical before levelling the
+    // wings, so the departure heading is not immediately cancelled.
+    if(k<45)bank(-side*.18,clamp(1.15-Math.abs(a.bank)*.52,.15,1))
+    else{c.manual=true;c.right=clamp(-a.rollVelocity*.19);c.up=1}
+    if(k>21&&k<90)thrust(.58*Math.sin((k-21)/69*Math.PI),.84)
+    if(k>115&&Math.cos(a.bank)<0&&a.pitch<.19)finish(a,t,now)
+  }else if(m===split){
+    // Half-roll onto the lower arc, then release to the normal instructor.
+    const e=angle(a.bank-Math.PI)
+    if(k<12){c.manual=true;c.right=side;c.up=.06}
+    else if(k<69)bank(Math.PI,unit(1.24-Math.abs(e)))
+    else{c.manual=true;c.right=clamp(-a.rollVelocity*.19);c.up=1}
+    c.thrust=.08;c.boost=false
+    if(k>85&&Math.cos(a.bank)>0&&a.pitch>-.27)finish(a,t,now)
+  }else if(m===extend){
+    c.right=side*(k<29?.34:0);c.up=clamp((.19-a.pitch)*1.5,-.2,.38)
+  }else{
+    const hold=k<56
+    c.right=hold?side:side*.72
+    c.up=clamp(.16-a.pitch*1.32,-.55,.6)
+    if(k>16&&k<70)thrust(.78*Math.sin((k-16)/54*Math.PI),1.13)
+  }
+  if(a.speed<104)finish(a,t,now)
+}

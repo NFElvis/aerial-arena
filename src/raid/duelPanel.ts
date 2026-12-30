@@ -1,0 +1,177 @@
+import {maxLife} from './ace.ts'
+import {Vector3 as V,type PerspectiveCamera} from 'three'
+import {ahead,clamp,position,skyDist,type Match} from '../core.ts'
+import {attitude,compassStrip,flightTape,noseMark,sightScale,steering} from '../flightInstruments.ts'
+import {conditionHud} from '../conditionHud.ts'
+import {hudLayout,label,stroke,amber,phosphor,coral,skyBlue} from '../hudCanvas.ts'
+import {Radar,contact} from '../radar.ts'
+import {defaults,legends} from '../bindings.ts'
+import {inSight} from '../sight.ts'
+import {ground} from '../terrain.ts'
+import {steeringCue} from '../steering.ts'
+import {leadCue,drawLead} from '../lead.ts'
+import {missiles} from '../e8/weapons.ts'
+import {fleet} from '../fleet.ts'
+import {transmission} from './theater.ts'
+import type {View} from '../view.ts'
+import type {Human} from './human.ts'
+import type {Raid,RaidCamera} from './types.ts'
+import {duelPhase as names} from './mission.ts'
+const keys=legends(defaults())
+const radar=new Radar()
+const yellow='#ffdb84'
+export const arsenalNames={salvo:'赤潮',lance:'贯星',sun:'日冕'}
+const evade={salvo:'横切航线　/　末段 G 诱饵',lance:'立即改变航向',sun:'穿过光束　/　改变高度'}
+const clock=(n:number)=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')
+const phaseName=(i:number)=>['Ⅰ','Ⅱ','Ⅲ'][i]+'  '+names[i]
+
+export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camera:PerspectiveCamera,ctrl:Human,
+  hurt:number,hit:number,message:string,relief?:Float32Array){
+  const w=innerWidth,h=innerHeight,m=w/2,id=cam.focus,a=s.p[id],boss=s.p[0]
+  const touch=matchMedia('(pointer:coarse)').matches,layout=hudLayout(w,h,false,touch)
+  const {dense,compact,unit}=layout,u=compact?.86:unit
+  const vis=boss.life>0&&inSight(a,{...boss,clouded:a.clouded})
+  const project=(pos:V)=>{
+    const v=pos.clone().project(camera)
+    return {x:(v.x+1)*m,y:(1-v.y)*h/2,back:v.z>1||v.z< -1}
+  }
+  const nose=project(position(a).addScaledVector(ahead(a),2000))
+  const visible=!nose.back&&nose.x>0&&nose.x<w&&nose.y>0&&nose.y<h
+  const dir=(pos:V)=>{
+    const d=pos.clone().sub(position(a)).applyQuaternion(camera.quaternion.clone().invert())
+    return Math.abs(d.y)+Math.abs(d.x)<.0001?Math.PI*.5:Math.atan2(-d.y,d.x)
+  }
+  const wash=c.createLinearGradient(0,0,0,h)
+  wash.addColorStop(0,'#071021ac');wash.addColorStop(.22,'#060f2000');wash.addColorStop(.73,'#0a132100');wash.addColorStop(1,'#05132891')
+  c.fillStyle=wash;c.fillRect(0,0,w,h)
+  if(s.tick-hurt<22){
+    const g=c.createRadialGradient(m,h/2,h*.21,m,h/2,Math.hypot(m,h/2))
+    g.addColorStop(0,'#ff490000');g.addColorStop(1,'rgba(255,44,8,'+(.71*(1-(s.tick-hurt)/22))+')')
+    c.fillStyle=g;c.fillRect(0,0,w,h)
+  }
+  const look=cam.mode==='track'||!!cam.look&&Math.hypot(...cam.look)>.12
+  const range=vis?skyDist(a,boss):null
+  if(!dense){
+    compassStrip(c,a,layout)
+    if(visible&&!look)attitude(c,a,{camera} as View,layout,nose.x,nose.y)
+  }
+  const altitude=a.y-ground(a.x,a.z,a.map)
+  const tip=a.stalled?'失速 · 压低机头':a.lowAssist?'低空保护':a.returnTurn||a.returnDive?'边界返航':''
+  if(w>450)for(const side of [-1,1])flightTape(c,a,layout,side,m+side*layout.tapeOffset,h*.442,
+    a.stalled||a.speed<100,altitude,a.normalG>9,tip)
+  else label(c,Math.round(a.speed*3.6)+' km/h   '+Math.round(a.y)+' m',m,h*.72,13)
+  conditionHud(c,a,layout,false,range,true,undefined,false,keys)
+  if(layout.radius>1){
+    const local={tick:s.tick,p:[a,boss],free:false,sight:null} as Match
+    radar.draw(c,local,0,[],layout,!vis,relief)
+    for(let j=1;j<s.p.length;j++)if(j!==id&&s.p[j].life){
+      const p=contact(a,s.p[j],layout.radius)
+      c.save();c.translate(layout.rx+p.x,layout.ry+p.y);c.rotate(a.yaw-s.p[j].yaw)
+      c.beginPath();c.moveTo(0,-6);c.lineTo(4,4);c.lineTo(0,2);c.lineTo(-4,4);c.closePath()
+      c.fillStyle='#83f5e6';c.fill();stroke(c,'#0c1a27',1.1);c.restore()
+    }
+    for(const q of s.projectiles)if(q.kind==='chaser'&&q.target===id&&!q.passed){
+      const p=contact(a,q,layout.radius)
+      c.fillStyle='#ffa164';c.beginPath();c.arc(layout.rx+p.x,layout.ry+p.y,2.8,0,Math.PI*2);c.fill()
+    }
+  }
+  const lock=clamp(a.lock/Math.max(1,missiles[a.missile].lock),0,1),locked=lock>=1&&a.rockets>0
+  const l=Math.max(14,layout.pad),top=compact?18:28
+  const status=s.phase?phaseName(s.phase.index):'陪练'
+  label(c,(s.phase?'折锋':'逆翎')+'   '+Math.ceil(boss.life)+'    /    '+status,l,top,Math.max(12,15*u),coral,'left')
+  const width=compact?129:183*u
+  c.fillStyle='#160f16a0';c.fillRect(l,top+12,width,4)
+  c.fillStyle='#ff896b';c.fillRect(l,top+12,width*clamp(boss.life/Math.max(1,maxLife(s.config,0)),0,1),4)
+  if(!dense){
+    label(c,clock(Math.ceil((s.config.limit-s.tick)/60)),l+width+22,top,17*u,phosphor,'left',true)
+    let row=0
+    for(let j=1;j<s.p.length;j++)if(j!==id){
+      const v=s.p[j]
+      label(c,(j===1?'长机':j===2?'僚机':'三号')+'  '+fleet[v.jet].name+'   '+(v.life?Math.ceil(v.life)+'%':'出局'),l,top+36+21*row++,13*u,skyBlue,'left')
+    }
+  }
+  const cue=vis?leadCue(a,boss,{glance:look,width:w,height:h,project,pilotSight:true},0,false):undefined
+  const radius=Math.max(1,sightScale(layout)*1.08)
+  const occupied:{x:number,y:number}[]=[]
+  for(let j=0;j<s.p.length;j++){
+    const b=s.p[j]
+    if(j===id||!b.life||!j&&!vis)continue
+    const p=project(position(b)),d=skyDist(a,b)
+    const tint=j?skyBlue:locked?amber:coral
+    const name=j?fleet[b.jet].name:s.phase?'折锋':'逆翎'
+    const meters=d>=1000?(d/1000).toFixed(1)+' km':Math.round(d)+' m'
+    if(!p.back&&p.x>23&&p.x<w-23&&p.y>25&&p.y<h-25){
+      const side=clamp((j?7:14)*h/d,j?8:15,40)*u
+      c.save();c.translate(p.x,p.y);c.beginPath()
+      for(const x of [-1,1])for(const y of [-1,1]){
+        c.moveTo(x*side,y*side*.48);c.lineTo(x*side,y*side);c.lineTo(x*side*.48,y*side)
+      }
+      stroke(c,tint,j?1.25:1.9,1.85)
+      if(!j&&lock>0&&a.rockets>0){
+        c.beginPath();c.arc(0,0,side+6,-Math.PI/2,Math.PI*2*lock-Math.PI/2);stroke(c,locked?yellow:phosphor,1.6,1.4)
+      }
+      c.restore()
+      const tx=clamp(p.x,75,w-75)
+      let y=p.y-side-21
+      if(y<70||Math.hypot(p.x-nose.x,y-nose.y)<53||cue&&Math.hypot(p.x-cue.mark.x,y-cue.mark.y)<48)y=p.y+side+25
+      if(occupied.some(v=>Math.abs(v.x-tx)<136&&Math.abs(v.y-y)<23))y+=24
+      occupied.push({x:tx,y})
+      label(c,(!j&&locked?'已锁定':name)+'  '+meters,tx,y,Math.max(12,14*u),tint)
+    }else if(!j){
+      const theta=dir(position(b)),x=m+.29*w*Math.cos(theta),y=h*(.455+.29*Math.sin(theta))
+      c.save();c.translate(x,y);c.rotate(theta)
+      c.beginPath();c.moveTo(-7,-8);c.lineTo(9,0);c.lineTo(-7,8)
+      stroke(c,tint,3,2);c.restore()
+      label(c,name+'  '+meters,x,y+22,13,tint)
+    }
+  }
+  if(visible){
+    noseMark(c,nose.x,nose.y,locked?yellow:phosphor,radius)
+    if(s.tick-hit<14)for(const x of [-1,1])for(const y of [-1,1]){
+      c.beginPath();c.moveTo(nose.x+x*9*radius,nose.y+y*9*radius);c.lineTo(nose.x+x*15*radius,nose.y+y*15*radius)
+      stroke(c,yellow,2,1.5)
+    }
+    if(!ctrl.expert&&!look&&!touch){
+      const cursor=ctrl.pilot.displayCursor(a)
+      const dest=cursor.active?steeringCue(a,w,h,0,false,nose,cursor):nose
+      const x=clamp(dest.x,20,w-20),y=clamp(dest.y,20,h-20)
+      const d=Math.hypot(x-nose.x,y-nose.y)
+      if(d>48*radius){
+        const dx=(x-nose.x)/d,dy=(y-nose.y)/d
+        c.save();c.beginPath();c.setLineDash([3,5])
+        c.moveTo(nose.x+dx*25*radius,nose.y+dy*25*radius);c.lineTo(x-dx*16*radius,y-dy*16*radius)
+        stroke(c,'#ebefffbd',1.1,1);c.restore()
+      }
+      steering(c,x,y,layout)
+    }
+  }
+  if(cue)drawLead(c,cue,compact)
+  const weapon=boss.arsenal,charging=weapon&&weapon.target===id
+  const danger=s.projectiles.filter(q=>q.kind==='chaser'&&q.target===id&&!q.passed).sort((x,y)=>skyDist(x,a)-skyDist(y,a))[0]
+  const frost=boss.frostWindup&&boss.frostTarget===id
+  const alertY=dense?h*.215:Math.max(h*.175,85)
+  let alert=''
+  if(charging){
+    const remain=Math.max(0,weapon.charge-weapon.age)/60
+    alert=weapon.kind==='sun'&&!remain&&weapon.end===weapon.origin?'日冕暂时被遮挡　/　保持机动':
+      arsenalNames[weapon.kind]+(remain?'   '+remain.toFixed(1)+' s':'')+'   /   '+evade[weapon.kind]
+    const t=clamp(weapon.age/weapon.charge,0,1)
+    c.fillStyle='#0f1521bd';c.fillRect(m-92,alertY+14,184,3)
+    c.fillStyle='#ff9068';c.fillRect(m-92,alertY+14,184*t,3)
+  }else if(frost)alert='霜刃锁定   /   立即横切'
+  if(danger){
+    const dist=skyDist(danger,a),soon=dist/Math.max(1,danger.pace*60)<1.4
+    const theta=dir(new V(danger.x,danger.y,danger.z))
+    const x=m+Math.cos(theta)*h*.18,y=h*.45+Math.sin(theta)*h*.18
+    c.save();c.translate(x,y);c.rotate(theta);c.beginPath()
+    c.moveTo(8,-7);c.lineTo(-3,0);c.lineTo(8,7);stroke(c,coral,2.6,2);c.restore()
+    if(soon||!alert)alert=(danger.special==='salvo'?'赤潮':danger.special==='frost'?'霜刃':'导弹来袭')+'   '+Math.round(dist)+' m   /   '+(soon&&a.flares&&!a.flareCD?'G  诱饵':'转向规避')
+  }
+  if(alert)label(c,alert,m,alertY,compact?14:18,amber)
+  else if(message)label(c,message,m,alertY,compact?12:15,phosphor)
+  if(!dense){
+    transmission(c,s,h-(touch?220:105))
+    if(cam.mode==='track')label(c,'目标视角　/　松开 T 返回',m,h-65,14,amber)
+    else if(s.tick<355&&!touch)label(c,'左键 机炮    空格 导弹    G 诱饵    按住 T 跟敌    P 暂停',m,h-67,12)
+  }
+}

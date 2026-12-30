@@ -12,7 +12,8 @@ export function pilotView(v){
   // Even a friendly aircraft can carry private guidance, history and AI state.
   const allies=v.allies.map(({id,jet,life,x,y,z,vx,vy,vz,speed,gun,rockets})=>
     ({id,jet,life,x,y,z,vx,vy,vz,speed,gun,rockets}))
-  return {...contestView(v),id:v.id,targetId:v.targetId,order:v.order,allies}
+  return {...contestView(v),id:v.id,targetId:v.targetId,order:v.order,allies,
+    ...(v.warning?{warning:{kind:v.warning.kind,ticks:v.warning.ticks}}:{})}
 }
 
 export function readCommand(text,view){

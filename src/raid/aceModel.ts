@@ -10,6 +10,9 @@ import type {RaidPlane} from './types.ts'
 import {buildAirframe} from './aceModelGeometry.ts'
 import {panels,finSkin} from './aceModelPanels.ts'
 import {XF_Racks,XF_Nozzle,XF_Special} from './aceModelLayout.ts'
+import {X39_Racks,X39_Nozzle,X39_Special} from './aceModel39Layout.ts'
+import {buildObsidian} from './aceModel39Geometry.ts'
+import {obsidianPanels,obsidianFin} from './aceModel39Panels.ts'
 
 const V=T.Vector3
 const standard=(color:number,metalness=.45,roughness=.44)=>new T.MeshStandardMaterial({
@@ -43,38 +46,44 @@ function throat(){
       }`
   })
 }
-const heatPlume=()=>{
+const heatPlume=(round:boolean)=>{
   const p=exhaust()
-  // The XF has shallow rectangular expansion ramps rather than a round jet.
+  // XF-27 has shallow rectangular expansion ramps, XF-39 round petals.
   p.material.fragmentShader=p.material.fragmentShader
-    .replace('float r=length(p.xy)/','float r=pow(pow(abs(p.x),3.8)+pow(abs(p.y),3.8),1./3.8)/')
-    .replace('vec3(.104,.218,.73)','vec3(1.24,.098,.017)')
+    .replace('vec3(.104,.218,.73)',round?'vec3(1.48,.022,.004)':'vec3(1.24,.098,.017)')
     .replace('vec3(.465,.608,1.)','vec3(1.61,.46,.105)')
+  if(!round)p.material.fragmentShader=p.material.fragmentShader
+    .replace('float r=length(p.xy)/','float r=pow(pow(abs(p.x),3.8)+pow(abs(p.y),3.8),1./3.8)/')
   return p
 }
 export function flagship(a:RaidPlane){return !!a.zf&&a.aceMark===2}
 
-export class XF27 extends T.Group{
+export class FlagshipModel extends T.Group{
   // The inherited model key is a scale hint to the legacy wreckage renderer.
   // No Raven mesh, decals, weapons or controls are instantiated here.
   readonly model='raven' as const
-  readonly plumes=[heatPlume(),heatPlume()]
+  readonly plumes:ReturnType<typeof heatPlume>[]
   private flares:T.Sprite[]=[]
   private lamps:T.Sprite[]=[]
-  private kit:ReturnType<typeof buildAirframe>
+  private kit:ReturnType<typeof buildAirframe>&{animate?:(a:RaidPlane,t:number)=>void}
   private textures:T.Texture[]=[]
   private heat=throat()
   private wear=new T.Vector4()
   private breaches=components.map(()=>new T.Vector4())
   private shellDamage={value:0}
   private twin=[gameProp().clone(),gameProp().clone()]
-  private stores=XF_Racks.map(()=>gameProp().clone())
+  private stores:ReturnType<typeof gameProp>[]
   private stock=''
   private wreckGeos:T.BufferGeometry[]=[]
-  constructor(glow:T.Texture,light:Radiance){
+  private obsidian:boolean
+  constructor(glow:T.Texture,light:Radiance,obsidian=false){
     super()
-    this.name='XF-27 折锋'
-    const {ink,relief,belly}=panels()
+    this.obsidian=obsidian
+    this.name=obsidian?'XF-39 折锋·黑曜':'XF-27 折锋'
+    this.plumes=[heatPlume(obsidian),heatPlume(obsidian)]
+    const racks=obsidian?X39_Racks:XF_Racks
+    this.stores=racks.map(()=>gameProp().clone())
+    const {ink,relief,belly}=obsidian?obsidianPanels():panels()
     this.textures.push(ink,relief,belly)
     const skin=standard(0xffffff,.34,.48)
     skin.map=ink;skin.bumpMap=relief;skin.bumpScale=.018
@@ -82,11 +91,11 @@ export class XF27 extends T.Group{
     glass.transparent=true;glass.depthWrite=false;glass.opacity=.72;glass.side=T.FrontSide
     glass.emissive.setHex(0x471b02)
     const finMaterials=[-1,1].map(side=>{
-      const tex=finSkin(side),fin=standard(0xffffff,.3,.48)
+      const tex=obsidian?obsidianFin(side):finSkin(side),fin=standard(0xffffff,.3,.48)
       fin.map=tex;this.textures.push(tex)
       return fin
     })
-    const wearBounds=new T.Vector4(-6.75,1.04,3.44,9.8)
+    const wearBounds=obsidian?new T.Vector4(-8.4,1.24,4.55,12):new T.Vector4(-6.75,1.04,3.44,9.8)
     for(const mat of [skin,glass,...finMaterials]){
       mat.customProgramCacheKey=()=>mat===glass?'xf27:canopy':mat===skin?'xf27:coating':'xf27:fin'
       mat.onBeforeCompile=shader=>{
@@ -110,10 +119,12 @@ export class XF27 extends T.Group{
         }
       }
     }
-    this.kit=buildAirframe(this,{
+    const build=obsidian?buildObsidian:buildAirframe
+    if(obsidian)this.heat.fragmentShader=this.heat.fragmentShader.replace('pow(pow(p.x,3.4)+pow(p.y,3.1),.30)','length(p)')
+    this.kit=build(this,{
       skin,glass,metal:standard(0x626871,.75,.39),chrome:standard(0xcbd5db,.78,.28),
       pad:standard(0x212832,.57),charcoal:standard(0x1e2530,.33,.55),
-      bronze:standard(0xe4a354,.72,.31),edge:standard(0x363d4a,.63),red:standard(0xe52818,.21,.44),
+      bronze:obsidian?standard(0xffbe45,.49,.29):standard(0xe4a354,.72,.31),edge:standard(0x363d4a,.63),red:standard(0xe52818,.21,.44),
       white:standard(0xe5ebdc,.26,.5),dark:standard(0x06080a,.06,.83),lit:this.heat
     },finMaterials)
     for(let i=0;i<2;i++){
@@ -125,7 +136,8 @@ export class XF27 extends T.Group{
       }
       this.flares.push(halo(0xff7226))
       const lamp=halo(side===1?0x51f9f6:0xff4422)
-      lamp.position.set(9.81*side,.44,3.76)
+      if(obsidian)lamp.position.set(12*side,.62,-5.36)
+      else lamp.position.set(9.81*side,.44,3.76)
       this.lamps.push(lamp)
       this.add(this.plumes[i])
       this.twin[i].scale.copy(storeSize('twin'))
@@ -133,7 +145,7 @@ export class XF27 extends T.Group{
     }
     for(let i=0;i<this.stores.length;i++){
       const prop=this.stores[i]
-      prop.position.set(...XF_Racks[i]);prop.visible=false
+      prop.position.set(...racks[i]);prop.visible=false
       this.add(prop)
     }
   }
@@ -173,7 +185,7 @@ export class XF27 extends T.Group{
       flaps[i*2+1].rotation.x=T.MathUtils.clamp(a.pitchVelocity*.31+.047*a.lift-side*turn*.52,-.34,.34)*(1-.6*a.tail)
       brakes[i].rotation.x=-Math.min(.91,(stage===3?.49:stage===2?.22:0)+.31*burn+.14*Math.max(0,-a.throttle))
       doors[i].rotation.z=side*1.41*open
-      rails[i].position.y=XF_Special[i][1]+(1-open)*.76
+      rails[i].position.y=(this.obsidian?X39_Special:XF_Special)[i][1]+(1-open)*.76
       rails[i].visible=open>.02
       this.twin[i].visible=!released&&stock.includes('D')
       const nozzle=nozzles[i]
@@ -181,17 +193,20 @@ export class XF27 extends T.Group{
       nozzle.rotation.x=available?-burn*.35-a.pitchVelocity*.064-side*turn*.21:0
       nozzle.rotation.y=available?.09*burn*(a.vectorSide??0):0
       const plume=this.plumes[i],shine=this.flares[i]
-      plume.position.set(0,0,XF_Nozzle[2]-nozzle.position.z).applyQuaternion(nozzle.quaternion).add(nozzle.position)
+      plume.position.set(0,0,(this.obsidian?X39_Nozzle:XF_Nozzle)[2]-nozzle.position.z).applyQuaternion(nozzle.quaternion).add(nozzle.position)
       plume.quaternion.copy(nozzle.quaternion)
       plume.scale.set(1.79,.897,(1.22+1.37*Math.max(a.throttle,0)+8.5*a.surge+1.2*burn)*jitter)
+      if(this.obsidian)plume.scale.multiplyScalar(1.24).setY(2.22)
       const u=plume.material.uniforms
       u.heat.value=(.091+.109*a.throttle+.76*a.surge+.15*burn)*(1-a.engine*.75)
       u.boost.value=a.surge;u.clock.value=t+i*.57
       plume.visible=u.heat.value>.01
       shine.position.copy(plume.position);shine.scale.set(2.04+3.21*pulse,.95+2.84*pulse,1)
+      if(this.obsidian)shine.scale.setScalar(2.61+4.46*pulse)
       shine.material.opacity=Math.min(1,.69*pulse)
       this.lamps[i].scale.setScalar(t%.96<.093?.83:.31)
     }
+    this.kit.animate?.(a,t)
     return true
   }
   // Freeze each moving panel in aircraft coordinates at this breakup. The
@@ -224,4 +239,10 @@ export class XF27 extends T.Group{
     this.releaseWreck()
     for(const t of this.textures)t.dispose()
   }
+}
+export class XF27 extends FlagshipModel{
+  constructor(glow:T.Texture,light:Radiance){super(glow,light,false)}
+}
+export class XF39 extends FlagshipModel{
+  constructor(glow:T.Texture,light:Radiance){super(glow,light,true)}
 }

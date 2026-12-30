@@ -9,8 +9,14 @@ function stamp(s:Raid,prev=17){
   for(const p of s.p)for(const v of [p.x,p.y,p.z,p.life,p.shots,p.rockets,p.hits]){
     n=Math.imul(31,n)+Math.round(v*100)|0
   }
-  if(s.config.rules==='R2'){
+  if(s.config.rules==='R2'||s.config.rules==='R3'){
     const a=s.p[0],m=a.modules
+    if(a.duel){
+      const b=a.powerUnit,r=a.arsenal
+      for(const v of [a.tactics?.mode,a.tactics?.since,b?.ready,b?.lance,b?.salvo,b?.sun,r?.age,r?.target,r?.fired])
+        n=Math.imul(n,31)+(v??0)|0
+      if(r)for(const v of r.end)n=Math.imul(n,31)+Math.round(v*100)|0
+    }
     for(const value of [s.phase?.index,a.frostWindup,a.talonBurst,m?.control.damage,m?.radar.damage,m?.vector.damage]){
       n=Math.imul(n,31)+Math.round((value??0)*100)|0
     }
@@ -39,17 +45,17 @@ export class Recorder{
     this.hash=stamp(s,this.hash)
   }
   finish(s:Raid):Tape{
-    return {format:this.config.rules==='R2'?'AA-R2':'AA-R1',config:this.config,inputs:this.inputs,ticks:s.tick,signature:String(this.hash)}
+    return {format:this.config.rules==='R3'?'AA-R3':this.config.rules==='R2'?'AA-R2':'AA-R1',config:this.config,inputs:this.inputs,ticks:s.tick,signature:String(this.hash)}
   }
 }
 function requireValid(ok:unknown):asserts ok{
-  if(!ok)throw Error('文件格式不符合 R1 / R2 录像规范')
+  if(!ok)throw Error('文件格式不符合 R1 / R2 / R3 录像规范')
 }
 const num=(v:number,min:number,max:number)=>Number.isInteger(v)&&v>=min&&v<=max
 const numbers='right up thrust lever savedLever roll cursorX cursorY cursorLimit bankKey rudder legEnd legSide lastTurn swapUntil restUntil vector'.split(' ')
 const flags='boost fire manual level missile flare reload lowAssist gunAssist skyTarget zoom bodyAxes flaps pod mouseAssist'.split(' ')
 export function validate(t:Tape){
-  requireValid(t?.format==='AA-R1'&&(!t.config?.rules||t.config.rules==='R1')||t?.format==='AA-R2'&&t.config?.rules==='R2')
+  requireValid(t?.format==='AA-R1'&&(!t.config?.rules||t.config.rules==='R1')||t?.format==='AA-R2'&&t.config?.rules==='R2'||t?.format==='AA-R3'&&t.config?.rules==='R3')
   const c=t.config
   requireValid(c&&num(c.seed,1,2147483647)&&num(c.limit,60,10800)&&num(t.ticks,1,c.limit))
   requireValid(['spar','ace','elite'].includes(c.boss)&&Array.isArray(c.team)&&num(c.team.length,1,3))

@@ -1,4 +1,9 @@
 :root{--amber:#ffbc79}
+#team{width:clamp(174px,19vw,225px);align-self:center}
+#team button{color:#ebe7e3;white-space:nowrap;min-width:0;font-size:13px;padding:6px 10px;border:1px solid var(--line);background:#101827ae}
+#team button[aria-pressed=true]{background:#6f382ba0;border-color:#ffae85;color:#ffdab1}
+#team button:hover{background:#564238cc}
+@media(min-width:930px){#hero:has(#models button:nth-child(4)){width:43%}}
 @media(min-width:721px),(orientation:landscape){
 #base{background:linear-gradient(90deg,#0a111bf7 0%,#101927e8 23%,#121b2aac 33%,transparent 57%),linear-gradient(0deg,#09101ff7 0%,#0c142168 23%,transparent 42%,transparent 74%,#0f142099 100%)}
 }

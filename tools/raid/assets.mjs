@@ -21,21 +21,22 @@ export const raidWorld={name:'raid-world',setup(build){
       if(split.length!==2)throw Error('R1 场景接入点有变化 '+before)
       contents=split.join(after)
     }
-    // Six silhouettes in the challenge atlas. Preserve the ordinary five
-    // indices and append the XF, using its collision and render sections.
+    // Ordinary five slots, followed by XF-27 and XF-39. Use the real
+    // silhouette from each model's collision and render sections.
     contents="import {XF_Body,XF_Wing,XF_Tail,XF_Fin} from './raid/aceModelLayout.ts'\n"+contents
-    at('c.width=256*jetIds.length;', 'c.width=256*(jetIds.length+1);')
-    at('modelCount:{value:jetIds.length}', 'modelCount:{value:jetIds.length+1}')
+    contents="import {X39_Body,X39_Wing,X39_Tail,X39_Fin,X39_Canard} from './raid/aceModel39Layout.ts'\n"+contents
+    at('c.width=256*jetIds.length;', 'c.width=256*(jetIds.length+2);')
+    at('modelCount:{value:jetIds.length}', 'modelCount:{value:jetIds.length+2}')
     at('for(const part of Object.values(iconPaths(id)))ctx.fill(new Path2D(part))\n  }',
       `for(const part of Object.values(iconPaths(id)))ctx.fill(new Path2D(part))
   }
-  ctx.setTransform(8,0,0,8,128+256*jetIds.length,128)
-  ctx.beginPath()
-  for(const [z,x] of XF_Body)ctx.lineTo(x,z)
-  for(const [z,x] of [...XF_Body].reverse())ctx.lineTo(-x,z)
-  ctx.fill()
-  for(const piece of [XF_Wing,XF_Tail,XF_Fin]){
-    for(const side of [-1,1]){
+  for(const [id,[body,...pieces]] of [[XF_Body,XF_Wing,XF_Tail,XF_Fin],[X39_Body,X39_Wing,X39_Tail,X39_Fin,X39_Canard]].entries()){
+    ctx.setTransform(8,0,0,8,128+256*(jetIds.length+id),128)
+    ctx.beginPath()
+    for(const [z,x] of body)ctx.lineTo(x,z)
+    for(const [z,x] of [...body].reverse())ctx.lineTo(-x,z)
+    ctx.fill()
+    for(const piece of pieces)for(const side of [-1,1]){
       ctx.beginPath()
       for(const [x,z] of piece)ctx.lineTo(side*x,z)
       for(const [x,,z] of [...piece].reverse())ctx.lineTo(side*x,z)
@@ -62,7 +63,7 @@ export const raidWorld={name:'raid-world',setup(build){
       if(a.life<=0)continue
       const j=activeJets.value++
       if(j>=planes.length)throw Error('R1 飞机数超过阴影容量')
-      planes[j].set(a.x,a.y,a.z,a.zf&&a.aceMark===2?jetIds.length:jetIds.indexOf(a.jet))`)
+      planes[j].set(a.x,a.y,a.z,a.zf&&a.aceMark===2?jetIds.length+(a.duel?1:0):jetIds.indexOf(a.jet))`)
     return {contents,loader:'ts',watchFiles:[path]}
   })
 }}

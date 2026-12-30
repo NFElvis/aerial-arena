@@ -5,10 +5,10 @@ import {atStation,xfUV} from './aceModelPanels.ts'
 
 type Pt=XFPoint
 type Mat=T.Material
-type Station=[z:number,x:number,y:number,halfWidth:number,height:number,depth:number]
-type Materials=Record<'skin'|'metal'|'chrome'|'pad'|'charcoal'|'glass'|'bronze'|'edge'|'red'|'white'|'dark'|'lit',Mat>
+export type Station=[z:number,x:number,y:number,halfWidth:number,height:number,depth:number]
+export type Materials=Record<'skin'|'metal'|'chrome'|'pad'|'charcoal'|'glass'|'bronze'|'edge'|'red'|'white'|'dark'|'lit',Mat>
 const V=T.Vector3,pi=Math.PI
-function meshOf(rows:Pt[][],paint?:(r:number,i:number)=>[number,number],underside?:(j:number)=>boolean){
+export function meshOf(rows:Pt[][],paint?:(r:number,i:number)=>[number,number],underside?:(j:number)=>boolean){
   const geo=new T.BufferGeometry(),pos:number[]=[],uv:number[]=[],index:number[]=[]
   const w=rows[0].length
   for(let i=0;i<rows.length;i++)for(let j=0;j<w;j++){
@@ -24,14 +24,14 @@ function meshOf(rows:Pt[][],paint?:(r:number,i:number)=>[number,number],undersid
   return geo
 }
 // Matched longitudinal stations with flattened chines and a shallow keel.
-function skin(stations:Station[],edge=false){
+export function skin(stations:Station[],edge=false){
   const line=edge?
     [[0,1],[.7,.96],[.96,.64],[1,.24],[1,-.59],[.72,-1],[-.72,-1],[-1,-.59],[-1,.24],[-.96,.64],[-.7,.96],[0,1]]:
     [[0,1],[.25,.97],[.47,.83],[.64,.57],[.77,.28],[.98,.09],[1,0],[.99,-.08],[.74,-.32],[.54,-.75],[.29,-.97],[0,-1],[-.29,-.97],[-.54,-.75],[-.74,-.32],[-.99,-.08],[-1,0],[-.98,.09],[-.77,.28],[-.64,.57],[-.47,.83],[-.25,.97],[0,1]]
   return meshOf(stations.map(([z,x,y,w,u,l])=>line.map(([s,t])=>[x+w*s,y+t*(t>0?u:l),z])),undefined,j=>line[j][1]<0)
 }
 const ratio=[0,.032,.123,.31,.64,.78,.84,.975,1,.975,.84,.78,.64,.31,.123,.032,0]
-function foil(sections:XFSection[],side:number,from:number,to:number,fin=false){
+export function foil(sections:XFSection[],side:number,from:number,to:number,fin=false){
   const along=ratio.map(f=>from+(to-from)*f)
   const rows=sections.map(([x,a,b,y,h])=>along.map((d,k):Pt=>{
     const f=Math.pow(Math.max(.01,Math.sin(pi*d)),.47)*(1.18-.57*d)*(k>8?-1:1)
@@ -42,10 +42,10 @@ function foil(sections:XFSection[],side:number,from:number,to:number,fin=false){
   // both sides of each canted fin, not mirrored through a double-sided panel.
   return mergeGeometries([0,8].map(start=>meshOf(rows.map(row=>row.slice(start,start+9)),(i,j)=>{
     const x=along[start+j]
-    return [(side>0)===(start===0)?x:1-x,(sections[i][3]-.68)/3.77]
+    return [(side>0)===(start===0)?x:1-x,(sections[i][3]-sections[0][3])/(sections.at(-1)![3]-sections[0][3])]
   })))
 }
-function finEnd(section:XFSection,side:number,from:number,to:number,fin=false){
+export function finEnd(section:XFSection,side:number,from:number,to:number,fin=false){
   const [x,a,b,y,h]=section
   const p:Pt=[side*x,y,a+(b-a)*(from+to)*.5]
   return meshOf([Array<Pt>(ratio.length).fill(p),ratio.map((n,k)=>{
@@ -54,7 +54,9 @@ function finEnd(section:XFSection,side:number,from:number,to:number,fin=false){
   })])
 }
 
-export function buildAirframe(root:T.Group,m:Materials,fins:Mat[]){
+// Batch by moving joint and material. Only static detailing is dropped at
+// long range. The geometry of each joint is also used by the wreck slicer.
+export function workshop(root:T.Group,m:Materials,map?:(u:number,v:number)=>[number,number]){
   const detail=new T.Group()
   root.add(detail)
   const batches=new Map<T.Group,Map<Mat,T.BufferGeometry[]>>()
@@ -63,7 +65,13 @@ export function buildAirframe(root:T.Group,m:Materials,fins:Mat[]){
     const byMat=batches.get(parent)!
     if(!byMat.has(material))byMat.set(material,[])
     if(!shape.index)shape.setIndex(Array.from({length:shape.attributes.position.count},(_,i)=>i))
-    if(material===m.skin)shape.setAttribute('lowerSkin',new T.Float32BufferAttribute(shape.userData.lower,1))
+    if(material===m.skin){
+      shape.setAttribute('lowerSkin',new T.Float32BufferAttribute(shape.userData.lower,1))
+      if(map){
+        const uv=shape.attributes.uv
+        for(let i=0;i<uv.count;i++)uv.setXY(i,...map(uv.getX(i),uv.getY(i)))
+      }
+    }
     byMat.get(material)!.push(shape)
   }
   function box(mat:Mat,at:Pt,size:Pt,rot:Pt=[0,0,0],parent=root){
@@ -82,6 +90,22 @@ export function buildAirframe(root:T.Group,m:Materials,fins:Mat[]){
     const g=new T.SphereGeometry(1,22,14).scale(...scale).translate(...p)
     add(g,mat,parent)
   }
+  function build(){
+    const meshes:T.Mesh[]=[]
+    for(const [parent,byMat] of batches)for(const [mat,geos] of byMat){
+      const geometry=geos.length===1?geos[0]:mergeGeometries(geos)
+      if(!geometry)throw Error(root.name+' 几何合并失败')
+      const piece=new T.Mesh(geometry,mat)
+      piece.castShadow=mat!==m.glass;piece.receiveShadow=true
+      parent.add(piece);meshes.push(piece)
+    }
+    return meshes
+  }
+  return {add,group,box,rod,sphere,detail,build}
+}
+
+export function buildAirframe(root:T.Group,m:Materials,fins:Mat[]){
+  const {add,box,rod,sphere,group,detail,build}=workshop(root,m)
   const crown=[-.05,.06,.42,.74,.87,.93,1.01,1.11,1.36,1.42,1.39,1.34,1.08,.75,.36,.12]
   const body:Station[]=XF_Body.map(([z,w,l],i)=>[z,0,0,z>8?1.21:w,crown[i],-l])
   body[0][2]=-.055;body[0][4]=.018;body[0][5]=.018
@@ -232,13 +256,6 @@ export function buildAirframe(root:T.Group,m:Materials,fins:Mat[]){
   for(const d of [-1,1])rod(m.chrome,[.64*d,.39,-10.25],[.71*d,.44,-10.72],.034,.018)
   box(m.pad,[0,.01,8.29],[1.09,.61,1.16],[-.04,0,0])
   box(m.metal,[0,.18,8.16],[1.23,.17,1.88],[-.17,0,0])
-  const meshes:T.Mesh[]=[]
-  for(const [parent,byMat] of batches)for(const [mat,geos] of byMat){
-    const geometry=geos.length===1?geos[0]:mergeGeometries(geos)
-    if(!geometry)throw Error('XF-27 几何合并失败')
-    const piece=new T.Mesh(geometry,mat)
-    piece.castShadow=mat!==m.glass;piece.receiveShadow=true
-    parent.add(piece);meshes.push(piece)
-  }
+  const meshes=build()
   return {detail,meshes,flaps,nozzles,doors,rails,brakes}
 }

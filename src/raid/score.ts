@@ -128,8 +128,11 @@ export class EclipseSound{
     if(!s.phase)return
     const now=this.c.currentTime,stage=s.phase.index
     if(s.radio?.cue&&s.radio.since===s.tick)this.say(s.radio.cue)
-    if(s.events.some(e=>e.type==='warning'&&e.target===id)){
-      for(let i=0;i<3;i++)this.tone(now+i*.115,1250+i*95,.085,.092,'ping')
+    const warn=s.events.find(e=>e.type==='warning'&&e.target===id)
+    if(warn){
+      const notes=warn.weapon==='salvo'?[1510,940,1510,940]:warn.weapon==='sun'?[580,870,1160,1740]:
+        warn.weapon==='lance'?[690,690,1390]:[1250,1345,1440]
+      notes.forEach((hz,i)=>this.tone(now+i*.115,hz,.085,.092,'ping'))
     }
     if(!this.music)return
     if(s.winner){

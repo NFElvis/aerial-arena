@@ -7,7 +7,8 @@ declare module 'arena:e8' {
   export function checkGround(a:PilotJet,free:boolean):void
   export function finishBreak(s:{tick:number,p:PilotJet[]}):void
   export function fire(s:import('../core.ts').Match,i:import('../core.ts').Slot,c:InputFrame):void
-  export const sweepScene:Parameters<typeof import('../e6/laser.ts').illuminate>[4]
+  type TraceScene=Parameters<typeof import('../e6/laser.ts').illuminate>[4]
+  export const sweepScene:(...args:[...Parameters<TraceScene>,fixedLength?:number])=>ReturnType<TraceScene>
 }
 declare module 'arena:raid-guidance' {
   type V=import('three').Vector3

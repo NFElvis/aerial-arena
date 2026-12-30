@@ -12,9 +12,9 @@ import {buildEngine} from './train.mjs'
 
 const root=await realpath(fileURLToPath(new URL('../../',import.meta.url)))
 const dist=join(root,'dist')
-const {values:{out:requested,r2}}=parseArgs({options:{out:{type:'string'},r2:{type:'boolean'}}})
-const edition=s=>r2?s.replaceAll('R1','R2'):s
-const out=resolve(root,requested??(r2?'dist/raid-practice-r2':'dist/raid-practice'))
+const {values:{out:requested,r2,r3}}=parseArgs({options:{out:{type:'string'},r2:{type:'boolean'},r3:{type:'boolean'}}})
+const edition=s=>r3?s.replaceAll('R1','R3'):r2?s.replaceAll('R1','R2'):s
+const out=resolve(root,requested??(r3?'dist/raid-practice-r3':r2?'dist/raid-practice-r2':'dist/raid-practice'))
 const name=basename(out)
 if(relative(dist,dirname(out))!==''||name.toLowerCase()==='raid'||
    !/^[\p{L}\p{N}][\p{L}\p{N} _-]*(?:\.[\p{L}\p{N}_-]+)*$/u.test(name)||name.endsWith(' ')||
@@ -69,8 +69,8 @@ function replace(s,needle,value){
 }
 async function portableTrainer(){
   let source=await read('tools/raid/train.mjs')
-  if(r2)source=replace(source,"v.rules??'R1'","v.rules??'R2'")
-    .replace('R1 编队练习','R2 编队练习').replace('历史规则（源码默认），R2','历史规则，R2（本包默认）')
+  if(r2||r3)source=replace(source,"v.rules??'R1'",edition("v.rules??'R1'"))
+    .replace('R1 编队练习',edition('R1 编队练习')).replace('（源码默认）','').replace(r3?'R3 黑日决战':'R2 日蚀行动',r3?'R3 黑日决战（本包默认）':'R2 日蚀行动（本包默认）')
   const block=source.match(/export async function buildEngine\(\)\{[\s\S]*?\n\}/)?.[0]
   if(!block?.includes("import('esbuild')")||!block.includes('raidPhysics'))throw Error('练习引擎打包入口已变化')
   const contents=replace(source,block,
@@ -131,7 +131,7 @@ const portableGuide=replace(guide,
 await Promise.all([
   save('tools/raid/train.mjs',trainer),save('tools/raid/engine.mjs',engine),
   save('先读我.txt',text(edition(quickStart))),save('第三方许可.txt',text(notices.join('\n\n\n'))),
-  save('docs/raid/选手练习.md',edition(portableGuide)),
+  save('docs/raid/选手练习.md',edition(portableGuide)+(r3?'\n\n黑日决战中，当你的飞机被专武锁定时，view.warning 可读。kind 为 lance（贯星）、salvo（赤潮）、sun（日冕）或 frost（霜刃）。ticks 表示距离预计释放的模拟步数，每秒 60 步。攻击可能中断，目标位置与敌方未来动作不会随预警提供。\n':'')),
   save('一键练习10局.cmd',batch(10)),save('一键练习100局.cmd',batch(100)),
   save('tools/raid/train-compare.mjs',await read('tools/raid/train-compare.mjs')),
   save('tools/raid/kit-launch.mjs',edition(await read('tools/raid/kit-launch.mjs'))),

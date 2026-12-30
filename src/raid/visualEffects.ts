@@ -11,11 +11,15 @@ import type {Gun} from '../catalog.ts'
 import type {Scars} from '../impactResponse.ts'
 import {Puffs,Trails} from './visualPlumes.ts'
 import {StormFlow} from './stormFlow.ts'
+import {StormPyro} from './stormPyro.ts'
 import {XF_Muzzle,XF_Nozzle} from './aceModelLayout.ts'
+import {X39_Muzzle,X39_Nozzle} from './aceModel39Layout.ts'
 
 const V=T.Vector3
 const portOf=(a:RaidPlane,lane=-1,gun=a.gun)=>a.aceMark===2&&gun!=='pod'?
-  new V(...XF_Muzzle).applyQuaternion(orientation(a)).add(a):muzzle(a,lane,gun)
+  new V(...(a.duel?X39_Muzzle:XF_Muzzle)).applyQuaternion(orientation(a)).add(a):muzzle(a,lane,gun)
+// The special weapons have independent models, luminous cores and trails.
+const separateFX=(q:RaidRound|RaidContact)=>q.special==='salvo'||q.special==='lance'||q.special==='sun'
 const seed=(n:number)=>{const v=Math.sin(n*11.06+.79)*51776.48;return v-Math.floor(v)}
 type Burn={time:number,hit:RaidContact,v:T.Vector3}
 type Flare={time:number,p:T.Vector3,q:T.Quaternion,v:T.Vector3}
@@ -31,6 +35,7 @@ export class RaidEffects {
   private vents:Puff[]=[]
   private trails=new Trails()
   private flow=new StormFlow()
+  private pyro?:StormPyro
   private hot=new Puffs(true)
   private smoke=new Puffs(false)
   private motors=new MissileExhaust()
@@ -56,11 +61,15 @@ export class RaidEffects {
   age(i:number,t:number){return t-(this.deaths[i]??-1e6)}
   reset(){
     this.deaths=[];this.sites=[];this.burns=[];this.flares=[];this.vents=[]
-    this.trails.reset();this.flow.reset();this.ordinal.clear()
+    this.trails.reset();this.flow.reset();this.pyro?.reset();this.ordinal.clear()
   }
   record(s:Raid){
     const t=s.tick/HZ
     this.flow.record(s)
+    if(s.p[0].duel&&!this.pyro&&(!s.p[0].life||s.events.some(e=>e.type==='flare'&&e.actor===0))){
+      this.pyro=new StormPyro()
+      this.layer.add(this.pyro)
+    }
     for(let i=0;i<s.p.length;i++){
       const a=s.p[i]
       if(!a.life){
@@ -73,8 +82,9 @@ export class RaidEffects {
         const strength=Math.max(a.engine*1.3,a.hull*.9,a.port*.73,a.starboard*.73)
         if(strength>.21){
           const side=a.hitPart==='port'?-1:a.hitPart==='starboard'?1:0
-          const at=a.aceMark===2?(side?new V(side*6.25,.26,3.5):
-            new V((s.tick%4?-1:1)*XF_Nozzle[0],XF_Nozzle[1],XF_Nozzle[2])):new V(side*3,.12,side?2:6)
+          const nozzle=a.duel?X39_Nozzle:XF_Nozzle
+          const at=a.aceMark===2?(side?(a.duel?new V(side*7.45,.38,-1.5):new V(side*6.25,.26,3.5)):
+            new V((s.tick%4?-1:1)*nozzle[0],nozzle[1],nozzle[2])):new V(side*3,.12,side?2:6)
           const p=at.applyQuaternion(orientation(a)).add(position(a))
           this.vents.push({time:t,p,r:strength})
         }
@@ -82,7 +92,8 @@ export class RaidEffects {
     }
     for(const e of s.events)if(e.type==='flare'){
       const a=s.p[e.actor]
-      this.flares.push({time:t,p:position(a),v:new V(a.vx,a.vy,a.vz),q:orientation(a)})
+      if(a.duel)this.pyro!.deploy(a,t)
+      else this.flares.push({time:t,p:position(a),v:new V(a.vx,a.vy,a.vz),q:orientation(a)})
     }
     for(const h of s.contacts){
       const a=s.p[h.target]
@@ -95,6 +106,7 @@ export class RaidEffects {
       }
     }
     for(const q of s.projectiles){
+      if(separateFX(q))continue
       if(q.kind==='chaser')this.trails.record(q,s.tick,s.p[q.owner].aceMark===2&&q.card==='twin')
       else if(q.born===s.tick){
         this.ordinal.set(q.id,beltIndex(s.p[q.owner],q.gun??'classic',s.tick))
@@ -188,7 +200,7 @@ export class RaidEffects {
     const r=heavy?9:water?2:h.gun==='laser'?.5:2.4
     if(!water)this.hot.addPoint(p,Math.max(r*2,Math.min(pxScale*(heavy?36:19),28)),1,.59,.25,fade**3*2)
     if(h.gun==='laser')return
-    if(!age&&!heavy)this.stroke(this.temp.set(h.fromX,h.fromY,h.fromZ),p,h.gun??'classic',h.id,false)
+    if(!age&&!heavy&&!separateFX(h))this.stroke(this.temp.set(h.fromX,h.fromY,h.fromZ),p,h.gun??'classic',h.id,false)
     const size=(1+f*4)*r
     this.smoke.addPoint(p,size,water?.84:.26,water?.9:.28,water?.93:.31,.52*fade)
     for(let j=0;j<(heavy?18:6);j++){
@@ -256,6 +268,7 @@ export class RaidEffects {
     let n=0
     if(t<=s.tick/HZ){
       for(const r of s.projectiles){
+        if(separateFX(r))continue
         this.round(r,n,s.p[r.owner],s.tick,c.position)
         if(r.kind==='chaser')n++
       }
@@ -273,7 +286,8 @@ export class RaidEffects {
       p.y+=age*3
       this.smoke.addPoint(p,3+age*8,.12,.13,.14,cloud.r*.67*(1-age/1.63))
     }
-    for(const [i,a] of s.p.entries())if(!a.life)this.fire(a,this.age(i,t),i)
+    for(const [i,a] of s.p.entries())if(!a.life&&!a.duel)this.fire(a,this.age(i,t),i)
+    if(this.pyro&&s.p[0].duel)this.pyro.draw(s.p[0],t,this.age(0,t),c.position,this.hot,this.smoke)
     this.motors.flush()
     for(const b of this.beams)b.flush(h)
     for(const f of this.flashes)f.flush()
