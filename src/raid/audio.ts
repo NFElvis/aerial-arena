@@ -20,6 +20,13 @@ export class RaidSound{
   music=true
   radio=true
   get voices(){return this.score?.voices??0}
+  get song(){return this.score?.song??-1}
+  preview(index:number){
+    this.wake()
+    if(!this.ctx||!this.master)return
+    this.master.gain.setTargetAtTime(.59,this.ctx.currentTime,.04)
+    this.mix()?.preview(index)
+  }
   private mix(){
     if(!this.ctx||!this.master)return
     const score=this.score??=new EclipseSound(this.ctx,this.master)

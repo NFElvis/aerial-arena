@@ -3,6 +3,19 @@ import type {Raid} from './types.ts'
 // Broadcast times and choice are part of the recording. A playback seek never
 // asks the AI to invent another line or to speak over a warning.
 export const calls={
+  ashOpen:['余烬','我是余烬。'],
+  ashFirst:['余烬','我让你先开火。'],
+  ashPack:['余烬','一起上。我赶时间。'],
+  ashCut:['余烬','跟紧了。我要加速了。'],
+  ashTail:['余烬','看看你身后。'],
+  ashHit:['余烬','这枪打得好。'],
+  ashAlone:['余烬','现在，就剩你了。'],
+  ashFinal:['余烬','热身结束。来真的了。'],
+  ashLine:['余烬','敢跟我对头飞吗？'],
+  ashMiss:['余烬','躲得漂亮。'],
+  ashAgain:['余烬','再躲一次。'],
+  ashLose:['余烬','这次，你赢了。'],
+  ashWin:['余烬','下一架。'],
   headCount:['塔台','折锋，报告机上人数。'],
   onboard:['折锋','一人。周衡。'],
   frontRow:['机务','老周，签字的坐在第一排。'],
@@ -99,6 +112,8 @@ export type RadioState={cue?:CueId,since:number,spoken:Partial<Record<CueId,numb
 // 153 ticks in the offline voice pack. A short tower call clears the
 // channel sooner, allowing the pilot to react to an actual near miss.
 const exchange:Partial<Record<CueId,number>>={
+  ashOpen:153,ashFirst:187,ashPack:199,ashCut:207,ashTail:162,ashHit:151,ashAlone:186,
+  ashFinal:200,ashLine:177,ashMiss:129,ashAgain:131,ashLose:165,ashWin:139,
   headCount:182,onboard:166,frontRow:192,oldTurn:178,writeOff:171,listening:171,
   firingLine:121,blastLine:138
 }
@@ -177,6 +192,53 @@ function instructor(s:Raid,radio:RadioState,wing:number,say:(cue:CueId,force?:bo
   else if(age>1920&&!run)say('loudspeaker')
 }
 
+// The sole live speaker in the current operation is the enemy aircraft.
+// Keep a cadence independent of the subtitles. A cue which no longer
+// describes the fight is dropped, never queued for a different encounter.
+function ember(s:Raid,radio:RadioState,wing:number,say:(key:CueId,force?:boolean)=>boolean){
+  const t=s.tick,phase=s.phase!,a=s.p[0],seen=radio.spoken,age=t-phase.since
+  if(s.winner){
+    if(s.winner==='team')say('ashLose',true)
+    else if(!wing&&s.winner==='boss')say('ashWin',true)
+    return
+  }
+  if(t===1){say('ashOpen');return}
+  if(phase.index===0&&t===312){
+    if(wing>1)say('ashPack')
+    else if(!s.p[1].shots&&!s.events.some(e=>e.type==='hit'))say('ashFirst')
+    return
+  }
+  if(phase.index===1&&age===1){say('ashCut',true);return}
+  if(phase.index===2&&age===1){say('ashFinal',true);return}
+  const pause=t-radio.since
+  if(phase.index===2&&!seen.ashMiss&&!radio.miss){
+    for(const q of s.projectiles)if(q.special==='lance'){
+      const p=s.p[q.target]
+      if(p.life&&(q.x-p.x)*q.dx+(q.y-p.y)*q.dy+(q.z-p.z)*q.dz>100&&
+         Math.hypot(q.x-p.x,q.y-p.y,q.z-p.z)<310)radio.miss=t
+    }
+  }
+  if(pause<296||a.arsenal||s.projectiles.some(q=>q.special==='fence'&&q.pop&&q.pop>t))return
+  if(s.events.some(e=>e.type==='kill'&&e.actor===0)&&wing===1&&say('ashAlone'))return
+  if(phase.index===0)return
+  if(phase.index===2){
+    if(radio.miss&&t-radio.miss>22&&t-radio.miss<119&&say('ashMiss'))return
+    const r=a.run
+    if(r?.leg==='reverse'&&t-r.since<110){
+      if(!seen.ashLine&&say('ashLine'))return
+      if(seen.ashMiss&&pause>462&&say('ashAgain'))return
+    }
+  }
+  if(pause<415)return
+  if(s.events.some(e=>e.type==='hit'&&e.target===0&&(e.value??0)>=6)&&say('ashHit'))return
+  if(a.tactics?.mode===5||a.tactics?.mode===12){
+    const p=s.p[s.target[0]]
+    const d=Math.hypot(p.x-a.x,p.y-a.y,p.z-a.z)
+    const aft=(a.x-p.x)*Math.sin(p.yaw)+(a.z-p.z)*Math.cos(p.yaw)
+    if(p.life&&d<780&&aft>d*.77)say('ashTail')
+  }
+}
+
 export function channel(s:Raid){
   if(!s.phase)return
   const radio:RadioState=s.radio??={since:-600,spoken:{}}
@@ -186,6 +248,7 @@ export function channel(s:Raid){
     radio.cue=key;radio.since=t;radio.spoken[key]=t
     return true
   }
+  if(s.config.rules==='R6')return ember(s,radio,wing,say)
   if(s.config.rules==='R5')return instructor(s,radio,wing,say)
   if(s.p[0].relic){
     if(s.winner){

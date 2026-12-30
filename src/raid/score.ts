@@ -1,5 +1,8 @@
 import type {Raid} from './types.ts'
 import type {CueId} from './channel.ts'
+import {EmberScore} from './emberScore.ts'
+import {fenceMarks} from './escape.ts'
+declare const R6_EDITION:boolean
 
 declare const RADIO_TRACKS:Partial<Record<CueId,string>>
 const tracks=typeof RADIO_TRACKS==='undefined'?{}:RADIO_TRACKS
@@ -10,6 +13,10 @@ const rhythm=[0,7,12,7,3,7,12,14,12,7,0,7,12,15,14,7]
 // The drums and the ostinato share one clock. Starting a new section or
 // scrubbing discards pending notes instead of playing catch-up on a slow frame.
 export class EclipseSound{
+  private ember?:EmberScore
+  private lastBurst=-1
+  get song(){return this.ember?.playing??-1}
+  preview(index:number){this.ember?.preview(index,this.music,this.radio)}
   private stems:GainNode
   private voice?:AudioBufferSourceNode
   private decoded=new Map<string,AudioBuffer>()
@@ -25,6 +32,7 @@ export class EclipseSound{
   get voices(){return this.decoded.size}
   constructor(private c:AudioContext,private out:GainNode){
     this.stems=c.createGain();this.stems.gain.value=.56
+    if(typeof R6_EDITION!=='undefined'&&R6_EDITION)this.ember=new EmberScore(c,out,this.decoded)
     this.stems.connect(out)
     const high=c.createBiquadFilter(),low=c.createBiquadFilter(),comp=c.createDynamicsCompressor()
     this.band=high
@@ -111,12 +119,14 @@ export class EclipseSound{
     }
   }
   stop(){
+    this.ember?.stop();this.lastBurst=-1
     this.index=-1;this.voice?.stop();this.voice=undefined
     for(const node of this.nodes)node.stop()
     this.nodes.clear()
   }
   intro(){
     if(!this.music)return
+    if(this.ember){this.ember.intro();return}
     const now=this.c.currentTime
     this.out.gain.setTargetAtTime(.59,now,.04)
     this.stems.gain.setTargetAtTime(.63,now,.06)
@@ -127,12 +137,25 @@ export class EclipseSound{
   tick(s:Raid,id:number){
     if(!s.phase)return
     const now=this.c.currentTime,stage=s.phase.index
-    if(s.radio?.cue&&s.radio.since===s.tick)this.say(s.radio.cue)
-    const warn=s.events.find(e=>e.type==='warning'&&e.target===id)
-    if(warn){
+    const modern=s.config.rules==='R6'&&this.ember
+    if(!modern&&s.radio?.cue&&s.radio.since===s.tick)this.say(s.radio.cue)
+    const warn=s.events.find(e=>e.type==='warning'&&(e.target===id||
+      modern&&e.weapon==='salvo'&&s.p[0].arsenal?.spread?.some(v=>v.id===id)))
+    if(warn&&(!modern||warn.weapon!=='fence')){
       const notes=warn.weapon==='fence'?[1140,800,540]:warn.weapon==='salvo'?[1510,940,1510,940]:warn.weapon==='sun'?[580,870,1160,1740]:
         warn.weapon==='lance'?[690,690,1390]:[1250,1345,1440]
       notes.forEach((hz,i)=>this.tone(now+i*.115,hz,.085,.092,'ping'))
+    }
+    if(modern){
+      const burst=fenceMarks(s,id)[0]
+      if(burst&&s.tick+burst.ticks!==this.lastBurst){
+        this.lastBurst=s.tick+burst.ticks
+        for(const [j,hz] of [1120,735,1120].entries())this.tone(now+j*.14,hz,.104,.16,'ping')
+      }
+      const rail=s.p[0].arsenal
+      const threat=!!(burst||rail?.target===id||s.p[0].frostTarget===id)
+      modern.tick(s,this.music,this.radio,threat)
+      return
     }
     if(!this.music)return
     if(s.winner){

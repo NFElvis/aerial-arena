@@ -2,7 +2,7 @@ import type {Plane,Action,Observation} from '../core.ts'
 import type {Kit} from '../catalog.ts'
 import type {Contact,Piece} from '../projectiles.ts'
 export type Order='attack'|'cover'|'split'
-export type RaidConfig={seed:number,team:Kit[],boss:'spar'|'ace'|'elite',limit:number,rules?:'R1'|'R2'|'R3'|'R4'|'R5'} // ticks @60Hz
+export type RaidConfig={seed:number,team:Kit[],boss:'spar'|'ace'|'elite',limit:number,rules?:'R1'|'R2'|'R3'|'R4'|'R5'|'R6'} // ticks @60Hz
 export type RaidRound=Omit<Piece,'owner'>&{owner:number,target:number,special?:'frost'|'talon'|'salvo'|'lance'|'sun'|'fence',rail?:number,burst?:Aim,pop?:number,radius?:number}
 export type Aim=[number,number,number]
 export type Arsenal={kind:'salvo'|'lance'|'sun'|'fence',age:number,charge:number,duration:number,target:number,aim:Aim,origin:Aim,end:Aim,side:number,fired:number,axis:Aim,velocity:Aim,spread?:{id:number,aim:Aim,offset:number}[]}
@@ -24,4 +24,4 @@ export type Raid={
 }
 export type CameraMode='chase'|'track'|'wide'|'missile'|'portrait'
 export type RaidCamera={focus:number,mode:CameraMode,look?:[number,number],zoom?:boolean,hangar?:boolean,wingPreview?:number,optic?:boolean,cut?:boolean,outro?:number,shotTime?:number}
-export type Tape={format:'AA-R1'|'AA-R2'|'AA-R3'|'AA-R4'|'AA-R5',config:RaidConfig,inputs:[number,number,RaidInput][],ticks:number,signature:string}
+export type Tape={format:'AA-R1'|'AA-R2'|'AA-R3'|'AA-R4'|'AA-R5'|'AA-R6',config:RaidConfig,inputs:[number,number,RaidInput][],ticks:number,signature:string}

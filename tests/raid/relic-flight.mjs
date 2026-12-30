@@ -67,7 +67,11 @@ try{
               const r=b.arsenal?.target===1?b.arsenal:null
               let ax=0,ay=0
               if(r?.kind==='lance'&&r.age>r.charge-55&&n%3!==1){ax=n<4?.66:1.08;ay=n<4?.35:.84}
-              if(s.projectiles.some(v=>v.special==='fence'&&v.target===1)){ay=.49;ax=-.48}
+              const threat=s.projectiles.some(v=>v.special==='fence'&&v.target===1)
+              if(s.config.rules==='R6'){
+                const clear=r?.kind==='fence'&&r.age>=30||threat
+                if(clear){ax=-.68;ay=.31}
+              }else if(threat){ay=.49;ax=-.48}
               const aimY=look.visible?pitch:Math.max(.03,a.pitch)
               const aimX=look.visible?yaw:a.yaw
               const dx=(cursor.active?cursor.yaw:a.yaw)-aimX+ax
@@ -97,7 +101,14 @@ try{
           if(b.stage===3&&b.sweep>.84&&b.sweep<.97&&q.sight?.visible)item=shot('last')
           if(b.tactics?.mode&&b.stage===2&&range<780&&t-b.tactics.since>33&&q.sight?.visible)item=shot('fight')
           const a1=b.arsenal
-          if(s.config.rules==='R5'&&q.flow.control===1){
+          if(s.config.rules==='R6'){
+            if(q.flow.cam.optic)d.optic=true
+            if(b.stage===1&&s.radio?.cue==='ashOpen'&&t===65)item=shot('ace')
+            if(a1?.kind==='fence'&&a1.age===6&&a1.target===1)item=shot('fixed-'+s.config.seed)
+            if(s.projectiles.some(q=>q.special==='fence'&&q.target===1&&q.pop-s.tick===103))item=shot('evade-'+s.config.seed)
+            if(s.contacts.some(q=>q.special==='fence'&&q.target===1&&q.power))d.burstHits=(d.burstHits??0)+1
+          }
+          if((s.config.rules==='R5'||s.config.rules==='R6')&&q.flow.control===1){
             d.optic||=!!q.flow.cam.optic
             if(b.run?.leg&&d.runs.at(-1)?.[1]!==b.run.leg)d.runs.push([t,b.run.leg])
             const angle=Math.acos(Math.min(1,Math.max(-1,((a.x-b.x)*Math.sin(a.yaw)*Math.cos(a.pitch)+(a.z-b.z)*Math.cos(a.yaw)*Math.cos(a.pitch)+(b.y-a.y)*Math.sin(a.pitch))/Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z))))
@@ -134,7 +145,7 @@ try{
       if(data.done){
         assert.ok(data.report.winner&&data.report.moves>0)
         assert.equal(data.record.format,'AA-'+data.record.config.rules)
-        if(data.record.config.rules==='R5')assert.equal(data.report.optic,false)
+        if(['R5','R6'].includes(data.record.config.rules))assert.equal(data.report.optic,false)
         await writeFile(output+'/'+seed+'.raid.json',JSON.stringify(data.record))
         results.push(data.report);console.log(seed,data.report.winner,data.report.tick,data.report.active,data.report.stages,data.report.shots)
         break

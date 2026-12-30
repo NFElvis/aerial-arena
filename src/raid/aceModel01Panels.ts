@@ -4,7 +4,7 @@ import {X01_Tail,X01_Wing} from './aceModel01Layout.ts'
 
 // 40 × 45 metre orthographic atlas projected before the pivots are moved.
 export const relicUV=(u:number,v:number):[number,number]=>[.5+(u-.5)*.512,1-((1-v)*25.6+9.25)/45]
-export function instructorTag(u:number,v:number):[number,number]{
+export function callsignTag(u:number,v:number):[number,number]{
   const [x,y]=xfUV(-19+10*u,-23+1.73*v)
   return [x,y]
 }
@@ -219,7 +219,8 @@ export function relicPanels(){
     top.fillStyle=rand()>.45?'#14181e20':'#acb2bb14';top.fillRect(x,z,.013+rand()*.048,l)
     finish.fillStyle='#ffce6330';finish.fillRect(x,z,.054,l)
   }
-  // The hand-stencilled instructor's name is still there under the canopy.
+  // Single, large callsign stencil under the canopy. The bevel and rivets
+  // sit outside the lettering so the glyphs survive mipmap filtering.
   top.save();top.translate(-19,-23)
   top.fillStyle='#1d232c';top.fillRect(-.39,-.37,10.78,2.47)
   top.fillStyle='#797e7f';top.fillRect(.15,.095,9.7,.035);top.fillRect(.15,1.603,9.7,.029)
@@ -229,10 +230,13 @@ export function relicPanels(){
   paint(top,'#b55130',[.52,.317],[2.161,.317],[1.331,1.438])
   line(top,[[.52,.317],[2.161,.317],[1.331,1.438],[.52,.317]],'#ebd6ac',.049)
   paint(top,'#212a32',[1.012,.55],[1.666,.55],[1.331,1.038])
-  top.fillStyle='#e2dfd2';top.font='bold 1.045px "Microsoft YaHei",sans-serif'
-  top.fillText('周 衡',2.563,1.221)
-  top.font='bold .57px monospace';top.fillText('INSTRUCTOR',5.678,.798)
-  top.fillStyle='#db9b66';top.font='bold .442px monospace';top.fillText('FLT TEST / 01',5.694,1.32)
+  top.fillStyle='#f2e9d9';top.font='bold 1.215px "Microsoft YaHei",sans-serif'
+  top.textAlign='center';top.textBaseline='middle'
+  top.fillText('余',3.683,.876);top.fillText('烬',5.421,.876)
+  for(let i=0;i<3;i++){
+    const x=6.512+i*.668
+    paint(top,i===0?'#dc9461':i===1?'#ac5632':'#873b28',[x,.306],[x+.422,.306],[x+.969,1.377],[x+.547,1.377])
+  }
   top.restore()
   finish.fillStyle='#ffa464';finish.fillRect(-19.4,-23.4,10.8,2.56)
   return {ink:texture(top),relief:texture(height,false),belly:texture(bottom),finish:texture(finish,false)}
@@ -261,11 +265,8 @@ export function relicFin(k:number){
   g.restore()
   badge(g,242,423,197)
   g.font='bold 23px monospace';g.fillStyle='#a2a8aa';g.textAlign='center';g.fillText('X F / 0 1',236,477)
-  g.strokeStyle='#d5d1bd';g.lineWidth=2
-  for(let i=0;i<12;i++){
-    const x=116+i*20
-    g.beginPath();g.moveTo(x,530);g.lineTo(x+5,520);g.lineTo(x+10,530);g.stroke()
-  }
+  g.strokeStyle='#cf8562';g.lineWidth=3
+  g.beginPath();g.moveTo(170,506);g.lineTo(302,506);g.stroke()
   return texture(g)
 }
 

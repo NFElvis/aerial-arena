@@ -78,9 +78,10 @@ function advance(s:World,before:Pose[],now:Pose[]){
   const survivors:RaidRound[]=[]
   for(const a of s.p){a.nearest=-1;a.flight=0;a.tagged=false;a.diverted=false}
   for(const q of s.projectiles){
-    const length=(s.config.rules==='R3'||(s.config.rules==='R4'||s.config.rules==='R5'))&&q.kind==='bolt'?Math.min(q.remaining,q.pace):undefined
+    const length=(s.config.rules==='R3'||s.config.rules==='R4'||s.config.rules==='R5'||s.config.rules==='R6')&&q.kind==='bolt'?Math.min(q.remaining,q.pace):undefined
     const a=s.p[q.owner],from=point(q),to=next(s,q,from)
-    const hit=firstHull(s,q,from,to,before,now),h=hit?.body
+    const fuse=s.config.rules==='R6'&&q.special==='fence'
+    const hit=fuse?undefined:firstHull(s,q,from,to,before,now),h=hit?.body
     const scene=sweepScene(from,to,a.map,Math.min(1,h?.time??1),length)
     const surface=scene?.surface??h?.hit
     if(!surface&&q.special==='fence'&&q.pop!==undefined&&s.tick>=q.pop){
@@ -133,7 +134,7 @@ function beam(s:World,i:number,now:Pose[]){
   // The boss can be in clear air to one shooter and hidden to another.
   // A crossing friendly has its own line of sight, independent of both locks.
   const prior=a.clouded
-  if((s.config.rules==='R2'||s.config.rules==='R3'||(s.config.rules==='R4'||s.config.rules==='R5'))&&c.fire){
+  if((s.config.rules==='R2'||s.config.rules==='R3'||(s.config.rules==='R4'||(s.config.rules==='R5'||s.config.rules==='R6')))&&c.fire){
     const clouded=i&&id?cloudClarity(a.map,a,s.p[id],s.tick/60,sightRange)<.02:s.tracks[i||id].clouded
     a.clouded=clouded
     if(v.p[1].clouded!==clouded)v.p[1]={...v.p[1],clouded}

@@ -23,12 +23,13 @@ export const profiles:ReadonlyArray<PhaseRule<Raid>>=[
     s.p.some((p,i)=>i>0&&!p.life)}
 ]
 export const duelPhase=['破阵','猎杀','黑日']
+export const emberPhase=['高速交会','近距缠斗','迎头截击']
 export const relicPhase=['示范飞行','离群值','最后一架']
 const chapters:ReadonlyArray<PhaseRule<Raid>>=[
   {name:relicPhase[0],minTicks:0,enter:()=>true},
   {name:relicPhase[1],minTicks:750,enter:s=>s.tick>=1200||s.tick-(s.phase?.merge??Infinity)>=214||
     s.p[0].life<=.72*maxLife(s.config,0)},
-  {name:relicPhase[2],minTicks:525,enter:s=>s.tick>=(s.config.rules==='R5'?2190:2650)||s.p[0].life<=(s.config.rules==='R5'?.58:.44)*maxLife(s.config,0)||
+  {name:relicPhase[2],minTicks:525,enter:s=>s.tick>=((s.config.rules==='R5'||s.config.rules==='R6')?2190:2650)||s.p[0].life<=((s.config.rules==='R5'||s.config.rules==='R6')?.58:.44)*maxLife(s.config,0)||
     s.p.slice(1).some(p=>p.life<30)}
 ]
 function approach(s:Raid){
@@ -42,18 +43,18 @@ function approach(s:Raid){
   }
 }
 export function initMission(s:Raid){
-  if(s.config.rules!=='R2'&&s.config.rules!=='R3'&&s.config.rules!=='R4'&&s.config.rules!=='R5')return
+  if(s.config.rules!=='R2'&&s.config.rules!=='R3'&&s.config.rules!=='R4'&&s.config.rules!=='R5'&&s.config.rules!=='R6')return
   s.sides=s.p.map((_,i)=>i?1:0)
   s.objectives=[0]
   if(s.config.boss!=='spar'){
-    if(s.config.rules==='R4'||s.config.rules==='R5'){
+    if(s.config.rules==='R4'||(s.config.rules==='R5'||s.config.rules==='R6')){
       approach(s)
       Object.assign(s.p[0],{relic:true,duel:true,sweep:0,powerUnit:{ready:0,salvo:1,lance:4,sun:0,fence:3}})
-      if(s.config.rules==='R5'){
+      if((s.config.rules==='R5'||s.config.rules==='R6')){
         s.p[0].interceptor=true
         // Against a formation carry an extra canister for each wingman.
         s.p[0].powerUnit!.fence=4+s.config.team.length
-        s.p[0].powerUnit!.salvo=s.p.length>2?2:1
+        s.p[0].powerUnit!.salvo=s.config.rules==='R6'?s.config.team.length:s.p.length>2?2:1
       }
     }else if(s.config.rules==='R3'){
       s.p[0].duel=true
@@ -84,7 +85,7 @@ export function transition(s:Raid){
       a.powerUnit.ready=s.tick+103
       delete a.arsenal
     }
-    s.events.push({type:'phase',tick:s.tick+1,actor:0,target:s.target[0],detail:a.duel&&!a.relic?duelPhase[s.phase.index]:name,value:a.stage})
+    s.events.push({type:'phase',tick:s.tick+1,actor:0,target:s.target[0],detail:s.config.rules==='R6'?emberPhase[s.phase.index]:a.duel&&!a.relic?duelPhase[s.phase.index]:name,value:a.stage})
   }
 }
 export function friendly(s:Raid,i:number,j:number){

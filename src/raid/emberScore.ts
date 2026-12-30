@@ -1,0 +1,128 @@
+import type {Raid} from './types.ts'
+import type {CueId} from './channel.ts'
+
+declare const EMBER_TRACKS:string[]
+const songs=typeof EMBER_TRACKS==='undefined'?[]:EMBER_TRACKS
+type Deck={node:AudioBufferSourceNode,fader:GainNode}
+
+// One clock per loop, not per simulation frame. Enter at the correct
+// point on a replay seek. Phase III only plays its horn call once.
+export class EmberScore{
+  private bed:GainNode
+  private speech:GainNode
+  private score:Promise<AudioBuffer>[]
+  private deck?:Deck
+  private spoken?:AudioBufferSourceNode
+  private cueTick=-1
+  private stage=-1
+  private token=0
+  private lastLevel=-1
+  private audition=0
+  constructor(private c:AudioContext,out:GainNode,private voices:Map<string,AudioBuffer>){
+    this.bed=c.createGain();this.bed.gain.value=.8;this.bed.connect(out)
+    const low=c.createBiquadFilter(),high=c.createBiquadFilter(),edge=c.createBiquadFilter()
+    high.type='highpass';high.frequency.value=82;low.type='lowpass';low.frequency.value=5280
+    edge.type='peaking';edge.frequency.value=1780;edge.Q.value=.78;edge.gain.value=2.2
+    // Soft transmitter saturation retains chest resonance. A hard 330 Hz
+    // radio cut here would remove the identity of the low register.
+    const mic=c.createWaveShaper()
+    mic.curve=Float32Array.from({length:2049},(_,i)=>{
+      const x=i/1024-1
+      return .62*x+.29*Math.tanh(2.7*x)
+    })
+    mic.oversample='2x'
+    const comp=c.createDynamicsCompressor()
+    comp.threshold.value=-17;comp.ratio.value=2.3;comp.attack.value=.009;comp.release.value=.15
+    this.speech=c.createGain();this.speech.gain.value=1.17
+    this.speech.connect(high).connect(edge).connect(mic).connect(low).connect(comp).connect(out)
+    this.score=songs.map(file=>c.decodeAudioData(Uint8Array.from(atob(file),v=>v.charCodeAt(0)).buffer))
+  }
+  get playing(){return this.deck?this.stage:-1}
+  decoded(){return Promise.all(this.score)}
+  private leave(seconds:number){
+    const old=this.deck
+    if(!old)return
+    const t=this.c.currentTime
+    old.fader.gain.cancelScheduledValues(t)
+    old.fader.gain.setTargetAtTime(0,t,seconds*.24)
+    old.node.stop(t+seconds)
+    this.deck=undefined
+  }
+  private start(stage:number,offset:number,fade:number){
+    if(!this.score[stage])return
+    const id=++this.token
+    this.stage=stage
+    this.leave(fade)
+    void this.score[stage].then(clip=>{
+      if(id!==this.token)return
+      const c=this.c,now=c.currentTime,node=c.createBufferSource(),fader=c.createGain()
+      const loop=stage===2?6.34:0
+      node.buffer=clip;node.loopStart=loop;node.loopEnd=clip.duration;node.loop=true
+      node.connect(fader).connect(this.bed)
+      fader.gain.value=0
+      fader.gain.linearRampToValueAtTime(1,now+Math.min(fade,.23))
+      node.onended=()=>{node.disconnect();fader.disconnect()}
+      node.start(now,offset<clip.duration?offset:loop+(offset-loop)%(clip.duration-loop))
+      this.deck={node,fader}
+    }).catch(()=>{if(id===this.token)this.stage=-1})
+  }
+  private level(volume:number,seconds:number){
+    if(this.lastLevel===volume)return
+    this.lastLevel=volume
+    const now=this.c.currentTime
+    this.bed.gain.cancelScheduledValues(now)
+    this.bed.gain.setTargetAtTime(volume,now,seconds)
+  }
+  private say(key:CueId){
+    const clip=this.voices.get(key)
+    if(!clip)return false
+    this.spoken?.stop()
+    const node=this.c.createBufferSource()
+    node.buffer=clip
+    node.playbackRate.value=.974
+    node.connect(this.speech)
+    node.onended=()=>{node.disconnect();if(this.spoken===node)this.spoken=undefined}
+    node.start(this.c.currentTime+.07)
+    this.spoken=node
+    return true
+  }
+  stop(){
+    this.token++;this.stage=-1;this.cueTick=-1;this.audition++
+    this.leave(.055)
+    this.spoken?.stop();this.spoken=undefined
+    this.level(.8,.055)
+  }
+  intro(){
+    this.start(0,0,.23)
+  }
+  preview(stage:number,music:boolean,radio:boolean){
+    this.stop()
+    const serial=this.audition
+    if(music)this.start(stage,[6.6,11.3,0][stage],.2)
+    if(!radio)return
+    const play=(attempt:number)=>{
+      if(serial!==this.audition)return
+      if(this.say((['ashOpen','ashPack','ashLine'] as const)[stage])){
+        this.level(.29,.044)
+        window.setTimeout(()=>{if(serial===this.audition)this.level(.85,.28)},3100)
+      }else if(attempt<20)window.setTimeout(()=>play(attempt+1),80)
+    }
+    window.setTimeout(()=>play(0),400)
+  }
+  tick(s:Raid,music:boolean,radio:boolean,alert:boolean){
+    const phase=s.phase!,cue=s.radio
+    if(radio&&cue?.cue&&cue.since!==this.cueTick&&s.tick-cue.since<36&&this.say(cue.cue))this.cueTick=cue.since
+    if(!radio&&this.spoken){this.spoken.stop();this.spoken=undefined}
+    if(!music||s.winner){
+      if(this.stage!==-1){this.token++;this.stage=-1;this.leave(s.winner?1.8:.08)}
+      return
+    }
+    if(phase.index!==this.stage){
+      const elapsed=Math.max(0,(s.tick-phase.since)/60)
+      this.start(phase.index,elapsed+(phase.index===0?5.2:0),phase.index===2?.26:.68)
+    }
+    if(this.spoken)this.level(.27,.037)
+    else if(alert)this.level(.38,.036)
+    else this.level([.9,.8,.88][phase.index],.22)
+  }
+}

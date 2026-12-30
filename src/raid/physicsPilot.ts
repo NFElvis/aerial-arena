@@ -4,6 +4,7 @@ import {sense} from '../e6/observe.ts'
 import {practiceStep} from '../e8/session.ts'
 import {acePilot} from './ace.ts'
 import {duelistBias} from './duelist.ts'
+import {fenceMarks} from './escape.ts'
 import {attackPlan,duelResponse} from './aceTactics.ts'
 import type {Raid,RaidInput,RaidSense} from './types.ts'
 
@@ -41,11 +42,11 @@ export function senseRaid(s:Raid,id:number):RaidSense{
   const o=sense(v,slot),allies:RaidSense['allies']=[]
   if(id)for(let j=1;j<s.p.length;j++)if(j!==id&&s.p[j].life)allies.push({...s.p[j],id:j})
   const boss=s.p[0],r=boss.arsenal
-  const warning=(s.config.rules==='R3'||(s.config.rules==='R4'||s.config.rules==='R5'))&&id>0?
+  const warning=(s.config.rules==='R3'||s.config.rules==='R4'||s.config.rules==='R5'||s.config.rules==='R6')&&id>0?
     r&&(r.target===id||r.spread?.some(v=>v.id===id))?{kind:r.kind,ticks:Math.max(0,r.charge-r.age)}:
     boss.frostTarget===id&&boss.frostWindup?{kind:'frost' as const,ticks:Math.max(0,30-boss.frostWindup)}:undefined
     :undefined
-  const bursts=(s.config.rules==='R4'||s.config.rules==='R5')&&id>0?s.projectiles.flatMap(q=>{
+  const bursts=s.config.rules==='R6'?fenceMarks(s,id):(s.config.rules==='R4'||s.config.rules==='R5')&&id>0?s.projectiles.flatMap(q=>{
     if(q.special!=='fence'||q.target!==id||!q.burst||!q.radius||q.pop===undefined)return []
     const [x,y,z]=q.burst
     return [{x,y,z,radius:q.radius,ticks:Math.max(0,q.pop-s.tick)}]
@@ -173,6 +174,9 @@ function guard(s:World,o:RaidSense,cmd:RaidInput):RaidInput{
 
 export function automatic(s:World,i:number):RaidInput{
   const view=senseRaid(s,i)
+  // Give the built-in pilots half a second to react. The player's HUD
+  // and contest observations still receive the full three seconds.
+  if(i&&s.config.rules==='R6'&&view.bursts)view.bursts=view.bursts.filter(q=>q.ticks<=150)
   const solo=s.p[0].duel&&s.p.length===2
   const base=practiceStep.bot(view,i&&!solo?'hunter':'ace')
   if(i)return wing(view,s.p[0].duel?duelResponse(view,base):base)

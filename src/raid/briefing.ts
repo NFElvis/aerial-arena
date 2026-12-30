@@ -1,5 +1,6 @@
 import type {Raid} from './types.ts'
 declare const R5_EDITION:boolean
+declare const R6_EDITION:boolean
 
 // The mission log belongs to the arena broadcast. Only the debrief changes
 // with the outcome, never the flight result or the controller's input.
@@ -14,7 +15,17 @@ const logbook=`<div class="archive">
 <blockquote>林岚把记录仪塞进座舱。“这回，开头两秒归我保管。”</blockquote>
 <p>接管参赛无人机，或让你的程序参战。150 秒内拦住折锋。</p>
 </div>`
-export const archiveCard=typeof R5_EDITION!=='undefined'&&R5_EDITION?logbook:`<div class="archive">
+const interceptCard=`<div class="archive">
+<div class="code">云岬群岛　／　作战简报</div>
+<h2>迎战余烬</h2>
+<p>150 秒内击落这名王牌，己方至少一架战机生还。</p>
+<p><b>高速交会</b>　他会迎面开炮。错开航线，留足转弯速度。</p>
+<p><b>近距缠斗</b>　他展开机翼后能急转反咬。别冲到他前面。</p>
+<p><b>迎头截击</b>　他拉开距离还会掉头。电磁炮锁线后马上横切，趁他散热时反击。</p>
+<p><b>空爆预警</b>　爆点固定，3 秒后起爆。鼠标向一侧移，平飞也可以按住 S 拉起。等提示变绿，保持航向通过。</p>
+</div>`
+export const archiveCard=typeof R6_EDITION!=='undefined'&&R6_EDITION?interceptCard:
+  typeof R5_EDITION!=='undefined'&&R5_EDITION?logbook:`<div class="archive">
 <div class="code">苍穹杯　／　公开赛中断　　档案 001</div>
 <h2>最后一课</h2>
 <p>七年前，试飞员周衡把自己飞过的每条航线交给苍穹计划。第一代无人战斗机还不会拉起时，他每天带着一台记录仪升空，落地后再逐帧圈出它们会犯错的地方。</p>
@@ -26,6 +37,12 @@ export const archiveCard=typeof R5_EDITION!=='undefined'&&R5_EDITION?logbook:`<d
 </div>`
 export function closing(s:Raid){
   if(!s.p[0].relic)return ''
+  if(s.config.rules==='R6'){
+    const line=s.winner==='team'?'余烬已被击落。空域安全。':
+      s.winner==='draw'?'双方同时坠毁。':
+      s.p.slice(1).some(p=>p.life)?'余烬脱离了拦截。':'余烬仍在空中。'
+    return '<div class="archive"><p>'+line+'</p></div>'
+  }
   if(s.config.rules==='R5'){
     const first='林岚把录音倒回开头。扬声器里，塔台问机上人数。'
     const outcome=s.winner==='team'?'训练库收到一份新的第七课。小梁照着老规矩，把获胜程序的名字念进录音机。林岚按住了暂停键。“前头给我留两秒。”':

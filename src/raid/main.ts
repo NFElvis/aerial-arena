@@ -10,7 +10,9 @@ declare const R2_EDITION:boolean
 import {archiveCard,closing} from './briefing.ts'
 declare const R4_EDITION:boolean
 declare const R5_EDITION:boolean
-const flyby=typeof R5_EDITION!=='undefined'&&R5_EDITION
+declare const R6_EDITION:boolean
+const ember=typeof R6_EDITION!=='undefined'&&R6_EDITION
+const flyby=ember||typeof R5_EDITION!=='undefined'&&R5_EDITION
 const lastClass=flyby||typeof R4_EDITION!=='undefined'&&R4_EDITION
 declare const R3_EDITION:boolean
 const blackSun=typeof R3_EDITION!=='undefined'&&R3_EDITION
@@ -54,7 +56,7 @@ seed.value=String(params.has('seed')?+params.get('seed')!:randomSeed())
 function config():RaidConfig{
   let n=Number(seed.value)
   if(!Number.isSafeInteger(n)||n<1||n>2147483647)seed.value=String(n=randomSeed())
-  return {...(flyby?{rules:'R5' as const}:lastClass?{rules:'R4' as const}:blackSun?{rules:'R3' as const}:eclipse?{rules:'R2' as const}:{}),seed:n,team:kits.slice(0,count).map(x=>({...x})),boss,limit:9000}
+  return {...(ember?{rules:'R6' as const}:flyby?{rules:'R5' as const}:lastClass?{rules:'R4' as const}:blackSun?{rules:'R3' as const}:eclipse?{rules:'R2' as const}:{}),seed:n,team:kits.slice(0,count).map(x=>({...x})),boss,limit:9000}
 }
 let s=createRaid(config()),cam:RaidCamera={focus:0,mode:'chase',hangar:true}
 let rec=new Recorder(s.config),film:Projection|undefined,lastTape:Tape|undefined
@@ -93,6 +95,7 @@ function hangar(){
  cam={focus:preview,mode:'chase',hangar:true,cut:true}
  buttons('#difficulties button').forEach((b,i)=>press(b,boss===bosses[i]))
  text('intro',boss==='spar'?'对手是标准型逆翎。在两分半内击落目标，练习瞄准、跟踪和规避。':
+   ember?'对手只有一架。余烬会高速脱离，再迎面开炮。你有 150 秒。':
    lastClass?'第一代无人机跟他学飞。今天，退役教官「折锋」驾驶一架有人机，闯入苍穹杯决赛。':
    blackSun?(count===1?'僚机已经撤离。日光渐暗，云岬上空只剩你和失联三年的教官。':'教官驾驶「黑曜」重返云岬。带队穿过赤潮齐射，利用他急转后的空当，抢到尾后开火。'):
    eclipse?(boss==='ace'?'失联三年的原型机在云岬上空重新应答。带领僚机，在 150 秒内截停昔日教官「折锋」。':'折锋已换装高威力弹药。分头接敌，诱使他做出大迎角反转，抢在他再度加速前开火。'):
@@ -101,7 +104,7 @@ function hangar(){
  const b=s.p[preview],enemy=preview===0&&boss!=='spar'
  text('group',(preview===0?'拦截目标':role(preview))+'　/　'+(enemy?(lastClass?'XF-01':blackSun?'XF-39':eclipse?'XF-27':'X-09 V'):fleet[b.jet].code))
  text('jet',enemy?(lastClass?'余烬':blackSun?'折锋 · 黑曜':'折锋'):fleet[b.jet].name)
- text('profile',enemy?(lastClass?'折锋　 /　可变翼双发截击机　 /　有人驾驶':blackSun?'剪刀翼矢量试验机　·　赤潮齐射　·　贯星重炮　·　日冕激光':eclipse?'双发矢量试验机　·　霜刃双联弹　·　鹞击速射炮':'前掠翼改型　·　推力矢量　·　双轨格斗弹'):roleNote[b.jet])
+ text('profile',enemy?(ember?'敌方王牌　 /　可变翼双发截击机':lastClass?'折锋　 /　可变翼双发截击机　 /　有人驾驶':blackSun?'剪刀翼矢量试验机　·　赤潮齐射　·　贯星重炮　·　日冕激光':eclipse?'双发矢量试验机　·　霜刃双联弹　·　鹞击速射炮':'前掠翼改型　·　推力矢量　·　双轨格斗弹'):roleNote[b.jet])
  if(lastClass){
    show('shapes',!!b.relic)
    cam.wingPreview=[undefined,0,.55,1][wingChoice]
@@ -288,25 +291,42 @@ function resume(){
  lock();interfaceState()
 }
 function mix(back=false){
+ let demo=-1
+ const trial=ember?'<div class="sample-head">分幕试听</div><div class="sample-row">'+
+   ['高速交会','近距缠斗','迎头截击'].map((v,i)=>action('song'+i,v)).join('')+'</div>':''
  modal('mix','<h2>演出与音轨</h2><p>无线电字幕会保留。M 键可随时切换所有声音。</p>'+
-   row('动态配乐'+action('score',''))+row('中文无线电 · 合成声'+action('speech',''))+row('出击前镜头'+action('prologue',''))+
-   bar(action('done',back?'返回暂停页':'完成',true)))
+   row('动态配乐'+action('score',''))+row((ember?'余烬 · 中文配音':'中文无线电 · 合成声')+action('speech',''))+row('出击前镜头'+action('prologue',''))+
+   trial+bar(action('done',back?'返回暂停页':'完成',true)))
  const sync=()=>{
+   if(ember){
+     if(!enabled||!sound.music&&!sound.radio)demo=-1
+     if(demo<0)sound.mute()
+     else sound.preview(demo)
+     for(const [i,name] of ['高速交会','近距缠斗','迎头截击'].entries()){
+       text('song'+i,demo===i?'■  停止':'▶  '+name)
+       press($('song'+i),demo===i)
+     }
+   }
    for(const [id,on] of [['score',sound.music],['speech',sound.radio],['prologue',showIntro]] as const){
      text(id,on?'开启':'关闭');press($(id),on)
    }
  }
  click('speech',()=>{sound.radio=!sound.radio;sync()})
  click('score',()=>{sound.music=!sound.music;sync()})
- click('prologue',()=>{showIntro=!showIntro;sync()})
- click('done',()=>{modal();if(back)pause()})
+ if(ember)for(let i=0;i<3;i++)click('song'+i,()=>{
+   if(!enabled||!sound.music&&!sound.radio){announce('请先开启声音和至少一条音轨');return}
+   demo=demo===i?-1:i;sync()
+ })
+ click('prologue',()=>{showIntro=!showIntro;press($('prologue'),showIntro);text('prologue',showIntro?'开启':'关闭')})
+ click('done',()=>{sound.mute();modal();if(back)pause()})
  sync()
 }
 function help(back=false){
  modal('help','<h2>飞行手册</h2><p>150 秒内击落目标，至少一架友机存活。队友可能误伤，注意交叉航线。长机阵亡后僚机继续出击。</p>'+
  '<h3>驾驶</h3><p>鼠标指向，滚轮调整油门。W / S 俯冲与拉起，A / D 滚转，Q / E 偏航，Shift 加力，F 襟翼，Z 回正。C 环视，'+(blackSun?'按住 T 跟看视野内的目标，松开回到追尾，':'')+'右键放大，中键回中，X 专家操控。L 锁定鼠标，Esc 或 P 暂停。</p>'+
  '<h3>交火与指挥</h3><p>左键主炮，R 装填，空格发射，Tab 换弹，G 诱饵，4 切换双岚。导弹锁定看金色框。长机按 1 自由攻击、2 掩护长机、3 分进合击。星弦直接瞄准，不显示主炮提前量。</p>'+
- (flyby?'<h3>最后一课　/　迎头决战</h3><p>滚剪交会时别丢掉空速。展翼后留心赤潮和反咬。第三幕注意两条翼尖气流，他会收翼加速，再展翼折返。接近速度显示你们每秒缩短的距离。</p><p>贯星锁线后立刻改变方向，持续直飞和匀速盘旋都容易中炮。空爆前飞离标记，散热时打机身和发动机。雷达损坏会削弱他对转弯的预判。</p><p>按住 T 跟看可见目标。按 I 可开启光电窗，默认收起。</p>':
+ (ember?'<h3>迎战余烬</h3><p>看翼尖航迹判断余烬的回转方向。贯星锁线后立刻改变方向，趁机身散热反击。</p><p>断层空爆在预警时就固定爆点，3 秒后引爆。用鼠标向一侧移出橙圈，平飞时也可按住 S 拉起。看到「航线已避开」再保持航向，别只收油或原地滚转。</p><p>按住 T 跟看，按 I 切换光电窗。音轨菜单可单独开关配乐和配音。</p>':
+ flyby?'<h3>最后一课　/　迎头决战</h3><p>滚剪交会时别丢掉空速。展翼后留心赤潮和反咬。第三幕注意两条翼尖气流，他会收翼加速，再展翼折返。接近速度显示你们每秒缩短的距离。</p><p>贯星锁线后立刻改变方向，持续直飞和匀速盘旋都容易中炮。空爆前飞离标记，散热时打机身和发动机。雷达损坏会削弱他对转弯的预判。</p><p>按住 T 跟看可见目标。按 I 可开启光电窗，默认收起。</p>':
  lastClass?'<h3>最后一课</h3><p>首轮交会注意机炮。展翼后留意机头反转、赤潮齐射和霜刃。在第三幕保持侧向余速，贯星锁线时立即转向，断层空爆前飞离橙圈。躲过电磁炮后沿波痕反向寻找射手。</p><p>光电窗会按你的实际视线放大翼面和火力动作。按 I 收起或重新启用。云层和山体可以阻断跟踪。按住 T 跟看可见敌机，松开恢复。</p>':
  blackSun?'<h3>黑日决战</h3><p>在整备页切换单机决斗或双机、三机协同。开场可按空格跳过。留心上方黄色警报和小地图上的来弹。</p><p>贯星重炮 · 沿着预判航线三连射，蓄力读条接近结束时侧滚拉起。赤潮 · 两翼射出六枚导弹，横向穿过来袭方向，接近时转向配合 G。日冕 · 机背激光按预定轨迹横扫，迅速改变高度或利用地形遮挡。</p><p>雷达受损会阻止下一轮赤潮、霜刃和日冕。击伤尾舵可缩短鹞击，打坏作动器能破坏矢量动作。黑曜能跃升翻顶、倒扣俯冲和反咬，抢到尾后不要一直加力。</p>':
  eclipse?'<h3>迎击折锋</h3><p>开场按空格或点击跳过。按 3 让僚机拉开夹角。交会后，霜刃会从两侧合拢。听到三声告警立即横切，接近时按 G。最后阶段小心他在急转中回头短扫，拉开后再从侧后方进攻。</p><p>可击伤机首雷达、尾舵和喷口作动器，分别压制霜刃、缩短鹞击点射、阻止矢量反转。三个阶段共用一条耐久，切换时照常受伤。</p>':
@@ -336,7 +356,7 @@ async function library(){
  modal('library','<h2>战斗录像</h2><p>可回看最近 8 局，也可以导入训练录像。需要长期保存或换电脑时，请导出文件，保留同版游戏。</p>'+
  bar(action('import','打开录像文件',true)+action('done','返回整备'))+
  '<h3>试飞精选 · 内置飞行员实战</h3>'+
- reels.map((r,i)=>row('<b>'+(flyby?['第七课 · 四次炮击','双机 · 交叉掩护','三机 · 拦截余烬']:lastClass?['教官与学员','双机拦截','最后一架']:blackSun?['双机突围','王牌单挑','三机绝境']:['双机掩护','三机围攻','极限对决'])[i]+'　#'+r.config.seed+'<br><small>'+difficulty[r.config.boss]+'　'+r.config.team.length+' 对 1　'+(r.ticks/60).toFixed(1)+' 秒</small></b>'+action('demo'+i,'回放'))).join('')+
+ reels.map((r,i)=>row('<b>'+(ember?['单机迎击','双机合围','三机拦截']:flyby?['第七课 · 四次炮击','双机 · 交叉掩护','三机 · 拦截余烬']:lastClass?['教官与学员','双机拦截','最后一架']:blackSun?['双机突围','王牌单挑','三机绝境']:['双机掩护','三机围攻','极限对决'])[i]+'　#'+r.config.seed+'<br><small>'+difficulty[r.config.boss]+'　'+r.config.team.length+' 对 1　'+(r.ticks/60).toFixed(1)+' 秒</small></b>'+action('demo'+i,'回放'))).join('')+
  (saved.length?'<h3>本机录像</h3>':'')+
  saved.map(({date,record:r},i)=>row('<b>'+difficulty[r.config.boss]+' · '+r.config.team.length+' 机　#'+r.config.seed+'<br><small>'+new Date(date).toLocaleString()+'　'+(r.ticks/60).toFixed(1)+' 秒</small></b>'+action('read'+i,'回放')+action('write'+i,'导出'))).join('')+
  '')
@@ -587,7 +607,7 @@ if(automated&&params.has('test'))Object.assign(window,{raidTest:{
    const b=s.p[0],v=inSight(a,{...b,clouded:a.clouded}),pos=view.camera.position
    return {visible:v,cursor:human.pilot.displayCursor(a),camera:[pos.x,pos.y,pos.z],optic:cam.optic}
  },
- get state(){return s},get flow(){return {phase,paused,control,cam,dialog,opening,voices:sound.voices}},
+ get state(){return s},get flow(){return {phase,paused,control,cam,dialog,opening,voices:sound.voices,song:sound.song}},
  jump,step(n:number){for(let i=0;i<n&&playing()&&!s.winner;i++)step();screenDirty=true},
  record(){return rec.finish(s)},review,pose(t:number){if(opening>=0){opening=t;screenDirty=true}},
  frame(t:number,focus:number,mode:CameraMode,clean=true){

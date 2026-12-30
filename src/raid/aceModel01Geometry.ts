@@ -2,7 +2,7 @@ import * as T from 'three'
 import type {RaidPlane} from './types.ts'
 import type {XFPoint as Pt,XFSection} from './aceModelLayout.ts'
 import {foil,skin,meshOf,finEnd,workshop,type Station,type Materials} from './aceModelGeometry.ts'
-import {relicUV,instructorTag} from './aceModel01Panels.ts'
+import {relicUV,callsignTag} from './aceModel01Panels.ts'
 import {X01_Pivot,X01_Wing,X01_Glove,X01_Body,X01_Engine,X01_Tail,X01_Fin,X01_Nozzle,X01_Salvo,
   X01_Muzzle,X01_Special,X01_Racks,X01_Fence,x01Point,x01Split,x01Sweep} from './aceModel01Layout.ts'
 
@@ -31,16 +31,15 @@ function pressureShell(w:Shop,m:Materials){
     return [z,0,y,r,(deck[i]??top)-y,y-bot]
   })
   add(skin(hull),m.skin)
-  // Lay the name stencil on the same shoulder facet as the pressure shell.
+  // Lay the callsign on the same shoulder facet as the pressure shell.
   // It lives in a free corner of the main atlas and drops out at distance.
   for(const side of sides){
     const rows=hull.slice(6,8).map(([z,,y,w,h])=>[[.479,.816],[.627,.59]].map(
       ([f,r]):Pt=>[side*(w*f+.012),y+r*h+.013,z]))
-    add(meshOf(rows,(i,j)=>instructorTag(side<0?i:1-i,j),()=>false),m.skin,detail)
+    add(meshOf(rows,(i,j)=>callsignTag(side<0?i:1-i,j),()=>false),m.skin,detail)
   }
   rod(m.metal,[0,-.12,-22.13],[0,-.12,-21.881],.012,.095)
-  // The reclaimed twin-seat dome now shelters the instructor and a bank
-  // of flight recorders that occupy the aft seat rails.
+  // Single pilot up front, avionics filling the aft space.
   const canopy:Station[]=[
     [-15.412,0,1.018,.155,.023,.141],[-15.092,0,1.031,.418,.171,.229],[-14.366,0,1.084,.66,.55,.289],
     [-13.489,0,1.111,.765,.822,.295],[-12.693,0,1.117,.842,.97,.29],[-11.896,0,1.132,.89,1.025,.31],

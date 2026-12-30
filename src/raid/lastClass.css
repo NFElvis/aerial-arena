@@ -1,4 +1,8 @@
 :root{--amber:#f4ce97;--line:#b1c2cf42;--ice:#9bc9d4}
+.sample-head{margin:17px 0 9px;color:#f0ca9a;font-size:13px;letter-spacing:.14em}
+.sample-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.sample-row button{font-size:13px;border:1px solid #99afc53b;background:#112237;padding:10px 2px;transition:none}
+.sample-row button[aria-pressed=true]{background:#e7bc83;color:#111c29}
 #prep h1{letter-spacing:.09em;font-weight:760;text-shadow:0 4px 16px #07172d80}
 .brand svg,#prep>.small{color:#ebc295}
 #intro,#profile{color:#ebeff2;text-wrap:pretty}

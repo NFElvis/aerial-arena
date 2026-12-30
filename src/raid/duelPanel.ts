@@ -16,7 +16,8 @@ import {transmission} from './theater.ts'
 import type {View} from '../view.ts'
 import type {Human} from './human.ts'
 import type {Raid,RaidCamera} from './types.ts'
-import {duelPhase as names,relicPhase} from './mission.ts'
+import {duelPhase as names,relicPhase,emberPhase} from './mission.ts'
+import {fenceMarks} from './escape.ts'
 import {opticalFrame} from './optic.ts'
 import {commitTicks} from './relicWeapons.ts'
 const keys=legends(defaults())
@@ -25,11 +26,12 @@ const yellow='#ffdb84'
 export const arsenalNames={salvo:'赤潮',lance:'贯星',sun:'日冕',fence:'断层'}
 const evade={salvo:'横切航线　/　末段 G 诱饵',lance:'立即改变航向',sun:'穿过光束　/　改变高度',fence:'离开爆区'}
 const clock=(n:number)=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')
-const phaseName=(i:number,relic?:boolean)=>['Ⅰ','Ⅱ','Ⅲ'][i]+'  '+(relic?relicPhase:names)[i]
+const phaseName=(i:number,relic?:boolean,ember=false)=>['Ⅰ','Ⅱ','Ⅲ'][i]+'  '+(ember?emberPhase:relic?relicPhase:names)[i]
 
 export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camera:PerspectiveCamera,ctrl:Human,
   hurt:number,hit:number,message:string,relief?:Float32Array){
   const w=innerWidth,h=innerHeight,m=w/2,id=cam.focus,a=s.p[id],boss=s.p[0]
+  const ember=s.config.rules==='R6'
   const touch=matchMedia('(pointer:coarse)').matches,layout=hudLayout(w,h,false,touch)
   const {dense,compact,unit}=layout,u=compact?.86:unit
   const vis=boss.life>0&&inSight(a,{...boss,clouded:a.clouded})
@@ -79,8 +81,9 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
   }
   const lock=clamp(a.lock/Math.max(1,missiles[a.missile].lock),0,1),locked=lock>=1&&a.rockets>0
   const l=Math.max(14,layout.pad),top=compact?18:28
-  const status=s.phase?phaseName(s.phase.index,boss.relic):'陪练'
-  label(c,(s.phase?'折锋':'逆翎')+'   '+Math.ceil(boss.life)+'    /    '+status,l,top,Math.max(12,15*u),coral,'left')
+  const status=s.phase?phaseName(s.phase.index,boss.relic,ember):'陪练'
+  const enemy=s.phase?ember?'余烬':'折锋':'逆翎'
+  label(c,enemy+'   '+Math.ceil(boss.life)+'    /    '+status,l,top,Math.max(12,15*u),coral,'left')
   const width=compact?129:183*u
   c.fillStyle='#160f16a0';c.fillRect(l,top+12,width,4)
   c.fillStyle='#ff896b';c.fillRect(l,top+12,width*clamp(boss.life/Math.max(1,maxLife(s.config,0)),0,1),4)
@@ -100,7 +103,7 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
     if(j===id||!b.life||!j&&!vis)continue
     const p=project(position(b)),d=skyDist(a,b)
     const tint=j?skyBlue:locked?amber:coral
-    const name=j?fleet[b.jet].name:s.phase?'折锋':'逆翎'
+    const name=j?fleet[b.jet].name:enemy
     const meters=d>=1000?(d/1000).toFixed(1)+' km':Math.round(d)+' m'
     if(!p.back&&p.x>23&&p.x<w-23&&p.y>25&&p.y<h-25){
       const side=clamp((j?7:14)*h/d,j?8:15,40)*u
@@ -153,7 +156,9 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
   const frost=boss.frostWindup&&boss.frostTarget===id
   const alertY=dense?h*.215:Math.max(h*.175,85)
   let alert=''
-  if(charging){
+  let alertTint=amber
+  const marks=ember?fenceMarks(s,id):[]
+  if(charging&&!(ember&&weapon.kind==='fence')){
     const remain=Math.max(0,weapon.charge-weapon.age)/60
     alert=weapon.kind==='sun'&&!remain&&weapon.end===weapon.origin?'日冕暂时被遮挡　/　保持机动':
       arsenalNames[weapon.kind]+(remain?'   '+remain.toFixed(1)+' s':'')+'   /   '+evade[weapon.kind]
@@ -188,32 +193,43 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
   if(boss.relic){
     const phase=s.phase!
     const age=s.tick-phase.since
-    if(!dense&&phase.index>0&&age>=0&&age<138&&!alert){
+    if(!dense&&phase.index>0&&age>=0&&age<138&&!alert&&!marks.length){
       c.save()
       c.globalAlpha=clamp(Math.min(age/12,(138-age)/22),0,1)
       const desc=phase.index===1?'翼面展开　　近距格斗':boss.interceptor?'注意折返　　迎头截击':'主翼前掠　　电磁炮上线'
-      label(c,phaseName(phase.index,true)+'    /    '+desc,m,alertY,17,yellow)
+      label(c,ember?phaseName(phase.index,true,true):phaseName(phase.index,true)+'    /    '+desc,m,alertY,17,yellow)
       c.fillStyle='#eee3cb57';c.fillRect(m-130,alertY+16,260,1)
       c.fillStyle='#ffc18b';c.fillRect(m-130,alertY+16,260*clamp(age/111,0,1),2);c.restore()
       message=''
     }
-    const near=s.projectiles.filter(q=>q.special==='fence'&&q.burst&&q.pop&&q.pop>s.tick&&(!boss.interceptor||q.target===id))
+    const near=ember?marks.map(q=>({burst:[q.x,q.y,q.z] as [number,number,number],radius:q.radius,pop:s.tick+q.ticks})):
+      s.projectiles.filter(q=>q.special==='fence'&&q.burst&&q.pop&&q.pop>s.tick&&(!boss.interceptor||q.target===id))
     let dangerSoon=false,eta=0
     for(const q of near){
       const p=new V(...q.burst!),mark=project(p),k=(q.pop!-s.tick)/60
       const gap=p.distanceTo(position(a).addScaledVector(new V(a.vx,a.vy,a.vz),k))
-      const intercept=gap<(q.radius??66)+18
+      const intercept=gap<(q.radius??66)+(ember?6:18)
       dangerSoon||=intercept;eta=k
-      if(mark.back||!intercept||mark.x<w*.11||mark.x>w*.89||mark.y>h*.76)continue
+      if(mark.back||!intercept&&(!ember||gap>220)||mark.x<w*.11||mark.x>w*.89||mark.y<52||mark.y>h*.79)continue
       const z=p.distanceTo(camera.position),r=clamp((q.radius??66)*h*camera.projectionMatrix.elements[5]/(2*z),8,104)
-      c.save();c.setLineDash([7,6]);c.beginPath();c.arc(mark.x,mark.y,r,0,2*Math.PI)
+      c.save();c.setLineDash(intercept?[7,6]:[3,9]);c.beginPath();c.arc(mark.x,mark.y,r,0,2*Math.PI)
       stroke(c,intercept?'#ff6a40':'#fcce9a94',intercept?2.1:1.2,.9)
       c.restore()
     }
-    if(near.length&&!danger)alert='断层  '+eta.toFixed(1)+' s   /   '+(dangerSoon?'航线冲突　立即拉离':'避开标记爆区')
+    if(ember&&marks.length){
+      const col=dangerSoon?'#ffaf69':'#8df2d8'
+      const hint=dangerSoon?(touch?'横切或拉起':Math.cos(a.bank)>.81&&Math.abs(a.pitch)<.48?'横切或按住 S 拉起':'向侧方横切'):'航线已避开'
+      const cue='空爆  '+(Math.ceil(eta*10)/10).toFixed(1)+' s    '+hint
+      if(alert)label(c,cue,m,alertY+32,compact?12:15,col)
+      else{
+        alert=cue;alertTint=col
+        c.fillStyle='#07162499';c.fillRect(m-88,alertY+14,176,3)
+        c.fillStyle=col;c.fillRect(m-88,alertY+14,176*clamp(eta/3,0,1),3)
+      }
+    }else if(near.length&&!danger)alert='断层  '+eta.toFixed(1)+' s   /   '+(dangerSoon?'航线冲突　立即拉离':'避开标记爆区')
     opticalFrame(c,s,cam)
   }
-  if(alert)label(c,alert,m,alertY,compact?14:18,amber)
+  if(alert)label(c,alert,m,alertY,compact?14:18,alertTint)
   else if(boss.relic&&boss.vent&&vis)label(c,'炮轨散热　/　机身与发动机暴露  '+(boss.vent/60).toFixed(1)+' s',m,alertY,compact?13:16,'#a7eaf3')
   else if(message)label(c,message,m,alertY,compact?12:15,phosphor)
   if(!dense){

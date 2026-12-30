@@ -98,7 +98,12 @@ export function duelistPilot(s:Raid,o:VisibleObservation,base:RaidInput):RaidInp
   }
 
   // Retain the two paired rails through the opening interception.
-  const twin=stage>=2&&!a.modules?.radar.disabled&&!!a.stock?.includes('D'),standard=!!a.stock?.includes('M')
+  const quick=s.config.rules==='R6'&&stage===3
+  const standard=!!a.stock?.includes('M')
+  // A fleeting nose pass is usually too short to warm the paired rails.
+  // Keep an existing lock and use single rounds for new crossing shots.
+  const brief=quick&&standard&&(a.lock?a.missile==='standard':d<1050||closing>145)
+  const twin=stage>=2&&!brief&&!a.modules?.radar.disabled&&!!a.stock?.includes('D')
   c.select=twin?'twin':standard?'standard':undefined
   const predicted=d-closing*.48
   c.missile=!a.recycle&&off<.354&&(
@@ -107,7 +112,7 @@ export function duelistPilot(s:Raid,o:VisibleObservation,base:RaidInput):RaidInp
   if(!a.reload&&d>56&&d<1240&&off<.45&&!a.modules?.control.disabled){
     const stride=stage===3?talonStride:26
     const aim=barrelAim(o,.05,stride)
-    const aligned=Math.hypot(aim.up,aim.right*Math.cos(a.pitch))<.032+7/d
+    const aligned=Math.hypot(aim.up,aim.right*Math.cos(a.pitch))<(quick?.053:.032)+7/d
     c.fire=aligned||stage<3&&base.fire
     if(free&&!threat&&c.cursorX!==undefined&&c.cursorY!==undefined){
       const fast=barrelAim(o,.17,stride),prior=aimPoint(o,.17)

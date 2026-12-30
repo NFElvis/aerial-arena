@@ -33,6 +33,8 @@ export function evaluateRun(s:World){
     // succession of long, safe pursuits. Complete the pass already underway,
     // then press at gun range. A frontal firing solution still works.
     if(s.p.length>2&&s.config.limit-now<3360&&a.powerUnit.lance<=2)return
+    if(s.config.rules==='R6'&&a.nextRun&&s.config.limit-now<2710)return
+    if(s.config.rules==='R6'&&a.nextRun&&a.powerUnit.lance<4&&d<1270&&front>.64)return
     if(a.nextRun&&front>.93&&d<1200&&back<.4)return
     const leg:Leg=front>.72&&back>.52&&d>900?'attack':d>1510&&front<.72?'reverse':'extend'
     const side=Math.sign(relative(a,b).right||1)
@@ -68,6 +70,7 @@ export function flyRun(s:Raid,o:RaidSense,c:RaidInput){
   if(danger&&!a.arsenal&&(!a.flares||a.flareCD))return c
   const cmd:RaidInput={...c,cursorX:undefined,cursorY:undefined,thrust:1,flaps:false,bankKey:0,
     manual:false,vector:0,boost:a.speed<310&&a.boost>(a.boosting?1:13),missile:false}
+  if(s.config.rules==='R6'&&r.leg!=='attack'&&d<1580)cmd.missile=c.missile
   if(r.leg==='extend'){
     const jink=r.side*(d<930?.62:.18)*Math.sin(k/31)
     const lift=a.y<825?.26:a.y>2470?-.38:-.135
