@@ -1,3 +1,4 @@
+import {gunCue,moveCue,railCue} from './counterHud.ts'
 import {ribbon,tideAlert} from './ribbon.ts'
 import {tag} from './formation.ts'
 import {since} from './rules.ts'
@@ -16,6 +17,7 @@ import {leadCue,drawLead} from '../lead.ts'
 import {missiles} from '../e8/weapons.ts'
 import {fleet} from '../fleet.ts'
 import {transmission,type TacticalRelay} from './theater.ts'
+import {drawPhaseFlash,type EmberTheaterSnapshot} from './emberTheater.ts'
 import type {View} from '../view.ts'
 import type {Human} from './human.ts'
 import type {Raid,RaidCamera} from './types.ts'
@@ -34,7 +36,7 @@ const phaseName=(i:number,relic?:boolean,ember=false)=>['Ⅰ','Ⅱ','Ⅲ'][i]+' 
 export type HitFeedback={tier:0|1|2|3|4,tag:string,tick:number}
 
 export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camera:PerspectiveCamera,ctrl:Human,
-  hurt:number,hit:number,message:string,relief?:Float32Array,hitFx?:HitFeedback,relay?:TacticalRelay|null){
+  hurt:number,hit:number,message:string,relief?:Float32Array,hitFx?:HitFeedback,relay?:TacticalRelay|null,theater?:EmberTheaterSnapshot){
   const w=innerWidth,h=innerHeight,m=w/2,id=cam.focus,a=s.p[id],target=s.target[id],boss=s.p[target]
   const modern=since(s.config.rules,11),inside=modern&&cam.cockpitView==='cockpit'&&cam.mode==='chase'
   const r10=since(s.config.rules,10)
@@ -96,7 +98,7 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
   const l=Math.max(14,layout.pad),top=compact?18:28
   const status=s.phase?phaseName(s.phase.index,boss.relic,ember):'陪练'
   const enemy=s.phase?ember?'余烬':'折锋':'逆翎'
-  if(modern)ribbon(c,s,id,true)
+  if(modern)ribbon(c,s,id,true,theater,cam.outro??0)
   else{
   label(c,enemy+'   '+Math.ceil(boss.life)+'    /    '+status,l,top,Math.max(12,15*u),coral,'left')
   const width=compact?129:183*u
@@ -233,7 +235,11 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
   let alert=''
   let alertTint=amber
   const marks=ember?fenceMarks(s,id):[]
-  if(charging&&!(modern&&weapon.kind==='salvo')&&!(ember&&weapon.kind==='fence')){
+  const rail=boss.drive&&charging&&weapon.kind==='lance'
+  if(rail){
+    alert='贯星'
+    railCue(c,s,id,dir(position(boss)),touch,h<530?111:alertY)
+  }else if(charging&&!(modern&&weapon.kind==='salvo')&&!(ember&&weapon.kind==='fence')){
     const remain=Math.max(0,weapon.charge-weapon.age)/60
     alert=weapon.kind==='sun'&&!remain&&weapon.end===weapon.origin?'日冕暂时被遮挡　/　保持机动':
       arsenalNames[weapon.kind]+(remain?'   '+remain.toFixed(1)+' s':'')+'   /   '+evade[weapon.kind]
@@ -306,7 +312,7 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
   if(boss.relic){
     const phase=s.phase!
     const age=s.tick-phase.since
-    if(!dense&&phase.index>0&&age>=0&&age<138&&!alert&&!marks.length&&!vent){
+    if(!theater?.active&&!dense&&phase.index>0&&age>=0&&age<138&&!alert&&!marks.length&&!vent){
       c.save()
       c.globalAlpha=clamp(Math.min(age/12,(138-age)/22),0,1)
       const desc=phase.index===1?'翼面展开　　近距格斗':boss.interceptor?'注意折返　　迎头截击':'主翼前掠　　电磁炮上线'
@@ -345,6 +351,7 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
     opticalFrame(c,s,cam)
   }
   if(modern&&tideAlert(c,s,id))alert='赤潮'
+  else if(rail){/* The dedicated rail cue already carries its countdown. */}
   else if(alert)label(c,alert,m,alertY,compact?14:18,alertTint)
   else if(vent&&vis){
     const t=boss.vent!,start=boss.ventStart??s.tick
@@ -355,7 +362,12 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
     c.fillStyle='#95f2e3';c.fillRect(m-67,alertY+13,134*t/Math.max(t,t+s.tick-start),2)
   }
   else if(boss.relic&&boss.vent&&vis)label(c,'炮轨散热　/　机身与发动机暴露  '+(boss.vent/60).toFixed(1)+' s',m,alertY,compact?13:16,'#a7eaf3')
-  else if(message)label(c,message,m,alertY,compact?12:15,phosphor)
+  else if(!vis||boss.talon?.id!==id){
+    const move=vis&&moveCue(c,s,id,true,Math.max(alertY+10,h<530?118:153))
+    if(!move&&message)label(c,message,m,alertY,compact?12:15,phosphor)
+  }
+  const gun=vis&&gunCue(c,s,id,camera,!!alert||!!vent)
+  if(modern&&theater?.active&&!alert&&!marks.length&&!vent&&!danger&&!gun&&boss.drive?.leg==='idle')drawPhaseFlash(c,s,theater)
   if(!dense){
     if(r10&&hitFx&&hitFx.tier>=3&&hitFx.tag){
       const age=s.tick-hitFx.tick,maxAge=hitFx.tier===4?110:96
@@ -366,7 +378,7 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
         c.restore()
       }
     }
-    transmission(c,s,h-(touch?220:105),false,relay)
+    transmission(c,s,h-(touch?220:105),false,relay,theater)
     if(cam.mode==='track')label(c,'目标视角　/　松开 T 返回',m,h-65,14,amber)
     else if(s.tick<355&&!touch&&!inside)label(c,r10?'左键 机炮    空格 导弹    G 诱饵    V 视角    按住 T 跟敌    P 暂停':'左键 机炮    空格 导弹    G 诱饵    按住 T 跟敌    P 暂停',m,h-67,12)
   }

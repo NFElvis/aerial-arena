@@ -4,13 +4,13 @@ import {orientation,position} from '../core.ts'
 import type {Raid,RaidPlane} from './types.ts'
 import {XF_Nozzle,XF_Special} from './aceModelLayout.ts'
 import {X39_Nozzle} from './aceModel39Layout.ts'
-import {X01_Nozzle,x01Point,x01Tip} from './aceModel01Layout.ts'
+import {X01_Muzzle,X01_Nozzle,x01Point,x01Tip} from './aceModel01Layout.ts'
 import {radiatorTravel} from './aceModel01Heat.ts'
 import type {Puffs} from './visualPlumes.ts'
 
 const V=T.Vector3
 const smooth=T.MathUtils.smoothstep
-type Flight={stage:number,sweep:number,x:number,z:number,innerX:number,innerZ:number,burn:number,vent:number,kick:number,heat:number,
+type Flight={jet:number,stage:number,sweep:number,x:number,z:number,innerX:number,innerZ:number,burn:number,vent:number,kick:number,heat:number,
   thrust:number,turn:number,skew:number,port:number,starboard:number}
 type Stripe={tick:number,center:T.Vector3,out:T.Vector3,up:T.Vector3,density:number,flight?:Flight}
 type WakeRing={tick:number,center:T.Vector3,right:T.Vector3,up:T.Vector3,dir:T.Vector3,intensity:number,jet?:boolean,break?:boolean}
@@ -79,9 +79,13 @@ export class StormFlow extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial> {
         const thrust=dash?smooth(boss.speed,135,228)*(.42+.58*boss.surge):0
         const burn=Math.max(boss.surge,boss.vectorBurn??0,.74*kick)*(1-.68*boss.engine)
         const skew=.17*T.MathUtils.clamp(boss.rollVelocity/1.84,-1,1)
-        sample.flight={stage,sweep,x,z,innerX,innerZ,burn,vent,kick,heat,thrust,turn,skew,port:boss.port,starboard:boss.starboard}
-        sample.density=Math.max(.19+.3*burn+.2*thrust,turn,kick,deploy,density,.61*smooth(Math.abs(boss.rollVelocity),1.4,3.4))
-        if((move?.mode&&age===0||run?.leg==='reverse'&&tick-run.since===1)&&
+        // Capture each filament at the flight tick that shed it. On a
+        // rewind, the early blue flame must not follow the current throttle.
+        const jet=boss.drive&&(boss.drive.leg==='point'||boss.drive.leg==='burn')?boss.vectorBurn??0:0
+        const superBoost=boss.drive&&stage>=3&&(Math.abs(boss.normalG)>=12||Math.abs(boss.alpha)>=.7)?1.31:1
+        sample.flight={jet,stage,sweep,x,z,innerX,innerZ,burn,vent,kick,heat,thrust:Math.max(thrust,jet),turn,skew,port:boss.port,starboard:boss.starboard}
+        sample.density=Math.min(1.45,Math.max(.19+.3*burn+.2*thrust,turn,kick,deploy,density,.61*smooth(Math.abs(boss.rollVelocity),1.4,3.4))*superBoost)
+        if((move?.mode&&move.mode<15&&age===0||boss.drive?.ignition===tick||run?.leg==='reverse'&&tick-run.since===1)&&
           !this.rings.some(r=>r.break&&tick-r.tick<36)){
           const dir=new V(boss.vx,boss.vy,boss.vz).normalize()
           const intensity=.47+.53*Math.max(smooth(boss.speed,135,231),k)
@@ -203,6 +207,11 @@ export class StormFlow extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial> {
             red=.51+.49*amber;green=.53+.031*amber;blue=.58-.42*amber
             fade*=(.41+.35*far)*(.41+.59*amber)
             r*=(.8+.67*age)*(1+.16*f.thrust)
+            if(f.jet>0){
+              const ice=f.jet*(1-smooth(age,.04,.81))
+              red-=.37*ice;green+=.33*ice;blue+=.89*ice
+              r*=1+.19*ice;fade*=1+.64*ice
+            }
           }else{
             const sunlit=(f.stage===3?.17*f.kick+.29*f.turn+.13*f.thrust:0)+.2*f.vent
             red=.86+.08*far+.03*f.sweep-.24*age+sunlit
@@ -250,6 +259,13 @@ export class StormFlow extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial> {
     const q=this.q.copy(orientation(a)),p=this.p
     const far=smooth(dist,135,785),fade=1-smooth(dist,2350,4400)
     const power=f.burn
+    if(a.talon&&!a.talonBurst){
+      const spool=smooth(tick-a.talon.since,0,Math.max(1,a.talon.ready-a.talon.since))
+      p.set(...X01_Muzzle).applyQuaternion(q).add(a)
+      const glow=Math.min(9,1.6+dist*.007)
+      hot.addPoint(p,glow*1.9,1,.27,.02,(.27+.62*spool)*fade)
+      hot.addPoint(p,glow*.61,1,.81,.33,.97*spool*fade)
+    }
     const fog=smooth(s.density,.28,.94)*(this.r7?.41+.24*far:1)
     const r=1+dist*.0061
     for(const sign of [-1,1]){
@@ -258,6 +274,18 @@ export class StormFlow extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial> {
       const exposure=power*fade*(.19+.81*aft)
       hot.addPoint(p,r*(3.74+.92*f.thrust),1,.31,.079,exposure*.74)
       hot.addPoint(p,r*1.65,1,.84,.58,exposure*far)
+      if(f.jet>.05){
+        // The exhaust follows the actual nozzle deflection. The pressure
+        // pulse and the trailing vortices are left at the preceding poses.
+        const pitch=-f.jet*.35-a.pitchVelocity*.064-sign*T.MathUtils.clamp(a.rollVelocity,-2,2)*.02163
+        const yaw=.09*f.jet*(a.vectorSide??0)-.021*(a.drive?.yaw??0)
+        for(let j=0;j<5;j++){
+          const length=2.2+j*3.4*f.jet
+          p.set(sign*X01_Nozzle[0]+length*Math.sin(yaw),X01_Nozzle[1]-length*Math.sin(pitch),
+            X01_Nozzle[2]+length*Math.cos(pitch)).applyQuaternion(q).add(a)
+          hot.addPoint(p,Math.min(15,3.9+dist*.011),.32,.69,1,(.98-.15*j)*f.jet*fade*(.32+.68*aft))
+        }
+      }
       if(f.thrust>.08&&exposure>.075){
         // Two short exhaust shock cells fixed to the actual outlet pair.
         // Their intensity drops to zero when seen from the nose.

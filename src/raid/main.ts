@@ -314,7 +314,11 @@ function step(){
    if(tenth&&s.phase?.index===2&&stage3Tick<0)stage3Tick=s.tick
  }
  hud.events(s,cam.focus);view.effects(s)
- if(enabled&&speed<=2)sound.play(s,cam.focus,view.camera.quaternion)
+ const theaterCue=hud.theater.consumeCue()
+ if(enabled&&speed<=2){
+   const effects=twelfth&&s.p[0].drive?{mode:hud.theaterMode,cue:theaterCue,bpm:hud.theater.state(s).vitals.bpm}:undefined
+   sound.play(s,cam.focus,view.camera.quaternion,effects)
+ }
  if(autoView)direct()
  if(s.events.some(e=>e.type==='order'))interfaceState()
  if(phase==='film'){
@@ -482,6 +486,7 @@ function mix(back=false){
    ['高速交会','近距缠斗','迎头截击'].map((v,i)=>action('song'+i,v)).join('')+'</div>':''
  modal('mix','<h2>演出与音轨</h2><p>无线电字幕会保留。M 键可随时切换所有声音。</p>'+
    row('动态配乐'+action('score',''))+row((ember?'余烬 · 中文配音':'中文无线电 · 合成声')+action('speech',''))+row('出击前镜头'+action('prologue',''))+
+   (twelfth?row('王牌战演出'+action('theaterMode','')):'')+
    trial+bar(action('done',back?'返回暂停页':'完成',true)))
  const sync=()=>{
    if(ember){
@@ -496,9 +501,19 @@ function mix(back=false){
    for(const [id,on] of [['score',sound.music],['speech',sound.radio],['prologue',showIntro]] as const){
      text(id,on?'开启':'关闭');press($(id),on)
    }
+   if(twelfth){
+     const mode=hud.theaterMode
+     text('theaterMode',mode==='radio'?'中文配音':mode==='full'?'剧场字幕':'精简字幕')
+     press($('theaterMode'),mode!=='radio')
+   }
  }
  click('speech',()=>{sound.radio=!sound.radio;sync()})
  click('score',()=>{sound.music=!sound.music;sync()})
+ if(twelfth)click('theaterMode',()=>{
+   const mode=hud.theaterMode
+   hud.setTheaterMode(mode==='full'?'compact':mode==='compact'?'radio':'full')
+   sync()
+ })
  if(ember)for(let i=0;i<3;i++)click('song'+i,()=>{
    if(!enabled||!sound.music&&!sound.radio){announce('请先开启声音和至少一条音轨');return}
    demo=demo===i?-1:i;sync()
@@ -705,6 +720,7 @@ function jump(t:number){
  filmEnd=-1
  sound.mute();view.reset();hud.reset()
  s=film.seek(t,v=>{view.effects(v);hud.events(v,cam.focus)})
+ while(hud.theater.consumeCue()){}
  autoCut=0;cam.cut=true;cam.outro=s.winner?1.2:0
  paused=true;last=performance.now();interfaceState()
 }
@@ -790,9 +806,10 @@ function render(now:number){
  if(pendingSeek>=0){jump(pendingSeek);pendingSeek=-1}
  if(opening>=0){
    if(!params.has('holdIntro')||!automated)opening+=dt
-   if(opening<5.2){
+   const introMax=twelfth&&s.p[0].drive?3.5:5.2
+   if(opening<introMax){
      view.draw(pass(s,opening),{focus:0,mode:'portrait',shotTime:opening,cut:true,outro:opening},dt)
-     hud.clear();titles(overlay,opening,!!s.p[0].duel,!!s.p[0].relic)
+     hud.clear();titles(overlay,opening,!!s.p[0].duel,!!s.p[0].relic,s)
      requestAnimationFrame(render);return
    }
    startFlight()
@@ -801,8 +818,9 @@ function render(now:number){
    while(acc>=1&&playing()&&!paused){acc--;step()}
  }
  if(phase==='outro'){
+   const finale=twelfth&&!!s.p[0].drive
    const r10WinSlow=tenth&&s.winner==='team'
-   const hold=r10WinSlow?3.6:s.p[0].duel?3.14:s.phase?3:2
+   const hold=finale?(s.winner==='team'?4.2:4.0):r10WinSlow?3.6:s.p[0].duel?3.14:s.phase?3:2
    const elapsed=(now-endAt)/1000
    cam.outro=r10WinSlow?(elapsed<=1.4?elapsed*.28:.392+(elapsed-1.4)):Math.min(hold,elapsed)
    if(elapsed>=hold)result()
@@ -826,7 +844,7 @@ function render(now:number){
  if(!hidden&&playing()){
    if(cinema){
      hud.clear()
-     transmission(overlay,s,innerHeight-(paused?164:Math.max(44,innerHeight*.096)))
+     transmission(overlay,s,innerHeight-(paused?164:Math.max(44,innerHeight*.096)),false,undefined,hud.theater.state(s,cam.outro??0))
    }else hud.draw(s,cam,view.camera,human,flying(),phase==='film',view.relief)
    if(!flying()){
      seek.value=String(s.tick)
@@ -835,7 +853,9 @@ function render(now:number){
    }
  }else{
    hud.clear()
-   if(phase==='outro'&&!hidden)transmission(overlay,s,innerHeight*.82,true)
+   if(phase==='outro'&&!hidden){
+     if(!hud.drawOutroOverlay(s,cam.outro??0))transmission(overlay,s,innerHeight*.82,true)
+   }
  }
  screenDirty=false;requestAnimationFrame(render)
 }

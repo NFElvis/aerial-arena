@@ -1,6 +1,7 @@
 import {since} from './rules.ts'
 import type {Raid} from './types.ts'
 import type {CueId} from './channel.ts'
+import type {TheaterSound} from './emberTheater.ts'
 import {profile} from './pressureBed.ts'
 
 declare const EMBER_TRACKS:string[]
@@ -23,7 +24,12 @@ export class EmberScore{
   private token=0
   private lastLevel=-1
   private audition=0
-  constructor(private c:AudioContext,out:GainNode,private voices:Map<string,AudioBuffer>){
+  private dropUntil=0
+  private beatNext=0
+  private beatPulse=0
+  private beatNodes=new Set<AudioScheduledSourceNode>()
+  private clickDust?:AudioBuffer
+  constructor(private c:AudioContext,private out:GainNode,private voices:Map<string,AudioBuffer>){
     this.bed=c.createGain();this.bed.gain.value=.8;this.bed.connect(out)
     const low=c.createBiquadFilter(),high=c.createBiquadFilter(),edge=c.createBiquadFilter()
     high.type='highpass';high.frequency.value=82;low.type='lowpass';low.frequency.value=5280
@@ -109,9 +115,65 @@ export class EmberScore{
     this.spoken=node
     return true
   }
+  private beatDrop(seconds=.35){
+    const now=this.c.currentTime
+    this.dropUntil=now+seconds
+    this.lastLevel=-1
+    this.bed.gain.cancelScheduledValues(now)
+    this.bed.gain.setTargetAtTime(.05,now,.018)
+  }
+  private addCueNode(node:AudioScheduledSourceNode,at:number,stop:number){
+    this.beatNodes.add(node)
+    node.onended=()=>this.beatNodes.delete(node)
+    node.start(at);node.stop(stop)
+  }
+  private playTheaterTone(kind:'sys'|'ember'|'limiter'){
+    const c=this.c,now=c.currentTime
+    if(kind==='ember'){
+      if(!this.clickDust){
+        const b=c.createBuffer(1,Math.floor(c.sampleRate*.08),c.sampleRate)
+        const d=b.getChannelData(0)
+        for(let i=0;i<d.length;i++)d[i]=Math.sin(i*1.72+Math.cos(i*i*.86))
+        this.clickDust=b
+      }
+      const src=c.createBufferSource(),filter=c.createBiquadFilter(),env=c.createGain()
+      src.buffer=this.clickDust
+      filter.type='bandpass';filter.frequency.value=1950;filter.Q.value=.8
+      env.gain.setValueAtTime(.075,now);env.gain.exponentialRampToValueAtTime(.0001,now+.06)
+      src.connect(filter).connect(env).connect(this.speech)
+      this.addCueNode(src,now,now+.065)
+      return
+    }
+    const seq=kind==='limiter'?[1280,1760,2080]:[1620,1340]
+    seq.forEach((hz,i)=>{
+      const osc=c.createOscillator(),env=c.createGain()
+      const at=now+i*(kind==='limiter'?.09:.065),dur=kind==='limiter'?.065:.04
+      osc.type='sine';osc.frequency.setValueAtTime(hz,at)
+      env.gain.setValueAtTime(.0001,at)
+      env.gain.exponentialRampToValueAtTime(kind==='limiter'?.07:.05,at+.006)
+      env.gain.exponentialRampToValueAtTime(.0001,at+dur)
+      osc.connect(env).connect(this.speech)
+      this.addCueNode(osc,at,at+dur+.01)
+    })
+  }
+  private scheduleHeartbeat(at:number,strength:number){
+    const c=this.c,osc=c.createOscillator(),env=c.createGain()
+    osc.type='sine'
+    osc.frequency.setValueAtTime(56,at)
+    osc.frequency.exponentialRampToValueAtTime(34,at+.11)
+    env.gain.setValueAtTime(.0001,at)
+    env.gain.exponentialRampToValueAtTime(strength,at+.01)
+    env.gain.exponentialRampToValueAtTime(.0001,at+.13)
+    osc.connect(env).connect(this.out)
+    this.beatNodes.add(osc)
+    osc.onended=()=>this.beatNodes.delete(osc)
+    osc.start(at);osc.stop(at+.15)
+  }
   stop(){
-    this.token++;this.stage=-1;this.cueTick=-1;this.audition++
+    this.token++;this.stage=-1;this.cueTick=-1;this.audition++;this.dropUntil=0;this.beatNext=0;this.beatPulse=0
     this.leave(.055)
+    for(const n of this.beatNodes)n.stop()
+    this.beatNodes.clear()
     this.spoken?.stop();this.spoken=undefined
     this.level(.8,.055)
   }
@@ -133,10 +195,21 @@ export class EmberScore{
     }
     window.setTimeout(()=>play(0),400)
   }
-  tick(s:Raid,music:boolean,radio:boolean,alert:boolean,seat?:number){
+  tick(s:Raid,music:boolean,radio:boolean,alert:boolean,seat?:number,theater?:TheaterSound){
     const phase=s.phase!,cue=s.radio
+    const active=since(s.config?.rules,12)&&!s.network&&!!s.p[0]?.relic
+    const theaterCue=theater?.cue,bpm=theater?.bpm??0
     const delay=seat!==undefined&&s.winner?.33:.07
-    if(radio&&cue?.cue&&cue.since!==this.cueTick&&s.tick-cue.since<36&&this.say(cue.cue,delay))this.cueTick=cue.since
+    if(active&&music&&theaterCue?.beatdrop)this.beatDrop(.35)
+    if(active&&theater&&theater.mode!=='radio'){
+      if(radio&&theaterCue){
+        if(!this.say(theaterCue.id as CueId,delay)){
+          this.playTheaterTone(theaterCue.limiter?'limiter':theaterCue.speaker)
+        }
+      }
+    }else if(radio&&cue?.cue&&cue.since!==this.cueTick&&s.tick-cue.since<36&&this.say(cue.cue,delay)){
+      this.cueTick=cue.since
+    }
     if(!radio&&this.spoken){this.spoken.stop();this.spoken=undefined}
     if(!music||s.winner){
       if(seat!==undefined&&s.winner)this.level(this.spoken?.24:.53,.085)
@@ -146,6 +219,20 @@ export class EmberScore{
     if(phase.index!==this.stage){
       const elapsed=Math.max(0,(s.tick-phase.since)/60)
       this.start(phase.index,elapsed+(phase.index===0?5.2:0),phase.index===2?.26:.68)
+    }
+    if(active&&phase.index>=2&&bpm>=130){
+      const now=this.c.currentTime
+      const interval=60/Math.min(210,bpm)
+      if(this.beatNext<now-.15)this.beatNext=now
+      while(this.beatNext<now+.12){
+        const lub=this.beatPulse++%2===0
+        this.scheduleHeartbeat(Math.max(now,this.beatNext),lub?.085:.055)
+        this.beatNext+=lub?.13:Math.max(.14,interval-.13)
+      }
+    }
+    if(this.c.currentTime<this.dropUntil){
+      this.level(.06,.02)
+      return
     }
     if(seat!==undefined){
       // The local pilot hears a short pocket of quiet at trigger break.

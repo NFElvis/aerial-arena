@@ -206,7 +206,9 @@ export class FlagshipModel extends T.Group{
     const released=a.missile==='twin'&&departure>=0&&departure<16
     const open=released?1-T.MathUtils.smoothstep(departure,3,16):T.MathUtils.smoothstep(a.frostWindup??0,0,14)
     const jitter=.991+.015*Math.sin(t*73)+.013*Math.cos(t*48)
-    const pulse=Math.max(0,.29+.25*a.throttle+.55*a.surge+.12*burn)*(1-a.engine*.63)*jitter
+    const surge=a.drive?.leg==='burn'||a.drive?.leg==='point'?burn:0
+    const preheat=a.drive?.leg==='load'?.37+.21*Math.sin(t*32):0
+    const pulse=Math.max(0,.29+.25*a.throttle+.55*a.surge+.12*burn+.74*surge+preheat)*(1-a.engine*.63)*jitter
     this.heat.uniforms.heat.value=pulse*1.22
     this.heat.uniforms.clock.value=t
     for(let i=0;i<2;i++){
@@ -224,7 +226,7 @@ export class FlagshipModel extends T.Group{
       const nozzle=nozzles[i]
       const available=!a.modules?.vector.disabled
       nozzle.rotation.x=available?-burn*.35-a.pitchVelocity*.064-side*turn*.21:0
-      nozzle.rotation.y=available?.09*burn*(a.vectorSide??0):0
+      nozzle.rotation.y=available?.09*burn*(a.vectorSide??0)-.021*(a.drive?.yaw??0):0
       const plume=this.plumes[i],shine=this.flares[i]
       // Only the visibly damaged engine coughs. No random numbers, so a
       // replay keeps exactly the same reheat interruptions and flameouts.
@@ -235,9 +237,9 @@ export class FlagshipModel extends T.Group{
       plume.quaternion.copy(nozzle.quaternion)
       plume.scale.set(1.79,.897,(1.22+1.37*Math.max(a.throttle,0)+8.5*a.surge+1.2*burn)*jitter)
       if(obsidian)plume.scale.multiplyScalar(1.24).setY(2.22)
-      if(relic)plume.scale.set(1.846,1.846,plume.scale.z*(1.25+.313*a.surge)*sputter)
+      if(relic)plume.scale.set(1.846,1.846,plume.scale.z*(1.25+.313*a.surge+.9*surge)*sputter)
       const u=plume.material.uniforms
-      u.heat.value=(.091+.109*a.throttle+.76*a.surge+.15*burn)*(1-a.engine*.75)*sputter
+      u.heat.value=(.091+.109*a.throttle+.76*a.surge+.15*burn+.46*surge+preheat)*(1-a.engine*.75)*sputter
       u.boost.value=a.surge;u.clock.value=t+i*.57
       plume.visible=u.heat.value>.01
       shine.position.copy(plume.position);shine.scale.set(2.04+3.21*pulse,.95+2.84*pulse,1)

@@ -4,6 +4,7 @@ import {recording,windBed,motorMix} from '../engineAudio.ts'
 import {skyDist} from '../core.ts'
 import type {Raid} from './types.ts'
 import {EclipseSound} from './score.ts'
+import type {TheaterSound} from './emberTheater.ts'
 import {commitTicks} from './relicWeapons.ts'
 import {approachCadence,crackSignal,passBy,localPan,turbinePass,type EarFrame} from './passAudio.ts'
 import {WeaponField,beamLevel} from './weaponField.ts'
@@ -192,7 +193,7 @@ export class RaidSound{
     tone.onended=()=>this.tones.delete(tone);this.tones.add(tone)
     tone.start(at);tone.stop(at+seconds+.03)
   }
-  play(s:Raid,id:number,camera?:EarFrame){
+  play(s:Raid,id:number,camera?:EarFrame,theater?:TheaterSound){
     if(!this.ctx)return
     const c=this.ctx,now=c.currentTime,a=s.p[id],m=motorMix(a,false)
     const duel=since(s.config.rules,7)&&!!s.phase,ear=duel?camera:undefined
@@ -200,7 +201,7 @@ export class RaidSound{
     const cinematic=duel&&since(s.config.rules,8)
     const speech=!!this.score?.speaking||this.radio&&s.radio?.since===s.tick
     const foreground=cinematic&&(this.weapons??=new WeaponField(c,this.master!)).tick(s,id,ear,speech)
-    if(s.phase)this.mix()?.tick(s,id,foreground)
+    if(s.phase)this.mix()?.tick(s,id,foreground,theater)
     if(duel)this.opponent(s,id,ear)
     this.master!.gain.setTargetAtTime(.59,now,.045)
     const levels=[m.roar,.065,m.wind,a.flash&&a.gun==='laser'?.22:0]
@@ -302,6 +303,19 @@ export class RaidSound{
         this.shot('shear',.56,2,pan)
         this.shot('shock',.48,1,pan,.03)
         this.sweep(920,1380,.08,.068,0)
+      }
+      if(s.p[0].drive&&s.events.some(e=>e.type==='warning'&&e.weapon==='talon'&&e.target===id)){
+        const pan=bearing(s.p[0])*.77
+        this.sweep(820,1460,.072,.068,pan)
+        this.sweep(1100,1790,.082,.052,pan,.108)
+      }
+      const drive=s.p[0].drive
+      if(drive?.ignition===s.tick){
+        const pan=bearing(s.p[0]),w=Math.max(0,1-skyDist(a,s.p[0])/3200)
+        if(w>0){
+          this.sweep(145,432,.39,.039*w,pan)
+          this.sweep(141,49,.47,.103*w,pan,.15)
+        }
       }
       if(since(s.config.rules,11)&&s.events.some(e=>e.type==='warning'&&e.weapon==='salvo')&&
          (s.p[0].arsenal?.target===id||s.p[0].arsenal?.spread?.some(x=>x.id===id))){

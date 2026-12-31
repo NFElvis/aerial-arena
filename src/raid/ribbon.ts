@@ -1,8 +1,10 @@
 import {clamp,skyDist} from '../core.ts'
+import {since} from './rules.ts'
 import {fleet} from '../fleet.ts'
 import {relicZones} from './mission.ts'
 import {maxLife} from './ace.ts'
 import {tag} from './formation.ts'
+import {drawBossVitals,type EmberTheaterSnapshot} from './emberTheater.ts'
 import type {Raid} from './types.ts'
 
 const ice='#8fe5fb',fire='#ff805f',gold='#ffd298',paper='#f4f8ff'
@@ -41,7 +43,7 @@ function crew(c:CanvasRenderingContext2D,s:Raid,i:number,x:number,y:number,w:num
   type(c,p.life?(hot?'! ':'')+Math.ceil(p.life)+'%':'出局',x+w-9,y+12,12,hot||p.life<28?fire:col,'right')
   meter(c,x+10,y+22,w-21,3,p.life/100,col,4)
 }
-export function ribbon(c:CanvasRenderingContext2D,s:Raid,focus:number,piloting:boolean){
+export function ribbon(c:CanvasRenderingContext2D,s:Raid,focus:number,piloting:boolean,theater?:EmberTheaterSnapshot,outroSec=0){
   const w=innerWidth,h=innerHeight,m=w/2,compact=w<910||h<530,narrow=w<620
   c.save()
   const g=c.createLinearGradient(0,0,0,compact?85:133)
@@ -72,7 +74,8 @@ export function ribbon(c:CanvasRenderingContext2D,s:Raid,focus:number,piloting:b
   const boss=s.p[0],phase=s.phase?.index??0
   const y=compact?47:10,bw=Math.min(compact?404:564,w*(narrow?.9:compact?.67:.44)),x=m-bw/2
   const percent=boss.life/maxLife(s.config,0),red=boss.vent?'#5eebd4':fire
-  const stage=s.phase?['Ⅰ   高速交会','Ⅱ   近距缠斗','Ⅲ   迎头截击'][phase]:'自由陪练'
+  const finalAct=since(s.config.rules,12)&&boss.relic
+  const stage=s.phase?['Ⅰ   高速交会','Ⅱ   近距缠斗',finalAct?'Ⅲ   余烬燃尽':'Ⅲ   迎头截击'][phase]:'自由陪练'
   shape(c,x-13,y-3,bw+26,compact?36:44,13,'#101a2bc9')
   type(c,boss.relic?'余 烬':'逆 翎',x+7,y+13,compact?16:19,paper)
   if(bw>432&&boss.relic)type(c,'XF-01   /   '+(s.config.boss==='elite'?'极限':'王牌'),x+65,y+14,11,gold)
@@ -116,6 +119,7 @@ export function ribbon(c:CanvasRenderingContext2D,s:Raid,focus:number,piloting:b
       row++
     }
   }
+  if(theater?.active)drawBossVitals(c,s,x,y,bw,bar,compact,theater,outroSec)
   c.restore()
 }
 

@@ -2,10 +2,12 @@ import {tag} from './formation.ts'
 import {since} from './rules.ts'
 import {calls,airTime} from './channel.ts'
 import {INTENT_LABELS,formatRadioLine} from './coop.ts'
+import {drawAceIntroCard,drawTheaterStrips,type EmberTheaterSnapshot} from './emberTheater.ts'
 import type {RadioIntent,Raid} from './types.ts'
 declare const R6_EDITION:boolean
 declare const R8_EDITION:boolean
 declare const R7_EDITION:boolean
+declare const R12_EDITION:boolean
 const font='"Microsoft YaHei UI",system-ui,sans-serif'
 const clamp=(v:number)=>Math.max(0,Math.min(1,v))
 
@@ -59,7 +61,11 @@ function drawRadioStrip(c:CanvasRenderingContext2D,tick:number,y:number,who:stri
   c.restore()
 }
 
-export function transmission(c:CanvasRenderingContext2D,s:Raid,y:number,hold=false,relay?:TacticalRelay|null){
+export function transmission(c:CanvasRenderingContext2D,s:Raid,y:number,hold=false,relay?:TacticalRelay|null,theater?:EmberTheaterSnapshot){
+  if(theater?.active&&theater.mode!=='radio'){
+    drawTheaterStrips(c,s,y,theater,hold)
+    return
+  }
   const line=s.radio?.cue
   const age=line?s.tick-s.radio!.since:Infinity
   const last=line?(line==='contact'?252:airTime(line)-5):0
@@ -106,7 +112,11 @@ export function pass(s:Raid,t:number):Raid{
   return {...s,p:s.p.map((p,i)=>i?p:{...p,x:4700-travel*Math.sin(yaw),y:750+t*7,z:1200-travel*Math.cos(yaw),
     yaw,pitch:.032,bank:.08+.42*Math.sin(t*.76),surge:.44+.48*clamp(t-3.2),throttle:.98,load:.12,flash:0})}
 }
-export function titles(c:CanvasRenderingContext2D,t:number,duel=false,relic=false){
+export function titles(c:CanvasRenderingContext2D,t:number,duel=false,relic=false,s?:Raid){
+  if(typeof R12_EDITION!=='undefined'&&R12_EDITION&&relic&&s&&!s.network&&since(s.config.rules,12)){
+    drawAceIntroCard(c,t,s)
+    return
+  }
   const w=innerWidth,h=innerHeight,b=Math.round(h*.085),x=w*.062,small=w<760
   const n=Math.min(w/25,h/14),base=h-b-h*.103
   const ember=relic&&typeof R6_EDITION!=='undefined'&&R6_EDITION

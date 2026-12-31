@@ -15,6 +15,7 @@ import {StormPyro} from './stormPyro.ts'
 import {XF_Muzzle,XF_Nozzle} from './aceModelLayout.ts'
 import {X39_Muzzle,X39_Nozzle} from './aceModel39Layout.ts'
 import {since} from './rules.ts'
+import {maxLife} from './ace.ts'
 import {X01_Muzzle,X01_Nozzle,x01Fin,x01Point} from './aceModel01Layout.ts'
 
 const V=T.Vector3
@@ -26,7 +27,7 @@ const separateFX=(q:RaidRound|RaidContact)=>q.special==='salvo'||q.special==='la
 const seed=(n:number)=>{const v=Math.sin(n*11.06+.79)*51776.48;return v-Math.floor(v)}
 type Burn={time:number,hit:RaidContact,v:T.Vector3}
 type Flare={time:number,p:T.Vector3,q:T.Quaternion,v:T.Vector3}
-type Puff={time:number,p:T.Vector3,r:number}
+type Puff={time:number,p:T.Vector3,r:number,kind?:'spark'|'pulse'}
 
 // Snapshots are sampled in simulation ticks. A seek clears this short
 // history and replays it without touching inputs or the real world state.
@@ -100,6 +101,20 @@ export class RaidEffects {
         if(a.modules.radar.disabled)emit([0,.2,-10.5],.65)
         if(a.modules.control.disabled)emit(x01Fin(a.sweep??0,1,4.02,2.7,11.2),.65)
         if(a.modules.vector.disabled)emit([X01_Nozzle[0]*(s.tick%6?1:-1),X01_Nozzle[1],X01_Nozzle[2]],.78)
+      }
+      if(a.life&&since(s.config.rules,12)&&!s.network&&a.relic){
+        const q=orientation(a),pos=position(a)
+        const stage3=(s.phase?.index??0)>=2||(a.stage??1)>=3
+        if((stage3&&Math.abs(a.normalG)>12||!!a.drive&&(a.vectorBurn??0)>.36)&&s.tick%2===0){
+          for(const side of [-1,1]){
+            this.vents.push({time:t,p:new V(side*X01_Nozzle[0],X01_Nozzle[1],X01_Nozzle[2]+1.2).applyQuaternion(q).add(pos),r:1,kind:'pulse'})
+          }
+        }
+        const maxHp=maxLife(s.config,0)
+        if(a.life/maxHp<.20&&s.tick%4===0){
+          const side=s.tick%8?1:-1
+          this.vents.push({time:t,p:new V(side*2.2,.25,6+seed(s.tick)*4).applyQuaternion(q).add(pos),r:.9,kind:'spark'})
+        }
       }
     }
     for(const e of s.events)if(e.type==='flare'){
@@ -294,6 +309,19 @@ export class RaidEffects {
     for(const f of this.flares)this.flare(f,t)
     for(const cloud of this.vents){
       const age=t-cloud.time
+      if(cloud.kind==='spark'){
+        if(age>.38)continue
+        const fade=1-age/.38
+        this.hot.addPoint(cloud.p,2.6+age*9,.88,.95,1,fade*.95)
+        this.smoke.addPoint(cloud.p,2.2+age*7,.65,.72,.82,.35*fade)
+        continue
+      }
+      if(cloud.kind==='pulse'){
+        if(age>.30)continue
+        const fade=1-age/.30
+        this.hot.addPoint(cloud.p,3.8+age*8,.65,.86,1,fade*.82)
+        continue
+      }
       if(age>1.63)continue
       const p=this.temp.copy(cloud.p)
       p.y+=age*3

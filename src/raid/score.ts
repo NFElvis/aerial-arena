@@ -1,6 +1,7 @@
 import {since} from './rules.ts'
 import type {Raid} from './types.ts'
 import type {CueId} from './channel.ts'
+import type {TheaterSound} from './emberTheater.ts'
 import {EmberScore} from './emberScore.ts'
 import {fenceMarks} from './escape.ts'
 declare const R6_EDITION:boolean
@@ -136,7 +137,7 @@ export class EclipseSound{
     for(const [j,n] of [38,45,53,64,62].entries())this.tone(now+j*.78,note(n),4.9-j*.72,.098,'bow',j%2?.5:-.5)
     this.hiss(now+3.19,.85,.19,780)
   }
-  tick(s:Raid,id:number,foreground=false){
+  tick(s:Raid,id:number,foreground=false,theater?:TheaterSound){
     if(!s.phase)return
     const now=this.c.currentTime,stage=s.phase.index
     const modern=since(s.config.rules,6)&&this.ember
@@ -159,7 +160,7 @@ export class EclipseSound{
       const incoming=since(s.config.rules,7)&&s.projectiles.some(q=>q.kind==='chaser'&&q.target===id&&!q.passed&&
         Math.hypot(jet.x-q.x,jet.y-q.y,jet.z-q.z)<900)
       const threat=!!(burst||rail?.target===id||s.p[0].frostTarget===id||s.p[0].shoulder?.locking?.target===id||incoming||foreground)
-      modern.tick(s,this.music,this.radio,threat,since(s.config.rules,7)?id:undefined)
+      modern.tick(s,this.music,this.radio,threat,since(s.config.rules,7)?id:undefined,theater)
       return
     }
     if(!this.music)return

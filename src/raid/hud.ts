@@ -14,6 +14,8 @@ import type {Raid,RaidCamera,RaidEvent,Order} from './types.ts'
 import type {Human} from './human.ts'
 import {profiles,duelPhase,relicPhase,emberPhase} from './mission.ts'
 import {transmission,tacticalRelay,type TacticalRelay} from './theater.ts'
+import {moveCue} from './counterHud.ts'
+import {EmberTheater,drawEndStamp,drawPhaseFlash,type TheaterMode} from './emberTheater.ts'
 import {duelPanel,type HitFeedback} from './duelPanel.ts'
 
 const blue='#91efff',red='#ff8770',gold='#ffda86',white='#f5fbff'
@@ -71,7 +73,10 @@ export class Instruments{
   private hitMarkTick=-120
   private relayMsg:TacticalRelay|null=null
   private relayUntil=0
+  readonly theater=new EmberTheater()
   constructor(private canvas:HTMLCanvasElement){this.c=canvas.getContext('2d')!;this.resize()}
+  get theaterMode():TheaterMode{return this.theater.mode}
+  setTheaterMode(m:TheaterMode){this.theater.mode=m}
   resize(){
     const r=Math.min(2,devicePixelRatio||1)
     this.canvas.width=innerWidth*r;this.canvas.height=innerHeight*r
@@ -82,9 +87,11 @@ export class Instruments{
     this.message='';this.until=0;this.hit=this.hurt=-60
     this.hitTier=0;this.hitTag='';this.hitMarkTick=-120
     this.relayMsg=null;this.relayUntil=0
+    this.theater.reset()
     this.clear()
   }
   events(s:Raid,id:number){
+    this.theater.step(s)
     const fb=classifyHitFeedback(s,id)
     if(fb.tier>0){
       const span=this.hitTier>=3?96:this.hitTier===2?39:18
@@ -108,13 +115,21 @@ export class Instruments{
       this.message=caption(s,e);this.until=s.tick+(e.type==='kill'?165:92)
     }
   }
+  drawOutroOverlay(s:Raid,outroSec:number){
+    const snap=this.theater.state(s,outroSec)
+    if(!snap.active)return false
+    transmission(this.c,s,innerHeight*.84,true,undefined,snap)
+    drawEndStamp(this.c,s,outroSec,snap)
+    return true
+  }
   draw(s:Raid,cam:RaidCamera,camera:PerspectiveCamera,ctrl:Human,human:boolean,replay:boolean,relief?:Float32Array){
     this.clear()
     const c=this.c,w=innerWidth,h=innerHeight,small=w<790,compact=h<520,id=cam.focus,a=s.p[id]
     const relay=s.tick<this.relayUntil?this.relayMsg:null
+    const theaterSnap=this.theater.state(s,cam.outro??0)
     if(human&&a.life&&since(s.config.rules,3)){
       const hitFx:HitFeedback={tier:this.hitTier,tag:this.hitTag,tick:this.hitMarkTick}
-      duelPanel(c,s,cam,camera,ctrl,this.hurt,this.hit,s.tick<this.until?this.message:'',relief,hitFx,relay)
+      duelPanel(c,s,cam,camera,ctrl,this.hurt,this.hit,s.tick<this.until?this.message:'',relief,hitFx,relay,theaterSnap)
       return
     }
     const text=(str:string,x:number,y:number,color=white,size=13,align:CanvasTextAlign='center',bold=false)=>{
@@ -152,9 +167,11 @@ export class Instruments{
     c.fillStyle=bg;c.fillRect(0,0,w,h)
     if(s.tick-this.hurt<20){c.strokeStyle='rgba(255,91,56,'+(.65*(1-(s.tick-this.hurt)/20))+')';c.lineWidth=15;c.strokeRect(0,0,w,h)}
     if(since(s.config.rules,11)){
-      ribbon(c,s,id,false)
+      ribbon(c,s,id,false,theaterSnap,cam.outro??0)
       const warning=!s.network&&id>0&&s.p[id].life&&tideAlert(c,s,id)
-      if(!warning&&!compact&&s.tick<this.until)text(this.message,w/2,92,gold,14)
+      const move=!warning&&theaterSnap.active&&moveCue(c,s,id,false,Math.max(103,h*.154))
+      if(!warning&&!move&&!compact&&s.tick<this.until)text(this.message,w/2,92,gold,14)
+      else if(!warning&&!move&&theaterSnap.active)drawPhaseFlash(c,s,theaterSnap)
       occupied[0]=[w/2,49,Math.min(290,w*.25),58]
     }else{
     const showCrew=!(small&&w<480)
@@ -264,7 +281,7 @@ export class Instruments{
       text(guns[a.gun].name+' '+status+(a.podLinked?' · 双岚':'')+'   诱饵 '+a.flares+(a.flareCD?'  '+(a.flareCD/60).toFixed(1)+'s':''),w-20,y0,white,13,'right')
       if(!compact&&s.tick<430&&!small)text('左键 机炮    空格 导弹    G 诱饵    Tab 换弹    P 暂停',w/2,h-68,white,12)
     }else if(!replay&&!s.network)text('观战  /  '+nameOf(s,id)+'　　Tab 换机　 C 镜头　 T 接管　 P 暂停',w/2,h-24,white,small?11:14)
-    if(!compact)transmission(c,s,h-(human?105:replay?167:140),false,relay)
+    if(!compact)transmission(c,s,h-(human?105:replay?167:140),false,relay,theaterSnap)
     if(!small&&!compact&&cam.mode!=='wide'){
       const x=w-89,y=h-(replay?207:161),r=61
       c.fillStyle='#0517258c';c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()

@@ -118,6 +118,34 @@ export class StormFront {
     const az=[.83,-.71,2.63,-1.51,1.55,-2.54][cycle%6]
     this.state.value.set(1,squall,flash*(.41+.59*squall),az)
     const u=weather.uniforms,r=light.uniforms
+    if(since(s.config.rules,12)&&!s.network&&boss.relic){
+      const sinceTransition=start===undefined?9:Math.max(0,t-start/60)
+      const transBolt=!hangar&&stage>=2&&sinceTransition<.45?Math.sin(sinceTransition/.45*Math.PI)*.92:0
+      const interval=4.9,cy=Math.floor((t+.22)/interval),dt=t+.22-cy*interval
+      const pulse=T.MathUtils.smoothstep(dt,0,.14)*(1-T.MathUtils.smoothstep(dt,.16,1.15))
+      const offset=[.83,-.64,-.48,.96,.55,-.98,1.21][cy%7]
+      const boltAmt=Math.max(pulse*(hangar?.34:(.65+squall*.38)),transBolt)
+      // Keep raidWeather.y (dusk) strictly within [0, 0.999] so pow(1.-dusk, 1.8) in r3Sun never produces NaN on D3D11/ANGLE GPUs.
+      const dusk=Math.min(.999,Math.max(0,squall))
+      this.state.value.set(2,dusk,boltAmt,Math.atan2(sun.x,sun.z)+offset)
+      this.palette(u.cloudShade.value,0x101d3b,0x0c1836,0x161028,progress)
+      this.palette(u.cloudTop.value,0xd69658,0x4c6aa8,0xb83628,progress)
+      this.palette(r.zenithTint.value,0x9bcaff,0x78a9f5,0xae92bd,progress)
+      this.palette(r.bounceTint.value,0x5a6c8e,0x375480,0x6b4f62,progress)
+      this.palette(r.directTint.value,0xffcf88,0xffb36a,0xff7e46,progress).multiplyScalar(light.direct)
+      if(this.key){
+        this.palette(this.key.color,0xffce8a,0xffb478,0xff804c,progress)
+        this.key.intensity*=1.16-.22*squall
+      }
+      if(this.fill){
+        this.palette(this.fill.color,0xd4e6ff,0xb2d4ff,0xd0c2d4,progress)
+        this.fill.groundColor.setHex(stage===3?0x5e4958:0x667488)
+        this.fill.intensity*=hangar?1.75:1.45
+      }
+      if(scene.fog)this.palette(scene.fog.color,0x8aa0ba,0x596e90,0x7a4e61,progress)
+      scene.environmentIntensity*=hangar?.94:stage===3?.72:.76
+      return
+    }
     if(this.eclipse){
       // Direct and indirect light follow the phases without pulsating the
       // aircraft or cockpit. Angular lightning never controls autoexposure.
