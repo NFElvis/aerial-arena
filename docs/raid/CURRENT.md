@@ -1,4 +1,8 @@
-# 当前交接 · R11「破阵」
+# 当前交接 · R12「回锋」开发中
+
+用户已授权主会话开始 R12。先读 [R12 开发计划与检查点](R12-PLAN.md)。下文为 R11 交接历史，未启动下一版的旧说明已由本轮开工委托取代。
+
+## R11「破阵」
 
 2027-01-01。主工作树 `D:\AI-Projects\Codex work\aerial-arena-raid`，主开发分支 `lead/raid-core`。先核对 `git status -sb`、`git log -5 --oneline`、`git worktree list` 和本机交付实物。用户未明确开工时只读并汇报。开发前读 [工程约定](../../AGENTS.md) 与 [会话分工](SESSION.md)，并行工作在独立分支和工作树，登记范围，主会话集成公共模块。
 
