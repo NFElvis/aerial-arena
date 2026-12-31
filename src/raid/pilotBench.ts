@@ -152,6 +152,10 @@ export class PilotBench{
       this.errors.map(e=>`- 第 ${e.seat} 席（${e.name}）在第 ${e.tick} 步报错：${e.message}`).join('\n')
   }
 
+  clearSession(){
+    this.dispose()
+    this.errors=[]
+  }
   dispose(){
     for(const {vm} of this.vms.values())vm.dispose()
     this.vms.clear();this.cached.clear()

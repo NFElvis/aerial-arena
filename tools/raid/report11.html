@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>破阵 · R11 实战复盘</title>
+<style>
+*{box-sizing:border-box}
+body{background:#0b141e;color:#ebf2f8;margin:0;font:15px/1.75 "Microsoft YaHei",system-ui;font-variant-numeric:tabular-nums}
+a{color:#90def6;text-decoration-color:#6190a5;text-underline-offset:4px}a:hover{color:white}
+header{background:linear-gradient(90deg,#0a1725 0%,#0e1d2ec7 38%,#12223802 80%),linear-gradient(0deg,#0b141e,transparent 36%),url('画面/反咬.jpg') 64% 49%/cover;min-height:340px;padding:24px 0}
+main,.wrap{max-width:1090px;width:91%;margin:auto}
+nav{display:flex;align-items:center;justify-content:space-between;font-weight:700;letter-spacing:2px}
+nav a{background:#f7c187;color:#15202c;text-decoration:none;border-radius:2px;padding:8px 18px;letter-spacing:1px}nav a:hover{color:#0d1824;background:#ffe2bd}
+h1{font-size:clamp(44px,6vw,67px);margin:54px 0 8px;letter-spacing:5px;line-height:1.25}
+header p{max-width:444px;font-size:16px;color:#e1ebf7;text-shadow:0 2px 8px #030b13}
+h2{font-size:26px;letter-spacing:1.2px;margin:0 0 7px}
+section{padding:37px 0 40px;border-bottom:1px solid #2a3a4a}
+h2 span{font:600 18px system-ui;color:#f3b87e;margin-right:15px}
+p{color:#b3c6d8;margin:6px 0 15px}
+strong{color:#fbd09e;font-weight:650}small,.fine{font-size:13px;color:#9bb2c9}
+code{font:14px Consolas,monospace;color:#aedff4;overflow-wrap:anywhere}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0}
+button{border:1px solid #425771;border-radius:3px;color:#c6d9e8;background:#132132;cursor:pointer;font:inherit;padding:6px 17px}
+button:hover{color:white;border-color:#ffa}
+button[aria-pressed=true]{background:#f4c58c;color:#0a1b27;border-color:transparent;font-weight:700}
+.split{display:grid;grid-template-columns:1.25fr 1fr;gap:28px;align-items:center;margin-top:18px}
+.score{background:#122131;padding:19px 22px;border-left:3px solid #6ecde5}
+.line{display:grid;grid-template-columns:74px 1fr 68px;align-items:center;gap:12px;margin:6px 0}
+.line b{font:600 22px system-ui;color:var(--tone);text-align:right}
+.bar{background:#263747;height:11px;align-self:center;transform:skew(-19deg)}
+.bar i{display:block;background:var(--tone);height:100%;width:var(--pct);transition:width .2s}
+.bar:after{content:"";display:block;position:relative;top:-11px;height:11px;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(10% - 2px),#0c1926b5 calc(10% - 2px),#0c1926b5 10%)}
+dl{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:0}dl>div{padding:0 9px;border-left:1px solid #3f566b}
+dt{color:#a4c1d8;font-size:13px}dd{font:600 23px system-ui;color:#ffcb91;margin:6px 0}
+table{width:100%;border-collapse:collapse;margin:14px 0;text-align:right;white-space:nowrap}
+th,td{padding:9px 13px;border-bottom:1px solid #273a4c}
+th{text-align:right;font-size:13px;color:#92b8d6;font-weight:500;background:#122131}
+td:first-child,th:first-child{text-align:left}
+tr:hover td{background:#192e41}
+.scroll{overflow-x:auto}.note{border-left:3px solid #f6bf80;padding:2px 18px;margin:18px 0;color:#cbdbe9}
+img{display:block;width:100%;margin:6px 0 0}
+figure{margin:0}figcaption{color:#8eacc2;font-size:13px}
+footer{padding:26px 0 60px;color:#a7bbcc}
+@media(max-width:760px){.split{grid-template-columns:1fr;gap:14px}header{background-position:50% 45%;min-height:320px}h2{font-size:22px}.line{grid-template-columns:60px 1fr 53px}.score{padding:14px}body{font-size:14px}button{padding:5px 12px}dd{font-size:19px}nav{font-size:13px}th,td{padding:8px}header p{font-size:14px}section{padding-block:26px}}
+</style>
+</head><body>
+<header><div class="wrap"><nav><span>苍穹竞技场　 /　R11</span><a href="../最后一课.html">进入游戏 ↗</a></nav>
+<h1>破阵</h1>
+<p>同一批开局里，余烬能否摆脱尾追？一轮赤潮留给人多少时间？下面用相同开局和动作对照，复盘程序驾驶与模拟鼠标的表现。</p></div></header>
+<main>
+<section><h2><span>01</span>相同开局，谁赢了这一百局</h2>
+<p>每组各 100 局，开局编号 885101 至 885200。蓝队带两架飞机，比较挑战方的胜场。前三组挑战极限余烬，第四组使用普通难度。</p>
+<div class="tabs" id="pick"></div>
+<div class="split"><div class="score" id="score"></div><div><dl id="delta"></dl><p id="pairText"></p></div></div>
+<div class="scroll"><table><thead><tr><th>规则与程序</th><th>通关</th><th>时长中位数</th><th>进第三幕</th><th>贯星发射</th><th>赤潮击落</th><th>打满时限</th></tr></thead><tbody id="details"></tbody></table></div>
+<p class="fine">贯星发射、赤潮击落都按发生过该事件的对局计数。两版共享开局和配装，后续航线会分开。改变了机动、射击、导弹和编队战术，单凭胜率不能分解每项改动的贡献。</p>
+<p id="controlled" class="note"></p>
+</section>
+<section><h2><span>02</span>赤潮出现后，防守怎么选</h2>
+<p>从每局第一次真实开舱预警处分出三条路线。收到警报 0.4 秒后开始响应，统计 7 秒内主目标实际受到的赤潮伤害。含中断和未命中的情况。</p>
+<div class="tabs" id="level"></div>
+<div class="split"><div class="score" id="tide"></div><figure><img src="画面/预警.jpg" alt="从玩家视角观察赤潮预警"><figcaption>试炼 → 赤潮 → 按 T 接管。先改航线，来弹接近再按 G。</figcaption></figure></div>
+<div class="scroll"><table><thead><tr><th>版本与响应</th><th>预警样本</th><th>被命中</th><th>平均损失</th><th>最早受伤</th><th>被赤潮击落</th></tr></thead><tbody id="hazard"></tbody></table></div>
+<p class="fine">开局 682301 至 682342，每版每档 42 局。前 120 秒没触发赤潮的局不会生成分支，各版样本数可能不同。三种响应在本版内共享相同起点，最早受伤时间从预警起算。</p>
+</section>
+<section><h2><span>03</span>模拟鼠标还能跟住多久</h2>
+<p>逆翎、猎隼机炮、双岚吊舱与初训僚机，分别从 915301 起跑 80 局。脚本使用公开观察和实际键鼠控制器，会随目标减速、控制跟踪距离并修正弹道。下表是自动驾驶实验，真人体验仍待反馈。</p>
+<div class="scroll"><table><thead><tr><th>难度</th><th>通关</th><th>长机生还通关</th><th>连续尾追 ≥ 2 秒</th><th>最长尾追中位数</th><th>尾追场均伤害</th></tr></thead><tbody id="mouse"></tbody></table></div>
+<p class="fine">有效尾追要求目视、距离小于 950 米，追兵偏离余烬正后方不超过 48°，追兵机头偏差不超过 20°。每局先取最长的一段，再求中位数。</p>
+<div class="split"><figure><img src="画面/反咬.jpg" alt="追兵和余烬的交会"><figcaption>极限开局 483932。追兵视角下的眼镜蛇反咬。</figcaption></figure>
+<div><h3>什么时候值得抬头</h3><p id="cobra"></p><p class="fine">这是摆设位置的短时机动对照，只验证触发条件内的表现。反咬后仍有低速暴露窗口，不能推算每次实战都划算。</p></div></div></section>
+<section><h2><span>04</span>一份程序，十五种阵容</h2><p>全部可编程机位使用同一份 <code>flight.js</code>，每席有自己的状态。每种阵容 6 局，开局从 41077 起，均核对了首局录像。小样本用于检验能否完整对局，不能据此判断红蓝平衡。</p>
+<div class="tabs" id="size"></div>
+<div class="scroll"><table><thead><tr><th>对阵</th><th>蓝胜</th><th>红胜</th><th>平局</th><th>打满时限</th><th>时长中位数</th></tr></thead><tbody id="matrix"></tbody></table></div>
+<p class="note" id="flight"></p>
+<figure><img src="画面/六机.jpg" alt="三对三编队全局画面"><figcaption>战斗录像 → 蓝 3 对红 3。按 Tab 换机，按 C 换镜头，按 T 接管蓝方。</figcaption></figure>
+</section>
+<footer>试验文件在同目录的「数据」「录像」和「程序」。游戏中的「战斗录像 → 打开录像文件」可导入 <code>.raid.json</code>。其他 JSON 用于复核统计。<p class="fine" id="host"></p><a href="../最后一课.html">打开《最后一课》</a></footer>
+</main>
+<script>
+const d=/*DATA*/,id=x=>document.getElementById(x),put=(k,v)=>id(k).innerHTML=v
+const row=list=>'<tr>'+list.map(x=>'<td>'+x+'</td>').join('')+'</tr>'
+const line=(label,v,tone)=>'<div class="line" style="--tone:'+tone+';--pct:'+v+'%"><span>'+label+'</span><div class="bar"><i></i></div><b>'+v+'</b></div>'
+function pick(key,choices,select){
+ const el=id(key)
+ for(const [value,text] of Object.entries(choices)){
+  const b=document.createElement('button')
+  b.textContent=text
+  el.append(b)
+  b.onclick=()=>{for(const t of el.children)t.setAttribute('aria-pressed',String(t===b));select(value)}
+ }
+ el.firstChild.click()
+}
+const yellow='#f3bb7b',blue='#84def8',green='#72debb'
+pick('pick',{pair:'旧双星弦',laser:'协同双星弦',heavy:'重炮混编',normal:'内置双机',adjusted:'只修正提前量'},key=>{
+ const pair=d.pairs[key],a=d.pilot[pair.a],b=d.pilot[pair.b],c=pair.c
+ const x=key==='adjusted'?'旧瞄准':'R10',y=key==='adjusted'?'新瞄准':'R11'
+ put('score','<small>挑战方胜场　/　100</small>'+line(x,a.wins,blue)+line(y,b.wins,yellow))
+ put('delta',['两次通关','转为通关','转为未过'].map((t,i)=>'<div><dt>'+t+'</dt><dd>'+[c[3],c[1],c[2]][i]+'</dd></div>').join(''))
+ put('pairText','<small>按相同开局逐一配对，另有 '+c[0]+' 局两次都未通关。平局计作未通关。</small>')
+ put('details',[a,b].map((o,i)=>row([i?y:x,o.wins,o.median.toFixed(1)+' 秒',o.third,o.lance,o.tideKill,o.limit])).join(''))
+})
+put('controlled','重炮混编保持程序不变时，R11 通关 '+d.pilot.heavy11.wins+' 局。只修正两席的炮口速度和相对速度后，通关 '+d.pilot.adjusted11.wins+' 局。瞄准点也影响转向，这个差值不能全部归为命中率变化。')
+const actions=['直飞','提前转向','转向＋诱饵']
+pick('level',{ace:'普通王牌',elite:'极限王牌'},level=>{
+ const a=d.tide[level+10],b=d.tide[level+11]
+ put('tide','<small>R11　/　平均损失的机况点数</small>'+b.map((q,i)=>line(actions[i],q.damage,[yellow,blue,green][i])).join(''))
+ put('hazard',[a,b].map((r,j)=>r.map((q,i)=>row(['R'+(j+10)+' · '+actions[i],q.n,q.hits,q.damage,q.earliest+' 秒',q.kills])).join('')).join(''))
+})
+put('mouse',['ace10','ace11','elite10','elite11'].map(k=>{const q=d.mouse[k];return row([(k.startsWith('ace')?'普通':'极限')+' · R'+k.slice(-2),q.wins+' / 80',q.alive,q.stick,q.tail[1]+' 秒',q.damage])}).join(''))
+const [direct,late]=d.cobra.groups
+put('cobra','在 '+d.cobra.total+' 个设定场景中有 '+d.cobra.used+' 个触发眼镜蛇，其中 '+d.cobra.peak+' 个超过 90° 迎角。比较起点后五秒，允许反咬时余烬平均打出 <strong>'+direct.dealt+'</strong> 点，平均损失 '+direct.received+' 点。暂缓眼镜蛇时平均打出 '+late.dealt+' 点，损失 '+late.received+' 点。')
+pick('size',{1:'蓝队单机',2:'蓝队双机',3:'蓝队三机'},n=>{
+ put('matrix',d.formation.filter(q=>q.name.startsWith(n+'v')).map(q=>row([q.name.replace('vace',' 机挑战普通').replace('velite',' 机挑战极限').replace('v',' 对 '),q.wins,q.losses,q.draws,q.limit,q.duration.toFixed(1)+' 秒'])).join(''))
+})
+put('flight','换到独立百局，通用程序挑战双机极限时，重炮混编通关 '+d.pilot.team11.wins+' 局，双星弦通关 '+d.pilot.teamLaser11.wins+' 局。它是接口和协作范例，战术还有研究空间。')
+put('host','本地练习，非正式赛果。报告内批次遇到主机计时超限后从原开局重跑并完成 '+d.tries+' 局。')
+</script></body></html>

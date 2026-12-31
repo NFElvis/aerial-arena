@@ -31,6 +31,10 @@ try{
    if(trial!=='Lance'){await click('#exit');continue}
    await p.keyboard.press('t');await p.keyboard.press('v');await p.keyboard.press('v')
    await step(8);await shot('cockpit')
+   if(version==='R11'){
+     const status=await p.evaluate(()=>{const a=raidTest.state.p[raidTest.flow.control];return [a.life,a.rockets]})
+     assert.ok(status[0]>50&&status[1]>0)
+   }
    assert.equal(await p.evaluate(()=>raidTest.flow.cam.cockpitView),'cockpit')
    await p.keyboard.press('p');await click('#leave')
  }

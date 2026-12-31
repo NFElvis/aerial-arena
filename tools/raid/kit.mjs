@@ -138,8 +138,11 @@ const formation=`苍穹竞技场　R11 破阵　/　编队练习
 使用本机 Node.js 24 直接运行，选手无需联网或安装其他依赖。游戏本身无需 Node.js。
 ① 把「给 AI 的驾驶指南.txt」发给参加挑战的 AI。示范程序在 examples/raid/flight.js。
 ② 将生成的程序保存到「选手/蓝队.js」。普通对战的另一队使用「选手/红队.js」。
-③ 双击「编队 2 对 3 练习.cmd」「编队 3 对 3 练习.cmd」或「通用双机挑战余烬.cmd」，默认 10 局。
-④ 每批单独存入「练习记录」，包含战报、逐局数据、程序快照和首局录像。将首局录像导入游戏里的「战斗录像」查看。
+③ 先双击「通用程序体检.cmd」。它把蓝队.js 放到所有可编程席位，跑 9 种普通战和 6 种王牌战。报告列出未通过的阵容及报错。输赢不影响通过。也可以手动指定其他文件和开局。
+node tools/raid/flight-check.mjs 选手/红队.js 41078
+
+④ 双击「编队 2 对 3 练习.cmd」「编队 3 对 3 练习.cmd」或「通用双机挑战余烬.cmd」，默认 10 局。
+⑤ 每批单独存入「练习记录」，包含战报、逐局数据、程序快照和首局录像。将首局录像导入游戏里的「战斗录像」查看。
 也可在本目录的终端运行命令。依次传入局数、开局编号、蓝队人数、红队人数或余烬难度。
 
 node tools/raid/formation-launch.mjs 10 41077 1 3
@@ -186,6 +189,8 @@ await Promise.all([
     save('选手/蓝队.js',await read('examples/raid/flight.js'),true),
     save('选手/红队.js',await read('examples/raid/flight.js'),true),
     save('tools/raid/formation-launch.mjs',await read('tools/raid/formation-launch.mjs')),
+    save('tools/raid/flight-check.mjs',await read('tools/raid/flight-check.mjs')),
+    save('通用程序体检.cmd',batch('','flight-check')),
     save('编队 2 对 3 练习.cmd',batch('10 41077 2 3','formation-launch')),
     save('编队 3 对 3 练习.cmd',batch('10 41077 3 3','formation-launch')),
     save('通用双机挑战余烬.cmd',batch('10 2401 2 ace','formation-launch'))

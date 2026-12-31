@@ -82,7 +82,7 @@ if(r11){
     const {tape}=await play(engine,config,pilots,true)
     reels.push(tape)
   }
-  for(const [i,events] of [[0,['贯星电磁炮']],[1,['贯星电磁炮','赤潮齐射']],[2,['贯星电磁炮','矢量斜切']],[5,['越肩霜刃']],[6,['眼镜蛇反咬']]]){
+  for(const [i,events] of [[0,['贯星电磁炮']],[1,['贯星电磁炮','赤潮齐射']],[2,['贯星电磁炮','矢量斜切']],[5,['越肩霜刃','赤潮齐射','贯星电磁炮']],[6,['眼镜蛇反咬']]]){
     const film=new engine.Projection(reels[i])
     if(!film.index())throw Error('R11 精选录像复算失败')
     for(const label of events){

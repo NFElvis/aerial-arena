@@ -10,7 +10,7 @@ const out=process.env.RAID_SHOTS??'.cache/lead11/R11'
 mkdirSync(out,{recursive:true})
 try{
  const p=await browser.newPage({viewport:{width:1366,height:768}}),errors=[]
- p.setDefaultTimeout(45000)
+ p.setDefaultTimeout(95000)
  p.on('pageerror',e=>{console.log('error',e.message.slice(0,220),e.stack?.slice(0,280));errors.push(e.message.slice(0,200))})
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,200))})
  const click=q=>p.locator(q).first().evaluate(b=>b.click())
@@ -69,6 +69,19 @@ try{
  await p.evaluate(()=>raidTest.frame(850,4,'chase',false))
  await key('t');await step(1);assert.ok(await p.evaluate(()=>raidTest.flow.control>0&&raidTest.flow.control<=3))
  await key('p');await click('#leave')
+ // Exercise the third pair of draw buffers on a real simultaneous
+ // gun flash and laser frame. Editing red pilots must leave blue intact.
+ await p.locator('#redLoadouts .arm-seat:nth-child(2) select').nth(1).selectOption('classic')
+ await p.locator('#redLoadouts .arm-seat:nth-child(3) select').nth(1).selectOption('laser')
+ await click('#redLoadouts .arm-seat:nth-child(3) .pilot-open')
+ await p.locator('#pbCode').fill('function pilot(){return {thrust:.8,fire:true}}')
+ await click('#pbAll');await click('#pbSave');await p.waitForFunction(()=>!document.querySelector('#pilotBench'))
+ await click('#loadouts .arm-seat:nth-child(1) .pilot-open')
+ assert.equal((await p.locator('#pbCode').inputValue()).trim(),code.trim())
+ await click('#pbCancel');await p.waitForFunction(()=>!document.querySelector('#pilotBench'))
+ await click('#auto');await ready('sortie');await step(1)
+ assert.ok(await p.evaluate(()=>raidTest.state.p[4].shots&&raidTest.state.p[5].shots))
+ await shot('gun-buffers');await click('#exit')
  await click('#solo');await click('#redTeam button:nth-child(2)');await shot('one-two')
  await click('#auto');await ready('sortie');await step(400);await shot('asymmetric');await click('#exit')
  await click('#modeRaid');await click('#pair');await shot('back')

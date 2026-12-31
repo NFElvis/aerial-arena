@@ -238,7 +238,7 @@ const liveConfigs=new WeakSet<RaidConfig>()
 function initWorld(){
  manualTarget=undefined;pendingRadio=undefined
  cinema=false;rideUntil=-1;benchActive=false;stage3Tick=-1;stage3Source=undefined
- pilotBench?.dispose()
+ pilotBench?.clearSession()
  human.clear();film=undefined;control=-1;modal();unlock();hidden=false;speed=1;paused=false
  pendingSeek=-1;acc=0;autoCut=0;autoView=false;opening=-1;followTarget=false;filmEnd=-1
  $<HTMLSelectElement>('speed').value='1'
@@ -607,7 +607,9 @@ async function library(){
 type Feature='pass'|'counter'|'salvo'|'slice'|ClipKind
 function previewCut(kind:Feature){
  if(eleventh){
-   const entry=kind==='cobra'?6:kind==='salvo'?1:kind==='slice'?2:kind==='shoulder'?5:1
+   // In the dual stock reel the last survivor has 8% and no missiles
+   // at the pass. Use a viable wing with enough stores to counterattack.
+   const entry=kind==='cobra'?6:kind==='slice'?2:5
    return review(reels[entry]??reels[0],kind)
  }
  const fallback=tenth&&(kind==='cobra'||kind==='shoulder')&&reels.length>=6?5:(kind==='pass'?1:0)
