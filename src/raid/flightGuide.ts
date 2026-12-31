@@ -1,6 +1,6 @@
 // The workshop and portable practice kit share a single pilot contract.
-export function flightGuide(seat='编队任一机位'){
-  return `请为《苍穹竞技场 · R11 破阵》编写一份通用战斗机驾驶程序。当前试用席位为${seat}。只需提交一个 JavaScript 文件，定义同步函数 function pilot(v)，返回普通对象。
+export function flightGuide(seat='编队任一机位',r12=false){
+  return `请为《苍穹竞技场 · ${r12?'R12 回锋':'R11 破阵'}》编写一份通用战斗机驾驶程序。当前试用席位为${seat}。只需提交一个 JavaScript 文件，定义同步函数 function pilot(v)，返回普通对象。
 
 目标
 同一份程序必须在蓝队或红队任一席位、1 至 3 架己方对 1 至 3 架敌机、1 至 3 架挑战余烬时都能安全飞行。自主选敌、掩护队友、闪避与开火。允许保留本机每局状态。无僚机、长机阵亡、目标被击落、失去目视和没有导弹都应妥善处理。不要把人数、编队编号、固定开局或某个部件写死。

@@ -92,22 +92,22 @@ export class Recorder{
     this.hash=stamp(s,this.hash,since(s.config.rules,7)?this.rounding:undefined)
   }
   finish(s:Raid):Tape{
-    return {format:this.config.rules==='R11'?'AA-R11':this.config.rules==='R10'?'AA-R10':this.config.rules==='R9'?'AA-R9':this.config.rules==='R8'?'AA-R8':this.config.rules==='R7'?'AA-R7':this.config.rules==='R6'?'AA-R6':this.config.rules==='R5'?'AA-R5':this.config.rules==='R4'?'AA-R4':this.config.rules==='R3'?'AA-R3':this.config.rules==='R2'?'AA-R2':'AA-R1',config:this.config,inputs:this.inputs,ticks:s.tick,signature:String(this.hash),
+    return {format:this.config.rules==='R12'?'AA-R12':this.config.rules==='R11'?'AA-R11':this.config.rules==='R10'?'AA-R10':this.config.rules==='R9'?'AA-R9':this.config.rules==='R8'?'AA-R8':this.config.rules==='R7'?'AA-R7':this.config.rules==='R6'?'AA-R6':this.config.rules==='R5'?'AA-R5':this.config.rules==='R4'?'AA-R4':this.config.rules==='R3'?'AA-R3':this.config.rules==='R2'?'AA-R2':'AA-R1',config:this.config,inputs:this.inputs,ticks:s.tick,signature:String(this.hash),
       ...(since(this.config.rules,7)?{rounding:this.rounding.slice()}: {})}
   }
 }
 function requireValid(ok:unknown):asserts ok{
-  if(!ok)throw Error('文件格式不符合 R1 至 R11 录像规范')
+  if(!ok)throw Error('文件格式不符合 R1 至 R12 录像规范')
 }
 const num=(v:number,min:number,max:number)=>Number.isInteger(v)&&v>=min&&v<=max
 const numbers='right up thrust lever savedLever roll cursorX cursorY cursorLimit bankKey rudder legEnd legSide lastTurn swapUntil restUntil vector'.split(' ')
 const flags='boost fire manual level missile flare reload lowAssist gunAssist skyTarget zoom bodyAxes flaps pod mouseAssist'.split(' ')
 export function validate(t:Tape){
-  requireValid(t?.format==='AA-R1'&&(!t.config?.rules||t.config.rules==='R1')||t?.format==='AA-R2'&&t.config?.rules==='R2'||t?.format==='AA-R3'&&t.config?.rules==='R3'||t?.format==='AA-R4'&&t.config?.rules==='R4'||t?.format==='AA-R5'&&t.config?.rules==='R5'||t?.format==='AA-R6'&&t.config?.rules==='R6'||t?.format==='AA-R7'&&t.config?.rules==='R7'||t?.format==='AA-R8'&&t.config?.rules==='R8'||t?.format==='AA-R9'&&t.config?.rules==='R9'||t?.format==='AA-R10'&&t.config?.rules==='R10'||t?.format==='AA-R11'&&t.config?.rules==='R11')
+  requireValid(t?.format==='AA-R1'&&(!t.config?.rules||t.config.rules==='R1')||t?.format==='AA-R2'&&t.config?.rules==='R2'||t?.format==='AA-R3'&&t.config?.rules==='R3'||t?.format==='AA-R4'&&t.config?.rules==='R4'||t?.format==='AA-R5'&&t.config?.rules==='R5'||t?.format==='AA-R6'&&t.config?.rules==='R6'||t?.format==='AA-R7'&&t.config?.rules==='R7'||t?.format==='AA-R8'&&t.config?.rules==='R8'||t?.format==='AA-R9'&&t.config?.rules==='R9'||t?.format==='AA-R10'&&t.config?.rules==='R10'||t?.format==='AA-R11'&&t.config?.rules==='R11'||t?.format==='AA-R12'&&t.config?.rules==='R12')
   const c=t.config
   requireValid(c&&num(c.seed,1,2147483647)&&num(c.limit,60,since(c.rules,8)?14400:10800)&&num(t.ticks,1,c.limit))
   requireValid(['spar','ace','elite'].includes(c.boss)&&Array.isArray(c.team)&&num(c.team.length,1,3))
-  if(c.rivals!==undefined)requireValid(c.rules==='R11'&&c.boss==='spar'&&Array.isArray(c.rivals)&&num(c.rivals.length,1,3))
+  if(c.rivals!==undefined)requireValid(since(c.rules,11)&&c.boss==='spar'&&Array.isArray(c.rivals)&&num(c.rivals.length,1,3))
   if(c.redRoster!==undefined)requireValid(c.rivals&&Array.isArray(c.redRoster)&&c.redRoster.length===c.rivals.length&&
     c.redRoster.every(a=>a&&typeof a.name==='string'&&num(a.name.trim().length,1,24)))
   const count=c.team.length+(c.rivals?.length??1),stride=c.rivals?32:16

@@ -16,6 +16,7 @@ export type RuntimeErrorRecord={seat:number,name:string,tick:number,message:stri
 
 type SavedBench={scripts:CustomScript[],seats:SeatAssignment[]}
 
+declare const R12_EDITION:boolean
 declare const R11_EDITION:boolean
 const modern=typeof R11_EDITION!=='undefined'&&R11_EDITION
 const STORAGE_KEY=modern?'aa1.raid.pilots.v2':'aa1.raid.pilots.v1'
@@ -392,7 +393,7 @@ export class PilotBench{
       a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
     }
     el('pbPrompt').onclick=async()=>{
-      const ok=await copyText(modern?flightGuide(seatRole):buildAiPromptTemplate(seatRole))
+      const ok=await copyText(modern?flightGuide(seatRole,typeof R12_EDITION!=='undefined'&&R12_EDITION):buildAiPromptTemplate(seatRole))
       setStatus(ok?'ok':'err',ok?'开发指南已复制，直接发给 AI 即可。':'复制失败，请检查浏览器剪贴板权限')
     }
     el('pbSample').onclick=()=>{

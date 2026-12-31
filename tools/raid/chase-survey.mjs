@@ -245,8 +245,8 @@ if(isMainThread){
   if(!args.includes('--workers'))args.push('--workers','2')
   if(!args.includes('--kit1'))args.push('--kit1','raven:classic:PPDDSSFF')
   const {config,games,workers,out,save,replay,pilots}=await settings(args)
-  if(!['rookie','benchmark'].includes(opt.wing)||!['R8','R9','R10','R11'].includes(config.rules)||config.boss==='spar'||pilots.length||!Number.isInteger(opt.cadence)||opt.cadence<1||
-    opt.cadence>30||!Number.isFinite(opt.gap)||opt.gap<80||opt.gap>1500)throw Error('需要 R8–R11 王牌或极限难度，cadence 1..30，gap 80..1500')
+  if(!['rookie','benchmark'].includes(opt.wing)||!['R8','R9','R10','R11','R12'].includes(config.rules)||config.boss==='spar'||pilots.length||!Number.isInteger(opt.cadence)||opt.cadence<1||
+    opt.cadence>30||!Number.isFinite(opt.gap)||opt.gap<80||opt.gap>1500)throw Error('需要 R8–R12 王牌或极限难度，cadence 1..30，gap 80..1500')
   const bundle=path?await readFile(path):await buildEngine(),rows=[]
   let next=0,tape
   await Promise.all(Array.from({length:Math.min(6,workers)},async()=>{

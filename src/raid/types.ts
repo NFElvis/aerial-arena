@@ -7,7 +7,7 @@ export type RadioFocus='boss'|'radar'|'vector'|'control'|'engine'|'escort'|'turr
 export type RadioMessage={intent:RadioIntent,focus?:RadioFocus,data?:number[],tag?:string}
 export type RadioLog=RadioMessage&{tick:number,sentAt?:number}
 export type RosterEntry={name:string,role?:string}
-export type RaidConfig={seed:number,team:Kit[],rivals?:Kit[],redRoster?:RosterEntry[],boss:'spar'|'ace'|'elite',limit:number,paints?:number[],roster?:RosterEntry[],rules?:'R1'|'R2'|'R3'|'R4'|'R5'|'R6'|'R7'|'R8'|'R9'|'R10'|'R11'} // ticks @60Hz
+export type RaidConfig={seed:number,team:Kit[],rivals?:Kit[],redRoster?:RosterEntry[],boss:'spar'|'ace'|'elite',limit:number,paints?:number[],roster?:RosterEntry[],rules?:'R1'|'R2'|'R3'|'R4'|'R5'|'R6'|'R7'|'R8'|'R9'|'R10'|'R11'|'R12'} // ticks @60Hz
 export type RaidRound=Omit<Piece,'owner'>&{owner:number,target:number,special?:'frost'|'talon'|'salvo'|'lance'|'sun'|'fence',rail?:number,burst?:Aim,pop?:number,radius?:number,overShoulder?:boolean,ignite?:number,divertAxis?:Aim,engineOn?:boolean}
 export type Aim=[number,number,number]
 export type Arsenal={kind:'salvo'|'lance'|'sun'|'fence',age:number,charge:number,duration:number,target:number,aim:Aim,origin:Aim,end:Aim,side:number,fired:number,axis:Aim,velocity:Aim,railPlan?:Record<number,{position:Aim,velocity:Aim}>,spread?:{id:number,aim:Aim,offset:number}[],fuse?:number,radius?:number,suppress?:number}
@@ -45,4 +45,4 @@ export type Raid={
 }
 export type CameraMode='chase'|'track'|'wide'|'missile'|'portrait'
 export type RaidCamera={focus:number,mode:CameraMode,look?:[number,number],zoom?:boolean,hangar?:boolean,wingPreview?:number,optic?:boolean,cut?:boolean,outro?:number,shotTime?:number,cockpitView?:'chase'|'hud'|'cockpit'}
-export type Tape={format:'AA-R1'|'AA-R2'|'AA-R3'|'AA-R4'|'AA-R5'|'AA-R6'|'AA-R7'|'AA-R8'|'AA-R9'|'AA-R10'|'AA-R11',config:RaidConfig,inputs:[number,number,RaidInput][],ticks:number,signature:string,rounding?:number[]}
+export type Tape={format:'AA-R1'|'AA-R2'|'AA-R3'|'AA-R4'|'AA-R5'|'AA-R6'|'AA-R7'|'AA-R8'|'AA-R9'|'AA-R10'|'AA-R11'|'AA-R12',config:RaidConfig,inputs:[number,number,RaidInput][],ticks:number,signature:string,rounding?:number[]}

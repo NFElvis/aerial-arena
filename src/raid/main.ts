@@ -12,6 +12,8 @@ import {archiveCard,closing} from './briefing.ts'
 declare const R4_EDITION:boolean
 declare const R5_EDITION:boolean
 declare const R9_EDITION:boolean
+declare const R12_EDITION:boolean
+const twelfth=typeof R12_EDITION!=='undefined'&&R12_EDITION
 declare const R11_EDITION:boolean
 const eleventh=typeof R11_EDITION!=='undefined'&&R11_EDITION
 declare const R10_EDITION:boolean
@@ -91,7 +93,7 @@ function config(manualSortie=true):RaidConfig{
   let n=Number(seed.value)
   if(!Number.isSafeInteger(n)||n<1||n>2147483647)seed.value=String(n=randomSeed())
   const roster=tenth?Array.from({length:count},(_,i)=>({name:pilotBench!.rosterName(i,manualSortie),role:role(i+1)})):undefined
-  return {...(tenth?{rules:eleventh?'R11' as const:'R10' as const,paints:equipment!.paints(),roster}:ninth?{rules:'R9' as const,paints:equipment!.paints()}:eighth?{rules:'R8' as const}:seventh?{rules:'R7' as const}:ember?{rules:'R6' as const}:flyby?{rules:'R5' as const}:lastClass?{rules:'R4' as const}:blackSun?{rules:'R3' as const}:eclipse?{rules:'R2' as const}:{}),seed:n,team:kits.slice(0,count).map(x=>({...x})),boss:battle?'spar':boss,...(battle?{
+  return {...(tenth?{rules:twelfth?'R12' as const:eleventh?'R11' as const:'R10' as const,paints:equipment!.paints(),roster}:ninth?{rules:'R9' as const,paints:equipment!.paints()}:eighth?{rules:'R8' as const}:seventh?{rules:'R7' as const}:ember?{rules:'R6' as const}:flyby?{rules:'R5' as const}:lastClass?{rules:'R4' as const}:blackSun?{rules:'R3' as const}:eclipse?{rules:'R2' as const}:{}),seed:n,team:kits.slice(0,count).map(x=>({...x})),boss:battle?'spar':boss,...(battle?{
     rivals:redEquipment!.kits.slice(0,redCount).map(k=>({...k})),
     redRoster:Array.from({length:redCount},(_,i)=>({name:pilotBench!.rosterName(i+3,false)}))
   }:{}),limit:eighth?14400:9000}
@@ -168,7 +170,7 @@ function roster(){
    show('redGroup',battle);show('difficulties',!battle);show('previewCuts',!battle)
    $('raidPrep').querySelector('h1')!.textContent=battle?'编队对战':'最后一课'
    text('blueTeamTitle',battle?'蓝队 · 我方':'出击编队')
-   text('stamp',battle?'R11　/　编队对战':'R11　/　最后一课')
+   text('stamp',(twelfth?'R12':'R11')+'　/　'+(battle?'编队对战':twelfth?'回锋':'最后一课'))
    buttons('#redTeam button').forEach((b,i)=>press(b,i+1===redCount))
    if(battle)redEquipment!.show($('redLoadouts'),redCount,plans,(seat,saved)=>{
      preview=worldIndex(config(),seat+2);hangar()
@@ -670,7 +672,7 @@ async function review(t:Tape,highlight:boolean|Feature=false){
   }
   let burst=-Infinity,lastCall=-Infinity,lastOrder=-Infinity
   for(const event of p.events)if(['kill','launch','maneuver','crash','order','warning','module','phase','burst','radio','flank'].includes(event.type)){
-    if(t.format==='AA-R11'){
+    if(since(t.config.rules,11)){
       if(event.type==='radio'){
         if(event.tick-lastCall<180||event.weapon==='engage'||event.weapon==='clear'||event.weapon==='regroup')continue
         lastCall=event.tick
