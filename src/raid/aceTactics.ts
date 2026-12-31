@@ -3,6 +3,7 @@ import {angle,clamp} from '../core.ts'
 import {aimPoint} from '../e8/gunnery.ts'
 import {guns} from '../e8/weapons.ts'
 import {relicPlan,scissors,crossRoll,snap} from './relicTactics.ts'
+import {driveFlight} from './counterFlight.ts'
 import {flyRun} from './intercept.ts'
 import type {Raid,RaidInput,RaidPlane,RaidSense} from './types.ts'
 
@@ -203,13 +204,14 @@ export function beforeFlight(s:Raid,c:RaidInput){
   }else if(++t.idle>25){t.arc=0;t.levelTicks=0}
   t.tangent=tangent
   t.pitchDemand=0;t.extraMoment=0;a.vectorBurn=0
+  if(a.drive&&driveFlight(s,c))return
   const request=Math.abs(c.vector??0)
   const nozzle=!a.modules?.vector.disabled&&a.engine<.65
   const rear=since(s.config.rules,9)&&s.phase?.six?.action==='cobra'
   const cobra=advanced&&request===13&&(a.stage!==1||rear)&&nozzle&&
     a.speed>(rear?120:130)&&a.speed<(rear?247:242)&&a.boost>(rear?9:13)&&
     (t.cobraUntil??0)<=now&&!a.arsenal&&!a.shoulder?.locking
-  const slice=a.inertial&&request===14&&nozzle&&a.speed>142&&a.boost>9
+  const slice=a.inertial&&!a.drive&&request===14&&nozzle&&a.speed>142&&a.boost>9
   const available=slice||cobra||(a.relic?(a.stage===1?request===scissors||request===crossRoll:request<=(a.stage===3?snap:crossRoll)):request<=breakIn)
   // Stop asking for an ordinary roll if the pursuer has moved into the
   // reversal window. The airframe keeps its real rates and must level first.

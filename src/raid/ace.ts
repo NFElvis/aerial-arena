@@ -4,6 +4,7 @@ import type {Raid, RaidConfig, RaidInput, RaidRound, RaidSense} from './types.ts
 import {clamp} from '../core.ts'
 import {aimPoint} from '../e8/gunnery.ts'
 import {duelistBefore,duelistPilot,duelistRound} from './duelist.ts'
+import {newDrive} from './counterFlight.ts'
 import {freshTactics} from './aceTactics.ts'
 import type {World} from './physicsPilot.ts'
 
@@ -51,6 +52,7 @@ export function fitAce(s:Raid){
     if(since(s.config.rules,3)){a.duel=true;a.tactics=freshTactics()}
     if(since(s.config.rules,4)){a.relic=true;a.sweep=0}
   }
+  if(a.zf&&since(s.config.rules,12))a.drive=newDrive()
   a.life=maxLife(s.config,0)
   // Two auxiliary paired cartridges per extra attacker on the formation
   // fit. Same release interval and same chance to fool the seekers.

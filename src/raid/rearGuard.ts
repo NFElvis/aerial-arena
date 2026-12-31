@@ -89,7 +89,7 @@ export function watchSix(s:World){
     if(crossing&&ready&&precision&&age>=6&&tail.range<435&&a.speed>148&&a.speed<224&&Math.abs(a.bank)<1.53&&Math.abs(a.pitch)<.62)tail.action='cobra'
     if(!crossing||sideShot||a.boost<28||tail.range<106||t.mode===14&&now-t.since<89)tail.action='break'
     if(tail.action==='brake'&&tail.closing<62)tail.action='break'
-    if(tail.action==='break'&&corner&&!a.modules?.vector.disabled&&a.engine<.59&&a.boost>14&&!a.arsenal&&!t.mode&&a.speed>149&&
+    if(!a.drive&&tail.action==='break'&&corner&&!a.modules?.vector.disabled&&a.engine<.59&&a.boost>14&&!a.arsenal&&!t.mode&&a.speed>149&&
        now>=t.next-44&&a.y<2980&&a.y>570&&Math.abs(a.pitch)<.68&&Math.abs(a.bank)<2.4)tail.action='slice'
     // Keep a committed separation when already opening the distance.
     if(a.run&&tail.action==='break'&&tail.closing<8&&tail.range>415)return

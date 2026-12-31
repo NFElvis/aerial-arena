@@ -14,7 +14,8 @@ export function flightGuide(seat='编队任一机位',r12=false){
 · v.enemies 是所有存活敌机。id 对本队稳定，敌方长机为 0，僚机为 4 和 5。0 有效！每项有 id,kind,life,maxLife,visible。只有本机目视时才有 x,y,z,vx,vy,vz,speed,range,right,up。失去目视时可选的 shared 是队友眼下看到的位置和速度，含 from 和 age。
 · v.targetId 是当前目标。仅在 v.visible 时依据 v.other 的位置速度与 v.target 的 right,up,range 进行跟瞄。不可见时可参考队友共享的 v.allySight 或历史的 v.lastSeen 重新搜索，不能凭队友数据锁定。v.locked 表示当前已锁定。v.incomingCount、v.incomingType、v.incomingTime（预计最近来弹秒数，没来弹时为 null）供规避使用。
 · v.allies 只有存活队友，可为空。含 id,jet,gun,life,x,y,z,vx,vy,vz,speed,rockets,flares,boost,targetId,locked,visible,underThreat,incomingTime 及可选 radio。v.order 为本队的 attack、cover、split。机炮、光束和导弹可能误伤，发射前检查友机。
-· v.boss 仅在王牌战存在，可读 stage,aimingAt,ventTicks,charging,chargeTicks,crossfireAngle,crossfireActive,modules。可见时 v.subsystems 给出雷达 radar、矢量喷口 vector、尾舵 control、发动机 engine 的 id,intact,exposed,x,y,z,right,up,range。v.warning 可选，kind 为 lance 贯星、salvo 赤潮、fence 断层、frost 越肩，ticks 是剩余预警步数。v.bursts 可选，含空爆的 x,y,z,radius,ticks。横切脱离贯星瞄线，赤潮分散弹射后才点火，别过早放诱饵。留意散热和夹击机会。
+· v.boss 仅在王牌战存在，可读 stage,aimingAt,ventTicks,charging,chargeTicks,crossfireAngle,crossfireActive,modules。可见时 v.subsystems 给出雷达 radar、矢量喷口 vector、尾舵 control、发动机 engine 的 id,intact,exposed,x,y,z,right,up,range。v.warning 可选，kind 为 lance 贯星、salvo 赤潮、fence 断层、frost 越肩${r12?'、talon 鹞击预转':''}，ticks 是剩余预警步数。v.bursts 可选，含空爆的 x,y,z,radius,ticks。横切脱离贯星瞄线，赤潮分散弹射后才点火，别过早放诱饵。留意散热和夹击机会。${r12?`
+· 目视时 v.boss.maneuver 可选，含 name、phase 和 ticks。load 是起势，burn 是突进或转向，point 是机头抢角，release 是卸载回正。ticks 只在起势和回正时估算该段余时。目视时 v.boss.talon 可选，target 指向受威胁机位，ticks 是距最早短扫的步数，firing 为正在短扫。预转可以落空，轨迹依然由弹道决定。重武器预警会优先占用 v.warning，必要时同时读 v.boss.talon。`:''}
 
 返回操作
 · pointer:{ right, up } 用相对机头的角偏差指向，右和上为正。也可返回 right,up 操纵轴。轴和 thrust 油门均为 -1 到 1。禁止 pointer 同时使用 manual 或 bodyAxes。boost、flaps、fire、pod、reload、missile、flare 是布尔值。select 可选 standard、swift、horizon、nova、twin、comet 中实际带有的弹种。

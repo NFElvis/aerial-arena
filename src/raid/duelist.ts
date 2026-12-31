@@ -7,6 +7,7 @@ import {frameOf} from '../projectiles.ts'
 import {XF_Muzzle} from './aceModelLayout.ts'
 import {X39_Muzzle} from './aceModel39Layout.ts'
 import {X01_Muzzle} from './aceModel01Layout.ts'
+import {talonReady,trackTalon} from './talon.ts'
 import {beforeFlight} from './aceTactics.ts'
 import type {World} from './physicsPilot.ts'
 import type {Raid,RaidInput,RaidPlane,RaidRound} from './types.ts'
@@ -221,6 +222,13 @@ export function duelistBefore(s:Raid,action:RaidInput){
       detail:'霜刃锁定',weapon:'frost',value:frostWarning})
   }else{a.frostWindup=0;a.frostTarget=-1}
   if(pair&&(a.frostWindup??0)<frostWarning)action.missile=false
+  if(a.drive){
+    trackTalon(s as World)
+    // The high-rate belt and standard ammunition use one breech.
+    // A prepared pass commits the gun until the sight is lost or the
+    // volley leaves. Unprepared snap shots retain the basic ballistics.
+    if(!a.talonBurst&&(a.talon&&!talonReady(a,id,s.tick)||a.nextTalon&&a.nextTalon>s.tick))action.fire=false
+  }
   if(a.talonBurst)action.fire=true
   if(reserved){
     action.missile=false
@@ -255,12 +263,13 @@ export function duelistRound(s:Raid,r:RaidRound){
   const single=a.duel&&!hard&&s.config.team.length===1
   if(r.kind==='bolt'){
     r.remaining*=1.14
-    if(!shortPass(s)){r.power=a.interceptor?(hard?6:5):hard?5:single?3:4;a.cd=3;return}
+    if(!shortPass(s)||a.drive&&!talonReady(a,r.target,s.tick)){r.power=a.interceptor?(hard?6:5):hard?5:single?3:4;a.cd=3;return}
     if(!a.talonBurst){
       a.talonBurst=Math.min(a.modules?.control.disabled?3:talonCount,a.ammo+1)
       s.events.push({type:'burst',tick:s.tick,actor:0,target:r.target,detail:'鹞击短扫',weapon:'talon',value:a.talonBurst})
     }
     a.talonBurst--
+    if(a.drive&&!a.talonBurst){delete a.talon;a.nextTalon=s.tick+(hard?15:24)}
     r.special='talon';r.pace=talonStride
     r.power=since(s.config.rules,8)&&s.p.length>2?(hard?11:9):a.interceptor?(hard?9:7):hard?7:a.relic?(single?4:5):single?5:6
     a.cd=a.talonBurst?2:hard?12:15

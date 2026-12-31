@@ -45,10 +45,24 @@ export function registerVariant(build){
         'const targetPitch=(a.duel?pitchRate+(a.tactics.pitchDemand-pitchRate)*a.vectorBurn:'
         +'pitchRate+(a.vectorBurn||0)*Math.min(1.65,Math.max(0,(.70-alpha)*6)))*(1-.23*a.tail)')
       sub('pitch*(1-.52*a.tail)', '(a.duel?pitch+inertia[1]*a.tactics.extraMoment:pitch)*(1-.52*a.tail)')
+      sub('yaw*(1-.62*a.tail)', '(a.drive?.yaw?yaw+inertia[2]*a.drive.yaw:yaw)*(1-.62*a.tail)')
       // Turning the nozzle trades forward thrust for pitch authority. Feed
       // this into the same two integration substeps as ordinary drag.
+      // XF-01's brief R12 impulse is resolved in the instantaneous lift
+      // and forward directions. Never replace the jet's pose or velocity.
+      sub('const normal=(lift+pitchTrim)*pressure',
+        'const wingForce=(lift+pitchTrim)*pressure,normal=a.drive&&a.drive.leg!=="idle"?counterLoad(a,wingForce):wingForce')
+      sub('export function integrate(', `// Load relief through the active surfaces. Only lift is
+        // unloaded. The wing still pays the full drag for its incidence.
+        function counterLoad(a,wing){
+          const requested=wing+a.drive.bend
+          if(requested<=158)return requested
+          const headroom=46*(1-.56*a.wing)
+          return 158+(requested-158)*headroom/(requested-158+headroom)
+        }
+        export function integrate(`)
       sub('const {thrust,resistance}=acceleration','let {thrust,resistance}=acceleration')
-      sub('const wingDemand=','if(a.aceMark===2&&a.vectorBurn){thrust*=1-.26*a.vectorBurn;resistance+=v*.074*a.vectorBurn}\n  if(a.shoulder&&a.tactics.mode===13)resistance+=pressure*1.12*sa*sa;\n  if(a.run?.leg==="reverse"&&v>175)resistance+=Math.min(1,(v-175)/34)*v*v*.00021;const wingDemand=')
+      sub('const wingDemand=','if(a.aceMark===2&&a.vectorBurn){thrust*=1-.26*a.vectorBurn;resistance+=v*.074*a.vectorBurn}\n  if(a.drive?.kick)thrust+=a.drive.kick;\n  if(a.shoulder&&a.tactics.mode===13)resistance+=pressure*1.12*sa*sa;\n  if(a.run?.leg==="reverse"&&v>175)resistance+=Math.min(1,(v-175)/34)*v*v*.00021;const wingDemand=')
     }
     return {loader:'ts',contents:code,resolveDir:dirname(path)}
   })

@@ -15,7 +15,7 @@ export function evaluateRun(s:World){
   const a=s.p[0],t=a.tactics,now=s.tick
   const lesson=since(s.config.rules,7)
   if(lesson&&a.life&&t)watchFormation(s)
-  if(!a.life||!t||a.stage!==3||s.phase?.six&&!a.run&&(!a.inertial||s.phase.six.action!=='break'||s.phase.six.range<510))return
+  if(!a.life||!t||a.stage!==3||a.drive&&t.mode>=15||s.phase?.six&&!a.run&&(!a.inertial||s.phase.six.action!=='break'||s.phase.six.range<510))return
   let r=a.run
   const cancel=(delay:number)=>{a.nextRun=now+delay;delete a.run}
   if(a.returnTurn||a.returnDive||a.lowAssist||a.stalled||a.y>3870){

@@ -54,7 +54,7 @@ function inspect(engine,config,pilots,save){
         if(!j&&i)first??=t
         hits.push([t,i,j,w,q]);continue
       }
-      if(k==='maneuver'&&!i&&c?.since===t&&c.mode){
+      if(k==='maneuver'&&!i&&c?.since===t&&c.mode&&turn?.t!==t){
         turn={t,name:d,m:c.mode,id:j,n:start,life:rnd(hp),v:rnd(v0),power:rnd(energy),stage:a.stage,side:c.side,
           bank:rnd(a.bank*deg),ticks:0,extra:0,g:0,alpha:0,rate:0,min:rnd(v0),max:rnd(v0)}
         moves.push(turn)

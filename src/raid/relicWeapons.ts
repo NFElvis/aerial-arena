@@ -35,6 +35,7 @@ export function coolingTicks(speed:number,wear:number,elite:boolean){
 function select(s:Raid){
   const a=s.p[0],bank=a.powerUnit!,final=a.stage===3
   const duel=since(s.config.rules,7)
+  if(a.drive&&(a.tactics?.mode??0)>=15)return
   if(s.phase?.six&&s.phase.six.action!=='break'||a.shoulder?.locking||a.tactics?.mode===13||a.stage===1||s.tick<bank.ready||s.tick%6||a.arsenal||a.talonBurst)return
   let best=-1
   for(const [i,p] of s.p.entries()){

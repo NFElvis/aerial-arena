@@ -1,4 +1,6 @@
 import {refreshLinks,formationSense} from './formation.ts'
+import {driveMark} from './counterFlight.ts'
+import {counterPilot} from './counterPlan.ts'
 import {firingPass} from './aceBreak.ts'
 import {since} from './rules.ts'
 import {Vector3} from 'three'
@@ -60,7 +62,8 @@ export function senseRaid(s:Raid,id:number):RaidSense{
   const warning=since(s.config.rules,3)&&id>0?
     r&&(r.target===id||r.spread?.some(v=>v.id===id))?{kind:r.kind,ticks:Math.max(0,r.charge-r.age)}:
     boss.shoulder?.locking?.target===id?{kind:'frost' as const,ticks:Math.max(0,boss.shoulder.locking.release-s.tick)}:
-    boss.frostTarget===id&&boss.frostWindup?{kind:'frost' as const,ticks:Math.max(0,30-boss.frostWindup)}:undefined
+    boss.frostTarget===id&&boss.frostWindup?{kind:'frost' as const,ticks:Math.max(0,30-boss.frostWindup)}:
+    boss.talon?.id===id&&o.visible?{kind:'talon' as const,ticks:Math.max(0,boss.talon.ready-s.tick)}:undefined
     :undefined
   const bursts=since(s.config.rules,6)?fenceMarks(s,id):(s.config.rules==='R4'||s.config.rules==='R5')&&id>0?s.projectiles.flatMap(q=>{
     if(q.special!=='fence'||q.target!==id||!q.burst||!q.radius||q.pop===undefined)return []
@@ -129,7 +132,10 @@ export function senseRaid(s:Raid,id:number):RaidSense{
   const cf=crossfireStatus(world,id)
   const charging=o.visible&&boss.life>0&&r&&!r.fired&&(r.kind==='lance'||r.kind==='salvo'||r.kind==='fence')?r.kind:null
   const chargeTicks=charging&&r?Math.max(0,r.charge-r.age):0
+  const maneuver=o.visible&&driveMark(s)
   const bossView:BossStatus={
+    ...(maneuver?{maneuver}:{}),
+    ...(o.visible&&boss.talon?{talon:{target:boss.talon.id,ticks:Math.max(0,boss.talon.ready-s.tick),firing:!!boss.talonBurst}}:{}),
     stage:boss.stage??1,
     aimingAt,
     ventTicks:o.visible&&boss.vent?boss.vent:0,
@@ -353,6 +359,11 @@ export function automatic(s:World,i:number):RaidInput{
   const solo=s.p[0].duel&&s.p.length===2
   const base=practicePilot(view,i&&!solo?'hunter':'ace',since(s.config.rules,8)?s.config.limit:undefined)
   if(i)return wing(view,s.p[0].duel?duelResponse(view,base):base)
+  const result=flyAce(s,view,base)
+  return s.p[0].drive?counterPilot(s,view,result):result
+}
+
+function flyAce(s:World,view:RaidSense,base:RaidInput){
   const command=guard(s,view,acePilot(s,view,base))
   const tactic=s.p[0].duel?attackPlan(s,view,command):command
   const plan=firingPass(s,view,since(s.config.rules,9)?defendSix(s,view,tactic):tactic)

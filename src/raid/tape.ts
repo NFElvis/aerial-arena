@@ -35,6 +35,8 @@ function stamp(s:Raid,prev=17,write?:number[],read?:Map<number,number>){
       for(const v of [a.tactics?.mode,a.tactics?.since,b?.ready,b?.lance,b?.salvo,b?.sun,r?.age,r?.target,r?.fired])
         n=Math.imul(n,31)+(v??0)|0
       if(a.relic){
+        if(a.drive)for(const v of [a.drive.ready,a.drive.exit,a.drive.committed,a.talon?.id,a.talon?.since,a.nextTalon])
+          n=Math.imul(n,31)+(v??0)|0
         if(since(s.config.rules,8))for(const v of [a.shoulder?.rounds,a.shoulder?.ready,a.shoulder?.locking?.target,a.shoulder?.locking?.release])n=Math.imul(n,31)+(v??0)|0
         if(since(s.config.rules,7))n=Math.imul(n,31)+(a.vent??0)|0
         if(since(s.config.rules,5)&&a.run)n=Math.imul(n,31)+a.run.since+a.run.target*7+a.run.leg.charCodeAt(0)|0

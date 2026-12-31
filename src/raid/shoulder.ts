@@ -21,6 +21,7 @@ export function shoulderFire(s:World){
     return
   }
   if(!pod.locking){
+    if(a.drive&&(a.tactics?.mode??0)>=15)return
     if(t%6||a.run?.leg==='attack'||a.run?.leg==='reverse'||a.tactics?.mode===13&&!pitching)return
     // During a pitch-up the dorsal launcher sees the old flight path.
     // A real overshoot across the velocity vector still breaks its track.

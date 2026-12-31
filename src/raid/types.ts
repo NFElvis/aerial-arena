@@ -18,6 +18,7 @@ export type AllyTelemetry={id:number,targetId?:number,flares:number,boost:number
 export type AllySight={x:number,y:number,z:number,vx:number,vy:number,vz:number,age:number,from:number}
 export type EnemyView={id:number,kind:'boss'|'escort'|'fighter',shared?:AllySight,life:number,maxLife:number,visible:boolean,x?:number,y?:number,z?:number,vx?:number,vy?:number,vz?:number,speed?:number,range?:number,right?:number,up?:number}
 export type BossStatus={
+  talon?:{target:number,ticks:number,firing:boolean},maneuver?:import('./counterFlight.ts').DriveMark
   stage:number,aimingAt:number|null,ventTicks:number,
   charging:'lance'|'salvo'|'fence'|null,chargeTicks:number,
   crossfireAngle:number,crossfireActive:boolean,
@@ -26,9 +27,10 @@ export type BossStatus={
 export type SubsystemView={id:RadioFocus,part:string,intact:boolean,exposed:boolean,x:number,y:number,z:number,range:number,right:number,up:number}
 export type RaidSense=Observation&{mode?:'battle'|'raid',side?:'blue'|'red',teamSize?:number,id:number,targetId:number,order:Order,allies:(Plane&{id:number})[],
  bursts?:{x:number,y:number,z:number,radius:number,ticks:number}[],
- ventTicks?:number,warning?:{kind:Arsenal['kind']|'frost',ticks:number},
+ ventTicks?:number,warning?:{kind:Arsenal['kind']|'frost'|'talon',ticks:number},
  allyStates?:AllyTelemetry[],allySight?:AllySight,enemies?:EnemyView[],boss?:BossStatus,subsystems?:SubsystemView[]}
-export type RaidPlane=Plane&{inertial?:boolean,vectorTime?:number,vectorSide?:number,vectorRest?:number,vectorBurn?:number,vectorMode?:number,zf?:boolean,
+export type RaidPlane=Plane&{drive?:import('./counterFlight.ts').CounterDrive,inertial?:boolean,vectorTime?:number,vectorSide?:number,vectorRest?:number,vectorBurn?:number,vectorMode?:number,zf?:boolean,
+ talon?:import('./talon.ts').TalonLine,nextTalon?:number,
  hotPanels?:Record<string,{tick:number,dose:number}>,
  shoulder?:import('./shoulder.ts').Shoulder,
  run?:import('./intercept.ts').Run,nextRun?:number,interceptor?:boolean,relic?:boolean,sweep?:number,vent?:number,ventStart?:number,duel?:boolean,tactics?:import('./aceTactics.ts').Tactics,arsenal?:Arsenal,
