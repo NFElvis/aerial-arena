@@ -32,7 +32,13 @@ const options=(ids:readonly string[],name:(id:string)=>string)=>ids.map(id=>'<op
 const planes=options(jetIds,id=>fleet[id as Kit['jet']].name)
 const primaries=options(primaryIds,id=>guns[id as Kit['gun']].name)
 
-export function raidLoadouts(defaults:Kit[],label:(n:number)=>string,notice?:(text:string)=>void){
+export type PilotSlotUi={
+  label:(seatIndex:number)=>string
+  title:(seatIndex:number,seatRole:string)=>string
+  open:(seatIndex:number,seatRole:string,refresh:()=>void)=>void
+}
+
+export function raidLoadouts(defaults:Kit[],label:(n:number)=>string,notice?:(text:string)=>void,pilotUi?:PilotSlotUi){
   let bay:ReturnType<typeof createBay>|undefined
   const key=notice?'aa1.raid.loadouts.v2':legacy
   const own=read(key)
@@ -58,6 +64,7 @@ export function raidLoadouts(defaults:Kit[],label:(n:number)=>string,notice?:(te
         <button class="arm-open" aria-label="${seat}自定义配装" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 18 18"><path d="M2 5h3m4 0h7M2 13h7m4 0h3"/><circle cx="7" cy="5" r="2"/><circle cx="11" cy="13" r="2"/></svg>自定义</button>`
       const button=row.querySelector('button')!
       const paintButton=document.createElement('button')
+      const pilotButton=document.createElement('button')
       if(notice){
         button.textContent='整备'
         button.setAttribute('aria-label',seat+'整备')
@@ -68,6 +75,11 @@ export function raidLoadouts(defaults:Kit[],label:(n:number)=>string,notice?:(te
         row.classList.add('with-paint')
         row.append(paintButton)
         void loadPaints().then(()=>{if(row.isConnected)paint()})
+      }
+      if(pilotUi){
+        pilotButton.className='arm-open pilot-open'
+        row.classList.add('with-pilot')
+        row.append(pilotButton)
       }
       host.append(row)
       const [jet,gun,preset]=Array.from(row.querySelectorAll('select'))
@@ -82,8 +94,14 @@ export function raidLoadouts(defaults:Kit[],label:(n:number)=>string,notice?:(te
           paintButton.dataset.paint=String(color)
           paintButton.title=seat+'涂装 · '+paintName(color)
         }
+        if(pilotUi){
+          pilotButton.textContent=pilotUi.label(i)
+          pilotButton.title=pilotUi.title(i,seat)
+          pilotButton.setAttribute('aria-label',seat+'驾驶程序 · '+pilotUi.label(i))
+        }
         row.dataset.pack=k.pack
       }
+      if(pilotUi)pilotButton.onclick=()=>pilotUi.open(i,seat,()=>paint())
       const commit=(k:Board)=>{
         kits[i]=k
         paint()

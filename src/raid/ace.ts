@@ -45,7 +45,7 @@ export function fitAce(s:Raid){
   // Formation interceptors feed the same two dorsal rails from an internal
   // magazine. A reload still takes nearly fourteen seconds.
   if(since(s.config.rules,8)&&a.zf)a.shoulder={rounds:1+s.config.team.length+
-    (s.config.rules==='R9'&&s.config.boss==='elite'&&s.p.length>2?1:0),ready:0}
+    (since(s.config.rules,9)&&s.config.boss==='elite'&&s.p.length>2?1:0),ready:0}
   if(a.zf&&since(s.config.rules,2)){
     a.aceMark=2;a.stage=1;a.frostTarget=-1;a.frostWindup=0;a.talonBurst=0
     if(since(s.config.rules,3)){a.duel=true;a.tactics=freshTactics()}

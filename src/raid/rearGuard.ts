@@ -1,4 +1,5 @@
-import {ahead,angle,clamp,relative} from '../core.ts'
+import {since} from './rules.ts'
+import {ahead,angle,clamp,position,relative} from '../core.ts'
 import {ground} from '../terrain.ts'
 import type {World} from './physicsPilot.ts'
 import type {RaidInput,RaidSense} from './types.ts'
@@ -22,7 +23,7 @@ function room(s:World){
 // selected weapon, or pilot identity enters this decision.
 export function watchSix(s:World){
   const p=s.phase,a=s.p[0],now=s.tick,t=a.tactics
-  if(!p||!t||s.config.rules!=='R9'||!a.life)return
+  if(!p||!t||!since(s.config.rules,9)||!a.life)return
   const last=p.six
   delete p.six
   if(t.mode===13||a.vent&&now-(a.ventStart??now)<94||!room(s))return
@@ -46,16 +47,31 @@ export function watchSix(s:World){
   }
   const tail=p.six as TailContact|undefined
   if(!tail)return
+  const r10=since(s.config.rules,10)
+  let hasCrossfire=false,inlineStack=false
+  if(r10){
+    const uM=position(s.p[tail.id]).sub(a).normalize()
+    for(let k=1;k<s.p.length;k++){
+      if(k===tail.id||!s.p[k].life||s.tracks[k].sight?.tick!==now)continue
+      const mate=s.p[k],rayK=position(mate).sub(a),dK=rayK.length()
+      if(dK<80||dK>1500)continue
+      rayK.divideScalar(dK)
+      const dot=uM.dot(rayK)
+      if(-ahead(mate).dot(rayK)>.78&&dot<=.5736){hasCrossfire=true;break}
+      if(dot>.906)inlineStack=true
+    }
+  }
   const age=now-tail.since
   const ready=!a.modules?.vector.disabled&&a.engine<.6&&a.boost>19&&now>=(t.cobraUntil??0)
   const close=tail.range-clamp(tail.closing*1.7,-45,140)<(age>=36?655:560)&&tail.aim>.929&&tail.behind>.60
+  const allowCobra=r10?!hasCrossfire&&(inlineStack||contacts<2):contacts<2
   // A second gun already on target makes a low-energy reversal too costly.
   // When slightly fast, bleed energy into a slicing turn first.
-  if(ready&&close&&contacts<2&&tail.closing> -34&&a.speed>120&&a.speed<282){
+  if(ready&&close&&allowCobra&&tail.closing> -34&&a.speed>120&&a.speed<282){
     if(a.speed<232&&Math.abs(a.bank)<1.5&&Math.abs(a.pitch)<.67&&(age>=18||tail.range<315))tail.action='cobra'
     // A pursuer can arrive at the end of a long closing turn. Do not
     // expire the brake window just because the track itself is old.
-    else tail.action='brake'
+    else if(!hasCrossfire)tail.action='brake'
   }
   if(tail.action==='cobra'||age>=18&&tail.range<895){
     if(a.run&&!a.arsenal){delete a.run;a.nextRun=now+121}

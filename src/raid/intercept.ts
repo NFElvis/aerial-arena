@@ -30,7 +30,7 @@ export function evaluateRun(s:World){
   ray.normalize()
   const front=ahead(a).dot(ray),back=-ahead(b).dot(ray)
   const closing=(a.vx-b.vx)*ray.x+(a.vy-b.vy)*ray.y+(a.vz-b.vz)*ray.z
-  if(since(s.config.rules,8)&&t.cobraUntil&&now+(s.config.rules==='R9'?426:284)<t.cobraUntil)return
+  if(since(s.config.rules,8)&&t.cobraUntil&&now+(since(s.config.rules,9)?426:284)<t.cobraUntil)return
   if(since(s.config.rules,8)&&(front<-.48&&back>.72&&(d<420||d<575&&closing>23)||
       front<.32&&back>.88&&d<810&&closing>70&&a.speed>135&&a.speed<225&&a.boost>16)&&!a.arsenal&&!a.vent&&
       (!r||r.leg==='extend'||r.leg==='reverse')){

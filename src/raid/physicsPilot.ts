@@ -1,17 +1,23 @@
 import {since} from './rules.ts'
-import {clamp,relative,skyDist,type Match,type Slot} from '../core.ts'
+import {Vector3} from 'three'
+import {ahead,clamp,position,relative,skyDist,type Match,type Slot} from '../core.ts'
 import {defendSix} from './rearGuard.ts'
 import {ground} from '../terrain.ts'
 import {crossRoll} from './relicTactics.ts'
 import {recordSight,type Sighting} from '../sight.ts'
 import {sense} from '../e6/observe.ts'
+import {inbound} from '../e6/inbound.ts'
+import {missiles} from '../e8/weapons.ts'
+import {frameOf} from '../projectiles.ts'
 import {practicePilot} from '../e8/session.ts'
-import {acePilot} from './ace.ts'
+import {acePilot,maxLife} from './ace.ts'
 import {duelistBias} from './duelist.ts'
 import {setTarget} from './target.ts'
+import {crossfireStatus} from './crossfire.ts'
 import {fenceMarks} from './escape.ts'
 import {attackPlan,duelResponse} from './aceTactics.ts'
-import type {Raid,RaidInput,RaidSense} from './types.ts'
+import {x01Fin} from './aceModel01Layout.ts'
+import type {AllySight,AllyTelemetry,BossStatus,EnemyView,RadioFocus,Raid,RaidInput,RaidSense,SubsystemView} from './types.ts'
 
 // Only visibility history belongs to a pair. Positions, guidance, targeting,
 // command memory, injuries and resource clocks live on a single shared world.
@@ -58,15 +64,113 @@ export function senseRaid(s:Raid,id:number):RaidSense{
     return [{x,y,z,radius:q.radius,ticks:Math.max(0,q.pop-s.tick)}]
   }):undefined
   const radiator=id>0&&since(s.config.rules,7)&&o.visible&&boss.life&&boss.vent
+  if(!since(s.config.rules,10)||id<=0){
+    return {...o,id,targetId,order:s.order,allies,...(warning?{warning}:{}),...(bursts?.length?{bursts}:{}),
+      ...(radiator?{ventTicks:radiator}:{})}
+  }
+  const world=s as World
+  const incomingFor=(seat:number)=>{
+    const m=pair(s,seat,0)
+    for(const q of s.projectiles)if(q.kind==='chaser'&&q.target===seat&&!q.passed)m.projectiles.push({...q,owner:1})
+    const risk=inbound(m,0)
+    return risk?Math.round(risk.time*20)/20:null
+  }
+  const targetedByBoss=(seat:number)=>
+    r&&(r.target===seat||!!r.spread?.some(x=>x.id===seat))||
+    boss.shoulder?.locking?.target===seat||
+    boss.frostTarget===seat&&!!boss.frostWindup
+  const allyStates:AllyTelemetry[]=allies.map(mate=>{
+    const inc=incomingFor(mate.id)
+    const comm=s.comms?.[mate.id]
+    return {
+      id:mate.id,flares:mate.flares,boost:Math.round(mate.boost),
+      locked:world.tracks[mate.id]?.sight?.tick===s.tick&&mate.lock>=missiles[mate.missile].lock&&mate.rockets>0,
+      visible:world.tracks[mate.id]?.sight?.tick===s.tick,
+      incomingTime:inc,
+      underThreat:(inc!==null&&inc<2.2)||targetedByBoss(mate.id),
+      ...(comm?{radio:comm}:{})
+    }
+  })
+  let allySight:AllySight|undefined
+  if(!o.visible&&boss.life>0){
+    const spotter=allies.find(mate=>world.tracks[mate.id]?.sight?.tick===s.tick)
+    if(spotter)allySight={x:boss.x,y:boss.y,z:boss.z,vx:boss.vx,vy:boss.vy,vz:boss.vz,age:0,from:spotter.id}
+  }
+  const self=s.p[id]
+  const bossMax=maxLife(s.config,0)
+  const bossRel=o.visible?relative(self,boss):undefined
+  const enemies:EnemyView[]=boss.life>0?[{
+    id:0,kind:'boss',life:boss.life,maxLife:bossMax,visible:o.visible,speed:boss.speed,
+    ...(o.visible&&bossRel?{x:boss.x,y:boss.y,z:boss.z,vx:boss.vx,vy:boss.vy,vz:boss.vz,range:bossRel.range,right:bossRel.right,up:bossRel.up}:{})
+  }]:[]
+  let aimingAt:number|null=null
+  if(o.visible&&boss.life>0){
+    if(r?.target)aimingAt=r.target
+    else if(boss.shoulder?.locking)aimingAt=boss.shoulder.locking.target
+    else if(boss.frostWindup&&boss.frostTarget!==undefined&&boss.frostTarget>0)aimingAt=boss.frostTarget
+    else{
+      const nose=ahead(boss)
+      let bestCos=.906
+      for(let j=1;j<s.p.length;j++){
+        const p=s.p[j]
+        if(!p.life)continue
+        const d=skyDist(boss,p)
+        if(d>2500||d<1)continue
+        const cos=nose.dot(position(p).sub(boss).divideScalar(d))
+        if(cos>bestCos){bestCos=cos;aimingAt=j}
+      }
+    }
+  }
+  const mods=boss.modules
+  const cf=crossfireStatus(world,id)
+  const charging=o.visible&&boss.life>0&&r&&!r.fired&&(r.kind==='lance'||r.kind==='salvo'||r.kind==='fence')?r.kind:null
+  const chargeTicks=charging&&r?Math.max(0,r.charge-r.age):0
+  const bossView:BossStatus={
+    stage:boss.stage??1,
+    aimingAt,
+    ventTicks:o.visible&&boss.vent?boss.vent:0,
+    charging,
+    chargeTicks,
+    crossfireAngle:cf.angle,
+    crossfireActive:cf.active,
+    modules:{
+      radar:mods?.radar.disabled?'disabled':'ok',
+      vector:mods?.vector.disabled?'disabled':'ok',
+      control:mods?.control.disabled?'disabled':'ok'
+    }
+  }
+  let subsystems:SubsystemView[]|undefined
+  if(o.visible&&boss.life>0){
+    const q=frameOf(boss),base=position(boss)
+    const inv=q.clone().invert()
+    const localSelf=position(self).sub(base).applyQuaternion(inv)
+    const side=localSelf.x<0?-1:1
+    const pt=(local:[number,number,number])=>new Vector3(...local).applyQuaternion(q).add(base)
+    const defs:[RadioFocus,string,boolean,boolean,[number,number,number]][]=[
+      ['radar','测距雷达',!mods?.radar.disabled,false,
+        boss.relic?[0,.2,-10.5]:boss.duel?[0,.2,-8.5]:[0,.2,-7.2]],
+      ['vector','矢量喷口',!mods?.vector.disabled,!!boss.vent,
+        boss.relic?[side*2.51,-.19,14.5]:boss.duel?[side*2.09,-.08,10.4]:[side*1.64,-.12,8.8]],
+      ['control','尾舵',!mods?.control.disabled,false,
+        boss.relic?x01Fin(boss.sweep??0,side,4.02,2.7,11.2):boss.duel?[side*3.48,2.53,6.4]:[side*3.14,2,6.2]],
+      ['engine','主发动机',boss.life>0,!!boss.vent,
+        boss.relic?[side*2.55,-.14,11.2]:boss.duel?[0,-.1,7.6]:[0,-.1,6.8]]
+    ]
+    subsystems=defs.map(([sid,part,intact,exposed,local])=>{
+      const wp=pt(local),rel=relative(self,wp)
+      return {id:sid,part,intact,exposed,x:wp.x,y:wp.y,z:wp.z,range:rel.range,right:rel.right,up:rel.up}
+    })
+  }
   return {...o,id,targetId,order:s.order,allies,...(warning?{warning}:{}),...(bursts?.length?{bursts}:{}),
-    ...(radiator?{ventTicks:radiator}:{})}
+    ...(radiator?{ventTicks:radiator}:{}),allyStates,...(allySight?{allySight}:{}),enemies,boss:bossView,
+    ...(subsystems?{subsystems}:{})}
 }
 
 // Choose from currently visible threats. The firing solution and approaching
 // nose of each attacker compete for attention, with a bonus for a held lock.
 export function chooseTarget(s:World){
   const a=s.p[0],old=s.target[0]
-  const adaptive=s.config.rules==='R9'&&s.config.boss==='elite'&&s.p.length>2
+  const adaptive=since(s.config.rules,9)&&s.config.boss==='elite'&&s.p.length>2
   const tail=s.phase?.six
   if(tail&&s.p[tail.id].life&&s.tracks[tail.id].sight?.tick===s.tick&&
     (tail.action!=='break'||s.tick-tail.since>=18)&&!a.arsenal)return setTarget(s,tail.id)
@@ -226,14 +330,14 @@ export function automatic(s:World,i:number):RaidInput{
   if(i)return wing(view,s.p[0].duel?duelResponse(view,base):base)
   const command=guard(s,view,acePilot(s,view,base))
   const tactic=s.p[0].duel?attackPlan(s,view,command):command
-  const plan=s.config.rules==='R9'?defendSix(s,view,tactic):tactic
+  const plan=since(s.config.rules,9)?defendSix(s,view,tactic):tactic
   // A fast rolling break can carry the jet well past the normal terrain
   // probe before it gets its wings level. Check the projected recovery
   // path before committing, especially with damaged control surfaces.
   const jet=s.p[0]
   // Keep a sustained burn in reserve for a post-stall recovery. Releasing
   // the lever before the tank is dry also starts the normal recharge delay.
-  if(s.config.rules==='R9'&&jet.duel&&jet.boost<(jet.boosting?32:52)&&jet.speed>132&&
+  if(since(s.config.rules,9)&&jet.duel&&jet.boost<(jet.boosting?32:52)&&jet.speed>132&&
     !jet.stalled&&!jet.lowAssist&&(view.incomingTime??10)>1.13)plan.boost=false
   if(since(s.config.rules,8)&&Math.abs(plan.vector??0)===crossRoll&&jet.speed>225){
     const reserve=175+jet.wing*130

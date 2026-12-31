@@ -2,35 +2,15 @@
 // A worker owns the loaded module; no pilot JS is loaded as a Node module.
 import variant from '@jitl/quickjs-singlefile-cjs-release-sync'
 import {newQuickJSWASMModuleFromVariant} from 'quickjs-emscripten-core'
-import {contestPrelude,contestView} from '../../src/contestView.ts'
+import {contestPrelude} from '../../src/contestView.ts'
 import {budget} from '../../src/contestRules.ts'
-import {decodeAction} from '../../src/programAction.ts'
+import {buildPilotView,parsePilotAction} from '../../src/raid/coop.ts'
 
 let engine
-const orders=['attack','cover','split']
-export function pilotView(v){
-  // Even a friendly aircraft can carry private guidance, history and AI state.
-  const allies=v.allies.map(({id,jet,life,x,y,z,vx,vy,vz,speed,gun,rockets})=>
-    ({id,jet,life,x,y,z,vx,vy,vz,speed,gun,rockets}))
-  return {...contestView(v),id:v.id,targetId:v.targetId,order:v.order,allies,
-    ...(v.visible&&v.ventTicks?{ventTicks:v.ventTicks}:{}),
-    ...(v.bursts?.length?{bursts:v.bursts.map(({x,y,z,radius,ticks})=>({x,y,z,radius,ticks}))}:{}),
-    ...(v.warning?{warning:{kind:v.warning.kind,ticks:v.warning.ticks}}:{})}
-}
+export const pilotView=(v,rules='R1')=>buildPilotView(v,rules)
+export const readCommand=(text,view,rules='R1')=>parsePilotAction(text,view,rules)
 
-export function readCommand(text,view){
-  if(typeof text!=='string'||text.length>1024||!text.startsWith('{'))
-    throw Error('pilot 必须同步返回最多 1024 个字符的操作对象')
-  const {order,...rest}=JSON.parse(text)
-  const action=decodeAction(JSON.stringify(rest),view,true)
-  if(order!==undefined){
-    if(view.id!==1||!orders.includes(order))throw Error('只有长机可以下达 attack、cover 或 split 指令')
-    action.order=order
-  }
-  return action
-}
-
-export async function openPilot(source,seed,id){
+export async function openPilot(source,seed,id,rules='R1'){
   if(typeof source!=='string'||!source.trim()||source.length>32768)throw Error('程序长度须为 1 至 32768 个字符')
   const mod=await(engine??=newQuickJSWASMModuleFromVariant(variant.default||variant))
   const vm=mod.newContext()
@@ -74,12 +54,12 @@ export async function openPilot(source,seed,id){
   return {
     usage,
     tick(v){
-      const input=vm.newString(JSON.stringify(pilotView(v)))
+      const input=vm.newString(JSON.stringify(pilotView(v,rules)))
       let response
       try{
         response=run(()=>vm.callFunction(fn,vm.undefined,input))
         if(vm.typeof(response)!=='string')throw Error('无法读取操作对象')
-        return readCommand(vm.getString(response),v)
+        return readCommand(vm.getString(response),v,rules)
       }finally{response?.dispose();input.dispose()}
     },
     dispose(){fn.dispose();vm.dispose()}

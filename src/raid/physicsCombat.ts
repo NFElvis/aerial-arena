@@ -17,6 +17,7 @@ import {partName,applyWear,type Component} from '../damage.ts'
 import {respondToImpact} from '../impactResponse.ts'
 import {muzzle} from '../gunMount.ts'
 import {pair,type World} from './physicsPilot.ts'
+import {crossfireStatus} from './crossfire.ts'
 import {heatPanel} from './thermal.ts'
 import {armor,tuneRound} from './ace.ts'
 import {weapons} from './arsenal.ts'
@@ -39,7 +40,19 @@ function next(s:World,q:RaidRound,from:Vector3){
   const b=s.p[q.target]
   if(!b.life&&!q.passed){q.passed=true;q.remaining=Math.min(q.remaining,12)}
   if(Math.abs(b.lift)+Math.abs(b.rudder)+(b.manual?0:Math.abs(b.turn))>.001)q.steered=true
+  let savedFlareAge:number|undefined
+  if(since(s.config.rules,10)&&q.kind==='chaser'&&q.target===0&&b.relic&&!q.lured&&b.flareAge<.25&&b.flareDir){
+    const dx=q.x-b.x,dy=q.y-b.y,dz=q.z-b.z,dM=Math.hypot(dx,dy,dz)
+    if(dM>1){
+      const [fx,fy,fz]=b.flareDir
+      if((dx*fx+dy*fy+dz*fz)/dM<.5){
+        savedFlareAge=b.flareAge
+        b.flareAge=1
+      }
+    }
+  }
   const to=pursue(s,q,from,dir),d=to.distanceTo(point(b))
+  if(savedFlareAge!==undefined)b.flareAge=savedFlareAge
   if(!q.passed&&!(q.overShoulder&&s.tick-q.born<86)&&d>q.closest+2&&(q.closest<90||
     s.tick-q.born>8&&to.clone().sub(from).dot(point(b).sub(to))<0)){
     q.passed=true;q.remaining=Math.min(q.remaining,12)
@@ -145,7 +158,9 @@ function beam(s:World,i:number,now:Pose[]){
   illuminate(v,0,c,{gun:0,heavy:0,port:0,starboard:0,body:0,tail:0,engine:0},sweepScene)
   a.clouded=prior
   const hit=v.contacts[0]
-  if(hit)s.contacts.push({...hit,id:s.tick*64+i*16,owner:i,target:hit.part?id:-1})
+  if(hit){
+    s.contacts.push({...hit,id:s.tick*64+i*16,owner:i,target:hit.part?id:-1})
+  }
 }
 
 function shoot(s:World,i:number){
@@ -180,13 +195,14 @@ function resolve(s:World){
   for(const h of s.contacts){
     const {target:j,owner:i,part,power}=h
     if(!part||!power||j<0)continue
+    const r10=since(s.config.rules,10)&&j===0&&s.p[0].relic&&i>0
     const vent=s.p[j].relic&&s.p[j].vent&&(part==='engine'||part==='hull')
     // Direct engine hits reach the exposed turbine. The opening in the
     // spine reveals radiator fins, not the entire length of the fuselage.
     // A glancing splash still hits the outer plating.
     // The beam integrates fractional exposure before hits. Do not round
     // every one-point heat tick up to half a point on the reinforced skin.
-    const heating=s.config.rules==='R9'&&j===0&&s.p[0].relic&&h.gun==='laser'
+    const heating=since(s.config.rules,9)&&j===0&&s.p[0].relic&&h.gun==='laser'
     const dose=heating?heatPanel(s.p[0],s.tick,part,h.lx??0,h.lz??0,power):1
     const skin=armor(s,j,vent?power:power*dose,heating)
     const exposed=!vent?0:!since(s.config.rules,7)?1:h.splash?0:part==='engine'?1:.55
@@ -205,6 +221,32 @@ function resolve(s:World){
     const event:RaidEvent&{weapon?:string}={tick:s.tick,type:'hit',actor:i,target:j,value:v,
       detail:partName[part],weapon:h.special??h.card??h.gun}
     s.events.push(event)
+    if(r10&&!h.splash){
+      const cf=crossfireStatus(s,i)
+      if(cf.active&&s.tick-(b.flankTick??-999)>=60){
+        b.flankTick=s.tick
+        s.events.push({tick:s.tick,type:'flank',actor:i,target:0,value:cf.angle,detail:cf.angle+'°'})
+      }
+    }
+    if(r10&&b.arsenal&&b.arsenal.fired===0&&(b.arsenal.kind==='lance'||b.arsenal.kind==='salvo')){
+      const keyHit=part==='engine'||(part==='hull'&&(h.lz??0)< -5)
+      if(i!==b.arsenal.target||keyHit){
+        const sup=v*(h.splash?.4:1)*(keyHit?1:.6)
+        b.arsenal.suppress=(b.arsenal.suppress??0)+sup
+        const limit=b.arsenal.kind==='lance'?(s.config.boss==='elite'?5.5:4.5):(s.config.boss==='elite'?5:4)
+        if(b.arsenal.suppress>=limit){
+          const kindName=b.arsenal.kind==='lance'?'贯星':'赤潮'
+          s.events.push({type:'burst',tick:s.tick,actor:i,target:0,weapon:'interrupt',detail:'协同打断·'+kindName})
+          b.vent=Math.max(b.vent??0,s.config.boss==='elite'?96:114)
+          b.ventStart=s.tick
+          if(b.powerUnit)b.powerUnit.ready=Math.max(b.powerUnit.ready,s.tick+135)
+          b.moduleStun=Math.max(b.moduleStun??0,30)
+          b.rollVelocity+=(h.side||1)*.55
+          b.pitchVelocity-=.22
+          delete b.arsenal
+        }
+      }
+    }
     if(hp[j]<=0)s.events.push({...event,type:'kill',value:undefined})
   }
   // Impacts are simultaneous. A killing shot does not erase another
@@ -213,13 +255,23 @@ function resolve(s:World){
     if(!hits.length)return
     const a=s.p[i]
     if(a.aceMark===2&&a.modules){
+      const r10Mod=since(s.config.rules,10)&&i===0&&a.relic
+      const zoneSpec=a.relic?relicZones:aceZones
       for(const h of hits){
         if(!h.part||!h.power)continue
         const key=h.part==='engine'?'vector':h.part==='tail'?'control':h.part==='hull'&&h.lz!==undefined&&h.lz< -5?'radar':null
         if(!key)continue
-        const result=strikeZone(a.relic?relicZones:aceZones,a.modules,key,h.power)
-        if(result.disabledNow)s.events.push({type:'module',actor:i,target:i,tick:s.tick,weapon:key,
-          detail:({vector:'喷口作动器',control:'尾舵',radar:'测距雷达'})[key]+'失效'})
+        const result=strikeZone(zoneSpec,a.modules,key,h.power)
+        if(result.disabledNow){
+          s.events.push({type:'module',actor:i,target:i,tick:s.tick,weapon:key,
+            detail:({vector:'喷口作动器',control:'尾舵',radar:'测距雷达'})[key]+'失效'})
+          if(r10Mod){
+            a.moduleStun=Math.max(a.moduleStun??0,36)
+            if(key==='radar'){a.pitchVelocity-=.28;a.yawVelocity+=(h.side||1)*.24}
+            else if(key==='vector'){a.rollVelocity+=(h.side||1)*.72;a.pitchVelocity+=.25}
+            else{a.yawVelocity+=(h.side||1)*.45;a.rollVelocity+=(h.side||1)*.58}
+          }
+        }
       }
     }
     applyWear(s.p[i],parts[i])

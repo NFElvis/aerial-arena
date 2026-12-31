@@ -79,7 +79,7 @@ export class SpecialFX{
   private burst=new RelicBurst()
   constructor(scene:T.Scene,frame?:T.WebGLRenderTarget){
     this.wake=new LanceWake(frame)
-    this.cloud.add(this.light,this.haze,this.ribbon,this.halo,this.wake)
+    this.cloud.add(this.light,this.haze,this.ribbon,this.halo,this.wake,this.burst.volumes)
     scene.add(this.cloud)
   }
   reset(){this.tails.clear();this.shocks=[];this.ruptures=[];this.wake.reset();this.burst.reset()}
@@ -155,7 +155,7 @@ export class SpecialFX{
       }
     }
   }
-  draw(s:Raid,cam:T.Camera,h:number,t:number,hangar:boolean){
+  draw(s:Raid,cam:T.Camera,h:number,t:number,hangar:boolean,focus=1){
     this.cloud.visible=!!s.p[0].duel&&!hangar
     if(!this.cloud.visible)return false
     const px=h*.5*cam.projectionMatrix.elements[5]
@@ -188,7 +188,7 @@ export class SpecialFX{
     if(s.p[0].relic){
       const brush:FXBrush={cam,light:this.light,haze:this.haze,ribbon:this.ribbon,halo:this.halo,size,line,lens}
       refraction=this.wake.draw(s,brush,t*60)
-      this.burst.draw(s,brush,t*60)
+      this.burst.draw(s,brush,t*60,focus)
       if(since(s.config.rules,7))this.fragments(brush,t*60)
     }
     if(r&&s.p[0].life&&r.kind!=='salvo'&&r.kind!=='fence'&&r.end!==r.origin){
@@ -202,7 +202,42 @@ export class SpecialFX{
         // of commitment. Leave the wings and the pilot's target box readable.
         const relic=s.p[0].relic,committed=relic&&r.charge-r.age<=commitTicks(s)
         const r7=since(s.config.rules,7)
-        if(relic){
+        if(relic&&since(s.config.rules,10)&&r.kind==='lance'){
+          const to=v.length(),p=new V(),q=new V(),eye=cam.position.clone().sub(o).dot(d)
+          const tint:Color=committed?[1,.14,.06]:[1,.76,.28]
+          const coreCol:Color=committed?[1,.9,.82]:[1,.94,.76]
+          for(let u=0;u<to;){
+            p.copy(o).addScaledVector(d,u)
+            const px=size(p),stepLen=Math.max(16,Math.min(180,px*30))
+            const nextU=Math.min(to,u+stepLen)
+            q.copy(o).addScaledVector(d,nextU)
+            const strength=.22+.78*T.MathUtils.smoothstep(Math.abs(eye-u),4,95)
+            const k=T.MathUtils.smoothstep(cam.position.distanceTo(p),3,16)*(committed?.98:.58+f*.24)*strength
+            const w1=px*(committed?1.45:.75),w2=size(q)*(committed?1.45:.75)
+            this.halo.stroke(p,q,w1*2.9,w2*2.9,tint,k*(committed?.55:.28),k*(committed?.55:.28),cam)
+            this.ribbon.stroke(p,q,w1,w2,coreCol,k*(committed?.92:.58),k*(committed?.92:.58),cam)
+            u=nextU
+          }
+          if(!committed){
+            const span=Math.min(to,2600)
+            for(let j=0;j<5;j++){
+              const along=((j/5+t*2.1)%1)*span
+              p.copy(o).addScaledVector(d,along)
+              q.copy(o).addScaledVector(d,Math.max(0,along-Math.max(18,size(p)*24)))
+              const k=T.MathUtils.smoothstep(cam.position.distanceTo(p),4,20)
+              this.halo.stroke(p,q,size(p)*2.4,.2,tint,k*.82,0,cam)
+              this.light.addPoint(p,Math.max(1.8,size(p)*9),1,.82,.42,k*.72)
+            }
+          }else{
+            const tgt=s.p[r.target]
+            const lockDist=tgt?.life?Math.min(to,Math.max(60,new V(tgt.x-o.x,tgt.y-o.y,tgt.z-o.z).dot(d))):Math.min(to,1400)
+            const lockPos=o.clone().addScaledVector(d,lockDist)
+            const leftFrac=Math.max(0,Math.min(1,(r.charge-r.age)/Math.max(1,commitTicks(s))))
+            const ringR=11+26*leftFrac
+            const alpha=.82*T.MathUtils.smoothstep(cam.position.distanceTo(lockPos),6,28)
+            if(alpha>.02)ring(lockPos,d,ringR,alpha,tint)
+          }
+        }else if(relic){
           const k=T.MathUtils.smoothstep(cam.position.distanceTo(o),22,108)
           const intensity=(.29+f*.59+(committed?.23:0))*k
           lens(o,1.6+scale*1.09,intensity*(r7?.73:1),committed?[1,.42,.084]:[1,.21,.045])
@@ -226,7 +261,42 @@ export class SpecialFX{
           const p=o.clone().add(new V(Math.cos(a),hash(i*91.67)*2-1,Math.sin(a)).multiplyScalar(5*scale*b*b))
           this.light.addPoint(p,.23+.48*f,...hot,.75*b)
         }
-        if(relic){
+        if(relic&&since(s.config.rules,10)&&r.kind==='lance'){
+          const to=v.length(),p=new V(),q=new V(),eye=cam.position.clone().sub(o).dot(d)
+          const tint:Color=committed?[1,.14,.06]:[1,.76,.28]
+          const coreCol:Color=committed?[1,.9,.82]:[1,.94,.76]
+          for(let u=0;u<to;){
+            p.copy(o).addScaledVector(d,u)
+            const px=size(p),stepLen=Math.max(16,Math.min(180,px*30))
+            const nextU=Math.min(to,u+stepLen)
+            q.copy(o).addScaledVector(d,nextU)
+            const strength=.22+.78*T.MathUtils.smoothstep(Math.abs(eye-u),4,95)
+            const k=T.MathUtils.smoothstep(cam.position.distanceTo(p),3,16)*(committed?.98:.58+f*.24)*strength
+            const w1=px*(committed?1.45:.75),w2=size(q)*(committed?1.45:.75)
+            this.halo.stroke(p,q,w1*2.9,w2*2.9,tint,k*(committed?.55:.28),k*(committed?.55:.28),cam)
+            this.ribbon.stroke(p,q,w1,w2,coreCol,k*(committed?.92:.58),k*(committed?.92:.58),cam)
+            u=nextU
+          }
+          if(!committed){
+            const span=Math.min(to,2600)
+            for(let j=0;j<5;j++){
+              const along=((j/5+t*2.1)%1)*span
+              p.copy(o).addScaledVector(d,along)
+              q.copy(o).addScaledVector(d,Math.max(0,along-Math.max(18,size(p)*24)))
+              const k=T.MathUtils.smoothstep(cam.position.distanceTo(p),4,20)
+              this.halo.stroke(p,q,size(p)*2.4,.2,tint,k*.82,0,cam)
+              this.light.addPoint(p,Math.max(1.8,size(p)*9),1,.82,.42,k*.72)
+            }
+          }else{
+            const tgt=s.p[r.target]
+            const lockDist=tgt?.life?Math.min(to,Math.max(60,new V(tgt.x-o.x,tgt.y-o.y,tgt.z-o.z).dot(d))):Math.min(to,1400)
+            const lockPos=o.clone().addScaledVector(d,lockDist)
+            const leftFrac=Math.max(0,Math.min(1,(r.charge-r.age)/Math.max(1,commitTicks(s))))
+            const ringR=11+26*leftFrac
+            const alpha=.82*T.MathUtils.smoothstep(cam.position.distanceTo(lockPos),6,28)
+            if(alpha>.02)ring(lockPos,d,ringR,alpha,tint)
+          }
+        }else if(relic){
           // A thin broken fire-control trace. A single ribbon spanning the
           // whole shot would grow to screen-filling width next to the camera.
           const to=v.length(),p=new V(),q=new V()

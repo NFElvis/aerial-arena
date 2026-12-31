@@ -99,7 +99,7 @@ export function initMission(s:Raid){
         s.p[0].interceptor=true
         // Against a formation carry an extra canister for each wingman.
         s.p[0].powerUnit!.fence=4+s.config.team.length
-        const extra=s.config.rules==='R9'&&s.config.boss==='elite'&&s.config.team.length>1?1:0
+        const extra=since(s.config.rules,9)&&s.config.boss==='elite'&&s.config.team.length>1?1:0
         s.p[0].powerUnit!.salvo=since(s.config.rules,6)?s.config.team.length+extra:s.p.length>2?2:1
       }
     }else if(s.config.rules==='R3'){
@@ -115,9 +115,9 @@ export function transition(s:Raid){
   if(!s.phase)return
   const boss=s.p[0]
   if(boss.relic&&s.phase.merge===undefined&&s.p.slice(1).some(p=>p.life>0&&skyDist(p,boss)<610))s.phase.merge=s.tick
-  const reason=s.config.rules==='R9'&&s.tick-s.phase.since>=(s.phase.index===0?18:30)*60?
+  const reason=since(s.config.rules,9)&&s.tick-s.phase.since>=(s.phase.index===0?18:30)*60?
     transitionReason(s,s.phase.index+2):undefined
-  const name=advancePhase(s.phase,s.config.rules==='R9'?duelSequence:since(s.config.rules,7)?lastLesson:boss.relic?chapters:profiles,s.tick,s)
+  const name=advancePhase(s.phase,since(s.config.rules,9)?duelSequence:since(s.config.rules,7)?lastLesson:boss.relic?chapters:profiles,s.tick,s)
   if(boss.relic){
     const k=clamp((s.tick-s.phase.since)/111,0,1),blend=k*k*(3-2*k)
     if(boss.interceptor&&s.phase.index===2&&k===1){
@@ -130,7 +130,7 @@ export function transition(s:Raid){
     const a=s.p[0]
     a.stage=(s.phase.index+1) as 2|3
     if(a.relic&&a.powerUnit){
-      a.powerUnit.ready=s.tick+(s.config.rules==='R9'&&a.stage===3?54:103)
+      a.powerUnit.ready=s.tick+(since(s.config.rules,9)&&a.stage===3?54:103)
       delete a.arsenal
     }
     s.events.push({type:'phase',tick:s.tick+1,actor:0,target:s.target[0],...(reason?{reason}:{}),detail:since(s.config.rules,6)?emberPhase[s.phase.index]:a.duel&&!a.relic?duelPhase[s.phase.index]:name,value:a.stage})

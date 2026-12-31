@@ -11,18 +11,19 @@ import {previewFrame} from '../lead.ts'
 import type {Raid,RaidCamera,RaidEvent,Order} from './types.ts'
 import type {Human} from './human.ts'
 import {profiles,duelPhase,relicPhase,emberPhase} from './mission.ts'
-import {transmission} from './theater.ts'
-import {duelPanel} from './duelPanel.ts'
+import {transmission,tacticalRelay,type TacticalRelay} from './theater.ts'
+import {duelPanel,type HitFeedback} from './duelPanel.ts'
 
 const blue='#91efff',red='#ff8770',gold='#ffda86',white='#f5fbff'
 export const orders:Record<Order,string>={attack:'自由攻击',cover:'掩护长机',split:'分进合击'}
 export const clock=(tick:number)=>String(Math.floor(tick/3600)).padStart(2,'0')+':'+String(Math.floor(tick/60)%60).padStart(2,'0')
-export const nameOf=(s:Raid,i:number)=>i===0?s.config.boss==='spar'?'逆翎':since(s.config.rules,6)?'余烬':'折锋':fleet[s.p[i].jet].name
+export const nameOf=(s:Raid,i:number)=>i===0?s.config.boss==='spar'?'逆翎':since(s.config.rules,6)?'余烬':'折锋':since(s.config.rules,10)&&s.config.roster?.[i-1]?.name?s.config.roster[i-1].name:fleet[s.p[i].jet].name
 export const role=(i:number)=>i===0?'目标':i===1?'长机':i===2?'僚机':'三号机'
 export const caption=(s:Raid,e:RaidEvent)=>{
   const who=nameOf(s,e.actor),by=nameOf(s,e.target)
   switch(e.type){
     case 'order':return '僚机收到 · '+orders[e.detail as Order]
+    case 'radio':return who+' 电台 · '+(e.detail??'')
     case 'burst':return (e.detail??'鹞击短扫')+' → '+by
     case 'warning':return (e.detail??'霜刃锁定')+' → '+by
     case 'phase':return '战术转换 · '+e.detail+(e.reason?'（'+e.reason+'）':'')
@@ -34,8 +35,23 @@ export const caption=(s:Raid,e:RaidEvent)=>{
     case 'switch':return who+' 转向 '+by
     case 'end':return s.reason
     case 'flare':return who+' 释放诱饵'
+    case 'flank':return who+' 侧翼破防'+(e.detail?' · '+e.detail:'')
     case 'hit':return (e.actor&&e.target?'误击 ':'')+who+' → '+by+' · '+e.detail
   }
+}
+export function classifyHitFeedback(s:Raid,viewerId:number):{tier:0|1|2|3|4,tag:string}{
+  for(const e of s.events)if(e.type==='kill'&&e.target===0)return {tier:4,tag:'目标击落'}
+  for(const e of s.events){
+    if(e.type==='module'&&e.target===0)return {tier:3,tag:'模块摧毁 · '+(e.detail??'')}
+    if(e.type==='burst'&&e.weapon==='interrupt')return {tier:3,tag:e.detail??'协同强断'}
+  }
+  for(const e of s.events)if(e.type==='flank'&&e.actor===viewerId)
+    return {tier:2,tag:'侧翼压制'+(e.detail?' '+e.detail:'')}
+  for(const e of s.events)if(e.type==='hit'&&e.actor===viewerId&&e.target===0&&
+    (s.p[0].vent&&(e.detail==='发动机'||e.detail==='机身')||(e.value??0)>=6))
+    return {tier:2,tag:s.p[0].vent?'散热核心直击':'重火力命中'}
+  for(const e of s.events)if(e.type==='hit'&&e.actor===viewerId&&e.target===0)return {tier:1,tag:''}
+  return {tier:0,tag:''}
 }
 export class Instruments{
   private c:CanvasRenderingContext2D
@@ -43,6 +59,11 @@ export class Instruments{
   private until=0
   private hit=-60
   private hurt=-60
+  private hitTier:0|1|2|3|4=0
+  private hitTag=''
+  private hitMarkTick=-120
+  private relayMsg:TacticalRelay|null=null
+  private relayUntil=0
   constructor(private canvas:HTMLCanvasElement){this.c=canvas.getContext('2d')!;this.resize()}
   resize(){
     const r=Math.min(2,devicePixelRatio||1)
@@ -50,15 +71,30 @@ export class Instruments{
     this.c.setTransform(r,0,0,r,0,0)
   }
   clear(){this.c.clearRect(0,0,innerWidth,innerHeight)}
-  reset(){this.message='';this.until=0;this.hit=this.hurt=-60;this.clear()}
+  reset(){
+    this.message='';this.until=0;this.hit=this.hurt=-60
+    this.hitTier=0;this.hitTag='';this.hitMarkTick=-120
+    this.relayMsg=null;this.relayUntil=0
+    this.clear()
+  }
   events(s:Raid,id:number){
+    const fb=classifyHitFeedback(s,id)
+    if(fb.tier>0){
+      const span=this.hitTier>=3?96:this.hitTier===2?39:18
+      const liveTier=s.tick-this.hitMarkTick<=span?this.hitTier:0
+      if(fb.tier>=liveTier){
+        this.hitTier=fb.tier;this.hitTag=fb.tag;this.hitMarkTick=s.tick
+      }
+    }
+    const relay=tacticalRelay(s,id)
+    if(relay){this.relayMsg=relay;this.relayUntil=s.tick+180}
     for(const e of s.events){
       if(e.type==='hit'){
         if(e.actor===id)this.hit=e.tick
         if(e.target===id)this.hurt=e.tick
         if(!e.actor||!e.target)continue
       }
-      if(e.type==='flare'||e.type==='switch'||e.type==='end'||e.type==='phase')continue
+      if(e.type==='flare'||e.type==='switch'||e.type==='end'||e.type==='phase'||e.type==='radio')continue
       if(since(s.config.rules,7)&&e.type==='maneuver'&&e.actor===0&&id>0&&
         !inSight(s.p[id],{...s.p[0],clouded:s.p[id].clouded}))continue
       this.message=caption(s,e);this.until=s.tick+(e.type==='kill'?165:92)
@@ -67,8 +103,10 @@ export class Instruments{
   draw(s:Raid,cam:RaidCamera,camera:PerspectiveCamera,ctrl:Human,human:boolean,replay:boolean,relief?:Float32Array){
     this.clear()
     const c=this.c,w=innerWidth,h=innerHeight,small=w<790,compact=h<520,id=cam.focus,a=s.p[id]
+    const relay=s.tick<this.relayUntil?this.relayMsg:null
     if(human&&a.life&&since(s.config.rules,3)){
-      duelPanel(c,s,cam,camera,ctrl,this.hurt,this.hit,s.tick<this.until?this.message:'',relief)
+      const hitFx:HitFeedback={tier:this.hitTier,tag:this.hitTag,tick:this.hitMarkTick}
+      duelPanel(c,s,cam,camera,ctrl,this.hurt,this.hit,s.tick<this.until?this.message:'',relief,hitFx,relay)
       return
     }
     const text=(str:string,x:number,y:number,color=white,size=13,align:CanvasTextAlign='center',bold=false)=>{
@@ -211,7 +249,7 @@ export class Instruments{
       text(guns[a.gun].name+' '+status+(a.podLinked?' · 双岚':'')+'   诱饵 '+a.flares+(a.flareCD?'  '+(a.flareCD/60).toFixed(1)+'s':''),w-20,y0,white,13,'right')
       if(!compact&&s.tick<430&&!small)text('左键 机炮    空格 导弹    G 诱饵    Tab 换弹    P 暂停',w/2,h-68,white,12)
     }else if(!replay)text('观战  /  '+nameOf(s,id)+'　　Tab 换机　 C 镜头　 T 接管　 P 暂停',w/2,h-24,white,small?11:14)
-    if(!compact)transmission(c,s,h-(human?105:replay?167:140))
+    if(!compact)transmission(c,s,h-(human?105:replay?167:140),false,relay)
     if(!small&&!compact&&cam.mode!=='wide'){
       const x=w-89,y=h-(replay?207:161),r=61
       c.fillStyle='#0517258c';c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()

@@ -22,6 +22,8 @@ export class RaidSound{
   private lastCrack?:number
   private incoming=-90
   private counter=-90
+  private commTone=-90
+  private breakCue=-90
   private flyby?:{power:GainNode,pan:StereoPannerNode,filter:BiquadFilterNode,sources:AudioBufferSourceNode[]}
   private passes=new Set<AudioBufferSourceNode>()
   private score?:EclipseSound
@@ -101,7 +103,7 @@ export class RaidSound{
     for(const src of this.passes)src.stop()
     this.passes.clear();this.crossings=[];this.lastCrack=undefined
     if(this.ctx)this.master!.gain.setTargetAtTime(0,this.ctx.currentTime,.018)
-    this.recent=[];this.alert=this.incoming=this.counter=-99
+    this.recent=[];this.alert=this.incoming=this.counter=this.commTone=this.breakCue=-99
   }
   release(){
     if(this.ctx)for(const {level} of this.loops)level.gain.setTargetAtTime(0,this.ctx.currentTime,.11)
@@ -287,6 +289,27 @@ export class RaidSound{
           this.shot('shear',.31*weight,2,pan,.077)
           this.shot('fire',.44*weight,1,.74*pan,.14)
         }else this.shot('shock',.85)
+      }
+    }
+    if(since(s.config.rules,10)){
+      if(s.events.some(e=>e.type==='flank'&&e.actor===id||e.type==='hit'&&e.actor===id&&e.target===0&&(e.value??0)>=6)){
+        this.sweep(1240,1620,.055,.048,0)
+        this.shot('panel',.28,1)
+      }
+      if(s.tick-this.breakCue>=18&&s.events.some(e=>e.type==='module'&&e.target===0||e.type==='burst'&&e.weapon==='interrupt')){
+        this.breakCue=s.tick
+        const pan=bearing(s.p[0])
+        this.shot('shear',.56,2,pan)
+        this.shot('shock',.48,1,pan,.03)
+        this.sweep(920,1380,.08,.068,0)
+      }
+      const radioEv=this.radio?s.events.find(e=>e.type==='radio'&&e.actor>0&&e.actor!==id):undefined
+      if(radioEv&&s.tick-this.commTone>=90){
+        this.commTone=s.tick
+        if(radioEv.weapon==='evade'||radioEv.weapon==='cover'){
+          this.sweep(1480,1680,.045,.036,0)
+          this.sweep(1680,1480,.045,.032,0,.06)
+        }else this.sweep(1080,1220,.04,.026,0)
       }
     }
     if(s.p[0].relic){

@@ -1,3 +1,4 @@
+import {since} from './rules.ts'
 import {Vector3} from 'three'
 import {ahead,position} from '../core.ts'
 import {frameOf} from '../projectiles.ts'
@@ -12,7 +13,7 @@ export const shoulderWarning=54
 export function shoulderFire(s:World){
   const a=s.p[0],t=s.tick
   const pod=a.shoulder
-  const modern=s.config.rules==='R9'
+  const modern=since(s.config.rules,9)
   const pitching=modern&&a.tactics?.mode===13
   if(!a.life||!pod||!pod.rounds||t<pod.ready||a.stage===1&&!(modern&&s.phase?.merge!==undefined))return
   if(a.modules?.radar.disabled||a.vent||a.arsenal||a.frostWindup){

@@ -1,4 +1,5 @@
-import {angle,clamp,relative} from '../core.ts'
+import {since} from './rules.ts'
+import {angle,clamp,position,relative} from '../core.ts'
 import type {World} from './physicsPilot.ts'
 import type {Raid,RaidInput,RaidSense} from './types.ts'
 
@@ -74,7 +75,16 @@ export function watchFormation(s:World){
     }
     if(m.pressure===i&&nose<.49&&d<1380&&pursuer>.97){m.reversal=s.tick;delete m.pressure}
   }
-  if(a.vent&&a.ventStart!==undefined&&s.tick-a.ventStart>=102&&seen>=2&&guns&&
+  let crossfireSeen=false
+  if(since(s.config.rules,10)&&seen>=2){
+    outer:for(let i=1;i<s.p.length;i++)if(s.p[i].life&&s.tracks[i].sight?.tick===s.tick)
+      for(let j=i+1;j<s.p.length;j++)if(s.p[j].life&&s.tracks[j].sight?.tick===s.tick){
+        const uI=position(s.p[i]).sub(a).normalize(),uJ=position(s.p[j]).sub(a).normalize()
+        if(uI.dot(uJ)<=.5736){crossfireSeen=true;break outer}
+      }
+  }
+  const ventDelay=since(s.config.rules,10)&&crossfireSeen?138:102
+  if(a.vent&&a.ventStart!==undefined&&s.tick-a.ventStart>=ventDelay&&seen>=2&&guns&&
      (m.breakaway?.start??-1)<a.ventStart){
     const side=crossfire(s)
     m.breakaway={start:s.tick,side:Math.abs(side)>.15?-Math.sign(side):a.run?.side||-Math.sign(a.bank||1)}

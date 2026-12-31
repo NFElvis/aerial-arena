@@ -44,7 +44,7 @@ function select(s:Raid){
     const dash=modern(s)&&final
     // Keep the first firing run clear for the rail rather than launching a
     // fence while the wings are still deploying for the head-on intercept.
-    const justOpened=s.config.rules==='R9'&&final&&s.tick-s.phase!.since<345&&bank.lance>0
+    const justOpened=since(s.config.rules,9)&&final&&s.tick-s.phase!.since<345&&bank.lance>0
     const closing=(a.vx-p.vx)*ray.x+(a.vy-p.vy)*ray.y+(a.vz-p.vz)*ray.z
     const ready=duel?d>Math.max(530,118+closing*1.24)&&d<2670&&front>.748&&crossing>.736&&closing>123:
       d>177+Math.max(0,closing)*1.20&&d<2810&&front>.749&&crossing>.757&&closing>128
@@ -52,8 +52,8 @@ function select(s:Raid){
     const separated=duel&&s.tick>bank.ready+208&&s.p.some((b,j)=>j>0&&j!==i&&visible(a,b)&&
       skyDist(a,b)<2700&&ahead(a).dot(position(b).sub(a).normalize())>.42)
     const volley=!final?((s.config.rules!=='R6'&&!duel)||bank.previous!=='salvo'||separated):
-      dash&&s.p.length>2&&!a.run&&(bank.previous!=='salvo'||s.config.rules==='R9'&&hard(s)&&separated)
-    const pursuit=s.config.rules==='R9'?!final&&front<-.25&&crossing>.88&&d>310&&d<1340:
+      dash&&s.p.length>2&&!a.run&&(bank.previous!=='salvo'||since(s.config.rules,9)&&hard(s)&&separated)
+    const pursuit=since(s.config.rules,9)?!final&&front<-.25&&crossing>.88&&d>310&&d<1340:
       duel&&!final&&s.p.length>2&&bank.previous==='salvo'&&front<-.62&&crossing>.95&&d>375&&d<1020
     if(duel&&dash&&bank.lance>0&&ready)kind='lance'
     // A charging shot is worth more than a second layer of warning icons.
@@ -72,7 +72,7 @@ function select(s:Raid){
       (!dash||bank.fence>=s.config.team.length||s.config.limit-s.tick<3420))kind='fence'
     else continue
     const alignment=duel&&kind==='lance'?front+.92*crossing-.00029*Math.abs(d-1420)+(i===a.run?.target ? .47 : 0):0
-    const adaptive=s.config.rules==='R9'&&hard(s)&&s.p.length>2
+    const adaptive=since(s.config.rules,9)&&hard(s)&&s.p.length>2
     const exposure=adaptive?s.phase?.pursuit?.contacts[i]?.threat??0:0
     const score=front+exposure*.82+(kind==='lance'?2+.84*crossing:0)+(i===s.target[0]?.51:0)+(i===1&&!adaptive?.26:0)+alignment
     if(score<=best)continue

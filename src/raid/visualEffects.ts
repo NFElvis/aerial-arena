@@ -14,7 +14,8 @@ import {StormFlow} from './stormFlow.ts'
 import {StormPyro} from './stormPyro.ts'
 import {XF_Muzzle,XF_Nozzle} from './aceModelLayout.ts'
 import {X39_Muzzle,X39_Nozzle} from './aceModel39Layout.ts'
-import {X01_Muzzle,X01_Nozzle,x01Point} from './aceModel01Layout.ts'
+import {since} from './rules.ts'
+import {X01_Muzzle,X01_Nozzle,x01Fin,x01Point} from './aceModel01Layout.ts'
 
 const V=T.Vector3
 const portOf=(a:RaidPlane,lane=-1,gun=a.gun)=>a.aceMark===2&&gun!=='pod'?
@@ -91,6 +92,14 @@ export class RaidEffects {
           const p=at.applyQuaternion(orientation(a)).add(position(a))
           this.vents.push({time:t,p,r:strength})
         }
+      }
+      if(a.life&&since(s.config.rules,10)&&a.relic&&a.modules&&s.tick%3===0){
+        const q=orientation(a),pos=position(a)
+        const emit=(local:[number,number,number],r:number)=>
+          this.vents.push({time:t,p:new V(...local).applyQuaternion(q).add(pos),r})
+        if(a.modules.radar.disabled)emit([0,.2,-10.5],.65)
+        if(a.modules.control.disabled)emit(x01Fin(a.sweep??0,1,4.02,2.7,11.2),.65)
+        if(a.modules.vector.disabled)emit([X01_Nozzle[0]*(s.tick%6?1:-1),X01_Nozzle[1],X01_Nozzle[2]],.78)
       }
     }
     for(const e of s.events)if(e.type==='flare'){

@@ -205,7 +205,7 @@ export function beforeFlight(s:Raid,c:RaidInput){
   t.pitchDemand=0;t.extraMoment=0;a.vectorBurn=0
   const request=Math.abs(c.vector??0)
   const nozzle=!a.modules?.vector.disabled&&a.engine<.65
-  const rear=s.config.rules==='R9'&&s.phase?.six?.action==='cobra'
+  const rear=since(s.config.rules,9)&&s.phase?.six?.action==='cobra'
   const cobra=advanced&&request===13&&(a.stage!==1||rear)&&nozzle&&
     a.speed>(rear?120:130)&&a.speed<(rear?247:242)&&a.boost>(rear?9:13)&&
     (t.cobraUntil??0)<=now&&!a.arsenal&&!a.shoulder?.locking
@@ -232,7 +232,7 @@ export function beforeFlight(s:Raid,c:RaidInput){
   a.vectorTime=duration[m]-k
   c.cursorX=c.cursorY=undefined;c.manual=false;c.bodyAxes=false;c.bankKey=0;c.rudder=0
   c.thrust=1;c.boost=a.boost>0&&(a.boosting||a.boost>11);c.flaps=false
-  if(s.config.rules==='R9'&&a.speed>132&&a.boost<(a.boosting?32:52))c.boost=false
+  if(since(s.config.rules,9)&&a.speed>132&&a.boost<(a.boosting?32:52))c.boost=false
   const bank=(target:number,pull:number)=>{
     c.manual=true
     c.right=clamp(angle(a.bank-target)*1.8-a.rollVelocity*.13)
@@ -250,7 +250,7 @@ export function beforeFlight(s:Raid,c:RaidInput){
     c.manual=true;c.thrust=1;c.boost=a.boost>0
     if(k<15)bank(-side*.05,-.13)
     else{
-      const rapid=s.config.rules==='R9'
+      const rapid=since(s.config.rules,9)
       if(!t.unload&&(k>=(rapid?103:128)||a.speed<(rapid?75:83)||a.boost<=0||rapid&&a.alpha>1.96))t.unload=now
       const target=t.unload ? .035 : 2.21
       const command=clamp((target-a.alpha)*4.9,rapid?-3.18:-2.8,rapid?3.36:2.94)

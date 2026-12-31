@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {since} from './rules.ts'
 import {orientation} from '../core.ts'
 import type {Raid,RaidRound} from './types.ts'
 import type {FXBrush} from './specialFx.ts'
@@ -8,6 +9,47 @@ const V=T.Vector3,smooth=T.MathUtils.smoothstep,tau=Math.PI*2
 const hash=(n:number)=>{const h=Math.sin(n*121.4+3.92)*39417.47;return h-Math.floor(h)}
 type Shot={p:T.Vector3,dir:T.Vector3,tick:number,kind:'salvo'|'lance'|'fence'}
 type Burst={p:T.Vector3,tick:number,radius:number,id:number}
+type VolumeSlot={
+  group:T.Group,
+  shell:T.Mesh<T.SphereGeometry,T.ShaderMaterial>,
+  core:T.Mesh<T.SphereGeometry,T.MeshBasicMaterial>,
+  shellMat:T.ShaderMaterial,
+  coreMat:T.MeshBasicMaterial
+}
+
+const maxVolumes=12
+function makeShellMat(){
+  return new T.ShaderMaterial({
+    transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,blending:T.AdditiveBlending,
+    uniforms:{uColor:{value:new T.Color(1,.28,.08)},uAlpha:{value:.5},uProgress:{value:0},uTime:{value:0}},
+    vertexShader:`
+      varying vec3 vNormalDir;
+      varying vec3 vViewDir;
+      varying vec2 vUv;
+      void main(){
+        vec4 worldPos=modelMatrix*vec4(position,1.0);
+        vNormalDir=normalize(mat3(modelMatrix)*normal);
+        vViewDir=normalize(cameraPosition-worldPos.xyz);
+        vUv=uv;
+        gl_Position=projectionMatrix*viewMatrix*worldPos;
+      }`,
+    fragmentShader:`
+      uniform vec3 uColor;
+      uniform float uAlpha;
+      uniform float uProgress;
+      uniform float uTime;
+      varying vec3 vNormalDir;
+      varying vec3 vViewDir;
+      varying vec2 vUv;
+      void main(){
+        float fresnel=pow(1.0-abs(dot(normalize(vNormalDir),normalize(vViewDir))),2.1);
+        float scan=0.07+0.13*max(0.0,sin((vUv.y-uTime*0.45)*44.0));
+        float grid=smoothstep(0.955,1.0,abs(sin((vUv.y-0.5)*3.14159265*6.0)));
+        float a=clamp(uAlpha*(fresnel*1.18+scan*(0.35+0.65*uProgress)+grid*0.24),0.0,0.92);
+        gl_FragColor=vec4(uColor*(0.85+0.4*fresnel),a);
+      }`
+  })
+}
 
 // R4 rail gas, time-fuse marks and airbursts use the fire-control data.
 // The marks are outlines of the actual danger volumes, not extra rounds.
@@ -20,7 +62,23 @@ export class RelicBurst{
   private d=new V()
   private right=new V()
   private top=new V()
-  reset(){this.shots=[];this.bursts=[]}
+  readonly volumes=new T.Group()
+  private slots:VolumeSlot[]=[]
+  constructor(){
+    const shellGeo=new T.SphereGeometry(1,24,16),coreGeo=new T.SphereGeometry(1,18,12)
+    for(let i=0;i<maxVolumes;i++){
+      const shellMat=makeShellMat()
+      const coreMat=new T.MeshBasicMaterial({color:0xff9038,transparent:true,depthWrite:false,toneMapped:false,blending:T.AdditiveBlending,opacity:.2})
+      const shell=new T.Mesh(shellGeo,shellMat),core=new T.Mesh(coreGeo,coreMat)
+      shell.renderOrder=7;shell.frustumCulled=false
+      core.renderOrder=7;core.frustumCulled=false
+      const group=new T.Group();group.visible=false;group.add(core,shell)
+      this.volumes.add(group)
+      this.slots.push({group,shell,core,shellMat,coreMat})
+    }
+    this.volumes.visible=false
+  }
+  reset(){this.shots=[];this.bursts=[];for(const slot of this.slots)slot.group.visible=false}
   record(s:Raid){
     for(const q of s.projectiles){
       if(q.born!==s.tick)continue
@@ -74,7 +132,7 @@ export class RelicBurst{
       }
     }
   }
-  private shell(round:RaidRound,b:FXBrush,tick:number){
+  private shell(round:RaidRound,b:FXBrush,tick:number,s:Raid){
     const {cam,size,light,haze,ribbon,halo,line}=b
     const p=this.p.copy(round),dir=this.d.set(round.dx,round.dy,round.dz)
     const width=Math.max(.21,size(p)*1.66)
@@ -87,39 +145,40 @@ export class RelicBurst{
       this.q.copy(p).addScaledVector(dir,-11-j*18)
       haze.addPoint(this.q,width*4.36+j*.61,.62,.61,.63,(.24-.036*j)*k)
     }
-    if(!round.burst||!round.pop||round.pop<=tick)return
-    const center=this.center.set(...round.burst)
-    const radius=round.radius??64,dist=cam.position.distanceTo(center)
-    const fade=smooth(dist,radius*.77,radius*1.82)*(1-smooth(dist,2750,4600))
-    if(fade<.01)return
-    const left=round.pop-tick
-    const progress=1-Math.min(1,left/Math.max(1,round.pop-round.born))
-    const urgency=smooth(progress,.37,.98)
-    const alpha=fade*(.49+.44*progress)
-    // Project the spherical fragmentation radius as a broken amber rim.
-    // Its moving inner ticks count down instead of blinking at the player.
-    const normal=dir.subVectors(cam.position,center).normalize()
-    this.right.set(0,1,0).cross(normal)
-    if(this.right.lengthSq()<.001)this.right.set(1,0,0)
-    this.right.normalize()
-    this.top.crossVectors(normal,this.right)
-    const at=(v:T.Vector3,a:number,r:number)=>v.copy(center)
-      .addScaledVector(this.right,r*Math.cos(a)).addScaledVector(this.top,r*Math.sin(a))
-    const w=Math.max(.49,1.52*size(center))
-    const orange:[number,number,number]=[1,.57-.39*urgency,.074]
-    for(let i=0;i<48;i++){
-      if(i%6>3)continue
-      const a=i*tau/48
-      at(p,a,radius);at(this.q,a+tau/48,radius)
-      ribbon.stroke(p,this.q,w*1.87,w*1.87,[.11,.046,.033],alpha*.86,alpha*.86,cam)
-      ribbon.stroke(p,this.q,w,w,orange,alpha,alpha,cam)
-      if(urgency>.05)halo.stroke(p,this.q,w*2.7,w*2.7,orange,urgency*.58*alpha,urgency*.58*alpha,cam)
-    }
-    for(let i=0;i<4;i++){
-      const a=(i+progress)*tau/4
-      at(p,a,radius*(.39+.55*progress));at(this.q,a,radius*(.55+.5*progress))
-      ribbon.stroke(p,this.q,w*.32,w*1.45,[1,.78,.47],.27*alpha,alpha,cam)
-      light.addPoint(this.q,w*(5+6*urgency),1,.31,.054,alpha*.78)
+    if(round.burst&&round.pop&&round.pop>tick&&!since(s.config.rules,10)){
+      const center=this.center.set(...round.burst)
+      const radius=round.radius??64,dist=cam.position.distanceTo(center)
+      const fade=smooth(dist,radius*.77,radius*1.82)*(1-smooth(dist,2750,4600))
+      if(fade<.01)return
+      const left=round.pop-tick
+      const progress=1-Math.min(1,left/Math.max(1,round.pop-round.born))
+      const urgency=smooth(progress,.37,.98)
+      const alpha=fade*(.49+.44*progress)
+      // Project the spherical fragmentation radius as a broken amber rim.
+      // Its moving inner ticks count down instead of blinking at the player.
+      const normal=dir.subVectors(cam.position,center).normalize()
+      this.right.set(0,1,0).cross(normal)
+      if(this.right.lengthSq()<.001)this.right.set(1,0,0)
+      this.right.normalize()
+      this.top.crossVectors(normal,this.right)
+      const at=(v:T.Vector3,a:number,r:number)=>v.copy(center)
+        .addScaledVector(this.right,r*Math.cos(a)).addScaledVector(this.top,r*Math.sin(a))
+      const w=Math.max(.49,1.52*size(center))
+      const orange:[number,number,number]=[1,.57-.39*urgency,.074]
+      for(let i=0;i<48;i++){
+        if(i%6>3)continue
+        const a=i*tau/48
+        at(p,a,radius);at(this.q,a+tau/48,radius)
+        ribbon.stroke(p,this.q,w*1.87,w*1.87,[.11,.046,.033],alpha*.86,alpha*.86,cam)
+        ribbon.stroke(p,this.q,w,w,orange,alpha,alpha,cam)
+        if(urgency>.05)halo.stroke(p,this.q,w*2.7,w*2.7,orange,urgency*.58*alpha,urgency*.58*alpha,cam)
+      }
+      for(let i=0;i<4;i++){
+        const a=(i+progress)*tau/4
+        at(p,a,radius*(.39+.55*progress));at(this.q,a,radius*(.55+.5*progress))
+        ribbon.stroke(p,this.q,w*.32,w*1.45,[1,.78,.47],.27*alpha,alpha,cam)
+        light.addPoint(this.q,w*(5+6*urgency),1,.31,.054,alpha*.78)
+      }
     }
   }
   private explosion(e:Burst,b:FXBrush,tick:number){
@@ -162,7 +221,61 @@ export class RelicBurst{
       if(i%3===0)haze.addPoint(q,2+t*4.1,.19,.2,.22,.46*fade)
     }
   }
-  draw(s:Raid,b:FXBrush,tick:number){
+  private updateVolumes(s:Raid,b:FXBrush,tick:number,focus:number){
+    const r10=since(s.config.rules,10)
+    this.volumes.visible=r10
+    if(!r10){
+      for(const slot of this.slots)slot.group.visible=false
+      return
+    }
+    const viewer=s.p[focus]?.life?s.p[focus]:s.p.find((p,j)=>j>0&&p.life)
+    const items:{x:number,y:number,z:number,radius:number,left:number,total:number}[]=[]
+    for(const q of s.projectiles)if(q.special==='fence'&&q.burst&&q.pop&&q.pop>tick){
+      items.push({x:q.burst[0],y:q.burst[1],z:q.burst[2],radius:q.radius??64,
+        left:q.pop-tick,total:Math.max(1,q.pop-q.born)})
+    }
+    const rack=s.p[0].arsenal
+    if(s.p[0].life&&rack?.kind==='fence'&&rack.spread){
+      const total=Math.max(1,rack.charge+(rack.fuse??131))
+      const left=Math.max(1,rack.charge-rack.age+(rack.fuse??131))
+      for(let i=rack.fired;i<rack.spread.length;i++){
+        const [x,y,z]=rack.spread[i].aim
+        items.push({x,y,z,radius:rack.radius??64,left,total})
+      }
+    }
+    const camPos=b.cam.position,sec=tick/60
+    for(let i=0;i<this.slots.length;i++){
+      const slot=this.slots[i],item=items[i]
+      if(!item){slot.group.visible=false;continue}
+      const center=this.center.set(item.x,item.y,item.z)
+      const dist=camPos.distanceTo(center)
+      const fade=smooth(dist,5,22)*(1-smooth(dist,2800,4800))
+      if(fade<.01){slot.group.visible=false;continue}
+      const progress=1-Math.min(1,item.left/item.total)
+      const leftSec=item.left/60
+      const gap=viewer?Math.hypot(item.x-(viewer.x+viewer.vx*leftSec),item.y-(viewer.y+viewer.vy*leftSec),item.z-(viewer.z+viewer.vz*leftSec)):Infinity
+      const intercept=gap<item.radius+12
+      slot.group.visible=true
+      slot.group.position.copy(center)
+      slot.shell.scale.setScalar(item.radius)
+      slot.core.scale.setScalar(item.radius*(.18+.8*progress))
+      if(intercept){
+        slot.shellMat.uniforms.uColor.value.setRGB(1,.28,.08)
+        slot.shellMat.uniforms.uAlpha.value=fade*(.55+.35*progress)
+        slot.coreMat.color.setRGB(1,.56,.16)
+        slot.coreMat.opacity=fade*(.16+.34*progress)
+      }else{
+        slot.shellMat.uniforms.uColor.value.setRGB(.28,.88,.78)
+        slot.shellMat.uniforms.uAlpha.value=fade*(.24+.16*progress)
+        slot.coreMat.color.setRGB(.42,.95,.86)
+        slot.coreMat.opacity=fade*(.07+.15*progress)
+      }
+      slot.shellMat.uniforms.uProgress.value=progress
+      slot.shellMat.uniforms.uTime.value=sec
+      b.light.addPoint(center,item.radius*.55,intercept?1:.28,intercept?.35:.88,intercept?.08:.78,fade*(intercept?.36:.14))
+    }
+  }
+  draw(s:Raid,b:FXBrush,tick:number,focus=1){
     const a=s.p[0],rack=a.arsenal
     if(a.life&&rack){
       const q=orientation(a)
@@ -189,8 +302,9 @@ export class RelicBurst{
         b.haze.addPoint(p,3.6+u*2,.89,.85,.76,.41*u)
       }
     }
+    this.updateVolumes(s,b,tick,focus)
     for(const shot of this.shots)this.vent(shot,b,tick)
-    for(const q of s.projectiles)if(q.special==='fence')this.shell(q,b,tick)
+    for(const q of s.projectiles)if(q.special==='fence')this.shell(q,b,tick,s)
     for(const e of this.bursts)this.explosion(e,b,tick)
   }
 }

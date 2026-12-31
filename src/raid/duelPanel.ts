@@ -13,7 +13,7 @@ import {steeringCue} from '../steering.ts'
 import {leadCue,drawLead} from '../lead.ts'
 import {missiles} from '../e8/weapons.ts'
 import {fleet} from '../fleet.ts'
-import {transmission} from './theater.ts'
+import {transmission,type TacticalRelay} from './theater.ts'
 import type {View} from '../view.ts'
 import type {Human} from './human.ts'
 import type {Raid,RaidCamera} from './types.ts'
@@ -29,9 +29,12 @@ const evade={salvo:'横切航线　/　末段 G 诱饵',lance:'立即改变航�
 const clock=(n:number)=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')
 const phaseName=(i:number,relic?:boolean,ember=false)=>['Ⅰ','Ⅱ','Ⅲ'][i]+'  '+(ember?emberPhase:relic?relicPhase:names)[i]
 
+export type HitFeedback={tier:0|1|2|3|4,tag:string,tick:number}
+
 export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camera:PerspectiveCamera,ctrl:Human,
-  hurt:number,hit:number,message:string,relief?:Float32Array){
+  hurt:number,hit:number,message:string,relief?:Float32Array,hitFx?:HitFeedback,relay?:TacticalRelay|null){
   const w=innerWidth,h=innerHeight,m=w/2,id=cam.focus,a=s.p[id],boss=s.p[0]
+  const r10=since(s.config.rules,10)
   const ember=since(s.config.rules,6)
   const duel=since(s.config.rules,7),vent=duel&&boss.vent&&boss.life>0
   const touch=matchMedia('(pointer:coarse)').matches,layout=hudLayout(w,h,false,touch)
@@ -142,7 +145,56 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
   }
   if(visible){
     noseMark(c,nose.x,nose.y,locked?yellow:phosphor,radius)
-    if(s.tick-hit<14)for(const x of [-1,1])for(const y of [-1,1]){
+    if(r10&&hitFx&&hitFx.tier>0){
+      const age=s.tick-hitFx.tick
+      if(hitFx.tier===1&&age<14){
+        for(const x of [-1,1])for(const y of [-1,1]){
+          c.beginPath();c.moveTo(nose.x+x*9*radius,nose.y+y*9*radius);c.lineTo(nose.x+x*15*radius,nose.y+y*15*radius)
+          stroke(c,'#fff6d6',1.8,1.3)
+        }
+      }else if(hitFx.tier===2&&age<39){
+        if(age<18){
+          const k=1-age/18,s1=(8+age*.45)*radius,s2=(17+age*.7)*radius
+          c.save();c.globalAlpha=.9*k
+          for(const x of [-1,1])for(const y of [-1,1]){
+            c.beginPath();c.moveTo(nose.x+x*s1,nose.y+y*s1);c.lineTo(nose.x+x*s2,nose.y+y*s2)
+            stroke(c,yellow,2.5,1.6)
+          }
+          c.beginPath();c.moveTo(nose.x,nose.y-s2);c.lineTo(nose.x+s2,nose.y);c.lineTo(nose.x,nose.y+s2);c.lineTo(nose.x-s2,nose.y);c.closePath()
+          stroke(c,'#ffae42',1.6,1.2)
+          c.restore()
+        }
+        if(hitFx.tag){
+          const alpha=clamp(age<18?1:1-(age-18)/21)
+          c.save();c.globalAlpha=alpha
+          label(c,hitFx.tag,nose.x,nose.y+28*radius,12,yellow)
+          c.restore()
+        }
+      }else if(hitFx.tier===3&&age<96){
+        if(age<28){
+          const p=age/28,fade=1-p
+          c.save();c.globalAlpha=fade
+          c.beginPath();c.arc(nose.x,nose.y,(1.3+1.8*p)*20*radius,0,Math.PI*2)
+          stroke(c,'#7ef9e6',2.8,1.5)
+          const r1=(10+age*.55)*radius,r2=(21+age*.85)*radius
+          for(const x of [-1,1])for(const y of [-1,1]){
+            c.beginPath();c.moveTo(nose.x+x*r1,nose.y+y*r1);c.lineTo(nose.x+x*r2,nose.y+y*r2)
+            stroke(c,'#ffda70',3,1.8)
+          }
+          c.restore()
+        }
+      }else if(hitFx.tier===4&&age<110){
+        const fade=clamp(1-age/110)
+        c.save();c.globalAlpha=fade
+        const r1=9*radius,r2=(24+Math.min(20,age)*.6)*radius
+        for(const x of [-1,1])for(const y of [-1,1]){
+          c.beginPath();c.moveTo(nose.x+x*r1,nose.y+y*r1);c.lineTo(nose.x+x*r2,nose.y+y*r2)
+          stroke(c,'#fffce6',3.4,2)
+        }
+        c.beginPath();c.arc(nose.x,nose.y,r2*.9,0,Math.PI*2);stroke(c,yellow,2.6,1.6)
+        c.restore()
+      }
+    }else if(!r10&&s.tick-hit<14)for(const x of [-1,1])for(const y of [-1,1]){
       c.beginPath();c.moveTo(nose.x+x*9*radius,nose.y+y*9*radius);c.lineTo(nose.x+x*15*radius,nose.y+y*15*radius)
       stroke(c,yellow,2,1.5)
     }
@@ -200,12 +252,40 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
     c.fillStyle='#0f1521bd';c.fillRect(m-91,alertY+13,182,3)
     c.fillStyle='#ff8859';c.fillRect(m-91,alertY+13,182*(1-time/54),3)
   }else if(frost)alert='霜刃锁定   /   立即横切'
+  if(r10){
+    const chasers=s.projectiles.filter(q=>q.kind==='chaser'&&q.target===id&&!q.passed)
+      .map(q=>({q,eta:skyDist(q,a)/Math.max(1,q.pace*60)}))
+      .sort((x,y)=>x.eta-y.eta).slice(0,4)
+    const rArc=h*.155
+    for(const {q,eta:mEta} of chasers){
+      const theta=dir(new V(q.x,q.y,q.z))
+      const critical=mEta<1.0,soon=mEta<2.2
+      const col=critical?'#ff4226':soon?'#ff9b42':'#ffda86a8'
+      const width=critical?3.4:soon?2.4:1.6
+      const span=critical?.17:soon?.21:.24
+      c.save()
+      if(critical)c.globalAlpha=.76+.24*Math.sin(s.tick*.6)
+      c.beginPath();c.arc(m,h*.45,rArc,theta-span,theta+span)
+      stroke(c,col,width,1.3)
+      if(critical){
+        const tip=rArc-8,out=rArc+1
+        c.beginPath()
+        c.moveTo(m+Math.cos(theta)*tip,h*.45+Math.sin(theta)*tip)
+        c.lineTo(m+Math.cos(theta-.07)*out,h*.45+Math.sin(theta-.07)*out)
+        c.lineTo(m+Math.cos(theta+.07)*out,h*.45+Math.sin(theta+.07)*out)
+        c.closePath();c.fillStyle=col;c.fill()
+      }
+      c.restore()
+    }
+  }
   if(danger){
     const dist=skyDist(danger,a),soon=dist/Math.max(1,danger.pace*60)<1.4
     const theta=dir(new V(danger.x,danger.y,danger.z))
-    const x=m+Math.cos(theta)*h*.18,y=h*.45+Math.sin(theta)*h*.18
-    c.save();c.translate(x,y);c.rotate(theta);c.beginPath()
-    c.moveTo(8,-7);c.lineTo(-3,0);c.lineTo(8,7);stroke(c,coral,2.6,2);c.restore()
+    if(!r10){
+      const x=m+Math.cos(theta)*h*.18,y=h*.45+Math.sin(theta)*h*.18
+      c.save();c.translate(x,y);c.rotate(theta);c.beginPath()
+      c.moveTo(8,-7);c.lineTo(-3,0);c.lineTo(8,7);stroke(c,coral,2.6,2);c.restore()
+    }
     const turning=danger.overShoulder&&s.tick-danger.born<40
     const incoming=(danger.overShoulder?'越肩霜刃':danger.special==='salvo'?'赤潮':danger.special==='frost'?'霜刃':'导弹来袭')+'   '+Math.round(dist)+' m   /   '+(turning?'正在折返':soon&&a.flares&&!a.flareCD?'G  诱饵':'转向规避')
     if(boss.relic&&alert&&weapon?.kind==='lance')label(c,incoming,m,alertY+32,compact?12:15,coral)
@@ -233,9 +313,11 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
       dangerSoon||=intercept;eta=k
       if(mark.back||!intercept&&(!ember||gap>220)||mark.x<w*.11||mark.x>w*.89||mark.y<52||mark.y>h*.79)continue
       const z=p.distanceTo(camera.position),r=clamp((q.radius??66)*h*camera.projectionMatrix.elements[5]/(2*z),8,104)
-      c.save();c.setLineDash(intercept?[7,6]:[3,9]);c.beginPath();c.arc(mark.x,mark.y,r,0,2*Math.PI)
-      stroke(c,intercept?'#ff6a40':'#fcce9a94',intercept?2.1:1.2,.9)
-      c.restore()
+      if(!r10){
+        c.save();c.setLineDash(intercept?[7,6]:[3,9]);c.beginPath();c.arc(mark.x,mark.y,r,0,2*Math.PI)
+        stroke(c,intercept?'#ff6a40':'#fcce9a94',intercept?2.1:1.2,.9)
+        c.restore()
+      }
     }
     if(ember&&marks.length){
       const col=dangerSoon?'#ffaf69':'#8df2d8'
@@ -262,8 +344,17 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
   else if(boss.relic&&boss.vent&&vis)label(c,'炮轨散热　/　机身与发动机暴露  '+(boss.vent/60).toFixed(1)+' s',m,alertY,compact?13:16,'#a7eaf3')
   else if(message)label(c,message,m,alertY,compact?12:15,phosphor)
   if(!dense){
-    transmission(c,s,h-(touch?220:105))
+    if(r10&&hitFx&&hitFx.tier>=3&&hitFx.tag){
+      const age=s.tick-hitFx.tick,maxAge=hitFx.tier===4?110:96
+      if(age>=0&&age<maxAge){
+        const alpha=clamp(1-(age-maxAge*.45)/(maxAge*.55))
+        c.save();c.globalAlpha=alpha
+        label(c,hitFx.tier===4?'★ 目标击落 ★':'[击破确认] '+hitFx.tag,m,alertY+(alert?52:32),compact?13:15,hitFx.tier===4?'#fff5b8':'#7ef9e6')
+        c.restore()
+      }
+    }
+    transmission(c,s,h-(touch?220:105),false,relay)
     if(cam.mode==='track')label(c,'目标视角　/　松开 T 返回',m,h-65,14,amber)
-    else if(s.tick<355&&!touch)label(c,'左键 机炮    空格 导弹    G 诱饵    按住 T 跟敌    P 暂停',m,h-67,12)
+    else if(s.tick<355&&!touch)label(c,r10?'左键 机炮    空格 导弹    G 诱饵    V 视角    按住 T 跟敌    P 暂停':'左键 机炮    空格 导弹    G 诱饵    按住 T 跟敌    P 暂停',m,h-67,12)
   }
 }

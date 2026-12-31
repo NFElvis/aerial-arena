@@ -33,7 +33,7 @@ export function relicPlan(s:Raid,o:RaidSense,command:RaidInput):RaidInput{
   if(stage===1){
     // A single slow, predictable nose pass offers both enemies a perfect
     // firing line. Once past the merge turn back across the second shooter.
-    if(s.config.rules==='R9'&&s.phase?.merge!==undefined&&safe&&!t.mode&&off>1.24&&d<1540){
+    if(since(s.config.rules,9)&&s.phase?.merge!==undefined&&safe&&!t.mode&&off>1.24&&d<1540){
       c.cursorX=c.cursorY=undefined;c.right=side
       c.up=clamp((a.y>1860?-.40:.48)-a.pitch*1.43,-.63,.76)
       c.thrust=a.speed>223?-.42:1;c.boost=a.speed<160&&a.boost>40

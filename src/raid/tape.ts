@@ -3,6 +3,7 @@ import type {Raid, RaidConfig, RaidInput, Tape, RaidEvent} from './types.ts'
 import {createRaid,stepRaid} from './sim.ts'
 import {jetIds} from '../fleet.ts'
 import {isPrimary,isSpecial,parsePack} from '../payload.ts'
+import {sanitizeRadio} from './coop.ts'
 
 // Browser and offline math can differ by a fraction of a millimetre late
 // in a long turn. Keep the original centimetre comparison, carrying just
@@ -45,6 +46,19 @@ function stamp(s:Raid,prev=17,write?:number[],read?:Map<number,number>){
     for(const value of [s.phase?.index,a.frostWindup,a.talonBurst,m?.control.damage,m?.radar.damage,m?.vector.damage]){
       n=Math.imul(n,31)+Math.round((value??0)*100)|0
     }
+    if(since(s.config.rules,10)){
+      n=Math.imul(n,31)+(a.moduleStun??0)|0
+      n=Math.imul(n,31)+Math.round((a.arsenal?.suppress??0)*100)|0
+      if(a.flareDir)for(const d of a.flareDir)n=Math.imul(n,31)+Math.round(d*1000)|0
+      if(s.comms){
+        for(let i=1;i<s.comms.length;i++){
+          const c=s.comms[i]
+          if(c&&c.tick===s.tick){
+            for(const ch of c.intent+(c.focus??'')+(c.tag??''))n=Math.imul(n,31)+ch.charCodeAt(0)|0
+          }
+        }
+      }
+    }
     if(s.radio?.cue&&s.radio.since===s.tick)for(const ch of s.radio.cue)n=Math.imul(n,31)+ch.charCodeAt(0)|0
     for(const e of s.events){
       n=Math.imul(n,31)+e.actor*7+e.target+(e.value??0)*4|0
@@ -71,23 +85,26 @@ export class Recorder{
     this.hash=stamp(s,this.hash,since(s.config.rules,7)?this.rounding:undefined)
   }
   finish(s:Raid):Tape{
-    return {format:this.config.rules==='R9'?'AA-R9':this.config.rules==='R8'?'AA-R8':this.config.rules==='R7'?'AA-R7':this.config.rules==='R6'?'AA-R6':this.config.rules==='R5'?'AA-R5':this.config.rules==='R4'?'AA-R4':this.config.rules==='R3'?'AA-R3':this.config.rules==='R2'?'AA-R2':'AA-R1',config:this.config,inputs:this.inputs,ticks:s.tick,signature:String(this.hash),
+    return {format:this.config.rules==='R10'?'AA-R10':this.config.rules==='R9'?'AA-R9':this.config.rules==='R8'?'AA-R8':this.config.rules==='R7'?'AA-R7':this.config.rules==='R6'?'AA-R6':this.config.rules==='R5'?'AA-R5':this.config.rules==='R4'?'AA-R4':this.config.rules==='R3'?'AA-R3':this.config.rules==='R2'?'AA-R2':'AA-R1',config:this.config,inputs:this.inputs,ticks:s.tick,signature:String(this.hash),
       ...(since(this.config.rules,7)?{rounding:this.rounding.slice()}: {})}
   }
 }
 function requireValid(ok:unknown):asserts ok{
-  if(!ok)throw Error('文件格式不符合 R1 / R2 / R3 / R4 / R5 / R6 / R7 / R8 / R9 录像规范')
+  if(!ok)throw Error('文件格式不符合 R1 至 R10 录像规范')
 }
 const num=(v:number,min:number,max:number)=>Number.isInteger(v)&&v>=min&&v<=max
 const numbers='right up thrust lever savedLever roll cursorX cursorY cursorLimit bankKey rudder legEnd legSide lastTurn swapUntil restUntil vector'.split(' ')
 const flags='boost fire manual level missile flare reload lowAssist gunAssist skyTarget zoom bodyAxes flaps pod mouseAssist'.split(' ')
 export function validate(t:Tape){
-  requireValid(t?.format==='AA-R1'&&(!t.config?.rules||t.config.rules==='R1')||t?.format==='AA-R2'&&t.config?.rules==='R2'||t?.format==='AA-R3'&&t.config?.rules==='R3'||t?.format==='AA-R4'&&t.config?.rules==='R4'||t?.format==='AA-R5'&&t.config?.rules==='R5'||t?.format==='AA-R6'&&t.config?.rules==='R6'||t?.format==='AA-R7'&&t.config?.rules==='R7'||t?.format==='AA-R8'&&t.config?.rules==='R8'||t?.format==='AA-R9'&&t.config?.rules==='R9')
+  requireValid(t?.format==='AA-R1'&&(!t.config?.rules||t.config.rules==='R1')||t?.format==='AA-R2'&&t.config?.rules==='R2'||t?.format==='AA-R3'&&t.config?.rules==='R3'||t?.format==='AA-R4'&&t.config?.rules==='R4'||t?.format==='AA-R5'&&t.config?.rules==='R5'||t?.format==='AA-R6'&&t.config?.rules==='R6'||t?.format==='AA-R7'&&t.config?.rules==='R7'||t?.format==='AA-R8'&&t.config?.rules==='R8'||t?.format==='AA-R9'&&t.config?.rules==='R9'||t?.format==='AA-R10'&&t.config?.rules==='R10')
   const c=t.config
   requireValid(c&&num(c.seed,1,2147483647)&&num(c.limit,60,since(c.rules,8)?14400:10800)&&num(t.ticks,1,c.limit))
   requireValid(['spar','ace','elite'].includes(c.boss)&&Array.isArray(c.team)&&num(c.team.length,1,3))
-  if(c.paints!==undefined)requireValid(c.rules==='R9'&&Array.isArray(c.paints)&&c.paints.length===c.team.length&&
+  if(c.paints!==undefined)requireValid(since(c.rules,9)&&Array.isArray(c.paints)&&c.paints.length===c.team.length&&
     c.paints.every(id=>num(id,0,0xffffffff+256)))
+  if(c.roster!==undefined)requireValid(since(c.rules,10)&&Array.isArray(c.roster)&&c.roster.length<=c.team.length&&
+    c.roster.every(item=>item&&typeof item==='object'&&typeof item.name==='string'&&item.name.trim().length>=1&&item.name.trim().length<=24&&
+      (item.role===undefined||typeof item.role==='string'&&item.role.length<=16)))
   for(const k of c.team)requireValid(k&&jetIds.includes(k.jet)&&isPrimary(k.gun)&&isSpecial(k.missile)&&k.pack&&parsePack(k.pack))
   requireValid(Array.isArray(t.inputs)&&t.inputs.length<=(c.team.length+1)*t.ticks&&typeof t.signature==='string')
   if(t.rounding!==undefined){
@@ -111,6 +128,10 @@ export function validate(t:Tape){
       else if(flags.includes(key))requireValid(typeof v==='boolean')
       else if(key==='track')requireValid(v&&typeof v==='object'&&['time','vx','vy','vz','until'].every(k=>Number.isFinite((v as Record<string,number>)[k])))
       else if(key==='order')requireValid(['cover','attack','split'].includes(String(v))&&typeof v==='string')
+      else if(key==='radio'){
+        requireValid(since(c.rules,10))
+        try{sanitizeRadio(v)}catch{requireValid(false)}
+      }
       else if(key==='leg')requireValid(['open','reverse','settle','pass','search','split','space'].includes(String(v))&&typeof v==='string')
       else if(key==='select')requireValid(typeof v==='string'&&isSpecial(v as any))
       else requireValid(false)

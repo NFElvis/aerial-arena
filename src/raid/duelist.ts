@@ -1,5 +1,5 @@
 import {since} from './rules.ts'
-import {angle,clamp,relative} from '../core.ts'
+import {ahead,angle,clamp,position,relative} from '../core.ts'
 import type {VisibleObservation} from '../core.ts'
 import {aimPoint} from '../e8/gunnery.ts'
 import {Vector3} from 'three'
@@ -18,7 +18,7 @@ const sat=(n:number)=>clamp(n,0,1)
 function shortPass(s:Raid){
   const a=s.p[0]
   if(a.stage===3||a.talonBurst)return true
-  if(s.config.rules==='R9'&&a.relic&&!a.modules?.control.disabled&&
+  if(since(s.config.rules,9)&&a.relic&&!a.modules?.control.disabled&&
     (a.stage===2||s.phase?.merge!==undefined))return true
   // With two pursuers closing from different headings there may be
   // only one brief nose crossing before the next defensive turn.
@@ -84,7 +84,28 @@ export function duelistPilot(s:Raid,o:VisibleObservation,base:RaidInput):RaidInp
   if(c.vector||a.vectorTime||free&&a.speed<(a.boosting?196:177)&&!a.stalled&&a.boost>(a.boosting?1:22)){
     c.thrust=1;c.boost=true;c.flaps=false
   }
-  if(o.incomingTime!==null&&o.incomingTime<(hard ? .74 : .67)&&a.flares&&!a.flareCD)c.flare=true
+  let flareGate=hard?.74:.67
+  if(since(s.config.rules,10)&&o.incomingTime!==null){
+    if(a.modules?.radar.disabled){
+      flareGate=.34
+    }else{
+      let bestEta=Infinity,nearestQ:RaidRound|undefined
+      for(const q of s.projectiles){
+        if(q.kind!=='chaser'||q.target!==0||q.passed)continue
+        const eta=Math.hypot(q.x-a.x,q.y-a.y,q.z-a.z)/Math.max(1,q.pace)
+        if(eta<bestEta){bestEta=eta;nearestQ=q}
+      }
+      if(nearestQ&&nearestQ.owner>0){
+        const qDir=new Vector3(nearestQ.x-a.x,nearestQ.y-a.y,nearestQ.z-a.z).normalize()
+        const hasWingSight=s.p.some((p,k)=>k>0&&k!==nearestQ!.owner&&p.life>0&&tracks[k]?.sight?.tick===s.tick&&
+          Math.hypot(p.x-a.x,p.y-a.y,p.z-a.z)<2000)
+        const focusDir=s.target[0]>0&&s.p[s.target[0]].life?position(s.p[s.target[0]]).sub(a).normalize():ahead(a)
+        if(hasWingSight&&nearestQ.owner!==s.target[0]&&qDir.dot(focusDir)<0.5&&ahead(a).dot(qDir)<0.65)
+          flareGate=hard?.44:.40
+      }
+    }
+  }
+  if(o.incomingTime!==null&&o.incomingTime<flareGate&&a.flares&&!a.flareCD)c.flare=true
 
   // Intercept offset, then turn across the merge. Terrain and a credible
   // threat always take priority over the opening line.
@@ -137,7 +158,7 @@ export function duelistPilot(s:Raid,o:VisibleObservation,base:RaidInput):RaidInp
   if(!a.reload&&d>56&&d<1240&&off<.45&&!a.modules?.control.disabled){
     const stride=shortPass(s)?talonStride:26
     const aim=barrelAim(o,.05,stride)
-    const aligned=Math.hypot(aim.up,aim.right*Math.cos(a.pitch))<(s.config.rules==='R9'?.044:quick?.053:.032)+7/d
+    const aligned=Math.hypot(aim.up,aim.right*Math.cos(a.pitch))<(since(s.config.rules,9)?.044:quick?.053:.032)+7/d
     c.fire=aligned||stage<3&&base.fire
     if(free&&!threat&&c.cursorX!==undefined&&c.cursorY!==undefined){
       const fast=barrelAim(o,.17,stride),prior=aimPoint(o,.17)
@@ -163,6 +184,12 @@ function keepRailReady(s:World,id:number){
 // override, including a long held request, must see the same warning window.
 export function duelistBefore(s:Raid,action:RaidInput){
   const a=s.p[0],id=s.target[0],hard=s.config.boss==='elite'
+  if(since(s.config.rules,10)){
+    if(a.moduleStun&&a.moduleStun>0){
+      a.moduleStun--
+      action.fire=false;action.missile=false;action.vector=0;a.talonBurst=0
+    }
+  }
   // Interlock the rails in the first chapter, including during replay
   // or a manual override. No stored lock to cash in on transformation.
   if(a.relic&&a.stage===1){

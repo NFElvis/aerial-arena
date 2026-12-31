@@ -47,8 +47,10 @@ const reversalCard=`<div class="archive">
 <p><b>贯星</b>　等炮口锁线再侧切，趁散热时攻击机身或发动机。</p>
 </div>`
 declare const R9_EDITION:boolean
+declare const R10_EDITION:boolean
 const guardCard=reversalCard.replace('<p><b>咬尾</b>', '<p><b>转段</b>　交会至少 18 秒。缠斗满 30 秒且余烬机况降到 40% 才会提前转段。满 42 秒后，他也会抓反咬或对头机会截击。僚机被击落不会触发转段。</p><p><b>星弦</b>　持续照射同一部位，升温后伤害更高。贯星开炮后散热口敞开，可以直击发动机。</p><p><b>咬尾</b>')
-export const archiveCard=typeof R9_EDITION!=='undefined'&&R9_EDITION?guardCard:typeof R8_EDITION!=='undefined'&&R8_EDITION?reversalCard:typeof R7_EDITION!=='undefined'&&R7_EDITION?lessonCard:typeof R6_EDITION!=='undefined'&&R6_EDITION?interceptCard:
+const coopCard=guardCard.replace('<p><b>限时 240 秒</b>', '<p><b>AI 僚机工坊（R10）</b>　整备席位旁点击「初训 / AI」即可在网页内直接粘贴或导入你让 AI 编写的僚机脚本，与浏览器外命令行裁判逐帧同构。支持友机双向电台通信、数据链共享视野与子系统目标锁定。</p><p><b>物理与协同战术（M2）</b>　余烬面对单轴追尾可主动反咬并快速翻滚撤离散热窗口；双机拉出 60°–155° 交叉火力可物理锁死眼镜蛇反咬、绕开定向热诱饵及盲区预警；拆毁要害部件会触发气动失稳，蓄力期协同集火可强断大招并敞开散热口。</p><p><b>限时 240 秒</b>')
+export const archiveCard=typeof R10_EDITION!=='undefined'&&R10_EDITION?coopCard:typeof R9_EDITION!=='undefined'&&R9_EDITION?guardCard:typeof R8_EDITION!=='undefined'&&R8_EDITION?reversalCard:typeof R7_EDITION!=='undefined'&&R7_EDITION?lessonCard:typeof R6_EDITION!=='undefined'&&R6_EDITION?interceptCard:
   typeof R5_EDITION!=='undefined'&&R5_EDITION?logbook:`<div class="archive">
 <div class="code">苍穹杯　／　公开赛中断　　档案 001</div>
 <h2>最后一课</h2>
@@ -61,6 +63,22 @@ export const archiveCard=typeof R9_EDITION!=='undefined'&&R9_EDITION?guardCard:t
 </div>`
 export function closing(s:Raid){
   if(!s.p[0].relic)return ''
+  if(since(s.config.rules,10)){
+    const totalWings=Math.max(1,s.p.length-1)
+    const aliveWings=s.p.slice(1).filter(p=>p.life>0).length
+    const flanks=s.events.filter(e=>e.type==='flank').length
+    const mods=s.events.filter(e=>e.type==='module'&&e.target===0).length
+    const interrupts=s.events.filter(e=>e.type==='burst'&&e.weapon==='interrupt').length
+    const text=s.winner==='team'?(aliveWings===totalWings?
+        '两道航迹在云岬交叉合围，终于织成了一张连教官也冲不破的网。机库屏幕上跳出「双机协同完成」，林岚把这段完整黑盒锁进了新教材的第一页。':
+        '友机带着缺口拖住了最后的枪口，把唯一一条无遮挡的射界留给了你。周衡摘下面罩停顿片刻，在失稳的黑烟里只留下一句：这次，你们学会看彼此的航线了。'):
+      s.winner==='draw'?'云层之上只余两道交错消散的尾烟，谁也没有独活。评审台整排熄灭的灯屏下，林岚在记录本末尾写下一行注释——还差最后半秒的接应。':
+      aliveWings>0?'余烬收拢前掠翼脱离拦截空域。单凭尾追和试探打不穿老教官的节奏；重整数据链与交叉夹角，再来一局。':
+      '最后一台火控离线，周衡掠过看台席抬起左翼。单机孤狼难敌王牌教官——打开 AI 僚机工坊，改写你们的交叉掩护、打断与齐射协议后再升空。'
+    const tally=flanks||mods||interrupts?
+      `<p class="small">协同战果：侧翼交叉压制 ${flanks} 次 · 拆毁要害部件 ${mods} 处 · 协同打断蓄力 ${interrupts} 次。</p>`:''
+    return '<div class="archive"><p>'+text+'</p>'+tally+'</div>'
+  }
   if(since(s.config.rules,6)){
     const line=s.winner==='team'?'余烬已被击落。空域安全。':
       s.winner==='draw'?'双方同时坠毁。':
