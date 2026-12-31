@@ -1,3 +1,5 @@
+import type {RaidPlane} from './types.ts'
+
 // XF-01. The spray bars and flame holders sit behind the sliding nozzle.
 // Keep the darker metal legible until reheat genuinely engages.
 export const relicChamber=`
@@ -23,6 +25,16 @@ export const relicChamber=`
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`
+
+// The shot's dwell time varies. Open the panels from the shot clock,
+// close them from the remaining vent time, and avoid a time-of-day pulse.
+export function radiatorTravel(a:RaidPlane){
+  if(!a.vent||!a.life)return 0
+  const r=a.arsenal
+  const age=r?.kind==='lance'&&r.fired?r.age-r.charge:Infinity
+  const k=Math.max(0,Math.min(1,(age+1)/12,a.vent/19))
+  return k*k*(3-2*k)
+}
 
 // Match the volume and entry coordinates of exhaust() in airflow.ts.
 // The inner jet converges at each shock cell. Its outer mixing layer has

@@ -8,7 +8,7 @@ const afterlife=151 // A 5520 m shot takes 39 ticks. Both fit the 200-tick seek 
 type Trace={
   from:T.Vector3,to:T.Vector3,dir:T.Vector3,side:T.Vector3,up:T.Vector3,
   first:number,last:number,speed:number,remaining:number,
-  near:{p:T.Vector3,tick:number,plane:number,miss:number}[]
+  near:{p:T.Vector3,tick:number,plane:number,miss:number,side:T.Vector3}[]
 }
 
 // The final three sections are reserved for local pressure fronts. Each can
@@ -42,18 +42,24 @@ class Sleeve extends T.Mesh<T.BufferGeometry,T.ShaderMaterial>{
       forceSinglePass:true,uniforms:{
         screen:{value:frame?.texture??null},zMap:{value:frame?.depthTexture??null},
         base:{value:new V()},axis:{value:new V()},wing:{value:new V()},top:{value:new V()},
-        timing:{value:new T.Vector4()},bend:{value:0},
-        approach:{value:Array.from({length:passes},()=>new T.Vector4())}
+        timing:{value:new T.Vector4()},bend:{value:0},shear:{value:0},
+        approach:{value:Array.from({length:passes},()=>new T.Vector4())},
+        outward:{value:Array.from({length:passes},()=>new V())}
       },
       vertexShader:`
         attribute float phase,passIndex;
         uniform vec3 base,axis,wing,top;
+        uniform vec3 outward[3];
+        uniform float shear;
         uniform vec4 timing,approach[3];
         varying vec3 radial,eye;
         varying vec4 coords;
         varying vec2 front;
+        varying float arc;
         void main(){
           front=vec2(0.);
+          arc=0.;
+          radial=wing*position.y+top*position.z;
           float u=clamp(position.x,0.,timing.x);
           if(passIndex>=0.){
             vec4 f=approach[int(passIndex)];
@@ -64,6 +70,8 @@ class Sleeve extends T.Mesh<T.BufferGeometry,T.ShaderMaterial>{
               return;
             }
             front=vec2(f.y,f.z);
+            vec3 away=outward[int(passIndex)];
+            if(dot(away,away)>.01)arc=1.001+dot(radial,away);
             // An oblique rim born upstream of the pass. The narrow end
             // follows the projectile briefly, never beyond its last contact.
             u=clamp(f.x-(1.-phase)*f.w+f.y*17.,0.,timing.x);
@@ -74,13 +82,22 @@ class Sleeve extends T.Mesh<T.BufferGeometry,T.ShaderMaterial>{
           float wave=(1.-exp(-age*35.))*(6.6+2.35*age)*(1.+.19*sin(u*.027));
           float taper=pow(max(0.,1.-phase),.91);
           float vort=.21+wave*taper*(.97+(.091+.044*age)*roll);
+          if(shear>.5&&passIndex<0.){
+            // Beyond the first pressure front the air unravels into a
+            // turbulent column. Avoid stacking dozens of sharp regular
+            // cones behind the projectile when crossing the flight path.
+            float wobble=.16*sin(.039*u+age*3.1)+.11*roll;
+            vort=.23+wave*(.53+.31*taper+wobble);
+          }
           if(front.y>0.){
             float rise=1.-exp(-front.x*6.9);
             float lip=2.7+38.*rise;
             float fold=sin(roll*8.+u*.014-front.x*2.);
             vort=.6+lip*taper*(1.+.066*roll+.022*fold*rise);
           }
-          radial=wing*position.y+top*position.z;
+          // The near shock front travels outwards in the plane normal to
+          // the shot. Break the circular edge on the side facing the jet.
+          if(arc>0.)vort*=.872+.128*arc;
           vec3 p=base+axis*u+radial*vort+top*(age*.47*sin(.044*u));
           eye=cameraPosition-p;
           coords=vec4(u,age,roll,phase);
@@ -90,9 +107,10 @@ class Sleeve extends T.Mesh<T.BufferGeometry,T.ShaderMaterial>{
         varying vec3 radial,eye;
         varying vec4 coords;
         varying vec2 front;
+        varying float arc;
         uniform vec4 timing;
         uniform vec3 axis;
-        uniform float bend;
+        uniform float bend,shear;
         uniform sampler2D screen,zMap;
         void main(){
           float u=coords.x,age=coords.y,roll=coords.z,phase=coords.w;
@@ -121,6 +139,11 @@ class Sleeve extends T.Mesh<T.BufferGeometry,T.ShaderMaterial>{
             // The ordinary wake should not stack into a string of opaque
             // concentric discs when looking straight into the barrel.
             k*=.28+.56*smoothstep(.065,.48,length(cross(normalize(eye),axis)));
+            if(shear>.5){
+              float eddy=.46+.27*sin(u*.034+age*6.+roll*4.)+.27*cos(u*.053+roll*6.);
+              k*=.86*(1.-smoothstep(.19,1.32,age))*(.47+.68*eddy);
+              crest*=.4;
+            }
           }
           if(k<.004)discard;
           vec3 warm=vec3(1.,.45,.091);
@@ -135,6 +158,16 @@ class Sleeve extends T.Mesh<T.BufferGeometry,T.ShaderMaterial>{
             medium=mix(vec3(.48,.56,.61),vec3(1.,.96,.84),crest+.25*fine);
             medium=mix(medium,vec3(.044,.065,.081),trough);
             density=(.053+.78*crest+.33*trough+.064*rim)*(.39+.61*disturbance);
+            if(arc>0.){
+              // An asymmetric daylight crescent and one short dark trough
+              // give the direction of the pass away, even against white sky.
+              float shoulder=smoothstep(.18,1.76,arc);
+              k*=.19+.94*shoulder;
+              float bow=exp(-abs(phase-.079-.014*roll)*62.);
+              medium=mix(medium,vec3(.91,.98,1.),bow*.72);
+              medium=mix(medium,vec3(.04,.059,.086),trough*.41);
+              density+=shoulder*(.23*bow+.29*trough+.12*crest);
+            }
           }
           vec3 col=medium;
           if(bend>.0){
@@ -160,15 +193,19 @@ class Sleeve extends T.Mesh<T.BufferGeometry,T.ShaderMaterial>{
     }))
     this.layers.set(1);this.renderOrder=2;this.frustumCulled=false;this.visible=false
   }
-  place(path:Trace,tick:number,bend:number,weight:number){
+  place(path:Trace,tick:number,bend:number,weight:number,asymmetric:boolean){
     const u=this.material.uniforms
     u.base.value.copy(path.from);u.axis.value.copy(path.dir)
     u.top.value.copy(path.up);u.wing.value.copy(path.side)
     u.timing.value.set(path.from.distanceTo(path.to),(tick-path.first)/60,1/(60*path.speed),weight)
     u.bend.value=bend
+    u.shear.value=asymmetric?1:0
     for(let j=0;j<passes;j++){
       const out=u.approach.value[j] as T.Vector4,h=path.near[j]
       if(!h){out.set(0,0,0,0);continue}
+      const v=u.outward.value[j] as T.Vector3
+      if(asymmetric)v.copy(h.side)
+      else v.set(0,0,0)
       const dt=(tick-h.tick)/60
       const k=(1-smooth(h.miss,27,104))*(1-smooth(dt,.12,.79))
       out.set(h.p.distanceTo(path.from),dt,k,107+.48*h.miss)
@@ -198,7 +235,8 @@ export class LanceWake extends T.Group{
       if(u<0||u>1)continue
       const spot=this.p.copy(line.to).addScaledVector(d,u)
       const miss=spot.distanceTo(a)
-      if(miss<104)line.near.push({p:spot.clone(),tick:s.tick,plane:j,miss})
+      if(miss<104)line.near.push({p:spot.clone(),tick:s.tick,plane:j,miss,
+        side:miss>1?spot.clone().sub(a).normalize():new V()})
     }
     line.to.copy(end);line.last=s.tick
   }
@@ -244,7 +282,8 @@ export class LanceWake extends T.Group{
         const sleeve=new Sleeve(this.geometry??=grid(),this.frame)
         this.sleeves.push(sleeve);this.add(sleeve)
       }
-      this.sleeves[used++].place(l,tick,bend,opacity)
+      const r7=s.config.rules==='R7'
+      this.sleeves[used++].place(l,tick,bend,opacity,r7)
       const head=this.p,tail=this.q
       if(l.remaining>0&&tick-l.last<1){
         // Only one luminous projectile. From an on-axis viewpoint a ribbon
@@ -273,7 +312,8 @@ export class LanceWake extends T.Group{
         const w=Math.max(core,size(head)*width),v=Math.max(core,size(tail)*width)
         ribbon.stroke(head,tail,w*1.87,v*1.87,[.09,.13,.17],.47*a,.47*b,cam)
         ribbon.stroke(head,tail,w,v,[.81+.19*heat,.89+.1*heat,.94-.22*heat],a*.97,b*.97,cam)
-        halo.stroke(head,tail,w*5.5,v*5.5,[1,.37,.073],heat*a*.94,heat*b*.94,cam)
+        const warmth=r7?heat*(1-.58*smooth(age,.07,.41)):heat
+        halo.stroke(head,tail,w*5.5,v*5.5,[1,.37,.073],warmth*a*.94,warmth*b*.94,cam)
         if(u%88===0)haze.addPoint(head,3.9+age*4.6,.75,.81,.86,.19*a)
       }
       // A nearby pass convects the air around the actual centre of the
@@ -290,7 +330,18 @@ export class LanceWake extends T.Group{
           head.copy(center).addScaledVector(l.side,Math.cos(a)*rad).addScaledVector(l.up,Math.sin(a)*rad)
             .addScaledVector(l.dir,(f-.5)*r*.71)
           const fade=k*smooth(cam.position.distanceTo(head),14,53)
-          haze.addPoint(head,2.1+rad*(.18+.15*f),.89,.91,.92,fade*(.068+.119*f))
+          const bias=r7?.67+.55*(h.side.dot(l.side)*Math.cos(a)+h.side.dot(l.up)*Math.sin(a)):1
+          haze.addPoint(head,2.1+rad*(.18+.15*f),.89,.91,.92,fade*(.068+.119*f)*bias)
+          if(r7&&bias>.72&&i%2===0){
+            // A few short shear filaments pulled downstream on the far
+            // shoulder of the wave. They never start at the camera.
+            const tailLen=(6+16*f)*(1-smooth(t,.07,.51))
+            if(tailLen<.15)continue
+            tail.copy(head).addScaledVector(l.dir,tailLen)
+              .addScaledVector(l.side,-3.7*Math.cos(a)).addScaledVector(l.up,-3.7*Math.sin(a))
+            const w=.145+.33*f+size(head)*.82
+            ribbon.stroke(head,tail,w,.06,[.87,.92,.95],bias*fade*.36,0,cam)
+          }
         }
       }
     }

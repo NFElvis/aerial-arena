@@ -4,6 +4,7 @@ import {sense} from '../e6/observe.ts'
 import {practiceStep} from '../e8/session.ts'
 import {acePilot} from './ace.ts'
 import {duelistBias} from './duelist.ts'
+import {setTarget} from './target.ts'
 import {fenceMarks} from './escape.ts'
 import {attackPlan,duelResponse} from './aceTactics.ts'
 import type {Raid,RaidInput,RaidSense} from './types.ts'
@@ -42,16 +43,18 @@ export function senseRaid(s:Raid,id:number):RaidSense{
   const o=sense(v,slot),allies:RaidSense['allies']=[]
   if(id)for(let j=1;j<s.p.length;j++)if(j!==id&&s.p[j].life)allies.push({...s.p[j],id:j})
   const boss=s.p[0],r=boss.arsenal
-  const warning=(s.config.rules==='R3'||s.config.rules==='R4'||s.config.rules==='R5'||s.config.rules==='R6')&&id>0?
+  const warning=(s.config.rules==='R3'||s.config.rules==='R4'||s.config.rules==='R5'||(s.config.rules==='R6'||s.config.rules==='R7'))&&id>0?
     r&&(r.target===id||r.spread?.some(v=>v.id===id))?{kind:r.kind,ticks:Math.max(0,r.charge-r.age)}:
     boss.frostTarget===id&&boss.frostWindup?{kind:'frost' as const,ticks:Math.max(0,30-boss.frostWindup)}:undefined
     :undefined
-  const bursts=s.config.rules==='R6'?fenceMarks(s,id):(s.config.rules==='R4'||s.config.rules==='R5')&&id>0?s.projectiles.flatMap(q=>{
+  const bursts=(s.config.rules==='R6'||s.config.rules==='R7')?fenceMarks(s,id):(s.config.rules==='R4'||s.config.rules==='R5')&&id>0?s.projectiles.flatMap(q=>{
     if(q.special!=='fence'||q.target!==id||!q.burst||!q.radius||q.pop===undefined)return []
     const [x,y,z]=q.burst
     return [{x,y,z,radius:q.radius,ticks:Math.max(0,q.pop-s.tick)}]
   }):undefined
-  return {...o,id,targetId,order:s.order,allies,...(warning?{warning}:{}),...(bursts?.length?{bursts}:{})}
+  const radiator=id>0&&s.config.rules==='R7'&&o.visible&&boss.life&&boss.vent
+  return {...o,id,targetId,order:s.order,allies,...(warning?{warning}:{}),...(bursts?.length?{bursts}:{}),
+    ...(radiator?{ventTicks:radiator}:{})}
 }
 
 // Choose from currently visible threats. The firing solution and approaching
@@ -59,6 +62,11 @@ export function senseRaid(s:Raid,id:number):RaidSense{
 export function chooseTarget(s:World){
   const a=s.p[0],old=s.target[0]
   if(a.run&&a.run.target===old&&s.p[old].life&&s.tick-a.run.seen<96)return false
+  if(s.config.rules==='R7'&&s.p.length>2&&a.stage!==1&&a.lock>=5&&!a.recycle&&s.p[old].life&&
+      s.tracks[old].sight?.tick===s.tick){
+    const sight=relative(a,s.p[old])
+    if(sight.range>230&&sight.range<1830&&Math.hypot(sight.right*Math.cos(a.pitch),sight.up)<.34)return false
+  }
   let best=-Infinity,next=old
   for(let i=1;i<s.p.length;i++){
     const b=s.p[i]
@@ -81,13 +89,7 @@ export function chooseTarget(s:World){
       (a.aceMark===2?duelistBias(a,i===old,r.range,angle,threat,b.speed,b.life):0)
     if(score>best){best=score;next=i}
   }
-  if(old===next)return false
-  // Neither a fire-control lock nor the previous target's acceleration
-  // estimate can be transferred. Airborne rounds keep their original target.
-  a.lock=0;a.track=undefined
-  s.target[0]=next;s.switchAfter=s.tick+66;a.clouded=s.tracks[next].clouded
-  s.events.push({tick:s.tick+1,type:'switch',actor:0,target:next})
-  return true
+  return setTarget(s,next)
 }
 
 function changeCourse(cmd:RaidInput,right:number,up:number,thrust:number):RaidInput{
@@ -102,6 +104,16 @@ function wing(o:RaidSense,cmd:RaidInput){
   // available now. Near the fight the ordinary gunnery logic takes over.
   if(safe&&lead&&!cmd.fire&&!cmd.missile){
     const r=o.target
+    // With the leader in a pass, cut diagonally across the interception
+    // instead of stacking up on their tail. Respect warnings, terrain,
+    // the open shot and the friendly separation checks below.
+    if(o.ventTicks&&o.visible&&!o.warning&&!o.bursts?.length&&r.range>940&&r.range<2350&&
+      o.order==='cover'&&skyDist(lead,o.other)<1170){
+      const dt=clamp(r.range/530,.45,2.1)
+      const meet=relative(a,{x:o.other.x+o.other.vx*dt,z:o.other.z+o.other.vz*dt,
+        y:o.other.y+o.other.vy*dt+(o.id===2?55:-55)})
+      cmd=changeCourse(cmd,meet.right*1.7,meet.up*1.66,1)
+    }
     if(o.order==='split'&&o.visible&&r.range>2150&&Math.abs(r.right)<1.4&&skyDist(a,lead)<1550){
       const side=o.id===2?-1:1
       const offset=side*clamp((r.range-1800)/2500,.12,.48)
@@ -176,10 +188,24 @@ export function automatic(s:World,i:number):RaidInput{
   const view=senseRaid(s,i)
   // Give the built-in pilots half a second to react. The player's HUD
   // and contest observations still receive the full three seconds.
-  if(i&&s.config.rules==='R6'&&view.bursts)view.bursts=view.bursts.filter(q=>q.ticks<=150)
+  if(i&&(s.config.rules==='R6'||s.config.rules==='R7')&&view.bursts)view.bursts=view.bursts.filter(q=>q.ticks<=150)
   const solo=s.p[0].duel&&s.p.length===2
   const base=practiceStep.bot(view,i&&!solo?'hunter':'ace')
   if(i)return wing(view,s.p[0].duel?duelResponse(view,base):base)
   const command=guard(s,view,acePilot(s,view,base))
-  return s.p[0].duel?attackPlan(s,view,command):command
+  const plan=s.p[0].duel?attackPlan(s,view,command):command
+  if(s.config.rules!=='R7'||s.p[0].stage!==3||s.p.length<3)return plan
+  // Multiple aircraft can arrive on different bearings. Let the warning
+  // receiver, rather than the currently selected opponent, trigger the break.
+  const a=s.p[0],eta=view.incomingTime??Infinity
+  if(eta<.65&&a.flares&&!a.flareCD)plan.flare=true
+  if(eta<1.12&&a.speed>129&&!a.returnDive&&!a.returnTurn&&!a.lowAssist&&
+     view.clearance>415&&a.y-view.terrainAhead>385&&view.edge>1240&&a.y<3550&&!a.arsenal&&!a.tactics?.mode&&
+     (view.incomingCount>1||!a.flares)){
+    const direction=Math.abs(a.bank)>.33?-Math.sign(a.bank):a.style<.5?-1:1
+    plan.cursorX=plan.cursorY=undefined;plan.vector=0;plan.manual=false
+    plan.right=direction;plan.up=clamp((a.y>1660?-.35:.53)-a.pitch*1.28,-.65,.85)
+    plan.thrust=1;plan.boost=a.speed<220&&a.boost>14
+  }
+  return plan
 }

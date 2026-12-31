@@ -63,7 +63,7 @@ function command(s:World,overrides:(RaidInput|undefined)[]){
   // all four input streams. An early kill must interrupt the old command.
   const decision=s.tick%BRAIN===0
   const changed=(decision||!s.p[s.target[0]].life)&&chooseTarget(s)
-  if(decision&&(s.config.rules==='R5'||s.config.rules==='R6'))evaluateRun(s)
+  if(decision&&(s.config.rules==='R5'||(s.config.rules==='R6'||s.config.rules==='R7')))evaluateRun(s)
   s.actions=s.p.map((a,i)=>{
     if(!a.life)return {}
     const c=overrides[i]

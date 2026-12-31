@@ -1,4 +1,5 @@
 import type {Raid} from './types.ts'
+declare const R7_EDITION:boolean
 declare const R5_EDITION:boolean
 declare const R6_EDITION:boolean
 
@@ -24,7 +25,17 @@ const interceptCard=`<div class="archive">
 <p><b>迎头截击</b>　他拉开距离还会掉头。电磁炮锁线后马上横切，趁他散热时反击。</p>
 <p><b>空爆预警</b>　爆点固定，3 秒后起爆。鼠标向一侧移，平飞也可以按住 S 拉起。等提示变绿，保持航向通过。</p>
 </div>`
-export const archiveCard=typeof R6_EDITION!=='undefined'&&R6_EDITION?interceptCard:
+const lessonCard=`<div class="archive">
+<div class="code">苍穹杯决赛　／　空域遭到侵入</div>
+<h2>最后一课</h2>
+<p>第一代无人机用余烬的飞行记录学会了空战。最后一支有人机中队解散后，他再也没上过天。</p>
+<p>今天，这名退役教官驾驶一架改装截击机闯进了决赛。他只提了一个要求。</p>
+<blockquote>把你们最好的程序派上来。</blockquote>
+<p><b>限时 150 秒</b>　击落余烬，至少一架友机生还。保留加力，他会突然减速，让追兵冲到前面。</p>
+<p><b>迎头交锋</b>　等贯星锁线再横切，避过弹道后转回，瞄准散热中的机身和发动机。飞得太近时让僚机接替。</p>
+<p><b>断层空爆</b>　预警后有 3 秒。平飞按住 S 拉起或向一侧横切，提示变绿后保持航向。</p>
+</div>`
+export const archiveCard=typeof R7_EDITION!=='undefined'&&R7_EDITION?lessonCard:typeof R6_EDITION!=='undefined'&&R6_EDITION?interceptCard:
   typeof R5_EDITION!=='undefined'&&R5_EDITION?logbook:`<div class="archive">
 <div class="code">苍穹杯　／　公开赛中断　　档案 001</div>
 <h2>最后一课</h2>
@@ -37,7 +48,7 @@ export const archiveCard=typeof R6_EDITION!=='undefined'&&R6_EDITION?interceptCa
 </div>`
 export function closing(s:Raid){
   if(!s.p[0].relic)return ''
-  if(s.config.rules==='R6'){
+  if((s.config.rules==='R6'||s.config.rules==='R7')){
     const line=s.winner==='team'?'余烬已被击落。空域安全。':
       s.winner==='draw'?'双方同时坠毁。':
       s.p.slice(1).some(p=>p.life)?'余烬脱离了拦截。':'余烬仍在空中。'

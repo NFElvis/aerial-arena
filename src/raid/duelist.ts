@@ -14,6 +14,22 @@ import type {Raid,RaidInput,RaidPlane,RaidRound} from './types.ts'
 export const frostWarning=30, talonCount=6, talonStride=33
 const sat=(n:number)=>clamp(n,0,1)
 
+function shortPass(s:Raid){
+  const a=s.p[0]
+  if(a.stage===3||a.talonBurst)return true
+  // With two pursuers closing from different headings there may be
+  // only one brief nose crossing before the next defensive turn.
+  if(s.config.rules!=='R7'||a.stage!==2||a.modules?.control.disabled)return false
+  const tracks=(s as World).tracks
+  let nearby=0
+  for(let i=1;i<tracks.length;i++){
+    if(!s.p[i].life||tracks[i].sight?.tick!==s.tick)continue
+    const b=s.p[i]
+    if(Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)<1350&&++nearby>=2)return true
+  }
+  return false
+}
+
 // Called only inside the current-visibility gate. Input consists of our
 // aircraft and visual geometry, not the opponent's stick, cooldown or ammo.
 export function duelistBias(a:RaidPlane,held:boolean,d:number,angle:number,threat:number,speed:number,life:number){
@@ -98,19 +114,25 @@ export function duelistPilot(s:Raid,o:VisibleObservation,base:RaidInput):RaidInp
   }
 
   // Retain the two paired rails through the opening interception.
-  const quick=s.config.rules==='R6'&&stage===3
+  const quick=(s.config.rules==='R6'||s.config.rules==='R7')&&stage===3
   const standard=!!a.stock?.includes('M')
+  const formation=s.config.rules==='R7'&&stage>1&&tracks.slice(1).filter((t,i)=>t.sight?.tick===s.tick&&s.p[i+1].life>0).length>1
+  // The short single-rail shot fits the crossing of a retreating attacker.
+  // Keep a paired lock already warming. A fresh tail angle is worth more
+  // than sending an extra seeker after the same aircraft.
+  const snap=formation&&(d<1450||closing<77&&d<1850||off>.17&&d<1630)
   // A fleeting nose pass is usually too short to warm the paired rails.
   // Keep an existing lock and use single rounds for new crossing shots.
-  const brief=quick&&standard&&(a.lock?a.missile==='standard':d<1050||closing>145)
+  const brief=standard&&(quick||snap)&&(a.lock?a.missile==='standard':snap||d<1050||closing>145)
   const twin=stage>=2&&!brief&&!a.modules?.radar.disabled&&!!a.stock?.includes('D')
   c.select=twin?'twin':standard?'standard':undefined
   const predicted=d-closing*.48
-  c.missile=!a.recycle&&off<.354&&(
+  c.missile=!a.recycle&&off<(formation&&!twin?.44:.354)&&(
     twin?d>270&&d<(hard?2010:1880)&&predicted>130:
-      standard&&d>255&&d<(hard||surrounded?2940:2660)&&predicted>160)
+      standard&&d>(formation?205:255)&&d<(hard||surrounded?2940:2660)&&predicted>160)
+  if(formation&&s.projectiles.some(q=>q.owner===0&&q.kind==='chaser'&&q.target===s.target[0]&&!q.passed))c.missile=false
   if(!a.reload&&d>56&&d<1240&&off<.45&&!a.modules?.control.disabled){
-    const stride=stage===3?talonStride:26
+    const stride=shortPass(s)?talonStride:26
     const aim=barrelAim(o,.05,stride)
     const aligned=Math.hypot(aim.up,aim.right*Math.cos(a.pitch))<(quick?.053:.032)+7/d
     c.fire=aligned||stage<3&&base.fire
@@ -121,6 +143,17 @@ export function duelistPilot(s:Raid,o:VisibleObservation,base:RaidInput):RaidInp
     }
   }
   return c
+}
+
+function keepRailReady(s:World,id:number){
+  const a=s.p[0]
+  if(a.stage!==3||!a.powerUnit?.lance||a.vent)return false
+  if(a.run?.leg==='attack'&&s.tick-a.run.since<=80)return true
+  if(s.tracks[id].sight?.tick!==s.tick-1||a.powerUnit.ready>s.tick+99)return false
+  const b=s.p[id],r=relative(a,b)
+  if(r.range<605||r.range>3120||Math.abs(r.up)>.75)return false
+  const back=relative(b,a)
+  return Math.abs(r.right)*Math.cos(a.pitch)<.78&&Math.hypot(back.right*Math.cos(b.pitch),back.up)<.81
 }
 
 // Clock and trigger state live in the replayable aircraft snapshot. Every
@@ -142,7 +175,13 @@ export function duelistBefore(s:Raid,action:RaidInput){
   const pair=a.missile==='twin'
   // The emitter and missile seeker share a tracking channel. Reserve it
   // throughout a committed shot so the pilot gets one readable warning.
-  const reserved=a.relic&&(!!a.arsenal||!!a.vent&&!a.interceptor)
+  const recover=s.config.rules==='R7'&&a.ventStart!==undefined&&s.tick-a.ventStart<82
+  const protect=s.config.rules==='R7'&&(
+    recover||keepRailReady(s as World,id)||
+    s.projectiles.some(q=>q.special==='fence'&&q.target===id&&q.pop!==undefined&&q.pop>=s.tick))
+  const shared=s.config.rules==='R7'&&a.arsenal?.kind==='salvo'&&a.arsenal.target!==id&&
+    !a.arsenal.spread?.some(x=>x.id===id)
+  const reserved=a.relic&&(!!a.arsenal&&!shared||!!a.vent&&!a.interceptor||protect)
   if(!reserved&&pair&&(a.stage??1)>=2&&!a.modules?.radar.disabled&&!a.recycle&&a.lock>=5&&a.stock?.includes('D')&&s.p[id].life>0){
     a.frostWindup=a.frostTarget===id?Math.min(frostWarning,(a.frostWindup??0)+1):1
     a.frostTarget=id
@@ -153,7 +192,7 @@ export function duelistBefore(s:Raid,action:RaidInput){
   if(a.talonBurst)action.fire=true
   if(reserved){
     action.missile=false
-    if(a.arsenal?.kind==='lance'||(a.vent??0)>54){action.fire=false;a.talonBurst=0}
+    if(a.arsenal?.kind==='lance'||s.config.rules!=='R7'&&(a.vent??0)>54){action.fire=false;a.talonBurst=0}
   }
   if(a.duel)return beforeFlight(s,action)
   if(a.modules?.vector.disabled){a.vectorTime=0;a.vectorBurn=0;return}
@@ -184,7 +223,7 @@ export function duelistRound(s:Raid,r:RaidRound){
   const single=a.duel&&!hard&&s.config.team.length===1
   if(r.kind==='bolt'){
     r.remaining*=1.14
-    if(a.stage!==3){r.power=a.interceptor?(hard?6:5):hard?5:single?3:4;a.cd=3;return}
+    if(!shortPass(s)){r.power=a.interceptor?(hard?6:5):hard?5:single?3:4;a.cd=3;return}
     if(!a.talonBurst){
       a.talonBurst=Math.min(a.modules?.control.disabled?3:talonCount,a.ammo+1)
       s.events.push({type:'burst',tick:s.tick,actor:0,target:r.target,detail:'鹞击短扫',weapon:'talon',value:a.talonBurst})

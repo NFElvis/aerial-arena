@@ -46,7 +46,7 @@ export function duelResponse(o:RaidSense,base:RaidInput){
   const fan=alone&&incoming!==null&&o.incomingType==='standard'&&o.visible&&
     (range>1900||(o.incomingCount??0)>2)
   const beam=alert?.kind==='sun'&&warning<.58
-  const gun=alert?.kind==='lance'&&warning<.78
+  const gun=alert?.kind==='lance'&&warning<.78&&(!o.ventTicks||warning>0)
   const volley=alert?.kind==='salvo'&&warning<.26
   const crossing=o.bursts?.some(q=>{
     const time=q.ticks/60
@@ -67,6 +67,15 @@ export function duelResponse(o:RaidSense,base:RaidInput){
   }
   if(!alone&&incoming!==null&&incoming<1.45||!o.visible)return c
   const r=o.target,off=Math.hypot(r.right*Math.cos(a.pitch),r.up)
+  // Once the rail has passed, use only a visible open cooling panel. Hold
+  // a lead for the actual gun, and avoid following it into a head-on ram.
+  if(o.ventTicks&&(alone||o.order==='cover'||o.warning?.kind==='lance')&&
+    range>225&&range<1540&&off<.66&&!crossing&&!volley&&!frost){
+    const mark=aimPoint(o,.095)
+    c.cursorX=clamp(mark.right*1.76);c.cursorY=clamp(mark.up*1.96);c.cursorLimit=1
+    c.right=clamp(mark.right*2.34);c.up=clamp(mark.up*2.31)
+    if(a.speed>170&&range<840)c.boost=false
+  }
   if(off<.4&&range<guns[a.gun].range&&range>68){
     const shot=aimPoint(o,.05)
     if(Math.hypot(shot.right*Math.cos(a.pitch),shot.up)<.036+9/range)c.fire=true

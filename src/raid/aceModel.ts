@@ -16,7 +16,7 @@ import {obsidianPanels,obsidianFin} from './aceModel39Panels.ts'
 import {X01_Racks,X01_Nozzle,X01_Special,x01Tip} from './aceModel01Layout.ts'
 import {buildRelic} from './aceModel01Geometry.ts'
 import {relicPanels,relicFin,titaniumLight,blueGlass} from './aceModel01Panels.ts'
-import {relicChamber,relicExhaust} from './aceModel01Heat.ts'
+import {radiatorTravel,relicChamber,relicExhaust} from './aceModel01Heat.ts'
 
 const V=T.Vector3
 const standard=(color:number,metalness=.45,roughness=.44)=>new T.MeshStandardMaterial({
@@ -81,8 +81,11 @@ export class FlagshipModel extends T.Group{
   private wreckGeos:T.BufferGeometry[]=[]
   private readonly variant:27|39|1
   private readonly worldToHull=new T.Matrix4()
-  constructor(glow:T.Texture,light:Radiance,variant:27|39|1=27){
+  private readonly radiator={value:0}
+  private readonly r7:boolean
+  constructor(glow:T.Texture,light:Radiance,variant:27|39|1=27,r7=false){
     super()
+    this.r7=r7
     this.variant=variant
     const obsidian=variant===39,relic=variant===1
     this.name=relic?'XF-01 余烬':obsidian?'XF-39 折锋·黑曜':'XF-27 折锋'
@@ -135,6 +138,8 @@ export class FlagshipModel extends T.Group{
         }
         if(relic){
           shader.uniforms.worldToHull={value:this.worldToHull}
+          shader.uniforms.radiator=this.radiator
+          shader.fragmentShader='uniform float radiator;\n'+shader.fragmentShader
           shader.vertexShader='uniform mat4 worldToHull;\n'+shader.vertexShader
             .replace('panelPoint=position;','panelPoint=(worldToHull*modelMatrix*vec4(position,1.)).xyz;')
         }
@@ -148,7 +153,7 @@ export class FlagshipModel extends T.Group{
       pad:standard(0x212832,.57),charcoal:standard(0x1e2530,.33,.55),
       bronze:obsidian?standard(0xffbe45,.49,.29):standard(relic?0x948071:0xe4a354,.72,.31),edge:standard(0x363d4a,.63),red:standard(relic?0x883631:0xe52818,.21,.44),
       white:standard(0xe5ebdc,.26,.5),dark:standard(0x06080a,.06,.83),lit:this.heat
-    },finMaterials)
+    },finMaterials,r7)
     for(let i=0;i<2;i++){
       const side=i?1:-1
       const halo=(color:number)=>{
@@ -178,6 +183,7 @@ export class FlagshipModel extends T.Group{
     if(relic){
       this.updateMatrix()
       this.worldToHull.copy(this.matrix).invert()
+      this.radiator.value=this.r7?radiatorTravel(a):0
     }
     const stage=a.stage??1,burn=a.vectorBurn??0
     this.wear.set(a.port,a.starboard,a.engine,a.tail)
@@ -220,19 +226,24 @@ export class FlagshipModel extends T.Group{
       nozzle.rotation.x=available?-burn*.35-a.pitchVelocity*.064-side*turn*.21:0
       nozzle.rotation.y=available?.09*burn*(a.vectorSide??0):0
       const plume=this.plumes[i],shine=this.flares[i]
+      // Only the visibly damaged engine coughs. No random numbers, so a
+      // replay keeps exactly the same reheat interruptions and flameouts.
+      const impact=sites?.engine
+      const damage=this.r7&&impact&&impact.x*side>0?T.MathUtils.smoothstep(a.engine,.08,.63):0
+      const sputter=1-damage*(.29+.59*T.MathUtils.smoothstep(Math.sin(t*19)+.5*Math.sin(t*53),-.27,.72))
       plume.position.set(0,0,(relic?X01_Nozzle:obsidian?X39_Nozzle:XF_Nozzle)[2]-nozzle.position.z).applyQuaternion(nozzle.quaternion).add(nozzle.position)
       plume.quaternion.copy(nozzle.quaternion)
       plume.scale.set(1.79,.897,(1.22+1.37*Math.max(a.throttle,0)+8.5*a.surge+1.2*burn)*jitter)
       if(obsidian)plume.scale.multiplyScalar(1.24).setY(2.22)
-      if(relic)plume.scale.set(1.846,1.846,plume.scale.z*(1.25+.313*a.surge))
+      if(relic)plume.scale.set(1.846,1.846,plume.scale.z*(1.25+.313*a.surge)*sputter)
       const u=plume.material.uniforms
-      u.heat.value=(.091+.109*a.throttle+.76*a.surge+.15*burn)*(1-a.engine*.75)
+      u.heat.value=(.091+.109*a.throttle+.76*a.surge+.15*burn)*(1-a.engine*.75)*sputter
       u.boost.value=a.surge;u.clock.value=t+i*.57
       plume.visible=u.heat.value>.01
       shine.position.copy(plume.position);shine.scale.set(2.04+3.21*pulse,.95+2.84*pulse,1)
       if(obsidian)shine.scale.setScalar(2.61+4.46*pulse)
       if(relic)shine.scale.setScalar(1.86+2.913*pulse)
-      shine.material.opacity=Math.min(1,(relic?.274:.69)*pulse)
+      shine.material.opacity=Math.min(1,(relic?.274:.69)*pulse*sputter)
       this.lamps[i].scale.setScalar(t%.96<.093?.83:.31)
       if(relic){
         this.lamps[i].position.set(...x01Tip(a.sweep??0,side))
@@ -280,5 +291,5 @@ export class XF39 extends FlagshipModel{
   constructor(glow:T.Texture,light:Radiance){super(glow,light,39)}
 }
 export class XF01 extends FlagshipModel{
-  constructor(glow:T.Texture,light:Radiance){super(glow,light,1)}
+  constructor(glow:T.Texture,light:Radiance,r7=false){super(glow,light,1,r7)}
 }

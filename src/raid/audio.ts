@@ -4,7 +4,7 @@ import {skyDist} from '../core.ts'
 import type {Raid} from './types.ts'
 import {EclipseSound} from './score.ts'
 import {commitTicks} from './relicWeapons.ts'
-import {crackSignal,passBy,localPan} from './passAudio.ts'
+import {approachCadence,crackSignal,passBy,localPan,turbinePass,type EarFrame} from './passAudio.ts'
 
 export class RaidSound{
   ctx?:AudioContext
@@ -15,6 +15,9 @@ export class RaidSound{
   private alert=-99
   private crossings:number[]=[]
   private lastCrack?:number
+  private incoming=-90
+  private counter=-90
+  private flyby?:{power:GainNode,pan:StereoPannerNode,filter:BiquadFilterNode,sources:AudioBufferSourceNode[]}
   private passes=new Set<AudioBufferSourceNode>()
   private score?:EclipseSound
   music=true
@@ -73,10 +76,38 @@ export class RaidSound{
     for(const src of this.passes)src.stop()
     this.passes.clear();this.crossings=[];this.lastCrack=undefined
     if(this.ctx)this.master!.gain.setTargetAtTime(0,this.ctx.currentTime,.018)
-    this.recent=[];this.alert=-99
+    this.recent=[];this.alert=this.incoming=this.counter=-99
   }
   release(){
     if(this.ctx)for(const {level} of this.loops)level.gain.setTargetAtTime(0,this.ctx.currentTime,.11)
+    if(this.ctx)this.flyby?.power.gain.setTargetAtTime(0,this.ctx.currentTime,.035)
+  }
+  private opponent(s:Raid,id:number,ear?:EarFrame){
+    const c=this.ctx!,t=c.currentTime,a=s.p[id],p=s.p[id?0:s.target[0]]
+    if(!p?.life||!a.life||s.winner||skyDist(a,p)>1080){
+      this.flyby?.power.gain.setTargetAtTime(0,t,.075)
+      return
+    }
+    if(!this.flyby){
+      const power=c.createGain(),pan=c.createStereoPanner(),filter=c.createBiquadFilter()
+      filter.type='lowpass';power.gain.value=0
+      filter.connect(power).connect(pan).connect(this.master!)
+      const sources=this.loops.slice(0,2).map(({source},i)=>{
+        const node=c.createBufferSource(),voice=c.createGain()
+        node.buffer=source.buffer;node.loop=true;voice.gain.value=i?.39:1
+        node.connect(voice).connect(filter);node.start(t,source.buffer!.duration*.47)
+        return node
+      })
+      this.flyby={power,pan,filter,sources}
+    }
+    const {power,pan,filter,sources}=this.flyby
+    const mix=turbinePass(a,p,ear)
+    const rpm=.84+.15*(p.throttle+1)/2+.17*p.surge
+    pan.pan.setTargetAtTime(mix.pan,t,.025)
+    filter.frequency.setTargetAtTime(mix.cut,t,.06)
+    power.gain.setTargetAtTime(mix.level*rpm*.81,t,.053)
+    sources[0].playbackRate.setTargetAtTime(mix.rate*rpm,t,.05)
+    sources[1].playbackRate.setTargetAtTime(mix.rate*rpm*1.08,t,.028)
   }
   // Use a short pitch and stereo sweep of the licensed engine recording
   // when the listener actually crosses another jet's closest approach.
@@ -101,17 +132,23 @@ export class RaidSound{
     src.onended=()=>this.passes.delete(src);this.passes.add(src)
     src.start(c.currentTime+delay)
   }
-  private crack(source:number,gain:number,pan:number){
+  private crack(source:number,gain:number,pan:number,close=false){
     this.lastCrack=source
     if(!this.clips.has('pass'))this.clips.set('pass',this.buffer(crackSignal(),44100))
     const c=this.ctx!,t=c.currentTime
     const src=c.createBufferSource(),amp=c.createGain(),field=c.createStereoPanner()
     src.buffer=this.clips.get('pass')!
-    amp.gain.value=.26+.56*gain
+    amp.gain.value=close?.045+.91*gain:.26+.56*gain
     field.pan.setValueAtTime(pan,t)
     field.pan.linearRampToValueAtTime(.24*pan,t+.32)
     src.connect(amp).connect(field).connect(this.master!)
     src.onended=()=>this.passes.delete(src);this.passes.add(src);src.start(t)
+    if(close&&gain>.13){
+      // A narrow pressure edge first, then a broader displaced air wash.
+      // Airframe resonance only becomes prominent on very close passes.
+      this.shot('rush',.39*gain,1,pan*.72,.026)
+      if(gain>.47)this.shot('flex',.38*gain,2,pan*.39,.056)
+    }
   }
   private tones=new Set<OscillatorNode>()
   private sweep(hz:number,end:number,seconds:number,strength:number,pan:number,delay=0){
@@ -128,16 +165,29 @@ export class RaidSound{
     tone.onended=()=>this.tones.delete(tone);this.tones.add(tone)
     tone.start(at);tone.stop(at+seconds+.03)
   }
-  play(s:Raid,id:number){
+  play(s:Raid,id:number,camera?:EarFrame){
     if(!this.ctx)return
     const c=this.ctx,now=c.currentTime,a=s.p[id],m=motorMix(a,false)
+    const duel=s.config.rules==='R7'&&!!s.phase,ear=duel?camera:undefined
+    const bearing=(p:{x:number,y:number,z:number})=>localPan(a,p.x-a.x,p.y-a.y,p.z-a.z,ear)
     if(s.phase)this.mix()?.tick(s,id)
+    if(duel)this.opponent(s,id,ear)
     this.master!.gain.setTargetAtTime(.59,now,.045)
     const levels=[m.roar,.065,m.wind,a.flash&&a.gun==='laser'?.22:0]
+    if(duel){
+      // Clear the local roar briefly at rail commitment, keeping the
+      // directional source and the warning pair distinct from the wind.
+      const rail=s.p[0].arsenal
+      const duck=rail?.target===id&&rail.kind==='lance'&&rail.charge-rail.age<=commitTicks(s)?.54:
+        this.score?.speaking?.72:1
+      levels[0]*=duck;levels[1]*=duck;levels[2]*=duck
+    }
     this.loops.forEach(({source,level},j)=>{
       level.gain.setTargetAtTime(a.life&&!s.winner?Math.max(0,levels[j]):0,now,.045)
       if(j<2)source.playbackRate.setTargetAtTime(m.rate,now,.08)
     })
+    if(duel)this.loops[2].source.playbackRate.setTargetAtTime(m.windRate,now,.13)
+    else if(this.flyby)this.loops[2].source.playbackRate.setTargetAtTime(1,now,.05)
     for(const [i,p] of s.p.entries()){
       const gain=i===id?1:Math.min(.54,180/Math.max(1,skyDist(a,p)))
       if(s.phase&&p.life&&a.life&&i!==id&&skyDist(a,p)<240&&s.tick-(this.crossings[i]??-240)>155){
@@ -148,7 +198,10 @@ export class RaidSound{
           if(proximity>0){
             this.crossings[i]=s.tick
             const shift=Math.min(1,Math.sqrt(v2)/400)
-            if(s.p[0].relic&&(!i||!id)){
+            if(duel&&(!i||!id)){
+              const side=localPan(a,x+vx*eta,y+vy*eta,z+vz*eta,ear)
+              this.shot('rush',.68*proximity*shift,2,side,Math.max(0,eta-.04))
+            }else if(s.p[0].relic&&(!i||!id)){
               const side=localPan(a,x+vx*eta,y+vy*eta,z+vz*eta)
               this.pass(proximity*(.85+.38*shift),side,shift,1.17,localPan(a,x,y,z))
             }else this.pass(proximity,Math.sign(vx*Math.cos(a.yaw)-vz*Math.sin(a.yaw))||1,shift)
@@ -156,7 +209,7 @@ export class RaidSound{
         }
       }
       if(this.recent[i]!=null&&p.shots>this.recent[i]&&p.gun!=='laser')
-        this.shot(p.gun,gain*.5,p.shots%3,i===id?0:i%2?-.45:.45)
+        this.shot(p.gun,gain*.5,p.shots%3,i===id?0:duel?bearing(p):i%2?-.45:.45)
       this.recent[i]=p.shots
     }
     for(const e of s.events){
@@ -166,7 +219,7 @@ export class RaidSound{
             if(e.target===id||!id)this.sweep(132,428,(e.value??60)/60,.055,0)
           }else this.sweep(78,e.weapon==='lance'?520:290,(e.value??60)/60,.052,0)
         }
-        if(e.type==='maneuver'&&e.actor===id)this.pass(.75,.65,.81)
+        if(e.type==='maneuver'&&e.actor===id&&!duel)this.pass(.75,.65,.81)
         if(e.type==='launch'&&e.weapon==='sun'){
           this.sweep(117,49,1.52,.15,-.7)
           this.sweep(384,175,1.37,.06,.64)
@@ -180,7 +233,7 @@ export class RaidSound{
           if(s.p[0].relic){
             // The listener hears the pressure front at the closest point,
             // then the broader report. Compress distant propagation times.
-            const gun=s.p[0],pan=localPan(a,gun.x-a.x,gun.y-a.y,gun.z-a.z)
+            const gun=s.p[0],pan=bearing(gun)
             const delay=Math.min(.85,skyDist(a,gun)/1510)
             this.shot('shock',.57-delay*.36,0,pan,delay)
             this.sweep(170,32,.69,.23-delay*.16,pan*.48,delay)
@@ -190,14 +243,36 @@ export class RaidSound{
           }
         }
       }
-      if(e.type==='launch'&&(!s.p[0].relic||e.weapon!=='lance'))this.shot('plume',e.actor===id?.6:.18)
+      if(e.type==='launch'&&(!s.p[0].relic||e.weapon!=='lance'))this.shot('plume',e.actor===id?.6:.18,0,duel?bearing(s.p[e.actor]):0)
       if(e.type==='flare'&&e.actor===id)this.shot('eject',.35)
       if(e.type==='hit'&&e.target===id)this.shot('frameHit',.32)
       if(e.type==='hit'&&e.actor===id&&s.tick-this.alert>=4){this.shot('panel',.21);this.alert=s.tick}
-      if(e.type==='kill'||e.type==='crash')this.shot('shock',.85)
+      if(e.type==='kill'||e.type==='crash'){
+        if(duel){
+          const plane=s.p[e.target],pan=bearing(plane),weight=Math.max(.3,1-skyDist(a,plane)/2000)
+          this.shot('shock',.82*weight,1,pan)
+          this.shot('shear',.31*weight,2,pan,.077)
+          this.shot('fire',.44*weight,1,.74*pan,.14)
+        }else this.shot('shock',.85)
+      }
     }
     if(s.p[0].relic){
-      if(s.contacts.some(h=>h.airburst)){
+      if(duel){
+        // Render the two closest airbursts at their real bearings. A
+        // whole row detonating together must not sum five identical hits.
+        if(s.contacts.some(h=>h.airburst)){
+          const nearest=s.contacts.filter(h=>h.airburst).sort((x,y)=>skyDist(a,x)-skyDist(a,y)).slice(0,2)
+          nearest.forEach((h,i)=>{
+            const d=skyDist(a,h),w=Math.max(0,1-d/1050)/(1+d/200)
+            if(w>0)this.shot('shock',w*(i?.42:.71),i,bearing(h),Math.min(.38,d/820)+i*.018)
+          })
+        }
+        if(id&&s.p[0].vent&&s.tick-this.counter>17&&s.contacts.some(h=>h.owner===id&&h.target===0&&h.power&&(h.part==='engine'||h.part==='hull'))){
+          this.counter=s.tick
+          this.shot('shear',.42,1,bearing(s.p[0]))
+          this.shot('motor',.35,2,bearing(s.p[0]),.054)
+        }
+      }else if(s.contacts.some(h=>h.airburst)){
         this.shot('shock',.39);this.sweep(92,35,.63,.17,.4)
       }
       const r=s.p[0].arsenal
@@ -207,20 +282,30 @@ export class RaidSound{
       }
       if(id&&a.life){
         for(const q of s.projectiles)if(q.special==='lance'&&q.born<s.tick&&this.lastCrack!==q.id){
-          const pass=passBy(a,q,q.dx*q.pace,q.dy*q.pace,q.dz*q.pace)
-          if(pass)this.crack(q.id,pass.gain,pass.pan)
+          const pass=passBy(a,q,q.dx*q.pace,q.dy*q.pace,q.dz*q.pace,ear)
+          if(pass)this.crack(q.id,pass.gain,pass.pan,duel)
         }
         for(const h of s.contacts)if(h.special==='lance'&&h.target!==id&&this.lastCrack!==h.id){
-          const pass=passBy(a,h,h.x-h.fromX,h.y-h.fromY,h.z-h.fromZ)
-          if(pass)this.crack(h.id,pass.gain,pass.pan)
+          const pass=passBy(a,h,h.x-h.fromX,h.y-h.fromY,h.z-h.fromZ,ear)
+          if(pass)this.crack(h.id,pass.gain,pass.pan,duel)
         }
       }
     }
     if(s.p[0].duel)for(const q of s.projectiles)if(q.special==='salvo'&&q.born===s.tick){
-      const side=q.lane%2?.64:-.64
+      const side=duel&&id?bearing(q):q.lane%2?.64:-.64
       this.shot('eject',.21,0,side);this.shot('plume',.19,0,side)
     }
-    if(s.tick%21===0&&s.projectiles.some(q=>q.kind==='chaser'&&q.target===id&&!q.passed)){
+    if(duel){
+      let nearest=Infinity,pan=0
+      if(a.life&&!s.winner)for(const q of s.projectiles)if(q.kind==='chaser'&&q.target===id&&!q.passed){
+        const d=skyDist(a,q)
+        if(d<nearest){nearest=d;pan=bearing(q)}
+      }
+      if(nearest<Infinity&&s.tick-this.incoming>=approachCadence(nearest)){
+        this.incoming=s.tick
+        this.sweep(860,nearest<650?1120:820,.095,nearest<650?.102:.082,pan*.27)
+      }
+    }else if(s.tick%21===0&&s.projectiles.some(q=>q.kind==='chaser'&&q.target===id&&!q.passed)){
       const tone=c.createOscillator(),level=c.createGain()
       tone.frequency.value=810;level.gain.value=.07;level.gain.exponentialRampToValueAtTime(.001,now+.12)
       tone.connect(level).connect(this.master!);tone.start();tone.stop(now+.14)

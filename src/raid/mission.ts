@@ -7,7 +7,7 @@ import {freshZones} from './zones.ts'
 export const aceZones={vector:{capacity:32},control:{capacity:36},radar:{capacity:28}}
 export const relicZones={...aceZones,radar:{capacity:46}}
 
-export type PhaseClock={index:number,since:number,merge?:number}
+export type PhaseClock={index:number,since:number,merge?:number,pursuit?:import('./pursuit.ts').Pursuit}
 export type PhaseRule<Context>={name:string,minTicks:number,enter:(context:Context)=>boolean}
 export function advancePhase<T>(clock:PhaseClock,rules:ReadonlyArray<PhaseRule<T>>,tick:number,context:T){
   const next=rules[clock.index+1]
@@ -29,8 +29,26 @@ const chapters:ReadonlyArray<PhaseRule<Raid>>=[
   {name:relicPhase[0],minTicks:0,enter:()=>true},
   {name:relicPhase[1],minTicks:750,enter:s=>s.tick>=1200||s.tick-(s.phase?.merge??Infinity)>=214||
     s.p[0].life<=.72*maxLife(s.config,0)},
-  {name:relicPhase[2],minTicks:525,enter:s=>s.tick>=((s.config.rules==='R5'||s.config.rules==='R6')?2190:2650)||s.p[0].life<=((s.config.rules==='R5'||s.config.rules==='R6')?.58:.44)*maxLife(s.config,0)||
+  {name:relicPhase[2],minTicks:525,enter:s=>s.tick>=((s.config.rules==='R5'||(s.config.rules==='R6'||s.config.rules==='R7'))?2190:2650)||s.p[0].life<=((s.config.rules==='R5'||(s.config.rules==='R6'||s.config.rules==='R7'))?.58:.44)*maxLife(s.config,0)||
     s.p.slice(1).some(p=>p.life<30)}
+]
+const lastLesson:ReadonlyArray<PhaseRule<Raid>>=[
+  chapters[0],
+  {name:emberPhase[1],minTicks:810,enter:s=>s.tick>=1380||s.tick-(s.phase?.merge??Infinity)>=258||
+    s.p[0].life<=.72*maxLife(s.config,0)},
+  {name:emberPhase[2],minTicks:840,enter:s=>{
+    const a=s.p[0],clock=s.phase!,m=clock.pursuit,age=s.tick-clock.since
+    // Let the salvo already leaving its rails finish before changing sweep.
+    if(a.arsenal)return false
+    if(a.life<=.51*maxLife(s.config,0)||a.modules?.vector.disabled||a.modules?.control.disabled||
+        a.modules?.radar.disabled||s.p.slice(1).some(p=>!p.life))return true
+    if(age>=2040||s.config.limit-s.tick<1840)return true
+    if(age<1150||a.tactics?.mode)return false
+    // A completed reversal or a new head-on opportunity ends the knife fight.
+    // The clock is a fallback when neither pilot gives away a firing angle.
+    return !!m?.reversal||s.tick-(m?.opening??-300)<61||
+      age>=1410&&(a.life<=.71*maxLife(s.config,0)||m?.damaged!==undefined)
+  }}
 ]
 function approach(s:Raid){
   const [a,b]=s.p
@@ -43,18 +61,18 @@ function approach(s:Raid){
   }
 }
 export function initMission(s:Raid){
-  if(s.config.rules!=='R2'&&s.config.rules!=='R3'&&s.config.rules!=='R4'&&s.config.rules!=='R5'&&s.config.rules!=='R6')return
+  if(s.config.rules!=='R2'&&s.config.rules!=='R3'&&s.config.rules!=='R4'&&s.config.rules!=='R5'&&(s.config.rules!=='R6'&&s.config.rules!=='R7'))return
   s.sides=s.p.map((_,i)=>i?1:0)
   s.objectives=[0]
   if(s.config.boss!=='spar'){
-    if(s.config.rules==='R4'||(s.config.rules==='R5'||s.config.rules==='R6')){
+    if(s.config.rules==='R4'||(s.config.rules==='R5'||(s.config.rules==='R6'||s.config.rules==='R7'))){
       approach(s)
       Object.assign(s.p[0],{relic:true,duel:true,sweep:0,powerUnit:{ready:0,salvo:1,lance:4,sun:0,fence:3}})
-      if((s.config.rules==='R5'||s.config.rules==='R6')){
+      if((s.config.rules==='R5'||(s.config.rules==='R6'||s.config.rules==='R7'))){
         s.p[0].interceptor=true
         // Against a formation carry an extra canister for each wingman.
         s.p[0].powerUnit!.fence=4+s.config.team.length
-        s.p[0].powerUnit!.salvo=s.config.rules==='R6'?s.config.team.length:s.p.length>2?2:1
+        s.p[0].powerUnit!.salvo=(s.config.rules==='R6'||s.config.rules==='R7')?s.config.team.length:s.p.length>2?2:1
       }
     }else if(s.config.rules==='R3'){
       s.p[0].duel=true
@@ -69,7 +87,7 @@ export function transition(s:Raid){
   if(!s.phase)return
   const boss=s.p[0]
   if(boss.relic&&s.phase.merge===undefined&&s.p.slice(1).some(p=>p.life>0&&skyDist(p,boss)<610))s.phase.merge=s.tick
-  const name=advancePhase(s.phase,boss.relic?chapters:profiles,s.tick,s)
+  const name=advancePhase(s.phase,s.config.rules==='R7'?lastLesson:boss.relic?chapters:profiles,s.tick,s)
   if(boss.relic){
     const k=clamp((s.tick-s.phase.since)/111,0,1),blend=k*k*(3-2*k)
     if(boss.interceptor&&s.phase.index===2&&k===1){
@@ -85,7 +103,7 @@ export function transition(s:Raid){
       a.powerUnit.ready=s.tick+103
       delete a.arsenal
     }
-    s.events.push({type:'phase',tick:s.tick+1,actor:0,target:s.target[0],detail:s.config.rules==='R6'?emberPhase[s.phase.index]:a.duel&&!a.relic?duelPhase[s.phase.index]:name,value:a.stage})
+    s.events.push({type:'phase',tick:s.tick+1,actor:0,target:s.target[0],detail:(s.config.rules==='R6'||s.config.rules==='R7')?emberPhase[s.phase.index]:a.duel&&!a.relic?duelPhase[s.phase.index]:name,value:a.stage})
   }
 }
 export function friendly(s:Raid,i:number,j:number){

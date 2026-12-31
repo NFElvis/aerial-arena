@@ -3,6 +3,7 @@ import type {RaidPlane} from './types.ts'
 import type {XFPoint as Pt,XFSection} from './aceModelLayout.ts'
 import {foil,skin,meshOf,finEnd,workshop,type Station,type Materials} from './aceModelGeometry.ts'
 import {relicUV,callsignTag} from './aceModel01Panels.ts'
+import {radiatorTravel} from './aceModel01Heat.ts'
 import {X01_Pivot,X01_Wing,X01_Glove,X01_Body,X01_Engine,X01_Tail,X01_Fin,X01_Nozzle,X01_Salvo,
   X01_Muzzle,X01_Special,X01_Racks,X01_Fence,x01Point,x01Split,x01Sweep} from './aceModel01Layout.ts'
 
@@ -429,17 +430,54 @@ function magazines(root:T.Group,w:Shop,m:Materials,heat:T.Material){
   return {doors,rails,operate}
 }
 
-export function buildRelic(root:T.Group,m:Materials,fins:T.Material[]){
+// Side-hinged titanium relief doors. The upper edge of the static vane
+// bank is sloped, so the hinge and its two stops follow the nacelle taper.
+// Each door moves as one rigid part, including its ribs and retaining lip.
+function heatDoors(w:Shop,m:Materials){
+  const {box,group,rod,detail}=w
+  const core=new T.MeshStandardMaterial({color:0x292121,roughness:.49,metalness:.63,emissive:0xf45013})
+  const doors=sides.map(s=>{
+    const hinge=group([s*3.096,1.509,8.305])
+    const panel=group([0,0,0])
+    hinge.rotation.x=.073
+    hinge.add(panel)
+    // Overlapping reinforcing strips are batched with the corresponding
+    // ribs, including in the wreck cut at the moment of breakup.
+    box(m.edge,[-s*.581,.065,1.185],[1.157,.072,2.379],[0,0,0],panel)
+    box(m.metal,[-s*.569,.109,.058],[1.031,.026,.09],[0,0,0],panel)
+    box(m.metal,[-s*1.144,.042,1.187],[.033,.09,2.368],[0,0,0],panel)
+    for(let i=0;i<11;i++){
+      const z=.089+i*.209
+      box(core,[s*2.531,1.456-.015*i,8.345+z],[.929,.058,.103],[.169,0,0])
+      box(m.metal,[-s*.594,.104,z+.103],[.867,.029,.063],[-.184,0,0],panel)
+      box(m.metal,[-s*.56,.023,z],[1.049,.029,.031],[.116,0,0],panel)
+    }
+    for(let i=0;i<5;i++){
+      const z=8.364+.47*i,h=1.509-.034*i
+      rod(m.chrome,[s*3.096,h,z],[s*3.096,h-.023,z+.323],.047,.047,detail)
+      rod(m.pad,[s*3.096,h+.003,z-.048],[s*3.096,h,z],.073,.073,detail)
+    }
+    return panel
+  })
+  return (open:number)=>{
+    for(let i=0;i<2;i++)doors[i].rotation.z=-sides[i]*1.217*open
+    core.emissiveIntensity=4.17*open
+  }
+}
+
+export function buildRelic(root:T.Group,m:Materials,fins:T.Material[],r7=false){
   const w=workshop(root,m,relicUV)
   const heat=new T.MeshStandardMaterial({color:0x3f3c43,roughness:.487,metalness:.683,emissive:0xb5250a})
   pressureShell(w,m)
   const nozzles=engines(root,w,m)
+  const radiators=r7?heatDoors(w,m):undefined
   const {brakes,flaps,articulate}=controls(w,m,heat,fins)
   const {doors,rails,operate}=magazines(root,w,m,heat)
   function animate(a:RaidPlane,_t:number){
     const u=a.sweep??0,split=x01Split(u)
     articulate(a,u)
     operate(a,split)
+    radiators?.(radiatorTravel(a))
     heat.emissiveIntensity=.018+split*(.617+.517*(a.vectorBurn??0)+.277*a.surge)+Math.min(1,(a.vent??0)/49)*1.67
   }
   return {detail:w.detail,meshes:w.build(),animate,brakes,nozzles,rails,doors,flaps}

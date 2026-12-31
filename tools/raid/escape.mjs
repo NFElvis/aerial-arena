@@ -57,7 +57,7 @@ export function react(engine,sample,mode,delay=30){
 async function survey(){
   const engine=await loadEngine(await buildEngine())
   const rows=[]
-  for(const rules of ['R5','R6'])for(const jet of jetIds){
+  for(const rules of ['R5','R6','R7'])for(const jet of jetIds){
     const {config}=await settings(['--rules',rules,'--team','1','--seed','7100','--kit1',jet+':classic:MMMMSSLB'])
     for(const profile of [{y:1700,descent:0},{y:118,descent:-.09}])for(const speed of [110,170,240]){
       const sample=intercept(engine,config,{...profile,speed})
@@ -65,7 +65,7 @@ async function survey(){
       rows.push({rules,jet,speed,...profile,outcomes})
     }
   }
-  for(const rules of ['R5','R6']){
+  for(const rules of ['R5','R6','R7']){
     const group=rows.filter(r=>r.rules===rules)
     console.log(rules,group.length,Object.fromEntries(Object.keys(options).map(k=>[k,group.filter(r=>r.outcomes[k].clear).length])))
   }

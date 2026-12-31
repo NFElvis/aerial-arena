@@ -2,7 +2,9 @@
 
 ## 从这里接手第二期
 
-**[R6「余烬」开发交接](docs/raid/HANDOFF.md)** 包含新电脑启动、试玩、练习、验证、源码位置和后续工作。继续王牌战用 `lead/raid-core`，生成页面时加 `--r6`。承担巨兽任务请走 [协作者入口](docs/raid/START.md)，向 `integration/raid-r2` 交稿。
+**[R7 余烬迎击](docs/raid/R7.md)** 已加入分幕战术、迎头反击、电影模式与实战片段接管。网页和练习包使用 `--r7`，命令行模拟使用 `--rules R7`。
+
+王牌战开发线为 `lead/raid-core`。[R6 历史交接](docs/raid/HANDOFF.md)保留旧版启动和源码索引。承担巨兽任务请走 [协作者入口](docs/raid/START.md)，向 `integration/raid-r2` 交稿。
 
 ## 历史记录 · R2 并行开发
 

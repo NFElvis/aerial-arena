@@ -3,24 +3,42 @@ import {createRaid,stepRaid} from './sim.ts'
 import {jetIds} from '../fleet.ts'
 import {isPrimary,isSpecial,parsePack} from '../payload.ts'
 
-// Store the actual controls, including the AI's decisions. A film contains no executable program.
-function stamp(s:Raid,prev=17){
-  let n=prev
-  for(const p of s.p)for(const v of [p.x,p.y,p.z,p.life,p.shots,p.rockets,p.hits]){
-    n=Math.imul(31,n)+Math.round(v*100)|0
+// Browser and offline math can differ by a fraction of a millimetre late
+// in a long turn. Keep the original centimetre comparison, carrying just
+// the rounding direction near half-centimetre boundaries. These bits are
+// never applied to the aircraft, aiming, impacts, scores or event stream.
+// 16 address slots per tick: 4 aircraft * XYZ and the weapon endpoint.
+export function positionStamp(metres:number,key:number,write?:number[],read?:Map<number,number>){
+  const cm=metres*100,base=Math.floor(cm),gap=Math.abs(cm-base-.5)
+  const rounded=Math.round(cm)
+  if(write&&gap<=.025)write.push(key*2+rounded-base)
+  if(read&&gap<=.05){
+    const side=read.get(key)
+    if(side!==undefined)return base+side
   }
-  if(s.config.rules==='R2'||s.config.rules==='R3'||s.config.rules==='R4'||s.config.rules==='R5'||s.config.rules==='R6'){
+  return rounded
+}
+// Store the actual controls, including the AI's decisions. A film contains no executable program.
+function stamp(s:Raid,prev=17,write?:number[],read?:Map<number,number>){
+  let n=prev
+  let point=s.tick*16
+  for(const p of s.p){
+    for(const v of [p.x,p.y,p.z])n=Math.imul(31,n)+positionStamp(v,point++,write,read)|0
+    for(const v of [p.life,p.shots,p.rockets,p.hits])n=Math.imul(31,n)+Math.round(v*100)|0
+  }
+  if(s.config.rules==='R2'||s.config.rules==='R3'||s.config.rules==='R4'||s.config.rules==='R5'||(s.config.rules==='R6'||s.config.rules==='R7')){
     const a=s.p[0],m=a.modules
     if(a.duel){
       const b=a.powerUnit,r=a.arsenal
       for(const v of [a.tactics?.mode,a.tactics?.since,b?.ready,b?.lance,b?.salvo,b?.sun,r?.age,r?.target,r?.fired])
         n=Math.imul(n,31)+(v??0)|0
       if(a.relic){
-        if((s.config.rules==='R5'||s.config.rules==='R6')&&a.run)n=Math.imul(n,31)+a.run.since+a.run.target*7+a.run.leg.charCodeAt(0)|0
+        if(s.config.rules==='R7')n=Math.imul(n,31)+(a.vent??0)|0
+        if((s.config.rules==='R5'||(s.config.rules==='R6'||s.config.rules==='R7'))&&a.run)n=Math.imul(n,31)+a.run.since+a.run.target*7+a.run.leg.charCodeAt(0)|0
         n=Math.imul(n,31)+Math.round((a.sweep??0)*10000)+(b?.fence??0)|0
         for(const q of s.projectiles)if(q.special==='fence')n=Math.imul(n,31)+(q.pop??0)+q.id|0
       }
-      if(r)for(const v of r.end)n=Math.imul(n,31)+Math.round(v*100)|0
+      if(r)for(let i=0;i<3;i++)n=Math.imul(n,31)+positionStamp(r.end[i],s.tick*16+12+i,write,read)|0
     }
     for(const value of [s.phase?.index,a.frostWindup,a.talonBurst,m?.control.damage,m?.radar.damage,m?.vector.damage]){
       n=Math.imul(n,31)+Math.round((value??0)*100)|0
@@ -35,6 +53,7 @@ function stamp(s:Raid,prev=17){
 }
 export class Recorder{
   private last:string[]=[]
+  private rounding:number[]=[]
   private inputs:Tape['inputs']=[]
   private hash=17
   readonly config:RaidConfig
@@ -47,25 +66,36 @@ export class Recorder{
       this.last[i]=text
       this.inputs.push([s.tick,i,JSON.parse(text)])
     }
-    this.hash=stamp(s,this.hash)
+    this.hash=stamp(s,this.hash,s.config.rules==='R7'?this.rounding:undefined)
   }
   finish(s:Raid):Tape{
-    return {format:this.config.rules==='R6'?'AA-R6':this.config.rules==='R5'?'AA-R5':this.config.rules==='R4'?'AA-R4':this.config.rules==='R3'?'AA-R3':this.config.rules==='R2'?'AA-R2':'AA-R1',config:this.config,inputs:this.inputs,ticks:s.tick,signature:String(this.hash)}
+    return {format:this.config.rules==='R7'?'AA-R7':this.config.rules==='R6'?'AA-R6':this.config.rules==='R5'?'AA-R5':this.config.rules==='R4'?'AA-R4':this.config.rules==='R3'?'AA-R3':this.config.rules==='R2'?'AA-R2':'AA-R1',config:this.config,inputs:this.inputs,ticks:s.tick,signature:String(this.hash),
+      ...(this.config.rules==='R7'?{rounding:this.rounding.slice()}: {})}
   }
 }
 function requireValid(ok:unknown):asserts ok{
-  if(!ok)throw Error('文件格式不符合 R1 / R2 / R3 / R4 / R5 / R6 录像规范')
+  if(!ok)throw Error('文件格式不符合 R1 / R2 / R3 / R4 / R5 / R6 / R7 录像规范')
 }
 const num=(v:number,min:number,max:number)=>Number.isInteger(v)&&v>=min&&v<=max
 const numbers='right up thrust lever savedLever roll cursorX cursorY cursorLimit bankKey rudder legEnd legSide lastTurn swapUntil restUntil vector'.split(' ')
 const flags='boost fire manual level missile flare reload lowAssist gunAssist skyTarget zoom bodyAxes flaps pod mouseAssist'.split(' ')
 export function validate(t:Tape){
-  requireValid(t?.format==='AA-R1'&&(!t.config?.rules||t.config.rules==='R1')||t?.format==='AA-R2'&&t.config?.rules==='R2'||t?.format==='AA-R3'&&t.config?.rules==='R3'||t?.format==='AA-R4'&&t.config?.rules==='R4'||t?.format==='AA-R5'&&t.config?.rules==='R5'||t?.format==='AA-R6'&&t.config?.rules==='R6')
+  requireValid(t?.format==='AA-R1'&&(!t.config?.rules||t.config.rules==='R1')||t?.format==='AA-R2'&&t.config?.rules==='R2'||t?.format==='AA-R3'&&t.config?.rules==='R3'||t?.format==='AA-R4'&&t.config?.rules==='R4'||t?.format==='AA-R5'&&t.config?.rules==='R5'||t?.format==='AA-R6'&&t.config?.rules==='R6'||t?.format==='AA-R7'&&t.config?.rules==='R7')
   const c=t.config
   requireValid(c&&num(c.seed,1,2147483647)&&num(c.limit,60,10800)&&num(t.ticks,1,c.limit))
   requireValid(['spar','ace','elite'].includes(c.boss)&&Array.isArray(c.team)&&num(c.team.length,1,3))
   for(const k of c.team)requireValid(k&&jetIds.includes(k.jet)&&isPrimary(k.gun)&&isSpecial(k.missile)&&k.pack&&parsePack(k.pack))
   requireValid(Array.isArray(t.inputs)&&t.inputs.length<=(c.team.length+1)*t.ticks&&typeof t.signature==='string')
+  if(t.rounding!==undefined){
+    requireValid(c.rules==='R7'&&Array.isArray(t.rounding)&&t.rounding.length<=15*t.ticks)
+    let prior=15
+    for(const v of t.rounding){
+      requireValid(num(v,32,t.ticks*32+29)&&(v>>1)>prior)
+      prior=v>>1
+      const slot=prior%16
+      requireValid(slot<(c.team.length+1)*3||slot>=12&&slot<=14)
+    }
+  }
   let last=0
   for(const row of t.inputs){
     requireValid(Array.isArray(row)&&row.length===3)
@@ -90,9 +120,11 @@ export class Projection{
   private at=0
   private held:RaidInput[]
   private hash=17
+  private rounding?:Map<number,number>
   events:RaidEvent[]=[]
   constructor(readonly tape:Tape){
     validate(tape)
+    if(tape.rounding)this.rounding=new Map(tape.rounding.map(v=>[v>>1,v&1]))
     this.state=createRaid(tape.config)
     this.held=this.state.p.map(()=>({}))
     this.save()
@@ -111,7 +143,7 @@ export class Projection{
   index(n=10800){
     const s=this.state
     while(n-->0&&this.next()){
-      this.hash=stamp(s,this.hash)
+      this.hash=stamp(s,this.hash,undefined,this.rounding)
       for(const e of s.events)this.events.push({...e})
       if(s.tick%180===0)this.save()
     }

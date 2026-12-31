@@ -6,7 +6,7 @@ import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
 import {mkdir,writeFile} from 'node:fs/promises'
 const output=process.env.RAID_SHOTS??'.cache/seat4'
-const three=process.env.RAID_TEAM==='3'
+const three=process.env.RAID_TEAM==='3',pair=process.env.RAID_TEAM==='2'
 await mkdir(output,{recursive:true})
 const browser=await createRequire(import.meta.url)(process.env.PLAYWRIGHT??'playwright').chromium.launch({
   executablePath:process.env.CHROME,headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--mute-audio','--no-first-run','--disable-background-networking']})
@@ -34,9 +34,9 @@ try{
   await p.locator('#shapes button').first().evaluate(b=>b.click())
   for(const [n,seed] of (ids.length?ids:[7100,7102,7107]).entries()){
     await p.evaluate(seed=>{const b=document.getElementById('seed');b.value=String(seed);b.dispatchEvent(new Event('change'))},seed)
-    await click(three?'size':n%3===2?'pair':'solo')
+    await click(three?'size':pair||!process.env.RAID_TEAM&&n%3===2?'pair':'solo')
     await click('pilot')
-    await p.evaluate(({n,three})=>{
+    await p.evaluate(({n,three,pair})=>{
       const canvas=document.querySelector('#scene')
       const k=(code,v)=>window.dispatchEvent(new KeyboardEvent(v?'keydown':'keyup',{code,bubbles:true}))
       const tap=code=>{k(code,true);k(code,false)}
@@ -49,7 +49,7 @@ try{
       function hold(code,value){
         if(value!==d.keys.has(code)){k(code,value);if(value)d.keys.add(code);else d.keys.delete(code)}
       }
-      if(three||n%3===2)tap('Digit3')
+      if(three||pair||n%3===2)tap(n%2?'Digit2':'Digit3')
       if(n%3!==1)canvas.dispatchEvent(new WheelEvent('wheel',{deltaY:-560,bubbles:true}))
       window.simulate=(taken)=>{
         const q=raidTest,s=q.state
@@ -66,9 +66,13 @@ try{
               const yaw=Math.atan2(-x,-z),pitch=Math.atan2(y,Math.hypot(x,z))
               const r=b.arsenal?.target===1?b.arsenal:null
               let ax=0,ay=0
-              if(r?.kind==='lance'&&r.age>r.charge-55&&n%3!==1){ax=n<4?.66:1.08;ay=n<4?.35:.84}
+              if(s.config.rules==='R7'){
+                if(r?.kind==='lance'&&r.age>=r.charge-39&&r.age<r.charge+8){
+                  ax=(n%2?-1:1)*[.43,.79,.59,.32][n%4];ay=a.y<450?.45:.19
+                }
+              }else if(r?.kind==='lance'&&r.age>r.charge-55&&n%3!==1){ax=n<4?.66:1.08;ay=n<4?.35:.84}
               const threat=s.projectiles.some(v=>v.special==='fence'&&v.target===1)
-              if(s.config.rules==='R6'){
+              if(['R6','R7'].includes(s.config.rules)){
                 const clear=r?.kind==='fence'&&r.age>=30||threat
                 if(clear){ax=-.68;ay=.31}
               }else if(threat){ay=.49;ax=-.48}
@@ -101,14 +105,14 @@ try{
           if(b.stage===3&&b.sweep>.84&&b.sweep<.97&&q.sight?.visible)item=shot('last')
           if(b.tactics?.mode&&b.stage===2&&range<780&&t-b.tactics.since>33&&q.sight?.visible)item=shot('fight')
           const a1=b.arsenal
-          if(s.config.rules==='R6'){
+          if(['R6','R7'].includes(s.config.rules)){
             if(q.flow.cam.optic)d.optic=true
             if(b.stage===1&&s.radio?.cue==='ashOpen'&&t===65)item=shot('ace')
             if(a1?.kind==='fence'&&a1.age===6&&a1.target===1)item=shot('fixed-'+s.config.seed)
             if(s.projectiles.some(q=>q.special==='fence'&&q.target===1&&q.pop-s.tick===103))item=shot('evade-'+s.config.seed)
             if(s.contacts.some(q=>q.special==='fence'&&q.target===1&&q.power))d.burstHits=(d.burstHits??0)+1
           }
-          if((s.config.rules==='R5'||s.config.rules==='R6')&&q.flow.control===1){
+          if((s.config.rules==='R5'||['R6','R7'].includes(s.config.rules))&&q.flow.control===1){
             d.optic||=!!q.flow.cam.optic
             if(b.run?.leg&&d.runs.at(-1)?.[1]!==b.run.leg)d.runs.push([t,b.run.leg])
             const angle=Math.acos(Math.min(1,Math.max(-1,((a.x-b.x)*Math.sin(a.yaw)*Math.cos(a.pitch)+(a.z-b.z)*Math.cos(a.yaw)*Math.cos(a.pitch)+(b.y-a.y)*Math.sin(a.pitch))/Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z))))
@@ -132,6 +136,13 @@ try{
             if(t-d.past===35)item=shot('dodge-'+s.config.seed)
           }
           if(b.vent===90&&q.sight?.visible)item=shot('cooling')
+          if(s.config.rules==='R7'){
+            if(b.vent&&q.sight?.visible&&s.contacts.some(h=>h.owner===1&&h.target===0&&h.power&&['engine','hull'].includes(h.part))){
+              d.returnHit=(d.returnHit??0)+1
+              item=shot('reply-'+s.config.seed)
+            }
+            if(s.events.some(e=>e.weapon==='lance'&&e.target===1&&e.type==='launch'))d.rails=(d.rails??0)+1
+          }
           if(s.contacts.some(q=>q.airburst)&&q.sight?.visible)item=shot('burst-'+s.config.seed)
           if(item)return item
         }
@@ -139,13 +150,13 @@ try{
         for(const code of d.keys)k(code,false)
         return {done:true,record:q.record(),report:{...d,keys:undefined,seed:s.config.seed,winner:s.winner,tick:s.tick}}
       }
-    },{n,three})
+    },{n,three,pair})
     for(let seq=0;seq<25;seq++){
       const data=await p.evaluate(t=>window.simulate(t),[...captured])
       if(data.done){
         assert.ok(data.report.winner&&data.report.moves>0)
         assert.equal(data.record.format,'AA-'+data.record.config.rules)
-        if(['R5','R6'].includes(data.record.config.rules))assert.equal(data.report.optic,false)
+        if(['R5','R6','R7'].includes(data.record.config.rules))assert.equal(data.report.optic,false)
         await writeFile(output+'/'+seed+'.raid.json',JSON.stringify(data.record))
         results.push(data.report);console.log(seed,data.report.winner,data.report.tick,data.report.active,data.report.stages,data.report.shots)
         break

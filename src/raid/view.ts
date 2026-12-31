@@ -97,13 +97,13 @@ export class RaidView {
     this.particles.record(s)
     this.special.record(s)
   }
-  private mount(a:RaidPlane,id:number,boss:boolean){
+  private mount(a:RaidPlane,id:number,boss:boolean,r7:boolean){
     const xf=boss&&flagship(a)
-    const key=id+':'+a.jet+(xf?(a.relic?':xf01':a.duel?':xf39':':xf27'):boss?':ace':'')
+    const key=id+':'+a.jet+(xf?(a.relic?r7?':xf01-r7':':xf01':a.duel?':xf39':':xf27'):boss?':ace':'')
     let m=this.models.get(key)
     if(!m){
       const model=a.relic?XF01:a.duel?XF39:XF27
-      const jet=xf?new model(this.glow,this.light):new Jet(id===0&&!boss?1:paints[id],this.glow,a.jet,this.light)
+      const jet=xf?new model(this.glow,this.light,r7):new Jet(id===0&&!boss?1:paints[id],this.glow,a.jet,this.light)
       m={jet,rig:jet instanceof Jet&&boss&&a.jet==='raven'?vectorRig(jet):undefined}
       this.scene.add(jet)
     }
@@ -219,6 +219,16 @@ export class RaidView {
   }
   draw(s:Raid,opt:RaidCamera,dt:number){
     const hangar=!!opt.hangar
+    // Changing the drawing-buffer size clears the visible WebGL canvas.
+    // Apply the frame budget before painting, including on a paused seek.
+    // A change after the composite used to leave only the separate HUD.
+    if(dt>0&&dt<.25&&!hangar){
+      this.clock+=dt;this.frames++
+      if(this.clock>=1){
+        if(this.budget.observe(this.frames/this.clock))this.resize()
+        this.clock=this.frames=0
+      }
+    }
     if(hangar)this.intro+=Math.min(.1,Math.max(0,dt))
     else if(s.tick!==this.last)this.effects(s)
     const t=hangar?this.intro:s.tick/HZ+(opt.outro??0)
@@ -243,7 +253,7 @@ export class RaidView {
     const jets:Jet[]=[]
     for(let i=0;i<planes.length;i++){
       if(hangar&&i!==focus)continue
-      const unit=planes[i],item=this.mount(unit,i,i===0&&s.config.boss!=='spar')
+      const unit=planes[i],item=this.mount(unit,i,i===0&&s.config.boss!=='spar',s.config.rules==='R7')
       const {jet}=item
       // Atmosphere uses only Object3D transforms and the shared plumes array.
       jets.push(jet as Jet)
@@ -275,12 +285,5 @@ export class RaidView {
     this.sky.draw(renderer,this.scene,cam,jets,visible,t,!hangar&&quality>0,undefined,overlay||this.tracks.visible,this.wakes,subject)
     this.storm.end()
     if(opt.optic&&jets[0])this.sight.draw(s,opt,this.scene,renderer,jets[0])
-    if(dt>0&&dt<.25&&!hangar){
-      this.clock+=dt;this.frames++
-      if(this.clock>=1){
-        if(this.budget.observe(this.frames/this.clock))this.resize()
-        this.clock=this.frames=0
-      }
-    }
   }
 }

@@ -9,6 +9,7 @@ const limit=2304
 const hash=(n:number)=>{const v=Math.sin(47.601*n+9.98)*18352.33;return v-Math.floor(v)}
 type Trail={tick:number,p:T.Vector3}
 type Blast=Trail&{d:T.Vector3,kind:string}
+type Rupture=Trail&{velocity:T.Vector3,side:T.Vector3,power:number}
 type Color=[number,number,number]
 const white:Color=[1,.94,.73],sun:Color=[1,.124,.027],gold:Color=[1,.49,.09],hot:Color=[1,.84,.38]
 
@@ -72,6 +73,7 @@ export class SpecialFX{
   private cloud=new T.Group()
   private tails=new Map<number,Trail[]>()
   private shocks:Blast[]=[]
+  private ruptures:Rupture[]=[]
   private wake:LanceWake
   private burst=new RelicBurst()
   constructor(scene:T.Scene,frame?:T.WebGLRenderTarget){
@@ -79,7 +81,7 @@ export class SpecialFX{
     this.cloud.add(this.light,this.haze,this.ribbon,this.halo,this.wake)
     scene.add(this.cloud)
   }
-  reset(){this.tails.clear();this.shocks=[];this.wake.reset();this.burst.reset()}
+  reset(){this.tails.clear();this.shocks=[];this.ruptures=[];this.wake.reset();this.burst.reset()}
   record(s:Raid){
     if(!s.p[0].duel)return
     if(s.p[0].relic){
@@ -99,11 +101,58 @@ export class SpecialFX{
       const p=new V(h.x,h.y,h.z)
       this.shocks.push({p,d:p.clone().sub(new V(h.fromX,h.fromY,h.fromZ)).normalize(),tick:s.tick,kind:'impact'})
     }
+    if(s.config.rules==='R7'){
+      // Only a damaging hit to a genuinely unarmoured panel produces
+      // white chips. A grazing wing hit keeps the ordinary impact cue.
+      const a=s.p[0]
+      while(this.ruptures.length&&s.tick-this.ruptures[0].tick>30)this.ruptures.shift()
+      if(a.vent&&s.tick-(this.ruptures.at(-1)?.tick??-8)>=4){
+        const h=s.contacts.find(c=>c.target===0&&c.owner>0&&c.power&&(c.part==='hull'||c.part==='engine'))
+        if(h){
+          const p=new V(h.x,h.y,h.z),v=new V(a.vx,a.vy,a.vz)
+          const side=p.clone().sub(a).projectOnPlane(v.clone().normalize()).normalize()
+          this.ruptures.push({tick:s.tick,p,velocity:v,side,power:Math.min(1,.42+Math.sqrt(h.power??0)*.18)})
+        }
+      }
+    }
     for(const [key,line] of this.tails){
       while(line.length&&line[0].tick<s.tick-107)line.shift()
       if(!line.length)this.tails.delete(key)
     }
     this.shocks=this.shocks.filter(sh=>s.tick-sh.tick<45)
+  }
+  private fragments(b:FXBrush,tick:number){
+    if(!this.ruptures.length)return
+    const p=new V(),q=new V(),d=new V()
+    for(const hit of this.ruptures){
+      const age=(tick-hit.tick)/60
+      if(age<0||age>.5)continue
+      const range=b.cam.position.distanceTo(hit.p)
+      const fade=hit.power*T.MathUtils.smoothstep(range,6,41)*(1-T.MathUtils.smoothstep(range,1300,2270))
+      if(fade<=.001)continue
+      const scale=b.size(hit.p)
+      if(age<.14){
+        b.light.addPoint(hit.p,Math.max(scale*25,4.9),1,.96,.81,2.2*fade*(1-age/.14))
+        b.haze.addPoint(hit.p,4.3+age*34,.86,.81,.76,fade*(1-age/.14)*.48)
+      }
+      const point=(p:T.Vector3,t:number)=>{
+        const along=.61*t/(1+3.6*t)
+        p.copy(hit.p).addScaledVector(hit.velocity,along).addScaledVector(d,t/(1+1.47*t))
+        p.y-=4.9*t*t
+      }
+      for(let i=0;i<14;i++){
+        const k=hit.tick+i*11
+        const f=hash(k),life=.18+.31*f
+        if(age>life)continue
+        d.set(hash(k+1)-.5,hash(k+2)-.5,hash(k+3)-.5).normalize().addScaledVector(hit.side,.46).multiplyScalar(27+61*f)
+        point(p,age);point(q,Math.max(0,age-.042-.029*f))
+        const alpha=(1-age/life)*fade
+        const w=Math.max(.065,scale*(.65+.63*f))
+        b.ribbon.stroke(p,q,w,.08*w,[1,.9-.43*age,.69-age],alpha,0,b.cam)
+        b.halo.stroke(p,q,w*2.55,.31*w,[1,.41,.11],alpha*.64,0,b.cam)
+        b.light.addPoint(p,w*4.9,1,.56,.15,alpha*.86)
+      }
+    }
   }
   draw(s:Raid,cam:T.Camera,h:number,t:number,hangar:boolean){
     this.cloud.visible=!!s.p[0].duel&&!hangar
@@ -139,6 +188,7 @@ export class SpecialFX{
       const brush:FXBrush={cam,light:this.light,haze:this.haze,ribbon:this.ribbon,halo:this.halo,size,line,lens}
       refraction=this.wake.draw(s,brush,t*60)
       this.burst.draw(s,brush,t*60)
+      if(s.config.rules==='R7')this.fragments(brush,t*60)
     }
     if(r&&s.p[0].life&&r.kind!=='salvo'&&r.kind!=='fence'&&r.end!==r.origin){
       const o=new V(...r.origin),end=new V(...r.end),v=end.clone().sub(o)
@@ -150,12 +200,25 @@ export class SpecialFX{
         // One charging muzzle, with the rail cooling to white at the instant
         // of commitment. Leave the wings and the pilot's target box readable.
         const relic=s.p[0].relic,committed=relic&&r.charge-r.age<=commitTicks(s)
+        const r7=s.config.rules==='R7'
         if(relic){
           const k=T.MathUtils.smoothstep(cam.position.distanceTo(o),22,108)
           const intensity=(.29+f*.59+(committed?.23:0))*k
-          lens(o,1.6+scale*1.09,intensity,committed?[1,.42,.084]:[1,.21,.045])
+          lens(o,1.6+scale*1.09,intensity*(r7?.73:1),committed?[1,.42,.084]:[1,.21,.045])
           const inner=o.clone().addScaledVector(d,.72+1.73*f)
           this.light.addPoint(inner,Math.max(size(o)*6.1,1.65),1,.91,.64,1.14*intensity)
+          if(r7&&committed){
+            // One brief sunlit glint when tracking commits, then a white
+            // core. The projectile, flash and pressure collar wait for fire.
+            const elapsed=commitTicks(s)-(r.charge-r.age)
+            const pulse=1-T.MathUtils.smoothstep(elapsed,1,10)
+            const response=k*(.23+.77*pulse)
+            const width=Math.max(.28,1.32*size(o)),right=new V().setFromMatrixColumn(cam.matrixWorld,0)
+            for(const side of [-1,1]){
+              const p=inner.clone().addScaledVector(right,side*Math.max(4,size(o)*(12+21*pulse)))
+              this.halo.stroke(inner,p,width,.031,[1,.77,.38],response*.91,0,cam)
+            }
+          }
         }else lens(o,5*scale,f+.26,col)
         if(!relic)for(let i=0;i<29;i++){
           const a=t*2.7+i*2.4,b=(t*1.43+hash(i))%1
@@ -167,14 +230,19 @@ export class SpecialFX{
           // whole shot would grow to screen-filling width next to the camera.
           const to=v.length(),p=new V(),q=new V()
           const tint:Color=committed?[1,.58,.14]:[1,.8,.54]
+          const eye=r7?cam.position.clone().sub(o).dot(d):0
           for(let u=0;u<to;){
             p.copy(o).addScaledVector(d,u)
             const px=size(p),length=Math.max(1.25,px*14)
             q.copy(o).addScaledVector(d,Math.min(to,u+length))
-            const k=T.MathUtils.smoothstep(cam.position.distanceTo(p),3,16)*(committed?1:.56)
+            // Distant hints should converge on the locked ray, not draw a
+            // thick broken line all the way across the chase aircraft.
+            const strength=r7?(.21+.79*T.MathUtils.smoothstep(Math.abs(eye-u),4,95)):1
+            const k=T.MathUtils.smoothstep(cam.position.distanceTo(p),3,16)*(committed?1:r7?.36:.56)*strength
             this.ribbon.stroke(p,q,px*2.22,size(q)*2.22,[.21,.085,.045],k*.55,k*.55,cam)
             this.ribbon.stroke(p,q,px*1.26,size(q)*1.26,tint,k*.87,k*.87,cam)
-            u+=length*1.7
+            if(r7&&committed)this.halo.stroke(p,q,px*2.86,size(q)*2.86,[1,.49,.12],k*.28,k*.28,cam)
+            u+=length*(r7&&committed?1.32:1.7)
           }
         }else{
           this.halo.stroke(o,end,Math.max(.036,size(o)*1.22),Math.max(.052,size(end)*1.22),col,.55+f*.35,.33+f*.49,cam)

@@ -1,4 +1,5 @@
 import type {Raid} from './types.ts'
+import {kitCapacity} from '../catalog.ts'
 
 // Broadcast times and choice are part of the recording. A playback seek never
 // asks the AI to invent another line or to speak over a warning.
@@ -197,6 +198,7 @@ function instructor(s:Raid,radio:RadioState,wing:number,say:(cue:CueId,force?:bo
 // describes the fight is dropped, never queued for a different encounter.
 function ember(s:Raid,radio:RadioState,wing:number,say:(key:CueId,force?:boolean)=>boolean){
   const t=s.tick,phase=s.phase!,a=s.p[0],seen=radio.spoken,age=t-phase.since
+  const duel=s.config.rules==='R7'
   if(s.winner){
     if(s.winner==='team')say('ashLose',true)
     else if(!wing&&s.winner==='boss')say('ashWin',true)
@@ -205,18 +207,34 @@ function ember(s:Raid,radio:RadioState,wing:number,say:(key:CueId,force?:boolean
   if(t===1){say('ashOpen');return}
   if(phase.index===0&&t===312){
     if(wing>1)say('ashPack')
-    else if(!s.p[1].shots&&!s.events.some(e=>e.type==='hit'))say('ashFirst')
+    // shots counts rounds fired, but rockets counts rounds still on board.
+    else if(!s.p[1].shots&&!s.events.some(e=>e.type==='hit')&&
+        (!duel||s.p.every(p=>!p.shots&&p.rockets===kitCapacity(p))))say('ashFirst')
     return
   }
-  if(phase.index===1&&age===1){say('ashCut',true);return}
-  if(phase.index===2&&age===1){say('ashFinal',true);return}
+  if(!duel&&phase.index===1&&age===1){say('ashCut',true);return}
+  if(!duel&&phase.index===2&&age===1){say('ashFinal',true);return}
   const pause=t-radio.since
+  if(duel&&radio.miss&&t-radio.miss>=119)delete radio.miss
   if(phase.index===2&&!seen.ashMiss&&!radio.miss){
     for(const q of s.projectiles)if(q.special==='lance'){
       const p=s.p[q.target]
-      if(p.life&&(q.x-p.x)*q.dx+(q.y-p.y)*q.dy+(q.z-p.z)*q.dz>100&&
-         Math.hypot(q.x-p.x,q.y-p.y,q.z-p.z)<310)radio.miss=t
+      const x=q.x-p.x,y=q.y-p.y,z=q.z-p.z,along=x*q.dx+y*q.dy+z*q.dz
+      if(p.life&&along>100&&Math.hypot(x,y,z)<310&&
+        (!duel||Math.hypot(x-along*q.dx,y-along*q.dy,z-along*q.dz)<80))radio.miss=t
     }
+  }
+  if(duel){
+    // Keep lock tones, salvo and fence warnings clear. A genuine engine
+    // or hull hit while the radiator is open outranks praise for dodging.
+    if(pause<airTime(radio.cue)+48||a.arsenal||a.frostWindup||
+       s.projectiles.some(q=>q.special==='fence'||q.kind==='chaser'&&q.owner===0&&!q.passed&&q.closest<780))return
+    if(wing===1&&s.events.some(e=>e.type==='kill'&&e.actor===0)&&say('ashAlone'))return
+    if(phase.index===0)return
+    if(a.vent&&s.contacts.some(h=>h.owner>0&&h.target===0&&h.power&&(h.part==='hull'||h.part==='engine'))&&say('ashHit'))return
+    if(phase.index===2&&age<80&&say('ashFinal'))return
+    if(phase.index===1&&a.boosting&&a.speed>140&&age<=400&&say('ashCut'))return
+    if(pause<300)return
   }
   if(pause<296||a.arsenal||s.projectiles.some(q=>q.special==='fence'&&q.pop&&q.pop>t))return
   if(s.events.some(e=>e.type==='kill'&&e.actor===0)&&wing===1&&say('ashAlone'))return
@@ -224,18 +242,20 @@ function ember(s:Raid,radio:RadioState,wing:number,say:(key:CueId,force?:boolean
   if(phase.index===2){
     if(radio.miss&&t-radio.miss>22&&t-radio.miss<119&&say('ashMiss'))return
     const r=a.run
-    if(r?.leg==='reverse'&&t-r.since<110){
+    if(r?.leg==='reverse'&&t-r.since<110&&(!duel||!!a.powerUnit?.lance&&!!s.p[r.target].life)){
       if(!seen.ashLine&&say('ashLine'))return
       if(seen.ashMiss&&pause>462&&say('ashAgain'))return
     }
   }
   if(pause<415)return
   if(s.events.some(e=>e.type==='hit'&&e.target===0&&(e.value??0)>=6)&&say('ashHit'))return
-  if(a.tactics?.mode===5||a.tactics?.mode===12){
+  if(duel||a.tactics?.mode===5||a.tactics?.mode===12){
     const p=s.p[s.target[0]]
     const d=Math.hypot(p.x-a.x,p.y-a.y,p.z-a.z)
     const aft=(a.x-p.x)*Math.sin(p.yaw)+(a.z-p.z)*Math.cos(p.yaw)
-    if(p.life&&d<780&&aft>d*.77)say('ashTail')
+    const tail=duel?aft*Math.cos(p.pitch)-(a.y-p.y)*Math.sin(p.pitch):aft
+    const front=((a.x-p.x)*Math.sin(a.yaw)+(a.z-p.z)*Math.cos(a.yaw))*Math.cos(a.pitch)+(p.y-a.y)*Math.sin(a.pitch)
+    if(p.life&&d<780&&tail>d*.77&&(!duel||front>d*.87&&d>100))say('ashTail')
   }
 }
 
@@ -248,7 +268,7 @@ export function channel(s:Raid){
     radio.cue=key;radio.since=t;radio.spoken[key]=t
     return true
   }
-  if(s.config.rules==='R6')return ember(s,radio,wing,say)
+  if((s.config.rules==='R6'||s.config.rules==='R7'))return ember(s,radio,wing,say)
   if(s.config.rules==='R5')return instructor(s,radio,wing,say)
   if(s.p[0].relic){
     if(s.winner){

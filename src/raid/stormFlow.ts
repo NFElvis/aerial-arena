@@ -4,11 +4,12 @@ import type {Raid,RaidPlane} from './types.ts'
 import {XF_Nozzle,XF_Special} from './aceModelLayout.ts'
 import {X39_Nozzle} from './aceModel39Layout.ts'
 import {X01_Nozzle,x01Point,x01Tip} from './aceModel01Layout.ts'
+import {radiatorTravel} from './aceModel01Heat.ts'
 import type {Puffs} from './visualPlumes.ts'
 
 const V=T.Vector3
 const smooth=T.MathUtils.smoothstep
-type Flight={stage:number,sweep:number,x:number,z:number,innerX:number,innerZ:number,burn:number,vent:number,kick:number,
+type Flight={stage:number,sweep:number,x:number,z:number,innerX:number,innerZ:number,burn:number,vent:number,kick:number,heat:number,
   thrust:number,turn:number,skew:number,port:number,starboard:number}
 type Stripe={tick:number,center:T.Vector3,out:T.Vector3,up:T.Vector3,density:number,flight?:Flight}
 type WakeRing={tick:number,center:T.Vector3,right:T.Vector3,up:T.Vector3,dir:T.Vector3,intensity:number,jet?:boolean,break?:boolean}
@@ -22,6 +23,7 @@ export class StormFlow extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial> {
   private passed=new Map<number,number>()
   private duel=false
   private relic=false
+  private r7=false
   private lastMerge=-100
   private p=new V()
   private n=new V()
@@ -51,6 +53,7 @@ export class StormFlow extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial> {
     const tick=s.tick
     this.duel=boss.duel===true
     this.relic=boss.relic===true
+    this.r7=s.config.rules==='R7'
     if(boss.life){
       const k=Math.max(smooth(boss.normalG,2,7.3),smooth(boss.load,.34,.95),
         smooth(boss.alpha,.18,.46)*.9,boss.vectorBurn??0)
@@ -65,7 +68,8 @@ export class StormFlow extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial> {
         const [innerX,,innerZ]=x01Point(sweep,1,12.66,.37,4.78)
         const elapsed=tick-(s.phase?.since??0)
         const deploy=stage>1?smooth(elapsed,0,18)*(1-smooth(elapsed,84,113)):0
-        const vent=Math.max(deploy,smooth(boss.vent??0,0,27)*.87)
+        const heat=this.r7?radiatorTravel(boss):smooth(boss.vent??0,0,27)
+        const vent=Math.max(deploy,heat*.87)
         const move=boss.tactics,age=move?tick-move.since:0
         const kick=move?.mode?(.38+.62*(1-smooth(age,39,104))):0
         const run=boss.run
@@ -74,7 +78,7 @@ export class StormFlow extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial> {
         const thrust=dash?smooth(boss.speed,135,228)*(.42+.58*boss.surge):0
         const burn=Math.max(boss.surge,boss.vectorBurn??0,.74*kick)*(1-.68*boss.engine)
         const skew=.17*T.MathUtils.clamp(boss.rollVelocity/1.84,-1,1)
-        sample.flight={stage,sweep,x,z,innerX,innerZ,burn,vent,kick,thrust,turn,skew,port:boss.port,starboard:boss.starboard}
+        sample.flight={stage,sweep,x,z,innerX,innerZ,burn,vent,kick,heat,thrust,turn,skew,port:boss.port,starboard:boss.starboard}
         sample.density=Math.max(.19+.3*burn+.2*thrust,turn,kick,deploy,density,.61*smooth(Math.abs(boss.rollVelocity),1.4,3.4))
         if((move?.mode&&age===0||run?.leg==='reverse'&&tick-run.since===1)&&
           !this.rings.some(r=>r.break&&tick-r.tick<36)){
@@ -188,7 +192,7 @@ export class StormFlow extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial> {
           fade=strength*(1-smooth(age,.08,1))*(1-smooth(range,2470,4600))*smooth(range,4,25)
           r=(.36+2.97*age+.34*sample.density+range*.00245)*swirl
           if(seam){
-            r*=f.vent>.05?1.94:.73
+            r*=f.vent>.05?this.r7?1.24:1.94:.73
             fade*=.68+.2*far
           }
           if(engine){
@@ -204,6 +208,18 @@ export class StormFlow extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial> {
             green=.945-.2*age-.14*sunlit;blue=.99-.15*age-.37*sunlit
             fade*=(.83+.29*far)*(1+.16*f.turn)
             if(!seam)r*=1+.33*f.turn
+            if(this.r7){
+              // Leave a short gap between wing and fully developed wake.
+              // The outer filaments peel away in the live sweep angle. The
+              // machines stay legible even looking down either vortex.
+              const spool=smooth(age,0,seam?.085:.071)
+              r*=.61+.29*spool
+              fade*=.39+.49*spool
+              if(seam&&f.heat>0){
+                const hot=f.heat*(1-smooth(age,.018,.32))
+                red+=.08*hot;green-=.39*hot;blue-=.61*hot
+              }
+            }
           }
         }
         for(const shift of [-r,0,r]){
@@ -233,7 +249,7 @@ export class StormFlow extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial> {
     const q=this.q.copy(orientation(a)),p=this.p
     const far=smooth(dist,135,785),fade=1-smooth(dist,2350,4400)
     const power=f.burn
-    const fog=smooth(s.density,.28,.94)
+    const fog=smooth(s.density,.28,.94)*(this.r7?.41+.24*far:1)
     const r=1+dist*.0061
     for(const sign of [-1,1]){
       p.set(sign*X01_Nozzle[0],X01_Nozzle[1],X01_Nozzle[2]+.4).applyQuaternion(q).add(a)
@@ -253,13 +269,48 @@ export class StormFlow extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial> {
       if(f.kick>.02||f.vent>.02){
         // Steam lifts from the two inboard cooler banks. The initial roll
         // pushes a short, broader puff clear of the dorsal heat exchangers.
-        const steam=Math.max(f.vent,.66*f.kick)*fade*(.32+.61*far)
+        const steam=Math.max(f.vent,.66*f.kick)*fade*(.32+.61*far)*(this.r7?.58:1)
         p.set(sign*2.51,1.15,9.23).applyQuaternion(q).add(a)
-        hot.addPoint(p,r*3.8,1,.36,.089,f.vent*.74*fade)
+        if(this.r7){
+          // A mechanical sweep vents white condensation. Amber heat is
+          // reserved for the damage window, and follows the moving hull.
+          if(f.heat>.015){
+            const height=1.52+.65*f.heat
+            const plume=f.heat*fade
+            const d=Math.min(11,1.21+dist*.009)
+            p.set(sign*2.56,height,9.36).applyQuaternion(q).add(a)
+            hot.addPoint(p,d*2.71,1,.236,.023,plume*.74)
+            hot.addPoint(p,d*1.06,1,.743,.322,plume*1.39)
+            for(let i=0;i<4;i++){
+              p.set(sign*(2.55+.11*i),height+.08*i,10+i*1.51).applyQuaternion(q).add(a)
+              hot.addPoint(p,d*(1.1+.31*i),1,.312,.045,plume*(.62-.15*i))
+            }
+          }
+        }else hot.addPoint(p,r*3.8,1,.36,.089,f.vent*.74*fade)
         for(let j=0;j<7;j++){
           const phase=.41*Math.sin(tick*.14+j*.63)
           p.set(sign*(2.51+.32*j),1.24+j*(.44+.19*f.vent)+phase,9.23+1.43*j).applyQuaternion(q).add(a)
           haze.addPoint(p,1.7+j*.91+r*.91,.92,.9,.84,(.29-.034*j)*steam)
+        }
+      }
+      if(this.r7&&dist<2130){
+        const bank=(1-.8*(sign<0?f.port:f.starboard))*fade
+        const glare=Math.max(f.turn,f.kick,.74*f.vent,smooth(Math.abs(a.rollVelocity),1.22,2.71))
+        if(glare>.04){
+          // A glint runs along the actual leading edge while it swings.
+          // The short vapour fingers behind it preserve apparent span.
+          for(let j=0;j<7;j++){
+            const t=j/6
+            const [x,y,z]=x01Point(f.sweep,sign,9.94+8.22*t,.295+.39*t,.054+2.912*t)
+            const flutter=Math.max(0,Math.sin(.082*tick+t*4+sign))
+            p.set(x,y+.16,z-.05).applyQuaternion(q).add(a)
+            const d=Math.min(5.8,.39+dist*.0046)
+            hot.addPoint(p,d,.94,.92,.89,glare*(.23+.41*flutter)*bank*(.15+.85*far))
+            if(j%2===0){
+              p.set(x,y+.29,z+.47).applyQuaternion(q).add(a)
+              haze.addPoint(p,d*1.6,.87,.91,.97,bank*glare*(.10+.22*far))
+            }
+          }
         }
       }
       if(fog<.01||dist>2450)continue
@@ -281,7 +332,7 @@ export class StormFlow extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial> {
       p.set(sign*f.x,.67,f.z).applyQuaternion(q).add(a)
       haze.addPoint(p,r*2.27,.93,.95,1,(.43+.31*f.kick+.24*f.turn)*fog*fade*stress)
     }
-    const collar=Math.max(a.vectorBurn??0,f.kick,smooth(a.speed,256,317))*fade
+    const collar=Math.max(a.vectorBurn??0,f.kick,smooth(a.speed,256,317))*fade*(this.r7?.52:1)
     if(collar<.09||dist>1700)return
     const side=6.1+f.sweep*2.7
     for(let j=0;j<32;j++){

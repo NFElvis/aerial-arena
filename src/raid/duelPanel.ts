@@ -31,7 +31,8 @@ const phaseName=(i:number,relic?:boolean,ember=false)=>['Ⅰ','Ⅱ','Ⅲ'][i]+' 
 export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camera:PerspectiveCamera,ctrl:Human,
   hurt:number,hit:number,message:string,relief?:Float32Array){
   const w=innerWidth,h=innerHeight,m=w/2,id=cam.focus,a=s.p[id],boss=s.p[0]
-  const ember=s.config.rules==='R6'
+  const ember=(s.config.rules==='R6'||s.config.rules==='R7')
+  const duel=s.config.rules==='R7',vent=duel&&boss.vent&&boss.life>0
   const touch=matchMedia('(pointer:coarse)').matches,layout=hudLayout(w,h,false,touch)
   const {dense,compact,unit}=layout,u=compact?.86:unit
   const vis=boss.life>0&&inSight(a,{...boss,clouded:a.clouded})
@@ -102,26 +103,34 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
     const b=s.p[j]
     if(j===id||!b.life||!j&&!vis)continue
     const p=project(position(b)),d=skyDist(a,b)
-    const tint=j?skyBlue:locked?amber:coral
+    const tint=j?skyBlue:vent?'#a6f6ee':locked?amber:coral
     const name=j?fleet[b.jet].name:enemy
     const meters=d>=1000?(d/1000).toFixed(1)+' km':Math.round(d)+' m'
     if(!p.back&&p.x>23&&p.x<w-23&&p.y>25&&p.y<h-25){
-      const side=clamp((j?7:14)*h/d,j?8:15,40)*u
+      const close=duel&&!j&&d<540
+      const side=clamp((j?7:close?17:14)*h/d,j?8:15,close?73:40)*u
       c.save();c.translate(p.x,p.y);c.beginPath()
+      const corner=duel?Math.min(8,side*.39):side*.52
       for(const x of [-1,1])for(const y of [-1,1]){
-        c.moveTo(x*side,y*side*.48);c.lineTo(x*side,y*side);c.lineTo(x*side*.48,y*side)
+        c.moveTo(x*side,y*(side-corner));c.lineTo(x*side,y*side);c.lineTo(x*(side-corner),y*side)
       }
-      stroke(c,tint,j?1.25:1.9,1.85)
+      if(close)c.globalAlpha=.71
+      stroke(c,tint,j?1.25:duel?1.55:1.9,1.85)
       if(!j&&lock>0&&a.rockets>0){
-        c.beginPath();c.arc(0,0,side+6,-Math.PI/2,Math.PI*2*lock-Math.PI/2);stroke(c,locked?yellow:phosphor,1.6,1.4)
+        const arc=close?Math.PI*.6:Math.PI*2,start=close?-Math.PI*.8:-Math.PI/2
+        c.beginPath();c.arc(0,0,side+6,start,start+arc*lock);stroke(c,locked?yellow:phosphor,1.6,1.4)
       }
       c.restore()
       const tx=clamp(p.x,75,w-75)
       let y=p.y-side-21
       if(y<70||Math.hypot(p.x-nose.x,y-nose.y)<53||cue&&Math.hypot(p.x-cue.mark.x,y-cue.mark.y)<48)y=p.y+side+25
       if(occupied.some(v=>Math.abs(v.x-tx)<136&&Math.abs(v.y-y)<23))y+=24
+      if(duel&&Math.abs(tx-m)<182){
+        const banner=dense?h*.215:Math.max(h*.175,85)
+        if(y>banner-25&&y<banner+50)y=p.y+side+25>banner+50?p.y+side+25:banner+56
+      }
       occupied.push({x:tx,y})
-      label(c,(!j&&locked?'已锁定':name)+'  '+meters,tx,y,Math.max(12,14*u),tint)
+      if(!close||d>155)label(c,(!j&&vent?'散热中':!j&&locked?'已锁定':name)+'  '+meters,tx,duel?Math.min(h-24,y):y,Math.max(12,14*u),tint)
     }else if(!j){
       const theta=dir(position(b)),x=m+Math.min(.29*w,layout.tapeOffset*.73)*Math.cos(theta),y=h*(.455+.28*Math.sin(theta))
       c.save();c.translate(x,y);c.rotate(theta)
@@ -193,7 +202,7 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
   if(boss.relic){
     const phase=s.phase!
     const age=s.tick-phase.since
-    if(!dense&&phase.index>0&&age>=0&&age<138&&!alert&&!marks.length){
+    if(!dense&&phase.index>0&&age>=0&&age<138&&!alert&&!marks.length&&!vent){
       c.save()
       c.globalAlpha=clamp(Math.min(age/12,(138-age)/22),0,1)
       const desc=phase.index===1?'翼面展开　　近距格斗':boss.interceptor?'注意折返　　迎头截击':'主翼前掠　　电磁炮上线'
@@ -230,6 +239,14 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
     opticalFrame(c,s,cam)
   }
   if(alert)label(c,alert,m,alertY,compact?14:18,alertTint)
+  else if(vent&&vis){
+    const t=boss.vent!,start=boss.ventStart??s.tick
+    const angle=ahead(a).dot(position(boss).sub(a).normalize())
+    const hint=angle>.90&&range!==null&&range<1350?'反击　瞄准机身':angle<.2?'转回抢位':'余烬散热'
+    label(c,hint+'　'+(Math.ceil(t/6)/10).toFixed(1)+' s',m,alertY,compact?13:16,'#a6f6ee')
+    c.fillStyle='#091f279c';c.fillRect(m-67,alertY+13,134,2)
+    c.fillStyle='#95f2e3';c.fillRect(m-67,alertY+13,134*t/Math.max(t,t+s.tick-start),2)
+  }
   else if(boss.relic&&boss.vent&&vis)label(c,'炮轨散热　/　机身与发动机暴露  '+(boss.vent/60).toFixed(1)+' s',m,alertY,compact?13:16,'#a7eaf3')
   else if(message)label(c,message,m,alertY,compact?12:15,phosphor)
   if(!dense){

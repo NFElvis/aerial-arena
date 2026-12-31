@@ -17,14 +17,22 @@ type NewKind=keyof typeof names
 const visible=(a:RaidPlane,p:RaidPlane)=>p.life>0&&inSight({...a,clouded:p.clouded},p)
 const hard=(s:Raid)=>s.config.boss==='elite'
 // Aim stops following before launch. Keep the same clock on the pilot's HUD.
-const modern=(s:Raid)=>s.config.rules==='R5'||s.config.rules==='R6'
+const modern=(s:Raid)=>s.config.rules==='R5'||(s.config.rules==='R6'||s.config.rules==='R7')
 export const commitTicks=(s:Raid)=>modern(s)?(hard(s)?32:38):hard(s)?43:56
+
+// R7. The barrel vents for a fixed thermal cycle after discharge. A fast
+// airstream helps the radiator and damaged cooling hardware slows it down.
+// No target state, input, distance after release or camera enters this clock.
+export function coolingTicks(speed:number,wear:number,elite:boolean){
+  return Math.round(clamp(182+(190-speed)*.22+clamp(wear,0,1)*37-(elite?22:0),139,207))
+}
 
 // R4. A firing run has a declared wind-up, a committed line, then recoil.
 // Acquisition only reads the same visible pose that a player can see.
 // Weapon entry is disabled while the new wing spars are still in motion.
 function select(s:Raid){
   const a=s.p[0],bank=a.powerUnit!,final=a.stage===3
+  const duel=s.config.rules==='R7'
   if(a.stage===1||s.tick<bank.ready||s.tick%6||a.arsenal||a.talonBurst)return
   let best=-1
   for(const [i,p] of s.p.entries()){
@@ -34,18 +42,31 @@ function select(s:Raid){
     const crossing=-ahead(p).dot(ray)
     const dash=modern(s)&&final
     const closing=(a.vx-p.vx)*ray.x+(a.vy-p.vy)*ray.y+(a.vz-p.vz)*ray.z
-    const ready=d>177+Math.max(0,closing)*1.20&&d<2810&&front>.749&&crossing>.757&&closing>128
+    const ready=duel?d>Math.max(530,118+closing*1.24)&&d<2670&&front>.748&&crossing>.736&&closing>123:
+      d>177+Math.max(0,closing)*1.20&&d<2810&&front>.749&&crossing>.757&&closing>128
     let kind:NewKind
-    const volley=!final?(s.config.rules!=='R6'||bank.previous!=='salvo'):dash&&s.p.length>2&&!a.run&&bank.previous!=='salvo'
-    if(volley&&bank.salvo>0&&!a.modules?.radar.disabled&&front>.17&&d>510&&d<3520)kind='salvo'
+    const separated=duel&&s.tick>bank.ready+208&&s.p.some((b,j)=>j>0&&j!==i&&visible(a,b)&&
+      skyDist(a,b)<2700&&ahead(a).dot(position(b).sub(a).normalize())>.42)
+    const volley=!final?((s.config.rules!=='R6'&&!duel)||bank.previous!=='salvo'||separated):
+      dash&&s.p.length>2&&!a.run&&bank.previous!=='salvo'
+    const pursuit=duel&&!final&&s.p.length>2&&bank.previous==='salvo'&&front<-.62&&crossing>.95&&d>375&&d<1020
+    if(duel&&dash&&bank.lance>0&&ready)kind='lance'
+    // A charging shot is worth more than a second layer of warning icons.
+    // Keep the rail free while a viable head-on approach is forming.
+    else if(duel&&dash&&bank.lance&&d>530&&d<2850&&front>.54&&crossing>.54&&closing>113)continue
+    else if(volley&&bank.salvo>0&&!a.modules?.radar.disabled&&front>.17&&d>510&&d<3520){
+      if(duel&&s.p.length>2&&a.lock>5&&i===s.target[0]&&front>.94&&d<1700&&!a.recycle)continue
+      kind='salvo'
+    }
     else if(dash&&bank.lance>0&&ready)kind='lance'
     else if(dash&&a.run&&(a.run.leg==='reverse'||a.run.leg==='attack'&&s.tick-a.run.since<115||a.run.leg==='extend'&&d>1370))continue
     else if(!dash&&final&&bank.lance>0&&d>340&&d<4570&&front>.80)kind='lance'
-    else if(final&&bank.fence&&d>330&&d<2300&&!(s.config.rules==='R6'&&front>.86&&d<1230)&&
+    else if((final||pursuit)&&bank.fence&&d>330&&d<2300&&!((s.config.rules==='R6'||s.config.rules==='R7')&&front>.86&&d<1230)&&
       (bank.previous!=='fence'||!bank.lance||s.tick>bank.ready+220)&&
       (!dash||bank.fence>=s.config.team.length||s.config.limit-s.tick<3420))kind='fence'
     else continue
-    const score=front+(kind==='lance'?2+.84*crossing:0)+(i===s.target[0]?.51:0)+(i===1?.26:0)
+    const alignment=duel&&kind==='lance'?front+.92*crossing-.00029*Math.abs(d-1420)+(i===a.run?.target ? .47 : 0):0
+    const score=front+(kind==='lance'?2+.84*crossing:0)+(i===s.target[0]?.51:0)+(i===1?.26:0)+alignment
     if(score<=best)continue
     best=score
     const sign=(s.config.seed+(bank.fence??0)+bank.lance)%2?1:-1
@@ -59,11 +80,13 @@ function select(s:Raid){
   const r=a.arsenal as Arsenal|undefined
   // Split the same six rails across a formation. Never turn one volley
   // into a six-round stack on the lead jet while wingmen are in arc.
-  if(r?.kind==='salvo'&&s.config.rules==='R6'&&s.p.length>2){
+  if(r?.kind==='salvo'&&(s.config.rules==='R6'||s.config.rules==='R7')&&s.p.length>2){
     const ids=[r.target]
     for(let id=1;id<s.p.length;id++){
       const p=s.p[id],d=skyDist(a,p)
-      if(id!==r.target&&visible(a,p)&&d>545&&d<3100&&ahead(a).dot(position(p).sub(a).normalize())>.4)ids.push(id)
+      if(id!==r.target&&visible(a,p)&&d>545&&d<3100&&ahead(a).dot(position(p).sub(a).normalize())>.4&&
+        !(duel&&id===s.target[0]&&a.lock>5&&!a.recycle&&d<1700)&&
+        (!duel||!s.projectiles.some(q=>q.owner===0&&q.target===id&&q.kind==='chaser'&&!q.passed)))ids.push(id)
     }
     if(ids.length>1)r.spread=Array.from({length:6},(_,i)=>{
       const id=ids[i%ids.length]
@@ -81,7 +104,7 @@ function select(s:Raid){
       r.spread=ids.map((id,j)=>({id,aim:xyz(position(s.p[id])),offset:(third?[0,0,0,-1,1]:[0,-1,1,0,-1])[j]}))
     }
   }
-  if(r?.kind==='fence'&&s.config.rules==='R6')fixFence(s,r,fenceLane)
+  if(r?.kind==='fence'&&(s.config.rules==='R6'||s.config.rules==='R7'))fixFence(s,r,fenceLane)
   if(r)s.events.push({type:'warning',tick:s.tick,actor:0,target:r.target,weapon:r.kind,value:r.charge,
     detail:r.kind==='lance'?'电磁炮充能':r.kind==='fence'?'断层布设':'赤潮开舱'})
 }
@@ -93,12 +116,12 @@ function fire(s:Raid,r:Arsenal){
   const aim=new V(...(point?.aim??r.aim))
   const salvo=kind==='salvo',fence=kind==='fence'
   const lateral=rail%2?1:-1
-  const fixed=fence&&s.config.rules==='R6'
+  const fixed=fence&&(s.config.rules==='R6'||s.config.rules==='R7')
   if(fence&&!fixed)aim.addScaledVector(new V(...r.axis),(point?.offset??fenceLane[rail])*101)
   // The new screen buys time to set up a crossing pass. Lead the next
   // conventional salvo with the visible track, rather than walking the
   // timed airburst onto a player who already reacted to the warning.
-  const lead=salvo&&s.config.rules==='R6'
+  const lead=salvo&&(s.config.rules==='R6'||s.config.rules==='R7')
   if(lead){
     if(point&&target!==r.target&&(!visible(a,b)||ahead(a).dot(aim.clone().sub(origin).normalize())<-.04)){r.fired++;return}
     aim.addScaledVector(new V(b.vx,b.vy,b.vz),clamp(origin.distanceTo(aim)/670,.21,1.12))
@@ -108,7 +131,8 @@ function fire(s:Raid,r:Arsenal){
   ray.normalize()
   if(salvo){
     const fan=new V(lateral*(.33-.045*(rail>>1)),[.19,.36,.04][rail>>1],0).applyQuaternion(frameOf(a))
-    ray.addScaledVector(fan,lead?(r.spread ? .34 : .51):1).normalize()
+    const width=r.spread ? .34 : s.config.rules==='R7'?(s.p.length>2?.51:.85):.51
+    ray.addScaledVector(fan,lead?width:1).normalize()
   }
   // Staggered canisters share a burst time. Once released they fly on
   // straight segments. The pilot can cross the marked volume before it fires.
@@ -121,9 +145,18 @@ function fire(s:Raid,r:Arsenal){
     ...(salvo?{card:'standard' as const,beat:1,modern:true}:{gun:'heavy' as const}),
     ...(fence?{pop:s.tick+delay,burst:xyz(aim),radius:fixed?burstRadius:size}:{})}
   s.projectiles.push(q)
+  if(s.config.rules==='R7'&&salvo){
+    // A lone contact draws a short pair off each wing instead of the
+    // full six-round anti-formation fan. A split volley still has six.
+    if(!r.spread&&s.p.length===2)q.power=hard(s)?17:14
+    else q.power=hard(s)?26:23
+  }
   if(!r.fired){
     const bank=a.powerUnit!
-    if(kind==='lance')a.vent=a.interceptor?(hard(s)?68:89):hard(s)?92:144
+    if(kind==='lance'){
+      a.vent=s.config.rules==='R7'?coolingTicks(a.speed,a.engine,hard(s)):a.interceptor?(hard(s)?68:89):hard(s)?92:144
+      if(s.config.rules==='R7')a.ventStart=s.tick
+    }
     bank[kind]=(bank[kind]??1)-1;bank.previous=kind
     s.events.push({tick:s.tick,type:'launch',actor:0,target:r.target,weapon:kind,detail:names[kind]})
   }
@@ -142,6 +175,7 @@ export function relicWeapons(s:Raid){
   const abort=(reason:string)=>{
     if(!r.fired)s.events.push({tick:s.tick,type:'burst',actor:0,target:r.target,weapon:'abort',detail:reason})
     bank.ready=s.tick+(r.fired?(modern(s)?(hard(s)?151:178):hard(s)?287:355):85)
+    if(s.config.rules==='R7'&&kind==='lance')bank.ready=Math.max(bank.ready,s.tick+(a.vent??0))
     delete a.arsenal
   }
   if(dt>=r.duration||!p.life){abort('脱离射界');return}
@@ -150,7 +184,7 @@ export function relicWeapons(s:Raid){
   r.origin=xyz(o)
   const transit=kind==='lance'?o.distanceTo(position(p))/speed:kind==='fence'?(a.interceptor?79:96):0
   const freeze=kind==='lance'?commitTicks(s):kind==='fence'?13:0
-  if((dt<=-freeze||kind==='salvo')&&!(s.config.rules==='R6'&&kind==='fence')){
+  if((dt<=-freeze||kind==='salvo')&&!((s.config.rules==='R6'||s.config.rules==='R7')&&kind==='fence')){
     if(!visible(a,p)){abort('目标脱离视线');return}
     const dv=new V(p.vx,p.vy,p.vz).sub(new V(...r.velocity))
     r.velocity=[p.vx,p.vy,p.vz]
@@ -174,7 +208,8 @@ export function relicWeapons(s:Raid){
     if(dt===0)fire(s,r)
   }else if(kind==='salvo'){
     if(dir.dot(ahead(a))<-.04){abort('弹舱失去射界');return}
-    if(dt>=0&&dt%7===0&&r.fired<6)fire(s,r)
+    const group=s.config.rules==='R7'&&!r.spread?4:6
+    if(dt>=0&&dt%7===0&&r.fired<group)fire(s,r)
   }else if(dt>=0&&dt%4===0&&r.fired<5)fire(s,r)
 }
 

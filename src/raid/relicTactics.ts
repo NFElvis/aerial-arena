@@ -1,5 +1,7 @@
 import {clamp,relative} from '../core.ts'
 import type {Raid,RaidInput,RaidSense} from './types.ts'
+import {breakFormation,crossfire,readBreak} from './pursuit.ts'
+import type {World} from './physicsPilot.ts'
 
 export const scissors=10,crossRoll=11,snap=12
 
@@ -18,7 +20,13 @@ export function relicPlan(s:Raid,o:RaidSense,command:RaidInput):RaidInput{
   const safe=o.clearance>290&&a.y-o.terrainAhead>255+Math.max(0,-a.vy)*1.8&&o.edge>1160&&a.y<3700
   const canDive=o.clearance>1280&&a.y-o.terrainAhead>1260&&a.speed<225
   const urgent=(o.incomingTime??9)<1.04
-  const side=off>2.21&&Math.abs(a.bank)>.68?-Math.sign(a.bank):Math.sign(r.right||1)
+  const lesson=s.config.rules==='R7'
+  const learned=lesson?readBreak(s,o.targetId):0
+  const bracket=lesson&&stage>1&&s.p.length>2?crossfire(s as World):0
+  let side=off>2.21&&Math.abs(a.bank)>.68?-Math.sign(a.bank):Math.sign(r.right||1)
+  // Break across the thinner side when the pursuers bracket the nose.
+  if(off>1.7&&Math.abs(bracket)>.47)side=-Math.sign(bracket)
+  else if(off>2.3&&learned&&Math.abs(a.bank)<.6)side=learned
   const lane=a.style<.5?-1:1
   const ready=!t.mode&&s.tick>=t.next&&safe
   if(stage===1){
@@ -71,6 +79,28 @@ export function relicPlan(s:Raid,o:RaidSense,command:RaidInput):RaidInput{
   const vector=!a.modules?.vector.disabled&&a.engine<.56&&a.boost>3&&a.speed>130&&a.speed<228
   const vertical=a.y<2910&&a.speed>151&&a.speed<239&&Math.abs(a.pitch)<.89
   if(t.mode||!safe)return c
+  if(lesson){
+    const escape=breakFormation(s,o,c)
+    if(escape)return escape
+  }
+  // A close and fast pursuer is likely to overshoot. Trade energy briefly,
+  // but don't show the same slow target to someone else's approaching gun.
+  const lure=s.phase?.pursuit?.trap
+  if(lesson&&!final&&lure!==undefined&&o.targetId===s.phase?.pursuit?.lured&&s.tick-lure<48&&Math.abs(bracket)<.47&&
+     !urgent&&!pending&&ready&&threat<.77&&off>1.48&&a.speed>148&&d>255&&d<660&&along>.28){
+    c.cursorX=c.cursorY=undefined
+    c.thrust=-1;c.boost=false;c.flaps=true
+    c.right=(learned||side)*.58;c.up=clamp(.25-a.pitch*1.2,-.38,.61)
+    return c
+  }
+  if(lesson&&Math.abs(bracket)>.62&&!urgent&&!pending&&!nose&&a.speed>139&&off>.95&&d<1250){
+    c.cursorX=c.cursorY=undefined;c.thrust=1;c.flaps=false
+    c.boost=a.speed<241&&a.boost>(a.boosting?1:13)
+    c.right=-Math.sign(bracket)
+    c.up=clamp((canDive&&a.y-b.y>250?-.55:.46)-a.pitch*1.52,-.64,.8)
+    if(ready&&t.last!==crossRoll)c.vector=-Math.sign(bracket)*crossRoll
+    return c
+  }
   // Use the unpowered interval after discharge to move across the target's
   // nose. A second horizontal chase is a poor use of that cooling time.
   const cooling=(a.vent??0)>57
@@ -111,7 +141,9 @@ export function relicPlan(s:Raid,o:RaidSense,command:RaidInput):RaidInput{
     c.boost=a.speed<(final?205:196)&&a.boost>(a.boosting?2:16)
     if(c.boost)c.flaps=false
     c.cursorX=c.cursorY=undefined
+    // A repeated outward break is a wager. The opponent can reverse it.
     c.right=clamp(side*Math.min(1,Math.abs(r.right)*2.28))
+    if(learned)c.right=clamp(c.right+learned*clamp((d-450)/900,0,1)*.24*clamp(along))
     c.up=clamp(r.up*1.58+.06,-.81,.9)
     if(circling&&s.tick<t.next&&threat<.92){
       c.cursorX=c.cursorY=undefined

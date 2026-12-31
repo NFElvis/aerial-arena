@@ -1,10 +1,10 @@
 # 苍穹竞技场 · Aerial Arena
 
-## 第二期 · 最后一课 R6「余烬」
+## 第二期 · 最后一课 R7「余烬」
 
-**[试玩与开发交接](docs/raid/HANDOFF.md)**　·　[本版改动](docs/raid/R6.md)　·　[怎么躲空爆](docs/raid/R6-空爆对照.md)
+**[R7 试玩与开发交接](docs/raid/R7.md)**　·　[R6 归档](docs/raid/HANDOFF.md)　·　[怎么躲空爆](docs/raid/R6-空爆对照.md)
 
-当前王牌战在 `lead/raid-core`。用 Node.js 24 在仓库根目录运行 `npm.cmd ci` 和 `node tools/raid/build.mjs --r6`，用浏览器打开 `dist/raid-r6/index.html`。选「双机 → 驾驶出击」可亲自带一名电脑僚机。无版本参数时仍生成 R1。
+当前王牌战在 `lead/raid-core`。用 Node.js 24 在仓库根目录运行 `npm.cmd ci` 和 `node tools/raid/build.mjs --r7`，用浏览器打开 `dist/raid-r7/index.html`。点「迎头交锋」进入双机实战录像，按 T 接管。选「双机 → 驾驶出击」可亲自带一名电脑僚机。无版本参数时仍生成 R1。
 
 ## 第二期 · 双人协作
 

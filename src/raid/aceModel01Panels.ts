@@ -296,6 +296,14 @@ export const titaniumLight=`
     cavity=texelRoughness.r;
   #endif
   outgoingLight=(outgoingLight+spec)*(.37+.63*cavity);
+    // The tiny cores illuminate nearby nacelle edges and inboard fin faces
+    // even when they are too small to occupy a full screen pixel.
+    if(radiator>.001){
+      vec3 delta=vec3(abs(panelPoint.x)-2.52,panelPoint.y-1.52,panelPoint.z-9.43);
+      delta.z*=.51;
+      float glow=radiator/(1.+dot(delta,delta)*1.94);
+      outgoingLight+=vec3(.97,.152,.022)*glow*cavity*smoothstep(.08,.95,panelPoint.y);
+    }
   outgoingLight+=fireBounce(vViewPosition,normal,reflect(-ray,normal));
   #include <opaque_fragment>
 `

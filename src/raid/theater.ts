@@ -1,6 +1,7 @@
 import {calls,airTime} from './channel.ts'
 import type {Raid} from './types.ts'
 declare const R6_EDITION:boolean
+declare const R7_EDITION:boolean
 const font='"Microsoft YaHei UI",system-ui,sans-serif'
 const clamp=(v:number)=>Math.max(0,Math.min(1,v))
 
@@ -10,7 +11,7 @@ export function transmission(c:CanvasRenderingContext2D,s:Raid,y:number,hold=fal
   const age=s.tick-s.radio!.since,last=line==='contact'?252:airTime(line)-5
   if(!hold&&age>=last)return
   const [role,message]=calls[line],width=innerWidth,small=width<780
-  const who:string=s.config.rules==='R6'&&role==='折锋'?'余烬':
+  const who:string=(s.config.rules==='R6'||s.config.rules==='R7')&&role==='折锋'?'余烬':
     role==='机务'&&s.config.rules==='R5'?'林岚':role
   const px=Math.min(small?13:17,Math.floor((width-52)/(message.length+4)))
   const color=who==='余烬'||who==='折锋'?'#ff9670':who==='塔台'?'#ffda97':'#8ce8ff'
@@ -62,7 +63,7 @@ export function titles(c:CanvasRenderingContext2D,t:number,duel=false,relic=fals
     c.font='bold '+n*1.22+'px '+font;c.fillText('余烬',x,base-n*.41)
     c.globalAlpha=clamp((t-.63)*1.8)
     c.font='600 '+Math.max(12,Math.min(20,n*.42))+'px '+font
-    c.fillStyle='#ffcc9e';c.fillText('敌方王牌　 /　 可变翼截击机',x,base+n*.65)
+    c.fillStyle='#ffcc9e';c.fillText(typeof R7_EDITION!=='undefined'&&R7_EDITION?'首代无人机飞行教官　 /　 已退役':'敌方王牌　 /　 可变翼截击机',x,base+n*.65)
   }else{
     c.font='bold '+n+'px '+font;c.fillText('折 锋',x,base-n*.38)
     c.font='600 '+n*.5+'px Arial';c.fillText(relic?'XF-01  /  余烬':duel?'XF-39  /  黑曜':'XF-27',x+n*2.74,base-n*.3)

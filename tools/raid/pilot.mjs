@@ -13,6 +13,7 @@ export function pilotView(v){
   const allies=v.allies.map(({id,jet,life,x,y,z,vx,vy,vz,speed,gun,rockets})=>
     ({id,jet,life,x,y,z,vx,vy,vz,speed,gun,rockets}))
   return {...contestView(v),id:v.id,targetId:v.targetId,order:v.order,allies,
+    ...(v.visible&&v.ventTicks?{ventTicks:v.ventTicks}:{}),
     ...(v.bursts?.length?{bursts:v.bursts.map(({x,y,z,radius,ticks})=>({x,y,z,radius,ticks}))}:{}),
     ...(v.warning?{warning:{kind:v.warning.kind,ticks:v.warning.ticks}}:{})}
 }

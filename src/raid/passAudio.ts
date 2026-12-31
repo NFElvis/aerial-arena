@@ -3,10 +3,17 @@
 // contacts shorten it, and a different squad member can hear the near miss.
 type Point={x:number,y:number,z:number}
 type Listener=Point&{yaw:number}
-export function localPan(a:Listener,x:number,y:number,z:number){
+export type EarFrame=Point&{w:number}
+export function localPan(a:Listener,x:number,y:number,z:number,ear?:EarFrame){
+  if(ear){
+    // Camera +X in world coordinates. This follows rolls, the rear view
+    // and an off-axis film shot without altering simulation coordinates.
+    const right=x*(1-2*(ear.y*ear.y+ear.z*ear.z))+y*2*(ear.x*ear.y+ear.z*ear.w)+z*2*(ear.x*ear.z-ear.y*ear.w)
+    return Math.min(.96,Math.max(-.96,.96*right/Math.max(4,Math.hypot(x,y,z))))
+  }
   return .93*(x*Math.cos(a.yaw)-z*Math.sin(a.yaw))/Math.max(4,Math.hypot(x,y,z))
 }
-export function passBy(a:Listener,end:Point,vx:number,vy:number,vz:number){
+export function passBy(a:Listener,end:Point,vx:number,vy:number,vz:number,ear?:EarFrame){
   const r2=vx*vx+vy*vy+vz*vz
   if(r2<1e-6)return
   const x=end.x-a.x,y=end.y-a.y,z=end.z-a.z
@@ -15,7 +22,24 @@ export function passBy(a:Listener,end:Point,vx:number,vy:number,vz:number){
   const dx=x-u*vx,dy=y-u*vy,dz=z-u*vz
   const d=Math.hypot(dx,dy,dz)
   if(d>=164)return
-  return {pan:localPan(a,dx,dy,dz),gain:(1-d/164)**1.38}
+  return {pan:localPan(a,dx,dy,dz,ear),gain:(1-d/164)**1.38}
+}
+
+type Moving=Listener&{vx:number,vy:number,vz:number}
+// The fly-by follows the *actual* radial speed, even when the other jet
+// breaks off before crossing. Compress extreme shifts rather than driving
+// a recording through a singularity near the speed of sound.
+export function turbinePass(a:Moving,p:Moving,ear?:EarFrame){
+  const x=p.x-a.x,y=p.y-a.y,z=p.z-a.z
+  const distance=Math.max(1,Math.hypot(x,y,z))
+  const closing=(x*(a.vx-p.vx)+y*(a.vy-p.vy)+z*(a.vz-p.vz))/distance
+  const shift=Math.tanh(closing/318)
+  const near=Math.max(0,1-distance/1080)**2/(1+(distance/265)**2)
+  return {pan:localPan(a,x,y,z,ear),rate:1.02+.39*shift,level:near,cut:1200+5200*near+420*shift}
+}
+// Track the closest incoming weapon, not the number of rails in a salvo.
+export function approachCadence(metres:number){
+  return metres<310?9:metres<650?14:metres<1100?21:31
 }
 
 // Short positive and negative pressure lobes, then a descending turbulent

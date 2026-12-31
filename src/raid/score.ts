@@ -16,6 +16,7 @@ export class EclipseSound{
   private ember?:EmberScore
   private lastBurst=-1
   get song(){return this.ember?.playing??-1}
+  get speaking(){return !!this.ember?.speaking}
   preview(index:number){this.ember?.preview(index,this.music,this.radio)}
   private stems:GainNode
   private voice?:AudioBufferSourceNode
@@ -137,7 +138,7 @@ export class EclipseSound{
   tick(s:Raid,id:number){
     if(!s.phase)return
     const now=this.c.currentTime,stage=s.phase.index
-    const modern=s.config.rules==='R6'&&this.ember
+    const modern=(s.config.rules==='R6'||s.config.rules==='R7')&&this.ember
     if(!modern&&s.radio?.cue&&s.radio.since===s.tick)this.say(s.radio.cue)
     const warn=s.events.find(e=>e.type==='warning'&&(e.target===id||
       modern&&e.weapon==='salvo'&&s.p[0].arsenal?.spread?.some(v=>v.id===id)))
@@ -153,8 +154,11 @@ export class EclipseSound{
         for(const [j,hz] of [1120,735,1120].entries())this.tone(now+j*.14,hz,.104,.16,'ping')
       }
       const rail=s.p[0].arsenal
-      const threat=!!(burst||rail?.target===id||s.p[0].frostTarget===id)
-      modern.tick(s,this.music,this.radio,threat)
+      const jet=s.p[id]
+      const incoming=s.config.rules==='R7'&&s.projectiles.some(q=>q.kind==='chaser'&&q.target===id&&!q.passed&&
+        Math.hypot(jet.x-q.x,jet.y-q.y,jet.z-q.z)<900)
+      const threat=!!(burst||rail?.target===id||s.p[0].frostTarget===id||incoming)
+      modern.tick(s,this.music,this.radio,threat,s.config.rules==='R7'?id:undefined)
       return
     }
     if(!this.music)return

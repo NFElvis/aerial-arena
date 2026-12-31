@@ -38,6 +38,7 @@ export class EmberScore{
     this.score=songs.map(file=>c.decodeAudioData(Uint8Array.from(atob(file),v=>v.charCodeAt(0)).buffer))
   }
   get playing(){return this.deck?this.stage:-1}
+  get speaking(){return !!this.spoken}
   decoded(){return Promise.all(this.score)}
   private leave(seconds:number){
     const old=this.deck
@@ -73,7 +74,7 @@ export class EmberScore{
     this.bed.gain.cancelScheduledValues(now)
     this.bed.gain.setTargetAtTime(volume,now,seconds)
   }
-  private say(key:CueId){
+  private say(key:CueId,delay=.07){
     const clip=this.voices.get(key)
     if(!clip)return false
     this.spoken?.stop()
@@ -82,7 +83,7 @@ export class EmberScore{
     node.playbackRate.value=.974
     node.connect(this.speech)
     node.onended=()=>{node.disconnect();if(this.spoken===node)this.spoken=undefined}
-    node.start(this.c.currentTime+.07)
+    node.start(this.c.currentTime+delay)
     this.spoken=node
     return true
   }
@@ -109,17 +110,32 @@ export class EmberScore{
     }
     window.setTimeout(()=>play(0),400)
   }
-  tick(s:Raid,music:boolean,radio:boolean,alert:boolean){
+  tick(s:Raid,music:boolean,radio:boolean,alert:boolean,seat?:number){
     const phase=s.phase!,cue=s.radio
-    if(radio&&cue?.cue&&cue.since!==this.cueTick&&s.tick-cue.since<36&&this.say(cue.cue))this.cueTick=cue.since
+    const delay=seat!==undefined&&s.winner?.33:.07
+    if(radio&&cue?.cue&&cue.since!==this.cueTick&&s.tick-cue.since<36&&this.say(cue.cue,delay))this.cueTick=cue.since
     if(!radio&&this.spoken){this.spoken.stop();this.spoken=undefined}
     if(!music||s.winner){
+      if(seat!==undefined&&s.winner)this.level(this.spoken?.24:.53,.085)
       if(this.stage!==-1){this.token++;this.stage=-1;this.leave(s.winner?1.8:.08)}
       return
     }
     if(phase.index!==this.stage){
       const elapsed=Math.max(0,(s.tick-phase.since)/60)
       this.start(phase.index,elapsed+(phase.index===0?5.2:0),phase.index===2?.26:.68)
+    }
+    if(seat!==undefined){
+      // The local pilot hears a short pocket of quiet at trigger break.
+      // Hold it through the wave front, then bring the brass back under
+      // the counterattack. The clip keeps running throughout.
+      const ace=s.p[0],r=ace.arsenal
+      const aimed=r?.kind==='lance'&&r.target===seat
+      const close=aimed&&r.age>=r.charge-15
+      const underFire=aimed||alert
+      const level=close?.13:this.spoken?(underFire?.20:.26):
+        underFire?.37:ace.vent?.96:ace.run?.leg==='extend'?.72:[.86,.81,.9][phase.index]
+      this.level(level,close?.023:underFire||this.spoken?.047:ace.vent?.145:.32)
+      return
     }
     if(this.spoken)this.level(.27,.037)
     else if(alert)this.level(.38,.036)
