@@ -52,7 +52,7 @@ export function senseRaid(s:Raid,id:number):RaidSense{
   // Other attacks may come from pilots that are currently out of sight.
   // A shot fired at a wingman must never trigger our own chaff logic.
   for(const q of s.projectiles)if(q.kind==='chaser'&&q.target===id&&!q.passed)
-    v.projectiles.push({...q,owner:id?1:0})
+    v.projectiles.push({...q,born:q.born+(q.ignite??0),owner:id?1:0})
   if(v.p[1].clouded!==track.clouded)v.p[1]={...v.p[1],clouded:track.clouded}
   const o=sense(v,slot),allies:RaidSense['allies']=[]
   if(id)for(let j=1;j<s.p.length;j++)if(j!==id&&s.p[j].life)allies.push({...s.p[j],id:j})
@@ -75,7 +75,7 @@ export function senseRaid(s:Raid,id:number):RaidSense{
   const world=s as World
   const incomingFor=(seat:number)=>{
     const m=pair(s,seat,0)
-    for(const q of s.projectiles)if(q.kind==='chaser'&&q.target===seat&&!q.passed)m.projectiles.push({...q,owner:1})
+    for(const q of s.projectiles)if(q.kind==='chaser'&&q.target===seat&&!q.passed)m.projectiles.push({...q,born:q.born+(q.ignite??0),owner:1})
     const risk=inbound(m,0)
     return risk?Math.round(risk.time*20)/20:null
   }
@@ -180,6 +180,20 @@ export function chooseTarget(s:World){
   if(a.inertial&&s.p[old].life&&s.tracks[old].sight?.tick===s.tick){
     const g=relative(a,s.p[old])
     if(g.range<1360&&Math.hypot(g.right*Math.cos(a.pitch),g.up)<.27)return false
+  }
+  if(a.inertial&&adaptive&&!a.arsenal&&!a.run&&a.tactics?.mode!==13){
+    // Cash in a fleeting crossing with an observed second aircraft.
+    // Keep a close existing shot and any ongoing charge.
+    let next=old,best=.25
+    for(let i=1;i<s.p.length;i++){
+      const b=s.p[i]
+      if(!b.life||s.tracks[i].sight?.tick!==s.tick)continue
+      const r=relative(a,b),off=Math.hypot(r.right*Math.cos(a.pitch),r.up)
+      if(r.range<118||r.range>1330||off>.27)continue
+      const score=(.29-off)*3.1+(b.life<=34?.21:0)+(i===old?.18:0)
+      if(score>best){best=score;next=i}
+    }
+    if(next!==old)return setTarget(s,next)
   }
   if(a.inertial&&a.run&&a.run.leg==='attack'&&s.p[old].life&&s.tracks[old].sight?.tick===s.tick)return false
   if(tail&&(!a.inertial||tail.action!=='break'||tail.range<510&&tail.aim>.963)&&s.p[tail.id].life&&s.tracks[tail.id].sight?.tick===s.tick&&

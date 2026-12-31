@@ -22,7 +22,7 @@ node tools/raid/train.mjs --games 5 --pilot1 examples/raid/leader.js --pilot2 ex
 --rules  R1 历史规则（源码默认），R2 日蚀行动，R3 黑日决战，R4 最后一课，R5 迎头决战，R6 余烬，R7 余烬迎击，R8 逆转，R9 破局，R10 协同纪元，R11 破阵。
 --kit1 falcon:classic:MMMMSSLB  指定第 1 席机型、主炮和挂载，也可用 --kit2、--kit3。
   可在挂载后加首选导弹，例如 --kit1 falcon:classic:MMSSLLBB:horizon，指定已挂载的长空。
---pilot1 文件.js  指定长机程序，僚机用 --pilot2、--pilot3。省略的席位使用内置驾驶。
+--all 文件.js  R11 一份程序启用整个蓝队，--redAll 文件.js 启用红队。单席参数优先。\n--pilot1 文件.js  指定长机程序，僚机用 --pilot2、--pilot3。省略的席位使用内置驾驶。
 --out 数据.json  保存汇总和逐局明细。--save 录像.raid.json  保存指定开局的回放。
 --replay  开局编号，须在本批内，默认保存首局。--seconds  R8 至 R11 最长及默认时限 240 秒，R1–R7 最长 180 秒、默认 150 秒。
 详见 docs/raid/选手练习.md。仅用于练习，不计正式赛果。`
@@ -45,7 +45,7 @@ function kit(spec){
 }
 export async function settings(args){
   const strings=['games','workers','seed','team','seconds','boss','out','save','replay','rules',
-    'kit1','kit2','kit3','pilot1','pilot2','pilot3','red','redKit1','redKit2','redKit3','redPilot1','redPilot2','redPilot3']
+    'kit1','kit2','kit3','pilot1','pilot2','pilot3','all','redAll','red','redKit1','redKit2','redKit3','redPilot1','redPilot2','redPilot3']
   const options=Object.fromEntries(strings.map(k=>[k,{type:'string'}]))
   const {values:v}=parseArgs({args,options})
   const games=number('games',v.games??12,1,10000)
@@ -66,14 +66,17 @@ export async function settings(args){
   const replay=v.save?number('replay',v.replay??seed,seed,seed+games-1):null
   for(const key of ['out','save'])if(v[key]!==undefined&&!/\.json$/i.test(v[key]))throw Error('--'+key+' 的文件名请以 .json 结尾')
   if(v.save&&v.out&&resolve(v.save).toLowerCase()===resolve(v.out).toLowerCase())throw Error('逐局数据和录像请分开保存')
-  const pilots=[]
+  if((v.all||v.redAll)&&rules!=='R11')throw Error('整队配置需要 R11')
+  if(v.redAll&&!red)throw Error('--redAll 需要 --red 1..3')
+  const pilots=[],sources=new Map()
   for(const opponent of [false,true])for(let seat=1;seat<=3;seat++){
-    const file=v[(opponent?'redPilot':'pilot')+seat]
+    const file=v[(opponent?'redPilot':'pilot')+seat]??(seat<=(opponent?red:count)?(opponent?v.redAll:v.all):undefined)
     const id=opponent?(seat===1?0:count+seat-1):seat
     if(seat>(opponent?red:count)&&(file!==undefined||v[(opponent?'redKit':'kit')+seat]!==undefined))throw Error('未启用第 '+seat+' 席，请核对 '+(opponent?'--red':'--team'))
     if(file===undefined)continue
     if(!/\.js$/i.test(file))throw Error('请提供 .js 选手程序')
-    const source=await readFile(file,'utf8')
+    const source=sources.get(file)??await readFile(file,'utf8')
+    sources.set(file,source)
     if(!source.trim()||source.length>32768)throw Error('第 '+id+' 席程序长度须为 1 至 32768 个字符')
     pilots.push({id,source,name:basename(file),sha256:digest(source)})
   }

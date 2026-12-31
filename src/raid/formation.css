@@ -86,3 +86,19 @@
  #base #stamp{display:none}
  #base>#prep.raid-prep{background:linear-gradient(#06132550,#06132599 11%,#06132500)}
 }
+#panel .blue11{color:#91dffa}
+#panel .red11{color:#ffad94}
+#panel .blue11,#panel .red11{flex:1;min-width:0;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+#panel .row:has(.blue11,.red11)>span{min-width:5em;font-variant-numeric:tabular-nums}
+#base #previewCuts{align-items:center;gap:5px}
+#base #previewCuts b{font-size:13px;letter-spacing:2px;color:#ffe1ba;padding-right:4px}
+#base #previewCuts button{font-size:14px;letter-spacing:1px;padding:8px 4px}
+#base #previewCuts #trialSalvo{color:#ffae88;border-color:#f28c5d85}
+#base #previewCuts #trialSalvo:hover{background:#733925ad}
+@media(max-width:600px),(max-height:640px){
+ #base #previewCuts button{padding:6px 2px;font-size:13px}
+}
+#cues i[data-kind=radio],#cues i[data-kind=order]{height:28%;top:72%;border-color:#91e1f1}
+#cues i[data-kind=launch],#cues i[data-kind=warning]{height:55%;top:22%;border-color:#f0bb7a}
+#cues i[data-kind=kill],#cues i[data-kind=crash]{height:125%;top:-12%;border-color:#ff5c45;border-left-width:3px;z-index:2}
+#cues i[data-kind=phase],#cues i[data-kind=module]{height:115%;border-color:#85f2dd;z-index:1}

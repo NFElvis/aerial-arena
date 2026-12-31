@@ -8,13 +8,14 @@ import {basename,dirname,join,resolve,relative} from 'node:path'
 import {parseArgs} from 'node:util'
 import {fileURLToPath} from 'node:url'
 import {createHash} from 'node:crypto'
+import {flightGuide} from '../../src/raid/flightGuide.ts'
 import {buildEngine} from './train.mjs'
 
 const root=await realpath(fileURLToPath(new URL('../../',import.meta.url)))
 const dist=join(root,'dist')
 const {values:{out:requested,r2,r3,r4,r5,r6,r7,r8:only8,r9:only9,r10:only10,r11}}=parseArgs({options:{out:{type:'string'},r2:{type:'boolean'},r3:{type:'boolean'},r4:{type:'boolean'},r5:{type:'boolean'},r6:{type:'boolean'},r7:{type:'boolean'},r8:{type:'boolean'},r9:{type:'boolean'},r10:{type:'boolean'},r11:{type:'boolean'}}})
 const r10=r11||only10,r9=r10||only9,r8=r9||only8
-const edition=s=>r8||r7||r6?s.replaceAll('R1',r11?'R11':r10?'R10':r9?'R9':r8?'R8':r7?'R7':'R6').replaceAll('折锋','余烬'):r5?s.replaceAll('R1','R5'):r4?s.replaceAll('R1','R4'):r3?s.replaceAll('R1','R3'):r2?s.replaceAll('R1','R2'):s
+const edition=s=>r8||r7||r6?s.replace(/\bR1\b/g,r11?'R11':r10?'R10':r9?'R9':r8?'R8':r7?'R7':'R6').replaceAll('折锋','余烬'):r5?s.replaceAll('R1','R5'):r4?s.replaceAll('R1','R4'):r3?s.replaceAll('R1','R3'):r2?s.replaceAll('R1','R2'):s
 const out=resolve(root,requested??(r11?'dist/raid-practice-r11':r10?'dist/raid-practice-r10':r9?'dist/raid-practice-r9':r8?'dist/raid-practice-r8':r7?'dist/raid-practice-r7':r6?'dist/raid-practice-r6':r5?'dist/raid-practice-r5':r4?'dist/raid-practice-r4':r3?'dist/raid-practice-r3':r2?'dist/raid-practice-r2':'dist/raid-practice'))
 const name=basename(out)
 if(relative(dist,dirname(out))!==''||name.toLowerCase()==='raid'||
@@ -42,7 +43,7 @@ async function save(name,bytes,editable=false){
   catch(e){if(!editable||e.code!=='EEXIST')throw e}
 }
 const text=s=>'\uFEFF'+s.replaceAll(/\r?\n/g,'\r\n')
-const batch=games=>[
+const batch=(games,launch='kit-launch')=>[
   '@echo off',
   'setlocal DisableDelayedExpansion',
   'chcp 65001 >nul',
@@ -56,7 +57,7 @@ const batch=games=>[
   '  pause',
   '  exit /b 1',
   ')',
-  'node tools/raid/kit-launch.mjs '+games,
+  'node tools/raid/'+launch+'.mjs '+games,
   'set "code=%errorlevel%"',
   'popd',
   'pause',
@@ -132,13 +133,63 @@ const portableGuide=replace(timedGuide,
  (r8||r7?'\n\n### 散热反击\n\n余烬在视线内且散热舱打开时，`view.ventTicks` 给出剩余步数，每秒 60 步。散热时机身部分失去防护，直击发动机可穿透护甲。横切避开贯星后先检查地形和来弹，再决定回头或交给僚机。\n':'')+
  (r8?'\n### 咬尾练习\n\n运行 `node tools/raid/train.mjs --team 1 --pilot1 examples/raid/pursuit.js --games 5 --save .cache/pursuit.raid.json`，试试[追击示例](../../examples/raid/pursuit.js)。将 `--team 1` 改成 `--team 2`，就能带一架内置僚机。\n':'')
 
+const formation=`苍穹竞技场　R11 破阵　/　编队练习
+
+使用本机 Node.js 24 直接运行，选手无需联网或安装其他依赖。游戏本身无需 Node.js。
+① 把「给 AI 的驾驶指南.txt」发给参加挑战的 AI。示范程序在 examples/raid/flight.js。
+② 将生成的程序保存到「选手/蓝队.js」。普通对战的另一队使用「选手/红队.js」。
+③ 双击「编队 2 对 3 练习.cmd」「编队 3 对 3 练习.cmd」或「通用双机挑战余烬.cmd」，默认 10 局。
+④ 每批单独存入「练习记录」，包含战报、逐局数据、程序快照和首局录像。将首局录像导入游戏里的「战斗录像」查看。
+也可在本目录的终端运行命令。依次传入局数、开局编号、蓝队人数、红队人数或余烬难度。
+
+node tools/raid/formation-launch.mjs 10 41077 1 3
+node tools/raid/formation-launch.mjs 100 88001 3 2
+node tools/raid/formation-launch.mjs 10 81001 2 elite
+
+双方人数各为 1 至 3，王牌使用 ace，极限王牌使用 elite。红蓝各取一份程序，在本队各席独立运行。
+想让不同机位用不同程序，可以用下方的命令。具体挂载和动作字段见 docs/raid/选手练习.md 与根目录的驾驶指南。
+
+node tools/raid/train.mjs --team 2 --red 3 --all 选手/蓝队.js --pilot2 选手/僚机.js --redAll 选手/红队.js --seed 41077 --games 5 --save 首局.raid.json --out 对局数据.json
+
+旧版双机方式仍可用。「一键练习10局」和「一键练习100局」分别读「选手/长机.js」「选手/僚机.js」挑战余烬。
+「双机极限100局」读取 examples/raid/pair.js 的两份独立实例。所有练习都按 R11 规则，不计正式赛果。
+
+引擎 SHA-256 文件指纹
+${id}
+`
+const formationGuide=`# R11 破阵 · 通用程序练习
+
+${formation.slice(formation.indexOf('使用本机'),formation.indexOf('引擎 SHA-256'))}
+## 统一驾驶接口
+
+${flightGuide()}
+
+## 配装和复盘
+
+蓝队的 --kit1 至 --kit3 及红队的 --redKit1 至 --redKit3 分别指定机型、主炮、挂载和首选弹。--pilot1 和 --redPilot1 等单席程序优先于 --all 和 --redAll。省略程序的机位用内置驾驶员。
+${guide.slice(guide.indexOf('机型有 '),guide.indexOf('## 选手接口'))}
+训练报告中 winner 为 team 表示蓝队胜，boss 表示红队或余烬获胜，draw 表示平局。每席的 side 和 id 记录物理机位，0 为红方长机或余烬，1 至蓝方人数为蓝队，剩下是红方僚机。驾驶程序内仍使用上文的队内编号。
+
+默认 240 秒。普通对战全歼对手获胜，超时比较两队剩余总机况占开局总机况的比例。挑战余烬需要时限内击落目标且至少一架队友存活。回放不含可执行驾驶程序。指定同名 --out 或 --save 文件会覆盖旧报告，双击练习每批另建目录。
+`
+
 await Promise.all([
   save('tools/raid/train.mjs',trainer),save('tools/raid/engine.mjs',engine),
-  save('先读我.txt',text(edition(quickStart)+(r9?'\n双击「双机极限100局.cmd」可以复测双逆翎方案。此项使用 examples/raid/pair.js 的两份独立实例，从 87161 开始。长机下令，僚机侧切。它不读取「选手」里的程序。\n':'')+(r10?'\nR10 额外提供 examples/raid/coop-pair.js 双向协同示范（支持 radio 双向战术电台、allySight 数据链共享视野与 subsystems 子系统跟瞄）。也可直接贴进网页版「AI 僚机工坊」实时试飞。\n':''))),save('第三方许可.txt',text(notices.join('\n\n\n'))),
-  save('docs/raid/选手练习.md',edition(portableGuide)+(r8?'\n\n本版时限默认 240 秒。越肩霜刃在起射前约 0.9 秒出现 frost 预警。断层爆点从预警时固定，布局会改变。以 view.bursts[].ticks 的剩余步数判断起爆时间，每秒 60 步。view.warning.ticks 仅表示发射前剩余步数。\n':r7||r6?'\n\n余烬的断层空爆在预警第一步固定爆点。view.warning.ticks 表示距发射的步数，view.bursts 在预警时即提供各爆点的 x、y、z、radius 和距爆炸的 ticks。每秒 60 步，约 3 秒内横切或拉起。预警还包括 lance、salvo 和 frost。\n':r5||r4?'\n\n最后一课中，view.warning 是本人收到的预警。kind 为 lance（贯星）、salvo（赤潮）、fence（断层）或 frost（霜刃）。ticks 为预计发射前剩余步数。view.bursts 是已布设且威胁自己的定时空爆区列表，包含 x、y、z、radius 和 ticks。每秒 60 步。\n':r3?'\n\n黑日决战中，当你的飞机被专武锁定时，view.warning 可读。kind 为 lance（贯星）、salvo（赤潮）、sun（日冕）或 frost（霜刃）。ticks 表示距离预计释放的模拟步数，每秒 60 步。攻击可能中断，目标位置与敌方未来动作不会随预警提供。\n':'')+(r10?'\n\n### R10 双向协同与数据链接口\n\n- **双向电台**：任意友机可返回 `radio: { intent, focus, data, tag }`（限 160 字节），见 `接口参考/coop.ts.txt`。队友发送的电台在 `view.allies[].radio` 读取。\n- **队友实时态势**：`view.allies[]` 补充 `flares, boost, locked, visible, underThreat, incomingTime, radio`。\n- **数据链共享视野**：当 `!view.visible` 而队友可见 Boss 时，`view.allySight` 提供 `{ x, y, z, vx, vy, vz, age, from }`。\n- **Boss 公开态与子系统**：`view.boss` 给出 `{ stage, aimingAt, ventTicks, modules }`；可见时 `view.subsystems` 给出雷达/喷口/尾舵/发动机的坐标、相对角度与是否完好/暴露。\n':'')),
+  save('先读我.txt',text(r11?formation:edition(quickStart)+(r9?'\n双击「双机极限100局.cmd」可以复测双逆翎方案。此项使用 examples/raid/pair.js 的两份独立实例，从 87161 开始。长机下令，僚机侧切。它不读取「选手」里的程序。\n':'')+(r10?'\nR10 额外提供 examples/raid/coop-pair.js 双向协同示范（支持 radio 双向战术电台、allySight 数据链共享视野与 subsystems 子系统跟瞄）。也可直接贴进网页版「AI 僚机工坊」实时试飞。\n':''))),save('第三方许可.txt',text(notices.join('\n\n\n'))),
+  save('docs/raid/选手练习.md',r11?formationGuide:edition(portableGuide)+(r8?'\n\n本版时限默认 240 秒。越肩霜刃在起射前约 0.9 秒出现 frost 预警。断层爆点从预警时固定，布局会改变。以 view.bursts[].ticks 的剩余步数判断起爆时间，每秒 60 步。view.warning.ticks 仅表示发射前剩余步数。\n':r7||r6?'\n\n余烬的断层空爆在预警第一步固定爆点。view.warning.ticks 表示距发射的步数，view.bursts 在预警时即提供各爆点的 x、y、z、radius 和距爆炸的 ticks。每秒 60 步，约 3 秒内横切或拉起。预警还包括 lance、salvo 和 frost。\n':r5||r4?'\n\n最后一课中，view.warning 是本人收到的预警。kind 为 lance（贯星）、salvo（赤潮）、fence（断层）或 frost（霜刃）。ticks 为预计发射前剩余步数。view.bursts 是已布设且威胁自己的定时空爆区列表，包含 x、y、z、radius 和 ticks。每秒 60 步。\n':r3?'\n\n黑日决战中，当你的飞机被专武锁定时，view.warning 可读。kind 为 lance（贯星）、salvo（赤潮）、sun（日冕）或 frost（霜刃）。ticks 表示距离预计释放的模拟步数，每秒 60 步。攻击可能中断，目标位置与敌方未来动作不会随预警提供。\n':'')+(r10&&!r11?'\n\n### R10 双向协同与数据链接口\n\n- **双向电台**：任意友机可返回 `radio: { intent, focus, data, tag }`（限 160 字节），见 `接口参考/coop.ts.txt`。队友发送的电台在 `view.allies[].radio` 读取。\n- **队友实时态势**：`view.allies[]` 补充 `flares, boost, locked, visible, underThreat, incomingTime, radio`。\n- **数据链共享视野**：当 `!view.visible` 而队友可见 Boss 时，`view.allySight` 提供 `{ x, y, z, vx, vy, vz, age, from }`。\n- **Boss 公开态与子系统**：`view.boss` 给出 `{ stage, aimingAt, ventTicks, modules }`；可见时 `view.subsystems` 给出雷达/喷口/尾舵/发动机的坐标、相对角度与是否完好/暴露。\n':'')),
   save('一键练习10局.cmd',batch(10)),save('一键练习100局.cmd',batch(100)),
   save('tools/raid/train-compare.mjs',await read('tools/raid/train-compare.mjs')),
   save('tools/raid/kit-launch.mjs',edition(await read('tools/raid/kit-launch.mjs'))),
+  ...(r11?[
+    save('给 AI 的驾驶指南.txt',text(flightGuide())),
+    save('examples/raid/flight.js',await read('examples/raid/flight.js')),
+    save('选手/蓝队.js',await read('examples/raid/flight.js'),true),
+    save('选手/红队.js',await read('examples/raid/flight.js'),true),
+    save('tools/raid/formation-launch.mjs',await read('tools/raid/formation-launch.mjs')),
+    save('编队 2 对 3 练习.cmd',batch('10 41077 2 3','formation-launch')),
+    save('编队 3 对 3 练习.cmd',batch('10 41077 3 3','formation-launch')),
+    save('通用双机挑战余烬.cmd',batch('10 2401 2 ace','formation-launch'))
+  ]:[]),
   ...(r10?[save('examples/raid/coop-pair.js',await read('examples/raid/coop-pair.js')),save('docs/raid/接口参考/coop.ts.txt',await read('src/raid/coop.ts'))]:[]),
   ...(r9?[save('examples/raid/pair.js',await read('examples/raid/pair.js')),save('双机极限100局.cmd',batch('100 87161 --pair'))]:[]),
   ...(r8?[save('examples/raid/pursuit.js',await read('examples/raid/pursuit.js'))]:[]),

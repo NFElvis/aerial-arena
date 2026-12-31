@@ -1,5 +1,7 @@
 import {Vector3} from 'three'
 import {ahead,angle,clamp,position,relative} from '../core.ts'
+import {frameOf} from '../projectiles.ts'
+import {X01_Muzzle} from './aceModel01Layout.ts'
 import {ground,obstacle} from '../terrain.ts'
 import type {World} from './physicsPilot.ts'
 import type {RaidInput,RaidSense} from './types.ts'
@@ -46,19 +48,46 @@ export function exitSide(s:World,fallback:number){
 // opportunity. Do not follow a distant aircraft while another has the tail.
 export function firingPass(s:World,o:RaidSense,c:RaidInput){
   const a=s.p[0]
-  if(!a.inertial||!o.visible||a.tactics?.mode||a.lowAssist||a.returnTurn||a.returnDive||a.stalled||
+  const hard=s.config.boss==='elite',move=a.tactics?.mode
+  if(!a.inertial||!o.visible||move&&(!hard||move===13||Math.abs(a.alpha)>.51)||a.lowAssist||a.returnTurn||a.returnDive||a.stalled||
      o.obstacleAhead||o.edge<1040||o.clearance<325||a.arsenal?.kind==='lance'||(o.incomingTime??9)<.85)return c
   const b=s.p[o.targetId],d=o.target.range
   const off=Math.hypot(o.target.right*Math.cos(a.pitch),o.target.up)
-  if(d<130||d>1410||off>.48)return c
+  const reversal=a.tactics?.last===13&&s.tick<(a.tactics.cobraUntil??0)-310
+  const passed=(b.x-a.x)*(b.vx-a.vx)+(b.y-a.y)*(b.vy-a.vy)+(b.z-a.z)*(b.vz-a.vz)>0
+  const reacquire=reversal&&passed&&d<825&&off<1.92
+  if(d<(reacquire?18:hard?88:130)||d>1410||!reacquire&&off>(hard?.66:.48))return c
+  if(move&&(s.tick-a.tactics!.since<24||off>.235))return c
   const closing=((a.vx-b.vx)*(b.x-a.x)+(a.vy-b.vy)*(b.y-a.y)+(a.vz-b.vz)*(b.z-a.z))/Math.max(1,d)
   if(closing>40&&d<closing*.85+45)return c
   if(a.run&&a.run.leg!=='attack'&&off>.16)return c
-  const dt=d/(a.stage===1?1410:1830)+.16
-  const r=relative(a,{x:b.x+(b.vx-a.vx)*dt,y:b.y+(b.vy-a.vy)*dt,z:b.z+(b.vz-a.vz)*dt})
+  const dt=d/(a.stage===1?1410:1830)+(reacquire&&off>.29?.58:.16)
+  const memory=s.phase?.pursuit?.motion?.[o.targetId]
+  const lead=(lag:number)=>{
+    const at=position(a),offset=new Vector3(...X01_Muzzle).applyQuaternion(frameOf(a))
+    const speed=a.stage===1&&s.phase?.merge===undefined?1410:1830
+    let time=d/speed
+    const aim=position(b)
+    for(let k=0;k<3;k++){
+      const t=time+lag
+      aim.set(b.x+(b.vx-a.vx)*t,b.y+(b.vy-a.vy)*t,b.z+(b.vz-a.vz)*t).sub(offset)
+      if(memory?.at===s.tick){
+        const amount=Math.min(.28,t*t*.39)
+        aim.x+=amount*memory.ax;aim.y+=amount*memory.ay;aim.z+=amount*memory.az
+      }
+      time=at.distanceTo(aim)/speed
+    }
+    return relative(a,aim)
+  }
+  const r=hard?lead(reacquire&&off>.29?.58:.148):relative(a,{x:b.x+(b.vx-a.vx)*dt,y:b.y+(b.vy-a.vy)*dt,z:b.z+(b.vz-a.vz)*dt})
   const high=a.y-o.terrainAhead>485
   if(!high&&r.up<-.14)return c
   const x=clamp(r.right*1.74),y=clamp(r.up*1.74)
-  return {...c,vector:0,manual:false,bankKey:0,cursorX:x,cursorY:y,cursorLimit:1,right:x,up:y,
-    thrust:closing>42&&d<600?.13:1,boost:closing<12&&a.speed<205&&a.boost>17,flaps:false}
+  let fire=c.fire
+  if(hard&&!a.modules?.control.disabled&&!a.reload&&a.ammo&&d<1240){
+    const shot=lead(.045)
+    fire=Math.hypot(shot.right*Math.cos(a.pitch),shot.up)<.046+7/d||!!a.talonBurst
+  }
+  return {...c,fire,vector:0,manual:false,bankKey:0,cursorX:x,cursorY:y,cursorLimit:1,right:x,up:y,
+    thrust:closing>42&&d<600?.13:1,boost:closing<12&&a.speed<(reacquire?242:205)&&a.boost>(reacquire?1:17),flaps:false}
 }

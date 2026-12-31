@@ -28,7 +28,7 @@ const lastClass=flyby||typeof R4_EDITION!=='undefined'&&R4_EDITION
 declare const R3_EDITION:boolean
 const blackSun=typeof R3_EDITION!=='undefined'&&R3_EDITION
 const eclipse=typeof R2_EDITION!=='undefined'&&R2_EDITION
-import type {Raid,RaidConfig,Order,Tape,CameraMode} from './types.ts'
+import type {Raid,RaidInput,RaidConfig,Order,Tape,CameraMode} from './types.ts'
 import {fleet,jetIds} from '../fleet.ts'
 import {guns} from '../e8/weapons.ts'
 import type {Kit} from '../catalog.ts'
@@ -62,15 +62,16 @@ const pilotBench=tenth?new PilotBench():undefined
 const equipment=eighth?raidLoadouts(originalKits,role,ninth?announce:undefined,pilotBench?{
   label:i=>(eleventh?'AI · ':'')+pilotBench.seatLabel(i),
   title:(i,seatRole)=>pilotBench.seatTitle(i,seatRole),
-  open:(i,seatRole,refresh)=>pilotBench.open(i,seatRole,config(),announce,refresh)
+  open:(i,seatRole)=>pilotBench.open(i,seatRole,config(),announce,roster)
 }:undefined):undefined
 const redEquipment=eleventh?raidLoadouts(originalKits,i=>'红 '+i,undefined,{
   label:i=>'AI · '+pilotBench!.seatLabel(i+3),
   title:(i,label)=>pilotBench!.seatTitle(i+3,label),
-  open:(i,label,refresh)=>pilotBench!.open(i+3,label,config(),announce,refresh)
+  open:(i,label)=>pilotBench!.open(i+3,label,config(),announce,roster)
 },'aa1.formation.red.v1'):undefined
 let battle=false,redCount=redEquipment?.count??2
 let manualTarget:number|undefined
+let pendingRadio:RaidInput['radio']
 const kits=equipment?.kits??originalKits
 const bosses=['spar','ace','elite'] as const
 const difficulty={spar:'陪练',ace:'王牌',elite:'极限'}
@@ -103,6 +104,7 @@ let dialog='',messageId=0,lastRequest=0,autoCut=0,screenDirty=true,pendingSeek=-
 const playing=()=>phase==='sortie'||phase==='film'
 const flying=()=>phase==='sortie'&&control>0
 function announce(value:string,ms=2400){
+ if(hidden&&playing())return
  text('toast',value);show('toast',true);clearTimeout(messageId)
  messageId=window.setTimeout(()=>show('toast',false),ms)
 }
@@ -209,6 +211,7 @@ function lock(quiet=false){
 }
 function interfaceState(){
  const manual=flying(),review=phase==='film'
+ if(hidden&&playing())show('toast',false)
  if(manual||!playing())cinema=false
  if(seventh){
    show('cinema',!manual)
@@ -233,7 +236,7 @@ let benchActive=false
 const safeText=(value:string)=>value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const liveConfigs=new WeakSet<RaidConfig>()
 function initWorld(){
- manualTarget=undefined
+ manualTarget=undefined;pendingRadio=undefined
  cinema=false;rideUntil=-1;benchActive=false;stage3Tick=-1;stage3Source=undefined
  pilotBench?.dispose()
  human.clear();film=undefined;control=-1;modal();unlock();hidden=false;speed=1;paused=false
@@ -294,7 +297,14 @@ function step(){
    s=film.state
  }else{
    const humanCmd=control>0?human.command(s.p[control]):undefined
-   if(s.network&&humanCmd&&manualTarget!==undefined){humanCmd.targetId=manualTarget;manualTarget=undefined}
+   if(s.network&&humanCmd&&manualTarget!==undefined){
+     const live=s.p.some((a,i)=>!s.sides![i]&&a.life&&contactId(s.config,i)===manualTarget)
+     if(live)humanCmd.targetId=manualTarget
+     else manualTarget=undefined
+   }
+   if(humanCmd&&pendingRadio&&s.tick%6===0){
+     humanCmd.radio=pendingRadio;pendingRadio=undefined
+   }
    const overrides=pilotBench&&benchActive?pilotBench.stepOverrides(s,control,humanCmd,rec=>
      announce(`第 ${rec.seat} 席「${rec.name}」第 ${rec.tick} 步异常（${rec.message}），已切由初训接管`,4500)):
      control>0?[...Array(control),humanCmd]:[]
@@ -382,6 +392,7 @@ function take(){
    s=branch.state;film=undefined
  }
  if(stage3Tick>=0&&s.tick<stage3Tick){stage3Tick=-1;stage3Source=undefined}
+ manualTarget=undefined;pendingRadio=undefined
  phase='sortie';if(fromFilm)benchActive=false;paused=false;speed=1;control=i;autoView=false;pendingSeek=-1;hidden=false
  $<HTMLSelectElement>('speed').value='1'
  human.clear();human.enter(s.p[i]);cam={focus:i,mode:'chase',...(tenth?{cockpitView}:{}),cut:true};hud.reset();modal()
@@ -495,10 +506,11 @@ function mix(back=false){
  sync()
 }
 function help(back=false){
- modal('help','<h2>飞行手册</h2><p>'+(eighth?'240':'150')+' 秒内击落目标，至少一架友机存活。队友可能误伤，注意交叉航线。长机阵亡后僚机继续出击。</p>'+
+ modal('help','<h2>飞行手册</h2><p>'+(eleventh&&battle?'蓝红两队各 1 至 3 架，消灭对方全部飞机。240 秒后按各队剩余机况占开局比例判胜。按 Y 换目标并持续跟踪，锁定会重新计时。按 U 恢复自动选敌。':(eighth?'240':'150')+' 秒内击落目标，至少一架友机存活。')+'队友可能误伤，注意交叉航线。长机阵亡后僚机继续出击。</p>'+
+ (eleventh?'<h3>通用驾驶程序</h3><p>点每行的 AI 按钮，可复制指南、载入范例或导入自己的代码。勾选整队应用后，同一份程序分别驾驶本队各机，能选敌、互相报点和求援。驾驶时按 5 请求掩护，按 6 呼叫集火当前目标。程序可自行决定是否响应。驾驶出击时你接管蓝方长机，观战编队则由所有程序自主驾驶。</p><p>实弹继承发射时的飞行速度，参考提前量标记。赤潮开舱时先大幅转向，等分散的导弹点火接近，再投诱饵。</p>':'')+
  '<h3>驾驶</h3><p>鼠标指向，滚轮调整油门。W / S 俯冲与拉起，A / D 滚转，Q / E 偏航，Shift 加力，F 襟翼，Z 回正。C 环视，'+(tenth?'V 切换驾驶视角（追尾/纯HUD/座舱），':'')+(blackSun?'按住 T 跟看视野内的目标，松开回到追尾，':'')+'右键放大，中键回中，X 专家操控。L 锁定鼠标，Esc 或 P 暂停。</p>'+
  '<h3>交火与指挥</h3><p>左键主炮，R 装填，空格发射，Tab 换弹，G 诱饵，4 切换双岚。导弹锁定看金色框。长机按 1 自由攻击、2 掩护长机、3 分进合击。星弦直接瞄准，不显示主炮提前量。</p>'+
- (tenth?'<h3>AI 驾驶员工坊</h3><p>整备时点击各机位右侧的蓝色按钮，可在网页内切换「初训僚机」「内置标杆」或直接粘贴你让 AI 编写的 JS 僚机代码，内置一键复制给大模型的开发指南。</p>':'')+
+ (tenth&&!eleventh?'<h3>AI 驾驶员工坊</h3><p>整备时点击各机位右侧的蓝色按钮，可在网页内切换「初训僚机」「内置标杆」或直接粘贴你让 AI 编写的 JS 僚机代码，内置一键复制给大模型的开发指南。</p>':'')+
  (eighth?'<h3>迎战余烬</h3><p>整备时可点每架飞机旁的「'+(ninth?'整备」或「涂装':'自定义')+'」。余烬突然抬头时，收油并向侧方脱离，别冲到他前面。越肩霜刃先弹射再掉头，横切后按 G 投诱饵。</p><p>赤潮瞄准多人时分两拨发射，别刚躲过第一波就回头。断层会封住侧转或上拉的路线。看橙圈分布和剩余时间，朝空隙转弯。贯星锁线后立刻离开原航线，发射后抓住散热机会反击。</p><p>按住 T 跟看，I 切换光电窗。</p>':
  ember?'<h3>迎战余烬</h3><p>看翼尖航迹判断余烬的回转方向。贯星锁线后立刻改变方向，趁机身散热反击。</p><p>断层空爆在预警时就固定爆点，3 秒后引爆。用鼠标向一侧移出橙圈，平飞时也可按住 S 拉起。看到「航线已避开」再保持航向，别只收油或原地滚转。</p><p>按住 T 跟看，按 I 切换光电窗。音轨菜单可单独开关配乐和配音。</p>':
  flyby?'<h3>最后一课　/　迎头决战</h3><p>滚剪交会时别丢掉空速。展翼后留心赤潮和反咬。第三幕注意两条翼尖气流，他会收翼加速，再展翼折返。接近速度显示你们每秒缩短的距离。</p><p>贯星锁线后立刻改变方向，持续直飞和匀速盘旋都容易中炮。空爆前飞离标记，散热时打机身和发动机。雷达损坏会削弱他对转弯的预判。</p><p>按住 T 跟看可见目标。按 I 可开启光电窗，默认收起。</p>':
@@ -522,11 +534,17 @@ function result(){
    s.config.team.some((_,idx)=>idx>0&&pilotBench.isRookie(idx))
  const benchHint=errs.length?`<div class="pb-report-tip err"><b>本局自定义 AI 触发运行异常（已自动切回初训兜底）：</b><br>${errs.map(e=>`第 ${e.seat} 席「${safeText(e.name)}」第 ${e.tick} 步：${safeText(e.message)}`).join('<br>')}</div>`:
    usedRookie&&s.winner!=='team'?'<div class="pb-report-tip"><b>想换一种战术？</b>点下方「打开 AI 僚机工坊」，可以更换内置标杆或载入自己的驾驶程序。</div>':''
+ const order=s.p.map((_,i)=>i)
+ if(s.network)order.sort((i,j)=>benchIndex(s.config,i)-benchIndex(s.config,j))
+ const live=(side:number)=>s.p.filter((p,i)=>s.sides?.[i]===side&&p.life).length
  const canRetry3=tenth&&stage3Tick>0&&!!(stage3Source||lastTape)
  modal('result','<div class="small yellow">战斗报告　/　'+(s.network?'蓝 '+s.config.team.length+' 对 红 '+s.config.rivals!.length:difficulty[s.config.boss])+'　　 '+(s.tick/60).toFixed(1)+' 秒</div><h2>'+s.reason+'</h2>'+
  closing({...s,events:rec.highlights})+
- '<p>开局 '+s.config.seed+'　 ·　编队剩余 '+s.p.slice(1,s.config.team.length+1).filter(p=>p.life>0).length+' 架</p>'+
- s.p.map((a,i)=>row('<b>'+(s.network?'':role(i)+' · ')+safeText(nameOf(s,i))+'</b><span>输出 '+Math.round(s.damage[i])+'</span><span>误伤 '+Math.round(s.friendly[i])+'</span><span>'+(a.life?'剩余 '+Math.ceil(a.life):'出局')+'</span>')).join('')+
+ '<p>开局 '+s.config.seed+'　 ·　'+(s.network?'蓝队剩余 '+live(1)+' 架　/　红队剩余 '+live(0)+' 架':'编队剩余 '+s.p.slice(1,s.config.team.length+1).filter(p=>p.life>0).length+' 架')+'</p>'+
+ order.map(i=>{
+   const a=s.p[i],team=s.network?(s.sides![i]?' class="blue11"':' class="red11"'):''
+   return row('<b'+team+'>'+(s.network?'':role(i)+' · ')+safeText(nameOf(s,i))+'</b><span>输出 '+Math.round(s.damage[i])+'</span><span>误伤 '+Math.round(s.friendly[i])+'</span><span>'+(a.life?'剩余 '+Math.ceil(a.life):'出局')+'</span>')
+ }).join('')+
  benchHint+
  bar(action('replay','回看本局',true)+action('export','导出录像')+action('retry','同开局再战')+
    (canRetry3?action('retry3','第三幕重试'):'')+
@@ -550,12 +568,14 @@ async function library(){
  if(lastTape&&!saved.some(e=>e.record.signature===lastTape?.signature))saved.unshift({date:Date.now(),record:lastTape})
  modal('library','<h2>战斗录像</h2><p>可回看最近 8 局，也可以导入训练录像。需要长期保存或换电脑时，请导出文件，保留同版游戏。</p>'+
  bar(action('import','打开录像文件',true)+action('done','返回整备'))+
+ (eleventh&&reels.length>=8?'<h3>破阵 · 通用程序实战</h3><p>一份程序独立驾驶两队六架飞机。可跟看任意机位，按 T 接管蓝队。王牌战片段可从受威胁的座位练习规避。</p>'+
+   bar(action('demo7','蓝 3 对红 3',true)+action('demo6','极限双机挑战')+action('playSlice','矢量斜切')+action('playTide','赤潮齐射')):'')+
  (eighth?'<h3>尾追反杀 · 实战片段</h3><p>从追击机跟入，侧面近看余烬的反击。按 T 接管追击机。</p>'+
    bar(action('showCobra',clipName.cobra)+action('showShoulder',clipName.shoulder)+
      (ninth?action('flyCounter','抬头瞬间接管',true):'')):'')+
  (ninth&&reels.length>=5?'<h3>双机极限 · 同开局对照</h3><p>两架逆翎，同一套驾驶程序、同一组挂载。长机吸引余烬，僚机从侧后方用星弦跟射。</p>'+
    bar(action('demo3','R8 · 原版')+action('demo4','R9 · 破局',true)):'')+
- (tenth&&reels.length>=6?'<h3>双机协同示范 · 双向电台双机</h3><p>双机使用双向战术电台与数据链绕山包抄协同迎战余烬，可直接回看或按 T 接管。</p>'+
+ (tenth&&reels.length>=6?'<h3>双机协同示范 · 双向电台</h3><p>双机使用双向战术电台与数据链绕山包抄协同迎战余烬，可直接回看或按 T 接管。</p>'+
    bar(action('demo5','播放双机协同示范',true)):'')+
  (seventh?'<h3>迎头交锋 · 实战片段</h3><p>从被瞄准的飞机看这一炮。按 T 接管，空格暂停，B 显示仪表。</p>'+
    bar(reels.slice(0,3).map((_,i)=>action('pass'+i,['单机迎击','双机掩护','三机突围'][i],i===1)).join('')):'')+
@@ -565,6 +585,10 @@ async function library(){
  saved.map(({date,record:r},i)=>row('<b>'+(r.config.rivals?r.config.team.length+' 对 '+r.config.rivals.length:difficulty[r.config.boss]+' · '+r.config.team.length+' 机')+'　#'+r.config.seed+'<br><small>'+new Date(date).toLocaleString()+'　'+(r.ticks/60).toFixed(1)+' 秒</small></b>'+action('read'+i,'回放')+action('write'+i,'导出'))).join('')+
  '')
  reels.forEach((r,i)=>click('demo'+i,()=>review(r)))
+ if(eleventh&&reels.length>=8){
+   click('playSlice',()=>previewCut('slice'))
+   click('playTide',()=>previewCut('salvo'))
+ }
  if(ninth)click('flyCounter',async()=>{
    await previewCut('cobra')
    const c=cam.counter?.[0]
@@ -580,8 +604,12 @@ async function library(){
  saved.forEach(({record},i)=>{click('read'+i,()=>review(record));click('write'+i,()=>download(record))})
  click('done',()=>modal());click('import',()=>$('open').click())
 }
-type Feature='pass'|'counter'|ClipKind
+type Feature='pass'|'counter'|'salvo'|'slice'|ClipKind
 function previewCut(kind:Feature){
+ if(eleventh){
+   const entry=kind==='cobra'?6:kind==='salvo'?1:kind==='slice'?2:kind==='shoulder'?5:1
+   return review(reels[entry]??reels[0],kind)
+ }
  const fallback=tenth&&(kind==='cobra'||kind==='shoulder')&&reels.length>=6?5:(kind==='pass'?1:0)
  const first=tenth&&(kind==='cobra'||kind==='shoulder')?fallback:Number($('reels').dataset[kind==='pass'?'pass':'counter']??fallback)
  return review(reels[first]??reels[0],kind)
@@ -593,7 +621,7 @@ async function review(t:Tape,highlight:boolean|Feature=false){
   click('cancel',home)
   let p=new Projection(t)
   if(enabled&&p.state.phase)sound.prime()
-  let insert:Clip|undefined
+  let insert:Clip|undefined,practice:{tick:number,seat:number,lead:number}|undefined
   // Featured reels may change between builds. Play only a verified event.
   // A regular replay always opens its own tape, even if it has no counters.
   const pool=typeof highlight==='string'?reels.filter(x=>x!==t&&x.config.rules===t.config.rules):[]
@@ -605,7 +633,11 @@ async function review(t:Tape,highlight:boolean|Feature=false){
       if(request!==lastRequest)return
     }
     if(typeof highlight!=='string')break
-    if(highlight==='pass'){
+    if(highlight==='salvo'||highlight==='slice'){
+      const shot=highlight==='slice'?p.events.find(e=>e.type==='maneuver'&&e.detail==='矢量斜切'):
+        p.events.find(e=>e.type==='launch'&&e.weapon==='salvo')
+      if(shot){practice={tick:shot.tick,seat:shot.target,lead:highlight==='salvo'?195:133};break}
+    }else if(highlight==='pass'){
       if(p.events.some(e=>e.type==='launch'&&e.weapon==='lance'&&e.actor===0))break
     }else{
       insert=selectCut(counterCuts(p.events),highlight)
@@ -634,8 +666,18 @@ async function review(t:Tape,highlight:boolean|Feature=false){
     const op=new Option('迎头交锋　'+clock(e.tick)+'　'+role(e.target),'pass-'+e.tick)
     op.dataset.seat=String(e.target);chapters.add(op)
   }
-  let burst=-Infinity
+  let burst=-Infinity,lastCall=-Infinity,lastOrder=-Infinity
   for(const event of p.events)if(['kill','launch','maneuver','crash','order','warning','module','phase','burst','radio','flank'].includes(event.type)){
+    if(t.format==='AA-R11'){
+      if(event.type==='radio'){
+        if(event.tick-lastCall<180||event.weapon==='engage'||event.weapon==='clear'||event.weapon==='regroup')continue
+        lastCall=event.tick
+      }
+      if(event.type==='order'){
+        if(event.tick-lastOrder<102)continue
+        lastOrder=event.tick
+      }
+    }
     if(event.type==='burst'){
       const grouped=event.tick-burst<90;burst=event.tick
       if(grouped)continue
@@ -647,7 +689,8 @@ async function review(t:Tape,highlight:boolean|Feature=false){
   seek.max=String(t.ticks)
   const final=p.events.find(e=>e.type==='phase'&&e.value===3)?.tick??0
   const encounter=highlight&&passes.length?(passes.find(e=>e.tick>=final&&e.target===1)??passes.find(e=>e.tick>=final)??passes[0]):undefined
-  if(insert)counterView(insert)
+  if(practice)passView(practice.tick,practice.seat,practice.lead)
+  else if(insert)counterView(insert)
   else if(encounter)passView(encounter.tick,encounter.target)
   else {jump(0);paused=false;last=performance.now();interfaceState()}
  }catch(e){home();announce('无法回放 · '+(e instanceof Error?e.message:'录像无效'),4800)}
@@ -661,10 +704,10 @@ function jump(t:number){
  autoCut=0;cam.cut=true;cam.outro=s.winner?1.2:0
  paused=true;last=performance.now();interfaceState()
 }
-function passView(tick:number,seat:number){
- autoView=false;hidden=false;cinema=true
+function passView(tick:number,seat:number,lead=246){
+ autoView=false;hidden=false;cinema=lead===246
  cam={focus:seat,mode:'chase',cut:true}
- jump(Math.max(0,tick-246))
+ jump(Math.max(0,tick-lead))
  paused=false;acc=0;last=performance.now()
  if(enabled)sound.wake()
  interfaceState()
@@ -700,6 +743,17 @@ function nextFocus(){
  autoView=false;cam.focus=(cam.focus+1)%s.p.length;cam.cut=true
  if(cam.mode==='wide'||cam.mode==='missile')cam.mode='track'
  hud.reset();interfaceState()
+}
+function callWing(kind:'evade'|'engage'){
+ if(!flying()||!since(s.config.rules,11))return
+ if(!s.p.some((p,i)=>i>0&&i<=s.config.team.length&&i!==control&&p.life)){
+   announce('当前没有存活队友',1050);return
+ }
+ const id=s.network?manualTarget??contactId(s.config,s.target[control]):0
+ const a=s.p[control],target=id===0?1:id-2
+ pendingRadio={intent:kind,tag:kind==='evade'?'我被咬住，请掩护':s.network?'集火红 '+target:'集火余烬',
+   data:[id,0,Math.ceil(a.life),a.rockets]}
+ announce('电台 · '+pendingRadio.tag,1250)
 }
 function send(order:Order){
  if(s.config.team.length<2)return
@@ -788,7 +842,7 @@ function cycleEnemy(){
  if(!alive.length)return
  const next=alive[(alive.indexOf(s.target[control])+1)%alive.length]
  manualTarget=contactId(s.config,next)
- announce('切换目标 · '+tag(s,next),850)
+ announce('跟踪 '+tag(s,next)+'　U 自动选敌',1400)
 }
 if(eleventh){
  const menu=document.createElement('div')
@@ -831,7 +885,15 @@ if(seventh){
     const b1=mk('trialCobra','▶ 试炼Ⅰ·反咬','眼镜蛇反咬实战切片，按 T 立即接管')
     const b2=mk('trialShoulder','▶ 试炼Ⅱ·越肩','越肩霜刃冷弹射实战切片，按 T 立即接管')
     const b3=mk('trialLance','▶ 试炼Ⅲ·贯星','第三幕贯星迎头截击实战切片，按 T 立即接管')
-    strip.append(b1,b2,b3);$('feature').replaceWith(strip)
+    if(eleventh){
+      b1.textContent='反咬';b2.textContent='越肩';b3.textContent='贯星'
+      const slice=mk('trialSlice','斜切','从追兵位置看矢量斜切，按 T 接管')
+      const tide=mk('trialSalvo','赤潮','开舱前切到受威胁席，按 T 接管后转向规避')
+      slice.onclick=()=>previewCut('slice');tide.onclick=()=>previewCut('salvo')
+      const name=document.createElement('b');name.textContent='试炼'
+      strip.append(name,b1,slice,b2,tide,b3)
+    }else strip.append(b1,b2,b3)
+    $('feature').replaceWith(strip)
     click('trialCobra',()=>previewCut('cobra'))
     click('trialShoulder',()=>previewCut('shoulder'))
     click('trialLance',()=>previewCut('pass'))
@@ -899,7 +961,9 @@ window.addEventListener('keydown',e=>{
  if(k==='KeyM'){toggleAudio();return}
  if(k==='KeyN'){fullscreen();return}
  if(flying()){
+   if(since(s.config.rules,11)&&(k==='Digit5'||k==='Digit6')){callWing(k==='Digit5'?'evade':'engage');return}
    if(k==='KeyY'&&s.network){cycleEnemy();return}
+   if(k==='KeyU'&&s.network){manualTarget=undefined;announce('恢复自动选敌',900);return}
    if(lastClass&&k==='KeyI'){optical=!optical;announce(optical?'光电跟踪已开启':'光电跟踪已收起',950);return}
    if(tenth&&k==='KeyV'){cyclePilotView();return}
    if(blackSun&&k==='KeyT'){followTarget=true;return}

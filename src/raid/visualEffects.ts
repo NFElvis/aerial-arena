@@ -42,8 +42,8 @@ export class RaidEffects {
   private hot=new Puffs(true)
   private smoke=new Puffs(false)
   private motors=new MissileExhaust()
-  private flashes=[new GunFlash(),new GunFlash()]
-  private beams=[new LaserBeams(),new LaserBeams()]
+  private flashes=Array.from({length:3},()=>new GunFlash())
+  private beams=Array.from({length:3},()=>new LaserBeams())
   private tracers=gunTracers()
   private rounds=Array.from({length:32},()=>gameProp(false).clone())
   private layer=new T.Group()

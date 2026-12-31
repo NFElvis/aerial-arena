@@ -41,7 +41,7 @@ function next(s:World,q:RaidRound,from:Vector3){
   const b=s.p[q.target]
   if(!b.life&&!q.passed){q.passed=true;q.remaining=Math.min(q.remaining,12)}
   if(Math.abs(b.lift)+Math.abs(b.rudder)+(b.manual?0:Math.abs(b.turn))>.001)q.steered=true
-  if(q.ignite&&s.tick-q.born<=q.ignite)return coast(q,from,dir,s.tick-q.born,b)
+  if(q.ignite&&s.tick-q.born<=q.ignite)return coast(q,from,dir,s.tick-q.born)
   let savedFlareAge:number|undefined
   if(since(s.config.rules,10)&&q.kind==='chaser'&&q.target===0&&b.relic&&!q.lured&&b.flareAge<.25&&b.flareDir){
     const dx=q.x-b.x,dy=q.y-b.y,dz=q.z-b.z,dM=Math.hypot(dx,dy,dz)
@@ -153,7 +153,7 @@ function beam(s:World,i:number,now:Pose[]){
   // A crossing friendly has its own line of sight, independent of both locks.
   const prior=a.clouded
   if(since(s.config.rules,2)&&c.fire){
-    const clouded=s.network?.lines[i][id].clouded??(i&&id?cloudClarity(a.map,a,s.p[id],s.tick/60,sightRange)<.02:s.tracks[i||id].clouded)
+    const clouded=s.network&&friendly(s,i,id)?cloudClarity(a.map,a,s.p[id],s.tick/60,sightRange)<.02:s.network?.lines[i][id].clouded??(i&&id?cloudClarity(a.map,a,s.p[id],s.tick/60,sightRange)<.02:s.tracks[i||id].clouded)
     a.clouded=clouded
     if(v.p[1].clouded!==clouded)v.p[1]={...v.p[1],clouded}
   }

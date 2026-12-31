@@ -7,7 +7,9 @@ import type {Raid,RaidInput,RaidSense} from './types.ts'
 // A continuous orbit counts once. Two separate breaks in the same direction
 // justify a guess about a third. Lose the contact and the sampled arc resets.
 type Habit={tick:number,heading:number,arc:number,steady:number,breakAt:number,direction:number,repeats:number,threat:number}
+type Motion={at:number,vx:number,vy:number,vz:number,ax:number,ay:number,az:number}
 export type Pursuit={
+  motion?:Record<number,Motion>
   contacts:Record<number,Habit>,pressure?:number,reversal?:number,opening?:number,trap?:number,lured?:number,damaged?:number
   breakaway?:{start:number,side:number}
 }
@@ -53,6 +55,15 @@ export function watchFormation(s:World){
     const b=s.p[i]
     if(!b.life)continue
     watchTurn(m,i,s.tick,b.vx,b.vz)
+    if(a.inertial&&s.config.boss==='elite'){
+      // Two successive observations are needed to estimate curvature.
+      // Never extrapolate acceleration across loss of sight.
+      const samples=m.motion??={},prev=samples[i]
+      const dt=prev?.at===s.tick-delay?delay/60:0
+      const accel=(key:'vx'|'vy'|'vz',rate:'ax'|'ay'|'az')=>dt?
+        clamp((b[key]-prev[key])/dt*.74+prev[rate]*.26,-113,113):0
+      samples[i]={at:s.tick,vx:b.vx,vy:b.vy,vz:b.vz,ax:accel('vx','ax'),ay:accel('vy','ay'),az:accel('vz','az')}
+    }
     if(a.stage===2&&b.life<40)m.damaged=s.tick
     const r=relative(a,b),d=r.range
     if(d>2450)continue

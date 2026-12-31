@@ -141,14 +141,22 @@ function fire(s:Raid,r:Arsenal){
   const lead=salvo&&since(s.config.rules,6)
   if(lead){
     if(point&&target!==r.target&&(!visible(a,b)||ahead(a).dot(aim.clone().sub(origin).normalize())<-.04)){r.fired++;return}
-    aim.addScaledVector(new V(b.vx,b.vy,b.vz),clamp(origin.distanceTo(aim)/670,.21,1.12))
+    if(a.inertial){
+      const plan=r.railPlan?.[target]
+      const v=plan?new V(...plan.velocity):new V(b.vx,b.vy,b.vz)
+      const observation=plan?new V(...plan.position).addScaledVector(v,(r.age-18)/60):aim.clone()
+      for(let n=0;n<3;n++){
+        const transit=.79+origin.distanceTo(aim)/950
+        aim.copy(observation).addScaledVector(v,Math.min(3.8,transit))
+      }
+    }else aim.addScaledVector(new V(b.vx,b.vy,b.vz),clamp(origin.distanceTo(aim)/670,.21,1.12))
   }
   const ray=aim.clone().sub(origin)
   const d=ray.length()
   ray.normalize()
   if(salvo){
     const fan=new V(lateral*(.33-.045*(rail>>1)),[.19,.36,.04][rail>>1],0).applyQuaternion(frameOf(a))
-    const width=r.spread&&since(s.config.rules,8)?(rail<3?.29:.11):r.spread ? .34 : since(s.config.rules,7)?(s.p.length>2?(since(s.config.rules,8)?.21:.51):.85):.51
+    const width=a.inertial?.09:r.spread&&since(s.config.rules,8)?(rail<3?.29:.11):r.spread ? .34 : since(s.config.rules,7)?(s.p.length>2?(since(s.config.rules,8)?.21:.51):.85):.51
     ray.addScaledVector(fan,lead?width:1).normalize()
   }
   // Staggered canisters share a burst time. Once released they fly on
@@ -169,7 +177,7 @@ function fire(s:Raid,r:Arsenal){
     if(!r.spread&&s.p.length===2)q.power=hard(s)?17:14
     else if(since(s.config.rules,8))q.power=r.spread?(hard(s)?34:29):(hard(s)?26:24)
     else q.power=hard(s)?26:23
-    if(a.inertial)q.power=Math.min(q.power,hard(s)?25:20)
+    if(a.inertial)q.power=Math.min(q.power,hard(s)?23:20)
   }
   if(!r.fired){
     const bank=a.powerUnit!
@@ -200,6 +208,16 @@ export function relicWeapons(s:Raid){
   }
   if(dt>=r.duration||!p.life){abort('脱离射界');return}
   if(kind==='salvo'&&a.modules?.radar.disabled){abort('雷达损毁');return}
+  if(kind==='salvo'&&a.inertial&&r.age===18){
+    // The six launch tubes share one programming cycle. A turn after
+    // that cycle must be recovered by the individual missile, not a
+    // fresh launch solution during the second wave.
+    r.railPlan={}
+    for(const id of [r.target,...(r.spread??[]).map(x=>x.id)]){
+      const b=s.p[id]
+      if(b.life&&visible(a,b))r.railPlan[id]={position:xyz(position(b)),velocity:[b.vx,b.vy,b.vz]}
+    }
+  }
   const o=at(a,kind==='lance'?X01_Muzzle:kind==='salvo'?X01_Salvo[0]:X01_Fence[0])
   r.origin=xyz(o)
   const transit=kind==='lance'?o.distanceTo(position(p))/speed:kind==='fence'?(a.interceptor?79:96):0

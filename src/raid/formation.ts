@@ -60,7 +60,7 @@ export function switchContact(s:Raid,i:number,request?:number,eventTick=s.tick+1
     const b=s.p[j]
     if(!b.life||!foe(s,i,j))continue
     if(request===contactId(s.config,j)){
-      chosen=j;net.hold[i]=s.tick+180;break
+      chosen=j;net.hold[i]=s.tick+6;break
     }
     if(keep)continue
     const tr=net.lines[i][j]

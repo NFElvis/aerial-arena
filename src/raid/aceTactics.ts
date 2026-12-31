@@ -224,6 +224,10 @@ export function beforeFlight(s:Raid,c:RaidInput){
   }
   if(!t.mode)return
   const k=now-t.since,m=t.mode,side=t.side
+  if(a.inertial&&s.config.boss==='elite'&&m!==13&&k>=24&&c.cursorX!==undefined&&c.cursorY!==undefined&&
+     (c.fire||c.missile||Math.hypot(c.cursorX,c.cursorY)<.24)&&Math.abs(a.alpha)<.5){
+    finish(a,t,now);return
+  }
   if(k>20&&(m===extend||m===breakIn)&&(a.lock>=4||c.fire||c.missile)){
     finish(a,t,now);return
   }
@@ -265,19 +269,21 @@ export function beforeFlight(s:Raid,c:RaidInput){
     // place. Pitch rate and incidence are measured every 1/60 second.
     // Roll control remains in body axes through the vertical attitude.
     c.manual=true;c.thrust=1;c.boost=a.boost>0
-    if(k<15)bank(-side*.05,-.13)
+    // Enter obliquely, with lift already moving across the sight.
+    // A level pitch exposes the full planform to a speed-matched pursuer.
+    if(k<15)bank(-side*(a.inertial?1.14:.05),a.inertial?.96:-.13)
     else{
       const rapid=since(s.config.rules,9)
       if(!t.unload&&(k>=(a.inertial?86:rapid?103:128)||a.speed<(rapid?75:83)||a.boost<=0||rapid&&a.alpha>(a.inertial?1.71:1.96)))t.unload=now
       const target=t.unload ? .035 : 2.21
-      const command=clamp((target-a.alpha)*4.9,rapid?-3.18:-2.8,rapid?3.36:2.94)
-      c.right=clamp(-a.rollVelocity*.17,-.48,.48)
+      const command=clamp((target-a.alpha)*(a.inertial?6.1:4.9),a.inertial?-3.96:rapid?-3.18:-2.8,a.inertial?3.65:rapid?3.36:2.94)
+      c.right=clamp(-a.rollVelocity*.17-(a.inertial&&!t.unload?side*.18:0),-.48,.48)
       c.up=target>.5?.95:-.55
       const mixing=rapid?unit((k-14)/7)*unit((274-a.speed)/45)*(1-.72*a.engine)*(1-.43*a.tail):
         unit((k-14)/9)*unit((260-a.speed)/48)*(1-a.engine)*(1-.55*a.tail)
       if(a.boost>0&&k<197&&(target>.5||a.alpha>.125)){
         a.vectorBurn=mixing;t.pitchDemand=command
-        t.extraMoment=mixing*clamp((command-a.pitchVelocity)*(rapid?5:3.6),rapid?-10.3:-8.1,rapid?11.4:8.6)
+        t.extraMoment=mixing*clamp((command-a.pitchVelocity)*(a.inertial?6.4:rapid?5:3.6),a.inertial?-14:rapid?-10.3:-8.1,a.inertial?13.8:rapid?11.4:8.6)
       }
       if(t.unload&&a.alpha<.125&&Math.abs(a.pitchVelocity)<.65){
         finish(a,t,now);t.next=now+179

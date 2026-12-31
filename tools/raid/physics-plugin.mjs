@@ -26,11 +26,12 @@ export const raidPhysics={name:'raid-physics',setup(build){
     const motor='const v=nextSpeed(id,age,speed,effort,density)'
     if(code.split(motor).length!==2)throw Error('越肩霜刃动力接入点已变化')
     return {loader:'ts',resolveDir:dirname(guide),watchFiles:[guide],contents:
-      "import {forkAim,shoulderTurn,shoulderMotorDelay} from '../raid/duelistGuidance.ts'\n"+
+      "import {forkAim,shoulderTurn,shoulderMotorDelay,tideAuthority,tideLook} from '../raid/duelistGuidance.ts'\n"+
       code.replace('age=s.tick-p.born','age=s.tick-p.born-(p.ignite??0)').replaceAll(anchor,'s.p[p.target]')
+        .replace('const look=r.lead*', 'const look=p.ignite?tideLook(aim,from,b,age,grip):r.lead*')
         .replace(aim,"if(p.special==='frost')forkAim(p,aim,from,age,grip)\n    "+aim)
         .replace(motor,"const v=nextSpeed(id,p.overShoulder?age-shoulderMotorDelay:age,speed,effort,density)")
-        .replace(law,law.replace('const budget','let budget')+"*(p.special==='frost'?(s.config.boss==='elite'?1.72:1.54):s.p[p.owner].zf?(s.config.boss==='elite'?1.48:1.28):1)*(s.p[p.owner].interceptor?(p.special==='salvo'?(p.ignite?(s.config.boss==='elite'?1.39:1.26):1.53):1.14):1)\n    if(p.overShoulder)budget=shoulderTurn(age,speed,grip,active,budget)")}
+        .replace(law,law.replace('const budget','let budget')+"*(p.special==='frost'?(s.config.boss==='elite'?1.72:1.54):s.p[p.owner].zf?(s.config.boss==='elite'?1.48:1.28):1)*(s.p[p.owner].interceptor?(p.special==='salvo'?(p.ignite?tideAuthority(age,s.config.boss==='elite'):1.53):1.14):1)\n    if(p.overShoulder)budget=shoulderTurn(age,speed,grip,active,budget)")}
   })
   energyFlight.setup(build)
   physicalFlight.setup({

@@ -20,6 +20,6 @@ export function flightGuide(seat='编队任一机位'){
 · pointer:{ right, up } 用相对机头的角偏差指向，右和上为正。也可返回 right,up 操纵轴。轴和 thrust 油门均为 -1 到 1。禁止 pointer 同时使用 manual 或 bodyAxes。boost、flaps、fire、pod、reload、missile、flare 是布尔值。select 可选 standard、swift、horizon、nova、twin、comet 中实际带有的弹种。
 · 普通对战可返回 targetId 选择 v.enemies 中的目标。切敌会清掉锁定，下一次观察才能读到新目标的 v.other 和 v.locked，切换当次不要发射。持续指定可保持目标。王牌战可忽略此字段。
 · 炮弹继承自机速度，v.muzzleSpeed 是相对于飞机的炮口速度。估算 t 为距离除以炮口速度，再用 (敌机位置－本机位置) ＋ (敌机速度－本机速度) × t 迭代更新提前量。星弦为即时光束，muzzleSpeed 等于 0，取 t=0，避免除零。
-· 仅本队 1 号可返回 order:'attack'|'cover'|'split'。任何席位可返回 radio:{intent,focus,data,tag}，队友下次决策收到，红蓝隔离。intent 必填，可取 engage、bait、flank、cover、evade、vent、module、regroup、clear。可选 focus 指 boss、radar、vector、control、engine。可选 data 为至多 4 个有限数字，绝对值不超过一百万。可选 tag 为至多 12 个字符的短语。整条电文按 UTF-8 编码至多 160 字节。连续 2 秒没有新消息就过期。接收端 radio.sentAt 是最近发送步数，tick 是提示刷新步数。建议约定 data[0] 为目标编号，data[1] 为本轮是否发射，1 表示是，0 表示否。
+· 仅本队 1 号可返回 order:'attack'|'cover'|'split'。任何席位可返回 radio:{intent,focus,data,tag}，队友下次决策收到，红蓝隔离。intent 必填，可取 engage、bait、flank、cover、evade、vent、module、regroup、clear。可选 focus 指 boss、radar、vector、control、engine。可选 data 为至多 4 个有限数字，绝对值不超过一百万。可选 tag 为至多 12 个字符的短语。整条电文按 UTF-8 编码至多 160 字节。连续 2 秒没有新消息就过期。真人按 5 请求掩护时发 evade，按 6 集火时发 engage，data[0] 为指定敌机编号。接收端 radio.sentAt 是最近发送步数，tick 是提示刷新步数。建议约定 data[0] 为目标编号，data[1] 为本轮是否发射，1 表示是，0 表示否。
 · 示例动作为 {pointer:{right:0.15,up:0.04},thrust:0.8,fire:false,radio:{intent:'cover',data:[0,0],tag:'掩护长机'}}。不需要的字段可以省略。请在编队拆散后继续自主交战。`
 }

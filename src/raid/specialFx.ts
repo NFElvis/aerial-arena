@@ -92,9 +92,9 @@ export class SpecialFX{
     for(const q of s.projectiles)if(q.special==='salvo'||q.special==='lance'){
       if(s.p[0].relic&&q.special==='lance')continue
       const line=this.tails.get(q.id)??[]
-      const cold=!!q.ignite&&s.tick-q.born<=q.ignite
+      const cold=!!q.ignite&&s.tick-q.born<=q.ignite+4
       line.push({tick:s.tick,p:new V(q.x,q.y,q.z),cold});this.tails.set(q.id,line)
-      if(q.ignite&&s.tick===q.born+q.ignite+1)this.shocks.push({p:new V(q.x,q.y,q.z),d:new V(q.dx,q.dy,q.dz),tick:s.tick,kind:'ignition'})
+      if(q.ignite&&s.tick===q.born+q.ignite+5)this.shocks.push({p:new V(q.x,q.y,q.z),d:new V(q.dx,q.dy,q.dz),tick:s.tick,kind:'ignition'})
       if(q.born===s.tick&&!s.p[0].relic){
         const d=new V(q.dx,q.dy,q.dz)
         this.shocks.push({p:new V(q.x,q.y,q.z),d,tick:s.tick,kind:q.special})

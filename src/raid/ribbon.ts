@@ -1,5 +1,6 @@
 import {clamp,skyDist} from '../core.ts'
 import {fleet} from '../fleet.ts'
+import {relicZones} from './mission.ts'
 import {maxLife} from './ace.ts'
 import {tag} from './formation.ts'
 import type {Raid} from './types.ts'
@@ -52,9 +53,10 @@ export function ribbon(c:CanvasRenderingContext2D,s:Raid,focus:number,piloting:b
     const x=w<1180?8:18,y=compact?51:13
     for(let side=0;side<2;side++){
       const ids=teams[side],color=side?fire:ice,sum=ids.reduce((n,i)=>n+s.p[i].life,0)
-      const xx=narrow?side?w-113:8:m+(side?47:-208)
-      const width=narrow?105:161
-      type(c,(side?'红队':'蓝队')+'   '+ids.filter(i=>s.p[i].life).length+' / '+ids.length,xx,y+9,13,color)
+      const width=narrow?Math.min(151,m-51):161
+      const xx=narrow?side?w-width-8:8:m+(side?47:-208)
+      const count=ids.filter(i=>s.p[i].life).length
+      type(c,(side?'红队':'蓝队')+(narrow?'  '+count+'/'+ids.length:'   '+count+' / '+ids.length),xx,y+9,narrow?12:13,color)
       type(c,Math.round(sum/ids.length)+'%',xx+width,y+9,13,paper,'right')
       meter(c,xx,y+21,width,5,sum/ids.length/100,color,ids.length)
       if(!compact){
@@ -95,7 +97,10 @@ export function ribbon(c:CanvasRenderingContext2D,s:Raid,focus:number,piloting:b
       const p=boss.modules![key],x0=m-104+i*74
       const color=p.disabled?'#fd8a68':p.damage?'#ffd398':'#a9cbdc'
       shape(c,x0,bar+13,65,19,6,'#071525ad')
-      type(c,(p.disabled?'× ':p.damage?'◩ ':'◇ ')+name,x0+32,bar+23,11,color,'center')
+      type(c,(p.disabled?'× ':p.damage?'◩ ':'◇ ')+name,x0+32,bar+22,11,color,'center')
+      const intact=p.disabled?0:unit(1-p.damage/relicZones[key].capacity)
+      shape(c,x0+8,bar+30,48,2,1,'#1e2e3ced')
+      if(intact)shape(c,x0+8,bar+30,48*intact,2,1,color)
     })
     type(c,time,x+bw-5,bar+22,13,paper,'right')
     if(boss.vent)type(c,'散热中',x+8,bar+22,12,'#88ffe5')
@@ -103,7 +108,13 @@ export function ribbon(c:CanvasRenderingContext2D,s:Raid,focus:number,piloting:b
   let row=0
   for(let i=1;i<s.p.length;i++)if(i!==focus||!piloting){
     if(!compact)crew(c,s,i,16,13+row++*34,Math.min(205,w*.212))
-    else if(!narrow){type(c,['','长机','僚机','三号'][i]+'  '+(s.p[i].life?Math.ceil(s.p[i].life)+'%':'出局'),12,53+row++*18,11,ice)}
+    else{
+      const count=s.p.length-1-(piloting?1:0)
+      const label=['','长机','僚机','三号'][i]+'  '+(s.p[i].life?Math.ceil(s.p[i].life)+'%':'出局')
+      if(!narrow)type(c,label,12,53+row*18,11,ice)
+      else if(h>460)type(c,label,m+Math.min(100,w/3.2)*(row-(count-1)*.5),97,11,ice,'center')
+      row++
+    }
   }
   c.restore()
 }
@@ -114,9 +125,9 @@ export function tideAlert(c:CanvasRenderingContext2D,s:Raid,id:number){
   const a=s.p[0],r=a.arsenal
   const armed=r?.kind==='salvo'&&(r.target===id||r.spread?.some(x=>x.id===id))?r:undefined
   const shots=s.projectiles.filter(q=>q.special==='salvo'&&q.target===id&&!q.passed)
-  if(!armed&&!shots.length)return false
+  if(!shots.length&&(!armed||armed.fired>=(armed.spread?6:4)))return false
   const left=armed?Math.max(0,armed.charge-armed.age):0
-  const cold=shots.length&&shots.every(q=>s.tick-q.born<=(q.ignite??0))
+  const cold=shots.length&&shots.every(q=>s.tick-q.born<(q.ignite??0)+5)
   const stage=left?'开舱  '+(left/60).toFixed(1)+' s':cold?'弹射分离':armed&&armed.fired<4?'连续点火':'来袭  × '+shots.length
   const w=innerWidth,h=innerHeight,m=w/2,small=h<550||w<730,y=Math.max(small?114:135,h*.216),width=Math.min(330,w*.75)
   const pulse=.5+.5*Math.sin(s.tick*.22)

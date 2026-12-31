@@ -12,7 +12,17 @@ const url=bytes=>'data:image/webp;base64,'+bytes.toString('base64')
 // Upload live aircraft only; no extra shadow passes, textures or world clones.
 const world=fileURLToPath(new URL('../../src/world.ts',import.meta.url))
 export const raidWorld={name:'raid-world',setup(build){
-  const shadowSlots=build.initialOptions?.define?.R11_EDITION==='true'?6:4
+  const latest=build.initialOptions?.define?.R11_EDITION==='true'
+  const shadowSlots=latest?6:4
+  // Only update the R11 hangar copy. Historical airframe cards and the
+  // ordinary game's ballistics still refer to the original E8 model.
+  if(latest)build.onLoad({filter:/[\\/]e8[\\/]weapons\.ts$/},async({path})=>{
+    const text=await readFile(path,'utf8')
+    const old="弹速 '+heavyStride*60+' 米/秒"
+    if(!text.includes(old))throw Error('请核对 R11 机库的雷鸣速度说明')
+    return {loader:'ts',contents:text.replace(old,'相对炮口速度 1140 米/秒，继承自机速度')
+      .replace("'E8 · '+guns[gun].note","'R11 · '+guns[gun].note+(['classic','stream'].includes(gun)?' 相对炮口速度 1410 米/秒，继承自机速度。':'')")}
+  })
   build.onLoad({filter:/[\\/]world\.ts$/},async({path})=>{
     if(path!==world)return
     let contents=(await readFile(path,'utf8')).replaceAll('\r\n','\n')

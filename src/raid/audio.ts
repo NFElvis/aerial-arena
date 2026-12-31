@@ -353,7 +353,7 @@ export class RaidSound{
         }
       }
     }
-    if(!cinematic&&s.p[0].duel)for(const q of s.projectiles)if(q.special==='salvo'&&(q.born===s.tick||q.ignite&&s.tick===q.born+q.ignite+1)){
+    if(!cinematic&&s.p[0].duel)for(const q of s.projectiles)if(q.special==='salvo'&&(q.born===s.tick||q.ignite&&s.tick===q.born+q.ignite+5)){
       const side=duel&&id?bearing(q):q.lane%2?.64:-.64
       if(q.born===s.tick)this.shot('eject',.21,0,side)
       if(!q.ignite||q.born!==s.tick)this.shot('plume',.19,0,side)

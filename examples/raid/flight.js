@@ -9,7 +9,7 @@ function pilot(v){
   const lead=id===1, wing=id===2?-1:1
   const t=v.time, danger=v.incomingTime??99, w=v.warning
   const near=Math.min(v.clearance,a.y-v.terrainAhead)
-  const help=mates.find(b=>b.underThreat||b.radio?.intent==='evade'&&t-b.radio.tick/60<1.5)
+  const help=mates.find(b=>b.underThreat||b.radio?.intent==='evade'&&t-(b.radio.sentAt??b.radio.tick)/60<1.5)
   const leader=mates.find(b=>b.id===1)
   // 一秒内保留已发的求援。优先看射界与锁定成本，同队不会因电台而反复换目标。
   let score=-Infinity, chosen=v.targetId
@@ -38,7 +38,7 @@ function pilot(v){
   }
   const order=lead&&mates.length?(t<requestTo?'cover':d>2050?'split':'attack'):undefined
   const msg=(intent,tag,launch=0)=>({intent,tag,data:[chosen,launch,Math.ceil(a.life),a.rockets]})
-  const c={targetId:chosen,order,thrust:.85,flare:danger<.62&&a.flares>0&&!a.flareCD}
+  const c={targetId:v.mode==='battle'?chosen:undefined,order,thrust:.85,flare:danger<.62&&a.flares>0&&!a.flareCD}
   if(near<220+Math.max(0,-a.vy)*2||v.obstacleAhead)return {...c,up:1,thrust:1,radio:msg('evade','拉起避障')}
   if(t<dodgeTo)return {...c,right:turn,up:(a.vy<0&&near>680?-.38:.52)-a.pitch,boost:a.speed<230&&a.boost>12,radio:msg('evade','规避中，请掩护')}
   if(!v.visible){

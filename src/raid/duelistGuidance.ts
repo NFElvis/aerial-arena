@@ -29,3 +29,23 @@ export function shoulderTurn(age:number,speed:number,grip:number,active:number,n
   return fins+(pulse-fins)*blend
 }
 export const shoulderMotorDelay=58
+
+// The attitude jets run out soon after ignition. Speed then trades
+// against available lateral acceleration and the fins take over alone.
+export function tideAuthority(age:number,hard:boolean){
+  const t=Math.max(0,Math.min(1,(age-20)/32))
+  const late=hard?.33:.235
+  return .65+(late-.65)*t*t*(3-2*t)
+}
+
+// At slow launch speed a short tail-chase lead keeps unwinding a good
+// initial solution. Aim through the expected motor run, using current
+// velocity only. Sustained changes of course outrun this estimate.
+export function tideLook(aim:Vector3,from:Vector3,b:{vx:number,vy:number,vz:number},age:number,grip:number){
+  const spool=.23*Math.max(0,1-age/43)**2
+  let time=aim.distanceTo(from)/950
+  for(let i=0;i<3;i++){
+    time=spool+Math.hypot(aim.x-from.x+b.vx*time,aim.y-from.y+b.vy*time,aim.z-from.z+b.vz*time)/950
+  }
+  return Math.min(3.7,time)*grip
+}

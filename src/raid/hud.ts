@@ -1,4 +1,4 @@
-import {ribbon} from './ribbon.ts'
+import {ribbon,tideAlert} from './ribbon.ts'
 import {tag,wingSlot} from './formation.ts'
 import {since} from './rules.ts'
 import {Vector3,type PerspectiveCamera} from 'three'
@@ -101,6 +101,7 @@ export class Instruments{
         if(e.target===id)this.hurt=e.tick
         if(!e.actor||!e.target)continue
       }
+      if(s.network&&e.type==='order'&&s.sides![id]!==s.sides![e.actor])continue
       if(e.type==='flare'||e.type==='switch'||e.type==='end'||e.type==='phase'||e.type==='radio')continue
       if(since(s.config.rules,7)&&e.type==='maneuver'&&e.actor===0&&id>0&&
         !inSight(s.p[id],{...s.p[0],clouded:s.p[id].clouded}))continue
@@ -152,7 +153,8 @@ export class Instruments{
     if(s.tick-this.hurt<20){c.strokeStyle='rgba(255,91,56,'+(.65*(1-(s.tick-this.hurt)/20))+')';c.lineWidth=15;c.strokeRect(0,0,w,h)}
     if(since(s.config.rules,11)){
       ribbon(c,s,id,false)
-      if(!compact&&s.tick<this.until)text(this.message,w/2,92,gold,14)
+      const warning=!s.network&&id>0&&s.p[id].life&&tideAlert(c,s,id)
+      if(!warning&&!compact&&s.tick<this.until)text(this.message,w/2,92,gold,14)
       occupied[0]=[w/2,49,Math.min(290,w*.25),58]
     }else{
     const showCrew=!(small&&w<480)

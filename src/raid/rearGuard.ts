@@ -81,13 +81,14 @@ export function watchSix(s:World){
     if(age===0)tail.side=exitSide(s,tail.side)
     const attacker=s.p[tail.id]
     const overtake=tail.closing*2.25+Math.max(0,a.speed-110)*1.13
-    const crossing=tail.range<overtake+115&&tail.closing>16&&attacker.speed>159
+    const crossing=tail.range<overtake+48&&tail.closing>35&&attacker.speed>181
     const precision=tail.aim>.966&&tail.behind>.62
     const corner=precision&&tail.range<860&&age>=6
     const sideShot=s.p.some((b,i)=>i>0&&i!==tail.id&&b.life>0&&s.tracks[i].sight?.tick===now&&
-      position(a).distanceTo(b)<1250&&ahead(b).dot(position(a).sub(b).normalize())>.876)
+      position(a).distanceTo(b)<1420&&ahead(b).dot(position(a).sub(b).normalize())>.68)
     if(crossing&&ready&&precision&&age>=6&&tail.range<435&&a.speed>148&&a.speed<224&&Math.abs(a.bank)<1.53&&Math.abs(a.pitch)<.62)tail.action='cobra'
-    if(!crossing||sideShot||a.boost<28||tail.range<104)tail.action='break'
+    if(!crossing||sideShot||a.boost<28||tail.range<106||t.mode===14&&now-t.since<89)tail.action='break'
+    if(tail.action==='brake'&&tail.closing<62)tail.action='break'
     if(tail.action==='break'&&corner&&!a.modules?.vector.disabled&&a.engine<.59&&a.boost>14&&!a.arsenal&&!t.mode&&a.speed>149&&
        now>=t.next-44&&a.y<2980&&a.y>570&&Math.abs(a.pitch)<.68&&Math.abs(a.bank)<2.4)tail.action='slice'
     // Keep a committed separation when already opening the distance.
@@ -106,7 +107,7 @@ export function defendSix(s:World,o:RaidSense,prior:RaidInput){
   if(t&&!t.mode&&s.tick-exit<318&&a.speed<174&&o.visible&&!a.lowAssist&&
     o.clearance>410&&o.edge>1170&&!o.obstacleAhead&&!a.returnTurn&&!a.returnDive&&
     o.target.range<1200&&Math.hypot(o.target.right*Math.cos(a.pitch),o.target.up)>.62){
-    const side=h?.side??t.side
+    const side=a.inertial&&!h?Math.sign(o.target.right||1):h?.side??t.side
     const tilt=side*(a.speed<98?.68:1.26)
     return {...prior,vector:0,cursorX:undefined,cursorY:undefined,manual:true,
       bankKey:0,right:clamp(angle(a.bank+tilt)*1.65-a.rollVelocity*.16),

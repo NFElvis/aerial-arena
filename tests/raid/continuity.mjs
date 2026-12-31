@@ -19,10 +19,15 @@ try{
  await p.waitForFunction(()=>!!window.raidTest)
  await click('#size');await shot('lobby');await click('#pair')
  const ready=st=>p.waitForFunction(v=>raidTest.flow.phase===v&&!raidTest.flow.dialog,st)
- for(const trial of ['Cobra','Shoulder','Lance']){
+ for(const trial of (version==='R11'?['Cobra','Slice','Shoulder','Salvo','Lance']:['Cobra','Shoulder','Lance'])){
    await click('#trial'+trial);await ready('film')
    const info=await p.evaluate(()=>[raidTest.state.config.rules,raidTest.state.config.seed,raidTest.state.tick])
    console.log('trial',trial,info);assert.equal(info[0],version)
+   if(trial==='Salvo'){
+    await p.keyboard.press('t');await step(100);await shot('tide')
+    assert.equal(await p.evaluate(()=>raidTest.state.p[0].arsenal?.kind),'salvo')
+    await p.keyboard.press('p');await click('#leave');continue
+   }
    if(trial!=='Lance'){await click('#exit');continue}
    await p.keyboard.press('t');await p.keyboard.press('v');await p.keyboard.press('v')
    await step(8);await shot('cockpit')
@@ -30,6 +35,10 @@ try{
    await p.keyboard.press('p');await click('#leave')
  }
  await click('#pair')
+ // In R11 2401 the lead has already fallen at the start of act III:
+ // the receiver then takes the wing itself. Use 2402 to exercise an
+ // independently running custom wing, and test the lone survivor below.
+ if(version==='R11')await p.locator('#seed').fill('2402')
  const src=readFileSync('examples/raid/coop-pair.js','utf8')+'\nlet seq=0;const priorPilot=pilot;pilot=function(v){let c=priorPilot(v);seq++;if(c.radio)c.radio.data=[...(c.radio.data||[]),0,0,0].slice(0,3).concat([seq]);return c}'
  for(const i of [1,2]){
    await click('.arm-seat:nth-child('+i+') .pilot-open');await click('#pilotBench [data-mode=custom]')
@@ -54,10 +63,25 @@ try{
  if(version==='R10'){
    assert.equal(data.tick,3925);assert.equal(data.count,493)
  }
+ assert.ok(data.count&&data.phase3)
  if(data.count&&data.phase3){
    await click('#retry3');await ready('sortie');await step(12)
+   assert.equal(await p.evaluate(()=>raidTest.flow.control),1)
    const restored=await p.evaluate(()=>raidTest.state.comms[2].data[3])
    console.log('restored',restored);assert.equal(restored,data.count)
+ }
+ if(version==='R11'){
+   await p.keyboard.press('p');await click('#leave')
+   await p.locator('#seed').fill('2401')
+   await click('#auto');await ready('sortie');await step(14400)
+   await p.waitForFunction(()=>raidTest.flow.dialog==='result')
+   await click('#retry3');await ready('sortie')
+   assert.deepEqual(await p.evaluate(()=>[raidTest.state.p[1].life,raidTest.flow.control]),[0,2])
+   const atBranch=await p.evaluate(()=>raidTest.state.comms[2]?.data[3])
+   assert.ok(atBranch>0)
+   await step(12)
+   assert.equal(await p.evaluate(()=>raidTest.state.comms[2]?.data[3]),atBranch)
+   console.log('2401 · surviving wing under human control')
  }
  assert.deepEqual(errors,[])
 }finally{await browser.close()}
