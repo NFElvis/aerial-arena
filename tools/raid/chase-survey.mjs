@@ -7,6 +7,7 @@ import {mkdir,writeFile,readFile} from 'node:fs/promises'
 import {dirname} from 'node:path'
 import {once} from 'node:events'
 import {buildEngine,loadEngine,settings} from './train.mjs'
+import {talonTrials} from './talon-lab.mjs'
 import {FlightControls} from '../../src/controls.ts'
 import {pointerBank} from '../../src/steering.ts'
 import {crossfire} from '../../src/raid/pursuit.ts'
@@ -130,6 +131,7 @@ function interrupted(a){
 function testFlight(engine,config,opt,save){
   const s=engine.createRaid(config),command=pilot(engine,s,opt)
   const [a,p]=s.p,rec=save?new engine.Recorder(config):null
+  const damageTaken={},threats=[],forks=opt.react?talonTrials(engine,opt):null
   const phases=[],cobras=[],veto={},weapons={},specials={},wings=[],maneuvers={}
   let chaseTicks=0,run=0,longest=0,close=0,tailHits=0,hitBefore=0,eligible=0,perfect=0
   let death,shotDownBy,entered,active,firstTail,longestStart,healthAtStage2,lastTail
@@ -154,6 +156,7 @@ function testFlight(engine,config,opt,save){
     if(opt.wing==='rookie'&&s.tick%6===0)for(let id=2;id<s.p.length;id++)
       if(s.p[id].life)wings[id-2]=engine.rookiePilot(engine.senseRaid(s,id),config.rules)
     engine.stepRaid(s,[undefined,command(),...wings]);rec?.append(s)
+    forks?.afterStep(s)
     if(phase!==a.stage){
       const node={start:time(s.tick),stage:a.stage,hp:preLife,player:prePlayer,fromDuration:time(s.tick-1-phaseStart)}
       if(a.stage===2)healthAtStage2=preLife
@@ -166,6 +169,8 @@ function testFlight(engine,config,opt,save){
     }
     if(!p.life&&!death)death=time(s.tick)
     for(const e of s.events){
+      if(e.target===1&&!e.actor&&e.type==='hit')add(damageTaken,e.weapon,e.value)
+      if(e.target===1&&(e.type==='kill'||e.type==='crash'||!e.actor&&['burst','warning'].includes(e.type)))threats.push([e.tick,e.type,e.weapon??e.detail,a.stage,e.value])
       if(e.actor===0&&e.type==='launch')add(specials,e.detail)
       if(e.actor===0&&e.type==='maneuver')add(maneuvers,e.detail)
       if(e.actor===0&&e.type==='maneuver'&&e.detail?.includes('眼镜蛇')){
@@ -195,7 +200,7 @@ function testFlight(engine,config,opt,save){
   if(active)active.exit='ended'
   const trial={seed:config.seed,win:s.winner==='team',winner:s.winner,finish:time(s.tick),death,shotDownBy,longestStart,
      phases,cobras,maneuvers,firstTail,chase:time(chaseTicks),longest:time(longest),close:time(close),eligible,veto,perfect,
-     tailHits,hitBefore,weapons,specials,damage:round(s.damage[1]),wing:round(s.damage[2]??0),bossHP:round(a.life)}
+     damageTaken,threats,...(forks?{windows:forks.windows,rails:forks.rails}:{}),tailHits,hitBefore,weapons,specials,damage:round(s.damage[1]),wing:round(s.damage[2]??0),bossHP:round(a.life)}
   return {trial,tape:rec?.finish(s)}
 }
 // Distances are metres, durations are seconds. Reported triples are the
@@ -239,6 +244,9 @@ if(isMainThread){
   }
   const path=consume('engine',null)
   const opt={wing:consume('wing','benchmark'),gap:Number(consume('gap',defaultGap)),cadence:Number(consume('cadence',6))}
+  const react=Number(consume('react',0))
+  if(!Number.isInteger(react)||react<0||react>85)throw Error('--react 需要 1–85 步，0 关闭短扫分支实验')
+  if(react){opt.react=react;opt.commit=Number(consume('commit',args.includes('elite')?32:38))}
   const trace=consume('trace',undefined)
   if(trace!==undefined)args.push('--replay',trace)
   if(!args.includes('--rules'))args.push('--rules','R8')

@@ -57,7 +57,7 @@ export function registerVariant(build){
         function counterLoad(a,wing){
           const requested=wing+a.drive.bend
           if(requested<=158)return requested
-          const headroom=46*(1-.56*a.wing)
+          const headroom=(a.stage===3?62:46)*(1-.56*a.wing)
           return 158+(requested-158)*headroom/(requested-158+headroom)
         }
         export function integrate(`)

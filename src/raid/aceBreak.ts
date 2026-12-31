@@ -1,3 +1,4 @@
+import {sightForGun} from './talon.ts'
 import {Vector3} from 'three'
 import {ahead,angle,clamp,position,relative} from '../core.ts'
 import {frameOf} from '../projectiles.ts'
@@ -51,7 +52,7 @@ export function firingPass(s:World,o:RaidSense,c:RaidInput){
   const hard=s.config.boss==='elite',move=a.tactics?.mode
   if(!a.inertial||!o.visible||move&&(!hard||move===13||Math.abs(a.alpha)>.51)||a.lowAssist||a.returnTurn||a.returnDive||a.stalled||
      o.obstacleAhead||o.edge<1040||o.clearance<325||a.arsenal?.kind==='lance'||(o.incomingTime??9)<.85)return c
-  const b=s.p[o.targetId],d=o.target.range
+  const b=sightForGun(a,s.p[o.targetId],o.targetId,s.tick),d=o.target.range
   const off=Math.hypot(o.target.right*Math.cos(a.pitch),o.target.up)
   const reversal=a.tactics?.last===13&&s.tick<(a.tactics.cobraUntil??0)-310
   const passed=(b.x-a.x)*(b.vx-a.vx)+(b.y-a.y)*(b.vy-a.vy)+(b.z-a.z)*(b.vz-a.vz)>0
@@ -62,12 +63,12 @@ export function firingPass(s:World,o:RaidSense,c:RaidInput){
   if(closing>40&&d<closing*.85+45)return c
   if(a.run&&a.run.leg!=='attack'&&off>.16)return c
   const dt=d/(a.stage===1?1410:1830)+(reacquire&&off>.29?.58:.16)
-  const memory=s.phase?.pursuit?.motion?.[o.targetId]
+  const memory=a.talon?.fix?undefined:s.phase?.pursuit?.motion?.[o.targetId]
   const lead=(lag:number)=>{
     const at=position(a),offset=new Vector3(...X01_Muzzle).applyQuaternion(frameOf(a))
     const speed=a.stage===1&&s.phase?.merge===undefined?1410:1830
     let time=d/speed
-    const aim=position(b)
+    const aim=new Vector3(b.x,b.y,b.z)
     for(let k=0;k<3;k++){
       const t=time+lag
       aim.set(b.x+(b.vx-a.vx)*t,b.y+(b.vy-a.vy)*t,b.z+(b.vz-a.vz)*t).sub(offset)

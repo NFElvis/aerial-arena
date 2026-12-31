@@ -6,7 +6,18 @@ import type {Raid,RaidPlane} from './types.ts'
 // The high-speed feed is spun up for ONE visible crossing. A change of
 // target, a broken sight line, or a spent cassette loses that preparation.
 // A snap opportunity can still be taken with the ordinary gun.
-export type TalonLine={id:number,since:number,ready:number,last:number}
+type Track=Pick<RaidPlane,'x'|'y'|'z'|'vx'|'vy'|'vz'>
+export type TalonLine={id:number,since:number,ready:number,last:number,fix?:Track&{at:number}}
+
+// Use the last solution as the pilot commits the nose. This is a gun
+// direction, never an edit to the projectile or to the target. A reversal
+// after that observation is not in the forecast.
+export function sightForGun(a:RaidPlane,b:Track,id:number,now:number):Track{
+  const p=a.talon?.fix
+  if(!p||id!==a.talon?.id)return b
+  const dt=(now-p.at)/60
+  return {x:p.x+p.vx*dt,y:p.y+p.vy*dt,z:p.z+p.vz*dt,vx:p.vx,vy:p.vy,vz:p.vz}
+}
 export const talonDelay=(s:Raid)=>s.config.boss==='elite'?39:54
 export function trackTalon(s:World){
   const a=s.p[0],t=s.tick,id=s.target[0],b=s.p[id]
@@ -23,13 +34,18 @@ export function trackTalon(s:World){
   const canLine=d>97&&d<1560&&dot>(inTurn?.04:.75)
   if(a.talon){
     if(canLine)a.talon.last=t
-    if(a.talon.id!==id||t>a.talon.last+12||t>a.talon.ready+75||d>1690||d<50||dot<-.23){
+    if(a.talon.id!==id||t>a.talon.last+12||t>a.talon.ready+36||d>1690||d<50||dot<-.23){
       delete a.talon;a.nextTalon=t+13
+    }else if(t===a.talon.ready-(s.config.boss==='elite'?19:25)){
+      a.talon.fix={at:t-1,x:b.x,y:b.y,z:b.z,vx:b.vx,vy:b.vy,vz:b.vz}
     }
     return
   }
   if(!canLine||a.stage===1&&s.phase?.merge===undefined&&d>998)return
   const delay=talonDelay(s)
+  const eta=delay/60
+  const future=position(b).sub(a).addScaledVector({x:b.vx-a.vx,y:b.vy-a.vy,z:b.vz-a.vz},eta)
+  if(future.length()<85||future.length()>1430||!inTurn&&future.normalize().dot(ahead(a))<.82)return
   a.talon={id,since:t,ready:t+delay,last:t}
   s.events.push({type:'warning',actor:0,target:id,tick:t,weapon:'talon',value:delay,detail:'鹞击预转'})
 }

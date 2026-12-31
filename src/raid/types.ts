@@ -18,7 +18,7 @@ export type AllyTelemetry={id:number,targetId?:number,flares:number,boost:number
 export type AllySight={x:number,y:number,z:number,vx:number,vy:number,vz:number,age:number,from:number}
 export type EnemyView={id:number,kind:'boss'|'escort'|'fighter',shared?:AllySight,life:number,maxLife:number,visible:boolean,x?:number,y?:number,z?:number,vx?:number,vy?:number,vz?:number,speed?:number,range?:number,right?:number,up?:number}
 export type BossStatus={
-  talon?:{target:number,ticks:number,firing:boolean},maneuver?:import('./counterFlight.ts').DriveMark
+  lineFixed?:boolean,talon?:{target:number,ticks:number,fixed:boolean,firing:boolean},maneuver?:import('./counterFlight.ts').DriveMark
   stage:number,aimingAt:number|null,ventTicks:number,
   charging:'lance'|'salvo'|'fence'|null,chargeTicks:number,
   crossfireAngle:number,crossfireActive:boolean,

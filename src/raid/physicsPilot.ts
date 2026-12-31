@@ -1,4 +1,5 @@
 import {refreshLinks,formationSense} from './formation.ts'
+import {commitTicks} from './relicWeapons.ts'
 import {driveMark} from './counterFlight.ts'
 import {counterPilot} from './counterPlan.ts'
 import {firingPass} from './aceBreak.ts'
@@ -135,7 +136,8 @@ export function senseRaid(s:Raid,id:number):RaidSense{
   const maneuver=o.visible&&driveMark(s)
   const bossView:BossStatus={
     ...(maneuver?{maneuver}:{}),
-    ...(o.visible&&boss.talon?{talon:{target:boss.talon.id,ticks:Math.max(0,boss.talon.ready-s.tick),firing:!!boss.talonBurst}}:{}),
+    ...(boss.drive&&charging==='lance'?{lineFixed:chargeTicks<=commitTicks(s)}:{}),
+    ...(o.visible&&boss.talon?{talon:{target:boss.talon.id,fixed:!!boss.talon.fix,ticks:Math.max(0,boss.talon.ready-s.tick),firing:!!boss.talonBurst}}:{}),
     stage:boss.stage??1,
     aimingAt,
     ventTicks:o.visible&&boss.vent?boss.vent:0,

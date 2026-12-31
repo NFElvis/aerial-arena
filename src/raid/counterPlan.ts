@@ -1,3 +1,4 @@
+import {sightForGun} from './talon.ts'
 import {Vector3} from 'three'
 import {ahead,angle,clamp,position} from '../core.ts'
 import {frameOf} from '../projectiles.ts'
@@ -89,7 +90,7 @@ export function counterPilot(s:World,o:RaidSense,c:RaidInput){
   if(eta<(a.modules?.radar.disabled?.36:hard?.79:.71)&&a.flares&&!a.flareCD)c.flare=true
   if(t.mode>=surgePass){
     if(o.visible&&o.target.range>72&&o.target.range<1210&&!a.reload&&!a.modules?.control.disabled){
-      const b=o.other,d=o.target.range,frame=frameOf(a)
+      const b=sightForGun(a,o.other,o.targetId,s.tick),d=o.target.range,frame=frameOf(a)
       const offset=new Vector3(...X01_Muzzle).applyQuaternion(frame)
       const origin=new Vector3(b.x,b.y,b.z).sub(a).sub(offset)
       const relative=new Vector3(b.vx-a.vx,b.vy-a.vy,b.vz-a.vz)
@@ -106,22 +107,26 @@ export function counterPilot(s:World,o:RaidSense,c:RaidInput){
   const d=o.target.range,off=Math.hypot(o.target.right*Math.cos(a.pitch),o.target.up)
   // Use the unloading interval to regain airspeed and roll out. Lifting
   // a damaged, slow or steeply descending jet takes priority over a shot.
-  if(drive.leg==='release'&&!t.mode&&(a.vy< -91||a.speed<140||Math.abs(a.alpha)>.6)){
+  if(drive.leg==='release'&&!t.mode&&eta>.84&&
+     (a.vy< -91||a.speed<140||Math.abs(a.alpha)>.6||!hard&&t.last!==surgePass&&off>.25)){
     const recover=a.vy< -52||o.clearance<525
-    return {...c,cursorX:undefined,cursorY:undefined,manual:true,right:clamp(a.bank*1.9-a.rollVelocity*.23),
-      up:recover?1:clamp(.33-1.5*a.alpha),thrust:1,boost:a.speed<186&&a.boost>0,vector:0}
+    const bank=recover?0:t.side*.48
+    return {...c,cursorX:undefined,cursorY:undefined,manual:true,right:clamp(angle(a.bank+bank)*1.9-a.rollVelocity*.23),
+      up:recover?1:clamp(.33-1.5*a.alpha-.54*a.pitch),thrust:1,boost:a.speed<186&&a.boost>0,vector:0}
   }
   const first=a.stage===1&&s.phase?.merge===undefined
   const clear=!a.modules?.vector.disabled&&a.engine<.62&&!a.moduleStun&&!a.arsenal&&!a.shoulder?.locking&&
     a.speed>136&&a.speed<365&&a.boost>31&&Math.abs(a.pitch)<1.13&&(!a.vent||now-(a.ventStart??now)>90)
   const ready=clear&&now>=drive.ready&&(!t.mode||t.mode!==13&&now-t.since>34&&Math.abs(a.alpha)<.47)
   if(Math.abs(c.vector??0)===13||t.mode===13||t.last===13&&now-t.since<260)return c
+  const tail=s.phase?.six
+  if(tail&&now-tail.since<12&&tail.range<410&&tail.closing>42&&tail.aim>.966&&a.speed<224)return c
   if(first&&!t.mode&&!drive.spent&&d>1750&&off<1.09){
     // A small initial displacement lets the intercept cross one lane
     // before the other. Reverse across it when committing to the break.
     const side=a.style<.5?-1:1
     c={...c,thrust:1,boost:a.speed<228&&a.boost>53,flaps:false,vector:0,
-      cursorX:undefined,cursorY:undefined,right:clamp((o.target.right+side*.32)*1.94),
+      cursorX:undefined,cursorY:undefined,right:clamp((o.target.right+side*(hard?.32:.22))*1.94),
       up:clamp(.17-a.pitch*1.5+(a.y<880?.12:0),-.49,.62)}
   }
   if(!ready){

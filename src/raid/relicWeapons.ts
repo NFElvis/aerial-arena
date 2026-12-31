@@ -20,7 +20,7 @@ const visible=(a:RaidPlane,p:RaidPlane)=>p.life>0&&inSight({...a,clouded:p.cloud
 const hard=(s:Raid)=>s.config.boss==='elite'
 // Aim stops following before launch. Keep the same clock on the pilot's HUD.
 const modern=(s:Raid)=>since(s.config.rules,5)
-export const commitTicks=(s:Raid)=>modern(s)?(hard(s)?32:38):hard(s)?43:56
+export const commitTicks=(s:Raid)=>s.p[0].drive?(hard(s)?52:64):modern(s)?(hard(s)?32:38):hard(s)?43:56
 
 // R7. The barrel vents for a fixed thermal cycle after discharge. A fast
 // airstream helps the radiator and damaged cooling hardware slows it down.
@@ -48,7 +48,7 @@ function select(s:Raid){
     // fence while the wings are still deploying for the head-on intercept.
     const justOpened=since(s.config.rules,9)&&final&&s.tick-s.phase!.since<(a.inertial?490:345)&&bank.lance>0
     const closing=(a.vx-p.vx)*ray.x+(a.vy-p.vy)*ray.y+(a.vz-p.vz)*ray.z
-    const ready=a.inertial?d>Math.max(456,108+closing*1.18)&&d<2880&&front>.74&&crossing>.63&&closing>111:duel?d>Math.max(530,118+closing*1.24)&&d<2670&&front>.748&&crossing>.736&&closing>123:
+    const ready=a.inertial?d>Math.max(456,108+closing*(a.drive?(hard(s)?1.35:1.68):1.18))&&d<2880&&front>.74&&crossing>.63&&closing>111:duel?d>Math.max(530,118+closing*1.24)&&d<2670&&front>.748&&crossing>.736&&closing>123:
       d>177+Math.max(0,closing)*1.20&&d<2810&&front>.749&&crossing>.757&&closing>128
     let kind:NewKind
     const separated=duel&&s.tick>bank.ready+208&&s.p.some((b,j)=>j>0&&j!==i&&visible(a,b)&&
@@ -83,7 +83,7 @@ function select(s:Raid){
     const axis=new V().crossVectors(ray,new V(0,1,0))
     if(axis.lengthSq()<.001)axis.set(1,0,0)
     axis.normalize().multiplyScalar(sign);axis.y=sign*.42;axis.normalize()
-    const charge=kind==='lance'?(dash?(hard(s)?64:74):hard(s)?76:94):kind==='salvo'?68:49
+    const charge=kind==='lance'?(a.drive?(hard(s)?78:98):dash?(hard(s)?64:74):hard(s)?76:94):kind==='salvo'?68:49
     a.arsenal={kind,age:0,target:i,side:sign,charge,duration:kind==='salvo'?49:kind==='lance'?22:28,
       origin:xyz(position(a)),end:xyz(position(p)),axis:xyz(axis),velocity:[p.vx,p.vy,p.vz],aim:xyz(position(p)),fired:0}
   }
