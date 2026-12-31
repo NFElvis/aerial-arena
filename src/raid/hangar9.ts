@@ -26,7 +26,7 @@ const summary=(k:Kit)=>jetName(k.jet)+' · '+kitName(k)
 // original hangar and model studio are instantiated on demand and suspended
 // on return. No controls or mission state are shared with the parked jet.
 export function createBay(notice:(text:string)=>void){
-  el('prep').id='raidPrep'
+  // The shared detailed hangar owns #prep. The raid roster keeps #raidPrep throughout.
   const style=document.createElement('style')
   style.textContent=RAID_HANGAR_CSS
   document.head.append(style)

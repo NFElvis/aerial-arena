@@ -166,7 +166,7 @@ function roster(){
    text('library','战斗录像')
    press($('modeBattle'),battle);press($('modeRaid'),!battle)
    show('redGroup',battle);show('difficulties',!battle);show('previewCuts',!battle)
-   $('prep').querySelector('h1')!.textContent=battle?'编队对战':'最后一课'
+   $('raidPrep').querySelector('h1')!.textContent=battle?'编队对战':'最后一课'
    text('blueTeamTitle',battle?'蓝队 · 我方':'出击编队')
    text('stamp',battle?'R11　/　编队对战':'R11　/　最后一课')
    buttons('#redTeam button').forEach((b,i)=>press(b,i+1===redCount))
@@ -850,7 +850,7 @@ if(eleventh){
  const menu=document.createElement('div')
  menu.id='modes11';menu.className='tabs'
  menu.innerHTML='<button id="modeRaid">王牌战</button><button id="modeBattle">编队对战</button>'
- $('prep').querySelector('.small')!.replaceWith(menu)
+ $('raidPrep').querySelector('.small')!.replaceWith(menu)
  $('team').parentElement!.querySelector('b')!.id='blueTeamTitle'
  const red=document.createElement('div')
  red.id='redGroup';red.hidden=true
