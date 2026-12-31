@@ -105,7 +105,7 @@ export class RaidEffects {
       if(a.life&&since(s.config.rules,12)&&!s.network&&a.relic){
         const q=orientation(a),pos=position(a)
         const stage3=(s.phase?.index??0)>=2||(a.stage??1)>=3
-        if((stage3&&Math.abs(a.normalG)>12||!!a.drive&&(a.vectorBurn??0)>.36)&&s.tick%2===0){
+        if((stage3&&Math.abs(a.normalG)>12||!!a.drive&&(a.vectorBurn??0)>.36)){
           for(const side of [-1,1]){
             this.vents.push({time:t,p:new V(side*X01_Nozzle[0],X01_Nozzle[1],X01_Nozzle[2]+1.2).applyQuaternion(q).add(pos),r:1,kind:'pulse'})
           }
@@ -319,7 +319,7 @@ export class RaidEffects {
       if(cloud.kind==='pulse'){
         if(age>.30)continue
         const fade=1-age/.30
-        this.hot.addPoint(cloud.p,3.8+age*8,.65,.86,1,fade*.82)
+        this.hot.addPoint(cloud.p,6.4+age*12,.53,.84,1,fade*.24)
         continue
       }
       if(age>1.63)continue

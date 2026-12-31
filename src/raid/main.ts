@@ -8,7 +8,7 @@ import {Human} from './human.ts'
 import {RaidSound} from './audio.ts'
 import {pass,titles,transmission} from './theater.ts'
 declare const R2_EDITION:boolean
-import {archiveCard,closing} from './briefing.ts'
+import {archiveCard,closing,reviewLoss} from './briefing.ts'
 declare const R4_EDITION:boolean
 declare const R5_EDITION:boolean
 declare const R9_EDITION:boolean
@@ -39,6 +39,9 @@ import {since} from './rules.ts'
 import {loadPaints} from '../localPaint.ts'
 import {raidLoadouts} from './loadout.ts'
 import {PilotBench} from './pilotBench.ts'
+import {lessons,lessonStart,lessonEnd,lessonControl,matchesLesson,type LessonKind} from './lessons.ts'
+import {gunCue,railCue} from './counterHud.ts'
+import {tideAlert} from './ribbon.ts'
 import {clipName,counterCuts,coverage,selectCut,type ReplayLens,type ClipKind,type Clip} from './countercut.ts'
 import {roleNote} from '../e7/aircraft.ts'
 import {inSight} from '../sight.ts'
@@ -99,6 +102,8 @@ function config(manualSortie=true):RaidConfig{
   }:{}),limit:eighth?14400:9000}
 }
 let s=createRaid(config()),cam:ReplayLens={focus:0,mode:'chase',hangar:true}
+let staged=false
+let drill:{kind:LessonKind,source:Projection}|undefined
 let rec=new Recorder(s.config),film:Projection|undefined,lastTape:Tape|undefined
 let phase:'base'|'sortie'|'film'|'outro'|'result'='base'
 let control=-1,paused=false,speed=1,acc=0,last=performance.now(),endAt=0
@@ -200,6 +205,7 @@ function roster(){
  hangar()
 }
 function home(){
+ staged=false;drill=undefined
  cinema=false;rideUntil=-1
  pilotBench?.dispose()
  lastRequest++;opening=-1;phase='base';film=undefined;control=-1;hidden=false;paused=false;acc=0;pendingSeek=-1
@@ -213,6 +219,11 @@ function lock(quiet=false){
 }
 function interfaceState(){
  const manual=flying(),review=phase==='film'
+ if(twelfth){
+   show('exercise12',!!drill&&(review&&cinema||staged))
+   $('exercise12').classList.toggle('staged',staged)
+   text('fly12',staged?'开始飞行':'起手接管')
+ }
  if(hidden&&playing())show('toast',false)
  if(manual||!playing())cinema=false
  if(seventh){
@@ -238,6 +249,7 @@ let benchActive=false
 const safeText=(value:string)=>value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const liveConfigs=new WeakSet<RaidConfig>()
 function initWorld(){
+ staged=false;drill=undefined
  manualTarget=undefined;pendingRadio=undefined
  cinema=false;rideUntil=-1;benchActive=false;stage3Tick=-1;stage3Source=undefined
  pilotBench?.clearSession()
@@ -322,6 +334,10 @@ function step(){
  if(autoView)direct()
  if(s.events.some(e=>e.type==='order'))interfaceState()
  if(phase==='film'){
+   if(drill&&film===drill.source&&cinema&&s.tick===lessonEnd(drill.kind)){
+     paused=true;sound.mute();interfaceState()
+   }
+   if(drill&&s.tick>lessonEnd(drill.kind)){drill=undefined;cinema=false;interfaceState()}
    if(s.tick>=film!.tape.ticks){
      paused=true;cam.outro=1.2
      if(s.p[0].duel&&s.winner){
@@ -386,7 +402,7 @@ function direct(){
  cam={focus,mode:close?'portrait':key?.type==='launch'?'missile':s.tick%840<190?'wide':'track',cut:true}
  autoCut=s.tick+(close?152:cam.mode==='missile'?120:320)
 }
-function take(){
+function take(hold=false){
  if(!playing()||s.winner||opening>=0)return
  const i=cam.focus>0&&cam.focus<=s.config.team.length&&s.p[cam.focus].life?cam.focus:s.p.findIndex((p,j)=>j>0&&j<=s.config.team.length&&p.life)
  if(i<1)return
@@ -403,6 +419,10 @@ function take(){
  $<HTMLSelectElement>('speed').value='1'
  human.clear();human.enter(s.p[i]);cam={focus:i,mode:'chase',...(tenth?{cockpitView}:{}),cut:true};hud.reset();modal()
  if(enabled)sound.wake()
+ if(hold){
+   paused=true;staged=true;acc=0;last=performance.now()
+   sound.mute();show('toast',false);interfaceState();return
+ }
  lock();interfaceState();last=performance.now();announce('接管 '+(s.network?'':role(i)+' · ')+nameOf(s,i)+(fromFilm&&s.p.length>2?'　其他机位由内置驾驶员接替':''))
 }
 function cyclePilotView(){
@@ -453,6 +473,7 @@ async function retryStage3(sourceTape:Tape,targetTick:number){
  announce('已进入第三幕起点练习 · '+(local?'原编队已恢复':'录像分支，其他机位由内置驾驶员接替'),3600)
 }
 function pause(){
+ if(staged){staged=false;interfaceState()}
  if(!playing())return
  if(opening>=0)startFlight()
  if(!flying()){
@@ -466,8 +487,9 @@ function pause(){
  modal('pause','<div class="small yellow">云岬群岛　/　开局 '+s.config.seed+'</div><h2>飞行暂停</h2><p>按 P 继续。切到观战后由机载程序接替，可以随时按 T 再接管。</p>'+
  row('鼠标灵敏度<input type="range" id="sens" min="0.4" max="2.0" step=".1" value="'+human.sensitivity+'">')+
  bar(action('resume','继续飞行',true)+action('controls','操作说明')+(eclipse?action('mixPaused','音轨'):'')+action('spectate','切到观战'))+
- bar(action('again','重新挑战')+(canRetry3?action('retry3','第三幕重试'):'')+action('partial','导出至此')+action('leave','返回整备')))
+ bar((drill?action('retryLesson','重练这招',true):'')+action('again','重新挑战')+(canRetry3?action('retry3','第三幕重试'):'')+action('partial','导出至此')+action('leave','返回整备')))
  $('sens').oninput=()=>human.sensitivity=+$<HTMLInputElement>('sens').value
+ if(drill)click('retryLesson',()=>runLesson(true))
  click('resume',resume);click('again',()=>go(true,s.config));click('controls',()=>help(true));click('leave',home)
  if(eclipse)click('mixPaused',()=>mix(true))
  if(canRetry3)click('retry3',()=>{const tick=stage3Tick,src=stage3Source??rec.finish(s);void retryStage3(src,tick)})
@@ -486,7 +508,7 @@ function mix(back=false){
    ['高速交会','近距缠斗','迎头截击'].map((v,i)=>action('song'+i,v)).join('')+'</div>':''
  modal('mix','<h2>演出与音轨</h2><p>无线电字幕会保留。M 键可随时切换所有声音。</p>'+
    row('动态配乐'+action('score',''))+row((ember?'余烬 · 中文配音':'中文无线电 · 合成声')+action('speech',''))+row('出击前镜头'+action('prologue',''))+
-   (twelfth?row('王牌战演出'+action('theaterMode','')):'')+
+   (twelfth?row('王牌战演出'+action('theaterMode',''))+'<p class="small">中文配音保留原电台。剧场字幕与精简字幕使用提示音，关闭语音后仍可阅读。</p>':'')+
    trial+bar(action('done',back?'返回暂停页':'完成',true)))
  const sync=()=>{
    if(ember){
@@ -528,7 +550,7 @@ function help(back=false){
  '<h3>驾驶</h3><p>鼠标指向，滚轮调整油门。W / S 俯冲与拉起，A / D 滚转，Q / E 偏航，Shift 加力，F 襟翼，Z 回正。C 环视，'+(tenth?'V 切换驾驶视角（追尾/纯HUD/座舱），':'')+(blackSun?'按住 T 跟看视野内的目标，松开回到追尾，':'')+'右键放大，中键回中，X 专家操控。L 锁定鼠标，Esc 或 P 暂停。</p>'+
  '<h3>交火与指挥</h3><p>左键主炮，R 装填，空格发射，Tab 换弹，G 诱饵，4 切换双岚。导弹锁定看金色框。长机按 1 自由攻击、2 掩护长机、3 分进合击。星弦直接瞄准，不显示主炮提前量。</p>'+
  (tenth&&!eleventh?'<h3>AI 驾驶员工坊</h3><p>整备时点击各机位右侧的蓝色按钮，可在网页内切换「初训僚机」「内置标杆」或直接粘贴你让 AI 编写的 JS 僚机代码，内置一键复制给大模型的开发指南。</p>':'')+
- (eighth?'<h3>迎战余烬</h3><p>整备时可点每架飞机旁的「'+(ninth?'整备」或「涂装':'自定义')+'」。余烬突然抬头时，收油并向侧方脱离，别冲到他前面。越肩霜刃先弹射再掉头，横切后按 G 投诱饵。</p><p>赤潮瞄准多人时分两拨发射，别刚躲过第一波就回头。断层会封住侧转或上拉的路线。看橙圈分布和剩余时间，朝空隙转弯。贯星锁线后立刻离开原航线，发射后抓住散热机会反击。</p><p>按住 T 跟看，I 切换光电窗。</p>':
+ (twelfth?(battle?'':'<h3>回锋试炼</h3><p>整备页下方选一招。先看实战，点“起手接管”停在动作开始的时刻。空格起飞，或直接按方向键 W、A、S、D。录像中按 T 可立即接手当前机位，接管后其他机位切回内置驾驶。按 P 暂停可重练。</p><p>蓝白尾焰亮起，余烬可能斜掠或转回。遇到橙色机炮告警，改变正在保持的航迹。抓住青色回正和散热窗口。被贯星追瞄时别太早转弯，等“已锁线”再拉离。按住 T 跟看，I 切换光电窗。</p>'):eighth?'<h3>迎战余烬</h3><p>整备时可点每架飞机旁的「'+(ninth?'整备」或「涂装':'自定义')+'」。余烬突然抬头时，收油并向侧方脱离，别冲到他前面。越肩霜刃先弹射再掉头，横切后按 G 投诱饵。</p><p>赤潮瞄准多人时分两拨发射，别刚躲过第一波就回头。断层会封住侧转或上拉的路线。看橙圈分布和剩余时间，朝空隙转弯。贯星锁线后立刻离开原航线，发射后抓住散热机会反击。</p><p>按住 T 跟看，I 切换光电窗。</p>':
  ember?'<h3>迎战余烬</h3><p>看翼尖航迹判断余烬的回转方向。贯星锁线后立刻改变方向，趁机身散热反击。</p><p>断层空爆在预警时就固定爆点，3 秒后引爆。用鼠标向一侧移出橙圈，平飞时也可按住 S 拉起。看到「航线已避开」再保持航向，别只收油或原地滚转。</p><p>按住 T 跟看，按 I 切换光电窗。音轨菜单可单独开关配乐和配音。</p>':
  flyby?'<h3>最后一课　/　迎头决战</h3><p>滚剪交会时别丢掉空速。展翼后留心赤潮和反咬。第三幕注意两条翼尖气流，他会收翼加速，再展翼折返。接近速度显示你们每秒缩短的距离。</p><p>贯星锁线后立刻改变方向，持续直飞和匀速盘旋都容易中炮。空爆前飞离标记，散热时打机身和发动机。雷达损坏会削弱他对转弯的预判。</p><p>按住 T 跟看可见目标。按 I 可开启光电窗，默认收起。</p>':
  lastClass?'<h3>最后一课</h3><p>首轮交会注意机炮。展翼后留意机头反转、赤潮齐射和霜刃。在第三幕保持侧向余速，贯星锁线时立即转向，断层空爆前飞离橙圈。躲过电磁炮后沿波痕反向寻找射手。</p><p>光电窗会按你的实际视线放大翼面和火力动作。按 I 收起或重新启用。云层和山体可以阻断跟踪。按住 T 跟看可见敌机，松开恢复。</p>':
@@ -555,18 +577,28 @@ function result(){
  if(s.network)order.sort((i,j)=>benchIndex(s.config,i)-benchIndex(s.config,j))
  const live=(side:number)=>s.p.filter((p,i)=>s.sides?.[i]===side&&p.life).length
  const canRetry3=tenth&&stage3Tick>0&&!!(stage3Source||lastTape)
+ const loss=twelfth?reviewLoss(s,rec.highlights,drill?lessons[drill.kind].seat:1):undefined
  modal('result','<div class="small yellow">战斗报告　/　'+(s.network?'蓝 '+s.config.team.length+' 对 红 '+s.config.rivals!.length:difficulty[s.config.boss])+'　　 '+(s.tick/60).toFixed(1)+' 秒</div><h2>'+s.reason+'</h2>'+
  closing({...s,events:rec.highlights})+
+ (loss?'<section class="flightLoss">'+action('studyLoss','回看前 5 秒')+'<b>'+clock(loss.tick)+' · '+role(loss.seat)+'出局　/　'+loss.cause+'</b><p>'+loss.hint+'</p></section>':'')+
  '<p>开局 '+s.config.seed+'　 ·　'+(s.network?'蓝队剩余 '+live(1)+' 架　/　红队剩余 '+live(0)+' 架':'编队剩余 '+s.p.slice(1,s.config.team.length+1).filter(p=>p.life>0).length+' 架')+'</p>'+
  order.map(i=>{
    const a=s.p[i],team=s.network?(s.sides![i]?' class="blue11"':' class="red11"'):''
    return row('<b'+team+'>'+(s.network?'':role(i)+' · ')+safeText(nameOf(s,i))+'</b><span>输出 '+Math.round(s.damage[i])+'</span><span>误伤 '+Math.round(s.friendly[i])+'</span><span>'+(a.life?'剩余 '+Math.ceil(a.life):'出局')+'</span>')
  }).join('')+
  benchHint+
- bar(action('replay','回看本局',true)+action('export','导出录像')+action('retry','同开局再战')+
+ bar((drill?action('retryLesson','重练这招',true):'')+action('replay','回看本局',!drill)+action('export','导出录像')+action('retry','同开局再战')+
    (canRetry3?action('retry3','第三幕重试'):'')+
    (errs.length?action('copyErrReport','复制报错给 AI'):usedRookie?action('openWingWorkshop','打开 AI 僚机工坊'):'')+
    action('leave','整备')))
+ if(drill)click('retryLesson',()=>runLesson(true))
+ if(loss)click('studyLoss',async()=>{
+   const source=lastTape!
+   await review(source)
+   if(!film||film.tape!==source)return
+   passView(loss.tick,loss.seat,300)
+   announce('出局前回看　／　按 T 从当前时刻接管',2300)
+ })
  click('replay',()=>review(lastTape!));click('export',()=>download(lastTape!));click('retry',()=>go(true,s.config));click('leave',home)
  if(canRetry3)click('retry3',()=>{const tick=stage3Tick,src=(stage3Source??lastTape)!;void retryStage3(src,tick)})
  if(errs.length)click('copyErrReport',()=>{
@@ -585,8 +617,8 @@ async function library(){
  if(lastTape&&!saved.some(e=>e.record.signature===lastTape?.signature))saved.unshift({date:Date.now(),record:lastTape})
  modal('library','<h2>战斗录像</h2><p>可回看最近 8 局，也可以导入训练录像。需要长期保存或换电脑时，请导出文件，保留同版游戏。</p>'+
  bar(action('import','打开录像文件',true)+action('done','返回整备'))+
- (eleventh&&reels.length>=8?'<h3>破阵 · 通用程序实战</h3><p>一份程序独立驾驶两队六架飞机。可跟看任意机位，按 T 接管蓝队。王牌战片段可从受威胁的座位练习规避。</p>'+
-   bar(action('demo7','蓝 3 对红 3',true)+action('demo6','极限双机挑战')+action('playSlice','矢量斜切')+action('playTide','赤潮齐射')):'')+
+ (eleventh&&reels.length>=8?'<h3>'+(twelfth?'回锋':'破阵')+' · 通用程序实战</h3><p>一份程序独立驾驶两队六架飞机。可跟看任意机位，按 T 接管蓝队。王牌战片段可从受威胁的座位练习规避。</p>'+
+   bar(action('demo7','蓝 3 对红 3',true)+action('demo6','极限双机挑战')+action('playSlice',twelfth?'矢量回锋':'矢量斜切')+action('playTide','赤潮齐射')):'')+
  (eighth?'<h3>尾追反杀 · 实战片段</h3><p>从追击机跟入，侧面近看余烬的反击。按 T 接管追击机。</p>'+
    bar(action('showCobra',clipName.cobra)+action('showShoulder',clipName.shoulder)+
      (ninth?action('flyCounter','抬头瞬间接管',true):'')):'')+
@@ -621,8 +653,12 @@ async function library(){
  saved.forEach(({record},i)=>{click('read'+i,()=>review(record));click('write'+i,()=>download(record))})
  click('done',()=>modal());click('import',()=>$('open').click())
 }
-type Feature='pass'|'counter'|'salvo'|'slice'|ClipKind
+type Feature='pass'|'counter'|'salvo'|'slice'|'talon'|ClipKind
 function previewCut(kind:Feature){
+ if(twelfth&&kind!=='counter'){
+   const key=kind==='slice'?'hook':kind
+   return review(reels[lessons[key].reel],key)
+ }
  if(eleventh){
    // In the dual stock reel the last survivor has 8% and no missiles
    // at the pass. Use a viable wing with enough stores to counterattack.
@@ -643,6 +679,7 @@ async function review(t:Tape,highlight:boolean|Feature=false){
   let insert:Clip|undefined,practice:{tick:number,seat:number,lead:number}|undefined
   // Featured reels may change between builds. Play only a verified event.
   // A regular replay always opens its own tape, even if it has no counters.
+  const lesson=twelfth&&typeof highlight==='string'&&Object.hasOwn(lessons,highlight)?highlight as LessonKind:undefined
   const pool=typeof highlight==='string'?reels.filter(x=>x!==t&&x.config.rules===t.config.rules):[]
   for(;;){
     while(!p.index(600)){
@@ -651,7 +688,12 @@ async function review(t:Tape,highlight:boolean|Feature=false){
       await new Promise<void>(done=>setTimeout(done,0))
       if(request!==lastRequest)return
     }
+    if(lesson){
+      if(t.format!=='AA-R12'||!p.events.some(e=>matchesLesson(e,lessons[lesson])))throw Error('本场没有对应试炼动作')
+      break
+    }
     if(typeof highlight!=='string')break
+    if(highlight==='talon')throw Error('请选择回锋版本的鹞击试炼')
     if(highlight==='salvo'||highlight==='slice'){
       const shot=highlight==='slice'?p.events.find(e=>e.type==='maneuver'&&e.detail==='矢量斜切'):
         p.events.find(e=>e.type==='launch'&&e.weapon==='salvo')
@@ -708,7 +750,8 @@ async function review(t:Tape,highlight:boolean|Feature=false){
   seek.max=String(t.ticks)
   const final=p.events.find(e=>e.type==='phase'&&e.value===3)?.tick??0
   const encounter=highlight&&passes.length?(passes.find(e=>e.tick>=final&&e.target===1)??passes.find(e=>e.tick>=final)??passes[0]):undefined
-  if(practice)passView(practice.tick,practice.seat,practice.lead)
+  if(lesson){drill={kind:lesson,source:p};runLesson(false)}
+  else if(practice)passView(practice.tick,practice.seat,practice.lead)
   else if(insert)counterView(insert)
   else if(encounter)passView(encounter.tick,encounter.target)
   else {jump(0);paused=false;last=performance.now();interfaceState()}
@@ -723,6 +766,29 @@ function jump(t:number){
  while(hud.theater.consumeCue()){}
  autoCut=0;cam.cut=true;cam.outro=s.winner?1.2:0
  paused=true;last=performance.now();interfaceState()
+}
+function runLesson(fly:boolean){
+ if(!drill)return
+ const {kind,source}=drill,l=lessons[kind]
+ staged=false;phase='film';film=source;control=-1;modal();human.clear();unlock()
+ autoView=false;hidden=false;cinema=true;pendingSeek=-1;autoCut=0;speed=1
+ $<HTMLSelectElement>('speed').value='1'
+ text('exerciseTitle',l.detail+'　/　'+role(l.seat)+(fly?'　·　等待起飞':''))
+ text('exerciseTip',l.tip)
+ const clip=counterCuts(source.events).find(c=>c.tick===l.at&&c.kind===kind)
+ cam={focus:l.seat,mode:clip?'track':'chase',cut:true}
+ if(clip)cam.counter=coverage(source,clip)
+ jump(fly?lessonControl(kind,source.events):lessonStart(kind))
+ paused=false;acc=0;last=performance.now()
+ if(enabled)sound.wake()
+ interfaceState()
+ if(fly)take(true)
+}
+function startLesson(){
+ if(!staged)return
+ staged=false;paused=false;last=performance.now();acc=0
+ if(enabled)sound.wake()
+ human.clear();human.enter(s.p[control]);lock();interfaceState()
 }
 function passView(tick:number,seat:number,lead=246){
  autoView=false;hidden=false;cinema=lead===246
@@ -844,6 +910,15 @@ function render(now:number){
  if(!hidden&&playing()){
    if(cinema){
      hud.clear()
+     if(drill&&film){
+       const {kind}=drill,first=lessonStart(kind),end=lessonEnd(kind)
+       $('lessonBar').style.transform='scaleX('+Math.max(0,Math.min(1,(s.tick-first)/(end-first)))+')'
+       const me=cam.focus,r=s.p[0].arsenal
+       if(kind==='talon')gunCue(overlay,s,me,view.camera,false)
+       if(kind==='salvo')tideAlert(overlay,s,me)
+       if(kind==='pass'&&r?.kind==='lance'&&r.target===me)
+         railCue(overlay,s,me,Math.PI*.5,matchMedia('(pointer:coarse)').matches,Math.max(148,innerHeight*.25))
+     }
      transmission(overlay,s,innerHeight-(paused?164:Math.max(44,innerHeight*.096)),false,undefined,hud.theater.state(s,cam.outro??0))
    }else hud.draw(s,cam,view.camera,human,flying(),phase==='film',view.relief)
    if(!flying()){
@@ -901,6 +976,15 @@ click('view',()=>tenth&&flying()?cyclePilotView():cycle());click('cam',cycle);cl
 if(seventh){
   click('cinema',toggleCinema)
   if(tenth){
+    if(twelfth){
+      const box=document.createElement('aside')
+      box.id='exercise12';box.hidden=true
+      box.innerHTML='<div class="lessonBody"><div><b id="exerciseTitle"></b><p id="exerciseTip"></p></div>'+
+        '<div class="choice"><button id="replay12">重看</button><button id="fly12">从头接管</button><button id="leave12">返回</button></div></div><i id="lessonBar"></i>'
+      $('battle').append(box)
+      $('fly12').title='回到动作起点，确认后再飞。播放中按 T 可从当前时刻接管。'
+      click('replay12',()=>runLesson(false));click('fly12',()=>staged?startLesson():runLesson(true));click('leave12',home)
+    }
     const strip=document.createElement('div')
     strip.id='previewCuts'
     const mk=(id:string,label:string,tip:string)=>{
@@ -915,7 +999,13 @@ if(seventh){
       const tide=mk('trialSalvo','赤潮','开舱前切到受威胁席，按 T 接管后转向规避')
       slice.onclick=()=>previewCut('slice');tide.onclick=()=>previewCut('salvo')
       const name=document.createElement('b');name.textContent='试炼'
-      strip.append(name,b1,slice,b2,tide,b3)
+      if(twelfth){
+        strip.classList.add('return12')
+        const burst=mk('trialSurge','突进',lessons.surge.tip),gun=mk('trialTalon','鹞击',lessons.talon.tip)
+        slice.textContent='回锋';slice.title=lessons.hook.tip
+        burst.onclick=()=>previewCut('surge');gun.onclick=()=>previewCut('talon')
+        strip.append(name,burst,slice,gun,b1,b2,tide,b3)
+      }else strip.append(name,b1,slice,b2,tide,b3)
     }else strip.append(b1,b2,b3)
     $('feature').replaceWith(strip)
     click('trialCobra',()=>previewCut('cobra'))
@@ -967,6 +1057,10 @@ window.addEventListener('keydown',e=>{
    return
  }
  if(!playing())return
+ if(staged&&!e.repeat){
+   if(k==='Space'||k==='Enter'){e.preventDefault();startLesson();return}
+   if(['KeyA','KeyD','KeyW','KeyS','KeyQ','KeyE'].includes(k))startLesson()
+ }
  if(opening>=0){
    e.preventDefault()
    if(!e.repeat){
@@ -1010,6 +1104,7 @@ window.addEventListener('mousemove',e=>{
 })
 canvas.addEventListener('mousedown',e=>{
  if(opening>=0){e.preventDefault();startFlight();return}
+ if(staged){e.preventDefault();startLesson();return}
  if(!flying()||paused||dialog)return
  e.preventDefault()
  if(!document.pointerLockElement&&e.button===0)lock()

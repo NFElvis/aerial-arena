@@ -189,7 +189,10 @@ export class RaidView {
       const dist=(a.relic?31.41:a.duel?25.5:xf?21.75:17.1*fleet[a.jet].distance)/(2*Math.tan(Math.PI*cam.fov/360)*Math.min(1.03,span*cam.aspect))
       cam.position.copy(position(a)).add(arm.normalize().multiplyScalar(dist).applyQuaternion(orientation(a,0)))
       cam.lookAt(position(a).add(new V(0,0,a.relic?-3.15:-1.2).applyQuaternion(orientation(a,0))))
-      cam.setViewOffset(w,h,portrait?0:(.01-left*.5)*w,portrait?.26*h:.07*h,w,h)
+      const height=this.renderer.domElement.clientHeight
+      const bottom=portrait&&since(s.config.rules,12)?document.getElementById('raidPrep')?.getBoundingClientRect().bottom:undefined
+      const menuOffset=bottom!==undefined&&height-bottom>128?-Math.min(.38,bottom/(2*height)):.26
+      cam.setViewOffset(w,h,portrait?0:(.01-left*.5)*w,portrait?menuOffset*h:.07*h,w,h)
     }else if(since(s.config.rules,8)&&counterLens(s,opt,cam,narrow)){
       // Pose set by the selected replay insert. Use normal clipping below.
     }else if(opt.mode==='portrait'){

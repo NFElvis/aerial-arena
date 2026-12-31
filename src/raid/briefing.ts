@@ -50,7 +50,23 @@ declare const R9_EDITION:boolean
 declare const R10_EDITION:boolean
 const guardCard=reversalCard.replace('<p><b>咬尾</b>', '<p><b>转段</b>　交会至少 18 秒。缠斗满 30 秒且余烬机况降到 40% 才会提前转段。满 42 秒后，他也会抓反咬或对头机会截击。僚机被击落不会触发转段。</p><p><b>星弦</b>　持续照射同一部位，升温后伤害更高。贯星开炮后散热口敞开，可以直击发动机。</p><p><b>咬尾</b>')
 const coopCard=guardCard.replace('<p><b>限时 240 秒</b>', '<p><b>AI 僚机工坊（R10）</b>　整备席位旁点击「初训 / AI」即可在网页内直接粘贴或导入你让 AI 编写的僚机脚本，与浏览器外命令行裁判逐帧同构。支持友机双向电台通信、数据链共享视野与子系统目标锁定。</p><p><b>物理与协同战术（M2）</b>　余烬面对单轴追尾可主动反咬并快速翻滚撤离散热窗口；双机拉出 60°–155° 交叉火力可物理锁死眼镜蛇反咬、绕开定向热诱饵及盲区预警；拆毁要害部件会触发气动失稳，蓄力期协同集火可强断大招并敞开散热口。</p><p><b>限时 240 秒</b>')
-export const archiveCard=typeof R10_EDITION!=='undefined'&&R10_EDITION?coopCard:typeof R9_EDITION!=='undefined'&&R9_EDITION?guardCard:typeof R8_EDITION!=='undefined'&&R8_EDITION?reversalCard:typeof R7_EDITION!=='undefined'&&R7_EDITION?lessonCard:typeof R6_EDITION!=='undefined'&&R6_EDITION?interceptCard:
+declare const R12_EDITION:boolean
+const returnCard=`<div class="archive returnCard">
+<div class="code">XF-01　／　云岬群岛　　回锋</div>
+<h2>最后一课</h2>
+<p>第一代无人机跟着余烬的飞行记录学会了空战。今天，这位退役教官亲自驾驶改装截击机，闯进了苍穹杯决赛。</p>
+<blockquote>“今天换你来教我。你会怎么接下一招？”</blockquote>
+<p>带一到三架飞机出击。240 秒内击落余烬，至少一架生还。机库下方有七段试炼，每一段都可以从动作起手接管，暂停能重练。</p>
+<h3>Ⅰ　高速交会</h3>
+<p><b>斜掠突进</b>　喷口亮起后，他会向侧前方加速。别让两架飞机同时交掉第一轮挂弹。尽量把第二架留在他要飞去的地方。</p>
+<h3>Ⅱ　近距缠斗</h3>
+<p><b>矢量回锋</b>　看他的机头和翼尖白烟。烟迹还在向前，炮口可能已经转了回来。橙弧指向机炮来向，预转后改变飞行方向。看到青色回正提示，抢占他出口的一侧。回正时仍能开火。</p>
+<p><b>眼镜蛇和越肩霜刃</b>　靠近太快会冲到他前面。收油错开，留出横向距离。越肩弹先出舱再折返，等它转向你再投诱饵。</p>
+<p><b>赤潮和断层</b>　看到开舱就横切，分两拨时别急着转回。空爆看橙色危险区，向空隙飞。</p>
+<h3>Ⅲ　余烬燃尽</h3>
+<p><b>贯星</b>　追瞄时留住速度，出现“已锁线”就偏离原航迹。机翼接近平放、机头不陡时可按住 S 拉起。开炮后散热板会打开，趁机打机身和发动机。</p>
+<p><b>拆件</b>　雷达损毁会阻止新的赤潮和霜刃，拆掉喷口能废掉突进和回锋。受损的尾舵会影响短扫。第三幕右上角的心率是剧情演出，过载来自本局飞行数据。</p></div>`
+export const archiveCard=typeof R12_EDITION!=='undefined'&&R12_EDITION?returnCard:typeof R10_EDITION!=='undefined'&&R10_EDITION?coopCard:typeof R9_EDITION!=='undefined'&&R9_EDITION?guardCard:typeof R8_EDITION!=='undefined'&&R8_EDITION?reversalCard:typeof R7_EDITION!=='undefined'&&R7_EDITION?lessonCard:typeof R6_EDITION!=='undefined'&&R6_EDITION?interceptCard:
   typeof R5_EDITION!=='undefined'&&R5_EDITION?logbook:`<div class="archive">
 <div class="code">苍穹杯　／　公开赛中断　　档案 001</div>
 <h2>最后一课</h2>
@@ -103,4 +119,27 @@ export function closing(s:Raid){
     s.p.some((p,i)=>i&&p.life)?'拦截超时。余烬退出赛区，直播切回看台。签署退役令的那排座位已经空了。':
     '最后一架参赛机失去信号。周衡绕过看台，压低左翼。屏幕上第一次打出了操纵者的名字。林岚关掉话筒，听见了掌声。'
   return '<div class="archive"><p>'+line+'</p></div>'
+}
+
+// Describe the recorded loss only. A missile in flight can outlive a
+// target switch or a warning, so avoid attributing it to a guessed tactic.
+export function reviewLoss(s:Raid,events:readonly import('./types.ts').RaidEvent[],focus=1){
+  if(!s.p[0].drive||s.network)return
+  const losses=events.filter(e=>e.target>0&&(e.type==='kill'||e.type==='crash'))
+  const event=losses.find(e=>e.target===focus)??losses[0]
+  if(!event)return
+  const common:Record<string,[string,string]>={
+    talon:['鹞击短扫','留意橙弧。对方预转后再变向，别在一条直线上和他换火。'],
+    frost:['霜刃','先横切来袭方向，看到近距告警再放诱饵。'],
+    salvo:['赤潮','开舱就拉开角度，第二拨点火之前别急着转回。'],
+    lance:['贯星','等瞄点固定再拉离，别沿原来的航线继续对冲。'],
+    fence:['断层空爆','预警圈变橙就转向空隙，看到变绿再稳住。'],
+    classic:['猎隼机炮','尽量让对手从机翼侧面掠过，别长时间留在他的机头前。'],
+    standard:['青隼','转向来弹侧面，接近时配合诱饵。']
+  }
+  const [cause,hint]=event.type==='crash'?(event.detail==='触地'?
+    ['触地','高速俯冲要多留一段拉起距离。低空先把机翼滚平。']:['相撞','接近太快时向一侧错开，飞过再回头。']):
+    event.actor?['友机误击','避免穿过友机与目标之间的火线。']:
+    common[event.weapon??'']??['遭到击落','先看清最后一次交会的来向。']
+  return {seat:event.target,tick:event.tick,cause,hint}
 }

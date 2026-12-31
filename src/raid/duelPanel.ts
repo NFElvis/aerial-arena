@@ -78,7 +78,11 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
   if(!inside)conditionHud(c,a,layout,false,range,true,undefined,false,keys)
   else{
     const status=a.overheat?'过热':a.reload?'装填':a.gun==='laser'?'热 '+Math.ceil(a.heat):String(a.ammo)
-    label(c,Math.ceil(a.life)+'%   /   主炮 '+status+'   /   '+missiles[a.missile].name+' '+a.rockets+'   /   诱饵 '+a.flares,w*.5,h-52,13,phosphor)
+    const stats=Math.ceil(a.life)+'%   /   主炮 '+status+'   /   '+missiles[a.missile].name+' '+a.rockets+'   /   诱饵 '+a.flares
+    if(touch&&since(s.config.rules,12)&&h>520){
+      c.fillStyle='#091b2bdb';c.fillRect(w*.5-144,h-194,288,23)
+      label(c,stats,w*.5,h-182,12,phosphor)
+    }else label(c,stats,w*.5,h-52,13,phosphor)
   }
   if(layout.radius>1&&!inside){
     const local={tick:s.tick,p:[a,boss],free:false,sight:null} as Match

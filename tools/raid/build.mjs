@@ -43,7 +43,7 @@ const js=(await build({entryPoints:['src/raid/main.ts'],plugins:[raidSandbox,rai
 // Build the three spectator selections with the exact same module graph as
 // the trainers. No private footage or local recordings are read at build time.
 const engine=await loadEngine(await buildEngine()),reels=[]
-const picks=r11?[[64549,1,'ace'],[64532,2,'ace'],[64521,3,'ace']]:r10?[[64542,1,'ace'],[64549,2,'ace'],[64542,3,'ace']]:r9?[[64542,1,'ace'],[64549,2,'ace'],[64521,3,'ace']]:r8?[[7157,1,'ace'],[52915,2,'ace'],[52917,3,'ace']]:r7?[[7116,1,'ace'],[46343,2,'ace'],[46330,3,'ace']]:r6?[[7116,1,'ace'],[7109,2,'ace'],[7112,3,'ace']]:r5?[[7111,1,'ace'],[7125,2,'ace'],[7108,3,'ace']]:r4?[[7125,1,'ace'],[7120,2,'ace'],[7141,1,'elite']]:r3?[[7120,2,'ace'],[7147,1,'ace'],[7125,3,'elite']]:r2?[[4613,2,'ace'],[4636,3,'ace'],[4652,2,'elite']]:[[4608,2,'ace'],[4631,3,'ace'],[4672,2,'elite']]
+const picks=r12?[[64534,1,'ace'],[64526,2,'ace'],[64522,3,'ace']]:r11?[[64549,1,'ace'],[64532,2,'ace'],[64521,3,'ace']]:r10?[[64542,1,'ace'],[64549,2,'ace'],[64542,3,'ace']]:r9?[[64542,1,'ace'],[64549,2,'ace'],[64521,3,'ace']]:r8?[[7157,1,'ace'],[52915,2,'ace'],[52917,3,'ace']]:r7?[[7116,1,'ace'],[46343,2,'ace'],[46330,3,'ace']]:r6?[[7116,1,'ace'],[7109,2,'ace'],[7112,3,'ace']]:r5?[[7111,1,'ace'],[7125,2,'ace'],[7108,3,'ace']]:r4?[[7125,1,'ace'],[7120,2,'ace'],[7141,1,'elite']]:r3?[[7120,2,'ace'],[7147,1,'ace'],[7125,3,'elite']]:r2?[[4613,2,'ace'],[4636,3,'ace'],[4652,2,'elite']]:[[4608,2,'ace'],[4631,3,'ace'],[4672,2,'elite']]
 for(const [seed,n,boss] of picks){
   const {config}=await settings(['--seed',String(seed),'--team',String(n),'--boss',boss,'--rules',r12?'R12':r11?'R11':r10?'R10':r9?'R9':r8?'R8':r7?'R7':r6?'R6':r5?'R5':r4?'R4':r3?'R3':r2?'R2':'R1'])
   const {tape}=await play(engine,config,[],true)
@@ -72,9 +72,11 @@ if(r10){
 if(r11){
   const program='examples/raid/flight.js'
   for(const args of [
-    ['--seed','483932','--team','2','--boss','elite','--all','examples/raid/coop-pair.js',
+    ['--seed',r12?'3214134':'483932','--team','2','--boss','elite','--all',r12?program:'examples/raid/coop-pair.js',
       '--kit1','falcon:heavy:RRMMSSFF:comet','--kit2','volt:classic:MMMMSSLB'],
-    ['--seed','41077','--team','3','--red','3','--all',program,'--redAll',program]
+    ['--seed','41077','--team','3','--red','3','--all',program,'--redAll',program],
+    ...(r12?[[ '--seed','3214106','--team','2','--boss','elite','--all',program,
+      '--kit1','falcon:heavy:RRMMSSFF:comet','--kit2','volt:classic:MMMMSSLB']]:[])
   ]){
     const {config,pilots}=await settings(['--rules',r12?'R12':'R11',...args])
     config.roster=config.team.map((_,i)=>({name:(config.rivals?'双翼':'协同')+' '+(i+1)}))
@@ -82,7 +84,19 @@ if(r11){
     const {tape}=await play(engine,config,pilots,true)
     reels.push(tape)
   }
-  for(const [i,events] of [[0,['贯星电磁炮']],[1,['贯星电磁炮','赤潮齐射']],[2,['贯星电磁炮','矢量斜切']],[5,['越肩霜刃','赤潮齐射','贯星电磁炮']],[6,['眼镜蛇反咬']]]){
+  if(r12){
+    const {lessons,matchesLesson,lessonControl}=await import('../../src/raid/lessons.ts')
+    const seen=new Map()
+    for(const [key,mark] of Object.entries(lessons)){
+      const tape=reels[mark.reel],p=seen.get(mark.reel)??new engine.Projection(tape)
+      if(!seen.has(mark.reel)&&!p.index())throw Error('R12 精选复算失败')
+      seen.set(mark.reel,p)
+      if(tape.format!=='AA-R12'||!p.events.some(e=>matchesLesson(e,mark)))throw Error('第 '+mark.reel+' 卷缺少 '+mark.detail+' '+mark.at)
+      const state=p.seek(lessonControl(key,p.events))
+      if(!state.p[mark.seat]?.life||state.winner)throw Error('试炼不可接管 '+key)
+      console.log('R12 试炼',mark.detail,tape.config.seed,mark.at,mark.seat,Math.ceil(state.p[mark.seat].life))
+    }
+  }else for(const [i,events] of [[0,['贯星电磁炮']],[1,['贯星电磁炮','赤潮齐射']],[2,['贯星电磁炮','矢量斜切']],[5,['越肩霜刃','赤潮齐射','贯星电磁炮']],[6,['眼镜蛇反咬']]]){
     const film=new engine.Projection(reels[i])
     if(!film.index())throw Error('R11 精选录像复算失败')
     for(const label of events){
@@ -105,7 +119,7 @@ const shell=r6?page.replaceAll('任务档案','作战简报').replace('正在载
 const css=r2?style+'\n'+await text('src/raid/eclipse.css')+(r4?'\n'+await text('src/raid/lastClass.css'):''):style
 const broadcast=r7?await text('src/raid/broadcast.css'):''
 const loadout=r8?await text('src/raid/loadout.css'):''
-const pilotCss=r10?'\n'+await text('src/raid/pilotBench.css')+(r11?'\n'+await text('src/raid/formation.css'):''):''
+const pilotCss=r10?'\n'+await text('src/raid/pilotBench.css')+(r11?'\n'+await text('src/raid/formation.css'):'')+(r12?'\n'+await text('src/raid/flight12.css'):''):''
 const layout=r7?shell.replace('<select id="chapters"', '<button id="cinema" title="B 切换电影模式，空格暂停">电影</button><select id="chapters"')
   .replace('<button id="auto">观战编队</button></div>',m=>m+'<button id="feature">▶　迎头交锋　<small>双机实战回放</small></button>'):shell
 const html=layout.replace('/*STYLE*/',()=>css+broadcast+loadout+pilotCss).replace('<!--SCRIPT-->',()=>demo+'<script>'+js.replaceAll(/<\/script/gi,'<\\/script')+'</script>\n<!-- Three.js\n'+license+'\n-->')
