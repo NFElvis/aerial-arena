@@ -29,10 +29,10 @@ export function shoulderFire(s:World){
     for(let i=1;i<s.p.length;i++){
       const b=s.p[i]
       const h=s.phase?.six
-      if(!pitching&&h?.id===i&&h.action!=='break')continue
+      if(!pitching&&h?.id===i&&h.action!=='break'&&h.action!=='slice')continue
       if(!b.life||s.tracks[i].sight?.tick!==t)continue
       const ray=position(b).sub(a),d=ray.length()
-      if(d<(pitching?275:335)||d>1250)continue
+      if(d<(a.inertial?247:pitching?275:335)||d>1250)continue
       ray.normalize()
       const pursuit=-ahead(b).dot(ray),tail=-nose.dot(ray)
       if(pursuit<.78||tail<.56)continue

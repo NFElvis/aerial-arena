@@ -38,9 +38,9 @@ export type PilotSlotUi={
   open:(seatIndex:number,seatRole:string,refresh:()=>void)=>void
 }
 
-export function raidLoadouts(defaults:Kit[],label:(n:number)=>string,notice?:(text:string)=>void,pilotUi?:PilotSlotUi){
+export function raidLoadouts(defaults:Kit[],label:(n:number)=>string,notice?:(text:string)=>void,pilotUi?:PilotSlotUi,storageKey?:string){
   let bay:ReturnType<typeof createBay>|undefined
-  const key=notice?'aa1.raid.loadouts.v2':legacy
+  const key=storageKey??(notice?'aa1.raid.loadouts.v2':legacy)
   const own=read(key)
   const saved=notice&&!own.kits?read(legacy):own
   const kits=defaults.map((k,i)=>valid(saved.kits?.[i])??valid(k)!)

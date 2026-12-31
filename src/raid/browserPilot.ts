@@ -96,7 +96,7 @@ export async function validatePilotSource(source:string,config:RaidConfig,seat:n
   let vm:SandboxPilot|undefined
   try{
     const s=createRaid(config)
-    const id=Math.min(Math.max(1,seat),s.p.length-1)
+    const id=Math.min(Math.max(config.rivals?0:1,seat),s.p.length-1)
     vm=await openBrowserPilot(source,config.seed,id,config.rules??'R10')
     const sampleAction=vm.tick(senseRaid(s,id))
     return {ok:true,sampleAction,loadPolls:vm.usage.load,tickPolls:vm.usage.peak}

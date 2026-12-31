@@ -8,7 +8,7 @@ import type {RadioMessage,RaidConfig,RaidInput,RaidSense} from './types.ts'
 // behind the leader—motivating players to bring their own AI wingman.
 export function rookiePilot(v:RaidSense,rules?:RaidConfig['rules']):RaidInput{
   const a=v.self,b=v.other,r=v.target
-  const r10=rules==='R10'
+  const modern=rules==='R11',r10=rules==='R10'||modern
   const radio=(msg:RadioMessage)=>r10?{radio:msg}:{}
   const room=Math.min(v.clearance,a.y-v.terrainAhead)
   const flare=v.incomingTime!==null&&v.incomingTime<0.72
@@ -39,8 +39,8 @@ export function rookiePilot(v:RaidSense,rules?:RaidConfig['rules']):RaidInput{
     return {right:side,up:clamp(0.18*side-a.pitch),thrust:0.35,...radio({intent:'clear',focus:'boss',tag:'靠太近了，让开点'})}
   }
 
-  const dt=a.gun==='laser'?0:d/1450
-  const tx=b.x-a.x+b.vx*dt,ty=b.y-a.y+b.vy*dt,tz=b.z-a.z+b.vz*dt
+  const dt=a.gun==='laser'?0:d/(modern?a.gun==='heavy'?1140:1410:1450)
+  const tx=b.x-a.x+(b.vx-(modern?a.vx:0))*dt,ty=b.y-a.y+(b.vy-(modern?a.vy:0))*dt,tz=b.z-a.z+(b.vz-(modern?a.vz:0))*dt
   const yaw=Math.atan2(Math.sin(a.yaw-Math.atan2(-tx,-tz)),Math.cos(a.yaw-Math.atan2(-tx,-tz)))
   const up=Math.atan2(ty,Math.hypot(tx,tz))-a.pitch
   const blocked=v.allies.some(p=>{

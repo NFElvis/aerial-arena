@@ -29,17 +29,19 @@ export function previewFrame(a:Plane,b:Plane,lane=0,gun=a.gun){
     if(direction.lengthSq()<1)return
     return position(a).addScaledVector(direction.normalize(),2000)
   }
-  const stride=strideOf(a,gun)
+  const moving='inertial' in a&&a.inertial
+  const stride=strideOf(a,gun)-(moving?2.5:0)
+  const vx=b.vx-(moving?a.vx:0),vy=b.vy-(moving?a.vy:0),vz=b.vz-(moving?a.vz:0)
   let gap=ghost.distanceTo(origin)
   for(let spent=0;spent<limit;spent+=stride){
     const n=Math.min(1,(limit-spent)/stride)
-    ghost.x+=b.vx/HZ*n;ghost.y+=b.vy/HZ*n;ghost.z+=b.vz/HZ*n
+    ghost.x+=vx/HZ*n;ghost.y+=vy/HZ*n;ghost.z+=vz/HZ*n
     const reach=spent+stride*n
     const left=ghost.distanceTo(origin)-reach
     if(left<=0){
       // Blend the last two ghost frames to prevent a jump on frame boundaries.
       const back=n*(gap>0?-left/(gap-left):1)
-      ghost.x-=b.vx/HZ*back;ghost.y-=b.vy/HZ*back;ghost.z-=b.vz/HZ*back
+      ghost.x-=vx/HZ*back;ghost.y-=vy/HZ*back;ghost.z-=vz/HZ*back
       // Match the HUD's sight plane, including its camera parallax.
       const offset=ghost.sub(origin)
       if(offset.lengthSq()<1)return

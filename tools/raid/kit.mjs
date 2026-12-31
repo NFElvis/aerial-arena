@@ -12,10 +12,10 @@ import {buildEngine} from './train.mjs'
 
 const root=await realpath(fileURLToPath(new URL('../../',import.meta.url)))
 const dist=join(root,'dist')
-const {values:{out:requested,r2,r3,r4,r5,r6,r7,r8:only8,r9:only9,r10}}=parseArgs({options:{out:{type:'string'},r2:{type:'boolean'},r3:{type:'boolean'},r4:{type:'boolean'},r5:{type:'boolean'},r6:{type:'boolean'},r7:{type:'boolean'},r8:{type:'boolean'},r9:{type:'boolean'},r10:{type:'boolean'}}})
-const r9=r10||only9,r8=r9||only8
-const edition=s=>r8||r7||r6?s.replaceAll('R1',r10?'R10':r9?'R9':r8?'R8':r7?'R7':'R6').replaceAll('折锋','余烬'):r5?s.replaceAll('R1','R5'):r4?s.replaceAll('R1','R4'):r3?s.replaceAll('R1','R3'):r2?s.replaceAll('R1','R2'):s
-const out=resolve(root,requested??(r10?'dist/raid-practice-r10':r9?'dist/raid-practice-r9':r8?'dist/raid-practice-r8':r7?'dist/raid-practice-r7':r6?'dist/raid-practice-r6':r5?'dist/raid-practice-r5':r4?'dist/raid-practice-r4':r3?'dist/raid-practice-r3':r2?'dist/raid-practice-r2':'dist/raid-practice'))
+const {values:{out:requested,r2,r3,r4,r5,r6,r7,r8:only8,r9:only9,r10:only10,r11}}=parseArgs({options:{out:{type:'string'},r2:{type:'boolean'},r3:{type:'boolean'},r4:{type:'boolean'},r5:{type:'boolean'},r6:{type:'boolean'},r7:{type:'boolean'},r8:{type:'boolean'},r9:{type:'boolean'},r10:{type:'boolean'},r11:{type:'boolean'}}})
+const r10=r11||only10,r9=r10||only9,r8=r9||only8
+const edition=s=>r8||r7||r6?s.replaceAll('R1',r11?'R11':r10?'R10':r9?'R9':r8?'R8':r7?'R7':'R6').replaceAll('折锋','余烬'):r5?s.replaceAll('R1','R5'):r4?s.replaceAll('R1','R4'):r3?s.replaceAll('R1','R3'):r2?s.replaceAll('R1','R2'):s
+const out=resolve(root,requested??(r11?'dist/raid-practice-r11':r10?'dist/raid-practice-r10':r9?'dist/raid-practice-r9':r8?'dist/raid-practice-r8':r7?'dist/raid-practice-r7':r6?'dist/raid-practice-r6':r5?'dist/raid-practice-r5':r4?'dist/raid-practice-r4':r3?'dist/raid-practice-r3':r2?'dist/raid-practice-r2':'dist/raid-practice'))
 const name=basename(out)
 if(relative(dist,dirname(out))!==''||name.toLowerCase()==='raid'||
    !/^[\p{L}\p{N}][\p{L}\p{N} _-]*(?:\.[\p{L}\p{N}_-]+)*$/u.test(name)||name.endsWith(' ')||
@@ -71,7 +71,7 @@ function replace(s,needle,value){
 async function portableTrainer(){
   let source=await read('tools/raid/train.mjs')
   if(r2||r3||r4||r5||r6||r7||r8)source=replace(source,"v.rules??'R1'",edition("v.rules??'R1'"))
-    .replace('R1 编队练习',edition('R1 编队练习')).replace('（源码默认）','').replace(r10?'R10 协同纪元':r9?'R9 破局':r8?'R8 逆转':r7?'R7 余烬迎击':r6?'R6 余烬':r5?'R5 迎头决战':r4?'R4 最后一课':r3?'R3 黑日决战':'R2 日蚀行动',s=>s+'（本包默认）')
+    .replace('R1 编队练习',edition('R1 编队练习')).replace('（源码默认）','').replace(r11?'R11 破阵':r10?'R10 协同纪元':r9?'R9 破局':r8?'R8 逆转':r7?'R7 余烬迎击':r6?'R6 余烬':r5?'R5 迎头决战':r4?'R4 最后一课':r3?'R3 黑日决战':'R2 日蚀行动',s=>s+'（本包默认）')
   const block=source.match(/export async function buildEngine\(\)\{[\s\S]*?\n\}/)?.[0]
   if(!block?.includes("import('esbuild')")||!block.includes('raidPhysics'))throw Error('练习引擎打包入口已变化')
   const contents=replace(source,block,

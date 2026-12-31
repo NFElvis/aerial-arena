@@ -40,8 +40,8 @@ function decide(v,cursor,gap,bank){
     boost=delta>19&&a.boost>(a.boosting?1:18)
     flaps=axis>.63&&a.speed<182&&!a.stalled
     const lag=axis>.5?.41:axis>.15?.24:.145
-    const lead=d/gunSpeed(a.gun)
-    const off=(k,dt)=>b[k]-a[k]+b['v'+k]*(dt+lead)-a['v'+k]*dt
+    const lead=d/(v.inheritsVelocity?(v.muzzleSpeed||Infinity):gunSpeed(a.gun))
+    const off=(k,dt)=>b[k]-a[k]+b['v'+k]*(dt+lead)-a['v'+k]*(dt+(v.inheritsVelocity?lead:0))
     const x=off('x',lag),y=off('y',lag),z=off('z',lag)
     yaw=Math.atan2(-x,-z);pitch=Math.atan2(y,Math.hypot(x,z))
     const shot=Math.hypot(angle(Math.atan2(-off('x',.02),-off('z',.02))-a.yaw)*Math.cos(a.pitch),
@@ -79,7 +79,7 @@ function pilot(engine,s,opt){
     const a=s.p[1]
     if(!a.life)return
     if(!held||s.tick%opt.cadence===0){
-      held=decide(pilotView(engine.senseRaid(s,1)),controls.cursor,opt.gap,pointerBank(a,0,false))
+      held=decide(pilotView(engine.senseRaid(s,1),s.config.rules),controls.cursor,opt.gap,pointerBank(a,0,false))
       controls.pointer(a,held.dx,held.dy,720,1,pointerBank(a,0,false),false,true,1280)
       for(let k=0;k<4&&Math.abs(held.throttle-controls.lever)>.05;k++)controls.wheel(Math.sign(controls.lever-held.throttle))
       if(held.boost)controls.down('boost',false)
@@ -130,7 +130,7 @@ function interrupted(a){
 function testFlight(engine,config,opt,save){
   const s=engine.createRaid(config),command=pilot(engine,s,opt)
   const [a,p]=s.p,rec=save?new engine.Recorder(config):null
-  const phases=[],cobras=[],veto={},weapons={},specials={}
+  const phases=[],cobras=[],veto={},weapons={},specials={},wings=[],maneuvers={}
   let chaseTicks=0,run=0,longest=0,close=0,tailHits=0,hitBefore=0,eligible=0,perfect=0
   let death,shotDownBy,entered,active,firstTail,longestStart,healthAtStage2,lastTail
   const initialLife=a.life
@@ -151,7 +151,9 @@ function testFlight(engine,config,opt,save){
         if(!Object.values(gates).some(Boolean))perfect++
       }
     }else run=0
-    engine.stepRaid(s,[undefined,command()]);rec?.append(s)
+    if(opt.wing==='rookie'&&s.tick%6===0)for(let id=2;id<s.p.length;id++)
+      if(s.p[id].life)wings[id-2]=engine.rookiePilot(engine.senseRaid(s,id),config.rules)
+    engine.stepRaid(s,[undefined,command(),...wings]);rec?.append(s)
     if(phase!==a.stage){
       const node={start:time(s.tick),stage:a.stage,hp:preLife,player:prePlayer,fromDuration:time(s.tick-1-phaseStart)}
       if(a.stage===2)healthAtStage2=preLife
@@ -165,6 +167,7 @@ function testFlight(engine,config,opt,save){
     if(!p.life&&!death)death=time(s.tick)
     for(const e of s.events){
       if(e.actor===0&&e.type==='launch')add(specials,e.detail)
+      if(e.actor===0&&e.type==='maneuver')add(maneuvers,e.detail)
       if(e.actor===0&&e.type==='maneuver'&&e.detail?.includes('眼镜蛇')){
         active={at:time(s.tick),target:e.target,behind:before.chase,peak:0,ticks:0,lastTail:lastTail===undefined?null:time(s.tick-lastTail),initialSpeed:Math.round(a.speed),reserve:round(a.boost),range:Math.round(before.d),aspect:Math.round(Math.acos(clamp(before.tail))*180/Math.PI)}
         cobras.push(active)
@@ -191,7 +194,7 @@ function testFlight(engine,config,opt,save){
   }
   if(active)active.exit='ended'
   const trial={seed:config.seed,win:s.winner==='team',winner:s.winner,finish:time(s.tick),death,shotDownBy,longestStart,
-     phases,cobras,firstTail,chase:time(chaseTicks),longest:time(longest),close:time(close),eligible,veto,perfect,
+     phases,cobras,maneuvers,firstTail,chase:time(chaseTicks),longest:time(longest),close:time(close),eligible,veto,perfect,
      tailHits,hitBefore,weapons,specials,damage:round(s.damage[1]),wing:round(s.damage[2]??0),bossHP:round(a.life)}
   return {trial,tape:rec?.finish(s)}
 }
@@ -219,7 +222,7 @@ function summary(rows){
     genuine:n(r=>r.cobras.some(c=>c.peak>=90)),seen:n(r=>r.cobras.some(c=>c.seen)),
     actions:actions.length,aborted:actions.filter(c=>c.peak<90).length,direct:actions.filter(c=>c.behind&&c.target===1).length,
     sixResponse:n(r=>r.cobras.some(c=>c.peak>=90&&c.target===1&&c.lastTail!=null&&c.lastTail<=1)),
-    specials:merged('specials'),closeSamples:sum(rows,'eligible'),veto:merged('veto'),perfect:sum(rows,'perfect')}
+    specials:merged('specials'),maneuvers:merged('maneuvers'),closeSamples:sum(rows,'eligible'),veto:merged('veto'),perfect:sum(rows,'perfect')}
 }
 
 async function saveFile(file,data){
@@ -235,18 +238,18 @@ if(isMainThread){
     return args.splice(i,2)[1]
   }
   const path=consume('engine',null)
-  const opt={gap:Number(consume('gap',defaultGap)),cadence:Number(consume('cadence',6))}
+  const opt={wing:consume('wing','benchmark'),gap:Number(consume('gap',defaultGap)),cadence:Number(consume('cadence',6))}
   const trace=consume('trace',undefined)
   if(trace!==undefined)args.push('--replay',trace)
   if(!args.includes('--rules'))args.push('--rules','R8')
   if(!args.includes('--workers'))args.push('--workers','2')
   if(!args.includes('--kit1'))args.push('--kit1','raven:classic:PPDDSSFF')
   const {config,games,workers,out,save,replay,pilots}=await settings(args)
-  if(!['R8','R9'].includes(config.rules)||config.boss==='spar'||pilots.length||!Number.isInteger(opt.cadence)||opt.cadence<1||
-    opt.cadence>30||!Number.isFinite(opt.gap)||opt.gap<80||opt.gap>1500)throw Error('需要 R8/R9 王牌或极限难度，cadence 1..30，gap 80..1500')
+  if(!['rookie','benchmark'].includes(opt.wing)||!['R8','R9','R10','R11'].includes(config.rules)||config.boss==='spar'||pilots.length||!Number.isInteger(opt.cadence)||opt.cadence<1||
+    opt.cadence>30||!Number.isFinite(opt.gap)||opt.gap<80||opt.gap>1500)throw Error('需要 R8–R11 王牌或极限难度，cadence 1..30，gap 80..1500')
   const bundle=path?await readFile(path):await buildEngine(),rows=[]
   let next=0,tape
-  await Promise.all(Array.from({length:Math.min(2,workers)},async()=>{
+  await Promise.all(Array.from({length:Math.min(6,workers)},async()=>{
     const w=new Worker(new URL(import.meta.url),{workerData:{bytes:bundle,opt,replay}})
     function send(){w.postMessage(next<games?{...config,seed:config.seed+next++}:null)}
     w.on('message',data=>{rows.push(data.trial);if(data.tape)tape=data.tape;send()})

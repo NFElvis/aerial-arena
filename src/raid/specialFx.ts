@@ -8,7 +8,7 @@ import type {Raid} from './types.ts'
 const V=T.Vector3, tau=Math.PI*2, up=new V(0,1,0)
 const limit=2304
 const hash=(n:number)=>{const v=Math.sin(47.601*n+9.98)*18352.33;return v-Math.floor(v)}
-type Trail={tick:number,p:T.Vector3}
+type Trail={tick:number,p:T.Vector3,cold?:boolean}
 type Blast=Trail&{d:T.Vector3,kind:string}
 type Rupture=Trail&{velocity:T.Vector3,side:T.Vector3,power:number}
 type Color=[number,number,number]
@@ -92,7 +92,9 @@ export class SpecialFX{
     for(const q of s.projectiles)if(q.special==='salvo'||q.special==='lance'){
       if(s.p[0].relic&&q.special==='lance')continue
       const line=this.tails.get(q.id)??[]
-      line.push({tick:s.tick,p:new V(q.x,q.y,q.z)});this.tails.set(q.id,line)
+      const cold=!!q.ignite&&s.tick-q.born<=q.ignite
+      line.push({tick:s.tick,p:new V(q.x,q.y,q.z),cold});this.tails.set(q.id,line)
+      if(q.ignite&&s.tick===q.born+q.ignite+1)this.shocks.push({p:new V(q.x,q.y,q.z),d:new V(q.dx,q.dy,q.dz),tick:s.tick,kind:'ignition'})
       if(q.born===s.tick&&!s.p[0].relic){
         const d=new V(q.dx,q.dy,q.dz)
         this.shocks.push({p:new V(q.x,q.y,q.z),d,tick:s.tick,kind:q.special})
@@ -350,6 +352,13 @@ export class SpecialFX{
           line(p,old,.24+.75*(1-f),gold,f*f,.94,1.42)
           if(i%3===1)ring(p,p.clone().sub(old).normalize(),1.6+age*1.04,f*f*.38,hot)
         }else{
+          if(pts[i].cold){
+            if(age<23){
+              const w=Math.max(size(p)*1.38,.31),fade=.4*(1-age/23)
+              this.ribbon.stroke(p,old,w,w,[.82,.9,1],fade,fade*.74,cam)
+            }
+            continue
+          }
           const width=Math.max(size(p)*2.15,.56+age*.032)
           this.ribbon.stroke(p,old,width,width,[.94,.91,.86],.65*f,.61*f,cam)
           if(age<24)line(p,old,.36,sun,.96*(1-age/24),.91,1.34)
@@ -360,6 +369,10 @@ export class SpecialFX{
         const p=head.p
         const physical=s.p[0].relic&&!lance
         const clear=physical?T.MathUtils.smoothstep(cam.position.distanceTo(p),18,108):1
+        if(head.cold){
+          lens(p,2.35,.86*clear,[.79,.92,1])
+          continue
+        }
         lens(p,lance?9:4.6,(lance?1.72:1.14)*clear,lance?gold:sun)
         if(!lance){
           const d=new V(pkt.dx,pkt.dy,pkt.dz)
@@ -371,6 +384,14 @@ export class SpecialFX{
     for(const b of this.shocks){
       const a=t*60-b.tick,d=b.d
       if(a<0||a>=44)continue
+      if(b.kind==='ignition'){
+        if(a<10){
+          const k=1-a/10
+          ring(b.p,d,1.2+.4*a,k*.58,hot)
+          lens(b.p,9,k*1.58,gold)
+        }
+        continue
+      }
       if(b.kind==='salvo'){
         if(a<6)lens(b.p,5,1-a/6,gold)
         continue

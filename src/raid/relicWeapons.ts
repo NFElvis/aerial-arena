@@ -1,3 +1,4 @@
+import {eject} from './departure.ts'
 import {since} from './rules.ts'
 import {Vector3 as V} from 'three'
 import {ahead,position,skyDist,clamp} from '../core.ts'
@@ -44,9 +45,9 @@ function select(s:Raid){
     const dash=modern(s)&&final
     // Keep the first firing run clear for the rail rather than launching a
     // fence while the wings are still deploying for the head-on intercept.
-    const justOpened=since(s.config.rules,9)&&final&&s.tick-s.phase!.since<345&&bank.lance>0
+    const justOpened=since(s.config.rules,9)&&final&&s.tick-s.phase!.since<(a.inertial?490:345)&&bank.lance>0
     const closing=(a.vx-p.vx)*ray.x+(a.vy-p.vy)*ray.y+(a.vz-p.vz)*ray.z
-    const ready=duel?d>Math.max(530,118+closing*1.24)&&d<2670&&front>.748&&crossing>.736&&closing>123:
+    const ready=a.inertial?d>Math.max(456,108+closing*1.18)&&d<2880&&front>.74&&crossing>.63&&closing>111:duel?d>Math.max(530,118+closing*1.24)&&d<2670&&front>.748&&crossing>.736&&closing>123:
       d>177+Math.max(0,closing)*1.20&&d<2810&&front>.749&&crossing>.757&&closing>128
     let kind:NewKind
     const separated=duel&&s.tick>bank.ready+208&&s.p.some((b,j)=>j>0&&j!==i&&visible(a,b)&&
@@ -120,6 +121,7 @@ function select(s:Raid){
     }
   }
   if(r?.kind==='fence'&&since(s.config.rules,6))fixFence(s,r,fenceLane)
+  if(r?.kind==='salvo'&&a.inertial)r.charge=hard(s)?91:114
   if(r)s.events.push({type:'warning',tick:s.tick,actor:0,target:r.target,weapon:r.kind,value:r.charge,
     detail:r.kind==='lance'?'电磁炮充能':r.kind==='fence'?'断层布设':'赤潮开舱'})
 }
@@ -159,6 +161,7 @@ function fire(s:Raid,r:Arsenal){
     lured:false,steered:false,closest:origin.distanceTo(position(b)),
     ...(salvo?{card:'standard' as const,beat:1,modern:true}:{gun:'heavy' as const}),
     ...(fence?{pop:s.tick+delay,burst:xyz(aim),radius:fixed?(r.radius??burstRadius):size}:{})}
+  if(salvo&&a.inertial)eject(q,a,hard(s))
   s.projectiles.push(q)
   if(since(s.config.rules,7)&&salvo){
     // A lone contact draws a short pair off each wing instead of the
@@ -166,6 +169,7 @@ function fire(s:Raid,r:Arsenal){
     if(!r.spread&&s.p.length===2)q.power=hard(s)?17:14
     else if(since(s.config.rules,8))q.power=r.spread?(hard(s)?34:29):(hard(s)?26:24)
     else q.power=hard(s)?26:23
+    if(a.inertial)q.power=Math.min(q.power,hard(s)?25:20)
   }
   if(!r.fired){
     const bank=a.powerUnit!

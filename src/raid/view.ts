@@ -27,7 +27,7 @@ import {Cockpit} from '../cockpit.ts'
 declare const R10_EDITION:boolean
 const V=T.Vector3,up=new V(0,1,0)
 type Hull={jet:Jet|FlagshipModel,rig?:ReturnType<typeof vectorRig>,wreck?:Wreckage}
-const paints=[34,0,32,33]
+const paints=[34,0,32,33,1,1]
 export class RaidView {
   readonly camera=new T.PerspectiveCamera(57,1,.35,48000)
   private scene=new T.Scene()
@@ -39,7 +39,7 @@ export class RaidView {
   relief?:Float32Array
   private world:ReturnType<typeof createWorld>
   private glow=haloMap()
-  private wakes=Array.from({length:8},()=>new Wake())
+  private wakes=Array.from({length:12},()=>new Wake())
   private models=new Map<string,Hull>()
   private particles=new RaidEffects(this.scene)
   private special=new SpecialFX(this.scene,this.sky.worldTarget)
@@ -295,7 +295,7 @@ export class RaidView {
     if(this.cockpit){
       this.cockpit.visible=inCockpit
       if(inCockpit){
-        const foe=s.p[focus===0?s.target[0]:0]??a
+        const foe=s.p[s.target[focus]]??a
         const duelMatch={tick:s.tick,p:[a,foe],free:false,sight:null} as unknown as Match
         this.cockpit.update(duelMatch,0,[],opt.look??[0,0],false,local,t,true,dt>0&&!hangar,this.relief)
       }
@@ -306,7 +306,7 @@ export class RaidView {
     const jets:Jet[]=[]
     for(let i=0;i<planes.length;i++){
       if(hangar&&i!==focus)continue
-      const unit=planes[i],item=this.mount(unit,i,i===0&&s.config.boss!=='spar',since(s.config.rules,7),i?s.config.paints?.[i-1]:undefined)
+      const unit=planes[i],item=this.mount(unit,i,i===0&&s.config.boss!=='spar',since(s.config.rules,7),s.network&&!s.sides![i]?1:i?s.config.paints?.[i-1]:undefined)
       const {jet}=item
       // Atmosphere uses only Object3D transforms and the shared plumes array.
       jets.push(jet as Jet)

@@ -50,12 +50,14 @@ function barrelAim(o:VisibleObservation,lag:number,stride:number){
   const {self:a,other:b}=o
   const muzzle=(a as RaidPlane).relic?X01_Muzzle:(a as RaidPlane).duel?X39_Muzzle:XF_Muzzle
   const at=new Vector3(...muzzle).applyQuaternion(frameOf(a)).add(a)
+  const moving=(a as RaidPlane).inertial
+  if(moving)stride-=2.5
   let t=o.target.range/(stride*60)
   let x=0,y=0,z=0
   for(let i=0;i<3;i++){
-    x=b.x-at.x+b.vx*(t+lag)-a.vx*lag
-    y=b.y-at.y+b.vy*(t+lag)-a.vy*lag
-    z=b.z-at.z+b.vz*(t+lag)-a.vz*lag
+    x=b.x-at.x+b.vx*(t+lag)-a.vx*(moving?t+lag:lag)
+    y=b.y-at.y+b.vy*(t+lag)-a.vy*(moving?t+lag:lag)
+    z=b.z-at.z+b.vz*(t+lag)-a.vz*(moving?t+lag:lag)
     t=Math.hypot(x,y,z)/(stride*60)
   }
   return relative(a,{x:a.x+x,y:a.y+y,z:a.z+z})

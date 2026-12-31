@@ -1,3 +1,4 @@
+import {exitSide} from './aceBreak.ts'
 import {since} from './rules.ts'
 import {ahead,angle,clamp,position,relative} from '../core.ts'
 import {ground} from '../terrain.ts'
@@ -7,7 +8,7 @@ import type {RaidInput,RaidSense} from './types.ts'
 // A visible pursuit is a property of the pair, independent of whom the ace
 // was attacking. The whole state is recomputed on the replay decision clock.
 export type TailContact={
-  id:number,since:number,side:number,range:number,closing:number,aim:number,behind:number,action:'break'|'brake'|'cobra'
+  id:number,since:number,side:number,range:number,closing:number,aim:number,behind:number,action:'break'|'brake'|'cobra'|'slice'
 }
 
 function room(s:World){
@@ -73,6 +74,25 @@ export function watchSix(s:World){
     // expire the brake window just because the track itself is old.
     else if(!hasCrossfire)tail.action='brake'
   }
+  if(a.inertial){
+    // Estimate the pursuer's travel past the tail, including our own
+    // lost distance under braking. A speed-matched escort can *stay*
+    // behind a cobra. Only spend that energy if it is about to cross.
+    if(age===0)tail.side=exitSide(s,tail.side)
+    const attacker=s.p[tail.id]
+    const overtake=tail.closing*2.25+Math.max(0,a.speed-110)*1.13
+    const crossing=tail.range<overtake+115&&tail.closing>16&&attacker.speed>159
+    const precision=tail.aim>.966&&tail.behind>.62
+    const corner=precision&&tail.range<860&&age>=6
+    const sideShot=s.p.some((b,i)=>i>0&&i!==tail.id&&b.life>0&&s.tracks[i].sight?.tick===now&&
+      position(a).distanceTo(b)<1250&&ahead(b).dot(position(a).sub(b).normalize())>.876)
+    if(crossing&&ready&&precision&&age>=6&&tail.range<435&&a.speed>148&&a.speed<224&&Math.abs(a.bank)<1.53&&Math.abs(a.pitch)<.62)tail.action='cobra'
+    if(!crossing||sideShot||a.boost<28||tail.range<104)tail.action='break'
+    if(tail.action==='break'&&corner&&!a.modules?.vector.disabled&&a.engine<.59&&a.boost>14&&!a.arsenal&&!t.mode&&a.speed>149&&
+       now>=t.next-44&&a.y<2980&&a.y>570&&Math.abs(a.pitch)<.68&&Math.abs(a.bank)<2.4)tail.action='slice'
+    // Keep a committed separation when already opening the distance.
+    if(a.run&&tail.action==='break'&&tail.closing<8&&tail.range>415)return
+  }
   if(tail.action==='cobra'||age>=18&&tail.range<895){
     if(a.run&&!a.arsenal){delete a.run;a.nextRun=now+121}
   }
@@ -96,6 +116,21 @@ export function defendSix(s:World,o:RaidSense,prior:RaidInput){
     (o.incomingTime??10)<.94||a.arsenal?.kind==='lance'||t.mode===13)return prior
   const c:RaidInput={...prior,missile:false,fire:false,vector:0,manual:false,
     cursorX:undefined,cursorY:undefined,bankKey:0,flaps:false}
+  if(a.inertial&&h.action==='slice'){
+    c.vector=h.side*14;c.thrust=1;c.boost=true
+    return c
+  }
+  if(a.inertial&&h.action==='break'&&!t.mode){
+    if(a.run&&h.closing<8&&h.range>415)return prior
+    // Keep the line moving in two planes while recovering energy.
+    const high=o.clearance>910&&a.y-o.terrainAhead>840&&a.y>1320
+    const steep=high&&a.vy>-74
+    const bank=h.side*(steep?1.76:a.vy>66?1.47:1.09)
+    c.manual=true;c.right=clamp(angle(a.bank+bank)*1.94-a.rollVelocity*.19)
+    c.up=clamp(1.22-Math.abs(angle(a.bank+bank))*.48-(a.speed<144?.36:0),.18,1)
+    c.thrust=1;c.flaps=false;c.boost=a.speed<266&&a.boost>(a.boosting?1:9)
+    return c
+  }
   if(h.action==='cobra'&&!a.arsenal&&!a.shoulder?.locking){
     c.vector=h.side*13
     return c

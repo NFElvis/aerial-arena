@@ -36,7 +36,7 @@ export const FOCUS_LABELS:Record<RadioFocus,string>={
 const RADIO_KEYS=new Set(['intent','focus','data','tag'])
 function badRadio(message:string):never{throw new PilotError('action',message)}
 
-export function sanitizeRadio(raw:unknown):RadioMessage{
+export function sanitizeRadio(raw:unknown,utf8=false):RadioMessage{
   if(!raw||typeof raw!=='object'||Array.isArray(raw))badRadio('radio 必须是一个对象')
   const obj=raw as Record<string,unknown>
   for(const k of Object.keys(obj))if(!RADIO_KEYS.has(k))badRadio('未知的 radio 字段 '+k.slice(0,32))
@@ -63,7 +63,8 @@ export function sanitizeRadio(raw:unknown):RadioMessage{
     if(!stripped||stripped.length>12)badRadio('radio.tag 长度须为 1 至 12 个字符')
     clean.tag=stripped
   }
-  if(JSON.stringify(clean).length>160)badRadio('radio 序列化后不能超过 160 字节')
+  const serial=JSON.stringify(clean)
+  if((utf8&&serial.length>52?new TextEncoder().encode(serial).length:serial.length)>160)badRadio('radio 序列化后不能超过 160 字节')
   return clean
 }
 
@@ -83,6 +84,7 @@ export function buildPilotView(v:RaidSense,rules?:RaidConfig['rules']){
       id,jet,life,x,y,z,vx,vy,vz,speed,gun,rockets,
       flares:extra.flares,boost:extra.boost,locked:extra.locked,visible:extra.visible,
       underThreat:extra.underThreat,incomingTime:extra.incomingTime,
+      ...(since(rules,11)?{targetId:extra.targetId??0}:{}),
       ...(extra.radio?{radio:extra.radio}:{})
     }
   })
@@ -96,8 +98,11 @@ export function buildPilotView(v:RaidSense,rules?:RaidConfig['rules']){
   if(!r10)return base
   return {
     ...base,
+    ...(since(rules,11)?{mode:v.mode??'raid',side:v.side??'blue',teamSize:v.teamSize??1,seat:v.id,
+      muzzleSpeed:({heavy:1140,classic:1410,stream:1410,laser:0} as Record<string,number>)[v.self.gun],inheritsVelocity:true}:{}),
     ...(v.allySight?{allySight:v.allySight}:{}),
-    ...(v.enemies?{enemies:v.enemies}:{}),
+    ...(v.enemies?{enemies:since(rules,11)&&v.allySight&&v.mode==='raid'?
+      v.enemies.map(e=>({...e,shared:v.allySight})):v.enemies}:{}),
     ...(v.boss?{boss:v.boss}:{}),
     ...(v.subsystems?{subsystems:v.subsystems}:{})
   }
@@ -110,8 +115,12 @@ export function parsePilotAction(text:string,view:RaidSense,rules?:RaidConfig['r
   try{parsed=JSON.parse(text)}catch{throw new PilotError('action','操作对象无法解析')}
   if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))
     throw new PilotError('action','pilot 应返回一个操作对象')
-  const {order,radio,...rest}=parsed
+  const {order,radio,targetId,...rest}=parsed
   const action:RaidInput=decodeAction(JSON.stringify(rest),view,true)
+  if(targetId!==undefined&&targetId!==null){
+    if(!since(rules,11)||![0,4,5].includes(targetId as number))throw new PilotError('action','目标编号不合法')
+    if(view.mode==='battle'&&view.enemies?.some(e=>e.id===targetId))action.targetId=targetId as number
+  }
   if(order!==undefined){
     if(view.id!==1||!ORDERS.includes(order as Order))
       throw new PilotError('action','只有长机可以下达 attack、cover 或 split 指令')
@@ -119,7 +128,7 @@ export function parsePilotAction(text:string,view:RaidSense,rules?:RaidConfig['r
   }
   if(radio!==undefined&&radio!==null){
     if(!since(rules,10))throw new PilotError('action','当前规则版本不支持 radio 双向通信')
-    action.radio=sanitizeRadio(radio)
+    action.radio=sanitizeRadio(radio,since(rules,11))
   }
   return action
 }

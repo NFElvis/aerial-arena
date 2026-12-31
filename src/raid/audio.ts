@@ -303,7 +303,13 @@ export class RaidSound{
         this.shot('shock',.48,1,pan,.03)
         this.sweep(920,1380,.08,.068,0)
       }
-      const radioEv=this.radio?s.events.find(e=>e.type==='radio'&&e.actor>0&&e.actor!==id):undefined
+      if(since(s.config.rules,11)&&s.events.some(e=>e.type==='warning'&&e.weapon==='salvo')&&
+         (s.p[0].arsenal?.target===id||s.p[0].arsenal?.spread?.some(x=>x.id===id))){
+        this.sweep(560,1030,.17,.11,0)
+        this.sweep(690,1380,.18,.11,0,.24)
+        this.sweep(830,1490,.12,.082,0,.48)
+      }
+      const radioEv=this.radio?s.events.find(e=>e.type==='radio'&&e.actor!==id&&s.sides?.[id]===s.sides?.[e.actor]):undefined
       if(radioEv&&s.tick-this.commTone>=90){
         this.commTone=s.tick
         if(radioEv.weapon==='evade'||radioEv.weapon==='cover'){
@@ -347,9 +353,10 @@ export class RaidSound{
         }
       }
     }
-    if(!cinematic&&s.p[0].duel)for(const q of s.projectiles)if(q.special==='salvo'&&q.born===s.tick){
+    if(!cinematic&&s.p[0].duel)for(const q of s.projectiles)if(q.special==='salvo'&&(q.born===s.tick||q.ignite&&s.tick===q.born+q.ignite+1)){
       const side=duel&&id?bearing(q):q.lane%2?.64:-.64
-      this.shot('eject',.21,0,side);this.shot('plume',.19,0,side)
+      if(q.born===s.tick)this.shot('eject',.21,0,side)
+      if(!q.ignite||q.born!==s.tick)this.shot('plume',.19,0,side)
     }
     if(duel){
       let nearest=Infinity,pan=0

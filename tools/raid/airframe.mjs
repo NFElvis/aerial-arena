@@ -27,7 +27,12 @@ export function registerVariant(build){
       const interceptorPolars=relicPolars.map(v=>({...v,dry:217000,wet:356000,efficiency:v.efficiency+.055}))
       const shoulderPolars=interceptorPolars.map(v=>({...v,positive:v.positive+1.2,rated:13.5,
         slope:v.slope+.31,critical:v.critical+Math.PI/60,efficiency:v.efficiency+.025,wet:371000}))
-      const relicPolar=a=>(a.shoulder?shoulderPolars:a.interceptor?interceptorPolars:relicPolars)[Math.round(100*Math.min(1,Math.max(a.sweep||0,0)))]
+      // R11: deployed forward surfaces maintain lift through a slice;
+      // improved thrust recovery is shared by both difficulty settings.
+      const breakPolars=shoulderPolars.map((v,i)=>({...v,dry:238000,wet:406000,
+        inertia:v.inertia*.91,efficiency:v.efficiency+.035,slope:v.slope+.28*i/100,
+        critical:v.critical+.028*i/100}))
+      const relicPolar=a=>(a.inertial?breakPolars:a.shoulder?shoulderPolars:a.interceptor?interceptorPolars:relicPolars)[Math.round(100*Math.min(1,Math.max(a.sweep||0,0)))]
       `
       sub('export const designFor=',prefix.replace('\\n','\n')+revision+duel+relic+'export const designFor=')
       sub(':Design=>isE7(a)?',':Design=>a.relic?relicPolar(a):a.duel?zf3:a.aceMark===2?zf2:a.zf?zf:isE7(a)?')

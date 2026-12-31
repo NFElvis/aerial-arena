@@ -1,3 +1,4 @@
+import {tag} from './formation.ts'
 import {since} from './rules.ts'
 import {calls,airTime} from './channel.ts'
 import {INTENT_LABELS,formatRadioLine} from './coop.ts'
@@ -77,6 +78,7 @@ export function transmission(c:CanvasRenderingContext2D,s:Raid,y:number,hold=fal
   if(!hold&&since(s.config.rules,10)&&s.comms){
     let bestSeat=-1,bestTick=-1
     for(let i=1;i<s.comms.length;i++){
+      if(s.network&&!s.sides![i])continue
       const entry=s.comms[i]
       if(entry&&s.p[i]?.life>0&&s.tick-entry.tick<150&&entry.tick>bestTick){
         bestTick=entry.tick;bestSeat=i
@@ -85,7 +87,7 @@ export function transmission(c:CanvasRenderingContext2D,s:Raid,y:number,hold=fal
     if(bestSeat>0){
       const entry=s.comms[bestSeat]!
       const commAge=s.tick-entry.tick
-      const seatTag=bestSeat===1?'长机':bestSeat===2?'僚机':'三号机'
+      const seatTag=s.network?tag(s,bestSeat):bestSeat===1?'长机':bestSeat===2?'僚机':'三号机'
       const custom=s.config.roster?.[bestSeat-1]?.name
       const label=custom&&custom!=='玩家'?seatTag+'·'+custom:seatTag
       const {badge,color}=intentBadge(entry.intent)

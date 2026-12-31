@@ -15,7 +15,7 @@ export function evaluateRun(s:World){
   const a=s.p[0],t=a.tactics,now=s.tick
   const lesson=since(s.config.rules,7)
   if(lesson&&a.life&&t)watchFormation(s)
-  if(!a.life||!t||a.stage!==3||s.phase?.six&&!a.run)return
+  if(!a.life||!t||a.stage!==3||s.phase?.six&&!a.run&&(!a.inertial||s.phase.six.action!=='break'||s.phase.six.range<510))return
   let r=a.run
   const cancel=(delay:number)=>{a.nextRun=now+delay;delete a.run}
   if(a.returnTurn||a.returnDive||a.lowAssist||a.stalled||a.y>3870){
@@ -86,11 +86,11 @@ export function evaluateRun(s:World){
       // Against two chasers an early break with everyone still within
       // gun range exposes the entire wing through the reversal. Keep the
       // descent shallow and build horizontal separation before committing.
-      const caught=k>162&&d<790&&closing>54
+      const caught=k>(a.inertial?116:162)&&d<790&&closing>54
       const alternate=group&&k>=186?crossingTarget(s,id,true):id
       const outside=alternate!==id&&relative(a,s.p[alternate]).range>1460&&d>910
       if(k>=84&&d>=corner&&front<.32||k>=(group?318:219)&&d>(group?1480:1220)||
-         k>=(group?528:390)||caught||outside){
+         k>=(a.inertial?390:group?528:390)||caught||outside){
         id=crossingTarget(s,id,true)
         setTarget(s,id)
         r.target=id
@@ -120,7 +120,7 @@ export function evaluateRun(s:World){
   }else if(r.leg==='attack'){
     if(a.arsenal?.kind==='lance'&&!a.arsenal.fired)return
     if(d<Math.max(282,closing*1.25)||k>10&&closing< -55||k>(lesson&&closing>145&&back>.67?465:315))move('pass')
-  }else if(k>68&&closing<0||k>125)cancel(lesson?319:437)
+  }else if(k>68&&closing<0||k>125)cancel(a.inertial?147:lesson?319:437)
 }
 
 export function flyRun(s:Raid,o:RaidSense,c:RaidInput){
@@ -170,7 +170,7 @@ export function flyRun(s:Raid,o:RaidSense,c:RaidInput){
       cmd.cursorLimit=1;cmd.cursorX=clamp(lead.right*1.98);cmd.cursorY=clamp(lead.up*1.92)
     }else cmd.up=clamp((clamp((b.y-a.y)/1260,-.38,.38)-a.pitch)*1.92,-.48,.47)
     if(lesson){
-      if(a.speed>178&&Math.abs(lead.right)>.86){cmd.thrust=-1;cmd.boost=false}
+      if(a.speed>(a.inertial?225:178)&&Math.abs(lead.right)>.86){cmd.thrust=-1;cmd.boost=false}
       if(Math.abs(lead.right)>1.2&&a.speed>153&&a.speed<209){
         cmd.flaps=true;cmd.boost=false
       }

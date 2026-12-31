@@ -1,6 +1,8 @@
 import {validatePilotSource,openBrowserPilot,sandboxSupported,type SandboxPilot} from 'arena:raid-sandbox'
+import {benchIndex,worldIndex} from './formation.ts'
 import {BRAIN} from '../contestRules.ts'
 import {buildAiPromptTemplate} from './coop.ts'
+import {flightGuide} from './flightGuide.ts'
 import {rookiePilot} from './rookiePilot.ts'
 import {senseRaid} from './sim.ts'
 import type {Raid,RaidConfig,RaidInput} from './types.ts'
@@ -14,7 +16,9 @@ export type RuntimeErrorRecord={seat:number,name:string,tick:number,message:stri
 
 type SavedBench={scripts:CustomScript[],seats:SeatAssignment[]}
 
-const STORAGE_KEY='aa1.raid.pilots.v1'
+declare const R11_EDITION:boolean
+const modern=typeof R11_EDITION!=='undefined'&&R11_EDITION
+const STORAGE_KEY=modern?'aa1.raid.pilots.v2':'aa1.raid.pilots.v1'
 const DEFAULT_SKELETON=`// R10 自定义僚机最小模板，可按「复制给 AI 的指南」让大模型帮你重写
 function pilot(v) {
   const a = v.self, b = v.other, r = v.target
@@ -53,8 +57,8 @@ const sampleSource=()=>typeof R10_SAMPLE_PILOT==='string'&&R10_SAMPLE_PILOT.trim
 
 function defaultBench():SavedBench{
   return {
-    scripts:[{id:'sample-coop',name:'我的 AI 僚机',source:DEFAULT_SKELETON,updatedAt:Date.now()}],
-    seats:[{mode:'benchmark'},{mode:'rookie'},{mode:'rookie'}]
+    scripts:[{id:'sample-coop',name:modern?'通用编队':'我的 AI 僚机',source:modern?sampleSource():DEFAULT_SKELETON,updatedAt:Date.now()}],
+    seats:[{mode:'benchmark'},{mode:'rookie'},{mode:'rookie'},{mode:'benchmark'},{mode:'benchmark'},{mode:'benchmark'}]
   }
 }
 
@@ -65,7 +69,7 @@ function loadBench():SavedBench{
     const scripts=raw.scripts.filter(s=>s&&typeof s.id==='string'&&typeof s.name==='string'&&typeof s.source==='string')
     const base=defaultBench()
     const list=scripts.length?scripts:base.scripts
-    const seats=[0,1,2].map(i=>{
+    const seats=[0,1,2,3,4,5].map(i=>{
       const x=raw.seats?.[i]
       if(!x||!['rookie','benchmark','custom'].includes(x.mode))return base.seats[i]
       if(x.mode==='custom'&&!list.some(s=>s.id===x.scriptId))return base.seats[i]
@@ -144,7 +148,7 @@ export class PilotBench{
 
   formatErrorsForAi(){
     if(!this.errors.length)return ''
-    return '我在《苍穹竞技场 R10》里运行你写的驾驶员脚本时报错了，请帮我修复并输出完整的新代码：\n'+
+    return '我在《苍穹竞技场》里运行你写的驾驶员脚本时报错了，请帮我修复并输出完整的新代码：\n'+
       this.errors.map(e=>`- 第 ${e.seat} 席（${e.name}）在第 ${e.tick} 步报错：${e.message}`).join('\n')
   }
 
@@ -156,8 +160,8 @@ export class PilotBench{
   async prepare(config:RaidConfig,humanSeat:number):Promise<{ok:true}|{ok:false,seat:number,name:string,error:string}>{
     this.dispose();this.errors=[]
     if(!sandboxSupported)return {ok:true}
-    for(let seatIndex=0;seatIndex<config.team.length;seatIndex++){
-      const id=seatIndex+1
+    for(let id=config.rivals?0:1;id<=config.team.length+(config.rivals?.length??1)-1;id++){
+      const seatIndex=benchIndex(config,id)
       if(id===humanSeat)continue
       const a=this.assignment(seatIndex)
       if(a.mode!=='custom')continue
@@ -178,9 +182,9 @@ export class PilotBench{
     const out:(RaidInput|undefined)[]=new Array(s.p.length)
     if(humanSeat>0&&s.p[humanSeat]?.life>0)out[humanSeat]=humanInput
     const decision=s.tick%BRAIN===0
-    for(let id=1;id<s.p.length;id++){
+    for(let id=s.network?0:1;id<s.p.length;id++){
       if(id===humanSeat||s.p[id].life<=0)continue
-      const seatIndex=id-1
+      const seatIndex=benchIndex(s.config,id)
       const assign=this.assignment(seatIndex)
       if(decision){
         const entry=this.vms.get(id)
@@ -212,22 +216,28 @@ export class PilotBench{
     const dialog=document.createElement('dialog')
     dialog.id='pilotBench'
     const assign=this.assignment(seatIndex)
+    // The editor is transactional. A cancelled draft must never change an
+    // installed pilot, including any pilot shared by multiple seats.
+    const draft=structuredClone(this.data)
+    const offset=seatIndex<3?0:3
+    const sideSize=offset?(currentConfig.rivals?.length??0):currentConfig.team.length
+    const shared=(id:string)=>draft.seats.some((a,k)=>k!==seatIndex&&a.mode==='custom'&&a.scriptId===id)
     let draftMode:DriverMode=assign.mode
-    let draftScriptId=assign.scriptId??this.data.scripts[0]?.id??'sample-coop'
-    if(!this.data.scripts.some(s=>s.id===draftScriptId)){
-      draftScriptId=this.data.scripts[0].id
+    let draftScriptId=assign.scriptId??draft.scripts[0]?.id??'sample-coop'
+    if(!draft.scripts.some(s=>s.id===draftScriptId)){
+      draftScriptId=draft.scripts[0].id
     }
     let lastErr=''
 
     dialog.innerHTML=`
       <div class="pb-head">
-        <h2><small>${seatRole}</small>AI 僚机工坊</h2>
+        <h2><small>${seatRole}</small>${modern?'驾驶程序工坊':'AI 僚机工坊'}</h2>
         <button id="pbClose" aria-label="关闭工坊">×</button>
       </div>
       <div class="pb-scroll">
         <p class="pb-note">${seatIndex===0
           ?'提示：点「驾驶出击」时 1 号机由你亲自驾驶；点「观战编队」时使用此处配置的 AI 程序。'
-          :'选择谁来驾驶「'+seatRole+'」。可选择内置驾驶员，也可以一键复制开发指南给你的 AI，把生成的 JS 代码粘进来就能直接双飞！'}</p>
+          :'为「'+seatRole+'」选择驾驶程序。可以复制开发指南给 AI，再将生成的代码粘贴进来。'}</p>
         <div class="pb-modes" role="group" aria-label="驾驶模式">
           <button data-mode="rookie"><b>初训僚机</b><small>跟飞、避障与基础火力支援</small></button>
           <button data-mode="benchmark"><b>内置标杆</b><small>内置高水平基准程序，用于参考和对照测试</small></button>
@@ -244,8 +254,8 @@ export class PilotBench{
           </div>
           <div class="pb-tools">
             <div class="pb-tools-left">
-              <button id="pbPrompt" class="ai-cta">复制给 AI 的开发指南（Prompt）</button>
-              <button id="pbSample">载入 R10 协同范例</button>
+              <button id="pbPrompt" class="ai-cta">复制给 AI 的开发指南</button>
+              <button id="pbSample">载入驾驶范例</button>
             </div>
             <div class="pb-tools-right">
               <button id="pbCheck" class="hot">▶ 沙盒预检</button>
@@ -253,7 +263,7 @@ export class PilotBench{
           </div>
           <textarea id="pbCode" spellcheck="false" placeholder="在此粘贴 AI 生成的 pilot(view) 代码…"></textarea>
           <div class="pb-meta">
-            <span>支持双向电台 radio、数据链 allySight、子系统 subsystems（需定义同步 function pilot(view)）</span>
+            <span>${modern?'适用双方所有机位与王牌战 · 只修改一席会自动保留其他机位的程序':'支持双向电台 radio、数据链 allySight、子系统 subsystems'} </span>
             <span id="pbCount">0 / 32768</span>
           </div>
           <div class="pb-status" id="pbStatus">
@@ -264,6 +274,7 @@ export class PilotBench{
       </div>
       <div class="pb-actions">
         <span id="pbSummary"></span>
+        ${modern&&sideSize>1?'<label class="pb-all"><input type="checkbox" id="pbAll"> 应用到'+(currentConfig.rivals?offset?'红队':'蓝队':'全队')+' '+sideSize+' 席</label>':''}
         <div class="pb-btns">
           <button id="pbCancel">取消</button>
           <button id="pbSave" class="hot">确认启用</button>
@@ -279,7 +290,7 @@ export class PilotBench{
     const statusBox=el('pbStatus'),statusText=el('pbStatusText'),copyErrBtn=el<HTMLButtonElement>('pbCopyErr')
     const fileInput=el<HTMLInputElement>('pbFile')
 
-    const currentScript=()=>this.data.scripts.find(s=>s.id===draftScriptId)??this.data.scripts[0]
+    const currentScript=()=>draft.scripts.find(s=>s.id===draftScriptId)??draft.scripts[0]
     const setStatus=(kind:'neutral'|'ok'|'err',msg:string,errDetail='')=>{
       statusBox.className='pb-status'+(kind==='neutral'?'':' '+kind)
       statusText.textContent=msg
@@ -288,9 +299,10 @@ export class PilotBench{
     }
     const syncList=()=>{
       listEl.replaceChildren()
-      for(const item of this.data.scripts)listEl.add(new Option(item.name,item.id))
+      for(const item of draft.scripts)listEl.add(new Option(item.name,item.id))
       listEl.value=currentScript().id
-      el<HTMLButtonElement>('pbDelete').disabled=this.data.scripts.length<=1
+      el<HTMLButtonElement>('pbDelete').disabled=draft.scripts.length<=1||shared(currentScript().id)
+      el('pbDelete').title=shared(currentScript().id)?'其他机位正在使用，暂时不能删除':'从本地库移除'
     }
     const syncEditor=()=>{
       const sc=currentScript()
@@ -332,10 +344,10 @@ export class PilotBench{
       }
     }
     el('pbNew').onclick=()=>{
-      const name=prompt('给新 AI 脚本起个名字（例如：Claude 僚机）','AI 僚机 '+(this.data.scripts.length+1))
+      const name=prompt('给新 AI 脚本起个名字（例如：Claude 僚机）','AI 僚机 '+(draft.scripts.length+1))
       if(!name||!name.trim())return
       const id='p-'+Date.now().toString(36)
-      this.data.scripts.push({id,name:name.trim().slice(0,24),source:DEFAULT_SKELETON,updatedAt:Date.now()})
+      draft.scripts.push({id,name:name.trim().slice(0,24),source:modern?sampleSource():DEFAULT_SKELETON,updatedAt:Date.now()})
       draftScriptId=id;draftMode='custom'
       syncList();syncEditor();syncSummary()
       setStatus('neutral','已新建脚本「'+name.trim()+'」')
@@ -348,11 +360,11 @@ export class PilotBench{
       syncList();syncSummary()
     }
     el('pbDelete').onclick=()=>{
-      if(this.data.scripts.length<=1)return
-      const idx=this.data.scripts.findIndex(s=>s.id===draftScriptId)
+      if(draft.scripts.length<=1||shared(draftScriptId)||!confirm('从脚本库移除「'+currentScript().name+'」？确认启用后生效。'))return
+      const idx=draft.scripts.findIndex(s=>s.id===draftScriptId)
       if(idx<0)return
-      this.data.scripts.splice(idx,1)
-      draftScriptId=this.data.scripts[0].id
+      draft.scripts.splice(idx,1)
+      draftScriptId=draft.scripts[0].id
       syncList();syncEditor();syncSummary()
     }
     el('pbImport').onclick=()=>fileInput.click()
@@ -363,7 +375,7 @@ export class PilotBench{
       if(content.length>32768){setStatus('err','文件超过 32768 字符上限');return}
       const cleanName=file.name.replace(/\.(js|txt)$/i,'').slice(0,24)||'导入的 AI'
       const id='p-'+Date.now().toString(36)
-      this.data.scripts.push({id,name:cleanName,source:content,updatedAt:Date.now()})
+      draft.scripts.push({id,name:cleanName,source:content,updatedAt:Date.now()})
       draftScriptId=id;draftMode='custom'
       syncList();syncEditor();syncSummary()
       setStatus('neutral','已导入「'+cleanName+'」，请点击沙盒预检。')
@@ -376,26 +388,30 @@ export class PilotBench{
       a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
     }
     el('pbPrompt').onclick=async()=>{
-      const ok=await copyText(buildAiPromptTemplate(seatRole))
-      notice(ok?'已复制给 AI 的开发指南！直接贴给任意大模型即可生成僚机代码':'复制失败，请检查浏览器剪贴板权限',3200)
+      const ok=await copyText(modern?flightGuide(seatRole):buildAiPromptTemplate(seatRole))
+      setStatus(ok?'ok':'err',ok?'开发指南已复制，直接发给 AI 即可。':'复制失败，请检查浏览器剪贴板权限')
     }
     el('pbSample').onclick=()=>{
-      const sc=currentScript()
-      sc.source=sampleSource();sc.updatedAt=Date.now()
-      syncEditor()
-      setStatus('neutral','已载入 R10 双机协同范例（带双向电台与数据链绕山包抄），点击沙盒预检即可测试。')
+      const existing=draft.scripts.find(s=>s.source===sampleSource())
+      if(existing)draftScriptId=existing.id
+      else{
+        draftScriptId='sample-'+Date.now().toString(36)
+        draft.scripts.push({id:draftScriptId,name:modern?'通用编队':'协同范例',source:sampleSource(),updatedAt:Date.now()})
+      }
+      syncList();syncEditor();syncSummary()
+      setStatus('neutral','已载入驾驶范例（带双向电台与数据链绕山包抄），点击沙盒预检即可测试。')
     }
     const runCheck=async()=>{
       const sc=currentScript()
       sc.source=codeEl.value
       setStatus('neutral','正在沙盒中初始化并试跑第一帧…')
-      const res=await validatePilotSource(sc.source,currentConfig,seatIndex+1)
+      const res=await validatePilotSource(sc.source,currentConfig,worldIndex(currentConfig,seatIndex))
       if(res.ok){
         setStatus('ok',`沙盒预检通过！初始化 ${res.loadPolls} 步，首帧决策 ${res.tickPolls} 步（含电台：${res.sampleAction.radio?.tag??res.sampleAction.radio?.intent??'无'}）`)
         return true
       }
       setStatus('err','预检未通过：'+res.error,
-        `我在《苍穹竞技场 R10》沙盒预检这段 ${seatRole} 代码时报错了：\n错误信息：${res.error}\n请帮我修改并返回完整可运行的 pilot(view) 代码。\n\n\`\`\`js\n${sc.source.slice(0,4000)}\n\`\`\``)
+        `我在《苍穹竞技场》沙盒预检这段 ${seatRole} 代码时报错了：\n错误信息：${res.error}\n请帮我修改并返回完整可运行的 pilot(view) 代码。\n\n\`\`\`js\n${sc.source.slice(0,4000)}\n\`\`\``)
       return false
     }
     el('pbCheck').onclick=()=>{void runCheck()}
@@ -414,11 +430,24 @@ export class PilotBench{
         const ok=await runCheck()
         if(!ok)return
       }
-      this.data.seats[seatIndex]={mode:draftMode,...(draftMode==='custom'?{scriptId:draftScriptId}:{})}
+      if(!dialog.open)return
+      const whole=!!el<HTMLInputElement>('pbAll')?.checked
+      for(const sc of [...draft.scripts]){
+        const old=this.data.scripts.find(p=>p.id===sc.id)
+        if(old&&shared(sc.id)&&(old.source!==sc.source||old.name!==sc.name)){
+          const copy={...sc,id:sc.id+'-'+Date.now().toString(36),name:(sc.name.slice(0,15)+' · '+seatRole).slice(0,24)}
+          if(draftScriptId===sc.id)draftScriptId=copy.id
+          Object.assign(sc,old);draft.scripts.push(copy)
+        }
+      }
+      const assignment={mode:draftMode,...(draftMode==='custom'?{scriptId:draftScriptId}:{})}
+      if(whole)for(let j=0;j<sideSize;j++)draft.seats[offset+j]={...assignment}
+      else draft.seats[seatIndex]=assignment
+      this.data=draft
       const saved=this.persist()
       dialog.close()
       onSave()
-      notice(saved?'已更新'+seatRole+'驾驶程序':'浏览器限制本地存储，本页内已生效')
+      notice(saved?'已更新'+(whole?'本队 '+sideSize+' 席':seatRole)+'驾驶程序':'浏览器限制本地存储，本页内已生效')
     }
 
     syncList();syncEditor();syncSummary()

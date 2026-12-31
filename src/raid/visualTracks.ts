@@ -4,9 +4,9 @@ import type {Raid} from './types.ts'
 
 // Wide camera only. Build billboards in metres using the angular size of a
 // display pixel. A course marker follows velocity rather than bank or heading.
-const marks=[0xff5541,0x53deff,0x43edac,0xb8abff].map(c=>new T.Color(c))
+const marks=[0xff5541,0x53deff,0x43edac,0xb8abff,0xff9468,0xff6188].map(c=>new T.Color(c))
 const shadow=new T.Color(0x0e1b2b)
-const samples=66,limit=4*(samples*12+18)
+const samples=66,limit=6*(samples*12+18)
 export class RaidTracks extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial>{
   constructor(){
     const g=new T.BufferGeometry()
@@ -33,7 +33,7 @@ export class RaidTracks extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial>{
     }
     for(const [id,p] of s.p.entries()){
       if(!p.life)continue
-      const ink=marks[id]
+      const ink=marks[s.network&&!s.sides![id]?0:id]
       a.copy(p)
       for(let j=1;j<=samples;j++){
         const sample=history[s.tick-j*3]?.p[id]

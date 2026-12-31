@@ -15,15 +15,16 @@ export function aimPoint(o:VisibleObservation,lag:number,gun=o.self.gun,lane=-1)
   const ax=sample?clamp((b.vx-sample.vx)*k,-98,98):0
   const ay=sample?clamp((b.vy-sample.vy)*k,-98,98):0
   const az=sample?clamp((b.vz-sample.vz)*k,-98,98):0
-  const speed=gun==='laser'?Infinity:strideOf(a,gun)*HZ
+  const moving='inertial' in a&&a.inertial
+  const speed=gun==='laser'?Infinity:strideOf(a,gun)*HZ-(moving?150:0)
   const origin=muzzle(a,lane,gun)
   const dx=b.x-origin.x-a.vx*lag,dy=b.y-origin.y-a.vy*lag,dz=b.z-origin.z-a.vz*lag
   let dt=r.range/speed,x=dx,y=dy,z=dz
   for(let i=0;i<3;i++){
     const t=dt+lag,h=.45*t*t/(1+.45*t*t)
-    x=dx+b.vx*t+ax*h
-    y=dy+b.vy*t+ay*h
-    z=dz+b.vz*t+az*h
+    x=dx+b.vx*t+ax*h-(moving?a.vx*dt:0)
+    y=dy+b.vy*t+ay*h-(moving?a.vy*dt:0)
+    z=dz+b.vz*t+az*h-(moving?a.vz*dt:0)
     dt=Math.hypot(x,y,z)/speed
   }
   if(gun==='pod'){

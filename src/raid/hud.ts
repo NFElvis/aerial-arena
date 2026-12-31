@@ -1,3 +1,5 @@
+import {ribbon} from './ribbon.ts'
+import {tag,wingSlot} from './formation.ts'
 import {since} from './rules.ts'
 import {Vector3,type PerspectiveCamera} from 'three'
 import {ahead,position,clamp,skyDist} from '../core.ts'
@@ -17,7 +19,7 @@ import {duelPanel,type HitFeedback} from './duelPanel.ts'
 const blue='#91efff',red='#ff8770',gold='#ffda86',white='#f5fbff'
 export const orders:Record<Order,string>={attack:'自由攻击',cover:'掩护长机',split:'分进合击'}
 export const clock=(tick:number)=>String(Math.floor(tick/3600)).padStart(2,'0')+':'+String(Math.floor(tick/60)%60).padStart(2,'0')
-export const nameOf=(s:Raid,i:number)=>i===0?s.config.boss==='spar'?'逆翎':since(s.config.rules,6)?'余烬':'折锋':since(s.config.rules,10)&&s.config.roster?.[i-1]?.name?s.config.roster[i-1].name:fleet[s.p[i].jet].name
+export const nameOf=(s:Raid,i:number)=>s.network?tag(s,i)+' '+((s.sides![i]?s.config.roster:s.config.redRoster)?.[wingSlot(s.config,i)-1]?.name??fleet[s.p[i].jet].name):i===0?s.config.boss==='spar'?'逆翎':since(s.config.rules,6)?'余烬':'折锋':since(s.config.rules,10)&&s.config.roster?.[i-1]?.name?s.config.roster[i-1].name:fleet[s.p[i].jet].name
 export const role=(i:number)=>i===0?'目标':i===1?'长机':i===2?'僚机':'三号机'
 export const caption=(s:Raid,e:RaidEvent)=>{
   const who=nameOf(s,e.actor),by=nameOf(s,e.target)
@@ -36,10 +38,15 @@ export const caption=(s:Raid,e:RaidEvent)=>{
     case 'end':return s.reason
     case 'flare':return who+' 释放诱饵'
     case 'flank':return who+' 侧翼破防'+(e.detail?' · '+e.detail:'')
-    case 'hit':return (e.actor&&e.target?'误击 ':'')+who+' → '+by+' · '+e.detail
+    case 'hit':return ((s.network?s.sides![e.actor]===s.sides![e.target]:e.actor&&e.target)?'误击 ':'')+who+' → '+by+' · '+e.detail
   }
 }
 export function classifyHitFeedback(s:Raid,viewerId:number):{tier:0|1|2|3|4,tag:string}{
+  if(s.network){
+    if(s.events.some(e=>e.type==='kill'&&e.actor===viewerId&&s.sides![e.target]!==s.sides![viewerId]))return {tier:4,tag:'击落'}
+    const hit=s.events.find(e=>e.type==='hit'&&e.actor===viewerId&&s.sides![e.target]!==s.sides![viewerId])
+    return hit?{tier:(hit.value??0)>=6?2:1,tag:'命中'}:{tier:0,tag:''}
+  }
   for(const e of s.events)if(e.type==='kill'&&e.target===0)return {tier:4,tag:'目标击落'}
   for(const e of s.events){
     if(e.type==='module'&&e.target===0)return {tier:3,tag:'模块摧毁 · '+(e.detail??'')}
@@ -143,6 +150,11 @@ export class Instruments{
     bg.addColorStop(0,'#03152790');bg.addColorStop(.19,'#07142100');bg.addColorStop(.7,'#04101a00');bg.addColorStop(1,'#03152587')
     c.fillStyle=bg;c.fillRect(0,0,w,h)
     if(s.tick-this.hurt<20){c.strokeStyle='rgba(255,91,56,'+(.65*(1-(s.tick-this.hurt)/20))+')';c.lineWidth=15;c.strokeRect(0,0,w,h)}
+    if(since(s.config.rules,11)){
+      ribbon(c,s,id,false)
+      if(!compact&&s.tick<this.until)text(this.message,w/2,92,gold,14)
+      occupied[0]=[w/2,49,Math.min(290,w*.25),58]
+    }else{
     const showCrew=!(small&&w<480)
     const hp=(i:number)=>clamp(s.p[i].life/maxLife(s.config,i),0,1)
     if(showCrew)for(let j=1;j<s.p.length;j++){
@@ -174,6 +186,7 @@ export class Instruments{
       }
       occupied[0]=[w/2,49,Math.min(175,w*.21),51]
     }else if(s.tick<this.until)text(this.message,w/2,59,gold,13)
+    }
     const liveView=cam.mode==='chase'||cam.mode==='track'||cam.mode==='portrait'
     for(let i=0;i<s.p.length;i++){
       const b=s.p[i]
@@ -184,8 +197,8 @@ export class Instruments{
     for(let i=0;i<s.p.length;i++){
       const b=s.p[i]
       if(!b.life||i===id&&liveView||human&&i===0&&!inSight(a,b))continue
-      const pt=project(position(b)),d=skyDist(a,b),color=i===0?(human&&a.lock>=36?gold:red):i===2?'#82ffca':i===3?'#dacbff':blue
-      const marker=(i?role(i)+' ':'')+nameOf(s,i)+(i===id?'':d>=1000?'  '+(d/1000).toFixed(1)+' km':'  '+Math.round(d)+' m')
+      const pt=project(position(b)),d=skyDist(a,b),color=s.network?(s.sides![i]?blue:red):i===0?(human&&a.lock>=36?gold:red):i===2?'#82ffca':i===3?'#dacbff':blue
+      const marker=(i&&!s.network?role(i)+' ':'')+nameOf(s,i)+(i===id?'':d>=1000?'  '+(d/1000).toFixed(1)+' km':'  '+Math.round(d)+' m')
       if(!pt.back&&pt.x>=26&&pt.x<w-26&&pt.y>=28&&pt.y<h-26){
         const r=cam.mode==='wide'?9:clamp(14*h/Math.max(d,50),11,38)
         const x=pt.x,y=pt.y
@@ -248,7 +261,7 @@ export class Instruments{
       const status=a.overheat?'过热':a.reload?'装填':a.gun==='laser'?'热量 '+Math.round(a.heat):String(a.ammo)
       text(guns[a.gun].name+' '+status+(a.podLinked?' · 双岚':'')+'   诱饵 '+a.flares+(a.flareCD?'  '+(a.flareCD/60).toFixed(1)+'s':''),w-20,y0,white,13,'right')
       if(!compact&&s.tick<430&&!small)text('左键 机炮    空格 导弹    G 诱饵    Tab 换弹    P 暂停',w/2,h-68,white,12)
-    }else if(!replay)text('观战  /  '+nameOf(s,id)+'　　Tab 换机　 C 镜头　 T 接管　 P 暂停',w/2,h-24,white,small?11:14)
+    }else if(!replay&&!s.network)text('观战  /  '+nameOf(s,id)+'　　Tab 换机　 C 镜头　 T 接管　 P 暂停',w/2,h-24,white,small?11:14)
     if(!compact)transmission(c,s,h-(human?105:replay?167:140),false,relay)
     if(!small&&!compact&&cam.mode!=='wide'){
       const x=w-89,y=h-(replay?207:161),r=61
@@ -261,7 +274,7 @@ export class Instruments{
         const dx=b.x-a.x,dz=b.z-a.z,cs=Math.cos(a.yaw),sn=Math.sin(a.yaw)
         const k=r/Math.max(3000,Math.hypot(dx,dz)*1.15)
         c.save();c.translate(x+(dx*cs-dz*sn)*k,y+(dz*cs+dx*sn)*k);c.rotate(a.yaw-b.yaw)
-        c.fillStyle=j===id?white:j?blue:red;c.beginPath();c.moveTo(0,-7);c.lineTo(4,4);c.lineTo(0,2);c.lineTo(-4,4);c.fill();c.restore()
+        c.fillStyle=j===id?white:s.sides?.[j]?blue:red;c.beginPath();c.moveTo(0,-7);c.lineTo(4,4);c.lineTo(0,2);c.lineTo(-4,4);c.fill();c.restore()
       }
     }
   }

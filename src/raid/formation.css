@@ -1,0 +1,88 @@
+/* R11. The two rosters share compact, aligned controls. */
+#base>#prep.raid-prep{width:clamp(444px,36vw,528px);gap:clamp(7px,1.3vh,14px);margin-top:clamp(14px,4vh,54px)}
+#base #modes11{align-self:stretch;gap:0;border-bottom:1px solid #abc9e452;background:#0b182897}
+#base #modes11 button{flex:1;border-radius:0;border-color:transparent;background:transparent;color:#adc5da;font-size:15px;letter-spacing:2px;font-weight:650;padding:10px}
+#base #modes11 button[aria-pressed=true]{box-shadow:inset 0 -2px #facc95;background:linear-gradient(#ac6b3400,#e1965c2d);color:#ffdaa7}
+#base #prep .arm-seat.with-pilot{grid-template-columns:43px 1fr 1fr 1fr auto auto auto;gap:4px;align-items:center}
+#base #prep .arm-seat.with-pilot>*{min-width:0}
+#base #prep .arm-seat b{white-space:nowrap;font-size:13px}
+#base #prep .seat b{font-variant-numeric:tabular-nums}
+#base #prep .arm-seat.with-pilot select{width:100%}
+#base #prep .arm-seat.with-pilot .pilot-open{font-weight:600}
+#base #redGroup .arm-seat{grid-template-columns:43px 1fr 1fr 1fr auto auto;background:linear-gradient(100deg,#371c25e6,#221d2bdd);border-left:2px solid #ed836f}
+#redTeam button[aria-pressed=true]{background:#b84f343d;color:#ffb89f;border-color:#fc9277}
+#redLoadouts{display:grid;gap:5px;margin-top:6px}
+#base.battle-mode #loadouts .seat{border-left:2px solid #7bdafd}
+#base.battle-mode #loadouts .seat>b,#base.battle-mode #blueTeamTitle{color:#8ce6ff}
+#base.battle-mode #redGroup b{color:#ffaf92}
+#base.battle-mode #prep{margin-top:14px;gap:7px}
+#base.battle-mode #prep h1{font-size:clamp(26px,4.1vh,50px);line-height:1.12;margin:2px 0}
+#base.battle-mode #intro{min-height:0;font-size:13px;margin:0;line-height:1.55}
+#base.battle-mode #prep .arm-seat{padding-block:4px}
+#base.battle-mode #prep #team button,#base.battle-mode #redTeam button{padding-block:6px}
+#base.battle-mode #prep .launch{margin-top:0}
+#base.battle-mode #models{flex-wrap:wrap;justify-content:flex-end;max-width:435px}
+#base.battle-mode #models button{padding:7px 11px;min-width:0}
+#base.battle-mode #hero{max-width:44vw}
+#base #stamp{pointer-events:none}
+#prep [hidden]{display:none!important}
+@media(max-height:790px){
+ #base>#prep.raid-prep{margin-top:12px;gap:7px;margin-bottom:14px}
+ #base.battle-mode #prep .seat{padding-block:3px}
+ #base.battle-mode #prep .seat button,#base.battle-mode #prep .seat select{padding-block:5px;min-height:30px}
+ #base.battle-mode #prep .launch button{padding-block:12px}
+ #base.battle-mode #prep #intro{font-size:12px}
+}
+@media(max-width:770px){
+ #base>#prep.raid-prep{width:min(460px,calc(100vw - 30px));margin-inline:15px}
+ #base #prep .arm-seat.with-pilot{grid-template-columns:31px 1fr 1fr 1fr auto auto auto;gap:2px;padding-left:4px}
+ #base #redGroup .arm-seat{grid-template-columns:31px 1fr 1fr 1fr auto auto}
+ #base #prep .arm-seat.with-pilot button{font-size:12px;padding-inline:4px}
+ #base #prep .arm-seat.with-pilot select{font-size:12px;padding-left:0}
+ #base #hero{display:none}
+}
+@media(max-height:550px){
+ #base>#prep.raid-prep{margin-top:6px}
+ #base>#prep h1{font-size:28px}
+ #base #prep .launch{position:sticky;bottom:4px;z-index:4;background:#101b2cf7;padding:4px}
+ #base #prep #intro{min-height:0}
+ #flightButtons{top:4px;right:5px}
+}
+#battle:not([hidden])~#toast{left:16px;top:124px;transform:none;max-width:min(23vw,260px);padding:6px 12px;font-size:13px;text-align:left;background:#071b2bbb;border:0;border-left:2px solid #f8bb79}
+#pilotBench .pb-all{display:flex;gap:5px;align-items:center;font-size:13px;color:#f6d6a8;cursor:pointer;white-space:nowrap}
+#pilotBench .pb-all input{width:17px;height:17px;accent-color:#efac64}
+#base #prep .pilot-open{font-size:12px;padding-inline:6px}
+@media(max-width:1100px){
+ #flightButtons{right:8px;top:7px;gap:3px}
+ #flightButtons button{font-size:12px;padding:5px 7px}
+}
+@media(max-width:770px){
+ #base #modes11 button{font-size:14px;padding:7px}
+ #base #prep .launch{position:sticky;bottom:3px;z-index:4;background:#101b2cf1;padding:4px 0;margin-bottom:4px}
+ #base #prep .launch button{padding:10px 6px;font-size:15px}
+ #base>#prep h1{font-size:29px}
+ #base #prep #intro{min-height:0;font-size:12px;margin:0}
+ #base>#prep.raid-prep{margin-top:9px;gap:6px;margin-bottom:9px}
+ #base #prep .row{gap:4px}
+ #base #prep .row button{padding-block:5px}
+ #base #prep .arm-seat.with-pilot button{font-size:12px;padding-inline:3px}
+ #base #prep .arm-seat.with-pilot select{font-size:12px;padding-inline:2px}
+ #base #prep .arm-seat.with-pilot .arm-open svg{display:none}
+ #battle:not([hidden])~#toast{top:auto;bottom:21%;max-width:30vw;font-size:11px;left:8px}
+ #flightButtons{top:5px}
+ #flightButtons button{font-size:11px;padding:4px}
+}
+@media(max-width:530px){
+ #base #prep .arm-seat.with-pilot,#base #redGroup .arm-seat{grid-template-columns:39px repeat(3,minmax(0,1fr));gap:3px;padding:4px}
+ #base #prep .arm-seat.with-pilot b{font-size:12px}
+ #base #prep .arm-seat.with-pilot .arm-open{grid-row:2}
+ #base #prep .arm-seat.with-pilot .arm-open:first-of-type{grid-column:2}
+ #base #prep .arm-seat.with-pilot .paint-open{grid-column:3}
+ #base #prep .arm-seat.with-pilot .pilot-open{grid-column:4}
+ #base #prep #redGroup .arm-seat.with-pilot .arm-open:first-of-type{grid-column:2/4}
+ #base #prep .arm-seat.with-pilot button,#base #prep .arm-seat.with-pilot select{min-height:26px;padding-block:3px}
+ #base #loadouts,#base #redLoadouts{gap:4px}
+ #base #hero{display:none}
+ #base #stamp{display:none}
+ #base>#prep.raid-prep{background:linear-gradient(#06132550,#06132599 11%,#06132500)}
+}

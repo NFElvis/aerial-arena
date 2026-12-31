@@ -10,9 +10,9 @@ const url=bytes=>'data:image/webp;base64,'+bytes.toString('base64')
 // Specialise the island materials inside the challenge build only. All three
 // receiving surfaces use world.ts's existing footprint and height falloff.
 // Upload live aircraft only; no extra shadow passes, textures or world clones.
-const shadowSlots=4
 const world=fileURLToPath(new URL('../../src/world.ts',import.meta.url))
 export const raidWorld={name:'raid-world',setup(build){
+  const shadowSlots=build.initialOptions?.define?.R11_EDITION==='true'?6:4
   build.onLoad({filter:/[\\/]world\.ts$/},async({path})=>{
     if(path!==world)return
     let contents=(await readFile(path,'utf8')).replaceAll('\r\n','\n')

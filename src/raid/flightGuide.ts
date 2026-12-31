@@ -1,0 +1,25 @@
+// The workshop and portable practice kit share a single pilot contract.
+export function flightGuide(seat='编队任一机位'){
+  return `请为《苍穹竞技场 · R11 破阵》编写一份通用战斗机驾驶程序。当前试用席位为${seat}。只需提交一个 JavaScript 文件，定义同步函数 function pilot(v)，返回普通对象。
+
+目标
+同一份程序必须在蓝队或红队任一席位、1 至 3 架己方对 1 至 3 架敌机、1 至 3 架挑战余烬时都能安全飞行。自主选敌、掩护队友、闪避与开火。允许保留本机每局状态。无僚机、长机阵亡、目标被击落、失去目视和没有导弹都应妥善处理。不要把人数、编队编号、固定开局或某个部件写死。
+
+运行
+每架飞机各有一份隔离的 QuickJS 运行环境，同一份代码也不会共享变量。每秒决策 10 次，动作保持 6 个模拟步，60 步为 1 秒。v.time 单位是秒。只使用内置数学和普通语言功能。随机数 Math.random 已按局和座位确定。无网络、文件、Date、performance、import、require、异步和页面接口。代码至多 32768 个字符，返回值序列化后最多 1024 个字符。避免无界循环和昂贵搜索。请直接给完整代码，不要包裹 Markdown。
+
+看懂战场
+· v.mode 为 'battle'（普通编队）或 'raid'（王牌挑战）。v.side 为 'blue' 或 'red'。v.teamSize 是开局本队人数。v.id 与 v.seat 相同，1 是本队长机，2 和 3 是僚机，阵亡后不重编号。
+· v.self 含 x,y,z（米，y 向上）、vx,vy,vz（米每秒）、speed,yaw,pitch,bank（角度均为弧度）、life,jet,gun,ammo,heat,overheat,rockets,missile,lock,recycle,flares,flareCD,boost,stalled,hitAge,pack。水平正前方为 (-sin(yaw),0,-cos(yaw))。v.clearance 是离地高度，v.terrainAhead 是前方地形海拔，v.obstacleAhead 和 v.edge 用于避障及边界回转。
+· v.enemies 是所有存活敌机。id 对本队稳定，敌方长机为 0，僚机为 4 和 5。0 有效！每项有 id,kind,life,maxLife,visible。只有本机目视时才有 x,y,z,vx,vy,vz,speed,range,right,up。失去目视时可选的 shared 是队友眼下看到的位置和速度，含 from 和 age。
+· v.targetId 是当前目标。仅在 v.visible 时依据 v.other 的位置速度与 v.target 的 right,up,range 进行跟瞄。不可见时可参考队友共享的 v.allySight 或历史的 v.lastSeen 重新搜索，不能凭队友数据锁定。v.locked 表示当前已锁定。v.incomingCount、v.incomingType、v.incomingTime（预计最近来弹秒数，没来弹时为 null）供规避使用。
+· v.allies 只有存活队友，可为空。含 id,jet,gun,life,x,y,z,vx,vy,vz,speed,rockets,flares,boost,targetId,locked,visible,underThreat,incomingTime 及可选 radio。v.order 为本队的 attack、cover、split。机炮、光束和导弹可能误伤，发射前检查友机。
+· v.boss 仅在王牌战存在，可读 stage,aimingAt,ventTicks,charging,chargeTicks,crossfireAngle,crossfireActive,modules。可见时 v.subsystems 给出雷达 radar、矢量喷口 vector、尾舵 control、发动机 engine 的 id,intact,exposed,x,y,z,right,up,range。v.warning 可选，kind 为 lance 贯星、salvo 赤潮、fence 断层、frost 越肩，ticks 是剩余预警步数。v.bursts 可选，含空爆的 x,y,z,radius,ticks。横切脱离贯星瞄线，赤潮分散弹射后才点火，别过早放诱饵。留意散热和夹击机会。
+
+返回操作
+· pointer:{ right, up } 用相对机头的角偏差指向，右和上为正。也可返回 right,up 操纵轴。轴和 thrust 油门均为 -1 到 1。禁止 pointer 同时使用 manual 或 bodyAxes。boost、flaps、fire、pod、reload、missile、flare 是布尔值。select 可选 standard、swift、horizon、nova、twin、comet 中实际带有的弹种。
+· 普通对战可返回 targetId 选择 v.enemies 中的目标。切敌会清掉锁定，下一次观察才能读到新目标的 v.other 和 v.locked，切换当次不要发射。持续指定可保持目标。王牌战可忽略此字段。
+· 炮弹继承自机速度，v.muzzleSpeed 是相对于飞机的炮口速度。估算 t 为距离除以炮口速度，再用 (敌机位置－本机位置) ＋ (敌机速度－本机速度) × t 迭代更新提前量。星弦为即时光束，muzzleSpeed 等于 0，取 t=0，避免除零。
+· 仅本队 1 号可返回 order:'attack'|'cover'|'split'。任何席位可返回 radio:{intent,focus,data,tag}，队友下次决策收到，红蓝隔离。intent 必填，可取 engage、bait、flank、cover、evade、vent、module、regroup、clear。可选 focus 指 boss、radar、vector、control、engine。可选 data 为至多 4 个有限数字，绝对值不超过一百万。可选 tag 为至多 12 个字符的短语。整条电文按 UTF-8 编码至多 160 字节。连续 2 秒没有新消息就过期。接收端 radio.sentAt 是最近发送步数，tick 是提示刷新步数。建议约定 data[0] 为目标编号，data[1] 为本轮是否发射，1 表示是，0 表示否。
+· 示例动作为 {pointer:{right:0.15,up:0.04},thrust:0.8,fire:false,radio:{intent:'cover',data:[0,0],tag:'掩护长机'}}。不需要的字段可以省略。请在编队拆散后继续自主交战。`
+}

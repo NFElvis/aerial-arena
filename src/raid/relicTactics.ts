@@ -103,7 +103,7 @@ export function relicPlan(s:Raid,o:RaidSense,command:RaidInput):RaidInput{
   // A close and fast pursuer is likely to overshoot. Trade energy briefly,
   // but don't show the same slow target to someone else's approaching gun.
   const lure=s.phase?.pursuit?.trap
-  if(lesson&&!final&&lure!==undefined&&o.targetId===s.phase?.pursuit?.lured&&s.tick-lure<48&&Math.abs(bracket)<.47&&
+  if(!a.inertial&&lesson&&!final&&lure!==undefined&&o.targetId===s.phase?.pursuit?.lured&&s.tick-lure<48&&Math.abs(bracket)<.47&&
      !urgent&&!pending&&ready&&threat<.77&&off>1.48&&a.speed>148&&d>255&&d<660&&along>.28){
     c.cursorX=c.cursorY=undefined
     c.thrust=-1;c.boost=false;c.flaps=true
@@ -137,7 +137,7 @@ export function relicPlan(s:Raid,o:RaidSense,command:RaidInput):RaidInput{
   if(ready&&!urgent&&!pending&&a.speed>117&&d<1880){
     let choice=0
     const pressing=final&&atRisk&&off>.44&&d<1140&&d>250
-    if(vector&&o.clearance>475&&(catchUp||pressing)&&t.last!==5&&t.last!==snap)
+    if((!a.inertial||closing>37&&d<570)&&vector&&o.clearance>475&&(catchUp||pressing)&&t.last!==5&&t.last!==snap)
       choice=final?snap:5
     else if((circling||o.closeTime>2.3)&&d<820&&along>.28&&threat>1.8&&t.last!==crossRoll&&a.speed>138)
       choice=crossRoll
@@ -145,7 +145,7 @@ export function relicPlan(s:Raid,o:RaidSense,command:RaidInput):RaidInput{
       const commit=opening||atRisk||circling&&threat<.86+.52*a.style||Math.abs(t.levelTicks)>433
       if(commit&&canDive&&a.y-b.y>125&&t.last!==7)choice=7
       else if(commit&&vertical&&t.last!==6)choice=6
-      else if(final&&vector&&atRisk&&d<1050&&t.last!==snap)choice=snap
+      else if((!a.inertial||closing>25)&&final&&vector&&atRisk&&d<1050&&t.last!==snap)choice=snap
       else if(atRisk&&a.speed>139&&d>300&&t.last!==crossRoll)choice=crossRoll
       else if(a.speed<141&&d<930&&t.last!==8&&s.tick-t.lastExit>780)choice=8
       else if(commit&&t.last!==9)choice=9

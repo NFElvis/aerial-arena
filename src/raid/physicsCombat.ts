@@ -1,3 +1,4 @@
+import {inherit,coast} from './departure.ts'
 import {since} from './rules.ts'
 import {Vector3} from 'three'
 import {fire,sweepScene} from 'arena:e8'
@@ -40,6 +41,7 @@ function next(s:World,q:RaidRound,from:Vector3){
   const b=s.p[q.target]
   if(!b.life&&!q.passed){q.passed=true;q.remaining=Math.min(q.remaining,12)}
   if(Math.abs(b.lift)+Math.abs(b.rudder)+(b.manual?0:Math.abs(b.turn))>.001)q.steered=true
+  if(q.ignite&&s.tick-q.born<=q.ignite)return coast(q,from,dir,s.tick-q.born,b)
   let savedFlareAge:number|undefined
   if(since(s.config.rules,10)&&q.kind==='chaser'&&q.target===0&&b.relic&&!q.lured&&b.flareAge<.25&&b.flareDir){
     const dx=q.x-b.x,dy=q.y-b.y,dz=q.z-b.z,dM=Math.hypot(dx,dy,dz)
@@ -151,7 +153,7 @@ function beam(s:World,i:number,now:Pose[]){
   // A crossing friendly has its own line of sight, independent of both locks.
   const prior=a.clouded
   if(since(s.config.rules,2)&&c.fire){
-    const clouded=i&&id?cloudClarity(a.map,a,s.p[id],s.tick/60,sightRange)<.02:s.tracks[i||id].clouded
+    const clouded=s.network?.lines[i][id].clouded??(i&&id?cloudClarity(a.map,a,s.p[id],s.tick/60,sightRange)<.02:s.tracks[i||id].clouded)
     a.clouded=clouded
     if(v.p[1].clouded!==clouded)v.p[1]={...v.p[1],clouded}
   }
@@ -159,7 +161,7 @@ function beam(s:World,i:number,now:Pose[]){
   a.clouded=prior
   const hit=v.contacts[0]
   if(hit){
-    s.contacts.push({...hit,id:s.tick*64+i*16,owner:i,target:hit.part?id:-1})
+    s.contacts.push({...hit,id:s.tick*(s.network?128:64)+i*16,owner:i,target:hit.part?id:-1})
   }
 }
 
@@ -168,13 +170,14 @@ function shoot(s:World,i:number){
   const a=s.p[i],b=s.p[target]
   // Visibility of the boss can differ across the team's lines of sight.
   const wasClouded=b.clouded
-  b.clouded=s.tracks[i||target].clouded
+  b.clouded=s.network?.lines[i][target].clouded??s.tracks[i||target].clouded
   if(!b.life){a.lock=0;v.free=true}
   fire(v,0,s.actions[i])
   b.clouded=wasClouded
   for(const piece of v.projectiles){
-    const q:RaidRound={...piece,id:s.tick*64+i*16+piece.id%16,owner:i,target}
+    const q:RaidRound={...piece,id:s.tick*(s.network?128:64)+i*16+piece.id%16,owner:i,target}
     tuneRound(s,q)
+    inherit(q,a)
     if(a.aceMark===2){
       const station=q.kind==='bolt'?(a.relic?X01_Muzzle:a.duel?X39_Muzzle:XF_Muzzle):q.special==='frost'?
         (a.relic?X01_Special:a.duel?X39_Special:XF_Special)[(q.beat??1)-1]:(a.relic?X01_Racks:a.duel?X39_Racks:XF_Racks)[q.lane]

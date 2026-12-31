@@ -15,8 +15,8 @@ export type Tactics={
   rudderOrder?:number,turnSide?:number,turnSince?:number,cobraUntil?:number,unload?:number
 }
 const flips=5,rise=6,split=7,extend=8,breakIn=9
-const duration=[0,0,0,0,0,154,344,349,136,141,145,110,146,211]
-const titles=['','','','','','过失速反咬','跃升翻顶','倒扣俯冲','加力脱离','折返截击','滚剪交会','侧滚横切','翻身反咬','眼镜蛇反咬']
+const duration=[0,0,0,0,0,154,344,349,136,141,145,110,146,211,149]
+const titles=['','','','','','过失速反咬','跃升翻顶','倒扣俯冲','加力脱离','折返截击','滚剪交会','侧滚横切','翻身反咬','眼镜蛇反咬','矢量斜切']
 export const freshTactics=():Tactics=>({mode:0,since:0,side:0,next:0,last:0,sorties:0,lastExit:-1200,
   tangent:0,arc:0,idle:0,levelTicks:0,pitchDemand:0,extraMoment:0})
 const unit=(v:number)=>clamp(v,0,1)
@@ -104,7 +104,7 @@ export function attackPlan(s:Raid,o:RaidSense,prior:RaidInput):RaidInput{
   if(s.p[0].relic){
     const cmd=relicPlan(s,o,prior)
     const a=s.p[0]
-    if(a.interceptor&&a.stage!==3&&a.boost<42&&(o.incomingTime??10)>1.4)cmd.boost=false
+    if(a.interceptor&&a.stage!==3&&a.boost<(a.inertial?19:42)&&(o.incomingTime??10)>1.4)cmd.boost=false
     return cmd
   }
   const a=s.p[0],t=a.tactics!,c={...prior,vector:0}
@@ -209,11 +209,12 @@ export function beforeFlight(s:Raid,c:RaidInput){
   const cobra=advanced&&request===13&&(a.stage!==1||rear)&&nozzle&&
     a.speed>(rear?120:130)&&a.speed<(rear?247:242)&&a.boost>(rear?9:13)&&
     (t.cobraUntil??0)<=now&&!a.arsenal&&!a.shoulder?.locking
-  const available=cobra||(a.relic?(a.stage===1?request===scissors||request===crossRoll:request<=(a.stage===3?snap:crossRoll)):request<=breakIn)
+  const slice=a.inertial&&request===14&&nozzle&&a.speed>142&&a.boost>9
+  const available=slice||cobra||(a.relic?(a.stage===1?request===scissors||request===crossRoll:request<=(a.stage===3?snap:crossRoll)):request<=breakIn)
   // Stop asking for an ordinary roll if the pursuer has moved into the
   // reversal window. The airframe keeps its real rates and must level first.
   if(rear&&cobra&&t.mode&&t.mode!==13&&now-t.since>=25)finish(a,t,now)
-  if(!t.mode&&(rear&&cobra||now>=t.next-(cobra?86:0))&&request>=flips&&available&&Number.isInteger(request)&&
+  if(!t.mode&&(rear&&cobra||now>=t.next-(slice?44:cobra?86:0))&&request>=flips&&available&&Number.isInteger(request)&&
       (!a.returnTurn&&!a.returnDive&&!a.lowAssist)&&(request!==flips&&request!==snap||nozzle)){
     t.mode=request;t.since=now;t.side=Math.sign(c.vector!);t.sorties++
     if(cobra){t.cobraUntil=now+652;delete t.unload}
@@ -232,7 +233,7 @@ export function beforeFlight(s:Raid,c:RaidInput){
   a.vectorTime=duration[m]-k
   c.cursorX=c.cursorY=undefined;c.manual=false;c.bodyAxes=false;c.bankKey=0;c.rudder=0
   c.thrust=1;c.boost=a.boost>0&&(a.boosting||a.boost>11);c.flaps=false
-  if(since(s.config.rules,9)&&a.speed>132&&a.boost<(a.boosting?32:52))c.boost=false
+  if(since(s.config.rules,9)&&a.speed>132&&a.boost<(a.inertial?(a.boosting?4:15):a.boosting?32:52))c.boost=false
   const bank=(target:number,pull:number)=>{
     c.manual=true
     c.right=clamp(angle(a.bank-target)*1.8-a.rollVelocity*.13)
@@ -243,6 +244,22 @@ export function beforeFlight(s:Raid,c:RaidInput){
     const force=mix*(1-a.engine)*(1-.55*a.tail)*unit((257-a.speed)/63)
     a.vectorBurn=force;t.pitchDemand=pitch;t.extraMoment=extra*force
   }
+  if(m===14){
+    // Climb across the attacker's sight, rotate the lift vector, and
+    // unload into a slicing turn. Demand moments, never write velocity.
+    const room=a.y>1280&&a.vy>-65
+    c.thrust=1;c.boost=a.boost>0
+    if(k<31)bank(-side*.72,.95)
+    else if(k<87){
+      bank(-side*(room?1.96:1.29),1)
+      if(a.alpha<.52&&a.speed>157)thrust(.76,1.12,2.8)
+    }else{
+      bank(-side*(room?1.42:1.02),a.speed<159?.42:.87)
+      if(a.speed<137||k>117&&a.lock>2)finish(a,t,now)
+    }
+    if(t.mode&&(a.speed<128||!nozzle))finish(a,t,now)
+    return
+  }
   if(m===13){
     // Brake above the flight path, not by turning the velocity vector in
     // place. Pitch rate and incidence are measured every 1/60 second.
@@ -251,7 +268,7 @@ export function beforeFlight(s:Raid,c:RaidInput){
     if(k<15)bank(-side*.05,-.13)
     else{
       const rapid=since(s.config.rules,9)
-      if(!t.unload&&(k>=(rapid?103:128)||a.speed<(rapid?75:83)||a.boost<=0||rapid&&a.alpha>1.96))t.unload=now
+      if(!t.unload&&(k>=(a.inertial?86:rapid?103:128)||a.speed<(rapid?75:83)||a.boost<=0||rapid&&a.alpha>(a.inertial?1.71:1.96)))t.unload=now
       const target=t.unload ? .035 : 2.21
       const command=clamp((target-a.alpha)*4.9,rapid?-3.18:-2.8,rapid?3.36:2.94)
       c.right=clamp(-a.rollVelocity*.17,-.48,.48)

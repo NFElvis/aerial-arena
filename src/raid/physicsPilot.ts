@@ -1,3 +1,5 @@
+import {refreshLinks,formationSense} from './formation.ts'
+import {firingPass} from './aceBreak.ts'
 import {since} from './rules.ts'
 import {Vector3} from 'three'
 import {ahead,clamp,position,relative,skyDist,type Match,type Slot} from '../core.ts'
@@ -28,6 +30,7 @@ export function pair(s:Raid,i:number,j:number):Match{
     winner:null,reason:'',seed:s.config.seed,projectiles:[],contacts:[]}
 }
 export function updateTracks(s:World){
+  if(s.network)return refreshLinks(s)
   const boss=s.p[0]
   for(let i=1;i<s.p.length;i++){
     const pilot=s.p[i]
@@ -41,6 +44,7 @@ export function updateTracks(s:World){
   boss.clouded=s.tracks[s.target[0]].clouded
 }
 export function senseRaid(s:Raid,id:number):RaidSense{
+  if(s.network)return formationSense(s,id)
   const targetId=s.target[id],against=id||targetId
   const track=(s as World).tracks[against],v=pair(s,against,0)
   const slot:Slot=id?0:1
@@ -100,7 +104,7 @@ export function senseRaid(s:Raid,id:number):RaidSense{
   const bossMax=maxLife(s.config,0)
   const bossRel=o.visible?relative(self,boss):undefined
   const enemies:EnemyView[]=boss.life>0?[{
-    id:0,kind:'boss',life:boss.life,maxLife:bossMax,visible:o.visible,speed:boss.speed,
+    id:0,kind:'boss',life:boss.life,maxLife:bossMax,visible:o.visible,...(o.visible||!boss.inertial?{speed:boss.speed}:{}),
     ...(o.visible&&bossRel?{x:boss.x,y:boss.y,z:boss.z,vx:boss.vx,vy:boss.vy,vz:boss.vz,range:bossRel.range,right:bossRel.right,up:bossRel.up}:{})
   }]:[]
   let aimingAt:number|null=null
@@ -162,6 +166,7 @@ export function senseRaid(s:Raid,id:number):RaidSense{
     })
   }
   return {...o,id,targetId,order:s.order,allies,...(warning?{warning}:{}),...(bursts?.length?{bursts}:{}),
+    ...(boss.inertial?{mode:'raid' as const,side:'blue' as const,teamSize:s.config.team.length}:{}),
     ...(radiator?{ventTicks:radiator}:{}),allyStates,...(allySight?{allySight}:{}),enemies,boss:bossView,
     ...(subsystems?{subsystems}:{})}
 }
@@ -172,7 +177,12 @@ export function chooseTarget(s:World){
   const a=s.p[0],old=s.target[0]
   const adaptive=since(s.config.rules,9)&&s.config.boss==='elite'&&s.p.length>2
   const tail=s.phase?.six
-  if(tail&&s.p[tail.id].life&&s.tracks[tail.id].sight?.tick===s.tick&&
+  if(a.inertial&&s.p[old].life&&s.tracks[old].sight?.tick===s.tick){
+    const g=relative(a,s.p[old])
+    if(g.range<1360&&Math.hypot(g.right*Math.cos(a.pitch),g.up)<.27)return false
+  }
+  if(a.inertial&&a.run&&a.run.leg==='attack'&&s.p[old].life&&s.tracks[old].sight?.tick===s.tick)return false
+  if(tail&&(!a.inertial||tail.action!=='break'||tail.range<510&&tail.aim>.963)&&s.p[tail.id].life&&s.tracks[tail.id].sight?.tick===s.tick&&
     (tail.action!=='break'||s.tick-tail.since>=18)&&!a.arsenal)return setTarget(s,tail.id)
   if(a.run&&a.run.target===old&&s.p[old].life&&s.tick-a.run.seen<96)return false
   if(since(s.config.rules,7)&&s.p.length>2&&a.stage!==1&&a.lock>=5&&!a.recycle&&s.p[old].life&&
@@ -325,19 +335,20 @@ export function automatic(s:World,i:number):RaidInput{
   // Give the built-in pilots half a second to react. The player's HUD
   // and contest observations still receive the full three seconds.
   if(i&&since(s.config.rules,6)&&view.bursts)view.bursts=view.bursts.filter(q=>q.ticks<=150)
+  if(s.network)return wing(view,practicePilot(view,'ace',s.config.limit))
   const solo=s.p[0].duel&&s.p.length===2
   const base=practicePilot(view,i&&!solo?'hunter':'ace',since(s.config.rules,8)?s.config.limit:undefined)
   if(i)return wing(view,s.p[0].duel?duelResponse(view,base):base)
   const command=guard(s,view,acePilot(s,view,base))
   const tactic=s.p[0].duel?attackPlan(s,view,command):command
-  const plan=since(s.config.rules,9)?defendSix(s,view,tactic):tactic
+  const plan=firingPass(s,view,since(s.config.rules,9)?defendSix(s,view,tactic):tactic)
   // A fast rolling break can carry the jet well past the normal terrain
   // probe before it gets its wings level. Check the projected recovery
   // path before committing, especially with damaged control surfaces.
   const jet=s.p[0]
   // Keep a sustained burn in reserve for a post-stall recovery. Releasing
   // the lever before the tank is dry also starts the normal recharge delay.
-  if(since(s.config.rules,9)&&jet.duel&&jet.boost<(jet.boosting?32:52)&&jet.speed>132&&
+  if(since(s.config.rules,9)&&jet.duel&&jet.boost<(jet.inertial?(jet.boosting?8:22):jet.boosting?32:52)&&jet.speed>132&&
     !jet.stalled&&!jet.lowAssist&&(view.incomingTime??10)>1.13)plan.boost=false
   if(since(s.config.rules,8)&&Math.abs(plan.vector??0)===crossRoll&&jet.speed>225){
     const reserve=175+jet.wing*130

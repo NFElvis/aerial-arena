@@ -11,8 +11,8 @@ import {radioAssets} from './voice.mjs'
 import {buildEngine,loadEngine,play,settings} from './train.mjs'
 process.chdir(fileURLToPath(new URL('../../',import.meta.url)))
 const text=file=>readFile(file,'utf8')
-const r10=process.argv.includes('--r10'),r9=r10||process.argv.includes('--r9'),r8=r9||process.argv.includes('--r8'),r7=r8||process.argv.includes('--r7'),r6=r7||process.argv.includes('--r6'),r5=r6||process.argv.includes('--r5'),r4=r5||process.argv.includes('--r4'),r3=r4||process.argv.includes('--r3'),r2=r3||process.argv.includes('--r2')
-const dir=r10?'dist/raid-r10':r9?'dist/raid-r9':r8?'dist/raid-r8':r7?'dist/raid-r7':r6?'dist/raid-r6':r5?'dist/raid-r5':r4?'dist/raid-r4':r3?'dist/raid-r3':r2?'dist/raid-r2':'dist/raid'
+const r11=process.argv.includes('--r11'),r10=r11||process.argv.includes('--r10'),r9=r10||process.argv.includes('--r9'),r8=r9||process.argv.includes('--r8'),r7=r8||process.argv.includes('--r7'),r6=r7||process.argv.includes('--r6'),r5=r6||process.argv.includes('--r5'),r4=r5||process.argv.includes('--r4'),r3=r4||process.argv.includes('--r3'),r2=r3||process.argv.includes('--r2')
+const dir=r11?'dist/raid-r11':r10?'dist/raid-r10':r9?'dist/raid-r9':r8?'dist/raid-r8':r7?'dist/raid-r7':r6?'dist/raid-r6':r5?'dist/raid-r5':r4?'dist/raid-r4':r3?'dist/raid-r3':r2?'dist/raid-r2':'dist/raid'
 const raidSandbox={
   name:'raid-sandbox',
   setup(b){
@@ -37,15 +37,15 @@ if(r2&&!r5)for(const key of Object.keys(tracks)){
   if(key===(r4?'rollCall':r3?'duel':'contact'))break
   delete tracks[key]
 }
-const [defs,air,template,style,license,samplePilot]=await Promise.all([raidDefines(),flightAssets(),text('src/raid/index.html'),text('src/raid/style.css'),text('node_modules/three/LICENSE'),r10?text('examples/raid/coop-pair.js'):Promise.resolve('')])
+const [defs,air,template,style,license,samplePilot]=await Promise.all([raidDefines(),flightAssets(),text('src/raid/index.html'),text('src/raid/style.css'),text('node_modules/three/LICENSE'),r11?text('examples/raid/flight.js'):r10?text('examples/raid/coop-pair.js'):Promise.resolve('')])
 const js=(await build({entryPoints:['src/raid/main.ts'],plugins:[raidSandbox,raidPhysics,raidWorld],bundle:true,write:false,format:'iife',target:'es2022',minify:true,
-  define:{...defs,R10_EDITION:String(r10),R10_SAMPLE_PILOT:JSON.stringify(samplePilot),R9_EDITION:String(r9),R8_EDITION:String(r8),R8_FX:JSON.stringify(fx),R7_EDITION:String(r7),R6_EDITION:String(r6),EMBER_TRACKS:JSON.stringify(ember),R5_EDITION:String(r5),R4_EDITION:String(r4),R3_EDITION:String(r3),R2_EDITION:String(r2),RADIO_TRACKS:JSON.stringify(tracks),JET_BEDS:JSON.stringify(air),RAVEN_SHEETS:'{}',SKY_CUP:'null',...(r9?await (await import('./hangar9.mjs')).raidHangarDefines():{}),...(r10?await (await import('../cabinBake.mjs')).packedCabin():{})}})).outputFiles[0].text
+  define:{...defs,R11_EDITION:String(r11),R10_EDITION:String(r10),R10_SAMPLE_PILOT:JSON.stringify(samplePilot),R9_EDITION:String(r9),R8_EDITION:String(r8),R8_FX:JSON.stringify(fx),R7_EDITION:String(r7),R6_EDITION:String(r6),EMBER_TRACKS:JSON.stringify(ember),R5_EDITION:String(r5),R4_EDITION:String(r4),R3_EDITION:String(r3),R2_EDITION:String(r2),RADIO_TRACKS:JSON.stringify(tracks),JET_BEDS:JSON.stringify(air),RAVEN_SHEETS:'{}',SKY_CUP:'null',...(r9?await (await import('./hangar9.mjs')).raidHangarDefines():{}),...(r10?await (await import('../cabinBake.mjs')).packedCabin():{})}})).outputFiles[0].text
 // Build the three spectator selections with the exact same module graph as
 // the trainers. No private footage or local recordings are read at build time.
 const engine=await loadEngine(await buildEngine()),reels=[]
-const picks=r10?[[64542,1,'ace'],[64549,2,'ace'],[64542,3,'ace']]:r9?[[64542,1,'ace'],[64549,2,'ace'],[64521,3,'ace']]:r8?[[7157,1,'ace'],[52915,2,'ace'],[52917,3,'ace']]:r7?[[7116,1,'ace'],[46343,2,'ace'],[46330,3,'ace']]:r6?[[7116,1,'ace'],[7109,2,'ace'],[7112,3,'ace']]:r5?[[7111,1,'ace'],[7125,2,'ace'],[7108,3,'ace']]:r4?[[7125,1,'ace'],[7120,2,'ace'],[7141,1,'elite']]:r3?[[7120,2,'ace'],[7147,1,'ace'],[7125,3,'elite']]:r2?[[4613,2,'ace'],[4636,3,'ace'],[4652,2,'elite']]:[[4608,2,'ace'],[4631,3,'ace'],[4672,2,'elite']]
+const picks=r11?[[64549,1,'ace'],[64513,2,'ace'],[64549,3,'ace']]:r10?[[64542,1,'ace'],[64549,2,'ace'],[64542,3,'ace']]:r9?[[64542,1,'ace'],[64549,2,'ace'],[64521,3,'ace']]:r8?[[7157,1,'ace'],[52915,2,'ace'],[52917,3,'ace']]:r7?[[7116,1,'ace'],[46343,2,'ace'],[46330,3,'ace']]:r6?[[7116,1,'ace'],[7109,2,'ace'],[7112,3,'ace']]:r5?[[7111,1,'ace'],[7125,2,'ace'],[7108,3,'ace']]:r4?[[7125,1,'ace'],[7120,2,'ace'],[7141,1,'elite']]:r3?[[7120,2,'ace'],[7147,1,'ace'],[7125,3,'elite']]:r2?[[4613,2,'ace'],[4636,3,'ace'],[4652,2,'elite']]:[[4608,2,'ace'],[4631,3,'ace'],[4672,2,'elite']]
 for(const [seed,n,boss] of picks){
-  const {config}=await settings(['--seed',String(seed),'--team',String(n),'--boss',boss,'--rules',r10?'R10':r9?'R9':r8?'R8':r7?'R7':r6?'R6':r5?'R5':r4?'R4':r3?'R3':r2?'R2':'R1'])
+  const {config}=await settings(['--seed',String(seed),'--team',String(n),'--boss',boss,'--rules',r11?'R11':r10?'R10':r9?'R9':r8?'R8':r7?'R7':r6?'R6':r5?'R5':r4?'R4':r3?'R3':r2?'R2':'R1'])
   const {tape}=await play(engine,config,[],true)
   reels.push(tape)
 }
@@ -62,7 +62,7 @@ if(r9){
   }
 }
 if(r10){
-  const {config,pilots}=await settings(['--rules','R10','--boss','ace','--team','2','--seed','2401',
+  const {config,pilots}=await settings(['--rules',r11?'R11':'R10','--boss','ace','--team','2','--seed','2401',
     '--pilot1','examples/raid/coop-pair.js','--pilot2','examples/raid/coop-pair.js',
     '--kit1','falcon:classic:MMMMSSLB','--kit2','volt:stream:MMMMSSLB'])
   config.roster=[{name:'范例·长机'},{name:'范例·僚机'}]
@@ -74,7 +74,7 @@ const themed=r2?template.replaceAll('围猎折锋','日蚀行动').replace('联�
   .replace('<button id="sound">','<button id="mix">音轨</button><button id="sound">'):template
 const r3Page=r3?themed.replaceAll('日蚀行动','黑日决战').replace('R2　/','R3　/').replace('特别行动　/　02','特别行动　/　03')
   .replace('<button id="size"></button>','<div class="tabs" id="team"><button id="solo">单机</button><button id="pair">双机</button><button id="size">三机</button></div>'):themed
-const page=r4?r3Page.replaceAll('黑日决战','最后一课').replace('R3　/',r10?'R10　/':r9?'R9　/':r8?'R8　/':r7?'R7　/':r6?'R6　/':r5?'R5　/':'R4　/').replace('特别行动　/　03',r10?'特别行动　/　10':r9?'特别行动　/　09':r8?'特别行动　/　08':r7?'特别行动　/　07':r6?'特别行动　/　06':r5?'特别行动　/　05':'特别行动　/　04')
+const page=r4?r3Page.replaceAll('黑日决战','最后一课').replace('R3　/',r11?'R11　/':r10?'R10　/':r9?'R9　/':r8?'R8　/':r7?'R7　/':r6?'R6　/':r5?'R5　/':'R4　/').replace('特别行动　/　03',r11?'特别行动　/　11':r10?'特别行动　/　10':r9?'特别行动　/　09':r8?'特别行动　/　08':r7?'特别行动　/　07':r6?'特别行动　/　06':r5?'特别行动　/　05':'特别行动　/　04')
   .replace('<div id="models"', '<div id="shapes" class="tabs"><button>自动</button><button>后掠</button><button>展翼</button><button>前掠</button></div><div id="models"')
   .replace('<button id="mix">','<button id="dossier">任务档案</button><button id="mix">')
   .replace('编队挑战','王牌战役').replace('正在整备联队…','正在载入第 01 号飞行档案…'):r3Page
@@ -82,10 +82,10 @@ const shell=r6?page.replaceAll('任务档案','作战简报').replace('正在载
 const css=r2?style+'\n'+await text('src/raid/eclipse.css')+(r4?'\n'+await text('src/raid/lastClass.css'):''):style
 const broadcast=r7?await text('src/raid/broadcast.css'):''
 const loadout=r8?await text('src/raid/loadout.css'):''
-const pilotCss=r10?'\n'+await text('src/raid/pilotBench.css'):''
+const pilotCss=r10?'\n'+await text('src/raid/pilotBench.css')+(r11?'\n'+await text('src/raid/formation.css'):''):''
 const layout=r7?shell.replace('<select id="chapters"', '<button id="cinema" title="B 切换电影模式，空格暂停">电影</button><select id="chapters"')
   .replace('<button id="auto">观战编队</button></div>',m=>m+'<button id="feature">▶　迎头交锋　<small>双机实战回放</small></button>'):shell
 const html=layout.replace('/*STYLE*/',()=>css+broadcast+loadout+pilotCss).replace('<!--SCRIPT-->',()=>demo+'<script>'+js.replaceAll(/<\/script/gi,'<\\/script')+'</script>\n<!-- Three.js\n'+license+'\n-->')
 await mkdir(dir,{recursive:true})
 await writeFile(dir+'/index.html',html)
-console.log((r2?(r10?'R10':r9?'R9':r8?'R8':r7?'R7':r6?'R6':r5?'R5':r4?'R4':r3?'R3':'R2'):'R1')+' · '+Object.keys(tracks).length+' 段无线电 · '+dir+'/index.html · '+(Buffer.byteLength(html)/1048576).toFixed(2)+' MiB')
+console.log((r2?(r11?'R11':r10?'R10':r9?'R9':r8?'R8':r7?'R7':r6?'R6':r5?'R5':r4?'R4':r3?'R3':'R2'):'R1')+' · '+Object.keys(tracks).length+' 段无线电 · '+dir+'/index.html · '+(Buffer.byteLength(html)/1048576).toFixed(2)+' MiB')

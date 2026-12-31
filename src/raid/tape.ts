@@ -23,7 +23,7 @@ export function positionStamp(metres:number,key:number,write?:number[],read?:Map
 // Store the actual controls, including the AI's decisions. A film contains no executable program.
 function stamp(s:Raid,prev=17,write?:number[],read?:Map<number,number>){
   let n=prev
-  let point=s.tick*16
+  let point=s.tick*(s.network?32:16)
   for(const p of s.p){
     for(const v of [p.x,p.y,p.z])n=Math.imul(31,n)+positionStamp(v,point++,write,read)|0
     for(const v of [p.life,p.shots,p.rockets,p.hits])n=Math.imul(31,n)+Math.round(v*100)|0
@@ -51,13 +51,17 @@ function stamp(s:Raid,prev=17,write?:number[],read?:Map<number,number>){
       n=Math.imul(n,31)+Math.round((a.arsenal?.suppress??0)*100)|0
       if(a.flareDir)for(const d of a.flareDir)n=Math.imul(n,31)+Math.round(d*1000)|0
       if(s.comms){
-        for(let i=1;i<s.comms.length;i++){
+        for(let i=s.network?0:1;i<s.comms.length;i++){
           const c=s.comms[i]
           if(c&&c.tick===s.tick){
             for(const ch of c.intent+(c.focus??'')+(c.tag??''))n=Math.imul(n,31)+ch.charCodeAt(0)|0
           }
         }
       }
+    }
+    if(s.network){
+      for(const i of s.target)n=Math.imul(n,31)+i|0
+      for(const msg of s.comms??[])if(msg?.data)for(const v of msg.data)n=Math.imul(n,31)+Math.round(v*1000)|0
     }
     if(s.radio?.cue&&s.radio.since===s.tick)for(const ch of s.radio.cue)n=Math.imul(n,31)+ch.charCodeAt(0)|0
     for(const e of s.events){
@@ -88,52 +92,57 @@ export class Recorder{
     this.hash=stamp(s,this.hash,since(s.config.rules,7)?this.rounding:undefined)
   }
   finish(s:Raid):Tape{
-    return {format:this.config.rules==='R10'?'AA-R10':this.config.rules==='R9'?'AA-R9':this.config.rules==='R8'?'AA-R8':this.config.rules==='R7'?'AA-R7':this.config.rules==='R6'?'AA-R6':this.config.rules==='R5'?'AA-R5':this.config.rules==='R4'?'AA-R4':this.config.rules==='R3'?'AA-R3':this.config.rules==='R2'?'AA-R2':'AA-R1',config:this.config,inputs:this.inputs,ticks:s.tick,signature:String(this.hash),
+    return {format:this.config.rules==='R11'?'AA-R11':this.config.rules==='R10'?'AA-R10':this.config.rules==='R9'?'AA-R9':this.config.rules==='R8'?'AA-R8':this.config.rules==='R7'?'AA-R7':this.config.rules==='R6'?'AA-R6':this.config.rules==='R5'?'AA-R5':this.config.rules==='R4'?'AA-R4':this.config.rules==='R3'?'AA-R3':this.config.rules==='R2'?'AA-R2':'AA-R1',config:this.config,inputs:this.inputs,ticks:s.tick,signature:String(this.hash),
       ...(since(this.config.rules,7)?{rounding:this.rounding.slice()}: {})}
   }
 }
 function requireValid(ok:unknown):asserts ok{
-  if(!ok)throw Error('文件格式不符合 R1 至 R10 录像规范')
+  if(!ok)throw Error('文件格式不符合 R1 至 R11 录像规范')
 }
 const num=(v:number,min:number,max:number)=>Number.isInteger(v)&&v>=min&&v<=max
 const numbers='right up thrust lever savedLever roll cursorX cursorY cursorLimit bankKey rudder legEnd legSide lastTurn swapUntil restUntil vector'.split(' ')
 const flags='boost fire manual level missile flare reload lowAssist gunAssist skyTarget zoom bodyAxes flaps pod mouseAssist'.split(' ')
 export function validate(t:Tape){
-  requireValid(t?.format==='AA-R1'&&(!t.config?.rules||t.config.rules==='R1')||t?.format==='AA-R2'&&t.config?.rules==='R2'||t?.format==='AA-R3'&&t.config?.rules==='R3'||t?.format==='AA-R4'&&t.config?.rules==='R4'||t?.format==='AA-R5'&&t.config?.rules==='R5'||t?.format==='AA-R6'&&t.config?.rules==='R6'||t?.format==='AA-R7'&&t.config?.rules==='R7'||t?.format==='AA-R8'&&t.config?.rules==='R8'||t?.format==='AA-R9'&&t.config?.rules==='R9'||t?.format==='AA-R10'&&t.config?.rules==='R10')
+  requireValid(t?.format==='AA-R1'&&(!t.config?.rules||t.config.rules==='R1')||t?.format==='AA-R2'&&t.config?.rules==='R2'||t?.format==='AA-R3'&&t.config?.rules==='R3'||t?.format==='AA-R4'&&t.config?.rules==='R4'||t?.format==='AA-R5'&&t.config?.rules==='R5'||t?.format==='AA-R6'&&t.config?.rules==='R6'||t?.format==='AA-R7'&&t.config?.rules==='R7'||t?.format==='AA-R8'&&t.config?.rules==='R8'||t?.format==='AA-R9'&&t.config?.rules==='R9'||t?.format==='AA-R10'&&t.config?.rules==='R10'||t?.format==='AA-R11'&&t.config?.rules==='R11')
   const c=t.config
   requireValid(c&&num(c.seed,1,2147483647)&&num(c.limit,60,since(c.rules,8)?14400:10800)&&num(t.ticks,1,c.limit))
   requireValid(['spar','ace','elite'].includes(c.boss)&&Array.isArray(c.team)&&num(c.team.length,1,3))
+  if(c.rivals!==undefined)requireValid(c.rules==='R11'&&c.boss==='spar'&&Array.isArray(c.rivals)&&num(c.rivals.length,1,3))
+  if(c.redRoster!==undefined)requireValid(c.rivals&&Array.isArray(c.redRoster)&&c.redRoster.length===c.rivals.length&&
+    c.redRoster.every(a=>a&&typeof a.name==='string'&&num(a.name.trim().length,1,24)))
+  const count=c.team.length+(c.rivals?.length??1),stride=c.rivals?32:16
   if(c.paints!==undefined)requireValid(since(c.rules,9)&&Array.isArray(c.paints)&&c.paints.length===c.team.length&&
     c.paints.every(id=>num(id,0,0xffffffff+256)))
   if(c.roster!==undefined)requireValid(since(c.rules,10)&&Array.isArray(c.roster)&&c.roster.length<=c.team.length&&
     c.roster.every(item=>item&&typeof item==='object'&&typeof item.name==='string'&&item.name.trim().length>=1&&item.name.trim().length<=24&&
       (item.role===undefined||typeof item.role==='string'&&item.role.length<=16)))
-  for(const k of c.team)requireValid(k&&jetIds.includes(k.jet)&&isPrimary(k.gun)&&isSpecial(k.missile)&&k.pack&&parsePack(k.pack))
-  requireValid(Array.isArray(t.inputs)&&t.inputs.length<=(c.team.length+1)*t.ticks&&typeof t.signature==='string')
+  for(const k of [...c.team,...(c.rivals??[])])requireValid(k&&jetIds.includes(k.jet)&&isPrimary(k.gun)&&isSpecial(k.missile)&&k.pack&&parsePack(k.pack))
+  requireValid(Array.isArray(t.inputs)&&t.inputs.length<=count*t.ticks&&typeof t.signature==='string')
   if(t.rounding!==undefined){
-    requireValid(since(c.rules,7)&&Array.isArray(t.rounding)&&t.rounding.length<=15*t.ticks)
-    let prior=15
+    requireValid(since(c.rules,7)&&Array.isArray(t.rounding)&&t.rounding.length<=(stride-1)*t.ticks)
+    let prior=stride-1
     for(const v of t.rounding){
-      requireValid(num(v,32,t.ticks*32+29)&&(v>>1)>prior)
+      requireValid(num(v,stride*2,(t.ticks+1)*stride*2-1)&&(v>>1)>prior)
       prior=v>>1
-      const slot=prior%16
-      requireValid(slot<(c.team.length+1)*3||slot>=12&&slot<=14)
+      const slot=prior%stride
+      requireValid(slot<count*3||!c.rivals&&slot>=12&&slot<=14)
     }
   }
   let last=0
   for(const row of t.inputs){
     requireValid(Array.isArray(row)&&row.length===3)
     const [at,i,input]=row
-    requireValid(num(at,Math.max(1,last),t.ticks)&&num(i,0,c.team.length)&&input&&typeof input==='object'&&!Array.isArray(input))
+    requireValid(num(at,Math.max(1,last),t.ticks)&&num(i,0,count-1)&&input&&typeof input==='object'&&!Array.isArray(input))
     last=at
     for(const [key,v] of Object.entries(input)){
       if(numbers.includes(key))requireValid(typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<1e6||v===null&&key==='savedLever')
       else if(flags.includes(key))requireValid(typeof v==='boolean')
       else if(key==='track')requireValid(v&&typeof v==='object'&&['time','vx','vy','vz','until'].every(k=>Number.isFinite((v as Record<string,number>)[k])))
+      else if(key==='targetId')requireValid(c.rivals&&[0,4,5].includes(v as number))
       else if(key==='order')requireValid(['cover','attack','split'].includes(String(v))&&typeof v==='string')
       else if(key==='radio'){
         requireValid(since(c.rules,10))
-        try{sanitizeRadio(v)}catch{requireValid(false)}
+        try{sanitizeRadio(v,since(c.rules,11))}catch{requireValid(false)}
       }
       else if(key==='leg')requireValid(['open','reverse','settle','pass','search','split','space'].includes(String(v))&&typeof v==='string')
       else if(key==='select')requireValid(typeof v==='string'&&isSpecial(v as any))
