@@ -105,16 +105,20 @@ export function counterPilot(s:World,o:RaidSense,c:RaidInput){
   if(!o.visible||a.lowAssist||a.returnTurn||a.returnDive||o.obstacleAhead||o.edge<880||
     a.stalled||a.y>3520||o.clearance<245||a.y-o.terrainAhead<205+Math.max(0,-a.vy)*1.4)return c
   const d=o.target.range,off=Math.hypot(o.target.right*Math.cos(a.pitch),o.target.up)
+  // After the first twenty seconds of the last act, hold a close firing
+  // line through the exit if it is still in reach. A crossing that leaves
+  // the cone, low airspeed or terrain still forces the ordinary break.
+  const press=!hard&&a.stage===3&&now-(s.phase?.since??now)>=1200
   // Use the unloading interval to regain airspeed and roll out. Lifting
   // a damaged, slow or steeply descending jet takes priority over a shot.
   if(drive.leg==='release'&&!t.mode&&eta>.84&&
-     (a.vy< -91||a.speed<140||Math.abs(a.alpha)>.6||!hard&&t.last!==surgePass&&off>.25)){
+     (a.vy< -91||a.speed<140||Math.abs(a.alpha)>.6||!hard&&t.last!==surgePass&&off>(press?.79:.25))){
     const recover=a.vy< -52||o.clearance<525
     const bank=recover?0:t.side*.48
     return {...c,cursorX:undefined,cursorY:undefined,manual:true,right:clamp(angle(a.bank+bank)*1.9-a.rollVelocity*.23),
       up:recover?1:clamp(.33-1.5*a.alpha-.54*a.pitch),thrust:1,boost:a.speed<186&&a.boost>0,vector:0}
   }
-  if(!hard&&drive.swept&&!t.mode&&!a.arsenal&&eta>1.1&&a.speed>125&&d<1270&&
+  if(!hard&&(!press||off>.65)&&drive.swept&&!t.mode&&!a.arsenal&&eta>1.1&&a.speed>125&&d<1270&&
      o.clearance>371&&a.y-o.terrainAhead>435&&a.y<3150){
     // On the training line, climb out of a short pass and return at an
     // angle instead of camping behind the slower jet. There is no weapon

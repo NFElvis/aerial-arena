@@ -104,7 +104,7 @@ function config(manualSortie=true):RaidConfig{
 }
 let s=createRaid(config()),cam:ReplayLens={focus:0,mode:'chase',hangar:true}
 let staged=false
-let drill:{kind:LessonKind,source:Projection,attempt?:Exercise,prior?:Exercise}|undefined
+let drill:{kind:LessonKind,source:Projection,attempt?:Exercise,prior?:Exercise,pendingAudio?:boolean}|undefined
 function drillResults(){
  return drill?.attempt?exerciseReport(drill.attempt,s.tick,drill.prior):''
 }
@@ -427,7 +427,10 @@ function take(hold=false){
  human.clear();human.enter(s.p[i]);cam={focus:i,mode:'chase',...(tenth?{cockpitView}:{}),cut:true};hud.reset();modal()
  if(enabled)sound.wake()
  if(hold){
-   if(drill)drill.attempt=beginExercise(drill.kind,s)
+   if(drill){
+     drill.attempt=beginExercise(drill.kind,s)
+     drill.pendingAudio=true
+   }
    paused=true;staged=true;acc=0;last=performance.now()
    sound.mute();show('toast',false);interfaceState();return
  }
@@ -504,10 +507,21 @@ function pause(){
  click('partial',()=>s.tick?download(rec.finish(s)):announce('还未起飞'))
  click('spectate',()=>{if(drill&&!drill.attempt?.finished)delete drill.attempt;control=-1;autoView=true;resume()})
 }
+// A staged takeover has already integrated the warning tick. Play it
+// once when the pilot starts. Advancing another physics step here would
+// shorten the reaction window and change the recorded branch.
+function wakeFlight(){
+ if(enabled)sound.wake()
+ if(!drill?.pendingAudio)return
+ drill.pendingAudio=false
+ if(enabled&&flying()&&s.tick===drill.attempt?.start){
+   sound.play(s,control,view.camera.quaternion,{mode:hud.theaterMode,bpm:hud.theater.state(s).vitals.bpm})
+ }
+}
 function resume(){
  modal();paused=false;last=performance.now();acc=0
  if(flying())human.enter(s.p[control])
- if(enabled)sound.wake()
+ wakeFlight()
  lock();interfaceState()
 }
 function mix(back=false){
@@ -558,7 +572,7 @@ function help(back=false){
  '<h3>驾驶</h3><p>鼠标指向，滚轮调整油门。W / S 俯冲与拉起，A / D 滚转，Q / E 偏航，Shift 加力，F 襟翼，Z 回正。C 环视，'+(tenth?'V 切换驾驶视角（追尾/纯HUD/座舱），':'')+(blackSun?'按住 T 跟看视野内的目标，松开回到追尾，':'')+'右键放大，中键回中，X 专家操控。L 锁定鼠标，Esc 或 P 暂停。</p>'+
  '<h3>交火与指挥</h3><p>左键主炮，R 装填，空格发射，Tab 换弹，G 诱饵，4 切换双岚。导弹锁定看金色框。长机按 1 自由攻击、2 掩护长机、3 分进合击。星弦直接瞄准，不显示主炮提前量。</p>'+
  (tenth&&!eleventh?'<h3>AI 驾驶员工坊</h3><p>整备时点击各机位右侧的蓝色按钮，可在网页内切换「初训僚机」「内置标杆」或直接粘贴你让 AI 编写的 JS 僚机代码，内置一键复制给大模型的开发指南。</p>':'')+
- (twelfth?(battle?'':'<h3>回锋试炼</h3><p>整备页下方选一招。先看实战，点“起手接管”停在动作开始的时刻。空格起飞，或直接按方向键 W、A、S、D。录像中按 T 可立即接手当前机位，接管后其他机位切回内置驾驶。起手接管后，按 P 暂停可看本段战果，重练后可对照上次得失。</p><p>蓝白尾焰亮起，余烬可能斜掠或转回。鹞击预转时橙弧指向来敌，倒计时归零后才可能短扫。直飞时横切炮线，已在急转就别急着拉平。抓住青色回正和散热窗口。被贯星追瞄时别太早转弯，等“已锁线”再拉离。按住 T 跟看，I 切换光电窗。</p>'):eighth?'<h3>迎战余烬</h3><p>整备时可点每架飞机旁的「'+(ninth?'整备」或「涂装':'自定义')+'」。余烬突然抬头时，收油并向侧方脱离，别冲到他前面。越肩霜刃先弹射再掉头，横切后按 G 投诱饵。</p><p>赤潮瞄准多人时分两拨发射，别刚躲过第一波就回头。断层会封住侧转或上拉的路线。看橙圈分布和剩余时间，朝空隙转弯。贯星锁线后立刻离开原航线，发射后抓住散热机会反击。</p><p>按住 T 跟看，I 切换光电窗。</p>':
+ (twelfth?(battle?'':'<h3>回锋试炼</h3><p>整备页下方选一招。先看实战，点“起手接管”停在动作开始的时刻。空格起飞，或直接按方向键 W、A、S、D。录像中按 T 可立即接手当前机位，接管后其他机位切回内置驾驶。起手接管后，按 P 暂停可看本段战果，重练后可对照上次得失。</p><p>蓝白尾焰亮起，余烬可能斜掠或转回。鹞击预转时橙弧指向来敌，倒计时归零后才可能短扫。直飞时横切炮线，已在急转就别急着拉平。青色回正和散热是反击机会。橙色回正时机头仍朝你，先避开炮线。被贯星追瞄时别太早转弯，等“已锁线”再拉离。按住 T 跟看，I 切换光电窗。</p>'):eighth?'<h3>迎战余烬</h3><p>整备时可点每架飞机旁的「'+(ninth?'整备」或「涂装':'自定义')+'」。余烬突然抬头时，收油并向侧方脱离，别冲到他前面。越肩霜刃先弹射再掉头，横切后按 G 投诱饵。</p><p>赤潮瞄准多人时分两拨发射，别刚躲过第一波就回头。断层会封住侧转或上拉的路线。看橙圈分布和剩余时间，朝空隙转弯。贯星锁线后立刻离开原航线，发射后抓住散热机会反击。</p><p>按住 T 跟看，I 切换光电窗。</p>':
  ember?'<h3>迎战余烬</h3><p>看翼尖航迹判断余烬的回转方向。贯星锁线后立刻改变方向，趁机身散热反击。</p><p>断层空爆在预警时就固定爆点，3 秒后引爆。用鼠标向一侧移出橙圈，平飞时也可按住 S 拉起。看到「航线已避开」再保持航向，别只收油或原地滚转。</p><p>按住 T 跟看，按 I 切换光电窗。音轨菜单可单独开关配乐和配音。</p>':
  flyby?'<h3>最后一课　/　迎头决战</h3><p>滚剪交会时别丢掉空速。展翼后留心赤潮和反咬。第三幕注意两条翼尖气流，他会收翼加速，再展翼折返。接近速度显示你们每秒缩短的距离。</p><p>贯星锁线后立刻改变方向，持续直飞和匀速盘旋都容易中炮。空爆前飞离标记，散热时打机身和发动机。雷达损坏会削弱他对转弯的预判。</p><p>按住 T 跟看可见目标。按 I 可开启光电窗，默认收起。</p>':
  lastClass?'<h3>最后一课</h3><p>首轮交会注意机炮。展翼后留意机头反转、赤潮齐射和霜刃。在第三幕保持侧向余速，贯星锁线时立即转向，断层空爆前飞离橙圈。躲过电磁炮后沿波痕反向寻找射手。</p><p>光电窗会按你的实际视线放大翼面和火力动作。按 I 收起或重新启用。云层和山体可以阻断跟踪。按住 T 跟看可见敌机，松开恢复。</p>':
@@ -780,7 +794,7 @@ function runLesson(fly:boolean){
  if(!drill)return
  const {kind,source}=drill,l=lessons[kind]
  if(drill.attempt?.finished)drill.prior=drill.attempt
- delete drill.attempt
+ delete drill.attempt;delete drill.pendingAudio
  const third=source.events.find(e=>e.type==='phase'&&e.value===3)
  stage3Tick=third?.tick??-1;stage3Source=third?source.tape:undefined
  staged=false;phase='film';film=source;control=-1;modal();human.clear();unlock()
@@ -800,7 +814,7 @@ function runLesson(fly:boolean){
 function startLesson(){
  if(!staged)return
  staged=false;paused=false;last=performance.now();acc=0
- if(enabled)sound.wake()
+ wakeFlight()
  human.clear();human.enter(s.p[control]);lock();interfaceState()
 }
 function passView(tick:number,seat:number,lead=246){

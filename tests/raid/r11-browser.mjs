@@ -4,12 +4,15 @@ import {createRequire} from 'node:module'
 import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 const browser=await createRequire(import.meta.url)(process.env.PLAYWRIGHT??'playwright').chromium.launch({
- headless:true,executablePath:process.env.CHROME,args:['--mute-audio','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-background-networking','--autoplay-policy=no-user-gesture-required']})
-const path=resolve(process.env.RAID_HTML??'dist/raid-r11/index.html')
-const out=process.env.RAID_SHOTS??'.cache/lead11/R11'
+ headless:true,executablePath:process.env.CHROME,args:['--mute-audio',...process.env.GPU?[]:['--use-angle=swiftshader','--enable-unsafe-swiftshader'],'--disable-background-networking','--autoplay-policy=no-user-gesture-required']})
+const r12=process.argv.includes('--r12')
+const path=resolve(process.env.RAID_HTML??(r12?'dist/raid-r12/index.html':'dist/raid-r11/index.html'))
+const out=process.env.RAID_SHOTS??(r12?'.cache/lead12/formation':'.cache/lead11/R11')
 mkdirSync(out,{recursive:true})
 try{
  const p=await browser.newPage({viewport:{width:1366,height:768}}),errors=[]
+ await p.context().setOffline(true)
+ p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push('network')})
  p.setDefaultTimeout(95000)
  p.on('pageerror',e=>{console.log('error',e.message.slice(0,220),e.stack?.slice(0,280));errors.push(e.message.slice(0,200))})
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,200))})
@@ -61,6 +64,7 @@ try{
  await shot('observer')
  await step(14400);await p.waitForFunction(()=>raidTest.flow.dialog==='result')
  const tape=await p.evaluate(()=>raidTest.record())
+ assert.equal(tape.format,r12?'AA-R12':'AA-R11')
  writeFileSync(out+'/six.raid.json',JSON.stringify(tape))
  console.log('6 pilots',tape.ticks,tape.signature)
  await shot('six-end')
@@ -92,9 +96,9 @@ try{
  console.log('music',data)
  await key('p');await click('#leave')
  // Look for a genuine salvo and take the threatened seat just before release.
- const clip=await p.evaluate(async()=>{
+ const clip=await p.evaluate(async format=>{
    const tapes=JSON.parse(document.querySelector('#reels').textContent)
-   for(const t of tapes.filter(t=>t.format==='AA-R11')){
+   for(const t of tapes.filter(t=>t.format===format)){
     await raidTest.review(t)
     const s=raidTest.state
     for(let j=0;j<t.ticks-1;j++){
@@ -107,7 +111,7 @@ try{
       }
     }
    }
- })
+ },r12?'AA-R12':'AA-R11')
  console.log('salvo',clip);assert.ok(clip)
  await key('t');await step(4);await shot('warning')
  await step(clip[2]-13);await shot('eject')

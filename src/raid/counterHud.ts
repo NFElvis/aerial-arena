@@ -82,11 +82,15 @@ export function moveCue(c:CanvasRenderingContext2D,s:Raid,id:number,pilot:boolea
   const pass=a.tactics?.mode===15
   const phase=m.phase,exit=phase==='release'
   const left=exit?(Math.ceil(m.ticks/6)/10).toFixed(1):''
-  const toward=pilot&&ahead(s.p[id]).dot(position(a).sub(s.p[id]).normalize())>.81
-  const hint=exit?(pilot?toward?'压进射程':'转回抢位':'卸载回正'):
+  // Recovery cools the nozzles, not the gun. Reserve the invitation to
+  // press in for a crossing where the visible nose is no longer on us.
+  const line=pilot&&exit?position(a).sub(s.p[id]).normalize():undefined
+  const threatened=line&&ahead(a).dot(line)<-.78
+  const toward=line&&ahead(s.p[id]).dot(line)>.81
+  const hint=exit?(pilot?threatened?'机头仍朝你':toward?'压进射程':'转回抢位':'卸载回正'):
     phase==='load'?'喷口蓄压':phase==='point'?'机头回转':pass?'加速横切':'急转切入'
   const title=exit?'回正 '+left:m.name
   const duration=exit?a.drive!.until-a.drive!.exit:0
-  stripe(c,w/2,y,title,hint,exit?mint:phase==='point'?hot:amber,exit?m.ticks/duration:0,narrow)
+  stripe(c,w/2,y,title,hint,exit&&!threatened?mint:phase==='point'?hot:amber,exit?m.ticks/duration:0,narrow)
   return true
 }

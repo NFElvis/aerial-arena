@@ -4,6 +4,7 @@ import {buildEngine,loadEngine,settings,play} from '../../tools/raid/train.mjs'
 import {pilotView} from '../../tools/raid/pilot.mjs'
 import {readFileSync} from 'node:fs'
 import {beginExercise,observeExercise,exerciseReport,exerciseToast} from '../../src/raid/exercise.ts'
+import {counterPilot} from '../../src/raid/counterPlan.ts'
 import {reviewLoss} from '../../src/raid/briefing.ts'
 import {lessons,lessonStart,lessonEnd,lessonControl,matchesLesson} from '../../src/raid/lessons.ts'
 const engine=await loadEngine(await buildEngine())
@@ -114,6 +115,25 @@ test('R12 · 尾后速度差决定是否反咬，有交叉射界就保留能量'
     assert.equal(a.tactics.mode===13,expectCobra)
     if(!pair&&!expectCobra)assert.ok(a.tactics.mode>=16)
   }
+})
+
+test('R12 · 普通第三幕只有保住近距射界才续攻，掉速和大角度横切仍会收招',async()=>{
+  const s=await tracking('ace',2),a=s.p[0]
+  s.phase={index:2,since:s.tick-1199,merge:996}
+  a.stage=3;a.tactics.mode=0;a.tactics.last=16
+  a.drive.swept=s.tick-18;a.drive.ready=s.tick+120
+  const view=senseRaid(s,0),held={right:.15,up:.09,thrust:.48,fire:true}
+  const response=off=>counterPilot(s,{...view,target:{...view.target,range:668,right:off,up:0},
+    targetId:1,visible:true,clearance:1500,terrainAhead:120,edge:2660,obstacleAhead:false},{...held})
+  assert.notEqual(response(.4).right,held.right)
+  s.phase.since--
+  assert.equal(response(.4).right,held.right)
+  assert.notEqual(response(.9).right,held.right)
+  a.drive.leg='release';a.drive.swept=undefined
+  assert.equal(response(.4).right,held.right)
+  assert.equal(response(.9).manual,true)
+  a.speed=128
+  assert.equal(response(.4).manual,true)
 })
 
 test('R12 · 练习按实际射击和本机命中记分，有预警却未开炮时不报闪避成功',async()=>{

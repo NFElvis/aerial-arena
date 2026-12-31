@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {buildEngine,loadEngine} from '../../tools/raid/train.mjs'
-const paths=process.argv.slice(2)
+const paths=process.argv.slice(2),format=paths[0]==='--r12'?(paths.shift(),'AA-R12'):'AA-R11'
 assert.ok(paths.length>=2)
 const engine=await loadEngine(await buildEngine())
 const [first,...others]=paths.map(p=>JSON.parse(readFileSync(p,'utf8')))
@@ -21,7 +21,7 @@ function compare(a,b,key){
   assert.deepEqual(Object.keys(a).sort(),Object.keys(b).sort())
   for(const k of Object.keys(a))compare(a[k],b[k],k)
 }
-assert.equal(first.format,'AA-R11')
+assert.equal(first.format,format)
 const replay=t=>{
   const p=new engine.Projection(t)
   assert.ok(p.index())
@@ -30,6 +30,7 @@ const replay=t=>{
 }
 const result=replay(first)
 for(const q of others){
+  assert.equal(q.format,format)
   assert.equal(q.ticks,first.ticks)
   assert.equal(q.signature,first.signature)
   assert.deepEqual(q.rounding,first.rounding)

@@ -59,7 +59,14 @@ try{
  }
  await shot('mix');await click('done')
  await click('trialSalvo');await ready('film')
- await click('fly12');await key('Space');await step(21)
+ await click('fly12')
+ const signs=()=>p.evaluate(()=>mixCheck.tones.slice())
+ const audioStart=(await signs()).length
+ await key('Space')
+ assert.equal((await state()).tick,2370)
+ const warning=(await signs()).slice(audioStart)
+ assert.ok([1030,1380,1490].every(v=>warning.filter(x=>x===v).length===1))
+ await step(21)
  assert.equal(await p.evaluate(()=>raidTest.state.p[0].arsenal?.kind),'salvo')
  await p.waitForFunction(()=>mixCheck.peak>.0001)
  const audio=await p.evaluate(()=>mixCheck)
@@ -76,7 +83,14 @@ try{
  await step(43);await shot('third')
  await record('third');await key('p');await click('leave')
  await click('trialTalon');await ready('film');await click('fly12')
- await key('Space');await step(28);await shot('pre-turn')
+ const gunStart=(await signs()).length
+ await key('p');await click('resume')
+ await key('p');await click('resume')
+ const gun=(await signs()).slice(gunStart)
+ assert.ok([1460,1790].every(v=>gun.filter(x=>x===v).length===1))
+ assert.equal((await state()).tick,2021)
+ console.log('staged cues',warning,gun)
+ await step(28);await shot('pre-turn')
  // No evasive input. Record the exact hit and verify the debrief jump.
  const end=await p.evaluate(()=>{
    const losses=[]
