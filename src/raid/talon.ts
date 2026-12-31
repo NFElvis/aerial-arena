@@ -7,7 +7,7 @@ import type {Raid,RaidPlane} from './types.ts'
 // target, a broken sight line, or a spent cassette loses that preparation.
 // A snap opportunity can still be taken with the ordinary gun.
 type Track=Pick<RaidPlane,'x'|'y'|'z'|'vx'|'vy'|'vz'>
-export type TalonLine={id:number,since:number,ready:number,last:number,fix?:Track&{at:number}}
+export type TalonLine={id:number,since:number,ready:number,last:number,fix?:Track&{at:number,ax:number,ay:number,az:number}}
 
 // Use the last solution as the pilot commits the nose. This is a gun
 // direction, never an edit to the projectile or to the target. A reversal
@@ -16,7 +16,9 @@ export function sightForGun(a:RaidPlane,b:Track,id:number,now:number):Track{
   const p=a.talon?.fix
   if(!p||id!==a.talon?.id)return b
   const dt=(now-p.at)/60
-  return {x:p.x+p.vx*dt,y:p.y+p.vy*dt,z:p.z+p.vz*dt,vx:p.vx,vy:p.vy,vz:p.vz}
+  const l=Math.min(.4,dt)*.74
+  return {x:p.x+(p.vx+p.ax*l*.5)*dt,y:p.y+(p.vy+p.ay*l*.5)*dt,z:p.z+(p.vz+p.az*l*.5)*dt,
+    vx:p.vx+p.ax*l,vy:p.vy+p.ay*l,vz:p.vz+p.az*l}
 }
 export const talonDelay=(s:Raid)=>s.config.boss==='elite'?39:54
 export function trackTalon(s:World){
@@ -37,7 +39,10 @@ export function trackTalon(s:World){
     if(a.talon.id!==id||t>a.talon.last+12||t>a.talon.ready+36||d>1690||d<50||dot<-.23){
       delete a.talon;a.nextTalon=t+13
     }else if(t===a.talon.ready-(s.config.boss==='elite'?19:25)){
-      a.talon.fix={at:t-1,x:b.x,y:b.y,z:b.z,vx:b.vx,vy:b.vy,vz:b.vz}
+      const m=s.phase?.pursuit?.motion?.[id]
+      const motion=m&&t-m.at<=6?m:undefined
+      a.talon.fix={at:t-1,x:b.x,y:b.y,z:b.z,vx:b.vx,vy:b.vy,vz:b.vz,
+        ax:motion?.ax??0,ay:motion?.ay??0,az:motion?.az??0}
     }
     return
   }

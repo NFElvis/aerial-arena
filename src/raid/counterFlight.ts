@@ -11,7 +11,7 @@ import {surgePass,highHook,lowHook} from './counterPlan.ts'
 // ordinary force solver still integrates angular rates, airspeed and drag.
 export type CounterDrive={
   ready:number,spent:number,leg:'idle'|'load'|'burn'|'point'|'release'
-  ignition?:number,recoverUntil?:number,separateUntil?:number,clearBank?:number
+  swept?:number,ignition?:number,recoverUntil?:number,separateUntil?:number,clearBank?:number
   bend:number,kick:number,yaw:number,until:number,exit:number,committed:number
 }
 export const newDrive=():CounterDrive=>({ready:0,spent:0,leg:'idle',bend:0,kick:0,yaw:0,until:0,exit:0,committed:0})
@@ -160,7 +160,7 @@ export function driveFlight(s:Raid,c:RaidInput){
   const spool=unit((k-prime+1)/10)
   a.vectorTime=duration-k
   c.cursorX=c.cursorY=undefined;c.manual=true;c.bodyAxes=false;c.bankKey=0;c.rudder=0
-  c.thrust=1;c.boost=a.boost>0;c.flaps=false
+  c.thrust=1;c.boost=a.boost>0&&(pass||k<(hard?26:97)||a.speed<123);c.flaps=false
   const roll=(err:number)=>{c.right=clamp(err*2.05-a.rollVelocity*.21)}
   const bank=(angleWanted:number)=>roll(angle(a.bank-angleWanted))
   const vector=(mix:number,command:number,lift:number,kick:number)=>{
@@ -169,7 +169,10 @@ export function driveFlight(s:Raid,c:RaidInput){
     const restore=p.committed?Math.max(0,1.45*Math.sin(a.alpha)+.22*a.pitchVelocity-1.08)*14:0
     t.extraMoment=power*clamp((command-a.pitchVelocity)*8.3+restore,-14,19)
     p.bend=lift*power*(last?1.14:a.stage===1?.92:1);p.kick=kick*power
-    a.boost=Math.max(0,a.boost-power*(pass?.184:.101))
+    // Above corner speed, redirect the available flow rather than
+    // burning both the main reheat and the turning circuit together.
+    a.boost=Math.max(0,a.boost-power*(pass?.184:hard?.14:.094))
+    if(power>0)a.boostWait=120
   }
   const bankGoal=t.mode===highHook?.49:t.mode===lowHook?1.96:pass?1.16:1.43
   const margin=a.y-ground(a.x,a.z,a.map)

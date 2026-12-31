@@ -185,6 +185,12 @@ export function chooseTarget(s:World){
   const a=s.p[0],old=s.target[0]
   const adaptive=since(s.config.rules,9)&&s.config.boss==='elite'&&s.p.length>2
   const tail=s.phase?.six
+  if(a.drive&&s.config.boss==='elite'&&a.talon?.id===old&&!a.arsenal&&s.p[old].life&&s.tracks[old].sight?.tick===s.tick){
+    const b=s.p[old],ray=position(b).sub(a),d=ray.length()
+    // Finish a viable crossing. Revoke the preference on a lost track,
+    // a close pass, or an aircraft already slipping behind the nose.
+    if(d>92&&d<1410&&ahead(a).dot(ray)>.31*d&&s.tick<a.talon.ready+18)return false
+  }
   if(a.inertial&&s.p[old].life&&s.tracks[old].sight?.tick===s.tick){
     const g=relative(a,s.p[old])
     if(g.range<1360&&Math.hypot(g.right*Math.cos(a.pitch),g.up)<.27)return false

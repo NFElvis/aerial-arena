@@ -240,6 +240,7 @@ export function beforeFlight(s:Raid,c:RaidInput){
   c.cursorX=c.cursorY=undefined;c.manual=false;c.bodyAxes=false;c.bankKey=0;c.rudder=0
   c.thrust=1;c.boost=a.boost>0&&(a.boosting||a.boost>11);c.flaps=false
   if(since(s.config.rules,9)&&a.speed>132&&a.boost<(a.inertial?(a.boosting?4:15):a.boosting?32:52))c.boost=false
+  if(a.drive&&s.config.boss==='elite'&&m!==13&&a.boost<57&&a.speed>150)c.boost=false
   const bank=(target:number,pull:number)=>{
     c.manual=true
     c.right=clamp(angle(a.bank-target)*1.8-a.rollVelocity*.13)

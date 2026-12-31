@@ -269,7 +269,7 @@ export function duelistRound(s:Raid,r:RaidRound){
       s.events.push({type:'burst',tick:s.tick,actor:0,target:r.target,detail:'鹞击短扫',weapon:'talon',value:a.talonBurst})
     }
     a.talonBurst--
-    if(a.drive&&!a.talonBurst){delete a.talon;a.nextTalon=s.tick+(hard?15:24)}
+    if(a.drive&&!a.talonBurst){delete a.talon;a.nextTalon=s.tick+(hard?15:24);a.drive.swept=s.tick}
     r.special='talon';r.pace=talonStride
     r.power=since(s.config.rules,8)&&s.p.length>2?(hard?11:9):a.interceptor?(hard?9:7):hard?7:a.relic?(single?4:5):single?5:6
     a.cd=a.talonBurst?2:hard?12:15

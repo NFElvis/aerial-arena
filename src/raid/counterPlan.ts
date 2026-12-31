@@ -114,6 +114,20 @@ export function counterPilot(s:World,o:RaidSense,c:RaidInput){
     return {...c,cursorX:undefined,cursorY:undefined,manual:true,right:clamp(angle(a.bank+bank)*1.9-a.rollVelocity*.23),
       up:recover?1:clamp(.33-1.5*a.alpha-.54*a.pitch),thrust:1,boost:a.speed<186&&a.boost>0,vector:0}
   }
+  if(!hard&&drive.swept&&!t.mode&&!a.arsenal&&eta>1.1&&a.speed>125&&d<1270&&
+     o.clearance>371&&a.y-o.terrainAhead>435&&a.y<3150){
+    // On the training line, climb out of a short pass and return at an
+    // angle instead of camping behind the slower jet. There is no weapon
+    // lockout. A second contact and a crossing shot remain fair game.
+    const dt=now-drive.swept
+    const solo=s.config.team.length===1
+    if(dt<(solo?143:86)&&off<1.17&&!(s.phase?.six&&s.phase.six.id!==o.targetId)){
+      const side=Math.abs(a.bank)>.48?-Math.sign(a.bank):t.side||1
+      const pull=a.y<2150?.49:-.23
+      return {...c,vector:0,cursorX:undefined,cursorY:undefined,manual:false,bankKey:0,flaps:false,
+        right:side*(dt<40?.67:.27),up:clamp(pull-a.pitch*1.6),thrust:1,boost:a.speed<193&&a.boost>50}
+    }
+  }
   const first=a.stage===1&&s.phase?.merge===undefined
   const clear=!a.modules?.vector.disabled&&a.engine<.62&&!a.moduleStun&&!a.arsenal&&!a.shoulder?.locking&&
     a.speed>136&&a.speed<365&&a.boost>31&&Math.abs(a.pitch)<1.13&&(!a.vent||now-(a.ventStart??now)>90)
@@ -130,7 +144,7 @@ export function counterPilot(s:World,o:RaidSense,c:RaidInput){
       up:clamp(.17-a.pitch*1.5+(a.y<880?.12:0),-.49,.62)}
   }
   if(!ready){
-    if(!t.mode&&!a.modules?.vector.disabled&&a.boost<44&&a.speed>157&&eta>1)c.boost=false
+    if(!t.mode&&!a.modules?.vector.disabled&&a.boost<(hard?57:47)&&a.speed>154&&eta>1)c.boost=false
     return c
   }
   const planes=contacts(s)
@@ -142,10 +156,11 @@ export function counterPilot(s:World,o:RaidSense,c:RaidInput){
   const intercept=first&&!drive.spent&&off<1.21&&d>940&&
     (eta<(hard?1.66:1.53)||d<1590&&planes.some(b=>b.facing>.85&&b.closing>160))
   const danger=eta<1.3&&a.speed>150&&!front&&d>1060
-  const pass=intercept||danger&&!chase&&!flank
+  const bracket=planes.filter(b=>b.facing>.935&&b.d<1150).length>=2
+  const pass=intercept||danger&&!chase&&!flank||!front&&bracket&&a.speed<248&&a.boost<49
   const pull=!front&&!pass&&(chase||flank||crossing&&off>1.05||off>1.67&&d<1600&&
     (Math.abs(t.arc)>1.9||a.run?.leg==='reverse'||a.stage===3))
-  if(!pull&&!pass)return c
+  if(!pull&&!pass||pull&&a.boost<34)return c
   if(a.run?.leg==='attack'&&off<.83||a.run?.leg==='extend'&&!chase&&!flank)return c
   if(pull&&a.speed>324&&!chase)return c
   const vector=escapeArc(s,pass,planes)

@@ -29,7 +29,7 @@ export type RaidSense=Observation&{mode?:'battle'|'raid',side?:'blue'|'red',team
  bursts?:{x:number,y:number,z:number,radius:number,ticks:number}[],
  ventTicks?:number,warning?:{kind:Arsenal['kind']|'frost'|'talon',ticks:number},
  allyStates?:AllyTelemetry[],allySight?:AllySight,enemies?:EnemyView[],boss?:BossStatus,subsystems?:SubsystemView[]}
-export type RaidPlane=Plane&{drive?:import('./counterFlight.ts').CounterDrive,inertial?:boolean,vectorTime?:number,vectorSide?:number,vectorRest?:number,vectorBurn?:number,vectorMode?:number,zf?:boolean,
+export type RaidPlane=Plane&{boostWait?:number,drive?:import('./counterFlight.ts').CounterDrive,inertial?:boolean,vectorTime?:number,vectorSide?:number,vectorRest?:number,vectorBurn?:number,vectorMode?:number,zf?:boolean,
  talon?:import('./talon.ts').TalonLine,nextTalon?:number,
  hotPanels?:Record<string,{tick:number,dose:number}>,
  shoulder?:import('./shoulder.ts').Shoulder,
