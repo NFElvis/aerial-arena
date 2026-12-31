@@ -43,9 +43,9 @@ const js=(await build({entryPoints:['src/raid/main.ts'],plugins:[raidSandbox,rai
 // Build the three spectator selections with the exact same module graph as
 // the trainers. No private footage or local recordings are read at build time.
 const engine=await loadEngine(await buildEngine()),reels=[]
-const picks=r9?[[64542,1,'ace'],[64549,2,'ace'],[64521,3,'ace']]:r8?[[7157,1,'ace'],[52915,2,'ace'],[52917,3,'ace']]:r7?[[7116,1,'ace'],[46343,2,'ace'],[46330,3,'ace']]:r6?[[7116,1,'ace'],[7109,2,'ace'],[7112,3,'ace']]:r5?[[7111,1,'ace'],[7125,2,'ace'],[7108,3,'ace']]:r4?[[7125,1,'ace'],[7120,2,'ace'],[7141,1,'elite']]:r3?[[7120,2,'ace'],[7147,1,'ace'],[7125,3,'elite']]:r2?[[4613,2,'ace'],[4636,3,'ace'],[4652,2,'elite']]:[[4608,2,'ace'],[4631,3,'ace'],[4672,2,'elite']]
+const picks=r10?[[64542,1,'ace'],[64549,2,'ace'],[64542,3,'ace']]:r9?[[64542,1,'ace'],[64549,2,'ace'],[64521,3,'ace']]:r8?[[7157,1,'ace'],[52915,2,'ace'],[52917,3,'ace']]:r7?[[7116,1,'ace'],[46343,2,'ace'],[46330,3,'ace']]:r6?[[7116,1,'ace'],[7109,2,'ace'],[7112,3,'ace']]:r5?[[7111,1,'ace'],[7125,2,'ace'],[7108,3,'ace']]:r4?[[7125,1,'ace'],[7120,2,'ace'],[7141,1,'elite']]:r3?[[7120,2,'ace'],[7147,1,'ace'],[7125,3,'elite']]:r2?[[4613,2,'ace'],[4636,3,'ace'],[4652,2,'elite']]:[[4608,2,'ace'],[4631,3,'ace'],[4672,2,'elite']]
 for(const [seed,n,boss] of picks){
-  const {config}=await settings(['--seed',String(seed),'--team',String(n),'--boss',boss,'--rules',r9?'R9':r8?'R8':r7?'R7':r6?'R6':r5?'R5':r4?'R4':r3?'R3':r2?'R2':'R1'])
+  const {config}=await settings(['--seed',String(seed),'--team',String(n),'--boss',boss,'--rules',r10?'R10':r9?'R9':r8?'R8':r7?'R7':r6?'R6':r5?'R5':r4?'R4':r3?'R3':r2?'R2':'R1'])
   const {tape}=await play(engine,config,[],true)
   reels.push(tape)
 }

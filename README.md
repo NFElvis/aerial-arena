@@ -1,5 +1,7 @@
 # 苍穹竞技场 · Aerial Arena
 
+**[当前版本与接手入口](docs/raid/CURRENT.md)** · [本轮开发计划](docs/raid/R11-PLAN.md) · [会话约定](AGENTS.md)。下文保留各版历史。
+
 ## 第二期 · 最后一课 R9「破局」
 
 **[R9 试玩、复测与开发交接](docs/raid/R9.md)**　·　[R8 归档](docs/raid/R8.md)　·　[R7 归档](docs/raid/R7.md)　·　[R6 归档](docs/raid/HANDOFF.md)

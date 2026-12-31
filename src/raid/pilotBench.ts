@@ -122,13 +122,12 @@ export class PilotBench{
     const a=this.assignment(seatIndex)
     if(a.mode==='rookie')return '初训'
     if(a.mode==='benchmark')return '标杆'
-    const name=this.scriptOf(a.scriptId)?.name??'AI'
-    return 'AI·'+(name.length>4?name.slice(0,4):name)
+    return '自编'
   }
 
   seatTitle(seatIndex:number,seatRole:string){
     const a=this.assignment(seatIndex)
-    const desc=a.mode==='rookie'?'初训僚机（基础呆板型，建议替换为你的 AI）':
+    const desc=a.mode==='rookie'?'初训僚机（基础飞行与掩护）':
       a.mode==='benchmark'?'内置标杆驾驶程序':'自定义 AI：'+(this.scriptOf(a.scriptId)?.name??'未命名')
     return seatRole+'驾驶程序 · '+desc+(seatIndex===0?'（驾驶出击时由你操控，观战时生效）':'')
   }
@@ -228,9 +227,9 @@ export class PilotBench{
       <div class="pb-scroll">
         <p class="pb-note">${seatIndex===0
           ?'提示：点「驾驶出击」时 1 号机由你亲自驾驶；点「观战编队」时使用此处配置的 AI 程序。'
-          :'选择谁来驾驶「'+seatRole+'」。嫌默认初训僚机太笨？一键复制开发指南给你的 AI，把生成的 JS 代码粘进来就能直接双飞！'}</p>
+          :'选择谁来驾驶「'+seatRole+'」。可选择内置驾驶员，也可以一键复制开发指南给你的 AI，把生成的 JS 代码粘进来就能直接双飞！'}</p>
         <div class="pb-modes" role="group" aria-label="驾驶模式">
-          <button data-mode="rookie"><b>初训僚机</b><small>基础呆板队友，会跟飞避障，但不懂夹击和抢散热</small></button>
+          <button data-mode="rookie"><b>初训僚机</b><small>跟飞、避障与基础火力支援</small></button>
           <button data-mode="benchmark"><b>内置标杆</b><small>内置高水平基准程序，用于参考和对照测试</small></button>
           <button data-mode="custom"><b>自定义 AI 程序</b><small>运行你粘贴或导入的 JS 脚本（QuickJS 同款沙盒）</small></button>
         </div>
@@ -301,7 +300,7 @@ export class PilotBench{
     const syncSummary=()=>{
       modeButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===draftMode)))
       customBox.hidden=draftMode!=='custom'
-      const desc=draftMode==='rookie'?'初训僚机（默认呆板队友）':
+      const desc=draftMode==='rookie'?'初训僚机（基础跟飞）':
         draftMode==='benchmark'?'内置标杆驾驶程序':'自定义 AI：'+currentScript().name
       el('pbSummary').textContent=seatRole+'当前选择：'+desc
     }

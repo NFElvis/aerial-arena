@@ -171,19 +171,19 @@ test('R10 · 战后文学收束 closing 覆盖全部 5 类结局并保留 R5/R9 
 
   const r10Full=ui.closing(stubRaid({winner:'team',events:baseEvents}))
   assert.match(r10Full,/双机协同完成/)
-  assert.match(r10Full,/协同战果：侧翼交叉压制 1 次 · 拆毁要害部件 1 处 · 协同打断蓄力 1 次/)
+  assert.match(r10Full,/侧翼压制 1 次 · 拆毁部件 1 处 · 打断蓄力 1 次/)
 
   const r10Sacrifice=ui.closing(stubRaid({
     winner:'team',
     p:[{id:0,life:0,relic:true},{id:1,life:42},{id:2,life:0}]
   }))
-  assert.match(r10Sacrifice,/学会看彼此的航线/)
+  assert.match(r10Sacrifice,/1 架生还/)
 
   const r10Draw=ui.closing(stubRaid({
     winner:'draw',
     p:[{id:0,life:0,relic:true},{id:1,life:0},{id:2,life:0}]
   }))
-  assert.match(r10Draw,/谁也没有独活/)
+  assert.match(r10Draw,/双方同时出局/)
 
   const r10Timeout=ui.closing(stubRaid({
     winner:'boss',
@@ -195,7 +195,7 @@ test('R10 · 战后文学收束 closing 覆盖全部 5 类结局并保留 R5/R9 
     winner:'boss',
     p:[{id:0,life:120,relic:true},{id:1,life:0},{id:2,life:0}]
   }))
-  assert.match(r10Wipe,/AI 僚机工坊/)
+  assert.match(r10Wipe,/编队全灭/)
 })
 
 test('R10 · M3 全程零物理扰动与同开局确定性一致校验',async()=>{

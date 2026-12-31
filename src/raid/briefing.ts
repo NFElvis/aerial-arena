@@ -64,19 +64,24 @@ export const archiveCard=typeof R10_EDITION!=='undefined'&&R10_EDITION?coopCard:
 export function closing(s:Raid){
   if(!s.p[0].relic)return ''
   if(since(s.config.rules,10)){
-    const totalWings=Math.max(1,s.p.length-1)
-    const aliveWings=s.p.slice(1).filter(p=>p.life>0).length
+    const size=s.p.length-1,alive=s.p.slice(1).filter(p=>p.life>0).length
     const flanks=s.events.filter(e=>e.type==='flank').length
     const mods=s.events.filter(e=>e.type==='module'&&e.target===0).length
-    const interrupts=s.events.filter(e=>e.type==='burst'&&e.weapon==='interrupt').length
-    const text=s.winner==='team'?(aliveWings===totalWings?
-        '两道航迹在云岬交叉合围，终于织成了一张连教官也冲不破的网。机库屏幕上跳出「双机协同完成」，林岚把这段完整黑盒锁进了新教材的第一页。':
-        '友机带着缺口拖住了最后的枪口，把唯一一条无遮挡的射界留给了你。周衡摘下面罩停顿片刻，在失稳的黑烟里只留下一句：这次，你们学会看彼此的航线了。'):
-      s.winner==='draw'?'云层之上只余两道交错消散的尾烟，谁也没有独活。评审台整排熄灭的灯屏下，林岚在记录本末尾写下一行注释——还差最后半秒的接应。':
-      aliveWings>0?'余烬收拢前掠翼脱离拦截空域。单凭尾追和试探打不穿老教官的节奏；重整数据链与交叉夹角，再来一局。':
-      '最后一台火控离线，周衡掠过看台席抬起左翼。单机孤狼难敌王牌教官——打开 AI 僚机工坊，改写你们的交叉掩护、打断与齐射协议后再升空。'
-    const tally=flanks||mods||interrupts?
-      `<p class="small">协同战果：侧翼交叉压制 ${flanks} 次 · 拆毁要害部件 ${mods} 处 · 协同打断蓄力 ${interrupts} 次。</p>`:''
+    let own=0,cover=0,unknown=0,locked=0
+    for(const e of s.events){
+      if(e.type==='warning'&&(e.weapon==='lance'||e.weapon==='salvo'))locked=e.target
+      if(e.type==='burst'&&e.weapon==='interrupt'){
+        if(!locked)unknown++
+        else if(e.actor===locked)own++
+        else cover++
+        locked=0
+      }
+    }
+    const text=s.winner==='team'?('余烬已被击落。'+(size===1?'单机挑战成功。':
+      alive===size?(size===2?'双机协同完成，全员返航。':'三机编队全员返航。'):'编队完成拦截，'+alive+' 架生还。')):
+      s.winner==='draw'?'双方同时出局。':alive?'余烬脱离拦截空域。':'编队全灭，余烬仍在空中。'
+    const tally='<p class="small">侧翼压制 '+flanks+' 次 · 拆毁部件 '+mods+' 处 · 打断蓄力 '+(own+cover+unknown)+
+      ' 次'+(own+cover?'（自身 '+own+' · 掩护 '+cover+'）':'')+'</p>'
     return '<div class="archive"><p>'+text+'</p>'+tally+'</div>'
   }
   if(since(s.config.rules,6)){

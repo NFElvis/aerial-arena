@@ -1,9 +1,9 @@
-.arm-seat.with-pilot{grid-template-columns:40px repeat(3,minmax(0,1fr)) auto auto auto}
+#base>.raid-prep .arm-seat.with-pilot{grid-template-columns:40px repeat(3,minmax(0,1fr)) auto auto auto}
 #base>.raid-prep .arm-seat.with-pilot button{padding-inline:7px}
 #base>.raid-prep .pilot-open{color:#91efff;background:#4ab8db18;border-color:#7ad8f54f}
 #base>.raid-prep .pilot-open:hover{background:#2d6d859e;border-color:#9ceeff}
 @media(max-width:460px){
-  #base>.raid-prep .arm-seat.with-pilot{padding-left:5px;gap:3px;grid-template-columns:34px repeat(3,minmax(0,1fr)) auto auto auto}
+  #base>.raid-prep #base>.raid-prep .arm-seat.with-pilot{padding-left:5px;gap:3px;grid-template-columns:34px repeat(3,minmax(0,1fr)) auto auto auto}
   #base>.raid-prep .arm-seat.with-pilot button{padding-inline:4px;font-size:12px}
 }
 

@@ -68,6 +68,8 @@ function stamp(s:Raid,prev=17,write?:number[],read?:Map<number,number>){
   return (Math.imul(n,31)+s.tick)|0
 }
 export class Recorder{
+  // Preserve the event prefix on takeover and third-act practice as well.
+  readonly highlights:RaidEvent[]=[]
   private last:string[]=[]
   private rounding:number[]=[]
   private inputs:Tape['inputs']=[]
@@ -75,6 +77,7 @@ export class Recorder{
   readonly config:RaidConfig
   constructor(c:RaidConfig){this.config=structuredClone(c)}
   append(s:Raid){
+    for(const e of s.events)if(e.type==='flank'||e.type==='module'||e.type==='warning'||e.weapon==='interrupt'||e.type==='kill'||e.type==='crash')this.highlights.push({...e})
     for(let i=0;i<s.p.length;i++){
       const cmd=s.actions[i]??{}
       const text=JSON.stringify(cmd)

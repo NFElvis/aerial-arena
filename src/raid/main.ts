@@ -190,7 +190,7 @@ function interfaceState(){
  show('base',phase==='base');show('battle',playing()&&!hidden&&opening<0)
  show('commands',manual&&control===1&&s.p.length>2);show('touch',manual);show('deck',review||phase==='sortie'&&!manual)
  show('flightButtons',!review&&(!cinema||paused))
- show('view',!manual||tenth)
+ show('view',!manual||tenth&&since(s.config.rules,10))
  for(const k of ['back','forward','save','timeline','chapters'])show(k,review)
  text('view',manual&&tenth?'视角·'+cockpitNames[cockpitView]:'镜头')
  text('exit',review?'返回':'结束观战')
@@ -201,6 +201,8 @@ function interfaceState(){
  screenDirty=true
 }
 let benchActive=false
+const safeText=(value:string)=>value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const liveConfigs=new WeakSet<RaidConfig>()
 function initWorld(){
  cinema=false;rideUntil=-1;benchActive=false;stage3Tick=-1;stage3Source=undefined
  pilotBench?.dispose()
@@ -212,7 +214,7 @@ function initWorld(){
 }
 function launchSortie(manual:boolean,c:RaidConfig){
  phase='sortie';benchActive=true
- s=createRaid(c);rec=new Recorder(s.config)
+ s=createRaid(c);rec=new Recorder(s.config);liveConfigs.add(rec.config)
  if(enabled&&s.phase)sound.prime()
  cam={focus:1,mode:'chase',...(tenth&&manual?{cockpitView}:{}),cut:true}
  if(manual){control=1;human.enter(s.p[1]);lock()}
@@ -237,7 +239,7 @@ function go(manual:boolean,c=config(manual)){
  void pilotBench!.prepare(c,humanSeat).then(res=>{
    if(req!==lastRequest)return
    if(!res.ok){
-     modal('load','<h2>AI 僚机启动失败</h2><p>第 '+res.seat+' 席「'+res.name+'」初始化出错：'+res.error+'</p>'+
+     modal('load','<h2>AI 僚机启动失败</h2><p>第 '+res.seat+' 席「'+safeText(res.name)+'」初始化出错：'+safeText(res.error)+'</p>'+
        bar(action('fixAi','打开 AI 僚机工坊修改',true)+action('backBase','返回整备')))
      click('backBase',home)
      click('fixAi',()=>{
@@ -341,6 +343,7 @@ function take(){
  if(!playing()||s.winner||opening>=0)return
  const i=cam.focus>0&&s.p[cam.focus].life?cam.focus:s.p.findIndex((p,j)=>j>0&&p.life)
  if(i<1)return
+ const fromFilm=!!film
  if(film){
    const branch=new Projection(film.tape)
    rec=new Recorder(s.config)
@@ -348,14 +351,14 @@ function take(){
    s=branch.state;film=undefined
  }
  if(stage3Tick>=0&&s.tick<stage3Tick){stage3Tick=-1;stage3Source=undefined}
- phase='sortie';benchActive=false;paused=false;speed=1;control=i;autoView=false;pendingSeek=-1;hidden=false
+ phase='sortie';if(fromFilm)benchActive=false;paused=false;speed=1;control=i;autoView=false;pendingSeek=-1;hidden=false
  $<HTMLSelectElement>('speed').value='1'
  human.clear();human.enter(s.p[i]);cam={focus:i,mode:'chase',...(tenth?{cockpitView}:{}),cut:true};hud.reset();modal()
  if(enabled)sound.wake()
- lock();interfaceState();last=performance.now();announce('接管 '+role(i)+' · '+nameOf(s,i))
+ lock();interfaceState();last=performance.now();announce('接管 '+role(i)+' · '+nameOf(s,i)+(fromFilm&&s.p.length>2?'　其他机位由内置驾驶员接替':''))
 }
 function cyclePilotView(){
- if(!tenth||!flying())return
+ if(!tenth||!flying()||!since(s.config.rules,10))return
  cockpitView=cockpitModes[(cockpitModes.indexOf(cockpitView)+1)%cockpitModes.length]
  cam.cockpitView=cockpitView;cam.cut=true
  interfaceState();announce('驾驶视角 · '+cockpitNames[cockpitView],1100)
@@ -367,7 +370,18 @@ async function retryStage3(sourceTape:Tape,targetTick:number){
  modal('load','<h2>准备第三幕练习分支</h2><p id="loadText">重建第一、二幕战斗序列…</p>'+bar(action('cancel','取消')))
  click('cancel',home)
  const nextRec=new Recorder(sourceTape.config)
- while(p.state.tick<targetTick&&p.next()){
+ const local=!!pilotBench&&liveConfigs.has(sourceTape.config)&&since(sourceTape.config.rules,10)
+ // Replay the observations for stateful programs. Recorded commands alone
+ // advance the authoritative simulation and own the reconstructed prefix.
+ if(local){
+   const result=await pilotBench!.prepare(sourceTape.config,1)
+   if(req!==lastRequest)return
+   if(!result.ok){home();announce('无法恢复原编队程序，请重新预检');return}
+   liveConfigs.add(nextRec.config)
+ }
+ while(p.state.tick<targetTick){
+   if(local&&p.state.tick%6===0)pilotBench!.stepOverrides(p.state,1,undefined)
+   if(!p.next())break
    if(req!==lastRequest)return
    nextRec.append(p.state)
    if(p.state.tick%600===0){
@@ -379,24 +393,16 @@ async function retryStage3(sourceTape:Tape,targetTick:number){
  const sAt=p.state
  const seat=sAt.p[1]?.life>0?1:sAt.p.findIndex((u,j)=>j>0&&u.life>0)
  if(seat<1){home();announce('前两幕编队已全灭，无法从第三幕接管练习');return}
- const useBench=!!(pilotBench&&since(sourceTape.config.rules,10)&&
-   sourceTape.config.team.some((_,idx)=>idx+1!==seat&&pilotBench.hasCustom(idx)))
- if(useBench){
-   text('loadText','初始化 AI 僚机沙盒…')
-   const res=await pilotBench!.prepare(sourceTape.config,seat)
-   if(req!==lastRequest)return
-   if(!res.ok){home();announce(`AI 僚机初始化失败：${res.error}`);return}
- }
  modal()
  s=sAt;rec=nextRec;stage3Tick=targetTick;stage3Source=sourceTape
- phase='sortie';benchActive=useBench;control=seat;paused=false;speed=1
+ phase='sortie';benchActive=local;control=seat;paused=false;speed=1
  autoView=false;pendingSeek=-1;hidden=false
  $<HTMLSelectElement>('speed').value='1'
  cam={focus:seat,mode:'chase',cockpitView,cut:true}
  if(enabled&&s.phase)sound.prime()
  if(enabled)sound.wake()
  human.enter(s.p[seat]);lock(true);interfaceState();last=performance.now()
- announce('已进入第三幕起点练习（前两幕由录像复原，点画面或按 L 锁鼠）',3600)
+ announce('已进入第三幕起点练习 · '+(local?'原编队已恢复':'录像分支，其他机位由内置驾驶员接替'),3600)
 }
 function pause(){
  if(!playing())return
@@ -483,13 +489,13 @@ function result(){
  const errs=pilotBench?.runtimeErrors()??[]
  const usedRookie=!!pilotBench&&s.config.team.length>1&&s.config.roster?.[0]?.name==='玩家'&&
    s.config.team.some((_,idx)=>idx>0&&pilotBench.isRookie(idx))
- const benchHint=errs.length?`<div class="pb-report-tip err"><b>本局自定义 AI 触发运行异常（已自动切回初训兜底）：</b><br>${errs.map(e=>`第 ${e.seat} 席「${e.name}」第 ${e.tick} 步：${e.message}`).join('<br>')}</div>`:
-   usedRookie&&s.winner!=='team'?'<div class="pb-report-tip"><b>觉得「初训僚机」太菜带不动？</b>点下方「打开 AI 僚机工坊」，一键复制开发指南让你的 AI 写一个强力队友陪你双飞！</div>':''
+ const benchHint=errs.length?`<div class="pb-report-tip err"><b>本局自定义 AI 触发运行异常（已自动切回初训兜底）：</b><br>${errs.map(e=>`第 ${e.seat} 席「${safeText(e.name)}」第 ${e.tick} 步：${safeText(e.message)}`).join('<br>')}</div>`:
+   usedRookie&&s.winner!=='team'?'<div class="pb-report-tip"><b>想换一种战术？</b>点下方「打开 AI 僚机工坊」，可以更换内置标杆或载入自己的驾驶程序。</div>':''
  const canRetry3=tenth&&stage3Tick>0&&!!(stage3Source||lastTape)
  modal('result','<div class="small yellow">战斗报告　/　'+difficulty[s.config.boss]+'　　 '+(s.tick/60).toFixed(1)+' 秒</div><h2>'+s.reason+'</h2>'+
- closing(s)+
+ closing({...s,events:rec.highlights})+
  '<p>开局 '+s.config.seed+'　 ·　编队剩余 '+s.p.slice(1).filter(p=>p.life>0).length+' 架</p>'+
- s.p.map((a,i)=>row('<b>'+role(i)+' · '+nameOf(s,i)+'</b><span>输出 '+Math.round(s.damage[i])+'</span><span>误伤 '+Math.round(s.friendly[i])+'</span><span>'+(a.life?'剩余 '+Math.ceil(a.life):'出局')+'</span>')).join('')+
+ s.p.map((a,i)=>row('<b>'+role(i)+' · '+safeText(nameOf(s,i))+'</b><span>输出 '+Math.round(s.damage[i])+'</span><span>误伤 '+Math.round(s.friendly[i])+'</span><span>'+(a.life?'剩余 '+Math.ceil(a.life):'出局')+'</span>')).join('')+
  benchHint+
  bar(action('replay','回看本局',true)+action('export','导出录像')+action('retry','同开局再战')+
    (canRetry3?action('retry3','第三幕重试'):'')+
