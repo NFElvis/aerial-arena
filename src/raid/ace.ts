@@ -1,3 +1,4 @@
+import {since} from './rules.ts'
 import type {Kit} from '../catalog.ts'
 import type {Raid, RaidConfig, RaidInput, RaidRound, RaidSense} from './types.ts'
 import {clamp} from '../core.ts'
@@ -7,29 +8,30 @@ import {freshTactics} from './aceTactics.ts'
 import type {World} from './physicsPilot.ts'
 
 export function aceKit(c:RaidConfig):Kit{
-  if((c.rules==='R3'||c.rules==='R4'||c.rules==='R5'||(c.rules==='R6'||(c.rules==='R7'||c.rules==='R8')))&&c.boss==='ace'&&c.team.length===1)
+  if(since(c.rules,3)&&c.boss==='ace'&&c.team.length===1)
     return {jet:'raven',gun:'classic',pack:'DDMMFFBB',missile:'standard'}
-  if((c.rules==='R2'||c.rules==='R3'||c.rules==='R4'||c.rules==='R5'||(c.rules==='R6'||(c.rules==='R7'||c.rules==='R8')))&&c.boss!=='spar')return {jet:'raven',gun:'classic',pack:'DDDDMMFF',missile:'standard'}
+  if(since(c.rules,2)&&c.boss!=='spar')return {jet:'raven',gun:'classic',pack:'DDDDMMFF',missile:'standard'}
   return c.boss==='spar'?{jet:'raven',gun:'classic',pack:'MMMMSSLB',missile:'standard'}:
     {jet:'raven',gun:'classic',pack:c.boss==='elite'?'DDNNSSFF':'DDDDNNFF',missile:'twin'}
 }
 export function maxLife(c:RaidConfig,id:number){
   if(id||c.boss==='spar')return 100
-  if((c.rules==='R6'||(c.rules==='R7'||c.rules==='R8'))&&c.team.length===3)return c.boss==='elite'?288:252
-  if((c.rules==='R5'||(c.rules==='R6'||(c.rules==='R7'||c.rules==='R8'))))return (c.boss==='elite'?[172,238,264]:[154,209,222])[c.team.length-1]
+  if(since(c.rules,6)&&c.team.length===3)return c.boss==='elite'?288:252
+  if(since(c.rules,5))return (c.boss==='elite'?[172,238,264]:[154,209,222])[c.team.length-1]
   if(c.rules==='R4')return (c.boss==='elite'?[165,212,254]:[128,178,210])[c.team.length-1]
   if(c.rules==='R3')return (c.boss==='elite'?[135,168,188]:[100,150,165])[c.team.length-1]
   return c.boss==='elite'?160:135
 }
 // Reduced spall from the reinforced skin. Engines and control surfaces can
 // still fail before the airframe, and even low-power hits register.
-export function armor(s:Raid,target:number,points:number){
+export function armor(s:Raid,target:number,points:number,continuous=false){
   if(target!==0||s.config.boss==='spar')return points
   if(s.p[0].relic){
     // R4 exposed the roots throughout the deployment. In R5 the brief
     // radiator opening after a shot is the main opportunity (physicsCombat).
-    const solo=s.config.boss==='ace'?.55+((s.config.rules==='R5'||(s.config.rules==='R6'||(s.config.rules==='R7'||s.config.rules==='R8')))?-.02:.24)*(s.p[0].sweep??0):.55
+    const solo=s.config.boss==='ace'?.55+(since(s.config.rules,5)?-.02:.24)*(s.p[0].sweep??0):.55
     const skin=[solo,.48,.42][s.config.team.length-1]*(s.config.boss==='elite'?.87:1)
+    if(continuous)return Math.round(points*skin*256)/256
     return Math.max(.25,Math.round(points*4*skin)*.25)
   }
   const factor=s.p[0].duel&&s.config.team.length===1?
@@ -42,16 +44,17 @@ export function fitAce(s:Raid){
   a.zf=s.config.boss!=='spar'
   // Formation interceptors feed the same two dorsal rails from an internal
   // magazine. A reload still takes nearly fourteen seconds.
-  if(s.config.rules==='R8'&&a.zf)a.shoulder={rounds:1+s.config.team.length,ready:0}
-  if(a.zf&&(s.config.rules==='R2'||s.config.rules==='R3'||(s.config.rules==='R4'||(s.config.rules==='R5'||(s.config.rules==='R6'||(s.config.rules==='R7'||s.config.rules==='R8')))))){
+  if(since(s.config.rules,8)&&a.zf)a.shoulder={rounds:1+s.config.team.length+
+    (s.config.rules==='R9'&&s.config.boss==='elite'&&s.p.length>2?1:0),ready:0}
+  if(a.zf&&since(s.config.rules,2)){
     a.aceMark=2;a.stage=1;a.frostTarget=-1;a.frostWindup=0;a.talonBurst=0
-    if(s.config.rules==='R3'||(s.config.rules==='R4'||(s.config.rules==='R5'||(s.config.rules==='R6'||(s.config.rules==='R7'||s.config.rules==='R8'))))){a.duel=true;a.tactics=freshTactics()}
-    if((s.config.rules==='R4'||(s.config.rules==='R5'||(s.config.rules==='R6'||(s.config.rules==='R7'||s.config.rules==='R8'))))){a.relic=true;a.sweep=0}
+    if(since(s.config.rules,3)){a.duel=true;a.tactics=freshTactics()}
+    if(since(s.config.rules,4)){a.relic=true;a.sweep=0}
   }
   a.life=maxLife(s.config,0)
   // Two auxiliary paired cartridges per extra attacker on the formation
   // fit. Same release interval and same chance to fool the seekers.
-  if(a.zf&&(s.config.rules==='R7'||s.config.rules==='R8'))a.flares+=2*(s.config.team.length-1)
+  if(a.zf&&since(s.config.rules,7))a.flares+=2*(s.config.team.length-1)
   a.vectorTime=0;a.vectorRest=0;a.vectorBurn=0;a.vectorSide=0
 }
 export function acePilot(s:Raid,o:RaidSense,base:RaidInput):RaidInput{
@@ -140,7 +143,7 @@ export function afterAce(s:Raid){
   if(s.config.boss==='spar'||a.life<=0||a.crashed)return
   const hard=s.config.boss==='elite'
   if(a.aceMark===2){
-    if((s.config.rules==='R7'||s.config.rules==='R8')&&s.p.length>2&&a.stage!==1&&a.lock>0&&a.lock<36&&
+    if(since(s.config.rules,7)&&s.p.length>2&&a.stage!==1&&a.lock>0&&a.lock<36&&
       !a.modules?.radar.disabled&&a.missile!=='twin'){
       // The formation fit carries a faster targeting radar. The normal
       // launch check still requires a current sight line, and loss of

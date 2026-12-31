@@ -1,3 +1,4 @@
+import {since} from './rules.ts'
 import {Vector3 as V} from 'three'
 import type {Aim,Arsenal,Raid,RaidSense} from './types.ts'
 
@@ -8,7 +9,7 @@ export const burstRadius=35
 const spacing=145
 
 export function fixFence(s:Raid,r:Arsenal,lanes:number[]){
-  const aggressive=s.config.rules==='R8'
+  const aggressive=since(s.config.rules,8)
   if(aggressive){
     const elite=s.config.boss==='elite'
     // Give the slowest assigned contact time to build lateral acceleration.

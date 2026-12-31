@@ -10,6 +10,8 @@ declare const R2_EDITION:boolean
 import {archiveCard,closing} from './briefing.ts'
 declare const R4_EDITION:boolean
 declare const R5_EDITION:boolean
+declare const R9_EDITION:boolean
+const ninth=typeof R9_EDITION!=='undefined'&&R9_EDITION
 declare const R8_EDITION:boolean
 const eighth=typeof R8_EDITION!=='undefined'&&R8_EDITION
 declare const R7_EDITION:boolean
@@ -26,6 +28,8 @@ import {fleet,jetIds} from '../fleet.ts'
 import {guns} from '../e8/weapons.ts'
 import type {Kit} from '../catalog.ts'
 import {recipes,primaryIds} from '../payload.ts'
+import {since} from './rules.ts'
+import {loadPaints} from '../localPaint.ts'
 import {raidLoadouts} from './loadout.ts'
 import {clipName,counterCuts,coverage,selectCut,type ReplayLens,type ClipKind,type Clip} from './countercut.ts'
 import {roleNote} from '../e7/aircraft.ts'
@@ -48,7 +52,7 @@ const sound=new RaidSound(),human=new Human(),hud=new Instruments($('hud'))
 const view=new RaidView(canvas)
 const originalKits:Kit[]=[{jet:'falcon',gun:'classic',pack:'MMMMSSLB',missile:'standard'},
  {jet:'volt',gun:'stream',pack:'MMMMSSLB',missile:'standard'},{jet:'wisp',gun:'heavy',pack:'MMMMSSLB',missile:'standard'}]
-const equipment=eighth?raidLoadouts(originalKits,role):undefined
+const equipment=eighth?raidLoadouts(originalKits,role,ninth?announce:undefined):undefined
 const kits=equipment?.kits??originalKits
 const bosses=['spar','ace','elite'] as const
 const difficulty={spar:'陪练',ace:'王牌',elite:'极限'}
@@ -65,7 +69,7 @@ seed.value=String(params.has('seed')?+params.get('seed')!:randomSeed())
 function config():RaidConfig{
   let n=Number(seed.value)
   if(!Number.isSafeInteger(n)||n<1||n>2147483647)seed.value=String(n=randomSeed())
-  return {...(eighth?{rules:'R8' as const}:seventh?{rules:'R7' as const}:ember?{rules:'R6' as const}:flyby?{rules:'R5' as const}:lastClass?{rules:'R4' as const}:blackSun?{rules:'R3' as const}:eclipse?{rules:'R2' as const}:{}),seed:n,team:kits.slice(0,count).map(x=>({...x})),boss,limit:eighth?14400:9000}
+  return {...(ninth?{rules:'R9' as const,paints:equipment!.paints()}:eighth?{rules:'R8' as const}:seventh?{rules:'R7' as const}:ember?{rules:'R6' as const}:flyby?{rules:'R5' as const}:lastClass?{rules:'R4' as const}:blackSun?{rules:'R3' as const}:eclipse?{rules:'R2' as const}:{}),seed:n,team:kits.slice(0,count).map(x=>({...x})),boss,limit:eighth?14400:9000}
 }
 let s=createRaid(config()),cam:ReplayLens={focus:0,mode:'chase',hangar:true}
 let rec=new Recorder(s.config),film:Projection|undefined,lastTape:Tape|undefined
@@ -252,7 +256,7 @@ function direct(){
  // Follow the threatened pilot through the whole pass. In particular don't
  // cut to a new missile or stunt between barrel flash and the return shot.
  // This director never runs when the player controls a plane.
- if((s.config.rules==='R7'||s.config.rules==='R8')&&s.p[0].life){
+ if(since(s.config.rules,7)&&s.p[0].life){
    const r=s.p[0].arsenal
    if(r?.kind==='lance'&&s.p[r.target].life&&!r.fired){
      if(cam.mode!=='chase'||cam.focus!==r.target)cam={focus:r.target,mode:'chase',cut:true}
@@ -363,7 +367,7 @@ function help(back=false){
  modal('help','<h2>飞行手册</h2><p>'+(eighth?'240':'150')+' 秒内击落目标，至少一架友机存活。队友可能误伤，注意交叉航线。长机阵亡后僚机继续出击。</p>'+
  '<h3>驾驶</h3><p>鼠标指向，滚轮调整油门。W / S 俯冲与拉起，A / D 滚转，Q / E 偏航，Shift 加力，F 襟翼，Z 回正。C 环视，'+(blackSun?'按住 T 跟看视野内的目标，松开回到追尾，':'')+'右键放大，中键回中，X 专家操控。L 锁定鼠标，Esc 或 P 暂停。</p>'+
  '<h3>交火与指挥</h3><p>左键主炮，R 装填，空格发射，Tab 换弹，G 诱饵，4 切换双岚。导弹锁定看金色框。长机按 1 自由攻击、2 掩护长机、3 分进合击。星弦直接瞄准，不显示主炮提前量。</p>'+
- (eighth?'<h3>迎战余烬</h3><p>整备时可点每架飞机旁的「自定义」。余烬突然抬头时，收油并向侧方脱离，别冲到他前面。越肩霜刃先弹射再掉头，横切后按 G 投诱饵。</p><p>赤潮瞄准多人时分两拨发射，别刚躲过第一波就回头。断层会封住侧转或上拉的路线。看橙圈分布和剩余时间，朝空隙转弯。贯星锁线后立刻离开原航线，发射后抓住散热机会反击。</p><p>按住 T 跟看，I 切换光电窗。</p>':
+ (eighth?'<h3>迎战余烬</h3><p>整备时可点每架飞机旁的「'+(ninth?'整备」或「涂装':'自定义')+'」。余烬突然抬头时，收油并向侧方脱离，别冲到他前面。越肩霜刃先弹射再掉头，横切后按 G 投诱饵。</p><p>赤潮瞄准多人时分两拨发射，别刚躲过第一波就回头。断层会封住侧转或上拉的路线。看橙圈分布和剩余时间，朝空隙转弯。贯星锁线后立刻离开原航线，发射后抓住散热机会反击。</p><p>按住 T 跟看，I 切换光电窗。</p>':
  ember?'<h3>迎战余烬</h3><p>看翼尖航迹判断余烬的回转方向。贯星锁线后立刻改变方向，趁机身散热反击。</p><p>断层空爆在预警时就固定爆点，3 秒后引爆。用鼠标向一侧移出橙圈，平飞时也可按住 S 拉起。看到「航线已避开」再保持航向，别只收油或原地滚转。</p><p>按住 T 跟看，按 I 切换光电窗。音轨菜单可单独开关配乐和配音。</p>':
  flyby?'<h3>最后一课　/　迎头决战</h3><p>滚剪交会时别丢掉空速。展翼后留心赤潮和反咬。第三幕注意两条翼尖气流，他会收翼加速，再展翼折返。接近速度显示你们每秒缩短的距离。</p><p>贯星锁线后立刻改变方向，持续直飞和匀速盘旋都容易中炮。空爆前飞离标记，散热时打机身和发动机。雷达损坏会削弱他对转弯的预判。</p><p>按住 T 跟看可见目标。按 I 可开启光电窗，默认收起。</p>':
  lastClass?'<h3>最后一课</h3><p>首轮交会注意机炮。展翼后留意机头反转、赤潮齐射和霜刃。在第三幕保持侧向余速，贯星锁线时立即转向，断层空爆前飞离橙圈。躲过电磁炮后沿波痕反向寻找射手。</p><p>光电窗会按你的实际视线放大翼面和火力动作。按 I 收起或重新启用。云层和山体可以阻断跟踪。按住 T 跟看可见敌机，松开恢复。</p>':
@@ -397,20 +401,30 @@ async function library(){
  modal('library','<h2>战斗录像</h2><p>可回看最近 8 局，也可以导入训练录像。需要长期保存或换电脑时，请导出文件，保留同版游戏。</p>'+
  bar(action('import','打开录像文件',true)+action('done','返回整备'))+
  (eighth?'<h3>尾追反杀 · 实战片段</h3><p>从追击机跟入，侧面近看余烬的反击。按 T 接管追击机。</p>'+
-   bar(action('showCobra',clipName.cobra)+action('showShoulder',clipName.shoulder)):'')+
+   bar(action('showCobra',clipName.cobra)+action('showShoulder',clipName.shoulder)+
+     (ninth?action('flyCounter','抬头瞬间接管',true):'')):'')+
+ (ninth&&reels.length>=5?'<h3>双机极限 · 同开局对照</h3><p>两架逆翎，同一套驾驶程序、同一组挂载。长机吸引余烬，僚机从侧后方用星弦跟射。</p>'+
+   bar(action('demo3','R8 · 原版')+action('demo4','R9 · 破局',true)):'')+
  (seventh?'<h3>迎头交锋 · 实战片段</h3><p>从被瞄准的飞机看这一炮。按 T 接管，空格暂停，B 显示仪表。</p>'+
-   bar(reels.map((_,i)=>action('pass'+i,['单机迎击','双机掩护','三机突围'][i],i===1)).join('')):'')+
+   bar(reels.slice(0,3).map((_,i)=>action('pass'+i,['单机迎击','双机掩护','三机突围'][i],i===1)).join('')):'')+
  '<h3>试飞精选 · 内置飞行员实战</h3>'+
- reels.map((r,i)=>row('<b>'+(ember?['单机迎击','双机合围','三机拦截']:flyby?['第七课 · 四次炮击','双机 · 交叉掩护','三机 · 拦截余烬']:lastClass?['教官与学员','双机拦截','最后一架']:blackSun?['双机突围','王牌单挑','三机绝境']:['双机掩护','三机围攻','极限对决'])[i]+'　#'+r.config.seed+'<br><small>'+difficulty[r.config.boss]+'　'+r.config.team.length+' 对 1　'+(r.ticks/60).toFixed(1)+' 秒</small></b>'+action('demo'+i,'回放'))).join('')+
+ reels.slice(0,3).map((r,i)=>row('<b>'+(ember?['单机迎击','双机合围','三机拦截']:flyby?['第七课 · 四次炮击','双机 · 交叉掩护','三机 · 拦截余烬']:lastClass?['教官与学员','双机拦截','最后一架']:blackSun?['双机突围','王牌单挑','三机绝境']:['双机掩护','三机围攻','极限对决'])[i]+'　#'+r.config.seed+'<br><small>'+difficulty[r.config.boss]+'　'+r.config.team.length+' 对 1　'+(r.ticks/60).toFixed(1)+' 秒</small></b>'+action('demo'+i,'回放'))).join('')+
  (saved.length?'<h3>本机录像</h3>':'')+
  saved.map(({date,record:r},i)=>row('<b>'+difficulty[r.config.boss]+' · '+r.config.team.length+' 机　#'+r.config.seed+'<br><small>'+new Date(date).toLocaleString()+'　'+(r.ticks/60).toFixed(1)+' 秒</small></b>'+action('read'+i,'回放')+action('write'+i,'导出'))).join('')+
  '')
  reels.forEach((r,i)=>click('demo'+i,()=>review(r)))
+ if(ninth)click('flyCounter',async()=>{
+   await previewCut('cobra')
+   const c=cam.counter?.[0]
+   if(phase!=='film'||!c||c.kind!=='cobra')return
+   jump(c.tick)
+   take()
+ })
  if(eighth){
    click('showCobra',()=>previewCut('cobra'))
    click('showShoulder',()=>previewCut('shoulder'))
  }
- if(seventh)reels.forEach((r,i)=>click('pass'+i,()=>review(r,true)))
+ if(seventh)reels.slice(0,3).forEach((r,i)=>click('pass'+i,()=>review(r,true)))
  saved.forEach(({record},i)=>{click('read'+i,()=>review(record));click('write'+i,()=>download(record))})
  click('done',()=>modal());click('import',()=>$('open').click())
 }
@@ -544,6 +558,7 @@ function toggle(){
 }
 let lastMenu=-Infinity
 function render(now:number){
+ if(equipment?.active){requestAnimationFrame(render);return}
  if(stepped&&!screenDirty&&phase!=='outro'&&pendingSeek<0){requestAnimationFrame(render);return}
  if(phase==='film'&&filmEnd>=0){
    cam.outro=Math.max(0,Math.min(3.1,(now-filmEnd)/1000))
@@ -651,6 +666,7 @@ $<HTMLInputElement>('open').onchange=async()=>{
  try{await review(JSON.parse(await file.text()))}catch{announce('无法读取，请检查录像文件')}
 }
 window.addEventListener('keydown',e=>{
+ if(equipment?.active){equipment.key(e);return}
  const k=e.code
  if(e.repeat&&(k==='KeyP'||k==='Escape'))return
  if(dialog){
@@ -733,6 +749,7 @@ stick.onpointermove=e=>{
 stick.onlostpointercapture=()=>human.stick=[0,0]
 window.onresize=()=>{view.resize();hud.resize();screenDirty=true}
 renderAudio();home()
+if(ninth)void loadPaints().then(()=>{if(phase==='base'&&!equipment?.active)hangar()})
 view.draw(s,cam,0);show('boot',false);requestAnimationFrame(render)
 // The headless acceptance runner uses these only to compare camera-independent
 // results and equal-time seeks. No desktop control or audio is involved.

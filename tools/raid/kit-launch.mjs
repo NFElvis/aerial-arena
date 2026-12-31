@@ -8,10 +8,14 @@ import {settings,batch} from './train.mjs'
 async function practice(){
   process.chdir(fileURLToPath(new URL('../../',import.meta.url)))
   const games=process.argv[2]??'10',seed=process.argv[3]??'2401'
-  const options=await settings(['--games',games,'--seed',seed,'--team','2','--boss','ace',
-    '--pilot1','选手/长机.js','--pilot2','选手/僚机.js','--save','首局.raid.json'])
+  const pair=process.argv[4]==='--pair'
+  const kit='raven:laser:RRRRSSFF:comet'
+  const team=pair?['--boss','elite','--kit1',kit,'--kit2',kit,
+    '--pilot1','examples/raid/pair.js','--pilot2','examples/raid/pair.js']:
+    ['--boss','ace','--pilot1','选手/长机.js','--pilot2','选手/僚机.js']
+  const options=await settings(['--games',games,'--seed',seed,'--team','2',...team,'--save','首局.raid.json'])
   console.log('苍穹竞技场  /  R1 编队练习')
-  console.log('隼影与逐电挑战折锋，开局 '+seed+' 起，共 '+options.games+' 局，使用 '+options.workers+' 个线程。')
+  console.log((pair?'双逆翎挑战极限余烬，开局 ':'隼影与逐电挑战折锋，开局 ')+seed+' 起，共 '+options.games+' 局，使用 '+options.workers+' 个线程。')
   console.log('两份程序已读入，当前批次使用同一份代码。')
   const {report,tape}=await batch(options,(i,n)=>{
     if(i===n||i%Math.max(1,Math.floor(n/10))===0)console.log('完成 '+i+' / '+n)
@@ -24,9 +28,9 @@ async function practice(){
   await mkdir(folder)
   const save=(name,body)=>writeFile(join(folder,name),body,{flag:'wx'})
   const missed=rows.filter(r=>r.winner!=='team').map(r=>r.seed)
-  const labels=['折锋','隼影 · 长机','逐电 · 僚机']
+  const labels=pair?['余烬','逆翎 · 长机','逆翎 · 僚机']:['折锋','隼影 · 长机','逐电 · 僚机']
   const lines=[
-    '苍穹竞技场　R1　双机挑战折锋',
+    pair?'苍穹竞技场　R1　双机极限　逆翎 / 星弦 / 岩鹰 × 2 / 雨燕 × 2 / 诱饵舱 × 2':'苍穹竞技场　R1　双机挑战折锋',
     '开局 '+seed+' 至 '+rows.at(-1).seed+'，每局最多 '+report.config.limit/60+' 秒',
     '',
     '通关 '+s.wins+' / '+s.games+' 局（'+s.teamWinPct+'%），全队生还获胜 '+s.teamIntact+' 局',
@@ -45,7 +49,7 @@ async function practice(){
   await Promise.all([
     save('首局.raid.json',JSON.stringify(tape)+'\n'),
     save('逐局.json',JSON.stringify(report)+'\n'),
-    ...options.pilots.map(p=>save(p.name,p.source))
+    ...options.pilots.map(p=>save(pair?p.id+'-'+p.name:p.name,p.source))
   ])
   await save('练习战报.txt','\uFEFF'+summary+'\r\n\r\n'+table.join('\r\n')+'\r\n')
   console.log('\n'+summary+'\n\n战报和程序快照已保存到 '+folder)

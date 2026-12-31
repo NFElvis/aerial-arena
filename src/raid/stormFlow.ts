@@ -1,3 +1,4 @@
+import {since} from './rules.ts'
 import * as T from 'three'
 import {orientation,position} from '../core.ts'
 import type {Raid,RaidPlane} from './types.ts'
@@ -53,7 +54,7 @@ export class StormFlow extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial> {
     const tick=s.tick
     this.duel=boss.duel===true
     this.relic=boss.relic===true
-    this.r7=(s.config.rules==='R7'||s.config.rules==='R8')
+    this.r7=since(s.config.rules,7)
     if(boss.life){
       const k=Math.max(smooth(boss.normalG,2,7.3),smooth(boss.load,.34,.95),
         smooth(boss.alpha,.18,.46)*.9,boss.vectorBurn??0)

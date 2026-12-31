@@ -1,3 +1,4 @@
+import {since} from './rules.ts'
 import type {Raid} from './types.ts'
 import type {CueId} from './channel.ts'
 import {profile} from './pressureBed.ts'
@@ -154,7 +155,7 @@ export class EmberScore{
       const aimed=r?.kind==='lance'&&r.target===seat
       const close=aimed&&r.age>=r.charge-15
       const underFire=aimed||alert
-      const modern=s.config?.rules==='R8'
+      const modern=since(s.config?.rules,8)
       const level=modern?(close?.125:this.spoken?(underFire?.158:.245):underFire?.282:
         ace.vent?.83:ace.run?.leg==='extend'?.67:[.78,.74,.81][phase.index]):
         close?.13:this.spoken?(underFire?.20:.26):

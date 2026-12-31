@@ -1,3 +1,4 @@
+import {since} from './rules.ts'
 import {effectSample,effectRate,type Effect} from '../impactAudio.ts'
 import {recording,windBed,motorMix} from '../engineAudio.ts'
 import {skyDist} from '../core.ts'
@@ -192,9 +193,9 @@ export class RaidSound{
   play(s:Raid,id:number,camera?:EarFrame){
     if(!this.ctx)return
     const c=this.ctx,now=c.currentTime,a=s.p[id],m=motorMix(a,false)
-    const duel=(s.config.rules==='R7'||s.config.rules==='R8')&&!!s.phase,ear=duel?camera:undefined
+    const duel=since(s.config.rules,7)&&!!s.phase,ear=duel?camera:undefined
     const bearing=(p:{x:number,y:number,z:number})=>localPan(a,p.x-a.x,p.y-a.y,p.z-a.z,ear)
-    const cinematic=duel&&s.config.rules==='R8'
+    const cinematic=duel&&since(s.config.rules,8)
     const speech=!!this.score?.speaking||this.radio&&s.radio?.since===s.tick
     const foreground=cinematic&&(this.weapons??=new WeaponField(c,this.master!)).tick(s,id,ear,speech)
     if(s.phase)this.mix()?.tick(s,id,foreground)

@@ -14,11 +14,11 @@ function aspect(a,b){
 }
 function sample(engine,config){
   const s=engine.createRaid(config),[a,p]=s.p,shots=[],legs=[],damage={},refs=new Map()
-  let stage=0,entered=0,initial=0,closest=1e6,front=0,prev,turns=0
+  let stage=0,merged=0,entered=0,initial=0,closest=1e6,front=0,prev,turns=0
   let cobras=0,shoulders=0,volleys=0,splitWaves=0,second=0,departure=0,vent,live=0
   while(!s.winner){
     engine.stepRaid(s)
-    if(a.stage===2)second++
+    if(a.stage===2){merged||=s.tick;second++}
     if(a.stage===3&&p.life)live++
     const leg=a.run?.leg
     if(leg==='extend'||leg==='reverse')departure++
@@ -81,7 +81,7 @@ function sample(engine,config){
     }
   }
   for(const h of shots)delete h.rounds
-  return {cobras,shoulders,volleys,splitWaves,seed:config.seed,winner:s.winner,duration:round(s.tick/60),reason:s.reason,entered,initial,hp:round(a.life),second,departure,live,
+  return {merged,cobras,shoulders,volleys,splitWaves,seed:config.seed,winner:s.winner,duration:round(s.tick/60),reason:s.reason,entered,initial,hp:round(a.life),second,departure,live,
     front:round(front/60),closest:Math.round(closest),turns,damage,legs,shots,crash:a.crashed}
 }
 function summary(rows){
@@ -91,6 +91,7 @@ function summary(rows){
   const threats=rows.flatMap(x=>Object.keys(x.damage))
   const past=face.filter(x=>!x.hit&&!x.blocked)
   return {games:rows.length,wins:n(rows,r=>r.winner==='team'),clock:n(rows,r=>r.reason==='时间耗尽'),crashes:n(rows,r=>r.crash),
+    p2:mean(rows.filter(r=>r.merged),r=>r.merged/60),p3:mean(last,r=>r.entered/60),
     cobras:rows.reduce((n,r)=>n+r.cobras,0),shoulders:rows.reduce((n,r)=>n+r.shoulders,0),
     volleys:rows.reduce((n,r)=>n+r.volleys,0),splitWaves:rows.reduce((n,r)=>n+r.splitWaves,0),
     avoided:past.length,aim:n(past,x=>x.aim>=9),counter:n(past,x=>x.weakHit),reply:n(past,x=>x.reply),wing:n(past,x=>x.wing),

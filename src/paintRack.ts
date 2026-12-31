@@ -115,6 +115,7 @@ export function paintRack(render:()=>void){
   }
   return {
     reset,show,reveal,
+    choose:(id:number)=>select(allowedPaint(jet,id)?id:seat),
     sync(id:Airframe){if(id!==jet)reset(scope,id,seat)},
     close(){generation++;locked(false);clearConfirm()},
     chosen:()=>allowedPaint(jet,choice)?choice:seat,

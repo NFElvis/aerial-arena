@@ -1,0 +1,43 @@
+/* Preserve the original editor layout, independent of the sortie bar. */
+#lobby{position:fixed;inset:0;z-index:20;user-select:none}
+#lobby,#envelope,#raidFiles{--line:1px solid #c2e5ff32;--mono:"Cascadia Mono",Consolas,monospace}
+#lobby #paintList canvas{position:static}
+#lobby .prepActions [id=energyTest],#manualJet,#previewKit,#curveFly,#curveDemo{display:none}
+#envelope .curveHeader{height:auto;padding-inline:0}
+#lobby #prepLoad{pointer-events:none}
+#lobby #raidRead{color:#f2c9ae}
+#lobby #inspectModel{pointer-events:auto}
+#raidFiles{font:500 15px/1.6 var(--sans);color:#eef5ff;background:linear-gradient(130deg,#182c3c,#101a23);padding:26px;border:var(--line);border-radius:9px;width:min(92vw,560px);box-shadow:0 14px 80px #040912a8}
+#raidFiles::backdrop{background:#030812ae;backdrop-filter:blur(6px)}
+#raidFiles h2{font-size:20px;margin:0 0 18px}
+#raidFiles button{padding:8px 14px;border:1px solid #c7dbee3b;background:#243749;border-radius:4px}
+#raidFiles button:hover{background:#385069}
+#raidFiles label{display:block;font-size:13px;color:#afc6d5;margin:14px 0 5px}
+#raidFiles .fileLine{display:flex;gap:8px}
+#raidFiles select,#raidFiles input{width:0;flex:1;background:#0d1a24;border:1px solid #c7dbee3b;padding:6px 10px}
+#raidFiles .fileLine button{flex:none;color:#ffc59e}
+#raidFiles #armStatus{color:#b3deed;line-height:1.6;min-height:45px;margin:16px 0}
+#raidFiles #filesDone{float:right;background:var(--primary);border:0;color:#161a20;font-weight:600}
+#raidFiles :disabled{opacity:.46}
+#raidFiles #armCode{font-family:var(--digits);letter-spacing:.1em}
+@media (max-width:520px){
+  #lobby #savePrep{padding-inline:.86em}
+  #lobby #inspectModel svg{display:none}
+  #lobby .prepHead h2{font-size:1.13em}
+  #lobby .prepActions{gap:1em}
+  #lobby .prepHead{gap:.84em}
+  #raidFiles{padding:18px}
+  #raidFiles button{padding:7px 10px}
+}
+#raidStudio{max-width:95vw;width:1020px;padding:20px;border:var(--hair);border-radius:8px;background:#0b1929;color:#fff}
+#raidStudio::backdrop{background:#081118ae;backdrop-filter:blur(5px)}
+#raidStudio h2{margin:0 0 14px;font-size:21px}
+#raidStudio .done{position:absolute;right:16px;top:16px;padding:7px 12px}
+@media(max-width:760px){#raidStudio{padding:10px}#raidStudio .turntable :is(button,select){font-size:12px;padding:4px}
+  #raidStudio h2{margin-bottom:8px}#raidStudio .done{top:8px;right:12px}
+  #orbitHelp{display:none}.angleTools{left:5px;right:5px;gap:4px;justify-content:center;flex-wrap:wrap}}
+
+@media(max-aspect-ratio:11/10){
+  #lobby #prep[data-category=paint] .prepOptions{align-self:stretch;justify-content:flex-end;gap:1.25em}
+  #lobby #prep[data-category=paint] .prepOptions button{min-height:32px}
+}

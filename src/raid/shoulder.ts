@@ -12,20 +12,26 @@ export const shoulderWarning=54
 export function shoulderFire(s:World){
   const a=s.p[0],t=s.tick
   const pod=a.shoulder
-  if(!a.life||!pod||!pod.rounds||t<pod.ready||a.stage===1)return
+  const modern=s.config.rules==='R9'
+  const pitching=modern&&a.tactics?.mode===13
+  if(!a.life||!pod||!pod.rounds||t<pod.ready||a.stage===1&&!(modern&&s.phase?.merge!==undefined))return
   if(a.modules?.radar.disabled||a.vent||a.arsenal||a.frostWindup){
     if(pod.locking){delete pod.locking;pod.ready=t+85}
     return
   }
   if(!pod.locking){
-    if(t%6||a.run?.leg==='attack'||a.run?.leg==='reverse'||a.tactics?.mode===13)return
-    const nose=ahead(a)
+    if(t%6||a.run?.leg==='attack'||a.run?.leg==='reverse'||a.tactics?.mode===13&&!pitching)return
+    // During a pitch-up the dorsal launcher sees the old flight path.
+    // A real overshoot across the velocity vector still breaks its track.
+    const nose=pitching?new Vector3(a.vx,a.vy,a.vz).normalize():ahead(a)
     let best=0,id=-1
     for(let i=1;i<s.p.length;i++){
       const b=s.p[i]
+      const h=s.phase?.six
+      if(!pitching&&h?.id===i&&h.action!=='break')continue
       if(!b.life||s.tracks[i].sight?.tick!==t)continue
       const ray=position(b).sub(a),d=ray.length()
-      if(d<335||d>1250)continue
+      if(d<(pitching?275:335)||d>1250)continue
       ray.normalize()
       const pursuit=-ahead(b).dot(ray),tail=-nose.dot(ray)
       if(pursuit<.78||tail<.56)continue
@@ -39,8 +45,9 @@ export function shoulderFire(s:World){
     return
   }
   const {target,release}=pod.locking,b=s.p[target]
+  const axis=pitching?new Vector3(a.vx,a.vy,a.vz).normalize():ahead(a)
   if(!b.life||s.tracks[target].sight?.tick!==t||
-      position(b).sub(a).normalize().dot(ahead(a))>.14||position(b).distanceTo(position(a))<176){
+      position(b).sub(a).normalize().dot(axis)>.14||position(b).distanceTo(position(a))<176){
     delete pod.locking;pod.ready=t+85
     return
   }

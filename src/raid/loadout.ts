@@ -1,3 +1,6 @@
+import {createBay,raidPaint,importedPaint} from './hangar9.ts'
+import {paintName} from '../paint.ts'
+import {loadPaints} from '../localPaint.ts'
 import {fleet,jetIds} from '../fleet.ts'
 import {guns,missiles} from '../e8/weapons.ts'
 import type {Kit} from '../catalog.ts'
@@ -8,10 +11,10 @@ import {packDetail} from '../packEditor.ts'
 
 // The raid is a separate game entry. Never overwrite the regular game's
 // two seats. Offer them as explicit imports when this origin can see them.
-const key='aa1.raid.loadouts.v1'
+const legacy='aa1.raid.loadouts.v1'
 type Plan={name:string,pack:string,first:Special}
 type Board=Kit&{pack:string}
-type Save={count?:number,kits?:Kit[],presets?:Kit[],blue?:Kit,red?:Kit}
+type Save={count?:number,kits?:Kit[],presets?:Kit[],presetPaints?:number[],blue?:Kit,red?:Kit}
 function read(name:string):Save{
   try{return JSON.parse(localStorage.getItem(name)??'null')??{}}catch{return {}}
 }
@@ -29,13 +32,17 @@ const options=(ids:readonly string[],name:(id:string)=>string)=>ids.map(id=>'<op
 const planes=options(jetIds,id=>fleet[id as Kit['jet']].name)
 const primaries=options(primaryIds,id=>guns[id as Kit['gun']].name)
 
-export function raidLoadouts(defaults:Kit[],label:(n:number)=>string){
-  const saved=read(key)
+export function raidLoadouts(defaults:Kit[],label:(n:number)=>string,notice?:(text:string)=>void){
+  let bay:ReturnType<typeof createBay>|undefined
+  const key=notice?'aa1.raid.loadouts.v2':legacy
+  const own=read(key)
+  const saved=notice&&!own.kits?read(legacy):own
   const kits=defaults.map((k,i)=>valid(saved.kits?.[i])??valid(k)!)
   const presets=Array.from({length:3},(_,i)=>valid(saved.presets?.[i]))
+  const presetPaints=Array.from({length:3},(_,i)=>saved.presetPaints?.[i])
   let count=[1,2,3].includes(saved.count??0)?saved.count!:2
   function persist(){
-    try{localStorage.setItem(key,JSON.stringify({count,kits,presets}));return true}catch{return false}
+    try{localStorage.setItem(key,JSON.stringify({count,kits,presets,...(notice?{presetPaints}:{})}));return true}catch{return false}
   }
 
   function show(host:HTMLElement,size:number,plans:readonly Plan[],refresh:(seat:number,saved:boolean)=>void){
@@ -49,14 +56,32 @@ export function raidLoadouts(defaults:Kit[],label:(n:number)=>string){
         <select aria-label="${seat}主炮">${primaries}</select>
         <select aria-label="${seat}挂载">${plans.map(p=>'<option title="'+describePack(p.pack)+'">'+p.name+'</option>').join('')}<option>自配</option></select>
         <button class="arm-open" aria-label="${seat}自定义配装" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 18 18"><path d="M2 5h3m4 0h7M2 13h7m4 0h3"/><circle cx="7" cy="5" r="2"/><circle cx="11" cy="13" r="2"/></svg>自定义</button>`
+      const button=row.querySelector('button')!
+      const paintButton=document.createElement('button')
+      if(notice){
+        button.textContent='整备'
+        button.setAttribute('aria-label',seat+'整备')
+        button.removeAttribute('aria-haspopup')
+        paintButton.className='arm-open paint-open'
+        paintButton.textContent='涂装'
+        paintButton.setAttribute('aria-label',seat+'涂装')
+        row.classList.add('with-paint')
+        row.append(paintButton)
+        void loadPaints().then(()=>{if(row.isConnected)paint()})
+      }
       host.append(row)
-      const [jet,gun,preset]=Array.from(row.querySelectorAll('select')),button=row.querySelector('button')!
+      const [jet,gun,preset]=Array.from(row.querySelectorAll('select'))
       const paint=()=>{
         const k=kits[i],n=plans.findIndex(p=>p.pack===k.pack&&p.first===k.missile)
         jet.value=k.jet;gun.value=k.gun;preset.selectedIndex=n<0?plans.length:n
         preset.options[plans.length].hidden=n>=0
         preset.title=describePack(k.pack)
         button.title='自定义配装 · '+summary(k)
+        if(notice){
+          const color=raidPaint(i+1,k)
+          paintButton.dataset.paint=String(color)
+          paintButton.title=seat+'涂装 · '+paintName(color)
+        }
         row.dataset.pack=k.pack
       }
       const commit=(k:Board)=>{
@@ -70,7 +95,21 @@ export function raidLoadouts(defaults:Kit[],label:(n:number)=>string){
         const plan=plans[preset.selectedIndex]
         if(plan)commit({...kits[i],pack:plan.pack,missile:plan.first})
       }
-      button.onclick=()=>editor(i,plans,commit)
+      function open(paint:boolean){
+        if(!notice){editor(i,plans,commit);return}
+        const extras=kits.flatMap((kit,j)=>j!==i&&j<count?[{name:label(j+1),kit,paint:raidPaint(j+1,kit)}]:[])
+        const source=read('aa1.setup31')
+        for(const side of ['blue','red'] as const){
+          const kit=valid(source[side])
+          if(kit)extras.push({name:side==='blue'?'普通版蓝方':'普通版红方',kit,paint:importedPaint(side,kit)})
+        }
+        bay??=createBay(notice)
+        bay.open({seat:i+1,name:seat,paint,kit:kits[i],extras,commit:k=>commit(valid(k)!),
+          presets:presets.map((kit,j)=>kit?{name:'个人 '+(j+1),kit,paint:presetPaints[j]??undefined}:undefined),
+          store:(slot,k,color)=>{presets[slot]=valid(k);presetPaints[slot]=color;return persist()}})
+      }
+      button.onclick=()=>open(false)
+      paintButton.onclick=()=>open(true)
       paint()
     })
   }
@@ -252,5 +291,6 @@ export function raidLoadouts(defaults:Kit[],label:(n:number)=>string){
     }
     memory(0);update();dialog.showModal()
   }
-  return {kits,count,show}
+  return {kits,count,show,paints:()=>kits.slice(0,count).map((k,i)=>raidPaint(i+1,k)),
+    get active(){return !!bay?.active},key:(e:KeyboardEvent)=>bay?.key(e)}
 }

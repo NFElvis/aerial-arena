@@ -1,3 +1,4 @@
+import {since} from './rules.ts'
 import type {Raid} from './types.ts'
 import {kitCapacity} from '../catalog.ts'
 
@@ -214,7 +215,7 @@ function instructor(s:Raid,radio:RadioState,wing:number,say:(cue:CueId,force?:bo
 // describes the fight is dropped, never queued for a different encounter.
 function ember(s:Raid,radio:RadioState,wing:number,say:(key:CueId,force?:boolean)=>boolean){
   const t=s.tick,phase=s.phase!,a=s.p[0],seen=radio.spoken,age=t-phase.since
-  const duel=(s.config.rules==='R7'||s.config.rules==='R8')
+  const duel=since(s.config.rules,7)
   if(s.winner){
     if(s.winner==='team')say('ashLose',true)
     else if(!wing&&s.winner==='boss')say('ashWin',true)
@@ -240,7 +241,7 @@ function ember(s:Raid,radio:RadioState,wing:number,say:(key:CueId,force?:boolean
         (!duel||Math.hypot(x-along*q.dx,y-along*q.dy,z-along*q.dz)<80))radio.miss=t
     }
   }
-  if(s.config.rules==='R8'){
+  if(since(s.config.rules,8)){
     if(a.shoulder?.locking)return
     if(a.tactics?.mode===13&&t-a.tactics.since<21&&pause>airTime(radio.cue)+10&&say('vetSnake'))return
     if(!a.arsenal&&!a.frostWindup&&pause>350&&phase.index>0){
@@ -259,7 +260,7 @@ function ember(s:Raid,radio:RadioState,wing:number,say:(key:CueId,force?:boolean
     if(phase.index===2&&age<80&&say('ashFinal'))return
     if(phase.index===1&&a.boosting&&a.speed>140&&age<=400){
       const p=s.p[s.target[0]],behind=(p.x-a.x)*Math.sin(a.yaw)+(p.z-a.z)*Math.cos(a.yaw)
-      if((s.config.rules!=='R8'||behind>110&&behind<1400)&&say('ashCut'))return
+      if((!since(s.config.rules,8)||behind>110&&behind<1400)&&say('ashCut'))return
     }
     if(pause<300)return
   }
@@ -292,11 +293,11 @@ export function channel(s:Raid){
   const t=s.tick,wing=s.p.slice(1).filter(a=>a.life>0).length
   function say(key:CueId,force=false){
     if(radio.spoken[key]!==undefined||!force&&t-radio.since<airTime(radio.cue))return false
-    const actual=s.config.rules==='R8'&&key.startsWith('ash')?'vet'+key.slice(3):key
+    const actual=since(s.config.rules,8)&&key.startsWith('ash')?'vet'+key.slice(3):key
     radio.cue=actual as CueId;radio.since=t;radio.spoken[key]=t
     return true
   }
-  if((s.config.rules==='R6'||(s.config.rules==='R7'||s.config.rules==='R8')))return ember(s,radio,wing,say)
+  if(since(s.config.rules,6))return ember(s,radio,wing,say)
   if(s.config.rules==='R5')return instructor(s,radio,wing,say)
   if(s.p[0].relic){
     if(s.winner){

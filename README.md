@@ -1,10 +1,10 @@
 # 苍穹竞技场 · Aerial Arena
 
-## 第二期 · 最后一课 R8「逆转」
+## 第二期 · 最后一课 R9「破局」
 
-**[R8 试玩、复测与开发交接](docs/raid/R8.md)**　·　[R7 归档](docs/raid/R7.md)　·　[R6 归档](docs/raid/HANDOFF.md)
+**[R9 试玩、复测与开发交接](docs/raid/R9.md)**　·　[R8 归档](docs/raid/R8.md)　·　[R7 归档](docs/raid/R7.md)　·　[R6 归档](docs/raid/HANDOFF.md)
 
-当前王牌战在 `lead/raid-core`。用 Node.js 24 在仓库根目录运行 `npm.cmd ci` 和 `node tools/raid/build.mjs --r8`，用浏览器打开 `dist/raid-r8/index.html`。点「尾追反杀」看余烬抬头反咬，或点「迎头交锋」体验贯星近掠。按 T 接管。选「双机 → 自定义 → 确认整备 → 驾驶出击」可带电脑僚机实战。无版本参数时仍生成 R1。
+当前王牌战在 `lead/raid-core`。用 Node.js 24 在仓库根目录运行 `npm.cmd ci` 和 `node tools/raid/build.mjs --r9`，用浏览器打开 `dist/raid-r9/index.html`。点「尾追反杀」看余烬抬头反咬，或点「迎头交锋」体验贯星近掠。按 T 接管。可从每架飞机旁的「整备」和「涂装」进入原版机库。想亲自练习咬尾，点「战斗录像 → 抬头瞬间接管」。无版本参数时仍生成 R1。
 
 ## 第二期 · 双人协作
 

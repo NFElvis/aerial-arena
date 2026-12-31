@@ -24,7 +24,7 @@ header{padding:0 var(--gap);height:clamp(64px,10vh,94px);border-bottom:1px solid
 .brand svg{color:var(--amber)}
 .brand i{font-size:14px;font-style:normal;color:#d6e1ec;border-left:1px solid #a1b5c366;margin-left:9px;padding-left:17px;font-weight:500}
 nav button,#flightButtons button{background:#0817279c;font-size:13px}
-#prep{position:relative;display:flex;flex-direction:column;margin:clamp(22px,5.8vh,100px) 0 42px var(--gap);width:clamp(365px,32vw,487px);gap:clamp(10px,1.7vh,20px)}
+#base>.raid-prep{position:relative;display:flex;flex-direction:column;margin:clamp(22px,5.8vh,100px) 0 42px var(--gap);width:clamp(365px,32vw,487px);gap:clamp(10px,1.7vh,20px)}
 .small,#group,#stamp{font-size:12px;letter-spacing:.18em;font-weight:600}
 .yellow{color:var(--amber)}
 h1{font-size:clamp(49px,4.6vw,85px);letter-spacing:.06em;line-height:1.13;font-weight:850;text-shadow:0 3px 20px #06152170}
@@ -83,7 +83,7 @@ article small{color:#9ab6cb;font-size:12px}
 @media (pointer:coarse){
 #touch{display:block}#stick,#weapons{position:absolute;bottom:32px}#stick{left:18px;width:123px;height:123px;border:1px solid #fff6;background:#06223666;border-radius:50%;display:grid;place-items:center}#weapons{right:14px;display:grid;grid-template-columns:repeat(2,1fr);gap:5px}#weapons button{padding:9px 14px}#weapons button:last-child{grid-column:span 2}
 }
-@media (max-height:735px) and (min-width:801px){header{height:62px}#prep{margin-top:22px;gap:9px}h1{font-size:45px}#difficulties{margin-bottom:3px}.launch button{padding:10px}}
-@media (max-width:880px){:root{--gap:18px}.brand i,nav #fullscreen{display:none}.brand{font-size:16px}.brand svg{width:32px}nav{gap:4px}nav button{padding:7px}#hero{width:40%}#models button{min-width:0;padding:7px}#deck .row{flex-wrap:wrap}#deck button,#deck select{padding:4px 7px}#prep{margin-top:28px}}
-@media (max-width:720px) and (orientation:portrait){header{height:57px}#base{background:linear-gradient(#0917268c,transparent 28%,#091b30ec 49%,#071625 85%)}#hero{display:none}#prep{width:auto;margin:34vh 16px 20px;gap:9px}h1{font-size:36px}.seat{grid-template-columns:46px 1fr 1fr 1fr}#intro{font-size:13px}nav button{font-size:12px}#flightButtons{top:80px}#commands{bottom:5px}#commands button{padding:4px 8px}}
-@media (max-height:515px){#prep{gap:8px}#hero{bottom:30px}#profile{display:none}#deck{bottom:4px}#commands{bottom:4px}}
+@media (max-height:735px) and (min-width:801px){header{height:62px}#base>.raid-prep{margin-top:22px;gap:9px}h1{font-size:45px}#difficulties{margin-bottom:3px}.launch button{padding:10px}}
+@media (max-width:880px){:root{--gap:18px}.brand i,nav #fullscreen{display:none}.brand{font-size:16px}.brand svg{width:32px}nav{gap:4px}nav button{padding:7px}#hero{width:40%}#models button{min-width:0;padding:7px}#deck .row{flex-wrap:wrap}#deck button,#deck select{padding:4px 7px}#base>.raid-prep{margin-top:28px}}
+@media (max-width:720px) and (orientation:portrait){header{height:57px}#base{background:linear-gradient(#0917268c,transparent 28%,#091b30ec 49%,#071625 85%)}#hero{display:none}#base>.raid-prep{width:auto;margin:34vh 16px 20px;gap:9px}h1{font-size:36px}.seat{grid-template-columns:46px 1fr 1fr 1fr}#intro{font-size:13px}nav button{font-size:12px}#flightButtons{top:80px}#commands{bottom:5px}#commands button{padding:4px 8px}}
+@media (max-height:515px){#base>.raid-prep{gap:8px}#hero{bottom:30px}#profile{display:none}#deck{bottom:4px}#commands{bottom:4px}}

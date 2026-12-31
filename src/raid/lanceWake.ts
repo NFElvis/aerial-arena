@@ -1,3 +1,4 @@
+import {since} from './rules.ts'
 import * as T from 'three'
 import type {Raid} from './types.ts'
 import type {FXBrush} from './specialFx.ts'
@@ -282,7 +283,7 @@ export class LanceWake extends T.Group{
         const sleeve=new Sleeve(this.geometry??=grid(),this.frame)
         this.sleeves.push(sleeve);this.add(sleeve)
       }
-      const r7=(s.config.rules==='R7'||s.config.rules==='R8')
+      const r7=since(s.config.rules,7)
       this.sleeves[used++].place(l,tick,bend,opacity,r7)
       const head=this.p,tail=this.q
       if(l.remaining>0&&tick-l.last<1){

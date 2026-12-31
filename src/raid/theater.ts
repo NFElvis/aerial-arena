@@ -1,3 +1,4 @@
+import {since} from './rules.ts'
 import {calls,airTime} from './channel.ts'
 import type {Raid} from './types.ts'
 declare const R6_EDITION:boolean
@@ -12,7 +13,7 @@ export function transmission(c:CanvasRenderingContext2D,s:Raid,y:number,hold=fal
   const age=s.tick-s.radio!.since,last=line==='contact'?252:airTime(line)-5
   if(!hold&&age>=last)return
   const [role,message]=calls[line],width=innerWidth,small=width<780
-  const who:string=(s.config.rules==='R6'||(s.config.rules==='R7'||s.config.rules==='R8'))&&role==='折锋'?'余烬':
+  const who:string=since(s.config.rules,6)&&role==='折锋'?'余烬':
     role==='机务'&&s.config.rules==='R5'?'林岚':role
   const px=Math.min(small?13:17,Math.floor((width-52)/(message.length+4)))
   const color=who==='余烬'||who==='折锋'?'#ff9670':who==='塔台'?'#ffda97':'#8ce8ff'

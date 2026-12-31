@@ -19,12 +19,12 @@ node tools/raid/train.mjs --games 5 --pilot1 examples/raid/leader.js --pilot2 ex
 --games  1 至 10000，默认 12 局。--seed 为第一局编号，逐局加一。
 --workers  并行数 1 至 16，默认最多 6。--team 为挑战方机数，默认 2，支持 1 至 3。
 --boss  spar 普通逆翎、ace 王牌（默认）、elite 强化王牌。
---rules  R1 历史规则（源码默认），R2 日蚀行动，R3 黑日决战，R4 最后一课，R5 迎头决战，R6 余烬，R7 余烬迎击，R8 逆转。
+--rules  R1 历史规则（源码默认），R2 日蚀行动，R3 黑日决战，R4 最后一课，R5 迎头决战，R6 余烬，R7 余烬迎击，R8 逆转，R9 破局。
 --kit1 falcon:classic:MMMMSSLB  指定第 1 席机型、主炮和挂载，也可用 --kit2、--kit3。
   可在挂载后加首选导弹，例如 --kit1 falcon:classic:MMSSLLBB:horizon，指定已挂载的长空。
 --pilot1 文件.js  指定长机程序，僚机用 --pilot2、--pilot3。省略的席位使用内置驾驶。
 --out 数据.json  保存汇总和逐局明细。--save 录像.raid.json  保存指定开局的回放。
---replay  开局编号，须在本批内，默认保存首局。--seconds  R8 最长及默认时限 240 秒，R1–R7 最长 180 秒、默认 150 秒。
+--replay  开局编号，须在本批内，默认保存首局。--seconds  R8、R9 最长及默认时限 240 秒，R1–R7 最长 180 秒、默认 150 秒。
 详见 docs/raid/选手练习.md。仅用于练习，不计正式赛果。`
 
 function number(name,s,min,max){
@@ -54,9 +54,9 @@ export async function settings(args){
   const count=number('team',v.team??2,1,3)
   const boss=v.boss??'ace'
   const rules=v.rules??'R1'
-  if(!['R1','R2','R3','R4','R5','R6','R7','R8'].includes(rules))throw Error('--rules 仅支持 R1 至 R8')
+  if(!['R1','R2','R3','R4','R5','R6','R7','R8','R9'].includes(rules))throw Error('--rules 仅支持 R1 至 R9')
   if(!['ace','elite','spar'].includes(boss))throw Error('--boss 仅支持 spar、ace 和 elite')
-  const limit=number('seconds',v.seconds??(rules==='R8'?240:LIMIT/HZ),1,rules==='R8'?240:180)*HZ
+  const limit=number('seconds',v.seconds??((rules==='R8'||rules==='R9')?240:LIMIT/HZ),1,(rules==='R8'||rules==='R9')?240:180)*HZ
   const team=Array.from({length:count},(_,i)=>kit(v['kit'+(i+1)]??defaults[i]))
   if(v.replay!==undefined&&!v.save)throw Error('--replay 需一同指定 --save 录像.raid.json')
   const replay=v.save?number('replay',v.replay??seed,seed,seed+games-1):null
@@ -211,7 +211,7 @@ async function main(){
   console.log('时长中位数 '+s.medianSeconds+' 秒，打到时限 '+s.atLimit+' 局，发生友伤 '+s.friendlyFireGames+' 局')
   console.table(s.planes.map(p=>({
     席位:['目标','长机','僚机一','僚机二'][p.id],
-    机体:p.id||opts.config.boss==='spar'?fleet[p.jet].name:opts.config.rules==='R6'||opts.config.rules==='R7'||opts.config.rules==='R8'?'余烬':'折锋',
+    机体:p.id||opts.config.boss==='spar'?fleet[p.jet].name:opts.config.rules==='R6'||opts.config.rules==='R7'||opts.config.rules==='R8'||opts.config.rules==='R9'?'余烬':'折锋',
     生还局数:p.survived,场均对敌伤害:p.meanDamage,场均友伤:p.meanFriendly,平均剩余机况:p.meanLife
   })))
   console.log('含引擎构建 '+t.elapsedSeconds+' 秒，每分钟 '+t.gamesPerMinute+' 局，累计模拟速度为实时的 '+t.timesRealtime+' 倍')
@@ -225,7 +225,7 @@ async function main(){
 // The per-decision, cumulative and memory budgets remain unchanged.
 export async function practiceRound(config,run){
   try{return await run()}catch(e){
-    if(config.rules!=='R8'||!/^第 [123] 席(?: [0-9]+ 帧|初始化失败)，主机超时$/.test(e.message))throw e
+    if(config.rules!=='R8'&&config.rules!=='R9'||!/^第 [123] 席(?: [0-9]+ 帧|初始化失败)，主机超时$/.test(e.message))throw e
     const result=await run()
     result.row.hostRetry=e.message
     return result

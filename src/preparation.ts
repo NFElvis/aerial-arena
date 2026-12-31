@@ -185,6 +185,12 @@ export function preparation(scene:Parking,actions:Actions){
   }
   return {
     envelope,
+    current:()=>({kit:{...draft},paint:rack.chosen()}),
+    apply(kit:Kit,paint?:number){
+      draft=editKit(kit);editor.reset();rack.sync(draft.jet)
+      if(paint!==undefined)rack.choose(paint)
+      display();reveal()
+    },
     open(target:Side,watch:boolean,query?:URLSearchParams,owner?:PaintTarget){
       only=owner
       panel.classList.toggle('paintOnly',!!only)

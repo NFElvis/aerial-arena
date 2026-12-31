@@ -1,3 +1,4 @@
+import {since} from './rules.ts'
 import {angle,clamp} from '../core.ts'
 import {aimPoint} from '../e8/gunnery.ts'
 import {guns} from '../e8/weapons.ts'
@@ -187,7 +188,7 @@ function finish(a:RaidPlane,t:Tactics,now:number){
 
 export function beforeFlight(s:Raid,c:RaidInput){
   const a=s.p[0],t=a.tactics!,now=s.tick
-  const advanced=s.config.rules==='R8'
+  const advanced=since(s.config.rules,8)
   if(advanced&&!t.mode){
     t.rudderOrder=c.cursorX??c.right??0
     if(Math.abs(t.rudderOrder)>.39&&Math.sign(t.rudderOrder)!==t.turnSide){
@@ -204,10 +205,15 @@ export function beforeFlight(s:Raid,c:RaidInput){
   t.pitchDemand=0;t.extraMoment=0;a.vectorBurn=0
   const request=Math.abs(c.vector??0)
   const nozzle=!a.modules?.vector.disabled&&a.engine<.65
-  const cobra=advanced&&request===13&&a.stage!==1&&nozzle&&a.speed>130&&a.speed<242&&a.boost>13&&
+  const rear=s.config.rules==='R9'&&s.phase?.six?.action==='cobra'
+  const cobra=advanced&&request===13&&(a.stage!==1||rear)&&nozzle&&
+    a.speed>(rear?120:130)&&a.speed<(rear?247:242)&&a.boost>(rear?9:13)&&
     (t.cobraUntil??0)<=now&&!a.arsenal&&!a.shoulder?.locking
   const available=cobra||(a.relic?(a.stage===1?request===scissors||request===crossRoll:request<=(a.stage===3?snap:crossRoll)):request<=breakIn)
-  if(!t.mode&&now>=t.next-(cobra?86:0)&&request>=flips&&available&&Number.isInteger(request)&&
+  // Stop asking for an ordinary roll if the pursuer has moved into the
+  // reversal window. The airframe keeps its real rates and must level first.
+  if(rear&&cobra&&t.mode&&t.mode!==13&&now-t.since>=25)finish(a,t,now)
+  if(!t.mode&&(rear&&cobra||now>=t.next-(cobra?86:0))&&request>=flips&&available&&Number.isInteger(request)&&
       (!a.returnTurn&&!a.returnDive&&!a.lowAssist)&&(request!==flips&&request!==snap||nozzle)){
     t.mode=request;t.since=now;t.side=Math.sign(c.vector!);t.sorties++
     if(cobra){t.cobraUntil=now+652;delete t.unload}
@@ -226,6 +232,7 @@ export function beforeFlight(s:Raid,c:RaidInput){
   a.vectorTime=duration[m]-k
   c.cursorX=c.cursorY=undefined;c.manual=false;c.bodyAxes=false;c.bankKey=0;c.rudder=0
   c.thrust=1;c.boost=a.boost>0&&(a.boosting||a.boost>11);c.flaps=false
+  if(s.config.rules==='R9'&&a.speed>132&&a.boost<(a.boosting?32:52))c.boost=false
   const bank=(target:number,pull:number)=>{
     c.manual=true
     c.right=clamp(angle(a.bank-target)*1.8-a.rollVelocity*.13)
@@ -243,15 +250,17 @@ export function beforeFlight(s:Raid,c:RaidInput){
     c.manual=true;c.thrust=1;c.boost=a.boost>0
     if(k<15)bank(-side*.05,-.13)
     else{
-      if(!t.unload&&(k>=128||a.speed<83||a.boost<=0))t.unload=now
+      const rapid=s.config.rules==='R9'
+      if(!t.unload&&(k>=(rapid?103:128)||a.speed<(rapid?75:83)||a.boost<=0||rapid&&a.alpha>1.96))t.unload=now
       const target=t.unload ? .035 : 2.21
-      const command=clamp((target-a.alpha)*4.9,-2.8,2.94)
+      const command=clamp((target-a.alpha)*4.9,rapid?-3.18:-2.8,rapid?3.36:2.94)
       c.right=clamp(-a.rollVelocity*.17,-.48,.48)
       c.up=target>.5?.95:-.55
-      const mixing=unit((k-14)/9)*unit((260-a.speed)/48)*(1-a.engine)*(1-.55*a.tail)
+      const mixing=rapid?unit((k-14)/7)*unit((274-a.speed)/45)*(1-.72*a.engine)*(1-.43*a.tail):
+        unit((k-14)/9)*unit((260-a.speed)/48)*(1-a.engine)*(1-.55*a.tail)
       if(a.boost>0&&k<197&&(target>.5||a.alpha>.125)){
         a.vectorBurn=mixing;t.pitchDemand=command
-        t.extraMoment=mixing*clamp((command-a.pitchVelocity)*3.6,-8.1,8.6)
+        t.extraMoment=mixing*clamp((command-a.pitchVelocity)*(rapid?5:3.6),rapid?-10.3:-8.1,rapid?11.4:8.6)
       }
       if(t.unload&&a.alpha<.125&&Math.abs(a.pitchVelocity)<.65){
         finish(a,t,now);t.next=now+179

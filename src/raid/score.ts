@@ -1,3 +1,4 @@
+import {since} from './rules.ts'
 import type {Raid} from './types.ts'
 import type {CueId} from './channel.ts'
 import {EmberScore} from './emberScore.ts'
@@ -138,27 +139,27 @@ export class EclipseSound{
   tick(s:Raid,id:number,foreground=false){
     if(!s.phase)return
     const now=this.c.currentTime,stage=s.phase.index
-    const modern=(s.config.rules==='R6'||(s.config.rules==='R7'||s.config.rules==='R8'))&&this.ember
+    const modern=since(s.config.rules,6)&&this.ember
     if(!modern&&s.radio?.cue&&s.radio.since===s.tick)this.say(s.radio.cue)
     const warn=s.events.find(e=>e.type==='warning'&&(e.target===id||
       modern&&e.weapon==='salvo'&&s.p[0].arsenal?.spread?.some(v=>v.id===id)))
     if(warn&&(!modern||warn.weapon!=='fence')){
       const notes=warn.weapon==='fence'?[1140,800,540]:warn.weapon==='salvo'?[1510,940,1510,940]:warn.weapon==='sun'?[580,870,1160,1740]:
         warn.weapon==='lance'?[690,690,1390]:[1250,1345,1440]
-      notes.forEach((hz,i)=>this.tone(now+i*.115,hz,.085,s.config.rules==='R8'?.064:.092,'ping'))
+      notes.forEach((hz,i)=>this.tone(now+i*.115,hz,.085,since(s.config.rules,8)?.064:.092,'ping'))
     }
     if(modern){
       const burst=fenceMarks(s,id)[0]
       if(burst&&s.tick+burst.ticks!==this.lastBurst){
         this.lastBurst=s.tick+burst.ticks
-        for(const [j,hz] of [1120,735,1120].entries())this.tone(now+j*.14,hz,.104,s.config.rules==='R8'?.104:.16,'ping')
+        for(const [j,hz] of [1120,735,1120].entries())this.tone(now+j*.14,hz,.104,since(s.config.rules,8)?.104:.16,'ping')
       }
       const rail=s.p[0].arsenal
       const jet=s.p[id]
-      const incoming=(s.config.rules==='R7'||s.config.rules==='R8')&&s.projectiles.some(q=>q.kind==='chaser'&&q.target===id&&!q.passed&&
+      const incoming=since(s.config.rules,7)&&s.projectiles.some(q=>q.kind==='chaser'&&q.target===id&&!q.passed&&
         Math.hypot(jet.x-q.x,jet.y-q.y,jet.z-q.z)<900)
       const threat=!!(burst||rail?.target===id||s.p[0].frostTarget===id||s.p[0].shoulder?.locking?.target===id||incoming||foreground)
-      modern.tick(s,this.music,this.radio,threat,(s.config.rules==='R7'||s.config.rules==='R8')?id:undefined)
+      modern.tick(s,this.music,this.radio,threat,since(s.config.rules,7)?id:undefined)
       return
     }
     if(!this.music)return

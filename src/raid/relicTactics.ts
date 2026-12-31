@@ -1,3 +1,4 @@
+import {since} from './rules.ts'
 import {clamp,relative} from '../core.ts'
 import type {Raid,RaidInput,RaidSense} from './types.ts'
 import {breakFormation,crossfire,readBreak} from './pursuit.ts'
@@ -20,7 +21,7 @@ export function relicPlan(s:Raid,o:RaidSense,command:RaidInput):RaidInput{
   const safe=o.clearance>290&&a.y-o.terrainAhead>255+Math.max(0,-a.vy)*1.8&&o.edge>1160&&a.y<3700
   const canDive=o.clearance>1280&&a.y-o.terrainAhead>1260&&a.speed<225
   const urgent=(o.incomingTime??9)<1.04
-  const lesson=(s.config.rules==='R7'||s.config.rules==='R8')
+  const lesson=since(s.config.rules,7)
   const learned=lesson?readBreak(s,o.targetId):0
   const bracket=lesson&&stage>1&&s.p.length>2?crossfire(s as World):0
   let side=off>2.21&&Math.abs(a.bank)>.68?-Math.sign(a.bank):Math.sign(r.right||1)
@@ -30,6 +31,14 @@ export function relicPlan(s:Raid,o:RaidSense,command:RaidInput):RaidInput{
   const lane=a.style<.5?-1:1
   const ready=!t.mode&&s.tick>=t.next&&safe
   if(stage===1){
+    // A single slow, predictable nose pass offers both enemies a perfect
+    // firing line. Once past the merge turn back across the second shooter.
+    if(s.config.rules==='R9'&&s.phase?.merge!==undefined&&safe&&!t.mode&&off>1.24&&d<1540){
+      c.cursorX=c.cursorY=undefined;c.right=side
+      c.up=clamp((a.y>1860?-.40:.48)-a.pitch*1.43,-.63,.76)
+      c.thrust=a.speed>223?-.42:1;c.boost=a.speed<160&&a.boost>40
+      return c
+    }
     if(!safe||t.mode)return c
     // Offset in the distance, then align on a moving nose-on pass. Let the
     // normal emergency pilot evade an incoming round. No stage-one missiles.

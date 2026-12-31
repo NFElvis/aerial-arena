@@ -1,3 +1,4 @@
+import {since} from './rules.ts'
 import type {Raid} from './types.ts'
 declare const R8_EDITION:boolean
 declare const R7_EDITION:boolean
@@ -45,7 +46,9 @@ const reversalCard=`<div class="archive">
 <p><b>断层</b>　爆点会封住一侧航线，预警后固定。看橙圈和倒计时，避开密集的一侧，变绿后先稳住航线。</p>
 <p><b>贯星</b>　等炮口锁线再侧切，趁散热时攻击机身或发动机。</p>
 </div>`
-export const archiveCard=typeof R8_EDITION!=='undefined'&&R8_EDITION?reversalCard:typeof R7_EDITION!=='undefined'&&R7_EDITION?lessonCard:typeof R6_EDITION!=='undefined'&&R6_EDITION?interceptCard:
+declare const R9_EDITION:boolean
+const guardCard=reversalCard.replace('<p><b>咬尾</b>', '<p><b>转段</b>　交会至少 18 秒。缠斗满 30 秒且余烬机况降到 40% 才会提前转段。满 42 秒后，他也会抓反咬或对头机会截击。僚机被击落不会触发转段。</p><p><b>星弦</b>　持续照射同一部位，升温后伤害更高。贯星开炮后散热口敞开，可以直击发动机。</p><p><b>咬尾</b>')
+export const archiveCard=typeof R9_EDITION!=='undefined'&&R9_EDITION?guardCard:typeof R8_EDITION!=='undefined'&&R8_EDITION?reversalCard:typeof R7_EDITION!=='undefined'&&R7_EDITION?lessonCard:typeof R6_EDITION!=='undefined'&&R6_EDITION?interceptCard:
   typeof R5_EDITION!=='undefined'&&R5_EDITION?logbook:`<div class="archive">
 <div class="code">苍穹杯　／　公开赛中断　　档案 001</div>
 <h2>最后一课</h2>
@@ -58,7 +61,7 @@ export const archiveCard=typeof R8_EDITION!=='undefined'&&R8_EDITION?reversalCar
 </div>`
 export function closing(s:Raid){
   if(!s.p[0].relic)return ''
-  if((s.config.rules==='R6'||(s.config.rules==='R7'||s.config.rules==='R8'))){
+  if(since(s.config.rules,6)){
     const line=s.winner==='team'?'余烬已被击落。空域安全。':
       s.winner==='draw'?'双方同时坠毁。':
       s.p.slice(1).some(p=>p.life)?'余烬脱离了拦截。':'余烬仍在空中。'

@@ -1,9 +1,9 @@
 /* R8. Keep the quick selectors, and put a visible custom control at every seat. */
-#prep .arm-seat{grid-template-columns:45px repeat(3,minmax(0,1fr)) auto;gap:4px;padding:5px 5px 5px 9px}
-#prep .arm-seat select{padding:7px 0 7px 4px}
-#prep .arm-open{display:flex;align-items:center;justify-content:center;gap:4px;color:#f6d5ad;background:#e5a36514;border-color:#f3c38a52;padding:7px;font-size:13px;white-space:nowrap}
-#prep .arm-open:hover{background:#81543185;border-color:#ecba88}
-#prep .arm-open svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.5}
+#base>.raid-prep .arm-seat{grid-template-columns:45px repeat(3,minmax(0,1fr)) auto;gap:4px;padding:5px 5px 5px 9px}
+#base>.raid-prep .arm-seat select{padding:7px 0 7px 4px}
+#base>.raid-prep .arm-open{display:flex;align-items:center;justify-content:center;gap:4px;color:#f6d5ad;background:#e5a36514;border-color:#f3c38a52;padding:7px;font-size:13px;white-space:nowrap}
+#base>.raid-prep .arm-open:hover{background:#81543185;border-color:#ecba88}
+#base>.raid-prep .arm-open svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.5}
 #raidKit{--warm:#f7cb96;--cold:#adbfce;--panel:#172534;--stroke:#b7cde52b;--pad:clamp(14px,2vw,24px);width:min(864px,96vw);max-width:none;padding:0;margin:auto;max-height:min(94dvh,924px);border:1px solid #d0dcea4d;border-radius:8px;background:linear-gradient(138deg,#1d3042,#101a27 61%);color:#f3f6fb;box-shadow:0 22px 90px #0009;overflow:hidden}
 #raidKit[open]{display:flex;flex-direction:column}
 #raidKit::backdrop{background:#050b16ae;backdrop-filter:blur(5px)}
@@ -88,10 +88,10 @@
  #raidKit #armSave{padding:9px 12px}
 }
 @media(max-width:399px){
- #prep .arm-seat{grid-template-columns:40px repeat(3,minmax(0,1fr)) auto;gap:3px;padding-left:5px}
- #prep .arm-open{padding-inline:6px}
- #prep .arm-open svg{display:none}
- #prep .arm-seat select{padding-left:1px;font-size:13px}
+ #base>.raid-prep .arm-seat{grid-template-columns:40px repeat(3,minmax(0,1fr)) auto;gap:3px;padding-left:5px}
+ #base>.raid-prep .arm-open{padding-inline:6px}
+ #base>.raid-prep .arm-open svg{display:none}
+ #base>.raid-prep .arm-seat select{padding-left:1px;font-size:13px}
  .arm-label small{white-space:normal}
 }
 @media(max-width:359px){
@@ -106,4 +106,13 @@
  .arm-scroll{padding-block:10px}
  .arm-band,.arm-memory{margin-top:8px}
  .arm-presets{margin-block:8px}
+}
+
+#base>.raid-prep .with-paint{grid-template-columns:40px repeat(3,minmax(0,1fr)) auto auto}
+#base>.raid-prep .with-paint button{padding-inline:7px}
+#base>.raid-prep .paint-open{color:#b5dded;background:#5a9db61c;border-color:#88bfd449}
+#base>.raid-prep .paint-open:hover{background:#467b91a6}
+@media(max-width:430px){
+  #base>.raid-prep .with-paint{padding-left:6px;grid-template-columns:35px repeat(3,minmax(0,1fr)) auto auto}
+  #base>.raid-prep .with-paint button{padding-inline:5px}
 }

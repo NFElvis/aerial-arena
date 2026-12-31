@@ -66,13 +66,13 @@ try{
               const yaw=Math.atan2(-x,-z),pitch=Math.atan2(y,Math.hypot(x,z))
               const r=b.arsenal?.target===1?b.arsenal:null
               let ax=0,ay=0
-              if(['R7','R8'].includes(s.config.rules)){
+              if(['R7','R8','R9'].includes(s.config.rules)){
                 if(r?.kind==='lance'&&r.age>=r.charge-39&&r.age<r.charge+8){
                   ax=(n%2?-1:1)*[.43,.79,.59,.32][n%4];ay=a.y<450?.45:.19
                 }
               }else if(r?.kind==='lance'&&r.age>r.charge-55&&n%3!==1){ax=n<4?.66:1.08;ay=n<4?.35:.84}
               const threat=s.projectiles.some(v=>v.special==='fence'&&v.target===1)
-              if(['R6','R7','R8'].includes(s.config.rules)){
+              if(['R6','R7','R8','R9'].includes(s.config.rules)){
                 const clear=r?.kind==='fence'&&r.age>=30||threat
                 if(clear){ax=-.68;ay=.31}
               }else if(threat){ay=.49;ax=-.48}
@@ -105,14 +105,14 @@ try{
           if(b.stage===3&&b.sweep>.84&&b.sweep<.97&&q.sight?.visible)item=shot('last')
           if(b.tactics?.mode&&b.stage===2&&range<780&&t-b.tactics.since>33&&q.sight?.visible)item=shot('fight')
           const a1=b.arsenal
-          if(['R6','R7','R8'].includes(s.config.rules)){
+          if(['R6','R7','R8','R9'].includes(s.config.rules)){
             if(q.flow.cam.optic)d.optic=true
             if(b.stage===1&&['ashOpen','vetOpen'].includes(s.radio?.cue)&&t===65)item=shot('ace')
             if(a1?.kind==='fence'&&a1.age===6&&a1.target===1)item=shot('fixed-'+s.config.seed)
-            if(s.projectiles.some(q=>q.special==='fence'&&q.target===1&&q.pop-s.tick===(s.config.rules==='R8'?73:103)))item=shot('evade-'+s.config.seed)
+            if(s.projectiles.some(q=>q.special==='fence'&&q.target===1&&q.pop-s.tick===(['R8','R9'].includes(s.config.rules)?73:103)))item=shot('evade-'+s.config.seed)
             if(s.contacts.some(q=>q.special==='fence'&&q.target===1&&q.power))d.burstHits=(d.burstHits??0)+1
           }
-          if((s.config.rules==='R5'||['R6','R7','R8'].includes(s.config.rules))&&q.flow.control===1){
+          if((s.config.rules==='R5'||['R6','R7','R8','R9'].includes(s.config.rules))&&q.flow.control===1){
             d.optic||=!!q.flow.cam.optic
             if(b.run?.leg&&d.runs.at(-1)?.[1]!==b.run.leg)d.runs.push([t,b.run.leg])
             const angle=Math.acos(Math.min(1,Math.max(-1,((a.x-b.x)*Math.sin(a.yaw)*Math.cos(a.pitch)+(a.z-b.z)*Math.cos(a.yaw)*Math.cos(a.pitch)+(b.y-a.y)*Math.sin(a.pitch))/Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z))))
@@ -136,7 +136,7 @@ try{
             if(t-d.past===35)item=shot('dodge-'+s.config.seed)
           }
           if(b.vent===90&&q.sight?.visible)item=shot('cooling')
-          if(['R7','R8'].includes(s.config.rules)){
+          if(['R7','R8','R9'].includes(s.config.rules)){
             if(b.vent&&q.sight?.visible&&s.contacts.some(h=>h.owner===1&&h.target===0&&h.power&&['engine','hull'].includes(h.part))){
               d.returnHit=(d.returnHit??0)+1
               item=shot('reply-'+s.config.seed)
@@ -156,7 +156,7 @@ try{
       if(data.done){
         assert.ok(data.report.winner&&data.report.moves>0)
         assert.equal(data.record.format,'AA-'+data.record.config.rules)
-        if(['R5','R6','R7','R8'].includes(data.record.config.rules))assert.equal(data.report.optic,false)
+        if(['R5','R6','R7','R8','R9'].includes(data.record.config.rules))assert.equal(data.report.optic,false)
         await writeFile(output+'/'+seed+'.raid.json',JSON.stringify(data.record))
         results.push(data.report);console.log(seed,data.report.winner,data.report.tick,data.report.active,data.report.stages,data.report.shots)
         break

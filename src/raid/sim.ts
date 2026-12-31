@@ -1,3 +1,4 @@
+import {since} from './rules.ts'
 import {checkGround,deploy,finishBreak,fly} from 'arena:e8'
 import {BRAIN,HZ} from '../contestRules.ts'
 import {ground,obstacle} from '../terrain.ts'
@@ -13,6 +14,7 @@ import {combat} from './physicsCombat.ts'
 import type {Raid,RaidConfig,RaidInput} from './types.ts'
 import {initMission,transition,outcome} from './mission.ts'
 import {channel} from './channel.ts'
+import {watchSix} from './rearGuard.ts'
 import {evaluateRun} from './intercept.ts'
 export {senseRaid} from './physicsPilot.ts'
 
@@ -62,8 +64,9 @@ function command(s:World,overrides:(RaidInput|undefined)[]){
   // Target selection is simulation state, including when the replay supplies
   // all four input streams. An early kill must interrupt the old command.
   const decision=s.tick%BRAIN===0
+  if(decision&&s.config.rules==='R9')watchSix(s)
   const changed=(decision||!s.p[s.target[0]].life)&&chooseTarget(s)
-  if(decision&&(s.config.rules==='R5'||(s.config.rules==='R6'||(s.config.rules==='R7'||s.config.rules==='R8'))))evaluateRun(s)
+  if(decision&&since(s.config.rules,5))evaluateRun(s)
   s.actions=s.p.map((a,i)=>{
     if(!a.life)return {}
     const c=overrides[i]

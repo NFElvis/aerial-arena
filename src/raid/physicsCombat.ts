@@ -1,3 +1,4 @@
+import {since} from './rules.ts'
 import {Vector3} from 'three'
 import {fire,sweepScene} from 'arena:e8'
 import {pursue,resolveRound} from 'arena:raid-guidance'
@@ -16,6 +17,7 @@ import {partName,applyWear,type Component} from '../damage.ts'
 import {respondToImpact} from '../impactResponse.ts'
 import {muzzle} from '../gunMount.ts'
 import {pair,type World} from './physicsPilot.ts'
+import {heatPanel} from './thermal.ts'
 import {armor,tuneRound} from './ace.ts'
 import {weapons} from './arsenal.ts'
 import {shoulderFire} from './shoulder.ts'
@@ -79,9 +81,9 @@ function advance(s:World,before:Pose[],now:Pose[]){
   const survivors:RaidRound[]=[]
   for(const a of s.p){a.nearest=-1;a.flight=0;a.tagged=false;a.diverted=false}
   for(const q of s.projectiles){
-    const length=(s.config.rules==='R3'||s.config.rules==='R4'||s.config.rules==='R5'||(s.config.rules==='R6'||(s.config.rules==='R7'||s.config.rules==='R8')))&&q.kind==='bolt'?Math.min(q.remaining,q.pace):undefined
+    const length=since(s.config.rules,3)&&q.kind==='bolt'?Math.min(q.remaining,q.pace):undefined
     const a=s.p[q.owner],from=point(q),to=next(s,q,from)
-    const fuse=(s.config.rules==='R6'||(s.config.rules==='R7'||s.config.rules==='R8'))&&q.special==='fence'
+    const fuse=since(s.config.rules,6)&&q.special==='fence'
     const hit=fuse?undefined:firstHull(s,q,from,to,before,now),h=hit?.body
     const scene=sweepScene(from,to,a.map,Math.min(1,h?.time??1),length)
     const surface=scene?.surface??h?.hit
@@ -135,7 +137,7 @@ function beam(s:World,i:number,now:Pose[]){
   // The boss can be in clear air to one shooter and hidden to another.
   // A crossing friendly has its own line of sight, independent of both locks.
   const prior=a.clouded
-  if((s.config.rules==='R2'||s.config.rules==='R3'||(s.config.rules==='R4'||(s.config.rules==='R5'||(s.config.rules==='R6'||(s.config.rules==='R7'||s.config.rules==='R8')))))&&c.fire){
+  if(since(s.config.rules,2)&&c.fire){
     const clouded=i&&id?cloudClarity(a.map,a,s.p[id],s.tick/60,sightRange)<.02:s.tracks[i||id].clouded
     a.clouded=clouded
     if(v.p[1].clouded!==clouded)v.p[1]={...v.p[1],clouded}
@@ -182,8 +184,12 @@ function resolve(s:World){
     // Direct engine hits reach the exposed turbine. The opening in the
     // spine reveals radiator fins, not the entire length of the fuselage.
     // A glancing splash still hits the outer plating.
-    const skin=armor(s,j,power)
-    const exposed=!vent?0:(s.config.rules!=='R7'&&s.config.rules!=='R8')?1:h.splash?0:part==='engine'?1:.55
+    // The beam integrates fractional exposure before hits. Do not round
+    // every one-point heat tick up to half a point on the reinforced skin.
+    const heating=s.config.rules==='R9'&&j===0&&s.p[0].relic&&h.gun==='laser'
+    const dose=heating?heatPanel(s.p[0],s.tick,part,h.lx??0,h.lz??0,power):1
+    const skin=armor(s,j,vent?power:power*dose,heating)
+    const exposed=!vent?0:!since(s.config.rules,7)?1:h.splash?0:part==='engine'?1:.55
     const v=h.power=Math.min(hp[j],exposed===1?power:skin+Math.round(4*(power-skin)*exposed)/4)
     if(v<=0)continue
     hp[j]-=v
@@ -224,7 +230,7 @@ function resolve(s:World){
 export function combat(s:World,active:number[],before:Pose[]){
   const now=before.length||active.some(i=>s.p[i].gun==='laser')?s.p.map(capturePose):[]
   advance(s,before,now)
-  if(s.config.rules==='R8'&&s.p[0].relic)shoulderFire(s)
+  if(since(s.config.rules,8)&&s.p[0].relic)shoulderFire(s)
   if(s.p[0].relic)relicWeapons(s)
   else if(s.p[0].duel)weapons(s)
   for(const i of active)if(s.p[i].life){

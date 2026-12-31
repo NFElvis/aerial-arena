@@ -1,0 +1,103 @@
+import {ahead,angle,clamp,relative} from '../core.ts'
+import {ground} from '../terrain.ts'
+import type {World} from './physicsPilot.ts'
+import type {RaidInput,RaidSense} from './types.ts'
+
+// A visible pursuit is a property of the pair, independent of whom the ace
+// was attacking. The whole state is recomputed on the replay decision clock.
+export type TailContact={
+  id:number,since:number,side:number,range:number,closing:number,aim:number,behind:number,action:'break'|'brake'|'cobra'
+}
+
+function room(s:World){
+  const a=s.p[0]
+  if(a.y>3340||a.lowAssist||a.returnDive||a.returnTurn||a.stalled||Math.abs(a.pitch)>.81)return false
+  for(let dt=0;dt<=3;dt+=1){
+    if(a.y+Math.min(0,a.vy)*dt-ground(a.x+a.vx*dt,a.z+a.vz*dt,a.map)<365+75*a.wing)return false
+  }
+  return true
+}
+
+// Use velocity, nose direction and range rate. No trigger, aim cursor,
+// selected weapon, or pilot identity enters this decision.
+export function watchSix(s:World){
+  const p=s.phase,a=s.p[0],now=s.tick,t=a.tactics
+  if(!p||!t||s.config.rules!=='R9'||!a.life)return
+  const last=p.six
+  delete p.six
+  if(t.mode===13||a.vent&&now-(a.ventStart??now)<94||!room(s))return
+  let score=-Infinity,contacts=0
+  for(let i=1;i<s.p.length;i++){
+    const b=s.p[i]
+    if(!b.life||s.tracks[i].sight?.tick!==now)continue
+    const x=b.x-a.x,y=b.y-a.y,z=b.z-a.z,d=Math.hypot(x,y,z)
+    if(d>1190||d<67)continue
+    const dir=ahead(b),aim=-(dir.x*x+dir.y*y+dir.z*z)/d
+    if(aim>.935&&d<998)contacts++
+    const behind=-(a.vx*x+a.vy*y+a.vz*z)/(d*a.speed)
+    const closing=((a.vx-b.vx)*x+(a.vy-b.vy)*y+(a.vz-b.vz)*z)/d
+    const held=last?.id===i
+    if(aim<(held?.72:.83)||behind<(held?.38:.53)||closing< -94)continue
+    const weight=aim*2+behind*.58+(held?.31:0)-d/1230
+    if(weight<score)continue
+    score=weight
+    const side=held?last.side:Math.abs(a.bank)>.41?-Math.sign(a.bank):Math.sign(relative(a,b).right||1)
+    p.six={id:i,since:held?last.since:now,side,range:d,closing,aim,behind,action:'break'}
+  }
+  const tail=p.six as TailContact|undefined
+  if(!tail)return
+  const age=now-tail.since
+  const ready=!a.modules?.vector.disabled&&a.engine<.6&&a.boost>19&&now>=(t.cobraUntil??0)
+  const close=tail.range-clamp(tail.closing*1.7,-45,140)<(age>=36?655:560)&&tail.aim>.929&&tail.behind>.60
+  // A second gun already on target makes a low-energy reversal too costly.
+  // When slightly fast, bleed energy into a slicing turn first.
+  if(ready&&close&&contacts<2&&tail.closing> -34&&a.speed>120&&a.speed<282){
+    if(a.speed<232&&Math.abs(a.bank)<1.5&&Math.abs(a.pitch)<.67&&(age>=18||tail.range<315))tail.action='cobra'
+    // A pursuer can arrive at the end of a long closing turn. Do not
+    // expire the brake window just because the track itself is old.
+    else tail.action='brake'
+  }
+  if(tail.action==='cobra'||age>=18&&tail.range<895){
+    if(a.run&&!a.arsenal){delete a.run;a.nextRun=now+121}
+  }
+}
+
+export function defendSix(s:World,o:RaidSense,prior:RaidInput){
+  const a=s.p[0],h=s.phase?.six,t=a.tactics
+  // If the pursuer cut power too, the overshoot may never happen. Rebuild
+  // airspeed across their line with a loaded bank instead of hanging upright.
+  const exit=t?.last===13&&t.cobraUntil?t.cobraUntil-652:-1000
+  if(t&&!t.mode&&s.tick-exit<318&&a.speed<174&&o.visible&&!a.lowAssist&&
+    o.clearance>410&&o.edge>1170&&!o.obstacleAhead&&!a.returnTurn&&!a.returnDive&&
+    o.target.range<1200&&Math.hypot(o.target.right*Math.cos(a.pitch),o.target.up)>.62){
+    const side=h?.side??t.side
+    const tilt=side*(a.speed<98?.68:1.26)
+    return {...prior,vector:0,cursorX:undefined,cursorY:undefined,manual:true,
+      bankKey:0,right:clamp(angle(a.bank+tilt)*1.65-a.rollVelocity*.16),
+      up:clamp(.85-1.25*a.pitch,.25,1),thrust:1,boost:a.boost>0,flaps:false}
+  }
+  if(!t||!h||!o.visible||o.targetId!==h.id||o.edge<1100||o.obstacleAhead||
+    (o.incomingTime??10)<.94||a.arsenal?.kind==='lance'||t.mode===13)return prior
+  const c:RaidInput={...prior,missile:false,fire:false,vector:0,manual:false,
+    cursorX:undefined,cursorY:undefined,bankKey:0,flaps:false}
+  if(h.action==='cobra'&&!a.arsenal&&!a.shoulder?.locking){
+    c.vector=h.side*13
+    return c
+  }
+  if(h.action==='brake'){
+    c.thrust=-1;c.flaps=a.speed<214;c.boost=false
+    c.manual=true;c.right=clamp(a.bank*1.7-a.rollVelocity*.15)
+    c.up=clamp(.32-a.pitch*1.8,-.5,.78)
+  }else{
+    // Cut hard across the gun line. Do not present a straight extension
+    // to a fighter which has stabilized at the same speed.
+    const low=o.clearance<780||a.y-o.terrainAhead<720||a.vy< -46
+    const lift=low?1.06:a.vy>28?1.83:1.49
+    c.manual=true
+    c.right=clamp(angle(a.bank+h.side*lift)*1.84-a.rollVelocity*.16)
+    c.up=clamp(1.12-Math.abs(angle(a.bank+h.side*lift))*.39,.4,1)
+    c.thrust=a.speed>(s.tick-h.since>186?207:245)?-.67:1
+    c.boost=a.speed<197&&a.boost>19
+  }
+  return c
+}

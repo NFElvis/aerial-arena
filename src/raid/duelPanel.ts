@@ -1,3 +1,4 @@
+import {since} from './rules.ts'
 import {maxLife} from './ace.ts'
 import {Vector3 as V,type PerspectiveCamera} from 'three'
 import {ahead,clamp,position,skyDist,type Match} from '../core.ts'
@@ -31,8 +32,8 @@ const phaseName=(i:number,relic?:boolean,ember=false)=>['Ⅰ','Ⅱ','Ⅲ'][i]+' 
 export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camera:PerspectiveCamera,ctrl:Human,
   hurt:number,hit:number,message:string,relief?:Float32Array){
   const w=innerWidth,h=innerHeight,m=w/2,id=cam.focus,a=s.p[id],boss=s.p[0]
-  const ember=(s.config.rules==='R6'||(s.config.rules==='R7'||s.config.rules==='R8'))
-  const duel=(s.config.rules==='R7'||s.config.rules==='R8'),vent=duel&&boss.vent&&boss.life>0
+  const ember=since(s.config.rules,6)
+  const duel=since(s.config.rules,7),vent=duel&&boss.vent&&boss.life>0
   const touch=matchMedia('(pointer:coarse)').matches,layout=hudLayout(w,h,false,touch)
   const {dense,compact,unit}=layout,u=compact?.86:unit
   const vis=boss.life>0&&inSight(a,{...boss,clouded:a.clouded})
@@ -172,7 +173,7 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
     const remain=Math.max(0,weapon.charge-weapon.age)/60
     alert=weapon.kind==='sun'&&!remain&&weapon.end===weapon.origin?'日冕暂时被遮挡　/　保持机动':
       arsenalNames[weapon.kind]+(remain?'   '+remain.toFixed(1)+' s':'')+'   /   '+evade[weapon.kind]
-    if(s.config.rules==='R8'&&weapon.kind==='salvo'&&weapon.spread&&weapon.fired){
+    if(since(s.config.rules,8)&&weapon.kind==='salvo'&&weapon.spread&&weapon.fired){
       alert=weapon.fired<=3?'赤潮第二波   /   继续横切':'赤潮   /   末段 G 诱饵'
     }
     if(boss.relic&&weapon.kind==='lance'){
@@ -238,7 +239,7 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
     }
     if(ember&&marks.length){
       const col=dangerSoon?'#ffaf69':'#8df2d8'
-      const hint=dangerSoon?(s.config.rules==='R8'?'避开橙圈，切向空隙':touch?'横切或拉起':Math.cos(a.bank)>.81&&Math.abs(a.pitch)<.48?'横切或按住 S 拉起':'向侧方横切'):'航线已避开'
+      const hint=dangerSoon?(since(s.config.rules,8)?'避开橙圈，切向空隙':touch?'横切或拉起':Math.cos(a.bank)>.81&&Math.abs(a.pitch)<.48?'横切或按住 S 拉起':'向侧方横切'):'航线已避开'
       const cue='空爆  '+(Math.ceil(eta*10)/10).toFixed(1)+' s    '+hint
       if(alert)label(c,cue,m,alertY+32,compact?12:15,col)
       else{

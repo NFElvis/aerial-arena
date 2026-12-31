@@ -98,6 +98,26 @@ try{
     return [raidTest.flow.phase,document.querySelectorAll('#chapters option[value^="counter-"]').length]
   })
   assert.deepEqual(status,['film',0])
+  if(first.seed===64542){
+    await click('exit')
+    await click('library')
+    await click('flyCounter')
+    await p.waitForFunction(()=>raidTest.flow.phase==='sortie')
+    const fly=await read()
+    assert.equal(fly.tick,cobra.tick)
+    assert.equal(fly.control,cobra.seat)
+    assert.equal(fly.mode,'chase')
+    await stepTo(cobra.tick+61)
+    await shot('实战接管')
+    await p.keyboard.press('p');await click('leave')
+    for(const index of [3,4]){
+      await click('library')
+      await click('demo'+index);await film()
+      assert.equal(await p.evaluate(()=>raidTest.state.config.rules),index===3?'R8':'R9')
+      assert.equal((await read()).seed,87191)
+      await click('exit')
+    }
+  }
   assert.deepEqual(errors,[])
   console.log('无反咬的短录像可独立打开')
 }finally{await browser.close()}

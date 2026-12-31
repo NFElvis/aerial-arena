@@ -1,3 +1,4 @@
+import {since} from './rules.ts'
 import * as T from 'three'
 import type {Weather} from '../weather.ts'
 import {sun} from '../weather.ts'
@@ -81,8 +82,8 @@ export class StormFront {
     })
   }
   begin(s:Raid,hangar=false){
-    this.armed=s.config.rules==='R2'||s.config.rules==='R3'||(s.config.rules==='R4'||(s.config.rules==='R5'||(s.config.rules==='R6'||(s.config.rules==='R7'||s.config.rules==='R8'))))
-    this.eclipse=(s.config.rules==='R3'||(s.config.rules==='R4'||(s.config.rules==='R5'||(s.config.rules==='R6'||(s.config.rules==='R7'||s.config.rules==='R8')))))&&s.p[0].duel===true
+    this.armed=since(s.config.rules,2)
+    this.eclipse=since(s.config.rules,3)&&s.p[0].duel===true
     if(this.eclipse){
       if(!hangar&&this.seed!==s.config.seed){
         this.seed=s.config.seed

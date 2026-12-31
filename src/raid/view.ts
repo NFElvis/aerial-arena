@@ -10,6 +10,8 @@ import {Radiance} from '../radiance.ts'
 import {Jet,haloMap} from '../jet.ts'
 import {Wake} from '../airflow.ts'
 import {ground} from '../terrain.ts'
+import {allowedPaint} from '../paint.ts'
+import {since} from './rules.ts'
 import {fleet} from '../fleet.ts'
 import {splitAt,Wreckage} from '../wreckage.ts'
 import {RaidEffects} from './visualEffects.ts'
@@ -98,13 +100,15 @@ export class RaidView {
     this.particles.record(s)
     this.special.record(s)
   }
-  private mount(a:RaidPlane,id:number,boss:boolean,r7:boolean){
+  private mount(a:RaidPlane,id:number,boss:boolean,r7:boolean,paint?:number){
     const xf=boss&&flagship(a)
-    const key=id+':'+a.jet+(xf?(a.relic?r7?':xf01-r7':':xf01':a.duel?':xf39':':xf27'):boss?':ace':'')
+    // An unavailable user image falls back to the original aircraft colour.
+    const color=id===0&&!boss?1:paint===undefined?paints[id]:allowedPaint(a.jet,paint)?paint:0
+    const key=id+':'+a.jet+':'+color+(xf?(a.relic?r7?':xf01-r7':':xf01':a.duel?':xf39':':xf27'):boss?':ace':'')
     let m=this.models.get(key)
     if(!m){
       const model=a.relic?XF01:a.duel?XF39:XF27
-      const jet=xf?new model(this.glow,this.light,r7):new Jet(id===0&&!boss?1:paints[id],this.glow,a.jet,this.light)
+      const jet=xf?new model(this.glow,this.light,r7):new Jet(color,this.glow,a.jet,this.light)
       m={jet,rig:jet instanceof Jet&&boss&&a.jet==='raven'?vectorRig(jet):undefined}
       this.scene.add(jet)
     }
@@ -162,7 +166,7 @@ export class RaidView {
       cam.position.copy(position(a)).add(arm.normalize().multiplyScalar(dist).applyQuaternion(orientation(a,0)))
       cam.lookAt(position(a).add(new V(0,0,a.relic?-3.15:-1.2).applyQuaternion(orientation(a,0))))
       cam.setViewOffset(w,h,portrait?0:(.01-left*.5)*w,portrait?.26*h:.07*h,w,h)
-    }else if(s.config.rules==='R8'&&counterLens(s,opt,cam,narrow)){
+    }else if(since(s.config.rules,8)&&counterLens(s,opt,cam,narrow)){
       // Pose set by the selected replay insert. Use normal clipping below.
     }else if(opt.mode==='portrait'){
       portrait(cam,a,opt.shotTime??t)
@@ -256,7 +260,7 @@ export class RaidView {
     const jets:Jet[]=[]
     for(let i=0;i<planes.length;i++){
       if(hangar&&i!==focus)continue
-      const unit=planes[i],item=this.mount(unit,i,i===0&&s.config.boss!=='spar',(s.config.rules==='R7'||s.config.rules==='R8'))
+      const unit=planes[i],item=this.mount(unit,i,i===0&&s.config.boss!=='spar',since(s.config.rules,7),i?s.config.paints?.[i-1]:undefined)
       const {jet}=item
       // Atmosphere uses only Object3D transforms and the shared plumes array.
       jets.push(jet as Jet)

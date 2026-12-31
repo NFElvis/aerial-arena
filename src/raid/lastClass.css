@@ -3,8 +3,8 @@
 .sample-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 .sample-row button{font-size:13px;border:1px solid #99afc53b;background:#112237;padding:10px 2px;transition:none}
 .sample-row button[aria-pressed=true]{background:#e7bc83;color:#111c29}
-#prep h1{letter-spacing:.09em;font-weight:760;text-shadow:0 4px 16px #07172d80}
-.brand svg,#prep>.small{color:#ebc295}
+#base>.raid-prep h1{letter-spacing:.09em;font-weight:760;text-shadow:0 4px 16px #07172d80}
+.brand svg,#base>.raid-prep>.small{color:#ebc295}
 #intro,#profile{color:#ebeff2;text-wrap:pretty}
 #hero{bottom:max(4.6vh,30px)}
 #hero strong{font-size:clamp(27px,2.6vw,45px);letter-spacing:.175em}
@@ -14,10 +14,10 @@
 #models{margin-top:7px}
 #models button{min-width:83px}
 #team button[aria-pressed=true],#models button[aria-pressed=true],#shapes button[aria-pressed=true],#difficulties button[aria-pressed=true]{border-color:#ecd1aeab;background:#5a4637ad;color:#f8dbbb}
-#prep button.hot{background:linear-gradient(105deg,#f7dfb7,#e6b582)}
-#prep .seat{background:#132434b8}
-#prep .seat select{background:#d7e8f412}
-#prep>.small:before{background:#e9c49d;box-shadow:0 0 10px #ffb05b4a}
+#base>.raid-prep button.hot{background:linear-gradient(105deg,#f7dfb7,#e6b582)}
+#base>.raid-prep .seat{background:#132434b8}
+#base>.raid-prep .seat select{background:#d7e8f412}
+#base>.raid-prep>.small:before{background:#e9c49d;box-shadow:0 0 10px #ffb05b4a}
 #stamp{bottom:7px}
 #panel:has(.archive){background:linear-gradient(155deg,#172633,#0d1720);border-radius:4px}
 .archive .code{font:600 12px/1.8 monospace;letter-spacing:.13em;color:#e4c499;border-bottom:1px solid #f7dfba55;padding-bottom:14px;margin-bottom:15px}

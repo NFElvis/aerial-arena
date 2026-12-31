@@ -19,7 +19,7 @@ try{
   const html=pathToFileURL(resolve(process.env.RAID_HTML??'dist/raid-r6/index.html')).href
   const click=id=>p.locator('#'+id).evaluate(b=>b.click())
   const ui=async()=>assert.doesNotMatch(await p.locator('body').innerText(),/林岚|小梁|签字|折锋|周衡|离群值|第七课/)
-  await p.goto(html+'?test=1&stepped=1&seed=7116')
+  await p.goto(html+'?test=1&stepped=1&seed='+(process.env.RAID_SEED??'7116'))
   await p.waitForFunction(()=>!!window.raidTest)
   await ui()
   await click('dossier');await ui();await click('done')
@@ -53,7 +53,7 @@ try{
   console.log('实战切换',progression)
   await p.keyboard.press('p');await p.waitForFunction(()=>raidTest.flow.song===-1)
   assert.equal(await p.evaluate(()=>document.pointerLockElement),null)
-  await p.goto(html+'?test=1&stepped=1&seed=7116')
+  await p.goto(html+'?test=1&stepped=1&seed='+(process.env.RAID_SEED??'7116'))
   await p.waitForFunction(()=>!!window.raidTest)
   const reels=await p.evaluate(()=>JSON.parse(document.querySelector('#reels').textContent))
   for(const path of process.argv.slice(2))reels.push(JSON.parse(await readFile(path,'utf8')))
