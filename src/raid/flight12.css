@@ -12,7 +12,7 @@
 #exercise12 button{font:650 14px system-ui,sans-serif;white-space:nowrap;letter-spacing:0;padding:9px 13px;min-width:0;min-height:34px}
 #exercise12 #fly12{background:#fde1a4;color:#111d2b;border-color:#ffe4ac}
 #exercise12 #fly12:hover{background:#fff5d4}
-#exercise12.staged{top:auto;bottom:12%;border-left-color:#fcdc90}
+#exercise12.staged{top:auto;bottom:max(10px,2.2%);border-left-color:#fcdc90}
 #exercise12.staged i{display:none}
 #exercise12.staged b{color:#ffe6a9}
 #battle:has(#exercise12:not([hidden])) #deck.broadcast{display:none}
@@ -41,8 +41,18 @@
  #exercise12 button{font-size:12px;padding:4px 8px;min-height:28px}
 }
 
+@media(max-width:720px) and (orientation:portrait){
+ #base:not(.battle-mode){background:linear-gradient(#071320bd,#07132070 47%,#07132028 75%,#07132062)}
+ #base:not(.battle-mode) #raidPrep{background:linear-gradient(#081827b8,#08182782);padding-bottom:8px}
+ #base:not(.battle-mode) #raidPrep #intro{text-shadow:0 1px 3px #001127}
+ #battle:not([hidden])~#toast{top:auto;bottom:max(env(safe-area-inset-bottom),3px);left:50%;width:max-content;max-width:92vw;transform:translateX(-50%);padding:5px 10px}
+}
 #panel .flightLoss{border-left:3px solid #ffad76;background:#152536bb;padding:11px 14px;margin:8px 0;display:flow-root}
 #panel .flightLoss b{color:#ffcd9c;font-size:14px}
 #panel .flightLoss p{margin:4px 0;font-size:13px}
 #panel .flightLoss button{float:right;margin:0 0 7px 11px;font-size:14px;letter-spacing:0;padding:8px 12px;color:#b4efff}
+#lessonScore{font:500 14px/1.6 "Microsoft YaHei UI",sans-serif;margin:8px 0;color:#c8ecf5;padding:9px 12px;background:linear-gradient(100deg,#13526d67,transparent);border-left:2px solid #7adcfb}
+#lessonScore b{color:#a3eaff}
+#lessonScore div{font-size:13px;color:#e1d1b3}
+#lessonScore small{display:block;color:#adc1ce;font-size:12px}
 #panel .returnCard h3{color:#ffdaa0;letter-spacing:2px}

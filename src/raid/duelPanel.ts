@@ -151,6 +151,16 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
         const banner=dense?h*.215:Math.max(h*.175,85)
         if(y>banner-25&&y<banner+50)y=p.y+side+25>banner+50?p.y+side+25:banner+56
       }
+      // Keep a crossing contact's name and range off the speed/altitude
+      // digits. The corner brackets remain on the exact projection.
+      if(boss.drive&&w>450&&Math.abs(Math.abs(tx-m)-layout.tapeOffset)<115*u){
+        const centre=h*.442
+        if(y>centre-62*u&&y<centre+88*u){
+          const upper=centre-(dense?59:82)*u,lower=centre+(dense?86:103)*u
+          y=p.y<centre+10*u&&upper>113?upper:Math.min(h-30,lower)
+          if(occupied.some(v=>Math.abs(v.x-tx)<125&&Math.abs(v.y-y)<20))y+=y<centre?-20:20
+        }
+      }
       occupied.push({x:tx,y})
       if(!close||d>155)label(c,(selected&&vent?'散热中':selected&&locked?'已锁定':name)+'  '+meters,tx,duel?Math.min(h-24,y):y,Math.max(12,14*u),tint)
     }else if(selected){

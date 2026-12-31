@@ -518,7 +518,7 @@ export function drawBossVitals(
       c.lineWidth=1;c.strokeRect(rx+.5,py+.5,pw-1,ph-1)
       if(!v.limiterOff){
         const col=v.pattern==='locked'?'#ff7e66':v.pattern==='broken'?'#7df9e2':'#ffda97'
-        const lbl=v.pattern==='locked'?'连续同向转弯':v.pattern==='broken'?'变向脱离':'过载限制　开启'
+        const lbl=v.pattern==='locked'?'余烬 · 预判同向':v.pattern==='broken'?'余烬 · 预判中断':'余烬 · 限载开启'
         c.font='650 12px '+font;c.textAlign='left';c.textBaseline='middle';c.fillStyle=col
         c.fillText(lbl,rx+11,py+14,pw-84)
         c.textAlign='right';c.fillText(v.gLoad.toFixed(1)+' G',rx+pw-10,py+14)
@@ -527,10 +527,10 @@ export function drawBossVitals(
         c.font='700 10px '+font;c.textAlign='left';c.textBaseline='middle'
         const blink=v.bpm>=195&&Math.sin(s.tick*.45)>0
         c.fillStyle=v.flatline?'#9f6a72':blink?'#fff0ea':'#ff5c48'
-        c.fillText(v.flatline?'信号中断':'过载解限',rx+9,py+11)
+        c.fillText(v.flatline?'余烬 · 失联':'余烬 · 解限',rx+9,py+11)
         c.textAlign='right';c.fillStyle=v.flatline?'#8e757b':'#ffd0b8'
         c.font='700 11px "Consolas",'+font
-        c.fillText((v.flatline?'---':v.gLoad.toFixed(1)+'G')+' · '+(v.flatline?'000':String(v.bpm).padStart(3,'0'))+' BPM',rx+pw-7,py+11)
+        c.fillText((v.flatline?'---':v.gLoad.toFixed(1)+'G')+' · 心率 '+(v.flatline?'---':String(v.bpm).padStart(3,'0')),rx+pw-7,py+11)
         const gx=rx+8,gy=py+31,gw=pw-16,amp=v.flatline?0:v.superG?10.5:7.5
         c.strokeStyle=v.flatline?'#ff4a4460':'#ff3f2e'
         c.lineWidth=1.45;c.beginPath()
@@ -558,13 +558,13 @@ export function drawBossVitals(
   c.fillRect(cx,cy,3,20)
   if(!v.limiterOff){
     const col=v.pattern==='locked'?'#ff7e66':v.pattern==='broken'?'#7df9e2':'#ffda97'
-    const lbl=v.pattern==='locked'?'连续同向转弯':v.pattern==='broken'?'变向脱离':'过载限制　开启'
+    const lbl=v.pattern==='locked'?'余烬 · 预判同向':v.pattern==='broken'?'余烬 · 预判中断':'余烬 · 限载开启'
     c.font='650 11px '+font;c.textAlign='center';c.textBaseline='middle';c.fillStyle=col
     c.fillText(lbl,w/2,cy+10,cw-16)
   }else{
     const sec=s.tick/60+outroSec
     c.font='700 10px '+font;c.textAlign='left';c.textBaseline='middle';c.fillStyle=v.flatline?'#9f6a72':'#ff6650'
-    c.fillText(v.flatline?'信号中断':'过载解限',cx+8,cy+10)
+    c.fillText(v.flatline?'余烬 · 失联':'余烬 · 解限',cx+8,cy+10)
     const gx=cx+82,gw=cw-158,gy=cy+11,amp=v.flatline?0:6.5
     c.strokeStyle=v.flatline?'#ff4a4460':'#ff3f2e';c.lineWidth=1.2;c.beginPath()
     for(let px=0;px<=gw;px+=2){
@@ -573,7 +573,7 @@ export function drawBossVitals(
     }
     c.stroke()
     c.textAlign='right';c.fillStyle='#ffd2be';c.font='700 10px "Consolas",'+font
-    c.fillText((v.flatline?'000':v.bpm)+' BPM',cx+cw-6,cy+10)
+    c.fillText('心率 '+(v.flatline?'---':v.bpm),cx+cw-6,cy+10)
   }
   c.restore()
 }
@@ -634,7 +634,7 @@ export function drawTheaterStrips(
     const age=s.tick-line.since,left=line.until-s.tick
     const alpha=hold?1:clamp(Math.min((age+2)/8,(left+2)/16),0,1)
     if(line.speaker==='sys'){
-      stripBox(c,s.tick,y,'SYS // 座舱告警',line.text,'#ff4a3d','#1d0c12eb',alpha,true)
+      stripBox(c,s.tick,y,'余烬座舱',line.text,'#ff4a3d','#1d0c12eb',alpha,true)
     }else{
       const p3=snap.vitals.limiterOff
       stripBox(c,s.tick,y,'余烬',line.text,p3?'#ff6544':'#ff996e',p3?'#21090de6':'#140d15df',alpha,p3)

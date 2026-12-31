@@ -129,7 +129,7 @@ export function reviewLoss(s:Raid,events:readonly import('./types.ts').RaidEvent
   const event=losses.find(e=>e.target===focus)??losses[0]
   if(!event)return
   const common:Record<string,[string,string]>={
-    talon:['鹞击短扫','留意橙弧。对方预转后再变向，别在一条直线上和他换火。'],
+    talon:['鹞击短扫','橙弧指向来敌。直飞时横切炮线，急转中别急着拉平。'],
     frost:['霜刃','先横切来袭方向，看到近距告警再放诱饵。'],
     salvo:['赤潮','开舱就拉开角度，第二拨点火之前别急着转回。'],
     lance:['贯星','等瞄点固定再拉离，别沿原来的航线继续对冲。'],

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import {buildEngine,loadEngine,settings,play} from '../../tools/raid/train.mjs'
 import {pilotView} from '../../tools/raid/pilot.mjs'
 import {readFileSync} from 'node:fs'
+import {beginExercise,observeExercise,exerciseReport,exerciseToast} from '../../src/raid/exercise.ts'
+import {reviewLoss} from '../../src/raid/briefing.ts'
 import {lessons,lessonStart,lessonEnd,lessonControl,matchesLesson} from '../../src/raid/lessons.ts'
 const engine=await loadEngine(await buildEngine())
 const {createRaid,stepRaid,senseRaid,Projection,Recorder}=engine
@@ -92,6 +94,62 @@ test('R12 · 喷口、受创失稳与能量不足均能阻止或中止回锋',as
     for(let k=0;k<15;k++)stepRaid(s,[{vector:16},{}])
     assert.equal(a.drive.spent,1)
   }
+})
+
+test('R12 · 尾后速度差决定是否反咬，有交叉射界就保留能量',async()=>{
+  for(const [closing,pair,expectCobra] of [[0,false,false],[51,false,false],[79,false,true],[79,true,false]]){
+    const {config}=await setup(pair?2:1,'elite',['--kit1','raven:laser:RRRRSSFF:comet'])
+    const s=createRaid({...config,seed:7304457}),[a,b,c]=s.p
+    place(a,0,1920,0,178)
+    place(b,23,1920,237,178+closing,Math.atan2(23,237))
+    if(pair)place(c,665,1902,253,202,Math.atan2(665,253))
+    s.tick=1799;s.phase={index:1,since:1190,merge:996};a.stage=2;a.sweep=.55
+    stepRaid(s,s.p.map(()=>({thrust:.7})))
+    assert.equal(s.tracks[1].sight?.tick,s.tick)
+    if(pair)assert.equal(s.tracks[2].sight?.tick,s.tick)
+    stepRaid(s,[undefined,{thrust:1},{}])
+    assert.equal(a.tactics.mode===13,expectCobra,'closing='+closing+' pair='+pair)
+    assert.equal(s.phase.six.action,expectCobra?'cobra':'break')
+    for(let n=0;n<17;n++)stepRaid(s,[undefined,{thrust:1},{}])
+    assert.equal(a.tactics.mode===13,expectCobra)
+    if(!pair&&!expectCobra)assert.ok(a.tactics.mode>=16)
+  }
+})
+
+test('R12 · 练习按实际射击和本机命中记分，有预警却未开炮时不报闪避成功',async()=>{
+  const s=await state(2)
+  s.tick=lessons.talon.at
+  const a=beginExercise('talon',s)
+  s.events=[{actor:0,target:1,type:'burst',weapon:'talon'},{actor:1,target:0,type:'hit',value:11}]
+  s.tick=a.end
+  assert.ok(observeExercise(a,s))
+  assert.equal(a.damage,0)
+  assert.match(exerciseToast(a),/未开火/)
+  s.tick=a.start
+  const b=beginExercise('talon',s)
+  s.tick+=39
+  s.events=[{actor:0,target:2,type:'burst',weapon:'talon'},{actor:2,target:0,type:'hit',value:9}]
+  assert.ok(!observeExercise(b,s))
+  s.p[2].life-=11;s.tick=b.end
+  s.events=[{actor:0,target:2,type:'hit',weapon:'talon',value:11}]
+  assert.ok(observeExercise(b,s))
+  assert.match(exerciseReport(b,s.tick,a),/鹞击中弹.*自损 11.*对敌 9.*上次.*自损 0/)
+  s.tick++;s.p[2].life-=19
+  assert.ok(!observeExercise(b,s))
+  assert.equal(b.loss,11);assert.equal(b.hits,1)
+})
+
+test('R12 · 战报按接管座位找出局原因，不把队友、误伤与撞地混为一谈',async()=>{
+  const s=await state(2)
+  const record=[{type:'kill',tick:1212,actor:0,target:1,weapon:'talon'},
+    {type:'crash',tick:1648,actor:2,target:2,detail:'触地'}]
+  assert.equal(reviewLoss(s,record,2).cause,'触地')
+  assert.equal(reviewLoss(s,record,1).cause,'鹞击短扫')
+  assert.equal(reviewLoss(s,[{...record[0],actor:2}]).cause,'友机误击')
+  assert.equal(reviewLoss(s,[{...record[0],target:0}]),undefined)
+  assert.equal(reviewLoss({...s,network:{}},record),undefined)
+  delete s.p[0].drive
+  assert.equal(reviewLoss(s,record),undefined)
 })
 
 test('R12 · 鹞击对同一目标逐轮预转，每次最多六发，保留原威力与公开警报',async()=>{

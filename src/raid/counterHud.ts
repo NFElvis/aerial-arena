@@ -51,8 +51,13 @@ export function gunCue(c:CanvasRenderingContext2D,s:Raid,id:number,camera:Perspe
   if(otherAlert&&h<590)return true
   const y=otherAlert?h*.619:Math.max(h*.27,h<530?118:161)
   const sector=vec.z>0?'后方':Math.abs(vec.x)<Math.abs(vec.z)*.43?'正面':vec.x<0?'左侧':'右侧'
-  const label=firing?'鹞击短扫':remaining?'鹞击  '+(Math.ceil(remaining/6)/10).toFixed(1)+' s':'鹞击就绪'
-  stripe(c,x,y,label,sector+(line.fix?' · 立即变向':' · 准备变向'),ink,1-remaining/(line.ready-line.since),w<620||h<560)
+  // Reload time is a lower bound on the first round. Reversing an
+  // already loaded turn can leave the fighter flying straight at that
+  // instant. A high-G pilot should keep moving across the gun line.
+  const active=a.normalG>3||a.normalG< -1.5
+  const advice=active?'保持机动':line.fix?'立即变向':'准备变向'
+  const label=firing?'鹞击短扫':remaining?'鹞击预转  '+(Math.ceil(remaining/6)/10).toFixed(1)+' s':'鹞击就绪'
+  stripe(c,x,y,label,sector+' · '+advice,ink,1-remaining/(line.ready-line.since),w<620||h<560)
   return true
 }
 export function railCue(c:CanvasRenderingContext2D,s:Raid,id:number,angle:number,touch:boolean,y:number){

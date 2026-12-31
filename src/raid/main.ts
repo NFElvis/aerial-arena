@@ -39,6 +39,7 @@ import {since} from './rules.ts'
 import {loadPaints} from '../localPaint.ts'
 import {raidLoadouts} from './loadout.ts'
 import {PilotBench} from './pilotBench.ts'
+import {beginExercise,observeExercise,exerciseToast,exerciseReport,type Exercise} from './exercise.ts'
 import {lessons,lessonStart,lessonEnd,lessonControl,matchesLesson,type LessonKind} from './lessons.ts'
 import {gunCue,railCue} from './counterHud.ts'
 import {tideAlert} from './ribbon.ts'
@@ -103,9 +104,13 @@ function config(manualSortie=true):RaidConfig{
 }
 let s=createRaid(config()),cam:ReplayLens={focus:0,mode:'chase',hangar:true}
 let staged=false
-let drill:{kind:LessonKind,source:Projection}|undefined
+let drill:{kind:LessonKind,source:Projection,attempt?:Exercise,prior?:Exercise}|undefined
+function drillResults(){
+ return drill?.attempt?exerciseReport(drill.attempt,s.tick,drill.prior):''
+}
 let rec=new Recorder(s.config),film:Projection|undefined,lastTape:Tape|undefined
 let phase:'base'|'sortie'|'film'|'outro'|'result'='base'
+let lastFlownSeat=1
 let control=-1,paused=false,speed=1,acc=0,last=performance.now(),endAt=0
 let dialog='',messageId=0,lastRequest=0,autoCut=0,screenDirty=true,pendingSeek=-1,autoView=false
 const playing=()=>phase==='sortie'||phase==='film'
@@ -249,7 +254,7 @@ let benchActive=false
 const safeText=(value:string)=>value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const liveConfigs=new WeakSet<RaidConfig>()
 function initWorld(){
- staged=false;drill=undefined
+ staged=false;drill=undefined;lastFlownSeat=1
  manualTarget=undefined;pendingRadio=undefined
  cinema=false;rideUntil=-1;benchActive=false;stage3Tick=-1;stage3Source=undefined
  pilotBench?.clearSession()
@@ -323,6 +328,8 @@ function step(){
      announce(`第 ${rec.seat} 席「${rec.name}」第 ${rec.tick} 步异常（${rec.message}），已切由初训接管`,4500)):
      control>0?[...Array(control),humanCmd]:[]
    stepRaid(s,overrides);rec.append(s)
+   const x=drill?.attempt
+   if(x&&observeExercise(x,s)&&!s.winner&&control===x.seat&&s.p[x.seat].life)announce(exerciseToast(x),3900)
    if(tenth&&s.phase?.index===2&&stage3Tick<0)stage3Tick=s.tick
  }
  hud.events(s,cam.focus);view.effects(s)
@@ -415,11 +422,12 @@ function take(hold=false){
  }
  if(stage3Tick>=0&&s.tick<stage3Tick){stage3Tick=-1;stage3Source=undefined}
  manualTarget=undefined;pendingRadio=undefined
- phase='sortie';if(fromFilm)benchActive=false;paused=false;speed=1;control=i;autoView=false;pendingSeek=-1;hidden=false
+ phase='sortie';if(fromFilm)benchActive=false;paused=false;speed=1;control=i;lastFlownSeat=i;autoView=false;pendingSeek=-1;hidden=false
  $<HTMLSelectElement>('speed').value='1'
  human.clear();human.enter(s.p[i]);cam={focus:i,mode:'chase',...(tenth?{cockpitView}:{}),cut:true};hud.reset();modal()
  if(enabled)sound.wake()
  if(hold){
+   if(drill)drill.attempt=beginExercise(drill.kind,s)
    paused=true;staged=true;acc=0;last=performance.now()
    sound.mute();show('toast',false);interfaceState();return
  }
@@ -463,7 +471,7 @@ async function retryStage3(sourceTape:Tape,targetTick:number){
  if(seat<1){home();announce('前两幕编队已全灭，无法从第三幕接管练习');return}
  modal()
  s=sAt;rec=nextRec;stage3Tick=targetTick;stage3Source=sourceTape
- phase='sortie';benchActive=local;control=seat;paused=false;speed=1
+ phase='sortie';benchActive=local;control=seat;lastFlownSeat=seat;paused=false;speed=1
  autoView=false;pendingSeek=-1;hidden=false
  $<HTMLSelectElement>('speed').value='1'
  cam={focus:seat,mode:'chase',cockpitView,cut:true}
@@ -485,7 +493,7 @@ function pause(){
  paused=true
  const canRetry3=tenth&&stage3Tick>0
  modal('pause','<div class="small yellow">云岬群岛　/　开局 '+s.config.seed+'</div><h2>飞行暂停</h2><p>按 P 继续。切到观战后由机载程序接替，可以随时按 T 再接管。</p>'+
- row('鼠标灵敏度<input type="range" id="sens" min="0.4" max="2.0" step=".1" value="'+human.sensitivity+'">')+
+ drillResults()+row('鼠标灵敏度<input type="range" id="sens" min="0.4" max="2.0" step=".1" value="'+human.sensitivity+'">')+
  bar(action('resume','继续飞行',true)+action('controls','操作说明')+(eclipse?action('mixPaused','音轨'):'')+action('spectate','切到观战'))+
  bar((drill?action('retryLesson','重练这招',true):'')+action('again','重新挑战')+(canRetry3?action('retry3','第三幕重试'):'')+action('partial','导出至此')+action('leave','返回整备')))
  $('sens').oninput=()=>human.sensitivity=+$<HTMLInputElement>('sens').value
@@ -494,7 +502,7 @@ function pause(){
  if(eclipse)click('mixPaused',()=>mix(true))
  if(canRetry3)click('retry3',()=>{const tick=stage3Tick,src=stage3Source??rec.finish(s);void retryStage3(src,tick)})
  click('partial',()=>s.tick?download(rec.finish(s)):announce('还未起飞'))
- click('spectate',()=>{control=-1;autoView=true;resume()})
+ click('spectate',()=>{if(drill&&!drill.attempt?.finished)delete drill.attempt;control=-1;autoView=true;resume()})
 }
 function resume(){
  modal();paused=false;last=performance.now();acc=0
@@ -550,7 +558,7 @@ function help(back=false){
  '<h3>驾驶</h3><p>鼠标指向，滚轮调整油门。W / S 俯冲与拉起，A / D 滚转，Q / E 偏航，Shift 加力，F 襟翼，Z 回正。C 环视，'+(tenth?'V 切换驾驶视角（追尾/纯HUD/座舱），':'')+(blackSun?'按住 T 跟看视野内的目标，松开回到追尾，':'')+'右键放大，中键回中，X 专家操控。L 锁定鼠标，Esc 或 P 暂停。</p>'+
  '<h3>交火与指挥</h3><p>左键主炮，R 装填，空格发射，Tab 换弹，G 诱饵，4 切换双岚。导弹锁定看金色框。长机按 1 自由攻击、2 掩护长机、3 分进合击。星弦直接瞄准，不显示主炮提前量。</p>'+
  (tenth&&!eleventh?'<h3>AI 驾驶员工坊</h3><p>整备时点击各机位右侧的蓝色按钮，可在网页内切换「初训僚机」「内置标杆」或直接粘贴你让 AI 编写的 JS 僚机代码，内置一键复制给大模型的开发指南。</p>':'')+
- (twelfth?(battle?'':'<h3>回锋试炼</h3><p>整备页下方选一招。先看实战，点“起手接管”停在动作开始的时刻。空格起飞，或直接按方向键 W、A、S、D。录像中按 T 可立即接手当前机位，接管后其他机位切回内置驾驶。按 P 暂停可重练。</p><p>蓝白尾焰亮起，余烬可能斜掠或转回。遇到橙色机炮告警，改变正在保持的航迹。抓住青色回正和散热窗口。被贯星追瞄时别太早转弯，等“已锁线”再拉离。按住 T 跟看，I 切换光电窗。</p>'):eighth?'<h3>迎战余烬</h3><p>整备时可点每架飞机旁的「'+(ninth?'整备」或「涂装':'自定义')+'」。余烬突然抬头时，收油并向侧方脱离，别冲到他前面。越肩霜刃先弹射再掉头，横切后按 G 投诱饵。</p><p>赤潮瞄准多人时分两拨发射，别刚躲过第一波就回头。断层会封住侧转或上拉的路线。看橙圈分布和剩余时间，朝空隙转弯。贯星锁线后立刻离开原航线，发射后抓住散热机会反击。</p><p>按住 T 跟看，I 切换光电窗。</p>':
+ (twelfth?(battle?'':'<h3>回锋试炼</h3><p>整备页下方选一招。先看实战，点“起手接管”停在动作开始的时刻。空格起飞，或直接按方向键 W、A、S、D。录像中按 T 可立即接手当前机位，接管后其他机位切回内置驾驶。起手接管后，按 P 暂停可看本段战果，重练后可对照上次得失。</p><p>蓝白尾焰亮起，余烬可能斜掠或转回。鹞击预转时橙弧指向来敌，倒计时归零后才可能短扫。直飞时横切炮线，已在急转就别急着拉平。抓住青色回正和散热窗口。被贯星追瞄时别太早转弯，等“已锁线”再拉离。按住 T 跟看，I 切换光电窗。</p>'):eighth?'<h3>迎战余烬</h3><p>整备时可点每架飞机旁的「'+(ninth?'整备」或「涂装':'自定义')+'」。余烬突然抬头时，收油并向侧方脱离，别冲到他前面。越肩霜刃先弹射再掉头，横切后按 G 投诱饵。</p><p>赤潮瞄准多人时分两拨发射，别刚躲过第一波就回头。断层会封住侧转或上拉的路线。看橙圈分布和剩余时间，朝空隙转弯。贯星锁线后立刻离开原航线，发射后抓住散热机会反击。</p><p>按住 T 跟看，I 切换光电窗。</p>':
  ember?'<h3>迎战余烬</h3><p>看翼尖航迹判断余烬的回转方向。贯星锁线后立刻改变方向，趁机身散热反击。</p><p>断层空爆在预警时就固定爆点，3 秒后引爆。用鼠标向一侧移出橙圈，平飞时也可按住 S 拉起。看到「航线已避开」再保持航向，别只收油或原地滚转。</p><p>按住 T 跟看，按 I 切换光电窗。音轨菜单可单独开关配乐和配音。</p>':
  flyby?'<h3>最后一课　/　迎头决战</h3><p>滚剪交会时别丢掉空速。展翼后留心赤潮和反咬。第三幕注意两条翼尖气流，他会收翼加速，再展翼折返。接近速度显示你们每秒缩短的距离。</p><p>贯星锁线后立刻改变方向，持续直飞和匀速盘旋都容易中炮。空爆前飞离标记，散热时打机身和发动机。雷达损坏会削弱他对转弯的预判。</p><p>按住 T 跟看可见目标。按 I 可开启光电窗，默认收起。</p>':
  lastClass?'<h3>最后一课</h3><p>首轮交会注意机炮。展翼后留意机头反转、赤潮齐射和霜刃。在第三幕保持侧向余速，贯星锁线时立即转向，断层空爆前飞离橙圈。躲过电磁炮后沿波痕反向寻找射手。</p><p>光电窗会按你的实际视线放大翼面和火力动作。按 I 收起或重新启用。云层和山体可以阻断跟踪。按住 T 跟看可见敌机，松开恢复。</p>':
@@ -577,9 +585,9 @@ function result(){
  if(s.network)order.sort((i,j)=>benchIndex(s.config,i)-benchIndex(s.config,j))
  const live=(side:number)=>s.p.filter((p,i)=>s.sides?.[i]===side&&p.life).length
  const canRetry3=tenth&&stage3Tick>0&&!!(stage3Source||lastTape)
- const loss=twelfth?reviewLoss(s,rec.highlights,drill?lessons[drill.kind].seat:1):undefined
+ const loss=twelfth?reviewLoss(s,rec.highlights,lastFlownSeat):undefined
  modal('result','<div class="small yellow">战斗报告　/　'+(s.network?'蓝 '+s.config.team.length+' 对 红 '+s.config.rivals!.length:difficulty[s.config.boss])+'　　 '+(s.tick/60).toFixed(1)+' 秒</div><h2>'+s.reason+'</h2>'+
- closing({...s,events:rec.highlights})+
+ closing({...s,events:rec.highlights})+drillResults()+
  (loss?'<section class="flightLoss">'+action('studyLoss','回看前 5 秒')+'<b>'+clock(loss.tick)+' · '+role(loss.seat)+'出局　/　'+loss.cause+'</b><p>'+loss.hint+'</p></section>':'')+
  '<p>开局 '+s.config.seed+'　 ·　'+(s.network?'蓝队剩余 '+live(1)+' 架　/　红队剩余 '+live(0)+' 架':'编队剩余 '+s.p.slice(1,s.config.team.length+1).filter(p=>p.life>0).length+' 架')+'</p>'+
  order.map(i=>{
@@ -618,7 +626,8 @@ async function library(){
  modal('library','<h2>战斗录像</h2><p>可回看最近 8 局，也可以导入训练录像。需要长期保存或换电脑时，请导出文件，保留同版游戏。</p>'+
  bar(action('import','打开录像文件',true)+action('done','返回整备'))+
  (eleventh&&reels.length>=8?'<h3>'+(twelfth?'回锋':'破阵')+' · 通用程序实战</h3><p>一份程序独立驾驶两队六架飞机。可跟看任意机位，按 T 接管蓝队。王牌战片段可从受威胁的座位练习规避。</p>'+
-   bar(action('demo7','蓝 3 对红 3',true)+action('demo6','极限双机挑战')+action('playSlice',twelfth?'矢量回锋':'矢量斜切')+action('playTide','赤潮齐射')):'')+
+   bar(action('demo7','蓝 3 对红 3',true)+action('demo6',twelfth?'极限双机 · 反咬':'极限双机挑战')+
+     (twelfth&&reels.length>=9?action('demo8','极限双机 · 回锋'):'')+action('playSlice',twelfth?'矢量回锋':'矢量斜切')+action('playTide','赤潮齐射')):'')+
  (eighth?'<h3>尾追反杀 · 实战片段</h3><p>从追击机跟入，侧面近看余烬的反击。按 T 接管追击机。</p>'+
    bar(action('showCobra',clipName.cobra)+action('showShoulder',clipName.shoulder)+
      (ninth?action('flyCounter','抬头瞬间接管',true):'')):'')+
@@ -770,10 +779,14 @@ function jump(t:number){
 function runLesson(fly:boolean){
  if(!drill)return
  const {kind,source}=drill,l=lessons[kind]
+ if(drill.attempt?.finished)drill.prior=drill.attempt
+ delete drill.attempt
+ const third=source.events.find(e=>e.type==='phase'&&e.value===3)
+ stage3Tick=third?.tick??-1;stage3Source=third?source.tape:undefined
  staged=false;phase='film';film=source;control=-1;modal();human.clear();unlock()
  autoView=false;hidden=false;cinema=true;pendingSeek=-1;autoCut=0;speed=1
  $<HTMLSelectElement>('speed').value='1'
- text('exerciseTitle',l.detail+'　/　'+role(l.seat)+(fly?'　·　等待起飞':''))
+ text('exerciseTitle',l.detail+'　/　'+role(l.seat)+(fly?'　·　已暂停':''))
  text('exerciseTip',l.tip)
  const clip=counterCuts(source.events).find(c=>c.tick===l.at&&c.kind===kind)
  cam={focus:l.seat,mode:clip?'track':'chase',cut:true}
@@ -982,7 +995,7 @@ if(seventh){
       box.innerHTML='<div class="lessonBody"><div><b id="exerciseTitle"></b><p id="exerciseTip"></p></div>'+
         '<div class="choice"><button id="replay12">重看</button><button id="fly12">从头接管</button><button id="leave12">返回</button></div></div><i id="lessonBar"></i>'
       $('battle').append(box)
-      $('fly12').title='回到动作起点，确认后再飞。播放中按 T 可从当前时刻接管。'
+      $('fly12').title='回到动作起点，按空格或开始飞行。播放中按 T 可从当前时刻接管。'
       click('replay12',()=>runLesson(false));click('fly12',()=>staged?startLesson():runLesson(true));click('leave12',home)
     }
     const strip=document.createElement('div')
