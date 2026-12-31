@@ -1,4 +1,5 @@
 import type {Raid} from './types.ts'
+declare const R8_EDITION:boolean
 declare const R7_EDITION:boolean
 declare const R5_EDITION:boolean
 declare const R6_EDITION:boolean
@@ -35,7 +36,16 @@ const lessonCard=`<div class="archive">
 <p><b>迎头交锋</b>　等贯星锁线再横切，避过弹道后转回，瞄准散热中的机身和发动机。飞得太近时让僚机接替。</p>
 <p><b>断层空爆</b>　预警后有 3 秒。平飞按住 S 拉起或向一侧横切，提示变绿后保持航向。</p>
 </div>`
-export const archiveCard=typeof R7_EDITION!=='undefined'&&R7_EDITION?lessonCard:typeof R6_EDITION!=='undefined'&&R6_EDITION?interceptCard:
+const reversalCard=`<div class="archive">
+<div class="code">苍穹杯决赛　／　云岬群岛</div>
+<h2>最后一课</h2>
+<p>退役前，余烬给每一架无人机上过同一堂课。今天他驾驶一架有人机闯进决赛，要求所有程序一同起飞。</p>
+<p><b>限时 240 秒</b>　击落余烬，至少一架友机生还。整备时每个机位都能自定义八格挂载。</p>
+<p><b>咬尾</b>　机头突然拉起时，别跟着冲过头。减速错开航线或召僚机接替。看到机背弹射，立即横切，配合诱饵避开越肩霜刃。</p>
+<p><b>断层</b>　爆点会封住一侧航线，预警后固定。看橙圈和倒计时，避开密集的一侧，变绿后先稳住航线。</p>
+<p><b>贯星</b>　等炮口锁线再侧切，趁散热时攻击机身或发动机。</p>
+</div>`
+export const archiveCard=typeof R8_EDITION!=='undefined'&&R8_EDITION?reversalCard:typeof R7_EDITION!=='undefined'&&R7_EDITION?lessonCard:typeof R6_EDITION!=='undefined'&&R6_EDITION?interceptCard:
   typeof R5_EDITION!=='undefined'&&R5_EDITION?logbook:`<div class="archive">
 <div class="code">苍穹杯　／　公开赛中断　　档案 001</div>
 <h2>最后一课</h2>
@@ -48,7 +58,7 @@ export const archiveCard=typeof R7_EDITION!=='undefined'&&R7_EDITION?lessonCard:
 </div>`
 export function closing(s:Raid){
   if(!s.p[0].relic)return ''
-  if((s.config.rules==='R6'||s.config.rules==='R7')){
+  if((s.config.rules==='R6'||(s.config.rules==='R7'||s.config.rules==='R8'))){
     const line=s.winner==='team'?'余烬已被击落。空域安全。':
       s.winner==='draw'?'双方同时坠毁。':
       s.p.slice(1).some(p=>p.life)?'余烬脱离了拦截。':'余烬仍在空中。'

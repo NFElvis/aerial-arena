@@ -29,7 +29,7 @@ const chapters:ReadonlyArray<PhaseRule<Raid>>=[
   {name:relicPhase[0],minTicks:0,enter:()=>true},
   {name:relicPhase[1],minTicks:750,enter:s=>s.tick>=1200||s.tick-(s.phase?.merge??Infinity)>=214||
     s.p[0].life<=.72*maxLife(s.config,0)},
-  {name:relicPhase[2],minTicks:525,enter:s=>s.tick>=((s.config.rules==='R5'||(s.config.rules==='R6'||s.config.rules==='R7'))?2190:2650)||s.p[0].life<=((s.config.rules==='R5'||(s.config.rules==='R6'||s.config.rules==='R7'))?.58:.44)*maxLife(s.config,0)||
+  {name:relicPhase[2],minTicks:525,enter:s=>s.tick>=((s.config.rules==='R5'||(s.config.rules==='R6'||(s.config.rules==='R7'||s.config.rules==='R8')))?2190:2650)||s.p[0].life<=((s.config.rules==='R5'||(s.config.rules==='R6'||(s.config.rules==='R7'||s.config.rules==='R8')))?.58:.44)*maxLife(s.config,0)||
     s.p.slice(1).some(p=>p.life<30)}
 ]
 const lastLesson:ReadonlyArray<PhaseRule<Raid>>=[
@@ -61,18 +61,18 @@ function approach(s:Raid){
   }
 }
 export function initMission(s:Raid){
-  if(s.config.rules!=='R2'&&s.config.rules!=='R3'&&s.config.rules!=='R4'&&s.config.rules!=='R5'&&(s.config.rules!=='R6'&&s.config.rules!=='R7'))return
+  if(s.config.rules!=='R2'&&s.config.rules!=='R3'&&s.config.rules!=='R4'&&s.config.rules!=='R5'&&(s.config.rules!=='R6'&&(s.config.rules!=='R7'&&s.config.rules!=='R8')))return
   s.sides=s.p.map((_,i)=>i?1:0)
   s.objectives=[0]
   if(s.config.boss!=='spar'){
-    if(s.config.rules==='R4'||(s.config.rules==='R5'||(s.config.rules==='R6'||s.config.rules==='R7'))){
+    if(s.config.rules==='R4'||(s.config.rules==='R5'||(s.config.rules==='R6'||(s.config.rules==='R7'||s.config.rules==='R8')))){
       approach(s)
       Object.assign(s.p[0],{relic:true,duel:true,sweep:0,powerUnit:{ready:0,salvo:1,lance:4,sun:0,fence:3}})
-      if((s.config.rules==='R5'||(s.config.rules==='R6'||s.config.rules==='R7'))){
+      if((s.config.rules==='R5'||(s.config.rules==='R6'||(s.config.rules==='R7'||s.config.rules==='R8')))){
         s.p[0].interceptor=true
         // Against a formation carry an extra canister for each wingman.
         s.p[0].powerUnit!.fence=4+s.config.team.length
-        s.p[0].powerUnit!.salvo=(s.config.rules==='R6'||s.config.rules==='R7')?s.config.team.length:s.p.length>2?2:1
+        s.p[0].powerUnit!.salvo=(s.config.rules==='R6'||(s.config.rules==='R7'||s.config.rules==='R8'))?s.config.team.length:s.p.length>2?2:1
       }
     }else if(s.config.rules==='R3'){
       s.p[0].duel=true
@@ -87,7 +87,7 @@ export function transition(s:Raid){
   if(!s.phase)return
   const boss=s.p[0]
   if(boss.relic&&s.phase.merge===undefined&&s.p.slice(1).some(p=>p.life>0&&skyDist(p,boss)<610))s.phase.merge=s.tick
-  const name=advancePhase(s.phase,s.config.rules==='R7'?lastLesson:boss.relic?chapters:profiles,s.tick,s)
+  const name=advancePhase(s.phase,(s.config.rules==='R7'||s.config.rules==='R8')?lastLesson:boss.relic?chapters:profiles,s.tick,s)
   if(boss.relic){
     const k=clamp((s.tick-s.phase.since)/111,0,1),blend=k*k*(3-2*k)
     if(boss.interceptor&&s.phase.index===2&&k===1){
@@ -103,7 +103,7 @@ export function transition(s:Raid){
       a.powerUnit.ready=s.tick+103
       delete a.arsenal
     }
-    s.events.push({type:'phase',tick:s.tick+1,actor:0,target:s.target[0],detail:(s.config.rules==='R6'||s.config.rules==='R7')?emberPhase[s.phase.index]:a.duel&&!a.relic?duelPhase[s.phase.index]:name,value:a.stage})
+    s.events.push({type:'phase',tick:s.tick+1,actor:0,target:s.target[0],detail:(s.config.rules==='R6'||(s.config.rules==='R7'||s.config.rules==='R8'))?emberPhase[s.phase.index]:a.duel&&!a.relic?duelPhase[s.phase.index]:name,value:a.stage})
   }
 }
 export function friendly(s:Raid,i:number,j:number){

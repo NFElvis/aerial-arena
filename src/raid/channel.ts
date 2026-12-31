@@ -4,6 +4,21 @@ import {kitCapacity} from '../catalog.ts'
 // Broadcast times and choice are part of the recording. A playback seek never
 // asks the AI to invent another line or to speak over a warning.
 export const calls={
+  vetOpen:['余烬','你们的第一堂课，是跟我飞的。'],
+  vetFirst:['余烬','我让你先开火。'],
+  vetPack:['余烬','就来了这么几架？'],
+  vetCut:['余烬','咬住了？那就跟紧。'],
+  vetTail:['余烬','我在你后面。'],
+  vetHit:['余烬','这一枪，打得好。'],
+  vetAlone:['余烬','只剩你了。'],
+  vetFinal:['余烬','最后一课。看仔细了。'],
+  vetLine:['余烬','转过来。跟我对头。'],
+  vetMiss:['余烬','躲得漂亮。'],
+  vetAgain:['余烬','再来！'],
+  vetLose:['余烬','出师了。'],
+  vetWin:['余烬','回去重练。'],
+  vetSnake:['余烬','太近了。'],
+  vetRead:['余烬','又是这一招。'],
   ashOpen:['余烬','我是余烬。'],
   ashFirst:['余烬','我让你先开火。'],
   ashPack:['余烬','一起上。我赶时间。'],
@@ -113,6 +128,7 @@ export type RadioState={cue?:CueId,since:number,spoken:Partial<Record<CueId,numb
 // 153 ticks in the offline voice pack. A short tower call clears the
 // channel sooner, allowing the pilot to react to an actual near miss.
 const exchange:Partial<Record<CueId,number>>={
+  vetOpen:227,vetFirst:103,vetPack:103,vetCut:189,vetTail:93,vetHit:170,vetAlone:93,vetFinal:227,vetLine:179,vetMiss:85,vetAgain:67,vetLose:122,vetWin:73,vetSnake:146,vetRead:88,
   ashOpen:153,ashFirst:187,ashPack:199,ashCut:207,ashTail:162,ashHit:151,ashAlone:186,
   ashFinal:200,ashLine:177,ashMiss:129,ashAgain:131,ashLose:165,ashWin:139,
   headCount:182,onboard:166,frontRow:192,oldTurn:178,writeOff:171,listening:171,
@@ -198,7 +214,7 @@ function instructor(s:Raid,radio:RadioState,wing:number,say:(cue:CueId,force?:bo
 // describes the fight is dropped, never queued for a different encounter.
 function ember(s:Raid,radio:RadioState,wing:number,say:(key:CueId,force?:boolean)=>boolean){
   const t=s.tick,phase=s.phase!,a=s.p[0],seen=radio.spoken,age=t-phase.since
-  const duel=s.config.rules==='R7'
+  const duel=(s.config.rules==='R7'||s.config.rules==='R8')
   if(s.winner){
     if(s.winner==='team')say('ashLose',true)
     else if(!wing&&s.winner==='boss')say('ashWin',true)
@@ -224,6 +240,14 @@ function ember(s:Raid,radio:RadioState,wing:number,say:(key:CueId,force?:boolean
         (!duel||Math.hypot(x-along*q.dx,y-along*q.dy,z-along*q.dz)<80))radio.miss=t
     }
   }
+  if(s.config.rules==='R8'){
+    if(a.shoulder?.locking)return
+    if(a.tactics?.mode===13&&t-a.tactics.since<21&&pause>airTime(radio.cue)+10&&say('vetSnake'))return
+    if(!a.arsenal&&!a.frostWindup&&pause>350&&phase.index>0){
+      const pursuit=s.phase?.pursuit?.contacts[s.target[0]]
+      if(pursuit&&pursuit.tick===t-1&&pursuit.repeats>1&&t-pursuit.breakAt<22&&say('vetRead'))return
+    }
+  }
   if(duel){
     // Keep lock tones, salvo and fence warnings clear. A genuine engine
     // or hull hit while the radiator is open outranks praise for dodging.
@@ -233,7 +257,10 @@ function ember(s:Raid,radio:RadioState,wing:number,say:(key:CueId,force?:boolean
     if(phase.index===0)return
     if(a.vent&&s.contacts.some(h=>h.owner>0&&h.target===0&&h.power&&(h.part==='hull'||h.part==='engine'))&&say('ashHit'))return
     if(phase.index===2&&age<80&&say('ashFinal'))return
-    if(phase.index===1&&a.boosting&&a.speed>140&&age<=400&&say('ashCut'))return
+    if(phase.index===1&&a.boosting&&a.speed>140&&age<=400){
+      const p=s.p[s.target[0]],behind=(p.x-a.x)*Math.sin(a.yaw)+(p.z-a.z)*Math.cos(a.yaw)
+      if((s.config.rules!=='R8'||behind>110&&behind<1400)&&say('ashCut'))return
+    }
     if(pause<300)return
   }
   if(pause<296||a.arsenal||s.projectiles.some(q=>q.special==='fence'&&q.pop&&q.pop>t))return
@@ -265,10 +292,11 @@ export function channel(s:Raid){
   const t=s.tick,wing=s.p.slice(1).filter(a=>a.life>0).length
   function say(key:CueId,force=false){
     if(radio.spoken[key]!==undefined||!force&&t-radio.since<airTime(radio.cue))return false
-    radio.cue=key;radio.since=t;radio.spoken[key]=t
+    const actual=s.config.rules==='R8'&&key.startsWith('ash')?'vet'+key.slice(3):key
+    radio.cue=actual as CueId;radio.since=t;radio.spoken[key]=t
     return true
   }
-  if((s.config.rules==='R6'||s.config.rules==='R7'))return ember(s,radio,wing,say)
+  if((s.config.rules==='R6'||(s.config.rules==='R7'||s.config.rules==='R8')))return ember(s,radio,wing,say)
   if(s.config.rules==='R5')return instructor(s,radio,wing,say)
   if(s.p[0].relic){
     if(s.winner){

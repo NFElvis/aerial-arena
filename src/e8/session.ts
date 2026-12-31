@@ -15,12 +15,12 @@ const simulate:typeof step=(s,inputs)=>{
   if(s.court||!s.p[0].realistic)return step(s,inputs)
   run(s,inputs)
 }
-const pilot:typeof bot=(o,skill)=>{
+export function practicePilot(o:Parameters<typeof bot>[0],skill:Parameters<typeof bot>[1],limit?:number):ReturnType<typeof bot>{
   const action=paceBoost(o,bot(o,skill))
   if(!o.visible||!o.self.pack||!o.self.realistic||skill!=='hunter'&&skill!=='ace')return action
-  return {...gunnery(o,skill,action),...chooseStores(o)}
+  return {...gunnery(o,skill,action),...chooseStores(o,limit)}
 }
-export const practiceStep=Object.assign(simulate,{create,bot:pilot,trim:trimStart,comparison:previous,revision})
+export const practiceStep=Object.assign(simulate,{create,bot:practicePilot,trim:trimStart,comparison:previous,revision})
 export function flightFor(realistic:boolean,official:boolean,preview?:string):FlightStep{
   const ordinary=!preview||preview==='trial'||preview==='energy'
   return realistic&&!official&&ordinary?practiceStep:step

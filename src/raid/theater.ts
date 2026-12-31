@@ -1,6 +1,7 @@
 import {calls,airTime} from './channel.ts'
 import type {Raid} from './types.ts'
 declare const R6_EDITION:boolean
+declare const R8_EDITION:boolean
 declare const R7_EDITION:boolean
 const font='"Microsoft YaHei UI",system-ui,sans-serif'
 const clamp=(v:number)=>Math.max(0,Math.min(1,v))
@@ -11,7 +12,7 @@ export function transmission(c:CanvasRenderingContext2D,s:Raid,y:number,hold=fal
   const age=s.tick-s.radio!.since,last=line==='contact'?252:airTime(line)-5
   if(!hold&&age>=last)return
   const [role,message]=calls[line],width=innerWidth,small=width<780
-  const who:string=(s.config.rules==='R6'||s.config.rules==='R7')&&role==='折锋'?'余烬':
+  const who:string=(s.config.rules==='R6'||(s.config.rules==='R7'||s.config.rules==='R8'))&&role==='折锋'?'余烬':
     role==='机务'&&s.config.rules==='R5'?'林岚':role
   const px=Math.min(small?13:17,Math.floor((width-52)/(message.length+4)))
   const color=who==='余烬'||who==='折锋'?'#ff9670':who==='塔台'?'#ffda97':'#8ce8ff'
@@ -53,7 +54,7 @@ export function titles(c:CanvasRenderingContext2D,t:number,duel=false,relic=fals
   c.fillStyle=fade;c.fillRect(0,0,w,h)
   c.fillStyle='#030509';c.fillRect(0,0,w,b);c.fillRect(0,h-b,w,b)
   c.fillStyle='#d4cabc';c.textBaseline='middle';c.font=(small?11:13)+'px '+font
-  c.textAlign='left';c.fillText(ember?'拦截时限　 /　 150 秒':
+  c.textAlign='left';c.fillText(typeof R8_EDITION!=='undefined'&&R8_EDITION?'拦截时限　 /　 240 秒':ember?'拦截时限　 /　 150 秒':
     '云岬群岛　 /　 17:42　　'+(small?'':relic?'最后一批飞行员退役后第 365 天':'失联后的第 1096 天'),x,b/2)
   c.textAlign='right';c.fillText(small?'点按跳过':'空格 或 点击跳过',w-x,h-b/2)
   c.globalAlpha=clamp(t*3);c.textAlign='left'

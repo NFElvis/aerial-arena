@@ -23,11 +23,14 @@ export const raidPhysics={name:'raid-physics',setup(build){
     if(code.split(law).length!==2)throw Error('R1 弹药接入点已变化')
     const aim='aim.sub(from).normalize()'
     if(code.split(aim).length!==2)throw Error('霜刃导引接入点已变化')
+    const motor='const v=nextSpeed(id,age,speed,effort,density)'
+    if(code.split(motor).length!==2)throw Error('越肩霜刃动力接入点已变化')
     return {loader:'ts',resolveDir:dirname(guide),watchFiles:[guide],contents:
-      "import {forkAim} from '../raid/duelistGuidance.ts'\n"+
+      "import {forkAim,shoulderTurn,shoulderMotorDelay} from '../raid/duelistGuidance.ts'\n"+
       code.replaceAll(anchor,'s.p[p.target]')
         .replace(aim,"if(p.special==='frost')forkAim(p,aim,from,age,grip)\n    "+aim)
-        .replace(law,law+"*(p.special==='frost'?(s.config.boss==='elite'?1.72:1.54):s.p[p.owner].zf?(s.config.boss==='elite'?1.48:1.28):1)*(s.p[p.owner].interceptor?(p.special==='salvo'?1.53:1.14):1)")}
+        .replace(motor,"const v=nextSpeed(id,p.overShoulder?age-shoulderMotorDelay:age,speed,effort,density)")
+        .replace(law,law.replace('const budget','let budget')+"*(p.special==='frost'?(s.config.boss==='elite'?1.72:1.54):s.p[p.owner].zf?(s.config.boss==='elite'?1.48:1.28):1)*(s.p[p.owner].interceptor?(p.special==='salvo'?1.53:1.14):1)\n    if(p.overShoulder)budget=shoulderTurn(age,speed,grip,active,budget)")}
   })
   energyFlight.setup(build)
   physicalFlight.setup({

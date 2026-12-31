@@ -1,7 +1,10 @@
 import type {Raid} from './types.ts'
 import type {CueId} from './channel.ts'
+import {profile} from './pressureBed.ts'
 
 declare const EMBER_TRACKS:string[]
+declare const R8_EDITION:boolean
+const field=typeof R8_EDITION!=='undefined'&&R8_EDITION
 const songs=typeof EMBER_TRACKS==='undefined'?[]:EMBER_TRACKS
 type Deck={node:AudioBufferSourceNode,fader:GainNode}
 
@@ -13,6 +16,7 @@ export class EmberScore{
   private score:Promise<AudioBuffer>[]
   private deck?:Deck
   private spoken?:AudioBufferSourceNode
+  private measured=new WeakMap<AudioBuffer,number>()
   private cueTick=-1
   private stage=-1
   private token=0
@@ -34,7 +38,15 @@ export class EmberScore{
     const comp=c.createDynamicsCompressor()
     comp.threshold.value=-17;comp.ratio.value=2.3;comp.attack.value=.009;comp.release.value=.15
     this.speech=c.createGain();this.speech.gain.value=1.17
-    this.speech.connect(high).connect(edge).connect(mic).connect(low).connect(comp).connect(out)
+    if(field){
+      // Keep the recorded voice at its original pitch. Preserve the chest
+      // and let consonants through above the turbine and exhaust band.
+      high.frequency.value=70;low.frequency.value=8450
+      edge.frequency.value=2670;edge.gain.value=1.65
+      comp.threshold.value=-14;comp.knee.value=10;comp.ratio.value=2.8
+      this.speech.gain.value=1
+      this.speech.connect(high).connect(edge).connect(low).connect(comp).connect(out)
+    }else this.speech.connect(high).connect(edge).connect(mic).connect(low).connect(comp).connect(out)
     this.score=songs.map(file=>c.decodeAudioData(Uint8Array.from(atob(file),v=>v.charCodeAt(0)).buffer))
   }
   get playing(){return this.deck?this.stage:-1}
@@ -80,8 +92,17 @@ export class EmberScore{
     this.spoken?.stop()
     const node=this.c.createBufferSource()
     node.buffer=clip
-    node.playbackRate.value=.974
-    node.connect(this.speech)
+    node.playbackRate.value=field?1:.974
+    if(field){
+      let level=this.measured.get(clip)
+      if(level===undefined){
+        const stats=profile(clip)
+        level=Math.min(3.2,1.25/Math.max(.001,stats.peak),.35/Math.max(.001,stats.rms))
+        this.measured.set(clip,level)
+      }
+      const pre=this.c.createGain();pre.gain.value=level
+      node.connect(pre).connect(this.speech)
+    }else node.connect(this.speech)
     node.onended=()=>{node.disconnect();if(this.spoken===node)this.spoken=undefined}
     node.start(this.c.currentTime+delay)
     this.spoken=node
@@ -103,9 +124,10 @@ export class EmberScore{
     if(!radio)return
     const play=(attempt:number)=>{
       if(serial!==this.audition)return
-      if(this.say((['ashOpen','ashPack','ashLine'] as const)[stage])){
+      if(this.say(field?(['vetOpen','vetCut','vetFinal'] as const)[stage]:(['ashOpen','ashPack','ashLine'] as const)[stage])){
         this.level(.29,.044)
-        window.setTimeout(()=>{if(serial===this.audition)this.level(.85,.28)},3100)
+        const hold=field?Math.ceil(1000*(this.spoken?.buffer?.duration??3.1))+120:3100
+        window.setTimeout(()=>{if(serial===this.audition)this.level(.85,.28)},hold)
       }else if(attempt<20)window.setTimeout(()=>play(attempt+1),80)
     }
     window.setTimeout(()=>play(0),400)
@@ -132,7 +154,10 @@ export class EmberScore{
       const aimed=r?.kind==='lance'&&r.target===seat
       const close=aimed&&r.age>=r.charge-15
       const underFire=aimed||alert
-      const level=close?.13:this.spoken?(underFire?.20:.26):
+      const modern=s.config?.rules==='R8'
+      const level=modern?(close?.125:this.spoken?(underFire?.158:.245):underFire?.282:
+        ace.vent?.83:ace.run?.leg==='extend'?.67:[.78,.74,.81][phase.index]):
+        close?.13:this.spoken?(underFire?.20:.26):
         underFire?.37:ace.vent?.96:ace.run?.leg==='extend'?.72:[.86,.81,.9][phase.index]
       this.level(level,close?.023:underFire||this.spoken?.047:ace.vent?.145:.32)
       return

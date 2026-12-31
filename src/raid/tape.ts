@@ -26,15 +26,16 @@ function stamp(s:Raid,prev=17,write?:number[],read?:Map<number,number>){
     for(const v of [p.x,p.y,p.z])n=Math.imul(31,n)+positionStamp(v,point++,write,read)|0
     for(const v of [p.life,p.shots,p.rockets,p.hits])n=Math.imul(31,n)+Math.round(v*100)|0
   }
-  if(s.config.rules==='R2'||s.config.rules==='R3'||s.config.rules==='R4'||s.config.rules==='R5'||(s.config.rules==='R6'||s.config.rules==='R7')){
+  if(s.config.rules==='R2'||s.config.rules==='R3'||s.config.rules==='R4'||s.config.rules==='R5'||(s.config.rules==='R6'||(s.config.rules==='R7'||s.config.rules==='R8'))){
     const a=s.p[0],m=a.modules
     if(a.duel){
       const b=a.powerUnit,r=a.arsenal
       for(const v of [a.tactics?.mode,a.tactics?.since,b?.ready,b?.lance,b?.salvo,b?.sun,r?.age,r?.target,r?.fired])
         n=Math.imul(n,31)+(v??0)|0
       if(a.relic){
-        if(s.config.rules==='R7')n=Math.imul(n,31)+(a.vent??0)|0
-        if((s.config.rules==='R5'||(s.config.rules==='R6'||s.config.rules==='R7'))&&a.run)n=Math.imul(n,31)+a.run.since+a.run.target*7+a.run.leg.charCodeAt(0)|0
+        if(s.config.rules==='R8')for(const v of [a.shoulder?.rounds,a.shoulder?.ready,a.shoulder?.locking?.target,a.shoulder?.locking?.release])n=Math.imul(n,31)+(v??0)|0
+        if((s.config.rules==='R7'||s.config.rules==='R8'))n=Math.imul(n,31)+(a.vent??0)|0
+        if((s.config.rules==='R5'||(s.config.rules==='R6'||(s.config.rules==='R7'||s.config.rules==='R8')))&&a.run)n=Math.imul(n,31)+a.run.since+a.run.target*7+a.run.leg.charCodeAt(0)|0
         n=Math.imul(n,31)+Math.round((a.sweep??0)*10000)+(b?.fence??0)|0
         for(const q of s.projectiles)if(q.special==='fence')n=Math.imul(n,31)+(q.pop??0)+q.id|0
       }
@@ -66,28 +67,28 @@ export class Recorder{
       this.last[i]=text
       this.inputs.push([s.tick,i,JSON.parse(text)])
     }
-    this.hash=stamp(s,this.hash,s.config.rules==='R7'?this.rounding:undefined)
+    this.hash=stamp(s,this.hash,(s.config.rules==='R7'||s.config.rules==='R8')?this.rounding:undefined)
   }
   finish(s:Raid):Tape{
-    return {format:this.config.rules==='R7'?'AA-R7':this.config.rules==='R6'?'AA-R6':this.config.rules==='R5'?'AA-R5':this.config.rules==='R4'?'AA-R4':this.config.rules==='R3'?'AA-R3':this.config.rules==='R2'?'AA-R2':'AA-R1',config:this.config,inputs:this.inputs,ticks:s.tick,signature:String(this.hash),
-      ...(this.config.rules==='R7'?{rounding:this.rounding.slice()}: {})}
+    return {format:this.config.rules==='R8'?'AA-R8':this.config.rules==='R7'?'AA-R7':this.config.rules==='R6'?'AA-R6':this.config.rules==='R5'?'AA-R5':this.config.rules==='R4'?'AA-R4':this.config.rules==='R3'?'AA-R3':this.config.rules==='R2'?'AA-R2':'AA-R1',config:this.config,inputs:this.inputs,ticks:s.tick,signature:String(this.hash),
+      ...((this.config.rules==='R7'||this.config.rules==='R8')?{rounding:this.rounding.slice()}: {})}
   }
 }
 function requireValid(ok:unknown):asserts ok{
-  if(!ok)throw Error('文件格式不符合 R1 / R2 / R3 / R4 / R5 / R6 / R7 录像规范')
+  if(!ok)throw Error('文件格式不符合 R1 / R2 / R3 / R4 / R5 / R6 / R7 / R8 录像规范')
 }
 const num=(v:number,min:number,max:number)=>Number.isInteger(v)&&v>=min&&v<=max
 const numbers='right up thrust lever savedLever roll cursorX cursorY cursorLimit bankKey rudder legEnd legSide lastTurn swapUntil restUntil vector'.split(' ')
 const flags='boost fire manual level missile flare reload lowAssist gunAssist skyTarget zoom bodyAxes flaps pod mouseAssist'.split(' ')
 export function validate(t:Tape){
-  requireValid(t?.format==='AA-R1'&&(!t.config?.rules||t.config.rules==='R1')||t?.format==='AA-R2'&&t.config?.rules==='R2'||t?.format==='AA-R3'&&t.config?.rules==='R3'||t?.format==='AA-R4'&&t.config?.rules==='R4'||t?.format==='AA-R5'&&t.config?.rules==='R5'||t?.format==='AA-R6'&&t.config?.rules==='R6'||t?.format==='AA-R7'&&t.config?.rules==='R7')
+  requireValid(t?.format==='AA-R1'&&(!t.config?.rules||t.config.rules==='R1')||t?.format==='AA-R2'&&t.config?.rules==='R2'||t?.format==='AA-R3'&&t.config?.rules==='R3'||t?.format==='AA-R4'&&t.config?.rules==='R4'||t?.format==='AA-R5'&&t.config?.rules==='R5'||t?.format==='AA-R6'&&t.config?.rules==='R6'||t?.format==='AA-R7'&&t.config?.rules==='R7'||t?.format==='AA-R8'&&t.config?.rules==='R8')
   const c=t.config
-  requireValid(c&&num(c.seed,1,2147483647)&&num(c.limit,60,10800)&&num(t.ticks,1,c.limit))
+  requireValid(c&&num(c.seed,1,2147483647)&&num(c.limit,60,c.rules==='R8'?14400:10800)&&num(t.ticks,1,c.limit))
   requireValid(['spar','ace','elite'].includes(c.boss)&&Array.isArray(c.team)&&num(c.team.length,1,3))
   for(const k of c.team)requireValid(k&&jetIds.includes(k.jet)&&isPrimary(k.gun)&&isSpecial(k.missile)&&k.pack&&parsePack(k.pack))
   requireValid(Array.isArray(t.inputs)&&t.inputs.length<=(c.team.length+1)*t.ticks&&typeof t.signature==='string')
   if(t.rounding!==undefined){
-    requireValid(c.rules==='R7'&&Array.isArray(t.rounding)&&t.rounding.length<=15*t.ticks)
+    requireValid((c.rules==='R7'||c.rules==='R8')&&Array.isArray(t.rounding)&&t.rounding.length<=15*t.ticks)
     let prior=15
     for(const v of t.rounding){
       requireValid(num(v,32,t.ticks*32+29)&&(v>>1)>prior)
@@ -140,7 +141,7 @@ export class Projection{
     stepRaid(s,this.held)
     return true
   }
-  index(n=10800){
+  index(n=14400){
     const s=this.state
     while(n-->0&&this.next()){
       this.hash=stamp(s,this.hash,undefined,this.rounding)

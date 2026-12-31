@@ -8,7 +8,17 @@ export const burstRadius=35
 const spacing=145
 
 export function fixFence(s:Raid,r:Arsenal,lanes:number[]){
-  const time=(r.charge+burstFlight)/60
+  const aggressive=s.config.rules==='R8'
+  if(aggressive){
+    const elite=s.config.boss==='elite'
+    // Give the slowest assigned contact time to build lateral acceleration.
+    // Use one fuse for the entire pattern even when planes cross.
+    const speed=Math.min(s.p[r.target].speed,...(r.spread??[]).map(p=>s.p[p.id].speed))
+    r.fuse=Math.min(190,Math.max(elite?126:136,Math.round(187-(speed-110)*.91)))-r.charge
+    r.radius=elite?44:41
+  }
+  const separation=aggressive?108:spacing
+  const time=(r.charge+(r.fuse??burstFlight))/60
   const tubes=r.spread??lanes.map(offset=>({id:r.target,offset,aim:r.aim}))
   const centers:V[]=[]
   r.spread=tubes.map(({id,offset})=>{
@@ -25,6 +35,18 @@ export function fixFence(s:Raid,r:Arsenal,lanes:number[]){
     const tilt=Math.min(.27,Math.max(0,origin.y-5)/spacing)
     const row=right.clone().addScaledVector(top,tilt*r.side).normalize()
     const along=(lane:number)=>{
+      if(aggressive){
+        // Block one horizontal escape with a staggered fan. Near the sea
+        // leave the climb clear. Never update these points after warning.
+        const side=Math.abs(p.bank)>.51?-Math.sign(p.bank):r.side
+        const high=origin.y>265
+        // A climbing target or a shooter below the track can be cut off
+        // vertically. A low target always has room to pull up.
+        const climb=high&&(p.vy>17||s.p[0].y<p.y-75||Math.abs(p.bank)<.48&&side>0)
+        const slot=lane===0?[0,0]:lane===-1?[1,0]:lane===1?[2,0]:
+          lane===-2?[.58,high?.89:-.89]:lane===2?[high?.58:1.72,-.89]:[Math.abs(lane),Math.sign(lane)*.3]
+        return origin.clone().addScaledVector(right,slot[climb?1:0]*side*separation).addScaledVector(top,slot[climb?0:1]*separation)
+      }
       const point=origin.clone().addScaledVector(row,lane*spacing)
       if(Math.abs(lane)<=1||point.y>=5)return point
       return point.copy(origin).addScaledVector(row,Math.sign(lane)*spacing)
@@ -33,7 +55,7 @@ export function fixFence(s:Raid,r:Arsenal,lanes:number[]){
     let point=along(offset)
     // When formation tracks converge, separate their fuses at the time
     // of commitment. Do not stack several hits onto one corridor.
-    for(let i=1;centers.some(c=>c.distanceToSquared(point)<(spacing-.01)**2);i++){
+    for(let i=1;centers.some(c=>c.distanceToSquared(point)<(separation-.01)**2);i++){
       const lane=offset+(i%2===1?1:-1)*Math.ceil(i/2)
       point=along(lane)
     }
@@ -59,7 +81,7 @@ export function fenceMarks(s:Raid,id:number):NonNullable<RaidSense['bursts']>{
   if(r?.kind==='fence'&&r.spread){
     for(let i=r.fired;i<r.spread.length;i++){
       const {id:target,aim}=r.spread[i]
-      add(target,aim,burstRadius,r.charge-r.age+burstFlight)
+      add(target,aim,r.radius??burstRadius,r.charge-r.age+(r.fuse??burstFlight))
     }
   }
   return marks

@@ -20,7 +20,7 @@ export function relicPlan(s:Raid,o:RaidSense,command:RaidInput):RaidInput{
   const safe=o.clearance>290&&a.y-o.terrainAhead>255+Math.max(0,-a.vy)*1.8&&o.edge>1160&&a.y<3700
   const canDive=o.clearance>1280&&a.y-o.terrainAhead>1260&&a.speed<225
   const urgent=(o.incomingTime??9)<1.04
-  const lesson=s.config.rules==='R7'
+  const lesson=(s.config.rules==='R7'||s.config.rules==='R8')
   const learned=lesson?readBreak(s,o.targetId):0
   const bracket=lesson&&stage>1&&s.p.length>2?crossfire(s as World):0
   let side=off>2.21&&Math.abs(a.bank)>.68?-Math.sign(a.bank):Math.sign(r.right||1)
@@ -79,6 +79,14 @@ export function relicPlan(s:Raid,o:RaidSense,command:RaidInput):RaidInput{
   const vector=!a.modules?.vector.disabled&&a.engine<.56&&a.boost>3&&a.speed>130&&a.speed<228
   const vertical=a.y<2910&&a.speed>151&&a.speed<239&&Math.abs(a.pitch)<.89
   if(t.mode||!safe)return c
+  const rush=off>1.19&&threat<.49&&closing>65&&d<840
+  const pursuer=off>1.79&&threat<.77&&along>.31&&(d<370||d<575&&closing>23)
+  if(s.config.rules==='R8'&&s.tick>=t.next-86&&!urgent&&!pending&&!a.arsenal&&!a.vent&&!a.shoulder?.locking&&
+      (t.cobraUntil??0)<=s.tick&&Math.abs(bracket)<.54&&vector&&a.boost>14&&o.clearance>520&&a.y<3080&&
+      Math.abs(a.pitch)<.67&&d>112&&(rush||pursuer)){
+    c.vector=side*13;c.missile=false;c.fire=false
+    return c
+  }
   if(lesson){
     const escape=breakFormation(s,o,c)
     if(escape)return escape

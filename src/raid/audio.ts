@@ -5,6 +5,10 @@ import type {Raid} from './types.ts'
 import {EclipseSound} from './score.ts'
 import {commitTicks} from './relicWeapons.ts'
 import {approachCadence,crackSignal,passBy,localPan,turbinePass,type EarFrame} from './passAudio.ts'
+import {WeaponField,beamLevel} from './weaponField.ts'
+
+declare const R8_EDITION:boolean
+const closeMix=typeof R8_EDITION!=='undefined'&&R8_EDITION
 
 export class RaidSound{
   ctx?:AudioContext
@@ -20,6 +24,8 @@ export class RaidSound{
   private flyby?:{power:GainNode,pan:StereoPannerNode,filter:BiquadFilterNode,sources:AudioBufferSourceNode[]}
   private passes=new Set<AudioBufferSourceNode>()
   private score?:EclipseSound
+  private weapons?:WeaponField
+  private beamPan?:StereoPannerNode
   music=true
   radio=true
   get voices(){return this.score?.voices??0}
@@ -59,17 +65,35 @@ export class RaidSound{
       this.master=c.createGain();this.master.gain.value=0
       const limiter=c.createDynamicsCompressor()
       limiter.threshold.value=-15;limiter.ratio.value=6
-      this.master.connect(limiter).connect(c.destination)
+      if(closeMix){
+        // A fast safety stage catches even simultaneous impacts. Leave
+        // the centre of the waveform linear and avoid flattening speech.
+        const ceiling=c.createWaveShaper()
+        ceiling.curve=Float32Array.from({length:4097},(_,i)=>{
+          const x=i/2048-1,v=Math.abs(x)
+          return v<.77?x:Math.sign(x)*(.77+.16*Math.tanh((v-.77)/.16))
+        })
+        limiter.threshold.value=-12;limiter.knee.value=9;limiter.ratio.value=9
+        limiter.attack.value=.002;limiter.release.value=.14
+        this.master.connect(limiter).connect(ceiling).connect(c.destination)
+        this.weapons=new WeaponField(c,this.master)
+      }else this.master.connect(limiter).connect(c.destination)
       for(const b of [recording(c,'exhaust'),recording(c,'turbine'),this.buffer(windBed(22050,1),22050),this.noise('beam')]){
         const source=c.createBufferSource(),level=c.createGain()
         level.gain.value=0;source.buffer=b;source.loop=true
-        source.connect(level).connect(this.master);source.start();this.loops.push({source,level})
+        source.connect(level)
+        if(closeMix&&this.loops.length===3){
+          this.beamPan=c.createStereoPanner()
+          level.connect(this.beamPan).connect(this.master)
+        }else level.connect(this.master)
+        source.start();this.loops.push({source,level})
       }
     }
     void this.ctx.resume().catch(()=>{})
   }
   mute(){
     this.score?.stop()
+    this.weapons?.stop()
     for(const src of this.tones)src.stop()
     this.tones.clear()
     this.release()
@@ -168,18 +192,26 @@ export class RaidSound{
   play(s:Raid,id:number,camera?:EarFrame){
     if(!this.ctx)return
     const c=this.ctx,now=c.currentTime,a=s.p[id],m=motorMix(a,false)
-    const duel=s.config.rules==='R7'&&!!s.phase,ear=duel?camera:undefined
+    const duel=(s.config.rules==='R7'||s.config.rules==='R8')&&!!s.phase,ear=duel?camera:undefined
     const bearing=(p:{x:number,y:number,z:number})=>localPan(a,p.x-a.x,p.y-a.y,p.z-a.z,ear)
-    if(s.phase)this.mix()?.tick(s,id)
+    const cinematic=duel&&s.config.rules==='R8'
+    const speech=!!this.score?.speaking||this.radio&&s.radio?.since===s.tick
+    const foreground=cinematic&&(this.weapons??=new WeaponField(c,this.master!)).tick(s,id,ear,speech)
+    if(s.phase)this.mix()?.tick(s,id,foreground)
     if(duel)this.opponent(s,id,ear)
     this.master!.gain.setTargetAtTime(.59,now,.045)
     const levels=[m.roar,.065,m.wind,a.flash&&a.gun==='laser'?.22:0]
+    if(this.beamPan){
+      const laser=cinematic?beamLevel(s,id,ear):undefined
+      if(laser)levels[3]=laser.gain
+      this.beamPan.pan.setTargetAtTime(laser?.pan??0,now,.045)
+    }
     if(duel){
       // Clear the local roar briefly at rail commitment, keeping the
       // directional source and the warning pair distinct from the wind.
       const rail=s.p[0].arsenal
       const duck=rail?.target===id&&rail.kind==='lance'&&rail.charge-rail.age<=commitTicks(s)?.54:
-        this.score?.speaking?.72:1
+        foreground?.65:this.score?.speaking?.72:1
       levels[0]*=duck;levels[1]*=duck;levels[2]*=duck
     }
     this.loops.forEach(({source,level},j)=>{
@@ -209,12 +241,12 @@ export class RaidSound{
         }
       }
       if(this.recent[i]!=null&&p.shots>this.recent[i]&&p.gun!=='laser')
-        this.shot(p.gun,gain*.5,p.shots%3,i===id?0:duel?bearing(p):i%2?-.45:.45)
+        this.shot(p.gun,gain*(cinematic?(speech?.13:.24):.5),p.shots%3,i===id?0:duel?bearing(p):i%2?-.45:.45)
       this.recent[i]=p.shots
     }
     for(const e of s.events){
       if(s.p[0].duel){
-        if(e.type==='warning'&&e.weapon!=='frost'){
+        if(!cinematic&&e.type==='warning'&&e.weapon!=='frost'){
           if(e.weapon==='lance'&&s.p[0].relic){
             if(e.target===id||!id)this.sweep(132,428,(e.value??60)/60,.055,0)
           }else this.sweep(78,e.weapon==='lance'?520:290,(e.value??60)/60,.052,0)
@@ -227,9 +259,9 @@ export class RaidSound{
         }
         if(s.p[0].relic&&e.type==='phase'){
           this.shot('eject',.21,0,-.7);this.shot('plume',.29,0,.68)
-          this.sweep(98,49,1.48,.19,-.4)
+          if(!cinematic)this.sweep(98,49,1.48,.19,-.4)
         }
-        if(e.type==='launch'&&e.weapon==='lance'){
+        if(!cinematic&&e.type==='launch'&&e.weapon==='lance'){
           if(s.p[0].relic){
             // The listener hears the pressure front at the closest point,
             // then the broader report. Compress distant propagation times.
@@ -243,7 +275,7 @@ export class RaidSound{
           }
         }
       }
-      if(e.type==='launch'&&(!s.p[0].relic||e.weapon!=='lance'))this.shot('plume',e.actor===id?.6:.18,0,duel?bearing(s.p[e.actor]):0)
+      if(!cinematic&&e.type==='launch'&&(!s.p[0].relic||e.weapon!=='lance'))this.shot('plume',e.actor===id?.6:.18,0,duel?bearing(s.p[e.actor]):0)
       if(e.type==='flare'&&e.actor===id)this.shot('eject',.35)
       if(e.type==='hit'&&e.target===id)this.shot('frameHit',.32)
       if(e.type==='hit'&&e.actor===id&&s.tick-this.alert>=4){this.shot('panel',.21);this.alert=s.tick}
@@ -260,7 +292,7 @@ export class RaidSound{
       if(duel){
         // Render the two closest airbursts at their real bearings. A
         // whole row detonating together must not sum five identical hits.
-        if(s.contacts.some(h=>h.airburst)){
+        if(!cinematic&&s.contacts.some(h=>h.airburst)){
           const nearest=s.contacts.filter(h=>h.airburst).sort((x,y)=>skyDist(a,x)-skyDist(a,y)).slice(0,2)
           nearest.forEach((h,i)=>{
             const d=skyDist(a,h),w=Math.max(0,1-d/1050)/(1+d/200)
@@ -280,7 +312,7 @@ export class RaidSound{
         this.sweep(995,738,.061,.091,0)
         this.sweep(995,738,.061,.083,0,.093)
       }
-      if(id&&a.life){
+      if(!cinematic&&id&&a.life){
         for(const q of s.projectiles)if(q.special==='lance'&&q.born<s.tick&&this.lastCrack!==q.id){
           const pass=passBy(a,q,q.dx*q.pace,q.dy*q.pace,q.dz*q.pace,ear)
           if(pass)this.crack(q.id,pass.gain,pass.pan,duel)
@@ -291,7 +323,7 @@ export class RaidSound{
         }
       }
     }
-    if(s.p[0].duel)for(const q of s.projectiles)if(q.special==='salvo'&&q.born===s.tick){
+    if(!cinematic&&s.p[0].duel)for(const q of s.projectiles)if(q.special==='salvo'&&q.born===s.tick){
       const side=duel&&id?bearing(q):q.lane%2?.64:-.64
       this.shot('eject',.21,0,side);this.shot('plume',.19,0,side)
     }
@@ -303,7 +335,7 @@ export class RaidSound{
       }
       if(nearest<Infinity&&s.tick-this.incoming>=approachCadence(nearest)){
         this.incoming=s.tick
-        this.sweep(860,nearest<650?1120:820,.095,nearest<650?.102:.082,pan*.27)
+        this.sweep(860,nearest<650?1120:820,.095,(nearest<650?.102:.082)*(cinematic?.72:1),pan*.27)
       }
     }else if(s.tick%21===0&&s.projectiles.some(q=>q.kind==='chaser'&&q.target===id&&!q.passed)){
       const tone=c.createOscillator(),level=c.createGain()

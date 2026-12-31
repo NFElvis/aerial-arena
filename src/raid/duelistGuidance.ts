@@ -5,6 +5,7 @@ import type {RaidRound} from './types.ts'
 // heading. The generic integrator still spends fin authority and kinetic
 // energy, checks decoys and tests every hull and terrain segment.
 export function forkAim(q:RaidRound,aim:Vector3,from:Vector3,age:number,grip:number){
+  if(q.overShoulder)return
   const distance=aim.distanceTo(from)
   const width=Math.min(165,.21*distance)
   const converge=Math.max(0,Math.min(1,(distance-350)/480,(57-age)/33))
@@ -14,3 +15,17 @@ export function forkAim(q:RaidRound,aim:Vector3,from:Vector3,age:number,grip:num
   aim.z+=offset*q.dx/horiz
   aim.y+=offset*.18
 }
+
+// Game units are metres per tick. The engine spends the first part of
+// its impulse on turning while the projectile is still slow. There is no
+// instant reversal and decoy loss applies throughout the powered arc.
+export function shoulderTurn(age:number,speed:number,grip:number,active:number,normal:number){
+  // The divert impulse is spent as the main motor lights. At full speed
+  // little authority remains to follow a pursuer's hard break.
+  const fins=normal*.17
+  if(age>=73)return fins
+  const blend=Math.min(1,(73-age)/13)
+  const pulse=Math.min(.078,61*9.80665/(3600*Math.max(.5,speed)))*grip*active
+  return fins+(pulse-fins)*blend
+}
+export const shoulderMotorDelay=58

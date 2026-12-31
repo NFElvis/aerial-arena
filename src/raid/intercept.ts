@@ -12,7 +12,7 @@ const titles:Record<Leg,string>={extend:'加力拉开',reverse:'掠升回转',at
 // when the actual stick inputs come from a recording. No camera state.
 export function evaluateRun(s:World){
   const a=s.p[0],t=a.tactics,now=s.tick
-  const lesson=s.config.rules==='R7'
+  const lesson=(s.config.rules==='R7'||s.config.rules==='R8')
   if(lesson&&a.life&&t)watchFormation(s)
   if(!a.life||!t||a.stage!==3)return
   let r=a.run
@@ -29,6 +29,13 @@ export function evaluateRun(s:World){
   ray.normalize()
   const front=ahead(a).dot(ray),back=-ahead(b).dot(ray)
   const closing=(a.vx-b.vx)*ray.x+(a.vy-b.vy)*ray.y+(a.vz-b.vz)*ray.z
+  if(s.config.rules==='R8'&&t.cobraUntil&&now+284<t.cobraUntil)return
+  if(s.config.rules==='R8'&&(front<-.48&&back>.72&&(d<420||d<575&&closing>23)||
+      front<.32&&back>.88&&d<810&&closing>70&&a.speed>135&&a.speed<225&&a.boost>16)&&!a.arsenal&&!a.vent&&
+      (!r||r.leg==='extend'||r.leg==='reverse')){
+    if(r)cancel(129)
+    return
+  }
   const event=(leg:Leg)=>{
     s.events.push({type:'maneuver',tick:now+1,actor:0,target:id,detail:titles[leg]})
   }
@@ -120,7 +127,7 @@ export function flyRun(s:Raid,o:RaidSense,c:RaidInput){
   if(!o.visible||o.targetId!==r.target||a.returnTurn||a.returnDive||a.lowAssist||a.stalled||o.obstacleAhead||
     o.clearance<245+1.8*Math.max(0,-a.vy)||a.y-o.terrainAhead<240||o.edge<1000)return c
   const k=s.tick-r.since,b=o.other,d=o.target.range
-  const lesson=s.config.rules==='R7'
+  const lesson=(s.config.rules==='R7'||s.config.rules==='R8')
   const danger=(o.incomingTime??10)<.91
   if(danger&&!a.arsenal&&(!a.flares||a.flareCD))return c
   if(lesson){
@@ -129,13 +136,18 @@ export function flyRun(s:Raid,o:RaidSense,c:RaidInput){
   }
   const cmd:RaidInput={...c,cursorX:undefined,cursorY:undefined,thrust:1,flaps:false,bankKey:0,
     manual:false,vector:0,boost:a.speed<310&&a.boost>(a.boosting?1:13),missile:false}
-  if((s.config.rules==='R6'||s.config.rules==='R7')&&r.leg!=='attack'&&d<1580)cmd.missile=c.missile
+  if((s.config.rules==='R6'||(s.config.rules==='R7'||s.config.rules==='R8'))&&r.leg!=='attack'&&d<1580)cmd.missile=c.missile
   if(r.leg==='extend'){
     const chased=lesson&&s.p.length>2&&d<1430
-    const jink=r.side*(chased?.57:d<930?.62:.18)*Math.sin(k/31)
+    // One unloading arc instead of alternately slamming the stick against
+    // each roll stop every 1.6 seconds. The return leg owns the reversal.
+    const smooth=s.config.rules==='R8'
+    const jink=smooth?r.side*(chased?.27:.13)*Math.sin(Math.min(1,k/216)*Math.PI):
+      r.side*(chased?.57:d<930?.62:.18)*Math.sin(k/31)
     const lift=a.y<825?.26:a.y>2470?-.38:chased&&o.clearance>850?-.27:-.135
     cmd.right=clamp(angle(a.yaw-r.yaw)*1.52+jink)
-    cmd.up=clamp(2.4*(lift-a.pitch)+(chased?.65:d<950?.37:.08)*Math.cos(k/26),-.84,.85)
+    cmd.up=clamp(2.4*(lift-a.pitch)+(smooth?.17*Math.cos(Math.min(1,k/203)*Math.PI):
+      (chased?.65:d<950?.37:.08)*Math.cos(k/26)),-.84,.85)
     cmd.cursorX=cmd.right;cmd.cursorY=cmd.up;cmd.cursorLimit=1
     if(o.target.range<1200&&k<150&&o.target.range>400)cmd.missile=c.missile
     return cmd

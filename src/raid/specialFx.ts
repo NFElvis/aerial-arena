@@ -101,7 +101,7 @@ export class SpecialFX{
       const p=new V(h.x,h.y,h.z)
       this.shocks.push({p,d:p.clone().sub(new V(h.fromX,h.fromY,h.fromZ)).normalize(),tick:s.tick,kind:'impact'})
     }
-    if(s.config.rules==='R7'){
+    if((s.config.rules==='R7'||s.config.rules==='R8')){
       // Only a damaging hit to a genuinely unarmoured panel produces
       // white chips. A grazing wing hit keeps the ordinary impact cue.
       const a=s.p[0]
@@ -188,7 +188,7 @@ export class SpecialFX{
       const brush:FXBrush={cam,light:this.light,haze:this.haze,ribbon:this.ribbon,halo:this.halo,size,line,lens}
       refraction=this.wake.draw(s,brush,t*60)
       this.burst.draw(s,brush,t*60)
-      if(s.config.rules==='R7')this.fragments(brush,t*60)
+      if((s.config.rules==='R7'||s.config.rules==='R8'))this.fragments(brush,t*60)
     }
     if(r&&s.p[0].life&&r.kind!=='salvo'&&r.kind!=='fence'&&r.end!==r.origin){
       const o=new V(...r.origin),end=new V(...r.end),v=end.clone().sub(o)
@@ -200,7 +200,7 @@ export class SpecialFX{
         // One charging muzzle, with the rail cooling to white at the instant
         // of commitment. Leave the wings and the pilot's target box readable.
         const relic=s.p[0].relic,committed=relic&&r.charge-r.age<=commitTicks(s)
-        const r7=s.config.rules==='R7'
+        const r7=(s.config.rules==='R7'||s.config.rules==='R8')
         if(relic){
           const k=T.MathUtils.smoothstep(cam.position.distanceTo(o),22,108)
           const intensity=(.29+f*.59+(committed?.23:0))*k

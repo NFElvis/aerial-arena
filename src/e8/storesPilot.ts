@@ -6,7 +6,7 @@ import {channelWidth,grazePoints,missiles,pointsByCard} from './weapons.ts'
 // Choices for a game pilot only. The rack, lock acquisition and missile
 // simulation are unchanged. Read one visible snapshot, never rival inputs,
 // decoy inventory, future paths or private weapon timers.
-export function chooseStores(o:VisibleObservation):Pick<Action,'select'|'missile'>{
+export function chooseStores(o:VisibleObservation,limit:number=LIMIT):Pick<Action,'select'|'missile'>{
   const {self:a,other:b,target:r}=o
   if(!a.stock||!a.rockets||a.salvo||a.recycle>BRAIN)return {missile:false}
   const d=Math.max(1,r.range),angle=Math.hypot(r.right*Math.cos(a.pitch),r.up)
@@ -15,7 +15,7 @@ export function chooseStores(o:VisibleObservation):Pick<Action,'select'|'missile
   const away=(b.vx*x+b.vy*y+b.vz*z)/Math.max(1,b.speed)
   const closing=a.vx*x+a.vy*y+a.vz*z-away*b.speed
   const tail=away>.32,head=away<-.55,opening=closing<0
-  const hurry=o.time>LIMIT/HZ-12||a.life<=22
+  const hurry=o.time>limit/HZ-12||a.life<=22
   // The rail follows the aircraft's motion. A large angle of attack
   // during a snapshot matters more for a sluggish round than the Swift.
   const path=Math.acos(Math.max(-1,Math.min(1,(a.vx*x+a.vy*y+a.vz*z)/Math.max(1,a.speed))))
@@ -24,7 +24,7 @@ export function chooseStores(o:VisibleObservation):Pick<Action,'select'|'missile
   const spoofed=a.missedBy===2&&a.resultTick!=null&&o.time-a.resultTick/HZ<4
   // An imminent break may lose the current close-range firing window.
   const threatened=o.incomingTime!=null&&o.incomingTime<2.2
-  const spend=spoofed||o.time>LIMIT/HZ*.56||a.life<56||a.hitAge<1.5
+  const spend=spoofed||o.time>limit/HZ*.56||a.life<56||a.hitAge<1.5
   let choice:Special|undefined,best=-Infinity,ready=false
   for(const id of specials){
     if(!activeCount(a.stock,id)||d>missiles[id].range||angle>channelWidth(id))continue

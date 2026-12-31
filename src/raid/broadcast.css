@@ -1,6 +1,9 @@
 #feature{align-self:flex-start;display:block;border:1px solid #dcb48065;border-radius:3px;background:linear-gradient(105deg,#1e2837ed,#141f2caa);padding:9px 16px;color:#ffdbab;font-size:14px;letter-spacing:.09em}
 #feature small{margin-left:5px;color:#cad5e0;letter-spacing:.03em}
 #feature:hover{background:#453b33;border-color:#ffc583}
+#previewCuts{display:flex;gap:9px}
+#previewCuts button{flex:1;padding:8px 10px;font-size:14px;letter-spacing:.08em;border:1px solid #dcb48065;border-radius:3px;background:#121f2dc4;color:#ffdbab}
+#previewCuts button:hover{background:#453b33;border-color:#ffc583}
 @media(max-width:720px) and (orientation:portrait){#feature{align-self:stretch}}
 #deck.broadcast{opacity:0;transition:opacity .18s}
 #deck.broadcast:hover,#deck.broadcast:focus-within{opacity:1}

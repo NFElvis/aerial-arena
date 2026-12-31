@@ -11,10 +11,11 @@ import type {Raid,RaidInput,RaidPlane,RaidSense} from './types.ts'
 export type Tactics={
   mode:number,since:number,side:number,next:number,last:number,sorties:number,lastExit:number,
   tangent:number,arc:number,idle:number,levelTicks:number,pitchDemand:number,extraMoment:number
+  rudderOrder?:number,turnSide?:number,turnSince?:number,cobraUntil?:number,unload?:number
 }
 const flips=5,rise=6,split=7,extend=8,breakIn=9
-const duration=[0,0,0,0,0,154,344,349,136,141,145,110,146]
-const titles=['','','','','','过失速反咬','跃升翻顶','倒扣俯冲','加力脱离','折返截击','滚剪交会','侧滚横切','翻身反咬']
+const duration=[0,0,0,0,0,154,344,349,136,141,145,110,146,211]
+const titles=['','','','','','过失速反咬','跃升翻顶','倒扣俯冲','加力脱离','折返截击','滚剪交会','侧滚横切','翻身反咬','眼镜蛇反咬']
 export const freshTactics=():Tactics=>({mode:0,since:0,side:0,next:0,last:0,sorties:0,lastExit:-1200,
   tangent:0,arc:0,idle:0,levelTicks:0,pitchDemand:0,extraMoment:0})
 const unit=(v:number)=>clamp(v,0,1)
@@ -186,6 +187,13 @@ function finish(a:RaidPlane,t:Tactics,now:number){
 
 export function beforeFlight(s:Raid,c:RaidInput){
   const a=s.p[0],t=a.tactics!,now=s.tick
+  const advanced=s.config.rules==='R8'
+  if(advanced&&!t.mode){
+    t.rudderOrder=c.cursorX??c.right??0
+    if(Math.abs(t.rudderOrder)>.39&&Math.sign(t.rudderOrder)!==t.turnSide){
+      t.turnSide=Math.sign(t.rudderOrder);t.turnSince=now
+    }
+  }
   const tangent=Math.atan2(a.vx,-a.vz),turn=angle(tangent-t.tangent)
   if(now>1&&Math.abs(a.vy)<.45*a.speed&&Math.abs(turn)>.002){
     t.levelTicks=Math.sign(turn)===Math.sign(t.levelTicks)?t.levelTicks+Math.sign(turn):Math.sign(turn)
@@ -196,10 +204,13 @@ export function beforeFlight(s:Raid,c:RaidInput){
   t.pitchDemand=0;t.extraMoment=0;a.vectorBurn=0
   const request=Math.abs(c.vector??0)
   const nozzle=!a.modules?.vector.disabled&&a.engine<.65
-  const available=a.relic?(a.stage===1?request===scissors||request===crossRoll:request<=(a.stage===3?snap:crossRoll)):request<=breakIn
-  if(!t.mode&&now>=t.next&&request>=flips&&available&&Number.isInteger(request)&&
+  const cobra=advanced&&request===13&&a.stage!==1&&nozzle&&a.speed>130&&a.speed<242&&a.boost>13&&
+    (t.cobraUntil??0)<=now&&!a.arsenal&&!a.shoulder?.locking
+  const available=cobra||(a.relic?(a.stage===1?request===scissors||request===crossRoll:request<=(a.stage===3?snap:crossRoll)):request<=breakIn)
+  if(!t.mode&&now>=t.next-(cobra?86:0)&&request>=flips&&available&&Number.isInteger(request)&&
       (!a.returnTurn&&!a.returnDive&&!a.lowAssist)&&(request!==flips&&request!==snap||nozzle)){
     t.mode=request;t.since=now;t.side=Math.sign(c.vector!);t.sorties++
+    if(cobra){t.cobraUntil=now+652;delete t.unload}
     if(request===extend)t.lastExit=now
     a.vectorMode=request;a.vectorSide=t.side
     s.events.push({type:'maneuver',tick:now,actor:0,target:s.target[0],detail:titles[request]})
@@ -209,7 +220,7 @@ export function beforeFlight(s:Raid,c:RaidInput){
   if(k>20&&(m===extend||m===breakIn)&&(a.lock>=4||c.fire||c.missile)){
     finish(a,t,now);return
   }
-  if(k>=duration[m]||a.returnTurn||a.returnDive||a.lowAssist||(m===flips||m===snap)&&!nozzle){
+  if(k>=duration[m]||a.returnTurn||a.returnDive||a.lowAssist||(m===flips||m===snap||m===13)&&!nozzle){
     finish(a,t,now);return
   }
   a.vectorTime=duration[m]-k
@@ -224,6 +235,29 @@ export function beforeFlight(s:Raid,c:RaidInput){
     if(!nozzle||a.speed<93||a.boost<=0)return
     const force=mix*(1-a.engine)*(1-.55*a.tail)*unit((257-a.speed)/63)
     a.vectorBurn=force;t.pitchDemand=pitch;t.extraMoment=extra*force
+  }
+  if(m===13){
+    // Brake above the flight path, not by turning the velocity vector in
+    // place. Pitch rate and incidence are measured every 1/60 second.
+    // Roll control remains in body axes through the vertical attitude.
+    c.manual=true;c.thrust=1;c.boost=a.boost>0
+    if(k<15)bank(-side*.05,-.13)
+    else{
+      if(!t.unload&&(k>=128||a.speed<83||a.boost<=0))t.unload=now
+      const target=t.unload ? .035 : 2.21
+      const command=clamp((target-a.alpha)*4.9,-2.8,2.94)
+      c.right=clamp(-a.rollVelocity*.17,-.48,.48)
+      c.up=target>.5?.95:-.55
+      const mixing=unit((k-14)/9)*unit((260-a.speed)/48)*(1-a.engine)*(1-.55*a.tail)
+      if(a.boost>0&&k<197&&(target>.5||a.alpha>.125)){
+        a.vectorBurn=mixing;t.pitchDemand=command
+        t.extraMoment=mixing*clamp((command-a.pitchVelocity)*3.6,-8.1,8.6)
+      }
+      if(t.unload&&a.alpha<.125&&Math.abs(a.pitchVelocity)<.65){
+        finish(a,t,now);t.next=now+179
+      }
+    }
+    return
   }
   if(m===scissors){
     // The first pass uses aileron and elevator only, pulling across one

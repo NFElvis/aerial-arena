@@ -31,8 +31,8 @@ const phaseName=(i:number,relic?:boolean,ember=false)=>['Ⅰ','Ⅱ','Ⅲ'][i]+' 
 export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camera:PerspectiveCamera,ctrl:Human,
   hurt:number,hit:number,message:string,relief?:Float32Array){
   const w=innerWidth,h=innerHeight,m=w/2,id=cam.focus,a=s.p[id],boss=s.p[0]
-  const ember=(s.config.rules==='R6'||s.config.rules==='R7')
-  const duel=s.config.rules==='R7',vent=duel&&boss.vent&&boss.life>0
+  const ember=(s.config.rules==='R6'||(s.config.rules==='R7'||s.config.rules==='R8'))
+  const duel=(s.config.rules==='R7'||s.config.rules==='R8'),vent=duel&&boss.vent&&boss.life>0
   const touch=matchMedia('(pointer:coarse)').matches,layout=hudLayout(w,h,false,touch)
   const {dense,compact,unit}=layout,u=compact?.86:unit
   const vis=boss.life>0&&inSight(a,{...boss,clouded:a.clouded})
@@ -163,6 +163,7 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
   const weapon=boss.arsenal,charging=weapon&&(weapon.target===id||weapon.spread?.some(x=>x.id===id))
   const danger=s.projectiles.filter(q=>q.kind==='chaser'&&q.target===id&&!q.passed).sort((x,y)=>skyDist(x,a)-skyDist(y,a))[0]
   const frost=boss.frostWindup&&boss.frostTarget===id
+  const shoulder=boss.shoulder?.locking
   const alertY=dense?h*.215:Math.max(h*.175,85)
   let alert=''
   let alertTint=amber
@@ -171,6 +172,9 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
     const remain=Math.max(0,weapon.charge-weapon.age)/60
     alert=weapon.kind==='sun'&&!remain&&weapon.end===weapon.origin?'日冕暂时被遮挡　/　保持机动':
       arsenalNames[weapon.kind]+(remain?'   '+remain.toFixed(1)+' s':'')+'   /   '+evade[weapon.kind]
+    if(s.config.rules==='R8'&&weapon.kind==='salvo'&&weapon.spread&&weapon.fired){
+      alert=weapon.fired<=3?'赤潮第二波   /   继续横切':'赤潮   /   末段 G 诱饵'
+    }
     if(boss.relic&&weapon.kind==='lance'){
       const axis=position(boss).sub(a).normalize().applyQuaternion(camera.quaternion.clone().invert())
       const rear=axis.z>0
@@ -188,6 +192,12 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
     const t=clamp(weapon.age/weapon.charge,0,1)
     c.fillStyle='#0f1521bd';c.fillRect(m-92,alertY+14,184,3)
     c.fillStyle='#ff9068';c.fillRect(m-92,alertY+14,184*t,3)
+  }else if(shoulder?.target===id){
+    const time=Math.max(0,shoulder.release-s.tick)
+    alert='越肩霜刃  '+(Math.ceil(time/6)/10).toFixed(1)+' s　/　横切脱离'
+    alertTint=coral
+    c.fillStyle='#0f1521bd';c.fillRect(m-91,alertY+13,182,3)
+    c.fillStyle='#ff8859';c.fillRect(m-91,alertY+13,182*(1-time/54),3)
   }else if(frost)alert='霜刃锁定   /   立即横切'
   if(danger){
     const dist=skyDist(danger,a),soon=dist/Math.max(1,danger.pace*60)<1.4
@@ -195,7 +205,8 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
     const x=m+Math.cos(theta)*h*.18,y=h*.45+Math.sin(theta)*h*.18
     c.save();c.translate(x,y);c.rotate(theta);c.beginPath()
     c.moveTo(8,-7);c.lineTo(-3,0);c.lineTo(8,7);stroke(c,coral,2.6,2);c.restore()
-    const incoming=(danger.special==='salvo'?'赤潮':danger.special==='frost'?'霜刃':'导弹来袭')+'   '+Math.round(dist)+' m   /   '+(soon&&a.flares&&!a.flareCD?'G  诱饵':'转向规避')
+    const turning=danger.overShoulder&&s.tick-danger.born<40
+    const incoming=(danger.overShoulder?'越肩霜刃':danger.special==='salvo'?'赤潮':danger.special==='frost'?'霜刃':'导弹来袭')+'   '+Math.round(dist)+' m   /   '+(turning?'正在折返':soon&&a.flares&&!a.flareCD?'G  诱饵':'转向规避')
     if(boss.relic&&alert&&weapon?.kind==='lance')label(c,incoming,m,alertY+32,compact?12:15,coral)
     else if(soon||!alert)alert=incoming
   }
@@ -227,7 +238,7 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
     }
     if(ember&&marks.length){
       const col=dangerSoon?'#ffaf69':'#8df2d8'
-      const hint=dangerSoon?(touch?'横切或拉起':Math.cos(a.bank)>.81&&Math.abs(a.pitch)<.48?'横切或按住 S 拉起':'向侧方横切'):'航线已避开'
+      const hint=dangerSoon?(s.config.rules==='R8'?'避开橙圈，切向空隙':touch?'横切或拉起':Math.cos(a.bank)>.81&&Math.abs(a.pitch)<.48?'横切或按住 S 拉起':'向侧方横切'):'航线已避开'
       const cue='空爆  '+(Math.ceil(eta*10)/10).toFixed(1)+' s    '+hint
       if(alert)label(c,cue,m,alertY+32,compact?12:15,col)
       else{

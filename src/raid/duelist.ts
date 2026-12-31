@@ -19,7 +19,7 @@ function shortPass(s:Raid){
   if(a.stage===3||a.talonBurst)return true
   // With two pursuers closing from different headings there may be
   // only one brief nose crossing before the next defensive turn.
-  if(s.config.rules!=='R7'||a.stage!==2||a.modules?.control.disabled)return false
+  if((s.config.rules!=='R7'&&s.config.rules!=='R8')||a.stage!==2||a.modules?.control.disabled)return false
   const tracks=(s as World).tracks
   let nearby=0
   for(let i=1;i<tracks.length;i++){
@@ -114,9 +114,9 @@ export function duelistPilot(s:Raid,o:VisibleObservation,base:RaidInput):RaidInp
   }
 
   // Retain the two paired rails through the opening interception.
-  const quick=(s.config.rules==='R6'||s.config.rules==='R7')&&stage===3
+  const quick=(s.config.rules==='R6'||(s.config.rules==='R7'||s.config.rules==='R8'))&&stage===3
   const standard=!!a.stock?.includes('M')
-  const formation=s.config.rules==='R7'&&stage>1&&tracks.slice(1).filter((t,i)=>t.sight?.tick===s.tick&&s.p[i+1].life>0).length>1
+  const formation=(s.config.rules==='R7'||s.config.rules==='R8')&&stage>1&&tracks.slice(1).filter((t,i)=>t.sight?.tick===s.tick&&s.p[i+1].life>0).length>1
   // The short single-rail shot fits the crossing of a retreating attacker.
   // Keep a paired lock already warming. A fresh tail angle is worth more
   // than sending an extra seeker after the same aircraft.
@@ -175,13 +175,13 @@ export function duelistBefore(s:Raid,action:RaidInput){
   const pair=a.missile==='twin'
   // The emitter and missile seeker share a tracking channel. Reserve it
   // throughout a committed shot so the pilot gets one readable warning.
-  const recover=s.config.rules==='R7'&&a.ventStart!==undefined&&s.tick-a.ventStart<82
-  const protect=s.config.rules==='R7'&&(
+  const recover=(s.config.rules==='R7'||s.config.rules==='R8')&&a.ventStart!==undefined&&s.tick-a.ventStart<82
+  const protect=(s.config.rules==='R7'||s.config.rules==='R8')&&(
     recover||keepRailReady(s as World,id)||
     s.projectiles.some(q=>q.special==='fence'&&q.target===id&&q.pop!==undefined&&q.pop>=s.tick))
-  const shared=s.config.rules==='R7'&&a.arsenal?.kind==='salvo'&&a.arsenal.target!==id&&
+  const shared=(s.config.rules==='R7'||s.config.rules==='R8')&&a.arsenal?.kind==='salvo'&&a.arsenal.target!==id&&
     !a.arsenal.spread?.some(x=>x.id===id)
-  const reserved=a.relic&&(!!a.arsenal&&!shared||!!a.vent&&!a.interceptor||protect)
+  const reserved=a.relic&&(!!a.shoulder?.locking||!!a.arsenal&&!shared||!!a.vent&&!a.interceptor||protect)
   if(!reserved&&pair&&(a.stage??1)>=2&&!a.modules?.radar.disabled&&!a.recycle&&a.lock>=5&&a.stock?.includes('D')&&s.p[id].life>0){
     a.frostWindup=a.frostTarget===id?Math.min(frostWarning,(a.frostWindup??0)+1):1
     a.frostTarget=id
@@ -192,7 +192,7 @@ export function duelistBefore(s:Raid,action:RaidInput){
   if(a.talonBurst)action.fire=true
   if(reserved){
     action.missile=false
-    if(a.arsenal?.kind==='lance'||s.config.rules!=='R7'&&(a.vent??0)>54){action.fire=false;a.talonBurst=0}
+    if(a.arsenal?.kind==='lance'||(s.config.rules!=='R7'&&s.config.rules!=='R8')&&(a.vent??0)>54){action.fire=false;a.talonBurst=0}
   }
   if(a.duel)return beforeFlight(s,action)
   if(a.modules?.vector.disabled){a.vectorTime=0;a.vectorBurn=0;return}
@@ -229,7 +229,8 @@ export function duelistRound(s:Raid,r:RaidRound){
       s.events.push({type:'burst',tick:s.tick,actor:0,target:r.target,detail:'鹞击短扫',weapon:'talon',value:a.talonBurst})
     }
     a.talonBurst--
-    r.special='talon';r.pace=talonStride;r.power=a.interceptor?(hard?9:7):hard?7:a.relic?(single?4:5):single?5:6
+    r.special='talon';r.pace=talonStride
+    r.power=s.config.rules==='R8'&&s.p.length>2?(hard?11:9):a.interceptor?(hard?9:7):hard?7:a.relic?(single?4:5):single?5:6
     a.cd=a.talonBurst?2:hard?12:15
   }else{
     if(r.card==='twin'){

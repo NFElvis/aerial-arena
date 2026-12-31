@@ -16,6 +16,7 @@ import {RaidEffects} from './visualEffects.ts'
 import {SpecialFX} from './specialFx.ts'
 import {OpticalSight} from './optic.ts'
 import {StormFront} from './storm.ts'
+import {counterLens} from './countercut.ts'
 import {RaidTracks} from './visualTracks.ts'
 import {portrait,previewSweep,vectorRig} from './visualAce.ts'
 import {XF01,XF27,XF39,FlagshipModel,flagship} from './aceModel.ts'
@@ -161,6 +162,8 @@ export class RaidView {
       cam.position.copy(position(a)).add(arm.normalize().multiplyScalar(dist).applyQuaternion(orientation(a,0)))
       cam.lookAt(position(a).add(new V(0,0,a.relic?-3.15:-1.2).applyQuaternion(orientation(a,0))))
       cam.setViewOffset(w,h,portrait?0:(.01-left*.5)*w,portrait?.26*h:.07*h,w,h)
+    }else if(s.config.rules==='R8'&&counterLens(s,opt,cam,narrow)){
+      // Pose set by the selected replay insert. Use normal clipping below.
     }else if(opt.mode==='portrait'){
       portrait(cam,a,opt.shotTime??t)
     }else if(opt.mode==='wide'){
@@ -253,7 +256,7 @@ export class RaidView {
     const jets:Jet[]=[]
     for(let i=0;i<planes.length;i++){
       if(hangar&&i!==focus)continue
-      const unit=planes[i],item=this.mount(unit,i,i===0&&s.config.boss!=='spar',s.config.rules==='R7')
+      const unit=planes[i],item=this.mount(unit,i,i===0&&s.config.boss!=='spar',(s.config.rules==='R7'||s.config.rules==='R8'))
       const {jet}=item
       // Atmosphere uses only Object3D transforms and the shared plumes array.
       jets.push(jet as Jet)

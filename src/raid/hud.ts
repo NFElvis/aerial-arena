@@ -16,7 +16,7 @@ import {duelPanel} from './duelPanel.ts'
 const blue='#91efff',red='#ff8770',gold='#ffda86',white='#f5fbff'
 export const orders:Record<Order,string>={attack:'自由攻击',cover:'掩护长机',split:'分进合击'}
 export const clock=(tick:number)=>String(Math.floor(tick/3600)).padStart(2,'0')+':'+String(Math.floor(tick/60)%60).padStart(2,'0')
-export const nameOf=(s:Raid,i:number)=>i===0?s.config.boss==='spar'?'逆翎':(s.config.rules==='R6'||s.config.rules==='R7')?'余烬':'折锋':fleet[s.p[i].jet].name
+export const nameOf=(s:Raid,i:number)=>i===0?s.config.boss==='spar'?'逆翎':(s.config.rules==='R6'||(s.config.rules==='R7'||s.config.rules==='R8'))?'余烬':'折锋':fleet[s.p[i].jet].name
 export const role=(i:number)=>i===0?'目标':i===1?'长机':i===2?'僚机':'三号机'
 export const caption=(s:Raid,e:RaidEvent)=>{
   const who=nameOf(s,e.actor),by=nameOf(s,e.target)
@@ -58,7 +58,7 @@ export class Instruments{
         if(!e.actor||!e.target)continue
       }
       if(e.type==='flare'||e.type==='switch'||e.type==='end'||e.type==='phase')continue
-      if(s.config.rules==='R7'&&e.type==='maneuver'&&e.actor===0&&id>0&&
+      if((s.config.rules==='R7'||s.config.rules==='R8')&&e.type==='maneuver'&&e.actor===0&&id>0&&
         !inSight(s.p[id],{...s.p[0],clouded:s.p[id].clouded}))continue
       this.message=caption(s,e);this.until=s.tick+(e.type==='kill'?165:92)
     }
@@ -66,7 +66,7 @@ export class Instruments{
   draw(s:Raid,cam:RaidCamera,camera:PerspectiveCamera,ctrl:Human,human:boolean,replay:boolean,relief?:Float32Array){
     this.clear()
     const c=this.c,w=innerWidth,h=innerHeight,small=w<790,compact=h<520,id=cam.focus,a=s.p[id]
-    if(human&&a.life&&(s.config.rules==='R3'||s.config.rules==='R4'||s.config.rules==='R5'||(s.config.rules==='R6'||s.config.rules==='R7'))){
+    if(human&&a.life&&(s.config.rules==='R3'||s.config.rules==='R4'||s.config.rules==='R5'||(s.config.rules==='R6'||(s.config.rules==='R7'||s.config.rules==='R8')))){
       duelPanel(c,s,cam,camera,ctrl,this.hurt,this.hit,s.tick<this.until?this.message:'',relief)
       return
     }
@@ -123,7 +123,7 @@ export class Instruments{
       const warn=!!boss.frostWindup&&boss.frostTarget===id&&human
       const color=['#ffe1a3','#a2ebff','#ff957a'][stage.index]
       for(let j=0;j<3;j++)line(w/2-21+15*j,46,w/2-9+15*j,46,j<=stage.index?color:'#14243494',2)
-      const stageName=(s.config.rules==='R6'||s.config.rules==='R7')?emberPhase[stage.index]:boss.relic?relicPhase[stage.index]:boss.duel?duelPhase[stage.index]:profiles[stage.index].name
+      const stageName=(s.config.rules==='R6'||(s.config.rules==='R7'||s.config.rules==='R8'))?emberPhase[stage.index]:boss.relic?relicPhase[stage.index]:boss.duel?duelPhase[stage.index]:profiles[stage.index].name
       text(['Ⅰ','Ⅱ','Ⅲ'][stage.index]+'  '+stageName,w/2,64,color,12,'center',true)
       if(warn)text('霜刃锁定　·　脱离航线',w/2,87,red,16,'center',true)
       else if(!compact&&s.tick<this.until)text(this.message,w/2,84,gold,13)

@@ -12,9 +12,9 @@ import {buildEngine} from './train.mjs'
 
 const root=await realpath(fileURLToPath(new URL('../../',import.meta.url)))
 const dist=join(root,'dist')
-const {values:{out:requested,r2,r3,r4,r5,r6,r7}}=parseArgs({options:{out:{type:'string'},r2:{type:'boolean'},r3:{type:'boolean'},r4:{type:'boolean'},r5:{type:'boolean'},r6:{type:'boolean'},r7:{type:'boolean'}}})
-const edition=s=>r7||r6?s.replaceAll('R1',r7?'R7':'R6').replaceAll('折锋','余烬'):r5?s.replaceAll('R1','R5'):r4?s.replaceAll('R1','R4'):r3?s.replaceAll('R1','R3'):r2?s.replaceAll('R1','R2'):s
-const out=resolve(root,requested??(r7?'dist/raid-practice-r7':r6?'dist/raid-practice-r6':r5?'dist/raid-practice-r5':r4?'dist/raid-practice-r4':r3?'dist/raid-practice-r3':r2?'dist/raid-practice-r2':'dist/raid-practice'))
+const {values:{out:requested,r2,r3,r4,r5,r6,r7,r8}}=parseArgs({options:{out:{type:'string'},r2:{type:'boolean'},r3:{type:'boolean'},r4:{type:'boolean'},r5:{type:'boolean'},r6:{type:'boolean'},r7:{type:'boolean'},r8:{type:'boolean'}}})
+const edition=s=>r8||r7||r6?s.replaceAll('R1',r8?'R8':r7?'R7':'R6').replaceAll('折锋','余烬'):r5?s.replaceAll('R1','R5'):r4?s.replaceAll('R1','R4'):r3?s.replaceAll('R1','R3'):r2?s.replaceAll('R1','R2'):s
+const out=resolve(root,requested??(r8?'dist/raid-practice-r8':r7?'dist/raid-practice-r7':r6?'dist/raid-practice-r6':r5?'dist/raid-practice-r5':r4?'dist/raid-practice-r4':r3?'dist/raid-practice-r3':r2?'dist/raid-practice-r2':'dist/raid-practice'))
 const name=basename(out)
 if(relative(dist,dirname(out))!==''||name.toLowerCase()==='raid'||
    !/^[\p{L}\p{N}][\p{L}\p{N} _-]*(?:\.[\p{L}\p{N}_-]+)*$/u.test(name)||name.endsWith(' ')||
@@ -69,8 +69,8 @@ function replace(s,needle,value){
 }
 async function portableTrainer(){
   let source=await read('tools/raid/train.mjs')
-  if(r2||r3||r4||r5||r6||r7)source=replace(source,"v.rules??'R1'",edition("v.rules??'R1'"))
-    .replace('R1 编队练习',edition('R1 编队练习')).replace('（源码默认）','').replace(r7?'R7 余烬迎击':r6?'R6 余烬':r5?'R5 迎头决战':r4?'R4 最后一课':r3?'R3 黑日决战':'R2 日蚀行动',s=>s+'（本包默认）')
+  if(r2||r3||r4||r5||r6||r7||r8)source=replace(source,"v.rules??'R1'",edition("v.rules??'R1'"))
+    .replace('R1 编队练习',edition('R1 编队练习')).replace('（源码默认）','').replace(r8?'R8 逆转':r7?'R7 余烬迎击':r6?'R6 余烬':r5?'R5 迎头决战':r4?'R4 最后一课':r3?'R3 黑日决战':'R2 日蚀行动',s=>s+'（本包默认）')
   const block=source.match(/export async function buildEngine\(\)\{[\s\S]*?\n\}/)?.[0]
   if(!block?.includes("import('esbuild')")||!block.includes('raidPhysics'))throw Error('练习引擎打包入口已变化')
   const contents=replace(source,block,
@@ -119,7 +119,8 @@ node tools/raid/kit-launch.mjs 10 5801
 本版练习引擎的 SHA-256 文件指纹
 ${id}
 `
-const portableGuide=replace(guide,
+const timedGuide=r8?replace(guide,'默认 150 秒，可设 1 至 180','默认 240 秒，可设 1 至 240'):guide
+const portableGuide=replace(timedGuide,
  '在游戏源码根目录使用 Node.js 24。首次安装依赖执行 `npm ci`。Windows PowerShell 如果限制 `npm.ps1`，用 `npm.cmd ci`。',
  '在练习包根目录使用系统的 Node.js 24。所有依赖已打包，无需安装 npm 依赖。')
  .replace('一次引擎构建','一次预编译引擎载入')
@@ -127,15 +128,17 @@ const portableGuide=replace(guide,
  .replace('将示例复制到自己的练习目录。','可编辑的程序副本在 `选手/长机.js` 和 `选手/僚机.js`。双击一键练习脚本时读取这两个文件。')
  .replaceAll('../../src/','接口参考/').replaceAll('.ts)','.ts.txt)')
  .replaceAll('../../tools/raid/pilot.mjs','接口参考/pilot.mjs.txt')+
- (r7?'\n\n### 散热反击\n\n余烬在视线内且散热舱打开时，`view.ventTicks` 给出剩余步数，每秒 60 步。散热时机身部分失去防护，直击发动机可穿透护甲。横切避开贯星后先检查地形和来弹，再决定回头或交给僚机。\n':'')
+ (r8||r7?'\n\n### 散热反击\n\n余烬在视线内且散热舱打开时，`view.ventTicks` 给出剩余步数，每秒 60 步。散热时机身部分失去防护，直击发动机可穿透护甲。横切避开贯星后先检查地形和来弹，再决定回头或交给僚机。\n':'')+
+ (r8?'\n### 咬尾练习\n\n运行 `node tools/raid/train.mjs --team 1 --pilot1 examples/raid/pursuit.js --games 5 --save .cache/pursuit.raid.json`，试试[追击示例](../../examples/raid/pursuit.js)。将 `--team 1` 改成 `--team 2`，就能带一架内置僚机。\n':'')
 
 await Promise.all([
   save('tools/raid/train.mjs',trainer),save('tools/raid/engine.mjs',engine),
   save('先读我.txt',text(edition(quickStart))),save('第三方许可.txt',text(notices.join('\n\n\n'))),
-  save('docs/raid/选手练习.md',edition(portableGuide)+(r7||r6?'\n\n余烬的断层空爆在预警第一步固定爆点。view.warning.ticks 表示距发射的步数，view.bursts 在预警时即提供各爆点的 x、y、z、radius 和距爆炸的 ticks。每秒 60 步，约 3 秒内横切或拉起。预警还包括 lance、salvo 和 frost。\n':r5||r4?'\n\n最后一课中，view.warning 是本人收到的预警。kind 为 lance（贯星）、salvo（赤潮）、fence（断层）或 frost（霜刃）。ticks 为预计发射前剩余步数。view.bursts 是已布设且威胁自己的定时空爆区列表，包含 x、y、z、radius 和 ticks。每秒 60 步。\n':r3?'\n\n黑日决战中，当你的飞机被专武锁定时，view.warning 可读。kind 为 lance（贯星）、salvo（赤潮）、sun（日冕）或 frost（霜刃）。ticks 表示距离预计释放的模拟步数，每秒 60 步。攻击可能中断，目标位置与敌方未来动作不会随预警提供。\n':'')),
+  save('docs/raid/选手练习.md',edition(portableGuide)+(r8?'\n\n本版时限默认 240 秒。越肩霜刃在起射前约 0.9 秒出现 frost 预警。断层爆点从预警时固定，布局会改变。以 view.bursts[].ticks 的剩余步数判断起爆时间，每秒 60 步。view.warning.ticks 仅表示发射前剩余步数。\n':r7||r6?'\n\n余烬的断层空爆在预警第一步固定爆点。view.warning.ticks 表示距发射的步数，view.bursts 在预警时即提供各爆点的 x、y、z、radius 和距爆炸的 ticks。每秒 60 步，约 3 秒内横切或拉起。预警还包括 lance、salvo 和 frost。\n':r5||r4?'\n\n最后一课中，view.warning 是本人收到的预警。kind 为 lance（贯星）、salvo（赤潮）、fence（断层）或 frost（霜刃）。ticks 为预计发射前剩余步数。view.bursts 是已布设且威胁自己的定时空爆区列表，包含 x、y、z、radius 和 ticks。每秒 60 步。\n':r3?'\n\n黑日决战中，当你的飞机被专武锁定时，view.warning 可读。kind 为 lance（贯星）、salvo（赤潮）、sun（日冕）或 frost（霜刃）。ticks 表示距离预计释放的模拟步数，每秒 60 步。攻击可能中断，目标位置与敌方未来动作不会随预警提供。\n':'')),
   save('一键练习10局.cmd',batch(10)),save('一键练习100局.cmd',batch(100)),
   save('tools/raid/train-compare.mjs',await read('tools/raid/train-compare.mjs')),
   save('tools/raid/kit-launch.mjs',edition(await read('tools/raid/kit-launch.mjs'))),
+  ...(r8?[save('examples/raid/pursuit.js',await read('examples/raid/pursuit.js'))]:[]),
   ...['programAction.ts','contestView.ts','contestRules.ts','pilot.mjs'].map(async file=>
     save('docs/raid/接口参考/'+file+'.txt',await read((file==='pilot.mjs'?'tools/raid/':'src/')+file))),
   ...['leader','wing'].map(async (name,i)=>{

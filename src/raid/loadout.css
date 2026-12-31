@@ -1,0 +1,109 @@
+/* R8. Keep the quick selectors, and put a visible custom control at every seat. */
+#prep .arm-seat{grid-template-columns:45px repeat(3,minmax(0,1fr)) auto;gap:4px;padding:5px 5px 5px 9px}
+#prep .arm-seat select{padding:7px 0 7px 4px}
+#prep .arm-open{display:flex;align-items:center;justify-content:center;gap:4px;color:#f6d5ad;background:#e5a36514;border-color:#f3c38a52;padding:7px;font-size:13px;white-space:nowrap}
+#prep .arm-open:hover{background:#81543185;border-color:#ecba88}
+#prep .arm-open svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.5}
+#raidKit{--warm:#f7cb96;--cold:#adbfce;--panel:#172534;--stroke:#b7cde52b;--pad:clamp(14px,2vw,24px);width:min(864px,96vw);max-width:none;padding:0;margin:auto;max-height:min(94dvh,924px);border:1px solid #d0dcea4d;border-radius:8px;background:linear-gradient(138deg,#1d3042,#101a27 61%);color:#f3f6fb;box-shadow:0 22px 90px #0009;overflow:hidden}
+#raidKit[open]{display:flex;flex-direction:column}
+#raidKit::backdrop{background:#050b16ae;backdrop-filter:blur(5px)}
+#raidKit button,#raidKit select,#raidKit input{line-height:1.35;font-size:14px;min-height:34px;border:1px solid var(--stroke);border-radius:4px;padding:5px 10px;transition:none}
+#raidKit button:not(.hot,.arm-label),#raidKit select,#raidKit input{background-color:#ffffff07}
+#raidKit button:not(.hot):hover,#raidKit select:hover{border-color:#b1d1ef83;background-color:#ccdeef18}
+#raidKit button[aria-pressed=true]:not(.arm-label){background:#e9b47d1d;border-color:#f8c58b91;color:var(--warm)}
+#raidKit button:disabled{opacity:.38}
+#raidKit .arm-head,#raidKit .arm-actions{display:flex;align-items:center;gap:10px;flex:none;padding:12px var(--pad);background:#0c1724bf}
+#raidKit .arm-head{border-bottom:1px solid var(--stroke);justify-content:space-between}
+#raidKit h2{display:flex;align-items:center;gap:12px;font-size:21px;letter-spacing:.07em;margin:0;font-weight:650}
+#raidKit h2 small{font-size:14px;color:var(--warm);border-right:1px solid #f8cb973d;padding-right:12px}
+#raidKit #armClose{font-size:22px;padding:0;width:34px;border-color:transparent;color:#d3e4f6;background:none}
+.arm-scroll{overflow:auto;overscroll-behavior:contain;padding:15px var(--pad) 12px;scrollbar-width:thin;scrollbar-color:#506678 #152232}
+.arm-fields,.arm-items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.arm-fields label,.arm-memory label{display:flex;align-items:center;gap:10px;color:var(--cold);font-size:13px;white-space:nowrap;min-width:0}
+.arm-fields select,.arm-memory input{flex:1;color:#f9fcff}
+.arm-band{display:flex;align-items:center;gap:8px;margin:15px 0 9px}
+.arm-band strong{font-size:15px;white-space:nowrap}
+#armTotal{color:var(--warm);margin-left:6px}
+#armHint{margin-right:auto;color:#afc5d7;font-size:13px}
+.arm-slots{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}
+#raidKit .arm-slots button{border-top:2px solid var(--chip);color:var(--chip);padding:5px 0 6px;display:grid;place-items:center;gap:2px}
+#raidKit .arm-slots button:disabled{opacity:.63}
+#raidKit .arm-slots button[aria-pressed=true]{color:var(--chip);border-color:var(--chip);background:#ffffff0e}
+#raidKit .arm-slots button:nth-child(4){margin-right:6px}
+#raidKit .arm-slots button:nth-child(5){margin-left:6px}
+.arm-slots small{font:11px/1.25 "Microsoft YaHei",sans-serif;color:#99afc2}
+.arm-slots b{font-weight:600}
+.arm-presets{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;margin:12px 0 14px}
+#raidKit .arm-presets button{font-size:13px;padding:4px}
+.arm-part{display:grid;grid-template-columns:minmax(0,1fr) 32px 22px 32px;align-items:center;gap:3px;background:#08162376;border:1px solid #fff1;border-left:2px solid #32495e;padding-right:7px;border-radius:3px}
+.arm-part.included{border-left-color:var(--chip)}
+.arm-part.selected{background:#a2cef711;border-color:var(--chip)}
+.arm-part output{font-size:15px;text-align:center}
+#raidKit .arm-part .arm-label{display:grid;gap:2px;justify-items:start;text-align:left;border:0;background:none;color:#fff;padding:8px 3px 8px 10px}
+.arm-label b{font-size:15px;font-weight:600}
+.arm-label small{font-size:12px;line-height:1.4;color:var(--cold);white-space:nowrap}
+.arm-label[aria-pressed=true] b:after{content:'首选';font-size:10px;line-height:1;padding:2px 5px;margin-left:7px;color:var(--warm);font-weight:500;background:#f3bf7524;border-radius:2px;vertical-align:2px}
+#raidKit .arm-part .plus,#raidKit .arm-part .sub{font-size:20px;padding:0;color:#f8fcff}
+.arm-info{min-height:72px;margin:12px 0 0;padding:10px 12px;background:#07132182;border-radius:4px;font-size:13px;color:#bfd3e5}
+.arm-info strong{color:var(--warm);font-size:14px;margin-right:11px}
+.arm-info p,#armStatus{margin:4px 0 0}
+.arm-memory{display:grid;align-items:center;grid-template-columns:1fr auto auto 190px auto;gap:7px;margin-top:13px}
+.arm-memory label{margin-left:12px}
+#raidKit #armCode{font-family:Consolas,monospace;letter-spacing:.07em;text-transform:uppercase}
+#armStatus{font-size:12px;color:var(--cold);line-height:1.6;padding-top:2px}
+#raidKit .arm-actions{border-top:1px solid var(--stroke)}
+#armSummary{flex:1;color:#dce6f1;font-size:13px}
+#raidKit #armSave{padding:8px 22px;background:#efc999;color:#211c16}
+#raidKit #armSave:hover{background:#ffdfb3}
+@media(max-width:799px){
+ .arm-items{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .arm-memory{grid-template-columns:1fr auto auto}
+ .arm-memory label{margin-left:0;grid-column:1/3}
+ .arm-fields label{gap:4px;align-items:stretch;flex-direction:column}
+ .arm-fields select{width:100%}
+}
+@media(max-width:550px){
+ #raidKit{width:100%;max-height:100dvh;border-radius:0;--pad:12px}
+ #raidKit .arm-head,#raidKit .arm-actions{padding-block:8px;gap:6px}
+ #raidKit .arm-actions{padding-bottom:max(8px,env(safe-area-inset-bottom))}
+ #raidKit h2{font-size:18px}
+ .arm-scroll{padding-block:9px 11px}
+ .arm-fields,.arm-items{gap:6px}
+ #raidKit button,#raidKit select,#raidKit input{font-size:13px;padding:5px 6px;min-height:36px}
+ .arm-presets{grid-template-columns:repeat(5,minmax(0,1fr));margin:9px 0}
+ .arm-slots{gap:3px}
+ #raidKit .arm-slots button:nth-child(4){margin-right:1px}
+ #raidKit .arm-slots button:nth-child(5){margin-left:1px}
+ .arm-slots b{font-size:12px;letter-spacing:0}
+ .arm-band{gap:5px;margin:9px 0 7px}
+ .arm-band strong{font-size:13px;flex:1}
+ #armHint{font-size:11px;white-space:nowrap}
+ .arm-part{grid-template-columns:minmax(0,1fr) 31px 17px 31px;padding-right:4px;gap:1px}
+ #raidKit .arm-part .arm-label{padding:7px 1px 7px 5px;gap:3px}
+ .arm-label[aria-pressed=true] b:after{padding-inline:3px;margin-left:3px}
+ .arm-label b{font-size:13px}
+ .arm-label small{font-size:10px;letter-spacing:0}
+ .arm-info{margin-top:9px;min-height:unset}
+ #armStatus,#armSummary{font-size:12px}
+ #raidKit #armSave{padding:9px 12px}
+}
+@media(max-width:399px){
+ #prep .arm-seat{grid-template-columns:40px repeat(3,minmax(0,1fr)) auto;gap:3px;padding-left:5px}
+ #prep .arm-open{padding-inline:6px}
+ #prep .arm-open svg{display:none}
+ #prep .arm-seat select{padding-left:1px;font-size:13px}
+ .arm-label small{white-space:normal}
+}
+@media(max-width:359px){
+ #armHint{display:none}
+ .arm-items{grid-template-columns:1fr}
+ .arm-presets{grid-template-columns:repeat(3,1fr)}
+ #raidKit .arm-slots b{font-size:10px}
+ #armSummary{font-size:11px}
+}
+@media(max-height:590px){
+ #raidKit .arm-head,#raidKit .arm-actions{padding-block:6px}
+ .arm-scroll{padding-block:10px}
+ .arm-band,.arm-memory{margin-top:8px}
+ .arm-presets{margin-block:8px}
+}

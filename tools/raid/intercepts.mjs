@@ -15,7 +15,7 @@ function aspect(a,b){
 function sample(engine,config){
   const s=engine.createRaid(config),[a,p]=s.p,shots=[],legs=[],damage={},refs=new Map()
   let stage=0,entered=0,initial=0,closest=1e6,front=0,prev,turns=0
-  let second=0,departure=0,vent,live=0
+  let cobras=0,shoulders=0,volleys=0,splitWaves=0,second=0,departure=0,vent,live=0
   while(!s.winner){
     engine.stepRaid(s)
     if(a.stage===2)second++
@@ -34,10 +34,14 @@ function sample(engine,config){
       if(dist<=1500&&aspect(p,a)<=35&&s.tracks[1].sight?.tick===s.tick)front++
     }
     for(const e of s.events){
+      if(e.actor===0&&e.type==='maneuver'&&e.detail==='眼镜蛇反咬')cobras++
+      if(e.actor===0&&e.type==='launch'&&e.detail==='越肩霜刃')shoulders++
+      if(e.actor===0&&e.type==='launch'&&e.weapon==='salvo')volleys++
       if(e.actor===0&&e.type==='hit')damage[e.weapon]=(damage[e.weapon]||0)+e.value
       if(e.type==='maneuver'&&stage===3)turns++
     }
     for(const q of s.projectiles){
+      if(q.special==='salvo'&&q.rail===3&&q.born===s.tick&&a.arsenal?.spread)splitWaves++
       if(q.special!=='lance')continue
       const b=s.p[q.target]
       if(q.born===s.tick){
@@ -77,7 +81,7 @@ function sample(engine,config){
     }
   }
   for(const h of shots)delete h.rounds
-  return {seed:config.seed,winner:s.winner,duration:round(s.tick/60),reason:s.reason,entered,initial,hp:round(a.life),second,departure,live,
+  return {cobras,shoulders,volleys,splitWaves,seed:config.seed,winner:s.winner,duration:round(s.tick/60),reason:s.reason,entered,initial,hp:round(a.life),second,departure,live,
     front:round(front/60),closest:Math.round(closest),turns,damage,legs,shots,crash:a.crashed}
 }
 function summary(rows){
@@ -87,6 +91,8 @@ function summary(rows){
   const threats=rows.flatMap(x=>Object.keys(x.damage))
   const past=face.filter(x=>!x.hit&&!x.blocked)
   return {games:rows.length,wins:n(rows,r=>r.winner==='team'),clock:n(rows,r=>r.reason==='时间耗尽'),crashes:n(rows,r=>r.crash),
+    cobras:rows.reduce((n,r)=>n+r.cobras,0),shoulders:rows.reduce((n,r)=>n+r.shoulders,0),
+    volleys:rows.reduce((n,r)=>n+r.volleys,0),splitWaves:rows.reduce((n,r)=>n+r.splitWaves,0),
     avoided:past.length,aim:n(past,x=>x.aim>=9),counter:n(past,x=>x.weakHit),reply:n(past,x=>x.reply),wing:n(past,x=>x.wing),
     leadGames:n(rows,r=>r.shots.some(x=>x.frontal&&x.id===1)),noRail:n(rows,r=>!r.shots.length),
     leadFinal:n(rows,r=>r.shots.some(x=>x.stage===3&&x.frontal&&x.id===1)),

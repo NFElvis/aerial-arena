@@ -25,12 +25,14 @@ export function registerVariant(build){
           rise:.88-.055*open-.035*forward,inertia:.86+.13*open-.08*forward}
       })
       const interceptorPolars=relicPolars.map(v=>({...v,dry:217000,wet:356000,efficiency:v.efficiency+.055}))
-      const relicPolar=a=>(a.interceptor?interceptorPolars:relicPolars)[Math.round(100*Math.min(1,Math.max(a.sweep||0,0)))]
+      const shoulderPolars=interceptorPolars.map(v=>({...v,positive:v.positive+1.2,rated:13.5,
+        slope:v.slope+.31,critical:v.critical+Math.PI/60,efficiency:v.efficiency+.025,wet:371000}))
+      const relicPolar=a=>(a.shoulder?shoulderPolars:a.interceptor?interceptorPolars:relicPolars)[Math.round(100*Math.min(1,Math.max(a.sweep||0,0)))]
       `
       sub('export const designFor=',prefix.replace('\\n','\n')+revision+duel+relic+'export const designFor=')
       sub(':Design=>isE7(a)?',':Design=>a.relic?relicPolar(a):a.duel?zf3:a.aceMark===2?zf2:a.zf?zf:isE7(a)?')
       sub('const spec=aircraft[a.jet]','const spec=a.relic?relicPolar(a):a.duel?zf3:a.aceMark===2?zf2:a.zf?zf:aircraft[a.jet]')
-      sub('=>isE7(a)?twistLimit','=>a.duel?zf3.rated:a.aceMark===2?zf2.rated:a.zf?zf.rated:isE7(a)?twistLimit')
+      sub('=>isE7(a)?twistLimit','=>a.shoulder?13.5:a.duel?zf3.rated:a.aceMark===2?zf2.rated:a.zf?zf.rated:isE7(a)?twistLimit')
     }else{
       // Thrust-vectoring opens the normal angular-rate limiter for a brief,
       // energy-consuming manoeuvre. The original integrator still applies drag.
@@ -41,7 +43,7 @@ export function registerVariant(build){
       // Turning the nozzle trades forward thrust for pitch authority. Feed
       // this into the same two integration substeps as ordinary drag.
       sub('const {thrust,resistance}=acceleration','let {thrust,resistance}=acceleration')
-      sub('const wingDemand=','if(a.aceMark===2&&a.vectorBurn){thrust*=1-.26*a.vectorBurn;resistance+=v*.074*a.vectorBurn}\n  if(a.run?.leg==="reverse"&&v>175)resistance+=Math.min(1,(v-175)/34)*v*v*.00021;const wingDemand=')
+      sub('const wingDemand=','if(a.aceMark===2&&a.vectorBurn){thrust*=1-.26*a.vectorBurn;resistance+=v*.074*a.vectorBurn}\n  if(a.shoulder&&a.tactics.mode===13)resistance+=pressure*1.12*sa*sa;\n  if(a.run?.leg==="reverse"&&v>175)resistance+=Math.min(1,(v-175)/34)*v*v*.00021;const wingDemand=')
     }
     return {loader:'ts',contents:code,resolveDir:dirname(path)}
   })

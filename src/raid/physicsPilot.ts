@@ -1,7 +1,9 @@
 import {clamp,relative,skyDist,type Match,type Slot} from '../core.ts'
+import {ground} from '../terrain.ts'
+import {crossRoll} from './relicTactics.ts'
 import {recordSight,type Sighting} from '../sight.ts'
 import {sense} from '../e6/observe.ts'
-import {practiceStep} from '../e8/session.ts'
+import {practicePilot} from '../e8/session.ts'
 import {acePilot} from './ace.ts'
 import {duelistBias} from './duelist.ts'
 import {setTarget} from './target.ts'
@@ -43,16 +45,17 @@ export function senseRaid(s:Raid,id:number):RaidSense{
   const o=sense(v,slot),allies:RaidSense['allies']=[]
   if(id)for(let j=1;j<s.p.length;j++)if(j!==id&&s.p[j].life)allies.push({...s.p[j],id:j})
   const boss=s.p[0],r=boss.arsenal
-  const warning=(s.config.rules==='R3'||s.config.rules==='R4'||s.config.rules==='R5'||(s.config.rules==='R6'||s.config.rules==='R7'))&&id>0?
+  const warning=(s.config.rules==='R3'||s.config.rules==='R4'||s.config.rules==='R5'||(s.config.rules==='R6'||(s.config.rules==='R7'||s.config.rules==='R8')))&&id>0?
     r&&(r.target===id||r.spread?.some(v=>v.id===id))?{kind:r.kind,ticks:Math.max(0,r.charge-r.age)}:
+    boss.shoulder?.locking?.target===id?{kind:'frost' as const,ticks:Math.max(0,boss.shoulder.locking.release-s.tick)}:
     boss.frostTarget===id&&boss.frostWindup?{kind:'frost' as const,ticks:Math.max(0,30-boss.frostWindup)}:undefined
     :undefined
-  const bursts=(s.config.rules==='R6'||s.config.rules==='R7')?fenceMarks(s,id):(s.config.rules==='R4'||s.config.rules==='R5')&&id>0?s.projectiles.flatMap(q=>{
+  const bursts=(s.config.rules==='R6'||(s.config.rules==='R7'||s.config.rules==='R8'))?fenceMarks(s,id):(s.config.rules==='R4'||s.config.rules==='R5')&&id>0?s.projectiles.flatMap(q=>{
     if(q.special!=='fence'||q.target!==id||!q.burst||!q.radius||q.pop===undefined)return []
     const [x,y,z]=q.burst
     return [{x,y,z,radius:q.radius,ticks:Math.max(0,q.pop-s.tick)}]
   }):undefined
-  const radiator=id>0&&s.config.rules==='R7'&&o.visible&&boss.life&&boss.vent
+  const radiator=id>0&&(s.config.rules==='R7'||s.config.rules==='R8')&&o.visible&&boss.life&&boss.vent
   return {...o,id,targetId,order:s.order,allies,...(warning?{warning}:{}),...(bursts?.length?{bursts}:{}),
     ...(radiator?{ventTicks:radiator}:{})}
 }
@@ -62,7 +65,7 @@ export function senseRaid(s:Raid,id:number):RaidSense{
 export function chooseTarget(s:World){
   const a=s.p[0],old=s.target[0]
   if(a.run&&a.run.target===old&&s.p[old].life&&s.tick-a.run.seen<96)return false
-  if(s.config.rules==='R7'&&s.p.length>2&&a.stage!==1&&a.lock>=5&&!a.recycle&&s.p[old].life&&
+  if((s.config.rules==='R7'||s.config.rules==='R8')&&s.p.length>2&&a.stage!==1&&a.lock>=5&&!a.recycle&&s.p[old].life&&
       s.tracks[old].sight?.tick===s.tick){
     const sight=relative(a,s.p[old])
     if(sight.range>230&&sight.range<1830&&Math.hypot(sight.right*Math.cos(a.pitch),sight.up)<.34)return false
@@ -184,17 +187,46 @@ function guard(s:World,o:RaidSense,cmd:RaidInput):RaidInput{
   return cmd
 }
 
+// A bearing at six o'clock changes sign when it crosses the +/-pi seam.
+// Avoid command chatter around that seam and between two competing pursuers.
+// Use only the pilot's own last applied command, including after a replay seek.
+function steadyTurn(s:World,o:RaidSense,c:RaidInput){
+  const a=s.p[0],t=a.tactics
+  if(s.config.rules!=='R8'||!t||t.mode||c.manual||c.vector||a.lowAssist||a.returnTurn||a.returnDive||
+     a.stalled||o.obstacleAhead||o.clearance<360||(o.incomingTime??9)<.86)return c
+  const previous=t.rudderOrder??0
+  const rear=o.visible&&Math.abs(o.target.right)>2
+  let goal=c.cursorX??c.right??0
+  if(rear&&!a.run&&t.turnSide&&s.tick-(t.turnSince??0)<57&&goal*t.turnSide<0)goal=t.turnSide*.66
+  const rise=rear?.2:Math.abs(goal)<.24?.38:.29
+  const x=previous+clamp(goal-previous,-rise,rise)
+  return {...c,right:x,cursorX:c.cursorX===undefined?undefined:x}
+}
+
 export function automatic(s:World,i:number):RaidInput{
   const view=senseRaid(s,i)
   // Give the built-in pilots half a second to react. The player's HUD
   // and contest observations still receive the full three seconds.
-  if(i&&(s.config.rules==='R6'||s.config.rules==='R7')&&view.bursts)view.bursts=view.bursts.filter(q=>q.ticks<=150)
+  if(i&&(s.config.rules==='R6'||(s.config.rules==='R7'||s.config.rules==='R8'))&&view.bursts)view.bursts=view.bursts.filter(q=>q.ticks<=150)
   const solo=s.p[0].duel&&s.p.length===2
-  const base=practiceStep.bot(view,i&&!solo?'hunter':'ace')
+  const base=practicePilot(view,i&&!solo?'hunter':'ace',s.config.rules==='R8'?s.config.limit:undefined)
   if(i)return wing(view,s.p[0].duel?duelResponse(view,base):base)
   const command=guard(s,view,acePilot(s,view,base))
   const plan=s.p[0].duel?attackPlan(s,view,command):command
-  if(s.config.rules!=='R7'||s.p[0].stage!==3||s.p.length<3)return plan
+  // A fast rolling break can carry the jet well past the normal terrain
+  // probe before it gets its wings level. Check the projected recovery
+  // path before committing, especially with damaged control surfaces.
+  const jet=s.p[0]
+  if(s.config.rules==='R8'&&Math.abs(plan.vector??0)===crossRoll&&jet.speed>225){
+    const reserve=175+jet.wing*130
+    for(let dt=1.5;dt<=5;dt+=.5){
+      const ridge=ground(jet.x+jet.vx*dt,jet.z+jet.vz*dt,jet.map)
+      if(jet.y+Math.min(0,jet.vy)*dt-ridge<reserve){
+        return {...changeCourse(plan,0,.88,.65),manual:false,bankKey:0,flaps:false,vector:0}
+      }
+    }
+  }
+  if((s.config.rules!=='R7'&&s.config.rules!=='R8')||s.p[0].stage!==3||s.p.length<3)return steadyTurn(s,view,plan)
   // Multiple aircraft can arrive on different bearings. Let the warning
   // receiver, rather than the currently selected opponent, trigger the break.
   const a=s.p[0],eta=view.incomingTime??Infinity
@@ -207,5 +239,5 @@ export function automatic(s:World,i:number):RaidInput{
     plan.right=direction;plan.up=clamp((a.y>1660?-.35:.53)-a.pitch*1.28,-.65,.85)
     plan.thrust=1;plan.boost=a.speed<220&&a.boost>14
   }
-  return plan
+  return steadyTurn(s,view,plan)
 }
