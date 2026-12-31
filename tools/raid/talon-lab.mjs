@@ -3,11 +3,12 @@ import {FlightControls} from '../../src/controls.ts'
 // Fork the unchanged match after the chosen reaction delay. Only seat 1's
 // keyboard input changes. Opponents, wing pilots, ammunition and all shots
 // already in the air continue from the cloned simulation.
-function escape(engine,source,opt,end,bank,pull=true){
+function escape(engine,source,opt,end,bank,pull=true,keysHeld){
   const s=structuredClone(source),a=s.p[1],keys=new FlightControls(),start=s.tick
   const side=a.bank>0?'bankLeft':'bankRight'
   keys.resumePower(a)
   if(bank)keys.down(side,false)
+  if(keysHeld)for(const code of keysHeld)keys.down(code,false)
   const hp=a.life
   let talon=0,lance=0,crash=false
   while(!s.winner&&a.life&&s.tick<end){
@@ -59,6 +60,17 @@ export function talonTrials(engine,opt){
     if(!active)return
     if(t===active.start+opt.react){
       active.pre=a.life
+      if(opt.evasion&&a.life&&s.p[0].talon?.id===1){
+        const b=s.p[0]
+        active.flight={g:a.normalG,alpha:a.alpha,roll:a.bank,v:a.speed,h:a.y,
+          d:Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z),fix:!!b.talon.fix,lag:t-b.talon.since}
+        // Only inputs that the player can actually hold. Results are not
+        // supplied to the controller, including when another window follows.
+        const keys={relax:[],push:['dive'],right:['yawRight'],left:['yawLeft'],
+          downLeft:['dive','bankLeft'],upRight:['pull','bankRight'],
+          yawUp:['pull','yawRight'],yawDown:['dive','yawLeft']}
+        for(const [key,held] of Object.entries(keys))active[key]=escape(engine,s,opt,active.end,false,false,held)
+      }
       active.pull=escape(engine,s,opt,active.end,false)
       active.roll=escape(engine,s,opt,active.end,true)
       active.keep={talon:0,lost:0,killed:!a.life,crash:false}

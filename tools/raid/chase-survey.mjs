@@ -246,7 +246,13 @@ if(isMainThread){
   const opt={wing:consume('wing','benchmark'),gap:Number(consume('gap',defaultGap)),cadence:Number(consume('cadence',6))}
   const react=Number(consume('react',0))
   if(!Number.isInteger(react)||react<0||react>85)throw Error('--react 需要 1–85 步，0 关闭短扫分支实验')
-  if(react){opt.react=react;opt.commit=Number(consume('commit',args.includes('elite')?32:38))}
+  if(react){
+    opt.react=react
+    const elite=args.includes('elite'),current=args.includes('R12')
+    opt.commit=Number(consume('commit',current?(elite?52:64):(elite?32:38)))
+    if(!Number.isInteger(opt.commit)||opt.commit<1||opt.commit>98)throw Error('无效的贯星锁线时间')
+    if(consume('evasion','off')==='keys')opt.evasion=true
+  }
   const trace=consume('trace',undefined)
   if(trace!==undefined)args.push('--replay',trace)
   if(!args.includes('--rules'))args.push('--rules','R8')

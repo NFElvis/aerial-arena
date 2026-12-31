@@ -81,7 +81,9 @@ export function watchSix(s:World){
     if(age===0)tail.side=exitSide(s,tail.side)
     const attacker=s.p[tail.id]
     const overtake=tail.closing*2.25+Math.max(0,a.speed-110)*1.13
-    const crossing=tail.range<overtake+48&&tail.closing>35&&attacker.speed>181
+    // Reject slow catches where the travel estimate relies mostly on
+    // our own braking. A pursuer that eases off would stay behind us.
+    const crossing=tail.range<overtake+48&&tail.closing>35&&attacker.speed>181&&(!a.drive||tail.range<tail.closing*3.85)
     const precision=tail.aim>.966&&tail.behind>.62
     const corner=precision&&tail.range<860&&age>=6
     const sideShot=s.p.some((b,i)=>i>0&&i!==tail.id&&b.life>0&&s.tracks[i].sight?.tick===now&&

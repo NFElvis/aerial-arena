@@ -215,7 +215,10 @@ export function duelistBefore(s:Raid,action:RaidInput){
   const shared=since(s.config.rules,7)&&a.arsenal?.kind==='salvo'&&a.arsenal.target!==id&&
     !a.arsenal.spread?.some(x=>x.id===id)
   const reserved=a.relic&&(!!a.shoulder?.locking||!!a.arsenal&&!shared||!!a.vent&&!a.interceptor||protect)
-  if(!reserved&&pair&&(a.stage??1)>=2&&!a.modules?.radar.disabled&&!a.recycle&&a.lock>=5&&a.stock?.includes('D')&&s.p[id].life>0){
+  // A close overshoot leaves little room for a seeker turn. Keep the
+  // tracking channel clear for the gun until the separation opens up.
+  const over=a.drive&&a.tactics?.last===13&&s.tick-a.tactics.since<260&&(s as World).tracks[id].sight?.tick===s.tick-1&&position(a).distanceTo(s.p[id])<276
+  if(!over&&!reserved&&pair&&(a.stage??1)>=2&&!a.modules?.radar.disabled&&!a.recycle&&a.lock>=5&&a.stock?.includes('D')&&s.p[id].life>0){
     a.frostWindup=a.frostTarget===id?Math.min(frostWarning,(a.frostWindup??0)+1):1
     a.frostTarget=id
     if(a.frostWindup===1)s.events.push({type:'warning',tick:s.tick,actor:0,target:id,

@@ -2,10 +2,11 @@
 // Same energy, position and aim on both passes. Delay only the cobra option.
 import {buildEngine,loadEngine,settings} from './train.mjs'
 import {openPilot} from './pilot.mjs'
-import {writeFileSync} from 'node:fs'
-const engine=await loadEngine(await buildEngine()),rows=[]
+import {readFileSync,writeFileSync} from 'node:fs'
+const engine=await loadEngine(process.env.SNAPSHOT?readFileSync(process.env.SNAPSHOT):await buildEngine()),rows=[]
 const round=x=>Math.round(x*100)/100
-const program=process.argv[3]??'examples/raid/flight.js'
+const program=process.argv.slice(3).find(x=>x!=='--extended')??'examples/raid/flight.js'
+const extended=process.argv.includes('--extended')
 const heading=p=>[-Math.sin(p.yaw)*Math.cos(p.pitch),Math.sin(p.pitch),-Math.cos(p.yaw)*Math.cos(p.pitch)]
 const dot=(v,w)=>v[0]*w[0]+v[1]*w[1]+v[2]*w[2]
 function angleShot(p,q){
@@ -48,8 +49,11 @@ async function run(opt,wait) {
     return out
   }finally{for(const x of vm)if(x)x.dispose()}
 }
-let seed=860001
-for(const wing of [false,true])for(const gap of [185,315,515])for(const speed of [163,198])for(const closing of [0,42,85])for(const offset of [-18,18]){
+let seed=extended?7304401:860001
+const [gaps,speeds,closure,offsets]=extended?
+  [[143,203,237,288],[155,178,201],[33,51,68,79,99],[-23,23]]:
+  [[185,315,515],[163,198],[0,42,85],[-18,18]]
+for(const wing of extended?[false]:[false,true])for(const gap of gaps)for(const speed of speeds)for(const closing of closure)for(const offset of offsets){
   const opt={seed:seed++,gap,speed,closing,wing,offset}
   if(process.env.TRACE&&opt.seed!==Number(process.env.TRACE))continue
   const base=await run(opt,false),used=base.actions.some(e=>e[1]==='眼镜蛇反咬')
@@ -57,7 +61,7 @@ for(const wing of [false,true])for(const gap of [185,315,515])for(const speed of
   rows.push({...opt,used,base,alt})
 }
 writeFileSync(process.argv[2]??'.cache/lead11/lab.json',JSON.stringify(rows,null,1))
-for(const sel of [r=>r.used,r=>!r.wing&&r.closing===0,r=>!r.wing&&r.closing===85,r=>r.wing]){
+for(const sel of extended?[()=>true,r=>r.used,r=>r.closing<60,r=>r.closing>=60]:[r=>r.used,r=>!r.wing&&r.closing===0,r=>!r.wing&&r.closing===85,r=>r.wing]){
   const a=rows.filter(sel),avg=(key,tag)=>round(a.reduce((x,r)=>x+r[tag][key],0)/Math.max(1,a.length))
   console.log(a.length,'cobra',a.filter(r=>r.used).length,'90+',a.filter(r=>r.base.peak>=90).length,'cut',a.filter(r=>r.base.actions.some(e=>e[1]==='矢量斜切')).length,
     ...['lost','given','gun','tail','arc','speed'].map(k=>k+' '+avg(k,'base')+'/'+avg(k,'alt')))
