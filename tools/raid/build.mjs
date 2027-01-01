@@ -121,13 +121,22 @@ if(single){await mkdir('.cache',{recursive:true});await writeFile(cacheFile,JSON
 if(r13){
   // Always rebuild this selection, even when reusing the old immutable ace clips.
   const e=await loadEngine(await buildEngine())
-  for(const [map,seed,blue,red] of [['coast',41085,3,3],['city',41090,2,3],['fjord',41103,1,1]]){
+  const lineup=[['coast',41085,3,3],['city',41090,2,3],['fjord',41103,1,1]]
+  if(r141)lineup.push(['caldera',51008,3,3,'R13','323491219'],['canyon',51007,3,3,'R14','-1902255885'],
+    ['caldera',52009,3,3,'R14','651665528'])
+  for(const [map,seed,blue,red,rules=r14?'R14':'R13',signature] of lineup){
     const side=n=>Array.from({length:n},()=>({jet:'falcon',gun:'classic',pack:'MMMMSSLB',missile:'standard'}))
-    const cfg={seed,team:side(blue),rivals:side(red),boss:'spar',rules:r14?'R14':'R13',map,limit:14400,redPaints:Array(red).fill(1)}
+    const cfg={seed,team:side(blue),rivals:side(red),boss:'spar',rules,map,limit:14400,...signature?{}:{redPaints:Array(red).fill(1)}}
     const s=e.createRaid(cfg),rec=new e.Recorder(cfg)
     while(!s.winner){e.stepRaid(s);rec.append(s)}
     const t=rec.finish(s),projection=new e.Projection(t)
     if(!projection.index()||projection.state.winner!==s.winner)throw Error('R13 录像校验失败')
+    if(signature&&t.signature!==signature)throw Error('战术录像与历史结果不一致 '+map+' '+t.signature)
+    if(signature){
+      await mkdir('dist/raid-examples-r141',{recursive:true})
+      const label={51008:'01-熔火环礁-孤机逆转',51007:'02-赤砂峡谷-指挥交接',52009:'03-熔火环礁-出局后命中'}[seed]
+      await writeFile('dist/raid-examples-r141/'+label+'.raid.json',JSON.stringify(t))
+    }
     reels.push(t)
     console.log('自由对战',map,seed,blue,red,s.tick,s.reason)
   }

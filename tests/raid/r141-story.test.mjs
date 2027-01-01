@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {buildEngine,loadEngine} from '../../tools/raid/train.mjs'
+import {Bearings141} from '../../src/raid/bearings141.ts'
 import {story141} from '../../src/raid/story141.ts'
 import {Commentary13} from '../../src/raid/show13Call.ts'
 
@@ -10,10 +11,10 @@ const config=(rules='R14',seed=51007,map='canyon',b=3,r=3)=>
   ({rules,seed,map,team:side(b),rivals:side(r),boss:'spar',limit:14400})
 function sequence(c,signature){
   const s=engine.createRaid(c),r=new engine.Recorder(s.config)
-  const live=new Commentary13(true),calls=[]
+  const live=new Commentary13(true),calls=[],rays=new Bearings141()
   while(!s.winner){
     engine.stepRaid(s)
-    r.append(s)
+    r.append(s);rays.record(s)
     live.observe(s)
     const line=live.line(s.tick)
     if(line?.tick===s.tick)calls.push(line)
@@ -22,9 +23,12 @@ function sequence(c,signature){
   const tape=r.finish(s)
   assert.equal(tape.signature,signature)
   const film=new engine.Projection(JSON.parse(JSON.stringify(tape)))
-  assert.ok(film.index())
+  const imported=new Bearings141()
+  let done=false
+  do{done=film.index(1);imported.record(film.state)}while(!done)
   const before=structuredClone(film.events)
-  const x=story141(film.state,film.events)
+  const x=story141(film.state,film.events,imported)
+  assert.deepEqual(x,story141(s,film.events,rays))
   assert.deepEqual(film.events,before)
   assert.ok(x)
   const {beats,moments}=x
@@ -51,6 +55,7 @@ test('R13 熔火环礁 51008 · 四段覆盖五次出局，保留第 33–58 秒
   assert.equal(x.title,'孤机逆转')
   assert.match(x.fact,/蓝1.*1 对 3.*红2、红1、红3/)
   assert.equal(x.beats.length,4)
+  assert.ok(!x.beats.some(b=>b.fact.includes('交叉火力')))
   assert.equal(x.moments.find(m=>m.kind==='first').tick,1980)
   assert.equal(x.moments.some(m=>m.kind==='command'),false)
   const pair=x.beats.find(b=>b.first<=2386&&b.last>=2403)
@@ -61,6 +66,7 @@ test('R13 熔火环礁 51008 · 四段覆盖五次出局，保留第 33–58 秒
 })
 test('R14 赤砂峡谷 51007 · 蓝三接任后独自逆转，实况只在判定时播报结果',()=>{
   const x=sequence(config(),'-1902255885')
+  assert.match(x.beats[0].fact,/交叉火力夹角 100°/)
   const handoffs=x.moments.filter(m=>m.kind==='command')
   assert.deepEqual(handoffs.map(m=>[m.tick,m.actor,m.target]),[[1923,2,1],[2894,3,2],[3606,5,0]])
   assert.match(x.fact,/蓝3.*1 对 3.*红2、红1、红3/)
@@ -164,4 +170,26 @@ test('R14.1 · 同帧合击赶上时限且无出局，仍用时限判定，保�
       assert.doesNotMatch(desk.line(900).text,/获胜|终场/)
     }
   }
+})
+
+test('熔火环礁 52009 · 交叉火力与两次出局后命中都可在本局和重算中复现',()=>{
+  const x=sequence(config('R14',52009,'caldera'),'651665528')
+  assert.match(x.beats.map(b=>b.fact).join(' '),/红2出局后.*交叉火力夹角 75°.*蓝2出局后/)
+})
+test('合击与交叉火力单独认定，缺证、平行、过期、擦爆和重复命中不推测夹角',()=>{
+  const ray=(owner,tick,dx,dy,splash=false)=>({tick,contacts:[{owner,target:0,x:0,y:0,z:0,
+    fromX:-dx,fromY:-dy,fromZ:0,power:5,part:'hull',splash,gun:'classic'}]})
+  function angle(time,dx,dy,splash=false,twice=false){
+    const rays=new Bearings141()
+    rays.record(ray(1,3,1,0))
+    if(twice)rays.record(ray(1,3,-1,0))
+    rays.record(ray(2,time,dx,dy,splash))
+    return rays.crossing([3,time].map((tick,i)=>({tick,weapon:'classic',actor:i+1,target:0})))
+  }
+  assert.equal(angle(93,0,1),90)
+  assert.equal(angle(94,0,1),0)
+  assert.equal(angle(40,1,0),0)
+  assert.equal(angle(52,0,1,true),0)
+  assert.equal(angle(4,0,1,false,true),0)
+  assert.equal(angle(3,0,0),0)
 })

@@ -6,6 +6,7 @@ import {
   nextLens13,picks13,playlist13,rowOrder13,sameLens13,seat13,aircraft13,pilot13,stamp13,verdict13,
   type Angle13,type Beat13,type Lens13
 } from './show13Plan.ts'
+import type {Story141} from './story141.ts'
 import {show13Styles} from './show13Styles.ts'
 export {hasEnding} from './show13Plan.ts'
 
@@ -31,7 +32,7 @@ export type Show13Flags={
 }
 type Segment={
   list:Beat13[],index:number,angle:Angle13,rate:number,
-  done?:(()=>void),completed:boolean,classic?:boolean
+  done?:(()=>void),completed:boolean,classic?:boolean,single?:boolean,manualRate?:number
 }
 const setText=(e:Element,value:string)=>{if(e.textContent!==value)e.textContent=value}
 const option=(label:string,value:string)=>new Option(label,value)
@@ -66,6 +67,9 @@ export class Show13{
   private script=new Commentary13()
   private director=new Director13()
   private clip?:Segment
+  private story?:Story141
+  private prior:HTMLButtonElement
+  private next:HTMLButtonElement
   private queueTimer?:ReturnType<typeof setTimeout>
   private state?:Raid
   private camera?:Lens13
@@ -131,11 +135,17 @@ export class Show13{
       this.selectSeat(this.camera?.focus??1,this.lens.value as RaidCamera['mode']|'cockpit')
       this.lens.blur()
     }
+    this.prior=control('button','Prior','上一段')
+    this.prior.onclick=()=>this.changeBeat(-1)
+    this.next=control('button','Next','下一段')
+    this.next.onclick=()=>this.changeBeat(1)
     this.picks=control('select','Picks','精彩时刻')
     this.picks.onchange=()=>{
       const choice=this.picks.value
       this.picks.selectedIndex=0;this.picks.blur()
-      if(choice==='all')this.playlist()
+      if(choice==='strategy')this.strategy()
+      else if(choice.startsWith('beat-'))this.strategy(Number(choice.slice(5)))
+      else if(choice==='all')this.playlist()
       else if(choice)this.highlight(Number(choice))
     }
     this.final=control('button','Ending','终局回放')
@@ -175,6 +185,8 @@ export class Show13{
     this.syncTalk()
   }
   get automatic(){return !!this.clip?.done}
+  get tactics(){return !!this.story&&this.clip?.list===this.story.beats}
+  get finishedStory(){return !!(this.tactics&&this.clip?.completed&&!this.advancing)}
   get inClip(){return !!this.clip}
   finishClassic(){
     const c=this.clip
@@ -256,7 +268,8 @@ export class Show13{
     this.lineup.hidden=this.intro!=='playing'
     if(!this.lineup.hidden)this.lineup.style.opacity=String(Math.min(1,(s.tick+4)/12,(180-s.tick)/25))
   }
-  reset(s:Raid,events?:readonly RaidEvent[]){
+  reset(s:Raid,events?:readonly RaidEvent[],story?:Story141){
+    this.story=story
     this.stop()
     this.state=s;this.flags=this.camera=undefined
     this.recording=events!==undefined
@@ -266,6 +279,14 @@ export class Show13{
     this.seenMask=''
     this.seats(s)
     this.picks.replaceChildren(option('精选 · '+this.beats.length+' 段',''))
+    if(story){
+      this.picks.options[0].textContent='回放选段'
+      const group=this.picks.ownerDocument.createElement('optgroup')
+      group.label='战术复盘'
+      group.append(option('战术连播 · '+story.beats.length+' 段','strategy'))
+      for(const [i,b] of story.beats.entries())group.append(option(stamp13(b.tick)+'　'+(b.terminal?'终场':b.name),'beat-'+i))
+      this.picks.append(group)
+    }
     if(this.beats.length>1)this.picks.add(option('精选连播','all'))
     for(const [i,b] of this.beats.entries())this.picks.add(option(stamp13(b.tick)+'　'+b.name,String(i)))
     this.canTalk=!!s.network
@@ -312,16 +333,25 @@ export class Show13{
   }
   private recut(select:HTMLSelectElement){
     const c=this.clip
-    if(c)this.begin(c.list,c.index,select.value as Angle13,c.done)
+    if(c)this.begin(c.list,c.index,select.value as Angle13,c.done,c.single,c.manualRate)
     select.blur()
   }
-  private begin(list:Beat13[],index:number,angle:Angle13,done?:()=>void){
+  private begin(list:Beat13[],index:number,angle:Angle13,done?:()=>void,single=false,manualRate?:number){
     const b=list[index]
     if(!this.recording||!b||b.last<=0)return false
     this.stop()
-    const lead=b.terminal&&angle==='director'?this.port.prepareEnd?.():undefined
-    const rate=lead===undefined?clipSpeed13(b,b.first):1
-    this.clip={list,index,angle,done,rate,completed:false,classic:lead!==undefined}
+    let lead=b.terminal&&angle==='director'?this.port.prepareEnd?.():undefined
+    if(lead!==undefined&&list===this.story?.beats){
+      // Never cut away the start of a merged engagement or rewind into a
+      // previous segment in order to force a two-aircraft finale.
+      const previous=list[index-1]
+      if(previous&&lead<=previous.last||this.story.moments.some(m=>m.tick>=b.first&&m.tick<lead!)){
+        this.port.clearEnd?.()
+        lead=undefined
+      }
+    }
+    const rate=manualRate??(lead===undefined?clipSpeed13(b,b.first):1)
+    this.clip={list,index,angle,done,rate,completed:false,classic:lead!==undefined,single,manualRate}
     for(const menu of [this.activeAngle,this.autoAngle]){
       menu.replaceChildren(...angles13(b).map(([value,name])=>option(name,value)))
       menu.value=angle
@@ -340,9 +370,36 @@ export class Show13{
     return beat?this.begin([beat],0,'director'):false
   }
   playlist(){return this.begin(playlist13(this.beats,this.finalBeat),0,'director')}
+  strategy(index?:number){
+    return !!this.story&&this.begin(this.story.beats,index??0,'director',undefined,index!==undefined)
+  }
+  private changeBeat(delta:number){
+    const c=this.clip
+    if(c&&this.tactics)this.begin(c.list,c.index+delta,'director',undefined,c.single,c.manualRate)
+    this.prior.blur();this.next.blur()
+  }
+  retime(rate:number){
+    if(!this.tactics||!this.clip)return false
+    this.clip.manualRate=this.clip.rate=rate
+    return true
+  }
+  replayStory(){
+    const c=this.clip
+    if(!this.tactics||!c?.completed)return false
+    return this.begin(c.list,c.single?c.index:0,c.single?c.angle:'director',undefined,c.single,c.manualRate)
+  }
+  get advancing(){
+    const c=this.clip
+    return !!(this.tactics&&c?.completed&&!c.single&&c.index+1<c.list.length)
+  }
+  advance(){if(this.advancing)this.changeBeat(1)}
   private complete(c:Segment,s:Raid){
     if(c.completed)return
     c.completed=true
+    if(this.tactics){
+      if(!this.advancing&&!s.winner)this.port.pause()
+      return
+    }
     if(!s.winner)this.port.pause()
     const next=c.index+1
     if(next<c.list.length||c.done){
@@ -360,7 +417,7 @@ export class Show13{
     if(c){
       const b=c.list[c.index]
       if(s.tick<b.first||s.tick>b.last){this.stop();return}
-      const rate=clipSpeed13(b,s.tick)
+      const rate=c.manualRate??clipSpeed13(b,s.tick)
       if(rate!==c.rate){c.rate=rate;this.port.speed(rate)}
       if(s.tick>=b.last)this.complete(c,s)
       const shot=clipLens13(s,b,c.angle)
@@ -411,16 +468,25 @@ export class Show13{
     this.lens.value=cam.mode==='chase'&&cam.cockpitView==='cockpit'?'cockpit':cam.mode
     if(this.button.getAttribute('aria-pressed')!==String(flags.auto))this.button.setAttribute('aria-pressed',String(flags.auto))
     this.toolbar.classList.toggle('r13Clip',!!c)
-    this.picks.hidden=!flags.film||!this.beats.length
+    this.prior.hidden=this.next.hidden=!this.tactics||!c||c.list.length===1
+    if(!this.prior.hidden&&c){
+      this.prior.disabled=c.index===0;this.next.disabled=c.index===c.list.length-1
+    }
+    this.picks.hidden=!flags.film||!this.beats.length&&!this.story
     this.final.hidden=!flags.film||!this.finalBeat||!!b?.terminal
     this.activeAngle.hidden=!c
     this.release.hidden=!c
     this.lens.hidden=this.seat.hidden=this.button.hidden=!!c
     this.talk.hidden=!this.canTalk||!!c
-    setText(this.brand,c&&b?sceneName(b):s.config.rivals?s.config.team.length+' 对 '+s.config.rivals.length:'王牌战')
+    setText(this.brand,c&&this.tactics?'战术复盘　'+(c.index+1)+' / '+c.list.length:c&&b?sceneName(b):s.config.rivals?s.config.team.length+' 对 '+s.config.rivals.length:'王牌战')
     if(c&&b){
       this.voices.stop()
       if(info){this.line(info.caption,info.detail,true);return}
+      if(this.tactics&&this.story){
+        const shot=this.story.beats[c.index]
+        this.line(stamp13(b.tick)+'　'+(b.terminal?'终场':b.name),shot.fact,true)
+        return
+      }
       const end=s.tick===this.fullTime?verdict13(s):''
       const label=end||((c.list.length>1?(c.index+1)+' / '+c.list.length+'　':'')+
         (s.tick>=b.tick?b.name:b.terminal?'终局回放':b.kind==='kill'||b.kind==='crash'?'交锋回放':b.name))

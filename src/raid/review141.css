@@ -34,3 +34,84 @@
  #battle #show13Replay.classic141{animation:none}
  .classic141 .show13copy :is(strong,span){transition:none}
 }
+
+/* Debrief. Aircraft and timecodes are still native, focusable replay links. */
+#panel:has(.report141){
+ width:min(1120px,96vw);padding:clamp(15px,2vw,32px);max-height:94dvh;
+ background:linear-gradient(120deg,#132b40f7,#091623fa 65%,#0d2031fa);
+ font-variant-numeric:tabular-nums
+}
+.report141{display:grid;grid-template-columns:minmax(0,1.38fr) minmax(0,1fr);gap:clamp(16px,2vw,32px);text-align:left}
+.report141 .units141>small{color:#a4c1d9;float:right;font-size:13px;margin-top:14px;letter-spacing:.05em}
+.report141[data-win=team] h2{color:#8cdefc}
+.report141[data-win=boss] h2{color:#ffad94}
+.report141 .unit13{grid-template-columns:8% minmax(0,1fr) 9% 11% 9% 9% 19%;padding:6px 0;font-size:13px}
+.report141 .unit13 button{padding:3px 5px;font-variant-numeric:inherit}
+.report141 .unit13 button:hover{background:#204059;border-color:#7addff}
+.report141 .graph13{padding:9px 12px 5px}
+.tactics141{display:flex;flex-direction:column;gap:10px;border-left:1px solid #9dc4dd33;padding-left:clamp(16px,2vw,32px)}
+.tactics141 header{display:flex;align-items:center;justify-content:space-between}
+.tactics141 strong{color:#f3f9ff;font-size:20px;letter-spacing:.13em;font-weight:650}
+#panel #tactics141{font-size:14px;font-weight:700;padding:8px 17px}
+#tactics141:before,.sequence141 button:after{content:"";display:inline-block;
+ border:5px solid transparent;border-left:8px solid currentColor;border-right:0;margin-right:.6em}
+.lead141{background:linear-gradient(110deg,#fdba721d,#efbf7010);border-left:2px solid #ffc082;
+ padding:10px 13px;font-size:13px;color:#f5e3cf;line-height:1.7}
+.lead141 b{display:block;color:#ffc98b;font-size:16px;letter-spacing:.09em;margin-bottom:1px}
+.sequence141{overflow:auto;max-height:max(324px,46vh);scrollbar-width:thin;scrollbar-color:#53718c #0a1b2a}
+#panel .sequence141 button{
+ display:grid;grid-template-columns:47px 1fr 12px;align-items:center;gap:11px;text-align:left;
+ width:100%;font-size:14px;line-height:1.4;color:#deebf5;padding:9px 6px 10px;
+ border:0;border-bottom:1px solid #a4c9df22;background:transparent;border-radius:0;white-space:normal
+}
+#panel .sequence141 button:is(:hover,:focus-visible){background:#96dbff10;color:white;box-shadow:inset 2px 0 #89dcff}
+.sequence141 button:after{color:#76a5bf;margin:0}
+.sequence141 button:hover:after{color:#a9e6ff}
+.sequence141 time{font-size:13px;font-variant-numeric:tabular-nums;color:#8cdefc;align-self:start;padding-top:2px}
+.sequence141 small{display:block;color:#b4cadd;line-height:1.45;font-size:13px;margin-top:3px}
+#deck.r13Desk :is(#show13Prior,#show13Next){flex:none}
+#deck.r13Desk .show13line span{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+@media(min-width:901px) and (max-height:740px){
+ .report141 .graph13{margin:7px 0}
+ .report141 .unit13{padding:3px 0}
+ #panel .sequence141 button{padding-top:6px;padding-bottom:6px}
+ #panel:has(.report141) .buttons{margin-top:9px}
+ .tactics141{gap:6px}
+ .lead141{padding:6px 10px}
+}
+@media(max-width:900px){
+ .report141{display:flex;flex-direction:column;gap:12px}
+ .tactics141{padding:0;border:0}
+ .sequence141{max-height:none}
+ .report141 .unit13{font-size:12px;padding:4px 0}
+ .report141 .units141>small{font-size:11px}
+ #deck.r13Desk :is(#show13Prior,#show13Next){padding-inline:5px;font-size:12px}
+}
+@media(max-width:540px){
+ .report141 .unit13{grid-template-columns:9% minmax(0,1fr) 10% 12% 11% 26%}
+ .report141 .unit13>:nth-child(6){display:none}
+ .report141 .unit13 button{padding:3px 1px}
+ .report141 .units141>small{float:none}
+ #panel .row.archive13 button{padding:6px 7px;font-size:12px}
+ #deck.r13Desk.r13Line .show13meta{display:none}
+}
+
+#panel .opener141{padding:0 0 0 12px;margin-left:12px;border:0;border-left:1px solid #9dc4dd55;
+ font-size:12px;background:none;color:#9dddf9;letter-spacing:.03em;border-radius:0}
+#panel .opener141:hover{color:#fff}
+#panel .tactics141 header{width:100%;margin:0;padding:0 0 8px;border-bottom:1px solid #9dc4dd2a}
+@media(min-width:761px) and (max-width:900px){
+ .report141{display:grid;grid-template-columns:minmax(0,1.24fr) minmax(0,1fr)}
+ .sequence141{max-height:54vh}
+ .report141 .unit13{padding:3px 0}
+ .report141 .unit13 button{font-size:11px;padding:2px}
+ .report141 .units141>small{margin-top:10px}
+ .report141 .graph13{margin:6px 0}
+ #panel .sequence141 button{font-size:13px;grid-template-columns:38px 1fr 8px;gap:5px;padding:5px 4px}
+ .sequence141 :is(small,time){font-size:12px}
+ .lead141{font-size:12px;padding:4px 9px}
+ .lead141 b{font-size:14px}
+ .tactics141{gap:4px}
+ #panel #tactics141{padding:5px 10px}
+ #panel:has(.report141) .buttons{margin-top:7px}
+}

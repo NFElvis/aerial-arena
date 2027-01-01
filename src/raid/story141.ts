@@ -1,3 +1,4 @@
+import type {Bearings141} from './bearings141.ts'
 import type {Raid,RaidEvent} from './types.ts'
 import {blue13,ending13,seat13,verdict13,type Beat13} from './show13Plan.ts'
 
@@ -27,9 +28,9 @@ function casualty(s:Raid,e:Loss,dead:Map<number,number>){
 
 // No aim, targeting or radio message is evidence of a successful hit.
 // A short window proves joint damage, not the directions of the attacks.
-function joint(s:Raid,events:RaidEvent[]){
+function joint(s:Raid,events:RaidEvent[],bearings?:Bearings141){
   const queues=s.p.map(()=>[] as RaidEvent[])
-  const best=new Map<number,{e:RaidEvent,start:number,actors:number[],total:number}>()
+  const best=new Map<number,{e:RaidEvent,start:number,actors:number[],total:number,angle:number}>()
   for(const e of events){
     if(e.type!=='hit'||!Number.isFinite(e.value)||(e.value??0)<=0||blue13(s,e.actor)===blue13(s,e.target))continue
     const q=queues[e.target]
@@ -38,7 +39,7 @@ function joint(s:Raid,events:RaidEvent[]){
     const actors=Array.from(new Set(q.map(h=>h.actor)))
     if(actors.length<2)continue
     const total=q.reduce((n,h)=>n+h.value!,0)
-    if(total>(best.get(e.target)?.total??0))best.set(e.target,{e,start:q[0].tick,actors,total})
+    if(total>(best.get(e.target)?.total??0))best.set(e.target,{e,start:q[0].tick,actors,total,angle:bearings?.crossing(q)??0})
   }
   return [...best.values()].sort((a,b)=>b.total-a.total).slice(0,2)
 }
@@ -69,7 +70,7 @@ function compose(shots:StoryBeat141[]){
 
 // s is the verified final frame, not the current replay cursor. Rebuild
 // two simultaneous losses as one transition, even if their event order differs.
-export function story141(s:Raid,events:readonly RaidEvent[]):Story141|undefined{
+export function story141(s:Raid,events:readonly RaidEvent[],bearings?:Bearings141):Story141|undefined{
   if(!s.config.rivals)return
   const sorted=events.filter(e=>Number.isInteger(e.tick)&&e.tick>0&&e.tick<=s.tick&&
     Number.isInteger(e.actor)&&Number.isInteger(e.target)&&s.p[e.actor]&&s.p[e.target])
@@ -144,6 +145,20 @@ export function story141(s:Raid,events:readonly RaidEvent[]):Story141|undefined{
     }
   }
 
+  // A duel has no formation losses before the finish. Retain both
+  // pilots' first effective hits instead of offering the kill twice.
+  if(seats.length===2){
+    const seen=new Set<number>()
+    for(const hit of sorted){
+      if(hit.type!=='hit'||!(hit.value!>0)||hit.actor===hit.target||seen.has(hit.actor))continue
+      seen.add(hit.actor)
+      if(hit.tick>=final.first)continue
+      const label=seen.size===1?'首次命中':'还击命中'
+      const text=name(hit.actor)+'命中'+name(hit.target)+'，造成 '+Number(hit.value!.toFixed(1))+' 点伤害'
+      add(hit,label,text,70)
+      note('first',label,text,hit,70)
+    }
+  }
   const end=groups.find(g=>g.tick===s.tick)
   const result=verdict13(s)
   const timed=s.tick>=s.config.limit&&team(live,true).length&&team(live,false).length
@@ -161,10 +176,12 @@ export function story141(s:Raid,events:readonly RaidEvent[]):Story141|undefined{
       if(!shot.fact.includes(text))shot.fact=distinct([text,shot.fact])
     }else add(e,label,text,score,Math.max(0,Math.min(start-24,e.tick-90)))
   }
-  for(const {e,actors,total,start} of joint(s,sorted)){
-    const text=actors.map(name).join('、')+'在 4 秒内命中'+name(e.target)+'，合计造成 '+Number(total.toFixed(1))+' 点伤害'
-    note('joint','多机合击',text,e,84)
-    impact(e,'多机合击',text,84,start)
+  for(const {e,actors,total,start,angle} of joint(s,sorted,bearings)){
+    const label=angle?'交叉火力':'多机合击'
+    const text=actors.map(name).join('、')+'在 4 秒内命中'+name(e.target)+'，合计造成 '+Number(total.toFixed(1))+' 点伤害'+
+      (angle?'，交叉火力夹角 '+angle+'°':'')
+    note('joint',label,text,e,84)
+    impact(e,label,text,84,start)
   }
   const used=new Set<string>()
   for(const e of sorted){

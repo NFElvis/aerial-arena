@@ -392,12 +392,12 @@ function reportScreen(own=false){
   const t=own?post?.tape:film?.tape
   if(!t)return
   const oldPause=paused
-  if(!own){paused=true;desk.stop()}
+  if(!own){paused=true;desk.stop();sound.mute();interfaceState()}
   const source=own?'result':'analysis'
   const loss=own&&manualStart&&post?rec.highlights.find(e=>e.target===post!.seat&&(e.type==='kill'||e.type==='crash')):undefined
   modal(source,report.content()+(own&&awardText?'<p class="yellow">'+safeText(awardText)+'</p>':'')+
     (own&&post?.issues?'<details><summary>驾驶程序异常</summary><p>'+safeText(post.issues)+'</p></details>':'')+
-    bar(action('finish13','终局回放',true)+action('best13','精彩集锦')+(loss?action('studyLoss','出局前 5 秒'):'')+
+    bar(action('finish13','终局回放',!report.story)+action('best13','精彩集锦')+(loss?action('studyLoss','出局前 5 秒'):'')+
     (own?action('replay','完整回放'):action('done','继续回放'))+action('export','导出录像'))+
     (own?bar(action('retry','同开局再战')+action('leave','返回整备')+action('lobbyBack','返回机库')):''))
   panel.scrollTop=0
@@ -405,6 +405,10 @@ function reportScreen(own=false){
     if(own){await review(t);if(!film||film.tape!==t)return;fromBattle=true}
     else{modal();hidden=false;cinema=false;interfaceState()}
     next(desk)
+  }
+  if(report.story){
+    click('tactics141',()=>watch(d=>d.strategy()))
+    for(const b of buttons('.report141 [data-beat]'))b.onclick=()=>watch(d=>d.strategy(+b.dataset.beat!))
   }
   click('finish13',()=>watch(d=>d.ending()))
   click('best13',()=>watch(d=>{if(!d.playlist())announce('本局没有可用的精彩片段')}))
@@ -464,7 +468,7 @@ function interfaceState(){
  for(const k of ['back','forward','save','timeline','chapters'])show(k,review)
  text('view',manual&&tenth?'视角·'+cockpitNames[cockpitView]:'镜头')
  text('exit',review?'返回':'结束观战')
- text('play',paused?(review&&film&&s.tick===film.tape.ticks?'重播':'继续'):'暂停')
+ text('play',paused?(desk?.finishedStory||review&&film&&s.tick===film.tape.ticks&&(!finale||finale.complete)?'重播':'继续'):'暂停')
  text('cam',autoView?'导播':names[cam.mode])
  $<HTMLButtonElement>('take').disabled=!!s.winner||!s.p.some((p,i)=>(unifiedBattle&&s.network||i>0&&i<=s.config.team.length)&&p.life>0)
  buttons('#commands [data-order]').forEach(b=>press(b,b.dataset.order===(s.network&&control>=0?s.network.orders[s.sides![control]]:s.order)))
@@ -789,6 +793,7 @@ function pause(){
  if(!playing())return
  if(opening>=0)startFlight()
  if(!flying()){
+   if(desk?.replayStory())return
    if(finale?.complete){desk?.ending();return}
    if(!finale&&phase==='film'&&s.tick===film!.tape.ticks){jump(0,false,true)}else paused=!paused
    if(paused)sound.mute();else if(enabled)sound.wake()
@@ -1012,8 +1017,10 @@ async function library(){
    const meta=(r:Tape)=>arenas[r.config.map??'coast'].name+'　'+(r.config.rivals?r.config.team.length+' 对 '+r.config.rivals.length:'余烬 · '+difficulty[r.config.boss])+'　'+clock(r.ticks)
    const groups=['全部','自由对战','王牌挑战','精选']
    const tabs='<div class="archiveTabs">'+groups.map((t,i)=>action('filter'+i,t)).join('')+'</div>'
-   const source=saved.map(({date,record:r},i)=>'<div class="row archive13" data-film="'+(r.config.rivals?'1':'2')+'"><b>'+meta(r)+'<br><small>'+new Date(date).toLocaleString()+'　#'+r.config.seed+'</small></b>'+action('read'+i,'回放')+action('write'+i,'导出')+'</div>').join('')
-   const demos=reels.flatMap((r,i)=>r.config.rivals&&since(r.config.rules,13)?['<div class="row archive13" data-film="3"><b>'+meta(r)+'<br><small>'+r.config.rules+'　/　#'+r.config.seed+'</small></b>'+action('demo'+i,'回放')+action('last'+i,'终局')+'</div>']:[]).join('')
+   const recap=(id:string,r:Tape)=>review141&&r.config.rivals&&since(r.config.rules,13)?action(id,'复盘'):''
+   const source=saved.map(({date,record:r},i)=>'<div class="row archive13" data-film="'+(r.config.rivals?'1':'2')+'"><b>'+meta(r)+'<br><small>'+new Date(date).toLocaleString()+'　#'+r.config.seed+'</small></b>'+action('read'+i,'回放')+recap('summary'+i,r)+action('write'+i,'导出')+'</div>').join('')
+   const featured:Record<number,string>=review141?{51008:'接连交锋',51007:'指挥交接',52009:'交叉火力'}:{}
+   const demos=reels.flatMap((r,i)=>r.config.rivals&&since(r.config.rules,13)?['<div class="row archive13" data-film="3"><b>'+meta(r)+'<br><small>'+r.config.rules+'　/　#'+r.config.seed+(featured[r.config.seed]?'　·　'+featured[r.config.seed]:'')+'</small></b>'+action('demo'+i,'回放')+recap('example'+i,r)+action('last'+i,'终局')+'</div>']:[]).join('')
    const names=['单机迎击','双机合围','三机截击','R8 · 双机极限','R9 · 双机极限','双机协同','极限 · 反咬','R12 · 3 对 3','极限 · 回锋']
    modal('library','<h2>战斗录像</h2>'+bar(action('import','导入 .raid.json',true)+action('done','返回'))+tabs+source+
      '<div data-film="3"><h3>精选实战</h3>'+demos+
@@ -1030,9 +1037,20 @@ async function library(){
      show('none13',!any)
    }
    groups.forEach((_,i)=>click('filter'+i,()=>filter(i)));filter(0)
-   saved.forEach(({record},i)=>{click('read'+i,()=>review(record));click('write'+i,()=>download(record))})
+   function summary(id:string,r:Tape){
+     if(!review141||!r.config.rivals||!since(r.config.rules,13))return
+     click(id,async()=>{
+       await review(r)
+       if(film?.tape!==r)return
+       if(journal?.final.winner)reportScreen()
+       else announce('录像未到终场')
+     })
+   }
+   saved.forEach(({record},i)=>{
+     click('read'+i,()=>review(record));click('write'+i,()=>download(record));summary('summary'+i,record)
+   })
    reels.forEach((r,i)=>{
-     click('demo'+i,()=>review(r))
+     click('demo'+i,()=>review(r));summary('example'+i,r)
      if(r.config.rivals&&since(r.config.rules,13))click('last'+i,async()=>{await review(r);if(film?.tape===r)desk?.ending()})
    })
    click('done',()=>modal());click('import',()=>$('open').click())
@@ -1133,8 +1151,13 @@ async function review(t:Tape,highlight:boolean|Feature=false,automatic?:()=>void
   else for(;;){
     journal=desk?new Review13(p.state):undefined
     const indexPart=()=>{
-      for(let i=0;i<10;i++){
-        const done=p.index(60);journal?.sample(p.state)
+      // Inspect contact directions as we verify. Only the graph needs a
+      // snapshot each second. Imports still go through the full verifier.
+      const stride=journal?.bearings?1:60
+      for(let i=0;i<600;i+=stride){
+        const done=p.index(stride)
+        journal?.bearings?.record(p.state)
+        if(done||p.state.tick%60===0)journal?.sample(p.state)
         if(done)return true
       }
       return false
@@ -1166,7 +1189,7 @@ async function review(t:Tape,highlight:boolean|Feature=false,automatic?:()=>void
     t=fallback;p=new Projection(t)
   }
   if(!local)journal?.indexed(p.events)
-  desk?.reset(p.state,p.events)
+  desk?.reset(p.state,p.events,journal?.story)
   film=p;phase='film';modal();cam={focus:1,mode:'track',cut:true};autoView=true
   const opened=()=>{
     lastReplay={source:local?'local':'file',openMs:performance.now()-start,first:s.tick}
@@ -1334,7 +1357,9 @@ function photo13(ink:boolean){
 }
 function speedChange(){
  const select=$<HTMLSelectElement>('speed')
- const value=+select.value;desk?.stop();setRate(value);select.blur();acc=0;interfaceState()
+ const value=+select.value
+ if(!desk?.retime(value))desk?.stop()
+ setRate(value);select.blur();acc=0;interfaceState()
  if(speed>2)sound.mute()
 }
 function toggle(){
@@ -1372,13 +1397,13 @@ function render(now:number){
    if(!paused&&!dialog&&!document.hidden&&!(stepped&&params.has('holdFinish'))){
      if(finale.complete)desk?.finishClassic()
      else{
-       finale.advance(dt)
+       finale.advance(dt*speed)
        while(finale&&s.tick<finale.tick&&!s.winner&&!paused)step()
      }
    }
  }else if(playing()&&!paused&&!stepped){
    acc+=dt*speed*60
-   while(acc>=1&&playing()&&!paused){acc--;step()}
+   while(acc>=1&&playing()&&!paused){acc--;step();if(desk?.advancing){desk.advance();break}}
  }
  if(phase==='outro'){
    const finale=twelfth&&!!s.p[0].drive
@@ -1865,7 +1890,11 @@ if(automated&&params.has('test'))Object.assign(window,{raidTest:{
        finale.advance(1/60)
        while(s.tick<finale.tick&&!s.winner&&!paused)step()
      }
-   }else for(let i=0;i<n&&playing()&&!s.winner;i++)step()
+   }else for(let i=0;i<n&&playing()&&!s.winner;i++){
+     step()
+     if(desk?.advancing){desk.advance();break}
+     if(desk?.tactics&&paused)break
+   }
    screenDirty=true
  },
  record(){return rec.finish(s)},review,pose(t:number){if(opening>=0){opening=t;screenDirty=true}},
