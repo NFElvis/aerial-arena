@@ -1,9 +1,9 @@
 import {Vector3 as V,Quaternion,type PerspectiveCamera} from 'three'
-import {ahead,clamp,position,type Plane} from './core.ts'
+import {ahead,clamp,orientation,position,type Plane} from './core.ts'
 import {clearBoom} from './chase.ts'
 import {label,stroke,amber,skyBlue,type Context,type Layout} from './hudCanvas.ts'
 import {sightScale,steering} from './flightInstruments.ts'
-import {orbital} from './skyDirection.ts'
+import {orbital,continuousAim} from './skyDirection.ts'
 import type {SkyCursor} from './steering.ts'
 
 // Camera mount only, never used by the physics step. Translate around the
@@ -12,19 +12,21 @@ import type {SkyCursor} from './steering.ts'
 // follows progressively, leaving some separation between ring and nose.
 export function followSky(cam:PerspectiveCamera,a:Plane,cursor:SkyCursor|null|undefined,first:boolean){
   if(!orbital(cursor,a))return
-  const nose=ahead(a),d=cursor.direction,axis=nose.clone().cross(d)
-  const arc=Math.atan2(axis.length(),nose.dot(d))
   const cap=Math.atan(.405*Math.min(cam.aspect,1)*Math.tan(cam.fov*Math.PI/360))
-  const rim=.55*cap
-  const swing=cursor.sightRotation(nose,d)
-  if(arc<=rim&&Math.abs(swing.w)>1-1e-11)return
-  // A target carried across the antipode by a forced turn must cross
-  // the middle of the view, not jump from one side of the glass to the other.
-  const edge=Math.PI-arc
-  const residual=arc<=rim?arc:(rim+(cap-rim)*Math.tanh((arc-rim)/(cap-rim)))*Math.sin(Math.min(Math.PI/2,edge*.76))
-  // The residual is in the original camera frame. Any roll carried
-  // through the rear pole must not swing the white mark around the lens.
-  if(axis.lengthSq()>1e-15)swing.multiply(new Quaternion().setFromAxisAngle(axis.normalize(),-residual))
+  let swing:Quaternion
+  if(cursor.continuous){
+    swing=cursor.viewFrame(a,cursor.direction,cap).multiply(orientation(a,a.horizon).invert())
+  }else{
+    const nose=ahead(a),d=cursor.direction,axis=nose.clone().cross(d)
+    const arc=Math.atan2(axis.length(),nose.dot(d))
+    const rim=.55*cap
+    swing=cursor.sightRotation(nose,d)
+    if(arc<=rim&&Math.abs(swing.w)>1-1e-11)return
+    // R12.1 applies this residual in the original camera frame.
+    const edge=Math.PI-arc
+    const residual=arc<=rim?arc:(rim+(cap-rim)*Math.tanh((arc-rim)/(cap-rim)))*Math.sin(Math.min(Math.PI/2,edge*.76))
+    if(axis.lengthSq()>1e-15)swing.multiply(new Quaternion().setFromAxisAngle(axis.normalize(),-residual))
+  }
   if(Math.abs(swing.w)>1-1e-11)return
   if(!first){
     const pivot=position(a)
@@ -73,7 +75,7 @@ export function drawSky(c:Context,m:SkyMark,nose:{x:number,y:number,back:boolean
     c.save();c.translate(x,y);c.rotate(dir);c.scale(u,u)
     c.beginPath();c.moveTo(18,-4.5);c.lineTo(25,0);c.lineTo(18,4.5)
     stroke(c,ink,1.8,1.8);c.restore()
-    const words=m.auto?'返航中':(aft?'后半球  ':'机头  ')+Math.round(arc*180/Math.PI)+'°'
+    const words=m.auto?'返航中':(aft?'后半球  ':continuousAim?'':'机头  ')+Math.round(arc*180/Math.PI)+'°'
     const dy=y>h*.59?-1:1
     const textY=clamp(y+dy*36*u,24,h-24)
     c.font='600 '+size+'px "Microsoft YaHei UI", sans-serif'

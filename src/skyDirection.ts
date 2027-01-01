@@ -5,6 +5,21 @@ import {smooth} from './e4/limits.ts'
 import {isE8} from './e8/revision.ts'
 import {SkyPilot} from './skyPilot.ts'
 
+declare const R122_EDITION:boolean
+export const continuousAim=typeof R122_EDITION!=='undefined'&&R122_EDITION
+// Preserve R12.1's small-command scale at 1080p at every viewport size.
+// The physical gesture for an angle is independent of nose error, FOV
+// animation, window bounds and device report frequency.
+export const aimRadians=1.24/1080
+function directScale(zoom:number){return aimRadians*(1-.58*zoom)}
+const forward=()=>new V(0,0,-1)
+function turn(x:number,y:number){
+  const arc=Math.hypot(x,y)
+  if(!arc)return new Quaternion()
+  const f=Math.sin(.5*arc)/arc
+  return new Quaternion(y*f,-x*f,0,Math.cos(.5*arc))
+}
+
 // One angular chart for every aspect ratio. A target on the sky has no
 // depth. Neither the landscape, a selected target nor the sight ray casts
 // can edit it. Round trips use great-circle distance from the nose.
@@ -41,7 +56,8 @@ const sensitivity=(h:number,zoom:number)=>(1-.58*zoom)*1.24/Math.max(340,h)
 // Without pointer lock the short edge of a window used to end a vertical
 // gesture. Expand only the outer part on each axis. Compute differences
 // of two endpoints, so splitting a drag into more events adds no motion.
-export function windowAxis(at:number,delta:number,size:number,height:number){
+export function windowAxis(at:number,delta:number,size:number,height:number,direct=continuousAim){
+  if(direct)return delta
   const r=size*.5,x=at-r,prev=x-delta
   if(!delta||r<90||Math.max(Math.abs(x),Math.abs(prev))>r)return delta
   const extra=Math.max(0,compress(far)/sensitivity(height,0)-r*.94)
@@ -52,7 +68,85 @@ export function windowAxis(at:number,delta:number,size:number,height:number){
 // E8 practice and the current raid build opt in at the human input boundary.
 // Ordinary recordings, official cup seats and tours retain SkyCursor.
 export class SkyDirection extends SkyCursor{
+  continuous=continuousAim
   enabled=true
+  // The sight has its own up and right vectors. Parallel transport them
+  // along the pointer's great circle, even for a stroke through a pole.
+  // The airframe catching up must never scale a later mouse sample.
+  private bearing?:Quaternion
+  private still=0
+  private easing?:Quaternion
+  private lensCap=.21
+  private tangent?:V
+  private frame(a:Plane,d:V){
+    const q=this.bearing
+    if(!q)return new Quaternion().setFromUnitVectors(ahead(a),d).multiply(orientation(a,a.horizon))
+    // A pause, replay hand-off or external reset can set yaw/pitch directly.
+    return new Quaternion().setFromUnitVectors(forward().applyQuaternion(q),d).multiply(q)
+  }
+  // Use the same pre-glance frame for free look and camera orbit. The cap
+  // is a lens property and can affect observation only, never guidance.
+  viewFrame(a:Plane,d=this.direction,cap=this.lensCap){
+    if(!this.active||!this.using(a))return orientation(a,a.horizon)
+    this.lensCap=cap
+    const nose=ahead(a),axis=nose.clone().cross(d),arc=Math.atan2(axis.length(),nose.dot(d))
+    const rim=.55*cap,edge=Math.PI-arc
+    const residual=arc<=rim?arc:(rim+(cap-rim)*Math.tanh((arc-rim)/(cap-rim)))*Math.sin(Math.min(Math.PI/2,edge*.76))
+    const frame=this.frame(a,d)
+    if(axis.lengthSq()>1e-15)frame.premultiply(new Quaternion().setFromAxisAngle(axis.normalize(),-residual))
+    return frame
+  }
+  // With keyboard-only manoeuvres the old direction must not steer the jet
+  // after release. Reacquire the nose softly, unless new mouse travel arrives.
+  handoff(a:Plane){
+    if(!this.continuous||!this.using(a)||!this.active){this.reset();return}
+    const mount=orientation(a,a.horizon)
+    if(!this.easing){
+      this.pilot.reset()
+      this.easing=mount.clone().invert().multiply(this.frame(a,this.direction))
+    }
+    const home=new Quaternion(),r=this.easing.angleTo(home)
+    if(r<.002){this.reset();return}
+    this.easing.slerp(home,Math.min(.22,.115/r))
+    this.bearing=mount.multiply(this.easing)
+    this.setDirection(forward().applyQuaternion(this.bearing))
+  }
+  private pan(a:Plane,x:number,y:number,roll:number,first:boolean,relative=false){
+    const q=!relative&&this.active?this.frame(a,this.direction):orientation(a,a.horizon)
+    const delta=first?roll-a.horizon:0
+    const u=x*Math.cos(delta)-y*Math.sin(delta),v=y*Math.cos(delta)+x*Math.sin(delta)
+    // Keep the turn side at exact six o'clock, including a single large
+    // event from straight ahead. No shortest-yaw branch at the zenith.
+    if(!this.active||relative)this.tangent=new V(u,v,0).applyQuaternion(q).normalize()
+    this.bearing=q.multiply(turn(u,v)).normalize()
+    this.easing=undefined;this.still=0
+    this.setDirection(forward().applyQuaternion(q))
+  }
+  private followFrame(a:Plane,d:V){
+    const q=this.frame(a,d),nose=ahead(a),dot=clamp(nose.dot(d))
+    // The transported frame can accumulate roll over a closed loop. Ease
+    // it back to the chase horizon, only as the nose returns to the sight.
+    // Never level a moving pointer under the hand.
+    if(this.still>8&&dot>.24){
+      const home=new Quaternion().setFromUnitVectors(nose,d).multiply(orientation(a,a.horizon))
+      const err=q.angleTo(home)
+      if(err>1e-8)q.slerp(home,smooth(dot,.24,.94)*Math.min(.13,.035/err))
+    }
+    this.bearing=q
+    this.still++
+    const actual=d.clone().addScaledVector(nose,-dot)
+    if(dot>-.963||!this.tangent){
+      if(actual.lengthSq()>1e-12)this.tangent=actual.normalize()
+      return d
+    }
+    // At the antipode a one-count correction must not choose a new
+    // rolling plane. Complete this part of the turn on the entry side.
+    const t=this.tangent.clone().addScaledVector(nose,-nose.dot(this.tangent))
+    if(t.lengthSq()<1e-10)return d
+    t.normalize()
+    if(actual.dot(t)>.01)return d
+    return t.multiplyScalar(.08).sub(nose).normalize()
+  }
   protect=true
   ride=1
   private pilot=new SkyPilot()
@@ -77,6 +171,13 @@ export class SkyDirection extends SkyCursor{
   private heldY=0
   using(a:Plane){return this.enabled&&isE8(a)}
   get direction(){return skyFrom(this.yaw,this.pitch)}
+  savePoint(){
+    const point={yaw:this.yaw,pitch:this.pitch}
+    if(!this.continuous)return point
+    // Yaw and pitch alone lose the tangent frame after a vertical pass.
+    return {...point,bearing:this.bearing?.clone(),tangent:this.tangent?.clone(),
+      easing:this.easing?.clone(),still:this.still}
+  }
   setDirection(d:V){
     this.active=true
     this.yaw=Math.atan2(-d.x,-d.z)
@@ -84,13 +185,14 @@ export class SkyDirection extends SkyCursor{
   }
   preview(other:SkyCursor){
     const twin=other instanceof SkyDirection?other:new SkyDirection()
-    twin.enabled=this.enabled
+    twin.enabled=this.enabled;twin.continuous=this.continuous
     twin.ride=this.ride
     return twin
   }
   override reset(){
     super.reset()
-    this.auto=false;this.lastSwing=undefined;this.pilot.reset()
+    this.auto=false;this.lastSwing=this.bearing=this.tangent=this.easing=undefined
+    this.still=0;this.pilot.reset()
   }
   override resume(a:Plane){
     this.reset()
@@ -100,6 +202,7 @@ export class SkyDirection extends SkyCursor{
   // converge together. Don't leave a hidden command waiting at handback.
   returning(a:Plane){
     if(!this.using(a)||!this.active){this.reset();return}
+    if(this.continuous){this.auto=true;this.handoff(a);return}
     const q=orientation(a,a.horizon)
     if(!this.auto){
       const p=sphereOffset(q,this.direction)
@@ -119,13 +222,32 @@ export class SkyDirection extends SkyCursor{
     const bank=(a:Plane)=>steady?a.horizon:mode===6?a.bank+a.spin:
       a.horizon+a.cameraBank*(1-.51*a.zoom)*Math.min(1,w/h)*.62*clamp(this.ride,0,1.35)
     const p=sphereOffset(orientation(before,bank(before)),this.direction)
+    if(this.continuous){
+      const delta=orientation(after,bank(after)).multiply(orientation(before,bank(before)).invert())
+      // The eye applies cockpit roll after the sky frame. On respawn its
+      // new bank is usually zero; retain the old screen-relative tilt once,
+      // instead of rotating the cue a second time around the sight axis.
+      const roll=bank(before)-before.horizon-bank(after)+after.horizon
+      this.bearing=this.frame(before,this.direction).premultiply(delta)
+        .multiply(new Quaternion().setFromAxisAngle(new V(0,0,1),roll))
+      this.tangent?.applyQuaternion(delta)
+      if(this.easing)this.easing=orientation(after,after.horizon).invert().multiply(this.bearing)
+    }
     this.pilot.reset();this.lastSwing=undefined
     this.setDirection(spherePoint(orientation(after,bank(after)),p.x,p.y))
   }
   override move(a:Plane,dx:number,dy:number,height:number,sens:number,roll=0,width=height*16/9,first=false){
     if(!this.using(a))return super.move(a,dx,dy,height,sens,roll,width,first)
     if(!Number.isFinite(dx+dy)||(!dx&&!dy))return
-    if(this.auto){this.reset()}
+    if(this.auto){
+      if(this.continuous)this.auto=false
+      else this.reset()
+    }
+    if(this.continuous){
+      const k=directScale(a.zoom)*sens
+      this.pan(a,dx*k,-dy*k,roll,first)
+      return
+    }
     const q=orientation(a,first?roll:a.horizon)
     const d=this.active?this.direction:ahead(a)
     const p=sphereOffset(q,d)
@@ -143,6 +265,11 @@ export class SkyDirection extends SkyCursor{
   }
   override offset(a:Plane,x:number,y:number,height:number,roll:number,width:number,first:boolean){
     if(!this.using(a))return super.offset(a,x,y,height,roll,width,first)
+    if(this.continuous){
+      const k=directScale(a.zoom)
+      this.pan(a,x*k,-y*k,roll,first,true)
+      return {x,y}
+    }
     const f=sensitivity(height,a.zoom)
     const k=Math.min(1,compress(far)/Math.max(.00001,Math.hypot(x,y)*f))
     this.placeDirection(orientation(a,first?roll:a.horizon),x*f*k,-y*f*k)
@@ -150,9 +277,14 @@ export class SkyDirection extends SkyCursor{
   }
   override guide(a:Plane):Action{
     if(!this.using(a))return super.guide(a)
-    if(this.auto){this.reset();return {}}
+    if(this.auto){
+      if(!this.continuous){this.reset();return {}}
+      this.auto=false
+    }
     if(!this.active)return {}
+    if(this.easing){this.handoff(a);return {}}
     const d=this.direction
+    if(this.continuous)return this.pilot.command(a,this.followFrame(a,d),this.protect)
     this.lastSwing=this.sightRotation(ahead(a),d)
     return this.pilot.command(a,d,this.protect)
   }

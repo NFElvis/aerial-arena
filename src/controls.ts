@@ -13,16 +13,24 @@ const directionKeys:Binding[]=['pull','dive','yawLeft','yawRight']
 // have independent lifetimes. Program inputs go straight to the simulation.
 export class FlightControls {
   keys=new Set<Binding>()
-  cursor:SkyCursor&{returning?:(a:Plane)=>void,preview?:(other:SkyCursor)=>SkyCursor}
-  constructor(cursor=new SkyCursor()){this.cursor=cursor}
+  cursor:SkyCursor&{returning?:(a:Plane)=>void,preview?:(other:SkyCursor)=>SkyCursor,
+    continuous?:boolean,enabled?:boolean,viewFrame?:(a:Plane)=>Quaternion,handoff?:(a:Plane)=>void}
+  constructor(cursor=new SkyCursor()){
+    this.cursor=cursor
+    if(this.cursor.continuous)this.maneuverLook=false
+  }
   direct:Pair=[0,0]
   // In assisted keyboard flight, pitch/yaw keys free the mouse to look around.
   // Pilots may instead opt into queuing a new direction on key release.
   maneuverLook=true
+  lookSensitivity=1
+  private handTravel?:Pair
+  private queued=false
+  private get directAim(){return this.cursor.continuous&&this.cursor.enabled}
   springStick=false
   private pending?:{x:number,y:number,h:number,w:number,first:boolean,body:boolean}
   private overlayCursor=new SkyCursor()
-  get aimingAfterKeys(){return !!this.pending&&this.cursor.active}
+  get aimingAfterKeys(){return (!!this.pending||this.queued)&&this.cursor.active}
   // A held offset follows the rendered pose between ticks. Do not write the
   // interpolated camera's direction back to the next simulation step.
   displayCursor(a:Plane){
@@ -73,6 +81,7 @@ export class FlightControls {
     this.taps=0
   }
   resetAim(){
+    this.handTravel=undefined;this.queued=false
     this.pending=undefined
     this.cursor.reset()
     this.direct=[0,0]
@@ -87,7 +96,9 @@ export class FlightControls {
   viewAngles(a:Plane):ViewAngles{
     if(this.anchor){
       const drag=new Quaternion().setFromEuler(new Euler(-this.look[1],this.look[0],0,'YXZ'))
-      this.relative=orientation(a,a.horizon).invert().multiply(this.anchor).multiply(drag)
+      const mount=orientation(a,a.horizon)
+      this.relative=mount.clone().invert().multiply(this.anchor).multiply(drag)
+      if(this.directAim&&this.cursor.viewFrame)this.relative.multiply(this.cursor.viewFrame(a).invert()).multiply(mount)
     }
     if(!this.relative&&!this.returningView)return this.look
     return Object.assign([...this.look] as Pair,{relative:this.relative,returning:this.returningView})
@@ -112,7 +123,9 @@ export class FlightControls {
       this.lookIntent=[0,0]
       this.anchor=undefined
     }
-    if(code==='centerAim'||(!overriding&&this.override(expert)))this.resetAim()
+    if(!overriding&&this.override(expert)&&this.directAim){
+      this.handTravel=[0,0];this.queued=false
+    }else if(code==='centerAim'||(!overriding&&this.override(expert)))this.resetAim()
     // Include taps shorter than one simulation step without relying on OS repeat.
     if(code==='powerUp')this.taps|=1
     if(code==='powerDown')this.taps|=2
@@ -135,8 +148,14 @@ export class FlightControls {
   // hard stop. Hold a sky direction through a turn in the chase view.
   glance(a:Plane,horizontal:number,vertical:number,chase:boolean){
     if(chase&&!this.anchor){
-      this.anchor=orientation(a,a.horizon)
-      if(this.relative)this.anchor.multiply(this.relative)
+      const mount=orientation(a,a.horizon)
+      if(this.directAim&&this.cursor.viewFrame){
+        this.anchor=this.cursor.viewFrame(a)
+        if(this.relative)this.anchor.premultiply(mount.clone().multiply(this.relative).multiply(mount.invert()))
+      }else{
+        this.anchor=mount
+        if(this.relative)this.anchor.multiply(this.relative)
+      }
       this.look=[0,0]
     }
     this.returningView=false
@@ -171,12 +190,25 @@ export class FlightControls {
         dx=x*(1-threshold/distance);dy=y*(1-threshold/distance)
       }
       this.lookIntent=undefined
-      const scale=3.95*sens/Math.max(440,height)
+      const scale=this.cursor.continuous ? .11*Math.PI/180*this.lookSensitivity : 3.95*sens/Math.max(440,height)
       this.glance(a,dx*scale,dy*scale,chase)
       return
     }
     if(a.returnTurn||a.returnDive||this.keys.has('level'))return
     if(this.override(expert)){
+      if(this.directAim&&isE8(a)){
+        // Keyboard owns the control surfaces. Deliberate mouse motion edits
+        // the same world target that will guide the aircraft on key release.
+        if(this.handTravel){
+          this.handTravel[0]+=dx;this.handTravel[1]+=dy
+          if(Math.hypot(...this.handTravel)<4)return
+          dx=this.handTravel[0];dy=this.handTravel[1]
+          this.handTravel=undefined
+        }
+        this.queued=true
+        this.cursor.move(a,dx,dy,height,sens,chase?pointerBank(a,0,false):bank,width,!chase)
+        return
+      }
       const {x,y}=this.pending??{x:0,y:0}
       this.pending={x:x+dx*sens,y:y+dy*sens,h:height,w:width,first:!chase,body}
       this.preview(a)
@@ -231,6 +263,7 @@ export class FlightControls {
     const keyboard=held||(!expert&&this.axisTaps.size>0&&directionKeys.some(k=>this.axisTaps.has(k)))
     this.axisTaps.clear()
     const returning=a.returnTurn||a.returnDive
+    if(!keyboard||returning||expert||stick[0]||stick[1]){this.handTravel=undefined;this.queued=false}
     if(returning&&!level&&!this.keys.has('centerAim')&&this.cursor.returning){
       this.pending=undefined;this.direct=[0,0];this.cursor.returning(a)
     }else if(level||returning||this.keys.has('centerAim'))this.resetAim()
@@ -239,6 +272,8 @@ export class FlightControls {
     }else if(this.pending){
       this.preview(a)
       if(!held)this.pending=undefined
+    }else if(keyboard&&this.directAim&&this.cursor.handoff){
+      if(!this.queued)this.cursor.handoff(a)
     }else if(keyboard)this.resetAim()
     let guide:Action
     if(expert){
