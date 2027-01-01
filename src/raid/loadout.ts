@@ -101,12 +101,18 @@ export function raidLoadouts(defaults:Kit[],label:(n:number)=>string,notice?:(te
         custom.hidden=index!==plans.length
         if(review141){
           const first=ready(active),missile=first?missiles[first].name:''
-          const note=(lesson?'训练'+lesson.training+' · ':'')+active.pack+' · '+describePack(active.pack)+
+          const code=index===plans.length&&!variant
+          const note=(lesson?'训练'+lesson.training+' · ':code?'自定义 · ':'')+active.pack+' · '+describePack(active.pack)+
             (missile?' · 首选'+missile:'')+(lesson?' · 整备方案 '+k.pack:'')
-          custom.textContent=lesson?'训练 '+active.pack:variant?variant+' · '+missile:'自定 '+active.pack
+          custom.textContent=variant?variant+' · '+missile:active.pack
           custom.title=note
           preset.title=note
-          preset.style.font=index===plans.length&&!variant?'12px Consolas, monospace':''
+          // Keep the complete eight slots readable even when two codes
+          // differ only in the final position. The title expands the names.
+          preset.style.font=code?'12px Consolas, monospace':''
+          preset.style.paddingInline=code?'3px 0':''
+          preset.style.color=code?'#ffda9c':''
+          preset.setAttribute('aria-description',note)
           row.dataset.first=active.missile
           row.dataset.savedPack=k.pack
         }else preset.title=describePack(k.pack)
