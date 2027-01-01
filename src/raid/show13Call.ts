@@ -2,6 +2,7 @@ import {Announcer,localVoices} from '../announcer.ts'
 import {aircraft13,alive13,blue13,hasEnding,map13,seat13,verdict13,weapon13,type Cue13} from './show13Plan.ts'
 import type {Raid,RaidEvent} from './types.ts'
 
+declare const R141_EDITION:boolean
 const cue=(tick:number,priority:number,topic:Cue13['topic'],text:string,duration=198):Cue13=>
   ({tick,stop:tick+duration,priority,topic,text})
 
@@ -87,18 +88,73 @@ export function call13(s:Raid):Cue13|undefined{
   if(closure>155&&d>1000&&d<3200)return cue(t,26,'接敌',subject(s,m)+'和'+subject(s,n)+'正在接近，间距 '+(d/1000).toFixed(1)+' 公里。')
 }
 
+// This desk never receives a Story141 or an indexed event list. A jump
+// discards previous contacts; a joint hit requires two observed impacts.
+class Live141{
+  private hits=new Map<number,Map<number,number>>()
+  private announced=new Set<number>()
+  private lastLoss=-Infinity
+  reset(){this.hits.clear();this.announced.clear();this.lastLoss=-Infinity}
+  observe(s:Raid):Cue13|undefined{
+    if(!s.config.rivals||!s.events.length)return
+    const t=s.tick,events=s.events.filter(e=>check(s,e))
+    const lost=events.filter(e=>e.type==='kill'||e.type==='crash')
+    const blue=count(s,true),red=count(s,false)
+    const tally='蓝队 '+blue+' 架，红队 '+red+' 架。'
+    const seat=(i:number)=>subject(s,i)
+    const struck=events.filter(e=>e.type==='hit'&&(e.value??0)>0&&blue13(s,e.actor)!==blue13(s,e.target))
+    const late=struck.find(e=>!alive13(s,e.actor)&&!lost.some(x=>x.target===e.actor))
+    if(hasEnding(s)){
+      if(late)return cue(t,100,'终场',seat(late.actor)+'出局后，先前的火力命中'+seat(late.target)+'。'+verdict13(s)+'。',310)
+      return
+    }
+    if(lost.length){
+      const rapid=t-this.lastLoss<=60
+      this.lastLoss=t
+      const cmd=events.find(e=>s.config.rules==='R14'&&e.type==='command'&&alive13(s,e.actor)&&
+        blue13(s,e.actor)===blue13(s,e.target)&&lost.some(x=>x.target===e.target))
+      if(cmd)return cue(t,95,'局势',seat(cmd.target)+'出局，'+seat(cmd.actor)+'接任长机。'+
+        (lost.length>1?tally:''),202)
+      if(lost.length===1&&lost[0].type==='kill'&&!late){
+        const {actor,target}=lost[0]
+        if(blue13(s,actor)===blue13(s,target))return
+        const before=blue+red+1,first=before===s.p.length
+        const label=blue===red?'双方各剩 '+blue+' 架。':tally
+        return cue(t,92,'战损',(rapid?'接连出局。':first?'首架出局。':'')+seat(actor)+'击落'+seat(target)+'。'+label)
+      }
+      return
+    }
+    if(late&&!this.announced.has(late.actor)){
+      this.announced.add(late.actor)
+      return cue(t,91,'战损',seat(late.actor)+'出局后，先前的火力命中'+seat(late.target)+'。')
+    }
+    for(const e of struck){
+      const allies=this.hits.get(e.target)??new Map<number,number>()
+      this.hits.set(e.target,allies)
+      for(const [i,tick] of allies)if(t-tick>240)allies.delete(i)
+      const joint=allies.size===1&&!allies.has(e.actor)
+      allies.set(e.actor,t)
+      if(joint)return cue(t,86,'局势',Array.from(allies.keys(),seat).join('和')+'先后命中'+seat(e.target)+'。')
+    }
+  }
+}
+
 // An interrupted line never gets queued. A replay seek clears all
 // cooldowns, and a voice is only triggered at the beginning of its line.
 export class Commentary13{
   current?:Cue13
   private tick=-1
   private seen=new Map<string,number>()
-  reset(){this.current=undefined;this.tick=-1;this.seen.clear()}
+  private live?:Live141
+  constructor(tactics=typeof R141_EDITION!=='undefined'&&R141_EDITION){
+    if(tactics)this.live=new Live141()
+  }
+  reset(){this.current=undefined;this.tick=-1;this.seen.clear();this.live?.reset()}
   observe(s:Raid){
     if(s.tick===this.tick)return
     if(s.tick<this.tick||s.tick>this.tick+1)this.reset()
     this.tick=s.tick
-    const next=call13(s)
+    const next=this.live?.observe(s)??call13(s)
     if(!next)return
     const last=this.current
     if(last&&next.priority<90&&s.tick<last.stop&&next.priority<=last.priority+16)return
