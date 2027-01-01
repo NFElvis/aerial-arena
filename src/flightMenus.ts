@@ -5,8 +5,8 @@ import {components,availableThrust,damageFocus,partName,remaining,statusLine} fr
 import {conditionInk,diagramSvg} from './airframeDiagram.ts'
 import {throttlePercent} from './flightInstruments.ts'
 
-const get=(id:string)=>document.getElementById(id)!
-export function inspection(a:Plane,time:string,mode:string){
+export function inspection(a:Plane,time:string,mode:string,root:Document|ShadowRoot=document){
+  const get=(id:string)=>root.getElementById(id)!
   get('pauseZone').textContent=arenas[a.map].name+' / '+mode
   get('pauseTime').textContent=time
   get('inspectName').textContent=jetName(a.jet)
@@ -27,10 +27,11 @@ export function inspection(a:Plane,time:string,mode:string){
 }
 
 // Keep native Tab and Enter behaviour, including on remapped keyboards.
-export function pauseArrow(e:KeyboardEvent){
+export function pauseArrow(e:KeyboardEvent,root:Document|ShadowRoot=document){
+  if(root.activeElement instanceof HTMLInputElement)return false
   if(e.altKey||e.metaKey||e.ctrlKey||!['ArrowUp','ArrowDown','Home','End'].includes(e.code))return false
-  const items=Array.from(get('paused').querySelectorAll<HTMLButtonElement>('button:not([hidden]):enabled'))
-  const index=items.findIndex(b=>b===document.activeElement)
+  const items=Array.from(root.getElementById('paused')!.querySelectorAll<HTMLButtonElement>('button:not([hidden]):enabled')).filter(b=>b.getClientRects().length)
+  const index=items.findIndex(b=>b===root.activeElement)
   const next=e.code==='Home'?0:e.code==='End'?items.length-1:
     index<0?0:(index+(e.code==='ArrowUp'?-1:1)+items.length)%items.length
   e.preventDefault()

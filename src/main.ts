@@ -29,7 +29,7 @@ import {interpolate,replayBetween} from './interpolate.ts'
 import {exampleFor} from './legacy.ts'
 import {FlightControls} from './controls.ts'
 import {SkyDirection,windowAxis} from './skyDirection.ts'
-import {unifiedBattle,united,mountMissions,missions,type FlightPrefs} from './missionHost.ts'
+import {flight131,unifiedBattle,united,mountMissions,missions,type FlightPrefs} from './missionHost.ts'
 import {paintShelf} from './localPaint.ts'
 import {updateLobby} from './lobby122.ts'
 import {mountSchemes,type Launch} from './raid/hangar9.ts'
@@ -76,6 +76,7 @@ import {pickOverhead} from './overhead.ts'
 import {highlights,practicePoint,type SceneMark} from './chapters.ts'
 import {analyseFlight,drawDebrief} from './debrief.ts'
 import {View,views} from './view.ts'
+import {TargetGesture,type TargetAction} from './targetGesture.ts'
 import {ViewHold} from './targetView.ts'
 import {Hud,clock} from './hud.ts'
 import {reviewInterface,reviewLayers,stepRate} from './reviewInterface.ts'
@@ -621,10 +622,17 @@ function describeRival(kit:Setup['red']){
   describePlane('duelRival',kit,title)
 }
 const targetHold=new ViewHold()
+const keyboardTarget=new TargetGesture()
 let pinnedView=false
+function applyTarget(action?:TargetAction){
+  if(!action||!driving()||state.free)return
+  if(action==='next')requestNextTarget()
+  else pinnedView=!pinnedView
+}
 function release(){
   displayMenu.close()
   picker.close()
+  keyboardTarget.reset()
   pinnedView=false
   targetHold.reset()
   view?.targetView.reset()
@@ -701,7 +709,7 @@ function dialog(id='',clip?:URLSearchParams,draftPair=false){
     if(opponent)write('dareText','从头挑战'+crew[opponent].callsign)
     const frame=replay?run.frames[at]:state
     const mode=replay?'回放':watching()?'观战':run.drill?drillName[run.drill]:frame.free?'自由飞行':'对战'
-    const flight=run.simulate===practiceStep?(unifiedBattle?'R13':united?'R12.2':'试飞 '+energyRevision):frame.court?'首届规则':''
+    const flight=run.simulate===practiceStep?(flight131?'R13.1':unifiedBattle?'R13':united?'R12.2':'试飞 '+energyRevision):frame.court?'首届规则':''
     inspection(frame.p[focus],clock(frame.tick),flight?mode+' · '+flight:mode)
     write('resumeText',replay?'返回回放':watching()?'继续观战':'继续飞行')
     show('resumePrep',!$('prep').hidden)
@@ -728,7 +736,8 @@ function dialog(id='',clip?:URLSearchParams,draftPair=false){
   if(id==='paused')$(fromMusic?'pauseMusic':'resume').focus({preventScroll:!fromMusic})
   if(id==='booth')announcer.open()
   if(id==='sortieMusic'){
-    write('resumeMusic',$('resumeText').textContent!)
+    $('sortieMusic').querySelector<HTMLElement>('.done')!.hidden=missionSettings
+    write('resumeMusic',missionSettings?'完成':$('resumeText').textContent!)
     $('battleSong').focus({preventScroll:true})
   }
   if(returning&&driving()&&!connectPad()&&!touch){
@@ -766,7 +775,7 @@ refreshSetup(equipment.active())
 void loadPaints().then(()=>{
   if(!game&&!loading&&!missions()?.active&&$('prep').hidden&&!currentBay())parking.show(equipment.active().blue)
 })
-write('flightEdition',unifiedBattle?'R13':united?'R12.2':liveSky?'R12.1 · 经典 '+energyRevision:'试飞 '+energyRevision)
+write('flightEdition',flight131?'R13.1':unifiedBattle?'R13':united?'R12.2':liveSky?'R12.1 · 经典 '+energyRevision:'试飞 '+energyRevision)
 const records=scorebook(read,save,unifiedBattle?'R13':energyRevision)
 let choosingOpponent:((id?:Opponent)=>void)|undefined,choosingMap:(()=>void)|undefined
 function pilotCardDone(id?:Opponent){
@@ -921,9 +930,16 @@ function flightPrefs(o?:FlightPrefs):FlightPrefs{
     adaptive:input('adaptive').checked,haze:input('heatHaze').checked,mist:input('condensation').checked,
     levels:[+input('flightLevel').value/100,+input('eventsLevel').value/100,+input('alertsLevel').value/100]}
 }
-let missionSettings=false
+let missionSettings=false,missionMusic=false,missionReturn:(()=>void)|undefined
+function missionDialog(tab:'settings'|'sortieMusic',done?:()=>void){
+  missionSettings=true;missionReturn=done
+  missionMenu!.active(false)
+  if(tab==='settings')settingPage('control')
+  dialog(tab)
+}
 const missionMenu=united?mountMissions({
   shelf:paintShelf(),
+  cockpit:sound.attachCockpit.bind(sound),
   area(next){
     if(next)equipment.selectMap(next)
     return equipment.active().map
@@ -939,10 +955,15 @@ const missionMenu=united?mountMissions({
     const scored=records.award({challenge:id,pilots:['user',id]},winner)
     return scored?crew[id].callsign+'　'+recordLine(scored):''
   },
-  settings(){
-    missionSettings=true
-    missionMenu!.active(false)
-    settingPage('control');dialog('settings')
+  settings:()=>missionDialog('settings'),
+  flightMenu:missionDialog,
+  trackName:()=>$('pauseSong').textContent??'',
+  music(active){
+    if(active){
+      if(!missionMusic)sound.kick(false)
+      sound.library.flight()
+    }else if(missionMusic)sound.library.stop()
+    missionMusic=active
   },
   preferences:flightPrefs,
   leader(kit){
@@ -1005,9 +1026,11 @@ function closeDialog(){
   if(modal==='match'&&watchRoom.closeRoster())return
   if(modal==='error'&&!$('watchErrorBack').hidden){returnToWatch();return}
   if(modal==='bindings'){dialog('settings');return}
-  if(missionSettings&&modal==='settings'){
-    missionSettings=false;dialog()
-    missionMenu!.active(true);missions()?.refresh?.()
+  if(missionSettings&&(modal==='settings'||modal==='sortieMusic')){
+    const done=missionReturn
+    dialog()
+    missionMenu!.active(true);missionSettings=false;missionReturn=undefined
+    missions()?.refresh?.();done?.()
     return
   }
   if(modal==='cup'){
@@ -1029,7 +1052,7 @@ function closeDialog(){
 }
 btn('closeBtn',closeDialog);onClass('done',closeDialog)
 btn('pauseMusic',()=>dialog('sortieMusic'))
-btn('resumeMusic',()=>dialog())
+btn('resumeMusic',()=>missionSettings?closeDialog():dialog())
 $('overlay').onclick=e=>{if(e.target===$('overlay')&&modal!=='finish'&&modal!=='error')closeDialog()}
 for (const id of ['helpIn','guide'])btn(id,()=>dialog('help'))
 for (const id of ['settingsIn','settingsButton'])btn(id,()=>dialog('settings'))
@@ -2247,6 +2270,11 @@ function checkInputs(){
 }
 let frames=0,base=0,fps=0
 function targetHeld(){
+  if(flight131){
+    applyTarget(keyboardTarget.poll(performance.now()))
+    return driving()&&!state.free&&!controls.freeLook&&!keyset.has('rear')&&
+      (pinnedView||targetHold.active)&&inSight(state.p[0],state.p[1])
+  }
   if(!driving()||controls.freeLook||keyset.has('rear')){
     pinnedView=false
     targetHold.reset()
@@ -2626,7 +2654,11 @@ canvas.onmousemove=e=>{
   if(liveSky?.using(a))flightTrace?.input(e,travel,vertical)
   controls.pointer(a,travel,vertical,innerHeight,Number(input('sens').value),bank,manual,camera===0,innerWidth,camera===6&&!input('stable').checked)
 }
-function releaseKey(code:string){
+function releaseKey(code:string,cancel=false){
+  if(flight131&&pressed.get(code)==='targetView'){
+    if(cancel)keyboardTarget.reset()
+    else applyTarget(keyboardTarget.up(code,performance.now()))
+  }
   const command=pressed.get(code)
   if(!command)return
   const looking=controls.looking(manual)
@@ -2643,7 +2675,10 @@ function press(code:string,id:Binding){
   controls.down(id,manual)
   if(looking!==controls.looking(manual))mouse.motion.reset()
   if(id==='rear')dirty=true
-  if(id==='targetView'&&driving()&&!state.free&&input('toggleView').checked)pinnedView=!pinnedView
+  if(id==='targetView'&&driving()&&!state.free){
+    if(flight131)keyboardTarget.down(code,bindings.targetView,performance.now())
+    else if(input('toggleView').checked)pinnedView=!pinnedView
+  }
   if(id==='pause'){dialog('paused');return}
   if(id==='photo'){photo();return}
   if(id==='recent'){openReplay('recent');return}
@@ -2677,7 +2712,7 @@ function press(code:string,id:Binding){
   if(id==='missile')requestLaunch()
 }
 canvas.onpointerleave=()=>{
-  if(!mouse.locked)for(const code of pressed.keys())if(code.startsWith('Mouse'))releaseKey(code)
+  if(!mouse.locked)for(const code of pressed.keys())if(code.startsWith('Mouse'))releaseKey(code,true)
 }
 // mousedown handles a second button while the first is held, e.g. zoom + fire.
 canvas.onmousedown=e=>{
@@ -2814,7 +2849,7 @@ document.addEventListener('mouseleave',e=>{
 })
 // Navigating between hangar panels must leave the playing stream intact.
 function syncLobbyMusic(){
-  library.lobby(!missions()?.active&&!game&&!loading&&modal!=='error'&&!obscured())
+  library.lobby(!missionSettings&&!missions()?.active&&!game&&!loading&&modal!=='error'&&!obscured())
 }
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden)announcer.stop()

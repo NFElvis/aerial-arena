@@ -1,3 +1,4 @@
+import {flight131} from './missionHost.ts'
 import {actions,bindingFor,defaults,groups,ids,isPower,keyName,rebind,type Binding,type Keymap} from './bindings.ts'
 import {padFlareChord} from './gamepad.ts'
 
@@ -52,7 +53,8 @@ export function keyEditor(onApply:(map:Keymap)=>void,back:()=>void){
       return
     }
     for(const id of ids){
-      const [name,base,group]=actions[id]
+      const [title,base,group]=actions[id]
+      const name=flight131&&id==='targetView'?'换目标 / 长按跟随':title
       if(group!==tab)continue
       const b=document.createElement('button')
       const caption=document.createElement('span'),key=document.createElement('kbd')
@@ -172,7 +174,7 @@ export function updateGuide(map:Keymap,k:Keymap){
     ['主武器 / 装填',k.fire+' / '+k.reload],['锁定后发射导弹',k.missile],
     ['换组 / 双岚联动',k.cycleStore+' / '+k.swapPod],
     ['放大',k.zoom],['释放诱饵',k.flare],
-    ['目标视角',k.targetView],
+    [flight131?'换目标 / 长按跟随':'目标视角',k.targetView],
     ['环视 / 切镜头',k.look+' / '+k.camera],['座舱 / 追尾',k.cockpit],
     ['专家操控 / 锁鼠',k.expert+' / '+k.lock],['暂停菜单','Esc / '+k.pause],
     ['拍照',k.photo],['全屏 / 隐藏界面',k.full+' / '+k.hide],

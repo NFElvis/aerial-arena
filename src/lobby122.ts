@@ -1,4 +1,4 @@
-import {unifiedBattle} from './missionHost.ts'
+import {unifiedBattle,flight131} from './missionHost.ts'
 // The original hangar remains the front door. Existing buttons keep their
 // keyboard focus handlers, map selection, cup identification and audio deck.
 const el=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
@@ -11,7 +11,7 @@ function option(id:string,name:string,detail:string,icon:string){
 export function updateLobby(touch:boolean){
   document.body.classList.add('arena122')
   el('gameVersion').replaceChildren(el('flightEdition'))
-  el('gameVersion').title=unifiedBattle?'苍穹竞技场 · R13 全域空战':'苍穹竞技场 · R12.2'
+  el('gameVersion').title=flight131?'苍穹竞技场 · R13.1':unifiedBattle?'苍穹竞技场 · R13 全域空战':'苍穹竞技场 · R12.2'
   el('flightEdition').removeAttribute('title')
   const title=(id:string,name:string,description:string)=>{
     const b=el(id)
@@ -76,6 +76,14 @@ export function updateLobby(touch:boolean){
       d.innerHTML='<summary>飞行模式</summary><p>白圈标记目标方向，尖角指向机头。机动时飞机按实际速度和姿态转向。</p><p>编队与王牌战使用云岬战区、独立驾驶程序与战斗录像。苍穹杯使用首届规则。</p>'
     }
   })
+  if(flight131){
+    el('toggleView').closest<HTMLElement>('.row')!.hidden=true
+    const bind=el('help').querySelector('[data-bind="targetView"]')
+    if(bind?.previousSibling&&bind.nextSibling){
+      bind.previousSibling.textContent='短按 '
+      bind.nextSibling.textContent=bind.nextSibling.textContent!.replace(/^.*?按 $/,' 更换目标，长按开关镜头跟随。按 ')
+    }
+  }
   if(unifiedBattle){
     for(const item of el('help').querySelectorAll('details p'))if(item.textContent?.includes('编队与王牌战使用云岬'))item.textContent='自由对战支持六个战区。王牌挑战设在云岬群岛。苍穹杯采用首届规则。'
   }
@@ -92,6 +100,10 @@ export function updateLobby(touch:boolean){
     if(!p.querySelector('[id],a,button')&&p.textContent!.length>32)p.remove()
   }
   const log=document.createElement('button')
-  log.id='trace121';log.hidden=true;log.textContent='导出白圈记录'
-  document.querySelector('#paused .quit')!.after(log)
+  log.id='trace121';log.hidden=true;log.textContent=flight131?'导出鼠标飞控记录':'导出白圈记录'
+  const quit=document.querySelector('#paused .quit')!
+  if(flight131){
+    log.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>')
+    quit.before(log)
+  }else quit.after(log)
 }

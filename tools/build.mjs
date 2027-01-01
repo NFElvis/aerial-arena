@@ -24,11 +24,12 @@ import {soundtrackBlocks} from './soundtrack.mjs'
 import {safePublicationAssets,siteShell} from './public-site-assets.mjs'
 const refereeBuild=await ruleBuild()
 const publicSite=process.argv.includes('--public-sites')
-const r13=process.argv.includes('--r13')&&!publicSite
+const r131=process.argv.includes('--r131')&&!publicSite
+const r13=r131||process.argv.includes('--r13')&&!publicSite
 const single=r13||process.argv.includes('--r122')&&!publicSite
 const mission=single?(await import('./raid/build.mjs')).mission:null
 const orbit=single||process.argv.includes('--r121')&&!publicSite
-const output=r13?'dist/arena-r13':single?'dist/arena-r122':publicSite?'dist-public':orbit?'dist/classic-r121':'dist'
+const output=r131?'dist/arena-r131':r13?'dist/arena-r13':single?'dist/arena-r122':publicSite?'dist-public':orbit?'dist/classic-r121':'dist'
 const text=path=>readFile(path,'utf8')
 // The cup is assembled exclusively from the checked-in, published archive.
 const wantCup=process.argv.includes('--with-cup')
@@ -49,7 +50,7 @@ const bundle=async(entry,define={})=>(await build({
   external:['fs','path','crypto','node:*','module'],define
 })).outputFiles[0].text
 const [shell,styles,sky,worker,example,rival,licenses,effects,pkg]=await Promise.all([
-  text('index.html'),Promise.all(['style','hangar','envelope','panels','mission','flightUI','pack','debrief','challenge','watch','contest','cup','broadcast','paint','launch','syncReview'].map(key=>text('src/'+key+'.css'))).then(styles=>styles.join('\n')),image('assets/sky.png',93),
+  text('index.html'),Promise.all(['style','hangar','envelope','panels','mission','inspection','flightUI','pack','debrief','challenge','watch','contest','cup','broadcast','paint','launch','syncReview'].map(key=>text('src/'+key+'.css'))).then(styles=>styles.join('\n')),image('assets/sky.png',93),
   bundle('src/worker.ts'),text('examples/pilot.js'),text('examples/rival.js'),Promise.all(['three','quickjs-emscripten-core','@jitl/quickjs-singlefile-cjs-release-sync'].map(p=>text('node_modules/'+p+'/LICENSE'))),
   bundle('src/effectWorker.ts'),text('package.json')
 ])
@@ -109,7 +110,7 @@ const [cockpitVoice,air,music]=await Promise.all([
 const ravenSheets=publicSite?{}:Object.fromEntries(await Promise.all(ravenArt.map(async({id,name},i)=>
   [id,await image('assets/liveries/X-09/0'+(i+1)+' · '+name+'.png',96)])))
 const js=await bundle('src/browserEntry.ts',{
-  ...await packedCabin(),R13_EDITION:String(r13),R122_EDITION:String(single),R121_EDITION:String(orbit),
+  ...await packedCabin(),R131_EDITION:String(r131),R13_EDITION:String(r13),R122_EDITION:String(single),R121_EDITION:String(orbit),
   RAVEN_SHEETS:JSON.stringify(ravenSheets),
   SKY_CUP:JSON.stringify(skyCup),
   PUBLIC_SITE:JSON.stringify(publicSite),
@@ -127,10 +128,10 @@ const lab=await bundle('src/flightLab.ts',{LAB_DATA:records,LAB_CSS:JSON.stringi
 const launch="if(new URLSearchParams(location.search).get('lab')==='flight'){"+lab+"}else{"+js+"}"
 let publishedShell=siteShell(shell,publicSite)
 if(mission){
-  const ui='<template id="missionTemplate"><style>'+mission.style+'\n'+await text('src/raid/mission.css')+(r13?'\n'+await text('src/raid/free13.css'):'')+'</style>'+mission.panel+'</template>'
+  const ui='<template id="missionTemplate"><style>'+mission.style+'\n'+await text('src/raid/mission.css')+(r13?'\n'+await text('src/raid/free13.css'):'')+(r131?'\n'+await text('src/inspection.css')+'\n'+await text('src/raid/pause131.css'):'')+'</style>'+mission.panel+'</template>'
   publishedShell=publishedShell.replace('/*SCRIPT*/',()=> 'function startArenaMissions(){'+mission.code.replace(/<\/script/gi,'<\\/script')+'}\n/*SCRIPT*/')
   publishedShell=publishedShell.replace('<div id="arenaSurface">',()=>ui+'<div id="arenaSurface">')
-    .replace(/<title>.*?<\/title>/,r13?'<title>苍穹竞技场 · R13 全域空战</title>':'<title>苍穹竞技场 · R12.2</title>')
+    .replace(/<title>.*?<\/title>/,r131?'<title>苍穹竞技场 · R13.1 全域空战</title>':r13?'<title>苍穹竞技场 · R13 全域空战</title>':'<title>苍穹竞技场 · R12.2</title>')
 }
 const page=stampShell(publishedShell,JSON.parse(pkg).version,webRevision(refereeBuild.commit),[css,launch,music])
 const html=page.replace('/*STYLES*/',()=>css).replace('<!--SOUNDTRACK-->',()=>music)

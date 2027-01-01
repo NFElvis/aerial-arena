@@ -1,0 +1,19 @@
+#inspection{color:#f0f4ff;width:clamp(265px,23vw,448px);padding:1.18em 1.35em 1.3em;border-top:1px solid #d2edf456;
+  background:linear-gradient(145deg,#08131dc4,#0c1a23af);box-shadow:0 1.2em 3em #020f191b}
+#inspection header,#inspectData,#inspectParts,.partStats>div{display:flex;align-items:center;justify-content:space-between}
+#inspection header{color:#f0f8fc;font-size:1.1em;letter-spacing:.03em}
+#inspection header span{font-size:.75em;color:#ccdae3;letter-spacing:.025em;display:flex;gap:.54em;align-items:baseline}
+#inspection b{font-family:var(--digits);font-size:1.2em;font-weight:600}
+#inspection #inspectLife{font-size:1.49em}
+#inspectParts{margin:1.43em 0;position:relative;gap:1em}
+.airframePlot{width:51%;position:relative;background:radial-gradient(closest-side,#d4e8ff14,transparent);
+  display:grid;place-items:center;aspect-ratio:1}
+.airframePlot:before,.airframePlot:after{content:"";position:absolute;inset:9%;border:1px solid #cedfff22;border-radius:50%}
+.airframePlot:after{inset:25%}
+.airframePlot .planView,.resultModel .planView{stroke-width:.15}
+.partStats{width:44%;display:grid;gap:.45em;color:#d6e0e5;font-size:.88em}
+#panel #inspectFaults{font-size:.91em;white-space:pre-line;color:#ffbd7c;margin:0 0 1.1em;line-height:1.75}
+#panel #inspectFaults:empty{display:none}
+#inspectData{padding-top:1.04em;border-top:1px solid #d5e7f32e;color:#bccbd5;font-size:.86em;letter-spacing:.04em}
+#inspection #inspectData b{display:block;color:white;font-size:1.37em;margin-top:.18em}
+#inspectData small{color:#bccbd5;font-size:.72em;font-weight:400}

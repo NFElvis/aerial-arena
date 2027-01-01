@@ -78,6 +78,30 @@ function stamp(s:Raid,prev=17,write?:number[],read?:Map<number,number>){
   }
   return (Math.imul(n,31)+s.tick)|0
 }
+// Browser only. The most distant ending starts 242 ticks before the end,
+// and seeking reconstructs 200 preceding ticks of visuals. Bound the dense
+// window to 8 seconds. Retain one key per 3 seconds for the rest of the tape.
+const tailSize=480,interval=180,preroll=200
+class LocalFrames{
+  readonly keys:Key[]=[]
+  readonly tail:Key[]=[]
+  readonly events:RaidEvent[]=[]
+  final?:Tape
+  private next=0
+  constructor(private denseFrom:number){}
+  append(s:Raid,at:number){
+    if(s.tick!==this.next++)throw Error('回放时间不连续')
+    for(const e of s.events)this.events.push({...e})
+    if(s.tick%interval&&s.tick<this.denseFrom)return
+    const state=structuredClone(s),k={state,at,held:state.actions}
+    if(s.tick%interval===0)this.keys.push(k)
+    this.tail[s.tick%tailSize]=k
+  }
+  frame(tick:number){
+    const key=this.tail[tick%tailSize]
+    return key?.state.tick===tick?key:undefined
+  }
+}
 export class Recorder{
   // Preserve the event prefix on takeover and third-act practice as well.
   readonly highlights:RaidEvent[]=[]
@@ -86,7 +110,21 @@ export class Recorder{
   private inputs:Tape['inputs']=[]
   private hash=17
   readonly config:RaidConfig
-  constructor(c:RaidConfig){this.config=structuredClone(c)}
+  private frames?:LocalFrames
+  constructor(c:RaidConfig,initial?:Raid,prefix=0){
+    this.config=structuredClone(c)
+    if(initial){
+      this.frames=new LocalFrames(Math.max(0,prefix-tailSize+1))
+      this.frames.append(initial,0)
+    }
+  }
+  release(){this.frames=undefined}
+  // Only this recorder's own completed in-memory tape is eligible.
+  // Files and saved copies always follow the regular validation path.
+  playback(t:Tape){
+    const frames=this.frames
+    if(frames?.final===t&&frames.frame(t.ticks)?.state.winner)return new Projection(t,frames)
+  }
   append(s:Raid){
     for(const e of s.events)if(e.type==='flank'||e.type==='module'||e.type==='warning'||e.weapon==='interrupt'||e.type==='kill'||e.type==='crash')this.highlights.push({...e})
     for(let i=0;i<s.p.length;i++){
@@ -97,10 +135,13 @@ export class Recorder{
       this.inputs.push([s.tick,i,JSON.parse(text)])
     }
     this.hash=stamp(s,this.hash,since(s.config.rules,7)?this.rounding:undefined)
+    this.frames?.append(s,this.inputs.length)
   }
   finish(s:Raid):Tape{
-    return {format:this.config.rules==='R13'?'AA-R13':this.config.rules==='R12'?'AA-R12':this.config.rules==='R11'?'AA-R11':this.config.rules==='R10'?'AA-R10':this.config.rules==='R9'?'AA-R9':this.config.rules==='R8'?'AA-R8':this.config.rules==='R7'?'AA-R7':this.config.rules==='R6'?'AA-R6':this.config.rules==='R5'?'AA-R5':this.config.rules==='R4'?'AA-R4':this.config.rules==='R3'?'AA-R3':this.config.rules==='R2'?'AA-R2':'AA-R1',config:this.config,inputs:this.inputs,ticks:s.tick,signature:String(this.hash),
+    const tape:Tape={format:this.config.rules==='R13'?'AA-R13':this.config.rules==='R12'?'AA-R12':this.config.rules==='R11'?'AA-R11':this.config.rules==='R10'?'AA-R10':this.config.rules==='R9'?'AA-R9':this.config.rules==='R8'?'AA-R8':this.config.rules==='R7'?'AA-R7':this.config.rules==='R6'?'AA-R6':this.config.rules==='R5'?'AA-R5':this.config.rules==='R4'?'AA-R4':this.config.rules==='R3'?'AA-R3':this.config.rules==='R2'?'AA-R2':'AA-R1',config:this.config,inputs:this.inputs,ticks:s.tick,signature:String(this.hash),
       ...(since(this.config.rules,7)?{rounding:this.rounding.slice()}: {})}
+    if(this.frames&&s.winner&&!this.frames.final)this.frames.final=tape
+    return tape
   }
 }
 function requireValid(ok:unknown):asserts ok{
@@ -167,30 +208,38 @@ export class Projection{
   private hash=17
   private rounding?:Map<number,number>
   events:RaidEvent[]=[]
-  constructor(readonly tape:Tape){
+  private window?:LocalFrames
+  constructor(readonly tape:Tape,live?:LocalFrames){
+    if(live?.final===tape){
+      const last=live.frame(tape.ticks)!
+      this.window=live;this.keys=live.keys;this.events=live.events.map(e=>({...e}))
+      this.state=structuredClone(last.state);this.held=this.state.actions.slice();this.at=last.at
+      return
+    }
     validate(tape)
     if(tape.rounding)this.rounding=new Map(tape.rounding.map(v=>[v>>1,v&1]))
     this.state=createRaid(tape.config)
     this.held=this.state.p.map(()=>({}))
     this.save()
   }
-  private save(){this.keys.push({state:structuredClone(this.state),at:this.at,held:this.held.slice()})}
+  private save(){this.keys.push({state:structuredClone(this.state),at:this.at,held:structuredClone(this.held)})}
   next(){
     const s=this.state
     if(s.tick>=this.tape.ticks||s.winner)return false
     const list=this.tape.inputs
     while(this.at<list.length&&list[this.at][0]===s.tick+1){
-      const [,i,cmd]=list[this.at++];this.held[i]=cmd
+      const [,i,cmd]=list[this.at++];this.held[i]=cmd.radio||'track' in cmd?structuredClone(cmd):cmd
     }
     stepRaid(s,this.held)
     return true
   }
   index(n=this.tape.ticks){
+    if(this.window)return true
     const s=this.state
     while(n-->0&&this.next()){
       this.hash=stamp(s,this.hash,undefined,this.rounding)
       for(const e of s.events)this.events.push({...e})
-      if(s.tick%180===0)this.save()
+      if(s.tick%interval===0)this.save()
     }
     if(s.tick<this.tape.ticks&&!s.winner)return false
     if(s.tick!==this.tape.ticks||String(this.hash)!==this.tape.signature)throw Error('模拟结果与原局不符，请使用录制时的版本')
@@ -198,9 +247,17 @@ export class Projection{
   }
   seek(tick:number,emit?:(s:Raid)=>void){
     const dest=Math.max(0,Math.min(Math.round(tick),this.tape.ticks))
-    const start=Math.max(0,dest-(emit?200:0))
-    const k=this.keys[Math.floor(start/180)]
-    this.state=structuredClone(k.state);this.held=k.held.slice();this.at=k.at
+    const start=Math.max(0,dest-(emit?preroll:0))
+    const recent=this.window?.frame(dest)
+    if(recent&&this.window&&(!emit||this.window.frame(start))){
+      // Effect consumers only read their input. The live frame from which
+      // playback resumes is always private, including its held commands.
+      this.state=structuredClone(recent.state);this.at=recent.at;this.held=this.state.actions.slice()
+      if(emit)for(let i=start+1;i<=dest;i++)emit(this.window.frame(i)!.state)
+      return this.state
+    }
+    const k=this.keys[Math.floor(start/interval)]
+    this.state=structuredClone(k.state);this.held=structuredClone(k.held);this.at=k.at
     while(this.state.tick<dest&&this.next())if(this.state.tick>start)emit?.(this.state)
     return this.state
   }

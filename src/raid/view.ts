@@ -109,7 +109,7 @@ export class RaidView {
       delete item.wreck
     }
   }
-  effects(s:Raid){
+  effects(s:Raid,restoring=false){
     if(s.tick===this.last)return
     if(s.tick<this.last)this.reset()
     this.last=s.tick
@@ -123,7 +123,7 @@ export class RaidView {
     if(s.tick>199)delete this.history[s.tick-200]
     this.particles.record(s)
     this.special.record(s)
-    if(since(s.config.rules,10)){
+    if(!restoring&&since(s.config.rules,10)){
       for(const e of s.events){
         if(e.type==='kill'&&e.target===0)this.jolt=Math.min(1,this.jolt+.92)
         else if(e.type==='module'&&e.target===0)this.jolt=Math.min(1,this.jolt+.72)

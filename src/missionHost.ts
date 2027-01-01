@@ -4,6 +4,8 @@ import type {Arena,Kit} from './catalog.ts'
 import type {Launch} from './raid/hangar9.ts'
 import type {SkyOptions} from './skyOptions.ts'
 
+declare const R131_EDITION:boolean
+export const flight131=typeof R131_EDITION!=='undefined'&&R131_EDITION
 declare const R13_EDITION:boolean
 export const unifiedBattle=typeof R13_EDITION!=='undefined'&&R13_EDITION
 declare const R122_EDITION:boolean
@@ -22,7 +24,11 @@ export interface MissionPort{
   leader:(kit?:Kit)=>Kit
   preferences:(next?:FlightPrefs)=>FlightPrefs
   audio:(on?:boolean)=>boolean
+  cockpit?:import('./sound.ts').Sound['attachCockpit']
+  music:(active:boolean)=>void
+  trackName:()=>string
   settings:()=>void
+  flightMenu:(tab:'settings'|'sortieMusic',done:()=>void)=>void
   area:(next?:Arena)=>Arena
   pickMap:(done:()=>void)=>void
   challenge:(done:(id?:Opponent)=>void)=>void
