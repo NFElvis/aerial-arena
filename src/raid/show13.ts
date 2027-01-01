@@ -7,6 +7,9 @@ import {
   type Angle13,type Beat13,type Lens13
 } from './show13Plan.ts'
 import type {Story141} from './story141.ts'
+import {Director15,guide15,openClip15,type Guide15,type Hits15} from './director15.ts'
+declare const R15_EDITION:boolean
+const edited=typeof R15_EDITION!=='undefined'&&R15_EDITION
 import {show13Styles} from './show13Styles.ts'
 export {hasEnding} from './show13Plan.ts'
 
@@ -66,6 +69,8 @@ export class Show13{
   private voices:Voice13
   private script=new Commentary13()
   private director=new Director13()
+  private broadcast=edited?new Director15():undefined
+  private guide?:Guide15
   private clip?:Segment
   private story?:Story141
   private prior:HTMLButtonElement
@@ -268,7 +273,8 @@ export class Show13{
     this.lineup.hidden=this.intro!=='playing'
     if(!this.lineup.hidden)this.lineup.style.opacity=String(Math.min(1,(s.tick+4)/12,(180-s.tick)/25))
   }
-  reset(s:Raid,events?:readonly RaidEvent[],story?:Story141){
+  reset(s:Raid,events?:readonly RaidEvent[],story?:Story141,hits?:Hits15){
+    this.guide=edited&&s.network&&events?guide15(events,hits):undefined
     this.story=story
     this.stop()
     this.state=s;this.flags=this.camera=undefined
@@ -322,7 +328,7 @@ export class Show13{
     if(this.intro==='playing')this.intro='closed'
     this.lineup.hidden=true
     this.clip=undefined
-    this.director.reset();this.script.reset();this.voices.stop()
+    this.director.reset();this.broadcast?.reset();this.script.reset();this.voices.stop()
     this.display(false)
     if(old&&old.rate!==1)this.port.speed(1)
   }
@@ -361,7 +367,8 @@ export class Show13{
       mode:angle==='wide'||b.kind==='decision'&&angle==='director'?'wide':
         angle==='victim'||b.kind==='crash'||b.kind==='maneuver'?'portrait':angle==='pilot'?'chase':'track',cut:true}
     if(lens.mode==='track'&&b.actor!==b.target&&!b.orphan)lens.partner=b.target
-    this.port.seek(lead??b.first,lens,rate,true)
+    const preset=this.guide&&angle==='director'&&lead===undefined?openClip15(b,this.guide):lens
+    this.port.seek(lead??b.first,preset,rate,true)
     return true
   }
   ending(done?:()=>void){return this.finalBeat?this.begin([this.finalBeat],0,'director',done):false}
@@ -420,6 +427,8 @@ export class Show13{
       const rate=c.manualRate??clipSpeed13(b,s.tick)
       if(rate!==c.rate){c.rate=rate;this.port.speed(rate)}
       if(s.tick>=b.last)this.complete(c,s)
+      if(this.broadcast&&this.guide&&c.angle==='director'&&s.network)
+        return this.broadcast.cut(s,cam,rate,this.guide,b)
       const shot=clipLens13(s,b,c.angle)
       // Preserve the last contact camera through the very first impact
       // frame. RaidView keeps a freshly lost aircraft for the breakup.
@@ -427,8 +436,11 @@ export class Show13{
       return sameLens13(cam,shot)?undefined:shot
     }
     if(s.network&&this.flags?.watch)this.script.observe(s)
-    if(autoView&&s.network)return this.director.cut(s,cam)
-    this.director.reset()
+    if(autoView&&s.network){
+      if(this.broadcast)return this.broadcast.cut(s,cam,this.flags?.speed,this.guide)
+      return this.director.cut(s,cam)
+    }
+    this.director.reset();this.broadcast?.reset()
   }
   frame(s:Raid,cam:Lens13,flags:Show13Flags){
     const changed=this.flags?.audio!==flags.audio
@@ -464,7 +476,7 @@ export class Show13{
       return
     }
     this.seats(s)
-    this.seat.value=String(available13(s,cam.focus))
+    this.seat.value=String(this.guide&&flags.auto?cam.focus:available13(s,cam.focus))
     this.lens.value=cam.mode==='chase'&&cam.cockpitView==='cockpit'?'cockpit':cam.mode
     if(this.button.getAttribute('aria-pressed')!==String(flags.auto))this.button.setAttribute('aria-pressed',String(flags.auto))
     this.toolbar.classList.toggle('r13Clip',!!c)
@@ -482,6 +494,14 @@ export class Show13{
     if(c&&b){
       this.voices.stop()
       if(info){this.line(info.caption,info.detail,true);return}
+      if(this.guide){
+        const pending=s.tick<b.tick||this.tactics&&this.story?.moments.some(m=>
+          m.tick>=b.first&&m.tick<=b.last&&m.tick>s.tick)
+        if(pending){
+          this.line(stamp13(s.tick),b.terminal?'终局回放':'交锋回放',true)
+          return
+        }
+      }
       if(this.tactics&&this.story){
         const shot=this.story.beats[c.index]
         this.line(stamp13(b.tick)+'　'+(b.terminal?'终场':b.name),shot.fact,true)
