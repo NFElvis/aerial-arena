@@ -34,7 +34,7 @@ export function place14(p:Mark,width:number,height:number,occupied:Box[],w:numbe
   }
 }
 
-export function drawContacts14(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camera:PerspectiveCamera,replay:boolean,pilot?:Pilot){
+export function drawContacts14(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camera:PerspectiveCamera,replay:boolean,pilot?:Pilot,watch?:{boxes:Box[],deckTop:number}){
   const w=innerWidth,h=innerHeight,small=w<900||h<540,m=w/2,id=cam.focus,a=s.p[id],target=s.target[id]
   const local=!!pilot||cam.mode==='chase'||cam.mode==='track'||cam.mode==='portrait'
   const compact=w<910||h<530,upper=compact?83:s.network?48:80
@@ -83,7 +83,8 @@ export function drawContacts14(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,
     if(l.touch)occupied.push({x:80,y:h-88,w:160,h:176},{x:w-93,y:h-88,w:186,h:176})
     if(cam.mode==='chase'&&!cam.look&&cam.cockpitView!=='cockpit')
       occupied.push({x:m,y:h*.68,w:Math.min(h*.5,w*.32),h:h*.18})
-  }else occupied.push({x:m,y:h,w,h:2*(small?108:replay?171:144)},{x:w-89,y:h-(replay?207:161),w:131,h:131})
+  }else if(watch)occupied.push(...watch.boxes,{x:m,y:h,w,h:2*(h-watch.deckTop)})
+  else occupied.push({x:m,y:h,w,h:2*(small?108:replay?171:144)},{x:w-89,y:h-(replay?207:161),w:131,h:131})
   c.save()
   c.lineJoin='round'
   // Draw the target last. Suppress only small marks that physically

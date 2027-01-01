@@ -20,6 +20,10 @@ import {transmission,tacticalRelay,type TacticalRelay} from './theater.ts'
 import {moveCue} from './counterHud.ts'
 import {EmberTheater,drawEndStamp,drawPhaseFlash,type TheaterMode} from './emberTheater.ts'
 import {duelPanel,type HitFeedback} from './duelPanel.ts'
+import {Spectator15,subject15} from './spectator15.ts'
+
+declare const R15_EDITION:boolean
+const observe15=typeof R15_EDITION!=='undefined'&&R15_EDITION
 
 const blue='#91efff',red='#ff8770',gold='#ffda86',white='#f5fbff'
 export const orders:Record<Order,string>={attack:'自由攻击',cover:'掩护长机',split:'分进合击'}
@@ -68,6 +72,7 @@ export function classifyHitFeedback(s:Raid,viewerId:number):{tier:0|1|2|3|4,tag:
   return {tier:0,tag:''}
 }
 export class Instruments{
+  private observer=observe15?new Spectator15():undefined
   layers={score:true,labels:true,events:true,radar:true,radio:true}
   private c:CanvasRenderingContext2D
   private message=''
@@ -91,6 +96,7 @@ export class Instruments{
   }
   clear(){this.c.clearRect(0,0,innerWidth,innerHeight)}
   reset(){
+    this.observer?.reset()
     this.message='';this.until=0;this.hit=this.hurt=-60
     this.hitTier=0;this.hitTag='';this.hitMarkTick=-120
     this.relayMsg=null;this.relayUntil=0
@@ -98,6 +104,7 @@ export class Instruments{
     this.clear()
   }
   events(s:Raid,id:number){
+    this.observer?.sample(s)
     this.theater.step(s)
     const fb=classifyHitFeedback(s,id)
     if(fb.tier>0){
@@ -115,7 +122,7 @@ export class Instruments{
         if(e.target===id)this.hurt=e.tick
         if(!e.actor||!e.target)continue
       }
-      if(s.config.rules==='R14'&&(e.type==='order'||e.type==='request'||e.type==='command'))continue
+      if(s.requests&&(e.type==='order'||e.type==='request'||e.type==='command'))continue
       if(s.network&&e.type==='order'&&s.sides![id]!==s.sides![e.actor])continue
       if(e.type==='flare'||e.type==='switch'||e.type==='end'||e.type==='phase'||e.type==='radio')continue
       if(since(s.config.rules,7)&&e.type==='maneuver'&&e.actor===0&&id>0&&
@@ -136,8 +143,11 @@ export class Instruments{
   }
   draw(s:Raid,cam:RaidCamera,camera:PerspectiveCamera,ctrl:Human,human:boolean,replay:boolean,relief?:Float32Array){
     this.clear()
-    const c=this.c,w=innerWidth,h=innerHeight,small=w<790,compact=h<520,id=cam.focus,a=s.p[id]
-    const tactical=s.config.rules==='R14'
+    const observer=!human&&s.network?this.observer:undefined
+    const subject=observer?subject15(s,cam):undefined
+    const hud=observer?.layout(this.canvas,this.layers.radar,this.layers.labels,replay)
+    const c=this.c,w=innerWidth,h=innerHeight,small=w<790,compact=h<520,id=subject?.id??cam.focus,a=s.p[id]
+    const tactical=!!s.requests
     const relay=s.tick<this.relayUntil?this.relayMsg:null
     const theaterSnap=this.theater.state(s,cam.outro??0)
     if(human&&a.life&&since(s.config.rules,3)){
@@ -161,6 +171,7 @@ export class Instruments{
       return {x:(1+u.x)*w/2,y:(1-u.y)*h/2,back:u.z>1||u.z< -1}
     }
     const occupied:number[][]=[[w/2,29,Math.min(180,w*.21),33],[84,52,80,54]]
+    if(hud)for(const b of hud.boxes)occupied.push([b.x,b.y,b.w/2,b.h/2])
     // Keep nearby aircraft and labels distinct through the merge. A line
     // connects a displaced callsign to the actual aircraft, not its wingman.
     const label=(name:string,x:number,y:number,clr:string,anchorY:number)=>{
@@ -188,7 +199,9 @@ export class Instruments{
       else if(tactical&&this.layers.radio)drawWing14(c,s,id,false,false,true)
       const warning=!s.network&&id>0&&s.p[id].life&&tideAlert(c,s,id)
       const move=!warning&&theaterSnap.active&&moveCue(c,s,id,false,Math.max(103,h*.154))
-      if(this.layers.events&&!warning&&!move&&!compact&&s.tick<this.until)text(this.message,w/2,92,gold,14)
+      const loss=observer?.loss(s.tick)
+      if(this.layers.events&&loss)text(loss,w/2,compact?94:92,gold,small?12:14,'center',true)
+      else if(this.layers.events&&!warning&&!move&&!compact&&s.tick<this.until)text(this.message,w/2,92,gold,14)
       else if(!warning&&!move&&theaterSnap.active)drawPhaseFlash(c,s,theaterSnap)
       occupied[0]=[w/2,49,Math.min(290,w*.25),58]
     }else{
@@ -225,7 +238,7 @@ export class Instruments{
     }else if(s.tick<this.until)text(this.message,w/2,59,gold,13)
     }
     if(tactical){
-      if(this.layers.labels)drawContacts14(c,s,cam,camera,replay)
+      if(this.layers.labels)drawContacts14(c,s,id===cam.focus?cam:{...cam,focus:id},camera,replay,undefined,hud)
     }else{
     const liveView=cam.mode==='chase'||cam.mode==='track'||cam.mode==='portrait'
     for(let i=0;i<s.p.length;i++){
@@ -304,7 +317,8 @@ export class Instruments{
       if(!conciseHud&&!compact&&s.tick<430&&!small)text('左键 机炮    空格 导弹    G 诱饵    Tab 换弹    P 暂停',w/2,h-68,white,12)
     }else if(!replay&&!s.network)text('观战  /  '+nameOf(s,id)+(conciseHud?'':'　　Tab 换机　 C 镜头　 T 接管　 P 暂停'),w/2,h-24,white,small?11:14)
     if(!compact&&this.layers.radio&&(!s.network||!tactical&&s.tick>180))transmission(c,tactical?{...s,comms:undefined}:s,h-(human?105:replay?188:159),false,relay,theaterSnap,id)
-    if(this.layers.radar&&!small&&!compact&&cam.mode!=='wide'){
+    if(observer&&subject&&hud)observer.draw(c,s,subject,hud,this.layers.labels,relief)
+    else if(this.layers.radar&&!small&&!compact&&cam.mode!=='wide'){
       const x=w-89,y=h-(replay?207:161),r=61
       c.fillStyle='#0517258c';c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()
       ring(x,y,r,'#b5effc77');ring(x,y,r*.5,'#b5effc40')
