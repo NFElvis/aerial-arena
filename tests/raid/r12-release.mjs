@@ -5,9 +5,10 @@ import {createRequire} from 'node:module'
 import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {mkdirSync,writeFileSync} from 'node:fs'
-const unified=process.argv.includes('--r122')
+const thirteen=process.argv.includes('--r13')
+const unified=thirteen||process.argv.includes('--r122')
 const folder=resolve(process.env.RAID_SHOTS??'.cache/lead12/release')
-const page=pathToFileURL(resolve(process.env.RAID_HTML??(unified?'dist/arena-r122/index.html':'dist/raid-r12/index.html'))).href
+const page=pathToFileURL(resolve(process.env.RAID_HTML??(thirteen?'dist/arena-r13/index.html':unified?'dist/arena-r122/index.html':'dist/raid-r12/index.html'))).href
 const chromium=createRequire(import.meta.url)(process.env.PLAYWRIGHT??'playwright').chromium
 const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true,args:[
  '--mute-audio','--disable-background-networking','--autoplay-policy=no-user-gesture-required',
@@ -146,7 +147,8 @@ try{
    await click('exit')
  }
  await p.setViewportSize({width:1024,height:600})
- await click('modeBattle');await click('size');await click('redTeam button:nth-child(3)')
+ if(thirteen){await click('hangarBack');await p.locator('#duelBtn').click()}else await click('modeBattle')
+ await click('size');await click('redTeam button:nth-child(3)')
  await click('pilot');await ready('sortie');await step(525)
  await shot('small')
  await p.setViewportSize({width:844,height:390});await step(4);await shot('compact')

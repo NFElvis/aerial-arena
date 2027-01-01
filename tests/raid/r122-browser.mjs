@@ -5,8 +5,9 @@ import {mkdirSync,readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT??'playwright')
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME,args:['--mute-audio','--disable-background-networking','--autoplay-policy=no-user-gesture-required']})
+const thirteen=process.argv.includes('--r13'),freeBtn=thirteen?'duelBtn':'teamBtn'
 const folder=resolve(process.env.RAID_SHOTS??'.cache/lead122/browser')
-const url=pathToFileURL(resolve(process.env.RAID_HTML??'dist/arena-r122/index.html')).href
+const url=pathToFileURL(resolve(process.env.RAID_HTML??(thirteen?'dist/arena-r13/index.html':'dist/arena-r122/index.html'))).href
 mkdirSync(folder,{recursive:true})
 try{
  const p=await browser.newPage({viewport:{width:1440,height:900},acceptDownloads:true})
@@ -25,8 +26,8 @@ try{
  let visits=0
  p.on('framenavigated',f=>{if(f===p.mainFrame())visits++})
  await p.goto(open)
- await one('teamBtn').waitFor()
- const isHome=async()=>{await one('teamBtn').waitFor();assert.ok(!(await root.isVisible()))}
+ await one(freeBtn).waitFor()
+ const isHome=async()=>{await one(freeBtn).waitFor();assert.ok(!(await root.isVisible()))}
  const settings=async()=>{await click('settingsButton');await one('settings').waitFor()}
  const step=async n=>{await p.evaluate(n=>raidTest.step(n),n);await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(0)))))}
  const phase=name=>p.waitForFunction(name=>raidTest.flow.phase===name&&!raidTest.flow.dialog,name)
@@ -43,7 +44,7 @@ try{
  await one('lookGain').fill('0.75')
  await one('lowAssist').check()
  await key('Escape')
- await click('teamBtn')
+ await click(freeBtn)
  await tap('missionSettings');await one('settings').waitFor()
  assert.equal(await one('lookGain').inputValue(),'0.75')
  await key('Escape');await root.waitFor()
@@ -62,7 +63,7 @@ try{
  await root.waitFor()
  assert.equal(await lead.getAttribute('data-pack'),'PPDDSSFF')
  await cmd('redLoadouts').locator('.seat').first().locator('.arm-open').first().click()
- await one('prep').waitFor();assert.ok(!await one('choosePaint').isVisible());await shot('red')
+ await one('prep').waitFor();assert.equal(await one('choosePaint').isVisible(),thirteen);await shot('red')
  await click('leavePrep');await root.waitFor()
  await cmd('loadouts').locator('.seat').nth(1).locator('.paint-open').click()
  await one('prep').waitFor();await shot('paint');await key('Escape');await root.waitFor()
@@ -78,7 +79,14 @@ try{
  await travel(620,0,14);await shot('beyond')
  const saved=await angle();assert.ok(saved<160&&saved>150)
  await key('p');await cmd('assistBox').uncheck();await cmd('sens').fill('1')
- await tap('controls');await tap('done');await tap('mixPaused');await tap('done');await tap('resume');await step(0);assert.ok(Math.abs(saved-await angle())<.01)
+ await tap('controls');await tap('done')
+ if(thirteen){
+   assert.equal(await cmd('mixPaused').count(),0)
+   const save=p.waitForEvent('download')
+   await tap('photo13');const photo=await save;await photo.saveAs(folder+'/pilot.png')
+   assert.ok(readFileSync(folder+'/pilot.png').length>65000)
+ }else{await tap('mixPaused');await tap('done')}
+ await tap('resume');await step(0);assert.ok(Math.abs(saved-await angle())<.01)
  await shot('restored')
  await key('y');await step(1);await key('5');await step(7)
  await p.keyboard.down('c');await travel(36,-14);await p.keyboard.up('c')
@@ -111,12 +119,20 @@ try{
  await tap('trialTalon');await phase('film');await shot('talon')
  await tap('fly12');await p.waitForFunction(()=>raidTest.flow.paused);await key('Space');await step(34)
  await key('p');await tap('lobbyBack');await isHome()
- await click('duelBtn');await shot('duel');await click('launchDuel')
- await p.waitForFunction(()=>classicFlightTest()?.plane?.orbit&&classicFlightTest().stamp>3);await key('p');await p.locator('#paused .quit').click()
+ if(thirteen){
+   await click('duelBtn');await cmd('pilot').waitFor()
+   await tap('solo');await cmd('redTeam').locator('button').first().click()
+   await tap('pilot');await phase('sortie');await step(30)
+   await key('p');await tap('lobbyBack')
+   assert.equal(await p.locator('#difficulty').count(),0)
+ }else{
+   await click('duelBtn');await shot('duel');await click('launchDuel')
+   await p.waitForFunction(()=>classicFlightTest()?.plane?.orbit&&classicFlightTest().stamp>3);await key('p');await p.locator('#paused .quit').click()
+ }
  await click('skyCupBtn');await shot('cup');await click('skyBack')
  await click('watchBtn');await shot('events');await key('Escape')
  await click('guide');await shot('guide');await key('Escape')
- await click('teamBtn');await tap('hangarBack');await isHome()
+ await click(freeBtn);await tap('hangarBack');await isHome()
  assert.equal(await p.locator('iframe').count(),0);assert.equal(visits,1);assert.equal(p.url(),open)
  l('single navigation, complete')
  assert.deepEqual(errors,[])

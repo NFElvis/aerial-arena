@@ -5,8 +5,9 @@ import {mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT??'playwright')
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME,args:['--mute-audio','--disable-background-networking','--autoplay-policy=no-user-gesture-required']})
+const thirteen=process.argv.includes('--r13'),freeBtn=thirteen?'duelBtn':'teamBtn'
 const folder=resolve(process.env.RAID_SHOTS??'.cache/lead122/devices')
-const url=pathToFileURL(resolve(process.env.RAID_HTML??'dist/arena-r122/index.html')).href
+const url=pathToFileURL(resolve(process.env.RAID_HTML??(thirteen?'dist/arena-r13/index.html':'dist/arena-r122/index.html'))).href
 mkdirSync(folder,{recursive:true})
 try{
  const p=await browser.newPage({viewport:{width:1440,height:900},acceptDownloads:true})
@@ -22,7 +23,7 @@ try{
 
  p.setDefaultTimeout(65000)
  await p.goto(url+'?silent=1&test&stepped&seed=3214106')
- await one('teamBtn').waitFor()
+ await one(freeBtn).waitFor()
  for(const [w,h] of [[1280,720],[1024,600],[844,390],[1366,768]]){
    await p.setViewportSize({width:w,height:h})
    await shot('lobby-'+w)
@@ -31,7 +32,8 @@ try{
    await click('emberBtn')
    await tap('size')
    await shot('ember-'+w)
-   await tap('modeBattle');await cmd('redTeam').locator('button').last().click()
+   if(thirteen){await tap('hangarBack');await click(freeBtn);await tap('size')}else await tap('modeBattle')
+   await cmd('redTeam').locator('button').last().click()
    await shot('team-'+w)
    for(const id of ['pilot','hangarBack','missionSettings']){
      const b=await cmd(id).boundingBox()
@@ -41,6 +43,15 @@ try{
    const lastRed=cmd('redLoadouts').locator('.seat').nth(2).locator('.arm-open').first()
    await lastRed.evaluate(b=>b.scrollIntoView({block:'center',behavior:'instant'}))
    await lastRed.click({trial:true,timeout:5000})
+   if(thirteen){
+     await tap('auto');await p.waitForFunction(()=>raidTest.flow.phase==='sortie')
+     await p.evaluate(()=>raidTest.step(200));await shot('cast-'+w)
+     for(const id of ['take','show13Seat','exit']){
+       const b=await cmd(id).boundingBox()
+       assert.ok(b&&b.x>=0&&b.y>=0&&b.x+b.width<=w+1&&b.y+b.height<=h+1,id+' outside viewport '+w+' '+JSON.stringify(b))
+     }
+     await tap('exit')
+   }
    await tap('hangarBack')
  }
  // Emulate a standard controller and allow at least one neutral poll on each screen.
@@ -55,10 +66,10 @@ try{
    b.pressed=true;b.value=1;await frame();await frame()
    b.pressed=false;b.value=0;await frame()
  },i)
- await click('teamBtn');await cmd('pilot').waitFor()
+ await click(freeBtn);await cmd('pilot').waitFor()
  await pad(5)
  assert.ok(await root.evaluate(h=>h.shadowRoot.activeElement?.matches('button,select,input')))
- await pad(1);await one('teamBtn').waitFor()
+ await pad(1);await one(freeBtn).waitFor()
  l('standard gamepad roster focus and back OK')
  await p.close()
  const q=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true})
@@ -99,7 +110,7 @@ try{
  l('paused after rotation',paused)
  if(!paused)await tapQ('#pause')
  await tapQ('#lobbyBack')
- await q.locator('#teamBtn').waitFor()
+ await q.locator('#'+freeBtn).waitFor()
  l('device cycle complete')
  assert.deepEqual(errors,[])
 }finally{await browser.close()}
