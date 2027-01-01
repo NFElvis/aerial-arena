@@ -14,16 +14,17 @@ async function check(){
   const name=basename(path),source=await readFile(path,'utf8')
   if(!source.trim()||source.length>32768)throw Error('程序长度须为 1 至 32768 个字符')
   const seed=process.argv[3]??'41077'
-  const regions=edition==='R13'?Object.keys(maps):['coast']
+  const hasMaps=edition==='R13'||edition==='R14'
+  const regions=hasMaps?Object.keys(maps):['coast']
   const chosen=process.argv[4]
   if(chosen&&!regions.includes(chosen))throw Error('可选战区 '+regions.join('、'))
   const settingsFor=(blue,red,map)=>settings(['--rules',edition==='R13'&&typeof red!=='number'?'R12':edition,
     '--team',String(blue),'--seed',seed,...typeof red==='number'?['--red',String(red),
-      ...edition==='R13'?['--map',map]:[]]:['--boss',red]])
+      ...hasMaps?['--map',map]:[]]:['--boss',red]])
   const plan=[]
   for(const blue of [1,2,3])for(const red of [1,2,3,'ace','elite'])for(const map of typeof red==='number'?(chosen?[chosen]:regions):['coast']){
     const {config}=await settingsFor(blue,red,map)
-    const label=typeof red==='number'?(edition==='R13'?maps[map]+'　':'')+blue+' 对 '+red:blue+' 机挑战'+(red==='elite'?'极限':'普通')+'余烬'
+    const label=typeof red==='number'?(hasMaps?maps[map]+'　':'')+blue+' 对 '+red:blue+' 机挑战'+(red==='elite'?'极限':'普通')+'余烬'
     const seat=i=>i===0?'红 1':i<=blue?'蓝 '+i:'红 '+(i-blue+1)
     const pilots=[]
     for(let id=config.rivals?0:1;id<blue+(config.rivals?.length??1);id++)pilots.push({id,name,source})
