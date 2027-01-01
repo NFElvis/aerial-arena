@@ -13,7 +13,8 @@ const directionKeys:Binding[]=['pull','dive','yawLeft','yawRight']
 // have independent lifetimes. Program inputs go straight to the simulation.
 export class FlightControls {
   keys=new Set<Binding>()
-  cursor=new SkyCursor()
+  cursor:SkyCursor&{returning?:(a:Plane)=>void}
+  constructor(cursor=new SkyCursor()){this.cursor=cursor}
   direct:Pair=[0,0]
   // In assisted keyboard flight, pitch/yaw keys free the mouse to look around.
   // Pilots may instead opt into queuing a new direction on key release.
@@ -229,7 +230,9 @@ export class FlightControls {
     const keyboard=held||(!expert&&this.axisTaps.size>0&&directionKeys.some(k=>this.axisTaps.has(k)))
     this.axisTaps.clear()
     const returning=a.returnTurn||a.returnDive
-    if(level||returning||this.keys.has('centerAim'))this.resetAim()
+    if(returning&&!level&&!this.keys.has('centerAim')&&this.cursor.returning){
+      this.pending=undefined;this.direct=[0,0];this.cursor.returning(a)
+    }else if(level||returning||this.keys.has('centerAim'))this.resetAim()
     else if(expert||stick[0]||stick[1]){
       this.pending=undefined;this.cursor.reset()
     }else if(this.pending){
@@ -241,7 +244,7 @@ export class FlightControls {
       const [roll,pitch]=this.springStick?this.direct:this.stick
       guide={right:bankKey||stick[0]||roll,up:vertical||stick[1]||pitch}
       if(this.springStick){this.direct[0]*=.89;this.direct[1]*=.89}
-    }else if(!keyboard&&this.cursor.active)guide=this.cursor.guide(a)
+    }else if(!returning&&!keyboard&&this.cursor.active)guide=this.cursor.guide(a)
     else guide={right:stick[0],up:vertical+stick[1]}
     let yaw=rudder
     // Classic flight applies yaw directly. Split only a player's pointer
@@ -256,7 +259,7 @@ export class FlightControls {
     // A shoulder button alone behaves like Q/E, even while banked. Do
     // not take away assisted steering when the left stick is also in use.
     const pedalsOnly=!!pad?.yaw&&!pad.right&&!pad.up
-    const action:Action & {mouseAssist?:boolean}={...guide,bankKey,rudder:yaw,bodyAxes:keyboard||(!expert&&pedalsOnly),level,manual:expert,
+    const action:Action & {mouseAssist?:boolean}={...guide,bankKey:bankKey||guide.bankKey||0,rudder:yaw||guide.rudder||0,bodyAxes:!!guide.bodyAxes||keyboard||(!expert&&pedalsOnly),level,manual:expert,
       lever:this.throttle(),boost:false}
     // Keep this hint on live E8 sky targets only. Fixed-width comparison
     // runs and program pointer commands keep their own control law.

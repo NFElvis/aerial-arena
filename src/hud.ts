@@ -1,3 +1,4 @@
+import {drawSky} from './skyView.ts'
 import {fleet,jetName} from './fleet.ts'
 import {handlingHint} from './flight.ts'
 import {lowSpeed} from './e2/instruments.ts'
@@ -271,7 +272,8 @@ export class Hud {
           flightPathMark(g,p.x,p.y,gap<=26*pip)
         }
       }
-      if(layers.aim&&!view.glance&&!a.manual&&!a.returnTurn&&!a.returnDive&&((!watch&&!touch&&(!control||this.pendingTurn))||(replay&&a.mouseAim&&view.goal))){
+      if(view.sky&&layers.aim&&!view.glance&&!a.manual&&!watch&&!touch&&!control)drawSky(g,view.sky,aimP,layout)
+      else if(layers.aim&&!view.glance&&!a.manual&&!a.returnTurn&&!a.returnDive&&((!watch&&!touch&&(!control||this.pendingTurn))||(replay&&a.mouseAim&&view.goal))){
         const dest=view.goal??{x,y,back:false}
         const mx=dest.x,my=dest.y
         const range=Math.hypot(mx-x,my-y)

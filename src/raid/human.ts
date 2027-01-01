@@ -1,3 +1,4 @@
+import {SkyDirection} from '../skyDirection.ts'
 import {FlightControls} from '../controls.ts'
 import {FlightPad} from '../gamepad.ts'
 import {defaults,normalCode,type Binding} from '../bindings.ts'
@@ -8,7 +9,12 @@ import type {Order,RaidInput} from './types.ts'
 
 const codes=Object.entries(defaults())
 export class Human{
-  pilot=new FlightControls()
+  readonly pilot:FlightControls
+  readonly sky?:SkyDirection
+  constructor(orbit=false){
+    if(orbit)this.sky=new SkyDirection()
+    this.pilot=new FlightControls(this.sky)
+  }
   pad=new FlightPad()
   order?:Order
   private tap=new Set<Binding>()
@@ -34,14 +40,16 @@ export class Human{
       this.pilot.keys.delete(key);this.held.delete(key)
     }
   }
-  move(a:Plane,dx:number,dy:number){
-    if(Math.abs(dx)>innerWidth*.65||Math.abs(dy)>innerHeight*.7)return
-    this.pilot.pointer(a,dx,dy,innerHeight,this.sensitivity,pointerBank(a,0,false),this.expert,true,innerWidth)
+  move(a:Plane,dx:number,dy:number,view:'chase'|'hud'|'cockpit'='chase'){
+    if(!Number.isFinite(dx+dy)||!this.sky&&(Math.abs(dx)>innerWidth*.65||Math.abs(dy)>innerHeight*.7))return
+    const seat=this.sky?.enabled&&view==='cockpit'
+    this.pilot.pointer(a,dx,dy,innerHeight,this.sensitivity,pointerBank(a,seat?6:0,false),this.expert,!seat||this.pilot.looking(this.expert),innerWidth,seat)
   }
   command(a:Plane){
     const pad=this.pad.poll(navigator,false)
     const pressed=(key:Binding)=>this.held.has(key)||this.tap.has(key)
     const cmd:RaidInput=this.pilot.steer(a,this.expert,this.stick,pad)
+    if(this.sky)cmd.lowAssist=this.sky.protect
     cmd.flaps=this.tap.has('flaps')||pad?.toggleFlaps?!a.flaps:!!a.flaps
     if(this.tap.has('cycleStore')||pad?.cycleStore)cmd.select=nextType(a.stock??'',a.missile)
     if(this.tap.has('swapPod')||pad?.swapPod)cmd.pod=!a.podLinked

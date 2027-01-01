@@ -28,6 +28,9 @@ import {trainingPilot,trainingLevels,trainingKit} from './training.ts'
 import {interpolate,replayBetween} from './interpolate.ts'
 import {exampleFor} from './legacy.ts'
 import {FlightControls} from './controls.ts'
+import {SkyDirection,windowAxis} from './skyDirection.ts'
+import {classicPanel} from './skyClassic.ts'
+declare const R121_EDITION:boolean
 import {reviewBlend} from './chase.ts'
 import {inSight} from './sight.ts'
 import {FlightPad,padLaunchHint,pads,standardPad} from './gamepad.ts'
@@ -133,7 +136,8 @@ let hideControls=0
 let camera=0,focus:Slot=0,speed=1,lastTime=0,accumulator=0,readyAt=-1,calculating=false
 let chaseEntry=-Infinity
 const flightPad=new FlightPad()
-const controls=new FlightControls(),keyset=controls.keys,dest=controls.cursor
+const liveSky=typeof R121_EDITION!=='undefined'&&R121_EDITION?new SkyDirection():undefined
+const controls=new FlightControls(liveSky),keyset=controls.keys,dest=controls.cursor
 const reviewLook=new ReviewLook()
 const observation=new ReviewLook(true),endLook=new ReviewLook(true)
 const reviewAngles=[reviewLook,observation,endLook]
@@ -305,6 +309,7 @@ if(silentVisit){
   }
 }
 for(const id of ['quality','sens','ride'])input(id).value=read(id,'1')
+if(liveSky)classicPanel(liveSky,link)
 const hangarMotion=$<HTMLSelectElement>('hangarMotion')
 hangarMotion.value=read('hangarMotion','system')
 if(!hangarMotion.value)hangarMotion.value='system'
@@ -314,6 +319,7 @@ function refreshRide(){
   input('ride').disabled=input('stable').checked
   if(view){
     view.ride=gain
+    if(liveSky)liveSky.ride=gain
     view.condensation=!blind&&input('condensation').checked
   }
   dirty=true
@@ -2032,6 +2038,7 @@ function manualInput(now:number):Action|null{
   if(controller?.reload)requestReload()
   if(controller?.missile)requestLaunch()
   if(controller?.flare)requestDecoy()
+  if(liveSky)liveSky.protect=input('lowAssist').checked
   const guide=controls.steer(self,manual,stick,controller)
   const a:Action={...guide,flaps:flapToggle?!self.flaps:self.flaps,fire:shoot||tap||keyset.has('fire')||!!controller?.fire,gunAssist:input('gunAssist').checked,
     missile:launchTap,flare:decoy,reload:refill,zoom:keyset.has('zoom'),lowAssist:input('lowAssist').checked,
@@ -2429,9 +2436,12 @@ canvas.onmousemove=e=>{
   }
   const a=state.p[focus]
   const bank=pointerBank(a,camera,input('stable').checked)
-  const travel=locked||manual||controls.freeLook||controls.override(manual)||Math.abs(Math.sin(bank))>.12?
-    dx:windowSweep(e.clientX,dx,innerWidth,innerHeight)
-  controls.pointer(a,travel,dy,innerHeight,Number(input('sens').value),bank,manual,camera===0,innerWidth,camera===6&&!input('stable').checked)
+  const free=locked||manual||controls.freeLook||controls.override(manual)
+  const stretch=!free&&liveSky?.using(a)
+  const travel=stretch?windowAxis(e.clientX,dx,innerWidth,innerHeight):
+    free||Math.abs(Math.sin(bank))>.12?dx:windowSweep(e.clientX,dx,innerWidth,innerHeight)
+  const vertical=stretch?windowAxis(e.clientY,dy,innerHeight,innerHeight):dy
+  controls.pointer(a,travel,vertical,innerHeight,Number(input('sens').value),bank,manual,camera===0,innerWidth,camera===6&&!input('stable').checked)
 }
 function releaseKey(code:string){
   const command=pressed.get(code)

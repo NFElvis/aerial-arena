@@ -21,6 +21,7 @@ import {overview,placeOverhead,type Overhead} from './overhead.ts'
 import {Rush} from './rush.ts'
 import {TargetView} from './targetView.ts'
 import {chase,escort,pairView,clearBoom,glanceFrom,observerView,sightReturning,type ViewAngles} from './chase.ts'
+import {followSky,skyMark,type SkyMark} from './skyView.ts'
 import {fitReturningCue,steeringCue,type SkyCursor} from './steering.ts'
 import {Effects} from './effects.ts'
 import {isE8} from './e8/revision.ts'
@@ -58,6 +59,7 @@ export class View{
   budget=new FrameBudget()
   private mistColor=new T.Color()
   goal:{x:number,y:number,back:boolean,turn?:number}|null=null
+  sky?:SkyMark
   glance=false
   pilotSight=false
   rivalVisible?:boolean
@@ -264,6 +266,8 @@ export class View{
     // observer or replay cameras must not acquire a new aiming overlay.
     this.pilotSight=!!live&&!orbit&&!end&&!film&&!close&&(mode===0||first)
     this.goal=null
+    this.sky=undefined
+    let seatTurn:T.Quaternion|undefined
     this.map=mode===2&&!orbit&&!end?overview(s,history,this.width,this.height,this.wideMap):null
     this.boundary.update(a,showGuides&&!this.map&&!end)
     cam.up.copy(Y)
@@ -321,6 +325,7 @@ export class View{
       cam.lookAt(p.clone().addScaledVector(dir,1.9))
     }else{
       chase(cam,a,t,narrow,steady,first,inside,this.ride,airAtFocus.inside,this.height,review)
+      if(!tracking&&!orbit&&live)seatTurn=followSky(cam,a,live,first)
       if(tracking)this.targetView.apply(cam,a,s.p[1-id],t,held,this.rivalVisible)
       else if(glance){
         glanceFrom(cam,a,freeLook,first)
@@ -335,7 +340,8 @@ export class View{
     const lens=this.map?this.overheadCam:cam
     if(live!==null&&(live?live.active:a.mouseAim)&&!this.glance&&!end&&(mode===0||first)){
       const nose=this.project(p.clone().addScaledVector(dir,2000))
-      this.goal=steeringCue(a,this.width,this.height,mode,steady,nose,live)
+      this.sky=skyMark(cam,a,live,this.width,this.height)
+      this.goal=this.sky??steeringCue(a,this.width,this.height,mode,steady,nose,live)
       if(live){
         const d=a.yaw-live.yaw
         this.goal.turn=Math.atan2(Math.sin(d),Math.cos(d))*180/Math.PI
@@ -346,7 +352,10 @@ export class View{
     }
     this.renderer.info.reset()
     this.relief=this.world(t,lens,this.quality,s,!!this.map,id,airAtFocus)
-    if(inside)this.cockpit.update(s,id,history,freeLook,steady,airAtFocus,t,this.condensation,playing,this.relief)
+    if(inside){
+      this.cockpit.update(s,id,history,freeLook,steady,airAtFocus,t,this.condensation,playing,this.relief)
+      if(seatTurn)this.cockpit.quaternion.multiply(seatTurn)
+    }
     this.rush.update(a,inMotion&&!steady&&!end&&!glance&&!orbit&&this.quality>0&&a.zoom<.08&&(mode===0||first),airAtFocus.inside)
     let overlay=this.boundary.visible
     this.mountAircraft(s)
@@ -365,7 +374,7 @@ export class View{
       const visible=j===id||drawRival||unit.clouded
       const local=j===id?airAtFocus:this.weather.sample(unit),sky=this.weather.uniforms
       this.mistColor.copy(sky.cloudTop.value).lerp(sky.cloudShade.value,.13+.53*local.shade)
-      const lookBack=inside&&j===id&&Math.abs(freeLook[0])>.31
+      const lookBack=inside&&j===id&&(Math.abs(freeLook[0])>.31||!!seatTurn&&Math.abs(seatTurn.w)<.95)
       jet.fromSeat(lookBack)
       jet.visible=visible&&(!(first&&j===id&&!orbit&&!end)||lookBack)
       if(jet.visible){

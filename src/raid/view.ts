@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {followSky} from '../skyView.ts'
+import type {SkyCursor} from '../steering.ts'
 import {type Match,type Slot,position,orientation,HZ} from '../core.ts'
 import {type Raid,type RaidCamera,type RaidPlane} from './types.ts'
 import {chase,glanceFrom,pairView,escort} from '../chase.ts'
@@ -53,6 +55,8 @@ export class RaidView {
   private tint=new T.Color()
   private last=-1
   private cockpit?:Cockpit
+  liveCursor?:SkyCursor
+  private seatTurn?:T.Quaternion
   private jolt=0
   constructor(canvas:HTMLCanvasElement){
     const renderer=this.renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'})
@@ -173,6 +177,7 @@ export class RaidView {
     const r10View=!opt.hangar&&opt.mode==='chase'&&since(s.config.rules,10)?(opt.cockpitView??'chase'):'chase'
     const first=r10View==='hud'||r10View==='cockpit'
     const inside=r10View==='cockpit'&&!!this.cockpit&&a.life>0
+    this.seatTurn=undefined
     cam.up.copy(up)
     if(cam.view?.enabled)cam.clearViewOffset()
     if(opt.hangar){
@@ -243,10 +248,11 @@ export class RaidView {
         cam.lookAt(new V(q.x,q.y,q.z).addScaledVector(dir,1.5+clear*7.5))
       }else escort(cam,a,t,narrow,false)
     }else{
-      chase(cam,opt.zoom?{...a,zoom:1}:a,t,narrow,false,first,inside,1,this.weather.sample(a).inside)
+      chase(cam,opt.zoom&&!this.liveCursor?{...a,zoom:1}:a,t,narrow,false,first,inside,1,this.weather.sample(a).inside)
       if(r10View==='chase'&&!opt.hangar&&since(s.config.rules,10)&&!opt.look){
         cam.position.addScaledVector(new V(0,1,0).applyQuaternion(cam.quaternion),1.35)
       }
+      if(this.liveCursor)this.seatTurn=followSky(cam,a,this.liveCursor,first)
       if(opt.look)glanceFrom(cam,a,opt.look,first)
       if(this.jolt>.005&&!opt.hangar&&since(s.config.rules,10)){
         const amp=this.jolt*.0095
@@ -301,6 +307,7 @@ export class RaidView {
         const foe=s.p[s.target[focus]]??a
         const duelMatch={tick:s.tick,p:[a,foe],free:false,sight:null} as unknown as Match
         this.cockpit.update(duelMatch,0,[],opt.look??[0,0],false,local,t,true,dt>0&&!hangar,this.relief)
+        if(this.seatTurn)this.cockpit.quaternion.multiply(this.seatTurn)
       }
     }
     this.storm.update(s,this.scene,this.weather,this.light,t,hangar)
@@ -318,7 +325,7 @@ export class RaidView {
       const distance=cam.position.distanceTo(position(unit))
       const sky=i===focus?local:this.weather.sample(unit)
       this.tint.copy(u.cloudTop.value).lerp(u.cloudShade.value,.13+.53*sky.shade)
-      const lookBack=inCockpit&&i===focus&&!!opt.look&&Math.abs(opt.look[0])>.31
+      const lookBack=inCockpit&&i===focus&&(!!opt.look&&Math.abs(opt.look[0])>.31||!!this.seatTurn&&Math.abs(this.seatTurn.w)<.95)
       jet.visible=!(isFirst&&i===focus)||lookBack
       jet.detail(age>=0?1e4:renderer.domElement.height*9*cam.projectionMatrix.elements[5]/Math.max(1,distance))
       jet.update(unit,t,sky.humidity,this.tint,hangar?0:1,hangar?undefined:this.particles.sites[i])

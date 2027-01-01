@@ -13,6 +13,7 @@ import {defaults,legends} from '../bindings.ts'
 import {inSight} from '../sight.ts'
 import {ground} from '../terrain.ts'
 import {steeringCue} from '../steering.ts'
+import {drawSky,skyMark} from '../skyView.ts'
 import {leadCue,drawLead} from '../lead.ts'
 import {missiles} from '../e8/weapons.ts'
 import {fleet} from '../fleet.ts'
@@ -174,6 +175,7 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
       label(c,name+'  '+meters,x,y+22,13,tint)
     }
   }
+  const sky=!ctrl.expert&&!look&&!touch?skyMark(camera,a,ctrl.pilot.displayCursor(a),w,h):undefined
   if(visible){
     noseMark(c,nose.x,nose.y,locked?yellow:phosphor,radius)
     if(r10&&hitFx&&hitFx.tier>0){
@@ -229,7 +231,7 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
       c.beginPath();c.moveTo(nose.x+x*9*radius,nose.y+y*9*radius);c.lineTo(nose.x+x*15*radius,nose.y+y*15*radius)
       stroke(c,yellow,2,1.5)
     }
-    if(!ctrl.expert&&!look&&!touch){
+    if(!sky&&!ctrl.expert&&!look&&!touch){
       const cursor=ctrl.pilot.displayCursor(a)
       const dest=cursor.active?steeringCue(a,w,h,0,false,nose,cursor):nose
       const x=clamp(dest.x,20,w-20),y=clamp(dest.y,20,h-20)
@@ -243,6 +245,7 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
       steering(c,x,y,layout)
     }
   }
+  if(sky)drawSky(c,sky,nose,layout)
   if(cue)drawLead(c,cue,compact)
   const weapon=boss.arsenal,charging=weapon&&(weapon.target===id||weapon.spread?.some(x=>x.id===id))
   const danger=s.projectiles.filter(q=>q.kind==='chaser'&&q.target===id&&!q.passed).sort((x,y)=>skyDist(x,a)-skyDist(y,a))[0]
