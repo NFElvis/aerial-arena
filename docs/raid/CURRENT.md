@@ -1,10 +1,15 @@
-# 当前交接 · R15 空战兵棋
+# 当前交接 · R15 空战兵棋 · 已收工
 
-2027-01-02 本机交付，基线 `d5331c6`，主程序 `953ce58`。先读 [工程约定](../../AGENTS.md)、[计划](R15-PLAN.md)、[交接](R15.md)、[实测](R15-BALANCE.md)、[正式路线](ROADMAP.md)，核对工作树、登记和实际提交。没有明确要求开工时仅只读汇报。
+2027-01-02　**本轮已收工，等待用户下次安排。** 先读 [收工记录](R15-CLOSE.md) 与 [工程约定](../../AGENTS.md)，核对工作树、协作登记和实际提交。没有明确要求开工时仅只读汇报。
+
+- [GitHub 主分支](https://github.com/NFElvis/aerial-arena/tree/main) 本轮同步 R15。开发基线 `d5331c6`，主程序 `953ce58`，实验资料 `f7900b9`，本机交接 `94751af`。首届仍保存在 [archive/cup-01](https://github.com/NFElvis/aerial-arena/tree/archive/cup-01) 的 `7a7d779`。验证发布要比对远端 `main`，本地集成分支原有的上游设置保留。
+- [开发计划](R15-PLAN.md) · [构建与验收](R15.md) · [实测及复跑](R15-BALANCE.md) · [正式路线](ROADMAP.md)
 
 - 入口 `D:\AI-Projects\Codex work\苍穹竞技场-R15-空战兵棋-20270102\苍穹竞技场.html`，另有空战兵棋实测页、五场录像与练习包。构建 `node tools/build.mjs --r15 --with-cup` 和 `node tools/raid/kit.mjs --r15`。新局 AA-R15，余烬参数沿用 R14，旧录像按原版重算。
 - 用户明确中段击落留镜指赛后回放，实战不冻结。最后一击先看现场爆炸，再切经典终局。观战雷达在左下。新增逐机兵棋分析、疾矢两种打法及[导播对照](R15-CAMERA.md)。
-- 主树 `feat/r15-lead` 集成到本地 `lead/raid-core`，未推送。保留未跟踪 `docs/raid/R10-THEATER-DESIGN.md`。下一步先收真人反馈。飞萤在疾矢近战中的优势是赛事前待复核项。R15.1 为王牌再临，R16 为第二届候选，两者均未开工。没有开赛授权。
+- 本机主树 `lead/raid-core`。未跟踪的 `docs/raid/R10-THEATER-DESIGN.md` 继续保留。下一步先收真人反馈。重点复核疾矢飞萤的跨机型反制、轻载及诱饵收益、雷鸣纯炮战和第一次回放的长帧。R15.1 王牌再临与 R16 苍穹联赛都未启动。第二届未冻结、未开赛。
+
+下文保留各版交付当日的历史状态。
 
 ## 历史交接 · R14.1 战术复盘
 
@@ -30,9 +35,9 @@
 - 本机集成 `lead/raid-core`，开发分支 `fix/r13-1-flight`，起点 `817d0b0`。新版本尚未上传。首届归档保持不变。工作树原有未跟踪文件 `docs/raid/R10-THEATER-DESIGN.md` 原样保留。
 - 本轮改动覆盖分支管理、终局衔接、暂停页、语音、战斗音乐和 T 键。优先收集真人对语音混音、长按阈值、镜头过渡的反馈。自动化复核记录见本版交接。
 
-## 上次发布记录
+## 历史发布记录 · R13
 
-GitHub 的 [main](https://github.com/NFElvis/aerial-arena/tree/main) 对应 R13 主线，原首届比赛版在 [archive/cup-01](https://github.com/NFElvis/aerial-arena/tree/archive/cup-01)（`7a7d779`）。本地开发仍用 `lead/raid-core`。下文记录的是最初本机交付时的状态，后续发布经用户单独授权。新会话如需核对远端，先查看实时分支指向。
+2027-01-01 的 GitHub [main](https://github.com/NFElvis/aerial-arena/commit/817d0b05a2a7735a701d9f867e1dcc2122a607ea) 当时对应 R13 主线，原首届比赛版在 [archive/cup-01](https://github.com/NFElvis/aerial-arena/tree/archive/cup-01)（`7a7d779`）。本地开发仍用 `lead/raid-core`。下文记录的是最初本机交付时的状态，后续发布经用户单独授权。新会话如需核对远端，先查看实时分支指向。
 
 ## R13 本机试玩记录
 

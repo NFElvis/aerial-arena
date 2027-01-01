@@ -2,6 +2,8 @@
 
 ## R15 空战兵棋
 
+[当前进展、已知问题与后续计划](docs/raid/R15-CLOSE.md) · [操作说明](docs/PLAYING.md) · [实测结果](docs/raid/R15-BALANCE.md)
+
 `main` 是当前游戏主分支。自由对战支持六张地图，双方各 1–3 架，玩家可以驾驶任意机位，也可以交给程序对战。王牌挑战《最后一课》、飞行训练、战机整备、苍穹杯挑战和赛事中心共用一个离线入口。
 
 **首届比赛版**保留在 [archive/cup-01](https://github.com/NFElvis/aerial-arena/tree/archive/cup-01)，对应提交 [7a7d779](https://github.com/NFElvis/aerial-arena/commit/7a7d77901dcf505b1c017ce2167df857cd409edb)。复现第一届苍穹杯可从该分支开始，原始交卷、赛果和复核工具见 [cups/01](cups/01)。
@@ -22,6 +24,8 @@ node tools/build.mjs --r15 --with-cup
 ```
 
 构建完成后用浏览器直接打开 `dist/arena-r15/index.html`。游戏资源已嵌入这个文件，可以单独复制到其他电脑离线运行。直接运行 `npm run build` 会生成历史基础版本。
+
+默认构建不需要本机语音缓存。旧版电台的 88 段可选语音取自 `.cache/r2-voices/`，存在缓存时会嵌入，因此自行构建的文件大小可能与本机试玩包不同。详见[发布复核](docs/raid/R15-CLOSE.md#发布前复核)。
 
 要使用独立的驾驶程序练习包，运行 `node tools/raid/kit.mjs --r15`，然后打开 `dist/raid-practice-r15/先读我.txt`。运行 `node tools/raid/r15-report.mjs docs/reports/r15-balance.json dist/raid-report-r15` 可生成离线数据对照页。
 
