@@ -5,7 +5,7 @@ import {endContact} from '../endGlow.ts'
 import {fireLight} from '../killFire.ts'
 import {placeEnding141} from './classicLens141.ts'
 import type {Camera141,Lens141} from './ending141.ts'
-import {flightDocument} from '../missionHost.ts'
+import {flightDocument,review141} from '../missionHost.ts'
 import * as T from 'three'
 import {followSky} from '../skyView.ts'
 import type {SkyCursor} from '../steering.ts'
@@ -60,6 +60,27 @@ export class RaidView {
   // Keep E8 terminal particles in their own scene layer. The ordinary
   // multi-plane exhaust and tracers must not flash a second kill.
   private finish?:{layer:T.Scene,fx:Effects}
+  // Precompile both rendering passes against the real scene's lights.
+  // A temporary batch references the materials without changing parents,
+  // camera layers or the contents of the on-screen framebuffer.
+  private primeEffects(objects:T.Object3D){
+    const r=this.renderer,prior=r.getRenderTarget(),face=r.getActiveCubeFace(),mip=r.getActiveMipmapLevel()
+    const lens=new T.PerspectiveCamera()
+    try{
+      for(const mask of [0,1]){
+        const batch=new T.Group()
+        lens.layers.set(mask)
+        objects.traverse(obj=>{
+          if(lens.layers.test(obj.layers)&&(obj instanceof T.Mesh||obj instanceof T.Points||obj instanceof T.Sprite))
+            batch.children.push(obj)
+        })
+        if(!batch.children.length)continue
+        r.setRenderTarget(mask?null:this.sky.worldTarget)
+        void r.compileAsync(batch,lens,this.scene).catch(()=>{})
+      }
+    }finally{r.setRenderTarget(prior,face,mip)}
+  }
+  private prepared=new WeakSet<object>()
   readonly budget=new FrameBudget()
   private clock=0
   private frames=0
@@ -324,13 +345,14 @@ export class RaidView {
     if(classic&&art&&loss)fireLight(lamp,loss.p,loss.hit,art,classic.shot.effect)
     else lamp.set(0,0,0,0)
     this.lens(s,opt,focus,a,t,classic,art)
-    if(classic&&!this.finish){
+    if(!this.finish&&(classic||review141&&!!s.network)){
       const layer=new T.Scene()
       layer.visible=false
       this.scene.add(layer)
       const fx=new Effects(layer)
       fx.warmPortrait(renderer,cam,this.sky.worldTarget,0)
       this.finish={layer,fx}
+      this.primeEffects(layer)
     }
     const local=this.weather.sample(a),u=this.weather.uniforms
     // The R1 world build projects every live airframe in one surface pass.
@@ -358,6 +380,18 @@ export class RaidView {
       // Atmosphere uses only Object3D transforms and the shared plumes array.
       jets.push(jet as Jet)
       const slot=classic?.ending.pair.indexOf(i)??-1
+      // Prepare just the actual break/wing cut during the lead-in. The
+      // pilot's jet and the wreck stay separate until the recorded impact.
+      const future=classic&&slot>=0?classic.ending.plan.paths?.[slot]:undefined
+      if(classic&&future&&!quiet&&!classic.ending.orphan&&classic.age<-.18&&
+        classic.age+classic.ending.plan.pre>.3&&!this.prepared.has(future)&&
+        (future.kind==='breakup'||future.kind==='wing'||future.sever!==undefined)){
+        if(!item.wreck){item.wreck=new Wreckage(jet);this.scene.add(item.wreck)}
+        item.wreck.visible=false
+        item.wreck.prepare(future)
+        this.prepared.add(future)
+        this.primeEffects(item.wreck)
+      }
       const path=classic&&classic.age>=0&&slot>=0?classic.film.paths?.[slot]:undefined
       const age=hangar||unit.life>0?-1:path?classic!.shot.effect:this.particles.age(i,t)
       if(classic?.ending.orphan&&i===classic.ending.actor&&!unit.life||!path&&age>3.2)continue
