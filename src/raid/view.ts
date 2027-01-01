@@ -1,3 +1,10 @@
+import {Effects} from '../effects.ts'
+import {breaks,wingRelease} from '../aftermath.ts'
+import {endPortrait,crossExposure,type EndPortrait} from '../endPortrait.ts'
+import {endContact} from '../endGlow.ts'
+import {fireLight} from '../killFire.ts'
+import {placeEnding141} from './classicLens141.ts'
+import type {Camera141,Lens141} from './ending141.ts'
 import {flightDocument} from '../missionHost.ts'
 import * as T from 'three'
 import {followSky} from '../skyView.ts'
@@ -50,6 +57,9 @@ export class RaidView {
   private sight=new OpticalSight()
   private tracks=new RaidTracks()
   private history:Match[]=[]
+  // Keep E8 terminal particles in their own scene layer. The ordinary
+  // multi-plane exhaust and tracers must not flash a second kill.
+  private finish?:{layer:T.Scene,fx:Effects}
   readonly budget=new FrameBudget()
   private clock=0
   private frames=0
@@ -180,7 +190,7 @@ export class RaidView {
     const last=s.p.findIndex((_,j)=>this.recentLoss(s,j,t))
     return opt.focus=last<0?i:last
   }
-  private lens(s:Raid,opt:RaidCamera,focus:number,a:RaidPlane,t:number){
+  private lens(s:Raid,opt:RaidCamera,focus:number,a:RaidPlane,t:number,classic?:Lens141,art?:EndPortrait){
     const cam=this.camera,narrow=Math.max(1,1.34/cam.aspect)
     const r10View=!opt.hangar&&opt.mode==='chase'&&since(s.config.rules,10)?(opt.cockpitView??'chase'):'chase'
     const first=r10View==='hud'||r10View==='cockpit'
@@ -188,7 +198,8 @@ export class RaidView {
     this.seatTurn=undefined
     cam.up.copy(up)
     if(cam.view?.enabled)cam.clearViewOffset()
-    if(opt.hangar){
+    if(classic)placeEnding141(cam,classic,art)
+    else if(opt.hangar){
       const w=this.renderer.domElement.width,h=this.renderer.domElement.height
       const xf=flagship(a)
       const side=a.relic?-2.264-.105*Math.sin(.173*t):xf?-2.09-.10*Math.sin(.14*t):-1.98-.13*Math.sin(.14*t)
@@ -276,6 +287,7 @@ export class RaidView {
   }
   draw(s:Raid,opt:RaidCamera,dt:number){
     const hangar=!!opt.hangar
+    const classic=(opt as Partial<Camera141>).classic141
     // Changing the drawing-buffer size clears the visible WebGL canvas.
     // Apply the frame budget before painting, including on a paused seek.
     // A change after the composite used to leave only the separate HUD.
@@ -289,10 +301,11 @@ export class RaidView {
     if(hangar)this.intro+=Math.min(.1,Math.max(0,dt))
     else{
       if(dt>0&&dt<.25)this.jolt*=Math.exp(-dt*10.5)
-      if(s.tick!==this.last)this.effects(s)
+      if(s.tick!==this.last)this.effects(classic?.ending.source[s.tick]??s)
     }
-    const t=hangar?this.intro:s.tick/HZ+(opt.outro??0)
-    const focus=this.follow(s,opt,t)
+    const tick=classic?.shot.renderTick??s.tick
+    const t=hangar?this.intro:tick/HZ+(opt.outro??0)
+    const focus=classic?opt.focus:this.follow(s,opt,t)
     const sceneSpot=s.p[focus].duel?{x:0,y:750,z:800}:flagship(s.p[focus])?{x:4700,y:750,z:1200}:{x:-427,y:895,z:730}
     const planes=hangar?s.p.map((p,j)=>j===focus?{...p,...sceneSpot,yaw:-.65,pitch:.025,bank:(p.relic?.827:p.duel?.72:flagship(p)?.65:.25)+.03*Math.sin(t*.18),spin:0,
       sweep:p.relic?opt.wingPreview??previewSweep(t):p.sweep,
@@ -303,7 +316,22 @@ export class RaidView {
     const inCockpit=r10View==='cockpit'&&!!this.cockpit&&a.life>0
     this.storm.begin(s,hangar)
     this.weather.update(a.map,t)
-    this.lens(s,opt,focus,a,t)
+    const quiet=!!classic&&(this.steady||matchMedia('(prefers-reduced-motion: reduce)').matches)
+    const art=classic&&endPortrait(classic.shot.image,classic.film,classic.age,true,quiet)
+    let ink=art
+    const lamp=this.light.uniforms.fireSource.value
+    const loss=classic&&art&&endContact(classic.shot.image,art)[0]
+    if(classic&&art&&loss)fireLight(lamp,loss.p,loss.hit,art,classic.shot.effect)
+    else lamp.set(0,0,0,0)
+    this.lens(s,opt,focus,a,t,classic,art)
+    if(classic&&!this.finish){
+      const layer=new T.Scene()
+      layer.visible=false
+      this.scene.add(layer)
+      const fx=new Effects(layer)
+      fx.warmPortrait(renderer,cam,this.sky.worldTarget,0)
+      this.finish={layer,fx}
+    }
     const local=this.weather.sample(a),u=this.weather.uniforms
     // The R1 world build projects every live airframe in one surface pass.
     const visible={p:hangar?[a]:planes,tick:s.tick,free:hangar} as Match
@@ -329,8 +357,10 @@ export class RaidView {
       const {jet}=item
       // Atmosphere uses only Object3D transforms and the shared plumes array.
       jets.push(jet as Jet)
-      const age=hangar||unit.life>0?-1:this.particles.age(i,t)
-      if(age>3.2)continue
+      const slot=classic?.ending.pair.indexOf(i)??-1
+      const path=classic&&classic.age>=0&&slot>=0?classic.film.paths?.[slot]:undefined
+      const age=hangar||unit.life>0?-1:path?classic!.shot.effect:this.particles.age(i,t)
+      if(classic?.ending.orphan&&i===classic.ending.actor&&!unit.life||!path&&age>3.2)continue
       const distance=cam.position.distanceTo(position(unit))
       const sky=i===focus?local:this.weather.sample(unit)
       this.tint.copy(u.cloudTop.value).lerp(u.cloudShade.value,.13+.53*sky.shade)
@@ -339,22 +369,41 @@ export class RaidView {
       jet.detail(age>=0?1e4:renderer.domElement.height*9*cam.projectionMatrix.elements[5]/Math.max(1,distance))
       jet.update(unit,t,sky.humidity,this.tint,hangar?0:1,hangar?undefined:this.particles.sites[i])
       item.rig?.(unit,distance)
-      if(age>=splitAt){
+      const peel=path?.kind==='wing'?wingRelease:path?.sever
+      const loose=peel!==undefined&&path&&peel<path.limit&&age>=peel
+      if(loose||age>=splitAt&&(!path||breaks(path.kind))){
         if(!item.wreck){item.wreck=new Wreckage(jet);this.scene.add(item.wreck)}
-        item.wreck.pose(unit,age)
+        if(loose)item.wreck.peel(unit,path,age,!!art&&!quiet)
+        else{
+          const sculpt=!!art&&!quiet&&path?.kind==='breakup'
+          item.wreck.pose(unit,age,sculpt)
+          if(sculpt&&item.wreck.seams.length)ink={...art,seam:{track:path,sources:item.wreck.seams}}
+        }
         jet.visible=false
       }
-      if(this.mist&&!hangar&&!flagship(unit)&&age<0&&!(isFirst&&i===focus)&&distance<1200&&unit.load>.2)for(let k=0;k<2;k++){
+      if(this.mist&&!hangar&&!classic?.shot.effect&&!flagship(unit)&&age<0&&!(isFirst&&i===focus)&&distance<1200&&unit.load>.2)for(let k=0;k<2;k++){
         const wake=this.wakes[i*2+k]
         wake.visible=true
-        wake.trace(this.history,visible,i as Slot,k?-1:1,cam,this.weather,s.tick)
+        wake.trace(this.history,visible,i as Slot,k?-1:1,cam,this.weather,tick)
       }
     }
     this.prune()
     this.tracks.visible=!hangar&&opt.mode==='wide'
     if(this.tracks.visible)this.tracks.update(s,this.history,cam,renderer.domElement.height)
     const fx=this.special.draw(s,cam,renderer.domElement.height,t,hangar,focus)
-    const overlay=this.particles.draw(s,cam,renderer.domElement.height,t,hangar)||fx
+    // Use the real multi-aircraft weapon tracks until impact. The old
+    // effects reconstruct the exact strike and subsequent motion from the
+    // same two trajectories that position the close camera.
+    const terminal=classic&&classic.age>=0&&!classic.ending.orphan
+    if(this.finish)this.finish.layer.visible=!!terminal
+    const flight=classic&&tick!==s.tick?{...s,tick}:s
+    let overlay=this.particles.draw(flight,cam,renderer.domElement.height,t,hangar||!!terminal)||fx
+    if(terminal){
+      const {screen,film,id,ending,shot,age}=classic
+      const meter=crossExposure(ending.frames[ending.plan.tick],film,age,true)
+      overlay=this.finish!.fx.draw(screen,ending.frames,cam,renderer.domElement.height,shot.effect,id,0,
+        shot.effect?film.paths:undefined,ink,meter,quiet,tick)||overlay
+    }
     this.sky.draw(renderer,this.scene,cam,jets,visible,t,this.haze&&!hangar&&quality>0,undefined,overlay||this.tracks.visible,this.wakes,subject)
     this.storm.end()
     if(opt.optic&&jets[0])this.sight.draw(s,opt,this.scene,renderer,jets[0])
