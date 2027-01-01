@@ -60,7 +60,7 @@ export function call13(s:Raid):Cue13|undefined{
   }
   const flare=events.find(e=>e.type==='flare')
   if(flare&&s.projectiles.some(q=>q.kind==='chaser'&&!q.passed&&q.target===flare.actor))
-    return cue(t,35,'规避',subject(s,flare.actor)+'释放诱饵，导弹仍在接近。')
+    return cue(t,35,'规避',subject(s,flare.actor)+'释放诱饵。')
   if(t<90){
     const a=subject(s,1),b=subject(s,0)
     const title=s.p.length===2?a+'驾驶'+aircraft13(s,1)+'，迎战'+b+'的'+aircraft13(s,0):
@@ -125,6 +125,8 @@ export class Voice13{
   private synth?:SpeechSynthesis
   private mic:Announcer
   private voice?:SpeechSynthesisVoice
+  private voices:SpeechSynthesisVoice[]=[]
+  private preferred?:string
   private level=48
   private onUpdate:()=>void
   constructor(silent:boolean,onUpdate:()=>void){
@@ -139,16 +141,28 @@ export class Voice13{
     this.load()
   }
   get ready(){return !!this.voice&&this.level>0}
+  get labels(){
+    const names:Record<string,string>={Kangkang:'康康',Huihui:'慧慧',Yaoyao:'瑶瑶'}
+    return this.voices.map(v=>{
+      const name=v.name.replace(/^Microsoft /,'').split(' - ')[0]
+      return Object.hasOwn(names,name)?names[name]:name
+    })
+  }
+  get selected(){return this.voice?this.voices.indexOf(this.voice):-1}
+  get muted(){return this.level<=0}
   load(){
     this.level=Math.min(100,Math.max(0,Number(preference('commentaryLevel','48'))||0))
-    const uri=preference('commentaryVoice','')
+    const uri=this.preferred??preference('commentaryVoice','')
     let choices:SpeechSynthesisVoice[]=[]
     try{choices=localVoices(this.synth?.getVoices()??[])}catch{}
+    this.voices=choices
     this.voice=choices.find(x=>x.voiceURI===uri)??choices.find(x=>x.default)??choices[0]
     if(!this.ready&&this.mode==='voice'){this.mode='text';this.stop()}
   }
-  set(mode:Talk13){
-    this.stop();this.load()
+  set(mode:Talk13,selection?:number){
+    this.stop()
+    if(mode==='voice'&&selection!==undefined)this.preferred=this.voices[selection]?.voiceURI
+    this.load()
     this.mode=mode==='voice'&&!this.ready?'text':mode
     this.onUpdate()
   }

@@ -1,3 +1,4 @@
+import {fleet} from '../fleet.ts'
 import type {Raid,RaidCamera,RaidEvent} from './types.ts'
 import {Commentary13,Voice13,type Talk13} from './show13Call.ts'
 import {
@@ -45,6 +46,8 @@ export class Show13{
   private toolbar:HTMLElement
   private caption:HTMLElement
   private end:HTMLElement
+  private lineup:HTMLElement
+  private intro:'ready'|'playing'|'closed'='closed'
   private button:HTMLButtonElement
   private seat:HTMLSelectElement
   private lens:HTMLSelectElement
@@ -83,6 +86,11 @@ export class Show13{
     toolbar.setAttribute('role','group')
     toolbar.setAttribute('aria-label','观战导播台')
     this.deck.prepend(toolbar)
+    this.lineup=doc.createElement('section')
+    this.lineup.id='show13Lineup'
+    this.lineup.setAttribute('aria-label','出场阵容')
+    this.lineup.hidden=true
+    host.append(this.lineup)
     const control=<K extends 'select'|'button'>(kind:K,id:string,title:string,group:HTMLElement=toolbar)=>{
       const el=doc.createElement(kind)
       el.id='show13'+id;el.title=title;el.setAttribute('aria-label',title)
@@ -138,7 +146,10 @@ export class Show13{
     this.talk.add(option('中文语音','voice'))
     this.voices=new Voice13(port.silent,()=>this.syncTalk())
     this.talk.onchange=()=>{
-      this.voices.set(this.talk.value as Talk13);this.talk.blur()
+      const entry=this.talk.value
+      if(entry.startsWith('voice'))this.voices.set('voice',Number(entry.slice(5))||0)
+      else this.voices.set(entry as Talk13)
+      this.talk.blur()
       if(this.flags&&this.state&&this.camera)this.frame(this.state,this.camera,this.flags)
     }
     const cap=this.caption=doc.createElement('div')
@@ -165,10 +176,18 @@ export class Show13{
   get moments(){return this.beats as readonly Beat13[]}
   private syncTalk(){
     const audio=!!this.flags?.audio&&this.voices.ready
-    const option=this.talk.options[2]
-    option.disabled=!audio
-    option.text=audio?'中文语音':this.flags?.audio?'本机语音不可用':'声音已关闭'
-    this.talk.value=this.voices.mode==='voice'&&!audio?'text':this.voices.mode
+    const voiceId=(i:number)=>i>0?'voice'+i:'voice'
+    while(this.talk.options.length>2)this.talk.remove(2)
+    if(audio){
+      for(const [i,label] of this.voices.labels.entries())
+        this.talk.add(option('语音 · '+label,voiceId(i)))
+    }else{
+      const note=!this.flags?.audio?'声音已关闭':this.voices.muted?'解说音量为零':'本机语音不可用'
+      const unavailable=option(note,'voice')
+      unavailable.disabled=true;this.talk.add(unavailable)
+    }
+    this.talk.value=this.voices.mode!=='voice'?this.voices.mode:audio?voiceId(this.voices.selected):'text'
+    this.talk.title='赛况解说 · '+this.talk.selectedOptions[0].text
   }
   private selectSeat(i:number,mode:RaidCamera['mode']|'cockpit'){
     const s=this.state
@@ -193,6 +212,39 @@ export class Show13{
     this.seat.disabled=!mask.includes('1')
     this.lens.disabled=this.seat.disabled
   }
+  private buildLineup(s:Raid){
+    const doc=this.lineup.ownerDocument
+    this.lineup.replaceChildren()
+    if(!s.network)return
+    for(const side of [1,0]){
+      const team=doc.createElement('div')
+      team.dataset.side=side?'blue':'red'
+      const title=doc.createElement('b')
+      title.textContent=side?'蓝队出场':'红队出场'
+      team.append(title)
+      for(const i of rowOrder13(s)){
+        if(s.sides?.[i]!==side)continue
+        const row=doc.createElement('div')
+        const number=doc.createElement('i'),pilot=doc.createElement('span'),machine=doc.createElement('small')
+        number.textContent=seat13(s,i)
+        const jet=aircraft13(s,i),name=pilot13(s,i)
+        pilot.textContent=name&&name!==jet?name:jet
+        machine.textContent=name&&name!==jet?jet:fleet[s.p[i].jet].code
+        row.append(number,pilot,machine);team.append(row)
+      }
+      this.lineup.append(team)
+    }
+  }
+  private opening(s:Raid,flags:Show13Flags){
+    if(this.intro==='closed')return
+    if(this.intro==='ready'){
+      if(!flags.watch)return
+      this.intro=s.tick<18&&flags.auto&&!flags.clean&&!this.clip?'playing':'closed'
+    }
+    if(s.tick>=180||!flags.auto||flags.clean||!flags.watch||this.clip||s.winner)this.intro='closed'
+    this.lineup.hidden=this.intro!=='playing'
+    if(!this.lineup.hidden)this.lineup.style.opacity=String(Math.min(1,(s.tick+4)/12,(180-s.tick)/25))
+  }
   reset(s:Raid,events?:readonly RaidEvent[]){
     this.stop()
     this.state=s;this.flags=this.camera=undefined
@@ -206,6 +258,8 @@ export class Show13{
     if(this.beats.length>1)this.picks.add(option('精选连播','all'))
     for(const [i,b] of this.beats.entries())this.picks.add(option(stamp13(b.tick)+'　'+b.name,String(i)))
     this.canTalk=!!s.network
+    this.intro=s.network?'ready':'closed'
+    this.buildLineup(s)
     this.voices.load()
     this.syncTalk()
     this.map.textContent=map13(s)
@@ -232,6 +286,8 @@ export class Show13{
   stop(){
     clearTimeout(this.queueTimer);this.queueTimer=undefined
     const old=this.clip
+    if(this.intro==='playing')this.intro='closed'
+    this.lineup.hidden=true
     this.clip=undefined
     this.director.reset();this.script.reset();this.voices.stop()
     this.display(false)
@@ -257,10 +313,10 @@ export class Show13{
       menu.replaceChildren(...angles13(b).map(([value,name])=>option(name,value)))
       menu.value=angle
     }
-    const lens:Lens13={focus:angle==='victim'?b.target:b.actor,
+    const lens:Lens13={focus:angle==='victim'||b.orphan?b.target:b.actor,
       mode:angle==='wide'||b.kind==='decision'&&angle==='director'?'wide':
         angle==='victim'||b.kind==='crash'||b.kind==='maneuver'?'portrait':angle==='pilot'?'chase':'track',cut:true}
-    if(lens.mode==='track'&&b.actor!==b.target)lens.partner=b.target
+    if(lens.mode==='track'&&b.actor!==b.target&&!b.orphan)lens.partner=b.target
     this.port.seek(b.first,lens,rate,true)
     return true
   }
@@ -298,7 +354,7 @@ export class Show13{
       if(b.terminal&&s.winner&&cam.focus===b.target&&b.kind!=='decision'&&cam.mode!=='missile')return
       return sameLens13(cam,shot)?undefined:shot
     }
-    if(s.network)this.script.observe(s)
+    if(s.network&&this.flags?.watch)this.script.observe(s)
     if(autoView&&s.network)return this.director.cut(s,cam)
     this.director.reset()
   }
@@ -306,6 +362,7 @@ export class Show13{
     const changed=this.flags?.audio!==flags.audio
     this.state=s;this.camera=cam;this.flags=flags
     if(changed)this.syncTalk()
+    this.opening(s,flags)
     this.display(flags.watch&&!flags.clean)
     if(!this.visible){this.voices.stop();return}
     const c=this.clip,b=c?.list[c.index]
@@ -314,7 +371,7 @@ export class Show13{
       const result=s.tick===b.last?verdict13(s):''
       const title=result||sceneName(b)
       const name=angles13(b).find(x=>x[0]===c.angle)?.[1]
-      const detail=result?(b.kind==='decision'?s.reason:b.name):
+      const detail=result?(b.kind==='decision'?s.reason.split(' · ')[0]||b.name:b.name):
         b.kind==='decision'?map13(s)+'　·　'+stamp13(s.tick):'距终场 '+(Math.max(0,b.tick-s.tick)/60).toFixed(1)+' s'
       setText(this.end.querySelector('b')!,title+'　/　'+name+(result?'':'　'+c.rate+'×'))
       setText(this.end.querySelector('span')!,detail)
@@ -327,18 +384,19 @@ export class Show13{
     this.seat.value=String(available13(s,cam.focus))
     this.lens.value=cam.mode==='chase'&&cam.cockpitView==='cockpit'?'cockpit':cam.mode
     if(this.button.getAttribute('aria-pressed')!==String(flags.auto))this.button.setAttribute('aria-pressed',String(flags.auto))
+    this.toolbar.classList.toggle('r13Clip',!!c)
     this.picks.hidden=!flags.film||!this.beats.length
     this.final.hidden=!flags.film||!this.finalBeat||!!b?.terminal
     this.activeAngle.hidden=!c
     this.release.hidden=!c
     this.lens.hidden=this.seat.hidden=this.button.hidden=!!c
     this.talk.hidden=!this.canTalk||!!c
-    setText(this.brand,c&&b?sceneName(b):flags.film?'回放':'实况')
+    setText(this.brand,c&&b?sceneName(b):s.config.rivals?s.config.team.length+' 对 '+s.config.rivals.length:'王牌战')
     if(c&&b){
       this.voices.stop()
       const end=s.tick===this.fullTime?verdict13(s):''
       const label=end||((c.list.length>1?(c.index+1)+' / '+c.list.length+'　':'')+
-        (s.tick>=b.tick?b.name:b.terminal?'终局回放':b.name))
+        (s.tick>=b.tick?b.name:b.terminal?'终局回放':b.kind==='kill'||b.kind==='crash'?'交锋回放':b.name))
       this.line(b.kind==='decision'?stamp13(s.tick):moment(b,s.tick),label,true)
       return
     }

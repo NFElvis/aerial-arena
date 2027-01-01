@@ -31,7 +31,22 @@ export const show13Styles=`
 #show13Seat{flex:1.2 1 125px}
 #show13Lens{flex:0 1 87px}
 #show13Picks{flex:1 1 128px}
-#show13Talk{flex:0 1 106px}
+#show13Talk{flex:0 1 126px}
+#show13Lineup{display:none;pointer-events:none}
+@media(min-width:870px) and (min-height:560px){
+ #show13Lineup:not([hidden]){position:absolute;top:clamp(136px,20vh,214px);left:1.7vw;right:1.7vw;
+   display:flex;align-items:flex-start;justify-content:space-between}
+ #show13Lineup>div{--side:#a4e7ff;--lane:#114a64cc;width:min(238px,22vw);padding:9px 13px;
+   background:linear-gradient(110deg,#06131ff2,var(--lane) 180%);border-top:2px solid var(--side);
+   box-shadow:0 6px 18px #06192c3d;border-radius:2px 2px 5px 5px}
+ #show13Lineup>div[data-side=red]{--side:#ffb391;--lane:#8b3831cc}
+ #show13Lineup b{display:block;font-size:12px;letter-spacing:.18em;color:var(--side);padding-bottom:5px}
+ #show13Lineup>div>div{height:31px;display:flex;align-items:center;gap:10px;border-top:1px solid #b1dfff22}
+ #show13Lineup span{font-size:14px;font-weight:630;color:white;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+ #show13Lineup i,#show13Lineup small{font-style:normal;flex:none;font-size:12px;color:var(--side)}
+ #show13Lineup small{margin-left:auto;color:#c5d3df}
+}
+#show13Auto{transition:none}
 #deck.r13Desk #show13Ending{color:#ffd097;border-color:#bf864967;background:#40281996;flex:none}
 #deck.r13Desk #show13Release{color:#ffd097;flex:none}
 #deck.r13Desk #show13Angle{flex:0 1 110px}
@@ -92,6 +107,11 @@ export const show13Styles=`
  #deck.r13Desk .row>*{flex-grow:1}
  .show13final{grid-template-columns:1fr auto}
  .show13final .show13copy{grid-column:1/-1}
+}
+@media(max-width:470px){
+ #deck.r13Desk>:last-child.row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+ #deck.r13Desk .show13.r13Clip{display:grid;grid-template-columns:1fr 1fr}
+ #deck.r13Desk .show13.r13Clip:has(#show13Ending[hidden]){grid-template-columns:minmax(0,1fr) 80px 84px}
 }
 @media(max-height:460px){
  #deck.r13Desk .show13 :is(button,select),#deck.r13Desk button,#deck.r13Desk select{height:23px;font-size:11px;padding:1px 4px}

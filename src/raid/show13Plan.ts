@@ -8,7 +8,7 @@ export type Lens13=RaidCamera&{partner?:number,projectile?:number}
 export type Angle13='director'|'pair'|'victim'|'pilot'|'wide'|'round'
 export type Beat13={
   tick:number,first:number,last:number,name:string,actor:number,target:number,
-  kind:RaidEvent['type']|'decision',score:number,terminal?:true,projectile?:number
+  kind:RaidEvent['type']|'decision',score:number,terminal?:true,projectile?:number,orphan?:boolean
 }
 export type Cue13=Line&{priority:number}
 export const stamp13=(ticks:number)=>{
@@ -84,15 +84,21 @@ const score=(e:RaidEvent)=>{
 export function ending13(s:Raid,events:readonly RaidEvent[]):Beat13|undefined{
   if(!hasEnding(s))return
   const losses=events.filter(e=>e.tick===s.tick&&loss(e)&&s.p[e.target]?.life<=0)
-  const e=losses.length===1?losses[0]:undefined
+  const clock=s.tick>=s.config.limit&&s.p.some((p,i)=>p.life>0&&blue13(s,i))&&
+    s.p.some((p,i)=>p.life>0&&!blue13(s,i))
+  const e=!clock&&losses.length===1?losses[0]:undefined
   const survivor=seats(s).find(i=>alive13(s,i)&&blue13(s,i)===(s.winner==='team'))
   const target=e?.target??survivor??seats(s).find(i=>alive13(s,i))??0
   const actor=e&&s.p[e.actor]?e.actor:target
   const kind=e?.type??'decision'
-  const mark=e?.type==='kill'?s.contacts.find(c=>c.target===target&&c.owner===actor&&c.kind==='chaser'&&
-      (c.power??0)>0&&!!c.part&&(c.special??c.card??c.gun)===e.weapon):undefined
+  const matches=e?.type==='kill'?s.contacts.filter(c=>c.target===target&&c.owner===actor&&c.kind==='chaser'&&
+      (c.power??0)>0&&!!c.part&&(c.special??c.card??c.gun)===e.weapon):[]
+  // Two simultaneous hits from the same rail do not establish which one
+  // delivered the finishing damage. Keep the pair in shot in that case.
+  const mark=matches.length===1?matches[0]:undefined
   return {tick:s.tick,last:s.tick,first:Math.max(0,s.tick-(mark?242:e?183:142)),kind,actor,target,
     name:e?eventName(s,e):losses.length>1?'多机同时出局':'终场',score:120,terminal:true,
+    orphan:kind==='kill'&&!alive13(s,actor),
     ...(mark?{projectile:mark.id}:{})}
 }
 
@@ -127,7 +133,7 @@ export function playlist13(picks:readonly Beat13[],final?:Beat13){
 export function angles13(b:Beat13):Array<[Angle13,string]>{
   const list:Array<[Angle13,string]>=[['director','导播']]
   if(b.kind==='kill'){
-    if(b.actor!==b.target)list.push(['pilot','攻击方'],['pair','交锋'])
+    if(b.actor!==b.target&&!b.orphan)list.push(['pilot','攻击方'],['pair','交锋'])
     list.push(['victim','受击方'])
     if(b.projectile!==undefined)list.push(['round','弹道'])
   }else if(b.kind==='crash')list.push(['victim','近景'])
@@ -177,7 +183,7 @@ export function clipLens13(s:Raid,b:Beat13,angle:Angle13):Lens13{
     const round=s.projectiles.find(q=>!q.passed&&q.owner===actor&&q.target===target&&q.kind==='chaser'&&Math.abs(q.born-b.tick)<12)
     if(round)return roundLens(s,round)
   }
-  if(b.kind==='maneuver')return nextLens13(s,anchor,'portrait')
+  if(b.kind==='maneuver'||b.orphan&&!alive13(s,actor))return nextLens13(s,anchor,'portrait')
   if(b.kind==='crash'||(b.kind==='kill'||b.kind==='hit')&&delta<=32&&delta>=0)
     return nextLens13(s,available13(s,target,actor),'portrait')
   return nextLens13(s,anchor,'track',target)
