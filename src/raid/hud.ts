@@ -1,3 +1,5 @@
+import {drawWing14,unit14} from './tactics14.ts'
+import {drawContacts14} from './contacts14.ts'
 import {conciseHud} from '../hudCanvas.ts'
 import {ribbon,tideAlert} from './ribbon.ts'
 import {tag,wingSlot} from './formation.ts'
@@ -27,7 +29,9 @@ export const role=(i:number)=>i===0?'目标':i===1?'长机':i===2?'僚机':'三�
 export const caption=(s:Raid,e:RaidEvent)=>{
   const who=nameOf(s,e.actor),by=nameOf(s,e.target)
   switch(e.type){
-    case 'order':return '僚机收到 · '+orders[e.detail as Order]
+    case 'command':return unit14(s,e.actor)+' 接任长机'
+    case 'request':return unit14(s,e.actor)+(e.detail==='help'?' 请求支援':' 请求集火 '+unit14(s,e.target))
+    case 'order':return (s.config.rules==='R14'?unit14(s,e.actor)+' 下令 · ':'僚机收到 · ')+orders[e.detail as Order]
     case 'radio':return who+' 电台 · '+(e.detail??'')
     case 'burst':return (e.detail??'鹞击短扫')+' → '+by
     case 'warning':return (e.detail??'霜刃锁定')+' → '+by
@@ -111,6 +115,7 @@ export class Instruments{
         if(e.target===id)this.hurt=e.tick
         if(!e.actor||!e.target)continue
       }
+      if(s.config.rules==='R14'&&(e.type==='order'||e.type==='request'||e.type==='command'))continue
       if(s.network&&e.type==='order'&&s.sides![id]!==s.sides![e.actor])continue
       if(e.type==='flare'||e.type==='switch'||e.type==='end'||e.type==='phase'||e.type==='radio')continue
       if(since(s.config.rules,7)&&e.type==='maneuver'&&e.actor===0&&id>0&&
@@ -132,6 +137,7 @@ export class Instruments{
   draw(s:Raid,cam:RaidCamera,camera:PerspectiveCamera,ctrl:Human,human:boolean,replay:boolean,relief?:Float32Array){
     this.clear()
     const c=this.c,w=innerWidth,h=innerHeight,small=w<790,compact=h<520,id=cam.focus,a=s.p[id]
+    const tactical=s.config.rules==='R14'
     const relay=s.tick<this.relayUntil?this.relayMsg:null
     const theaterSnap=this.theater.state(s,cam.outro??0)
     if(human&&a.life&&since(s.config.rules,3)){
@@ -178,7 +184,8 @@ export class Instruments{
     c.fillStyle=bg;c.fillRect(0,0,w,h)
     if(s.tick-this.hurt<20){c.strokeStyle='rgba(255,91,56,'+(.65*(1-(s.tick-this.hurt)/20))+')';c.lineWidth=15;c.strokeRect(0,0,w,h)}
     if(since(s.config.rules,11)){
-      if(this.layers.score)ribbon(c,s,id,false,theaterSnap,cam.outro??0)
+      if(this.layers.score)ribbon(c,s,id,false,theaterSnap,cam.outro??0,this.layers.radio)
+      else if(tactical&&this.layers.radio)drawWing14(c,s,id,false,false,true)
       const warning=!s.network&&id>0&&s.p[id].life&&tideAlert(c,s,id)
       const move=!warning&&theaterSnap.active&&moveCue(c,s,id,false,Math.max(103,h*.154))
       if(this.layers.events&&!warning&&!move&&!compact&&s.tick<this.until)text(this.message,w/2,92,gold,14)
@@ -217,6 +224,9 @@ export class Instruments{
       occupied[0]=[w/2,49,Math.min(175,w*.21),51]
     }else if(s.tick<this.until)text(this.message,w/2,59,gold,13)
     }
+    if(tactical){
+      if(this.layers.labels)drawContacts14(c,s,cam,camera,replay)
+    }else{
     const liveView=cam.mode==='chase'||cam.mode==='track'||cam.mode==='portrait'
     for(let i=0;i<s.p.length;i++){
       const b=s.p[i]
@@ -258,6 +268,7 @@ export class Instruments{
         text(marker,x,y+23,color,12)
       }
     }
+    }
     if(human&&a.life){
       const nose=project(position(a).addScaledVector(ahead(a),2000)),x=nose.x,y=nose.y
       if(!nose.back){
@@ -292,7 +303,7 @@ export class Instruments{
       text(guns[a.gun].name+' '+status+(a.podLinked?' · 双岚':'')+'   诱饵 '+a.flares+(a.flareCD?'  '+(a.flareCD/60).toFixed(1)+'s':''),w-20,y0,white,13,'right')
       if(!conciseHud&&!compact&&s.tick<430&&!small)text('左键 机炮    空格 导弹    G 诱饵    Tab 换弹    P 暂停',w/2,h-68,white,12)
     }else if(!replay&&!s.network)text('观战  /  '+nameOf(s,id)+(conciseHud?'':'　　Tab 换机　 C 镜头　 T 接管　 P 暂停'),w/2,h-24,white,small?11:14)
-    if(!compact&&this.layers.radio&&(!s.network||s.tick>180))transmission(c,s,h-(human?105:replay?188:159),false,relay,theaterSnap,id)
+    if(!compact&&this.layers.radio&&(!s.network||!tactical&&s.tick>180))transmission(c,tactical?{...s,comms:undefined}:s,h-(human?105:replay?188:159),false,relay,theaterSnap,id)
     if(this.layers.radar&&!small&&!compact&&cam.mode!=='wide'){
       const x=w-89,y=h-(replay?207:161),r=61
       c.fillStyle='#0517258c';c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()

@@ -5,6 +5,7 @@ import {fleet} from '../fleet.ts'
 import {relicZones} from './mission.ts'
 import {maxLife} from './ace.ts'
 import {tag} from './formation.ts'
+import {drawWing14} from './tactics14.ts'
 import {drawBossVitals,type EmberTheaterSnapshot} from './emberTheater.ts'
 import type {Raid} from './types.ts'
 
@@ -44,7 +45,8 @@ function crew(c:CanvasRenderingContext2D,s:Raid,i:number,x:number,y:number,w:num
   type(c,p.life?(hot?'! ':'')+Math.ceil(p.life)+'%':'出局',x+w-9,y+12,12,hot||p.life<28?fire:col,'right')
   meter(c,x+10,y+22,w-21,3,p.life/100,col,4)
 }
-export function ribbon(c:CanvasRenderingContext2D,s:Raid,focus:number,piloting:boolean,theater?:EmberTheaterSnapshot,outroSec=0){
+export function ribbon(c:CanvasRenderingContext2D,s:Raid,focus:number,piloting:boolean,theater?:EmberTheaterSnapshot,outroSec=0,radio=true){
+  const tactical=s.config.rules==='R14'
   const w=innerWidth,h=innerHeight,m=w/2,compact=w<910||h<530,narrow=w<620
   c.save()
   const g=c.createLinearGradient(0,0,0,compact?85:133)
@@ -63,14 +65,15 @@ export function ribbon(c:CanvasRenderingContext2D,s:Raid,focus:number,piloting:b
       type(c,single?(side?'红  ':'蓝  ')+fleet[s.p[ids[0]].jet].name:(side?'红队':'蓝队')+(narrow?'  '+count+'/'+ids.length:'   '+count+' / '+ids.length),xx,y+9,narrow?12:13,color)
       type(c,Math.round(sum/ids.length)+'%',xx+width,y+9,13,paper,'right')
       meter(c,xx,y+21,width,5,sum/ids.length/100,color,ids.length)
-      if(!compact&&!single){
+      if(!tactical&&!compact&&!single){
         const size=Math.min(173,Math.floor((m-226-x)/2)-4)
         if(size>=137)ids.forEach((i,k)=>crew(c,s,i,x+side*(size+4),13+34*k,size))
         else ids.forEach((i,k)=>type(c,tag(s,i)+'    '+(s.p[i].life?Math.ceil(s.p[i].life)+'%':'出局'),x+side*90,18+21*k,12,color))
       }
     }
     type(c,time,m,y+13,16,gold,'center')
-    if(piloting&&teams[s.sides![focus]].length>1)type(c,'当前目标   '+tag(s,s.target[focus])+'  '+fleet[s.p[s.target[focus]].jet].name,m,y+47,13,gold,'center')
+    if(tactical)drawWing14(c,s,focus,piloting,true,radio)
+    else if(piloting&&teams[s.sides![focus]].length>1)type(c,'当前目标   '+tag(s,s.target[focus])+'  '+fleet[s.p[s.target[focus]].jet].name,m,y+47,13,gold,'center')
     c.restore();return
   }
   const boss=s.p[0],phase=s.phase?.index??0
@@ -109,9 +112,12 @@ export function ribbon(c:CanvasRenderingContext2D,s:Raid,focus:number,piloting:b
     })
     type(c,time,x+bw-5,bar+22,13,paper,'right')
     if(boss.vent&&(!conciseHud||!piloting))type(c,'散热中',x+8,bar+22,12,'#88ffe5')
+  }else if(tactical&&compact&&s.p.length>2){
+    if(!narrow)type(c,time,12,63,13,gold)
   }else type(c,time,compact?12:x+bw-3,compact?21:bar+23,13,gold,compact?'left':'right')
   let row=0
-  for(let i=1;i<s.p.length;i++)if(i!==focus||!piloting){
+  if(tactical)drawWing14(c,s,focus,piloting,true,radio)
+  else for(let i=1;i<s.p.length;i++)if(i!==focus||!piloting){
     if(!compact)crew(c,s,i,16,13+row++*34,Math.min(205,w*.212))
     else{
       const count=s.p.length-1-(piloting?1:0)

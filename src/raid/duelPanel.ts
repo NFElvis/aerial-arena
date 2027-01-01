@@ -1,6 +1,7 @@
 import {gunCue,moveCue,railCue} from './counterHud.ts'
 import {ribbon,tideAlert} from './ribbon.ts'
 import {tag} from './formation.ts'
+import {drawContacts14} from './contacts14.ts'
 import {since} from './rules.ts'
 import {maxLife} from './ace.ts'
 import {Vector3 as V,type PerspectiveCamera} from 'three'
@@ -39,6 +40,7 @@ export type HitFeedback={tier:0|1|2|3|4,tag:string,tick:number,confirmed?:boolea
 export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camera:PerspectiveCamera,ctrl:Human,
   hurt:number,hit:number,message:string,relief?:Float32Array,hitFx?:HitFeedback,relay?:TacticalRelay|null,theater?:EmberTheaterSnapshot){
   const w=innerWidth,h=innerHeight,m=w/2,id=cam.focus,a=s.p[id],target=s.target[id],boss=s.p[target]
+  const tactical=s.config.rules==='R14'
   const modern=since(s.config.rules,11),inside=modern&&cam.cockpitView==='cockpit'&&cam.mode==='chase'
   const r10=since(s.config.rules,10)
   const ember=since(s.config.rules,6)
@@ -48,7 +50,7 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
   // The shared layout also serves a shorter single-row control scheme.
   if(touch&&since(s.config.rules,12))layout.bottom=Math.min(layout.bottom,h-182)
   const {dense,compact,unit}=layout,u=compact?.86:unit
-  const vis=boss.life>0&&inSight(a,{...boss,clouded:a.clouded})
+  const vis=boss.life>0&&(tactical&&s.network?s.network.lines[id][target].sight?.tick===s.tick:inSight(a,{...boss,clouded:a.clouded}))
   const project=(pos:V)=>{
     const v=pos.clone().project(camera)
     return {x:(v.x+1)*m,y:(1-v.y)*h/2,back:v.z>1||v.z< -1}
@@ -128,7 +130,11 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
   const cue=vis&&ctrl.showLead!==false?leadCue(a,boss,{glance:look,width:w,height:h,project,pilotSight:true},0,false):undefined
   const radius=Math.max(1,sightScale(layout)*1.08)
   const occupied:{x:number,y:number}[]=[]
-  for(let j=0;j<s.p.length;j++){
+  const sky=!ctrl.expert&&!look&&!touch?skyMark(camera,a,ctrl.pilot.displayCursor(a),w,h):undefined
+  if(tactical)drawContacts14(c,s,cam,camera,false,{
+    layout,nose:visible?nose:undefined,lead:cue?.mark,cursor:sky,lock,locked,visible:vis
+  })
+  else for(let j=0;j<s.p.length;j++){
     const b=s.p[j]
     const selected=j===target,hostile=s.network?s.sides![j]!==s.sides![id]:!j
     if(j===id||!b.life||selected&&!vis||s.network&&hostile&&s.network.lines[id][j].sight?.tick!==s.tick)continue
@@ -179,7 +185,6 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
       label(c,name+'  '+meters,x,y+22,13,tint)
     }
   }
-  const sky=!ctrl.expert&&!look&&!touch?skyMark(camera,a,ctrl.pilot.displayCursor(a),w,h):undefined
   if(visible){
     noseMark(c,nose.x,nose.y,locked?yellow:phosphor,radius)
     if(r10&&hitFx&&hitFx.tier>0){
@@ -405,7 +410,7 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
         c.restore()
       }
     }
-    transmission(c,s,h-(touch?220:105),false,relay,theater,id)
+    if(!tactical||!s.network)transmission(c,tactical?{...s,comms:undefined}:s,h-(touch?220:105),false,relay,theater,id)
     if(cam.mode==='track')label(c,conciseHud?'目标视角':'目标视角　/　松开 T 返回',m,h-65,14,amber)
     else if(!conciseHud&&s.tick<355&&!touch&&!inside)label(c,r10?'左键 机炮    空格 导弹    G 诱饵    V 视角    按住 T 跟敌    P 暂停':'左键 机炮    空格 导弹    G 诱饵    按住 T 跟敌    P 暂停',m,h-67,12)
   }
