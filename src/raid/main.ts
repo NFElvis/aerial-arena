@@ -67,9 +67,10 @@ import {pause131} from './pause131.ts'
 import {TargetGesture,type TargetAction} from '../targetGesture.ts'
 import {bindingFor,defaults,legends,keyName} from '../bindings.ts'
 import {connectPaintShelf} from '../localPaint.ts'
+import {FinishClock141} from './clock141.ts'
 import {unit14} from './tactics14.ts'
 import {captain14} from './team14.ts'
-import {teams14,flight131,unifiedBattle,missions,flightDocument,united,type FlightPrefs} from '../missionHost.ts'
+import {review141,teams14,flight131,unifiedBattle,missions,flightDocument,united,type FlightPrefs} from '../missionHost.ts'
 const port=missions(),root=flightDocument()
 if(port)connectPaintShelf(port.shelf)
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>root.getElementById(id) as T
@@ -137,7 +138,8 @@ function config(manualSortie=true):RaidConfig{
     rivals:redEquipment!.kits.slice(0,redCount).map(k=>({...k})),
     redRoster:Array.from({length:redCount},(_,i)=>({name:pilotBench!.rosterName(i+3,false)}))
   }:{}),limit:eighth?14400:9000}
-  return free&&battle?free.configure(c,manualSortie):c
+  if(review141&&!battle&&pilotBench)c.team=c.team.map((k,i)=>manualSortie&&i===0?k:pilotBench!.fit(i,k))
+ return free&&battle?free.configure(c,manualSortie):c
 }
 let s=createRaid(config()),cam:ReplayLens={focus:0,mode:'chase',hangar:true}
 let staged=false
@@ -274,7 +276,7 @@ function roster(){
    show('redGroup',battle);show('difficulties',!battle);show('previewCuts',!battle)
    $('raidPrep').querySelector('h1')!.textContent=battle?(free?'自由对战':'编队对战'):'最后一课'
    text('blueTeamTitle',battle?(free?'蓝队':'蓝队 · 我方'):'出击编队')
-   text('stamp',teams14?'R14　/　并肩作战':(twelfth?'R12':'R11')+'　/　'+(battle?'编队对战':twelfth?'回锋':'最后一课'))
+   text('stamp',review141?'R14.1　/　战术复盘':teams14?'R14　/　并肩作战':(twelfth?'R12':'R11')+'　/　'+(battle?'编队对战':twelfth?'回锋':'最后一课'))
    buttons('#redTeam button').forEach((b,i)=>press(b,i+1===redCount))
    if(battle)redEquipment!.show($('redLoadouts'),redCount,plans,(seat,saved)=>{
      preview=worldIndex(config(),seat+2);hangar()
@@ -333,7 +335,16 @@ let journal:Review13|undefined,fromBattle=false
 let completed:Review13|undefined
 let lastReplay:{source:'local'|'file',openMs:number,first:number}|undefined
 let post:{state:Raid,report:Review13,tape:Tape,seat:number,mode:ReplayLens,issues:string}|undefined
+let finale:FinishClock141|undefined
 const desk=unifiedBattle?new Show13({
+  prepareEnd(){
+    if(!review141||!film)return
+    const own=post?.tape===film.tape&&manualStart
+    finale=FinishClock141.open(film,own?post!.seat:-1)
+    return finale?.tick
+  },
+  clearEnd(){finale=undefined},
+  endInfo(){return finale?.info()},
   host:$('battle'),silent,
   seek(tick,lens,rate,play){
     if(!film)return
@@ -559,17 +570,20 @@ function step(){
    if(x&&observeExercise(x,s)&&!s.winner&&control===x.seat&&s.p[x.seat].life)announce(port?exerciseToast(x).split('　·　')[0]:exerciseToast(x),2600)
    if(tenth&&s.phase?.index===2&&stage3Tick<0)stage3Tick=s.tick
  }
- hud.events(s,cam.focus);view.effects(s)
+ // The finishing tick is shown and heard once, on impact in the replay.
+ const rewind=review141&&phase==='sortie'&&s.network&&s.winner
+ if(!rewind){hud.events(s,cam.focus);view.effects(s)}
  const theaterCue=hud.theater.consumeCue()
- if(enabled&&speed<=2){
+ if(!rewind&&enabled&&speed<=2){
    const effects=twelfth&&s.p[0].drive?{mode:hud.theaterMode,cue:theaterCue,bpm:hud.theater.state(s).vitals.bpm}:undefined
    sound.play(s,cam.focus,view.camera.quaternion,effects,flying()?control:-1)
  }
  const shot=desk?.step(s,cam,autoView)
  if(shot)cam=shot
  if(autoView&&!(desk&&s.network))direct()
- if(s.events.some(e=>e.type==='order'||teams14&&(e.type==='kill'||e.type==='crash'||e.type==='command')))interfaceState()
+ if(!finale&&s.events.some(e=>e.type==='order'||teams14&&(e.type==='kill'||e.type==='crash'||e.type==='command')))interfaceState()
  if(phase==='film'){
+   if(finale)return
    if(drill&&film===drill.source&&cinema&&s.tick===lessonEnd(drill.kind)){
      paused=true;sound.mute();interfaceState()
    }
@@ -775,7 +789,8 @@ function pause(){
  if(!playing())return
  if(opening>=0)startFlight()
  if(!flying()){
-   if(phase==='film'&&s.tick===film!.tape.ticks){jump(0,false,true)}else paused=!paused
+   if(finale?.complete){desk?.ending();return}
+   if(!finale&&phase==='film'&&s.tick===film!.tape.ticks){jump(0,false,true)}else paused=!paused
    if(paused)sound.mute();else if(enabled)sound.wake()
    last=performance.now();interfaceState();return
  }
@@ -1107,6 +1122,7 @@ async function review(t:Tape,highlight:boolean|Feature=false,automatic?:()=>void
     click('cancel',cancel)
   }
   let p=local??new Projection(t)
+  if(review141&&!highlight)p.prepareFinish()
   if(enabled&&p.state.phase)sound.prime()
   let insert:Clip|undefined,practice:{tick:number,seat:number,lead:number}|undefined
   // Featured reels may change between builds. Play only a verified event.
@@ -1311,7 +1327,8 @@ function send(order:Order){
  if((s.network?s.network.orders[s.sides![control]]:s.order)===order)announce('保持 · '+orders[order],1200)
 }
 function photo13(ink:boolean){
-  view.draw(s,cam,0)
+  if(finale){view.draw(finale.sample.state,finale.sample.camera,0);ink=false}
+  else view.draw(s,cam,0)
   if(ink)hud.draw(s,cam,view.camera,human,flying(),phase==='film',view.relief)
   savePhoto13(canvas,ink?overlay.canvas:undefined,'苍穹竞技场-'+s.config.seed+'-'+s.tick,announce)
 }
@@ -1330,7 +1347,7 @@ function render(now:number){
  if(targetPress.active)targetAction(targetPress.poll(performance.now()))
  if(orbit)view.liveCursor=flying()&&!human.expert&&human.sky?.enabled?human.pilot.displayCursor(s.p[control]):undefined
  if(equipment?.active||pilotBench?.active){scheduleRender();return}
- if(stepped&&!screenDirty&&phase!=='outro'&&filmEnd<0&&pendingSeek<0){scheduleRender();return}
+ if(stepped&&!finale&&!screenDirty&&phase!=='outro'&&filmEnd<0&&pendingSeek<0){scheduleRender();return}
  if(phase==='film'&&filmEnd>=0){
    cam.outro=Math.max(0,Math.min(3.1,(now-filmEnd)/1000))
    if(cam.outro>=3.1)filmEnd=-1
@@ -1351,6 +1368,14 @@ function render(now:number){
      scheduleRender();return
    }
    startFlight()
+ }else if(finale){
+   if(!paused&&!dialog&&!document.hidden&&!(stepped&&params.has('holdFinish'))){
+     if(finale.complete)desk?.finishClassic()
+     else{
+       finale.advance(dt)
+       while(finale&&s.tick<finale.tick&&!s.winner&&!paused)step()
+     }
+   }
  }else if(playing()&&!paused&&!stepped){
    acc+=dt*speed*60
    while(acc>=1&&playing()&&!paused){acc--;step()}
@@ -1361,7 +1386,7 @@ function render(now:number){
    const hold=finale?(s.winner==='team'?4.2:4.0):r10WinSlow?3.6:s.p[0].duel?3.14:s.phase?3:2
    const elapsed=Math.max(0,(now-endAt)/1000)
    cam.outro=r10WinSlow?(elapsed<=1.4?elapsed*.28:.392+(elapsed-1.4)):Math.min(hold,elapsed)
-   if(post&&s.network&&elapsed>=(flight131?.58:1.05))void autoEnding()
+   if(post&&s.network&&(review141||elapsed>=(flight131?.58:1.05)))void autoEnding()
    else if(elapsed>=hold)result()
  }
  if(flying()&&!paused){
@@ -1379,7 +1404,10 @@ function render(now:number){
  }
  if((!paused&&!dialog||screenDirty)&&phase!=='result'){
    cam.optic=!!s.p[0].relic&&optical&&!hidden&&flying()
-   view.draw(s,cam,paused||dialog?0:dt)
+   if(finale){
+     const sample=finale.sample
+     view.draw(sample.state,sample.camera,paused||dialog?0:dt)
+   }else view.draw(s,cam,paused||dialog?0:dt)
    if(flying()&&!paused&&human.sky){
      const a=s.p[control],visible=cam.mode==='chase'&&!hidden&&!human.expert&&Math.hypot(...(cam.look??[0,0]))<=.12
      const mark=visible?skyMark(view.camera,a,human.pilot.displayCursor(a),innerWidth,innerHeight):undefined
@@ -1389,7 +1417,7 @@ function render(now:number){
  }
  syncDesk()
  if(!hidden&&playing()){
-   if(cinema||desk?.automatic){
+   if(finale||cinema||desk?.automatic){
      hud.clear()
      if(drill&&film){
        const {kind}=drill,first=lessonStart(kind),end=lessonEnd(kind)
@@ -1400,7 +1428,7 @@ function render(now:number){
        if(kind==='pass'&&r?.kind==='lance'&&r.target===me)
          railCue(overlay,s,me,Math.PI*.5,matchMedia('(pointer:coarse)').matches,Math.max(148,innerHeight*.25))
      }
-     if(!desk?.automatic)transmission(overlay,s.requests?{...s,comms:undefined}:s,innerHeight-(paused?164:Math.max(44,innerHeight*.096)),false,undefined,hud.theater.state(s,cam.outro??0))
+     if(!finale&&!desk?.automatic)transmission(overlay,s.requests?{...s,comms:undefined}:s,innerHeight-(paused?164:Math.max(44,innerHeight*.096)),false,undefined,hud.theater.state(s,cam.outro??0))
    }else hud.draw(s,cam,view.camera,human,flying(),phase==='film',view.relief)
    if(!flying()){
      seek.value=String(s.tick)
@@ -1605,7 +1633,7 @@ window.addEventListener('keydown',e=>{
  if(mouse&&['KeyC','KeyX','KeyT','KeyW','KeyS','KeyQ','KeyE'].includes(k)&&!e.repeat)mouse.motion.reset()
  if(e.repeat&&(k==='KeyP'||k==='Escape'))return
  if(desk?.automatic){
-   if((k==='Escape'||k==='Space')&&!e.repeat){e.preventDefault();desk.skip()}
+   if((k==='Escape'||k==='Space'||review141&&k==='Enter')&&!e.repeat){e.preventDefault();desk.skip()}
    return
  }
  if(dialog){
@@ -1729,7 +1757,7 @@ if(port)window.addEventListener('gamepaddisconnected',e=>{
 })
 window.addEventListener('blur',()=>{if(flying()&&!paused&&!dialog)pause()})
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden&&playing()&&!paused&&!dialog)pause()
+ if(document.hidden&&playing()&&!paused&&!dialog&&!desk?.automatic)pause()
  if(port?.active)syncMusic()
 })
 for(const el of buttons('#weapons button')){
@@ -1815,8 +1843,31 @@ if(automated&&params.has('test'))Object.assign(window,{raidTest:{
    const cursor=human.pilot.displayCursor(a)
    return {visible:v,cursor,assist:human.sky?.protect,rejected:mouse?.motion.rejected,lock:mouse?.state,sky:orbital(cursor,a)?skyMark(view.camera,a,cursor,innerWidth,innerHeight):undefined,camera:[pos.x,pos.y,pos.z],optic:cam.optic}
  },
+ get classic(){
+   if(!finale)return
+   const {elapsed,sample,ending}=finale,{plan}=ending
+   return {elapsed,cut:sample.cut,renderTick:sample.renderTick,pre:plan.pre,hero:plan.hero,duration:plan.duration,route:!!plan.route,actor:ending.actor,target:ending.target,eye:view.camera.position.toArray()}
+ },
+ advanceEnd(seconds:number){
+   if(!finale||!stepped||seconds<0||seconds>12)return
+   const until=finale.elapsed+seconds
+   while(!finale.complete&&finale.elapsed<until-1e-7){
+     finale.advance(until-finale.elapsed)
+     while(s.tick<finale.tick&&!s.winner&&!paused)step()
+   }
+   screenDirty=true
+ },
  get lastReplay(){return lastReplay},get issues(){return pilotBench?.runtimeErrors()},get state(){return s},get flow(){return {phase,paused,control,cam,dialog,opening,followTarget,manualTarget,voices:sound.voices,song:sound.song}},
- jump,step(n:number){for(let i=0;i<n&&playing()&&!s.winner;i++)step();screenDirty=true},
+ jump,step(n:number){
+   if(finale){
+     for(let i=0;i<n&&finale&&!paused;i++){
+       if(finale.complete){desk?.finishClassic();break}
+       finale.advance(1/60)
+       while(s.tick<finale.tick&&!s.winner&&!paused)step()
+     }
+   }else for(let i=0;i<n&&playing()&&!s.winner;i++)step()
+   screenDirty=true
+ },
  record(){return rec.finish(s)},review,pose(t:number){if(opening>=0){opening=t;screenDirty=true}},
  frame(t:number,focus:number,mode:CameraMode,clean=true){
    if(!film)return

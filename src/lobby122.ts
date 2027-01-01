@@ -1,4 +1,4 @@
-import {unifiedBattle,flight131,teams14} from './missionHost.ts'
+import {unifiedBattle,flight131,teams14,review141} from './missionHost.ts'
 // The original hangar remains the front door. Existing buttons keep their
 // keyboard focus handlers, map selection, cup identification and audio deck.
 const el=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
@@ -11,7 +11,7 @@ function option(id:string,name:string,detail:string,icon:string){
 export function updateLobby(touch:boolean){
   document.body.classList.add('arena122')
   el('gameVersion').replaceChildren(el('flightEdition'))
-  el('gameVersion').title=teams14?'苍穹竞技场 · R14 并肩作战':flight131?'苍穹竞技场 · R13.1':unifiedBattle?'苍穹竞技场 · R13 全域空战':'苍穹竞技场 · R12.2'
+  el('gameVersion').title=review141?'苍穹竞技场 · R14.1 战术复盘':teams14?'苍穹竞技场 · R14 并肩作战':flight131?'苍穹竞技场 · R13.1':unifiedBattle?'苍穹竞技场 · R13 全域空战':'苍穹竞技场 · R12.2'
   el('flightEdition').removeAttribute('title')
   const title=(id:string,name:string,description:string)=>{
     const b=el(id)

@@ -16,6 +16,9 @@ export type Show13Host={
   select:(cam?:Lens13)=>void
   speed:(rate:number)=>void
   pause:()=>void
+  prepareEnd?:()=>number|undefined
+  clearEnd?:()=>void
+  endInfo?:()=>{caption:string,detail:string,progress:number,verdict:boolean}|undefined
 }
 export type Show13Flags={
   watch:boolean
@@ -28,7 +31,7 @@ export type Show13Flags={
 }
 type Segment={
   list:Beat13[],index:number,angle:Angle13,rate:number,
-  done?:(()=>void),completed:boolean
+  done?:(()=>void),completed:boolean,classic?:boolean
 }
 const setText=(e:Element,value:string)=>{if(e.textContent!==value)e.textContent=value}
 const option=(label:string,value:string)=>new Option(label,value)
@@ -173,6 +176,14 @@ export class Show13{
   }
   get automatic(){return !!this.clip?.done}
   get inClip(){return !!this.clip}
+  finishClassic(){
+    const c=this.clip
+    if(!c?.classic||c.completed)return
+    c.completed=true
+    if(c.index+1<c.list.length)this.begin(c.list,c.index+1,'director',c.done)
+    else if(c.done)this.skip()
+    else this.port.pause()
+  }
   get moments(){return this.beats as readonly Beat13[]}
   private syncTalk(){
     const audio=!!this.flags?.audio&&this.voices.ready
@@ -286,6 +297,7 @@ export class Show13{
   stop(){
     clearTimeout(this.queueTimer);this.queueTimer=undefined
     const old=this.clip
+    this.port.clearEnd?.()
     if(this.intro==='playing')this.intro='closed'
     this.lineup.hidden=true
     this.clip=undefined
@@ -307,17 +319,19 @@ export class Show13{
     const b=list[index]
     if(!this.recording||!b||b.last<=0)return false
     this.stop()
-    const rate=clipSpeed13(b,b.first)
-    this.clip={list,index,angle,done,rate,completed:false}
+    const lead=b.terminal&&angle==='director'?this.port.prepareEnd?.():undefined
+    const rate=lead===undefined?clipSpeed13(b,b.first):1
+    this.clip={list,index,angle,done,rate,completed:false,classic:lead!==undefined}
     for(const menu of [this.activeAngle,this.autoAngle]){
       menu.replaceChildren(...angles13(b).map(([value,name])=>option(name,value)))
       menu.value=angle
+      if(lead!==undefined)menu.options[0].textContent='经典运镜'
     }
     const lens:Lens13={focus:angle==='victim'||b.orphan?b.target:b.actor,
       mode:angle==='wide'||b.kind==='decision'&&angle==='director'?'wide':
         angle==='victim'||b.kind==='crash'||b.kind==='maneuver'?'portrait':angle==='pilot'?'chase':'track',cut:true}
     if(lens.mode==='track'&&b.actor!==b.target&&!b.orphan)lens.partner=b.target
-    this.port.seek(b.first,lens,rate,true)
+    this.port.seek(lead??b.first,lens,rate,true)
     return true
   }
   ending(done?:()=>void){return this.finalBeat?this.begin([this.finalBeat],0,'director',done):false}
@@ -342,6 +356,7 @@ export class Show13{
   step(s:Raid,cam:Lens13,autoView:boolean):Lens13|undefined{
     this.state=s
     const c=this.clip
+    if(c?.classic)return
     if(c){
       const b=c.list[c.index]
       if(s.tick<b.first||s.tick>b.last){this.stop();return}
@@ -366,18 +381,29 @@ export class Show13{
     this.display(flags.watch&&!flags.clean)
     if(!this.visible){this.voices.stop();return}
     const c=this.clip,b=c?.list[c.index]
+    const info=c?.classic?this.port.endInfo?.():undefined
     if(c&&b&&this.automatic){
       this.voices.stop()
-      const result=s.tick===b.last?verdict13(s):''
+      const result=s.tick===b.last&&(!info||info.verdict)?verdict13(s):''
+      if(this.end.classList.contains('classic141')!==!!info)this.end.classList.toggle('classic141',!!info)
+      if(info){
+        if(!this.end.querySelector('strong')){
+          const time=this.end.ownerDocument.createElement('time')
+          const verdict=this.end.ownerDocument.createElement('strong')
+          this.end.querySelector('.show13copy')!.append(time,verdict)
+        }
+        setText(this.end.querySelector('time')!,map13(s)+'　·　'+stamp13(this.fullTime))
+        setText(this.end.querySelector('strong')!,result)
+      }
       const title=result||sceneName(b)
       const name=angles13(b).find(x=>x[0]===c.angle)?.[1]
       const detail=result?(b.kind==='decision'?s.reason.split(' · ')[0]||b.name:b.name):
         b.kind==='decision'?map13(s)+'　·　'+stamp13(s.tick):'距终场 '+(Math.max(0,b.tick-s.tick)/60).toFixed(1)+' s'
-      setText(this.end.querySelector('b')!,title+'　/　'+name+(result?'':'　'+c.rate+'×'))
-      setText(this.end.querySelector('span')!,detail)
+      setText(this.end.querySelector('b')!,info?'终场　/　'+info.caption:title+'　/　'+name+(result?'':'　'+c.rate+'×'))
+      setText(this.end.querySelector('span')!,info?info.detail:detail)
       const side=!result?'play':s.winner==='draw'?'draw':s.winner==='team'?'blue':'red'
       if(this.end.dataset.side!==side)this.end.dataset.side=side
-      this.end.querySelector('i')!.style.transform='scaleX('+Math.min(1,Math.max(0,(s.tick-b.first)/Math.max(1,b.last-b.first)))+')'
+      this.end.querySelector('i')!.style.transform='scaleX('+(info?.progress??Math.min(1,Math.max(0,(s.tick-b.first)/Math.max(1,b.last-b.first))))+')'
       return
     }
     this.seats(s)
@@ -394,6 +420,7 @@ export class Show13{
     setText(this.brand,c&&b?sceneName(b):s.config.rivals?s.config.team.length+' 对 '+s.config.rivals.length:'王牌战')
     if(c&&b){
       this.voices.stop()
+      if(info){this.line(info.caption,info.detail,true);return}
       const end=s.tick===this.fullTime?verdict13(s):''
       const label=end||((c.list.length>1?(c.index+1)+' / '+c.list.length+'　':'')+
         (s.tick>=b.tick?b.name:b.terminal?'终局回放':b.kind==='kill'||b.kind==='crash'?'交锋回放':b.name))

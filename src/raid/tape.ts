@@ -215,6 +215,27 @@ export class Projection{
   private rounding?:Map<number,number>
   events:RaidEvent[]=[]
   private window?:LocalFrames
+  // Only the on-screen replay desk asks for this short, read-only strip.
+  // Live recordings already retain it. Imports collect it as they validate.
+  private finishStrip?:Raid[]
+  prepareFinish(){
+    if(this.window||!this.tape.config.rivals||this.state.tick)return
+    this.finishStrip=[]
+    if(this.tape.ticks<=217)this.finishStrip.push(structuredClone(this.state))
+  }
+  finishFrames(){
+    const stop=this.tape.ticks,first=Math.max(0,stop-217)
+    if(this.window){
+      const frames:Raid[]=[]
+      for(let tick=first;tick<=stop;tick++){
+        const f=this.window.frame(tick)
+        if(!f)return
+        frames.push(f.state)
+      }
+      return frames
+    }
+    if(this.finishStrip?.length===stop-first+1)return this.finishStrip
+  }
   constructor(readonly tape:Tape,live?:LocalFrames){
     if(live?.final===tape){
       const last=live.frame(tape.ticks)!
@@ -244,6 +265,7 @@ export class Projection{
     const s=this.state
     while(n-->0&&this.next()){
       this.hash=stamp(s,this.hash,undefined,this.rounding)
+      if(this.finishStrip&&s.tick>=this.tape.ticks-217)this.finishStrip.push(structuredClone(s))
       for(const e of s.events)this.events.push({...e})
       if(s.tick%interval===0)this.save()
     }

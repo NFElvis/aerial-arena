@@ -1,0 +1,36 @@
+/* The classic strip lives above a full-screen replay, with no blocking panel. */
+#show13Replay:not(.classic141) .show13copy :is(strong,time){display:none}
+#battle #show13Replay.classic141{
+ --accent:#ffd296;position:absolute;inset:0;transform:none;width:auto;max-width:none;padding:0;
+ border:0;border-radius:0;box-shadow:none;display:block;
+ background:linear-gradient(180deg,#06101bef 0 7%,#06101b42 7%,transparent 26% 58%,#06101b77 84%,#06101bef 93%);
+ animation:enter141 .26s ease-out both;color:#f5f9ff;text-shadow:0 2px 12px #061524aa;
+ font:550 clamp(13px,1.09vw,20px)/1.25 "Microsoft YaHei UI",sans-serif
+}
+@keyframes enter141{from{opacity:0}to{opacity:1}}
+#battle #show13Replay.classic141[data-side=blue]{--accent:#a8ccff}
+#battle #show13Replay.classic141[data-side=red]{--accent:#ff9374}
+.classic141 .show13copy b,.classic141 .show13copy time{
+ position:absolute;top:0;left:4vw;height:max(7%,28px);display:flex;align-items:center;gap:.82em;
+ color:#f5f9ff;font:inherit;letter-spacing:.08em;white-space:pre}
+.classic141 .show13copy b:before{content:"";width:1.8em;height:2px;background:#ffb379}
+.classic141 .show13copy time{left:auto;right:4vw;color:#c8d7e8;font-variant-numeric:tabular-nums}
+.classic141 .show13copy strong,.classic141 .show13copy span{
+ position:absolute;left:4vw;bottom:max(12vh,66px);max-width:92vw;font:inherit;letter-spacing:.09em;
+ transition:opacity .28s,transform .38s}
+.classic141 .show13copy strong{font-size:clamp(26px,min(4vw,6.2vh),78px);color:var(--accent);font-weight:700;
+ bottom:calc(max(12vh,66px) + clamp(24px,2.1vw,40px));letter-spacing:.14em;text-shadow:0 2px 8px #030c18e6,0 2px 32px #030c18aa}
+.classic141[data-side=play] .show13copy :is(strong,span){opacity:0;transform:translateY(9px)}
+#battle #show13Replay.classic141 #show13Skip,#battle #show13Replay.classic141 #show13EndView{
+ position:absolute;bottom:max(1.1vh,env(safe-area-inset-bottom));height:clamp(30px,5vh,52px);font-size:inherit;
+ right:4vw;background:#0c2032cd;color:white;border:1px solid #c4def03d;min-width:6em}
+#battle #show13Replay.classic141 #show13EndView{left:4vw;right:auto}
+#battle #show13Replay.classic141 :is(#show13Skip,#show13EndView):hover{background:#20334c}
+#battle #show13Replay.classic141 i{bottom:0;left:0;right:0;height:2px}
+@media(max-height:480px),(max-width:640px){
+ .classic141 .show13copy :is(b,time){font-size:11px;letter-spacing:0}
+}
+@media(prefers-reduced-motion:reduce){
+ #battle #show13Replay.classic141{animation:none}
+ .classic141 .show13copy :is(strong,span){transition:none}
+}
