@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>苍穹竞技场 · 空战兵棋实测</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(85vw 600px at top left,#203d55,transparent),#08121f;color:#f3f8ff;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}main{max-width:1120px;padding:5vh 3%;margin:auto}
+h1,h2,p{margin:0 0 12px}h1{font-size:clamp(28px,4vw,44px);letter-spacing:.06em}h2{font-size:20px}p,footer{color:#b2c6d9}strong,aside{color:#ffca89}aside{letter-spacing:.14em}section{border:1px solid #749aba48;border-radius:10px;background:#101f30e6;margin:22px 0;padding:clamp(12px,2vw,22px)}
+nav{display:flex;flex-wrap:wrap;gap:10px}select{background:#0f2439;color:#dfeefe;font:inherit;border:1px solid #577794;border-radius:6px;padding:7px 12px}select:focus-visible{outline:2px solid #85deff}
+.scroller{overflow:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:right}
+td,th{border-bottom:1px solid #a9c3e225;padding:10px}th{font-size:12px;letter-spacing:.04em;color:#9bb6ca}
+td:first-child,th:first-child{text-align:left}td:first-child{font-weight:600}td:nth-child(2){color:#8eebff}tr:hover{background:#82d5ff0d}
+.meter{display:flex;gap:15px;align-items:center}.meter span{min-width:45px}.meter i{flex:1;min-width:106px;height:9px;display:block;background:linear-gradient(to right,#87dbf5 var(--q),#304458 var(--q));position:relative}.meter i:before{position:absolute;left:50%;background:#f4deae;width:2px;top:-3px;bottom:-3px;content:""}
+.tag{color:#8eebff;margin-top:12px}small{color:#c6d8e2;font-size:13px}footer{font-size:13px}
+</style>
+<main><aside>苍穹竞技场　 /　 R15　 /　 六战区</aside>
+<h1>空战兵棋实测</h1>
+<p>相同开局交换红蓝。标杆组分开换机、换主炮、换挂载。独立驾驶程序的对抗结果列在下方。</p>
+<nav><select id="rules" aria-label="版本"><option>R15</option><option>R14</option></select>
+<select id="stage" aria-label="场次"><option value="duel">单挑 · 全部</option><option value="train">单挑 · 调试开局</option><option value="hold">单挑 · 留出开局</option><option value="team">双机 · 换边</option></select>
+<select id="group" aria-label="装备"><option value="jet">五机 · 均衡装</option><option value="gun">四门主炮 · 均衡装</option><option value="store">挂点对照</option><option value="bare">只带主炮</option><option value="jet-laser">五机 · 星弦近战装</option><option value="battery">逆翎 · 导弹组合</option></select>
+<select id="map" aria-label="战区"><option value="">全部战区</option><option value="coast">云岬群岛</option><option value="canyon">赤砂峡谷</option><option value="fjord">霜脊峡湾</option><option value="city">维港</option><option value="caldera">熔火环礁</option><option value="pillars">天柱峰林</option></select></nav>
+<section><h2 id="scope"></h2><p id="note"></p><div id="out" class="scroller"></div>
+<p class="tag" id="sample"></p><small>胜算 1 分，平算半分。竖线标记 50%。先命中按首次对敌造成伤害统计。每局计入双方，不能把表内各行局数相加当作独立场次。</small></section>
+<section><h2>独立程序对抗　·　R15</h2>
+<p>独立对抗使用不同的开局，表内按候选方的视角统计。此区单独筛选。</p>
+<nav><select id="series" aria-label="对照实验"><option value="0">追射、侧切、远击</option><option value="1">双机与三机</option><option value="2">侧切飞萤的反制</option><option value="3">其他机型的针对性挑战</option></select></nav>
+<div id="scripts" class="scroller"></div><small>每行六个开局，各换边一次。双胜表示同一开局换边后仍两战全胜。相同程序交手与反向重复排程不能用于增加独立样本量。</small></section>
+<section><h2>同输入飞行测试　·　六秒</h2><p>初速 200 米/秒，高度 2100 米。分别全加力直飞和全加力持续横拉，保持相同杆量、收起襟翼。表中是这些条件下的实测响应。</p>
+<div class="scroller" id="flight"></div></section>
+<footer>所有数据来自本机离线模拟。高低名次受开局、对手和程序影响，不能外推为真人胜率或正式赛果。数值调整只用于新开 R15 自由战，余烬及历史录像保留原战斗参数。</footer>
+</main>
+<script>
+const D=/*DATA*/null
+const get=k=>document.getElementById(k),t=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;')
+const labels={falcon:'隼影',volt:'逐电',orca:'苍鲸',wisp:'飞萤',raven:'逆翎',heavy:'雷鸣',stream:'流光',laser:'星弦',classic:'猎隼',P:'双岚',L:'长空',S:'雨燕',M:'青隼',N:'碎云',D:'叠羽',R:'岩鹰',F:'诱饵舱',B:'加力舱','-':'空挂点'}
+const table=(id,h,r)=>get(id).innerHTML='<table><thead><tr>'+h.map(k=>'<th>'+k+'</th>').join('')+'</tr></thead><tbody>'+r.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+const pct=x=>x.toFixed(1)+'%'
+function draw(){
+ const [v,s,g,m]=['rules','stage','group','map'].map(k=>get(k).value),groups=new Map(),seeds=new Set()
+ let games=0
+ for(const [r,n,phase,key,area,a,b,seed,flip,win,tick,x,y] of D.series){
+  if(r!==v||g!==key||(m&&m!==area)||(s==='duel'?n!==1:s!==phase))continue
+  games++;seeds.add(seed)
+  ;[a,b].forEach((k,i)=>{
+   if(!groups.has(k))groups.set(k,{k,n:0,w:0,d:0,pts:0,first:0,damage:0,sec:0})
+   const p=groups.get(k),score=i?1-win:win,info=i?y:x
+   p.n++;p.w+=Number(score===1);p.d+=Number(score===.5);p.pts+=score;p.first+=info[0];p.damage+=info[1];p.sec+=tick/60
+  })
+ }
+ const name=id=>get(id).selectedOptions[0].textContent
+ get('scope').textContent=v+'　/　'+name('group')+'　/　'+name('map')
+ get('note').textContent=({jet:'全员猎隼与 MMMMSSLB，每款飞机分别对另外四款。',gun:'统一使用隼影与 MMMMSSLB，轮换主炮。',bare:'统一使用隼影，卸下全部外挂，逐对交手。',store:'隼影、猎隼、六个共同挂点 MMMMSL。其余两格分别与两枚青隼比较，优先装入对应导弹。',battery:'逆翎、雷鸣、PPFB，另外四格用不同弹种，对照组使用四枚青隼。碎云组有两枚碎云、两枚青隼。','jet-laser':'星弦搭配 PPDDSSFF，首选叠羽，每款飞机分别对另外四款。'})[g]
+ table('out',['机型或武备','得分率','局数','胜 / 平 / 负','先命中','场均伤害','均时（秒）'],[...groups.values()].sort((a,b)=>b.pts/b.n-a.pts/a.n).map(p=>{
+ let q=pct(100*p.pts/p.n)
+ return [labels[p.k],'<div class="meter"><i style="--q:'+q+'"></i><span>'+q+'</span></div>',p.n,[p.w,p.d,p.n-p.w-p.d].join(' / '),pct(100*p.first/p.n),(p.damage/p.n).toFixed(1),(p.sec/p.n).toFixed(1)]
+ }))
+ get('sample').textContent=games?games+' 场　·　'+seeds.size+' 个开局　·　'+(seeds.size<6?'小样本，适合查单局差异':'同局换边'):'这项补充试验只有调试组单挑数据。'
+}
+const kits={stock:'隼影均衡',wasp:'飞萤均衡',whale:'苍鲸均衡',crow:'逆翎均衡',twin:'逆翎近战',range:'逐电远射','wisp:classic:PPDDSSFF:twin':'飞萤近战'}
+function namePilot(x){const [p,k]=x.split('@');return t(({brace:'侧切',press:'追射',long:'远击',wing:'雁阵',curve:'长弯'})[p]+' · '+(kits[k]||k.split(':').map(y=>labels[y]||y).join(' ')))}
+function pilot(){
+ const rows=Object.entries(D.battles[+get('series').value].summary)
+ table('scripts',['候选方','对手','规模','胜 / 平 / 负','双胜','终场机况差'],rows.map(([key,row])=>{
+ const [a,,b,n]=key.split(' ')
+ return [namePilot(a),namePilot(b),n.split('').join(' 对 '),[row.w,row.d,row.l].join(' / '),row.sweep+' / 6',row.hpDiff]}))
+}
+for(const k of ['rules','group','map','stage'])get(k).onchange=draw
+get('series').onchange=pilot
+draw();pilot()
+table('flight',['机型','挂载','直飞末速','转向角度','转弯末速','峰值过载'],D.probe.filter(x=>x.turn).map(x=>[labels[x.jet],x.fit,D.probe.find(y=>y.jet===x.jet&&y.fit===x.fit&&!y.turn).speed+' m/s',x.angle+'°',x.speed+' m/s',x.peak+' g']))
+</script></html>
