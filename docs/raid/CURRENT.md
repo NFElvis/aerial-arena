@@ -1,4 +1,12 @@
-# 当前交接 · R13「全域空战」
+# 当前交接 · R13.1 飞行修整
+
+2027-01-01 本机交付。新会话先看 [工程约定](../../AGENTS.md)、[本版交接](R13.1.md)、[座舱告警](R13.1-VOICE.md) 和 [玩法](../PLAYING.md)。核对 `git status -sb`、`git log -5 --oneline`、`git worktree list` 和协作登记。未被明确要求开工时只读核对并汇报。
+
+- 本机入口 `D:\AI-Projects\Codex work\苍穹竞技场-R13.1-飞行修整-20270101\苍穹竞技场.html`，同目录有通用驾驶程序练习包。构建 `node tools/build.mjs --r131 --with-cup`，成品 `dist/arena-r131/index.html`。飞行规则与录像格式沿用普通战 R13 和余烬 R12，练习包仍用 `node tools/raid/kit.mjs --r13`。
+- 本机集成 `lead/raid-core`，开发分支 `fix/r13-1-flight`，起点 `817d0b0`。新版本尚未上传。首届归档保持不变。工作树原有未跟踪文件 `docs/raid/R10-THEATER-DESIGN.md` 原样保留。
+- 本轮改动覆盖分支管理、终局衔接、暂停页、语音、战斗音乐和 T 键。优先收集真人对语音混音、长按阈值、镜头过渡的反馈。自动化复核记录见本版交接。
+
+## 上次发布记录
 
 GitHub 的 [main](https://github.com/NFElvis/aerial-arena/tree/main) 对应 R13 主线，原首届比赛版在 [archive/cup-01](https://github.com/NFElvis/aerial-arena/tree/archive/cup-01)（`7a7d779`）。本地开发仍用 `lead/raid-core`。下文记录的是最初本机交付时的状态，后续发布经用户单独授权。新会话如需核对远端，先查看实时分支指向。
 
