@@ -25,10 +25,20 @@ export function openClip15(b:Beat13,guide?:Guide15):Lens13{
     if(first&&other)return pair(first.target,other.target)
     if(b.orphan){
       const fallen=guide.losses.find(e=>e.target===b.actor)
-      return fallen&&fallen.tick>b.first?pair(b.target,b.actor):close(b.target)
+      return fallen&&fallen.tick>b.first?pair(b.actor,b.target):close(b.target)
     }
   }
   return pair(b.actor,b.target)
+}
+
+// Truncate only an automatic highlight, after scheduling the playlist.
+// Shared picks keep their original bounds for manual angles and re-cuts.
+// 40 frames after the last loss = 1.33–1.67 s at the default slow rates.
+export function highlightEnd15(b:Beat13,guide:Guide15){
+  if(b.terminal||b.kind!=='kill'&&b.kind!=='crash')return b.last
+  let last=b.tick
+  for(const e of guide.losses)if(e.tick>last&&e.tick<=b.last)last=e.tick
+  return Math.min(b.last,last+40)
 }
 
 function engagement(s:Raid,cam:Lens13){
@@ -60,6 +70,7 @@ export class Director15{
   }
 
   cut(s:Raid,cam:Lens13,rate=1,guide?:Guide15,beat?:Beat13):Lens13|undefined{
+    if(this.last===s.tick)return
     if(this.last+1!==s.tick)this.reset()
     const first=this.last<0
     this.last=s.tick

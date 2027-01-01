@@ -7,7 +7,7 @@ import {
   type Angle13,type Beat13,type Lens13
 } from './show13Plan.ts'
 import type {Story141} from './story141.ts'
-import {Director15,guide15,openClip15,type Guide15,type Hits15} from './director15.ts'
+import {Director15,guide15,highlightEnd15,openClip15,type Guide15,type Hits15} from './director15.ts'
 declare const R15_EDITION:boolean
 const edited=typeof R15_EDITION!=='undefined'&&R15_EDITION
 import {show13Styles} from './show13Styles.ts'
@@ -34,7 +34,7 @@ export type Show13Flags={
   clean:boolean
 }
 type Segment={
-  list:Beat13[],index:number,angle:Angle13,rate:number,
+  list:Beat13[],index:number,angle:Angle13,rate:number,until:number,
   done?:(()=>void),completed:boolean,classic?:boolean,single?:boolean,manualRate?:number
 }
 const setText=(e:Element,value:string)=>{if(e.textContent!==value)e.textContent=value}
@@ -357,7 +357,8 @@ export class Show13{
       }
     }
     const rate=manualRate??(lead===undefined?clipSpeed13(b,b.first):1)
-    this.clip={list,index,angle,done,rate,completed:false,classic:lead!==undefined,single,manualRate}
+    const until=this.guide&&angle==='director'&&list!==this.story?.beats?highlightEnd15(b,this.guide):b.last
+    this.clip={list,index,angle,done,rate,until,completed:false,classic:lead!==undefined,single,manualRate}
     for(const menu of [this.activeAngle,this.autoAngle]){
       menu.replaceChildren(...angles13(b).map(([value,name])=>option(name,value)))
       menu.value=angle
@@ -423,10 +424,10 @@ export class Show13{
     if(c?.classic)return
     if(c){
       const b=c.list[c.index]
-      if(s.tick<b.first||s.tick>b.last){this.stop();return}
+      if(s.tick<b.first||s.tick>c.until){this.stop();return}
       const rate=c.manualRate??clipSpeed13(b,s.tick)
       if(rate!==c.rate){c.rate=rate;this.port.speed(rate)}
-      if(s.tick>=b.last)this.complete(c,s)
+      if(s.tick>=c.until)this.complete(c,s)
       if(this.broadcast&&this.guide&&c.angle==='director'&&s.network)
         return this.broadcast.cut(s,cam,rate,this.guide,b)
       const shot=clipLens13(s,b,c.angle)
