@@ -10,11 +10,13 @@ import {jetName} from '../fleet.ts'
 
 declare const RAID_HANGAR:string,RAID_HANGAR_CSS:string
 type Saved={kit:Kit,paint?:number,name:string}
-type Launch={
+export type Launch={
+  red?:boolean,
   seat:number,name:string,kit:Kit,paint:boolean,extras:Saved[],
   presets:Array<Saved|undefined>,store:(slot:number,kit:Kit,paint:number)=>boolean,commit:(kit:Kit)=>void
 }
-const scope=(seat:number)=>'raid.seat.'+seat
+import {united} from '../missionHost.ts'
+const scope=(seat:number)=>united&&seat===1?playerPaint('blue'):'raid.seat.'+seat
 const el=<T extends HTMLElement=HTMLElement>(name:string)=>document.getElementById(name) as T
 const dialog=(name:string)=>el<HTMLDialogElement>(name)
 const button=(name:string)=>el<HTMLButtonElement>(name)
@@ -39,20 +41,6 @@ export function createBay(notice:(text:string)=>void){
   const detail=dialog('raidStudio')
   detail.querySelector<HTMLButtonElement>('.done')!.onclick=()=>detail.close()
   detail.onclose=()=>studio.stop()
-  const fileBox=document.createElement('dialog')
-  fileBox.id='raidFiles'
-  fileBox.setAttribute('aria-labelledby','filesTitle')
-  fileBox.innerHTML=`<h2 id="filesTitle">配装方案</h2>
-    <label for="armFile">个人方案与机队配置</label>
-    <div class="fileLine"><select id="armFile"></select><button id="armRead">读取</button><button id="armStore">存入</button></div>
-    <label for="armCode">挂载码 · 仅替换八格挂载</label>
-    <div class="fileLine"><input id="armCode" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="armImport">套用</button></div>
-    <p id="armStatus" role="status"></p><button id="filesDone">返回整备</button>`
-  document.body.append(fileBox)
-  const openFiles=document.createElement('button')
-  openFiles.id='raidRead';openFiles.textContent='配装方案'
-  openFiles.setAttribute('aria-haspopup','dialog')
-  el('inspectModel').after(openFiles)
   let current:Launch
   const prep=preparation(scene,{
     firstCup:()=>false,owner:()=>scope(current.seat),
@@ -72,16 +60,53 @@ export function createBay(notice:(text:string)=>void){
     // to the regular application. Keep their launch buttons out of this view.
     fly:()=>{},target:()=>{},energy:()=>{}
   })
+  const {fileBox}=mountSchemes(prep,()=>current)
+  button('tour').onclick=()=>scene.controls.tour()
+  button('homeCamera').onclick=()=>scene.reset()
+  return {
+    get active(){return !lobby.hidden},
+    open(request:Launch){
+      current=request
+      lobby.hidden=false;base.inert=true
+      scene.resume()
+      prep.open('blue',true,request.paint?new URLSearchParams('hangar=paint'):undefined)
+      el('prepHeading').textContent=request.name+'整备'
+      el('copyKit').hidden=true
+      button(request.paint?'choosePaint':'chooseJet').focus({preventScroll:true})
+    },
+    key(e:KeyboardEvent){
+      if(fileBox.open||detail.open||prep.envelope.active)return
+      if(scene.controls.key(e.code,e.repeat)){e.preventDefault();return}
+      prep.key(e)
+    }
+  }
+}
+
+export function mountSchemes(prep:ReturnType<typeof preparation>,get:()=>Launch){
+  const fileBox=document.createElement('dialog')
+  fileBox.id='raidFiles'
+  fileBox.setAttribute('aria-labelledby','filesTitle')
+  fileBox.innerHTML=`<h2 id="filesTitle">配装方案</h2>
+    <label for="armFile">个人方案与机队配置</label>
+    <div class="fileLine"><select id="armFile"></select><button id="armRead">读取</button><button id="armStore">存入</button></div>
+    <label for="armCode">挂载码 · 仅替换八格挂载</label>
+    <div class="fileLine"><input id="armCode" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="armImport">套用</button></div>
+    <p id="armStatus" role="status"></p><button id="filesDone">返回整备</button>`
+  document.body.append(fileBox)
+  const openFiles=document.createElement('button')
+  openFiles.id='raidRead';openFiles.textContent='配装方案'
+  openFiles.setAttribute('aria-haspopup','dialog')
+  el('inspectModel').after(openFiles)
   const file=el<HTMLSelectElement>('armFile'),code=el<HTMLInputElement>('armCode')
   const status=(s:string)=>el('armStatus').textContent=s
-  const choice=()=>file.selectedIndex<3?current.presets[file.selectedIndex]:current.extras[file.selectedIndex-3]
+  const choice=()=>file.selectedIndex<3?get().presets[file.selectedIndex]:get().extras[file.selectedIndex-3]
   function memory(slot:number){
     file.replaceChildren()
     for(let i=0;i<3;i++){
-      const value=current.presets[i]
+      const value=get().presets[i]
       file.add(new Option('个人 '+(i+1)+' · '+(value?summary(value.kit):'未保存')))
     }
-    for(const {name,kit} of current.extras)file.add(new Option(name+' · '+summary(kit)))
+    for(const {name,kit} of get().extras)file.add(new Option(name+' · '+summary(kit)))
     file.selectedIndex=slot
     button('armRead').disabled=!choice()
     button('armStore').disabled=slot>=3
@@ -116,28 +141,10 @@ export function createBay(notice:(text:string)=>void){
     const slot=file.selectedIndex
     if(slot<0||slot>=3||!applyCode())return
     const {kit,paint}=prep.current()
-    const saved=current.store(slot,kit,paint)
-    current.presets[slot]={kit,paint,name:'个人 '+(slot+1)}
+    const saved=get().store(slot,kit,paint)
+    get().presets[slot]={kit,paint,name:'个人 '+(slot+1)}
     memory(slot)
     status(saved?'已存入个人 '+(slot+1)+'，可供其他机位读取。':'此方案仅本次打开有效。')
   }
-  button('tour').onclick=()=>scene.controls.tour()
-  button('homeCamera').onclick=()=>scene.reset()
-  return {
-    get active(){return !lobby.hidden},
-    open(request:Launch){
-      current=request
-      lobby.hidden=false;base.inert=true
-      scene.resume()
-      prep.open('blue',true,request.paint?new URLSearchParams('hangar=paint'):undefined)
-      el('prepHeading').textContent=request.name+'整备'
-      el('copyKit').hidden=true
-      button(request.paint?'choosePaint':'chooseJet').focus({preventScroll:true})
-    },
-    key(e:KeyboardEvent){
-      if(fileBox.open||detail.open||prep.envelope.active)return
-      if(scene.controls.key(e.code,e.repeat)){e.preventDefault();return}
-      prep.key(e)
-    }
-  }
+  return {openFiles,fileBox}
 }

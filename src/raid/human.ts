@@ -21,12 +21,16 @@ export class Human{
   private held=new Set<Binding>()
   stick:[number,number]=[0,0]
   expert=false
+  padEnabled=true
+  dead=.08
+  invert=false
+  showLead=true
   sensitivity=1
   clear(){
     this.pilot.clear();this.pad.clear();this.tap.clear();this.held.clear();this.order=undefined;this.stick=[0,0]
   }
   enter(a:Plane){
-    this.clear();this.pilot.resumePower(a);this.pilot.cursor.resume(a);this.pad.connect(navigator)
+    this.clear();this.pilot.resumePower(a);this.pilot.cursor.resume(a);if(this.padEnabled)this.pad.connect(navigator)
   }
   input(code:string,down:boolean){
     const match=codes.find(([,key])=>key===normalCode(code))
@@ -46,7 +50,7 @@ export class Human{
     this.pilot.pointer(a,dx,dy,innerHeight,this.sensitivity,pointerBank(a,seat?6:0,false),this.expert,!seat||this.pilot.looking(this.expert),innerWidth,seat)
   }
   command(a:Plane){
-    const pad=this.pad.poll(navigator,false)
+    const pad=this.padEnabled?this.pad.poll(navigator,this.invert,this.dead):undefined
     const pressed=(key:Binding)=>this.held.has(key)||this.tap.has(key)
     const cmd:RaidInput=this.pilot.steer(a,this.expert,this.stick,pad)
     if(this.sky)cmd.lowAssist=this.sky.protect

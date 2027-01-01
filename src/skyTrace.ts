@@ -1,3 +1,4 @@
+import {united} from './missionHost.ts'
 import {ground} from './terrain.ts'
 import type {Plane} from './core.ts'
 import type {SkyDirection} from './skyDirection.ts'
@@ -50,7 +51,7 @@ export class SkyTrace{
     button.onclick=()=>{
       const file=new Blob([JSON.stringify(this.snapshot())],{type:'application/json'})
       const url=URL.createObjectURL(file),a=document.createElement('a')
-      a.href=url;a.download='苍穹竞技场-R12.1-白圈记录-'+this.clock+'.json'
+      a.href=url;a.download=(united?'苍穹竞技场-R12.2-白圈记录-':'苍穹竞技场-R12.1-白圈记录-')+this.clock+'.json'
       a.click()
       setTimeout(()=>URL.revokeObjectURL(url),30000)
     }

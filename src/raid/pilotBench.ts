@@ -1,3 +1,4 @@
+import {flightLayer} from '../missionHost.ts'
 import {validatePilotSource,openBrowserPilot,sandboxSupported,type SandboxPilot} from 'arena:raid-sandbox'
 import {benchIndex,worldIndex} from './formation.ts'
 import {BRAIN} from '../contestRules.ts'
@@ -87,7 +88,7 @@ async function copyText(str:string){
   try{
     const ta=document.createElement('textarea')
     ta.value=str;ta.style.position='fixed';ta.style.opacity='0'
-    document.body.append(ta);ta.select()
+    flightLayer().append(ta);ta.select()
     const ok=document.execCommand('copy')
     ta.remove()
     return ok
@@ -241,12 +242,12 @@ export class PilotBench{
       </div>
       <div class="pb-scroll">
         <p class="pb-note">${seatIndex===0
-          ?'提示：点「驾驶出击」时 1 号机由你亲自驾驶；点「观战编队」时使用此处配置的 AI 程序。'
-          :'为「'+seatRole+'」选择驾驶程序。可以复制开发指南给 AI，再将生成的代码粘贴进来。'}</p>
+          ?'长机　·　观战时由程序驾驶'
+          :seatRole+'　·　程序驾驶'}</p>
         <div class="pb-modes" role="group" aria-label="驾驶模式">
           <button data-mode="rookie"><b>初训僚机</b><small>跟飞、避障与基础火力支援</small></button>
-          <button data-mode="benchmark"><b>内置标杆</b><small>内置高水平基准程序，用于参考和对照测试</small></button>
-          <button data-mode="custom"><b>自定义 AI 程序</b><small>运行你粘贴或导入的 JS 脚本（QuickJS 同款沙盒）</small></button>
+          <button data-mode="benchmark"><b>内置标杆</b><small>编队协同与自主交战</small></button>
+          <button data-mode="custom"><b>自定义 AI 程序</b><small>本机脚本 · 隔离运行</small></button>
         </div>
         <div class="pb-custom" id="pbCustomBox">
           <div class="pb-bar">
@@ -268,11 +269,11 @@ export class PilotBench{
           </div>
           <textarea id="pbCode" spellcheck="false" placeholder="在此粘贴 AI 生成的 pilot(view) 代码…"></textarea>
           <div class="pb-meta">
-            <span>${modern?'适用双方所有机位与王牌战 · 只修改一席会自动保留其他机位的程序':'支持双向电台 radio、数据链 allySight、子系统 subsystems'} </span>
+            <span>${modern?'编队与王牌战通用':'支持双向电台 radio、数据链 allySight、子系统 subsystems'} </span>
             <span id="pbCount">0 / 32768</span>
           </div>
           <div class="pb-status" id="pbStatus">
-            <span id="pbStatusText">选择或粘贴代码后，建议点击「▶ 沙盒预检」验证无误再出击。</span>
+            <span id="pbStatusText">未预检</span>
             <button id="pbCopyErr" hidden>复制报错给 AI 修复</button>
           </div>
         </div>
@@ -287,7 +288,7 @@ export class PilotBench{
       </div>
       <input type="file" id="pbFile" accept=".js,.txt" hidden>
     `
-    document.body.append(dialog)
+    flightLayer().append(dialog)
     const el=<T extends HTMLElement=HTMLElement>(id:string)=>dialog.querySelector<T>('#'+id)!
     const modeButtons=Array.from(dialog.querySelectorAll<HTMLButtonElement>('.pb-modes button'))
     const customBox=el('pbCustomBox'),listEl=el<HTMLSelectElement>('pbScriptList')
@@ -383,7 +384,7 @@ export class PilotBench{
       draft.scripts.push({id,name:cleanName,source:content,updatedAt:Date.now()})
       draftScriptId=id;draftMode='custom'
       syncList();syncEditor();syncSummary()
-      setStatus('neutral','已导入「'+cleanName+'」，请点击沙盒预检。')
+      setStatus('neutral','已导入「'+cleanName+'」')
     }
     el('pbExport').onclick=()=>{
       const sc=currentScript()
@@ -394,7 +395,7 @@ export class PilotBench{
     }
     el('pbPrompt').onclick=async()=>{
       const ok=await copyText(modern?flightGuide(seatRole,typeof R12_EDITION!=='undefined'&&R12_EDITION):buildAiPromptTemplate(seatRole))
-      setStatus(ok?'ok':'err',ok?'开发指南已复制，直接发给 AI 即可。':'复制失败，请检查浏览器剪贴板权限')
+      setStatus(ok?'ok':'err',ok?'开发指南已复制':'复制失败，请检查浏览器剪贴板权限')
     }
     el('pbSample').onclick=()=>{
       const existing=draft.scripts.find(s=>s.source===sampleSource())
@@ -404,7 +405,7 @@ export class PilotBench{
         draft.scripts.push({id:draftScriptId,name:modern?'通用编队':'协同范例',source:sampleSource(),updatedAt:Date.now()})
       }
       syncList();syncEditor();syncSummary()
-      setStatus('neutral','已载入驾驶范例（带双向电台与数据链绕山包抄），点击沙盒预检即可测试。')
+      setStatus('neutral','已载入驾驶范例')
     }
     const runCheck=async()=>{
       const sc=currentScript()
@@ -412,7 +413,7 @@ export class PilotBench{
       setStatus('neutral','正在沙盒中初始化并试跑第一帧…')
       const res=await validatePilotSource(sc.source,currentConfig,worldIndex(currentConfig,seatIndex))
       if(res.ok){
-        setStatus('ok',`沙盒预检通过！初始化 ${res.loadPolls} 步，首帧决策 ${res.tickPolls} 步（含电台：${res.sampleAction.radio?.tag??res.sampleAction.radio?.intent??'无'}）`)
+        setStatus('ok',`沙盒预检通过！初始化 ${res.loadPolls} 步，首帧决策 ${res.tickPolls} 步（电台 · ${res.sampleAction.radio?.tag??res.sampleAction.radio?.intent??'无'}）`)
         return true
       }
       setStatus('err','预检未通过：'+res.error,

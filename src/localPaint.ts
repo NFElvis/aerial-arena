@@ -1,6 +1,6 @@
 import {jetIds,type Airframe} from './fleet.ts'
 import {skyCup} from './skyCup.ts'
-import {allowedPaint,dropImage,imageCount,imagePaint,installPaint,originalPaint,ravenArt,ravenPrint,type ImagePaint,type PaintScope} from './paint.ts'
+import {paintImages,allowedPaint,dropImage,imageCount,imagePaint,installPaint,originalPaint,ravenArt,ravenPrint,type ImagePaint,type PaintScope} from './paint.ts'
 
 declare const RAVEN_SHEETS:Record<number,string>
 
@@ -39,7 +39,13 @@ async function loadCupArt(){
 type RecordImage=Omit<ImagePaint,'image'>&{blob:Blob}
 const store='images'
 const max=8
-const memory=new Map<string,number>()
+let memory=new Map<string,number>()
+export function paintShelf(){
+  return {images:paintImages(),memory,ready:loadPaints()}
+}
+export function connectPaintShelf(shelf:ReturnType<typeof paintShelf>){
+  paintImages(shelf.images);memory=shelf.memory;ready=shelf.ready
+}
 let ready:Promise<void>|undefined,db:IDBDatabase|undefined
 function connect(){
   return new Promise<IDBDatabase>((resolve,reject)=>{

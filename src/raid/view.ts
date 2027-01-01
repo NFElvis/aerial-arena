@@ -1,3 +1,4 @@
+import {flightDocument} from '../missionHost.ts'
 import * as T from 'three'
 import {followSky} from '../skyView.ts'
 import type {SkyCursor} from '../steering.ts'
@@ -48,7 +49,7 @@ export class RaidView {
   private sight=new OpticalSight()
   private tracks=new RaidTracks()
   private history:Match[]=[]
-  private budget=new FrameBudget()
+  readonly budget=new FrameBudget()
   private clock=0
   private frames=0
   private intro=0
@@ -57,6 +58,12 @@ export class RaidView {
   private cockpit?:Cockpit
   liveCursor?:SkyCursor
   private seatTurn?:T.Quaternion
+  steady=false
+  ride=1
+  quality=1
+  adaptive=true
+  haze=true
+  mist=true
   private jolt=0
   constructor(canvas:HTMLCanvasElement){
     const renderer=this.renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'})
@@ -79,9 +86,9 @@ export class RaidView {
     const r=this.renderer,canvas=r.domElement
     const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight
     const scale=this.budget.scale
-    r.setPixelRatio(scale*Math.min(devicePixelRatio,1.5,Math.sqrt(2200000/(w*h))))
+    r.setPixelRatio(scale*Math.min(devicePixelRatio,[.8,1.5,2][this.quality],Math.sqrt([1050000,2200000,4250000][this.quality]/(w*h))))
     r.setSize(w,h,false)
-    this.sky.resize(r,1,scale)
+    this.sky.resize(r,this.quality,scale)
     this.camera.aspect=w/h
     this.camera.updateProjectionMatrix()
   }
@@ -195,7 +202,7 @@ export class RaidView {
       cam.position.copy(position(a)).add(arm.normalize().multiplyScalar(dist).applyQuaternion(orientation(a,0)))
       cam.lookAt(position(a).add(new V(0,0,a.relic?-3.15:-1.2).applyQuaternion(orientation(a,0))))
       const height=this.renderer.domElement.clientHeight
-      const bottom=portrait&&since(s.config.rules,12)?document.getElementById('raidPrep')?.getBoundingClientRect().bottom:undefined
+      const bottom=portrait&&since(s.config.rules,12)?flightDocument().getElementById('raidPrep')?.getBoundingClientRect().bottom:undefined
       const menuOffset=bottom!==undefined&&height-bottom>128?-Math.min(.38,bottom/(2*height)):.26
       cam.setViewOffset(w,h,portrait?0:(.01-left*.5)*w,portrait?menuOffset*h:.07*h,w,h)
     }else if(since(s.config.rules,8)&&counterLens(s,opt,cam,narrow)){
@@ -248,14 +255,14 @@ export class RaidView {
         cam.lookAt(new V(q.x,q.y,q.z).addScaledVector(dir,1.5+clear*7.5))
       }else escort(cam,a,t,narrow,false)
     }else{
-      chase(cam,opt.zoom&&!this.liveCursor?{...a,zoom:1}:a,t,narrow,false,first,inside,1,this.weather.sample(a).inside)
+      chase(cam,opt.zoom&&!this.liveCursor?{...a,zoom:1}:a,t,narrow,this.steady,first,inside,this.ride,this.weather.sample(a).inside)
       if(r10View==='chase'&&!opt.hangar&&since(s.config.rules,10)&&!opt.look){
         cam.position.addScaledVector(new V(0,1,0).applyQuaternion(cam.quaternion),1.35)
       }
       if(this.liveCursor)this.seatTurn=followSky(cam,a,this.liveCursor,first)
       if(opt.look)glanceFrom(cam,a,opt.look,first)
-      if(this.jolt>.005&&!opt.hangar&&since(s.config.rules,10)){
-        const amp=this.jolt*.0095
+      if(!this.steady&&this.jolt>.005&&!opt.hangar&&since(s.config.rules,10)){
+        const amp=this.jolt*.0095*this.ride
         cam.rotateZ(Math.sin(t*71)*amp*.7)
         cam.rotateX(Math.cos(t*97)*amp)
       }
@@ -273,7 +280,7 @@ export class RaidView {
     if(dt>0&&dt<.25&&!hangar){
       this.clock+=dt;this.frames++
       if(this.clock>=1){
-        if(this.budget.observe(this.frames/this.clock))this.resize()
+        if(this.adaptive&&this.budget.observe(this.frames/this.clock))this.resize()
         this.clock=this.frames=0
       }
     }
@@ -299,14 +306,14 @@ export class RaidView {
     // The R1 world build projects every live airframe in one surface pass.
     const visible={p:hangar?[a]:planes,tick:s.tick,free:hangar} as Match
     const subject=hangar?0:focus as Slot
-    const quality=this.budget.scale<.75?0:1
+    const quality=this.budget.scale<.75?0:this.quality
     this.relief=this.world(t,cam,quality,visible,false,subject,local)
     if(this.cockpit){
       this.cockpit.visible=inCockpit
       if(inCockpit){
         const foe=s.p[s.target[focus]]??a
         const duelMatch={tick:s.tick,p:[a,foe],free:false,sight:null} as unknown as Match
-        this.cockpit.update(duelMatch,0,[],opt.look??[0,0],false,local,t,true,dt>0&&!hangar,this.relief)
+        this.cockpit.update(duelMatch,0,[],opt.look??[0,0],this.steady,local,t,this.mist,dt>0&&!hangar,this.relief)
         if(this.seatTurn)this.cockpit.quaternion.multiply(this.seatTurn)
       }
     }
@@ -335,7 +342,7 @@ export class RaidView {
         item.wreck.pose(unit,age)
         jet.visible=false
       }
-      if(!hangar&&!flagship(unit)&&age<0&&!(isFirst&&i===focus)&&distance<1200&&unit.load>.2)for(let k=0;k<2;k++){
+      if(this.mist&&!hangar&&!flagship(unit)&&age<0&&!(isFirst&&i===focus)&&distance<1200&&unit.load>.2)for(let k=0;k<2;k++){
         const wake=this.wakes[i*2+k]
         wake.visible=true
         wake.trace(this.history,visible,i as Slot,k?-1:1,cam,this.weather,s.tick)
@@ -346,7 +353,7 @@ export class RaidView {
     if(this.tracks.visible)this.tracks.update(s,this.history,cam,renderer.domElement.height)
     const fx=this.special.draw(s,cam,renderer.domElement.height,t,hangar,focus)
     const overlay=this.particles.draw(s,cam,renderer.domElement.height,t,hangar)||fx
-    this.sky.draw(renderer,this.scene,cam,jets,visible,t,!hangar&&quality>0,undefined,overlay||this.tracks.visible,this.wakes,subject)
+    this.sky.draw(renderer,this.scene,cam,jets,visible,t,this.haze&&!hangar&&quality>0,undefined,overlay||this.tracks.visible,this.wakes,subject)
     this.storm.end()
     if(opt.optic&&jets[0])this.sight.draw(s,opt,this.scene,renderer,jets[0])
   }

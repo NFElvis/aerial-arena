@@ -125,7 +125,7 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
     }
   }
   }
-  const cue=vis?leadCue(a,boss,{glance:look,width:w,height:h,project,pilotSight:true},0,false):undefined
+  const cue=vis&&ctrl.showLead!==false?leadCue(a,boss,{glance:look,width:w,height:h,project,pilotSight:true},0,false):undefined
   const radius=Math.max(1,sightScale(layout)*1.08)
   const occupied:{x:number,y:number}[]=[]
   for(let j=0;j<s.p.length;j++){

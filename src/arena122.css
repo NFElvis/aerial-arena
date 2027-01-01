@@ -1,0 +1,43 @@
+.arena122 #gameVersion{border-left:1px solid #b4c2d461;padding-left:1em}
+.arena122 #flightEdition{letter-spacing:.09em;margin:0;font-weight:600}
+.arena122 #lobby .launchList button{height:clamp(31px,6.1vh,76px)}
+.arena122 #lobby .launchMenu{max-width:40vw}
+.arena122 #lobby [hidden],.arena122 #missionLayer[hidden]{display:none!important}
+.arena122 #homeDetail{margin-top:1.7vh;white-space:nowrap}
+.arena122 #homeUI footer{justify-content:space-between}
+.arena122 #footerKit{margin-left:0;padding-left:0;border-left:0}
+.arena122 .mapSwitch{font-size:.83em;color:#ffc091;letter-spacing:.08em;margin-left:1.2em}
+.arena122 #viewHelp{display:none}
+.arena122 #missionLayer{position:fixed;inset:0;z-index:16}
+.arena122 #practice122{max-width:750px}
+.arena122 #missionKit{margin:10px 0 22px;color:#a8bed4;font-size:.85em}
+.arena122 #practice122 .launch122{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}
+.arena122 #practice122 .launch122 button{display:grid;text-align:left;justify-content:start;gap:.6em;font-size:1.08em;font-weight:650;padding:1.2em;background:linear-gradient(110deg,#274660,#142536);border:1px solid #6785a069}
+.arena122 #practice122 .launch122 button:hover,.arena122 #practice122 .launch122 button:focus-visible{background:linear-gradient(110deg,#814c2f,#352721);border-color:#ff985c}
+.arena122 #practice122 small{font-size:.7em;color:#c0d5e6;font-weight:450}
+.arena122 .sensRead{width:4em;text-align:right;color:#ffc190;font:600 .9em var(--digits)}
+.arena122 #sens,.arena122 #lookGain{margin-left:auto}
+.arena122 #lobby.redFit #choosePaint{display:none!important}
+.arena122 #homeUI .flightPlan #footerKit{border-left:none;margin-left:0}
+.arena122 #lobby.combatFit :is(#manualJet,#energyTest,#previewKit,#curveOpen,#copyKit,#compareFleet){display:none!important}
+.arena122 #raidFiles{width:min(91vw,510px);background:#0e1d2bea;color:white;border:1px solid #49596a;border-radius:9px;padding:24px;font:16px "Microsoft YaHei UI",sans-serif}
+.arena122 #raidFiles::backdrop{background:#030912c2}
+.arena122 #raidFiles .fileLine{display:flex;gap:8px;margin:10px 0 24px}
+.arena122 #raidFiles :is(select,input){min-width:0;flex:1;padding:8px;color:#eef7ff;background:#142635;border:1px solid #8da1bc75}
+.arena122 #raidFiles h2{margin:0 0 20px}
+.arena122 #raidFiles label,.arena122 #armStatus{font-size:14px;color:#abc8de}
+.arena122 #raidFiles button{font-size:15px;padding:10px 16px;background:#21374a;color:white}
+.arena122 #raidFiles :is(#armRead,#armImport){background:#f79c65;color:#081620}
+.arena122 #raidFiles button:disabled{opacity:.4}
+@media(max-height:565px){
+ .arena122 #lobby .launchList button{height:6.8vh;min-height:21px}
+ .arena122 #lobby .launchList{gap:.02em}
+ .arena122 #homeDetail{display:none}
+ .arena122 #practice122 .launch122 button{padding:.64em}
+}
+@media(max-width:520px){.arena122 .mapSwitch{display:none}}
+.arena122 #missionLeader{color:#d8e5ef;letter-spacing:.04em;font-weight:600;padding-right:1em}
+.arena122 #curveDemo{display:none}
+.arena122 #homeUI footer .flightPlan{align-items:center}
+.arena122 #lobby #homeUI #footerKit{padding-left:1.15em;border-left:1px solid #e2eeff45}
+@media(max-width:740px),(max-height:420px){.arena122 #missionLeader{display:none}.arena122 #lobby #homeUI #footerKit{border-left:0;padding-left:0}}

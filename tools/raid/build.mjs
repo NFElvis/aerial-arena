@@ -11,7 +11,8 @@ import {radioAssets} from './voice.mjs'
 import {buildEngine,loadEngine,play,settings} from './train.mjs'
 process.chdir(fileURLToPath(new URL('../../',import.meta.url)))
 const text=file=>readFile(file,'utf8')
-const orbit=process.argv.includes('--r121')
+const single=process.argv.includes('--r122')
+const orbit=single||process.argv.includes('--r121')
 const r12=orbit||process.argv.includes('--r12'),r11=r12||process.argv.includes('--r11'),r10=r11||process.argv.includes('--r10'),r9=r10||process.argv.includes('--r9'),r8=r9||process.argv.includes('--r8'),r7=r8||process.argv.includes('--r7'),r6=r7||process.argv.includes('--r6'),r5=r6||process.argv.includes('--r5'),r4=r5||process.argv.includes('--r4'),r3=r4||process.argv.includes('--r3'),r2=r3||process.argv.includes('--r2')
 const dir=orbit?'dist/raid-r121':r12?'dist/raid-r12':r11?'dist/raid-r11':r10?'dist/raid-r10':r9?'dist/raid-r9':r8?'dist/raid-r8':r7?'dist/raid-r7':r6?'dist/raid-r6':r5?'dist/raid-r5':r4?'dist/raid-r4':r3?'dist/raid-r3':r2?'dist/raid-r2':'dist/raid'
 const raidSandbox={
@@ -40,10 +41,14 @@ if(r2&&!r5)for(const key of Object.keys(tracks)){
 }
 const [defs,air,template,style,license,samplePilot]=await Promise.all([raidDefines(),flightAssets(),text('src/raid/index.html'),text('src/raid/style.css'),text('node_modules/three/LICENSE'),r11?text('examples/raid/flight.js'):r10?text('examples/raid/coop-pair.js'):Promise.resolve('')])
 const js=(await build({entryPoints:['src/raid/main.ts'],plugins:[raidSandbox,raidPhysics,raidWorld],bundle:true,write:false,format:'iife',target:'es2022',minify:true,
-  define:{...defs,R121_EDITION:String(orbit),R12_EDITION:String(r12),R11_EDITION:String(r11),R10_EDITION:String(r10),R10_SAMPLE_PILOT:JSON.stringify(samplePilot),R9_EDITION:String(r9),R8_EDITION:String(r8),R8_FX:JSON.stringify(fx),R7_EDITION:String(r7),R6_EDITION:String(r6),EMBER_TRACKS:JSON.stringify(ember),R5_EDITION:String(r5),R4_EDITION:String(r4),R3_EDITION:String(r3),R2_EDITION:String(r2),RADIO_TRACKS:JSON.stringify(tracks),JET_BEDS:JSON.stringify(air),RAVEN_SHEETS:'{}',SKY_CUP:'null',...(r9?await (await import('./hangar9.mjs')).raidHangarDefines():{}),...(r10?await (await import('../cabinBake.mjs')).packedCabin():{})}})).outputFiles[0].text
+  define:{...defs,R122_EDITION:String(single),R121_EDITION:String(orbit),R12_EDITION:String(r12),R11_EDITION:String(r11),R10_EDITION:String(r10),R10_SAMPLE_PILOT:JSON.stringify(samplePilot),R9_EDITION:String(r9),R8_EDITION:String(r8),R8_FX:JSON.stringify(fx),R7_EDITION:String(r7),R6_EDITION:String(r6),EMBER_TRACKS:JSON.stringify(ember),R5_EDITION:String(r5),R4_EDITION:String(r4),R3_EDITION:String(r3),R2_EDITION:String(r2),RADIO_TRACKS:JSON.stringify(tracks),JET_BEDS:JSON.stringify(air),RAVEN_SHEETS:'{}',SKY_CUP:'null',...(single?{RAID_HANGAR:'""',RAID_HANGAR_CSS:'""'}:r9?await (await import('./hangar9.mjs')).raidHangarDefines():{}),...(r10?await (await import('../cabinBake.mjs')).packedCabin():{})}})).outputFiles[0].text
 // Build the three spectator selections with the exact same module graph as
 // the trainers. No private footage or local recordings are read at build time.
-const engine=await loadEngine(await buildEngine()),reels=[]
+const cacheFile='.cache/raid122-reels.json'
+const quick=single&&process.argv.includes('--reuse-reels')
+const reels=quick?JSON.parse(await text(cacheFile)):[]
+if(!quick){
+const engine=await loadEngine(await buildEngine())
 const picks=r12?[[64534,1,'ace'],[64526,2,'ace'],[64522,3,'ace']]:r11?[[64549,1,'ace'],[64532,2,'ace'],[64521,3,'ace']]:r10?[[64542,1,'ace'],[64549,2,'ace'],[64542,3,'ace']]:r9?[[64542,1,'ace'],[64549,2,'ace'],[64521,3,'ace']]:r8?[[7157,1,'ace'],[52915,2,'ace'],[52917,3,'ace']]:r7?[[7116,1,'ace'],[46343,2,'ace'],[46330,3,'ace']]:r6?[[7116,1,'ace'],[7109,2,'ace'],[7112,3,'ace']]:r5?[[7111,1,'ace'],[7125,2,'ace'],[7108,3,'ace']]:r4?[[7125,1,'ace'],[7120,2,'ace'],[7141,1,'elite']]:r3?[[7120,2,'ace'],[7147,1,'ace'],[7125,3,'elite']]:r2?[[4613,2,'ace'],[4636,3,'ace'],[4652,2,'elite']]:[[4608,2,'ace'],[4631,3,'ace'],[4672,2,'elite']]
 for(const [seed,n,boss] of picks){
   const {config}=await settings(['--seed',String(seed),'--team',String(n),'--boss',boss,'--rules',r12?'R12':r11?'R11':r10?'R10':r9?'R9':r8?'R8':r7?'R7':r6?'R6':r5?'R5':r4?'R4':r3?'R3':r2?'R2':'R1'])
@@ -107,6 +112,8 @@ if(r11){
     }
   }
 }
+if(single){await mkdir('.cache',{recursive:true});await writeFile(cacheFile,JSON.stringify(reels))}
+}
 const demo='<script type="application/json" id="reels">'+JSON.stringify(reels).replaceAll('<','\\u003c')+'</script>'
 const themed=r2?template.replaceAll('围猎折锋','日蚀行动').replace('联合作战　/　01','特别行动　/　02').replace('R1　/　试飞版','R2　/　日蚀行动')
   .replace('<button id="sound">','<button id="mix">音轨</button><button id="sound">'):template
@@ -125,7 +132,14 @@ const layout=r7?shell.replace('<select id="chapters"', '<button id="cinema" titl
   .replace('<button id="auto">观战编队</button></div>',m=>m+'<button id="feature">▶　迎头交锋　<small>双机实战回放</small></button>'):shell
 const orbitalShell=orbit?layout.replace('<title>苍穹竞技场 · 最后一课</title>','<title>苍穹竞技场 · R12.1 环视</title>').replace('R12　/　最后一课','R12.1　/　环视'):layout
 const orbitalStyle=orbit?await text('src/raid/orbit.css'):''
+// The unified build exports just the combat instruments, roster and runtime.
+export const mission=single?{
+  code:js,style:(css+broadcast+loadout+pilotCss).replaceAll(':root',':host').replace(/\bbody(?=\s*[{,])/g,':host'),
+  panel:layout.split('<body>')[1].split('<!--SCRIPT-->')[0]+demo
+}:null
+if(!single){
 const html=orbitalShell.replace('/*STYLE*/',()=>css+broadcast+loadout+pilotCss+orbitalStyle).replace('<!--SCRIPT-->',()=>demo+'<script>'+js.replaceAll(/<\/script/gi,'<\\/script')+'</script>\n<!-- Three.js\n'+license+'\n-->')
 await mkdir(dir,{recursive:true})
 await writeFile(dir+'/index.html',html)
 console.log((r2?(r12?'R12':r11?'R11':r10?'R10':r9?'R9':r8?'R8':r7?'R7':r6?'R6':r5?'R5':r4?'R4':r3?'R3':'R2'):'R1')+' · '+Object.keys(tracks).length+' 段无线电 · '+dir+'/index.html · '+(Buffer.byteLength(html)/1048576).toFixed(2)+' MiB')
+}

@@ -204,3 +204,18 @@ export function navigate(screen:string,key?:Command){
   }
   focus(next)
 }
+
+// Scoped roster menus live in the same document as the original hangar.
+// Reuse focus, visibility, selection and scroll behavior across both.
+export function navigateRoster(root:HTMLElement,current:Element|null,key:Command){
+  const items=controls(root)
+  if(!items.length)return
+  const active=items.find(i=>i===current)
+  const el=active??items.find(b=>b.matches('.hot,#resume,#pilot'))??items[0]
+  if(!active)focus(el)
+  if(key==='Enter'){el.click();return}
+  const dir=key==='Previous'||key==='ArrowLeft'||key==='ArrowUp'?-1:1
+  if((key==='ArrowLeft'||key==='ArrowRight')&&adjust(el,dir))return
+  if(key==='Previous'||key==='Next')focus(shift(items,el,dir))
+  else if(key.startsWith('Arrow'))moveInLobby(items,el,key as Direction)
+}

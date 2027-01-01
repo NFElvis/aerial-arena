@@ -164,7 +164,10 @@ export class FlightMouse {
       if(this.state==='pending'&&!this.awaitingPromise)this.failed()
     })
   }
-  get locked(){return this.canvas.ownerDocument.pointerLockElement===this.canvas}
+  get locked(){
+    const tree=this.canvas.getRootNode?.() as Document|ShadowRoot|undefined
+    return (tree?.pointerLockElement??this.canvas.ownerDocument.pointerLockElement)===this.canvas
+  }
   get captureOnClick(){return this.state==='ready'||this.state==='pending'||this.state==='failed'&&this.missedFocus}
   private set(value:LockState){
     clearTimeout(this.timer)

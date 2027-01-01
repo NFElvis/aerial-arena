@@ -5,8 +5,9 @@ import {createRequire} from 'node:module'
 import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {mkdirSync,writeFileSync} from 'node:fs'
+const unified=process.argv.includes('--r122')
 const folder=resolve(process.env.RAID_SHOTS??'.cache/lead12/release')
-const page=pathToFileURL(resolve(process.env.RAID_HTML??'dist/raid-r12/index.html')).href
+const page=pathToFileURL(resolve(process.env.RAID_HTML??(unified?'dist/arena-r122/index.html':'dist/raid-r12/index.html'))).href
 const chromium=createRequire(import.meta.url)(process.env.PLAYWRIGHT??'playwright').chromium
 const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true,args:[
  '--mute-audio','--disable-background-networking','--autoplay-policy=no-user-gesture-required',
@@ -38,7 +39,8 @@ try{
      return ramp.call(this,v,t)
    }
  })
- const click=name=>p.locator('#'+name).first().click()
+ const ui=unified?p.locator('#missionLayer'):p
+ const click=name=>ui.locator('#'+name).first().click()
  const key=k=>p.keyboard.press(k)
  const step=n=>p.evaluate(n=>raidTest.step(n),n)
  const state=()=>p.evaluate(()=>{const {phase,dialog,control,cam,paused}=raidTest.flow
@@ -51,11 +53,12 @@ try{
  }
  const record=async name=>writeFileSync(folder+'/'+name+'.raid.json',JSON.stringify(await p.evaluate(()=>raidTest.record())))
  await p.goto(page+'?test=1&stepped=1&seed=41077')
+ if(unified)await p.locator('#emberBtn').click()
  await ready('base')
- assert.equal(await p.locator('#sound').innerText(),'声音 开')
+ assert.equal(await ui.locator('#sound').innerText(),'声音 开')
  await click('mix')
  for(const label of ['中文配音','剧场字幕','精简字幕','中文配音']){
-   assert.equal(await p.locator('#theaterMode').innerText(),label);await click('theaterMode')
+   assert.equal(await ui.locator('#theaterMode').innerText(),label);await click('theaterMode')
  }
  await shot('mix');await click('done')
  await click('trialSalvo');await ready('film')
@@ -116,13 +119,13 @@ try{
  await record('second-chance');await shot('second-chance')
  await key('p');await click('leave')
  await click('library')
- await p.locator('#demo8').waitFor()
- assert.equal(await p.locator('#panel [id^="demo"]').count(),9)
+ await ui.locator('#demo8').waitFor()
+ assert.equal(await ui.locator('#panel [id^="demo"]').count(),9)
  await click('demo8');await ready('film')
  assert.equal(await p.evaluate(()=>raidTest.state.config.seed),3214106)
- await click('exit');await click('library');await click('playSlice');await ready('film')
+ await click('exit');if(unified)await click('trialSlice');else{await click('library');await click('playSlice')}await ready('film')
  assert.equal((await state()).tick,1842)
- await click('leave12');await click('library');await click('flyCounter');await ready('sortie')
+ await click('leave12');if(unified){await click('trialCobra');await ready('film');await click('fly12');await key('Space')}else{await click('library');await click('flyCounter')}await ready('sortie')
  assert.equal((await state()).tick,9343);assert.equal((await state()).control,1)
  await key('p');await click('leave')
  await click('library');await click('demo7');await ready('film')
@@ -130,9 +133,9 @@ try{
  const download=p.waitForEvent('download')
  await click('save');await (await download).saveAs(folder+'/exported.raid.json')
  await click('exit');await click('library')
- const open=t=>p.locator('#open').setInputFiles(t)
- await p.locator('#import').waitFor()
- assert.ok(await p.locator('#import').evaluate(el=>typeof el.onclick==='function'))
+ const open=t=>ui.locator('#open').setInputFiles(t)
+ await ui.locator('#import').waitFor()
+ assert.ok(await ui.locator('#import').evaluate(el=>typeof el.onclick==='function'))
  await open(folder+'/exported.raid.json');await ready('film')
  const config=await p.evaluate(()=>[raidTest.state.config.rules,raidTest.state.config.team.length,raidTest.state.config.rivals?.length])
  assert.deepEqual(config,['R12',3,3]);await click('exit')

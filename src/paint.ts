@@ -28,7 +28,13 @@ export const ravenArt=[
 ] as const
 export type ImagePaint={id:number,name:string,jet:Airframe,mode:'sheet'|'badge',ink:string,image:ImageBitmap,ravenArtId?:number,underwing?:boolean}
 export const ravenPrint=(id?:number)=>ravenArt.find(p=>p.id===id)
-const images=new Map<number,ImagePaint>()
+let images=new Map<number,ImagePaint>()
+// The combat renderer reads the hangar's decoded bitmaps without decoding
+// the cup and local paint library a second time.
+export function paintImages(shared?:Map<number,ImagePaint>){
+  if(shared)images=shared
+  return images
+}
 export const installPaint=(entry:ImagePaint)=>images.set(entry.id,entry)
 export const imagePaint=(id:number)=>images.get(id)
 export const customPaints=(jet:Airframe)=>[...images.values()].filter(p=>p.jet===jet)

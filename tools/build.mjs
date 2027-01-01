@@ -24,8 +24,10 @@ import {soundtrackBlocks} from './soundtrack.mjs'
 import {safePublicationAssets,siteShell} from './public-site-assets.mjs'
 const refereeBuild=await ruleBuild()
 const publicSite=process.argv.includes('--public-sites')
-const orbit=process.argv.includes('--r121')&&!publicSite
-const output=publicSite?'dist-public':orbit?'dist/classic-r121':'dist'
+const single=process.argv.includes('--r122')&&!publicSite
+const mission=single?(await import('./raid/build.mjs')).mission:null
+const orbit=single||process.argv.includes('--r121')&&!publicSite
+const output=single?'dist/arena-r122':publicSite?'dist-public':orbit?'dist/classic-r121':'dist'
 const text=path=>readFile(path,'utf8')
 // The cup is assembled exclusively from the checked-in, published archive.
 const wantCup=process.argv.includes('--with-cup')
@@ -56,7 +58,7 @@ if(skyCup){
   console.log('苍穹杯挑战 · '+skyCup.pilots.length+' 席 · 上下半场 · '+skyCup.sheets.length+' 套涂装')
   delete skyCup.notice
 }
-const css=skyCup?styles+'\n'+await text('src/skyBay.css'):styles
+const css=(skyCup?styles+'\n'+await text('src/skyBay.css'):styles)+(single?'\n'+await text('src/arena122.css'):'')
 const cards={}
 for(const map of arenaIds){
   const path=map==='coast'||map==='canyon'?'assets/'+map+'-v11.jpg':'assets/course-'+map+'.jpg'
@@ -106,7 +108,7 @@ const [cockpitVoice,air,music]=await Promise.all([
 const ravenSheets=publicSite?{}:Object.fromEntries(await Promise.all(ravenArt.map(async({id,name},i)=>
   [id,await image('assets/liveries/X-09/0'+(i+1)+' · '+name+'.png',96)])))
 const js=await bundle('src/browserEntry.ts',{
-  ...await packedCabin(),R121_EDITION:String(orbit),
+  ...await packedCabin(),R122_EDITION:String(single),R121_EDITION:String(orbit),
   RAVEN_SHEETS:JSON.stringify(ravenSheets),
   SKY_CUP:JSON.stringify(skyCup),
   PUBLIC_SITE:JSON.stringify(publicSite),
@@ -122,7 +124,13 @@ const js=await bundle('src/browserEntry.ts',{
 const [records,labStyle]=await Promise.all([text('docs/reports/flight-v18.json'),text('src/flightLab.css')])
 const lab=await bundle('src/flightLab.ts',{LAB_DATA:records,LAB_CSS:JSON.stringify(labStyle)})
 const launch="if(new URLSearchParams(location.search).get('lab')==='flight'){"+lab+"}else{"+js+"}"
-const publishedShell=siteShell(shell,publicSite)
+let publishedShell=siteShell(shell,publicSite)
+if(mission){
+  const ui='<template id="missionTemplate"><style>'+mission.style+'\n'+await text('src/raid/mission.css')+'</style>'+mission.panel+'</template>'
+  publishedShell=publishedShell.replace('/*SCRIPT*/',()=> 'function startArenaMissions(){'+mission.code.replace(/<\/script/gi,'<\\/script')+'}\n/*SCRIPT*/')
+  publishedShell=publishedShell.replace('<div id="arenaSurface">',()=>ui+'<div id="arenaSurface">')
+    .replace(/<title>.*?<\/title>/,'<title>苍穹竞技场 · R12.2</title>')
+}
 const page=stampShell(publishedShell,JSON.parse(pkg).version,webRevision(refereeBuild.commit),[css,launch,music])
 const html=page.replace('/*STYLES*/',()=>css).replace('<!--SOUNDTRACK-->',()=>music)
   .replace('/*SCRIPT*/',()=>launch.replace(/<\/script/gi,'<\\/script'))+'\n<!--\n'+licenses.join('\n')+'\n-->'

@@ -29,6 +29,10 @@ import {interpolate,replayBetween} from './interpolate.ts'
 import {exampleFor} from './legacy.ts'
 import {FlightControls} from './controls.ts'
 import {SkyDirection,windowAxis} from './skyDirection.ts'
+import {united,mountMissions,missions,type FlightPrefs} from './missionHost.ts'
+import {paintShelf} from './localPaint.ts'
+import {updateLobby} from './lobby122.ts'
+import {mountSchemes,type Launch} from './raid/hangar9.ts'
 import {classicPanel} from './skyClassic.ts'
 import {SkyTrace} from './skyTrace.ts'
 declare const R121_EDITION:boolean
@@ -226,7 +230,7 @@ const actions:[Action,Action]=[{},{}]
 const players=difficulties
 const label=(p:Choice)=>isSkyId(p)?skyEntry(p).pilot.name:isAce(p)?callsign(p):p==='customB'?'程序 B':p==='custom'?'程序 A':calls[p]
 const challengeName=(id:Challenge)=>isSkyId(id)?skyLabel(id):crew[id].callsign
-const bayTitle=()=>run.lineup?'返回 赛事中心':isSkyId(run.featured)?'返回苍穹杯':'返回王牌挑战'
+const bayTitle=()=>run.lineup?'返回 赛事中心':isSkyId(run.featured)?'返回苍穹杯':united?'返回飞行员挑战':'返回王牌挑战'
 function names(){
   if(tour)return [tour.title,'']
   if(run.drill)return ['试飞机','无武装靶机']
@@ -288,7 +292,7 @@ window.addEventListener('gamepaddisconnected',e=>{
   showPadStatus()
 })
 const silentVisit=blind||link.get('silent')==='1'
-const enabledByDefault=['maneuverLook','gunAssist','audio','rawMouse','lowAssist','heatHaze','condensation','groundMotion','gEffects','adaptive','flightPath','centerTour']
+const enabledByDefault=[...(united?[]:['maneuverLook','lowAssist']),'gunAssist','audio','rawMouse','heatHaze','condensation','groundMotion','gEffects','adaptive','flightPath','centerTour']
 // A single set of flight rules for every new lobby session. Old links
 // and replays choose their own rules when they are explicitly opened.
 function lobbySetup():Setup{
@@ -311,7 +315,24 @@ if(silentVisit){
   }
 }
 for(const id of ['quality','sens','ride'])input(id).value=read(id,'1')
-if(liveSky)classicPanel(liveSky,link)
+if(liveSky&&!united)classicPanel(liveSky,link)
+if(united&&liveSky){
+  updateLobby()
+  const gain=input('lookGain')
+  gain.value=read('lookGain','1')
+  const refreshAim=()=>{
+    controls.lookSensitivity=+gain.value
+    liveSky.protect=input('lowAssist').checked
+    for(const id of ['sens','lookGain']){
+      const bar=input(id)
+      bar.nextElementSibling!.textContent=Math.round(+bar.value*100)+'%'
+    }
+  }
+  gain.oninput=refreshAim
+  gain.onchange=()=>save('lookGain',gain.value)
+  input('lowAssist').addEventListener('change',refreshAim)
+  refreshAim()
+}
 const hangarMotion=$<HTMLSelectElement>('hangarMotion')
 hangarMotion.value=read('hangarMotion','system')
 if(!hangarMotion.value)hangarMotion.value='system'
@@ -616,7 +637,7 @@ function release(){
 let holdSky:{yaw:number,pitch:number,snapshot:Match}|undefined
 function dialog(id='',clip?:URLSearchParams,draftPair=false){
   if(liveSky&&game&&driving()&&!modal&&id==='paused'&&liveSky.active){
-    holdSky={yaw:liveSky.yaw,pitch:liveSky.pitch,snapshot:state}
+    holdSky={...liveSky.savePoint(),snapshot:state}
   }
   if(modal==='booth')announcer.close()
   if(id)announcer.stop()
@@ -632,6 +653,11 @@ function dialog(id='',clip?:URLSearchParams,draftPair=false){
   if(fromMusic!==(id==='sortieMusic'))library.inFlight(!fromMusic)
   const returning=!id&&(modal==='paused'||modal==='photo'||modal==='blindGuess'||fromMusic)
   modal=id
+  if(id==='practice122'){
+    const {blue,map}=lobbySetup()
+    write('missionKit',jetName(blue.jet)+'　 /　 '+kitName(blue))
+    write('freeArea',arenas[map].name)
+  }
   $('overlay').dataset.screen=id
   $('overlay').classList.toggle('sortie',id==='maps'||id==='difficulty'||id==='match'||id==='referee'||id==='cup')
   $('overlay').classList.toggle('inflight',id==='paused'||id==='finish')
@@ -673,7 +699,7 @@ function dialog(id='',clip?:URLSearchParams,draftPair=false){
     if(opponent)write('dareText','从头挑战'+crew[opponent].callsign)
     const frame=replay?run.frames[at]:state
     const mode=replay?'回放':watching()?'观战':run.drill?drillName[run.drill]:frame.free?'自由飞行':'对战'
-    const flight=run.simulate===practiceStep?'试飞 '+energyRevision:frame.court?'首届规则':''
+    const flight=run.simulate===practiceStep?(united?'R12.2':'试飞 '+energyRevision):frame.court?'首届规则':''
     inspection(frame.p[focus],clock(frame.tick),flight?mode+' · '+flight:mode)
     write('resumeText',replay?'返回回放':watching()?'继续观战':'继续飞行')
     show('resumePrep',!$('prep').hidden)
@@ -704,8 +730,10 @@ function dialog(id='',clip?:URLSearchParams,draftPair=false){
     $('battleSong').focus({preventScroll:true})
   }
   if(returning&&driving()&&!connectPad()&&!touch){
-    if(holdSky?.snapshot===state&&liveSky?.enabled&&!manual)
-      Object.assign(liveSky,{yaw:holdSky.yaw,pitch:holdSky.pitch,active:true})
+    if(holdSky?.snapshot===state&&liveSky?.enabled&&!manual){
+      const {snapshot,...point}=holdSky
+      Object.assign(liveSky,point,{active:true})
+    }
     mouse.enter(true)
   }
   if(!id)holdSky=undefined
@@ -735,9 +763,9 @@ for(const key of players)write(key+'Note',trainingLevels[key].note)
 pick(0)
 refreshSetup(equipment.active())
 void loadPaints().then(()=>{
-  if(!game&&!loading&&$('prep').hidden&&!currentBay())parking.show(equipment.active().blue)
+  if(!game&&!loading&&!missions()?.active&&$('prep').hidden&&!currentBay())parking.show(equipment.active().blue)
 })
-write('flightEdition',liveSky?'R12.1 · 经典 '+energyRevision:'试飞 '+energyRevision)
+write('flightEdition',united?'R12.2':liveSky?'R12.1 · 经典 '+energyRevision:'试飞 '+energyRevision)
 const records=scorebook(read,save,energyRevision)
 const bay=aceBay(parking,records,equipment.active,id=>{
   void start(['user',id],false,undefined,undefined,undefined,undefined,challengeSetup(lobbySetup(),id,equipment.active().map),{challenge:id})
@@ -805,14 +833,30 @@ function openMaps(source:string,query?:URLSearchParams){
   maps.open(linkMap&&query?.get('map')===linkMap?linkMap:equipment.active().map)
 }
 let fittingSeat:Slot=0,fittingStores=false
+let seatRequest:Launch|undefined,priorSeat:HTMLElement|undefined
+let presets:ReturnType<typeof mountSchemes>|undefined
 const prep=preparation(parking,{
+  mission:()=>!!seatRequest,
+  redSeat:()=>!!seatRequest?.red,
   firstCup:()=>caller==='skyBay'||caller==='match'&&watchRoom.scoring,
-  owner:side=>watchRoom.owner(side==='red'?1:0),
+  owner:side=>seatRequest?(seatRequest.red?'raid.red.'+seatRequest.seat:seatRequest.seat===1?playerPaint('blue'):'raid.seat.'+seatRequest.seat):watchRoom.owner(side==='red'?1:0),
   ephemeral:()=>say('涂装选择只在本次打开期间有效',2600),
   labels:()=>prefersPad()&&standardPad(navigator)?{cycleStore:'X',swapPod:'←'}:labels,
-  read:()=>caller==='match'?watchRoom.setup():equipment.active(),
+  read:()=>seatRequest?{...equipment.active(),blue:seatRequest.kit}:caller==='match'?watchRoom.setup():equipment.active(),
   cancelExport:studio.cancelExport,
   finish(side,kit){
+    if(seatRequest){
+      const req=seatRequest
+      seatRequest=undefined
+      caller=origin=''
+      $('lobby').classList.remove('combatFit','redFit')
+      presets!.openFiles.hidden=true
+      if(kit)req.commit(kit)
+      missionMenu!.active(true)
+      priorSeat?.focus({preventScroll:true})
+      priorSeat=undefined
+      return
+    }
     if(kit){
       if(caller==='match')watchRoom.equip(side,kit)
       else equipment.equip(side,kit)
@@ -847,6 +891,64 @@ const prep=preparation(parking,{
     else void start(['user','rookie'],true,92,undefined,undefined,undefined,config,{paints})
   }
 })
+function flightPrefs(o?:FlightPrefs):FlightPrefs{
+  if(o){
+    for(const [id,val] of [['sens',o.sensitivity],['lookGain',o.look]] as const){
+      input(id).value=String(val)
+      input(id).dispatchEvent(new Event('input'))
+    }
+    input('lowAssist').checked=o.protect
+    save('lookGain',String(o.look))
+    changeSettings()
+  }
+  return {enabled:true,sensitivity:+input('sens').value,look:+input('lookGain').value,raw:input('rawMouse').checked,
+    protect:input('lowAssist').checked,maneuver:controls.maneuverLook,spring:controls.springStick,expert:expertMode(),pad:prefersPad(),keys:bindings,dead:deadZone(),
+    invert:input('padInvert').checked,assistGun:input('gunAssist').checked,toggleView:input('toggleView').checked,
+    steady:input('stable').checked,ride:+input('ride').value,quality:+input('quality').value,
+    adaptive:input('adaptive').checked,haze:input('heatHaze').checked,mist:input('condensation').checked,
+    levels:[+input('flightLevel').value/100,+input('eventsLevel').value/100,+input('alertsLevel').value/100]}
+}
+let missionSettings=false
+const missionMenu=united?mountMissions({
+  shelf:paintShelf(),
+  settings(){
+    missionSettings=true
+    missionMenu!.active(false)
+    settingPage('control');dialog('settings')
+  },
+  preferences:flightPrefs,
+  leader(kit){
+    if(kit)equipment.equip('blue',kit)
+    return equipment.active().blue
+  },
+  audio(on){
+    if(!silentVisit&&on!==undefined&&on!==input('audio').checked){input('audio').checked=on;changeSettings()}
+    return input('audio').checked
+  },
+  edit(request){
+    priorSeat=missions()?.root.activeElement as HTMLElement|undefined
+    seatRequest=request
+    missionMenu!.active(false)
+    $('lobby').classList.add('combatFit')
+    $('lobby').classList.toggle('redFit',!!request.red)
+    presets??=mountSchemes(prep,()=>seatRequest!)
+    presets.openFiles.hidden=false
+    caller='mission'
+    prep.open('blue',true,request.paint?new URLSearchParams('hangar=paint'):undefined)
+    $('prepHeading').textContent=request.name+'整备'
+    $('copyKit').hidden=true
+    $(request.paint?'choosePaint':'chooseJet').focus({preventScroll:true})
+  }
+},on=>{
+  if(on){
+    library.collapse();release();parking.suspend()
+    show('notice',false);show('windowStart',false)
+  }else{
+    parking.resume();parking.show(equipment.active().blue)
+  }
+  syncLobbyMusic()
+  lastTime=performance.now()
+}):undefined
 function openPrep(source:string,side:Side,query?:URLSearchParams){
   caller=currentBay()||modal;origin=source
   closeBay()
@@ -875,6 +977,11 @@ function closeDialog(){
   if(modal==='match'&&watchRoom.closeRoster())return
   if(modal==='error'&&!$('watchErrorBack').hidden){returnToWatch();return}
   if(modal==='bindings'){dialog('settings');return}
+  if(missionSettings&&modal==='settings'){
+    missionSettings=false;dialog()
+    missionMenu!.active(true);missions()?.refresh?.()
+    return
+  }
   if(modal==='cup'){
     if(!championship.back())backToWatchRoom()
     return
@@ -920,7 +1027,20 @@ btn('swapFlight',()=>{
 })
 btn('duelBtn',()=>dialog('difficulty'))
 btn('launchDuel',()=>start(['user',players[level]],false))
-btn('freeBtn',()=>start(['user','rookie'],true))
+if(missionMenu){
+  for(const id of ['teamBtn','emberBtn'])btn(id,()=>{
+    try{missionMenu.open(id==='teamBtn',$(id))}
+    catch(err){console.error(err);say('任务初始化失败')}
+  })
+  btn('freeBtn',()=>dialog('practice122'))
+  btn('soloFree',()=>start(['user','rookie'],true))
+  btn('highFree',()=>start(['user','rookie'],true,92,undefined,undefined,undefined,
+    {...lobbySetup(),map:'coast'},{testPoint:{kmh:810,height:1500}}))
+  for(const drill of ['trail','cross'] as const)btn(drill+'Free',()=>start(['user','rookie'],false,92,
+    undefined,undefined,undefined,{...lobbySetup(),map:'coast',red:{jet:'falcon',gun:'classic',pack:'--------',missile:'standard'}},{drill}))
+  btn('practiceKit',()=>openPrep('practiceKit','blue'))
+  btn('practiceMap',()=>openMaps('practiceMap'))
+}else btn('freeBtn',()=>start(['user','rookie'],true))
 btn('pauseButton',()=>{if(ending)finish();else dialog('paused')});btn('resume',()=>dialog())
 let photoReturn='',photoData:HTMLCanvasElement|undefined,photoHud:HTMLCanvasElement|undefined,photoInstruments=true
 let photoURL='',photoVersion=0
@@ -1473,7 +1593,12 @@ async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*300
       if(!air)sound.click()
       else if(!paused&&!at)sound.broadcastCue('intro')
     }
-    if(blind)say('统一外形 · 试试连续压弯和反打 · 按 Esc 或暂停猜机型',4200)
+    if(united){
+      if(drill)say(drillName[drill]+'　·　靶机无武装')
+      else if(branch!==undefined)say('接管'+(focus?'红方':'蓝方')+'战机')
+      else if(official&&!air)say('原局回放')
+      else if(reel&&!air)say(reel.title)
+    }else if(blind)say('统一外形 · 试试连续压弯和反打 · 按 Esc 或暂停猜机型',4200)
     else if(drill)say(drillName[drill]+' · 靶机不还击 · '+(drill!=='trail'?'金色锁定后发射导弹':
       state.p[0].gun==='laser'?'持续照射，松开散热':'瞄准后按住主武器'),3000)
     else if(reel&&!air)say('锦标赛 · '+reel.title+'　可收藏当前时刻',2200)
@@ -1931,7 +2056,7 @@ function finish(){
     const id=run.featured
     const kind=run.scored&&run.takenAt===undefined?
       recordLine(records.score(id))+(records.volatile()?'　仅本页':''):run.takenAt!==undefined||run.pilots.includes('user')?'接管练习 · 不计战绩':'观战 · 不计战绩'
-    write('aceResult',(isSkyId(id)?'苍穹杯':isCompetitive(id)?'竞技王牌':'王牌挑战')+'　/　'+challengeName(id)+'　·　'+kind)
+    write('aceResult',(isSkyId(id)?'苍穹杯':isCompetitive(id)?'竞技王牌':united?'飞行员挑战':'王牌挑战')+'　/　'+challengeName(id)+'　·　'+kind)
   }
   show('practice',point!==undefined)
   if(point!==undefined)write('practice','从 '+clock(point)+' 重飞我的战机')
@@ -2000,7 +2125,7 @@ function requestFlaps(){
 function requestReload(){
   if(!driving())return
   const a=state.p[focus]
-  if(e6.isE6(a)&&a.gun==='laser'){say('星弦无需装填 · 松开散热',800);return}
+  if(e6.isE6(a)&&a.gun==='laser'){say(united?'星弦 · 无需装填':'星弦无需装填 · 松开散热',800);return}
   if(a.reload)return
   if(a.ammo>=guns[a.gun].clip){say('主武器已满',650);return}
   if(a.burst){say('连发中',500);return}
@@ -2048,7 +2173,7 @@ function manualInput(now:number):Action|null{
   }
   // LB+RB levels only while held. Expert control resumes on release so the
   // pilot can recover attitude and keep manoeuvring without re-entering it.
-  if(controller?.level&&manual&&!padLevelShown){padLevelShown=true;say('回正中 · 松开继续专家操控',900)}
+  if(controller?.level&&manual&&!padLevelShown){padLevelShown=true;say(united?'回正中':'回正中 · 松开继续专家操控',900)}
   if(!controller?.level)padLevelShown=false
   if(controller?.cycleStore)switchEquipment('cycleStore')
   if(controller?.swapPod)switchEquipment('swapPod')
@@ -2226,6 +2351,8 @@ function pollMenu(now:number){
 function loop(){
   requestAnimationFrame(loop)
   if(landscape.blocked)return
+  const task=missions()
+  if(task?.active){task.render?.(performance.now());return}
   const now=performance.now()
   lastRefresh=now;refreshCount++
   if(now-refreshStart>950){
@@ -2532,7 +2659,7 @@ canvas.onmousedown=e=>{
   e.preventDefault()
   if(e.button===0&&windowStart.activate(mouse)){
     show('windowStart',false)
-    if(!mouse.locked)say('已启用窗口操控  ·  '+labels.lock+' 锁定鼠标',1650)
+    if(!mouse.locked)say('窗口操控',1250)
     return
   }
   const code='Mouse'+e.button,id=bindingFor(bindings,code,false)
@@ -2543,6 +2670,7 @@ window.addEventListener('mouseup',e=>releaseKey('Mouse'+e.button))
 $('play').oncontextmenu=e=>e.preventDefault()
 window.addEventListener('keyup',e=>releaseKey(e.code))
 window.addEventListener('keydown',e=>{
+  if(missions()?.active||united&&presets?.fileBox.open)return
   if(loading||landscape.blocked)return
   if(prep.envelope.active)return
   if(!game&&!modal&&library.key(e))return
@@ -2551,7 +2679,7 @@ window.addEventListener('keydown',e=>{
     e.preventDefault();return
   }
   if(!modal&&!game&&(sky?.key(e)||bay.key(e)))return
-  if(!modal&&!game&&prep.key(e))return
+  if(!modal&&!game&&prep.key(e)){if(united)e.stopImmediatePropagation();return}
   const c=e.code
   if(picker.active){
     if(bindingFor(bindings,c,true)==='watchCamera'){e.preventDefault();picker.close(true);return}
@@ -2594,6 +2722,7 @@ window.addEventListener('keydown',e=>{
     }
     if(modal==='bindings'&&keyPanel.key(e)){e.preventDefault();return}
     if(c==='Escape'&&!e.repeat){
+      if(missionSettings)e.stopImmediatePropagation()
       closeDialog()
     }else if(modal==='paused'&&!e.repeat){
       const id=bindingFor(bindings,c,watching())
@@ -2655,7 +2784,7 @@ document.addEventListener('mouseleave',e=>{
 })
 // Navigating between hangar panels must leave the playing stream intact.
 function syncLobbyMusic(){
-  library.lobby(!game&&!loading&&modal!=='error'&&!obscured())
+  library.lobby(!missions()?.active&&!game&&!loading&&modal!=='error'&&!obscured())
 }
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden)announcer.stop()
@@ -2701,6 +2830,7 @@ function orientScreen(blocked:boolean){
   frames=refreshCount=0
   filmWindow.resetClock()
   if(blocked){
+    if(missions()?.active)missions()?.suspend?.()
     announcer.stop()
     sound.stopPreview()
     if(loading&&!blind)suspendOnStart=true
@@ -2713,7 +2843,7 @@ function orientScreen(blocked:boolean){
     ;(lockButton.hidden?$('landscapeGate'):lockButton).focus({preventScroll:true})
     return
   }
-  if(!game&&!loading){parking.resume();syncLobbyMusic()}
+  if(!game&&!loading&&!missions()?.active){parking.resume();syncLobbyMusic()}
   if(ending||modal==='finish')syncEndMusic()
   else if(air&&at===run.frames.length-1)sound.endScene(input('audio').checked&&!obscured()&&!paused&&!modal,true)
   if(waitingForLandscape){

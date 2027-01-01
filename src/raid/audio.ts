@@ -15,6 +15,12 @@ const closeMix=typeof R8_EDITION!=='undefined'&&R8_EDITION
 export class RaidSound{
   ctx?:AudioContext
   master?:GainNode
+  private buses:GainNode[]=[]
+  private levels=[1,1,1]
+  setLevels(levels:number[]){
+    this.levels=levels
+    this.buses.forEach((bus,i)=>bus.gain.setTargetAtTime(levels[i],bus.context.currentTime,.02))
+  }
   private clips=new Map<string,AudioBuffer>()
   private loops:{source:AudioBufferSourceNode,level:GainNode}[]=[]
   private recent:number[]=[]
@@ -67,6 +73,9 @@ export class RaidSound{
     if(!this.ctx){
       const c=this.ctx=new AudioContext()
       this.master=c.createGain();this.master.gain.value=0
+      this.buses=this.levels.map(v=>{
+        const bus=c.createGain();bus.gain.value=v;bus.connect(this.master!);return bus
+      })
       const limiter=c.createDynamicsCompressor()
       limiter.threshold.value=-15;limiter.ratio.value=6
       if(closeMix){
@@ -80,7 +89,7 @@ export class RaidSound{
         limiter.threshold.value=-12;limiter.knee.value=9;limiter.ratio.value=9
         limiter.attack.value=.002;limiter.release.value=.14
         this.master.connect(limiter).connect(ceiling).connect(c.destination)
-        this.weapons=new WeaponField(c,this.master)
+        this.weapons=new WeaponField(c,this.buses[1])
       }else this.master.connect(limiter).connect(c.destination)
       for(const b of [recording(c,'exhaust'),recording(c,'turbine'),this.buffer(windBed(22050,1),22050),this.noise('beam')]){
         const source=c.createBufferSource(),level=c.createGain()
@@ -88,8 +97,8 @@ export class RaidSound{
         source.connect(level)
         if(closeMix&&this.loops.length===3){
           this.beamPan=c.createStereoPanner()
-          level.connect(this.beamPan).connect(this.master)
-        }else level.connect(this.master)
+          level.connect(this.beamPan).connect(this.buses[1])
+        }else level.connect(this.buses[0])
         source.start();this.loops.push({source,level})
       }
     }
@@ -119,7 +128,7 @@ export class RaidSound{
     if(!this.flyby){
       const power=c.createGain(),pan=c.createStereoPanner(),filter=c.createBiquadFilter()
       filter.type='lowpass';power.gain.value=0
-      filter.connect(power).connect(pan).connect(this.master!)
+      filter.connect(power).connect(pan).connect(this.buses[0])
       const sources=this.loops.slice(0,2).map(({source},i)=>{
         const node=c.createBufferSource(),voice=c.createGain()
         node.buffer=source.buffer;node.loop=true;voice.gain.value=i?.39:1
@@ -149,14 +158,14 @@ export class RaidSound{
     amp.gain.setValueAtTime(.0001,t)
     amp.gain.linearRampToValueAtTime(.51*strength,t+span*.25)
     amp.gain.exponentialRampToValueAtTime(.0001,t+span)
-    src.connect(amp).connect(pan).connect(this.master!)
+    src.connect(amp).connect(pan).connect(this.buses[0])
     src.onended=()=>this.passes.delete(src);this.passes.add(src)
     src.start();src.stop(t+span)
   }
   private shot(k:Effect,level:number,n=0,pan=0,delay=0){
     const c=this.ctx!,src=c.createBufferSource(),gain=c.createGain(),stereo=c.createStereoPanner()
     src.buffer=this.noise(k,n);gain.gain.value=level;stereo.pan.value=pan
-    src.connect(gain).connect(stereo).connect(this.master!)
+    src.connect(gain).connect(stereo).connect(this.buses[1])
     src.onended=()=>this.passes.delete(src);this.passes.add(src)
     src.start(c.currentTime+delay)
   }
@@ -169,7 +178,7 @@ export class RaidSound{
     amp.gain.value=close?.045+.91*gain:.26+.56*gain
     field.pan.setValueAtTime(pan,t)
     field.pan.linearRampToValueAtTime(.24*pan,t+.32)
-    src.connect(amp).connect(field).connect(this.master!)
+    src.connect(amp).connect(field).connect(this.buses[1])
     src.onended=()=>this.passes.delete(src);this.passes.add(src);src.start(t)
     if(close&&gain>.13){
       // A narrow pressure edge first, then a broader displaced air wash.
@@ -189,7 +198,7 @@ export class RaidSound{
     env.gain.exponentialRampToValueAtTime(strength*.51,at+seconds*.7)
     env.gain.exponentialRampToValueAtTime(.0001,at+seconds)
     stereo.pan.setValueAtTime(pan,at);stereo.pan.linearRampToValueAtTime(-pan,at+seconds)
-    tone.connect(env).connect(stereo).connect(this.master!)
+    tone.connect(env).connect(stereo).connect(this.buses[2])
     tone.onended=()=>this.tones.delete(tone);this.tones.add(tone)
     tone.start(at);tone.stop(at+seconds+.03)
   }
@@ -200,7 +209,7 @@ export class RaidSound{
     const bearing=(p:{x:number,y:number,z:number})=>localPan(a,p.x-a.x,p.y-a.y,p.z-a.z,ear)
     const cinematic=duel&&since(s.config.rules,8)
     const speech=!!this.score?.speaking||this.radio&&s.radio?.since===s.tick
-    const foreground=cinematic&&(this.weapons??=new WeaponField(c,this.master!)).tick(s,id,ear,speech)
+    const foreground=cinematic&&(this.weapons??=new WeaponField(c,this.buses[1])).tick(s,id,ear,speech)
     if(s.phase)this.mix()?.tick(s,id,foreground,theater)
     if(duel)this.opponent(s,id,ear)
     this.master!.gain.setTargetAtTime(.59,now,.045)
@@ -385,7 +394,7 @@ export class RaidSound{
     }else if(s.tick%21===0&&s.projectiles.some(q=>q.kind==='chaser'&&q.target===id&&!q.passed)){
       const tone=c.createOscillator(),level=c.createGain()
       tone.frequency.value=810;level.gain.value=.07;level.gain.exponentialRampToValueAtTime(.001,now+.12)
-      tone.connect(level).connect(this.master!);tone.start();tone.stop(now+.14)
+      tone.connect(level).connect(this.buses[2]);tone.start();tone.stop(now+.14)
     }
   }
 }

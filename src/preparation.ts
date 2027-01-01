@@ -31,7 +31,10 @@ export function gunStats(id:Gun,trial:boolean|'E6'=false){
     id==='laser'?['回充','自动']:['装填',+(g.reload/HZ).toFixed(2)+' 秒']]
 }
 export type PaintTarget={scope:string,kit:Kit,name:string}
+import {united} from './missionHost.ts'
 type Actions={
+  mission?:()=>boolean
+  redSeat?:()=>boolean
   firstCup:()=>boolean
   owner:(side:Side)=>string
   ephemeral:()=>void
@@ -63,7 +66,7 @@ export function preparation(scene:Parking,actions:Actions){
   window.addEventListener('resize',()=>{if(!panel.hidden&&tab==='jet')reveal()})
   function display(){
     rack.sync(draft.jet)
-    scene.show(draft,rack.chosen())
+    scene.show(draft,actions.redSeat?.()?1:rack.chosen())
     const cup=actions.firstCup()
     const spec=fleet[draft.jet],g=(cup?guns:trialGuns)[draft.gun]
     el('prepLoad').textContent=jetName(draft.jet)+'  /  '+kitName(draft)
@@ -73,6 +76,19 @@ export function preparation(scene:Parking,actions:Actions){
     el('prepTitle').textContent=tab==='jet'?spec.name:g.name
     el('prepType').textContent=tab==='jet'?spec.code+'  ·  '+spec.role+'  ·  '+spec.design:g.tag
     el('prepNote').textContent=tab==='jet'?(cup?spec.note:roleNote[draft.jet]):cup?g.note:weaponNote(draft.gun)
+    if(united&&!cup){
+      if(tab==='jet')el('prepNote').textContent=spec.role+'　·　'+spec.design
+      else if(tab==='gun'){
+        const mission=actions.mission?.()
+        el('prepNote').textContent={
+          pod:g.note,burst:g.note,
+          heavy:mission?'相对炮口速度 1,140 米/秒。发射间隔 0.73 秒。':'弹速 1,290 米/秒。发射间隔 0.73 秒。',
+          laser:'持续照射，距离越远伤害越低。过热后冷却 2 秒。',
+          classic:'每秒 15 发。前四发散布较小。'+(mission?'相对炮口速度 1,410 米/秒。':''),
+          stream:'起转 0.30 秒，满速每秒 30 发。'+(mission?'相对炮口速度 1,410 米/秒。':'')
+        }[draft.gun]
+      }
+    }
     for(const child of list.querySelectorAll('button'))child.setAttribute('aria-pressed',String(child.dataset.id===draft[tab]))
     if(tab==='jet')perf.show(draft.jet,base.jet)
     else{
@@ -90,7 +106,7 @@ export function preparation(scene:Parking,actions:Actions){
     reveal()
   }
   function page(target:Tab,opening=false){
-    if(only&&target!=='paint'||rack.busy())return
+    if(only&&target!=='paint'||rack.busy()||actions.redSeat?.()&&target==='paint')return
     const body=(t:Tab)=>t==='jet'||t==='paint'
     if(opening||body(target)!==body(tab))scene.move(true,!body(target))
     if(target!=='missile')scene.markStores()
@@ -99,7 +115,7 @@ export function preparation(scene:Parking,actions:Actions){
     for(const key of tabs)el(buttons[key]).setAttribute('aria-pressed',String(key===tab))
     el('performance').hidden=tab!=='jet'
     const test=el('energyTest')
-    test.hidden=tab==='paint'||tab!=='jet'&&actions.firstCup()
+    test.hidden=tab==='paint'||tab!=='jet'&&actions.firstCup()||united&&tab==='jet'
     test.textContent=tab==='jet'?'急转对比':'靶场试射'
     test.title=tab==='jet'?'当前配置从 916 km/h 入弯，比较 E8 与 E6 的实际航迹':'驾驶当前配置攻击无武装靶机，不影响战绩'
     el('curveOpen').hidden=tab!=='jet'
@@ -139,7 +155,7 @@ export function preparation(scene:Parking,actions:Actions){
   }
   function end(commit=false){
     if(commit&&rack.busy())return
-    const persistent=!commit||rack.save()
+    const persistent=!commit||actions.redSeat?.()||rack.save()
     rack.close()
     leave()
     scene.show(actions.read().blue)
@@ -188,7 +204,7 @@ export function preparation(scene:Parking,actions:Actions){
     current:()=>({kit:{...draft},paint:rack.chosen()}),
     apply(kit:Kit,paint?:number){
       draft=editKit(kit);editor.reset();rack.sync(draft.jet)
-      if(paint!==undefined)rack.choose(paint)
+      if(paint!==undefined&&!actions.redSeat?.())rack.choose(paint)
       display();reveal()
     },
     open(target:Side,watch:boolean,query?:URLSearchParams,owner?:PaintTarget){
@@ -199,7 +215,7 @@ export function preparation(scene:Parking,actions:Actions){
       draft=editKit(linkedDraft(base,query))
       rack.reset(only?.scope??(watch?actions.owner(side):playerPaint(side)),draft.jet,side==='red'?1:0)
       el('savePrep').firstChild!.textContent=only?'确认涂装 ':'确认整备 '
-      el('prepHeading').textContent=only?only.name+' · 涂装':actions.firstCup()?'首届整备 · 试飞用 E8':watch?(target==='blue'?'蓝方整备':'红方整备'):target==='blue'?'战机整备':'对手整备'
+      el('prepHeading').textContent=only?only.name+' · 涂装':actions.firstCup()?(united?'首届整备':'首届整备 · 试飞用 E8'):watch?(target==='blue'?'蓝方整备':'红方整备'):target==='blue'?'战机整备':'对手整备'
       el('copyKit').hidden=!!only||side==='blue'&&!watch
       el('copyKit').textContent=watch?(target==='blue'?'沿用红方':'沿用蓝方'):'沿用我的配置'
       panel.hidden=false;lobby.classList.add('preparing')
@@ -212,14 +228,17 @@ export function preparation(scene:Parking,actions:Actions){
     key(ev:KeyboardEvent){
       if(panel.hidden)return false
       if(ev.altKey||ev.ctrlKey||ev.metaKey)return true
+      if(actions.mission?.()&&ev.code==='KeyC')return true
       const {code}=ev
       if(code==='Escape'){if(!ev.repeat)comparing?compare(false):end()}
       else if(code==='KeyC'&&tab==='jet'){if(!ev.repeat)compare(!comparing)}
       else if(rack.busy())return true
       else if(tab==='paint'&&['ArrowUp','ArrowDown'].includes(code))
         rack.move(code==='ArrowUp'?-1:1)
-      else if(['ArrowLeft','ArrowRight'].includes(code))
-        page(tabs[(tabs.indexOf(tab)+(code==='ArrowLeft'?tabs.length-1:1))%tabs.length])
+      else if(['ArrowLeft','ArrowRight'].includes(code)){
+        const n=actions.redSeat?.()?tabs.length-1:tabs.length
+        page(tabs[(tabs.indexOf(tab)+(code==='ArrowLeft'?n-1:1))%n])
+      }
       else if(tab==='missile'&&['Equal','Minus','NumpadAdd','NumpadSubtract'].includes(code))
         editor.edit(code==='Equal'||code==='NumpadAdd'?1:-1)
       else if(tab==='missile'&&['ArrowUp','ArrowDown'].includes(code))editor.move(code==='ArrowUp'?-1:1)

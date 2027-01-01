@@ -1,3 +1,4 @@
+import {missions,flightLayer} from '../missionHost.ts'
 import {createBay,raidPaint,importedPaint} from './hangar9.ts'
 import {paintName} from '../paint.ts'
 import {loadPaints} from '../localPaint.ts'
@@ -39,6 +40,7 @@ export type PilotSlotUi={
 }
 
 export function raidLoadouts(defaults:Kit[],label:(n:number)=>string,notice?:(text:string)=>void,pilotUi?:PilotSlotUi,storageKey?:string){
+  const port=missions(),red=!!storageKey
   let bay:ReturnType<typeof createBay>|undefined
   const key=storageKey??(notice?'aa1.raid.loadouts.v2':legacy)
   const own=read(key)
@@ -65,7 +67,7 @@ export function raidLoadouts(defaults:Kit[],label:(n:number)=>string,notice?:(te
       const button=row.querySelector('button')!
       const paintButton=document.createElement('button')
       const pilotButton=document.createElement('button')
-      if(notice){
+      if(notice||port){
         button.textContent='整备'
         button.setAttribute('aria-label',seat+'整备')
         button.removeAttribute('aria-haspopup')
@@ -73,7 +75,7 @@ export function raidLoadouts(defaults:Kit[],label:(n:number)=>string,notice?:(te
         paintButton.textContent='涂装'
         paintButton.setAttribute('aria-label',seat+'涂装')
         row.classList.add('with-paint')
-        row.append(paintButton)
+        if(!red)row.append(paintButton)
         void loadPaints().then(()=>{if(row.isConnected)paint()})
       }
       if(pilotUi){
@@ -104,6 +106,7 @@ export function raidLoadouts(defaults:Kit[],label:(n:number)=>string,notice?:(te
       if(pilotUi)pilotButton.onclick=()=>pilotUi.open(i,seat,()=>paint())
       const commit=(k:Board)=>{
         kits[i]=k
+        if(!red&&!i)port?.leader(k)
         paint()
         refresh(i+1,persist())
       }
@@ -114,15 +117,15 @@ export function raidLoadouts(defaults:Kit[],label:(n:number)=>string,notice?:(te
         if(plan)commit({...kits[i],pack:plan.pack,missile:plan.first})
       }
       function open(paint:boolean){
-        if(!notice){editor(i,plans,commit);return}
-        const extras=kits.flatMap((kit,j)=>j!==i&&j<count?[{name:label(j+1),kit,paint:raidPaint(j+1,kit)}]:[])
+        if(!notice&&!port){editor(i,plans,commit);return}
+        const extras=kits.flatMap((kit,j)=>j!==i&&j<count?[{name:label(j+1),kit,paint:red?1:raidPaint(j+1,kit)}]:[])
         const source=read('aa1.setup31')
         for(const side of ['blue','red'] as const){
           const kit=valid(source[side])
-          if(kit)extras.push({name:side==='blue'?'普通版蓝方':'普通版红方',kit,paint:importedPaint(side,kit)})
+          if(kit)extras.push({name:side==='blue'?'单机 · 我方':'单机 · 对手',kit,paint:importedPaint(side,kit)})
         }
-        bay??=createBay(notice)
-        bay.open({seat:i+1,name:seat,paint,kit:kits[i],extras,commit:k=>commit(valid(k)!),
+        const open=port?port.edit:(bay??=createBay(notice!)).open
+        open({red,seat:i+1,name:seat,paint,kit:kits[i],extras,commit:k=>commit(valid(k)!),
           presets:presets.map((kit,j)=>kit?{name:'个人 '+(j+1),kit,paint:presetPaints[j]??undefined}:undefined),
           store:(slot,k,color)=>{presets[slot]=valid(k);presetPaints[slot]=color;return persist()}})
       }
@@ -171,7 +174,7 @@ export function raidLoadouts(defaults:Kit[],label:(n:number)=>string,notice?:(te
       <p id="armStatus" role="status"></p>
     </div>
     <div class="arm-actions"><span id="armSummary"></span><button id="armCancel">取消</button><button class="hot" id="armSave">确认整备</button></div>`
-    document.body.append(dialog)
+    flightLayer().append(dialog)
     const el=<T extends HTMLElement=HTMLElement>(s:string)=>dialog.querySelector<T>('#'+s)!
     const buttons=(s:string)=>Array.from(dialog.querySelectorAll<HTMLButtonElement>(s))
     const jet=el<HTMLSelectElement>('armJet'),gun=el<HTMLSelectElement>('armGun'),first=el<HTMLSelectElement>('armFirst')
@@ -183,7 +186,7 @@ export function raidLoadouts(defaults:Kit[],label:(n:number)=>string,notice?:(te
     const extras=kits.flatMap((k,j)=>j!==i&&j<count?[{name:label(j+1),k}]:[])
     for(const side of ['blue','red'] as const){
       const k=valid(source[side])
-      if(k)extras.push({name:side==='blue'?'普通版蓝方':'普通版红方',k})
+      if(k)extras.push({name:side==='blue'?'单机 · 我方':'单机 · 对手',k})
     }
     const choice=()=>file.selectedIndex<presets.length?presets[file.selectedIndex]:extras[file.selectedIndex-presets.length]?.k
     function memory(slot:number){
