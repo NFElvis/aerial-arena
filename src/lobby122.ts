@@ -7,7 +7,7 @@ function option(id:string,name:string,detail:string,icon:string){
   b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24">'+icon+'</svg><span>'+name+'</span>'
   return b
 }
-export function updateLobby(){
+export function updateLobby(touch:boolean){
   document.body.classList.add('arena122')
   el('gameVersion').replaceChildren(el('flightEdition'))
   el('gameVersion').title='苍穹竞技场 · R12.2'
@@ -66,7 +66,7 @@ export function updateLobby(){
   })
   el('mouseGuide').querySelector('p')!.textContent='白圈指向目标航向。尖角指向机头，橙色读数表示后半球。'
   for(const [i,b] of el('controlMode').querySelectorAll('label small').entries()){
-    b.textContent=['白圈指向 · 自动协调舵面','鼠标直控滚转和俯仰','摇杆指向 · 自动协调舵面','摇杆直控滚转和俯仰'][i]
+    b.textContent=[touch?'触控转向和俯仰':'白圈指向 · 自动协调舵面',touch?'触控滚转和俯仰':'鼠标直控滚转和俯仰','摇杆指向 · 自动协调舵面','摇杆直控滚转和俯仰'][i]
   }
   el('controlMode').querySelector('i')?.remove()
   el('touchGuide').querySelectorAll(':scope > p').forEach(node=>node.remove())

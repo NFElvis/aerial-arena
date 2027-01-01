@@ -314,10 +314,11 @@ if(silentVisit){
     el.disabled=true;el.title='静音试玩，正常入口沿用原有声音设置'
   }
 }
+// Apply the 5% slider steps before the browser rounds the saved value.
+if(united&&liveSky)updateLobby(touch)
 for(const id of ['quality','sens','ride'])input(id).value=read(id,'1')
 if(liveSky&&!united)classicPanel(liveSky,link)
 if(united&&liveSky){
-  updateLobby()
   const gain=input('lookGain')
   gain.value=read('lookGain','1')
   const refreshAim=()=>{

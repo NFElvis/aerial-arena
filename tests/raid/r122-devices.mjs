@@ -72,6 +72,7 @@ try{
  const step=async n=>{await q.evaluate(n=>raidTest.step(n),n);await frame();return q.evaluate(()=>raidTest.state.actions[1])}
  await q.goto(url+'?test&stepped&silent=1&seed=3214106')
  await q.locator('#emberBtn').waitFor()
+ assert.match(await q.locator('#controlMode input[value="mouse"]').evaluate(b=>b.closest('label').textContent),/触控转向和俯仰/)
  await shotQ('mobile')
  await q.tap('#emberBtn');await frame();await shotQ('mobile-ember')
  await tapQ('#pilot');await q.waitForFunction(()=>raidTest.flow.phase==='sortie'&&raidTest.flow.control===1)
