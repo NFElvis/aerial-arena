@@ -38,8 +38,7 @@ export function createRaid(config:RaidConfig):Raid{
   const red=rivals?.[0]??aceKit(settings)
   const start=(i:number,enemy=red)=>practiceStep.create(false,config.seed,{physics:'realistic',map,blue:team[i],red:enemy})
   const [lead,boss]=start(0).p,p=[boss,lead]
-  // R13 checks the entire formation for five seconds of level flight.
-  // Each lane depends only on that pilot's spawn, never on enemy data.
+  // Five seconds of level flight at each seat's own initial speed.
   // Include the public city roof volume: bare-earth height misses towers.
   function clearLane(a:typeof lead){
     for(let k=0;k<=5*HZ;k++){
@@ -50,12 +49,40 @@ export function createRaid(config:RaidConfig):Raid{
       if(a.y>=4000)throw Error('编队进场航线受阻')
     }
   }
-  if(config.rules==='R13'){clearLane(lead);clearLane(boss)}
+  function formWing(captain:typeof lead,wing:typeof lead[]){
+    clearLane(captain)
+    if(!wing.length)return
+    // Test whole formations, never splice independently chosen lanes.
+    // Lateral and trailing distances in metres. Narrow valleys favour
+    // staggered pairs or an echelon beside the open side of a wall.
+    const patterns=[
+      [-550,240,550,240],[-300,240,300,240],[-165,240,165,240],
+      [-95,170,95,330],[-150,175,-310,325],[150,175,310,325],
+      [-50,155,-225,230],[50,155,225,230]
+    ]
+    const sn=Math.sin(captain.yaw),cs=Math.cos(captain.yaw)
+    let best=Infinity,chosen:typeof wing=[]
+    for(const layout of patterns){
+      const trial=wing.map((a,i)=>{
+        const side=layout[i*2],back=layout[i*2+1]
+        const slot={...a,x:captain.x+(side*cs+back*sn),z:captain.z+(-side*sn+back*cs),
+          y:map==='coast'?a.y+(i===0?130:-130):captain.y}
+        clearLane(slot)
+        return slot
+      })
+      // Preserve the open sea approach. Else accept a wide formation
+      // within 20 m of the leader. If none fits, minimise the worst
+      // climb without moving the leader or reading opposing positions.
+      const rise=Math.max(...trial.map(a=>a.y-captain.y))
+      if(rise<best){chosen=trial;best=rise}
+      if(map==='coast'||best<=20)break
+    }
+    p.push(...chosen)
+  }
   const addWing=(a:typeof lead,i:number)=>{
     const side=i===1?-1:1
     const sn=Math.sin(a.yaw),cs=Math.cos(a.yaw)
     a.x+=side*550*cs+240*sn;a.z+=-side*550*sn+240*cs;a.y-=side*130
-    if(config.rules==='R13'){clearLane(a);p.push(a);return}
     // Original starts guarantee room along the leader's course only.
     // Inspect the first three seconds of every additional lane.
     for(let k=0;k<=3*HZ;k++){
@@ -66,8 +93,13 @@ export function createRaid(config:RaidConfig):Raid{
     }
     p.push(a)
   }
-  for(let i=1;i<team.length;i++)addWing(start(i).p[0],i)
-  if(rivals)for(let i=1;i<rivals.length;i++)addWing(start(0,rivals[i]).p[1],i)
+  if(config.rules==='R13'){
+    formWing(lead,team.slice(1).map((_,i)=>start(i+1).p[0]))
+    formWing(boss,rivals!.slice(1).map(r=>start(0,r).p[1]))
+  }else{
+    for(let i=1;i<team.length;i++)addWing(start(i).p[0],i)
+    if(rivals)for(let i=1;i<rivals.length;i++)addWing(start(0,rivals[i]).p[1],i)
+  }
   const s:World={config:settings,p,tick:0,projectiles:[],contacts:[],events:[],
     target:p.map((_,i)=>i?0:1),winner:null,reason:'',order:'attack',
     actions:p.map(()=>({})),damage:p.map(()=>0),friendly:p.map(()=>0),
