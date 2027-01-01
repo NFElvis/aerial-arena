@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {build} from 'esbuild'
 import vm from 'node:vm'
+import {playStart} from '../../src/approaches.ts'
 import {arenaIds} from '../../src/catalog.ts'
 import {jetIds} from '../../src/fleet.ts'
 import {ground,obstacle} from '../../src/terrain.ts'
@@ -59,12 +60,51 @@ test('R13 · 六图九种阵容双向观察，五机、局内编号、倒计时�
 })
 
 test('R13 · 复测山脊和维港进场，六个机位沿初始速度五秒净空至少 150 米',()=>{
-  for(const [map,seed] of [['pillars',1014],['pillars',1015],['fjord',1056],['city',1002]]){
+  for(const [map,seed] of [['pillars',1014],['pillars',1015],['fjord',1056],['city',1002],['caldera',2034198641]]){
     const s=e.createRaid({...config,map,seed,team:team(3),rivals:team(3)})
+    if(seed===2034198641)assert.ok(s.p[4].y-s.p[0].y>20&&s.p[4].y-s.p[0].y<48)
     for(const a of s.p)for(let tick=0;tick<=300;tick++){
       const x=a.x+a.vx*tick/60,z=a.z+a.vz*tick/60,y=a.y+a.vy*tick/60
       const floor=Math.max(ground(x,z,map),map==='city'?roof(x,z,12):0)
       assert.ok(y-floor>=149.999&&!obstacle(x,y,z,map))
+    }
+  }
+})
+
+test('R13 · 山谷整队收窄或错列，云岬保留原位，长机不随僚机和对手变化',()=>{
+  const wedge=(side,back=240)=>[[-side,back],[side,back]]
+  const patterns=[wedge(550),wedge(300),wedge(165),[[-95,170],[95,330]],[[150,175],[310,325]],
+    [[-150,175],[-310,325]],[[50,155],[225,230]],[[-50,155],[-225,230]]]
+  const pose=a=>[a.x,a.y,a.z,a.yaw]
+  const positions=(s,side)=>s.p.filter((_,i)=>s.sides[i]===side)
+  for(const [map,seed] of [['coast',139321],['canyon',139321],['canyon',139322],['canyon',139328],
+    ['canyon',139342],['fjord',139360],['caldera',139339],['city',139322],['pillars',139329]]){
+    const c={...config,map,seed}
+    const solo=e.createRaid(c)
+    for(const count of [2,3]){
+      const both=e.createRaid({...c,team:team(count),rivals:team(count)})
+      for(const side of [0,1]){
+        const crew=positions(both,side),[captain,...wings]=crew
+        const other=[kit('orca')],own=team(count)
+        const mixed=e.createRaid({...c,team:side?own:other,rivals:side?other:own})
+        assert.deepEqual(crew.map(pose),positions(mixed,side).map(pose))
+        assert.deepEqual(pose(captain),pose(positions(solo,side)[0]))
+        assert.equal(captain.y,playStart(map,seed)[1-side].y)
+        const cs=Math.cos(captain.yaw),sn=Math.sin(captain.yaw)
+        const shape=wings.map(a=>{
+          const dx=a.x-captain.x,dz=a.z-captain.z
+          return [Math.round(dx*cs-dz*sn),Math.round(dx*sn+dz*cs)]
+        })
+        if(map==='coast'){
+          assert.deepEqual(shape,wedge(550).slice(0,count-1))
+          assert.deepEqual(wings.map(a=>a.y-captain.y),[130,-130].slice(0,count-1))
+        }else{
+          assert.ok(wings.every(a=>Math.abs(a.y-captain.y)<=20))
+          if(count===3)assert.ok(patterns.some(p=>JSON.stringify(p)===JSON.stringify(shape)))
+          if(count===3&&map==='fjord')assert.deepEqual(shape,wedge(300))
+          if(count===3&&side&&seed===139328)assert.notEqual(shape[0][1],shape[1][1])
+        }
+      }
     }
   }
 })
