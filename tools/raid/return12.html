@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>回锋 · 风切双机实战复盘｜苍穹竞技场</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:dark;--blue:#87d9fa;--gold:#ffcf92;--coral:#ff976e;--mint:#70e8c9;--pale:#9fb4c8;--line:#283d4f}
+body{margin:0;background:radial-gradient(ellipse 76% 520px at 10% 0,#182f44,transparent),#09121d;color:#eaf1f9;font:15px/1.68 "Microsoft YaHei UI","Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,p{margin:0}a{color:var(--blue);text-decoration:none}button,a.link,select{font:inherit;cursor:pointer;border-radius:5px;border:1px solid #3c5369;background:#122336;padding:7px 14px;color:inherit;white-space:nowrap}
+button:hover,a.link:hover,select:hover{background:#23405a;border-color:#73b1cb}button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.wrap{width:min(1240px,95%);margin:auto}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #425366;padding:15px 0;font-size:14px}
+.brand{display:flex;align-items:center;gap:10px;letter-spacing:1px}.brand svg{width:38px;height:26px;color:var(--gold)}.muted,small{color:var(--pale)}header small{margin-left:12px;letter-spacing:2px}a.link{color:var(--gold);border-color:#665440;background:#372f27}
+section{padding:28px 0 24px;border-bottom:1px solid var(--line)}h1{font-size:clamp(28px,3.8vw,47px);line-height:1.27;letter-spacing:.02em;margin:6px 0 9px}
+h2{font-size:24px;font-weight:670;line-height:1.4;letter-spacing:.03em}p{color:#bed0df}.eyebrow{letter-spacing:3px;color:var(--gold);font-size:12px}
+.flex,.hero,.controls,.legend{display:flex;gap:12px;align-items:center}.flex,.hero{justify-content:space-between;flex-wrap:wrap}
+.hero{padding:24px 0}.hero p{font-size:14px}.score{display:grid;grid-template-columns:auto 28px auto;gap:20px;align-items:center}.score small,.score b{display:block}
+.score b{font-size:34px;font-weight:670;line-height:1.24}.score small{font-size:13px}.score em{color:#7891ab;font-style:normal;font-size:24px}
+.blue,.score>div:first-child b{color:var(--blue)}.gold,.score>div:last-child b{color:var(--gold)}
+#tabs{display:flex;gap:5px;flex-wrap:wrap}#tabs button{flex:auto;padding:8px 10px;font-size:14px;background:transparent;color:#a9c2d9;border-color:var(--line)}
+#tabs button[aria-pressed=true]{color:var(--gold);background:linear-gradient(105deg,#4a3627ba,#18232f);border-color:#97714d}
+#tabs span{font-size:11px;opacity:.76;margin-right:8px}#caseText{margin:15px 0 12px;min-height:25px;color:#e0effa}
+.dual{margin-top:11px;display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.map{position:relative;border:1px solid #30485d;border-radius:9px;background:#0d1b2a;overflow:hidden;min-width:0}
+.map .flex{padding:7px 15px;border-bottom:1px solid var(--line);font-size:14px;background:#112439}
+.map .read{font-family:Consolas,"Microsoft YaHei UI",monospace;font-size:13px;color:#cbdae6}
+canvas{display:block;width:100%;height:clamp(240px,24vw,334px)}
+.hp{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;padding:9px 16px;border-top:1px solid var(--line)}
+.hp span{display:block;font-size:12px;letter-spacing:.03em}.hp b{float:right;font-size:14px}
+.hp i{display:block;height:4px;background:#293f51;margin-top:4px}.hp u{display:block;height:100%;background:currentColor;transform-origin:left}
+.event{padding:3px 15px 11px;border-bottom:1px solid #293f51;color:#e7f1fc;font-size:14px;min-height:39px}
+.file{padding:6px 14px;font:12px/1.6 Consolas,monospace;color:#91adbd;overflow-wrap:anywhere}
+.controls{margin-top:12px;flex-wrap:wrap}.controls input{flex:1;min-width:100px;accent-color:var(--gold);cursor:pointer}
+#play{background:var(--gold);color:#101b27;font-weight:650;min-width:100px;font-size:14px}
+#time{font:14px Consolas,monospace}select,#zero{font-size:13px;padding:7px 10px}
+#marks{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+#marks button{font-size:12px;color:var(--blue);padding:4px 8px;background:#122031}#marks button:hover{color:white}
+.legend{margin-top:12px;color:var(--pale);font-size:13px;flex-wrap:wrap}
+details{border-left:2px solid #53748d;padding:6px 14px;margin-top:15px;color:#bacddb;font-size:14px;background:#101e2b}
+summary{cursor:pointer;color:#e4edf8}details p{margin:6px 0}
+.gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0 10px}
+.card{background:#101f2e;padding:15px 18px;border-top:2px solid #3b6078;border-radius:3px}
+.card i{color:#aac2d5;font-style:normal;font-size:13px}.card strong{display:block;color:#e4f6ff;font-size:26px;line-height:1.5}
+.card p,.note{font-size:13px;color:#a8bfce}.note{margin-top:9px}
+.narr{margin:9px 0 14px;color:#b8ccde}
+.table{overflow:auto;margin:14px 0 4px}table{width:100%;border-spacing:0;font-size:14px;white-space:nowrap}
+td,th{text-align:right;padding:8px 15px;border-bottom:1px solid var(--line)}
+th{background:#142637;color:#b2cce1;font-size:13px;font-weight:550}td:first-child,th:first-child{text-align:left}
+td:nth-child(3){color:var(--blue)}td:nth-child(4){color:var(--gold)}tbody tr:hover{background:#143047}
+footer{padding:28px 0 50px;font-size:13px;color:var(--pale)}code{font-family:Consolas,monospace;overflow-wrap:anywhere}
+@media(min-width:841px) and (max-height:920px){header{padding:9px 0}.hero{padding:13px 0}h1{font-size:34px;margin:3px 0 5px}#caseText{margin:9px 0 6px}.controls{margin-top:7px}canvas{height:clamp(185px,calc(100vh - 564px),320px)}.event{min-height:32px;padding:2px 15px 5px}.hp{padding:5px 15px}.file{padding:4px 15px}#marks{margin-top:7px}#tabs button{padding:6px 10px}}
+@media(max-width:840px){.dual{grid-template-columns:1fr}.gallery{grid-template-columns:1fr}.hero{padding:17px 0}.score b{font-size:26px}.score{gap:8px;justify-content:start}.brand small{display:none}.map .flex{gap:2px}.wrap{width:94%}h2{font-size:21px}#tabs button{font-size:13px;padding:6px}.controls{gap:6px}.controls input{order:-1;flex:0 0 100%;margin:4px 0}.controls select{margin-left:auto}.map .read{font-size:12px}.hp{gap:10px}canvas{height:206px}td,th{padding:8px 10px}}
+</style></head>
+<body>
+<div class="wrap">
+<header><div class="brand"><svg viewBox="0 0 60 40" aria-hidden="true"><path fill="currentColor" d="M30 2l4 15L59 5 40 29l7 8-17-5-17 5 7-8L1 5l25 12z"/></svg><b>苍穹竞技场</b><small>最后一课　/　飞行记录</small></div><a class="link" href="../最后一课.html">进入游戏 ↗</a></header>
+<main>
+<div class="hero"><div><div class="eyebrow">极限余烬　/　R12 回锋<span data-movie>　·　<a href="../余烬回锋实录.mp4">看 23 秒实录 ↗</a></span></div><h1>风切双机，再飞一次</h1><p>两架逆翎，星弦主炮，挂载 DDDDRRBB。原程序、配装和 1,000 个开局逐一对应。</p></div><div class="score"><div><small>R11 风切胜率</small><b id="oldWin"></b></div><em>→</em><div><small>R12 风切胜率</small><b id="newWin"></b></div></div></div>
+<div id="tabs" aria-label="选择对局"></div>
+<p id="caseText"></p>
+<div class="controls"><button id="play">同步播放</button><button id="zero">从头</button><span id="time"></span><input type="range" min="0" step="1" id="timeline" aria-label="两局共用时间轴"><select id="pace" aria-label="播放速度"><option value=".25">¼ 倍</option><option value=".5">½ 倍</option><option value="1" selected>原速</option><option value="2">2 倍</option><option value="4">4 倍</option></select></div>
+<div id="marks"></div>
+<div class="dual" id="maps"></div>
+<div class="legend">飞机旁的数字为海拔高度。俯视航迹每秒采样 10 次，两图同一比例尺，分别跟随各自交战区。三角尖为机头，虚线为当前水平速度在一秒内的位移，弧线为过去 4 秒的航迹。迎角反映机头相对气流抬起的程度。</div>
+<details><summary>怎样看完整的三维空战，或在这局接管飞机？</summary><p>打开 <a href="../最后一课.html">最后一课</a>，点「战斗录像」→「打开录像文件」，从同级「风切对照」文件夹里选图下方的文件名。按空格暂停，选择机位后按 T 接管。接管后其他机位由内置驾驶员接替。</p><p>此页是按实际录像重算的无声战术图。用左右方向键前后移动一秒，空格播放或暂停。先结束的一局停在结算画面。完整录像沿用游戏的声音设置。</p></details>
+<section><div class="flex"><h2>同一千局，发生了什么</h2><a href="风切千局对照.csv" download>保存逐局明细 ↓</a></div>
+<div class="gallery" id="mainStats"></div><p class="note" id="mainNote"></p><p class="narr" id="motion"></p><p class="narr" id="bursts"></p></section>
+<section><h2>出招后的五秒</h2><p class="narr">把真实对局从头重飞两次。一次让余烬正常使用喷口，一次让这次喷口机动晚五秒才可用。两条分支开始前的飞机、弹药和程序观察一致，双方在分岔后都可以变招。</p>
+<div class="table"><table><thead><tr><th>选取时机</th><th>局数</th><th>正常出招</th><th>暂缓出招</th><th>观察内容</th></tr></thead><tbody id="matched"></tbody></table></div><p class="note">受照回锋指动作开始前一秒内，余烬受过星弦命中。只统计动作开始后的五秒，战斗提前结束则计到结束。每类每局取第一次，三类样本可以重叠。只说明这些具体局面，不能推算整局胜率变化。</p></section>
+<section><h2>换一套驾驶程序，还能打吗</h2><p class="narr">另选开局复核。下表为程序对战，胜局指挑战编队战胜余烬，时长取中位数。普通为游戏中的「王牌」档。</p>
+<div class="table"><table><thead><tr><th>编队与难度</th><th>局数</th><th>R11 胜局</th><th>R12 胜局</th><th>R11 秒</th><th>R12 秒</th><th>R12 超时</th></tr></thead><tbody id="groups"></tbody></table></div><p class="note" id="groupNote"></p></section>
+<section id="loadouts"><h2>普通双机，先试哪套挂载</h2>
+<p class="narr">试飞时可以先保留猎隼主炮。在长机一行点「整备」→「挂载」→「配装方案」，输入 <code>PPDDSSFF</code> 后点「套用」和「确认整备」。双岚吊舱随主炮一起发射，按 4 解除或重新联动。</p>
+<div class="table"><table><thead><tr><th>长机</th><th>八格挂载</th><th>每秒调 5 次</th><th>每秒调 10 次</th><th>超时局数</th><th>吊舱每局伤害</th></tr></thead><tbody id="kitTable"></tbody></table></div>
+<p class="note">R12 王牌难度，使用模拟键鼠，每组同样 60 个开局。蓝、黄两列为胜局，最后两列依次列出慢、快两组。僚机固定逐电和初训驾驶员。调整次数指模拟驾驶员改变操纵输入的频率，游戏仍每秒计算 60 步。两套挂载同时改变了吊舱、导弹、加力储备和诱饵，不能把全部差值都归给吊舱。</p></section>
+<section><h2>给真人留下多少时间</h2><p class="narr">贯星先追瞄，锁线后才发射。以下把相同的锁线瞬间分成三种按键处理，统计第一架飞机中贯星的次数。</p>
+<div class="table"><table><thead><tr><th>模拟键鼠</th><th>锁线数</th><th>不再转向</th><th>立刻拉起</th><th>晚 0.2 秒拉起</th></tr></thead><tbody id="keys"></tbody></table></div>
+<p class="note">一个开局可能出现多次锁线。只取能继续到晚按时点的窗口，包含可能被打断的攻击。不再转向指松开方向输入。拉起用 S 键，姿态和地形会影响结果。模拟键鼠可以重复输入，无法代表真人胜率。</p>
+<p class="narr">鹞击的橙弧指向来敌，每轮开炮前有独立预转。普通至少 0.90 秒，极限至少 0.65 秒。预转可以取消，倒计时归零表示可以开火。已经带着过载急转时，别为了一声预警把飞机改成直飞。</p>
+<details open><summary>跟飞一段　/　极限双机，开局 3214106</summary>
+<p>在整备页点「鹞击」→「起手接管」，按空格开始飞行。先不碰操纵，再按 P →「重练这招」。第二次试着在预警后约 0.30 秒同时按住 A 和 W 一秒，左滚并压低机头。</p>
+<p>本次用同一份游戏的按键控制重飞，余烬两次都在预警后约 0.73 秒开始短扫。第一轮中四发，自损 44 点。重飞时六发全空，这段没有掉血。只有这一次的机位和姿态相同，换到其他局面仍要看飞行方向和高度。</p>
+<p data-movie><a href="../余烬回锋实录.mp4#t=10.85">观看两次接管的座舱对照 ↗</a>　也可在游戏中导入「实战复盘 / 鹞击重飞」里的两份录像。</p></details></section>
+</main>
+<footer>苍穹竞技场　/　R12 本机复核　·　只比较同一编队在两个版本的表现。无法代表所有玩家与驾驶程序。<br>风切原程序校验值　<code id="digest"></code></footer></div>
+<script id="measure" type="application/json">__REVIEW_12__</script>
+<script>
+'use strict'
+const $=s=>document.getElementById(s),d=JSON.parse($('measure').textContent),words=['余烬','长机','僚机'],ink=['#ff976e','#88ddff','#6bf2c7']
+const fmt=t=>(t/60).toFixed(1)+' 秒'
+const notes=[
+ '看起手。R11 的余烬在 8.9 秒失去雷达，R12 先向侧面突进，两机交叉的时间随之改变。',
+ '看僚机。R11 长机在 35.1 秒出局，僚机再飞了近 105 秒。R12 中两机一直并肩打到 81 秒。',
+ '看开火节奏。R11 长机在 41 秒左右第一次中鹞击，0.65 秒后出局。R12 的最后两击分别来自霜刃和贯星。',
+ '看回锋的代价。R12 余烬大角度回头，风切两机依然存活，47.5 秒由僚机完成击落。R11 则是余烬获胜。',
+ '看部件。R12 的矢量喷口在第 38.9 秒失效，余烬的机动选择受到限制。两版风切最终都能击落余烬。']
+const names=['八秒九拆雷达','僚机独战','短扫与反杀','风切翻盘','拆掉喷口']
+const take=[534,2106,2458,1290,2334]
+let raf=0,current=0,last=0,playing=false,pair,cams,limit=0
+const maps=['R11','R12'].map((k,i)=>{
+ const el=document.createElement('article');el.className='map'
+ el.innerHTML='<div class="flex"><b class="'+(i?'gold':'blue')+'">'+k+(i?' · 回锋':' · 破阵')+'</b><span class="read"></span></div><canvas role="img" aria-label="'+k+' 三机同步航迹"></canvas><div class="hp">'+words.map((s,j)=>'<span style="color:'+ink[j]+'">'+s+'<b></b><i><u></u></i></span>').join('')+'</div><div class="event"></div><div class="file"></div>'
+ $('maps').append(el)
+ const canvas=el.querySelector('canvas')
+ return {k,el,canvas,c:canvas.getContext('2d'),ticker:el.querySelector('.read'),hp:[...el.querySelectorAll('.hp span')],event:el.querySelector('.event'),file:el.querySelector('.file')}
+})
+function scene(m,film,t){
+ const a=m.canvas,c=m.c,r=Math.min(devicePixelRatio||1,2),w=a.clientWidth,h=a.clientHeight
+ if(a.width!==Math.round(w*r)||a.height!==Math.round(h*r)){a.width=Math.round(w*r);a.height=Math.round(h*r)}
+ c.setTransform(r,0,0,r,0,0)
+ c.fillStyle='#0c1a28';c.fillRect(0,0,w,h)
+ const id=Math.max(0,Math.min(Math.floor(t/6),cams.length-1))
+ const view=cams[id],i=m===maps[0]?0:1
+ const screen=(film,t)=>Math.min(film.frames.length-1,t>=film.ticks?film.frames.length-1:Math.floor(t/6))
+ const frame=screen(film,t),points=film.frames[frame]
+ const sc=Math.min(w/(view.width+485),h/(view.height+480))
+ const x=v=>w/2+(v-view[i][0])*sc,y=v=>h/2+(v-view[i][1])*sc
+ c.strokeStyle='#1c3042';c.lineWidth=1;c.beginPath()
+ const step=sc*500
+ for(let u=x(0)%step;u<w;u+=step){c.moveTo(u,0);c.lineTo(u,h)}
+ for(let v=y(0)%step;v<h;v+=step){c.moveTo(0,v);c.lineTo(w,v)}
+ c.stroke()
+ const half=step>122?250:step<33?1000:500
+ c.strokeStyle='#94a9bc';c.beginPath();c.moveTo(16,h-17);c.lineTo(16,h-13);c.lineTo(16+sc*half,h-13);c.lineTo(16+sc*half,h-17);c.stroke()
+ c.fillStyle='#9db4c7';c.font='11px system-ui';c.textAlign='left';c.fillText(half+' m',16,h-21)
+ c.textAlign='right';c.fillText('北 ↑',w-12,19)
+ const occupied=[]
+ for(const j of [2,1,0]){
+   const p=points[j+1],hp=m.hp[j],max=film.frames[0][j+1][5]
+   const life=hp.querySelector('b'),bar=hp.querySelector('u')
+   life.textContent=p[5]?Math.ceil(p[5]):'出局'
+   bar.style.transform='scaleX('+p[5]/max+')'
+   const xx=x(p[0]),yy=y(p[1]),tint=ink[j]
+   c.strokeStyle=tint;c.lineWidth=1.8
+   for(let k=Math.max(0,frame-40);k<frame;k++){
+     const v=film.frames[k][j+1],z=film.frames[k+1][j+1]
+     if(!v[5])continue
+     c.globalAlpha=.76*(1-(frame-k)/43);c.beginPath();c.moveTo(x(v[0]),y(v[1]));c.lineTo(x(z[0]),y(z[1]));c.stroke()
+   }
+   c.globalAlpha=1
+   if(!p[5]){
+     if(frame>24&&!film.frames[frame-23][j+1][5])continue
+     c.lineWidth=2;c.beginPath();c.moveTo(xx-5,yy-5);c.lineTo(xx+5,yy+5);c.moveTo(xx-5,yy+5);c.lineTo(xx+5,yy-5);c.stroke();continue
+   }
+   c.save();c.setLineDash([4,4]);c.globalAlpha=.8;c.lineWidth=1.6;c.beginPath();c.moveTo(xx,yy);c.lineTo(xx+p[8]*sc,yy+p[9]*sc);c.stroke();c.restore()
+   c.save();c.translate(xx,yy);c.rotate(-p[3]*Math.PI/180);c.lineWidth=1.4;c.strokeStyle='#09121d';c.fillStyle=tint
+   c.beginPath();c.moveTo(0,-11);c.lineTo(7,8);c.lineTo(0,5);c.lineTo(-7,8);c.closePath();c.fill();c.stroke();c.restore()
+   let tx=Math.max(32,Math.min(w-32,xx+(j===1?-26:26))),ty=yy-15
+   if(ty<22)ty=yy+23
+   for(const q of occupied)if(Math.abs(q[0]-tx)<64&&Math.abs(q[1]-ty)<20)ty=ty<h-32?ty+19:ty-21
+   occupied.push([tx,ty])
+   c.font='600 11px system-ui';c.textAlign='center';c.fillStyle='#09121dd6';c.fillRect(tx-31,ty-11,62,16)
+   c.fillStyle=tint;c.fillText(words[j]+' '+Math.round(p[2])+'m',tx,ty+1,59)
+ }
+ const b=points[1]
+ m.ticker.textContent=Math.round(b[4])+' km/h　迎角 '+Math.round(b[6])+'°　'+b[7].toFixed(1)+' G'
+ const e=film.events.findLast(e=>e[0]<=t)
+ const ended=t>=film.ticks
+ const label=e?(e[1]==='module'||e[1]==='phase'?'':words[e[2]]+(e[1]==='kill'||e[1]==='hit'?' → '+words[e[3]]:'' )+'　')+e[4]:'编队接敌'
+ m.event.textContent=ended?fmt(film.ticks)+'　'+(film.winner==='team'?'风切胜':film.winner==='boss'?'余烬胜':'平局')+' · '+film.reason:e?fmt(e[0])+'　'+label:'开始接敌'
+ m.file.textContent='风切对照 / '+film.file
+}
+function update(){
+ const t=Math.round(current)
+ $('time').textContent=(t/60).toFixed(1)+' / '+(limit/60).toFixed(1)+' 秒'
+ $('timeline').value=String(t)
+ for(const m of maps)scene(m,pair[m.k],t)
+}
+function camera(pair){
+ const samples=[]
+ for(let t=0;t<=limit+6;t+=6){
+   const view={width:820,height:740}
+   for(const [j,m]of maps.entries()){
+     const a=pair[m.k].frames,id=Math.min(a.length-1,t/6),all=a[id].slice(1)
+     const active=all.filter((z,j)=>z[5]||a[Math.max(0,id-24)][j+1][5]),row=active.length>=2?active:all
+     const xs=row.map(p=>p[0]),zs=row.map(p=>p[1])
+     const bounds=(list)=>[Math.min(...list),Math.max(...list)]
+     const [l,r]=bounds(xs),[u,b]=bounds(zs)
+     view.width=Math.max(view.width,r-l);view.height=Math.max(view.height,b-u)
+     view[j]=[(l+r)/2,(u+b)/2]
+   }
+   samples.push(view)
+ }
+ const stable=samples.map(x=>({width:x.width,height:x.height}))
+ for(let i=0;i<samples.length;i++){
+   const sw=stable.slice(Math.max(0,i-4),i+5)
+   samples[i].width=Math.max(...sw.map(x=>x.width));samples[i].height=Math.max(...sw.map(x=>x.height))
+ }
+ return samples
+}
+function stop(){cancelAnimationFrame(raf);playing=false;$('play').textContent='同步播放'}
+function seek(t){stop();current=Math.max(0,Math.min(limit,t));update()}
+function choose(i){
+ pair=d.battles[i];limit=Math.max(pair.R11.ticks,pair.R12.ticks)
+ $('timeline').max=limit;cams=camera(pair)
+ $('caseText').textContent='#'+pair.seed+'　'+notes[i]
+ ;[...$('tabs').children].forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))
+ $('marks').replaceChildren()
+ const now=pair.R12,events=now.events
+ const hook=events.find(e=>e[4].includes('回锋')),shot=events.find(e=>e[1]==='burst')
+ const max=now.frames.reduce((a,b)=>a[1][6]>=b[1][6]?a:b)
+ for(const [text,t] of [['本局看点',take[i]],['R12 突进',events.find(e=>e[4]==='斜掠突进')?.[0]],['首次回锋',hook?.[0]],['最大迎角',max[0]],['首次短扫',shot?.[0]],['R11 结局',pair.R11.ticks],['R12 结局',now.ticks]]){
+   if(t==null)continue
+   const b=document.createElement('button')
+   b.textContent=text+'  '+(t/60).toFixed(1)+'s';b.onclick=()=>seek(t);$('marks').append(b)
+ }
+ seek(take[i])
+}
+for(let i=0;i<names.length;i++){
+ const b=document.createElement('button');b.innerHTML='<span>0'+(i+1)+'</span>'+names[i];b.onclick=()=>choose(i);$('tabs').append(b)
+}
+function advance(now){
+ if(!playing)return
+ // The first animation callback can describe the beginning of the same
+ // frame that dispatched the play click, before performance.now().
+ current=Math.min(limit,current+Math.max(0,now-last)*.06*Number($('pace').value))
+ last=Math.max(last,now);update()
+ if(current>=limit)stop();else raf=requestAnimationFrame(advance)
+}
+$('play').onclick=()=>{if(playing){stop();return}if(current>=limit)current=0
+ playing=true;last=performance.now();$('play').textContent='暂停';raf=requestAnimationFrame(advance)}
+$('zero').onclick=()=>seek(0)
+$('timeline').oninput=e=>seek(Number(e.target.value))
+window.onkeydown=e=>{
+ if(e.target.closest('select,button,input,a,summary')||e.metaKey||e.ctrlKey||e.altKey)return
+ if(e.code==='Space'){e.preventDefault();$('play').click()}
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();seek(current+(e.key==='ArrowLeft'?-60:60))}
+}
+window.onresize=update;document.onvisibilitychange=()=>{if(document.hidden)stop()}
+const addRows=(id,rows)=>{
+ for(const list of rows){
+  const row=document.createElement('tr')
+  for(const item of list){const td=document.createElement('td');td.textContent=item;row.appendChild(td)}
+  $(id).append(row)
+ }
+}
+const w=d.wind,motion=d.combat
+if(!d.hasMovie)for(const el of document.querySelectorAll('[data-movie]'))el.remove()
+$('motion').textContent='R12 共起手 '+motion.start+' 次回锋，'+motion.angle+' 次的迎角达到 90°。另有 '+motion.abort+' 次在喷口真正发力前中止。开局拆雷达更难了，整局仍有 '+motion.radar+' 场被风切拆掉雷达。'
+$('bursts').textContent='鹞击留出了反应时间，仍是主要威胁。两版短扫轮数分别为 '+motion.swept[0]+' 和 '+motion.swept[1]+'，以鹞击完成最后一击的架次从 '+motion.kills[0]+' 增到 '+motion.kills[1]+'。一秒内打满整架机况的次数只衡量一种极端情况。'
+$('oldWin').textContent=w[0].pct+'%';$('newWin').textContent=w[1].pct+'%'
+for(const [head,metric,info] of [
+ ['开局 15 秒内雷达被拆','radar','分母为 1,000 局。按实际部件失效事件统计。'],
+ ['第一次打中余烬的时间','first','秒，取中位数。包括机炮和挂载武器。'],
+ ['一秒内被鹞击打满 100 点','lethal','架次。按出局时回看 60 步，只累计鹞击实际伤害。']]){
+ const box=document.createElement('div');box.className='card'
+ box.innerHTML='<i>'+head+'</i><strong>'+w[0][metric]+' → '+w[1][metric]+'</strong><p>'+info+'</p>';$('mainStats').append(box)
+}
+$('mainNote').textContent=w.map((s,i)=>(i?'R12':'R11')+' 风切 '+s.wins+' 胜、'+s.losses+' 负、'+s.draws+' 平，中位时长 '+s.duration+' 秒。').join('')+'以上五场按战术看点选取。统计使用全部开局，包含相撞、触地、超时和提前击落。'
+addRows('matched',d.matched);addRows('groups',d.groups);addRows('keys',d.keys)
+$('groupNote').textContent='同一行的两版使用相同开局及驾驶程序。各组可能同时更换程序与装载，组间差距不能单独归到某一件武器。'
+if(d.kits.length)addRows('kitTable',d.kits.map(([jet,pack,a,b])=>[jet,pack,a.wins+' / 60',b.wins+' / 60',a.expired+' / '+b.expired,a.pod+' / '+b.pod]))
+else $('loadouts').remove()
+$('digest').textContent=d.pilot
+choose(0)
+</script>
+</body></html>
