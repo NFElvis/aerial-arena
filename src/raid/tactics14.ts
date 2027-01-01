@@ -8,7 +8,7 @@ const words=['','一','二','三']
 export function unit14(s:Raid,i:number){
   if(!s.network&&!i)return '余烬'
   const seat=words[wingSlot(s.config,i)]
-  return s.sides?(s.sides[i]?'蓝':'红')+seat:seat+'号'
+  return s.network?(s.sides![i]?'蓝':'红')+seat:seat+'号'
 }
 const ally=(s:Raid,i:number,j:number)=>s.sides?s.sides[i]===s.sides[j]:(i>0)===(j>0)
 

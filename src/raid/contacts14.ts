@@ -72,8 +72,9 @@ export function drawContacts14(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,
     if(w>450)for(const k of [-1,1])occupied.push({x:m+k*l.tapeOffset,y:h*.442,w:152*l.unit,h:175*l.unit})
     occupied.push({x:l.rx,y:l.ry,w:2*l.radius+14,h:2*l.radius+14},
       {x:l.right-l.width/2,y:l.bottom-59,w:l.width+24,h:134},
-      {x:m,y:h,w,h:(l.touch?162:64)*2},
+      {x:m,y:h,w,h:(l.touch?92:64)*2},
       {x:m,y:Math.max(h*.186,h>665?133:105),w:Math.min(w*.60,350),h:62})
+    if(l.touch)occupied.push({x:80,y:h-88,w:160,h:176},{x:w-93,y:h-88,w:186,h:176})
   }else occupied.push({x:m,y:h,w,h:2*(small?108:replay?171:144)},{x:w-89,y:h-(replay?207:161),w:131,h:131})
   c.save()
   c.lineJoin='round'
