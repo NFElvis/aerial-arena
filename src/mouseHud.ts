@@ -1,11 +1,12 @@
 
+import {motion13} from './skyEdition.ts'
 import {conciseHud,arc,label,segment,stroke,tau,white,type Context,type Layout} from './hudCanvas.ts'
 
 // The ring remains a steering request. Never move the real gun line to it.
 // A number is useful only on the compressed, wide part of a sweep.
 export function turnHint(g:Context,angle:number,x:number,y:number,layout:Layout){
   const {w,h,unit,compact}=layout
-  if(Math.abs(angle)<55||Math.abs(x-w/2)<w*.28||h<250)return
+  if(motion13||Math.abs(angle)<55||Math.abs(x-w/2)<w*.28||h<250)return
   const u=compact?.9:unit,dir=x<w/2?1:-1
   const px=x+dir*24*u,py=y+(y>h*.59?-21:21)*u
   g.save()

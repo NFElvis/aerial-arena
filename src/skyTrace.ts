@@ -1,4 +1,5 @@
 import {united} from './missionHost.ts'
+import {motion13} from './skyEdition.ts'
 import {ground} from './terrain.ts'
 import type {Plane} from './core.ts'
 import type {SkyDirection} from './skyDirection.ts'
@@ -35,6 +36,7 @@ export class SkyTrace{
       tick,elapsedMs:Math.round(now-this.start),view,locked,sensitivity,width:innerWidth,height:innerHeight,
       ...m,jet:a.jet,map:a.map,x:a.x,y:a.y,z:a.z,clearance:a.y-ground(a.x,a.z,a.map),
       speed:a.speed,yaw:a.yaw,pitch:a.pitch,bank:a.bank,horizon:a.horizon,zoom:a.zoom,
+      ...(motion13?{rollVelocity:a.rollVelocity,alpha:a.alpha,beta:a.beta,stalled:a.stalled}:{}),
       assistEnabled:sky.protect,assistActive:a.lowAssist,returnTurn:a.returnTurn,returnDive:a.returnDive,
       respawned:!!a.respawned,orbit:sky.enabled,destination:sky.active?[sky.yaw,sky.pitch]:null,
       ring:mark?[mark.x,mark.y]:null
@@ -51,7 +53,7 @@ export class SkyTrace{
     button.onclick=()=>{
       const file=new Blob([JSON.stringify(this.snapshot())],{type:'application/json'})
       const url=URL.createObjectURL(file),a=document.createElement('a')
-      a.href=url;a.download=(united?'苍穹竞技场-R12.2-白圈记录-':'苍穹竞技场-R12.1-白圈记录-')+this.clock+'.json'
+      a.href=url;a.download=(motion13?'苍穹竞技场-R13-白圈记录-':united?'苍穹竞技场-R12.2-白圈记录-':'苍穹竞技场-R12.1-白圈记录-')+this.clock+'.json'
       a.click()
       setTimeout(()=>URL.revokeObjectURL(url),30000)
     }

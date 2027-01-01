@@ -8,11 +8,14 @@ import {smooth} from './e4/limits.ts'
 import {rollGain} from './e5/control.ts'
 import {aircraft} from './e7/aircraft.ts'
 import {ground} from './terrain.ts'
+import {motion13} from './skyEdition.ts'
 
 // Human guidance ends at the original stick and pedal channels. Recorder
 // saves these axes as usual. No actuator, aircraft, opponent or ground
 // position is changed here. All time constants below run at 60 Hz.
 export class SkyPilot{
+  private readonly pathAware:boolean
+  constructor(pathAware=motion13){this.pathAware=pathAware}
   private last?:V
   private pan=new V()
   private stopped=0
@@ -95,13 +98,29 @@ export class SkyPilot{
     const deep=pushing?smooth(depth,.05,.145):smooth(depth,.11,.2)
     const mix=Math.max(bankMix,deep)
     this.turnV.lerp(drift,.105)
-    const panRate=this.turnV.clone().applyQuaternion(inv).x
+    const moving=this.turnV.clone().applyQuaternion(inv)
+    const panRate=moving.x
     const swing=Math.abs(panRate)
     this.sweep+=((panRate*lat>0?1:0)-this.sweep)*.065
-    const follow=smooth(swing,.04,.10)*smooth(this.sweep,.28,.73)*(1-smooth(arc,.04,.135))*
-      (1-smooth(Math.abs(y),.028,.09))*(1-smooth(swing,.27,.34))*(pushing?0:1)
-    const turning=Math.atan2(panRate*v,g)*smooth(swing,.032,.205)**.34
-    const bankGoal=tilt*mix+(turning-tilt*mix)*Math.min(1,follow*.84)
+    const tracking=smooth(swing,.04,.10)*smooth(this.sweep,.28,.73)
+    let follow:number,bankGoal:number
+    if(this.pathAware){
+      // A descending sight line needs less upward lift, and can even
+      // require an inverted bank. A level-turn estimate here would fight
+      // the geometric turn every time pitch error crossed its threshold.
+      // Project the smoothed line-of-sight rate into both axes, adding
+      // gravity normal to the flight path. Only fade over total distance
+      // from the sight and blend across the shorter roll arc.
+      follow=pushing?0:tracking*(1-smooth(arc,.12,.25))
+      const strength=smooth(Math.hypot(swing,2*moving.y),.032,.205)**.34
+      const turning=Math.atan2(v*panRate,g*cosPath+v*moving.y)*strength
+      bankGoal=tilt*mix+angle(turning-tilt*mix)*(follow*.84)
+    }else{
+      follow=tracking*(1-smooth(arc,.04,.135))*
+        (1-smooth(Math.abs(y),.028,.09))*(1-smooth(swing,.27,.34))*(pushing?0:1)
+      const turning=Math.atan2(panRate*v,g)*smooth(swing,.032,.205)**.34
+      bankGoal=tilt*mix+(turning-tilt*mix)*Math.min(1,follow*.84)
+    }
     // Transport the chosen lift axis between ticks. Heading changes by
     // half a revolution across the zenith, while the wing hardly moves.
     if(this.liftAxis){

@@ -4,6 +4,7 @@ import {clearBoom} from './chase.ts'
 import {label,stroke,amber,skyBlue,type Context,type Layout} from './hudCanvas.ts'
 import {sightScale,steering} from './flightInstruments.ts'
 import {orbital,continuousAim} from './skyDirection.ts'
+import {motion13} from './skyEdition.ts'
 import type {SkyCursor} from './steering.ts'
 
 // Camera mount only, never used by the physics step. Translate around the
@@ -75,6 +76,7 @@ export function drawSky(c:Context,m:SkyMark,nose:{x:number,y:number,back:boolean
     c.save();c.translate(x,y);c.rotate(dir);c.scale(u,u)
     c.beginPath();c.moveTo(18,-4.5);c.lineTo(25,0);c.lineTo(18,4.5)
     stroke(c,ink,1.8,1.8);c.restore()
+    if(motion13&&!m.auto){c.restore();return}
     const words=m.auto?'返航中':(aft?'后半球  ':continuousAim?'':'机头  ')+Math.round(arc*180/Math.PI)+'°'
     const dy=y>h*.59?-1:1
     const textY=clamp(y+dy*36*u,24,h-24)
