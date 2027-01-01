@@ -6,10 +6,12 @@ const key=(hit:RaidEvent)=>[hit.tick,hit.actor,hit.target,hit.weapon].join('/')
 // Only combat contacts from the simulation that was actually played or
 // re-verified. Never trust event descriptions supplied by a file.
 export class Bearings141 {
+  readonly hits15=new Map<number,{tick:number,actor:number,target:number}>()
   private rays=new Map<string,Vector|null>()
   record(s:Raid){
     for(const h of s.contacts){
       if(!h.part||h.splash||!(h.power!>0)||h.target<0)continue
+      if(h.kind==='chaser')this.hits15.set(h.id,{tick:s.tick,actor:h.owner,target:h.target})
       const id=[s.tick,h.owner,h.target,h.special??h.card??h.gun].join('/')
       const x=h.x-h.fromX,y=h.y-h.fromY,z=h.z-h.fromZ,d=Math.hypot(x,y,z)
       // Multiple impacts using the same weapon in this tick are ambiguous.

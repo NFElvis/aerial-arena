@@ -1,3 +1,4 @@
+import {wargame15} from '../missionHost.ts'
 import type {Bearings141} from './bearings141.ts'
 import type {Raid,RaidEvent} from './types.ts'
 import {blue13,ending13,seat13,verdict13,type Beat13} from './show13Plan.ts'
@@ -99,7 +100,7 @@ export function story141(s:Raid,events:readonly RaidEvent[],bearings?:Bearings14
     notes.push({kind,title,fact,actor:e.actor,target:e.target,tick:e.tick,score,since})
   const add=(e:RaidEvent,title:string,fact:string,score:number,first=e.tick-152)=>{
     const orphan=(dead.get(e.actor)??Infinity)<e.tick
-    shots.push({tick:e.tick,first:Math.max(0,first),last:Math.min(s.tick,e.tick+38),actor:e.actor,target:e.target,
+    shots.push({tick:e.tick,first:Math.max(0,first),last:Math.min(s.tick,e.tick+(wargame15?(e.type==='kill'||e.type==='crash'?40:48):38)),actor:e.actor,target:e.target,
       kind:e.type,name:title,fact,score,...orphan?{orphan:true}:{}})
   }
   let title=verdict13(s),fact=title

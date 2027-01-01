@@ -11,7 +11,8 @@ import {radioAssets} from './voice.mjs'
 import {buildEngine,loadEngine,play,settings} from './train.mjs'
 process.chdir(fileURLToPath(new URL('../../',import.meta.url)))
 const text=file=>readFile(file,'utf8')
-const r141=process.argv.includes('--r141')
+const r15=process.argv.includes('--r15')
+const r141=r15||process.argv.includes('--r141')
 const r14=r141||process.argv.includes('--r14')
 const r131=r14||process.argv.includes('--r131')
 const r13=r131||process.argv.includes('--r13')
@@ -45,7 +46,7 @@ if(r2&&!r5)for(const key of Object.keys(tracks)){
 }
 const [defs,air,template,style,license,samplePilot]=await Promise.all([raidDefines(),flightAssets(),text('src/raid/index.html'),text('src/raid/style.css'),text('node_modules/three/LICENSE'),r14?text('examples/raid/wing14.js'):r11?text('examples/raid/flight.js'):r10?text('examples/raid/coop-pair.js'):Promise.resolve('')])
 const js=(await build({entryPoints:['src/raid/main.ts'],plugins:[raidSandbox,raidPhysics,raidWorld],bundle:true,write:false,format:'iife',target:'es2022',minify:true,
-  define:{...defs,R141_EDITION:String(r141),R14_EDITION:String(r14),R131_EDITION:String(r131),R13_EDITION:String(r13),R122_EDITION:String(single),R121_EDITION:String(orbit),R12_EDITION:String(r12),R11_EDITION:String(r11),R10_EDITION:String(r10),R10_SAMPLE_PILOT:JSON.stringify(samplePilot),R9_EDITION:String(r9),R8_EDITION:String(r8),R8_FX:JSON.stringify(fx),R7_EDITION:String(r7),R6_EDITION:String(r6),EMBER_TRACKS:JSON.stringify(ember),R5_EDITION:String(r5),R4_EDITION:String(r4),R3_EDITION:String(r3),R2_EDITION:String(r2),RADIO_TRACKS:JSON.stringify(tracks),JET_BEDS:JSON.stringify(air),RAVEN_SHEETS:'{}',SKY_CUP:'null',...(single?{RAID_HANGAR:'""',RAID_HANGAR_CSS:'""'}:r9?await (await import('./hangar9.mjs')).raidHangarDefines():{}),...(r10?await (await import('../cabinBake.mjs')).packedCabin():{})}})).outputFiles[0].text
+  define:{...defs,R15_EDITION:String(r15),R141_EDITION:String(r141),R14_EDITION:String(r14),R131_EDITION:String(r131),R13_EDITION:String(r13),R122_EDITION:String(single),R121_EDITION:String(orbit),R12_EDITION:String(r12),R11_EDITION:String(r11),R10_EDITION:String(r10),R10_SAMPLE_PILOT:JSON.stringify(samplePilot),R9_EDITION:String(r9),R8_EDITION:String(r8),R8_FX:JSON.stringify(fx),R7_EDITION:String(r7),R6_EDITION:String(r6),EMBER_TRACKS:JSON.stringify(ember),R5_EDITION:String(r5),R4_EDITION:String(r4),R3_EDITION:String(r3),R2_EDITION:String(r2),RADIO_TRACKS:JSON.stringify(tracks),JET_BEDS:JSON.stringify(air),RAVEN_SHEETS:'{}',SKY_CUP:'null',...(single?{RAID_HANGAR:'""',RAID_HANGAR_CSS:'""'}:r9?await (await import('./hangar9.mjs')).raidHangarDefines():{}),...(r10?await (await import('../cabinBake.mjs')).packedCabin():{})}})).outputFiles[0].text
 // Build the three spectator selections with the exact same module graph as
 // the trainers. No private footage or local recordings are read at build time.
 const cacheFile='.cache/raid122-reels.json'
@@ -133,9 +134,10 @@ if(r13){
     if(!projection.index()||projection.state.winner!==s.winner)throw Error('R13 录像校验失败')
     if(signature&&t.signature!==signature)throw Error('战术录像与历史结果不一致 '+map+' '+t.signature)
     if(signature){
-      await mkdir('dist/raid-examples-r141',{recursive:true})
+      const folder=r15?'dist/raid-examples-r15':'dist/raid-examples-r141'
+      await mkdir(folder,{recursive:true})
       const label={51008:'01-熔火环礁-孤机逆转',51007:'02-赤砂峡谷-指挥交接',52009:'03-熔火环礁-出局后命中'}[seed]
-      await writeFile('dist/raid-examples-r141/'+label+'.raid.json',JSON.stringify(t))
+      await writeFile(folder+'/'+label+'.raid.json',JSON.stringify(t))
     }
     reels.push(t)
     console.log('自由对战',map,seed,blue,red,s.tick,s.reason)

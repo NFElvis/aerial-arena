@@ -1,4 +1,5 @@
 import {Show13} from './show13.ts'
+import {nextLens13} from './show13Plan.ts'
 import {controls13,readLayers13,savePhoto13} from './screen13.ts'
 import {Review13} from './review13.ts'
 import {FreeRoom} from './free13.ts'
@@ -70,7 +71,7 @@ import {connectPaintShelf} from '../localPaint.ts'
 import {FinishClock141} from './clock141.ts'
 import {unit14} from './tactics14.ts'
 import {captain14} from './team14.ts'
-import {review141,teams14,flight131,unifiedBattle,missions,flightDocument,united,type FlightPrefs} from '../missionHost.ts'
+import {wargame15,review141,teams14,flight131,unifiedBattle,missions,flightDocument,united,type FlightPrefs} from '../missionHost.ts'
 const port=missions(),root=flightDocument()
 if(port)connectPaintShelf(port.shelf)
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>root.getElementById(id) as T
@@ -276,7 +277,7 @@ function roster(){
    show('redGroup',battle);show('difficulties',!battle);show('previewCuts',!battle)
    $('raidPrep').querySelector('h1')!.textContent=battle?(free?'自由对战':'编队对战'):'最后一课'
    text('blueTeamTitle',battle?(free?'蓝队':'蓝队 · 我方'):'出击编队')
-   text('stamp',review141?'R14.1　/　战术复盘':teams14?'R14　/　并肩作战':(twelfth?'R12':'R11')+'　/　'+(battle?'编队对战':twelfth?'回锋':'最后一课'))
+   text('stamp',wargame15?'R15　/　空战兵棋':review141?'R14.1　/　战术复盘':teams14?'R14　/　并肩作战':(twelfth?'R12':'R11')+'　/　'+(battle?'编队对战':twelfth?'回锋':'最后一课'))
    buttons('#redTeam button').forEach((b,i)=>press(b,i+1===redCount))
    if(battle)redEquipment!.show($('redLoadouts'),redCount,plans,(seat,saved)=>{
      preview=worldIndex(config(),seat+2);hangar()
@@ -313,7 +314,7 @@ function leaveMission(){
 }
 function home(){
  resetTarget()
-  desk?.stop();journal=completed=undefined;post=undefined;fromBattle=false;rec.release()
+  desk?.stop();primed15=undefined;journal=completed=undefined;post=undefined;fromBattle=false;rec.release()
   if(pilotBench)pilotBench.challenger=undefined
   challengeRun=undefined;awardEligible=false;awardText=''
  trace?.reset()
@@ -336,11 +337,14 @@ let completed:Review13|undefined
 let lastReplay:{source:'local'|'file',openMs:number,first:number}|undefined
 let post:{state:Raid,report:Review13,tape:Tape,seat:number,mode:ReplayLens,issues:string}|undefined
 let finale:FinishClock141|undefined
+let primed15:{film:Projection,clock?:FinishClock141}|undefined
+const impactHold15=1.55
 const desk=unifiedBattle?new Show13({
   prepareEnd(){
     if(!review141||!film)return
     const own=post?.tape===film.tape&&manualStart
-    finale=FinishClock141.open(film,own?post!.seat:-1)
+    finale=primed15?.film===film?primed15.clock:FinishClock141.open(film,own?post!.seat:-1)
+    primed15=undefined
     return finale?.tick
   },
   clearEnd(){finale=undefined},
@@ -575,7 +579,7 @@ function step(){
    if(tenth&&s.phase?.index===2&&stage3Tick<0)stage3Tick=s.tick
  }
  // The finishing tick is shown and heard once, on impact in the replay.
- const rewind=review141&&phase==='sortie'&&s.network&&s.winner
+ const rewind=review141&&!wargame15&&phase==='sortie'&&s.network&&s.winner
  if(!rewind){hud.events(s,cam.focus);view.effects(s)}
  const theaterCue=hud.theater.consumeCue()
  if(!rewind&&enabled&&speed<=2){
@@ -612,7 +616,7 @@ function step(){
    lastTape=rec.finish(s);completed=journal;phase='outro';cam.outro=0;endAt=performance.now()
    if(s.events.some(e=>e.type==='kill'||e.type==='crash')){
      const dead=s.events.find(e=>e.type==='kill'||e.type==='crash')!.target
-     cam={focus:dead,mode:'track',cut:true,outro:0}
+     cam=wargame15&&s.network?{focus:dead,mode:'track',impact15:dead,outro:0}:{focus:dead,mode:'track',cut:true,outro:0}
    }
    collectResult()
    resetTarget();human.clear();unlock();interfaceState()
@@ -1133,7 +1137,9 @@ async function review(t:Tape,highlight:boolean|Feature=false,automatic?:()=>void
  try{
   // The recorder can hand the current local sortie straight to the director.
   // Imports and older sessions must still be checked from beginning to end.
-  const local=flight131&&!highlight&&completed?rec.playback(t):undefined
+  const local=flight131&&!highlight&&completed?
+    (automatic&&primed15?.film.tape===t?primed15.film:rec.playback(t)):undefined
+  if(!automatic)primed15=undefined
   initWorld();phase='base'
   if(!local){
     modal('load','<h2>正在校验录像</h2><p id="loadText">重建飞行状态和镜头索引…</p>'+bar(action('cancel','取消')))
@@ -1189,7 +1195,7 @@ async function review(t:Tape,highlight:boolean|Feature=false,automatic?:()=>void
     t=fallback;p=new Projection(t)
   }
   if(!local)journal?.indexed(p.events)
-  desk?.reset(p.state,p.events,journal?.story)
+  desk?.reset(p.state,p.events,journal?.story,journal?.bearings?.hits15)
   film=p;phase='film';modal();cam={focus:1,mode:'track',cut:true};autoView=true
   const opened=()=>{
     lastReplay={source:local?'local':'file',openMs:performance.now()-start,first:s.tick}
@@ -1256,6 +1262,7 @@ function jump(t:number,clip=false,play=false){
  sound.mute();view.reset();hud.reset()
  s=film.seek(t,v=>{view.effects(v,flight131);hud.events(v,cam.focus)})
  while(hud.theater.consumeCue()){}
+ if(wargame15&&s.network&&autoView&&!clip)cam=nextLens13(s,cam.focus,'track')
  autoCut=0;cam.cut=true;cam.outro=s.winner?1.2:0
  paused=!play;last=performance.now();interfaceState()
 }
@@ -1315,6 +1322,7 @@ function cycle(){
  if(flying())return
  desk?.stop()
  delete cam.counter
+ if(wargame15){delete cam.projectile;delete cam.partner}
  if(autoView){autoView=false;cam.mode='chase'}
  else if(cam.mode===(s.phase?'portrait':'missile')){autoView=true;autoCut=0;cam.mode='track'}
  else cam.mode=cam.mode==='missile'?'portrait':modes[modes.indexOf(cam.mode)+1]
@@ -1324,6 +1332,7 @@ function nextFocus(){
  if(flying())return
  desk?.stop()
  delete cam.counter
+ if(wargame15){delete cam.projectile;delete cam.partner}
  autoView=false;cam.focus=(cam.focus+1)%s.p.length;cam.cut=true
  if(cam.mode==='wide'||cam.mode==='missile')cam.mode='track'
  hud.reset();interfaceState()
@@ -1368,6 +1377,7 @@ function toggle(){
 let lastMenu=-Infinity
 function scheduleRender(){if(!port)requestAnimationFrame(render)}
 function render(now:number){
+ view.reviewing15=wargame15&&phase==='film'&&!!s.network
  syncMusic()
  if(targetPress.active)targetAction(targetPress.poll(performance.now()))
  if(orbit)view.liveCursor=flying()&&!human.expert&&human.sky?.enabled?human.pilot.displayCursor(s.p[control]):undefined
@@ -1411,7 +1421,12 @@ function render(now:number){
    const hold=finale?(s.winner==='team'?4.2:4.0):r10WinSlow?3.6:s.p[0].duel?3.14:s.phase?3:2
    const elapsed=Math.max(0,(now-endAt)/1000)
    cam.outro=r10WinSlow?(elapsed<=1.4?elapsed*.28:.392+(elapsed-1.4)):Math.min(hold,elapsed)
-   if(post&&s.network&&(review141||elapsed>=(flight131?.58:1.05)))void autoEnding()
+   const impact=cam.impact15!==undefined
+   if(impact&&post&&elapsed>.1&&!primed15){
+     const copy=rec.playback(post.tape)
+     if(copy)primed15={film:copy,clock:FinishClock141.open(copy,manualStart?post.seat:-1)}
+   }
+   if(post&&s.network&&(impact?elapsed>=impactHold15:review141||elapsed>=(flight131?.58:1.05)))void autoEnding()
    else if(elapsed>=hold)result()
  }
  if(flying()&&!paused){
@@ -1882,7 +1897,7 @@ if(automated&&params.has('test'))Object.assign(window,{raidTest:{
    }
    screenDirty=true
  },
- get lastReplay(){return lastReplay},get issues(){return pilotBench?.runtimeErrors()},get state(){return s},get flow(){return {phase,paused,control,cam,dialog,opening,followTarget,manualTarget,voices:sound.voices,song:sound.song}},
+ get prepared15(){return !!primed15},get lastReplay(){return lastReplay},get issues(){return pilotBench?.runtimeErrors()},get state(){return s},get flow(){return {phase,paused,control,cam,dialog,opening,followTarget,manualTarget,voices:sound.voices,song:sound.song}},
  jump,step(n:number){
    if(finale){
      for(let i=0;i<n&&finale&&!paused;i++){

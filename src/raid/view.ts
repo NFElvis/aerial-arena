@@ -5,7 +5,7 @@ import {endContact} from '../endGlow.ts'
 import {fireLight} from '../killFire.ts'
 import {placeEnding141} from './classicLens141.ts'
 import type {Camera141,Lens141} from './ending141.ts'
-import {flightDocument,review141} from '../missionHost.ts'
+import {flightDocument,review141,wargame15} from '../missionHost.ts'
 import * as T from 'three'
 import {followSky} from '../skyView.ts'
 import type {SkyCursor} from '../steering.ts'
@@ -194,9 +194,11 @@ export class RaidView {
       this.models.delete(key)
     }
   }
+  reviewing15=false
+  private impactStart?:{camera:T.PerspectiveCamera,source:Raid}
   private recentLoss(s:Raid,i:number,t:number){
     const age=this.particles.age(i,t)
-    return s.p[i].life<=0&&age>=0&&age<(s.winner?3.2:1.7)
+    return s.p[i].life<=0&&age>=0&&age<(s.winner?3.2:this.reviewing15?2.4:1.7)
   }
   // A replay seek or Tab can select a seat lost earlier in a long fight.
   // Keep a fresh loss in shot long enough to see it. Then take the next
@@ -219,7 +221,27 @@ export class RaidView {
     this.seatTurn=undefined
     cam.up.copy(up)
     if(cam.view?.enabled)cam.clearViewOffset()
+    if(opt.mode!=='missile')delete opt.renderedProjectile
+    if(opt.impact15===undefined)this.impactStart=undefined
     if(classic)placeEnding141(cam,classic,art)
+    else if(opt.impact15!==undefined){
+      // Carry the last real framing into the explosion. Only tighten the
+      // field of view when the wreck was in shot. Never fly through terrain.
+      const point=position(s.p[opt.impact15]),age=opt.outro??0
+      if(this.impactStart?.source!==s){
+        const camera=new T.PerspectiveCamera(cam.fov,cam.aspect,cam.near,cam.far)
+        camera.position.copy(cam.position);camera.quaternion.copy(cam.quaternion);camera.updateMatrixWorld()
+        this.impactStart={camera,source:s}
+      }
+      const start=this.impactStart.camera
+      const dist=point.distanceTo(start.position),at=point.clone().project(start)
+      if(dist>32&&Math.abs(at.x)<1.15&&Math.abs(at.y)<1.15&&at.z>0&&at.z<1){
+        const f=T.MathUtils.smoothstep(age,0,.66)
+        cam.position.copy(start.position);cam.lookAt(point)
+        cam.quaternion.copy(start.quaternion.clone().slerp(cam.quaternion,f*.88))
+        cam.fov=T.MathUtils.lerp(start.fov,Math.min(start.fov,Math.max(23,6300/dist)),f)
+      }else portrait(cam,s.p[opt.impact15],t)
+    }
     else if(opt.hangar){
       const w=this.renderer.domElement.width,h=this.renderer.domElement.height
       const xf=flagship(a)
@@ -270,13 +292,17 @@ export class RaidView {
       cam.lookAt(p.clone().addScaledVector(forward,volley?50:28))
     }else if(opt.mode==='track'){
       const id=(opt as RaidCamera&{partner?:number}).partner??s.target[focus]
-      const target=s.p[id]&&(s.p[id].life>0||this.recentLoss(s,id,t))?s.p[id]:s.p.find((b,i)=>b.life>0&&i!==focus)
+      const target=s.p[id]&&(s.p[id].life>0||this.recentLoss(s,id,t))?s.p[id]:
+        s.p.find((b,i)=>b.life>0&&i!==focus&&(!wargame15||!s.network||s.sides![i]!==s.sides![focus]))
       if(target&&target!==a)pairView(cam,a,target,narrow)
       else escort(cam,a,t,narrow,true)
     }else if(opt.mode==='missile'){
       const rounds=s.projectiles.filter(r=>r.kind==='chaser'&&!r.passed)
       const projectile=(opt as RaidCamera&{projectile?:number}).projectile
-      const q=(projectile===undefined?undefined:rounds.find(r=>r.id===projectile))??rounds.find(r=>r.owner===focus)??rounds.find(r=>r.target===focus)??rounds[0]
+      const preferred=rounds.find(r=>r.id===projectile)
+      const q=wargame15&&s.network&&projectile!==undefined?preferred:
+        preferred??rounds.find(r=>r.owner===focus)??rounds.find(r=>r.target===focus)??rounds[0]
+      opt.renderedProjectile=q?.id
       if(q){
         const dir=new V(q.dx,q.dy,q.dz),right=dir.clone().cross(up).normalize()
         const aircraft=s.p[q.owner],from=position(aircraft),delta=new V().copy(q).sub(from)

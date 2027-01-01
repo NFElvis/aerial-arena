@@ -52,5 +52,5 @@ export type Raid={
  winner:null|'team'|'boss'|'draw',reason:string,order:Order,damage:number[],friendly:number[],actions:RaidInput[]
 }
 export type CameraMode='chase'|'track'|'wide'|'missile'|'portrait'
-export type RaidCamera={focus:number,mode:CameraMode,look?:[number,number],zoom?:boolean,hangar?:boolean,wingPreview?:number,optic?:boolean,cut?:boolean,outro?:number,shotTime?:number,cockpitView?:'chase'|'hud'|'cockpit'}
+export type RaidCamera={focus:number,partner?:number,projectile?:number,renderedProjectile?:number,impact15?:number,mode:CameraMode,look?:[number,number],zoom?:boolean,hangar?:boolean,wingPreview?:number,optic?:boolean,cut?:boolean,outro?:number,shotTime?:number,cockpitView?:'chase'|'hud'|'cockpit'}
 export type Tape={format:'AA-R1'|'AA-R2'|'AA-R3'|'AA-R4'|'AA-R5'|'AA-R6'|'AA-R7'|'AA-R8'|'AA-R9'|'AA-R10'|'AA-R11'|'AA-R12'|'AA-R13'|'AA-R14',config:RaidConfig,inputs:[number,number,RaidInput][],ticks:number,signature:string,rounding?:number[]}
