@@ -53,7 +53,9 @@ function participants(last:Raid){
   if(collision&&skyDist(last.p[target],last.p[actor])>55)return
   const orphan=other===undefined&&!last.p[actor].life
   if(last.winner==='draw'&&other===undefined)return
-  const pair:Pair=orphan||side[target]?[target,actor]:[actor,target]
+  // Duel ties follow local seat zero. Keep the selected casualty and
+  // the caption on that same aircraft even when red crashed first.
+  const pair:Pair=orphan||other!==undefined||side[target]?[target,actor]:[actor,target]
   return {actor,target,pair,orphan,crash,collision,losses}
 }
 
@@ -87,12 +89,17 @@ export function buildEnding141(last:Raid,frames:Raid[],player:number):Ending141|
     final.contacts=final.contacts.filter(c=>c.owner!==owner||c.id===hit.id)
     const points={port:0,starboard:0,engine:0,hull:0,tail:0}
     points[hit.part]=hit.power
-    recordStrike(final,owner,before.p[1-owner],points,hit.kind==='bolt',!!hit.splash)
+    // Simultaneous damage from another aircraft belongs to its own pilot.
+    const wear={...before.p[1-owner],life:hit.power}
+    recordStrike(final,owner,wear,points,hit.kind==='bolt',!!hit.splash)
   }
   const seat=pair.indexOf(player)
   const plan=endingPlan(final,from,seat<0?null:seat as Slot,history)
   // No two-pilot score can prove a comeback in a larger formation.
-  if(last.p.length>2)plan.deficit=0
+  if(last.p.length>2){
+    plan.deficit=0
+    plan.closing='' // The team report owns the result and surviving roster.
+  }
   if(orphan&&Number.isFinite(plan.hero)){plan.duration=plan.hero;plan.hero=Infinity}
   const others:(FlightPath|undefined)[]=[]
   const rest=last.p.map((_,i)=>i).filter(i=>!pair.includes(i)&&last.p[i].life>0)
@@ -125,7 +132,14 @@ function between(a:Raid,b:Raid,frac:number,ending:Ending141,screen:Match):Raid{
     if(!end)return q
     return {...q,x:q.x+(end.x-q.x)*frac,y:q.y+(end.y-q.y)*frac,z:q.z+(end.z-q.z)*frac}
   })
-  p[pair[0]]=screen.p[0];p[pair[1]]=screen.p[1]
+  for(const slot of [0,1] as const){
+    const i=pair[slot],old=a.p[i],image=screen.p[slot]
+    // Fire from a third pilot is intentionally absent in the two-seat
+    // projection. Do not reveal that damage one sub-frame too early.
+    p[i]=old.life===image.life?image:{...image,life:old.life,crashed:old.crashed,
+      hitAge:old.hitAge,hitPart:old.hitPart,port:old.port,starboard:old.starboard,
+      tail:old.tail,engine:old.engine,hull:old.hull}
+  }
   return {...a,p,projectiles}
 }
 
@@ -141,7 +155,7 @@ export function sampleEnding141(ending:Ending141,elapsed:number):Sample141{
     for(const [i,path] of others.entries())if(path)state.p[i]=screenPlane(path,effect)
   }
   let {id,film}=director(plan,t,10)
-  if(ending.orphan&&film.cut==='shoulder'&&!screen.p[id].life){
+  if(ending.orphan&&film.cut==='shoulder'&&!state.p[pair[id]].life){
     // The missile can survive its launcher. Do not revive that pilot or
     // attach its departure to a surviving teammate.
     id=plan.subject;film={...film,cut:'detail'}
