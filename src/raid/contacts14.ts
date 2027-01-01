@@ -124,9 +124,18 @@ export function drawContacts14(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,
       text=name+(selected?' '+distance(d):'')
       box=tryFit()
     }
+    // An edge contact may be behind the radar, status tapes or touch
+    // controls. Retain its identity/range in the gap above the commands
+    // instead of drawing a long leader across the aiming line.
+    const docked=!box&&selected&&!!pilot
+    if(docked){
+      text=(pilot.locked?'锁定 ':'目标 ')+name+'  '+distance(d)
+      box={x:m,y:h-(pilot.layout.touch?56:cam.mode==='track'?87:70),w:Math.ceil(c.measureText(text).width)+18,h:height}
+      occupied.push(box)
+    }
     if(!box)continue
     const dx=box.x-x,dy=box.y-y,dist=Math.hypot(dx,dy)
-    if(Math.abs(dx)>3||Math.abs(dy)>p.r+30){
+    if(!docked&&(Math.abs(dx)>3||Math.abs(dy)>p.r+30)){
       c.globalAlpha=selected?.85:.58
       c.beginPath();c.moveTo(x+dx*(p.r+3)/dist,y+dy*(p.r+3)/dist)
       c.lineTo(box.x,box.y);stroke(c,tint,1,1)

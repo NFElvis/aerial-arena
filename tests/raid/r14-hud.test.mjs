@@ -85,6 +85,15 @@ test('R14 · 编队交会时优先标记当前目标，标签避让准星、相�
       assert.ok(Math.hypot(t.x-w/2,t.y-h/2)>30)
       for(const q of c.labels.slice(k+1))assert.ok(Math.abs(t.y-q.y)>17||Math.abs(t.x-q.x)>=(q.text.length+t.text.length)*5.5)
     }
+    // Include the radar, both side tapes, screen corners and the
+    // narrow gap between the touch controls. Other names may yield.
+    for(let i=0;i<=20;i++)for(let j=0;j<=20;j++){
+      for(const [index,a] of s.p.entries())if(index!==1)
+        Object.assign(a,{x:(i/20-.5)*1000*w/h+index*5,y:(j/20-.5)*1000,z:-1000})
+      const edge=canvas()
+      drawContacts14(edge,s,cam,camera,false,pilot)
+      assert.ok(edge.labels[0]?.text.includes('红三'),[w,h,i,j].join(','))
+    }
     s.network.lines[1][5].sight=null
     const blind=canvas()
     drawContacts14(blind,s,cam,camera,false,{...pilot,visible:false})
