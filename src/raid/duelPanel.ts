@@ -43,6 +43,9 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
   const ember=since(s.config.rules,6)
   const duel=since(s.config.rules,7),vent=duel&&boss.vent&&boss.life>0
   const touch=matchMedia('(pointer:coarse)').matches,layout=hudLayout(w,h,false,touch)
+  // The raid touch controls occupy three rows plus a 32 px bottom gutter.
+  // The shared layout also serves a shorter single-row control scheme.
+  if(touch&&since(s.config.rules,12))layout.bottom=Math.min(layout.bottom,h-182)
   const {dense,compact,unit}=layout,u=compact?.86:unit
   const vis=boss.life>0&&inSight(a,{...boss,clouded:a.clouded})
   const project=(pos:V)=>{

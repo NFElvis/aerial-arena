@@ -47,6 +47,9 @@
  #base:not(.battle-mode) #raidPrep #intro{text-shadow:0 1px 3px #001127}
  #battle:not([hidden])~#toast{top:auto;bottom:max(env(safe-area-inset-bottom),3px);left:50%;width:max-content;max-width:92vw;transform:translateX(-50%);padding:5px 10px}
 }
+@media(pointer:coarse) and (orientation:landscape) and (max-height:529px){
+ #battle:not([hidden])~#toast{top:88px;bottom:auto;max-width:23vw;left:8px;font-size:11px;padding:4px 7px}
+}
 #panel .flightLoss{border-left:3px solid #ffad76;background:#152536bb;padding:11px 14px;margin:8px 0;display:flow-root}
 #panel .flightLoss b{color:#ffcd9c;font-size:14px}
 #panel .flightLoss p{margin:4px 0;font-size:13px}
