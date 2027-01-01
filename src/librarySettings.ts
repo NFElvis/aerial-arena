@@ -2,6 +2,9 @@ import {formats,isLocal,limits,MusicLibrary,type LocalSong} from './localMusic.t
 import type {Sound} from './sound.ts'
 import {builtins,collection,collectionNames,loadFeatured,playlist,songMeta,type Song} from './featuredMusic.ts'
 import {hangarMusic} from './hangarMusic.ts'
+import {battleList13} from './battleList13.ts'
+
+declare const R131_EDITION:boolean
 
 export function resumeChoice(id:string,loop:boolean,available:boolean,hasDefault:boolean){
   // Never turn a missing private selection into an autoplay request.
@@ -28,7 +31,14 @@ export function librarySettings(sound:Sound,read:(key:string,fallback:string)=>s
   let selected:Song|undefined,enabled=false
   let pending:LocalSong|undefined,removeButton:HTMLButtonElement|undefined
   let notice='',busy=false,loaded=false,available=true
-  const queue=()=>playlist(songs,selected)
+  const custom=typeof R131_EDITION!=='undefined'&&R131_EDITION?
+    battleList13(get('battleDeck'),read('battleList13',''),()=>{
+      if(player.previewing)sound.stopPreview()
+      notice='';available=true
+      battleOptions()
+      configure(true)
+    }):undefined
+  const queue=()=>custom?.queue??playlist(songs,selected)
   function refresh(){
     const master=input('audio'),list=queue()
     battle.disabled=reset.disabled=busy||!selected
@@ -67,7 +77,6 @@ export function librarySettings(sound:Sound,read:(key:string,fallback:string)=>s
     songs=[...picks,...library.songs.values()]
     const labels={...collectionNames,imported:'手动导入'}
     home.replaceChildren()
-    battle.replaceChildren(new Option('关闭战斗音乐',''))
     for(const [key,label] of Object.entries(labels)){
       const list=songs.filter(song=>collection(song)===key)
       if(!list.length)continue
@@ -78,10 +87,22 @@ export function librarySettings(sound:Sound,read:(key:string,fallback:string)=>s
         group.append(new Option(song.name+source,song.id))
       }
       home.append(group)
-      battle.append(group.cloneNode(true))
     }
+    custom?.options(songs)
+    battleOptions()
     deck.options(songs)
     renderImports()
+  }
+  function battleOptions(){
+    battle.replaceChildren(new Option('关闭战斗音乐',''))
+    const list=custom?.queue
+    if(list){
+      const group=document.createElement('optgroup')
+      group.label='自选歌单 · '+list.length+' 首'
+      for(const song of list)group.append(new Option(song.name,song.id))
+      battle.append(group)
+      if(!selected||!list.includes(selected))selected=list[0]
+    }else for(const group of home.children)battle.append(group.cloneNode(true))
   }
   function skip(offset:number){
     const list=queue()
@@ -97,7 +118,8 @@ export function librarySettings(sound:Sound,read:(key:string,fallback:string)=>s
       const saved=save('localTrack',selected?.saved?selected.id:'')
       const loop=save('localLoop',selected?.saved&&enabled?'1':'0')
       const level=save('localVolume',volume.value)
-      if(!save('musicSequence',sequence.checked?'1':'0')||!level||!saved||!loop)notice='设置仅本页生效。'
+      const listSaved=!custom||save('battleList13',custom.serialize())
+      if(!save('musicSequence',sequence.checked?'1':'0')||!level||!saved||!loop||!listSaved)notice='设置仅本页生效。'
     }
     refresh()
   }
@@ -110,7 +132,7 @@ export function librarySettings(sound:Sound,read:(key:string,fallback:string)=>s
     options();configure(remembered.startsWith('archive:'))
   }
   // A fresh game needn't wait for IndexedDB or the optional private catalog.
-  if([remembered,read('lobbyTrack','')].every(id=>!isLocal(id)&&!id.startsWith('pick:')))
+  if(!custom?.needsCatalog&&[remembered,read('lobbyTrack','')].every(id=>!isLocal(id)&&!id.startsWith('pick:')))
     queueMicrotask(restore)
   const ready=Promise.all([library.open(),loadFeatured()]).then(([,collection])=>{
     loaded=true;picks=[...builtins,...collection]
@@ -139,6 +161,7 @@ export function librarySettings(sound:Sound,read:(key:string,fallback:string)=>s
     close();available=true
     selected=battleDefault
     sequence.checked=enabled=true
+    if(custom){custom.reset();battleOptions()}
     configure(true);deck.reset()
   }
   volume.oninput=sequence.onchange=()=>{notice='';configure(true)}
@@ -213,7 +236,7 @@ export function librarySettings(sound:Sound,read:(key:string,fallback:string)=>s
       const removed=song===selected
       if(removed){enabled=false;selected=battleDefault;available=true}
       pending=undefined;busy=false;notice='已移除浏览器中的副本。'
-      options();configure(removed)
+      options();configure(removed||!!custom)
       if(!get('deckSettings').hidden)add.focus({preventScroll:true})
     }catch{
       pending=undefined;busy=false;notice='未能移除，请稍后重试。';refresh()
