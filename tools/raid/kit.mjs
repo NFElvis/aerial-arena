@@ -72,6 +72,7 @@ function replace(s,needle,value){
 async function portableTrainer(){
   let source=await read('tools/raid/train.mjs')
   if(r14)source=replace(source,"v.rules??'R1'","v.rules??'R14'")
+    .replace('.cache/r1.json','.cache/r14.json')
     .replace('R1 编队练习','R14 并肩作战 · 自由对战与余烬').replace('（源码默认）','').replace('R14 并肩作战。','R14 并肩作战（本包默认）。')
   else if(r13)source=replace(source,"v.rules??'R1'","v.rules??(red?'R13':'R12')")
     .replace('R1 编队练习','R13 全域空战 · 普通对战 R13 / 余烬 R12').replace('（源码默认）','')
@@ -147,10 +148,13 @@ const forFormation=s=>r13?s.replaceAll('R11 破阵',r14?'R14 并肩作战':'R13 
 const wing14=r14?await read('examples/raid/wing14.js').catch(err=>{
   if(err.code!=='ENOENT')throw err
 }):undefined
+// The last function in the legacy source is an R10-only writing prompt.
+const coopSource=r10?await read('src/raid/coop.ts'):''
+const coopReference=r14?coopSource.split('export function buildAiPromptTemplate(')[0]:coopSource
 const formation=`苍穹竞技场　R11 破阵　/　编队练习
 
 使用本机 Node.js 24 直接运行，选手无需联网或安装其他依赖。游戏本身无需 Node.js。
-① 把「给 AI 的驾驶指南.txt」发给参加挑战的 AI。示范程序在 examples/raid/flight.js。${wing14?'另附 examples/raid/wing14.js，演示 R14 编队协同。':''}
+① 把「给 AI 的驾驶指南.txt」发给参加挑战的 AI。示范程序在 examples/raid/flight.js。${wing14?'另附 examples/raid/wing14.js，演示 R14 编队协同。':''}${r14?'\n真人 1 自由攻击、2 掩护、3 分进、4 求援、5 集火，O 切换双岚联动。程序读取 v.leaderId、v.order 和 v.requests。':''}
 ② 将生成的程序保存到「选手/蓝队.js」。普通对战的另一队使用「选手/红队.js」。
 ③ 先双击「通用程序体检.cmd」。它把蓝队.js 放到所有可编程席位，跑 9 种普通战和 6 种王牌战。报告列出未通过的阵容及报错。输赢不影响通过。也可以手动指定其他文件和开局。
 node tools/raid/flight-check.mjs 选手/红队.js 41078
@@ -210,7 +214,7 @@ await Promise.all([
     save('编队 3 对 3 练习.cmd',batch('10 41077 3 3','formation-launch')),
     save('通用双机挑战余烬.cmd',batch('10 2401 2 ace','formation-launch'))
   ]:[]),
-  ...(r10?[save('examples/raid/coop-pair.js',await read('examples/raid/coop-pair.js')),save('docs/raid/接口参考/coop.ts.txt',await read('src/raid/coop.ts'))]:[]),
+  ...(r10?[save('examples/raid/coop-pair.js',await read('examples/raid/coop-pair.js')),save('docs/raid/接口参考/coop.ts.txt',coopReference)]:[]),
   ...(r9?[save('examples/raid/pair.js',await read('examples/raid/pair.js')),save('双机极限100局.cmd',batch('100 87161 --pair'))]:[]),
   ...(r8?[save('examples/raid/pursuit.js',await read('examples/raid/pursuit.js'))]:[]),
   ...['programAction.ts','contestView.ts','contestRules.ts','pilot.mjs'].map(async file=>
