@@ -134,6 +134,25 @@ export class Sound{
       else this.rest()
     }
   }
+  // The unified missions have their own AudioContext. Keep the recorded
+  // clips and live preference source here, beside the hangar's preview.
+  attachCockpit(ctx:BaseAudioContext,output:AudioNode){
+    const player=new CockpitAudio(ctx,output,()=>{})
+    let clips=this.localVoice,language=this.language
+    player.setLocal(clips)
+    void player.prepare(language)
+    return {
+      flight:(indicators:CockpitIndicators)=>{
+        if(clips!==this.localVoice||language!==this.language){
+          if(clips!==this.localVoice)player.setLocal(clips=this.localVoice)
+          else player.stop()
+          void player.prepare(language=this.language)
+        }
+        return player.flight(indicators,language)
+      },
+      stop:()=>player.stop()
+    }
+  }
   setLocalVoice(clips:VoiceClips){
     this.localVoice=clips
     this.cockpit?.setLocal(clips)

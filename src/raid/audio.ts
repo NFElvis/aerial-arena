@@ -1,3 +1,6 @@
+import {missions} from '../missionHost.ts'
+import type {Sound} from '../sound.ts'
+import {raidIndicators} from './cockpit.ts'
 import {since} from './rules.ts'
 import {effectSample,effectRate,type Effect} from '../impactAudio.ts'
 import {recording,windBed,motorMix} from '../engineAudio.ts'
@@ -9,6 +12,7 @@ import {commitTicks} from './relicWeapons.ts'
 import {approachCadence,crackSignal,passBy,localPan,turbinePass,type EarFrame} from './passAudio.ts'
 import {WeaponField,beamLevel} from './weaponField.ts'
 
+declare const R131_EDITION:boolean
 declare const R8_EDITION:boolean
 const closeMix=typeof R8_EDITION!=='undefined'&&R8_EDITION
 
@@ -17,8 +21,36 @@ export class RaidSound{
   master?:GainNode
   private buses:GainNode[]=[]
   private levels=[1,1,1]
+  private cockpit?:ReturnType<Sound['attachCockpit']>
+  private pilot=-1
+  private flight?:Raid
+  private previousTick=-1
+  private background?:GainNode
+  private ducked=false
+  private duck(active:boolean){
+    if(!this.background||active===this.ducked)return
+    this.ducked=active
+    this.background.gain.setTargetAtTime(active?.56:1,this.background.context.currentTime,active?.024:.12)
+  }
+  private stopCockpit(){
+    this.cockpit?.stop()
+    this.flight=undefined;this.pilot=-1
+    this.duck(false)
+  }
+  private warn(s:Raid,seat:number){
+    if(!this.cockpit)return false
+    if(this.levels[2]<=0||s.winner||!s.p[seat]?.life){
+      if(this.flight)this.stopCockpit()
+      return false
+    }
+    if(this.flight!==s||this.pilot!==seat||s.tick<this.previousTick||s.tick-this.previousTick>=25)this.stopCockpit()
+    this.flight=s;this.pilot=seat;this.previousTick=s.tick
+    this.duck(this.cockpit.flight(raidIndicators(s,seat)))
+    return true
+  }
   setLevels(levels:number[]){
     this.levels=levels
+    if(levels[2]<=0)this.stopCockpit()
     this.buses.forEach((bus,i)=>bus.gain.setTargetAtTime(levels[i],bus.context.currentTime,.02))
   }
   private clips=new Map<string,AudioBuffer>()
@@ -48,7 +80,7 @@ export class RaidSound{
   }
   private mix(){
     if(!this.ctx||!this.master)return
-    const score=this.score??=new EclipseSound(this.ctx,this.master)
+    const score=this.score??=new EclipseSound(this.ctx,this.background??this.master)
     score.music=this.music;score.radio=this.radio
     return score
   }
@@ -73,9 +105,18 @@ export class RaidSound{
     if(!this.ctx){
       const c=this.ctx=new AudioContext()
       this.master=c.createGain();this.master.gain.value=0
-      this.buses=this.levels.map(v=>{
-        const bus=c.createGain();bus.gain.value=v;bus.connect(this.master!);return bus
+      const port:{active:boolean,cockpit?:Sound['attachCockpit']}|undefined=
+        typeof R131_EDITION!=='undefined'&&R131_EDITION?missions():undefined
+      if(port?.cockpit){
+        this.background=c.createGain()
+        this.background.connect(this.master)
+      }
+      this.buses=this.levels.map((v,i)=>{
+        const bus=c.createGain();bus.gain.value=v
+        bus.connect(i===2?this.master!:this.background??this.master!)
+        return bus
       })
+      this.cockpit=port?.cockpit?.(c,this.buses[2])
       const limiter=c.createDynamicsCompressor()
       limiter.threshold.value=-15;limiter.ratio.value=6
       if(closeMix){
@@ -116,6 +157,7 @@ export class RaidSound{
     this.recent=[];this.alert=this.incoming=this.counter=this.commTone=this.breakCue=-99
   }
   release(){
+    this.stopCockpit()
     if(this.ctx)for(const {level} of this.loops)level.gain.setTargetAtTime(0,this.ctx.currentTime,.11)
     if(this.ctx)this.flyby?.power.gain.setTargetAtTime(0,this.ctx.currentTime,.035)
   }
@@ -202,8 +244,9 @@ export class RaidSound{
     tone.onended=()=>this.tones.delete(tone);this.tones.add(tone)
     tone.start(at);tone.stop(at+seconds+.03)
   }
-  play(s:Raid,id:number,camera?:EarFrame,theater?:TheaterSound){
+  play(s:Raid,id:number,camera?:EarFrame,theater?:TheaterSound,seat=-1){
     if(!this.ctx)return
+    const monitoring=this.warn(s,seat)
     const c=this.ctx,now=c.currentTime,a=s.p[id],m=motorMix(a,false)
     const duel=since(s.config.rules,7)&&!!s.phase,ear=duel?camera:undefined
     const bearing=(p:{x:number,y:number,z:number})=>localPan(a,p.x-a.x,p.y-a.y,p.z-a.z,ear)
@@ -381,6 +424,9 @@ export class RaidSound{
       if(q.born===s.tick)this.shot('eject',.21,0,side)
       if(!q.ignite||q.born!==s.tick)this.shot('plume',.19,0,side)
     }
+    // The original cockpit handles missile chimes and repeat pulses.
+    // Keep the directional approach tone for spectators and older builds.
+    if(monitoring)return
     if(duel){
       let nearest=Infinity,pan=0
       if(a.life&&!s.winner)for(const q of s.projectiles)if(q.kind==='chaser'&&q.target===id&&!q.passed){

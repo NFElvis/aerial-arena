@@ -1,12 +1,19 @@
 import {warning} from './warning.ts'
 import {inSight} from './sight.ts'
-import {recoveryMargin,type Match,type Slot} from './core.ts'
+import {recoveryMargin,type Match,type Plane,type Slot} from './core.ts'
 import {ground,obstructionAhead} from './terrain.ts'
 
 export const alertLabels={'pull-up':'拉起','over-g':'过载',locked:'被锁定',incoming:'导弹来袭',
   altitude:'高度过低',angle:'迎角过大',traffic:'危险接近',engine:'动力失效'}
 export type AlertCue=keyof typeof alertLabels
 export type {VoiceLanguage} from './voicePacks.ts'
+
+export function closingTraffic(a:Plane,b:Plane){
+  const x=b.x-a.x,y=b.y-a.y,z=b.z-a.z
+  const d2=x*x+y*y+z*z
+  const closing=x*(a.vx-b.vx)+y*(a.vy-b.vy)+z*(a.vz-b.vz)
+  return b.life>0&&d2<260**2&&closing>Math.max(20*Math.sqrt(d2),d2*.8)&&inSight(a,b)
+}
 
 // Read one presentation snapshot for both instruments and sound. These are
 // the HUD's existing indications, not inputs to either pilot or the replay.
@@ -17,9 +24,6 @@ export function cockpitIndicators(s:Match,id:Slot){
   const low=clearance<22+Math.max(0,-a.vy)*.96
   const highG=Math.abs(a.normalG)>7
   const alert=warning(s,id),incoming=alert.stage==='incoming'
-  const x=b.x-a.x,y=b.y-a.y,z=b.z-a.z
-  const d2=x*x+y*y+z*z
-  const closing=x*(a.vx-b.vx)+y*(a.vy-b.vy)+z*(a.vz-b.vz)
   return {
     alert,clearance,hazard,steep,low,stressed:a.sustained>.45||highG,
     // A low pass over clear water is not, by itself, an instruction to climb.
@@ -28,7 +32,7 @@ export function cockpitIndicators(s:Match,id:Slot){
     'over-g':a.realistic&&highG||a.sustained>.45&&a.load>.72,
     altitude:clearance<85&&a.vy< -5,
     angle:a.realistic&&(a.stalled||Math.abs(a.alpha)>.258),
-    traffic:!s.free&&b.life>0&&d2<260**2&&closing>Math.max(20*Math.sqrt(d2),d2*.8)&&inSight(a,b),
+    traffic:!s.free&&closingTraffic(a,b),
     engine:a.engine>=1,
     locked:alert.stage==='locked',
     incoming,near:incoming&&((alert.threat?.time??Infinity)<=.86||b.nearest>=0&&b.nearest<500)
