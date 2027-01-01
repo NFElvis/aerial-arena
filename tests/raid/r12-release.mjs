@@ -121,7 +121,11 @@ try{
  await key('p');await click('leave')
  await click('library')
  await ui.locator('#demo8').waitFor()
- assert.equal(await ui.locator('#panel [id^="demo"]').count(),9)
+ assert.equal(await ui.locator('#panel [id^="demo"]').count(),thirteen?12:9)
+ if(thirteen){
+   assert.equal(await ui.locator('.archive13 [id^="last"]').count(),3)
+   await click('filter3')
+ }
  await click('demo8');await ready('film')
  assert.equal(await p.evaluate(()=>raidTest.state.config.seed),3214106)
  await click('exit');if(unified)await click('trialSlice');else{await click('library');await click('playSlice')}await ready('film')
