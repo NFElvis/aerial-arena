@@ -24,7 +24,9 @@ const css=`
 #battleRows13 [data-song]:hover{background:#94c7ed20}
 #battleDeck #battleRows13 label{display:flex;align-items:center;gap:.58em;cursor:pointer;
   min-width:0;flex:1;height:2.3em;margin:0 .1em;font:450 .94em/1.3 var(--sans);letter-spacing:0}
-#battleDeck #battleRows13 input{flex:none;accent-color:#ff9b5a;margin:0;width:1.06em;height:1.06em}
+#battleDeck #battleRows13 input{appearance:auto;padding:0;flex:none;cursor:pointer;
+  accent-color:#ff9b5a;margin:0;width:1.06em;height:1.06em}
+#battleDeck #battleRows13 input:before{content:none}
 #battleRows13 b{font:500 .87em var(--digits);color:#ffbf94;font-variant-numeric:tabular-nums}
 #battleRows13 span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #battleDeck #battleList13 [data-move]{flex:none;width:2.18em;color:#e0edf7}
@@ -60,7 +62,7 @@ export function battleList13(host:HTMLElement,raw:string,changed:()=>void){
     box.querySelector('summary span')!.textContent=tracks.length?
       tracks.length+' 首 · '+(active?'已启用':'未启用'):'选择曲目'
     use.hidden=!tracks.length
-    use.textContent=active?'切回原歌单':'启用自选歌单'
+    use.textContent=active?'停用自选歌单':'启用自选歌单'
     const all=[...tracks,...catalog.filter(song=>!chosen.has(song))]
     rows.replaceChildren(...all.map((song,i)=>{
       const row=document.createElement('div'),label=document.createElement('label')
