@@ -22,10 +22,13 @@ export function subject15(s:Raid,cam:RaidCamera&{renderedProjectile?:number}){
   const id=round?.owner??cam.focus
   const aircraft=s.p[id],side=s.sides![id],slot=wingSlot(s.config,id)
   const roster=side?s.config.roster:s.config.redRoster
-  const pilot=roster?.[slot-1]?.name?.trim()||'驾驶员未记录'
-  const unit=tag(s,id),jet=fleet[aircraft.jet].name,dead=!aircraft.life
-  const view=round?'随弹'+(s.p[round.target]?' → '+tag(s,round.target):''):angles[cam.mode]
-  return {id,unit,pilot,jet,view,round,dead,color:side?blue:red}
+  const pilot=roster?.[slot-1]?.name?.trim()
+  const unit=tag(s,id),{code,name:jet}=fleet[aircraft.jet],dead=!aircraft.life
+  const view=round?'随弹'+(s.p[round.target]?' → '+tag(s,round.target):''):
+    cam.mode==='chase'&&cam.cockpitView==='cockpit'?'座舱':angles[cam.mode]
+  const title=pilot||code+' '+jet
+  const subtitle=(pilot?jet+'  ·  '+view:round?view:view+'视角')+(dead?'  ·  出局':'')
+  return {id,unit,title,subtitle,round,dead,color:side?blue:red}
 }
 type Subject=ReturnType<typeof subject15>
 
@@ -66,18 +69,45 @@ function identification(c:Context,who:Subject,b:Positions['card']){
   c.fillStyle=who.color+'19';c.fillRect(3,0,chip-3,h)
   label(c,who.unit,chip/2+2,h/2,small?14:18,who.color,'center',false,false)
   const x=chip+9,space=w-x-6
-  const bottom=who.jet+'  ·  '+who.view+(who.dead?'  ·  出局':'')
   const sz=small?12:15
   c.font='600 '+sz+'px "Microsoft YaHei UI",system-ui'
-  let text=who.pilot
+  let text=who.title
   if(c.measureText(text).width>space){
     const letters=Array.from(text)
     while(letters.length>1&&c.measureText(letters.join('')+'…').width>space)letters.pop()
     text=letters.join('')+'…'
   }
   label(c,text,x,h*.3,sz,paper,'left',false,false,space)
-  label(c,bottom,x,h*.735,small?10.5:12,who.dead||who.round?gold:'#c4d6e1','left',false,false,space)
+  label(c,who.subtitle,x,h*.735,small?10.5:12,who.dead||who.round?gold:'#c4d6e1','left',false,false,space)
   c.restore()
+}
+
+// Separate crowded symbols, not the contact coordinates. Occupied positions
+// include the centre arrow. Out-of-range aircraft stay on the outer ring.
+type Mark={x:number,y:number,edge:boolean}
+export function spread15<T extends Mark>(marks:T[],r:number,dot:number){
+  const filled=[{x:0,y:0}]
+  const free=(x:number,y:number)=>filled.every((b,i)=>
+    (x-b.x)**2+(y-b.y)**2>=(dot*(i?1.83:2.58))**2)
+  return marks.map(m=>{
+    let {x,y}=m
+    if(!free(x,y)){
+      const bearing=Math.atan2(y,x),range=Math.hypot(x,y)
+      let best=Infinity
+      for(let k=0;k<=6;k++){
+        const d=m.edge?r-7:Math.min(r-6,Math.max(dot*2.6,range+k*dot*.8))
+        const steps=Math.max(8,Math.round(tau*d/dot))
+        for(let j=0;j<steps;j++){
+          const a=bearing+j*tau/steps,px=d*Math.cos(a),py=d*Math.sin(a)
+          const gap=(px-m.x)**2+(py-m.y)**2
+          if(gap<best&&free(px,py)){x=px;y=py;best=gap}
+        }
+        if(m.edge||d>=r-6||best<(d-range+dot*.8)**2)break
+      }
+    }
+    filled.push({x,y})
+    return {...m,x,y,origin:m}
+  })
 }
 
 export class Spectator15{
@@ -159,10 +189,15 @@ export class Spectator15{
       }
     }
     c.restore()
-    const dot=scope.compact?5.3:7*scope.unit
-    const marks=s.p.flatMap((b,i)=>!b.life||!q&&i===id?[]:
-      [{...contact(origin,b,r),i,angle:origin.yaw-b.yaw}])
+    const dot=scope.compact?Math.min(5.3,r*.109):7*scope.unit
+    const marks=spread15(s.p.flatMap((b,i)=>!b.life||!q&&i===id?[]:
+      [{...contact(origin,b,r),i,angle:origin.yaw-b.yaw}]),r,dot)
     const used=[{x:0,y:0},...marks]
+    for(const m of marks){
+      if(Math.hypot(m.x-m.origin.x,m.y-m.origin.y)<dot)continue
+      c.beginPath();c.moveTo(m.x,m.y);c.lineTo(m.origin.x,m.origin.y)
+      stroke(c,tint(s,m.i)+'aa',1)
+    }
     for(const m of marks){
       const {x,y,i,angle}=m,color=tint(s,i)
       c.save();c.translate(x,y);c.rotate(angle)
