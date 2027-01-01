@@ -1,6 +1,6 @@
 # 苍穹竞技场 · Aerial Arena
 
-## R14.1 战术复盘
+## R15 空战兵棋
 
 `main` 是当前游戏主分支。自由对战支持六张地图，双方各 1–3 架，玩家可以驾驶任意机位，也可以交给程序对战。王牌挑战《最后一课》、飞行训练、战机整备、苍穹杯挑战和赛事中心共用一个离线入口。
 
@@ -8,20 +8,22 @@
 
 R14 新增长机递补、求援、集火与编队范例「雁阵」。真人和程序能混编，双方都能响应队友请求。短按 T 切敌，长按 T 切换持续跟随。1–3 下令，4 求援，5 集火。装有双岚时默认联动，字母 O 开关。详见 [R14 交接](docs/raid/R14.md) 与 [开发路线](docs/raid/ROADMAP.md)。
 
-R14.1 恢复经典终局分镜。自由战战报支持战术连播、单段重看和逐机回看。选择有专属配置的驾驶员时带入武备，之后仍可改装。详见 [本版交接](docs/raid/R14.1.md)。实战与新录像沿用 R14 规则。
+R14.1 恢复经典终局分镜。自由战战报支持战术连播、单段重看和逐机回看。选择有专属配置的驾驶员时带入武备，之后仍可改装。详见 [R14.1 交接](docs/raid/R14.1.md)。
 
-### 构建并试玩 R14.1
+R15 在普通战恢复左下比赛雷达与机位标识，改进赛后留镜、跟弹和连播。战报里新增逐机武备与空速、高度对照。加入「疾矢·追射」「疾矢·侧切」两种驾驶程序。新对局采用 AA-R15，雷鸣和长空的调整仅用于普通战。[本版交接](docs/raid/R15.md) · [平衡实测](docs/raid/R15-BALANCE.md) · [切镜对照](docs/raid/R15-CAMERA.md)
+
+### 构建并试玩 R15
 
 安装 Node.js 24，在仓库根目录运行以下命令。
 
 ```sh
 npm ci
-node tools/build.mjs --r141 --with-cup
+node tools/build.mjs --r15 --with-cup
 ```
 
-构建完成后用浏览器直接打开 `dist/arena-r141/index.html`。游戏资源已嵌入这个文件，可以单独复制到其他电脑离线运行。直接运行 `npm run build` 会生成历史基础版本。
+构建完成后用浏览器直接打开 `dist/arena-r15/index.html`。游戏资源已嵌入这个文件，可以单独复制到其他电脑离线运行。直接运行 `npm run build` 会生成历史基础版本。
 
-要使用独立的驾驶程序练习包，运行 `node tools/raid/kit.mjs --r14`，然后打开 `dist/raid-practice-r14/先读我.txt`。
+要使用独立的驾驶程序练习包，运行 `node tools/raid/kit.mjs --r15`，然后打开 `dist/raid-practice-r15/先读我.txt`。运行 `node tools/raid/r15-report.mjs docs/reports/r15-balance.json dist/raid-report-r15` 可生成离线数据对照页。
 
 [玩法与操控](docs/PLAYING.md) · [雁阵示例](examples/raid/wing14.js) · [六图与练习包](docs/raid/R14-KIT.md) · [导播和回放](docs/raid/R13-SHOW.md) · [飞控修复](docs/raid/R13-MOTION.md) · [开发交接](docs/raid/CURRENT.md)
 
