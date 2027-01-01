@@ -1,5 +1,5 @@
 import {linkTeam,switchContact,formationOrder,teamResult} from './formation.ts'
-import {since} from './rules.ts'
+import {battleMap,since} from './rules.ts'
 import {ahead} from '../core.ts'
 import {checkGround,deploy,finishBreak,fly} from 'arena:e8'
 import {BRAIN,HZ} from '../contestRules.ts'
@@ -32,9 +32,10 @@ export function createRaid(config:RaidConfig):Raid{
     return {...k,pack}
   }
   const team=config.team.map(normalise),rivals=config.rivals?.map(normalise)
-  const settings={...config,team,...(rivals?{rivals}:{})}
+  const map=battleMap(config)
+  const settings={...config,team,...(rivals?{rivals}:{}),...(config.rules==='R13'?{map}:{})}
   const red=rivals?.[0]??aceKit(settings)
-  const start=(i:number,enemy=red)=>practiceStep.create(false,config.seed,{physics:'realistic',map:'coast',blue:team[i],red:enemy})
+  const start=(i:number,enemy=red)=>practiceStep.create(false,config.seed,{physics:'realistic',map,blue:team[i],red:enemy})
   const [lead,boss]=start(0).p,p=[boss,lead]
   const addWing=(a:typeof lead,i:number)=>{
     const side=i===1?-1:1
