@@ -95,11 +95,11 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
   if(layout.radius>1&&!inside){
     const local={tick:s.tick,p:[a,boss],free:false,sight:null} as Match
     radar.draw(c,local,0,[],layout,!vis,relief)
-    for(let j=0;j<s.p.length;j++)if(j!==id&&j!==target&&s.p[j].life&&(!s.network||s.sides![j]||s.network.lines[id][j].sight?.tick===s.tick)){
+    for(let j=0;j<s.p.length;j++)if(j!==id&&j!==target&&s.p[j].life&&(!s.network||s.sides![j]===s.sides![id]||s.network.lines[id][j].sight?.tick===s.tick)){
       const p=contact(a,s.p[j],layout.radius)
       c.save();c.translate(layout.rx+p.x,layout.ry+p.y);c.rotate(a.yaw-s.p[j].yaw)
       c.beginPath();c.moveTo(0,-6);c.lineTo(4,4);c.lineTo(0,2);c.lineTo(-4,4);c.closePath()
-      c.fillStyle=s.network&&!s.sides![j]?coral:'#83f5e6';c.fill();stroke(c,'#0c1a27',1.1);c.restore()
+      c.fillStyle=s.network&&s.sides![j]!==s.sides![id]?coral:'#83f5e6';c.fill();stroke(c,'#0c1a27',1.1);c.restore()
     }
     for(const q of s.projectiles)if(q.kind==='chaser'&&q.target===id&&!q.passed){
       const p=contact(a,q,layout.radius)
@@ -130,7 +130,7 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
   const occupied:{x:number,y:number}[]=[]
   for(let j=0;j<s.p.length;j++){
     const b=s.p[j]
-    const selected=j===target,hostile=s.network?!s.sides![j]:!j
+    const selected=j===target,hostile=s.network?s.sides![j]!==s.sides![id]:!j
     if(j===id||!b.life||selected&&!vis||s.network&&hostile&&s.network.lines[id][j].sight?.tick!==s.tick)continue
     const p=project(position(b)),d=skyDist(a,b)
     const tint=!hostile?skyBlue:!selected?coral:vent?'#a6f6ee':locked?amber:coral
@@ -138,14 +138,14 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
     const meters=d>=1000?(d/1000).toFixed(1)+' km':Math.round(d)+' m'
     if(!p.back&&p.x>23&&p.x<w-23&&p.y>25&&p.y<h-25){
       const close=duel&&selected&&d<540
-      const side=clamp((j?7:close?17:14)*h/d,j?8:15,close?73:40)*u
+      const side=clamp((!selected?7:close?17:14)*h/d,!selected?8:15,close?73:40)*u
       c.save();c.translate(p.x,p.y);c.beginPath()
       const corner=duel?Math.min(8,side*.39):side*.52
       for(const x of [-1,1])for(const y of [-1,1]){
         c.moveTo(x*side,y*(side-corner));c.lineTo(x*side,y*side);c.lineTo(x*(side-corner),y*side)
       }
       if(close)c.globalAlpha=.71
-      stroke(c,tint,j?1.25:duel?1.55:1.9,1.85)
+      stroke(c,tint,!selected?1.25:duel?1.55:1.9,1.85)
       if(selected&&lock>0&&a.rockets>0){
         const arc=close?Math.PI*.6:Math.PI*2,start=close?-Math.PI*.8:-Math.PI/2
         c.beginPath();c.arc(0,0,side+6,start,start+arc*lock);stroke(c,locked?yellow:phosphor,1.6,1.4)
@@ -405,7 +405,7 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
         c.restore()
       }
     }
-    transmission(c,s,h-(touch?220:105),false,relay,theater)
+    transmission(c,s,h-(touch?220:105),false,relay,theater,id)
     if(cam.mode==='track')label(c,conciseHud?'目标视角':'目标视角　/　松开 T 返回',m,h-65,14,amber)
     else if(!conciseHud&&s.tick<355&&!touch&&!inside)label(c,r10?'左键 机炮    空格 导弹    G 诱饵    V 视角    按住 T 跟敌    P 暂停':'左键 机炮    空格 导弹    G 诱饵    按住 T 跟敌    P 暂停',m,h-67,12)
   }

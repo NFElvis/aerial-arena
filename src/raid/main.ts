@@ -1,4 +1,10 @@
-import {benchIndex,contactId,tag,worldIndex} from './formation.ts'
+import {Show13} from './show13.ts'
+import {controls13,readLayers13,savePhoto13} from './screen13.ts'
+import {Review13} from './review13.ts'
+import {FreeRoom} from './free13.ts'
+import {arenas} from '../venues.ts'
+import type {Opponent} from '../challengers.ts'
+import {benchIndex,contactId,tag,worldIndex,wingSlot} from './formation.ts'
 import {createRaid,stepRaid} from './sim.ts'
 import {Recorder,Projection} from './tape.ts'
 import {archive,download,list} from './library.ts'
@@ -58,7 +64,7 @@ import {MenuPad,navigateRoster} from '../padMenu.ts'
 import {standardPad} from '../gamepad.ts'
 import {bindingFor,defaults,legends} from '../bindings.ts'
 import {connectPaintShelf} from '../localPaint.ts'
-import {missions,flightDocument,united,type FlightPrefs} from '../missionHost.ts'
+import {unifiedBattle,missions,flightDocument,united,type FlightPrefs} from '../missionHost.ts'
 const port=missions(),root=flightDocument()
 if(port)connectPaintShelf(port.shelf)
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>root.getElementById(id) as T
@@ -109,14 +115,24 @@ let count=equipment?.count??(seventh?2:blackSun?1:2),boss:RaidConfig['boss']='ac
 let cinema=false,rideUntil=-1,stage3Tick=-1,stage3Source:Tape|undefined
 const randomSeed=()=>1+Math.floor(Math.random()*999999)
 seed.value=String(params.has('seed')?+params.get('seed')!:randomSeed())
+let free:FreeRoom|undefined
+let awardEligible=false,awardText='',manualStart=false,challengeRun:Opponent|undefined
+const playerSeat=(c:RaidConfig)=>free?.seat(c)??1
+function members(id:number){
+ return s.p.map((_,i)=>i).filter(i=>s.sides?s.sides[i]===s.sides[id]:i>0)
+}
+function opponentsOf(id:number){
+ return s.p.map((_,i)=>i).filter(i=>s.sides?s.sides[i]!==s.sides[id]:!i)
+}
 function config(manualSortie=true):RaidConfig{
   let n=Number(seed.value)
   if(!Number.isSafeInteger(n)||n<1||n>2147483647)seed.value=String(n=randomSeed())
   const roster=tenth?Array.from({length:count},(_,i)=>({name:pilotBench!.rosterName(i,manualSortie),role:role(i+1)})):undefined
-  return {...(tenth?{rules:twelfth?'R12' as const:eleventh?'R11' as const:'R10' as const,paints:equipment!.paints(),roster}:ninth?{rules:'R9' as const,paints:equipment!.paints()}:eighth?{rules:'R8' as const}:seventh?{rules:'R7' as const}:ember?{rules:'R6' as const}:flyby?{rules:'R5' as const}:lastClass?{rules:'R4' as const}:blackSun?{rules:'R3' as const}:eclipse?{rules:'R2' as const}:{}),seed:n,team:kits.slice(0,count).map(x=>({...x})),boss:battle?'spar':boss,...(battle?{
+  const c:RaidConfig={...(tenth?{rules:twelfth?'R12' as const:eleventh?'R11' as const:'R10' as const,paints:equipment!.paints(),roster}:ninth?{rules:'R9' as const,paints:equipment!.paints()}:eighth?{rules:'R8' as const}:seventh?{rules:'R7' as const}:ember?{rules:'R6' as const}:flyby?{rules:'R5' as const}:lastClass?{rules:'R4' as const}:blackSun?{rules:'R3' as const}:eclipse?{rules:'R2' as const}:{}),seed:n,team:kits.slice(0,count).map(x=>({...x})),boss:battle?'spar':boss,...(battle?{
     rivals:redEquipment!.kits.slice(0,redCount).map(k=>({...k})),
     redRoster:Array.from({length:redCount},(_,i)=>({name:pilotBench!.rosterName(i+3,false)}))
   }:{}),limit:eighth?14400:9000}
+  return free&&battle?free.configure(c,manualSortie):c
 }
 let s=createRaid(config()),cam:ReplayLens={focus:0,mode:'chase',hangar:true}
 let staged=false
@@ -135,7 +151,7 @@ const mouse=orbit?new FlightMouse(canvas,state=>{
 if(mouse)mouse.motion.orbit=true
 let pausedAim:{yaw:number,pitch:number}|undefined
 const playing=()=>phase==='sortie'||phase==='film'
-const flying=()=>phase==='sortie'&&control>0
+const flying=()=>phase==='sortie'&&control>=0
 function announce(value:string,ms=2400){
  if(hidden&&playing())return
  text('toast',value);show('toast',true);clearTimeout(messageId)
@@ -190,7 +206,11 @@ function hangar(){
  buttons('#models button').forEach((b,i)=>{press(b,preview===i);b.onclick=()=>{preview=i;hangar()}})
  if(port){
    text('intro',battle?'云岬群岛　 /　 240 秒　 /　 歼灭或比较剩余机况':boss==='spar'?'云岬群岛　 /　 逆翎陪练':'云岬群岛　 /　 退役教官「余烬」')
-   text('profile',enemy?'可变翼双发截击机':fleet[b.jet].role+'　/　'+fleet[b.jet].design)
+    if(free&&battle){
+      text('intro',count+' 对 '+redCount+'　 /　 歼灭或比较剩余机况')
+      text('group',tag(s,preview)+'　 /　 '+fleet[b.jet].code)
+    }
+    text('profile',enemy?'可变翼双发截击机':fleet[b.jet].role+'　/　'+fleet[b.jet].design)
    $('dossier').hidden=battle||boss==='spar'
    $('mix').hidden=battle
    $('previewCuts').hidden=battle||boss==='spar'
@@ -206,12 +226,12 @@ function roster(){
  else text('size',count===2?'＋ 加入第三架':'− 返回双机')
  if(eleventh){
    base.classList.toggle('battle-mode',battle)
-   root.querySelector('.brand i')!.textContent=battle?'自由编队':'王牌战役'
+   root.querySelector('.brand i')!.textContent=battle?'自由对战':'王牌挑战'
    text('library','战斗录像')
-   press($('modeBattle'),battle);press($('modeRaid'),!battle)
+   if(!unifiedBattle){press($('modeBattle'),battle);press($('modeRaid'),!battle)}
    show('redGroup',battle);show('difficulties',!battle);show('previewCuts',!battle)
-   $('raidPrep').querySelector('h1')!.textContent=battle?'编队对战':'最后一课'
-   text('blueTeamTitle',battle?'蓝队 · 我方':'出击编队')
+   $('raidPrep').querySelector('h1')!.textContent=battle?(free?'自由对战':'编队对战'):'最后一课'
+   text('blueTeamTitle',battle?(free?'蓝队':'蓝队 · 我方'):'出击编队')
    text('stamp',(twelfth?'R12':'R11')+'　/　'+(battle?'编队对战':twelfth?'回锋':'最后一课'))
    buttons('#redTeam button').forEach((b,i)=>press(b,i+1===redCount))
    if(battle)redEquipment!.show($('redLoadouts'),redCount,plans,(seat,saved)=>{
@@ -225,6 +245,8 @@ function roster(){
      hangar()
      if(!persistent)announce('浏览器未允许本地保存，当前页面仍可使用配装')
    })
+   free?.display(battle,count,redCount)
+   if(free&&battle&&preview>=count+redCount)preview=1
    hangar()
    return
  }
@@ -246,6 +268,9 @@ function leaveMission(){
  home();sound.mute();port.exit()
 }
 function home(){
+  desk?.stop();journal=undefined;post=undefined;fromBattle=false
+  if(pilotBench)pilotBench.challenger=undefined
+  challengeRun=undefined;awardEligible=false;awardText=''
  trace?.reset()
  staged=false;drill=undefined
  cinema=false;rideUntil=-1
@@ -261,6 +286,97 @@ function lock(quiet=false){
  if(mouse){mouse.enter(true);return}
  try{canvas.requestPointerLock()?.catch(()=>{if(!quiet)announce('点游戏画面或按 L 锁定鼠标')})}catch{}
 }
+let journal:Review13|undefined,fromBattle=false
+let post:{state:Raid,report:Review13,tape:Tape,seat:number,mode:ReplayLens,issues:string}|undefined
+const desk=unifiedBattle?new Show13({
+  host:$('battle'),silent,
+  seek(tick,lens,rate,play){
+    if(!film)return
+    autoView=false;cam=lens;setRate(rate);acc=0
+    jump(tick,true);paused=!play;hidden=cinema=false
+    if(!paused&&enabled)sound.wake()
+    interfaceState()
+  },
+  select(lens){
+    autoView=!lens;autoCut=0
+    if(lens)cam={...lens,cut:true}
+    hud.reset();interfaceState()
+  },
+  speed:setRate,
+  pause(){paused=true;sound.mute();interfaceState()}
+}):undefined
+function setRate(n:number){
+  speed=n
+  const el=$<HTMLSelectElement>('speed')
+  const at=Array.from(el.options).findIndex(v=>+v.value===n)
+  el.selectedIndex=at
+}
+function syncDesk(){
+  desk?.frame(s,cam,{watch:playing()&&!flying(),film:phase==='film',auto:autoView,paused,speed,audio:enabled,
+    clean:hidden||cinema||!!drill||!!dialog||opening>=0})
+  if(desk)show('analysis13',!!film&&!!journal?.final.winner&&!desk.automatic&&!drill)
+}
+function collectResult(){
+  if(!desk||!journal||!s.network||!lastTape)return
+  post={state:s,report:journal,tape:lastTape,mode:cam,seat:lastFlownSeat,
+    issues:pilotBench?.formatErrorsForAi()??''}
+}
+function returnReport(){
+  if(!post){home();return}
+  desk?.stop();film=undefined;autoView=false;paused=false;hidden=false;cinema=false
+  s=post.state;cam=post.mode;lastTape=post.tape;lastFlownSeat=post.seat;journal=post.report
+  control=-1;pendingSeek=-1;phase='result';hud.clear();sound.mute();interfaceState()
+  reportScreen(true)
+}
+function reportScreen(own=false){
+  const report=own?post?.report:journal
+  if(!report||!desk)return
+  const summary=report.final
+  if(!summary.winner)return
+  const t=own?post?.tape:film?.tape
+  if(!t)return
+  const oldPause=paused
+  if(!own){paused=true;desk.stop()}
+  const source=own?'result':'analysis'
+  const loss=own&&manualStart&&post?rec.highlights.find(e=>e.target===post!.seat&&(e.type==='kill'||e.type==='crash')):undefined
+  modal(source,report.content()+(own&&awardText?'<p class="yellow">'+safeText(awardText)+'</p>':'')+
+    (own&&post?.issues?'<details><summary>驾驶程序异常</summary><p>'+safeText(post.issues)+'</p></details>':'')+
+    bar(action('finish13','终局回放',true)+action('best13','精彩集锦')+(loss?action('studyLoss','出局前 5 秒'):'')+
+    (own?action('replay','完整回放'):action('done','继续回放'))+action('export','导出录像'))+
+    (own?bar(action('retry','同开局再战')+action('leave','返回整备')+action('lobbyBack','返回机库')):''))
+  panel.scrollTop=0
+  const watch=async(next:(d:Show13)=>void)=>{
+    if(own){await review(t);if(!film||film.tape!==t)return;fromBattle=true}
+    else{modal();hidden=false;cinema=false;interfaceState()}
+    next(desk)
+  }
+  click('finish13',()=>watch(d=>d.ending()))
+  click('best13',()=>watch(d=>{if(!d.playlist())announce('本局没有可用的精彩片段')}))
+  click('export',()=>download(t))
+  function locate(tick:number,seat:number){
+    void watch(()=>{
+      cam={focus:seat,mode:'track',cut:true};autoView=false
+      jump(Math.max(0,tick-300));setRate(1);paused=false;acc=0
+      if(enabled)sound.wake()
+      interfaceState()
+    })
+  }
+  for(const b of buttons('.report13 [data-event]'))b.onclick=()=>locate(+b.dataset.event!,+b.dataset.seat!)
+  if(loss)click('studyLoss',()=>locate(loss.tick,loss.target))
+  if(own){
+    click('replay',()=>watch(()=>{}))
+    click('retry',()=>go(manualStart,summary.config,post!.seat))
+    click('leave',home);click('lobbyBack',leaveMission)
+  }else click('done',()=>{modal();paused=oldPause;if(!paused&&enabled)sound.wake();interfaceState()})
+}
+async function autoEnding(){
+  const t=post?.tape
+  if(!t||!desk){result();return}
+  await review(t)
+  if(film?.tape!==t||!post)return
+  fromBattle=true
+  if(!desk.ending(returnReport))returnReport()
+}
 function interfaceState(){
  const manual=flying(),review=phase==='film'
  if(twelfth){
@@ -269,6 +385,7 @@ function interfaceState(){
    text('fly12',staged?'开始飞行':'起手接管')
  }
  if(hidden&&playing())show('toast',false)
+ syncDesk()
  if(manual||!playing())cinema=false
  if(seventh){
    show('cinema',!manual)
@@ -276,23 +393,24 @@ function interfaceState(){
    $('deck').classList.toggle('broadcast',cinema&&!paused)
  }
  show('base',phase==='base');show('battle',playing()&&!hidden&&opening<0)
- show('commands',manual&&control===1&&s.config.team.length>1);show('touch',manual);show('deck',review||phase==='sortie'&&!manual)
+ show('commands',manual&&(s.network?wingSlot(s.config,control)===1&&members(control).length>1:control===1&&s.config.team.length>1));show('touch',manual);show('deck',!desk?.automatic&&(review||phase==='sortie'&&!manual))
  show('flightButtons',!review&&(!cinema||paused))
- if(eleventh)show('pickEnemy',manual&&!!s.network)
+ if(eleventh)show('pickEnemy',manual&&!!s.network&&(!free||opponentsOf(control).length>1))
  show('view',!manual||tenth&&since(s.config.rules,10))
  for(const k of ['back','forward','save','timeline','chapters'])show(k,review)
  text('view',manual&&tenth?'视角·'+cockpitNames[cockpitView]:'镜头')
  text('exit',review?'返回':'结束观战')
  text('play',paused?(review&&film&&s.tick===film.tape.ticks?'重播':'继续'):'暂停')
  text('cam',autoView?'导播':names[cam.mode])
- $<HTMLButtonElement>('take').disabled=!!s.winner||!s.p.some((p,i)=>i>0&&i<=s.config.team.length&&p.life>0)
- buttons('#commands button').forEach(b=>press(b,b.dataset.order===s.order))
+ $<HTMLButtonElement>('take').disabled=!!s.winner||!s.p.some((p,i)=>(unifiedBattle&&s.network||i>0&&i<=s.config.team.length)&&p.life>0)
+ buttons('#commands button').forEach(b=>press(b,b.dataset.order===(s.network&&control>=0?s.network.orders[s.sides![control]]:s.order)))
  screenDirty=true
 }
 let benchActive=false
 const safeText=(value:string)=>value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const liveConfigs=new WeakSet<RaidConfig>()
 function initWorld(){
+ desk?.stop()
  staged=false;drill=undefined;lastFlownSeat=1
  manualTarget=undefined;pendingRadio=undefined
  cinema=false;rideUntil=-1;benchActive=false;stage3Tick=-1;stage3Source=undefined
@@ -303,13 +421,19 @@ function initWorld(){
  sound.mute();if(enabled)sound.wake()
  hud.reset();view.reset();screenDirty=true;last=performance.now()
 }
-function launchSortie(manual:boolean,c:RaidConfig){
+function launchSortie(manual:boolean,c:RaidConfig,seat:number){
  trace?.reset()
  phase='sortie';benchActive=true
  s=createRaid(c);rec=new Recorder(s.config);liveConfigs.add(rec.config)
  if(enabled&&s.phase)sound.prime()
- cam={focus:1,mode:'chase',...(tenth&&manual?{cockpitView}:{}),cut:true}
- if(manual){control=1;human.enter(s.p[1]);lock()}
+ desk?.reset(s);post=undefined;fromBattle=false
+ journal=desk?new Review13(s):undefined
+ manualStart=manual
+ awardText='';awardEligible=manual&&!!challengeRun&&c.rules==='R13'&&c.rivals?.length===1&&c.team.length===1
+ const pilot=seat
+ lastFlownSeat=pilot
+ cam={focus:pilot,mode:'chase',...(tenth&&manual?{cockpitView}:{}),cut:true}
+ if(manual){control=pilot;human.enter(s.p[control]);lock()}
  else{autoView=true;cam.mode='track'}
  if(s.phase&&showIntro&&(!automated||params.has('intro'))){
    opening=0
@@ -317,13 +441,22 @@ function launchSortie(manual:boolean,c:RaidConfig){
  }
  interfaceState()
 }
-function go(manual:boolean,c=config(manual)){
+function go(manual:boolean,c=config(manual),seat=playerSeat(c)){
  const req=++lastRequest
  initWorld()
- const humanSeat=manual?1:-1
- const needSandbox=!!(pilotBench&&(c.rivals||c.team.some((_,idx)=>idx+1!==humanSeat&&pilotBench.hasCustom(idx))))
+ const humanSeat=manual?seat:-1
+ if(free&&c.rivals&&manual){
+   // A retry after a live or recorded takeover keeps that actual pilot slot.
+   const names=(red:boolean)=>Array.from({length:red?c.rivals!.length:c.team.length},(_,j)=>{
+     const physical=red?(j?c.team.length+j:0):j+1
+     const src=(red?c.redRoster:c.roster)?.[j]
+     return {...src,name:physical===humanSeat?'玩家':challengeRun&&red?src?.name??'对手':pilotBench!.rosterName((red?3:0)+j,false)}
+   })
+   c={...c,roster:names(false),redRoster:names(true)}
+ }
+ const needSandbox=!!(pilotBench&&(c.rivals||c.team.some((_,idx)=>idx+1!==humanSeat&&(pilotBench.hasCustom(idx)||pilotBench.assignment(idx).mode==='preset'))))
  if(!needSandbox){
-   launchSortie(manual,c)
+   launchSortie(manual,c,seat)
    return
  }
  modal('load','<h2>正在校验驾驶程序</h2>'+bar(action('cancel','取消')))
@@ -341,7 +474,7 @@ function go(manual:boolean,c=config(manual)){
      return
    }
    modal()
-   launchSortie(manual,c)
+   launchSortie(manual,c,seat)
  })
 }
 function startFlight(){
@@ -355,9 +488,9 @@ function step(){
    if(!film?.next()){paused=true;sound.mute();interfaceState();return}
    s=film.state
  }else{
-   const humanCmd=control>0?human.command(s.p[control]):undefined
+   const humanCmd=control>=0?human.command(s.p[control]):undefined
    if(s.network&&humanCmd&&manualTarget!==undefined){
-     const live=s.p.some((a,i)=>!s.sides![i]&&a.life&&contactId(s.config,i)===manualTarget)
+     const live=s.p.some((a,i)=>s.sides![i]!==s.sides![control]&&a.life&&contactId(s.config,i)===manualTarget)
      if(live)humanCmd.targetId=manualTarget
      else manualTarget=undefined
    }
@@ -366,8 +499,8 @@ function step(){
    }
    const overrides=pilotBench&&benchActive?pilotBench.stepOverrides(s,control,humanCmd,rec=>
      announce(`第 ${rec.seat} 席「${rec.name}」第 ${rec.tick} 步异常（${rec.message}），已切由初训接管`,4500)):
-     control>0?[...Array(control),humanCmd]:[]
-   stepRaid(s,overrides);rec.append(s)
+     control>=0?[...Array(control),humanCmd]:[]
+   stepRaid(s,overrides);rec.append(s);journal?.sample(s,true)
    const x=drill?.attempt
    if(x&&observeExercise(x,s)&&!s.winner&&control===x.seat&&s.p[x.seat].life)announce(port?exerciseToast(x).split('　·　')[0]:exerciseToast(x),2600)
    if(tenth&&s.phase?.index===2&&stage3Tick<0)stage3Tick=s.tick
@@ -378,7 +511,9 @@ function step(){
    const effects=twelfth&&s.p[0].drive?{mode:hud.theaterMode,cue:theaterCue,bpm:hud.theater.state(s).vitals.bpm}:undefined
    sound.play(s,cam.focus,view.camera.quaternion,effects)
  }
- if(autoView)direct()
+ const shot=desk?.step(s,cam,autoView)
+ if(shot)cam=shot
+ if(autoView&&!(desk&&s.network))direct()
  if(s.events.some(e=>e.type==='order'))interfaceState()
  if(phase==='film'){
    if(drill&&film===drill.source&&cinema&&s.tick===lessonEnd(drill.kind)){
@@ -387,27 +522,32 @@ function step(){
    if(drill&&s.tick>lessonEnd(drill.kind)){drill=undefined;cinema=false;interfaceState()}
    if(s.tick>=film!.tape.ticks){
      paused=true;cam.outro=1.2
-     if(s.p[0].duel&&s.winner){
+     if((s.p[0].duel||desk&&s.network)&&s.winner){
        filmEnd=performance.now();cam.outro=0
        const loss=s.events.find(e=>e.type==='kill'||e.type==='crash')
-       if(loss&&autoView)cam={mode:'track',focus:loss.target,cut:true,outro:0}
+       if(loss&&s.p[0].duel&&autoView)cam={mode:'track',focus:loss.target,cut:true,outro:0}
      }
-     if(!s.phase||!s.winner)sound.mute();else sound.release()
+     if(!s.winner||!s.phase&&!(desk&&s.network))sound.mute();else sound.release()
      interfaceState()
    }
    return
  }
  if(s.winner){
    pilotBench?.dispose()
+   if(awardEligible&&pilotBench?.runtimeErrors().length)awardText='驾驶程序异常　·　本局未计战绩'
+   else if(awardEligible&&challengeRun&&port)awardText=port.award(challengeRun,s.winner==='team'?0:s.winner==='boss'?1:2)
+   awardEligible=false
    lastTape=rec.finish(s);phase='outro';cam.outro=0;endAt=performance.now()
    if(s.events.some(e=>e.type==='kill'||e.type==='crash')){
      const dead=s.events.find(e=>e.type==='kill'||e.type==='crash')!.target
      cam={focus:dead,mode:'track',cut:true,outro:0}
    }
+   collectResult()
    human.clear();unlock();interfaceState()
    void archive(lastTape).catch(()=>announce('浏览器未能保存录像，可用导出按钮保存到文件'))
- }else if(control>0&&!s.p[control].life){
-   control=-1;human.clear();unlock();cam={mode:'chase',focus:s.p.findIndex((p,i)=>i>0&&i<=s.config.team.length&&p.life>0),cut:true}
+ }else if(control>=0&&!s.p[control].life){
+   const mate=members(control).find(i=>s.p[i].life>0)??0
+   control=-1;human.clear();unlock();cam={mode:'chase',focus:mate,cut:true}
    announce('本机出局　·　僚机继续作战',3900);interfaceState()
  }
 }
@@ -450,20 +590,26 @@ function direct(){
  autoCut=s.tick+(close?152:cam.mode==='missile'?120:320)
 }
 function take(hold=false){
- if(!playing()||s.winner||opening>=0)return
- const i=cam.focus>0&&cam.focus<=s.config.team.length&&s.p[cam.focus].life?cam.focus:s.p.findIndex((p,j)=>j>0&&j<=s.config.team.length&&p.life)
- if(i<1)return
+ if(!playing()||s.winner||opening>=0||desk?.automatic)return
+ const seats=free&&s.network?s.p.map((_,i)=>i):members(1)
+ const i=seats.includes(cam.focus)&&s.p[cam.focus].life?cam.focus:seats.find(j=>s.p[j].life)??-1
+ if(i<0)return
+ desk?.stop();awardEligible=false;post=undefined;fromBattle=false
  const fromFilm=!!film
  if(film){
    const branch=new Projection(film.tape)
+   journal=desk?new Review13(branch.state):undefined
    rec=new Recorder(s.config)
-   while(branch.state.tick<s.tick&&branch.next())rec.append(branch.state)
+   while(branch.state.tick<s.tick&&branch.next()){rec.append(branch.state);journal?.sample(branch.state,true)}
    s=branch.state;film=undefined
  }
  if(stage3Tick>=0&&s.tick<stage3Tick){stage3Tick=-1;stage3Source=undefined}
  manualTarget=undefined;pendingRadio=undefined
  trace?.reset()
- phase='sortie';if(fromFilm)benchActive=false;paused=false;speed=1;control=i;lastFlownSeat=i;autoView=false;pendingSeek=-1;hidden=false
+ phase='sortie';manualStart=true
+ if(fromFilm){benchActive=false;pilotBench?.dispose();challengeRun=undefined;if(pilotBench)pilotBench.challenger=undefined}
+ desk?.reset(s)
+ paused=false;speed=1;control=i;lastFlownSeat=i;autoView=false;pendingSeek=-1;hidden=false
  $<HTMLSelectElement>('speed').value='1'
  human.clear();human.enter(s.p[i]);cam={focus:i,mode:'chase',...(tenth?{cockpitView}:{}),cut:true};hud.reset();modal()
  if(enabled)sound.wake()
@@ -556,9 +702,9 @@ function pause(){
  paused=true
  const canRetry3=tenth&&stage3Tick>0
  if(dialog!=='help'&&dialog!=='mix')pausedAim=human.sky?.active?human.sky.savePoint():undefined
- modal('pause','<div class="small yellow">云岬群岛　/　开局 '+s.config.seed+'</div><h2>飞行暂停</h2>'+
+ modal('pause','<div class="small yellow">'+arenas[s.p[0].map].name+'　/　开局 '+s.config.seed+'</div><h2>飞行暂停</h2>'+
  drillResults()+(port?'<div id="flightPrefs"></div>':hub?.pauseMarkup()??'')+row('鼠标灵敏度<input type="range" id="sens" min="0.4" max="2.0" step=".1" value="'+human.sensitivity+'">')+
- bar(action('resume','继续飞行',true)+action('controls','操作说明')+(eclipse?action('mixPaused','音轨'):'')+action('spectate','切到观战'))+
+ bar(action('resume','继续飞行',true)+action('controls','操作说明')+(eclipse&&!(free&&s.network)?action('mixPaused','音轨'):'')+(free?action('photo13','飞行留影'):'')+action('spectate','切到观战'))+
  bar((drill?action('retryLesson','重练这招',true):'')+action('again','重新挑战')+(canRetry3?action('retry3','第三幕重试'):'')+action('partial','导出至此')+(orbit?action('trace121','导出白圈记录'):'')+action('leave','返回整备')+(port?action('lobbyBack','返回机库'):'')))
  $('sens').oninput=()=>human.sensitivity=+$<HTMLInputElement>('sens').value
  hub?.bind()
@@ -575,11 +721,12 @@ function pause(){
  }
  trace?.bind($<HTMLButtonElement>('trace121'))
  if(drill)click('retryLesson',()=>runLesson(true))
- click('resume',resume);click('again',()=>go(true,s.config));click('controls',()=>help(true));click('leave',home)
- if(eclipse)click('mixPaused',()=>mix(true))
+ click('resume',resume);click('again',()=>go(true,s.config,control));click('controls',()=>help(true));click('leave',home)
+ if(eclipse&&!(free&&s.network))click('mixPaused',()=>mix(true))
+ if(free)click('photo13',()=>photo13(false))
  if(canRetry3)click('retry3',()=>{const tick=stage3Tick,src=stage3Source??rec.finish(s);void retryStage3(src,tick)})
  click('partial',()=>s.tick?download(rec.finish(s)):announce('还未起飞'))
- click('spectate',()=>{if(drill&&!drill.attempt?.finished)delete drill.attempt;control=-1;autoView=true;resume()})
+ click('spectate',()=>{awardEligible=false;if(drill&&!drill.attempt?.finished)delete drill.attempt;control=-1;autoView=true;resume()})
 }
 // A staged takeover has already integrated the warning tick. Play it
 // once when the pilot starts. Advancing another physics step here would
@@ -697,7 +844,7 @@ function result(){
  const canRetry3=tenth&&stage3Tick>0&&!!(stage3Source||lastTape)
  const loss=twelfth?reviewLoss(s,rec.highlights,lastFlownSeat):undefined
  modal('result','<div class="small yellow">战斗报告　/　'+(s.network?'蓝 '+s.config.team.length+' 对 红 '+s.config.rivals!.length:difficulty[s.config.boss])+'　　 '+(s.tick/60).toFixed(1)+' 秒</div><h2>'+s.reason+'</h2>'+
- closing({...s,events:rec.highlights})+drillResults()+
+ (awardText?'<p class="yellow">'+safeText(awardText)+'</p>':'')+closing({...s,events:rec.highlights})+drillResults()+
  (loss?'<section class="flightLoss">'+action('studyLoss','回看前 5 秒')+'<b>'+clock(loss.tick)+' · '+role(loss.seat)+'出局　/　'+loss.cause+'</b>'+(port?'':'<p>'+loss.hint+'</p>')+'</section>':'')+
  '<p>开局 '+s.config.seed+'　 ·　'+(s.network?'蓝队剩余 '+live(1)+' 架　/　红队剩余 '+live(0)+' 架':'编队剩余 '+s.p.slice(1,s.config.team.length+1).filter(p=>p.life>0).length+' 架')+'</p>'+
  order.map(i=>{
@@ -709,6 +856,12 @@ function result(){
    (canRetry3?action('retry3','第三幕重试'):'')+
    (errs.length?action('copyErrReport','复制报错给 AI'):usedRookie?action('openWingWorkshop','打开 AI 僚机工坊'):'')+
    action('leave','整备')))
+ if(free&&lastTape&&s.winner){
+   const t=lastTape
+   $('replay').insertAdjacentHTML('beforebegin',action('finish13','终局回放')+action('best13','精彩集锦'))
+   click('finish13',async()=>{await review(t);if(film?.tape===t)desk?.ending()})
+   click('best13',async()=>{await review(t);if(film?.tape===t)desk?.playlist()})
+ }
  if(drill)click('retryLesson',()=>runLesson(true))
  if(loss)click('studyLoss',async()=>{
    const source=lastTape!
@@ -717,7 +870,7 @@ function result(){
    passView(loss.tick,loss.seat,300)
    announce('出局前回放',2300)
  })
- click('replay',()=>review(lastTape!));click('export',()=>download(lastTape!));click('retry',()=>go(true,s.config));click('leave',home)
+ click('replay',()=>review(lastTape!));click('export',()=>download(lastTape!));click('retry',()=>go(free?manualStart:true,s.config,lastFlownSeat));click('leave',home)
  if(canRetry3)click('retry3',()=>{const tick=stage3Tick,src=(stage3Source??lastTape)!;void retryStage3(src,tick)})
  if(errs.length)click('copyErrReport',()=>{
    void navigator.clipboard?.writeText(pilotBench!.formatErrorsForAi()).then(()=>announce('已复制报错详情，贴给 AI 即可修复'),()=>announce('请手动复制界面上的报错文本'))
@@ -733,8 +886,38 @@ async function library(){
  try{saved=await list()}catch{}
  if(req!==lastRequest||phase!=='base')return
  if(lastTape&&!saved.some(e=>e.record.signature===lastTape?.signature))saved.unshift({date:Date.now(),record:lastTape})
+ if(port&&free){
+   const meta=(r:Tape)=>arenas[r.config.map??'coast'].name+'　'+(r.config.rivals?r.config.team.length+' 对 '+r.config.rivals.length:'余烬 · '+difficulty[r.config.boss])+'　'+clock(r.ticks)
+   const groups=['全部','自由对战','王牌挑战','精选']
+   const tabs='<div class="archiveTabs">'+groups.map((t,i)=>action('filter'+i,t)).join('')+'</div>'
+   const source=saved.map(({date,record:r},i)=>'<div class="row archive13" data-film="'+(r.config.rivals?'1':'2')+'"><b>'+meta(r)+'<br><small>'+new Date(date).toLocaleString()+'　#'+r.config.seed+'</small></b>'+action('read'+i,'回放')+action('write'+i,'导出')+'</div>').join('')
+   const demos=reels.flatMap((r,i)=>r.format==='AA-R13'?['<div class="row archive13" data-film="3"><b>'+meta(r)+'<br><small>R13　/　#'+r.config.seed+'</small></b>'+action('demo'+i,'回放')+action('last'+i,'终局')+'</div>']:[]).join('')
+   const names=['单机迎击','双机合围','三机截击','R8 · 双机极限','R9 · 双机极限','双机协同','极限 · 反咬','R12 · 3 对 3','极限 · 回锋']
+   modal('library','<h2>战斗录像</h2>'+bar(action('import','导入 .raid.json',true)+action('done','返回'))+tabs+source+
+     '<div data-film="3"><h3>精选实战</h3>'+demos+
+     bar([8,6,5,7].map(i=>action('demo'+i,names[i])).join(''))+
+     '<details><summary>历史对照</summary>'+bar([0,1,2,3,4].map(i=>action('demo'+i,names[i])).join(''))+'</details></div>'+
+     '<p hidden id="none13">暂无录像</p>')
+   function filter(index:number){
+     groups.forEach((_,i)=>press($('filter'+i),index===i))
+     let any=false
+     for(const el of panel.querySelectorAll<HTMLElement>(':scope > [data-film]')){
+       el.hidden=!!index&&Number(el.dataset.film)!==index
+       any||=!el.hidden
+     }
+     show('none13',!any)
+   }
+   groups.forEach((_,i)=>click('filter'+i,()=>filter(i)));filter(0)
+   saved.forEach(({record},i)=>{click('read'+i,()=>review(record));click('write'+i,()=>download(record))})
+   reels.forEach((r,i)=>{
+     click('demo'+i,()=>review(r))
+     if(r.format==='AA-R13')click('last'+i,async()=>{await review(r);if(film?.tape===r)desk?.ending()})
+   })
+   click('done',()=>modal());click('import',()=>$('open').click())
+   return
+ }
  if(port){
-   const listRows=saved.map(({date,record:r},i)=>row('<b>'+(r.config.rivals?r.config.team.length+' 对 '+r.config.rivals.length:difficulty[r.config.boss]+' · '+r.config.team.length+' 机')+'　#'+r.config.seed+'<br><small>'+new Date(date).toLocaleString()+'　'+(r.ticks/60).toFixed(1)+' 秒</small></b>'+action('read'+i,'回放')+action('write'+i,'导出'))).join('')
+   const listRows=saved.map(({date,record:r},i)=>row('<b>'+ (r.config.rivals?r.config.team.length+' 对 '+r.config.rivals.length:difficulty[r.config.boss]+' · '+r.config.team.length+' 机')+'　#'+r.config.seed+'<br><small>'+new Date(date).toLocaleString()+'　'+(r.ticks/60).toFixed(1)+' 秒</small></b>'+action('read'+i,'回放')+action('write'+i,'导出'))).join('')
    const names=['单机迎击','双机合围','三机截击','R8 · 双机极限','R9 · 双机极限','双机协同','极限 · 反咬','编队 · 3 对 3','极限 · 回锋']
    const cards=(idx:number[])=>bar(idx.map(i=>action('demo'+i,names[i])).join(''))
    modal('library','<h2>战斗录像</h2>'+bar(action('import','导入 .raid.json',true)+action('done','返回'))+
@@ -762,7 +945,7 @@ async function library(){
  '<h3>试飞精选 · 内置飞行员实战</h3>'+
  reels.slice(0,3).map((r,i)=>row('<b>'+(ember?['单机迎击','双机合围','三机拦截']:flyby?['第七课 · 四次炮击','双机 · 交叉掩护','三机 · 拦截余烬']:lastClass?['教官与学员','双机拦截','最后一架']:blackSun?['双机突围','王牌单挑','三机绝境']:['双机掩护','三机围攻','极限对决'])[i]+'　#'+r.config.seed+'<br><small>'+difficulty[r.config.boss]+'　'+r.config.team.length+' 对 1　'+(r.ticks/60).toFixed(1)+' 秒</small></b>'+action('demo'+i,'回放'))).join('')+
  (saved.length?'<h3>本机录像</h3>':'')+
- saved.map(({date,record:r},i)=>row('<b>'+(r.config.rivals?r.config.team.length+' 对 '+r.config.rivals.length:difficulty[r.config.boss]+' · '+r.config.team.length+' 机')+'　#'+r.config.seed+'<br><small>'+new Date(date).toLocaleString()+'　'+(r.ticks/60).toFixed(1)+' 秒</small></b>'+action('read'+i,'回放')+action('write'+i,'导出'))).join('')+
+ saved.map(({date,record:r},i)=>row('<b>'+(free?arenas[r.config.map??'coast'].name+'　':'')+(r.config.rivals?r.config.team.length+' 对 '+r.config.rivals.length:difficulty[r.config.boss]+' · '+r.config.team.length+' 机')+'　#'+r.config.seed+'<br><small>'+new Date(date).toLocaleString()+'　'+(r.ticks/60).toFixed(1)+' 秒</small></b>'+action('read'+i,'回放')+action('write'+i,'导出'))).join('')+
  '')
  reels.forEach((r,i)=>click('demo'+i,()=>review(r)))
  if(eleventh&&reels.length>=8){
@@ -802,9 +985,14 @@ function previewCut(kind:Feature){
 }
 async function review(t:Tape,highlight:boolean|Feature=false){
  const request=++lastRequest
+ const cancel=()=>{
+   if(lastRequest!==request)return
+   if(post&&post.tape===t){lastRequest++;returnReport()}
+   else home()
+ }
  try{
   initWorld();phase='base';modal('load','<h2>正在校验录像</h2><p id="loadText">重建飞行状态和镜头索引…</p>'+bar(action('cancel','取消')))
-  click('cancel',home)
+  click('cancel',cancel)
   let p=new Projection(t)
   if(enabled&&p.state.phase)sound.prime()
   let insert:Clip|undefined,practice:{tick:number,seat:number,lead:number}|undefined
@@ -813,7 +1001,15 @@ async function review(t:Tape,highlight:boolean|Feature=false){
   const lesson=twelfth&&typeof highlight==='string'&&Object.hasOwn(lessons,highlight)?highlight as LessonKind:undefined
   const pool=typeof highlight==='string'?reels.filter(x=>x!==t&&x.config.rules===t.config.rules):[]
   for(;;){
-    while(!p.index(600)){
+    journal=desk?new Review13(p.state):undefined
+    const indexPart=()=>{
+      for(let i=0;i<10;i++){
+        const done=p.index(60);journal?.sample(p.state)
+        if(done)return true
+      }
+      return false
+    }
+    while(!indexPart()){
       if(request!==lastRequest)return
       text('loadText','已校验 '+Math.round(100*p.state.tick/t.ticks)+'%')
       await new Promise<void>(done=>setTimeout(done,0))
@@ -839,6 +1035,8 @@ async function review(t:Tape,highlight:boolean|Feature=false){
     if(!fallback){home();announce('本版精选录像里没有这一动作，可打开战斗录像观看全局。');return}
     t=fallback;p=new Projection(t)
   }
+  journal?.indexed(p.events)
+  desk?.reset(p.state,p.events)
   film=p;phase='film';modal();cam={focus:1,mode:'track',cut:true};autoView=true
   if(tenth){
     const ph3=p.events.find(e=>e.type==='phase'&&e.value===3)
@@ -886,10 +1084,11 @@ async function review(t:Tape,highlight:boolean|Feature=false){
   else if(insert)counterView(insert)
   else if(encounter)passView(encounter.tick,encounter.target)
   else {jump(0);paused=false;last=performance.now();interfaceState()}
- }catch(e){home();announce('无法回放 · '+(e instanceof Error?e.message:'录像无效'),4800)}
+ }catch(e){cancel();announce('无法回放 · '+(e instanceof Error?e.message:'录像无效'),4800)}
 }
-function jump(t:number){
+function jump(t:number,clip=false){
  if(!film)return
+ if(!clip)desk?.stop()
  rideUntil=-1
  filmEnd=-1
  sound.mute();view.reset();hud.reset()
@@ -952,6 +1151,7 @@ function toggleCinema(){
 }
 function cycle(){
  if(flying())return
+ desk?.stop()
  delete cam.counter
  if(autoView){autoView=false;cam.mode='chase'}
  else if(cam.mode===(s.phase?'portrait':'missile')){autoView=true;autoCut=0;cam.mode='track'}
@@ -960,6 +1160,7 @@ function cycle(){
 }
 function nextFocus(){
  if(flying())return
+ desk?.stop()
  delete cam.counter
  autoView=false;cam.focus=(cam.focus+1)%s.p.length;cam.cut=true
  if(cam.mode==='wide'||cam.mode==='missile')cam.mode='track'
@@ -967,24 +1168,29 @@ function nextFocus(){
 }
 function callWing(kind:'evade'|'engage'){
  if(!flying()||!since(s.config.rules,11))return
- if(!s.p.some((p,i)=>i>0&&i<=s.config.team.length&&i!==control&&p.life)){
+ if(!members(control).some(i=>i!==control&&s.p[i].life)){
    announce('当前没有存活队友',1050);return
  }
  const id=s.network?manualTarget??contactId(s.config,s.target[control]):0
  const a=s.p[control],target=id===0?1:id-2
- pendingRadio={intent:kind,tag:kind==='evade'?'我被咬住，请掩护':s.network?'集火红 '+target:'集火余烬',
+ pendingRadio={intent:kind,tag:kind==='evade'?'我被咬住，请掩护':s.network?'集火'+(s.sides![control]?'红 ':'蓝 ')+target:'集火余烬',
    data:[id,0,Math.ceil(a.life),a.rockets]}
  announce('电台 · '+pendingRadio.tag,1250)
 }
 function send(order:Order){
- if(s.config.team.length<2)return
- if(control!==1){announce('只有长机可以发出指令');return}
+ if(members(control).length<2)return
+ if(s.network?wingSlot(s.config,control)!==1:control!==1){announce('只有长机可以发出指令');return}
  human.order=order
- if(s.order===order)announce('保持 · '+orders[order],1200)
+ if((s.network?s.network.orders[s.sides![control]]:s.order)===order)announce('保持 · '+orders[order],1200)
+}
+function photo13(ink:boolean){
+  view.draw(s,cam,0)
+  if(ink)hud.draw(s,cam,view.camera,human,flying(),phase==='film',view.relief)
+  savePhoto13(canvas,ink?overlay.canvas:undefined,'苍穹竞技场-'+s.config.seed+'-'+s.tick,announce)
 }
 function speedChange(){
  const select=$<HTMLSelectElement>('speed')
- speed=+select.value;select.blur();acc=0
+ const value=+select.value;desk?.stop();setRate(value);select.blur();acc=0;interfaceState()
  if(speed>2)sound.mute()
 }
 function toggle(){
@@ -995,7 +1201,7 @@ function scheduleRender(){if(!port)requestAnimationFrame(render)}
 function render(now:number){
  if(orbit)view.liveCursor=flying()&&!human.expert&&human.sky?.enabled?human.pilot.displayCursor(s.p[control]):undefined
  if(equipment?.active||pilotBench?.active){scheduleRender();return}
- if(stepped&&!screenDirty&&phase!=='outro'&&pendingSeek<0){scheduleRender();return}
+ if(stepped&&!screenDirty&&phase!=='outro'&&filmEnd<0&&pendingSeek<0){scheduleRender();return}
  if(phase==='film'&&filmEnd>=0){
    cam.outro=Math.max(0,Math.min(3.1,(now-filmEnd)/1000))
    if(cam.outro>=3.1)filmEnd=-1
@@ -1026,7 +1232,8 @@ function render(now:number){
    const hold=finale?(s.winner==='team'?4.2:4.0):r10WinSlow?3.6:s.p[0].duel?3.14:s.phase?3:2
    const elapsed=(now-endAt)/1000
    cam.outro=r10WinSlow?(elapsed<=1.4?elapsed*.28:.392+(elapsed-1.4)):Math.min(hold,elapsed)
-   if(elapsed>=hold)result()
+   if(post&&s.network&&elapsed>=1.05)void autoEnding()
+   else if(elapsed>=hold)result()
  }
  if(flying()&&!paused){
    human.pilot.center(dt,human.expert)
@@ -1049,8 +1256,9 @@ function render(now:number){
    }
    cam.cut=false
  }
+ syncDesk()
  if(!hidden&&playing()){
-   if(cinema){
+   if(cinema||desk?.automatic){
      hud.clear()
      if(drill&&film){
        const {kind}=drill,first=lessonStart(kind),end=lessonEnd(kind)
@@ -1061,7 +1269,7 @@ function render(now:number){
        if(kind==='pass'&&r?.kind==='lance'&&r.target===me)
          railCue(overlay,s,me,Math.PI*.5,matchMedia('(pointer:coarse)').matches,Math.max(148,innerHeight*.25))
      }
-     transmission(overlay,s,innerHeight-(paused?164:Math.max(44,innerHeight*.096)),false,undefined,hud.theater.state(s,cam.outro??0))
+     if(!desk?.automatic)transmission(overlay,s,innerHeight-(paused?164:Math.max(44,innerHeight*.096)),false,undefined,hud.theater.state(s,cam.outro??0))
    }else hud.draw(s,cam,view.camera,human,flying(),phase==='film',view.relief)
    if(!flying()){
      seek.value=String(s.tick)
@@ -1079,8 +1287,8 @@ function render(now:number){
 
 function cycleEnemy(){
  if(!flying()||!s.network)return
- const alive=s.p.flatMap((a,i)=>!s.sides![i]&&a.life?[i]:[])
- if(!alive.length)return
+ const alive=s.p.flatMap((a,i)=>s.sides![i]!==s.sides![control]&&a.life?[i]:[])
+ if(!alive.length||free&&opponentsOf(control).length===1)return
  const next=alive[(alive.indexOf(s.target[control])+1)%alive.length]
  manualTarget=contactId(s.config,next)
  announce('跟踪 '+tag(s,next),1400)
@@ -1115,8 +1323,42 @@ if(eleventh){
  const change=document.createElement('button')
  change.id='pickEnemy';change.textContent='Y 换目标';$('flightButtons').append(change);change.onclick=cycleEnemy
 }
+let bossCount=count
+if(unifiedBattle&&port){
+  try{
+    const size=Number(localStorage.getItem('aa1.r13.aceSize'))
+    if([1,2,3].includes(size))bossCount=size
+  }catch{}
+  const refresh=()=>{
+    count=free!.options.blue;redCount=free!.options.red
+    preview=worldIndex({team:kits.slice(0,count)} as RaidConfig,free!.options.seat)
+    roster()
+  }
+  const launch=(id:Opponent)=>{
+    pilotBench!.challenger=id
+    challengeRun=id
+    go(true,free!.configure(config(),true,id))
+  }
+  port.records=library;port.challengeFromLobby=launch
+  hud.layers=readLayers13()
+  $('save').insertAdjacentHTML('beforebegin','<button id="layersButton13">界面</button><button id="analysis13" hidden>战报</button>')
+  click('layersButton13',()=>{
+    const held=paused
+    paused=true;sound.mute();interfaceState()
+    controls13(port.root,hud,()=>{
+      if(!playing())return
+      paused=held;last=performance.now()
+      if(!held&&enabled)sound.wake()
+      interfaceState()
+    },toggle,photo13)
+  })
+  click('analysis13',()=>reportScreen())
+  free=new FreeRoom(port,equipment!,redEquipment!,pilotBench!,{refresh,launch,notice:announce})
+  $('redTeam').parentElement!.querySelector('b')!.textContent='红队'
+  $('modes11').remove()
+}
 click('pilot',()=>go(true,config(true)));click('auto',()=>go(false,config(false)))
-if(blackSun)buttons('#team button').forEach((b,i)=>b.onclick=()=>{count=i+1;preview=0;roster()})
+if(blackSun)buttons('#team button').forEach((b,i)=>b.onclick=()=>{count=i+1;if(!battle){bossCount=count;if(free)try{localStorage.setItem('aa1.r13.aceSize',String(count))}catch{}};preview=battle?1:0;roster()})
 else click('size',()=>{count=count===2?3:2;roster()})
 click('shuffle',()=>{seed.value=String(randomSeed());hangar()})
 seed.onchange=hangar
@@ -1187,7 +1429,7 @@ if(seventh){
     click('feature',()=>previewCut('pass'))
   }else click('feature',()=>review(reels[1],true))
 }
-click('play',pause);click('exit',home);click('save',()=>{if(film)download(film.tape)})
+click('play',pause);click('exit',()=>fromBattle&&post?returnReport():home());click('save',()=>{if(film)download(film.tape)})
 click('back',()=>jump(s.tick-300));click('forward',()=>jump(s.tick+300))
 $('speed').onchange=speedChange;seek.oninput=()=>{pendingSeek=Number(seek.value)}
 $('chapters').onchange=()=>{
@@ -1214,12 +1456,18 @@ window.addEventListener('keydown',e=>{
  const k=playing()?controlCode(e.code):e.code
  if(mouse&&['KeyC','KeyX','KeyT','KeyW','KeyS','KeyQ','KeyE'].includes(k)&&!e.repeat)mouse.motion.reset()
  if(e.repeat&&(k==='KeyP'||k==='Escape'))return
+ if(desk?.automatic){
+   if((k==='Escape'||k==='Space')&&!e.repeat){e.preventDefault();desk.skip()}
+   return
+ }
  if(dialog){
    if(k==='Escape'||k==='KeyP'){
+     if(dialog==='analysis'){$('done').click();return}
      if(dialog==='pause')resume()
      else if(dialog==='help'||dialog==='mix'||dialog==='archive'||dialog==='sky')$('done').click()
      else if(dialog==='library')modal()
-     else if(dialog==='result'||dialog==='load')home()
+     else if(dialog==='load')$('cancel')?.click()
+     else if(dialog==='result')home()
    }
    return
  }
@@ -1249,10 +1497,10 @@ window.addEventListener('keydown',e=>{
  if(k==='KeyM'){toggleAudio();return}
  if(k==='KeyN'){fullscreen();return}
  if(flying()){
-   if(since(s.config.rules,11)&&(k==='Digit5'||k==='Digit6')){callWing(k==='Digit5'?'evade':'engage');return}
+   if(since(s.config.rules,11)&&(k==='Digit5'||k==='Digit6')){if(free&&members(control).length<2)return;callWing(k==='Digit5'?'evade':'engage');return}
    if(k==='KeyY'&&s.network){cycleEnemy();return}
-   if(k==='KeyU'&&s.network){manualTarget=undefined;announce('恢复自动选敌',900);return}
-   if(lastClass&&k==='KeyI'){optical=!optical;announce(optical?'光电跟踪已开启':'光电跟踪已收起',950);return}
+   if(k==='KeyU'&&s.network){if(free&&opponentsOf(control).length<2)return;manualTarget=undefined;announce('恢复自动选敌',900);return}
+   if(lastClass&&!s.network&&k==='KeyI'){optical=!optical;announce(optical?'光电跟踪已开启':'光电跟踪已收起',950);return}
    if(tenth&&k==='KeyV'){cyclePilotView();return}
    if(blackSun&&k==='KeyT'){followTarget=!toggleLook||!followTarget;return}
    if(k==='KeyL'){if(document.pointerLockElement)unlock();else lock();return}
@@ -1289,6 +1537,7 @@ pointerSurface.addEventListener('mousemove',evt=>{
    human.move(s.p[control],x,y,cockpitView)
  }
 })
+canvas.addEventListener('pointerdown',()=>{if(free&&hidden&&playing()&&!flying())toggle()})
 canvas.addEventListener('mousedown',e=>{
  if(opening>=0){e.preventDefault();startFlight();return}
  if(staged){e.preventDefault();startLesson();return}
@@ -1374,7 +1623,12 @@ if(port){
  port.enter=team=>{
    kits[0]={...port.leader()}
    port.refresh!()
-   battle=team;home();preview=team?1:0;hangar()
+   battle=team
+   if(free){
+     count=team?free.options.blue:bossCount
+     redCount=free.options.red
+   }
+   home();preview=team?1:0;hangar()
    view.resize();hud.resize()
    last=performance.now();back.focus({preventScroll:true})
  }
@@ -1392,7 +1646,7 @@ if(automated&&params.has('test'))Object.assign(window,{raidTest:{
    const cursor=human.pilot.displayCursor(a)
    return {visible:v,cursor,assist:human.sky?.protect,rejected:mouse?.motion.rejected,lock:mouse?.state,sky:orbital(cursor,a)?skyMark(view.camera,a,cursor,innerWidth,innerHeight):undefined,camera:[pos.x,pos.y,pos.z],optic:cam.optic}
  },
- get state(){return s},get flow(){return {phase,paused,control,cam,dialog,opening,voices:sound.voices,song:sound.song}},
+ get issues(){return pilotBench?.runtimeErrors()},get state(){return s},get flow(){return {phase,paused,control,cam,dialog,opening,voices:sound.voices,song:sound.song}},
  jump,step(n:number){for(let i=0;i<n&&playing()&&!s.winner;i++)step();screenDirty=true},
  record(){return rec.finish(s)},review,pose(t:number){if(opening>=0){opening=t;screenDirty=true}},
  frame(t:number,focus:number,mode:CameraMode,clean=true){

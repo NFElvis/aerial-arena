@@ -3,6 +3,7 @@ import * as T from 'three'
 import {followSky} from '../skyView.ts'
 import type {SkyCursor} from '../steering.ts'
 import {type Match,type Slot,position,orientation,HZ} from '../core.ts'
+import {wingSlot} from './formation.ts'
 import {type Raid,type RaidCamera,type RaidPlane} from './types.ts'
 import {chase,glanceFrom,pairView,escort} from '../chase.ts'
 import {createWorld} from '../world.ts'
@@ -236,13 +237,14 @@ export class RaidView {
       cam.fov=volley?48:42
       cam.lookAt(p.clone().addScaledVector(forward,volley?50:28))
     }else if(opt.mode==='track'){
-      const id=s.target[focus]
+      const id=(opt as RaidCamera&{partner?:number}).partner??s.target[focus]
       const target=s.p[id]&&(s.p[id].life>0||this.recentLoss(s,id,t))?s.p[id]:s.p.find((b,i)=>b.life>0&&i!==focus)
       if(target&&target!==a)pairView(cam,a,target,narrow)
       else escort(cam,a,t,narrow,true)
     }else if(opt.mode==='missile'){
       const rounds=s.projectiles.filter(r=>r.kind==='chaser'&&!r.passed)
-      const q=rounds.find(r=>r.owner===focus)??rounds.find(r=>r.target===focus)??rounds[0]
+      const projectile=(opt as RaidCamera&{projectile?:number}).projectile
+      const q=(projectile===undefined?undefined:rounds.find(r=>r.id===projectile))??rounds.find(r=>r.owner===focus)??rounds.find(r=>r.target===focus)??rounds[0]
       if(q){
         const dir=new V(q.dx,q.dy,q.dz),right=dir.clone().cross(up).normalize()
         const aircraft=s.p[q.owner],from=position(aircraft),delta=new V().copy(q).sub(from)
@@ -323,7 +325,7 @@ export class RaidView {
     const jets:Jet[]=[]
     for(let i=0;i<planes.length;i++){
       if(hangar&&i!==focus)continue
-      const unit=planes[i],item=this.mount(unit,i,i===0&&s.config.boss!=='spar',since(s.config.rules,7),s.network&&!s.sides![i]?1:i?s.config.paints?.[i-1]:undefined)
+      const unit=planes[i],item=this.mount(unit,i,i===0&&s.config.boss!=='spar',since(s.config.rules,7),s.network&&!s.sides![i]?(s.config.redPaints?.[wingSlot(s.config,i)-1]??1):i?s.config.paints?.[i-1]:undefined)
       const {jet}=item
       // Atmosphere uses only Object3D transforms and the shared plumes array.
       jets.push(jet as Jet)

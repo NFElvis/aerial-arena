@@ -29,7 +29,7 @@ import {interpolate,replayBetween} from './interpolate.ts'
 import {exampleFor} from './legacy.ts'
 import {FlightControls} from './controls.ts'
 import {SkyDirection,windowAxis} from './skyDirection.ts'
-import {united,mountMissions,missions,type FlightPrefs} from './missionHost.ts'
+import {unifiedBattle,united,mountMissions,missions,type FlightPrefs} from './missionHost.ts'
 import {paintShelf} from './localPaint.ts'
 import {updateLobby} from './lobby122.ts'
 import {mountSchemes,type Launch} from './raid/hangar9.ts'
@@ -62,6 +62,7 @@ import {Parking} from './parking.ts'
 import {clipPosition,crossingClip,difficulties,duelOpening,exhibition,exhibitionPilots,playerOpening} from './exhibition.ts'
 import {aceLink,callsign,isAce,squad,type AceId} from './aceReplay.ts'
 import {aceFrames,recoverPilot,scorebook,recordLine,type Challenge} from './aceMatch.ts'
+import type {Opponent} from './challengers.ts'
 import {newCourt} from './contestRules.ts'
 import {skyCup,isSkyId,skyLabel,skyEntry,halfName,skySetup,type SkyId} from './skyCup.ts'
 import {skyBay} from './skyBay.ts'
@@ -700,7 +701,7 @@ function dialog(id='',clip?:URLSearchParams,draftPair=false){
     if(opponent)write('dareText','从头挑战'+crew[opponent].callsign)
     const frame=replay?run.frames[at]:state
     const mode=replay?'回放':watching()?'观战':run.drill?drillName[run.drill]:frame.free?'自由飞行':'对战'
-    const flight=run.simulate===practiceStep?(united?'R12.2':'试飞 '+energyRevision):frame.court?'首届规则':''
+    const flight=run.simulate===practiceStep?(unifiedBattle?'R13':united?'R12.2':'试飞 '+energyRevision):frame.court?'首届规则':''
     inspection(frame.p[focus],clock(frame.tick),flight?mode+' · '+flight:mode)
     write('resumeText',replay?'返回回放':watching()?'继续观战':'继续飞行')
     show('resumePrep',!$('prep').hidden)
@@ -749,11 +750,10 @@ applyHangarQuality()
 applyHangarCamera()
 function refreshSetup(config:Setup){
   const name=arenas[config.map].name
-  for(const id of ['hangarMap','duelMapLabel','watchMapLabel'])write(id,name)
+  for(const id of unifiedBattle?['hangarMap','watchMapLabel']:['hangarMap','duelMapLabel','watchMapLabel'])write(id,name)
   for(const node of document.querySelectorAll('.sceneName .sceneTag small'))node.textContent=arenas[config.map].tag
   write('homeJet',jetName(config.blue.jet))
-  describePlane('duelPlayer',config.blue,kitName(config.blue))
-  describeRival(config.red)
+  if(!unifiedBattle){describePlane('duelPlayer',config.blue,kitName(config.blue));describeRival(config.red)}
   parking.show(config.blue)
 }
 const equipment=loadout(read('setup31',JSON.stringify(configure({blue:{pack:defaultPack}}))),config=>{
@@ -766,11 +766,21 @@ refreshSetup(equipment.active())
 void loadPaints().then(()=>{
   if(!game&&!loading&&!missions()?.active&&$('prep').hidden&&!currentBay())parking.show(equipment.active().blue)
 })
-write('flightEdition',united?'R12.2':liveSky?'R12.1 · 经典 '+energyRevision:'试飞 '+energyRevision)
-const records=scorebook(read,save,energyRevision)
+write('flightEdition',unifiedBattle?'R13':united?'R12.2':liveSky?'R12.1 · 经典 '+energyRevision:'试飞 '+energyRevision)
+const records=scorebook(read,save,unifiedBattle?'R13':energyRevision)
+let choosingOpponent:((id?:Opponent)=>void)|undefined,choosingMap:(()=>void)|undefined
+function pilotCardDone(id?:Opponent){
+  const done=choosingOpponent
+  choosingOpponent=undefined
+  if(done){missionMenu!.active(true);missions()?.refresh?.();done(id)}
+  else if(id){missionMenu!.open(true,$('duelBtn'));missions()?.challengeFromLobby?.(id)}
+  else $('duelBtn').focus({preventScroll:true})
+}
 const bay=aceBay(parking,records,equipment.active,id=>{
+  if(unifiedBattle){bay.close(false);pilotCardDone(id);return}
   void start(['user',id],false,undefined,undefined,undefined,undefined,challengeSetup(lobbySetup(),id,equipment.active().map),{challenge:id})
 },id=>squad[id],()=>{
+  if(unifiedBattle){pilotCardDone();return}
   dialog('difficulty')
   $('acesBtn').focus({preventScroll:true})
 })
@@ -789,6 +799,7 @@ function dareTarget(){
 function dare(){
   const id=dareTarget()
   if(!id)return
+  if(unifiedBattle){const area=run.frames[0].p[0].map;home();equipment.selectMap(area);pilotCardDone(id);return}
   const setup=challengeSetup(lobbySetup(),id,run.frames[0].p[0].map)
   void start(['user',id],false,run.seed,undefined,undefined,undefined,setup,{challenge:id})
 }
@@ -810,6 +821,7 @@ btn('pauseAces',returnToBay)
 let caller='',origin=''
 let resumeFilm:{record:Sortie,mark:Moment}|undefined
 function restoreCaller(){
+  if(choosingMap){const done=choosingMap;choosingMap=undefined;origin=caller='';dialog();missionMenu!.active(true);missions()?.refresh?.();done();return}
   const target=origin
   if(caller==='invitation'&&resumeFilm){
     const {record,mark}=resumeFilm
@@ -838,7 +850,7 @@ let seatRequest:Launch|undefined,priorSeat:HTMLElement|undefined
 let presets:ReturnType<typeof mountSchemes>|undefined
 const prep=preparation(parking,{
   mission:()=>!!seatRequest,
-  redSeat:()=>!!seatRequest?.red,
+  redSeat:()=>!unifiedBattle&&!!seatRequest?.red,
   firstCup:()=>caller==='skyBay'||caller==='match'&&watchRoom.scoring,
   owner:side=>seatRequest?(seatRequest.red?'raid.red.'+seatRequest.seat:seatRequest.seat===1?playerPaint('blue'):'raid.seat.'+seatRequest.seat):watchRoom.owner(side==='red'?1:0),
   ephemeral:()=>say('涂装选择只在本次打开期间有效',2600),
@@ -912,6 +924,21 @@ function flightPrefs(o?:FlightPrefs):FlightPrefs{
 let missionSettings=false
 const missionMenu=united?mountMissions({
   shelf:paintShelf(),
+  area(next){
+    if(next)equipment.selectMap(next)
+    return equipment.active().map
+  },
+  pickMap(done){
+    choosingMap=done;missionMenu!.active(false);openMaps('duelBtn')
+  },
+  challenge(done){
+    choosingOpponent=done;missionMenu!.active(false);bay.open()
+  },
+  opponent(id){return {source:squad[id],paint:paintNumber(id)}},
+  award(id,winner){
+    const scored=records.award({challenge:id,pilots:['user',id]},winner)
+    return scored?crew[id].callsign+'　'+recordLine(scored):''
+  },
   settings(){
     missionSettings=true
     missionMenu!.active(false)
@@ -931,7 +958,7 @@ const missionMenu=united?mountMissions({
     seatRequest=request
     missionMenu!.active(false)
     $('lobby').classList.add('combatFit')
-    $('lobby').classList.toggle('redFit',!!request.red)
+    $('lobby').classList.toggle('redFit',!unifiedBattle&&!!request.red)
     presets??=mountSchemes(prep,()=>seatRequest!)
     presets.openFiles.hidden=false
     caller='mission'
@@ -1026,11 +1053,13 @@ btn('swapFlight',()=>{
   state=clone(tour.frames[tour.frames.length-1])
   accumulator=0;sound.mute();buildChapters();syncBar()
 })
-btn('duelBtn',()=>dialog('difficulty'))
-btn('launchDuel',()=>start(['user',players[level]],false))
+if(!unifiedBattle)btn('duelBtn',()=>dialog('difficulty'))
+else btn('archive13',()=>{dialog();missionMenu!.open(true,$('watchBtn'));missions()?.records?.()})
+if(unifiedBattle)$('difficulty').remove()
+else btn('launchDuel',()=>start(['user',players[level]],false))
 if(missionMenu){
-  for(const id of ['teamBtn','emberBtn'])btn(id,()=>{
-    try{missionMenu.open(id==='teamBtn',$(id))}
+  for(const id of [unifiedBattle?'duelBtn':'teamBtn','emberBtn'])btn(id,()=>{
+    try{missionMenu.open(id!=='emberBtn',$(id))}
     catch(err){console.error(err);say('任务初始化失败')}
   })
   btn('freeBtn',()=>dialog('practice122'))

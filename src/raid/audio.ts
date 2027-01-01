@@ -120,7 +120,7 @@ export class RaidSound{
     if(this.ctx)this.flyby?.power.gain.setTargetAtTime(0,this.ctx.currentTime,.035)
   }
   private opponent(s:Raid,id:number,ear?:EarFrame){
-    const c=this.ctx!,t=c.currentTime,a=s.p[id],p=s.p[id?0:s.target[0]]
+    const c=this.ctx!,t=c.currentTime,a=s.p[id],p=s.p[s.network?s.target[id]:id?0:s.target[0]]
     if(!p?.life||!a.life||s.winner||skyDist(a,p)>1080){
       this.flyby?.power.gain.setTargetAtTime(0,t,.075)
       return

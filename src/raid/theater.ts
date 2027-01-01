@@ -1,5 +1,5 @@
 import {conciseHud} from '../hudCanvas.ts'
-import {tag} from './formation.ts'
+import {tag,wingSlot} from './formation.ts'
 import {since} from './rules.ts'
 import {calls,airTime} from './channel.ts'
 import {INTENT_LABELS,formatRadioLine} from './coop.ts'
@@ -63,7 +63,7 @@ function drawRadioStrip(c:CanvasRenderingContext2D,tick:number,y:number,who:stri
   c.restore()
 }
 
-export function transmission(c:CanvasRenderingContext2D,s:Raid,y:number,hold=false,relay?:TacticalRelay|null,theater?:EmberTheaterSnapshot){
+export function transmission(c:CanvasRenderingContext2D,s:Raid,y:number,hold=false,relay?:TacticalRelay|null,theater?:EmberTheaterSnapshot,viewer?:number){
   if(theater?.active&&theater.mode!=='radio'){
     drawTheaterStrips(c,s,y,theater,hold)
     return
@@ -85,18 +85,18 @@ export function transmission(c:CanvasRenderingContext2D,s:Raid,y:number,hold=fal
   }
   if(!hold&&since(s.config.rules,10)&&s.comms){
     let bestSeat=-1,bestTick=-1
-    for(let i=1;i<s.comms.length;i++){
-      if(s.network&&!s.sides![i])continue
+    for(let i=s.network?0:1;i<s.comms.length;i++){
+      if(s.network&&(s.sides![i]!==s.sides![viewer??1]||viewer===i))continue
       const entry=s.comms[i]
       if(entry&&s.p[i]?.life>0&&s.tick-entry.tick<150&&entry.tick>bestTick){
         bestTick=entry.tick;bestSeat=i
       }
     }
-    if(bestSeat>0){
+    if(bestSeat>=0){
       const entry=s.comms[bestSeat]!
       const commAge=s.tick-entry.tick
       const seatTag=s.network?tag(s,bestSeat):bestSeat===1?'长机':bestSeat===2?'僚机':'三号机'
-      const custom=s.config.roster?.[bestSeat-1]?.name
+      const custom=s.network&&!s.sides![bestSeat]?s.config.redRoster?.[wingSlot(s.config,bestSeat)-1]?.name:s.config.roster?.[bestSeat-1]?.name
       const label=custom&&custom!=='玩家'?seatTag+'·'+custom:seatTag
       const {badge,color}=intentBadge(entry.intent)
       const msg=badge+formatRadioLine(entry)

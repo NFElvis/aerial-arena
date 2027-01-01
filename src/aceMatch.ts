@@ -56,6 +56,10 @@ export function scorebook(read:(key:string,fallback:string)=>string,save:(key:st
     return memory?{...memory}:stored(key(id))
   }
   function previous(id:Opponent){
+    if(revision==='R13'){
+      const prior=stored('E8.'+legacyKey(id))
+      if(prior.wins+prior.losses+prior.draws)return prior
+    }
     if(revision){
       const prior=stored(legacyKey(id))
       if(prior.wins+prior.losses+prior.draws)return prior

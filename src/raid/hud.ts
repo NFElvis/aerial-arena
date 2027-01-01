@@ -64,6 +64,7 @@ export function classifyHitFeedback(s:Raid,viewerId:number):{tier:0|1|2|3|4,tag:
   return {tier:0,tag:''}
 }
 export class Instruments{
+  layers={score:true,labels:true,events:true,radar:true,radio:true}
   private c:CanvasRenderingContext2D
   private message=''
   private confirmed=false
@@ -157,27 +158,30 @@ export class Instruments{
     // Keep nearby aircraft and labels distinct through the merge. A line
     // connects a displaced callsign to the actual aircraft, not its wingman.
     const label=(name:string,x:number,y:number,clr:string,anchorY:number)=>{
-      const width=small?102:128
-      const oldX=x,oldY=y,lower=h-(human?56:small?147:135)
+      const width=compact||small?101:Math.min(188,Math.max(120,c.measureText(name).width+10))
+      const oldX=x,oldY=y,lower=h-(human?56:compact?118:replay?174:145)
       const places=[[0,0],[0,-24],[0,anchorY-y+34],[-width*.68,-12],[width*.68,-12],[0,-48],[-width*.72,anchorY-y+36],[width*.72,anchorY-y+36],[0,-72]]
+      if(s.network)for(const x of [-1,1])for(const y of [0,28,-28,58,-58])places.push([x*(width+11),y])
+      let fits=false
       for(const [dx,dy] of places){
         x=clamp(oldX+dx,width/2+4,w-width/2-4);y=clamp(oldY+dy,19,Math.max(42,lower))
-        if(!occupied.some(([u,v,p,q])=>Math.abs(x-u)<p+width/2+3&&Math.abs(y-5-v)<q+11))break
+        if(!occupied.some(([u,v,p,q])=>Math.abs(x-u)<p+width/2+3&&Math.abs(y-5-v)<q+11)){fits=true;break}
       }
+      if(s.network&&!fits)return
       occupied.push([x,y-5,width/2,10])
       if(Math.abs(x-oldX)>4||Math.abs(y-oldY)>4)line(oldX,anchorY,x,y-6,clr+'af',1)
       c.fillStyle='#081825ba';c.fillRect(x-width/2,y-15,width,20)
-      text(name,x,y,clr,small?11:12)
+      text(name,x,y,clr,compact||small?11:12)
     }
     const bg=c.createLinearGradient(0,0,0,h)
     bg.addColorStop(0,'#03152790');bg.addColorStop(.19,'#07142100');bg.addColorStop(.7,'#04101a00');bg.addColorStop(1,'#03152587')
     c.fillStyle=bg;c.fillRect(0,0,w,h)
     if(s.tick-this.hurt<20){c.strokeStyle='rgba(255,91,56,'+(.65*(1-(s.tick-this.hurt)/20))+')';c.lineWidth=15;c.strokeRect(0,0,w,h)}
     if(since(s.config.rules,11)){
-      ribbon(c,s,id,false,theaterSnap,cam.outro??0)
+      if(this.layers.score)ribbon(c,s,id,false,theaterSnap,cam.outro??0)
       const warning=!s.network&&id>0&&s.p[id].life&&tideAlert(c,s,id)
       const move=!warning&&theaterSnap.active&&moveCue(c,s,id,false,Math.max(103,h*.154))
-      if(!warning&&!move&&!compact&&s.tick<this.until)text(this.message,w/2,92,gold,14)
+      if(this.layers.events&&!warning&&!move&&!compact&&s.tick<this.until)text(this.message,w/2,92,gold,14)
       else if(!warning&&!move&&theaterSnap.active)drawPhaseFlash(c,s,theaterSnap)
       occupied[0]=[w/2,49,Math.min(290,w*.25),58]
     }else{
@@ -216,15 +220,15 @@ export class Instruments{
     const liveView=cam.mode==='chase'||cam.mode==='track'||cam.mode==='portrait'
     for(let i=0;i<s.p.length;i++){
       const b=s.p[i]
-      if(!b.life||i===id&&liveView||human&&i===0&&!inSight(a,b))continue
+      if(!this.layers.labels||!b.life||i===id&&liveView||human&&i===0&&!inSight(a,b))continue
       const pt=project(position(b))
       if(!pt.back)occupied.push([pt.x,pt.y,10,10])
     }
     for(let i=0;i<s.p.length;i++){
       const b=s.p[i]
-      if(!b.life||i===id&&liveView||human&&i===0&&!inSight(a,b))continue
+      if(!this.layers.labels||!b.life||i===id&&liveView||human&&i===0&&!inSight(a,b))continue
       const pt=project(position(b)),d=skyDist(a,b),color=s.network?(s.sides![i]?blue:red):i===0?(human&&a.lock>=36?gold:red):i===2?'#82ffca':i===3?'#dacbff':blue
-      const marker=(i&&!s.network?role(i)+' ':'')+nameOf(s,i)+(i===id?'':d>=1000?'  '+(d/1000).toFixed(1)+' km':'  '+Math.round(d)+' m')
+      const marker=(i&&!s.network?role(i)+' ':'')+(s.network&&(compact||small||nameOf(s,i).length>12)?tag(s,i)+' '+fleet[b.jet].name:nameOf(s,i))+(i===id?'':d>=1000?'  '+(d/1000).toFixed(1)+' km':'  '+Math.round(d)+' m')
       if(!pt.back&&pt.x>=26&&pt.x<w-26&&pt.y>=28&&pt.y<h-26){
         const r=cam.mode==='wide'?9:clamp(14*h/Math.max(d,50),11,38)
         const x=pt.x,y=pt.y
@@ -288,8 +292,8 @@ export class Instruments{
       text(guns[a.gun].name+' '+status+(a.podLinked?' · 双岚':'')+'   诱饵 '+a.flares+(a.flareCD?'  '+(a.flareCD/60).toFixed(1)+'s':''),w-20,y0,white,13,'right')
       if(!conciseHud&&!compact&&s.tick<430&&!small)text('左键 机炮    空格 导弹    G 诱饵    Tab 换弹    P 暂停',w/2,h-68,white,12)
     }else if(!replay&&!s.network)text('观战  /  '+nameOf(s,id)+(conciseHud?'':'　　Tab 换机　 C 镜头　 T 接管　 P 暂停'),w/2,h-24,white,small?11:14)
-    if(!compact)transmission(c,s,h-(human?105:replay?167:140),false,relay,theaterSnap)
-    if(!small&&!compact&&cam.mode!=='wide'){
+    if(!compact&&this.layers.radio&&(!s.network||s.tick>180))transmission(c,s,h-(human?105:replay?188:159),false,relay,theaterSnap,id)
+    if(this.layers.radar&&!small&&!compact&&cam.mode!=='wide'){
       const x=w-89,y=h-(replay?207:161),r=61
       c.fillStyle='#0517258c';c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()
       ring(x,y,r,'#b5effc77');ring(x,y,r*.5,'#b5effc40')

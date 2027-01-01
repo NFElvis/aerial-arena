@@ -1,3 +1,4 @@
+import {unifiedBattle} from './missionHost.ts'
 // The original hangar remains the front door. Existing buttons keep their
 // keyboard focus handlers, map selection, cup identification and audio deck.
 const el=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
@@ -10,7 +11,7 @@ function option(id:string,name:string,detail:string,icon:string){
 export function updateLobby(touch:boolean){
   document.body.classList.add('arena122')
   el('gameVersion').replaceChildren(el('flightEdition'))
-  el('gameVersion').title='苍穹竞技场 · R12.2'
+  el('gameVersion').title=unifiedBattle?'苍穹竞技场 · R13 全域空战':'苍穹竞技场 · R12.2'
   el('flightEdition').removeAttribute('title')
   const title=(id:string,name:string,description:string)=>{
     const b=el(id)
@@ -23,7 +24,18 @@ export function updateLobby(touch:boolean){
   el('homeDetail').textContent=el('duelBtn').dataset.detail!
   const team=option('teamBtn','编队对战','自由编队　 /　 双方各 1–3 架','<path d="m12 2 4 9-4-2-4 2zM5 10l4 10-4-2-4 2zm14 0 4 10-4-2-4 2z"/>')
   const boss=option('emberBtn','王牌战','最后一课　 /　 余烬','<path d="M3 5l5 2 4-4 4 4 5-2-2 11-7 5-7-5z"/><path d="m7 10 5 4 5-4m-5-3v7"/>')
-  el('duelBtn').after(team,boss,el('freeBtn'),el('fleetBtn'),el('skyCupBtn'),el('watchBtn'))
+  if(unifiedBattle){
+    title('duelBtn','自由对战','单挑与编队　 /　 六大战区　 /　 飞行员挑战')
+    el('homeDetail').textContent=el('duelBtn').dataset.detail!
+    boss.querySelector('span')!.textContent='王牌挑战'
+    el('aceHint').closest('p')!.hidden=true
+    el('aceRegular').firstChild!.textContent='常驻飞行员 '
+    el('aceCompetitive').textContent='特邀飞行员'
+    el('watchLive').textContent='表演赛'
+    el('watchLive').title='历届程序 · 双机表演赛'
+    el('watchModes').insertAdjacentHTML('afterbegin','<button id="archive13">战斗录像</button>')
+  }
+  el('duelBtn').after(...(unifiedBattle?[]:[team]),boss,el('freeBtn'),el('fleetBtn'),el('skyCupBtn'),el('watchBtn'))
   el('mapSelectBtn').hidden=true
   el('confirmMenu').hidden=true
   el('fleetPick').hidden=true
@@ -64,7 +76,10 @@ export function updateLobby(touch:boolean){
       d.innerHTML='<summary>飞行模式</summary><p>白圈标记目标方向，尖角指向机头。机动时飞机按实际速度和姿态转向。</p><p>编队与王牌战使用云岬战区、独立驾驶程序与战斗录像。苍穹杯使用首届规则。</p>'
     }
   })
-  el('mouseGuide').querySelector('p')!.textContent='白圈指向目标航向。尖角指向机头，橙色读数表示后半球。'
+  if(unifiedBattle){
+    for(const item of el('help').querySelectorAll('details p'))if(item.textContent?.includes('编队与王牌战使用云岬'))item.textContent='自由对战支持六个战区。王牌挑战设在云岬群岛。苍穹杯采用首届规则。'
+  }
+  el('mouseGuide').querySelector('p')!.textContent='白圈指向目标航向。尖角指向机头，橙色代表后半球。'
   for(const [i,b] of el('controlMode').querySelectorAll('label small').entries()){
     b.textContent=[touch?'触控转向和俯仰':'白圈指向 · 自动协调舵面',touch?'触控滚转和俯仰':'鼠标直控滚转和俯仰','摇杆指向 · 自动协调舵面','摇杆直控滚转和俯仰'][i]
   }

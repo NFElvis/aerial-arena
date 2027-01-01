@@ -11,7 +11,8 @@ import {radioAssets} from './voice.mjs'
 import {buildEngine,loadEngine,play,settings} from './train.mjs'
 process.chdir(fileURLToPath(new URL('../../',import.meta.url)))
 const text=file=>readFile(file,'utf8')
-const single=process.argv.includes('--r122')
+const r13=process.argv.includes('--r13')
+const single=r13||process.argv.includes('--r122')
 const orbit=single||process.argv.includes('--r121')
 const r12=orbit||process.argv.includes('--r12'),r11=r12||process.argv.includes('--r11'),r10=r11||process.argv.includes('--r10'),r9=r10||process.argv.includes('--r9'),r8=r9||process.argv.includes('--r8'),r7=r8||process.argv.includes('--r7'),r6=r7||process.argv.includes('--r6'),r5=r6||process.argv.includes('--r5'),r4=r5||process.argv.includes('--r4'),r3=r4||process.argv.includes('--r3'),r2=r3||process.argv.includes('--r2')
 const dir=orbit?'dist/raid-r121':r12?'dist/raid-r12':r11?'dist/raid-r11':r10?'dist/raid-r10':r9?'dist/raid-r9':r8?'dist/raid-r8':r7?'dist/raid-r7':r6?'dist/raid-r6':r5?'dist/raid-r5':r4?'dist/raid-r4':r3?'dist/raid-r3':r2?'dist/raid-r2':'dist/raid'
@@ -41,7 +42,7 @@ if(r2&&!r5)for(const key of Object.keys(tracks)){
 }
 const [defs,air,template,style,license,samplePilot]=await Promise.all([raidDefines(),flightAssets(),text('src/raid/index.html'),text('src/raid/style.css'),text('node_modules/three/LICENSE'),r11?text('examples/raid/flight.js'):r10?text('examples/raid/coop-pair.js'):Promise.resolve('')])
 const js=(await build({entryPoints:['src/raid/main.ts'],plugins:[raidSandbox,raidPhysics,raidWorld],bundle:true,write:false,format:'iife',target:'es2022',minify:true,
-  define:{...defs,R122_EDITION:String(single),R121_EDITION:String(orbit),R12_EDITION:String(r12),R11_EDITION:String(r11),R10_EDITION:String(r10),R10_SAMPLE_PILOT:JSON.stringify(samplePilot),R9_EDITION:String(r9),R8_EDITION:String(r8),R8_FX:JSON.stringify(fx),R7_EDITION:String(r7),R6_EDITION:String(r6),EMBER_TRACKS:JSON.stringify(ember),R5_EDITION:String(r5),R4_EDITION:String(r4),R3_EDITION:String(r3),R2_EDITION:String(r2),RADIO_TRACKS:JSON.stringify(tracks),JET_BEDS:JSON.stringify(air),RAVEN_SHEETS:'{}',SKY_CUP:'null',...(single?{RAID_HANGAR:'""',RAID_HANGAR_CSS:'""'}:r9?await (await import('./hangar9.mjs')).raidHangarDefines():{}),...(r10?await (await import('../cabinBake.mjs')).packedCabin():{})}})).outputFiles[0].text
+  define:{...defs,R13_EDITION:String(r13),R122_EDITION:String(single),R121_EDITION:String(orbit),R12_EDITION:String(r12),R11_EDITION:String(r11),R10_EDITION:String(r10),R10_SAMPLE_PILOT:JSON.stringify(samplePilot),R9_EDITION:String(r9),R8_EDITION:String(r8),R8_FX:JSON.stringify(fx),R7_EDITION:String(r7),R6_EDITION:String(r6),EMBER_TRACKS:JSON.stringify(ember),R5_EDITION:String(r5),R4_EDITION:String(r4),R3_EDITION:String(r3),R2_EDITION:String(r2),RADIO_TRACKS:JSON.stringify(tracks),JET_BEDS:JSON.stringify(air),RAVEN_SHEETS:'{}',SKY_CUP:'null',...(single?{RAID_HANGAR:'""',RAID_HANGAR_CSS:'""'}:r9?await (await import('./hangar9.mjs')).raidHangarDefines():{}),...(r10?await (await import('../cabinBake.mjs')).packedCabin():{})}})).outputFiles[0].text
 // Build the three spectator selections with the exact same module graph as
 // the trainers. No private footage or local recordings are read at build time.
 const cacheFile='.cache/raid122-reels.json'
@@ -113,6 +114,20 @@ if(r11){
   }
 }
 if(single){await mkdir('.cache',{recursive:true});await writeFile(cacheFile,JSON.stringify(reels))}
+}
+if(r13){
+  // Always rebuild this selection, even when reusing the old immutable ace clips.
+  const e=await loadEngine(await buildEngine())
+  for(const [map,seed,blue,red] of [['coast',41085,3,3],['city',41090,2,3],['fjord',41103,1,1]]){
+    const side=n=>Array.from({length:n},()=>({jet:'falcon',gun:'classic',pack:'MMMMSSLB',missile:'standard'}))
+    const cfg={seed,team:side(blue),rivals:side(red),boss:'spar',rules:'R13',map,limit:14400,redPaints:Array(red).fill(1)}
+    const s=e.createRaid(cfg),rec=new e.Recorder(cfg)
+    while(!s.winner){e.stepRaid(s);rec.append(s)}
+    const t=rec.finish(s),projection=new e.Projection(t)
+    if(!projection.index()||projection.state.winner!==s.winner)throw Error('R13 录像校验失败')
+    reels.push(t)
+    console.log('自由对战',map,seed,blue,red,s.tick,s.reason)
+  }
 }
 const demo='<script type="application/json" id="reels">'+JSON.stringify(reels).replaceAll('<','\\u003c')+'</script>'
 const themed=r2?template.replaceAll('围猎折锋','日蚀行动').replace('联合作战　/　01','特别行动　/　02').replace('R1　/　试飞版','R2　/　日蚀行动')

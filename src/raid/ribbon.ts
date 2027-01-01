@@ -53,23 +53,24 @@ export function ribbon(c:CanvasRenderingContext2D,s:Raid,focus:number,piloting:b
   const time=clock(s.config.limit-s.tick)
   if(s.network){
     const teams=[s.p.map((_,i)=>i).filter(i=>s.sides![i]),s.p.map((_,i)=>i).filter(i=>!s.sides![i])]
+    const single=teams[0].length===1&&teams[1].length===1
     const x=w<1180?8:18,y=compact?51:13
     for(let side=0;side<2;side++){
       const ids=teams[side],color=side?fire:ice,sum=ids.reduce((n,i)=>n+s.p[i].life,0)
       const width=narrow?Math.min(151,m-51):161
       const xx=narrow?side?w-width-8:8:m+(side?47:-208)
       const count=ids.filter(i=>s.p[i].life).length
-      type(c,(side?'红队':'蓝队')+(narrow?'  '+count+'/'+ids.length:'   '+count+' / '+ids.length),xx,y+9,narrow?12:13,color)
+      type(c,single?(side?'红  ':'蓝  ')+fleet[s.p[ids[0]].jet].name:(side?'红队':'蓝队')+(narrow?'  '+count+'/'+ids.length:'   '+count+' / '+ids.length),xx,y+9,narrow?12:13,color)
       type(c,Math.round(sum/ids.length)+'%',xx+width,y+9,13,paper,'right')
       meter(c,xx,y+21,width,5,sum/ids.length/100,color,ids.length)
-      if(!compact){
+      if(!compact&&!single){
         const size=Math.min(173,Math.floor((m-226-x)/2)-4)
         if(size>=137)ids.forEach((i,k)=>crew(c,s,i,x+side*(size+4),13+34*k,size))
         else ids.forEach((i,k)=>type(c,tag(s,i)+'    '+(s.p[i].life?Math.ceil(s.p[i].life)+'%':'出局'),x+side*90,18+21*k,12,color))
       }
     }
     type(c,time,m,y+13,16,gold,'center')
-    if(piloting)type(c,'当前目标   '+tag(s,s.target[focus])+'  '+fleet[s.p[s.target[focus]].jet].name,m,y+47,13,gold,'center')
+    if(piloting&&teams[s.sides![focus]].length>1)type(c,'当前目标   '+tag(s,s.target[focus])+'  '+fleet[s.p[s.target[focus]].jet].name,m,y+47,13,gold,'center')
     c.restore();return
   }
   const boss=s.p[0],phase=s.phase?.index??0

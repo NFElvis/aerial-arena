@@ -1,4 +1,7 @@
-import {flightLayer} from '../missionHost.ts'
+import {pilotPicker,preset,practiceCommand,practiceKit,withTeam} from './pilots13.ts'
+import {isOpponent,type Opponent} from '../challengers.ts'
+import type {Kit} from '../catalog.ts'
+import {unifiedBattle,missions,flightLayer} from '../missionHost.ts'
 import {validatePilotSource,openBrowserPilot,sandboxSupported,type SandboxPilot} from 'arena:raid-sandbox'
 import {benchIndex,worldIndex} from './formation.ts'
 import {BRAIN} from '../contestRules.ts'
@@ -10,7 +13,7 @@ import type {Raid,RaidConfig,RaidInput} from './types.ts'
 
 declare const R10_SAMPLE_PILOT:string
 
-export type DriverMode='rookie'|'benchmark'|'custom'
+export type DriverMode='preset'|'rookie'|'benchmark'|'custom'
 export type CustomScript={id:string,name:string,source:string,updatedAt:number}
 export type SeatAssignment={mode:DriverMode,scriptId?:string}
 export type RuntimeErrorRecord={seat:number,name:string,tick:number,message:string}
@@ -73,7 +76,7 @@ function loadBench():SavedBench{
     const list=scripts.length?scripts:base.scripts
     const seats=[0,1,2,3,4,5].map(i=>{
       const x=raw.seats?.[i]
-      if(!x||!['rookie','benchmark','custom'].includes(x.mode))return base.seats[i]
+      if(!x||!['rookie','benchmark','custom'].includes(x.mode)&&!(unifiedBattle&&x.mode==='preset'&&preset(x.scriptId)))return base.seats[i]
       if(x.mode==='custom'&&!list.some(s=>s.id===x.scriptId))return base.seats[i]
       return {mode:x.mode,...(x.scriptId?{scriptId:x.scriptId}:{})}
     })
@@ -97,6 +100,19 @@ async function copyText(str:string){
 
 export class PilotBench{
   private data=loadBench()
+  // A formal challenge is ephemeral. It must not overwrite the player's red roster.
+  challenger?:Opponent
+  snapshot(){return structuredClone(this.data.seats)}
+  restore(seats:SeatAssignment[]){
+    if(!Array.isArray(seats)||seats.length!==6||seats.some(a=>!a||
+      (a.mode==='custom'?!this.data.scripts.some(p=>p.id===a.scriptId):a.mode==='preset'?!preset(a.scriptId):!['rookie','benchmark'].includes(a.mode))))return false
+    this.data.seats=structuredClone(seats)
+    this.persist();return true
+  }
+  fit(i:number,k:Kit){
+    const a=this.assignment(i)
+    return a.mode==='preset'?practiceKit(k,a.scriptId):k
+  }
   private vms=new Map<number,{vm:SandboxPilot,name:string}>()
   private cached=new Map<number,RaidInput|undefined>()
   private errors:RuntimeErrorRecord[]=[]
@@ -126,6 +142,7 @@ export class PilotBench{
 
   seatLabel(seatIndex:number){
     const a=this.assignment(seatIndex)
+    if(a.mode==='preset')return preset(a.scriptId)!.name
     if(a.mode==='rookie')return '初训'
     if(a.mode==='benchmark')return '标杆'
     return '自编'
@@ -133,14 +150,16 @@ export class PilotBench{
 
   seatTitle(seatIndex:number,seatRole:string){
     const a=this.assignment(seatIndex)
+    if(a.mode==='preset')return preset(a.scriptId)!.description
     const desc=a.mode==='rookie'?'初训僚机（基础飞行与掩护）':
       a.mode==='benchmark'?'内置标杆驾驶程序':'自定义 AI：'+(this.scriptOf(a.scriptId)?.name??'未命名')
-    return seatRole+'驾驶程序 · '+desc+(seatIndex===0?'（驾驶出击时由你操控，观战时生效）':'')
+    return seatRole+'驾驶程序 · '+desc+(!unifiedBattle&&seatIndex===0?'（驾驶出击时由你操控，观战时生效）':'')
   }
 
   rosterName(seatIndex:number,human:boolean){
     if(human&&seatIndex===0)return '玩家'
     const a=this.assignment(seatIndex)
+    if(a.mode==='preset')return preset(a.scriptId)!.name
     if(a.mode==='rookie')return '初训僚机'
     if(a.mode==='benchmark')return '内置标杆'
     return this.scriptOf(a.scriptId)?.name??'AI 僚机'
@@ -170,8 +189,9 @@ export class PilotBench{
       const seatIndex=benchIndex(config,id)
       if(id===humanSeat)continue
       const a=this.assignment(seatIndex)
-      if(a.mode!=='custom')continue
-      const script=this.scriptOf(a.scriptId)
+      const featured=id===0&&this.challenger?this.challenger:a.mode==='preset'&&isOpponent(a.scriptId)?a.scriptId:null
+      if(a.mode!=='custom'&&!featured)continue
+      const script=featured?{name:preset(featured)!.name,source:missions()!.opponent(featured).source}:this.scriptOf(a.scriptId)
       if(!script)continue
       try{
         const vm=await openBrowserPilot(script.source,config.seed,id,config.rules??'R10')
@@ -186,7 +206,7 @@ export class PilotBench{
 
   stepOverrides(s:Raid,humanSeat:number,humanInput:RaidInput|undefined,onError?:(rec:RuntimeErrorRecord)=>void){
     const out:(RaidInput|undefined)[]=new Array(s.p.length)
-    if(humanSeat>0&&s.p[humanSeat]?.life>0)out[humanSeat]=humanInput
+    if(humanSeat>=0&&s.p[humanSeat]?.life>0)out[humanSeat]=humanInput
     const decision=s.tick%BRAIN===0
     for(let id=s.network?0:1;id<s.p.length;id++){
       if(id===humanSeat||s.p[id].life<=0)continue
@@ -196,7 +216,8 @@ export class PilotBench{
         const entry=this.vms.get(id)
         if(entry){
           try{
-            this.cached.set(id,entry.vm.tick(senseRaid(s,id)))
+            const v=senseRaid(s,id),cmd=entry.vm.tick(v)
+            this.cached.set(id,assign.mode==='preset'||this.challenger?withTeam(v,cmd):cmd)
           }catch(e){
             const msg=e instanceof Error?e.message:String(e)
             entry.vm.dispose();this.vms.delete(id)
@@ -205,7 +226,10 @@ export class PilotBench{
             onError?.(rec)
             this.cached.set(id,rookiePilot(senseRaid(s,id),s.config.rules))
           }
-        }else if(assign.mode==='rookie'){
+        }else if(assign.mode==='preset'&&!isOpponent(assign.scriptId)){
+          const v=senseRaid(s,id)
+          this.cached.set(id,withTeam(v,practiceCommand(v,assign.scriptId!,s.config.limit)))
+        }else if(assign.mode==='rookie'||this.errors.some(e=>e.seat===id)){
           this.cached.set(id,rookiePilot(senseRaid(s,id),s.config.rules))
         }else{
           this.cached.set(id,undefined)
@@ -229,6 +253,7 @@ export class PilotBench{
     const sideSize=offset?(currentConfig.rivals?.length??0):currentConfig.team.length
     const shared=(id:string)=>draft.seats.some((a,k)=>k!==seatIndex&&a.mode==='custom'&&a.scriptId===id)
     let draftMode:DriverMode=assign.mode
+    let presetId=assign.mode==='preset'?assign.scriptId!:'armed'
     let draftScriptId=assign.scriptId??draft.scripts[0]?.id??'sample-coop'
     if(!draft.scripts.some(s=>s.id===draftScriptId)){
       draftScriptId=draft.scripts[0].id
@@ -237,11 +262,11 @@ export class PilotBench{
 
     dialog.innerHTML=`
       <div class="pb-head">
-        <h2><small>${seatRole}</small>${modern?'驾驶程序工坊':'AI 僚机工坊'}</h2>
+        <h2><small>${seatRole}</small>${unifiedBattle?'驾驶员':modern?'驾驶程序工坊':'AI 僚机工坊'}</h2>
         <button id="pbClose" aria-label="关闭工坊">×</button>
       </div>
       <div class="pb-scroll">
-        <p class="pb-note">${seatIndex===0
+        <p class="pb-note" ${unifiedBattle?'hidden':''}>${seatIndex===0
           ?'长机　·　观战时由程序驾驶'
           :seatRole+'　·　程序驾驶'}</p>
         <div class="pb-modes" role="group" aria-label="驾驶模式">
@@ -249,6 +274,7 @@ export class PilotBench{
           <button data-mode="benchmark"><b>内置标杆</b><small>编队协同与自主交战</small></button>
           <button data-mode="custom"><b>自定义 AI 程序</b><small>本机脚本 · 隔离运行</small></button>
         </div>
+        ${unifiedBattle?pilotPicker():''}
         <div class="pb-custom" id="pbCustomBox">
           <div class="pb-bar">
             <select id="pbScriptList" aria-label="选择已保存脚本"></select>
@@ -290,7 +316,7 @@ export class PilotBench{
     `
     flightLayer().append(dialog)
     const el=<T extends HTMLElement=HTMLElement>(id:string)=>dialog.querySelector<T>('#'+id)!
-    const modeButtons=Array.from(dialog.querySelectorAll<HTMLButtonElement>('.pb-modes button'))
+    const modeButtons=Array.from(dialog.querySelectorAll<HTMLButtonElement>('button[data-mode]'))
     const customBox=el('pbCustomBox'),listEl=el<HTMLSelectElement>('pbScriptList')
     const codeEl=el<HTMLTextAreaElement>('pbCode'),countEl=el('pbCount')
     const statusBox=el('pbStatus'),statusText=el('pbStatusText'),copyErrBtn=el<HTMLButtonElement>('pbCopyErr')
@@ -318,9 +344,19 @@ export class PilotBench{
     const syncSummary=()=>{
       modeButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===draftMode)))
       customBox.hidden=draftMode!=='custom'
-      const desc=draftMode==='rookie'?'初训僚机（基础跟飞）':
+      if(unifiedBattle){
+        el('pilotInfo13').textContent=preset(presetId)!.description
+        el('pilotInfo13').parentElement!.classList.toggle('chosen',draftMode==='preset')
+      }
+      const desc=draftMode==='preset'?preset(presetId)!.name:draftMode==='rookie'?'初训僚机（基础跟飞）':
         draftMode==='benchmark'?'内置标杆驾驶程序':'自定义 AI：'+currentScript().name
       el('pbSummary').textContent=seatRole+'当前选择：'+desc
+    }
+    if(unifiedBattle){
+      const select=el<HTMLSelectElement>('pilotList13')
+      select.value=presetId
+      select.onchange=()=>{draftMode='preset';presetId=select.value;syncSummary()}
+      select.onfocus=()=>{draftMode='preset';syncSummary()}
     }
     if(startEmpty&&draftMode==='custom')codeEl.focus()
 
@@ -394,7 +430,7 @@ export class PilotBench{
       a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
     }
     el('pbPrompt').onclick=async()=>{
-      const ok=await copyText(modern?flightGuide(seatRole,typeof R12_EDITION!=='undefined'&&R12_EDITION):buildAiPromptTemplate(seatRole))
+      const ok=await copyText(modern?flightGuide(seatRole,typeof R12_EDITION!=='undefined'&&R12_EDITION,unifiedBattle):buildAiPromptTemplate(seatRole))
       setStatus(ok?'ok':'err',ok?'开发指南已复制':'复制失败，请检查浏览器剪贴板权限')
     }
     el('pbSample').onclick=()=>{
@@ -446,7 +482,7 @@ export class PilotBench{
           Object.assign(sc,old);draft.scripts.push(copy)
         }
       }
-      const assignment={mode:draftMode,...(draftMode==='custom'?{scriptId:draftScriptId}:{})}
+      const assignment={mode:draftMode,...(draftMode==='custom'?{scriptId:draftScriptId}:draftMode==='preset'?{scriptId:presetId}:{})}
       if(whole)for(let j=0;j<sideSize;j++)draft.seats[offset+j]={...assignment}
       else draft.seats[seatIndex]=assignment
       this.data=draft

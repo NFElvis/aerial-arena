@@ -1,4 +1,6 @@
-import {missions,flightLayer} from '../missionHost.ts'
+import {selection,rememberPaint} from '../localPaint.ts'
+import {playerPaint} from '../paint.ts'
+import {unifiedBattle,missions,flightLayer} from '../missionHost.ts'
 import {createBay,raidPaint,importedPaint} from './hangar9.ts'
 import {paintName} from '../paint.ts'
 import {loadPaints} from '../localPaint.ts'
@@ -41,6 +43,7 @@ export type PilotSlotUi={
 
 export function raidLoadouts(defaults:Kit[],label:(n:number)=>string,notice?:(text:string)=>void,pilotUi?:PilotSlotUi,storageKey?:string){
   const port=missions(),red=!!storageKey
+  const colorOf=(i:number,k:Kit)=>red?selection('raid.red.'+(i+1),k.jet):raidPaint(i+1,k)
   let bay:ReturnType<typeof createBay>|undefined
   const key=storageKey??(notice?'aa1.raid.loadouts.v2':legacy)
   const own=read(key)
@@ -75,7 +78,7 @@ export function raidLoadouts(defaults:Kit[],label:(n:number)=>string,notice?:(te
         paintButton.textContent='涂装'
         paintButton.setAttribute('aria-label',seat+'涂装')
         row.classList.add('with-paint')
-        if(!red)row.append(paintButton)
+        if(!red||unifiedBattle)row.append(paintButton)
         void loadPaints().then(()=>{if(row.isConnected)paint()})
       }
       if(pilotUi){
@@ -91,8 +94,8 @@ export function raidLoadouts(defaults:Kit[],label:(n:number)=>string,notice?:(te
         preset.options[plans.length].hidden=n>=0
         preset.title=describePack(k.pack)
         button.title='自定义配装 · '+summary(k)
-        if(notice){
-          const color=raidPaint(i+1,k)
+        if(notice||unifiedBattle){
+          const color=colorOf(i,k)
           paintButton.dataset.paint=String(color)
           paintButton.title=seat+'涂装 · '+paintName(color)
         }
@@ -118,7 +121,7 @@ export function raidLoadouts(defaults:Kit[],label:(n:number)=>string,notice?:(te
       }
       function open(paint:boolean){
         if(!notice&&!port){editor(i,plans,commit);return}
-        const extras=kits.flatMap((kit,j)=>j!==i&&j<count?[{name:label(j+1),kit,paint:red?1:raidPaint(j+1,kit)}]:[])
+        const extras=kits.flatMap((kit,j)=>j!==i&&j<count?[{name:label(j+1),kit,paint:colorOf(j,kit)}]:[])
         const source=read('aa1.setup31')
         for(const side of ['blue','red'] as const){
           const kit=valid(source[side])
@@ -312,6 +315,17 @@ export function raidLoadouts(defaults:Kit[],label:(n:number)=>string,notice?:(te
     }
     memory(0);update();dialog.showModal()
   }
-  return {kits,count,show,paints:()=>kits.slice(0,count).map((k,i)=>raidPaint(i+1,k)),
+  return {kits,count,show,paints:(n=count)=>kits.slice(0,n).map((k,i)=>colorOf(i,k)),
+    restore(list:Kit[],colors:number[]){
+      const copies=list.map(valid)
+      if(copies.length>3||copies.some(k=>!k))return false
+      copies.forEach((board,i)=>{
+        const k=board!
+        kits[i]=k
+        if(Number.isInteger(colors[i]))rememberPaint(red?'raid.red.'+(i+1):i?'raid.seat.'+(i+1):playerPaint('blue'),k.jet,colors[i])
+        if(!red&&!i)port?.leader(k)
+      })
+      return persist()
+    },
     get active(){return !!bay?.active},key:(e:KeyboardEvent)=>bay?.key(e)}
 }

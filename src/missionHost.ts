@@ -1,8 +1,11 @@
 import type {Keymap} from './bindings.ts'
-import type {Kit} from './catalog.ts'
+import type {Opponent} from './challengers.ts'
+import type {Arena,Kit} from './catalog.ts'
 import type {Launch} from './raid/hangar9.ts'
 import type {SkyOptions} from './skyOptions.ts'
 
+declare const R13_EDITION:boolean
+export const unifiedBattle=typeof R13_EDITION!=='undefined'&&R13_EDITION
 declare const R122_EDITION:boolean
 declare function startArenaMissions():void
 export const united=typeof R122_EDITION!=='undefined'&&R122_EDITION
@@ -20,6 +23,13 @@ export interface MissionPort{
   preferences:(next?:FlightPrefs)=>FlightPrefs
   audio:(on?:boolean)=>boolean
   settings:()=>void
+  area:(next?:Arena)=>Arena
+  pickMap:(done:()=>void)=>void
+  challenge:(done:(id?:Opponent)=>void)=>void
+  opponent:(id:Opponent)=>{source:string,paint:number}
+  award:(id:Opponent,winner:0|1|2)=>string
+  records?:()=>void
+  challengeFromLobby?:(id:Opponent)=>void
   refresh?:()=>void
   suspend?:()=>void
   exit:()=>void
