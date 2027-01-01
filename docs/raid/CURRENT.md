@@ -1,4 +1,8 @@
-# 当前交接 · R13「全域空战」本机试玩版
+# 当前交接 · R13「全域空战」
+
+GitHub 的 [main](https://github.com/NFElvis/aerial-arena/tree/main) 对应 R13 主线，原首届比赛版在 [archive/cup-01](https://github.com/NFElvis/aerial-arena/tree/archive/cup-01)（`7a7d779`）。本地开发仍用 `lead/raid-core`。下文记录的是最初本机交付时的状态，后续发布经用户单独授权。新会话如需核对远端，先查看实时分支指向。
+
+## R13 本机试玩记录
 
 2027-01-01，主开发树 `D:\AI-Projects\Codex work\aerial-arena-raid`，分支 `lead/raid-core`。单文件入口 `D:\AI-Projects\Codex work\苍穹竞技场-R13-全域空战-20270101\苍穹竞技场.html`，正常声音。目录里另有逆翎斜向跟瞄短片和通用编队练习包。先读 [工程约定](../../AGENTS.md)、[本版交接](R13.md)、[原计划](R13-PLAN.md)、[取舍](R13-AUDIT.md) 和 [操作](../PLAYING.md)。按 [会话分工](SESSION.md) 查 Git、未提交文件、登记与可玩实物。只做本机提交，未上传。未被明确要求开工时只读核对并汇报。
 

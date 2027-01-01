@@ -1,14 +1,33 @@
 # 苍穹竞技场 · Aerial Arena
 
-**[当前版本与接手入口](docs/raid/CURRENT.md)** · [本轮开发计划](docs/raid/R11-PLAN.md) · [会话约定](AGENTS.md)。
+## R13 全域空战
 
-## R11 破阵 · 当前主线
+`main` 是当前游戏主分支。自由对战支持六张地图，双方各 1–3 架，玩家可以驾驶任意机位，也可以交给程序对战。王牌挑战《最后一课》、飞行训练、战机整备、苍穹杯挑战和赛事中心共用一个离线入口。
 
-[试玩与接口](docs/raid/R11.md) · [验收记录](docs/raid/R11-RESULTS.md) · [并行登记](docs/raid/SESSION.md)。在主开发树运行 `node tools/raid/build.mjs --r11`，打开 `dist/raid-r11/index.html`。两种模式共用 [通用程序](examples/raid/flight.js)。练习包使用 `node tools/raid/kit.mjs --r11`，命令行显式指定 `--rules R11`。
+**首届比赛版**保留在 [archive/cup-01](https://github.com/NFElvis/aerial-arena/tree/archive/cup-01)，对应提交 [7a7d779](https://github.com/NFElvis/aerial-arena/commit/7a7d77901dcf505b1c017ce2167df857cd409edb)。复现第一届苍穹杯可从该分支开始，原始交卷、赛果和复核工具见 [cups/01](cups/01)。
+
+### 构建并试玩 R13
+
+安装 Node.js 24，在仓库根目录运行以下命令。
+
+```sh
+npm ci
+node tools/build.mjs --r13 --with-cup
+```
+
+构建完成后用浏览器直接打开 `dist/arena-r13/index.html`。游戏资源已嵌入这个文件，可以单独复制到其他电脑离线运行。直接运行 `npm run build` 会生成历史基础版本。
+
+要使用独立的驾驶程序练习包，运行 `node tools/raid/kit.mjs --r13`，然后打开 `dist/raid-practice-r13/先读我.txt`。
+
+[玩法与操控](docs/PLAYING.md) · [通用驾驶程序](examples/raid/flight.js) · [六图与练习包](docs/raid/R13-AIR.md) · [导播和回放](docs/raid/R13-SHOW.md) · [飞控修复](docs/raid/R13-MOTION.md) · [开发交接](docs/raid/CURRENT.md)
 
 ---
 
 以下保留各版历史，所称“当前”以各版写作时为准。
+
+## R11 破阵（历史）
+
+[试玩与接口](docs/raid/R11.md) · [验收记录](docs/raid/R11-RESULTS.md) · [并行登记](docs/raid/SESSION.md)。在主开发树运行 `node tools/raid/build.mjs --r11`，打开 `dist/raid-r11/index.html`。两种模式共用 [通用程序](examples/raid/flight.js)。练习包使用 `node tools/raid/kit.mjs --r11`，命令行显式指定 `--rules R11`。
 
 ## 第二期 · 最后一课 R9「破局」
 
