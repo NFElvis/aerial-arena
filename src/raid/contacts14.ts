@@ -37,6 +37,8 @@ export function place14(p:Mark,width:number,height:number,occupied:Box[],w:numbe
 export function drawContacts14(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camera:PerspectiveCamera,replay:boolean,pilot?:Pilot){
   const w=innerWidth,h=innerHeight,small=w<900||h<540,m=w/2,id=cam.focus,a=s.p[id],target=s.target[id]
   const local=!!pilot||cam.mode==='chase'||cam.mode==='track'||cam.mode==='portrait'
+  const compact=w<910||h<530,upper=compact?83:s.network?48:80
+  const warning=Math.max(h*.186,h>665?133:105)
   const marks=[]
   for(const [i,b] of s.p.entries()){
     if(!b.life||i===id&&local)continue
@@ -48,12 +50,16 @@ export function drawContacts14(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,
     }
     const pos=position(b),pt=pos.clone().project(camera),d=skyDist(a,b)
     let x=(pt.x+1)*m,y=(1-pt.y)*h/2,arrow:number|undefined
-    if(pt.z>1||pt.z< -1||x<18||x>w-18||y<24||y>h-22){
+    // An aircraft behind the score strip needs a bearing, not brackets
+    // drawn over the phase name or the weapons warning.
+    const underBar=y<upper+16&&Math.abs(x-m)<(s.network?225:Math.min(312,w*.28+17))
+    if(underBar||pt.z>1||pt.z< -1||x<18||x>w-18||y<24||y>h-22){
       if(!selected)continue
       const v=pos.sub(position(a)).applyQuaternion(camera.quaternion.clone().invert())
       arrow=Math.abs(v.x)+Math.abs(v.y)<.0001?Math.PI/2:Math.atan2(-v.y,v.x)
       x=m+Math.min(w*.29,(pilot?.layout.tapeOffset??w*.43)*.73)*Math.cos(arrow)
-      y=h*(.455+.252*Math.sin(arrow))
+      const up=Math.min(h*.252,Math.max(16,h*.455-(h<530?91:warning+45)))
+      y=h*.455+(Math.sin(arrow)<0?up:h*.252)*Math.sin(arrow)
     }
     const r=arrow!==undefined?10:selected?clamp(16*h/Math.max(1,d),small?12:16,d<540?64:38):
       cam.mode==='wide'?8:clamp(6*h/Math.max(1,d),7,16)
@@ -73,8 +79,10 @@ export function drawContacts14(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,
     occupied.push({x:l.rx,y:l.ry,w:2*l.radius+14,h:2*l.radius+14},
       {x:l.right-l.width/2,y:l.bottom-59,w:l.width+24,h:134},
       {x:m,y:h,w,h:(l.touch?92:64)*2},
-      {x:m,y:Math.max(h*.186,h>665?133:105),w:Math.min(w*.60,350),h:62})
+      {x:m,y:warning,w:Math.min(w*.60,350),h:62})
     if(l.touch)occupied.push({x:80,y:h-88,w:160,h:176},{x:w-93,y:h-88,w:186,h:176})
+    if(cam.mode==='chase'&&!cam.look&&cam.cockpitView!=='cockpit')
+      occupied.push({x:m,y:h*.68,w:Math.min(h*.5,w*.32),h:h*.18})
   }else occupied.push({x:m,y:h,w,h:2*(small?108:replay?171:144)},{x:w-89,y:h-(replay?207:161),w:131,h:131})
   c.save()
   c.lineJoin='round'
@@ -86,7 +94,9 @@ export function drawContacts14(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,
     if(!selected&&first.selected&&Math.hypot(first.x-x,first.y-y)<Math.min(first.r,13))continue
     c.save();c.translate(x,y)
     if(p.arrow!==undefined){
-      c.rotate(p.arrow);c.beginPath();c.moveTo(-8,-8);c.lineTo(9,0);c.lineTo(-8,8)
+      c.rotate(p.arrow)
+      if(h<530)c.scale(.68,.68)
+      c.beginPath();c.moveTo(-8,-8);c.lineTo(9,0);c.lineTo(-8,8)
       stroke(c,tint,3,2)
     }else if(!selected&&pilot&&!p.hostile){
       c.beginPath();c.moveTo(-7,-r);c.lineTo(0,-r-5);c.lineTo(7,-r)

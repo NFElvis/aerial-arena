@@ -60,7 +60,7 @@ export function drawWing14(c:CanvasRenderingContext2D,s:Raid,id:number,pilot:boo
   for(const t of rows){
     if(!score&&!t.request&&!t.reply)continue
     const top=y+row*offset++,cy=top+(row-1)/2
-    const signal=t.request||t.reply
+    const signal=t.request&&!t.help?'请'+t.request:t.request||t.reply
     const alert=t.hot||t.help,lit=signal||t.own
     const color=alert?'#ff927c':t.request?gold:t.reply?'#96ffdc':ink
     const active=t.health>0

@@ -100,3 +100,20 @@ test('R14 · 编队交会时优先标记当前目标，标签避让准星、相�
     assert.ok(blind.labels.every(t=>!t.text.includes('红三')))
   }
 })
+
+test('R14 · 余烬飞越上缘时方位箭头避开血条和阶段名称',()=>{
+  for(const [w,h] of [[1440,900],[844,390],[667,375]]){
+    globalThis.innerWidth=w;globalThis.innerHeight=h
+    const s=create(1,0),camera=new PerspectiveCamera(56,w/h,.1,13000)
+    Object.assign(s.p[1],{x:0,y:2000,z:0,clouded:false})
+    Object.assign(s.p[0],{x:0,y:3200,z:-1000,clouded:false})
+    const c=canvas(),positions=[]
+    c.translate=(x,y)=>positions.push([x,y])
+    drawContacts14(c,s,{focus:1,mode:'chase'},camera,false,
+      {layout:hudLayout(w,h,false,h<530),visible:true,locked:false,lock:0})
+    assert.equal(positions.length,1)
+    const [,y]=positions[0]
+    assert.ok(h<530?y>=90&&y<99:y>190)
+    assert.ok(c.labels[0].text.includes('余烬'))
+  }
+})
