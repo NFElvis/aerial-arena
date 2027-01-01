@@ -19,6 +19,8 @@ const kits={
   clean:'falcon:laser:FFBB----',burst:'raven:stream:PPDDSSFF:twin'
 }
 const variants=['press','rush','brace','long','kite','cut','curve','hook']
+const callsign={wing:'雁阵',flight:'双翼',auto:'内置标杆',guest:'外部参赛',press:'疾矢',brace:'疾矢·侧切',long:'疾矢·远击',
+  rush:'疾矢·冲刺',cut:'疾矢·截击',kite:'疾矢·脱离',curve:'疾矢·长弯',hook:'疾矢·抢圈'}
 const sum=values=>values.reduce((a,b)=>a+b,0)
 const round=n=>+n.toFixed(2)
 const digest=v=>createHash('sha256').update(v).digest('hex')
@@ -73,6 +75,10 @@ async function plan(v){
       for(let i=1;i<=n;i++)args.push('--kit'+i,blue.kit)
       for(let i=1;i<=m;i++)args.push('--redKit'+i,red.kit)
       const {config}=await settings(args)
+      if(v.reels){
+        config.roster=config.team.map(()=>({name:callsign[blue.id]}))
+        config.redRoster=config.rivals.map(()=>({name:callsign[red.id]}))
+      }
       jobs.push({group:label,map,seed,config,side:swapped?'red':'blue',blue:blue.id,red:red.id})
     }
   }
