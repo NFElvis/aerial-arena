@@ -1,7 +1,8 @@
 import {arenaIds,type Kit,type Arena} from '../catalog.ts'
 import {arenas} from '../venues.ts'
 import {crew,assigned,type Opponent} from '../challengers.ts'
-import type {MissionPort} from '../missionHost.ts'
+import {review141,type MissionPort} from '../missionHost.ts'
+import {training141} from './armament141.ts'
 import {worldIndex} from './formation.ts'
 import type {PilotBench,SeatAssignment} from './pilotBench.ts'
 import type {raidLoadouts} from './loadout.ts'
@@ -31,6 +32,10 @@ export class FreeRoom{
   private get<T extends HTMLElement=HTMLElement>(id:string){return this.port.root.getElementById(id) as T}
   constructor(private port:MissionPort,private blue:Side,private red:Side,private pilots:PilotBench,private act:Actions){
     if(!Array.isArray(this.saved))this.saved=[]
+    if(review141)pilots.equipSeats=(seats,weapons)=>{
+      const side=seats[0]<3?blue:red
+      return side.arm(seats.map(i=>i%3),weapons)
+    }
     this.seed=this.get('seed')
     this.get('raidPrep').classList.add('unified13')
     this.get('modes11').hidden=true
@@ -89,8 +94,20 @@ export class FreeRoom{
   }
   display(active:boolean,blue:number,red:number){
     for(const name of ['freeSettings','seat13','schemes13'])this.get(name).hidden=!active
+    if(active)this.options=prefs({...this.options,blue,red})
+    const p=this.options
+    if(review141){
+      const human=active?p.seat:0
+      for(const [index,side] of [this.blue,this.red].entries()){
+        side.training((i,k)=>{
+          const seat=index*3+i,driver=this.pilots.assignment(seat)
+          if(seat===human||driver.mode!=='preset')return
+          const training=training141(driver.scriptId)
+          return training?{kit:this.pilots.fit(seat,k),training}:undefined
+        })
+      }
+    }
     if(!active)return
-    const p=this.options=prefs({...this.options,blue,red})
     store(key,p)
     this.get('field13').textContent=arenas[this.port.area()].name+'　⌄'
     this.get<HTMLSelectElement>('duration13').value=String(p.seconds)

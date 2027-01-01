@@ -1,9 +1,11 @@
 import {pilotPicker,preset,practiceCommand,practiceKit,withTeam} from './pilots13.ts'
 import {isOpponent,type Opponent} from '../challengers.ts'
 import type {Kit} from '../catalog.ts'
-import {teams14,unifiedBattle,missions,flightLayer} from '../missionHost.ts'
+import {review141,teams14,unifiedBattle,missions,flightLayer} from '../missionHost.ts'
 import {validatePilotSource,openBrowserPilot,sandboxSupported,type SandboxPilot} from 'arena:raid-sandbox'
 import {benchIndex,worldIndex} from './formation.ts'
+import {recommendation141,training141,type Weapons141} from './armament141.ts'
+import {guns,missiles} from '../e8/weapons.ts'
 import {BRAIN} from '../contestRules.ts'
 import {buildAiPromptTemplate} from './coop.ts'
 import {flightGuide} from './flightGuide.ts'
@@ -102,6 +104,7 @@ export class PilotBench{
   private data=loadBench()
   // A formal challenge is ephemeral. It must not overwrite the player's red roster.
   challenger?:Opponent
+  equipSeats?:(seats:number[],weapons:Weapons141)=>boolean
   snapshot(){return structuredClone(this.data.seats)}
   restore(seats:SeatAssignment[]){
     if(!Array.isArray(seats)||seats.length!==6||seats.some(a=>!a||
@@ -256,6 +259,10 @@ export class PilotBench{
     const shared=(id:string)=>draft.seats.some((a,k)=>k!==seatIndex&&a.mode==='custom'&&a.scriptId===id)
     let draftMode:DriverMode=assign.mode
     let presetId=assign.mode==='preset'?assign.scriptId!:'armed'
+    let picked=false
+    const recommendation=()=>review141&&draftMode==='preset'&&
+      (picked||assign.mode!=='preset'||assign.scriptId!==presetId||el<HTMLInputElement>('pbAll')?.checked)
+      ?recommendation141(presetId,!!currentConfig.rivals):undefined
     let draftScriptId=assign.scriptId??draft.scripts[0]?.id??'sample-coop'
     if(!draft.scripts.some(s=>s.id===draftScriptId)){
       draftScriptId=draft.scripts[0].id
@@ -352,12 +359,19 @@ export class PilotBench{
       }
       const desc=draftMode==='preset'?preset(presetId)!.name:draftMode==='rookie'?'初训僚机（基础跟飞）':
         draftMode==='benchmark'?'内置标杆驾驶程序':'自定义 AI：'+currentScript().name
-      el('pbSummary').textContent=seatRole+'当前选择：'+desc
+      if(review141&&draftMode==='preset'){
+        const weapons=recommendation()
+        const training=training141(presetId)
+        const note=weapons?guns[weapons.gun].name+' · '+weapons.pack+' · 首选'+missiles[weapons.missile].name:
+          training?'训练'+training+' · 挂载仅保留诱饵与加力':'保留当前武备'
+        el('pbSummary').textContent=desc+'　/　'+note
+      }else el('pbSummary').textContent=seatRole+'当前选择：'+desc
     }
     if(unifiedBattle){
       const select=el<HTMLSelectElement>('pilotList13')
       select.value=presetId
-      select.onchange=()=>{draftMode='preset';presetId=select.value;syncSummary()}
+      select.onchange=()=>{picked=true;draftMode='preset';presetId=select.value;syncSummary()}
+      if(review141)el('pbAll')?.addEventListener('change',syncSummary)
       select.onfocus=()=>{draftMode='preset';syncSummary()}
     }
     if(startEmpty&&draftMode==='custom')codeEl.focus()
@@ -485,13 +499,15 @@ export class PilotBench{
         }
       }
       const assignment={mode:draftMode,...(draftMode==='custom'?{scriptId:draftScriptId}:draftMode==='preset'?{scriptId:presetId}:{})}
-      if(whole)for(let j=0;j<sideSize;j++)draft.seats[offset+j]={...assignment}
-      else draft.seats[seatIndex]=assignment
+      const seats=whole?Array.from({length:sideSize},(_,j)=>offset+j):[seatIndex]
+      for(const i of seats)draft.seats[i]={...assignment}
       this.data=draft
-      const saved=this.persist()
+      const weapons=recommendation()
+      const armed=!weapons||!!this.equipSeats?.(seats,weapons)
+      const saved=this.persist()&&armed
       dialog.close()
       onSave()
-      notice(saved?'已更新'+(whole?'本队 '+sideSize+' 席':seatRole)+'驾驶程序':'浏览器限制本地存储，本页内已生效')
+      notice(saved?'已更新'+(whole?'本队 '+sideSize+' 席':seatRole)+(weapons?'驾驶员与武备':'驾驶程序'):'浏览器限制本地存储，本页内已生效')
     }
 
     syncList();syncEditor();syncSummary()

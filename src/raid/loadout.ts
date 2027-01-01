@@ -1,6 +1,7 @@
 import {selection,rememberPaint} from '../localPaint.ts'
 import {playerPaint} from '../paint.ts'
-import {unifiedBattle,missions,flightLayer} from '../missionHost.ts'
+import {arm141,match141,type Weapons141} from './armament141.ts'
+import {review141,unifiedBattle,missions,flightLayer} from '../missionHost.ts'
 import {createBay,raidPaint,importedPaint} from './hangar9.ts'
 import {paintName} from '../paint.ts'
 import {loadPaints} from '../localPaint.ts'
@@ -52,13 +53,16 @@ export function raidLoadouts(defaults:Kit[],label:(n:number)=>string,notice?:(te
   const presets=Array.from({length:3},(_,i)=>valid(saved.presets?.[i]))
   const presetPaints=Array.from({length:3},(_,i)=>saved.presetPaints?.[i])
   let count=[1,2,3].includes(saved.count??0)?saved.count!:2
+  const repaint:(()=>void)[]=[]
+  let preview:((i:number,k:Board)=>{kit:Kit,training:string}|undefined)|undefined
   function persist(){
-    try{localStorage.setItem(key,JSON.stringify({count,kits,presets,...(notice?{presetPaints}:{})}));return true}catch{return false}
+    try{localStorage.setItem(key,JSON.stringify({count,kits,presets,...(notice||review141?{presetPaints}:{})}));return true}catch{return false}
   }
 
   function show(host:HTMLElement,size:number,plans:readonly Plan[],refresh:(seat:number,saved:boolean)=>void){
     if(count!==size){count=size;persist()}
     host.replaceChildren()
+    repaint.length=0
     kits.slice(0,count).forEach((_,i)=>{
       const seat=label(i+1),row=document.createElement('div')
       row.className='seat arm-seat'
@@ -89,10 +93,24 @@ export function raidLoadouts(defaults:Kit[],label:(n:number)=>string,notice?:(te
       host.append(row)
       const [jet,gun,preset]=Array.from(row.querySelectorAll('select'))
       const paint=()=>{
-        const k=kits[i],n=plans.findIndex(p=>p.pack===k.pack&&p.first===k.missile)
-        jet.value=k.jet;gun.value=k.gun;preset.selectedIndex=n<0?plans.length:n
-        preset.options[plans.length].hidden=n>=0
-        preset.title=describePack(k.pack)
+        const k=kits[i],lesson=preview?.(i,k)
+        const active=lesson?valid(lesson.kit)!:k
+        const {index,variant}=match141(active,plans)
+        const custom=preset.options[plans.length]
+        jet.value=k.jet;gun.value=k.gun
+        custom.hidden=index!==plans.length
+        if(review141){
+          const first=ready(active),missile=first?missiles[first].name:''
+          const note=(lesson?'训练'+lesson.training+' · ':'')+active.pack+' · '+describePack(active.pack)+
+            (missile?' · 首选'+missile:'')+(lesson?' · 整备方案 '+k.pack:'')
+          custom.textContent=lesson?'训练 '+active.pack:variant?variant+' · '+missile:'自定 '+active.pack
+          custom.title=note
+          preset.title=note
+          preset.style.font=index===plans.length&&!variant?'12px Consolas, monospace':''
+          row.dataset.first=active.missile
+          row.dataset.savedPack=k.pack
+        }else preset.title=describePack(k.pack)
+        preset.selectedIndex=index
         button.title='自定义配装 · '+summary(k)
         if(notice||unifiedBattle){
           const color=colorOf(i,k)
@@ -104,8 +122,13 @@ export function raidLoadouts(defaults:Kit[],label:(n:number)=>string,notice?:(te
           pilotButton.title=pilotUi.title(i,seat)
           pilotButton.setAttribute('aria-label',seat+'驾驶程序 · '+pilotUi.label(i))
         }
-        row.dataset.pack=k.pack
+        if(lesson){
+          pilotButton.textContent=pilotButton.textContent!.replace(/^AI · /,'')+'·'+lesson.training
+          pilotButton.title+=' · 训练'+lesson.training+' · 挂载仅保留诱饵与加力'
+        }
+        row.dataset.pack=active.pack
       }
+      if(review141)repaint.push(paint)
       if(pilotUi)pilotButton.onclick=()=>pilotUi.open(i,seat,()=>paint())
       const commit=(k:Board)=>{
         kits[i]=k
@@ -316,6 +339,16 @@ export function raidLoadouts(defaults:Kit[],label:(n:number)=>string,notice?:(te
     memory(0);update();dialog.showModal()
   }
   return {kits,count,show,paints:(n=count)=>kits.slice(0,n).map((k,i)=>colorOf(i,k)),
+    arm(indices:number[],weapons:Weapons141){
+      if(indices.some(i=>!kits[i]))return false
+      for(const i of indices)kits[i]=arm141(kits[i],weapons)
+      if(!red&&indices.includes(0))port?.leader(kits[0])
+      return persist()
+    },
+    training(read:typeof preview){
+      preview=read
+      for(const paint of repaint)paint()
+    },
     restore(list:Kit[],colors:number[]){
       const copies=list.map(valid)
       if(copies.length>3||copies.some(k=>!k))return false
