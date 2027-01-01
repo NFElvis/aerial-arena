@@ -3,6 +3,7 @@ import {battleMap,since} from './rules.ts'
 import {ahead} from '../core.ts'
 import {checkGround,deploy,finishBreak,fly} from 'arena:e8'
 import {BRAIN,HZ} from '../contestRules.ts'
+import {roof} from '../regions.ts'
 import {ground,obstacle} from '../terrain.ts'
 import {isPrimary,parsePack} from '../payload.ts'
 import {jetIds} from '../fleet.ts'
@@ -37,10 +38,24 @@ export function createRaid(config:RaidConfig):Raid{
   const red=rivals?.[0]??aceKit(settings)
   const start=(i:number,enemy=red)=>practiceStep.create(false,config.seed,{physics:'realistic',map,blue:team[i],red:enemy})
   const [lead,boss]=start(0).p,p=[boss,lead]
+  // R13 checks the entire formation for five seconds of level flight.
+  // Each lane depends only on that pilot's spawn, never on enemy data.
+  // Include the public city roof volume: bare-earth height misses towers.
+  function clearLane(a:typeof lead){
+    for(let k=0;k<=5*HZ;k++){
+      const x=a.x+a.vx*k/HZ,z=a.z+a.vz*k/HZ
+      const floor=Math.max(ground(x,z,map),map==='city'?roof(x,z,12):0)
+      a.y=Math.max(a.y,floor+150)
+      while(a.y<4000&&obstacle(x,a.y,z,map))a.y+=20
+      if(a.y>=4000)throw Error('编队进场航线受阻')
+    }
+  }
+  if(config.rules==='R13'){clearLane(lead);clearLane(boss)}
   const addWing=(a:typeof lead,i:number)=>{
     const side=i===1?-1:1
     const sn=Math.sin(a.yaw),cs=Math.cos(a.yaw)
     a.x+=side*550*cs+240*sn;a.z+=-side*550*sn+240*cs;a.y-=side*130
+    if(config.rules==='R13'){clearLane(a);p.push(a);return}
     // Original starts guarantee room along the leader's course only.
     // Inspect the first three seconds of every additional lane.
     for(let k=0;k<=3*HZ;k++){

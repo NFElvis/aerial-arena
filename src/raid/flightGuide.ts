@@ -1,6 +1,7 @@
 // The workshop and portable practice kit share a single pilot contract.
-export function flightGuide(seat='编队任一机位',r12=false){
-  return `请为《苍穹竞技场 · ${r12?'R12 回锋':'R11 破阵'}》编写一份通用战斗机驾驶程序。当前试用席位为${seat}。只需提交一个 JavaScript 文件，定义同步函数 function pilot(v)，返回普通对象。
+export function flightGuide(seat='编队任一机位',r12=false,r13=false){
+  if(r13)r12=true
+  return `请为《苍穹竞技场 · ${r13?'R13 全域空战':r12?'R12 回锋':'R11 破阵'}》编写一份通用战斗机驾驶程序。当前试用席位为${seat}。只需提交一个 JavaScript 文件，定义同步函数 function pilot(v)，返回普通对象。
 
 目标
 同一份程序必须在蓝队或红队任一席位、1 至 3 架己方对 1 至 3 架敌机、1 至 3 架挑战余烬时都能安全飞行。自主选敌、掩护队友、闪避与开火。允许保留本机每局状态。无僚机、长机阵亡、目标被击落、失去目视和没有导弹都应妥善处理。不要把人数、编队编号、固定开局或某个部件写死。
@@ -8,7 +9,9 @@ export function flightGuide(seat='编队任一机位',r12=false){
 运行
 每架飞机各有一份隔离的 QuickJS 运行环境，同一份代码也不会共享变量。每秒决策 10 次，动作保持 6 个模拟步，60 步为 1 秒。v.time 单位是秒。只使用内置数学和普通语言功能。随机数 Math.random 已按局和座位确定。无网络、文件、Date、performance、import、require、异步和页面接口。代码至多 32768 个字符，返回值序列化后最多 1024 个字符。避免无界循环和昂贵搜索。请直接给完整代码，不要包裹 Markdown。
 
-看懂战场
+看懂战场${r13?`
+· 普通战为 R13，v.map 和 v.self.map 为 coast 云岬、canyon 赤砂、fjord 霜脊、city 维港、caldera 熔火或 pillars 天柱。v.timeLimit 与 v.remainingTime 为总秒数和剩余秒数，默认总时长 240 秒，超时按两队剩余机况占各队开局总机况的比例判定。余烬沿用 R12 云岬，不依赖这两个新字段。
+· v.terrainFan 若存在，left、center、right 分别预估左转、沿当前趋势和右转，near、crest 是前 2.5 秒和 5 秒预估路径最高海拔，eta 是接近危险地形的预估秒数或 null。配合垂直速度、当前净空和 v.obstacleAhead 判断，注意楼顶、桥塔、山脊。不要假设开局可见敌人。`:''}
 · v.mode 为 'battle'（普通编队）或 'raid'（王牌挑战）。v.side 为 'blue' 或 'red'。v.teamSize 是开局本队人数。v.id 与 v.seat 相同，1 是本队长机，2 和 3 是僚机，阵亡后不重编号。
 · v.self 含 x,y,z（米，y 向上）、vx,vy,vz（米每秒）、speed,yaw,pitch,bank（角度均为弧度）、life,jet,gun,ammo,heat,overheat,rockets,missile,lock,recycle,flares,flareCD,boost,stalled,hitAge,pack。水平正前方为 (-sin(yaw),0,-cos(yaw))。v.clearance 是离地高度，v.terrainAhead 是前方地形海拔，v.obstacleAhead 和 v.edge 用于避障及边界回转。
 · v.enemies 是所有存活敌机。id 对本队稳定，敌方长机为 0，僚机为 4 和 5。0 有效！每项有 id,kind,life,maxLife,visible。只有本机目视时才有 x,y,z,vx,vy,vz,speed,range,right,up。失去目视时可选的 shared 是队友眼下看到的位置和速度，含 from 和 age。

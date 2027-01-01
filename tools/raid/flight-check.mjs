@@ -4,6 +4,8 @@ import {readFile,mkdir,writeFile} from 'node:fs/promises'
 import {resolve,join,basename} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {buildEngine,loadEngine,settings,play,practiceRound} from './train.mjs'
+const edition='R11'
+const maps={coast:'云岬群岛',canyon:'赤砂峡谷',fjord:'霜脊峡湾',city:'维港',caldera:'熔火环礁',pillars:'天柱峰林'}
 const root=fileURLToPath(new URL('../../',import.meta.url))
 
 async function check(){
@@ -12,19 +14,23 @@ async function check(){
   const name=basename(path),source=await readFile(path,'utf8')
   if(!source.trim()||source.length>32768)throw Error('程序长度须为 1 至 32768 个字符')
   const seed=process.argv[3]??'41077'
-  const settingsFor=(blue,red)=>settings(['--rules','R11','--team',String(blue),'--seed',seed,
-    ...typeof red==='number'?['--red',String(red)]:['--boss',red]])
+  const regions=edition==='R13'?Object.keys(maps):['coast']
+  const chosen=process.argv[4]
+  if(chosen&&!regions.includes(chosen))throw Error('可选战区 '+regions.join('、'))
+  const settingsFor=(blue,red,map)=>settings(['--rules',edition==='R13'&&typeof red!=='number'?'R12':edition,
+    '--team',String(blue),'--seed',seed,...typeof red==='number'?['--red',String(red),
+      ...edition==='R13'?['--map',map]:[]]:['--boss',red]])
   const plan=[]
-  for(const blue of [1,2,3])for(const red of [1,2,3,'ace','elite']){
-    const {config}=await settingsFor(blue,red)
-    const label=typeof red==='number'?blue+' 对 '+red:blue+' 机挑战'+(red==='elite'?'极限':'普通')+'余烬'
+  for(const blue of [1,2,3])for(const red of [1,2,3,'ace','elite'])for(const map of typeof red==='number'?(chosen?[chosen]:regions):['coast']){
+    const {config}=await settingsFor(blue,red,map)
+    const label=typeof red==='number'?(edition==='R13'?maps[map]+'　':'')+blue+' 对 '+red:blue+' 机挑战'+(red==='elite'?'极限':'普通')+'余烬'
     const seat=i=>i===0?'红 1':i<=blue?'蓝 '+i:'红 '+(i-blue+1)
     const pilots=[]
     for(let id=config.rivals?0:1;id<blue+(config.rivals?.length??1);id++)pilots.push({id,name,source})
     plan.push({label,config,pilots,seat})
   }
   const engine=await loadEngine(await buildEngine())
-  const lines=['苍穹竞技场　R11　通用程序体检','文件 '+name+'　开局 '+seed,
+  const lines=['苍穹竞技场　'+edition+'　通用程序体检','文件 '+name+'　开局 '+seed,
     '普通对战双方和挑战者所有机位都使用这一份文件。每种阵容完整运行一局。','']
   const results=[]
   console.log(lines.join('\n'))
@@ -34,11 +40,11 @@ async function check(){
       const {row}=await practiceRound(config,()=>play(engine,config,pilots,false))
       if(!pilots.every(p=>row.planes[p.id].usage?.calls>0))throw Error('有机位从未进行决策')
       status='通过　'+label+'　'+row.seconds+' 秒，'+pilots.length+' 席'+(row.hostRetry?'（主机超时重跑一次）':'')
-      results.push({label,ok:true,row})
+      results.push({label,ok:true,config,row})
     }catch(e){
       const error=String(e.message).slice(0,300).replace(/^第 ([0-5]) 席/,(_,id)=>seat(+id)+' 号机')
       status='未通过　'+label+'　'+error
-      results.push({label,ok:false,error})
+      results.push({label,ok:false,config,error})
     }
     console.log(status);lines.push(status)
   }

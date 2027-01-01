@@ -29,7 +29,7 @@ export type BossStatus={
   modules:{radar:'ok'|'disabled',vector:'ok'|'disabled',control:'ok'|'disabled'}
 }
 export type SubsystemView={id:RadioFocus,part:string,intact:boolean,exposed:boolean,x:number,y:number,z:number,range:number,right:number,up:number}
-export type RaidSense=Observation&{mode?:'battle'|'raid',side?:'blue'|'red',teamSize?:number,id:number,targetId:number,order:Order,allies:(Plane&{id:number})[],
+export type RaidSense=Observation&{timeLimit?:number,remainingTime?:number,mode?:'battle'|'raid',side?:'blue'|'red',teamSize?:number,id:number,targetId:number,order:Order,allies:(Plane&{id:number})[],
  bursts?:{x:number,y:number,z:number,radius:number,ticks:number}[],
  ventTicks?:number,warning?:{kind:Arsenal['kind']|'frost'|'talon',ticks:number},
  allyStates?:AllyTelemetry[],allySight?:AllySight,enemies?:EnemyView[],boss?:BossStatus,subsystems?:SubsystemView[]}

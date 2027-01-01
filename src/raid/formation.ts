@@ -110,6 +110,7 @@ export function formationSense(s:Raid,i:number):RaidSense{
     }
   }
   return {...base,id:wingSlot(c,i),targetId:contactId(c,j),order:net.orders[side],allies,allyStates:states,enemies,allySight,
+    ...(c.rules==='R13'?{timeLimit:c.limit/60,remainingTime:Math.max(0,c.limit-s.tick)/60}:{}),
     mode:'battle',side:side?'blue':'red',teamSize:side?c.team.length:c.rivals!.length}
 }
 

@@ -7,6 +7,7 @@ import {resolve,dirname,basename} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
 import {createHash} from 'node:crypto'
 import {HZ,BRAIN,LIMIT} from '../../src/contestRules.ts'
+import {arenaIds,arenas} from '../../src/catalog.ts'
 import {fleet,jetIds} from '../../src/fleet.ts'
 import {glyph,isSpecial,parsePack,primaryIds,packed} from '../../src/payload.ts'
 
@@ -18,11 +19,12 @@ node tools/raid/train.mjs --games 100 --workers 6 --seed 2401 --out .cache/r1.js
 node tools/raid/train.mjs --games 5 --pilot1 examples/raid/leader.js --pilot2 examples/raid/wing.js --replay 2401 --save .cache/2401.raid.json
 --games  1 至 10000，默认 12 局。--seed 为第一局编号，逐局加一。
 --workers  并行数 1 至 16，默认最多 6。--team 为挑战方机数，默认 2，支持 1 至 3。
---red 1..3  R11 普通编队对战。--team 为蓝队，--red 为红队。--redKit1、--redPilot1 等指定红方各机。\n--boss  spar 普通逆翎、ace 王牌（默认）、elite 强化王牌。
---rules  R1 历史规则（源码默认），R2 日蚀行动，R3 黑日决战，R4 最后一课，R5 迎头决战，R6 余烬，R7 余烬迎击，R8 逆转，R9 破局，R10 协同纪元，R11 破阵，R12 回锋。
+--map  R13 自由对战可选 coast（云岬，默认）、canyon、fjord、city、caldera、pillars，默认 240 秒，最长 360 秒。
+--red 1..3  R11 起支持普通编队对战。--team 为蓝队，--red 为红队。--redKit1、--redPilot1 等指定红方各机。\n--boss  spar 普通逆翎、ace 王牌（默认）、elite 强化王牌。
+--rules  R1 历史规则（源码默认），R2 日蚀行动，R3 黑日决战，R4 最后一课，R5 迎头决战，R6 余烬，R7 余烬迎击，R8 逆转，R9 破局，R10 协同纪元，R11 破阵，R12 回锋，R13 全域空战。
 --kit1 falcon:classic:MMMMSSLB  指定第 1 席机型、主炮和挂载，也可用 --kit2、--kit3。
   可在挂载后加首选导弹，例如 --kit1 falcon:classic:MMSSLLBB:horizon，指定已挂载的长空。
---all 文件.js  R11 一份程序启用整个蓝队，--redAll 文件.js 启用红队。单席参数优先。\n--pilot1 文件.js  指定长机程序，僚机用 --pilot2、--pilot3。省略的席位使用内置驾驶。
+--all 文件.js  R11 起一份程序启用整个蓝队，--redAll 文件.js 启用红队。单席参数优先。\n--pilot1 文件.js  指定长机程序，僚机用 --pilot2、--pilot3。省略的席位使用内置驾驶。
 --out 数据.json  保存汇总和逐局明细。--save 录像.raid.json  保存指定开局的回放。
 --replay  开局编号，须在本批内，默认保存首局。--seconds  R8 至 R12 最长及默认时限 240 秒，R1–R7 最长 180 秒、默认 150 秒。
 详见 docs/raid/选手练习.md。仅用于练习，不计正式赛果。`
@@ -44,7 +46,7 @@ function kit(spec){
   return packed({jet,gun,missile:first??'standard'},pack)
 }
 export async function settings(args){
-  const strings=['games','workers','seed','team','seconds','boss','out','save','replay','rules',
+  const strings=['games','workers','seed','team','seconds','boss','out','save','replay','rules','map',
     'kit1','kit2','kit3','pilot1','pilot2','pilot3','all','redAll','red','redKit1','redKit2','redKit3','redPilot1','redPilot2','redPilot3']
   const options=Object.fromEntries(strings.map(k=>[k,{type:'string'}]))
   const {values:v}=parseArgs({args,options})
@@ -55,19 +57,21 @@ export async function settings(args){
   const red=v.red===undefined?0:number('red',v.red,1,3)
   const boss=v.boss??(red?'spar':'ace')
   const rules=v.rules??'R1'
-  if(!['R1','R2','R3','R4','R5','R6','R7','R8','R9','R10','R11','R12'].includes(rules))throw Error('--rules 仅支持 R1 至 R12')
+  if(!['R1','R2','R3','R4','R5','R6','R7','R8','R9','R10','R11','R12','R13'].includes(rules))throw Error('--rules 仅支持 R1 至 R13')
   if(!['ace','elite','spar'].includes(boss))throw Error('--boss 仅支持 spar、ace 和 elite')
-  const formation=rules==='R11'||rules==='R12'
-  if(red&&(!formation||boss!=='spar'))throw Error('普通编队战请使用 --rules R11 或 R12 --red 1..3，不设王牌难度')
+  const formation=rules==='R11'||rules==='R12'||rules==='R13'
+  if(rules==='R13'&&!red)throw Error('R13 自由对战须指定 --red 1..3，挑战余烬请选择 --rules R12')
+  if(v.map!==undefined&&(rules!=='R13'||!arenaIds.includes(v.map)))throw Error('--map 需 R13 普通对战，战区可选 '+arenaIds.join('、'))
+  if(red&&(!formation||boss!=='spar'))throw Error('普通编队战请使用 --rules R11 至 R13 --red 1..3，不设王牌难度')
   const rivals=Array.from({length:red},(_,i)=>kit(v['redKit'+(i+1)]??defaults[i]))
   const extended=rules==='R8'||rules==='R9'||rules==='R10'||formation
-  const limit=number('seconds',v.seconds??(extended?240:LIMIT/HZ),1,extended?240:180)*HZ
+  const limit=number('seconds',v.seconds??(extended?240:LIMIT/HZ),1,rules==='R13'?360:extended?240:180)*HZ
   const team=Array.from({length:count},(_,i)=>kit(v['kit'+(i+1)]??defaults[i]))
   if(v.replay!==undefined&&!v.save)throw Error('--replay 需一同指定 --save 录像.raid.json')
   const replay=v.save?number('replay',v.replay??seed,seed,seed+games-1):null
   for(const key of ['out','save'])if(v[key]!==undefined&&!/\.json$/i.test(v[key]))throw Error('--'+key+' 的文件名请以 .json 结尾')
   if(v.save&&v.out&&resolve(v.save).toLowerCase()===resolve(v.out).toLowerCase())throw Error('逐局数据和录像请分开保存')
-  if((v.all||v.redAll)&&!formation)throw Error('整队配置需要 R11 或 R12')
+  if((v.all||v.redAll)&&!formation)throw Error('整队配置需要 R11 至 R13')
   if(v.redAll&&!red)throw Error('--redAll 需要 --red 1..3')
   const pilots=[],sources=new Map()
   for(const opponent of [false,true])for(let seat=1;seat<=3;seat++){
@@ -81,7 +85,7 @@ export async function settings(args){
     if(!source.trim()||source.length>32768)throw Error('第 '+id+' 席程序长度须为 1 至 32768 个字符')
     pilots.push({id,source,name:basename(file),sha256:digest(source)})
   }
-  return {config:{seed,team,boss,limit,...(red?{rivals}:{}),...(rules!=='R1'?{rules}:{})},pilots,replay,games,workers,out:v.out,save:v.save}
+  return {config:{seed,team,boss,limit,...(rules==='R13'?{map:v.map??'coast'}:{}),...(red?{rivals}:{}),...(rules!=='R1'?{rules}:{})},pilots,replay,games,workers,out:v.out,save:v.save}
 }
 
 // Build once. All threads use the same in-memory engine snapshot even if a
@@ -213,7 +217,7 @@ async function main(){
   const args=process.argv.slice(2)
   if(args.includes('--help'))return console.log(help)
   const opts=await settings(args)
-  console.log((opts.config.rules??'R1')+' · '+opts.config.boss+' · '+opts.config.team.length+' 对 '+(opts.config.rivals?.length??1)+' · '+opts.games+' 局 · '+opts.workers+' 线程')
+  console.log((opts.config.rules??'R1')+' · '+(opts.config.map?arenas[opts.config.map].name:opts.config.boss)+' · '+opts.config.team.length+' 对 '+(opts.config.rivals?.length??1)+' · '+opts.games+' 局 · '+opts.workers+' 线程')
   const {report,tape}=await batch(opts,(i,n)=>{if(n>=10&&(i%10===0||i===n))console.log('完成 '+i+' / '+n)})
   const {summary:s,timing:t}=report
   console.log('编队胜 '+s.wins+' / '+s.games+'，落败 '+s.losses+'，平局 '+s.draws+'，全员生还获胜 '+s.teamIntact)
@@ -234,7 +238,7 @@ async function main(){
 // The per-decision, cumulative and memory budgets remain unchanged.
 export async function practiceRound(config,run){
   try{return await run()}catch(e){
-    if(config.rules!=='R8'&&config.rules!=='R9'&&config.rules!=='R10'&&config.rules!=='R11'&&config.rules!=='R12'||!/^第 [0-5] 席(?: [0-9]+ 帧|初始化失败)，主机超时$/.test(e.message))throw e
+    if(config.rules!=='R8'&&config.rules!=='R9'&&config.rules!=='R10'&&config.rules!=='R11'&&config.rules!=='R12'&&config.rules!=='R13'||!/^第 [0-5] 席(?: [0-9]+ 帧|初始化失败)，主机超时$/.test(e.message))throw e
     const result=await run()
     result.row.hostRetry=e.message
     return result

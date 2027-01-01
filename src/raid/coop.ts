@@ -100,6 +100,7 @@ export function buildPilotView(v:RaidSense,rules?:RaidConfig['rules']){
     ...base,
     ...(since(rules,11)?{mode:v.mode??'raid',side:v.side??'blue',teamSize:v.teamSize??1,seat:v.id,
       muzzleSpeed:({heavy:1140,classic:1410,stream:1410,laser:0} as Record<string,number>)[v.self.gun],inheritsVelocity:true}:{}),
+    ...(rules==='R13'?{timeLimit:v.timeLimit,remainingTime:v.remainingTime}:{}),
     ...(v.allySight?{allySight:v.allySight}:{}),
     ...(v.enemies?{enemies:since(rules,11)&&v.allySight&&v.mode==='raid'?
       v.enemies.map(e=>({...e,shared:v.allySight})):v.enemies}:{}),

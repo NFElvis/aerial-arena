@@ -5,11 +5,11 @@ import {pathToFileURL} from 'node:url'
 
 function validate(r){
   if(r?.format!=='AA-R1-practice'||!r.engineSha256||!r.config?.team?.length||!Array.isArray(r.rows)||!r.rows.length)
-    throw Error('需要 R1 逐局练习记录，请提供 --out 文件')
+    throw Error('需要逐局练习记录，请提供 --out 文件')
   const m=new Map()
   for(const row of r.rows){
     if(!Number.isSafeInteger(row.seed)||m.has(row.seed)||!['team','draw','boss'].includes(row.winner)||
-       !Number.isFinite(row.seconds)||!Number.isInteger(row.alive)||row.planes?.length!==r.config.team.length+1)
+       !Number.isFinite(row.seconds)||!Number.isInteger(row.alive)||row.planes?.length!==r.config.team.length+(r.config.rivals?.length??1))
       throw Error('开局重复或逐局记录不完整')
     m.set(row.seed,row)
   }
@@ -20,6 +20,10 @@ export function compare(a,b){
   const old=validate(a),now=validate(b)
   if(a.engineSha256!==b.engineSha256||(a.config.rules??'R1')!==(b.config.rules??'R1')||a.config.boss!==b.config.boss||a.config.team.length!==b.config.team.length||
      a.config.limit!==b.config.limit)throw Error('两组的引擎、对手、队伍规模和时限必须相同')
+  if((a.config.map??'coast')!==(b.config.map??'coast'))throw Error('两组战区不同')
+  const enemy=r=>r.config.rivals?JSON.stringify([r.config.rivals,(r.pilots??[])
+    .filter(p=>p.id===0||p.id>r.config.team.length).map(p=>[p.id,p.sha256])]):''
+  if(enemy(a)!==enemy(b))throw Error('两组红队配置或程序不同')
   if(old.size!==now.size||[...old.keys()].some(seed=>!now.has(seed)))
     throw Error('两组的开局编号不完全一致，请用相同 --seed 和 --games 重测')
   const gained=[],lost=[],both=[],neither=[]
@@ -33,7 +37,7 @@ export function compare(a,b){
     }else if(r.winner==='team')lost.push(seed)
     else if(s.winner==='team')gained.push(seed)
     else neither.push(seed)
-    friendly+=s.planes.slice(1).reduce((v,p,i)=>v+p.friendly-r.planes[i+1].friendly,0)
+    friendly+=s.planes.slice(1,1+a.config.team.length).reduce((v,p,i)=>v+p.friendly-r.planes[i+1].friendly,0)
   }
   const round=x=>+x.toFixed(3)
   return {games:old.size,winsBefore:both.length+lost.length,winsAfter:both.length+gained.length,
