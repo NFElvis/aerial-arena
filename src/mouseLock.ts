@@ -13,10 +13,18 @@ export class LockedMotion{
   private before?:Motion
   private batch?:PointerEvent
   private candidate?:Motion
+  private confirmMs=26
+  private activation?:{time:number,span:number}
   rejected=0
   reset(){
-    this.before=this.previous=this.batch=this.candidate=undefined
+    this.before=this.previous=this.batch=this.candidate=this.activation=undefined
     this.rejected=0
+  }
+  beginCapture(time:number,height:number){
+    if(!this.orbit)return
+    // A single packet comparable to a whole viewport on initial capture can
+    // be a recenter, even before two normal pointer reports have arrived.
+    this.activation={time,span:Math.max(384,.75*height)}
   }
   // Only mousemove applies the motion. A matching pointer event can
   // provide the individual samples making up that same movement.
@@ -34,7 +42,6 @@ export class LockedMotion{
       // Some implementations supply positions but no relative samples.
       if(x===e.movementX&&y===e.movementY)samples=parts
     }
-    const interval=this.orbit?66:26
     let dx=0,dy=0
     for(let i=0;i<samples.length;i++){
       const p=samples[i]
@@ -50,21 +57,31 @@ export class LockedMotion{
         const dt=p.timeStamp-suspect.timeStamp
         const length=Math.hypot(suspect.movementX,suspect.movementY)
         const dot=p.movementX*suspect.movementX+p.movementY*suspect.movementY
-        if(dt>=0&&dt<interval&&distance>length/9&&dot>.5*length*distance){
+        if(dt>=0&&dt<this.confirmMs&&distance>length/9&&dot>.5*length*distance){
           dx+=suspect.movementX;dy+=suspect.movementY
           this.before=this.previous;this.previous=suspect
         }else this.rejected++
       }
       const prev=this.previous,older=this.before
-      // Reject only an extreme isolated excursion in a continuous stream.
-      // Never cap a long drag, a fast run of samples, or input after a gap.
+      const start=this.activation
+      if(start&&(older||p.timeStamp>start.time+96))this.activation=undefined
+      if(this.activation&&p.timeStamp>=this.activation.time-12&&distance>this.activation.span&&
+        (!prev||distance>9*Math.hypot(prev.movementX,prev.movementY))){
+        this.activation=undefined
+        this.confirmMs=132;this.candidate=p
+        continue
+      }
+      // A steady 10–15 Hz stream should receive the same check as 60 Hz.
+      // Keep fast input followed by a pause distinct from regular slow
+      // delivery. The next report may confirm a fast sweep in either case.
       if(distance>(this.orbit?108:144)&&prev&&older){
         const dt=p.timeStamp-prev.timeStamp,prior=prev.timeStamp-older.timeStamp
+        const interval=this.orbit?Math.max(66,Math.min(132,1.8*prior)):26
         const nearby=Math.max(Math.hypot(prev.movementX,prev.movementY),
           Math.hypot(older.movementX,older.movementY))
         const extreme=this.orbit?Math.min(224,8*dt):18*dt
         if(dt>=0&&dt<interval&&prior>=0&&prior<interval&&distance>Math.max(extreme,nearby*9)){
-          this.candidate=p
+          this.confirmMs=interval;this.candidate=p
           continue
         }
       }
@@ -128,10 +145,14 @@ export class FlightMouse {
     this.shortcut=shortcut
     this.preferRaw=preferRaw
     const doc=canvas.ownerDocument
-    doc.addEventListener('pointerlockchange',()=>{
+    doc.addEventListener('pointerlockchange',e=>{
       if(this.locked){
         if(this.state==='off')doc.exitPointerLock()
-        else this.set('locked')
+        else{
+          const fresh=this.state!=='locked'
+          this.set('locked')
+          if(fresh)this.motion.beginCapture(e.timeStamp,this.canvas.clientHeight)
+        }
       }else if(this.state==='locked'){
         this.set('ready')
         this.lost()

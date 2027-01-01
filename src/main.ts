@@ -2446,7 +2446,12 @@ canvas.onmousemove=e=>{
   const locked=mouse.locked
   if(locked!==(mouse.state==='locked'))return
   const {dx,dy}=locked||liveSky&&e.isTrusted?mouse.motion.read(e):{dx:e.movementX,dy:e.movementY}
-  if(!dx&&!dy)return
+  if(!dx&&!dy){
+    // A filtered report has zero effective motion but is still crucial
+    // evidence in a local white-ring trace.
+    if((e.movementX||e.movementY)&&liveSky?.using(state.p[focus]))flightTrace?.input(e,0,0)
+    return
+  }
   // Do not store a second free-look drag behind a held target camera.
   if(view.targetView.active&&controls.override(manual)&&!controls.freeLook)return
   if(!locked&&windowStart.waiting){

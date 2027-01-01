@@ -4,6 +4,7 @@ import {pathToFileURL} from 'node:url'
 import {mkdirSync,readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import assert from 'node:assert/strict'
+import {isolateMotion} from './r121-lock.mjs'
 
 const folder=resolve(process.env.RAID_SHOTS??'.cache/lead121/check')
 const main=pathToFileURL(resolve(process.env.RAID_HTML??'.cache/lead121/pkg/苍穹竞技场.html')).href
@@ -16,6 +17,7 @@ try{
  const p=await browser.newPage({viewport:{width:1440,height:900}})
  p.setDefaultTimeout(47000)
  await p.context().setOffline(true)
+ await isolateMotion(p,process.argv.includes('--virtual-capture'))
  const errors=[]
  p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push('external resource')})
  p.on('pageerror',e=>{console.error('page error',e.message.slice(0,194),e.stack?.slice(0,240));errors.push(e.message.slice(0,194))})
@@ -45,12 +47,14 @@ try{
    const waiting=p.waitForEvent('download')
    await click('trace121')
    const download=await waiting
-   const data=JSON.parse(readFileSync(await download.path(),'utf8'))
+   await download.saveAs(folder+'/'+source+'-sight.json')
+   const data=JSON.parse(readFileSync(folder+'/'+source+'-sight.json','utf8'))
    assert.equal(data.format,'AA-R12.1-sight')
    assert.ok(data.frames.length>0&&data.frames.length<=720)
    assert.ok(data.frames.some(r=>r.ring?.every(Number.isFinite)))
    console.log('trace',source,data.frames.length,'records')
    if(source==='raid')assert.ok(data.frames.some(r=>r.largest===480&&r.dx===3))
+   if(source==='classic-spike')assert.ok(data.frames.some(r=>r.rawX===-511&&r.dx===5&&r.largest===996))
  }
  const classic=()=>p.evaluate(()=>classicFlightTest())
  const inClassic=()=>p.waitForFunction(()=>window.classicFlightTest?.().plane?.orbit===true)
@@ -174,6 +178,23 @@ try{
      console.log('bounds',w,mode,delta,cut)
      assert.ok(delta<=2&&cut.length===0)
    }
+ }
+ if(process.argv.includes('--virtual-capture')){
+   // Test the other page's lock transition and trace without taking an OS lock.
+   await p.setViewportSize({width:1280,height:720})
+   const sample=new URL('飞行中心/经典飞行.html',main)
+   sample.search='silent=1&test=1&capture=1&fly=free&map=coast&physics=realistic&start=entry&sky_orbit=1'
+   await p.goto(sample.href);await inClassic()
+   await key('l');await p.waitForFunction(()=>classicFlightTest().locked)
+   await p.evaluate(()=>{
+     const canvas=document.getElementById('hud')
+     for(const [i,x] of [-996,2,1,480,2].entries()){
+       const e=new MouseEvent('mousemove',{bubbles:true,movementX:x,clientX:640,clientY:360})
+       Object.defineProperty(e,'timeStamp',{value:window.lastCapture121+i*83})
+       canvas.dispatchEvent(e)
+     }
+   })
+   await frames();await key('p');await exportTrace('classic-spike')
  }
  assert.deepEqual(errors,[])
  console.log('verified R12.1 browser')

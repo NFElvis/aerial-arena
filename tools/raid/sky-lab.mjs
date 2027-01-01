@@ -15,7 +15,9 @@ export const rad=Math.PI/180,deg=1/rad,round=n=>+n.toFixed(3)
 export const median=xs=>quantile(xs,.5)
 export function quantile(xs,p){
  const a=[...xs].sort((a,b)=>a-b)
- return a.length?a[Math.round((a.length-1)*p)]:null
+ if(!a.length)return null
+ const index=(a.length-1)*p,lo=Math.floor(index)
+ return +(a[lo]+(a[Math.ceil(index)]-a[lo])*(index-lo)).toFixed(6)
 }
 
 const module=await build({stdin:{contents:`export {create,fly} from 'arena:e8'

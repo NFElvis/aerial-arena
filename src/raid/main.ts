@@ -1186,6 +1186,7 @@ window.addEventListener('keyup',e=>{
 if(mouse)canvas.addEventListener('pointermove',e=>{if(mouse.locked)mouse.motion.collect(e)})
 window.addEventListener('mousemove',e=>{
  if(opening<0&&flying()&&!paused&&!dialog&&(document.pointerLockElement===canvas||e.target===canvas)){
+   if(mouse&&mouse.locked!==(mouse.state==='locked'))return
    const {dx,dy}=mouse&&(mouse.locked||e.isTrusted)?mouse.motion.read(e):{dx:e.movementX,dy:e.movementY}
    const stretch=!mouse?.locked&&human.sky?.enabled&&!human.expert&&!human.pilot.looking(false)
    const x=stretch?windowAxis(e.clientX,dx,innerWidth,innerHeight):dx

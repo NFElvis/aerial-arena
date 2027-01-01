@@ -56,7 +56,7 @@ test('R12.1 · 球面跨越正上、正下与 ±180° 航向，锁定的方向�
 })
 
 test('R12.1 · 连续小移夹入异常大幅跳变，锁鼠过滤只处理一份，连续快速转身保留',()=>{
- for(const gap of [2,8,16,33,50]){
+ for(const gap of [2,8,16,33,50,67,83,100,125]){
    const m=new LockedMotion();m.orbit=true
    const sample=(n,x)=>({movementX:x,movementY:0,timeStamp:n*gap})
    const input=xs=>xs.reduce((s,x,i)=>s+m.read(sample(i,x)).dx,0)
@@ -71,6 +71,29 @@ test('R12.1 · 连续小移夹入异常大幅跳变，锁鼠过滤只处理一�
    m.collect({pointerType:'mouse',timeStamp:parts[3].timeStamp,getCoalescedEvents:()=>parts})
    assert.equal(m.read(sample(3,494)).dx,4)
  }
+})
+
+test('R12.1 · 刚锁定时的单次居中异常与连续甩鼠、停顿后起手分开处理',()=>{
+ const send=(m,x,t)=>m.read({movementX:x,movementY:0,timeStamp:t}).dx
+ const m=new LockedMotion();m.orbit=true
+ m.beginCapture(120,1080)
+ assert.equal(send(m,-996,122),0)
+ assert.equal(send(m,-2,135),-2)
+ assert.equal(m.rejected,1)
+ m.reset();m.beginCapture(120,1080)
+ assert.equal(send(m,920,123)+send(m,235,140),1155)
+ assert.equal(m.rejected,0)
+ m.reset();m.beginCapture(120,1080)
+ assert.equal(send(m,730,121),730)
+ m.reset();m.beginCapture(120,1080)
+ assert.equal(send(m,990,270),990)
+ m.reset();m.beginCapture(120,1080)
+ assert.equal(send(m,2,121)+send(m,985,122)+send(m,2,124),4)
+ m.reset()
+ assert.equal(send(m,1,1)+send(m,1,9)+send(m,675,107),677)
+ m.reset();m.beginCapture(120,1080)
+ m.reset()
+ assert.equal(send(m,995,125),995)
 })
 
 test('R12.1 · 真实机位起手，五机斜下可稳定捕获，左右镜像，不靠近地辅助',()=>{
