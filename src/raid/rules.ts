@@ -6,8 +6,8 @@ import type {RaidConfig} from './types.ts'
 export const battleLimit=360*60
 export function battleMap(c:RaidConfig):Arena{
   if(!since(c.rules,13))return 'coast'
-  if(c.rules==='R14'&&!c.rivals){
-    if(c.limit>14400||c.map&&c.map!=='coast'||c.redPaints!==undefined)throw Error('R14 王牌挑战限云岬群岛，时限不超过 240 秒')
+  if(since(c.rules,14)&&!c.rivals){
+    if(c.limit>14400||c.map&&c.map!=='coast'||c.redPaints!==undefined)throw Error(c.rules+' 王牌挑战限云岬群岛，时限不超过 240 秒')
     return 'coast'
   }
   const map=c.map===undefined?'coast':c.map

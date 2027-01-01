@@ -99,8 +99,8 @@ export function buildPilotView(v:RaidSense,rules?:RaidConfig['rules']){
   return {
     ...base,
     ...(since(rules,11)?{mode:v.mode??'raid',side:v.side??'blue',teamSize:v.teamSize??1,seat:v.id,
-      muzzleSpeed:({heavy:1140,classic:1410,stream:1410,laser:0} as Record<string,number>)[v.self.gun],inheritsVelocity:true}:{}),
-    ...(rules==='R14'?{leaderId:v.leaderId,requests:v.requests??[],ownRadio:v.ownRadio}:{}),
+      muzzleSpeed:({heavy:rules==='R15'&&v.mode==='battle'?1290:1140,classic:1410,stream:1410,laser:0} as Record<string,number>)[v.self.gun],inheritsVelocity:true}:{}),
+    ...(since(rules,14)?{leaderId:v.leaderId,requests:v.requests??[],ownRadio:v.ownRadio}:{}),
     ...(since(rules,13)?{timeLimit:v.timeLimit,remainingTime:v.remainingTime}:{}),
     ...(v.allySight?{allySight:v.allySight}:{}),
     ...(v.enemies?{enemies:since(rules,11)&&v.allySight&&v.mode==='raid'?
@@ -124,11 +124,11 @@ export function parsePilotAction(text:string,view:RaidSense,rules?:RaidConfig['r
     if(view.mode==='battle'&&view.enemies?.some(e=>e.id===targetId))action.targetId=targetId as number
   }
   if(request!==undefined){
-    if(rules!=='R14'||(request!=='focus'&&request!=='help'))throw new PilotError('action','R14 request 只支持 help 或 focus')
+    if(!since(rules,14)||(request!=='focus'&&request!=='help'))throw new PilotError('action','R14 及以上 request 只支持 help 或 focus')
     action.request=request
   }
   if(order!==undefined){
-    if(view.id!==(rules==='R14'?view.leaderId??1:1)||!ORDERS.includes(order as Order))
+    if(view.id!==(since(rules,14)?view.leaderId??1:1)||!ORDERS.includes(order as Order))
       throw new PilotError('action','只有长机可以下达 attack、cover 或 split 指令')
     action.order=order as Order
   }

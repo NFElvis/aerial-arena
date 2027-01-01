@@ -1,8 +1,9 @@
 // The workshop and portable practice kit share a single pilot contract.
-export function flightGuide(seat='编队任一机位',r12=false,r13=false,current14=false){
+export function flightGuide(seat='编队任一机位',r12=false,r13=false,current14=false,current15=false){
+  if(current15)current14=true
   if(current14)r13=true
   if(r13)r12=true
-  return `请为《苍穹竞技场 · ${current14?'R14 并肩作战':r13?'R13 全域空战':r12?'R12 回锋':'R11 破阵'}》编写一份通用战斗机驾驶程序。当前试用席位为${seat}。只需提交一个 JavaScript 文件，定义同步函数 function pilot(v)，返回普通对象。
+  return `请为《苍穹竞技场 · ${current15?'R15 空战兵棋':current14?'R14 并肩作战':r13?'R13 全域空战':r12?'R12 回锋':'R11 破阵'}》编写一份通用战斗机驾驶程序。当前试用席位为${seat}。只需提交一个 JavaScript 文件，定义同步函数 function pilot(v)，返回普通对象。
 
 目标
 同一份程序必须在蓝队或红队任一席位、1 至 3 架己方对 1 至 3 架敌机、1 至 3 架挑战余烬时都能安全飞行。自主选敌、掩护队友、闪避与开火。允许保留本机每局状态。无僚机、长机阵亡、目标被击落、失去目视和没有导弹都应妥善处理。不要把人数、编队编号、固定开局或某个部件写死。
@@ -11,7 +12,7 @@ export function flightGuide(seat='编队任一机位',r12=false,r13=false,curren
 每架飞机各有一份隔离的 QuickJS 运行环境，同一份代码也不会共享变量。每秒决策 10 次，动作保持 6 个模拟步，60 步为 1 秒。v.time 单位是秒。只使用内置数学和普通语言功能。随机数 Math.random 已按局和座位确定。无网络、文件、Date、performance、import、require、异步和页面接口。代码至多 32768 个字符，返回值序列化后最多 1024 个字符。避免无界循环和昂贵搜索。请直接给完整代码，不要包裹 Markdown。
 
 看懂战场${r13?`
-· 普通战为 ${current14?'R14':'R13'}，v.map 和 v.self.map 为 coast 云岬、canyon 赤砂、fjord 霜脊、city 维港、caldera 熔火或 pillars 天柱。v.timeLimit 与 v.remainingTime 为总秒数和剩余秒数，默认总时长 240 秒，超时按两队剩余机况占各队开局总机况的比例判定。${current14?'普通战可设 1 至 360 秒。余烬也用 R14，固定在云岬，时限 1 至 240 秒，同样提供倒计时与地形预估。':'余烬沿用 R12 云岬，不依赖这两个新字段。'}
+· 普通战为 ${current15?'R15':current14?'R14':'R13'}，v.map 和 v.self.map 为 coast 云岬、canyon 赤砂、fjord 霜脊、city 维港、caldera 熔火或 pillars 天柱。v.timeLimit 与 v.remainingTime 为总秒数和剩余秒数，默认总时长 240 秒，超时按两队剩余机况占各队开局总机况的比例判定。${current14?'普通战可设 1 至 360 秒。余烬也用 R14，固定在云岬，时限 1 至 240 秒，同样提供倒计时与地形预估。':'余烬沿用 R12 云岬，不依赖这两个新字段。'}
 · v.terrainFan 若存在，left、center、right 分别预估左转、沿当前趋势和右转，near、crest 是前 2.5 秒和 5 秒预估路径最高海拔，eta 是接近危险地形的预估秒数或 null。配合垂直速度、当前净空和 v.obstacleAhead 判断，注意楼顶、桥塔、山脊。不要假设开局可见敌人。`:''}
 · v.mode 为 'battle'（普通编队）或 'raid'（王牌挑战）。v.side 为 'blue' 或 'red'。v.teamSize 是开局本队人数。v.id 与 v.seat 相同，1 是本队${current14?'开局':''}长机，2 和 3 是僚机，阵亡后不重编号。${current14?`
 · v.leaderId 是本队存活者中最小的队内编号。1 号出局后由 2 号或 3 号接任，接任者仍使用自己的 v.id。判断指挥权用 v.id===v.leaderId。
@@ -26,7 +27,7 @@ export function flightGuide(seat='编队任一机位',r12=false,r13=false,curren
 返回操作
 · pointer:{ right, up } 用相对机头的角偏差指向，右和上为正。也可返回 right,up 操纵轴。轴和 thrust 油门均为 -1 到 1。禁止 pointer 同时使用 manual 或 bodyAxes。boost、flaps、fire、pod、reload、missile、flare 是布尔值。select 可选 standard、swift、horizon、nova、twin、comet 中实际带有的弹种。
 · 普通对战可返回 targetId 选择 v.enemies 中的目标。切敌会清掉锁定，下一次观察才能读到新目标的 v.other 和 v.locked，切换当次不要发射。持续指定可保持目标。王牌战可忽略此字段。
-· 炮弹继承自机速度，v.muzzleSpeed 是相对于飞机的炮口速度。估算 t 为距离除以炮口速度，再用 (敌机位置－本机位置) ＋ (敌机速度－本机速度) × t 迭代更新提前量。星弦为即时光束，muzzleSpeed 等于 0，取 t=0，避免除零。
+${current15?'· 自由战雷鸣相对炮口速度 1290 米/秒，余烬挑战仍为 1140。长空的中段修正更早，仍会受诱饵影响。按本局 v.muzzleSpeed 计算提前量。\n':''}· 炮弹继承自机速度，v.muzzleSpeed 是相对于飞机的炮口速度。估算 t 为距离除以炮口速度，再用 (敌机位置－本机位置) ＋ (敌机速度－本机速度) × t 迭代更新提前量。星弦为即时光束，muzzleSpeed 等于 0，取 t=0，避免除零。
 · ${current14?`仅 v.id===v.leaderId 时可返回 order:'attack'（自由攻击）、'cover'（掩护）或 'split'（分进）。
 · 任何机位可在返回的动作中设置 request:'help' 或 request:'focus'，请求指向本步选定的合法敌机。例如 {targetId:0,request:'focus',radio:{intent:'engage',data:[0]}}。同一机位 4 秒内重复求援或对同一目标重复集火会被忽略。request 与 radio 可独立使用，是否响应由队友决定。
 · `:"仅本队 1 号可返回 order:'attack'|'cover'|'split'。"}任何席位可返回 radio:{intent,focus,data,tag}，队友下次决策收到，红蓝隔离。intent 必填，可取 engage、bait、flank、cover、evade、vent、module、regroup、clear。可选 focus 指 boss、radar、vector、control、engine。可选 data 为至多 4 个有限数字，绝对值不超过一百万。可选 tag 为至多 12 个字符的短语。整条电文按 UTF-8 编码至多 160 字节。连续 2 秒没有新消息就过期。${current14?'真人按 4 求援、5 集火时，读取 v.requests。':'真人按 5 请求掩护时发 evade，按 6 集火时发 engage，data[0] 为指定敌机编号。'}接收端 radio.sentAt 是最近发送步数，tick 是提示刷新步数。建议约定 data[0] 为目标编号，data[1] 为本轮是否发射，1 表示是，0 表示否。

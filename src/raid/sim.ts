@@ -104,10 +104,11 @@ export function createRaid(config:RaidConfig):Raid{
   const s:World={config:settings,p,tick:0,projectiles:[],contacts:[],events:[],
     target:p.map((_,i)=>i?0:1),winner:null,reason:'',order:'attack',
     actions:p.map(()=>({})),damage:p.map(()=>0),friendly:p.map(()=>0),
-    ...(settings.rules==='R14'?{requests:p.map(()=>undefined)}:{}),
+    ...(since(settings.rules,14)?{requests:p.map(()=>undefined)}:{}),
     ...(since(settings.rules,10)?{comms:p.map(()=>undefined)}:{}),
     switchAfter:0,tracks:p.map(()=>({sight:null,clarity:1,clouded:false}))}
   if(since(settings.rules,11))for(const a of s.p)a.inertial=true
+  if(rivals&&settings.rules==='R15')for(const a of s.p)a.battle15=true
   if(rivals)linkTeam(s)
   else{initMission(s);fitAce(s)}
   updateTracks(s)

@@ -35,7 +35,7 @@ export const caption=(s:Raid,e:RaidEvent)=>{
   switch(e.type){
     case 'command':return unit14(s,e.actor)+' 接任长机'
     case 'request':return unit14(s,e.actor)+(e.detail==='help'?' 请求支援':' 请求集火 '+unit14(s,e.target))
-    case 'order':return (s.config.rules==='R14'?unit14(s,e.actor)+' 下令 · ':'僚机收到 · ')+orders[e.detail as Order]
+    case 'order':return (s.requests?unit14(s,e.actor)+' 下令 · ':'僚机收到 · ')+orders[e.detail as Order]
     case 'radio':return who+' 电台 · '+(e.detail??'')
     case 'burst':return (e.detail??'鹞击短扫')+' → '+by
     case 'warning':return (e.detail??'霜刃锁定')+' → '+by

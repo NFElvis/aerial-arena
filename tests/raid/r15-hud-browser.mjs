@@ -10,7 +10,7 @@ const file=pathToFileURL(resolve(process.env.RAID_HTML??'dist/arena-r15/index.ht
 const out=resolve(process.env.RAID_SHOTS??'.cache/hud15')
 mkdirSync(out,{recursive:true})
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME,
-  args:['--mute-audio','--disable-background-networking','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
+  args:['--mute-audio','--disable-background-networking',...(process.env.GPU?[]:['--use-angle=swiftshader','--enable-unsafe-swiftshader'])]})
 try{
  const p=await browser.newPage({viewport:{width:1440,height:900}})
  const errors=[]

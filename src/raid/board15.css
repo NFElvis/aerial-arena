@@ -1,0 +1,40 @@
+.board15[hidden],.report141[hidden]{display:none!important}
+#panel:has(.board15:not([hidden])){width:min(890px,96vw)}
+.board15{color:#dfedfa;text-align:left;font:14px/1.45 "Microsoft YaHei UI",system-ui;font-variant-numeric:tabular-nums}
+#panel .board15 header{display:flex;justify-content:space-between;align-items:center;padding:0 0 9px;margin:0}
+.board15 header b{font-size:22px;letter-spacing:.14em}
+.board15 header small,.board15 .labels15,.board15 .graphs15{color:#a5bfd7}
+.board15 nav,.board15 .info15{display:flex;gap:6px;align-items:center;margin:10px 0;flex-wrap:wrap}
+#panel .board15 nav button{flex:1 1 auto;color:var(--team);background:#0b1a2d;border:1px solid #89b3d64a;font-size:13px;padding:7px 10px}
+#panel .board15 nav button:is([aria-pressed=true],:hover){color:#0b1b30;background:var(--team);font-weight:bold}
+.board15 .info15{font-size:13px;gap:7px 18px}
+.board15 .info15 b{font-size:16px;font-weight:650;overflow-wrap:anywhere}
+.board15 .info15 b+span{font:14px Consolas,monospace;letter-spacing:.07em;color:#ffd092}
+.board15 .info15 b+span+span{margin-left:auto}
+.board15 .weapon15{display:grid;grid-template-columns:1fr 1fr 1.1fr 1fr .9fr 1.4fr;align-items:center;gap:5px;border-bottom:1px solid #d6efff20;text-align:right;padding:4px 0;min-height:30px}
+.board15 .weapon15>:first-child{text-align:left}
+.board15 .weapon15 b+span+span+span{color:#ffcd90}
+.board15 .labels15{font-size:12px;letter-spacing:.04em}
+#panel .board15 .weapon15 button,#panel .board15 select{
+ border:1px solid #8bcce348;background:#10273d;color:#b6e6ff;font-size:13px;padding:3px 8px}
+#panel .board15 .weapon15 button:hover{background:#214660}
+.board15 .compare15{margin:14px 0 6px;justify-content:space-between}
+.graphs15{padding:10px 12px 6px;background:#061528a3;border:1px solid #96cbf527;font-size:12px}
+.curve15{display:flex;align-items:stretch;gap:12px;margin-top:4px}
+.curve15 div{width:69px;flex:none;display:flex;flex-direction:column;text-align:right}
+.curve15 small:last-child{margin-top:auto}
+.curve15 b{font-size:12px;color:#d5e7f8;line-height:1.1}
+.curve15 svg{width:100%;min-width:0;height:clamp(53px,8vh,87px)}
+.graphs15 section{display:flex;justify-content:space-between;margin:4px 0 0 81px}
+#panel:has(.board15) #board15{color:#9ae6ff;border-color:#8bdcfd77}
+@media(max-width:620px){
+ .board15 .weapon15{font-size:12px;grid-template-columns:1fr 1fr 1.2fr .85fr .7fr 1.6fr;gap:2px}
+ #panel .board15 nav button{flex-basis:28%;font-size:12px;padding:6px 3px}
+ .board15 nav:has(button:nth-child(4):last-child){display:grid;grid-template-columns:1fr 1fr}
+ .board15 .info15{gap:5px 10px;font-size:12px}
+ .board15 .info15 b{font-size:14px}
+ #panel .board15 .weapon15 button{font-size:11px;padding:3px 0}
+ .graphs15 section{font-size:10px;margin-left:50px}
+ .curve15 div{width:43px}
+ .curve15{gap:7px}
+}

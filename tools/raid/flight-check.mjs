@@ -14,7 +14,7 @@ async function check(){
   const name=basename(path),source=await readFile(path,'utf8')
   if(!source.trim()||source.length>32768)throw Error('程序长度须为 1 至 32768 个字符')
   const seed=process.argv[3]??'41077'
-  const hasMaps=edition==='R13'||edition==='R14'
+  const hasMaps=edition==='R13'||edition==='R14'||edition==='R15'
   const regions=hasMaps?Object.keys(maps):['coast']
   const chosen=process.argv[4]
   if(chosen&&!regions.includes(chosen))throw Error('可选战区 '+regions.join('、'))

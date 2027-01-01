@@ -195,6 +195,7 @@ export class RaidView {
     }
   }
   reviewing15=false
+  deckInset15=0
   private impactStart?:{camera:T.PerspectiveCamera,source:Raid}
   private recentLoss(s:Raid,i:number,t:number){
     const age=this.particles.age(i,t)
@@ -325,6 +326,16 @@ export class RaidView {
         const amp=this.jolt*.0095*this.ride
         cam.rotateZ(Math.sin(t*71)*amp*.7)
         cam.rotateX(Math.cos(t*97)*amp)
+      }
+    }
+    // A short landscape window can lose its entire chase subject behind
+    // the deck. Shift only external spectator framing, never pilot aim.
+    if(this.deckInset15>0&&!classic&&!opt.hangar&&!first&&opt.impact15===undefined){
+      const {clientWidth:w,clientHeight:h}=this.renderer.domElement
+      if(w&&h&&h<580){
+        const lift=Math.max(0,this.deckInset15-h*.14)
+        const offset=Math.min(h*.28,lift*(opt.mode==='chase'?.98:.5))
+        if(offset>0)cam.setViewOffset(w,h,0,offset,w,h)
       }
     }
     const boom=cam.position.distanceTo(position(a))

@@ -24,7 +24,7 @@ export async function session(test,continuous=false){
   const state=()=>p.evaluate(()=>({flow:raidTest.flow,tick:raidTest.state.tick,config:raidTest.state.config,teams:raidTest.state.sides}))
   const phase=name=>p.waitForFunction(name=>raidTest.flow.phase===name&&!raidTest.flow.dialog,name)
   const free=()=>click('duelBtn')
-  const open='?test&seed=3214106'+(continuous?'':'&stepped')+(process.env.HOLD_FINISH?'&holdFinish':'')
+  const open='?test&seed='+(Number(process.env.RAID_SEED)||3214106)+(continuous?'':'&stepped')+(process.env.HOLD_FINISH?'&holdFinish':'')
   let visits=0
   p.on('framenavigated',f=>{if(f===p.mainFrame())visits++})
   await p.addInitScript(()=>{

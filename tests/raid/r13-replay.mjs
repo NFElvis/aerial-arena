@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT??'playwright')
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME,args:['--mute-audio','--disable-background-networking','--autoplay-policy=no-user-gesture-required']})
 const folder=resolve(process.env.RAID_SHOTS??'.cache/lead13/browser')
-const fourteen=process.argv.includes('--r14')
+const fifteen=process.argv.includes('--r15'),fourteen=fifteen||process.argv.includes('--r14')
 const url=pathToFileURL(resolve(process.env.RAID_HTML??(fourteen?'dist/arena-r14/index.html':'dist/arena-r13/index.html'))).href
 mkdirSync(folder,{recursive:true})
 const errors=[],l=console.log
@@ -85,10 +85,10 @@ try{
  const pend=p.waitForEvent('download')
  await tap('export')
  const file=await pend
- assert.match(file.suggestedFilename(),fourteen?/R14/:/R13/)
+ assert.match(file.suggestedFilename(),fifteen?/R15/:fourteen?/R14/:/R13/)
  const out=folder+'/match.raid.json'
  await file.saveAs(out);const full=JSON.parse(readFileSync(out,'utf8'))
- assert.equal(full.format,fourteen?'AA-R14':'AA-R13')
+ assert.equal(full.format,fifteen?'AA-R15':fourteen?'AA-R14':'AA-R13')
  await tap('finish13');await phase('film')
  await step(33);await shot('angle')
  await step(1000);await flush()

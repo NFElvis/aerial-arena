@@ -131,7 +131,7 @@ const lab=await bundle('src/flightLab.ts',{LAB_DATA:records,LAB_CSS:JSON.stringi
 const launch="if(new URLSearchParams(location.search).get('lab')==='flight'){"+lab+"}else{"+js+"}"
 let publishedShell=siteShell(shell,publicSite)
 if(mission){
-  const ui='<template id="missionTemplate"><style>'+mission.style+'\n'+await text('src/raid/mission.css')+(r13?'\n'+await text('src/raid/free13.css'):'')+(r131?'\n'+await text('src/inspection.css')+'\n'+await text('src/raid/pause131.css'):'')+(r14?'\n'+await text('src/raid/command14.css'):'')+(r141?'\n'+await text('src/raid/review141.css'):'')+'</style>'+mission.panel+'</template>'
+  const ui='<template id="missionTemplate"><style>'+mission.style+'\n'+await text('src/raid/mission.css')+(r13?'\n'+await text('src/raid/free13.css'):'')+(r131?'\n'+await text('src/inspection.css')+'\n'+await text('src/raid/pause131.css'):'')+(r14?'\n'+await text('src/raid/command14.css'):'')+(r141?'\n'+await text('src/raid/review141.css'):'')+(r15?'\n'+await text('src/raid/board15.css'):'')+'</style>'+mission.panel+'</template>'
   publishedShell=publishedShell.replace('/*SCRIPT*/',()=> 'function startArenaMissions(){'+mission.code.replace(/<\/script/gi,'<\\/script')+'}\n/*SCRIPT*/')
   publishedShell=publishedShell.replace('<div id="arenaSurface">',()=>ui+'<div id="arenaSurface">')
     .replace(/<title>.*?<\/title>/,r15?'<title>苍穹竞技场 · R15 空战兵棋</title>':r141?'<title>苍穹竞技场 · R14.1 战术复盘</title>':r14?'<title>苍穹竞技场 · R14 并肩作战</title>':r131?'<title>苍穹竞技场 · R13.1 全域空战</title>':r13?'<title>苍穹竞技场 · R13 全域空战</title>':'<title>苍穹竞技场 · R12.2</title>')

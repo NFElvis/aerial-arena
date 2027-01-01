@@ -3,7 +3,8 @@ import {blue13,seat13,pilot13,rowOrder13,aircraft13,stamp13,weapon13,verdict13,m
 import {maxLife} from './ace.ts'
 import {story141,type Story141} from './story141.ts'
 import {Bearings141} from './bearings141.ts'
-import {review141} from '../missionHost.ts'
+import {Board15} from './board15.ts'
+import {review141,wargame15} from '../missionHost.ts'
 
 type Frame={tick:number,red:number,blue:number}
 const pct=(v:number)=>Math.round(v)+'%'
@@ -23,15 +24,17 @@ export class Review13{
   private rows:Frame[]=[]
   private log:RaidEvent[]=[]
   readonly bearings?:Bearings141
+  readonly board?:Board15
   final:Raid
   constructor(s:Raid){
     this.final=s
     this.rows=[snapshot(s)]
+    if(wargame15&&s.network)this.board=new Board15(s)
     if(review141&&s.config.rivals)this.bearings=new Bearings141()
   }
   sample(s:Raid,live=false){
     this.final=s
-    if(live)this.bearings?.record(s)
+    if(live){this.bearings?.record(s);this.board?.record(s)}
     if(live)for(const e of s.events)if(['kill','crash','launch','hit','phase','module','command','end'].includes(e.type))this.log.push({...e})
     if(s.tick%60!==0&&!s.winner&&live)return
     if(s.tick>this.rows.at(-1)!.tick)this.rows.push(snapshot(s))

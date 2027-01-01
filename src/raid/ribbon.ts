@@ -46,7 +46,7 @@ function crew(c:CanvasRenderingContext2D,s:Raid,i:number,x:number,y:number,w:num
   meter(c,x+10,y+22,w-21,3,p.life/100,col,4)
 }
 export function ribbon(c:CanvasRenderingContext2D,s:Raid,focus:number,piloting:boolean,theater?:EmberTheaterSnapshot,outroSec=0,radio=true){
-  const tactical=s.config.rules==='R14'
+  const tactical=since(s.config.rules,14)
   const w=innerWidth,h=innerHeight,m=w/2,compact=w<910||h<530,narrow=w<620
   c.save()
   const g=c.createLinearGradient(0,0,0,compact?85:133)

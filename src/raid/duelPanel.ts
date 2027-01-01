@@ -40,7 +40,7 @@ export type HitFeedback={tier:0|1|2|3|4,tag:string,tick:number,confirmed?:boolea
 export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camera:PerspectiveCamera,ctrl:Human,
   hurt:number,hit:number,message:string,relief?:Float32Array,hitFx?:HitFeedback,relay?:TacticalRelay|null,theater?:EmberTheaterSnapshot){
   const w=innerWidth,h=innerHeight,m=w/2,id=cam.focus,a=s.p[id],target=s.target[id],boss=s.p[target]
-  const tactical=s.config.rules==='R14'
+  const tactical=!!s.requests
   const modern=since(s.config.rules,11),inside=modern&&cam.cockpitView==='cockpit'&&cam.mode==='chase'
   const r10=since(s.config.rules,10)
   const ember=since(s.config.rules,6)

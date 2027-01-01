@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {session} from './r131-session.mjs'
 import {readFileSync} from 'node:fs'
+const revision=process.argv.includes('--r15')?'R15':'R14'
 await session(async({p,l,one,cmd,tap,key,step,state,phase,shot,free,click} )=>{
  const status=()=>p.evaluate(()=>{
    const s=raidTest.state,i=raidTest.flow.control
@@ -8,7 +9,7 @@ await session(async({p,l,one,cmd,tap,key,step,state,phase,shot,free,click} )=>{
      pod:s.p[i]?.podLinked,requests:s.requests,radio:s.comms.map(m=>m?.tag),errors:raidTest.issues}
  })
  const pause=async()=>{await key('p');await cmd('resume').waitFor()}
- const start=async()=>{await tap('pilot');await phase('sortie');await step(18);assert.equal((await state()).config.rules,'R14')}
+ const start=async()=>{await tap('pilot');await phase('sortie');await step(18);assert.equal((await state()).config.rules,revision)}
  const quit=async id=>{await pause();await tap(id);await (id==='leave'?cmd('pilot'):one('duelBtn')).waitFor()}
  const team=async()=>{await tap('size');await cmd('redTeam').locator('button').last().click()}
  await free();await cmd('pilot').waitFor();await team()
@@ -41,7 +42,7 @@ await session(async({p,l,one,cmd,tap,key,step,state,phase,shot,free,click} )=>{
  await tap('partial')
  const file=await download
  const tape=JSON.parse(readFileSync(await file.path(),'utf8'))
- assert.equal(tape.format,'AA-R14')
+ assert.equal(tape.format,'AA-'+revision)
  assert.ok(tape.inputs.some(([t,i,a])=>i===1&&a.request==='focus'))
  await tap('leave');await tap('library');await cmd('open').setInputFiles(await file.path())
  await phase('film');await step(s.tick-1)

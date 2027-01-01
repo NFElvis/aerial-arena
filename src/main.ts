@@ -776,7 +776,7 @@ void loadPaints().then(()=>{
   if(!game&&!loading&&!missions()?.active&&$('prep').hidden&&!currentBay())parking.show(equipment.active().blue)
 })
 write('flightEdition',wargame15?'R15':review141?'R14.1':teams14?'R14':flight131?'R13.1':unifiedBattle?'R13':united?'R12.2':liveSky?'R12.1 · 经典 '+energyRevision:'试飞 '+energyRevision)
-const records=scorebook(read,save,teams14?'R14':unifiedBattle?'R13':energyRevision)
+const records=scorebook(read,save,wargame15?'R15':teams14?'R14':unifiedBattle?'R13':energyRevision)
 let choosingOpponent:((id?:Opponent)=>void)|undefined,choosingMap:(()=>void)|undefined
 function pilotCardDone(id?:Opponent){
   const done=choosingOpponent

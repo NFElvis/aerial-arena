@@ -135,7 +135,7 @@ function config(manualSortie=true):RaidConfig{
   let n=Number(seed.value)
   if(!Number.isSafeInteger(n)||n<1||n>2147483647)seed.value=String(n=randomSeed())
   const roster=tenth?Array.from({length:count},(_,i)=>({name:pilotBench!.rosterName(i,manualSortie),role:role(i+1)})):undefined
-  const c:RaidConfig={...(tenth?{rules:teams14?'R14' as const:twelfth?'R12' as const:eleventh?'R11' as const:'R10' as const,paints:equipment!.paints(),roster}:ninth?{rules:'R9' as const,paints:equipment!.paints()}:eighth?{rules:'R8' as const}:seventh?{rules:'R7' as const}:ember?{rules:'R6' as const}:flyby?{rules:'R5' as const}:lastClass?{rules:'R4' as const}:blackSun?{rules:'R3' as const}:eclipse?{rules:'R2' as const}:{}),seed:n,team:kits.slice(0,count).map(x=>({...x})),boss:battle?'spar':boss,...(battle?{
+  const c:RaidConfig={...(tenth?{rules:wargame15?'R15' as const:teams14?'R14' as const:twelfth?'R12' as const:eleventh?'R11' as const:'R10' as const,paints:equipment!.paints(),roster}:ninth?{rules:'R9' as const,paints:equipment!.paints()}:eighth?{rules:'R8' as const}:seventh?{rules:'R7' as const}:ember?{rules:'R6' as const}:flyby?{rules:'R5' as const}:lastClass?{rules:'R4' as const}:blackSun?{rules:'R3' as const}:eclipse?{rules:'R2' as const}:{}),seed:n,team:kits.slice(0,count).map(x=>({...x})),boss:battle?'spar':boss,...(battle?{
     rivals:redEquipment!.kits.slice(0,redCount).map(k=>({...k})),
     redRoster:Array.from({length:redCount},(_,i)=>({name:pilotBench!.rosterName(i+3,false)}))
   }:{}),limit:eighth?14400:9000}
@@ -399,9 +399,9 @@ function reportScreen(own=false){
   if(!own){paused=true;desk.stop();sound.mute();interfaceState()}
   const source=own?'result':'analysis'
   const loss=own&&manualStart&&post?rec.highlights.find(e=>e.target===post!.seat&&(e.type==='kill'||e.type==='crash')):undefined
-  modal(source,report.content()+(own&&awardText?'<p class="yellow">'+safeText(awardText)+'</p>':'')+
+  modal(source,report.content()+(report.board?'<section class="board15" hidden></section>':'')+(own&&awardText?'<p class="yellow">'+safeText(awardText)+'</p>':'')+
     (own&&post?.issues?'<details><summary>驾驶程序异常</summary><p>'+safeText(post.issues)+'</p></details>':'')+
-    bar(action('finish13','终局回放',!report.story)+action('best13','精彩集锦')+(loss?action('studyLoss','出局前 5 秒'):'')+
+    bar((report.board?action('board15','兵棋分析'):'')+action('finish13','终局回放',!report.story)+action('best13','精彩集锦')+(loss?action('studyLoss','出局前 5 秒'):'')+
     (own?action('replay','完整回放'):action('done','继续回放'))+action('export','导出录像'))+
     (own?bar(action('retry','同开局再战')+action('leave','返回整备')+action('lobbyBack','返回机库')):''))
   panel.scrollTop=0
@@ -409,6 +409,16 @@ function reportScreen(own=false){
     if(own){await review(t);if(!film||film.tape!==t)return;fromBattle=true}
     else{modal();hidden=false;cinema=false;interfaceState()}
     next(desk)
+  }
+  if(report.board){
+    const board=panel.querySelector<HTMLElement>('.board15')!,summary=panel.querySelector<HTMLElement>('.report13')!
+    const toggle=$('board15')
+    click('board15',()=>{
+      if(!board.childElementCount)report.board!.mount(board,report.final,own&&manualStart&&post?post.seat:1,locate)
+      board.hidden=!board.hidden;summary.hidden=!board.hidden
+      toggle.textContent=board.hidden?'兵棋分析':'返回战报'
+      panel.scrollTop=0
+    })
   }
   if(report.story){
     click('tactics141',()=>watch(d=>d.strategy()))
@@ -1024,7 +1034,7 @@ async function library(){
    const recap=(id:string,r:Tape)=>review141&&r.config.rivals&&since(r.config.rules,13)?action(id,'复盘'):''
    const source=saved.map(({date,record:r},i)=>'<div class="row archive13" data-film="'+(r.config.rivals?'1':'2')+'"><b>'+meta(r)+'<br><small>'+new Date(date).toLocaleString()+'　#'+r.config.seed+'</small></b>'+action('read'+i,'回放')+recap('summary'+i,r)+action('write'+i,'导出')+'</div>').join('')
    const featured:Record<number,string>=review141?{51008:'接连交锋',51007:'指挥交接',52009:'交叉火力'}:{}
-   const demos=reels.flatMap((r,i)=>r.config.rivals&&since(r.config.rules,13)?['<div class="row archive13" data-film="3"><b>'+meta(r)+'<br><small>'+r.config.rules+'　/　#'+r.config.seed+(featured[r.config.seed]?'　·　'+featured[r.config.seed]:'')+'</small></b>'+action('demo'+i,'回放')+recap('example'+i,r)+action('last'+i,'终局')+'</div>']:[]).join('')
+   const demos=reels.flatMap((r,i)=>r.config.rivals&&since(r.config.rules,13)?['<div class="row archive13" data-film="3"><b>'+meta(r)+'<br><small>'+r.config.rules+'　/　#'+r.config.seed+(wargame15&&r.config.seed===730155?'　·　飞萤'+(r.config.team[0].jet==='wisp'?'蓝方':'红方'):featured[r.config.seed]?'　·　'+featured[r.config.seed]:'')+'</small></b>'+action('demo'+i,'回放')+recap('example'+i,r)+action('last'+i,'终局')+'</div>']:[]).join('')
    const names=['单机迎击','双机合围','三机截击','R8 · 双机极限','R9 · 双机极限','双机协同','极限 · 反咬','R12 · 3 对 3','极限 · 回锋']
    modal('library','<h2>战斗录像</h2>'+bar(action('import','导入 .raid.json',true)+action('done','返回'))+tabs+source+
      '<div data-film="3"><h3>精选实战</h3>'+demos+
@@ -1162,7 +1172,7 @@ async function review(t:Tape,highlight:boolean|Feature=false,automatic?:()=>void
       const stride=journal?.bearings?1:60
       for(let i=0;i<600;i+=stride){
         const done=p.index(stride)
-        journal?.bearings?.record(p.state)
+        journal?.bearings?.record(p.state);journal?.board?.record(p.state)
         if(done||p.state.tick%60===0)journal?.sample(p.state)
         if(done)return true
       }
@@ -1417,7 +1427,7 @@ function render(now:number){
  }
  if(phase==='outro'){
    const finale=twelfth&&!!s.p[0].drive
-   const r10WinSlow=tenth&&s.winner==='team'
+   const r10WinSlow=tenth&&s.winner==='team'&&cam.impact15===undefined
    const hold=finale?(s.winner==='team'?4.2:4.0):r10WinSlow?3.6:s.p[0].duel?3.14:s.phase?3:2
    const elapsed=Math.max(0,(now-endAt)/1000)
    cam.outro=r10WinSlow?(elapsed<=1.4?elapsed*.28:.392+(elapsed-1.4)):Math.min(hold,elapsed)
@@ -1443,6 +1453,8 @@ function render(now:number){
    }
  }
  if((!paused&&!dialog||screenDirty)&&phase!=='result'){
+   view.deckInset15=wargame15&&s.network&&innerHeight<580&&playing()&&!flying()&&!hidden&&!desk?.automatic&&!cinema?
+     $('deck').offsetHeight:0
    cam.optic=!!s.p[0].relic&&optical&&!hidden&&flying()
    if(finale){
      const sample=finale.sample

@@ -44,9 +44,10 @@ if(r2&&!r5)for(const key of Object.keys(tracks)){
   if(key===(r4?'rollCall':r3?'duel':'contact'))break
   delete tracks[key]
 }
+const lance15=r15?await text('examples/raid/lance15.js'):''
 const [defs,air,template,style,license,samplePilot]=await Promise.all([raidDefines(),flightAssets(),text('src/raid/index.html'),text('src/raid/style.css'),text('node_modules/three/LICENSE'),r14?text('examples/raid/wing14.js'):r11?text('examples/raid/flight.js'):r10?text('examples/raid/coop-pair.js'):Promise.resolve('')])
 const js=(await build({entryPoints:['src/raid/main.ts'],plugins:[raidSandbox,raidPhysics,raidWorld],bundle:true,write:false,format:'iife',target:'es2022',minify:true,
-  define:{...defs,R15_EDITION:String(r15),R141_EDITION:String(r141),R14_EDITION:String(r14),R131_EDITION:String(r131),R13_EDITION:String(r13),R122_EDITION:String(single),R121_EDITION:String(orbit),R12_EDITION:String(r12),R11_EDITION:String(r11),R10_EDITION:String(r10),R10_SAMPLE_PILOT:JSON.stringify(samplePilot),R9_EDITION:String(r9),R8_EDITION:String(r8),R8_FX:JSON.stringify(fx),R7_EDITION:String(r7),R6_EDITION:String(r6),EMBER_TRACKS:JSON.stringify(ember),R5_EDITION:String(r5),R4_EDITION:String(r4),R3_EDITION:String(r3),R2_EDITION:String(r2),RADIO_TRACKS:JSON.stringify(tracks),JET_BEDS:JSON.stringify(air),RAVEN_SHEETS:'{}',SKY_CUP:'null',...(single?{RAID_HANGAR:'""',RAID_HANGAR_CSS:'""'}:r9?await (await import('./hangar9.mjs')).raidHangarDefines():{}),...(r10?await (await import('../cabinBake.mjs')).packedCabin():{})}})).outputFiles[0].text
+  define:{...defs,R15_LANCE:JSON.stringify(lance15),R15_EDITION:String(r15),R141_EDITION:String(r141),R14_EDITION:String(r14),R131_EDITION:String(r131),R13_EDITION:String(r13),R122_EDITION:String(single),R121_EDITION:String(orbit),R12_EDITION:String(r12),R11_EDITION:String(r11),R10_EDITION:String(r10),R10_SAMPLE_PILOT:JSON.stringify(samplePilot),R9_EDITION:String(r9),R8_EDITION:String(r8),R8_FX:JSON.stringify(fx),R7_EDITION:String(r7),R6_EDITION:String(r6),EMBER_TRACKS:JSON.stringify(ember),R5_EDITION:String(r5),R4_EDITION:String(r4),R3_EDITION:String(r3),R2_EDITION:String(r2),RADIO_TRACKS:JSON.stringify(tracks),JET_BEDS:JSON.stringify(air),RAVEN_SHEETS:'{}',SKY_CUP:'null',...(single?{RAID_HANGAR:'""',RAID_HANGAR_CSS:'""'}:r9?await (await import('./hangar9.mjs')).raidHangarDefines():{}),...(r10?await (await import('../cabinBake.mjs')).packedCabin():{})}})).outputFiles[0].text
 // Build the three spectator selections with the exact same module graph as
 // the trainers. No private footage or local recordings are read at build time.
 const cacheFile='.cache/raid122-reels.json'
@@ -125,7 +126,7 @@ if(r13){
   const lineup=[['coast',41085,3,3],['city',41090,2,3],['fjord',41103,1,1]]
   if(r141)lineup.push(['caldera',51008,3,3,'R13','323491219'],['canyon',51007,3,3,'R14','-1902255885'],
     ['caldera',52009,3,3,'R14','651665528'])
-  for(const [map,seed,blue,red,rules=r14?'R14':'R13',signature] of lineup){
+  for(const [map,seed,blue,red,rules=r15?'R15':r14?'R14':'R13',signature] of lineup){
     const side=n=>Array.from({length:n},()=>({jet:'falcon',gun:'classic',pack:'MMMMSSLB',missile:'standard'}))
     const cfg={seed,team:side(blue),rivals:side(red),boss:'spar',rules,map,limit:14400,...signature?{}:{redPaints:Array(red).fill(1)}}
     const s=e.createRaid(cfg),rec=new e.Recorder(cfg)
@@ -141,6 +142,25 @@ if(r13){
     }
     reels.push(t)
     console.log('自由对战',map,seed,blue,red,s.tick,s.reason)
+  }
+  if(r15){
+    // Rebuild the same two formations from public pilot programs. The
+    // gallery contains their recorded commands, not an edited result.
+    const kits=jet=>[0,1].map(()=>({jet,gun:'classic',pack:'PPDDSSFF',missile:'twin'}))
+    const roster=jet=>[0,1].map(()=>({name:jet==='wisp'?'疾矢·侧切':'疾矢·追射'}))
+    for(const left of ['wisp','raven']){
+      const right=left==='wisp'?'raven':'wisp'
+      const c={rules:'R15',seed:730155,limit:14400,map:'caldera',boss:'spar',team:kits(left),rivals:kits(right),roster:roster(left),redRoster:roster(right)}
+      const pilots=[0,1,2,3].map(id=>({id,source:([1,2].includes(id)?left:right)==='wisp'?
+        lance15.replace("const tactic='press'","const tactic='brace'"):lance15}))
+      const {tape}=await play(e,c,pilots,true)
+      const verified=new e.Projection(tape)
+      if(!verified.index()||!verified.state.winner)throw Error('疾矢对照校验失败')
+      const label=left==='wisp'?'04-疾矢-飞萤蓝方':'05-疾矢-飞萤红方'
+      console.log(label,tape.signature,tape.ticks,verified.state.winner)
+      await writeFile('dist/raid-examples-r15/'+label+'.raid.json',JSON.stringify(tape))
+      reels.push(tape)
+    }
   }
 }
 const demo='<script type="application/json" id="reels">'+JSON.stringify(reels).replaceAll('<','\\u003c')+'</script>'

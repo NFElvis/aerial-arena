@@ -8,7 +8,7 @@ await session(async({p,l,cmd,tap,free,phase,music,state,shot})=>{
  const audio=await music()
  const watch=()=>p.evaluate(async()=>{
    const h=document.querySelector('#missionLayer').shadowRoot
-   raidTest.step(Math.max(0,3370-raidTest.state.tick))
+   raidTest.step(Math.max(0,(raidTest.state.config.rules==='R15'?3270:3370)-raidTest.state.tick))
    const frames=[],seen=new Set(),gaps=[],spikes=[]
    let t0=0,prior=0,first=0,worst=0,n=0,load=false
    const deadline=performance.now()+55000
@@ -65,7 +65,7 @@ await session(async({p,l,cmd,tap,free,phase,music,state,shot})=>{
  l('continuous playlist',result)
  assert.ok(result.stopped&&!result.load)
  assert.equal(result.names.length,times.length)
- assert.equal((await state()).tick,3489)
+ assert.equal((await state()).tick,(await state()).config.rules==='R15'?3391:3489)
  await tap('exit');await cmd('tactics141').waitFor()
  assert.deepEqual(await p.locator('#missionLayer [data-beat]').allTextContents(),times)
 },true)

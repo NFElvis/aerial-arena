@@ -48,7 +48,7 @@ const start=async()=>{
   })
   assert.deepEqual(state.errors,[])
   const c=state.config
-  assert.equal(c.rules,'R14')
+  assert.equal(c.rules,process.argv.includes('--r15')?'R15':'R14')
   for(const [j,k] of c.team.entries())assert.equal(state.stock[j+1],k.pack)
   if(c.rivals)for(const [j,k] of c.rivals.entries())assert.equal(state.stock[j?c.team.length+j:0],k.pack)
   return c

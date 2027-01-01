@@ -7,6 +7,9 @@ import {densityRatio} from '../airdata.ts'
 import {runs} from './weapons.ts'
 import {isE8,runs as live,secondTwin} from '../e8/weapons.ts'
 
+// R15 ordinary combat only. The long-range round acquires mid-course
+// corrections earlier. Motor and defensive flare response are unchanged.
+const horizon15={...live.horizon,guide:33,full:65,turn:.0045,lead:.65}
 export type Round=Piece & {
   engineOn?:boolean, arc?:number,
   pairMask?:number, pairMiss?:number
@@ -30,7 +33,7 @@ export function pursue(s:Match,p:Round,from:Vector3,dir:Vector3){
   const id=p.card
   if(!id||!isSpecial(id))throw Error('无效的 E6 弹种')
   const b=s.p[1-p.owner],age=s.tick-p.born
-  const r=!isE8(b)?runs[id]:id==='twin'&&p.beat===2?secondTwin:live[id]
+  const r=id==='horizon'&&'battle15' in b&&b.battle15?horizon15:!isE8(b)?runs[id]:id==='twin'&&p.beat===2?secondTwin:live[id]
   p.engineOn=age>=r.ignition&&age<r.ignition+r.burn
   const density=densityRatio(p.y),speed=p.pace
   const active=blend((age-r.guide+1)/(r.full-r.guide+1))

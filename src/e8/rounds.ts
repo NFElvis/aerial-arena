@@ -5,6 +5,9 @@ import {classicSpread,heavyStride,isE8} from './weapons.ts'
 
 // Keep the round, sight and pilot on the same in-game distance per tick.
 export function strideOf(a:Plane,gun:Gun){
+  // R15 arena shells inherit velocity after separation. Restore the
+  // heavy cannon's 1290 m/s relative muzzle speed in ordinary combat.
+  if(gun==='heavy'&&'battle15' in a&&a.battle15)return heavyStride+2.5
   return gun==='heavy'&&isE8(a)?heavyStride:travel[gun]
 }
 
