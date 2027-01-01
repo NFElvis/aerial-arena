@@ -100,7 +100,8 @@ export function buildPilotView(v:RaidSense,rules?:RaidConfig['rules']){
     ...base,
     ...(since(rules,11)?{mode:v.mode??'raid',side:v.side??'blue',teamSize:v.teamSize??1,seat:v.id,
       muzzleSpeed:({heavy:1140,classic:1410,stream:1410,laser:0} as Record<string,number>)[v.self.gun],inheritsVelocity:true}:{}),
-    ...(rules==='R13'?{timeLimit:v.timeLimit,remainingTime:v.remainingTime}:{}),
+    ...(rules==='R14'?{leaderId:v.leaderId,requests:v.requests??[]}:{}),
+    ...(since(rules,13)?{timeLimit:v.timeLimit,remainingTime:v.remainingTime}:{}),
     ...(v.allySight?{allySight:v.allySight}:{}),
     ...(v.enemies?{enemies:since(rules,11)&&v.allySight&&v.mode==='raid'?
       v.enemies.map(e=>({...e,shared:v.allySight})):v.enemies}:{}),
@@ -116,14 +117,18 @@ export function parsePilotAction(text:string,view:RaidSense,rules?:RaidConfig['r
   try{parsed=JSON.parse(text)}catch{throw new PilotError('action','操作对象无法解析')}
   if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))
     throw new PilotError('action','pilot 应返回一个操作对象')
-  const {order,radio,targetId,...rest}=parsed
+  const {order,radio,targetId,request,...rest}=parsed
   const action:RaidInput=decodeAction(JSON.stringify(rest),view,true)
   if(targetId!==undefined&&targetId!==null){
     if(!since(rules,11)||![0,4,5].includes(targetId as number))throw new PilotError('action','目标编号不合法')
     if(view.mode==='battle'&&view.enemies?.some(e=>e.id===targetId))action.targetId=targetId as number
   }
+  if(request!==undefined){
+    if(rules!=='R14'||(request!=='focus'&&request!=='help'))throw new PilotError('action','R14 request 只支持 help 或 focus')
+    action.request=request
+  }
   if(order!==undefined){
-    if(view.id!==1||!ORDERS.includes(order as Order))
+    if(view.id!==(rules==='R14'?view.leaderId??1:1)||!ORDERS.includes(order as Order))
       throw new PilotError('action','只有长机可以下达 attack、cover 或 split 指令')
     action.order=order as Order
   }

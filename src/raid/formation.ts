@@ -8,6 +8,7 @@ import {sense} from '../e6/observe.ts'
 import {missiles} from '../e8/weapons.ts'
 import type {Raid,RaidConfig,RaidSense,RaidInput,EnemyView} from './types.ts'
 
+import {captain14,teamView14} from './team14.ts'
 export type Line={sight:Sighting|null,clarity:number,clouded:boolean}
 export type Network={lines:Line[][],orders:[Raid['order'],Raid['order']],hold:number[]}
 export function wingSlot(c:RaidConfig,i:number){
@@ -110,13 +111,13 @@ export function formationSense(s:Raid,i:number):RaidSense{
     }
   }
   return {...base,id:wingSlot(c,i),targetId:contactId(c,j),order:net.orders[side],allies,allyStates:states,enemies,allySight,
-    ...(c.rules==='R13'?{timeLimit:c.limit/60,remainingTime:Math.max(0,c.limit-s.tick)/60}:{}),
+    ...(s.requests?teamView14(s,i):c.rules==='R13'?{timeLimit:c.limit/60,remainingTime:Math.max(0,c.limit-s.tick)/60}:{}),
     mode:'battle',side:side?'blue':'red',teamSize:side?c.team.length:c.rivals!.length}
 }
 
 export function formationOrder(s:Raid,i:number,cmd:RaidInput){
   const net=s.network!,side=s.sides![i]
-  if(wingSlot(s.config,i)===1&&cmd.order&&cmd.order!==net.orders[side]){
+  if((s.requests?captain14(s,i)===i:wingSlot(s.config,i)===1)&&cmd.order&&cmd.order!==net.orders[side]){
     net.orders[side]=cmd.order
     if(side)s.order=cmd.order
     s.events.push({type:'order',actor:i,target:i,tick:s.tick+1,detail:cmd.order})

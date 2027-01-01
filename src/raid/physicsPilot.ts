@@ -1,3 +1,4 @@
+import {teamView14} from './team14.ts'
 import {refreshLinks,formationSense} from './formation.ts'
 import {commitTicks} from './relicWeapons.ts'
 import {driveMark} from './counterFlight.ts'
@@ -174,6 +175,7 @@ export function senseRaid(s:Raid,id:number):RaidSense{
     })
   }
   return {...o,id,targetId,order:s.order,allies,...(warning?{warning}:{}),...(bursts?.length?{bursts}:{}),
+    ...(s.requests?teamView14(s,id):{}),
     ...(boss.inertial?{mode:'raid' as const,side:'blue' as const,teamSize:s.config.team.length}:{}),
     ...(radiator?{ventTicks:radiator}:{}),allyStates,...(allySight?{allySight}:{}),enemies,boss:bossView,
     ...(subsystems?{subsystems}:{})}

@@ -24,7 +24,12 @@ export function positionStamp(metres:number,key:number,write?:number[],read?:Map
 // Store the actual controls, including the AI's decisions. A film contains no executable program.
 function stamp(s:Raid,prev=17,write?:number[],read?:Map<number,number>){
   let n=prev
-  if(s.tick===1&&s.config.rules==='R13'){
+  if(s.requests){
+    if(s.tick===1)n=Math.imul(n,31)+14|0
+    for(const e of s.events)if(e.type==='command'||e.type==='request')
+      n=Math.imul(n,31)+e.tick*256+e.actor*32+e.target*4+(e.type==='command'?0:e.detail==='focus'?1:2)|0
+  }
+  if(s.tick===1&&since(s.config.rules,13)){
     n=Math.imul(31,n)+arenaIds.indexOf(s.p[0].map)
     n=Math.imul(31,n)+s.config.limit|0
   }
@@ -138,25 +143,25 @@ export class Recorder{
     this.frames?.append(s,this.inputs.length)
   }
   finish(s:Raid):Tape{
-    const tape:Tape={format:this.config.rules==='R13'?'AA-R13':this.config.rules==='R12'?'AA-R12':this.config.rules==='R11'?'AA-R11':this.config.rules==='R10'?'AA-R10':this.config.rules==='R9'?'AA-R9':this.config.rules==='R8'?'AA-R8':this.config.rules==='R7'?'AA-R7':this.config.rules==='R6'?'AA-R6':this.config.rules==='R5'?'AA-R5':this.config.rules==='R4'?'AA-R4':this.config.rules==='R3'?'AA-R3':this.config.rules==='R2'?'AA-R2':'AA-R1',config:this.config,inputs:this.inputs,ticks:s.tick,signature:String(this.hash),
+    const tape:Tape={format:this.config.rules==='R14'?'AA-R14':this.config.rules==='R13'?'AA-R13':this.config.rules==='R12'?'AA-R12':this.config.rules==='R11'?'AA-R11':this.config.rules==='R10'?'AA-R10':this.config.rules==='R9'?'AA-R9':this.config.rules==='R8'?'AA-R8':this.config.rules==='R7'?'AA-R7':this.config.rules==='R6'?'AA-R6':this.config.rules==='R5'?'AA-R5':this.config.rules==='R4'?'AA-R4':this.config.rules==='R3'?'AA-R3':this.config.rules==='R2'?'AA-R2':'AA-R1',config:this.config,inputs:this.inputs,ticks:s.tick,signature:String(this.hash),
       ...(since(this.config.rules,7)?{rounding:this.rounding.slice()}: {})}
     if(this.frames&&s.winner&&!this.frames.final)this.frames.final=tape
     return tape
   }
 }
 function requireValid(ok:unknown):asserts ok{
-  if(!ok)throw Error('文件格式不符合 R1 至 R13 录像规范')
+  if(!ok)throw Error('文件格式不符合 R1 至 R14 录像规范')
 }
 const num=(v:number,min:number,max:number)=>Number.isInteger(v)&&v>=min&&v<=max
 const numbers='right up thrust lever savedLever roll cursorX cursorY cursorLimit bankKey rudder legEnd legSide lastTurn swapUntil restUntil vector'.split(' ')
 const flags='boost fire manual level missile flare reload lowAssist gunAssist skyTarget zoom bodyAxes flaps pod mouseAssist'.split(' ')
 export function validate(t:Tape){
-  requireValid(t?.format==='AA-R1'&&(!t.config?.rules||t.config.rules==='R1')||t?.format==='AA-R2'&&t.config?.rules==='R2'||t?.format==='AA-R3'&&t.config?.rules==='R3'||t?.format==='AA-R4'&&t.config?.rules==='R4'||t?.format==='AA-R5'&&t.config?.rules==='R5'||t?.format==='AA-R6'&&t.config?.rules==='R6'||t?.format==='AA-R7'&&t.config?.rules==='R7'||t?.format==='AA-R8'&&t.config?.rules==='R8'||t?.format==='AA-R9'&&t.config?.rules==='R9'||t?.format==='AA-R10'&&t.config?.rules==='R10'||t?.format==='AA-R11'&&t.config?.rules==='R11'||t?.format==='AA-R12'&&t.config?.rules==='R12'||t?.format==='AA-R13'&&t.config?.rules==='R13')
+  requireValid(t?.format==='AA-R1'&&(!t.config?.rules||t.config.rules==='R1')||t?.format==='AA-R2'&&t.config?.rules==='R2'||t?.format==='AA-R3'&&t.config?.rules==='R3'||t?.format==='AA-R4'&&t.config?.rules==='R4'||t?.format==='AA-R5'&&t.config?.rules==='R5'||t?.format==='AA-R6'&&t.config?.rules==='R6'||t?.format==='AA-R7'&&t.config?.rules==='R7'||t?.format==='AA-R8'&&t.config?.rules==='R8'||t?.format==='AA-R9'&&t.config?.rules==='R9'||t?.format==='AA-R10'&&t.config?.rules==='R10'||t?.format==='AA-R11'&&t.config?.rules==='R11'||t?.format==='AA-R12'&&t.config?.rules==='R12'||t?.format==='AA-R13'&&t.config?.rules==='R13'||t?.format==='AA-R14'&&t.config?.rules==='R14')
   const c=t.config
-  requireValid(c&&num(c.seed,1,2147483647)&&num(c.limit,60,c.rules==='R13'?battleLimit:since(c.rules,8)?14400:10800)&&num(t.ticks,1,c.limit))
+  requireValid(c&&num(c.seed,1,2147483647)&&num(c.limit,60,since(c.rules,13)&&c.rivals?battleLimit:since(c.rules,8)?14400:10800)&&num(t.ticks,1,c.limit))
   requireValid(['spar','ace','elite'].includes(c.boss)&&Array.isArray(c.team)&&num(c.team.length,1,3))
   if(c.rivals!==undefined)requireValid(since(c.rules,11)&&c.boss==='spar'&&Array.isArray(c.rivals)&&num(c.rivals.length,1,3))
-  if(c.rules==='R13')battleMap(c)
+  if(since(c.rules,13))battleMap(c)
   if(c.redRoster!==undefined)requireValid(c.rivals&&Array.isArray(c.redRoster)&&c.redRoster.length===c.rivals.length&&
     c.redRoster.every(a=>a&&typeof a.name==='string'&&num(a.name.trim().length,1,24)))
   const count=c.team.length+(c.rivals?.length??1),stride=c.rivals?32:16
@@ -188,6 +193,7 @@ export function validate(t:Tape){
       else if(flags.includes(key))requireValid(typeof v==='boolean')
       else if(key==='track')requireValid(v&&typeof v==='object'&&['time','vx','vy','vz','until'].every(k=>Number.isFinite((v as Record<string,number>)[k])))
       else if(key==='targetId')requireValid(c.rivals&&[0,4,5].includes(v as number))
+      else if(key==='request')requireValid(c.rules==='R14'&&(v==='help'||v==='focus'))
       else if(key==='order')requireValid(['cover','attack','split'].includes(String(v))&&typeof v==='string')
       else if(key==='radio'){
         requireValid(since(c.rules,10))

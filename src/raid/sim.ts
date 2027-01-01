@@ -1,3 +1,4 @@
+import {captain14,transmit14,transfer14} from './team14.ts'
 import {linkTeam,switchContact,formationOrder,teamResult} from './formation.ts'
 import {battleMap,since} from './rules.ts'
 import {ahead} from '../core.ts'
@@ -34,7 +35,7 @@ export function createRaid(config:RaidConfig):Raid{
   }
   const team=config.team.map(normalise),rivals=config.rivals?.map(normalise)
   const map=battleMap(config)
-  const settings={...config,team,...(rivals?{rivals}:{}),...(config.rules==='R13'?{map}:{})}
+  const settings={...config,team,...(rivals?{rivals}:{}),...(since(config.rules,13)&&rivals?{map}:{})}
   const red=rivals?.[0]??aceKit(settings)
   const start=(i:number,enemy=red)=>practiceStep.create(false,config.seed,{physics:'realistic',map,blue:team[i],red:enemy})
   const [lead,boss]=start(0).p,p=[boss,lead]
@@ -93,7 +94,7 @@ export function createRaid(config:RaidConfig):Raid{
     }
     p.push(a)
   }
-  if(config.rules==='R13'){
+  if(since(config.rules,13)&&rivals){
     formWing(lead,team.slice(1).map((_,i)=>start(i+1).p[0]))
     formWing(boss,rivals!.slice(1).map(r=>start(0,r).p[1]))
   }else{
@@ -103,6 +104,7 @@ export function createRaid(config:RaidConfig):Raid{
   const s:World={config:settings,p,tick:0,projectiles:[],contacts:[],events:[],
     target:p.map((_,i)=>i?0:1),winner:null,reason:'',order:'attack',
     actions:p.map(()=>({})),damage:p.map(()=>0),friendly:p.map(()=>0),
+    ...(settings.rules==='R14'?{requests:p.map(()=>undefined)}:{}),
     ...(since(settings.rules,10)?{comms:p.map(()=>undefined)}:{}),
     switchAfter:0,tracks:p.map(()=>({sight:null,clarity:1,clouded:false}))}
   if(since(settings.rules,11))for(const a of s.p)a.inertial=true
@@ -126,10 +128,11 @@ function command(s:World,overrides:(RaidInput|undefined)[]){
       if(decision||cmd.targetId!==undefined||!s.p[s.target[i]].life)switchContact(s,i,cmd.targetId)
     }
   }else{
-  const order=s.p[1].life&&overrides[1]?.order
+  const lead=s.requests?captain14(s,1):1
+  const order=lead>=0&&s.p[lead].life&&overrides[lead]?.order
   if(order&&order!==s.order&&(order==='split'||order==='attack'||order==='cover')){
     s.order=order
-    s.events.push({tick:s.tick+1,type:'order',actor:1,target:0,detail:order})
+    s.events.push({tick:s.tick+1,type:'order',actor:lead,target:0,detail:order})
   }
   // Target selection is simulation state, including when the replay supplies
   // all four input streams. An early kill must interrupt the old command.
@@ -144,6 +147,7 @@ function command(s:World,overrides:(RaidInput|undefined)[]){
     return decision||i===0&&changed?automatic(s,i):s.actions[i]
   })
   }
+  if(s.requests&&s.tick%BRAIN===0)transmit14(s)
   if(since(s.config.rules,10)){
     const comms=s.comms??=s.p.map(()=>undefined)
     for(let i=s.network?0:1;i<s.p.length;i++){
@@ -244,6 +248,7 @@ export function stepRaid(state:Raid,overrides:(RaidInput|undefined)[]=[]):void{
   movement(s,active)
   updateTracks(s)
   combat(s,active,before)
+  if(s.requests&&active.some(i=>!s.p[i].life))transfer14(s,active)
   // Never leave a pilot observing a dead target for its next decision.
   if(s.network)for(const i of active)if(!s.p[s.target[i]].life)switchContact(s,i,undefined,s.tick)
   if(s.tick%BRAIN===0&&s.tick>=30*HZ){

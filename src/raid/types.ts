@@ -2,6 +2,7 @@ import type {Plane,Action,Observation} from '../core.ts'
 import type {Kit,Arena} from '../catalog.ts'
 import type {Contact,Piece} from '../projectiles.ts'
 export type Order='attack'|'cover'|'split'
+export type Request14={kind:'help'|'focus',targetId:number,tick:number}
 export type RadioIntent='engage'|'bait'|'flank'|'cover'|'evade'|'vent'|'module'|'regroup'|'clear'
 export type RadioFocus='boss'|'radar'|'vector'|'control'|'engine'|'escort'|'turret'|'bay'|'hull'
 export type RadioMessage={intent:RadioIntent,focus?:RadioFocus,data?:number[],tag?:string}
@@ -10,14 +11,14 @@ export type RosterEntry={name:string,role?:string}
 export type RaidConfig={
   seed:number,team:Kit[],rivals?:Kit[],redRoster?:RosterEntry[],boss:'spar'|'ace'|'elite',limit:number, // ticks @60Hz
   paints?:number[],roster?:RosterEntry[],map?:Arena,redPaints?:number[],
-  rules?:'R1'|'R2'|'R3'|'R4'|'R5'|'R6'|'R7'|'R8'|'R9'|'R10'|'R11'|'R12'|'R13'
+  rules?:'R1'|'R2'|'R3'|'R4'|'R5'|'R6'|'R7'|'R8'|'R9'|'R10'|'R11'|'R12'|'R13'|'R14'
 }
 export type RaidRound=Omit<Piece,'owner'>&{owner:number,target:number,special?:'frost'|'talon'|'salvo'|'lance'|'sun'|'fence',rail?:number,burst?:Aim,pop?:number,radius?:number,overShoulder?:boolean,ignite?:number,divertAxis?:Aim,engineOn?:boolean}
 export type Aim=[number,number,number]
 export type Arsenal={kind:'salvo'|'lance'|'sun'|'fence',age:number,charge:number,duration:number,target:number,aim:Aim,origin:Aim,end:Aim,side:number,fired:number,axis:Aim,velocity:Aim,railPlan?:Record<number,{position:Aim,velocity:Aim}>,spread?:{id:number,aim:Aim,offset:number}[],fuse?:number,radius?:number,suppress?:number}
 export type RaidContact=Omit<Contact,'owner'>&{owner:number,target:number,special?:RaidRound['special'],airburst?:boolean,radius?:number}
-export type RaidEvent={tick:number,type:'hit'|'kill'|'launch'|'switch'|'order'|'maneuver'|'crash'|'end'|'flare'|'phase'|'module'|'warning'|'burst'|'radio'|'flank',actor:number,target:number,value?:number,detail?:string,weapon?:string,reason?:string}
-export type RaidInput=Action&{targetId?:number,order?:Order,radio?:RadioMessage,mouseAssist?:boolean,vector?:number}
+export type RaidEvent={tick:number,type:'hit'|'kill'|'launch'|'switch'|'order'|'maneuver'|'crash'|'end'|'flare'|'phase'|'module'|'warning'|'burst'|'radio'|'flank'|'request'|'command',actor:number,target:number,value?:number,detail?:string,weapon?:string,reason?:string}
+export type RaidInput=Action&{request?:Request14['kind'],targetId?:number,order?:Order,radio?:RadioMessage,mouseAssist?:boolean,vector?:number}
 export type AllyTelemetry={id:number,targetId?:number,flares:number,boost:number,locked:boolean,visible:boolean,underThreat:boolean,incomingTime:number|null,radio?:RadioLog}
 export type AllySight={x:number,y:number,z:number,vx:number,vy:number,vz:number,age:number,from:number}
 export type EnemyView={id:number,kind:'boss'|'escort'|'fighter',shared?:AllySight,life:number,maxLife:number,visible:boolean,x?:number,y?:number,z?:number,vx?:number,vy?:number,vz?:number,speed?:number,range?:number,right?:number,up?:number}
@@ -29,7 +30,7 @@ export type BossStatus={
   modules:{radar:'ok'|'disabled',vector:'ok'|'disabled',control:'ok'|'disabled'}
 }
 export type SubsystemView={id:RadioFocus,part:string,intact:boolean,exposed:boolean,x:number,y:number,z:number,range:number,right:number,up:number}
-export type RaidSense=Observation&{timeLimit?:number,remainingTime?:number,mode?:'battle'|'raid',side?:'blue'|'red',teamSize?:number,id:number,targetId:number,order:Order,allies:(Plane&{id:number})[],
+export type RaidSense=Observation&{leaderId?:number,requests?:{from:number,kind:Request14['kind'],targetId:number,age:number}[],timeLimit?:number,remainingTime?:number,mode?:'battle'|'raid',side?:'blue'|'red',teamSize?:number,id:number,targetId:number,order:Order,allies:(Plane&{id:number})[],
  bursts?:{x:number,y:number,z:number,radius:number,ticks:number}[],
  ventTicks?:number,warning?:{kind:Arsenal['kind']|'frost'|'talon',ticks:number},
  allyStates?:AllyTelemetry[],allySight?:AllySight,enemies?:EnemyView[],boss?:BossStatus,subsystems?:SubsystemView[]}
@@ -43,6 +44,7 @@ export type RaidPlane=Plane&{boostWait?:number,drive?:import('./counterFlight.ts
  modules?:Record<'vector'|'control'|'radar',import('./volumes.ts').ModuleState>,
  moduleStun?:number,flankTick?:number,flareDir?:[number,number,number]}
 export type Raid={
+ requests?:(Request14|undefined)[],
  network?:import('./formation.ts').Network,
  phase?:import('./mission.ts').PhaseClock,sides?:number[],objectives?:number[],radio?:import('./channel.ts').RadioState,
  comms?:(RadioLog|undefined)[],
@@ -51,4 +53,4 @@ export type Raid={
 }
 export type CameraMode='chase'|'track'|'wide'|'missile'|'portrait'
 export type RaidCamera={focus:number,mode:CameraMode,look?:[number,number],zoom?:boolean,hangar?:boolean,wingPreview?:number,optic?:boolean,cut?:boolean,outro?:number,shotTime?:number,cockpitView?:'chase'|'hud'|'cockpit'}
-export type Tape={format:'AA-R1'|'AA-R2'|'AA-R3'|'AA-R4'|'AA-R5'|'AA-R6'|'AA-R7'|'AA-R8'|'AA-R9'|'AA-R10'|'AA-R11'|'AA-R12'|'AA-R13',config:RaidConfig,inputs:[number,number,RaidInput][],ticks:number,signature:string,rounding?:number[]}
+export type Tape={format:'AA-R1'|'AA-R2'|'AA-R3'|'AA-R4'|'AA-R5'|'AA-R6'|'AA-R7'|'AA-R8'|'AA-R9'|'AA-R10'|'AA-R11'|'AA-R12'|'AA-R13'|'AA-R14',config:RaidConfig,inputs:[number,number,RaidInput][],ticks:number,signature:string,rounding?:number[]}
