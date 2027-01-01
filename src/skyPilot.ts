@@ -17,6 +17,7 @@ export class SkyPilot{
   private pan=new V()
   private stopped=0
   private dive=0
+  private fastDiagonal=false
   private travel=0
   private lean=0
   private liftAxis?:V
@@ -25,6 +26,7 @@ export class SkyPilot{
   private turnV=new V()
   reset(){
     this.last=this.liftAxis=undefined
+    this.fastDiagonal=false
     this.pan.set(0,0,0);this.turnV.set(0,0,0)
     this.stopped=this.dive=this.lean=this.travel=this.rollSide=this.sweep=0
   }
@@ -67,7 +69,7 @@ export class SkyPilot{
     const lat=lateral*(1-wide)+x*wide
     const vert=verticalPath*(1-wide)+y*wide
     const slope=Math.abs(lat)/Math.max(.00001,-vert)
-    if(vert>-.02||span<.064)this.dive=0
+    if(vert>-.02||span<.064){this.dive=0;this.fastDiagonal=false}
     // Push for a short downward correction. Roll to pull through a deep
     // turn when negative lift would take longer. Preserve the chosen side
     // through the move, particularly when aiming straight down.
@@ -76,7 +78,12 @@ export class SkyPilot{
     const straight=.36*(1-smooth(slope,.22,.5))
     const threshold=clamp((.175+1.16*pushRoom+reserve)*1.08,.24,.5)+straight
     const demand=span+Math.min(.17,1.3*this.travel)
-    if(!this.dive&&vert<-.045)this.dive=(slope<0.85&&demand<threshold+.08&&Math.abs(a.bank)<1.1)?-1:1
+    // The Falcon has a dedicated high-speed diagonal roll-in in E8.
+    // Decide on entry only. No arm/disarm flicker as airspeed changes.
+    if(!this.dive&&vert<-.045){
+      this.fastDiagonal=a.jet==='falcon'&&v>205&&slope>.34&&slope<1.85&&Math.abs(a.bank)<.65
+      this.dive=!this.fastDiagonal&&slope<.85&&demand<threshold+.08&&Math.abs(a.bank)<1.1?-1:1
+    }
     if(demand>threshold+.1&&this.dive<0&&span>.16)this.dive=1
     const pushing=this.dive<0&&vert<0
     const bankMix=smooth(Math.max(Math.abs(lateral),Math.abs(x))+.035*smooth(this.travel,.007,.025),.047,.134)
@@ -107,6 +114,12 @@ export class SkyPilot{
     const bankError=angle(this.lean+a.bank)
     const rate=maxRollRate(a,true)*rollGain(a)
     const bankKey=clamp((bankError*(8.7+2.1*wide)-a.rollVelocity*(0.21+follow*0.32))/rate)
+    if(this.fastDiagonal&&(Math.abs(a.bank)>1.48||arc>.78||Math.abs(a.pitch)>.85||slope<.25||slope>2.3))
+      this.fastDiagonal=false
+    if(this.fastDiagonal&&depth>.08&&Math.abs(x)>.05&&arc>.10&&x*lat>0){
+      const cmd=aimRequest(a,angle(a.yaw-Math.atan2(-target.x,-target.z)),Math.asin(clamp(target.y))-a.pitch,true)
+      return {...cmd,skyTarget:true}
+    }
     const roll=Math.sin(-a.bank)
     // Convert desired nose rates into lift and rudder requests after
     // accounting for rotation already in the jet and the changing path.

@@ -30,6 +30,7 @@ import {exampleFor} from './legacy.ts'
 import {FlightControls} from './controls.ts'
 import {SkyDirection,windowAxis} from './skyDirection.ts'
 import {classicPanel} from './skyClassic.ts'
+import {SkyTrace} from './skyTrace.ts'
 declare const R121_EDITION:boolean
 import {reviewBlend} from './chase.ts'
 import {inSight} from './sight.ts'
@@ -137,6 +138,7 @@ let camera=0,focus:Slot=0,speed=1,lastTime=0,accumulator=0,readyAt=-1,calculatin
 let chaseEntry=-Infinity
 const flightPad=new FlightPad()
 const liveSky=typeof R121_EDITION!=='undefined'&&R121_EDITION?new SkyDirection():undefined
+const flightTrace=liveSky?new SkyTrace():undefined
 const controls=new FlightControls(liveSky),keyset=controls.keys,dest=controls.cursor
 const reviewLook=new ReviewLook()
 const observation=new ReviewLook(true),endLook=new ReviewLook(true)
@@ -611,7 +613,11 @@ function release(){
   flightPad.clear();controls.clear();mouse.leave()
   if(!game||loading||!watching()){reviewLook.reset();observation.reset()}
 }
+let holdSky:{yaw:number,pitch:number,snapshot:Match}|undefined
 function dialog(id='',clip?:URLSearchParams,draftPair=false){
+  if(liveSky&&game&&driving()&&!modal&&id==='paused'&&liveSky.active){
+    holdSky={yaw:liveSky.yaw,pitch:liveSky.pitch,snapshot:state}
+  }
   if(modal==='booth')announcer.close()
   if(id)announcer.stop()
   if(blind&&id==='paused')id='blindGuess'
@@ -686,13 +692,23 @@ function dialog(id='',clip?:URLSearchParams,draftPair=false){
     if(modal==='match'&&!document.activeElement?.closest('#panel'))
       $($<HTMLButtonElement>('watchStart').disabled?'pickBlue':'watchStart').focus({preventScroll:true})
   })
+  if(id==='paused'&&flightTrace){
+    const trace=$<HTMLButtonElement>('trace121')
+    trace.hidden=watching()||!liveSky?.using(state.p[focus])||touch
+    if(!trace.hidden)flightTrace.bind(trace)
+  }
   if(id==='paused')$(fromMusic?'pauseMusic':'resume').focus({preventScroll:!fromMusic})
   if(id==='booth')announcer.open()
   if(id==='sortieMusic'){
     write('resumeMusic',$('resumeText').textContent!)
     $('battleSong').focus({preventScroll:true})
   }
-  if(returning&&driving()&&!connectPad()&&!touch)mouse.enter(true)
+  if(returning&&driving()&&!connectPad()&&!touch){
+    if(holdSky?.snapshot===state&&liveSky?.enabled&&!manual)
+      Object.assign(liveSky,{yaw:holdSky.yaw,pitch:holdSky.pitch,active:true})
+    mouse.enter(true)
+  }
+  if(!id)holdSky=undefined
   lastTime=performance.now()
 }
 let fitting=false
@@ -721,7 +737,7 @@ refreshSetup(equipment.active())
 void loadPaints().then(()=>{
   if(!game&&!loading&&$('prep').hidden&&!currentBay())parking.show(equipment.active().blue)
 })
-write('flightEdition','试飞 '+energyRevision)
+write('flightEdition',liveSky?'R12.1 · 经典 '+energyRevision:'试飞 '+energyRevision)
 const records=scorebook(read,save,energyRevision)
 const bay=aceBay(parking,records,equipment.active,id=>{
   void start(['user',id],false,undefined,undefined,undefined,undefined,challengeSetup(lobbySetup(),id,equipment.active().map),{challenge:id})
@@ -1252,6 +1268,7 @@ function stopWorkers(){
   actions[0]={};actions[1]={}
 }
 function home(resumeDraft=false){
+  flightTrace?.reset()
   offAir()
   if(blind){location.search='?silent=1';return}
   fitting=cuePreview=false
@@ -1277,6 +1294,7 @@ const frame=()=>new Promise<void>(r=>{requestAnimationFrame(()=>r());setTimeout(
 async function start(pilots:Slots,free:boolean,seed=Math.floor(Math.random()*3000),branch?:number,preview?:FlightRoute|'trial',link?:URLSearchParams,selected?:Setup,
   {challenge,official,lineup,reel,mark,paints,inherit,testPoint,drill}:Pick<RecordGame,'drill'|'challenge'|'official'|'lineup'|'reel'|'testPoint'>&{mark?:Moment,paints?:[number,number],inherit?:FlightStep}={}){
   if(loading)return
+  flightTrace?.reset()
   const continuing=!!air&&!!reel?.list
   const carrySpeed=continuing?speed:1
   offAir()
@@ -2148,6 +2166,7 @@ function draw(){
     driving()?controls.displayCursor(rendered.p[focus]):recordedCursor?undefined:null,
     !paused&&!loading&&!modal&&input('groundMotion').checked,renderTick,reviewBlend(watching(),clean,(renderTick-chaseEntry)/HZ),
     !air&&!clean&&(!watching()||hud.review.guides),targetHeld(),!paused&&!loading&&!modal)
+  if(liveSky&&driving()&&liveSky.using(state.p[focus])&&!touch)flightTrace?.frame(state.tick,rendered.p[focus],liveSky,String(camera),view.sky,mouse.locked,Number(input('sens').value))
   if(wasTracking!==view.targetView.active)show('windowStart',windowStart.waiting&&!view.targetView.active)
   hud.eventLabel=run.invited?invitation?.heading:isSkyId(run.featured)?
     '苍穹杯 · '+halfName(skyEntry(run.featured).half)+(replay?' 回放':''):undefined
@@ -2312,6 +2331,7 @@ function advance(time:number,paint:boolean){
 const canvas=$<HTMLCanvasElement>('hud')
 const windowStart=new WindowStart()
 const mouse=new FlightMouse(canvas,updateMouse,pausePilot,()=>labels.lock,()=>input('rawMouse').checked)
+mouse.motion.orbit=!!liveSky
 function controlLabel(){
   if(watching())return ''
   if(state.p[focus].returnTurn||state.p[focus].returnDive)return '自动回场'
@@ -2425,7 +2445,7 @@ canvas.onmousemove=e=>{
   if(touch||padMode()&&!controls.looking(manual))return
   const locked=mouse.locked
   if(locked!==(mouse.state==='locked'))return
-  const {dx,dy}=locked?mouse.motion.read(e):{dx:e.movementX,dy:e.movementY}
+  const {dx,dy}=locked||liveSky&&e.isTrusted?mouse.motion.read(e):{dx:e.movementX,dy:e.movementY}
   if(!dx&&!dy)return
   // Do not store a second free-look drag behind a held target camera.
   if(view.targetView.active&&controls.override(manual)&&!controls.freeLook)return
@@ -2441,6 +2461,7 @@ canvas.onmousemove=e=>{
   const travel=stretch?windowAxis(e.clientX,dx,innerWidth,innerHeight):
     free||Math.abs(Math.sin(bank))>.12?dx:windowSweep(e.clientX,dx,innerWidth,innerHeight)
   const vertical=stretch?windowAxis(e.clientY,dy,innerHeight,innerHeight):dy
+  if(liveSky?.using(a))flightTrace?.input(e,travel,vertical)
   controls.pointer(a,travel,vertical,innerHeight,Number(input('sens').value),bank,manual,camera===0,innerWidth,camera===6&&!input('stable').checked)
 }
 function releaseKey(code:string){
@@ -2776,4 +2797,17 @@ function openInitialScreen(){
   else if(link.get('settings')==='keys')editKeys()
   else if(link.get('settings')==='voice'){settingPage('audio');dialog('settings')}
   else if(link.get('settings')==='music')library.expand()
+}
+
+// Only a local automated browser can read these flight measurements.
+// No method here can advance the simulation or write to it.
+if(liveSky&&navigator.webdriver&&link.has('test')){
+  Object.assign(window,{classicFlightTest:()=>{
+    const a=game&&state?.p[focus]
+    return {game,modal,camera,locked:mouse.locked,stamp:state?.tick,active:liveSky.active,
+      enabled:liveSky.enabled,assist:liveSky.protect,raw:input('rawMouse').checked,sens:+input('sens').value,
+      yaw:liveSky.yaw,pitch:liveSky.pitch,mark:view?.sky,
+      plane:a&&{jet:a.jet,map:a.map,pack:a.pack,gun:a.gun,y:a.y,vy:a.vy,yaw:a.yaw,pitch:a.pitch,
+        bank:a.bank,speed:a.speed,assist:a.lowAssist,orbit:liveSky.using(a)}}
+  }})
 }

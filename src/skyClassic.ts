@@ -28,7 +28,15 @@ export function classicPanel(cursor:SkyDirection,link:URLSearchParams){
   back.setAttribute('aria-label','返回总机库')
   back.innerHTML='<svg><use href="#arrow"/></svg><span>总机库</span>'
   document.getElementById('guide')!.before(back)
-  back.onclick=()=>switchArena('../苍穹竞技场.html',options(),{mode:'classic'})
+  const home=()=>switchArena('../苍穹竞技场.html',options(),{mode:'classic'})
+  back.onclick=home
+  const exit=document.createElement('button')
+  exit.id='exitArena121'
+  exit.innerHTML='<svg aria-hidden="true"><use href="#arrow"/></svg>返回总机库'
+  const log=document.createElement('button')
+  log.id='trace121';log.hidden=true;log.textContent='导出白圈记录'
+  document.querySelector('#paused .quit')!.after(exit,log)
+  exit.onclick=home
   document.title='苍穹竞技场 · R12.1 经典飞行'
   update()
 }

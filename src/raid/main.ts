@@ -6,6 +6,7 @@ import {RaidView} from './view.ts'
 import {Instruments,caption,clock,role,nameOf,orders} from './hud.ts'
 import {Human} from './human.ts'
 import {FlightHub} from './flightHub.ts'
+import {SkyTrace} from '../skyTrace.ts'
 import {FlightMouse} from '../mouseLock.ts'
 import {orbital,windowAxis} from '../skyDirection.ts'
 import {skyMark} from '../skyView.ts'
@@ -68,6 +69,7 @@ const panel=$('panel'),base=$('base')
 const reels:Tape[]=JSON.parse($('reels').textContent||'[]')
 const sound=new RaidSound(),human=new Human(orbit),hud=new Instruments($('hud'))
 const hub=orbit?new FlightHub(human):undefined
+const trace=orbit?new SkyTrace():undefined
 const view=new RaidView(canvas)
 const originalKits:Kit[]=[{jet:'falcon',gun:'classic',pack:'MMMMSSLB',missile:'standard'},
  {jet:'volt',gun:'stream',pack:'MMMMSSLB',missile:'standard'},{jet:'wisp',gun:'heavy',pack:'MMMMSSLB',missile:'standard'}]
@@ -123,6 +125,7 @@ let dialog='',messageId=0,lastRequest=0,autoCut=0,screenDirty=true,pendingSeek=-
 const mouse=orbit?new FlightMouse(canvas,state=>{
   if(state==='failed'&&flying()&&!dialog)announce('未锁定鼠标，点击画面或按 L 重试',1900)
 },()=>{if(flying()&&!paused&&!dialog)pause()},()=>'L',()=>!!hub?.options.raw):undefined
+if(mouse)mouse.motion.orbit=true
 let pausedAim:{yaw:number,pitch:number}|undefined
 const playing=()=>phase==='sortie'||phase==='film'
 const flying=()=>phase==='sortie'&&control>0
@@ -222,6 +225,7 @@ function roster(){
  hangar()
 }
 function home(){
+ trace?.reset()
  staged=false;drill=undefined
  cinema=false;rideUntil=-1
  pilotBench?.dispose()
@@ -231,7 +235,8 @@ function home(){
 }
 function unlock(){if(mouse){mouse.leave();return}if(document.pointerLockElement===canvas)document.exitPointerLock()}
 function lock(quiet=false){
- if(!flying()||paused||dialog||automated||!document.hasFocus()||!canvas.requestPointerLock||document.pointerLockElement)return
+ const testCapture=orbit&&navigator.webdriver&&params.has('test')&&params.has('capture')
+ if(!flying()||paused||dialog||automated&&!testCapture||!document.hasFocus()||!canvas.requestPointerLock||document.pointerLockElement)return
  if(mouse){mouse.enter(true);return}
  try{canvas.requestPointerLock()?.catch(()=>{if(!quiet)announce('点游戏画面或按 L 锁定鼠标')})}catch{}
 }
@@ -278,6 +283,7 @@ function initWorld(){
  hud.reset();view.reset();screenDirty=true;last=performance.now()
 }
 function launchSortie(manual:boolean,c:RaidConfig){
+ trace?.reset()
  phase='sortie';benchActive=true
  s=createRaid(c);rec=new Recorder(s.config);liveConfigs.add(rec.config)
  if(enabled&&s.phase)sound.prime()
@@ -435,6 +441,7 @@ function take(hold=false){
  }
  if(stage3Tick>=0&&s.tick<stage3Tick){stage3Tick=-1;stage3Source=undefined}
  manualTarget=undefined;pendingRadio=undefined
+ trace?.reset()
  phase='sortie';if(fromFilm)benchActive=false;paused=false;speed=1;control=i;lastFlownSeat=i;autoView=false;pendingSeek=-1;hidden=false
  $<HTMLSelectElement>('speed').value='1'
  human.clear();human.enter(s.p[i]);cam={focus:i,mode:'chase',...(tenth?{cockpitView}:{}),cut:true};hud.reset();modal()
@@ -512,9 +519,10 @@ function pause(){
  modal('pause','<div class="small yellow">云岬群岛　/　开局 '+s.config.seed+'</div><h2>飞行暂停</h2><p>按 P 继续。切到观战后由机载程序接替，可以随时按 T 再接管。</p>'+
  drillResults()+(hub?.pauseMarkup()??'')+row('鼠标灵敏度<input type="range" id="sens" min="0.4" max="2.0" step=".1" value="'+human.sensitivity+'">')+
  bar(action('resume','继续飞行',true)+action('controls','操作说明')+(eclipse?action('mixPaused','音轨'):'')+action('spectate','切到观战'))+
- bar((drill?action('retryLesson','重练这招',true):'')+action('again','重新挑战')+(canRetry3?action('retry3','第三幕重试'):'')+action('partial','导出至此')+action('leave','返回整备')))
+ bar((drill?action('retryLesson','重练这招',true):'')+action('again','重新挑战')+(canRetry3?action('retry3','第三幕重试'):'')+action('partial','导出至此')+(hub?action('trace121','导出白圈记录'):'')+action('leave','返回整备')))
  $('sens').oninput=()=>human.sensitivity=+$<HTMLInputElement>('sens').value
  hub?.bind()
+ trace?.bind($<HTMLButtonElement>('trace121'))
  if(drill)click('retryLesson',()=>runLesson(true))
  click('resume',resume);click('again',()=>go(true,s.config));click('controls',()=>help(true));click('leave',home)
  if(eclipse)click('mixPaused',()=>mix(true))
@@ -586,7 +594,13 @@ function mix(back=false){
  sync()
 }
 function help(back=false){
- modal('help','<h2>飞行手册</h2><p>'+(eleventh&&battle?'蓝红两队各 1 至 3 架，消灭对方全部飞机。240 秒后按各队剩余机况占开局比例判胜。按 Y 换目标并持续跟踪，锁定会重新计时。按 U 恢复自动选敌。':(eighth?'240':'150')+' 秒内击落目标，至少一架友机存活。')+'队友可能误伤，注意交叉航线。长机阵亡后僚机继续出击。</p>'+
+ if(hub?.active){
+   modal('help','<h2>经典飞行</h2><p>左侧是你的长机。自由试飞与单机对战可任选战区。尾追靶场从云岬群岛开始，机动试飞在更高处开局，方便练习越顶。</p>'+
+     '<p>移动白圈指定方向。越过屏幕边缘继续拉，镜头会跟着转。小尖角指向机头。点画面锁定鼠标，中键回中。按 Esc 暂停，选「返回总机库」切换模式。</p>'+
+     '<p>完整经典机库保留自由飞行、靶场、单挑、程序对战和首届档案。首届按原规则运行。经典对战与编队战各用自己的录像。</p>'+bar(action('done','返回',true)))
+   click('done',()=>modal());return
+ }
+ modal('help','<h2>飞行手册</h2>'+(hub?'<p>环视指向开启时，可把白圈拉到后半球。尖角指向机头，角度显示还要转多少。中键回中。P 可开关低空辅助，场地边界仍会强制返航。</p>':'')+'<p>'+(eleventh&&battle?'蓝红两队各 1 至 3 架，消灭对方全部飞机。240 秒后按各队剩余机况占开局比例判胜。按 Y 换目标并持续跟踪，锁定会重新计时。按 U 恢复自动选敌。':(eighth?'240':'150')+' 秒内击落目标，至少一架友机存活。')+'队友可能误伤，注意交叉航线。长机阵亡后僚机继续出击。</p>'+
  (eleventh?'<h3>通用驾驶程序</h3><p>点每行的 AI 按钮，可复制指南、载入范例或导入自己的代码。勾选整队应用后，同一份程序分别驾驶本队各机，能选敌、互相报点和求援。驾驶时按 5 请求掩护，按 6 呼叫集火当前目标。程序可自行决定是否响应。驾驶出击时你接管蓝方长机，观战编队则由所有程序自主驾驶。</p><p>实弹继承发射时的飞行速度，参考提前量标记。赤潮开舱时先大幅转向，等分散的导弹点火接近，再投诱饵。</p>':'')+
  '<h3>驾驶</h3><p>鼠标指向，滚轮调整油门。W / S 俯冲与拉起，A / D 滚转，Q / E 偏航，Shift 加力，F 襟翼，Z 回正。C 环视，'+(tenth?'V 切换驾驶视角（追尾/纯HUD/座舱），':'')+(blackSun?'按住 T 跟看视野内的目标，松开回到追尾，':'')+'右键放大，中键回中，X 专家操控。L 锁定鼠标，Esc 或 P 暂停。</p>'+
  '<h3>交火与指挥</h3><p>左键主炮，R 装填，空格发射，Tab 换弹，G 诱饵，4 切换双岚。导弹锁定看金色框。长机按 1 自由攻击、2 掩护长机、3 分进合击。星弦直接瞄准，不显示主炮提前量。</p>'+
@@ -952,6 +966,11 @@ function render(now:number){
  if((!paused&&!dialog||screenDirty)&&phase!=='result'){
    cam.optic=!!s.p[0].relic&&optical&&!hidden&&flying()
    view.draw(s,cam,paused||dialog?0:dt)
+   if(flying()&&!paused&&human.sky){
+     const a=s.p[control],visible=cam.mode==='chase'&&!hidden&&!human.expert&&Math.hypot(...(cam.look??[0,0]))<=.12
+     const mark=visible?skyMark(view.camera,a,human.pilot.displayCursor(a),innerWidth,innerHeight):undefined
+     trace?.frame(s.tick,a,human.sky,cam.mode==='chase'?cockpitView:cam.mode,mark,!!mouse?.locked,human.sensitivity)
+   }
    cam.cut=false
  }
  if(!hidden&&playing()){
@@ -994,6 +1013,7 @@ if(eleventh){
  const menu=document.createElement('div')
  menu.id='modes11';menu.className='tabs'
  menu.innerHTML='<button id="modeRaid">王牌战</button><button id="modeBattle">编队对战</button>'
+ if(hub)menu.append(menu.querySelector('#modeRaid')!)
  $('raidPrep').querySelector('.small')!.replaceWith(menu)
  $('team').parentElement!.querySelector('b')!.id='blueTeamTitle'
  const red=document.createElement('div')
@@ -1106,6 +1126,7 @@ window.addEventListener('keydown',e=>{
  if(equipment?.active){equipment.key(e);return}
  if(pilotBench?.active)return
  const k=e.code
+ if(mouse&&['KeyC','KeyX','KeyT','KeyW','KeyS','KeyQ','KeyE'].includes(k)&&!e.repeat)mouse.motion.reset()
  if(e.repeat&&(k==='KeyP'||k==='Escape'))return
  if(dialog){
    if(k==='Escape'||k==='KeyP'){
@@ -1157,14 +1178,20 @@ window.addEventListener('keydown',e=>{
    if(film&&(k==='ArrowLeft'||k==='ArrowRight'))jump(s.tick+(k==='ArrowRight'?1:-1))
  }
 })
-window.addEventListener('keyup',e=>{if(e.code==='KeyT')followTarget=false;human.input(e.code,false)})
+window.addEventListener('keyup',e=>{
+ if(e.code==='KeyT')followTarget=false
+ if(mouse&&['KeyC','KeyT','KeyW','KeyS','KeyQ','KeyE'].includes(e.code))mouse.motion.reset()
+ human.input(e.code,false)
+})
 if(mouse)canvas.addEventListener('pointermove',e=>{if(mouse.locked)mouse.motion.collect(e)})
 window.addEventListener('mousemove',e=>{
  if(opening<0&&flying()&&!paused&&!dialog&&(document.pointerLockElement===canvas||e.target===canvas)){
-   const {dx,dy}=mouse?.locked?mouse.motion.read(e):{dx:e.movementX,dy:e.movementY}
+   const {dx,dy}=mouse&&(mouse.locked||e.isTrusted)?mouse.motion.read(e):{dx:e.movementX,dy:e.movementY}
    const stretch=!mouse?.locked&&human.sky?.enabled&&!human.expert&&!human.pilot.looking(false)
-   human.move(s.p[control],stretch?windowAxis(e.clientX,dx,innerWidth,innerHeight):dx,
-     stretch?windowAxis(e.clientY,dy,innerHeight,innerHeight):dy,cockpitView)
+   const x=stretch?windowAxis(e.clientX,dx,innerWidth,innerHeight):dx
+   const y=stretch?windowAxis(e.clientY,dy,innerHeight,innerHeight):dy
+   trace?.input(e,x,y)
+   human.move(s.p[control],x,y,cockpitView)
  }
 })
 canvas.addEventListener('mousedown',e=>{
@@ -1212,7 +1239,7 @@ if(automated&&params.has('test'))Object.assign(window,{raidTest:{
    if(!a)return
    const b=s.p[s.target[control]],v=inSight(a,{...b,clouded:a.clouded}),pos=view.camera.position
    const cursor=human.pilot.displayCursor(a)
-   return {visible:v,cursor,sky:orbital(cursor,a)?skyMark(view.camera,a,cursor,innerWidth,innerHeight):undefined,camera:[pos.x,pos.y,pos.z],optic:cam.optic}
+   return {visible:v,cursor,assist:human.sky?.protect,rejected:mouse?.motion.rejected,lock:mouse?.state,sky:orbital(cursor,a)?skyMark(view.camera,a,cursor,innerWidth,innerHeight):undefined,camera:[pos.x,pos.y,pos.z],optic:cam.optic}
  },
  get state(){return s},get flow(){return {phase,paused,control,cam,dialog,opening,voices:sound.voices,song:sound.song}},
  jump,step(n:number){for(let i=0;i<n&&playing()&&!s.winner;i++)step();screenDirty=true},

@@ -13,7 +13,7 @@ const directionKeys:Binding[]=['pull','dive','yawLeft','yawRight']
 // have independent lifetimes. Program inputs go straight to the simulation.
 export class FlightControls {
   keys=new Set<Binding>()
-  cursor:SkyCursor&{returning?:(a:Plane)=>void}
+  cursor:SkyCursor&{returning?:(a:Plane)=>void,preview?:(other:SkyCursor)=>SkyCursor}
   constructor(cursor=new SkyCursor()){this.cursor=cursor}
   direct:Pair=[0,0]
   // In assisted keyboard flight, pitch/yaw keys free the mouse to look around.
@@ -28,6 +28,7 @@ export class FlightControls {
   displayCursor(a:Plane){
     const p=this.pending
     if(!p||!this.cursor.active)return this.cursor
+    if(this.cursor.preview)this.overlayCursor=this.cursor.preview(this.overlayCursor)
     this.overlayCursor.offset(a,p.x,p.y,p.h,pointerBank(a,p.body?6:0,false),p.w,p.first)
     return this.overlayCursor
   }

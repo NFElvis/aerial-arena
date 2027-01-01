@@ -1,6 +1,6 @@
 import {arenaIds,type Arena,type Kit} from '../catalog.ts'
 import {arenas} from '../venues.ts'
-import {readSky,saveSky,switchArena,type SkyOptions} from '../skyOptions.ts'
+import {readSky,saveSky,switchArena} from '../skyOptions.ts'
 import type {Human} from './human.ts'
 
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
@@ -72,18 +72,24 @@ export class FlightHub{
     level.value='hunter'
     map.id='map121';map.setAttribute('aria-label','经典战区')
     for(const id of arenaIds)map.add(new Option(arenas[id].name,id))
+    try{
+      const saved=localStorage.getItem('aa1.r121.airspace')
+      if(arenaIds.includes(saved as Arena))map.value=saved!
+    }catch{}
     const description=document.createElement('p')
     const update=()=>{
       const arena=arenas[map.value as Arena]
       description.textContent=arena.note
+      try{localStorage.setItem('aa1.r121.airspace',map.value)}catch{}
     }
     map.onchange=update;update()
-    const open=(kind:'free'|'duel'|'trail'|'lobby')=>{
+    const open=(kind:'free'|'duel'|'trail'|'lobby'|'high')=>{
       const a=kit()
       const q:Record<string,string>=kind==='lobby'?{}:{jet:a.jet,pack:a.pack??'MMMMSSLB',gun:a.gun,
-        missile:a.missile,physics:'realistic',fly:kind==='free'?'free':'duel',map:map.value,
+        missile:a.missile,physics:'realistic',fly:kind==='free'||kind==='high'?'free':'duel',map:map.value,
         level:level.value,seed:$<HTMLInputElement>('seed').value}
       if(kind==='trail')q.drill='trail'
+      if(kind==='high')Object.assign(q,{map:'coast',start:'entry',kmh:'810'})
       switchArena('飞行中心/经典飞行.html',this.options,q)
     }
     const row=document.createElement('div')
@@ -98,7 +104,10 @@ export class FlightHub{
     }
     const hint=document.createElement('small')
     hint.textContent='试飞、单挑和打靶沿用上方配装。完整机库保留自编程序、比赛与历史回放。'
-    box.append(row,description,launch,hint)
+    const high=button('classicHigh','机动试飞　 ·　 云岬上空　1,500 m　 /　 810 km/h　 ↗')
+    high.title='带当前机体和挂载从较高处进入自由飞行，练习向上越顶与回头。'
+    high.onclick=()=>open('high')
+    box.append(row,description,launch,high,hint)
     $('loadouts').after(box)
   }
   draw(){

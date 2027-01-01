@@ -5,6 +5,10 @@ type Motion=Pick<MouseEvent,'movementX'|'movementY'|'timeStamp'>
 // Locked coordinates stay fixed. Inspect the relative reports before
 // sensitivity and edge clipping, where an invalid jump loses information.
 export class LockedMotion{
+  // A quiet hardware stream can arrive in 30 or 20 Hz batches on dense
+  // terrain. Current flight pages opt into the wider *time* comparison.
+  // Never bound the distance of a confirmed real sweep.
+  orbit=false
   private previous?:Motion
   private before?:Motion
   private batch?:PointerEvent
@@ -30,6 +34,7 @@ export class LockedMotion{
       // Some implementations supply positions but no relative samples.
       if(x===e.movementX&&y===e.movementY)samples=parts
     }
+    const interval=this.orbit?66:26
     let dx=0,dy=0
     for(let i=0;i<samples.length;i++){
       const p=samples[i]
@@ -45,7 +50,7 @@ export class LockedMotion{
         const dt=p.timeStamp-suspect.timeStamp
         const length=Math.hypot(suspect.movementX,suspect.movementY)
         const dot=p.movementX*suspect.movementX+p.movementY*suspect.movementY
-        if(dt>=0&&dt<26&&distance>length/9&&dot>.5*length*distance){
+        if(dt>=0&&dt<interval&&distance>length/9&&dot>.5*length*distance){
           dx+=suspect.movementX;dy+=suspect.movementY
           this.before=this.previous;this.previous=suspect
         }else this.rejected++
@@ -53,11 +58,12 @@ export class LockedMotion{
       const prev=this.previous,older=this.before
       // Reject only an extreme isolated excursion in a continuous stream.
       // Never cap a long drag, a fast run of samples, or input after a gap.
-      if(distance>144&&prev&&older){
+      if(distance>(this.orbit?108:144)&&prev&&older){
         const dt=p.timeStamp-prev.timeStamp,prior=prev.timeStamp-older.timeStamp
         const nearby=Math.max(Math.hypot(prev.movementX,prev.movementY),
           Math.hypot(older.movementX,older.movementY))
-        if(dt>=0&&dt<26&&prior>=0&&prior<26&&distance>Math.max(18*dt,nearby*9)){
+        const extreme=this.orbit?Math.min(224,8*dt):18*dt
+        if(dt>=0&&dt<interval&&prior>=0&&prior<interval&&distance>Math.max(extreme,nearby*9)){
           this.candidate=p
           continue
         }

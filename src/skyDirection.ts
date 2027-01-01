@@ -82,6 +82,12 @@ export class SkyDirection extends SkyCursor{
     this.yaw=Math.atan2(-d.x,-d.z)
     this.pitch=Math.atan2(d.y,Math.hypot(d.x,d.z))
   }
+  preview(other:SkyCursor){
+    const twin=other instanceof SkyDirection?other:new SkyDirection()
+    twin.enabled=this.enabled
+    twin.ride=this.ride
+    return twin
+  }
   override reset(){
     super.reset()
     this.auto=false;this.lastSwing=undefined;this.pilot.reset()

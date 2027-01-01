@@ -25,3 +25,7 @@
 @media(max-height:730px){.orbit121 #base>#raidPrep.raid-prep{margin-top:9px;gap:6px}#base.classicMode #classic121{gap:7px}#base.classicMode #raidPrep h1{font-size:32px}}
 @media(max-width:900px){.orbit121 #base nav{flex-wrap:wrap;justify-content:end;gap:4px}.orbit121 #base nav button{font-size:12px;padding:6px}.orbit121 #base #modes11 button{font-size:14px}}
 @media(max-width:540px){.orbit121 #base header{flex-wrap:wrap;justify-content:start;gap:6px}.orbit121 #base nav{justify-content:start}.orbit121 #base>#raidPrep.raid-prep{margin-top:12px}#pilot121 span{display:none}#base.classicMode #raidPrep .arm-seat.with-pilot{grid-template-columns:32px 1fr 1fr 1fr auto}}
+
+#base #classicHigh{font-size:13px;padding:9px 4px;color:#aceaff;border:1px solid #85caee61;background:linear-gradient(110deg,#21658a55,#14243596)}
+#base #classicHigh:hover{background:#215476}
+@media(max-width:500px){#base #classicHigh{font-size:12px}}
