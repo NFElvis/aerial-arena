@@ -10,6 +10,7 @@ import {HZ} from '../../src/contestRules.ts'
 
 const arenas=['coast','canyon','fjord','city','caldera','pillars']
 const kits={
+  whale:'orca:classic:MMMMSSLB',wasp:'wisp:classic:MMMMSSLB',crow:'raven:classic:MMMMSSLB',
   stock:'falcon:classic:MMMMSSLB',rush:'volt:classic:PPDDRRFF:comet',
   gun:'falcon:classic:PPSSSSFF:swift',beam:'falcon:laser:PPSSSSFF:swift',
   twin:'raven:classic:PPDDSSFF:twin',cut:'wisp:laser:PPSSSSFF:swift',
@@ -17,14 +18,14 @@ const kits={
   range:'volt:heavy:LLLLLLBB:horizon',high:'falcon:classic:LLSSSSFF:horizon',
   clean:'falcon:laser:FFBB----',burst:'raven:stream:PPDDSSFF:twin'
 }
-const variants=['press','rush','brace','long','kite','cut']
+const variants=['press','rush','brace','long','kite','cut','curve','hook']
 const sum=values=>values.reduce((a,b)=>a+b,0)
 const round=n=>+n.toFixed(2)
 const digest=v=>createHash('sha256').update(v).digest('hex')
 const save=async(path,value)=>{await mkdir(dirname(path),{recursive:true});await writeFile(path,JSON.stringify(value)+'\n','utf8')}
 const help=`node tools/raid/r15-pilot-lab.mjs --a press@gun,rush@rush --b wing@stock --size 11,22 --seed 610151 --count 6 --seconds 120 --workers 4
 --a / --b  逗号分隔的 程序@配装，双方所有选项两两比较。
-程序 press、rush、brace、long、kite、cut 使用疾矢的不同打法。wing 雁阵，flight 双翼，auto 内置。guest 从 --guest 指定的脚本读取。
+程序 press、rush、brace、long、kite、cut、curve、hook 使用疾矢的不同打法。wing 雁阵，flight 双翼，auto 内置。guest 从 --guest 指定的脚本读取。
 配装可用完整 机型:主炮:挂载:首选，或以下简写
 ${JSON.stringify(kits)}
 --size 11,22,23,33  第一个数字为候选方人数，第二个为对照方。每个开局都交换红蓝。

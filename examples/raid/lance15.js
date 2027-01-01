@@ -202,6 +202,7 @@ function pilot(v){
   }
   const d=e.range,off=error(a,e.right,e.up)
   const fast=tactic==='rush',brace=tactic==='brace',long=tactic==='long'
+  const curve=tactic==='curve',hook=tactic==='hook'
   const dx=e.x-a.x,dy=e.y-a.y,dz=e.z-a.z
   const closure=-((e.vx-a.vx)*dx+(e.vy-a.vy)*dy+(e.vz-a.vz)*dz)/max(1,d)
   const head=closure>185&&off<.57
@@ -231,18 +232,22 @@ function pilot(v){
     c.pointer={right:heading(a,x,z)*1.57,up:1.5*(atan2(y,hypot(x,z))-a.pitch)}
     return reply('engage','提前截击')
   }
-  const entry=fast?281:long?214:lead?187:163
+  // 大半径保速和抢内圈两种对照。分开记录，避免把飞行员偏好当成机体性能。
+  const entry=curve?225:hook?153:fast?281:long?214:lead?187:163
   const inTurn=abs(e.right)>.79||d<88
-  const turnSpeed=fast?190:brace?151:139
-  const chase=clamp(e.speed+(d-(support?276:353))*.18,fast?182:141,fast?319:254)
+  const turnSpeed=curve?184:hook?128:fast?190:brace?151:139
+  const chase=clamp(e.speed+(d-(support?276:353))*.18,curve?177:hook?127:fast?182:141,fast?319:254)
   const goal=inTurn?turnSpeed:head&&d>1030?entry:chase
   c.thrust=clamp(.41+.029*(goal-a.speed)+.36*a.load)
   c.boost=a.speed<goal-21&&a.boost>10
   c.flaps=off>.38&&a.speed>128&&a.speed<211
+  if(curve)c.flaps=false
+  if(hook&&d<1360&&a.speed>120)c.flaps=true
   if(inTurn){
     if(abs(e.right)<2.65||!turnSide)turnSide=sign(e.right)||wing
     c.right=abs(e.right)>2.65?turnSide:e.right*1.86
     c.up=clamp(dy/1130-a.pitch*1.39,-.56,.53)
+    if(curve){c.right=.82*clamp(c.right);c.up=clamp(c.up,-.36,.34)}
     return reply(pressured?'evade':'engage',pressured?'摆脱追击':'抢弯')
   }
   const part=boss?.ventTicks&&v.subsystems?.find(p=>p.id==='engine'&&p.exposed)
