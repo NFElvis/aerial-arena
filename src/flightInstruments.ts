@@ -2,7 +2,7 @@ import {clamp,toDeg,type Plane} from './core.ts'
 import {liftLimit} from './e2/instruments.ts'
 import {flapLabel} from './e5/flaps.ts'
 import type {View} from './view.ts'
-import {arc,stroke,segment,polygon,label,backing,phosphor,white,amber,pale,skyBlue,tau,type Layout,type Context} from './hudCanvas.ts'
+import {conciseHud,arc,stroke,segment,polygon,label,backing,phosphor,white,amber,pale,skyBlue,tau,type Layout,type Context} from './hudCanvas.ts'
 
 export const headingOf=(yaw:number)=>((-yaw*toDeg%360)+360)%360
 // During a temporary boost or trigger override the lever still has a saved
@@ -186,7 +186,7 @@ export function flightTape(g:Context,a:Plane,layout:Layout,sign:number,x:number,
     // The touch switch carries the actual flap travel and pending state.
     const flaps=!layout.touch&&flapLabel(a)
     if(flaps){label(g,flaps,x,y+row*u,size,skyBlue);row+=20}
-    if(strain&&!tip)tip=strain<0?'负过载 · 松杆恢复':'正过载 · 松杆恢复'
+    if(!conciseHud&&strain&&!tip)tip=strain<0?'负过载 · 松杆恢复':'正过载 · 松杆恢复'
     if(tip)label(g,tip,dense?x:x-9*u,y+row*u,size,amber,'center',false,true,dense?119*u:99*u)
   }
   g.restore()

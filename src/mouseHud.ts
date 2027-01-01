@@ -1,5 +1,5 @@
 
-import {arc,label,segment,stroke,tau,white,type Context,type Layout} from './hudCanvas.ts'
+import {conciseHud,arc,label,segment,stroke,tau,white,type Context,type Layout} from './hudCanvas.ts'
 
 // The ring remains a steering request. Never move the real gun line to it.
 // A number is useful only on the compressed, wide part of a sweep.
@@ -39,6 +39,6 @@ export function stickGauge(g:Context,stick:[number,number],centerKey:string,layo
     stroke(g,colour,1.65,1)
   }
   arc(g,r>.045?radius*x:0,r>.045?-radius*y:0,3.6,0,tau,'#081623',1.3,colour)
-  if(!dense)label(g,centerKey+' 回中',0,43,12.5,white)
+  if(!conciseHud&&!dense)label(g,centerKey+' 回中',0,43,12.5,white)
   g.restore()
 }

@@ -1,3 +1,4 @@
+import {conciseHud} from '../hudCanvas.ts'
 import {ribbon,tideAlert} from './ribbon.ts'
 import {tag,wingSlot} from './formation.ts'
 import {since} from './rules.ts'
@@ -51,7 +52,7 @@ export function classifyHitFeedback(s:Raid,viewerId:number):{tier:0|1|2|3|4,tag:
   }
   for(const e of s.events)if(e.type==='kill'&&e.target===0)return {tier:4,tag:'目标击落'}
   for(const e of s.events){
-    if(e.type==='module'&&e.target===0)return {tier:3,tag:'模块摧毁 · '+(e.detail??'')}
+    if(e.type==='module'&&e.target===0)return {tier:3,tag:conciseHud?'余烬 · '+(e.detail??'部件损毁'):'模块摧毁 · '+(e.detail??'')}
     if(e.type==='burst'&&e.weapon==='interrupt')return {tier:3,tag:e.detail??'协同强断'}
   }
   for(const e of s.events)if(e.type==='flank'&&e.actor===viewerId)
@@ -65,6 +66,7 @@ export function classifyHitFeedback(s:Raid,viewerId:number):{tier:0|1|2|3|4,tag:
 export class Instruments{
   private c:CanvasRenderingContext2D
   private message=''
+  private confirmed=false
   private until=0
   private hit=-60
   private hurt=-60
@@ -112,6 +114,10 @@ export class Instruments{
       if(e.type==='flare'||e.type==='switch'||e.type==='end'||e.type==='phase'||e.type==='radio')continue
       if(since(s.config.rules,7)&&e.type==='maneuver'&&e.actor===0&&id>0&&
         !inSight(s.p[id],{...s.p[0],clouded:s.p[id].clouded}))continue
+      // The pilot already gets confirmation of these events at the sight.
+      // Retain the complete log for spectators and all other crew events.
+      this.confirmed=conciseHud&&!s.network&&(e.type==='module'&&e.target===0||e.type==='kill'&&e.target===0||
+        e.type==='burst'&&e.weapon==='interrupt'||e.type==='flank'&&e.actor===id)
       this.message=caption(s,e);this.until=s.tick+(e.type==='kill'?165:92)
     }
   }
@@ -128,8 +134,9 @@ export class Instruments{
     const relay=s.tick<this.relayUntil?this.relayMsg:null
     const theaterSnap=this.theater.state(s,cam.outro??0)
     if(human&&a.life&&since(s.config.rules,3)){
-      const hitFx:HitFeedback={tier:this.hitTier,tag:this.hitTag,tick:this.hitMarkTick}
-      duelPanel(c,s,cam,camera,ctrl,this.hurt,this.hit,s.tick<this.until?this.message:'',relief,hitFx,relay,theaterSnap)
+      const hitFx:HitFeedback={tier:this.hitTier,tag:this.hitTag,tick:this.hitMarkTick,confirmed:this.confirmed}
+      const message=s.tick<this.until?this.message:''
+      duelPanel(c,s,cam,camera,ctrl,this.hurt,this.hit,message,relief,hitFx,relay,theaterSnap)
       return
     }
     const text=(str:string,x:number,y:number,color=white,size=13,align:CanvasTextAlign='center',bold=false)=>{
@@ -195,11 +202,11 @@ export class Instruments{
       for(let j=0;j<3;j++)line(w/2-21+15*j,46,w/2-9+15*j,46,j<=stage.index?color:'#14243494',2)
       const stageName=since(s.config.rules,6)?emberPhase[stage.index]:boss.relic?relicPhase[stage.index]:boss.duel?duelPhase[stage.index]:profiles[stage.index].name
       text(['Ⅰ','Ⅱ','Ⅲ'][stage.index]+'  '+stageName,w/2,64,color,12,'center',true)
-      if(warn)text('霜刃锁定　·　脱离航线',w/2,87,red,16,'center',true)
+      if(warn)text(conciseHud?'霜刃锁定':'霜刃锁定　·　脱离航线',w/2,87,red,16,'center',true)
       else if(!compact&&s.tick<this.until)text(this.message,w/2,84,gold,13)
       if(!boss.duel&&stage.index&&flash>=0&&flash<138&&!compact&&!warn){
         c.save();c.globalAlpha=Math.min(1,flash/13,(138-flash)/32)
-        const hint=stage.index===1?(boss.modules?.radar.disabled?'雷达已毁　/　霜刃失效':'霜刃待发　/　双弹交叉追踪'):'近距短扫　/　小心反咬'
+        const hint=stage.index===1?(boss.modules?.radar.disabled?'雷达已毁　/　霜刃失效':'霜刃待发　/　双弹交叉追踪'):conciseHud?'近距短扫':'近距短扫　/　小心反咬'
         text(hint,w/2,Math.max(109,h*.17),color,16,'center',true)
         c.restore()
       }
@@ -265,9 +272,9 @@ export class Instruments{
       const danger=s.projectiles.filter(q=>q.kind==='chaser'&&q.target===id&&!q.passed).sort((x,y)=>skyDist(x,a)-skyDist(y,a))[0]
       if(danger){
         const eta=skyDist(danger,a)/Math.max(1,danger.pace*60)
-        text((danger.special==='frost'?'霜刃  ':'来弹  ')+Math.round(skyDist(danger,a))+' m   '+(eta<1.3&&a.flares&&!a.flareCD?'G 诱饵':'转向规避'),w/2,h*.28,red,17,'center',true)
+        text((danger.special==='frost'?'霜刃  ':'来弹  ')+Math.round(skyDist(danger,a))+' m   '+(conciseHud?(eta<1.3?'逼近':''):eta<1.3&&a.flares&&!a.flareCD?'G 诱饵':'转向规避'),w/2,h*.28,red,17,'center',true)
       }
-      const state=a.stalled?'失速 · 压低机头':a.lowAssist?'低空保护':a.returnTurn||a.returnDive?'边界返航':a.engine>=1?'动力失效':''
+      const state=a.stalled?(conciseHud?'失速':'失速 · 压低机头'):a.lowAssist?(conciseHud?'低空辅助介入':'低空保护'):a.returnTurn||a.returnDive?'边界返航':a.engine>=1?'动力失效':''
       if(state)text(state,w/2,h*.68,gold,16)
       const off=matchMedia('(pointer:coarse)').matches?166:32
       const y0=h-off
@@ -279,8 +286,8 @@ export class Instruments{
       text(missile,w-20,y0-25,a.lock>=36?gold:white,14,'right',true)
       const status=a.overheat?'过热':a.reload?'装填':a.gun==='laser'?'热量 '+Math.round(a.heat):String(a.ammo)
       text(guns[a.gun].name+' '+status+(a.podLinked?' · 双岚':'')+'   诱饵 '+a.flares+(a.flareCD?'  '+(a.flareCD/60).toFixed(1)+'s':''),w-20,y0,white,13,'right')
-      if(!compact&&s.tick<430&&!small)text('左键 机炮    空格 导弹    G 诱饵    Tab 换弹    P 暂停',w/2,h-68,white,12)
-    }else if(!replay&&!s.network)text('观战  /  '+nameOf(s,id)+'　　Tab 换机　 C 镜头　 T 接管　 P 暂停',w/2,h-24,white,small?11:14)
+      if(!conciseHud&&!compact&&s.tick<430&&!small)text('左键 机炮    空格 导弹    G 诱饵    Tab 换弹    P 暂停',w/2,h-68,white,12)
+    }else if(!replay&&!s.network)text('观战  /  '+nameOf(s,id)+(conciseHud?'':'　　Tab 换机　 C 镜头　 T 接管　 P 暂停'),w/2,h-24,white,small?11:14)
     if(!compact)transmission(c,s,h-(human?105:replay?167:140),false,relay,theaterSnap)
     if(!small&&!compact&&cam.mode!=='wide'){
       const x=w-89,y=h-(replay?207:161),r=61

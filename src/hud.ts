@@ -20,7 +20,7 @@ import {loadVision,drawLoadVision} from './loadVision.ts'
 import {keyHints,alertCaption,turnCostHint} from './flightHints.ts'
 import {conditionHud} from './conditionHud.ts'
 import {visibleMonitor} from './cabinDimensions.ts'
-import {label,hudLayout,phosphor,pale,white,amber,stroke,type ThumbArea} from './hudCanvas.ts'
+import {conciseHud,label,hudLayout,phosphor,pale,white,amber,stroke,type ThumbArea} from './hudCanvas.ts'
 import {callout,edgeMarkerY,markerArea,type Point} from './flightLabels.ts'
 import {compassStrip,attitude,flightTape,flightSight,flightPathMark,sightScale,steering} from './flightInstruments.ts'
 import {seatLayout,combinerFlight,combinerReadout,combinerNose} from './combinerHud.ts'
@@ -126,7 +126,7 @@ export class Hud {
     const r=relative(a,masked?last??a:b),aim=!masked&&inZone(a,b)
     const locked=!masked&&a.lock===m.lock
     const relay=a.missile==='relay'&&a.flight>0
-    const signal=a.channel===LINK_TICKS?'续引中':a.channel?'返回蓝框':'失联直飞'
+    const signal=a.channel===LINK_TICKS?'续引中':a.channel?conciseHud?'续引减弱':'返回蓝框':'失联直飞'
     const channelColor=!a.channel?red:a.channel<LINK_TICKS?warm:'#a1bdff'
     const {alert,incoming,clearance,hazard,steep,low,stressed}=indicators??cockpitIndicators(s,id)
     const edge=boundaryState(a)
@@ -151,7 +151,7 @@ export class Hud {
     }
     const row=layout.compact?18:23*ui
     const cap=tiny?mid-54:w*.28
-    const detail=s.free?arenas[a.map].name+(tiny?'':'  /  '+(camera!==0?views[camera]:this.blind?'盲飞 · Esc 猜机型':jetName(a.jet))):
+    const detail=s.free?arenas[a.map].name+(tiny?'':'  /  '+(camera!==0?views[camera]:this.blind?conciseHud?'盲飞':'盲飞 · Esc 猜机型':jetName(a.jet))):
       (watch?names[id]+'  /  ':tiny?'':arenas[a.map].name+'  /  ')+views[camera]
     if(layers.match)label(g,tiny&&control?control:detail,pad,Y+row,leftSize-1,pale,'left',false,true,cap)
     // One vertical stack. In particular, pair view puts speed/height here too.
@@ -290,7 +290,7 @@ export class Hud {
           line(x+dx*9*pip,y+dy*9*pip,x+dx*14*pip,y+dy*14*pip,warm,2)
       }
     }
-    const hints=t<10&&!watch&&camera!==6&&!touch&&!small&&w>910
+    const hints=!conciseHud&&t<10&&!watch&&camera!==6&&!touch&&!small&&w>910
     const bounds=(x:number)=>{
       const lane=markerArea(layout,x,this.barHeight,this.upperBar,seat,top)
       const p=this.prompt
@@ -386,9 +386,9 @@ export class Hud {
     else if(steep)alarm='下降过快'
     else if(a.returnTurn)alarm=(edge.outside?'越界  ·  ':a.returnDive?'超高  ·  ':'')+(a.returnTurn>0?'自动右转回场':'自动左转回场')
     else if(a.returnDive)alarm='超高  ·  自动压低航迹'
-    else if(edge.outside&&!edge.inbound)alarm='已越界  ·  请回场'
-    else if(edge.outside||a.y>CEILING)alarm='已交还操控  ·  请继续回场'
-    else if(a.lowAssist)alarm='低空辅助  ·  拉起'
+    else if(edge.outside&&!edge.inbound)alarm=conciseHud?'已越界':'已越界  ·  请回场'
+    else if(edge.outside||a.y>CEILING)alarm=conciseHud?'已交还操控':'已交还操控  ·  请继续回场'
+    else if(a.lowAssist)alarm=conciseHud?'低空辅助介入':'低空辅助  ·  拉起'
     else if(low)alarm='高度过低'
     else if(s.collision&&s.tick-s.collision.tick<1.15*HZ)
       alarm=partName[s.collision.parts[id]]+'碰撞'

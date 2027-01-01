@@ -3,15 +3,21 @@ import {clamp,type Plane,type Match} from './core.ts'
 import {inbound} from './inbound.ts'
 import {isE8} from './e8/revision.ts'
 import {warningBand} from './warning.ts'
-import {label,tau,type Context} from './hudCanvas.ts'
+import {conciseHud,label,tau,type Context} from './hudCanvas.ts'
 import type {View} from './view.ts'
 
 type Danger=NonNullable<ReturnType<typeof inbound>>
 type Pt={x:number,y:number,back:boolean}
 export function defenseCue(a:Plane,seconds:number,key:string,watch:boolean,card?:Danger['piece']['card'],ageTicks=Infinity){
   const phase=warningBand(seconds,card,a,ageTicks)
-  if(a.flareAge<.28)return '已释放'
+  if(a.flareAge<.28)return conciseHud?'诱饵已释放':'已释放'
   if(phase==='close')return '来弹逼近'
+  if(conciseHud){
+    if(phase==='far')return ''
+    if(!a.flares)return '诱饵耗尽'
+    if(a.flareCD)return '诱饵冷却 '+(a.flareCD/60).toFixed(1)+' s'
+    return phase==='break'?'诱饵就绪':''
+  }
   if(phase==='break'&&a.flares>0&&!a.flareCD)return watch?'诱饵时机':key+' 诱饵'
   if(phase==='far')return ''
   if(isE8(a)){

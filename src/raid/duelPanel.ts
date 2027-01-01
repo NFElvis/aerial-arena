@@ -7,7 +7,7 @@ import {Vector3 as V,type PerspectiveCamera} from 'three'
 import {ahead,clamp,position,skyDist,type Match} from '../core.ts'
 import {attitude,compassStrip,flightTape,noseMark,sightScale,steering} from '../flightInstruments.ts'
 import {conditionHud} from '../conditionHud.ts'
-import {hudLayout,label,stroke,amber,phosphor,coral,skyBlue} from '../hudCanvas.ts'
+import {conciseHud,hudLayout,label,stroke,amber,phosphor,coral,skyBlue} from '../hudCanvas.ts'
 import {Radar,contact} from '../radar.ts'
 import {defaults,legends} from '../bindings.ts'
 import {inSight} from '../sight.ts'
@@ -34,7 +34,7 @@ const evade={salvo:'横切航线　/　末段 G 诱饵',lance:'立即改变航�
 const clock=(n:number)=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')
 const phaseName=(i:number,relic?:boolean,ember=false)=>['Ⅰ','Ⅱ','Ⅲ'][i]+'  '+(ember?emberPhase:relic?relicPhase:names)[i]
 
-export type HitFeedback={tier:0|1|2|3|4,tag:string,tick:number}
+export type HitFeedback={tier:0|1|2|3|4,tag:string,tick:number,confirmed?:boolean}
 
 export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camera:PerspectiveCamera,ctrl:Human,
   hurt:number,hit:number,message:string,relief?:Float32Array,hitFx?:HitFeedback,relay?:TacticalRelay|null,theater?:EmberTheaterSnapshot){
@@ -75,10 +75,14 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
     if(visible&&!look)attitude(c,a,{camera} as View,layout,nose.x,nose.y)
   }
   const altitude=a.y-ground(a.x,a.z,a.map)
-  const tip=a.stalled?'失速 · 压低机头':a.lowAssist?'低空保护':a.returnTurn||a.returnDive?'边界返航':''
+  const tip=a.stalled?(conciseHud?'失速':'失速 · 压低机头'):
+    a.lowAssist?(conciseHud?'低空辅助介入':'低空保护'):a.returnTurn||a.returnDive?'边界返航':''
   if(w>450)for(const side of [-1,1])flightTape(c,a,layout,side,m+side*layout.tapeOffset,h*.442,
     a.stalled||a.speed<100,altitude,a.normalG>9,tip)
-  else label(c,Math.round(a.speed*3.6)+' km/h   '+Math.round(a.y)+' m',m,h*.72,13)
+  else{
+    label(c,Math.round(a.speed*3.6)+' km/h   '+Math.round(a.y)+' m',m,h*.72,13)
+    if(conciseHud&&tip)label(c,tip,m,h*.72-21,12,amber)
+  }
   if(!inside)conditionHud(c,a,layout,false,range,true,undefined,false,keys)
   else{
     const status=a.overheat?'过热':a.reload?'装填':a.gun==='laser'?'热 '+Math.ceil(a.heat):String(a.ammo)
@@ -166,7 +170,7 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
         }
       }
       occupied.push({x:tx,y})
-      if(!close||d>155)label(c,(selected&&vent?'散热中':selected&&locked?'已锁定':name)+'  '+meters,tx,duel?Math.min(h-24,y):y,Math.max(12,14*u),tint)
+      if(!close||d>155)label(c,(selected&&vent&&!conciseHud?'散热中':selected&&locked?'已锁定':name)+'  '+meters,tx,duel?Math.min(h-24,y):y,Math.max(12,14*u),tint)
     }else if(selected){
       const theta=dir(position(b)),x=m+Math.min(.29*w,layout.tapeOffset*.73)*Math.cos(theta),y=h*(.455+.28*Math.sin(theta))
       c.save();c.translate(x,y);c.rotate(theta)
@@ -261,10 +265,11 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
     railCue(c,s,id,dir(position(boss)),touch,h<530?111:alertY)
   }else if(charging&&!(modern&&weapon.kind==='salvo')&&!(ember&&weapon.kind==='fence')){
     const remain=Math.max(0,weapon.charge-weapon.age)/60
-    alert=weapon.kind==='sun'&&!remain&&weapon.end===weapon.origin?'日冕暂时被遮挡　/　保持机动':
-      arsenalNames[weapon.kind]+(remain?'   '+remain.toFixed(1)+' s':'')+'   /   '+evade[weapon.kind]
+    const name=arsenalNames[weapon.kind]+(remain?'   '+remain.toFixed(1)+' s':'')
+    alert=weapon.kind==='sun'&&!remain&&weapon.end===weapon.origin?
+      (conciseHud?'日冕受阻':'日冕暂时被遮挡　/　保持机动'):conciseHud?name:name+'   /   '+evade[weapon.kind]
     if(since(s.config.rules,8)&&weapon.kind==='salvo'&&weapon.spread&&weapon.fired){
-      alert=weapon.fired<=3?'赤潮第二波   /   继续横切':'赤潮   /   末段 G 诱饵'
+      alert=conciseHud?'赤潮齐射':weapon.fired<=3?'赤潮第二波   /   继续横切':'赤潮   /   末段 G 诱饵'
     }
     if(boss.relic&&weapon.kind==='lance'){
       const axis=position(boss).sub(a).normalize().applyQuaternion(camera.quaternion.clone().invert())
@@ -273,7 +278,7 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
       const inbound=boss.interceptor&&vis&&axis.z<-.81&&close>160
       const sector=inbound?'迎头':(rear?'后方':axis.x<-.36?'左前':axis.x>.36?'右前':'前方')
       const committed=remain<=commitTicks(s)/60
-      alert=remain===0?'贯星已发射':sector+' · 贯星 '+remain.toFixed(1)+' s　/　'+(committed?'已锁线　拉离':'即将锁线')
+      alert=remain===0?'贯星已发射':sector+' · 贯星 '+remain.toFixed(1)+' s　/　'+(committed?(conciseHud?'已锁线':'已锁线　拉离'):'即将锁线')
       const theta=dir(position(boss))
       c.save();c.translate(m,h*.45);c.rotate(theta)
       c.beginPath();c.arc(0,0,h*.133,-.23,.23)
@@ -285,11 +290,11 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
     c.fillStyle='#ff9068';c.fillRect(m-92,alertY+14,184*t,3)
   }else if(shoulder?.target===id){
     const time=Math.max(0,shoulder.release-s.tick)
-    alert='越肩霜刃  '+(Math.ceil(time/6)/10).toFixed(1)+' s　/　横切脱离'
+    alert='越肩霜刃  '+(Math.ceil(time/6)/10).toFixed(1)+(conciseHud?' s':' s　/　横切脱离')
     alertTint=coral
     c.fillStyle='#0f1521bd';c.fillRect(m-91,alertY+13,182,3)
     c.fillStyle='#ff8859';c.fillRect(m-91,alertY+13,182*(1-time/54),3)
-  }else if(frost)alert='霜刃锁定   /   立即横切'
+  }else if(frost)alert=conciseHud?'霜刃锁定':'霜刃锁定   /   立即横切'
   if(r10){
     const chasers=s.projectiles.filter(q=>q.kind==='chaser'&&q.target===id&&!q.passed)
       .map(q=>({q,eta:skyDist(q,a)/Math.max(1,q.pace*60)}))
@@ -325,7 +330,9 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
       c.moveTo(8,-7);c.lineTo(-3,0);c.lineTo(8,7);stroke(c,coral,2.6,2);c.restore()
     }
     const turning=danger.overShoulder&&s.tick-danger.born<40
-    const incoming=(danger.overShoulder?'越肩霜刃':danger.special==='salvo'?'赤潮':danger.special==='frost'?'霜刃':'导弹来袭')+'   '+Math.round(dist)+' m   /   '+(turning?'正在折返':soon&&a.flares&&!a.flareCD?'G  诱饵':'转向规避')
+    const shot=danger.overShoulder?'越肩霜刃':danger.special==='salvo'?'赤潮':danger.special==='frost'?'霜刃':'导弹来袭'
+    const state=turning?'正在折返':conciseHud?(soon?'逼近':''):soon&&a.flares&&!a.flareCD?'G  诱饵':'转向规避'
+    const incoming=shot+'   '+Math.round(dist)+' m'+(state?'   /   '+state:'')
     if(boss.relic&&alert&&weapon?.kind==='lance')label(c,incoming,m,alertY+32,compact?12:15,coral)
     else if(soon||!alert)alert=incoming
   }
@@ -335,7 +342,7 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
     if(!theater?.active&&!dense&&phase.index>0&&age>=0&&age<138&&!alert&&!marks.length&&!vent){
       c.save()
       c.globalAlpha=clamp(Math.min(age/12,(138-age)/22),0,1)
-      const desc=phase.index===1?'翼面展开　　近距格斗':boss.interceptor?'注意折返　　迎头截击':'主翼前掠　　电磁炮上线'
+      const desc=phase.index===1?'翼面展开　　近距格斗':boss.interceptor?(conciseHud?'折返截击':'注意折返　　迎头截击'):'主翼前掠　　电磁炮上线'
       label(c,ember?phaseName(phase.index,true,true):phaseName(phase.index,true)+'    /    '+desc,m,alertY,17,yellow)
       c.fillStyle='#eee3cb57';c.fillRect(m-130,alertY+16,260,1)
       c.fillStyle='#ffc18b';c.fillRect(m-130,alertY+16,260*clamp(age/111,0,1),2);c.restore()
@@ -359,7 +366,7 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
     }
     if(ember&&marks.length){
       const col=dangerSoon?'#ffaf69':'#8df2d8'
-      const hint=dangerSoon?(since(s.config.rules,8)?'避开橙圈，切向空隙':touch?'横切或拉起':Math.cos(a.bank)>.81&&Math.abs(a.pitch)<.48?'横切或按住 S 拉起':'向侧方横切'):'航线已避开'
+      const hint=conciseHud?(dangerSoon?'航线冲突':'航线已避开'):dangerSoon?(since(s.config.rules,8)?'避开橙圈，切向空隙':touch?'横切或拉起':Math.cos(a.bank)>.81&&Math.abs(a.pitch)<.48?'横切或按住 S 拉起':'向侧方横切'):'航线已避开'
       const cue='空爆  '+(Math.ceil(eta*10)/10).toFixed(1)+' s    '+hint
       if(alert)label(c,cue,m,alertY+32,compact?12:15,col)
       else{
@@ -367,7 +374,7 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
         c.fillStyle='#07162499';c.fillRect(m-88,alertY+14,176,3)
         c.fillStyle=col;c.fillRect(m-88,alertY+14,176*clamp(eta/3,0,1),3)
       }
-    }else if(near.length&&!danger)alert='断层  '+eta.toFixed(1)+' s   /   '+(dangerSoon?'航线冲突　立即拉离':'避开标记爆区')
+    }else if(near.length&&!danger)alert='断层  '+eta.toFixed(1)+' s   /   '+(conciseHud?(dangerSoon?'航线冲突':'航线已避开'):dangerSoon?'航线冲突　立即拉离':'避开标记爆区')
     opticalFrame(c,s,cam)
   }
   if(modern&&tideAlert(c,s,id))alert='赤潮'
@@ -376,7 +383,7 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
   else if(vent&&vis){
     const t=boss.vent!,start=boss.ventStart??s.tick
     const angle=ahead(a).dot(position(boss).sub(a).normalize())
-    const hint=angle>.90&&range!==null&&range<1350?'反击　瞄准机身':angle<.2?'转回抢位':'余烬散热'
+    const hint=conciseHud?'余烬散热':angle>.90&&range!==null&&range<1350?'反击　瞄准机身':angle<.2?'转回抢位':'余烬散热'
     label(c,hint+'　'+(Math.ceil(t/6)/10).toFixed(1)+' s',m,alertY,compact?13:16,'#a6f6ee')
     c.fillStyle='#091f279c';c.fillRect(m-67,alertY+13,134,2)
     c.fillStyle='#95f2e3';c.fillRect(m-67,alertY+13,134*t/Math.max(t,t+s.tick-start),2)
@@ -384,7 +391,7 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
   else if(boss.relic&&boss.vent&&vis)label(c,'炮轨散热　/　机身与发动机暴露  '+(boss.vent/60).toFixed(1)+' s',m,alertY,compact?13:16,'#a7eaf3')
   else if(!vis||boss.talon?.id!==id){
     const move=vis&&moveCue(c,s,id,true,Math.max(alertY+10,h<530?118:153))
-    if(!move&&message)label(c,message,m,alertY,compact?12:15,phosphor)
+    if(!move&&message&&(dense||!hitFx?.confirmed))label(c,message,m,alertY,compact?12:15,phosphor)
   }
   const gun=vis&&gunCue(c,s,id,camera,!!alert||!!vent)
   if(modern&&theater?.active&&!alert&&!marks.length&&!vent&&!danger&&!gun&&boss.drive?.leg==='idle')drawPhaseFlash(c,s,theater)
@@ -394,12 +401,12 @@ export function duelPanel(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera,camer
       if(age>=0&&age<maxAge){
         const alpha=clamp(1-(age-maxAge*.45)/(maxAge*.55))
         c.save();c.globalAlpha=alpha
-        label(c,hitFx.tier===4?'★ 目标击落 ★':'[击破确认] '+hitFx.tag,m,alertY+(alert?52:32),compact?13:15,hitFx.tier===4?'#fff5b8':'#7ef9e6')
+        label(c,conciseHud?hitFx.tag:hitFx.tier===4?'★ 目标击落 ★':'[击破确认] '+hitFx.tag,m,alertY+(alert?52:32),compact?13:15,hitFx.tier===4?'#fff5b8':'#7ef9e6')
         c.restore()
       }
     }
     transmission(c,s,h-(touch?220:105),false,relay,theater)
-    if(cam.mode==='track')label(c,'目标视角　/　松开 T 返回',m,h-65,14,amber)
-    else if(s.tick<355&&!touch&&!inside)label(c,r10?'左键 机炮    空格 导弹    G 诱饵    V 视角    按住 T 跟敌    P 暂停':'左键 机炮    空格 导弹    G 诱饵    按住 T 跟敌    P 暂停',m,h-67,12)
+    if(cam.mode==='track')label(c,conciseHud?'目标视角':'目标视角　/　松开 T 返回',m,h-65,14,amber)
+    else if(!conciseHud&&s.tick<355&&!touch&&!inside)label(c,r10?'左键 机炮    空格 导弹    G 诱饵    V 视角    按住 T 跟敌    P 暂停':'左键 机炮    空格 导弹    G 诱饵    按住 T 跟敌    P 暂停',m,h-67,12)
   }
 }

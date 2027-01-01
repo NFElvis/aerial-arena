@@ -3,7 +3,7 @@ import {physical} from './e2/instruments.ts'
 import {g as gravity} from './e2/model.ts'
 import {padFlareChord} from './gamepad.ts'
 import {clamp,type Plane} from './core.ts'
-import {label,polygon,stroke,white,type Layout,type Context} from './hudCanvas.ts'
+import {conciseHud,label,polygon,stroke,white,type Layout,type Context} from './hudCanvas.ts'
 
 // Reuse the existing tape, never stack another warning over damage or
 // ground recovery. Both the load history and speed trend come from flight.
@@ -16,7 +16,7 @@ export function turnCostHint(a:Plane,hint:string){
     if(a.speedRate>=-1.2||a.vy+a.speed*a.speedRate/gravity>=-25||
       a.sustained<=.25||a.sustained>=.78)return hint
   }else if(a.speed<185||a.speedRate>=-3)return hint
-  return a.normalG>5.2&&a.sustained>.20&&Math.abs(Math.sin(a.bank))>.62?'急转掉速 · 松杆':hint
+  return a.normalG>5.2&&a.sustained>.20&&Math.abs(Math.sin(a.bank))>.62?(conciseHud?'急转掉速':'急转掉速 · 松杆'):hint
 }
 
 // Leave the aircraft and both instruments clear. Prefer one concise row of

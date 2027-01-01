@@ -1,3 +1,4 @@
+import {conciseHud} from '../hudCanvas.ts'
 import {tag} from './formation.ts'
 import {since} from './rules.ts'
 import {calls,airTime} from './channel.ts'
@@ -16,14 +17,15 @@ export function tacticalRelay(s:Raid,viewerId:number):TacticalRelay|null{
   if(!since(s.config.rules,10))return null
   for(const e of s.events){
     if(e.type==='burst'&&e.weapon==='interrupt')
-      return {who:'塔台',message:'蓄力已被集火强断！余烬散热口强迫敞开，立即集火引擎！',color:'#ffda97'}
+      return {who:'塔台',message:conciseHud?'余烬蓄力中断，散热口开启。':'蓄力已被集火强断！余烬散热口强迫敞开，立即集火引擎！',color:'#ffda97'}
     if(e.type==='module'&&e.target===0){
+      if(conciseHud)continue // Already confirmed beside the sight and on the boss bar.
       if(e.weapon==='radar')return {who:'塔台',message:'余烬测距雷达已毁！其导弹预警退化，放手侧翼齐射！',color:'#ffda97'}
       if(e.weapon==='vector')return {who:'塔台',message:'余烬矢量喷口瘫痪！低能眼镜蛇反咬已锁死！',color:'#ffda97'}
       if(e.weapon==='control')return {who:'塔台',message:'余烬尾舵损毁！滚转与近距扫射显著受限！',color:'#ffda97'}
     }
     if(e.type==='warning'&&e.weapon==='lance'&&e.target>0&&e.target!==viewerId)
-      return {who:'塔台',message:'友机遭贯星锁线！侧翼立即集火强断蓄力！',color:'#ffda97'}
+      return {who:'塔台',message:conciseHud?'贯星正在瞄准友机。':'友机遭贯星锁线！侧翼立即集火强断蓄力！',color:'#ffda97'}
   }
   return null
 }
@@ -128,7 +130,7 @@ export function titles(c:CanvasRenderingContext2D,t:number,duel=false,relic=fals
   c.fillStyle='#d4cabc';c.textBaseline='middle';c.font=(small?11:13)+'px '+font
   c.textAlign='left';c.fillText(typeof R8_EDITION!=='undefined'&&R8_EDITION?'拦截时限　 /　 240 秒':ember?'拦截时限　 /　 150 秒':
     '云岬群岛　 /　 17:42　　'+(small?'':relic?'最后一批飞行员退役后第 365 天':'失联后的第 1096 天'),x,b/2)
-  c.textAlign='right';c.fillText(small?'点按跳过':'空格 或 点击跳过',w-x,h-b/2)
+  c.textAlign='right';c.fillText(conciseHud?'跳过':small?'点按跳过':'空格 或 点击跳过',w-x,h-b/2)
   c.globalAlpha=clamp(t*3);c.textAlign='left'
   c.fillStyle='#ffae77';c.fillRect(x,base-n*(ember?1.25:1.11),(ember?n*3:Math.min(260,w*.31))*clamp(t*.98),2)
   c.fillStyle='#fff';c.shadowColor='#07101b';c.shadowBlur=12

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {conciseHud} from '../hudCanvas.ts'
 import {inSight} from '../sight.ts'
 import {ahead,position,skyDist,clamp} from '../core.ts'
 import type {Raid,RaidCamera} from './types.ts'
@@ -85,7 +86,7 @@ export function opticalFrame(c:CanvasRenderingContext2D,s:Raid,cam:RaidCamera){
   c.textAlign='left';c.fillText('光电　/　'+sector,10,16)
   c.textAlign='right';c.fillText(Math.round(range)+' m',w-9,16)
   c.fillStyle='#ffcd9f';c.textAlign='left';c.fillText(label,10,h-10)
-  c.fillStyle='#fff';c.textAlign='right';c.fillText('I  收起',w-10,h-10)
+  if(!conciseHud){c.fillStyle='#fff';c.textAlign='right';c.fillText('I  收起',w-10,h-10)}
   const sweep=clamp(s.p[0].sweep??0,0,1)
   c.fillStyle='#323c4b';c.fillRect(0,h-3,w,3);c.fillStyle='#ffe1b3';c.fillRect(0,h-3,w*sweep,3)
   c.restore()

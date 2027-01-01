@@ -1,5 +1,8 @@
 import {clamp} from './core.ts'
 
+// Leave historical builds and their archived instruction tracks intact.
+declare const R122_EDITION:boolean
+export const conciseHud=typeof R122_EDITION!=='undefined'&&R122_EDITION
 export type Context=CanvasRenderingContext2D
 export const tau=Math.PI*2
 export const phosphor='#fffef8',white='#ffffff',pale='#e0e5ef',amber='#ffcb79',coral='#ff8269',skyBlue='#a9c7ff'

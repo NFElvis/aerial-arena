@@ -1,3 +1,4 @@
+import {conciseHud} from '../hudCanvas.ts'
 import {clamp,skyDist} from '../core.ts'
 import {since} from './rules.ts'
 import {fleet} from '../fleet.ts'
@@ -106,7 +107,7 @@ export function ribbon(c:CanvasRenderingContext2D,s:Raid,focus:number,piloting:b
       if(intact)shape(c,x0+8,bar+30,48*intact,2,1,color)
     })
     type(c,time,x+bw-5,bar+22,13,paper,'right')
-    if(boss.vent)type(c,'散热中',x+8,bar+22,12,'#88ffe5')
+    if(boss.vent&&(!conciseHud||!piloting))type(c,'散热中',x+8,bar+22,12,'#88ffe5')
   }else type(c,time,compact?12:x+bw-3,compact?21:bar+23,13,gold,compact?'left':'right')
   let row=0
   for(let i=1;i<s.p.length;i++)if(i!==focus||!piloting){
@@ -132,12 +133,9 @@ export function tideAlert(c:CanvasRenderingContext2D,s:Raid,id:number){
   if(!shots.length&&(!armed||armed.fired>=(armed.spread?6:4)))return false
   const left=armed?Math.max(0,armed.charge-armed.age):0
   const cold=shots.length&&shots.every(q=>s.tick-q.born<(q.ignite??0)+5)
-  const stage=left?'开舱  '+(left/60).toFixed(1)+' s':cold?'弹射分离':armed&&armed.fired<4?'连续点火':'来袭  × '+shots.length
   const w=innerWidth,h=innerHeight,m=w/2,small=h<550||w<730,y=Math.max(small?114:135,h*.216),width=Math.min(330,w*.75)
   const pulse=.5+.5*Math.sin(s.tick*.22)
   const urgent=shots.some(q=>s.tick-q.born>(q.ignite??0)&&skyDist(q,s.p[id])<q.pace*60*.97)
-  const info=left?'现在横切，离开原航线':cold?'保持侧向机动':!urgent?'拉开角度　留住诱饵':
-    s.p[id].flares&&!s.p[id].flareCD?'现在按 G 放诱饵　继续转向':'保持转向　拉开角度'
   c.save()
   const edge=c.createLinearGradient(0,0,w,0)
   edge.addColorStop(0,'rgba(251,62,30,'+(.12+.18*pulse)+')');edge.addColorStop(.105,'#ff310000')
@@ -145,8 +143,23 @@ export function tideAlert(c:CanvasRenderingContext2D,s:Raid,id:number){
   c.fillStyle=edge;c.fillRect(0,0,w,h)
   c.translate(m,y);if(small)c.scale(.85,.85)
   shape(c,-width/2,-25,width,48,11,'#351018e6')
-  type(c,'赤 潮   /   '+stage,0,-10,17,'#ffb286','center')
-  type(c,info,0,10,13,paper,'center',width-24)
+  if(conciseHud){
+    // A second wave may be armed before another round is actually airborne.
+    // Count only shots pursuing this pilot and never report "× 0".
+    const state=left?'开舱  '+(Math.ceil(left/6)/10).toFixed(1)+' s':
+      !shots.length?'发射中':cold?'弹射分离':urgent?'逼近':'来袭'
+    type(c,'赤 潮   /   '+state,0,shots.length?-10:0,18,'#ffb286','center')
+    if(shots.length){
+      const nearest=Math.min(...shots.map(q=>skyDist(q,s.p[id])))
+      type(c,shots.length+' 枚　·　最近 '+Math.round(nearest)+' m',0,10,13,paper,'center',width-24)
+    }
+  }else{
+    const stage=left?'开舱  '+(left/60).toFixed(1)+' s':cold?'弹射分离':armed&&armed.fired<4?'连续点火':'来袭  × '+shots.length
+    const info=left?'现在横切，离开原航线':cold?'保持侧向机动':!urgent?'拉开角度　留住诱饵':
+      s.p[id].flares&&!s.p[id].flareCD?'现在按 G 放诱饵　继续转向':'保持转向　拉开角度'
+    type(c,'赤 潮   /   '+stage,0,-10,17,'#ffb286','center')
+    type(c,info,0,10,13,paper,'center',width-24)
+  }
   for(const side of [-1,1]){
     c.save();c.scale(side,1)
     c.strokeStyle='#ff8962';c.lineWidth=3

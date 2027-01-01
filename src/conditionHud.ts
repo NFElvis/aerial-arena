@@ -12,7 +12,7 @@ import {capacity,guns,missiles,LINK_TICKS,rangeStatus} from './catalog.ts'
 import {decoySpan} from './projectiles.ts'
 import {conditionInk,damageLevel,diagram} from './airframeDiagram.ts'
 import {damageFocus,partName,remaining,statusLine} from './damage.ts'
-import {label,polygon,arc,stroke,segment,amber,white,pale,phosphor,coral,skyBlue,tau,type Context,type Layout} from './hudCanvas.ts'
+import {conciseHud,label,polygon,arc,stroke,segment,amber,white,pale,phosphor,coral,skyBlue,tau,type Context,type Layout} from './hudCanvas.ts'
 
 const seconds=(ticks:number)=>ticks?Math.max(.1,ticks/HZ).toFixed(1)+'s':''
 function primaryStatus(a:Plane,preview:boolean){
@@ -40,7 +40,7 @@ export function inventory(a:Plane,distance:number|null,preview:boolean){
   const distanceBand=distance===null?0:(trial?e6.rangeStatus:rangeStatus)(a.missile,distance)
   const relay=a.missile==='relay'&&a.flight>0
   const locked=distance!==null&&a.lock===m.lock
-  const signal=a.channel===LINK_TICKS?'续引中':a.channel?'返回蓝框':'失联直飞'
+  const signal=a.channel===LINK_TICKS?'续引中':a.channel?conciseHud?'续引减弱':'返回蓝框':'失联直飞'
   const recovery=trial?e6.readyIn(a):readyIn(a)
   const count=a.stock?activeCount(a.stock,a.missile):a.rockets/m.cost
   // In E6 an outgoing weapon can coexist with a fresh lock. This row
@@ -225,7 +225,7 @@ export function conditionHud(g:Context,a:Plane,layout:Layout,free:boolean,distan
   const count=!free?3:rows[0].heat||a.heat>0||a.overheat||a.reload>0||a.ammo<rows[0].full||hasPod(a.pack)?1:0
   const other=!free&&a.stock?specials.filter(id=>id!==a.missile&&activeCount(a.stock!,id))
     .map(id=>missiles[id].name+activeCount(a.stock!,id)):[]
-  const hint=(key?:string)=>key?key+'  ':''
+  const hint=(key?:string)=>!conciseHud&&key?key+'  ':''
   const extra:ResourceLine[]=[]
   if(other.length)extra.push({line:hint(keys?.cycleStore)+other.join('  '),color:skyBlue,reserve:true})
   if(hasPod(a.pack)){

@@ -1,3 +1,4 @@
+import {conciseHud} from '../hudCanvas.ts'
 import {since} from './rules.ts'
 import {clamp,position,relative} from '../core.ts'
 import {tag} from './formation.ts'
@@ -504,6 +505,19 @@ export function drawBossVitals(
   if(!snap.active)return
   const v=snap.vitals
   const w=innerWidth,h=innerHeight
+  // On short displays the centre below the nameplate is the weapon
+  // warning lane. Keep a transient status beside the bar when it fits.
+  if(conciseHud&&compact&&h<800){
+    const room=Math.floor(w-bx-bw-20)
+    if(room<78||!v.limiterOff&&v.pattern==='idle')return
+    const status=v.limiterOff?(v.flatline?'余烬失联':'心率 '+v.bpm):
+      v.pattern==='locked'?'预判同向':'预判中断'
+    c.save()
+    c.font='650 12px '+font;c.textAlign='right';c.textBaseline='middle'
+    c.fillStyle=v.limiterOff||v.pattern==='locked'?'#ff9476':'#85ffe5'
+    c.fillText(status,w-12,by+14,room)
+    c.restore();return
+  }
   c.save()
   if(!compact){
     const pw=206,ph=v.limiterOff?44:28
@@ -675,9 +689,10 @@ export function drawPhaseFlash(c:CanvasRenderingContext2D,s:Raid,snap:EmberTheat
   c.fillRect(0,h-bar,w,bar)
   c.globalAlpha=alpha
   const third=snap.phaseIndex>=2
-  const y=h<540?h*.275:Math.max(114,h*.142)
+  const y=conciseHud?Math.max(108,Math.min(h*.275,155)):h<540?h*.275:Math.max(114,h*.142)
   const title=third?'Ⅲ　余 烬 燃 尽':'Ⅱ　近 距 缠 斗'
-  const sub=third?'过载解限　／　留意贯星瞄线':'翼面展开　／　提防机头回转'
+  const sub=conciseHud?(third?'过载限制解除':'主翼展开'):
+    third?'过载解限　／　留意贯星瞄线':'翼面展开　／　提防机头回转'
   const col=third?'#ff5940':'#91dcff'
   c.textAlign='center';c.textBaseline='middle'
   c.fillStyle='#05070db8';c.fillRect(w/2-176,y-19,352,40)
@@ -723,7 +738,7 @@ export function drawAceIntroCard(c:CanvasRenderingContext2D,t:number,s:Raid){
   c.fillStyle='#03050a';c.fillRect(0,0,w,b);c.fillRect(0,h-b,w,b)
   c.fillStyle='#d4cabc';c.textBaseline='middle';c.font=(small?11:13)+'px '+font
   c.textAlign='left';c.fillText('云岬空防区  //  拦 截 时 限  240 秒',x,b/2)
-  c.textAlign='right';c.fillText(small?'点按跳过':'空格 或 点击跳过',w-x,h-b/2)
+  c.textAlign='right';c.fillText(conciseHud?'跳过':small?'点按跳过':'空格 或 点击跳过',w-x,h-b/2)
 
   // Compact tactical ace nameplate on right side
   const cardAlpha=clamp(Math.min((t-.25)/.35,(3.35-t)/.25),0,1)
@@ -743,7 +758,7 @@ export function drawAceIntroCard(c:CanvasRenderingContext2D,t:number,s:Raid){
     c.font='500 13px '+font;c.fillStyle='#ffd8b2'
     c.fillText('人类最终王牌 · 初代飞控基准模板',cardX+16,cardY+76,cardW-28)
     c.font='700 11px "Consolas",'+font;c.fillStyle='#ffae6b'
-    c.fillText('G-LIMITER: ONLINE   /   难度: '+(s.config.boss==='elite'?'极限':'王牌'),cardX+16,cardY+98,cardW-28)
+    c.fillText((conciseHud?'过载限制开启　 /　':'G-LIMITER: ONLINE   /   难度: ')+(s.config.boss==='elite'?'极限':'王牌'),cardX+16,cardY+98,cardW-28)
     c.restore()
   }
 
