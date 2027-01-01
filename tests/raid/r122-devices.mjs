@@ -5,9 +5,9 @@ import {mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT??'playwright')
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME,args:['--mute-audio','--disable-background-networking','--autoplay-policy=no-user-gesture-required']})
-const thirteen=process.argv.includes('--r13'),freeBtn=thirteen?'duelBtn':'teamBtn'
+const fourteen=process.argv.includes('--r14'),thirteen=fourteen||process.argv.includes('--r13'),freeBtn=thirteen?'duelBtn':'teamBtn'
 const folder=resolve(process.env.RAID_SHOTS??'.cache/lead122/devices')
-const url=pathToFileURL(resolve(process.env.RAID_HTML??(thirteen?'dist/arena-r13/index.html':'dist/arena-r122/index.html'))).href
+const url=pathToFileURL(resolve(process.env.RAID_HTML??(fourteen?'dist/arena-r14/index.html':thirteen?'dist/arena-r13/index.html':'dist/arena-r122/index.html'))).href
 mkdirSync(folder,{recursive:true})
 try{
  const p=await browser.newPage({viewport:{width:1440,height:900},acceptDownloads:true})

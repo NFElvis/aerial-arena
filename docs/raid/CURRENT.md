@@ -1,4 +1,12 @@
-# 当前交接 · R13.1 飞行修整
+# 当前交接 · R14 并肩作战
+
+2027-01-01 本机交付，基线 `eceb4df`，主程序 `89531e0`。新会话先看 [工程约定](../../AGENTS.md)、[R14 计划](R14-PLAN.md)、[R14 交接](R14.md)、[正式路线](ROADMAP.md)，再查当前提交、工作树、未提交文件、协作登记及实际成品。未被明确要求开工时只读核对并汇报。
+
+- 入口 `D:\AI-Projects\Codex work\苍穹竞技场-R14-并肩作战-20270101\苍穹竞技场.html`，旁边有三份战术录像和通用驾驶程序练习包。普通战与新开的余烬均为 AA-R14。构建 `node tools/build.mjs --r14 --with-cup`，练习包 `node tools/raid/kit.mjs --r14`。
+- 1–3 由当前长机指挥，4 求援、5 集火，O 双岚联动默认开，L 锁鼠。自编程序使用 `leaderId`、`requests` 和 `request`。用旧版录像接管仍依原版规则。R14 游戏内训练对手和余烬都可搭配雁阵。参考 [玩法](../PLAYING.md)、[练习包](R14-KIT.md)、[雁阵](R14-WING.md) 与 [战术显示](R14-HUD.md)。
+- 本机开发 `feat/r14-lead` 汇入 `lead/raid-core`，R14 未上传。保留原有未跟踪文件 `docs/raid/R10-THEATER-DESIGN.md`。第二届候选开赛版本是 R16，2 对 2 是建议，赛制及开赛待确认，当前没有比赛或发布指令。下一步先看真人反馈，后续按正式路线推进 R14.1 战术复盘。
+
+## 历史交接 · R13.1 飞行修整
 
 2027-01-01 本机交付。新会话先看 [工程约定](../../AGENTS.md)、[本版交接](R13.1.md)、[座舱告警](R13.1-VOICE.md) 和 [玩法](../PLAYING.md)。核对 `git status -sb`、`git log -5 --oneline`、`git worktree list` 和协作登记。未被明确要求开工时只读核对并汇报。
 

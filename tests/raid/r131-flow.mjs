@@ -10,10 +10,14 @@ await session(async({p,l,one,click,key,cmd,tap,flush,shot,step,phase,free,music}
  await tap('leave')
  await tap('size');await cmd('redTeam').locator('button').last().click()
  await tap('auto');await phase('sortie')
- // This fixed built-in matchup ends at tick 7152. Let frames present
- // before measuring so the cost of simulating two minutes in one task
+ let expected=7152
+ if(process.argv.includes('--r14')){
+   expected=await p.evaluate(()=>{raidTest.step(14400);return raidTest.state.tick})
+   await tap('show13Skip');await tap('retry');await phase('sortie')
+ }
+ // Let frames present before measuring so the cost of simulating the whole match
  // cannot be mistaken for a stall at the transition.
- await step(7104)
+ await step(expected-48)
  const baseline=process.argv.includes('--baseline')
  const before=baseline?null:await music()
  for(let i=0;i<6;i++)await step(7)
@@ -60,7 +64,7 @@ await session(async({p,l,one,click,key,cmd,tap,flush,shot,step,phase,free,music}
    const reopened=await music()
    for(const m of [playing,after,reopened])assert.deepEqual([m.id,m.starts],[before.id,before.starts])
    assert.ok(after.t>playing.t&&playing.t>before.t)
-   assert.equal(metrics.ticks,7152)
+   assert.equal(metrics.ticks,expected)
    assert.equal(metrics.load,0);assert.equal(timeline.load,false)
    assert.ok(metrics.show>0&&metrics.show<1700,JSON.stringify(metrics))
    assert.equal(metrics.fast?.source,'local')

@@ -1,27 +1,27 @@
 # 苍穹竞技场 · Aerial Arena
 
-## R13.1 全域空战
+## R14 并肩作战
 
 `main` 是当前游戏主分支。自由对战支持六张地图，双方各 1–3 架，玩家可以驾驶任意机位，也可以交给程序对战。王牌挑战《最后一课》、飞行训练、战机整备、苍穹杯挑战和赛事中心共用一个离线入口。
 
 **首届比赛版**保留在 [archive/cup-01](https://github.com/NFElvis/aerial-arena/tree/archive/cup-01)，对应提交 [7a7d779](https://github.com/NFElvis/aerial-arena/commit/7a7d77901dcf505b1c017ce2167df857cd409edb)。复现第一届苍穹杯可从该分支开始，原始交卷、赛果和复核工具见 [cups/01](cups/01)。
 
-R13.1 恢复驾驶舱语音与战斗歌单，重做飞行暂停菜单和终局回放衔接。短按 T 切换目标，长按 T 开关持续跟随。详见 [R13.1 飞行修整](docs/raid/R13.1.md)。
+R14 新增长机递补、求援、集火与编队范例「雁阵」。真人和程序能混编，双方都能响应队友请求。短按 T 切敌，长按 T 切换持续跟随。1–3 下令，4 求援，5 集火。装有双岚时默认联动，字母 O 开关。详见 [R14 交接](docs/raid/R14.md) 与 [开发路线](docs/raid/ROADMAP.md)。
 
-### 构建并试玩 R13.1
+### 构建并试玩 R14
 
 安装 Node.js 24，在仓库根目录运行以下命令。
 
 ```sh
 npm ci
-node tools/build.mjs --r131 --with-cup
+node tools/build.mjs --r14 --with-cup
 ```
 
-构建完成后用浏览器直接打开 `dist/arena-r131/index.html`。游戏资源已嵌入这个文件，可以单独复制到其他电脑离线运行。直接运行 `npm run build` 会生成历史基础版本。
+构建完成后用浏览器直接打开 `dist/arena-r14/index.html`。游戏资源已嵌入这个文件，可以单独复制到其他电脑离线运行。直接运行 `npm run build` 会生成历史基础版本。
 
-要使用独立的驾驶程序练习包，运行 `node tools/raid/kit.mjs --r13`，然后打开 `dist/raid-practice-r13/先读我.txt`。
+要使用独立的驾驶程序练习包，运行 `node tools/raid/kit.mjs --r14`，然后打开 `dist/raid-practice-r14/先读我.txt`。
 
-[玩法与操控](docs/PLAYING.md) · [通用驾驶程序](examples/raid/flight.js) · [六图与练习包](docs/raid/R13-AIR.md) · [导播和回放](docs/raid/R13-SHOW.md) · [飞控修复](docs/raid/R13-MOTION.md) · [开发交接](docs/raid/CURRENT.md)
+[玩法与操控](docs/PLAYING.md) · [雁阵示例](examples/raid/wing14.js) · [六图与练习包](docs/raid/R14-KIT.md) · [导播和回放](docs/raid/R13-SHOW.md) · [飞控修复](docs/raid/R13-MOTION.md) · [开发交接](docs/raid/CURRENT.md)
 
 ---
 

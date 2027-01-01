@@ -5,9 +5,9 @@ import {mkdirSync,readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT??'playwright')
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME,args:['--mute-audio','--disable-background-networking','--autoplay-policy=no-user-gesture-required']})
-const thirteen=process.argv.includes('--r13'),freeBtn=thirteen?'duelBtn':'teamBtn'
+const fourteen=process.argv.includes('--r14'),thirteen=fourteen||process.argv.includes('--r13'),freeBtn=thirteen?'duelBtn':'teamBtn'
 const folder=resolve(process.env.RAID_SHOTS??'.cache/lead122/entry')
-const url=pathToFileURL(resolve(process.env.RAID_HTML??(thirteen?'dist/arena-r13/index.html':'dist/arena-r122/index.html'))).href
+const url=pathToFileURL(resolve(process.env.RAID_HTML??(fourteen?'dist/arena-r14/index.html':thirteen?'dist/arena-r13/index.html':'dist/arena-r122/index.html'))).href
 mkdirSync(folder,{recursive:true})
 try{
  const p=await browser.newPage({viewport:{width:1440,height:900},acceptDownloads:true})
@@ -22,7 +22,7 @@ try{
  const shot=async name=>{await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(1)))));await p.screenshot({path:folder+'/'+name+'.jpg',quality:90});l('shot '+name)}
 
  p.setDefaultTimeout(60000)
- const baseFile=readFileSync(resolve(process.env.RAID_HTML??(thirteen?'dist/arena-r13/index.html':'dist/arena-r122/index.html')),'utf8')
+ const baseFile=readFileSync(resolve(process.env.RAID_HTML??(fourteen?'dist/arena-r14/index.html':thirteen?'dist/arena-r13/index.html':'dist/arena-r122/index.html')),'utf8')
  assert.equal((baseFile.match(/<!doctype html>/gi)??[]).length,1)
  assert.ok(!baseFile.includes('<iframe')&&!baseFile.includes('经典飞行.html'))
  // Normal launch, no query, test API or clock overrides. Only headless browser input.
@@ -91,7 +91,7 @@ try{
  const turn=await pose();await p.keyboard.up('s');await frame(3);assert.deepEqual(turn,await pose())
  await key('o')
  const download=p.waitForEvent('download');await tap('trace121')
- const rec=await download;assert.ok(rec.suggestedFilename().includes(thirteen?'R13':'R12.2'))
+ const rec=await download;assert.ok(rec.suggestedFilename().includes(fourteen?'R14':thirteen?'R13':'R12.2'))
  await rec.saveAs(folder+'/trace.json')
  await tap('lobbyBack')
  assert.ok(await p.evaluate(()=>!document.pointerLockElement))

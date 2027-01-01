@@ -6,7 +6,8 @@ import assert from 'node:assert/strict'
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT??'playwright')
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME,args:['--mute-audio','--disable-background-networking','--autoplay-policy=no-user-gesture-required']})
 const folder=resolve(process.env.RAID_SHOTS??'.cache/lead13/browser')
-const url=pathToFileURL(resolve(process.env.RAID_HTML??'dist/arena-r13/index.html')).href
+const fourteen=process.argv.includes('--r14')
+const url=pathToFileURL(resolve(process.env.RAID_HTML??(fourteen?'dist/arena-r14/index.html':'dist/arena-r13/index.html'))).href
 mkdirSync(folder,{recursive:true})
 const errors=[],l=console.log
 const p=await browser.newPage({viewport:{width:1440,height:900},acceptDownloads:true})
@@ -36,11 +37,16 @@ try{
    await tap('library')
    await cmd('open').setInputFiles(process.env.OLD_TAPE)
    await phase('film')
-   l('input archive', (await state()).config.seed)
-   await p.evaluate(()=>raidTest.frame(2400,1,'chase',false));await flush()
+   const old=JSON.parse(readFileSync(process.env.OLD_TAPE,'utf8').replace(/^\uFEFF/,''))
+   const start=Math.min(old.ticks-120,2400)
+   assert.ok(start>=0)
+   assert.equal((await state()).config.seed,old.config.seed)
+   l('input archive',old.format,old.config.seed,start,old.ticks)
+   await p.evaluate(t=>raidTest.frame(t,1,'chase',false),start);await flush()
+   assert.equal((await state()).tick,start)
    await shot('old40')
    await step(120)
-   assert.equal((await state()).tick,2520)
+   assert.equal((await state()).tick,start+120)
    await tap('exit')
  }
  await tap('size');await cmd('redTeam').locator('button').last().click()
@@ -79,10 +85,10 @@ try{
  const pend=p.waitForEvent('download')
  await tap('export')
  const file=await pend
- assert.match(file.suggestedFilename(),/R13/)
+ assert.match(file.suggestedFilename(),fourteen?/R14/:/R13/)
  const out=folder+'/match.raid.json'
  await file.saveAs(out);const full=JSON.parse(readFileSync(out,'utf8'))
- assert.equal(full.format,'AA-R13')
+ assert.equal(full.format,fourteen?'AA-R14':'AA-R13')
  await tap('finish13');await phase('film')
  await step(33);await shot('angle')
  await step(1000);await flush()
