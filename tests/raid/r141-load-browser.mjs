@@ -132,6 +132,18 @@ const exercise=async()=>{
   const reloaded=await config()
   for(const k of ['team','rivals','paints','redPaints','roster','redRoster'])assert.deepEqual(reloaded[k],saved[k],k)
   await start();await leave()
+  // A custom pilot has no recommended kit. Report the observation through
+  // its public radio so this check also covers the sandbox boundary.
+  await row(4).locator('.pilot-open').click()
+  await cell('pilotBench').locator('[data-mode=custom]').click()
+  await cell('pbCode').fill("function pilot(v){return {thrust:.65,radio:{intent:'engage',tag:v.self.pack,data:[+(v.self.gun==='laser'),+(v.self.missile==='swift')]}}}")
+  await tap('pbSave');await cell('pilotBench').waitFor({state:'hidden'})
+  assert.deepEqual(await kit(4),saved.rivals[1])
+  await start()
+  const seen=await p.evaluate(()=>raidTest.state.comms[4])
+  assert.equal(seen.tag,saved.rivals[1].pack)
+  assert.deepEqual(seen.data,[1,1])
+  await leave()
   await pilot(4,'guns');assert.equal((await kit(4)).pack,'FF------')
   assert.equal(await label(4),'FF------')
   assert.match(await pack(4).getAttribute('title'),/训练仅主炮/)
