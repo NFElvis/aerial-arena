@@ -134,7 +134,10 @@ class Live141{
       for(const [i,tick] of allies)if(t-tick>240)allies.delete(i)
       const joint=allies.size===1&&!allies.has(e.actor)
       allies.set(e.actor,t)
-      if(joint)return cue(t,86,'局势',Array.from(allies.keys(),seat).join('和')+'先后命中'+seat(e.target)+'。')
+      if(joint&&t-this.lastLoss>90){
+        const how=Array.from(allies.values()).every(at=>at===t)?'同时':'先后'
+        return cue(t,90,'局势',Array.from(allies.keys(),seat).join('和')+how+'命中'+seat(e.target)+'。')
+      }
     }
   }
 }

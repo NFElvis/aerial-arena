@@ -22,7 +22,7 @@ function casualty(s:Raid,e:Loss,dead:Map<number,number>){
   const who=seat13(s,e.actor),target=seat13(s,e.target)
   if(e.type==='crash')return target+(e.detail==='相撞'?'相撞出局':e.detail==='触地'?'触地出局':'坠毁')
   if(blue13(s,e.actor)===blue13(s,e.target))return who+'误击友机，'+target+'出局'
-  return (dead.get(e.actor)??Infinity)<e.tick?who+'出局后，其火力击落'+target:who+'击落'+target
+  return (dead.get(e.actor)??Infinity)<e.tick?who+'出局后，先前的火力击落'+target:who+'击落'+target
 }
 
 // No aim, targeting or radio message is evidence of a successful hit.
@@ -49,9 +49,11 @@ function compose(shots:StoryBeat141[]){
   const beats:StoryBeat141[]=[]
   for(const next of shots.sort((a,b)=>a.tick-b.tick||a.score-b.score)){
     const last=beats.at(-1)
-    if(last&&next.tick-last.tick<=60&&next.last-last.first<=330){
+    if(last&&next.tick-last.tick<=60&&(next.tick-last.tick<=1||next.last-last.first<=360)){
       const both=(last.kind==='kill'||last.kind==='crash')&&(next.kind==='kill'||next.kind==='crash')
-      const main=next.score>=last.score?next:last
+      // A verified terminal camera must survive a merge regardless of
+      // the previous clip's weight, including a timeout with a late hit.
+      const main=next.terminal||!last.terminal&&next.score>=last.score?next:last
       beats[beats.length-1]={...main,first:Math.min(last.first,next.first),last:Math.max(last.last,next.last),
         name:both?'接连出局':main.name,fact:distinct([last.fact,next.fact])}
       continue
@@ -109,8 +111,9 @@ export function story141(s:Raid,events:readonly RaidEvent[]):Story141|undefined{
     const first=g.lost[0],what=lossText(g)
     const multi=g.lost.length>1
     const [n,m]=force(g.after),[p,q]=force(worst)
-    if(n&&m&&m-n>q-p){worst=g.after;lowTick=g.tick}
+    if(n&&m&&(m-n>q-p||m>n&&m-n===q-p&&n<p)){worst=g.after;lowTick=g.tick}
     let label=multi?'同时出局':index===0?'首架出局':first.type==='crash'?'坠毁':'击落'
+    let description=what
     if(g.tick!==s.tick){
       if(!index&&complete)note('first',label,what,first,91)
       if(complete&&n&&m){
@@ -122,11 +125,11 @@ export function story141(s:Raid,events:readonly RaidEvent[]):Story141|undefined{
             label=now===remaining?'人数追平':now>remaining?'人数反超':'缩小差距'
             const text=side(trailing)+'从 '+strength(before,other)+' 追至 '+strength(now,remaining)
             note('turn',label,what+'，'+text,first,now>=remaining?99:92)
+            if(now===remaining)description+='，双方各剩 '+now+' 架'
           }
         }
       }
     }
-    let description=what
     if(complete&&s.config.rules==='R14'){
       for(const x of sorted)if(x.tick===g.tick&&x.type==='command'&&blue(x.actor)===blue(x.target)&&
         team(g.before,blue(x.target))[0]===x.target&&team(g.after,blue(x.actor))[0]===x.actor){
@@ -141,14 +144,22 @@ export function story141(s:Raid,events:readonly RaidEvent[]):Story141|undefined{
     }
   }
 
+  const end=groups.find(g=>g.tick===s.tick)
+  const result=verdict13(s)
+  const timed=s.tick>=s.config.limit&&team(live,true).length&&team(live,false).length
+  const close=(end?lossText(end)+'，':'')+(timed?'时限已到，':'')+result
+  const finalKill=blue(final.actor)===blue(final.target)?'终场误击':'最后击落'
+  shots.push({...final,fact:close})
+  note('finish',final.kind==='decision'?'终场判定':final.kind==='kill'?finalKill:'终场出局',close,final,120)
+
   // Attach short evidence to an existing impact if it fits. Otherwise
   // keep a separate shot; never stretch a clip across a quiet minute.
   function impact(e:RaidEvent,label:string,text:string,score:number,start:number){
-    const shot=shots.find(b=>b.target===e.target&&b.tick>=e.tick&&b.tick-start<=280)
+    const shot=shots.find(b=>(b.target===e.target||b.terminal&&b.tick===e.tick)&&b.tick>=e.tick&&b.tick-start<=280)
     if(shot){
       shot.first=Math.min(shot.first,Math.max(0,start-24))
-      if(shot.tick!==e.tick)shot.fact=distinct([text,shot.fact])
-    }else if(e.tick!==s.tick)add(e,label,text,score,Math.max(0,Math.min(start-24,e.tick-90)))
+      if(!shot.fact.includes(text))shot.fact=distinct([text,shot.fact])
+    }else add(e,label,text,score,Math.max(0,Math.min(start-24,e.tick-90)))
   }
   for(const {e,actors,total,start} of joint(s,sorted)){
     const text=actors.map(name).join('、')+'在 4 秒内命中'+name(e.target)+'，合计造成 '+Number(total.toFixed(1))+' 点伤害'
@@ -165,15 +176,9 @@ export function story141(s:Raid,events:readonly RaidEvent[]):Story141|undefined{
     const verb=blue(e.actor)===blue(e.target)?'误中友机':killed?'击落':'命中'
     const text=name(e.actor)+'出局后，先前的火力'+verb+name(e.target)
     note('after','出局后命中',text,e,98)
-    impact(e,'出局后命中',text,98,e.tick)
+    impact(e,'出局后命中',text,105,e.tick)
   }
 
-  const end=groups.find(g=>g.tick===s.tick)
-  const result=verdict13(s)
-  const close=end?lossText(end)+'，'+result:(s.tick>=s.config.limit?'时限已到，':'')+result
-  const last={...final,fact:close}
-  shots.push(last)
-  note('finish',final.kind==='decision'?'终场判定':final.kind==='kill'?'最后击落':'终场出局',close,final,120)
   const [own,other]=force(worst)
   const survivors=team(live,winner)
   if(complete&&won&&survivors.length&&own<other){
