@@ -22,7 +22,7 @@ export function teamView14(s:Raid,i:number){
     if(q.kind==='focus'&&foeFor(s,i,q.targetId)<0)continue
     requests.push({from:wingSlot(s.config,k),kind:q.kind,targetId:q.targetId,age:(s.tick-q.tick)/HZ})
   }
-  return {leaderId:leader<0?0:wingSlot(s.config,leader),requests,timeLimit:s.config.limit/HZ,remainingTime:Math.max(0,s.config.limit-s.tick)/HZ}
+  return {ownRadio:s.comms?.[i],leaderId:leader<0?0:wingSlot(s.config,leader),requests,timeLimit:s.config.limit/HZ,remainingTime:Math.max(0,s.config.limit-s.tick)/HZ}
 }
 // Commit only after every pilot has decided. Requests and optional free-form
 // radio are distinct. Next decision sees the same prior frame on both teams.

@@ -117,7 +117,7 @@ export class FreeRoom{
     const human=manual?(challenge?0:p.seat):-1
     const name=(i:number)=>human===i?'玩家':this.pilots.rosterName(i,false)
     const fit=(k:Kit,i:number)=>human===i?k:this.pilots.fit(i,k)
-    return {...c,rules:'R13',map:this.port.area(),limit:60*(challenge?240:p.seconds),
+    return {...c,rules:c.rules==='R14'?'R14':'R13',map:this.port.area(),limit:60*(challenge?240:p.seconds),
       team:team.map(fit),roster:team.map((_,i)=>({name:name(i),role:['长机','僚机','三号机'][i]})),
       paints:this.blue.paints(team.length),
       rivals:challenge?red:red.map((k,i)=>fit(k,i+3)),

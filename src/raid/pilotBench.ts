@@ -1,7 +1,7 @@
 import {pilotPicker,preset,practiceCommand,practiceKit,withTeam} from './pilots13.ts'
 import {isOpponent,type Opponent} from '../challengers.ts'
 import type {Kit} from '../catalog.ts'
-import {unifiedBattle,missions,flightLayer} from '../missionHost.ts'
+import {teams14,unifiedBattle,missions,flightLayer} from '../missionHost.ts'
 import {validatePilotSource,openBrowserPilot,sandboxSupported,type SandboxPilot} from 'arena:raid-sandbox'
 import {benchIndex,worldIndex} from './formation.ts'
 import {BRAIN} from '../contestRules.ts'
@@ -62,7 +62,7 @@ const sampleSource=()=>typeof R10_SAMPLE_PILOT==='string'&&R10_SAMPLE_PILOT.trim
 
 function defaultBench():SavedBench{
   return {
-    scripts:[{id:'sample-coop',name:modern?'通用编队':'我的 AI 僚机',source:modern?sampleSource():DEFAULT_SKELETON,updatedAt:Date.now()}],
+    scripts:[{id:'sample-coop',name:teams14?'雁阵':modern?'通用编队':'我的 AI 僚机',source:modern?sampleSource():DEFAULT_SKELETON,updatedAt:Date.now()}],
     seats:[{mode:'benchmark'},{mode:'rookie'},{mode:'rookie'},{mode:'benchmark'},{mode:'benchmark'},{mode:'benchmark'}]
   }
 }
@@ -190,8 +190,9 @@ export class PilotBench{
       if(id===humanSeat)continue
       const a=this.assignment(seatIndex)
       const featured=id===0&&this.challenger?this.challenger:a.mode==='preset'&&isOpponent(a.scriptId)?a.scriptId:null
-      if(a.mode!=='custom'&&!featured)continue
-      const script=featured?{name:preset(featured)!.name,source:missions()!.opponent(featured).source}:this.scriptOf(a.scriptId)
+      const wing=teams14&&a.mode==='preset'&&a.scriptId==='wing14'&&!featured
+      if(a.mode!=='custom'&&!featured&&!wing)continue
+      const script=wing?{name:'雁阵',source:sampleSource()}:featured?{name:preset(featured)!.name,source:missions()!.opponent(featured).source}:this.scriptOf(a.scriptId)
       if(!script)continue
       try{
         const vm=await openBrowserPilot(script.source,config.seed,id,config.rules??'R10')
@@ -217,7 +218,8 @@ export class PilotBench{
         if(entry){
           try{
             const v=senseRaid(s,id),cmd=entry.vm.tick(v)
-            this.cached.set(id,assign.mode==='preset'||this.challenger?withTeam(v,cmd):cmd)
+            const adapt=assign.mode==='preset'&&assign.scriptId!=='wing14'||id===0&&this.challenger
+            this.cached.set(id,adapt?withTeam(v,cmd):cmd)
           }catch(e){
             const msg=e instanceof Error?e.message:String(e)
             entry.vm.dispose();this.vms.delete(id)
@@ -287,7 +289,7 @@ export class PilotBench{
           <div class="pb-tools">
             <div class="pb-tools-left">
               <button id="pbPrompt" class="ai-cta">复制给 AI 的开发指南</button>
-              <button id="pbSample">载入驾驶范例</button>
+              <button id="pbSample">${teams14?'载入雁阵范例':'载入驾驶范例'}</button>
             </div>
             <div class="pb-tools-right">
               <button id="pbCheck" class="hot">▶ 沙盒预检</button>
@@ -430,7 +432,7 @@ export class PilotBench{
       a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
     }
     el('pbPrompt').onclick=async()=>{
-      const ok=await copyText(modern?flightGuide(seatRole,typeof R12_EDITION!=='undefined'&&R12_EDITION,unifiedBattle):buildAiPromptTemplate(seatRole))
+      const ok=await copyText(modern?flightGuide(seatRole,typeof R12_EDITION!=='undefined'&&R12_EDITION,unifiedBattle,teams14):buildAiPromptTemplate(seatRole))
       setStatus(ok?'ok':'err',ok?'开发指南已复制':'复制失败，请检查浏览器剪贴板权限')
     }
     el('pbSample').onclick=()=>{
@@ -438,7 +440,7 @@ export class PilotBench{
       if(existing)draftScriptId=existing.id
       else{
         draftScriptId='sample-'+Date.now().toString(36)
-        draft.scripts.push({id:draftScriptId,name:modern?'通用编队':'协同范例',source:sampleSource(),updatedAt:Date.now()})
+        draft.scripts.push({id:draftScriptId,name:teams14?'雁阵':modern?'通用编队':'协同范例',source:sampleSource(),updatedAt:Date.now()})
       }
       syncList();syncEditor();syncSummary()
       setStatus('neutral','已载入驾驶范例')

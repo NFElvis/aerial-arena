@@ -11,7 +11,8 @@ import {radioAssets} from './voice.mjs'
 import {buildEngine,loadEngine,play,settings} from './train.mjs'
 process.chdir(fileURLToPath(new URL('../../',import.meta.url)))
 const text=file=>readFile(file,'utf8')
-const r131=process.argv.includes('--r131')
+const r14=process.argv.includes('--r14')
+const r131=r14||process.argv.includes('--r131')
 const r13=r131||process.argv.includes('--r13')
 const single=r13||process.argv.includes('--r122')
 const orbit=single||process.argv.includes('--r121')
@@ -41,9 +42,9 @@ if(r2&&!r5)for(const key of Object.keys(tracks)){
   if(key===(r4?'rollCall':r3?'duel':'contact'))break
   delete tracks[key]
 }
-const [defs,air,template,style,license,samplePilot]=await Promise.all([raidDefines(),flightAssets(),text('src/raid/index.html'),text('src/raid/style.css'),text('node_modules/three/LICENSE'),r11?text('examples/raid/flight.js'):r10?text('examples/raid/coop-pair.js'):Promise.resolve('')])
+const [defs,air,template,style,license,samplePilot]=await Promise.all([raidDefines(),flightAssets(),text('src/raid/index.html'),text('src/raid/style.css'),text('node_modules/three/LICENSE'),r14?text('examples/raid/wing14.js'):r11?text('examples/raid/flight.js'):r10?text('examples/raid/coop-pair.js'):Promise.resolve('')])
 const js=(await build({entryPoints:['src/raid/main.ts'],plugins:[raidSandbox,raidPhysics,raidWorld],bundle:true,write:false,format:'iife',target:'es2022',minify:true,
-  define:{...defs,R131_EDITION:String(r131),R13_EDITION:String(r13),R122_EDITION:String(single),R121_EDITION:String(orbit),R12_EDITION:String(r12),R11_EDITION:String(r11),R10_EDITION:String(r10),R10_SAMPLE_PILOT:JSON.stringify(samplePilot),R9_EDITION:String(r9),R8_EDITION:String(r8),R8_FX:JSON.stringify(fx),R7_EDITION:String(r7),R6_EDITION:String(r6),EMBER_TRACKS:JSON.stringify(ember),R5_EDITION:String(r5),R4_EDITION:String(r4),R3_EDITION:String(r3),R2_EDITION:String(r2),RADIO_TRACKS:JSON.stringify(tracks),JET_BEDS:JSON.stringify(air),RAVEN_SHEETS:'{}',SKY_CUP:'null',...(single?{RAID_HANGAR:'""',RAID_HANGAR_CSS:'""'}:r9?await (await import('./hangar9.mjs')).raidHangarDefines():{}),...(r10?await (await import('../cabinBake.mjs')).packedCabin():{})}})).outputFiles[0].text
+  define:{...defs,R14_EDITION:String(r14),R131_EDITION:String(r131),R13_EDITION:String(r13),R122_EDITION:String(single),R121_EDITION:String(orbit),R12_EDITION:String(r12),R11_EDITION:String(r11),R10_EDITION:String(r10),R10_SAMPLE_PILOT:JSON.stringify(samplePilot),R9_EDITION:String(r9),R8_EDITION:String(r8),R8_FX:JSON.stringify(fx),R7_EDITION:String(r7),R6_EDITION:String(r6),EMBER_TRACKS:JSON.stringify(ember),R5_EDITION:String(r5),R4_EDITION:String(r4),R3_EDITION:String(r3),R2_EDITION:String(r2),RADIO_TRACKS:JSON.stringify(tracks),JET_BEDS:JSON.stringify(air),RAVEN_SHEETS:'{}',SKY_CUP:'null',...(single?{RAID_HANGAR:'""',RAID_HANGAR_CSS:'""'}:r9?await (await import('./hangar9.mjs')).raidHangarDefines():{}),...(r10?await (await import('../cabinBake.mjs')).packedCabin():{})}})).outputFiles[0].text
 // Build the three spectator selections with the exact same module graph as
 // the trainers. No private footage or local recordings are read at build time.
 const cacheFile='.cache/raid122-reels.json'
@@ -121,7 +122,7 @@ if(r13){
   const e=await loadEngine(await buildEngine())
   for(const [map,seed,blue,red] of [['coast',41085,3,3],['city',41090,2,3],['fjord',41103,1,1]]){
     const side=n=>Array.from({length:n},()=>({jet:'falcon',gun:'classic',pack:'MMMMSSLB',missile:'standard'}))
-    const cfg={seed,team:side(blue),rivals:side(red),boss:'spar',rules:'R13',map,limit:14400,redPaints:Array(red).fill(1)}
+    const cfg={seed,team:side(blue),rivals:side(red),boss:'spar',rules:r14?'R14':'R13',map,limit:14400,redPaints:Array(red).fill(1)}
     const s=e.createRaid(cfg),rec=new e.Recorder(cfg)
     while(!s.winner){e.stepRaid(s);rec.append(s)}
     const t=rec.finish(s),projection=new e.Projection(t)

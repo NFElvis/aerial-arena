@@ -29,7 +29,7 @@ import {interpolate,replayBetween} from './interpolate.ts'
 import {exampleFor} from './legacy.ts'
 import {FlightControls} from './controls.ts'
 import {SkyDirection,windowAxis} from './skyDirection.ts'
-import {flight131,unifiedBattle,united,mountMissions,missions,type FlightPrefs} from './missionHost.ts'
+import {teams14,flight131,unifiedBattle,united,mountMissions,missions,type FlightPrefs} from './missionHost.ts'
 import {paintShelf} from './localPaint.ts'
 import {updateLobby} from './lobby122.ts'
 import {mountSchemes,type Launch} from './raid/hangar9.ts'
@@ -709,7 +709,7 @@ function dialog(id='',clip?:URLSearchParams,draftPair=false){
     if(opponent)write('dareText','从头挑战'+crew[opponent].callsign)
     const frame=replay?run.frames[at]:state
     const mode=replay?'回放':watching()?'观战':run.drill?drillName[run.drill]:frame.free?'自由飞行':'对战'
-    const flight=run.simulate===practiceStep?(flight131?'R13.1':unifiedBattle?'R13':united?'R12.2':'试飞 '+energyRevision):frame.court?'首届规则':''
+    const flight=run.simulate===practiceStep?(teams14?'R14':flight131?'R13.1':unifiedBattle?'R13':united?'R12.2':'试飞 '+energyRevision):frame.court?'首届规则':''
     inspection(frame.p[focus],clock(frame.tick),flight?mode+' · '+flight:mode)
     write('resumeText',replay?'返回回放':watching()?'继续观战':'继续飞行')
     show('resumePrep',!$('prep').hidden)
@@ -775,8 +775,8 @@ refreshSetup(equipment.active())
 void loadPaints().then(()=>{
   if(!game&&!loading&&!missions()?.active&&$('prep').hidden&&!currentBay())parking.show(equipment.active().blue)
 })
-write('flightEdition',flight131?'R13.1':unifiedBattle?'R13':united?'R12.2':liveSky?'R12.1 · 经典 '+energyRevision:'试飞 '+energyRevision)
-const records=scorebook(read,save,unifiedBattle?'R13':energyRevision)
+write('flightEdition',teams14?'R14':flight131?'R13.1':unifiedBattle?'R13':united?'R12.2':liveSky?'R12.1 · 经典 '+energyRevision:'试飞 '+energyRevision)
+const records=scorebook(read,save,teams14?'R14':unifiedBattle?'R13':energyRevision)
 let choosingOpponent:((id?:Opponent)=>void)|undefined,choosingMap:(()=>void)|undefined
 function pilotCardDone(id?:Opponent){
   const done=choosingOpponent

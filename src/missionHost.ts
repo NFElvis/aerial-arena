@@ -4,6 +4,8 @@ import type {Arena,Kit} from './catalog.ts'
 import type {Launch} from './raid/hangar9.ts'
 import type {SkyOptions} from './skyOptions.ts'
 
+declare const R14_EDITION:boolean
+export const teams14=typeof R14_EDITION!=='undefined'&&R14_EDITION
 declare const R131_EDITION:boolean
 export const flight131=typeof R131_EDITION!=='undefined'&&R131_EDITION
 declare const R13_EDITION:boolean

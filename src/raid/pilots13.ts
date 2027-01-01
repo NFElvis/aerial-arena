@@ -1,3 +1,5 @@
+import {teams14} from '../missionHost.ts'
+import {wingman14} from './wingman14.ts'
 import {crew,isOpponent,opponents} from '../challengers.ts'
 import {trainingPilot,trainingKit} from '../training.ts'
 import {practicePilot} from '../e8/session.ts'
@@ -11,6 +13,7 @@ const academy={
   armed:['夜枭','全装对抗']
 }
 export function preset(id?:string){
+  if(teams14&&id==='wing14')return {name:'雁阵',description:'编队范例 · 交叉接应、集火与诱敌'}
   if(isOpponent(id))return {name:crew[id].callsign,description:crew[id].signature+' · '+crew[id].move}
   if(id&&Object.hasOwn(academy,id)){
     const [name,description]=academy[id as keyof typeof academy]
@@ -19,6 +22,7 @@ export function preset(id?:string){
 }
 export function pilotPicker(){
   return '<div class="pilot13"><button data-mode="preset"><b>飞行员</b></button><select id="pilotList13" aria-label="选择飞行员">'+
+    (teams14?'<optgroup label="编队范例"><option value="wing14">雁阵</option></optgroup>':'')+
     '<optgroup label="训练对手">'+Object.entries(academy).map(([id,[name,info]])=>'<option value="'+id+'">'+name+'　'+info+'</option>').join('')+
     '</optgroup><optgroup label="特邀飞行员">'+opponents.map(id=>'<option value="'+id+'">'+crew[id].callsign+'　'+crew[id].signature+'</option>').join('')+
     '</optgroup></select><span id="pilotInfo13"></span></div>'
@@ -50,5 +54,5 @@ export function withTeam(v:RaidSense,input:RaidInput):RaidInput{
     }
   }
   if(v.visible&&v.target.range<1600)cmd.radio={intent:'engage',data:[v.targetId],tag:'接敌'}
-  return cmd
+  return v.leaderId?wingman14(v,cmd,'guest'):cmd
 }

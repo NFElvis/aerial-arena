@@ -61,7 +61,7 @@ export function switchContact(s:Raid,i:number,request?:number,eventTick=s.tick+1
     const b=s.p[j]
     if(!b.life||!foe(s,i,j))continue
     if(request===contactId(s.config,j)){
-      chosen=j;net.hold[i]=s.tick+6;break
+      chosen=j;net.hold[i]=s.requests?Math.max(net.hold[i],s.tick+6):s.tick+6;break
     }
     if(keep)continue
     const tr=net.lines[i][j]
@@ -74,6 +74,9 @@ export function switchContact(s:Raid,i:number,request?:number,eventTick=s.tick+1
     if(value>score){score=value;chosen=j}
   }
   if(chosen===old)return
+  // Don't let an automatic rescore immediately undo an intercept or a
+  // brief loss of sight. Explicit pilot selections always win above.
+  if(s.requests)net.hold[i]=s.tick+54
   s.target[i]=chosen;a.lock=0;a.track=undefined;a.clouded=net.lines[i][chosen].clouded
   s.events.push({type:'switch',tick:eventTick,actor:i,target:chosen})
 }

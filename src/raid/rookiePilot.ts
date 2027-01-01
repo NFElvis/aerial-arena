@@ -1,3 +1,4 @@
+import {wingman14} from './wingman14.ts'
 import {clamp} from '../core.ts'
 import {aimRequest} from '../aero.ts'
 import type {RadioMessage,RaidConfig,RaidInput,RaidSense} from './types.ts'
@@ -7,6 +8,10 @@ import type {RadioMessage,RaidConfig,RaidInput,RaidSense} from './types.ts'
 // late to missiles, ignores subsystem/vent opportunities, and tags along
 // behind the leader—motivating players to bring their own AI wingman.
 export function rookiePilot(v:RaidSense,rules?:RaidConfig['rules']):RaidInput{
+  const cmd=rawPilot(v,rules)
+  return rules==='R14'?wingman14(v,cmd,'rookie'):cmd
+}
+function rawPilot(v:RaidSense,rules?:RaidConfig['rules']):RaidInput{
   const a=v.self,b=v.other,r=v.target
   const modern=rules==='R11'||rules==='R12'||rules==='R13'||rules==='R14',r10=rules==='R10'||modern
   const radio=(msg:RadioMessage)=>r10?{radio:msg}:{}
@@ -32,7 +37,7 @@ export function rookiePilot(v:RaidSense,rules?:RaidConfig['rules']):RaidInput{
   }
 
   const d=r.range
-  const leadMate=v.allies.find(p=>p.id===1)
+  const leadMate=v.allies.find(p=>p.id===(v.leaderId??1))
   const distTo=(p:{x:number,y:number,z:number})=>Math.hypot(p.x-a.x,p.y-a.y,p.z-a.z)
   if(v.allies.some(p=>distTo(p)<95)){
     const side=v.id===2?-1:1

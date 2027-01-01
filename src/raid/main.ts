@@ -47,7 +47,7 @@ import type {Raid,RaidInput,RaidConfig,Order,Tape,CameraMode} from './types.ts'
 import {fleet,jetIds} from '../fleet.ts'
 import {guns} from '../e8/weapons.ts'
 import type {Kit} from '../catalog.ts'
-import {recipes,primaryIds} from '../payload.ts'
+import {recipes,primaryIds,hasPod} from '../payload.ts'
 import {since} from './rules.ts'
 import {loadPaints} from '../localPaint.ts'
 import {raidLoadouts} from './loadout.ts'
@@ -65,9 +65,11 @@ import {standardPad} from '../gamepad.ts'
 import {inspection,pauseArrow} from '../flightMenus.ts'
 import {pause131} from './pause131.ts'
 import {TargetGesture,type TargetAction} from '../targetGesture.ts'
-import {bindingFor,defaults,legends} from '../bindings.ts'
+import {bindingFor,defaults,legends,keyName} from '../bindings.ts'
 import {connectPaintShelf} from '../localPaint.ts'
-import {flight131,unifiedBattle,missions,flightDocument,united,type FlightPrefs} from '../missionHost.ts'
+import {unit14} from './tactics14.ts'
+import {captain14} from './team14.ts'
+import {teams14,flight131,unifiedBattle,missions,flightDocument,united,type FlightPrefs} from '../missionHost.ts'
 const port=missions(),root=flightDocument()
 if(port)connectPaintShelf(port.shelf)
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>root.getElementById(id) as T
@@ -102,7 +104,7 @@ const redEquipment=eleventh?raidLoadouts(originalKits,i=>'红 '+i,undefined,{
 },'aa1.formation.red.v1'):undefined
 let battle=orbit&&params.get('mode')==='battle',redCount=redEquipment?.count??2
 let manualTarget:number|undefined
-let pendingRadio:RaidInput['radio']
+let pendingRadio:RaidInput['radio'],pendingRequest:RaidInput['request']
 const kits=equipment?.kits??originalKits
 const bosses=['spar','ace','elite'] as const
 const difficulty={spar:'陪练',ace:'王牌',elite:'极限'}
@@ -131,7 +133,7 @@ function config(manualSortie=true):RaidConfig{
   let n=Number(seed.value)
   if(!Number.isSafeInteger(n)||n<1||n>2147483647)seed.value=String(n=randomSeed())
   const roster=tenth?Array.from({length:count},(_,i)=>({name:pilotBench!.rosterName(i,manualSortie),role:role(i+1)})):undefined
-  const c:RaidConfig={...(tenth?{rules:twelfth?'R12' as const:eleventh?'R11' as const:'R10' as const,paints:equipment!.paints(),roster}:ninth?{rules:'R9' as const,paints:equipment!.paints()}:eighth?{rules:'R8' as const}:seventh?{rules:'R7' as const}:ember?{rules:'R6' as const}:flyby?{rules:'R5' as const}:lastClass?{rules:'R4' as const}:blackSun?{rules:'R3' as const}:eclipse?{rules:'R2' as const}:{}),seed:n,team:kits.slice(0,count).map(x=>({...x})),boss:battle?'spar':boss,...(battle?{
+  const c:RaidConfig={...(tenth?{rules:teams14?'R14' as const:twelfth?'R12' as const:eleventh?'R11' as const:'R10' as const,paints:equipment!.paints(),roster}:ninth?{rules:'R9' as const,paints:equipment!.paints()}:eighth?{rules:'R8' as const}:seventh?{rules:'R7' as const}:ember?{rules:'R6' as const}:flyby?{rules:'R5' as const}:lastClass?{rules:'R4' as const}:blackSun?{rules:'R3' as const}:eclipse?{rules:'R2' as const}:{}),seed:n,team:kits.slice(0,count).map(x=>({...x})),boss:battle?'spar':boss,...(battle?{
     rivals:redEquipment!.kits.slice(0,redCount).map(k=>({...k})),
     redRoster:Array.from({length:redCount},(_,i)=>({name:pilotBench!.rosterName(i+3,false)}))
   }:{}),limit:eighth?14400:9000}
@@ -272,7 +274,7 @@ function roster(){
    show('redGroup',battle);show('difficulties',!battle);show('previewCuts',!battle)
    $('raidPrep').querySelector('h1')!.textContent=battle?(free?'自由对战':'编队对战'):'最后一课'
    text('blueTeamTitle',battle?(free?'蓝队':'蓝队 · 我方'):'出击编队')
-   text('stamp',(twelfth?'R12':'R11')+'　/　'+(battle?'编队对战':twelfth?'回锋':'最后一课'))
+   text('stamp',teams14?'R14　/　并肩作战':(twelfth?'R12':'R11')+'　/　'+(battle?'编队对战':twelfth?'回锋':'最后一课'))
    buttons('#redTeam button').forEach((b,i)=>press(b,i+1===redCount))
    if(battle)redEquipment!.show($('redLoadouts'),redCount,plans,(seat,saved)=>{
      preview=worldIndex(config(),seat+2);hangar()
@@ -437,7 +439,11 @@ function interfaceState(){
    $('deck').classList.toggle('broadcast',cinema&&!paused)
  }
  show('base',phase==='base');show('battle',playing()&&!hidden&&opening<0)
- show('commands',manual&&(s.network?wingSlot(s.config,control)===1&&members(control).length>1:control===1&&s.config.team.length>1));show('touch',manual);show('deck',!desk?.automatic&&(review||phase==='sortie'&&!manual))
+ const team=manual&&members(control).some(i=>i!==control&&s.p[i].life)
+ const lead=manual&&canOrder()
+ show('commands',teams14?team:manual&&lead&&members(control).length>1)
+ if(teams14)buttons('#commands [data-order]').forEach(b=>b.hidden=!lead)
+ show('touch',manual);show('deck',!desk?.automatic&&(review||phase==='sortie'&&!manual))
  show('flightButtons',!review&&(!cinema||paused))
  if(eleventh){
    const multiple=manual&&!!s.network&&(!free||opponentsOf(control).length>1)
@@ -450,7 +456,7 @@ function interfaceState(){
  text('play',paused?(review&&film&&s.tick===film.tape.ticks?'重播':'继续'):'暂停')
  text('cam',autoView?'导播':names[cam.mode])
  $<HTMLButtonElement>('take').disabled=!!s.winner||!s.p.some((p,i)=>(unifiedBattle&&s.network||i>0&&i<=s.config.team.length)&&p.life>0)
- buttons('#commands button').forEach(b=>press(b,b.dataset.order===(s.network&&control>=0?s.network.orders[s.sides![control]]:s.order)))
+ buttons('#commands [data-order]').forEach(b=>press(b,b.dataset.order===(s.network&&control>=0?s.network.orders[s.sides![control]]:s.order)))
  screenDirty=true
 }
 let benchActive=false
@@ -459,7 +465,7 @@ const liveConfigs=new WeakSet<RaidConfig>()
 function initWorld(){
  desk?.stop()
  staged=false;drill=undefined;lastFlownSeat=1
- manualTarget=undefined;pendingRadio=undefined
+ manualTarget=undefined;pendingRadio=undefined;pendingRequest=undefined
  cinema=false;rideUntil=-1;benchActive=false;stage3Tick=-1;stage3Source=undefined
  pilotBench?.clearSession()
  human.clear();film=undefined;control=-1;modal();unlock();hidden=false;speed=1;paused=false
@@ -476,7 +482,7 @@ function launchSortie(manual:boolean,c:RaidConfig,seat:number){
  desk?.reset(s);post=undefined;fromBattle=false
  journal=desk?new Review13(s):undefined
  manualStart=manual
- awardText='';awardEligible=manual&&!!challengeRun&&c.rules==='R13'&&c.rivals?.length===1&&c.team.length===1
+ awardText='';awardEligible=manual&&!!challengeRun&&since(c.rules,13)&&c.rivals?.length===1&&c.team.length===1
  const pilot=seat
  lastFlownSeat=pilot
  cam={focus:pilot,mode:'chase',...(tenth&&manual?{cockpitView}:{}),cut:true}
@@ -541,6 +547,7 @@ function step(){
      if(live)humanCmd.targetId=manualTarget
      else manualTarget=undefined
    }
+   if(humanCmd&&pendingRequest&&s.tick%6===0){humanCmd.request=pendingRequest;pendingRequest=undefined}
    if(humanCmd&&pendingRadio&&s.tick%6===0){
      humanCmd.radio=pendingRadio;pendingRadio=undefined
    }
@@ -561,7 +568,7 @@ function step(){
  const shot=desk?.step(s,cam,autoView)
  if(shot)cam=shot
  if(autoView&&!(desk&&s.network))direct()
- if(s.events.some(e=>e.type==='order'))interfaceState()
+ if(s.events.some(e=>e.type==='order'||teams14&&(e.type==='kill'||e.type==='crash'||e.type==='command')))interfaceState()
  if(phase==='film'){
    if(drill&&film===drill.source&&cinema&&s.tick===lessonEnd(drill.kind)){
      paused=true;sound.mute();interfaceState()
@@ -652,7 +659,7 @@ function take(hold=false){
    s=branch.state;film=undefined
  }
  if(stage3Tick>=0&&s.tick<stage3Tick){stage3Tick=-1;stage3Source=undefined}
- manualTarget=undefined;pendingRadio=undefined
+ manualTarget=undefined;pendingRadio=undefined;pendingRequest=undefined
  trace?.reset()
  phase='sortie';manualStart=true
  if(fromFilm){benchActive=false;pilotBench?.dispose();challengeRun=undefined;if(pilotBench)pilotBench.challenger=undefined}
@@ -721,6 +728,25 @@ async function retryStage3(sourceTape:Tape,targetTick:number){
 }
 const normalKeys=defaults()
 let seatKeys=normalKeys,toggleLook=false
+let tacticsKeys=['Digit1','Digit2','Digit3','Digit4','Digit5']
+function commandKeys(){
+  const alternatives=['Digit6','Digit7','Digit8','Digit9','Digit0','Numpad1','Numpad2','Numpad3','Numpad4','Numpad5']
+  const occupied=(key:string)=>{
+    const id=bindingFor(seatKeys,key,false)
+    return id&&!(key==='Digit1'&&id==='cockpit')
+  }
+  const spare=alternatives.filter(k=>!occupied(k))
+  return [1,2,3,4,5].map(i=>occupied('Digit'+i)?spare.shift()??'Digit'+i:'Digit'+i)
+}
+function canOrder(){
+ return s.requests?captain14(s,control)===control:wingSlot(s.config,control)===1
+}
+function operatePod(){
+ const a=s.p[control]
+ if(!hasPod(a.pack)){announce('未挂载双岚',850);return}
+ human.input(normalKeys.swapPod,true)
+ announce(!a.podLinked?'双岚联动 · 开':a.podBurst?'双岚 · 本轮结束后停火':'双岚联动 · 关',900)
+}
 function controlCode(code:string){
  if(!port||code==='Escape')return code
  const action=bindingFor(seatKeys,code,!flying())
@@ -731,6 +757,7 @@ function controlCode(code:string){
 }
 function applyPrefs(o:FlightPrefs){
  seatKeys=o.keys;toggleLook=o.toggleView
+ if(teams14){tacticsKeys=commandKeys();buttons('#commands button').forEach((b,i)=>{b.textContent=keyName(tacticsKeys[i])+'　'+['进攻','掩护','分进','求援','集火'][i]})}
  if(flight131&&$('pickEnemy')){
    const key=legends(seatKeys).targetView
    text('pickEnemy',matchMedia('(pointer:coarse)').matches?'目标':key+' 换目标')
@@ -875,7 +902,9 @@ function help(back=false){
      section(k.powerUp+' / '+k.powerDown+' 油门　·　'+k.boost+' 加力')+
      section(k.dive+' / '+k.pull+' 俯仰　·　'+k.bankLeft+' / '+k.bankRight+' 滚转　·　'+k.yawLeft+' / '+k.yawRight+' 偏航')+
      section(k.fire+' 主炮　·　'+k.zoom+' 放大　·　'+k.missile+' 导弹　·　'+k.cycleStore+' 换弹　·　'+k.flare+' 诱饵')+
-     section('1 / 2 / 3 编队指令　·　5 求援　·　6 集火'+(battle?flight131?'　·　U 自动选敌':'　·　Y 换目标　·　U 选敌':''))+
+     (teams14?section(tacticsKeys.map((key,i)=>keyName(key)+' '+['进攻','掩护','分进','求援','集火'][i]).join('　·　'))+
+       section(k.swapPod+' 双岚联动　·　'+k.reload+' 装填　·　'+k.lock+' 锁定鼠标'+(battle?'　·　U 自动选敌':'')):
+       section('1 / 2 / 3 编队指令　·　5 求援　·　6 集火'+(battle?flight131?'　·　U 自动选敌':'　·　Y 换目标　·　U 选敌':'')))+
      section((flight131?(battle?'短按 '+k.targetView+' 更换目标　·　':'')+'长按 '+k.targetView+' 开关镜头跟随':k.targetView+' 跟踪目标'))+
      section(k.take+' 观战接管　·　'+k.pause+' 暂停　·　'+k.audio+' 声音　·　'+k.full+' 全屏')+
      bar(action('done','返回',true)))
@@ -969,7 +998,7 @@ async function library(){
    const groups=['全部','自由对战','王牌挑战','精选']
    const tabs='<div class="archiveTabs">'+groups.map((t,i)=>action('filter'+i,t)).join('')+'</div>'
    const source=saved.map(({date,record:r},i)=>'<div class="row archive13" data-film="'+(r.config.rivals?'1':'2')+'"><b>'+meta(r)+'<br><small>'+new Date(date).toLocaleString()+'　#'+r.config.seed+'</small></b>'+action('read'+i,'回放')+action('write'+i,'导出')+'</div>').join('')
-   const demos=reels.flatMap((r,i)=>r.format==='AA-R13'?['<div class="row archive13" data-film="3"><b>'+meta(r)+'<br><small>R13　/　#'+r.config.seed+'</small></b>'+action('demo'+i,'回放')+action('last'+i,'终局')+'</div>']:[]).join('')
+   const demos=reels.flatMap((r,i)=>r.config.rivals&&since(r.config.rules,13)?['<div class="row archive13" data-film="3"><b>'+meta(r)+'<br><small>'+r.config.rules+'　/　#'+r.config.seed+'</small></b>'+action('demo'+i,'回放')+action('last'+i,'终局')+'</div>']:[]).join('')
    const names=['单机迎击','双机合围','三机截击','R8 · 双机极限','R9 · 双机极限','双机协同','极限 · 反咬','R12 · 3 对 3','极限 · 回锋']
    modal('library','<h2>战斗录像</h2>'+bar(action('import','导入 .raid.json',true)+action('done','返回'))+tabs+source+
      '<div data-film="3"><h3>精选实战</h3>'+demos+
@@ -989,7 +1018,7 @@ async function library(){
    saved.forEach(({record},i)=>{click('read'+i,()=>review(record));click('write'+i,()=>download(record))})
    reels.forEach((r,i)=>{
      click('demo'+i,()=>review(r))
-     if(r.format==='AA-R13')click('last'+i,async()=>{await review(r);if(film?.tape===r)desk?.ending()})
+     if(r.config.rivals&&since(r.config.rules,13))click('last'+i,async()=>{await review(r);if(film?.tape===r)desk?.ending()})
    })
    click('done',()=>modal());click('import',()=>$('open').click())
    return
@@ -1265,6 +1294,10 @@ function callWing(kind:'evade'|'engage'){
  if(!members(control).some(i=>i!==control&&s.p[i].life)){
    announce('当前没有存活队友',1050);return
  }
+ if(s.requests){
+   pendingRequest=kind==='evade'?'help':'focus'
+   return
+ }
  const id=s.network?manualTarget??contactId(s.config,s.target[control]):0
  const a=s.p[control],target=id===0?1:id-2
  pendingRadio={intent:kind,tag:kind==='evade'?'我被咬住，请掩护':s.network?'集火'+(s.sides![control]?'红 ':'蓝 ')+target:'集火余烬',
@@ -1273,7 +1306,7 @@ function callWing(kind:'evade'|'engage'){
 }
 function send(order:Order){
  if(members(control).length<2)return
- if(s.network?wingSlot(s.config,control)!==1:control!==1){announce('只有长机可以发出指令');return}
+ if(!canOrder()){announce('只有长机可以发出指令');return}
  human.order=order
  if((s.network?s.network.orders[s.sides![control]]:s.order)===order)announce('保持 · '+orders[order],1200)
 }
@@ -1367,7 +1400,7 @@ function render(now:number){
        if(kind==='pass'&&r?.kind==='lance'&&r.target===me)
          railCue(overlay,s,me,Math.PI*.5,matchMedia('(pointer:coarse)').matches,Math.max(148,innerHeight*.25))
      }
-     if(!desk?.automatic)transmission(overlay,s,innerHeight-(paused?164:Math.max(44,innerHeight*.096)),false,undefined,hud.theater.state(s,cam.outro??0))
+     if(!desk?.automatic)transmission(overlay,s.requests?{...s,comms:undefined}:s,innerHeight-(paused?164:Math.max(44,innerHeight*.096)),false,undefined,hud.theater.state(s,cam.outro??0))
    }else hud.draw(s,cam,view.camera,human,flying(),phase==='film',view.relief)
    if(!flying()){
      seek.value=String(s.tick)
@@ -1377,7 +1410,7 @@ function render(now:number){
  }else{
    hud.clear()
    if(phase==='outro'&&!hidden){
-     if(!hud.drawOutroOverlay(s,cam.outro??0))transmission(overlay,s,innerHeight*.82,true)
+     if(!hud.drawOutroOverlay(s,cam.outro??0))transmission(overlay,s.requests?{...s,comms:undefined}:s,innerHeight*.82,true)
    }
  }
  screenDirty=false;scheduleRender()
@@ -1390,7 +1423,7 @@ function cycleEnemy(){
  const selected=flight131&&manualTarget!==undefined?alive.find(i=>contactId(s.config,i)===manualTarget):undefined
  const next=alive[(alive.indexOf(selected??s.target[control])+1)%alive.length]
  manualTarget=contactId(s.config,next)
- announce((flight131?'目标　':'跟踪 ')+tag(s,next),1100)
+ announce((flight131?'目标　':'跟踪 ')+(s.requests?unit14(s,next):tag(s,next)),1100)
 }
 if(eleventh){
  const menu=document.createElement('div')
@@ -1552,6 +1585,12 @@ $('chapters').onchange=()=>{
  el.selectedIndex=0;el.blur()
 }
 buttons('#commands button').forEach(b=>b.onclick=()=>send(b.dataset.order as Order))
+if(teams14){
+ for(const [id,intent] of [['help14','evade'],['focus14','engage']] as const){
+   const btn=document.createElement('button')
+   btn.id=id;btn.onclick=()=>callWing(intent);$('commands').append(btn)
+ }
+}
 $<HTMLInputElement>('open').onchange=async()=>{
  const input=$<HTMLInputElement>('open'),file=input.files?.[0];input.value=''
  if(!file)return
@@ -1607,14 +1646,23 @@ window.addEventListener('keydown',e=>{
  if(k==='KeyM'){toggleAudio();return}
  if(k==='KeyN'){fullscreen();return}
  if(flying()){
-   if(since(s.config.rules,11)&&(k==='Digit5'||k==='Digit6')){if(free&&members(control).length<2)return;callWing(k==='Digit5'?'evade':'engage');return}
+   if(teams14){
+     const hot=tacticsKeys.indexOf(e.code)
+     if(hot>=0){
+       if(hot<3)send((['attack','cover','split'] as const)[hot])
+       else callWing(hot===3?'evade':'engage')
+       return
+     }
+     if(k===normalKeys.swapPod){operatePod();return}
+   }
+   if(!teams14&&since(s.config.rules,11)&&(k==='Digit5'||k==='Digit6')){if(free&&members(control).length<2)return;callWing(k==='Digit5'?'evade':'engage');return}
    if(!flight131&&k==='KeyY'&&s.network){cycleEnemy();return}
    if(k==='KeyU'&&s.network){if(free&&opponentsOf(control).length<2)return;manualTarget=undefined;announce('恢复自动选敌',900);return}
    if(lastClass&&!s.network&&k==='KeyI'){optical=!optical;announce(optical?'光电跟踪已开启':'光电跟踪已收起',950);return}
    if(tenth&&k==='KeyV'){cyclePilotView();return}
    if(blackSun&&k==='KeyT'){targetDown(e.code);return}
    if(k==='KeyL'){if(document.pointerLockElement)unlock();else lock();return}
-   if(['Digit1','Digit2','Digit3'].includes(k)){send((['attack','cover','split'] as const)[+k.slice(-1)-1]);return}
+   if(!teams14&&['Digit1','Digit2','Digit3'].includes(k)){send((['attack','cover','split'] as const)[+k.slice(-1)-1]);return}
    human.input(k,true)
    if(k==='KeyX')announce(human.expert?'专家操控':'鼠标指向')
  }else{
@@ -1655,7 +1703,8 @@ canvas.addEventListener('mousedown',e=>{
  e.preventDefault()
  if(!document.pointerLockElement&&e.button===0)lock()
  const k=controlCode('Mouse'+e.button)
- if(k==='KeyV')cyclePilotView()
+ if(teams14&&k===normalKeys.swapPod)operatePod()
+ else if(k==='KeyV')cyclePilotView()
  else if(k==='KeyT')targetDown('Mouse'+e.button)
  else human.input(k,true)
 })

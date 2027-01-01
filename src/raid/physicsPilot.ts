@@ -1,3 +1,4 @@
+import {wingman14} from './wingman14.ts'
 import {teamView14} from './team14.ts'
 import {refreshLinks,formationSense} from './formation.ts'
 import {commitTicks} from './relicWeapons.ts'
@@ -257,7 +258,7 @@ function changeCourse(cmd:RaidInput,right:number,up:number,thrust:number):RaidIn
     right:clamp(right),up:clamp(up),cursorX:undefined,cursorY:undefined}
 }
 function wing(o:RaidSense,cmd:RaidInput){
-  const a=o.self,mates=o.allies,lead=mates.find(b=>b.id===1)
+  const a=o.self,mates=o.allies,lead=mates.find(b=>b.id===(o.leaderId??1))
   const safe=!a.stalled&&!a.returnTurn&&!a.returnDive&&!a.lowAssist&&!o.obstacleAhead&&
     o.edge>1250&&o.clearance>340&&a.y-o.terrainAhead>320&&a.y<3760&&(o.incomingTime??10)>2
   // Move to opposite lanes before the merge. Keep the shot if it is
@@ -295,6 +296,7 @@ function wing(o:RaidSense,cmd:RaidInput){
           clamp(.3+(lead.speed-a.speed)*.025+(dest.range-2.7*a.speed)*.002,-.28,1))
     }
   }
+  if(o.leaderId)cmd=wingman14(o,cmd,'ace')
   for(const b of mates){
     const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z
     const vx=b.vx-a.vx,vy=b.vy-a.vy,vz=b.vz-a.vz
@@ -305,7 +307,7 @@ function wing(o:RaidSense,cmd:RaidInput){
         // The trailing seat yields. Opposite index tie-breaks avoid
         // synchronized steering when both aircraft are under AI control.
         const side=o.id>b.id?1:-1
-        return changeCourse(cmd,side,clamp(-a.pitch+side*.26,-.38,.72),-.15)
+        return changeCourse(o.leaderId?{...cmd,radio:{intent:'clear',tag:'交叉脱离'}}:cmd,side,clamp(-a.pitch+side*.26,-.38,.72),-.15)
       }
     }
     if(cmd.fire||cmd.missile||cmd.pod){
