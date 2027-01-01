@@ -1,0 +1,352 @@
+import type {Raid,RaidCamera,RaidEvent} from './types.ts'
+import {Commentary13,Voice13,type Talk13} from './show13Call.ts'
+import {
+  Director13,angles13,alive13,available13,clipLens13,clipSpeed13,ending13,map13,
+  nextLens13,picks13,playlist13,rowOrder13,sameLens13,seat13,aircraft13,pilot13,stamp13,verdict13,
+  type Angle13,type Beat13,type Lens13
+} from './show13Plan.ts'
+import {show13Styles} from './show13Styles.ts'
+export {hasEnding} from './show13Plan.ts'
+
+export type Show13Host={
+  host:HTMLElement
+  silent:boolean
+  seek:(tick:number,cam:Lens13,rate:number,play:boolean)=>void
+  select:(cam?:Lens13)=>void
+  speed:(rate:number)=>void
+  pause:()=>void
+}
+export type Show13Flags={
+  watch:boolean
+  film:boolean
+  auto:boolean
+  paused:boolean
+  speed:number
+  audio:boolean
+  clean:boolean
+}
+type Segment={
+  list:Beat13[],index:number,angle:Angle13,rate:number,
+  done?:(()=>void),completed:boolean
+}
+const setText=(e:Element,value:string)=>{if(e.textContent!==value)e.textContent=value}
+const option=(label:string,value:string)=>new Option(label,value)
+const sceneName=(e:Beat13)=>e.terminal?'终局回放':'精彩时刻'
+const moment=(beat:Beat13,tick:number)=>{
+  const gap=(beat.tick-tick)/60
+  return gap>0?('−'+gap.toFixed(1)+' s'):gap===0?'当前事件':'+'+(-gap).toFixed(1)+' s'
+}
+
+// No simulation access beyond the state and event stream. The host retains
+// authority over playback, manual controls, archive validation and scoring.
+export class Show13{
+  private port:Show13Host
+  private deck:HTMLElement
+  private toolbar:HTMLElement
+  private caption:HTMLElement
+  private end:HTMLElement
+  private button:HTMLButtonElement
+  private seat:HTMLSelectElement
+  private lens:HTMLSelectElement
+  private picks:HTMLSelectElement
+  private final:HTMLButtonElement
+  private talk:HTMLSelectElement
+  private activeAngle:HTMLSelectElement
+  private autoAngle:HTMLSelectElement
+  private release:HTMLButtonElement
+  private brand:HTMLElement
+  private map:HTMLElement
+  private voices:Voice13
+  private script=new Commentary13()
+  private director=new Director13()
+  private clip?:Segment
+  private queueTimer?:ReturnType<typeof setTimeout>
+  private state?:Raid
+  private camera?:Lens13
+  private flags?:Show13Flags
+  private finalBeat?:Beat13
+  private beats:Beat13[]=[]
+  private seenMask=''
+  private visible=false
+  private recording=false
+  private fullTime=0
+  private canTalk=false
+  constructor(port:Show13Host){
+    this.port=port
+    const host=port.host,doc=host.ownerDocument
+    const style=doc.createElement('style')
+    style.textContent=show13Styles
+    host.append(style)
+    this.deck=host.querySelector<HTMLElement>('#deck')??host
+    const toolbar=this.toolbar=doc.createElement('div')
+    toolbar.className='show13';toolbar.id='show13Desk';toolbar.hidden=true
+    toolbar.setAttribute('role','group')
+    toolbar.setAttribute('aria-label','观战导播台')
+    this.deck.prepend(toolbar)
+    const control=<K extends 'select'|'button'>(kind:K,id:string,title:string,group:HTMLElement=toolbar)=>{
+      const el=doc.createElement(kind)
+      el.id='show13'+id;el.title=title;el.setAttribute('aria-label',title)
+      if(kind==='button'){el.setAttribute('type','button');el.textContent=title}
+      // Game key bindings must not also trigger on native menu activation.
+      el.addEventListener('keydown',e=>{
+        if(e instanceof KeyboardEvent&&['Space','Enter','Tab','Escape'].includes(e.code))e.stopPropagation()
+      })
+      group.append(el)
+      return el
+    }
+    const meta=doc.createElement('div')
+    meta.className='show13meta'
+    this.brand=doc.createElement('b')
+    this.map=doc.createElement('i')
+    meta.append(this.brand,this.map)
+    toolbar.append(meta)
+    this.button=control('button','Auto','自动导播')
+    this.button.onclick=()=>{
+      this.stop()
+      if(this.flags?.auto&&this.camera)this.port.select({...this.camera,cut:true})
+      else this.port.select()
+      this.button.blur()
+    }
+    this.seat=control('select','Seat','观察机位')
+    this.seat.onchange=()=>{
+      this.selectSeat(Number(this.seat.value),'track')
+      this.seat.blur()
+    }
+    this.lens=control('select','Lens','镜头')
+    for(const [key,name] of [['track','交锋'],['chase','追尾'],['cockpit','座舱'],['portrait','特写'],['wide','全景'],['missile','导弹']]){
+      this.lens.add(option(name,key))
+    }
+    this.lens.onchange=()=>{
+      this.selectSeat(this.camera?.focus??1,this.lens.value as RaidCamera['mode']|'cockpit')
+      this.lens.blur()
+    }
+    this.picks=control('select','Picks','精彩时刻')
+    this.picks.onchange=()=>{
+      const choice=this.picks.value
+      this.picks.selectedIndex=0;this.picks.blur()
+      if(choice==='all')this.playlist()
+      else if(choice)this.highlight(Number(choice))
+    }
+    this.final=control('button','Ending','终局回放')
+    this.final.onclick=()=>{this.final.blur();this.ending()}
+    this.activeAngle=control('select','Angle','重看角度')
+    this.activeAngle.onchange=()=>this.recut(this.activeAngle)
+    this.release=control('button','Release','退出片段')
+    this.release.onclick=()=>{this.release.blur();this.stop();this.port.select()}
+    this.talk=control('select','Talk','赛况解说')
+    this.talk.add(option('解说关','off'));this.talk.add(option('解说字幕','text'))
+    this.talk.add(option('中文语音','voice'))
+    this.voices=new Voice13(port.silent,()=>this.syncTalk())
+    this.talk.onchange=()=>{
+      this.voices.set(this.talk.value as Talk13);this.talk.blur()
+      if(this.flags&&this.state&&this.camera)this.frame(this.state,this.camera,this.flags)
+    }
+    const cap=this.caption=doc.createElement('div')
+    cap.id='show13Caption';cap.className='show13line';cap.hidden=true
+    cap.append(doc.createElement('b'),doc.createElement('span'))
+    const track=this.deck.querySelector('#trackLabel')
+    if(track)track.after(cap)
+    else toolbar.after(cap)
+    const end=this.end=doc.createElement('section')
+    end.className='show13final';end.id='show13Replay';end.hidden=true
+    const copy=doc.createElement('div')
+    copy.className='show13copy'
+    copy.append(doc.createElement('b'),doc.createElement('span'))
+    end.append(copy)
+    this.autoAngle=control('select','EndView','终局机位',end)
+    this.autoAngle.onchange=()=>this.recut(this.autoAngle)
+    const skip=control('button','Skip','跳过',end)
+    skip.onclick=()=>this.skip()
+    end.append(doc.createElement('i'));host.append(end)
+    this.syncTalk()
+  }
+  get automatic(){return !!this.clip?.done}
+  get inClip(){return !!this.clip}
+  get moments(){return this.beats as readonly Beat13[]}
+  private syncTalk(){
+    const audio=!!this.flags?.audio&&this.voices.ready
+    const option=this.talk.options[2]
+    option.disabled=!audio
+    option.text=audio?'中文语音':this.flags?.audio?'本机语音不可用':'声音已关闭'
+    this.talk.value=this.voices.mode==='voice'&&!audio?'text':this.voices.mode
+  }
+  private selectSeat(i:number,mode:RaidCamera['mode']|'cockpit'){
+    const s=this.state
+    if(!s||!alive13(s,i))return
+    this.stop()
+    const view:Lens13=mode==='cockpit'?{mode:'chase',focus:i,cockpitView:'cockpit',cut:true}:
+      mode==='track'?{mode,focus:i,cut:true}:nextLens13(s,i,mode)
+    this.port.select(view)
+  }
+  private seats(s:Raid){
+    const mask=s.p.map(p=>p.life>0?'1':'0').join('')
+    if(mask===this.seenMask)return
+    this.seenMask=mask
+    this.seat.replaceChildren()
+    for(const i of rowOrder13(s)){
+      const seat=seat13(s,i),name=aircraft13(s,i),pilot=pilot13(s,i)
+      const label=[seat,name,pilot&&pilot!==name?pilot:''].filter(Boolean).join(' · ')
+      const opt=option(label+(alive13(s,i)?'':' · 出局'),String(i))
+      opt.disabled=!alive13(s,i)
+      this.seat.add(opt)
+    }
+    this.seat.disabled=!mask.includes('1')
+    this.lens.disabled=this.seat.disabled
+  }
+  reset(s:Raid,events?:readonly RaidEvent[]){
+    this.stop()
+    this.state=s;this.flags=this.camera=undefined
+    this.recording=events!==undefined
+    this.finalBeat=events?ending13(s,events):undefined
+    this.fullTime=events?s.tick:0
+    this.beats=events?picks13(s,events):[]
+    this.seenMask=''
+    this.seats(s)
+    this.picks.replaceChildren(option('精选 · '+this.beats.length+' 段',''))
+    if(this.beats.length>1)this.picks.add(option('精选连播','all'))
+    for(const [i,b] of this.beats.entries())this.picks.add(option(stamp13(b.tick)+'　'+b.name,String(i)))
+    this.canTalk=!!s.network
+    this.voices.load()
+    this.syncTalk()
+    this.map.textContent=map13(s)
+  }
+  private display(on:boolean){
+    const auto=this.automatic&&on,desk=on&&!auto
+    if(this.visible===on&&this.toolbar.hidden===!desk&&this.end.hidden===!auto)return
+    this.visible=on
+    this.end.hidden=!auto
+    this.toolbar.hidden=!desk
+    this.deck.classList.toggle('r13Desk',desk)
+    this.port.host.classList.toggle('r13Watching',desk)
+    if(!desk)this.line()
+  }
+  private line(topic='',message='',clip=false){
+    this.caption.hidden=!message
+    this.deck.classList.toggle('r13Line',!!message)
+    if(!message)return
+    const kind=clip?'moment':'call'
+    if(this.caption.dataset.scene!==kind)this.caption.dataset.scene=kind
+    setText(this.caption.firstElementChild!,topic)
+    setText(this.caption.lastElementChild!,message)
+  }
+  stop(){
+    clearTimeout(this.queueTimer);this.queueTimer=undefined
+    const old=this.clip
+    this.clip=undefined
+    this.director.reset();this.script.reset();this.voices.stop()
+    this.display(false)
+    if(old&&old.rate!==1)this.port.speed(1)
+  }
+  skip(){
+    const done=this.clip?.done
+    this.stop()
+    done?.()
+  }
+  private recut(select:HTMLSelectElement){
+    const c=this.clip
+    if(c)this.begin(c.list,c.index,select.value as Angle13,c.done)
+    select.blur()
+  }
+  private begin(list:Beat13[],index:number,angle:Angle13,done?:()=>void){
+    const b=list[index]
+    if(!this.recording||!b||b.last<=0)return false
+    this.stop()
+    const rate=clipSpeed13(b,b.first)
+    this.clip={list,index,angle,done,rate,completed:false}
+    for(const menu of [this.activeAngle,this.autoAngle]){
+      menu.replaceChildren(...angles13(b).map(([value,name])=>option(name,value)))
+      menu.value=angle
+    }
+    const lens:Lens13={focus:angle==='victim'?b.target:b.actor,
+      mode:angle==='wide'||b.kind==='decision'&&angle==='director'?'wide':
+        angle==='victim'||b.kind==='crash'||b.kind==='maneuver'?'portrait':angle==='pilot'?'chase':'track',cut:true}
+    if(lens.mode==='track'&&b.actor!==b.target)lens.partner=b.target
+    this.port.seek(b.first,lens,rate,true)
+    return true
+  }
+  ending(done?:()=>void){return this.finalBeat?this.begin([this.finalBeat],0,'director',done):false}
+  highlight(index:number){
+    const beat=this.beats[index]
+    return beat?this.begin([beat],0,'director'):false
+  }
+  playlist(){return this.begin(playlist13(this.beats,this.finalBeat),0,'director')}
+  private complete(c:Segment,s:Raid){
+    if(c.completed)return
+    c.completed=true
+    if(!s.winner)this.port.pause()
+    const next=c.index+1
+    if(next<c.list.length||c.done){
+      this.queueTimer=setTimeout(()=>{
+        if(this.clip!==c)return
+        if(next<c.list.length)this.begin(c.list,next,'director',c.done)
+        else this.skip()
+      },c.done?1350:450)
+    }
+  }
+  step(s:Raid,cam:Lens13,autoView:boolean):Lens13|undefined{
+    this.state=s
+    const c=this.clip
+    if(c){
+      const b=c.list[c.index]
+      if(s.tick<b.first||s.tick>b.last){this.stop();return}
+      const rate=clipSpeed13(b,s.tick)
+      if(rate!==c.rate){c.rate=rate;this.port.speed(rate)}
+      if(s.tick>=b.last)this.complete(c,s)
+      const shot=clipLens13(s,b,c.angle)
+      // Preserve the last contact camera through the very first impact
+      // frame. RaidView keeps a freshly lost aircraft for the breakup.
+      if(b.terminal&&s.winner&&cam.focus===b.target&&b.kind!=='decision'&&cam.mode!=='missile')return
+      return sameLens13(cam,shot)?undefined:shot
+    }
+    if(s.network)this.script.observe(s)
+    if(autoView&&s.network)return this.director.cut(s,cam)
+    this.director.reset()
+  }
+  frame(s:Raid,cam:Lens13,flags:Show13Flags){
+    const changed=this.flags?.audio!==flags.audio
+    this.state=s;this.camera=cam;this.flags=flags
+    if(changed)this.syncTalk()
+    this.display(flags.watch&&!flags.clean)
+    if(!this.visible){this.voices.stop();return}
+    const c=this.clip,b=c?.list[c.index]
+    if(c&&b&&this.automatic){
+      this.voices.stop()
+      const result=s.tick===b.last?verdict13(s):''
+      const title=result||sceneName(b)
+      const name=angles13(b).find(x=>x[0]===c.angle)?.[1]
+      const detail=result?(b.kind==='decision'?s.reason:b.name):
+        b.kind==='decision'?map13(s)+'　·　'+stamp13(s.tick):'距终场 '+(Math.max(0,b.tick-s.tick)/60).toFixed(1)+' s'
+      setText(this.end.querySelector('b')!,title+'　/　'+name+(result?'':'　'+c.rate+'×'))
+      setText(this.end.querySelector('span')!,detail)
+      const side=!result?'play':s.winner==='draw'?'draw':s.winner==='team'?'blue':'red'
+      if(this.end.dataset.side!==side)this.end.dataset.side=side
+      this.end.querySelector('i')!.style.transform='scaleX('+Math.min(1,Math.max(0,(s.tick-b.first)/Math.max(1,b.last-b.first)))+')'
+      return
+    }
+    this.seats(s)
+    this.seat.value=String(available13(s,cam.focus))
+    this.lens.value=cam.mode==='chase'&&cam.cockpitView==='cockpit'?'cockpit':cam.mode
+    if(this.button.getAttribute('aria-pressed')!==String(flags.auto))this.button.setAttribute('aria-pressed',String(flags.auto))
+    this.picks.hidden=!flags.film||!this.beats.length
+    this.final.hidden=!flags.film||!this.finalBeat||!!b?.terminal
+    this.activeAngle.hidden=!c
+    this.release.hidden=!c
+    this.lens.hidden=this.seat.hidden=this.button.hidden=!!c
+    this.talk.hidden=!this.canTalk||!!c
+    setText(this.brand,c&&b?sceneName(b):flags.film?'回放':'实况')
+    if(c&&b){
+      this.voices.stop()
+      const end=s.tick===this.fullTime?verdict13(s):''
+      const label=end||((c.list.length>1?(c.index+1)+' / '+c.list.length+'　':'')+
+        (s.tick>=b.tick?b.name:b.terminal?'终局回放':b.name))
+      this.line(b.kind==='decision'?stamp13(s.tick):moment(b,s.tick),label,true)
+      return
+    }
+    if(!this.canTalk||this.voices.mode==='off'){this.line();this.voices.stop();return}
+    this.script.observe(s)
+    const line=this.script.line(s.tick)
+    if(line)this.line(line.topic,line.text)
+    else this.line()
+    this.voices.play(line,s.tick,flags.audio&&!flags.paused&&flags.speed===1)
+  }
+}
