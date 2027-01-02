@@ -32,6 +32,20 @@ function team(path,list){
  }
  return {plans,sources,id:digest(JSON.stringify([plans,sources]))}
 }
+const builtins=JSON.parse(read(resolve(root,'tools/raid/opponents.json')))
+function opponent(code,list){
+ if(code==='target'){
+   const raw=read(resolve(root,'target.js'))
+   return {id:'target',label:'规避靶',signature:digest(raw),sources:{dodge:raw},
+     plans:Object.fromEntries(list.map(m=>[m,{pilots:['dodge'],kits:['falcon:classic:FF------']}]))}
+ }
+ if(!Object.hasOwn(builtins,code)){
+   if(!code.toLowerCase().endsWith('.json'))throw Error('--vs 可用 target、regular、ridge、pass 或自备 team.json')
+   return team(code,list)
+ }
+ const {label,plan,sources}=builtins[code]
+ return {id:code,label,signature:digest(JSON.stringify(builtins[code])),sources,plans:Object.fromEntries(list.map(map=>[map,plan]))}
+}
 function trace(e,log,ours){
  let moments,last=[],gun=[],tail=0,emptyAt=0
  function frame(s){
@@ -100,6 +114,10 @@ async function battle(e,j){
 async function main(){
  const [action='help',...args]=process.argv.slice(2)
  if(action==='help'){console.log(read(resolve(root,'先读我.md')));return}
+ if(action==='list'){
+   console.table([{id:'target',label:'规避靶',style:'一架，只闪避'},...Object.entries(builtins).map(([id,b])=>({id,label:b.label,style:b.style}))])
+   return
+ }
  if(action==='map'){
    const [map,...rest]=args,x=rest.map(Number)
    if(x.length===2)console.log(JSON.stringify(height(map,...x)))
@@ -114,12 +132,12 @@ async function main(){
  const list=v.map==='all'||action==='check'?maps:[v.map??'coast']
  if(!list.every(m=>maps.includes(m)))throw Error('地图无效')
  const mine=team(v.team??'team.json',list)
- const target={id:'dodge',sources:{dodge:read(resolve(root,'target.js'))},plans:Object.fromEntries(list.map(m=>[m,{pilots:['dodge'],kits:['falcon:classic:FF------']}]))}
- const teams={now:mine,enemy:v.vs?team(v.vs,list):target}
+ const code=v.vs??(action==='check'||v.seat!==undefined?'target':'regular')
+ const teams={now:mine,enemy:opponent(code,list)}
  if(v.before)teams.old=team(v.before,list)
  const names=teams.old?['old','now']:['now']
- if(v.seat){
-   if(v.vs)throw Error('单机校准时不指定对手')
+ if(v.seat!==undefined){
+   if(code!=='target')throw Error('单机校准仅支持 --vs target')
    const k=number(v.seat,1,2)-1
    for(const id of names)for(const p of Object.values(teams[id].plans)){p.pilots=[p.pilots[k]];p.kits=[p.kits[k]]}
  }
@@ -141,7 +159,8 @@ async function main(){
  const out=resolve(v.out??'runs/'+new Date().toISOString().replace(/[:.]/g,'-'))
  mkdirSync(dirname(out),{recursive:true});mkdirSync(out)
  const save=(key,data)=>writeFileSync(resolve(out,key),JSON.stringify(data)+'\n',{flag:'wx'})
- save('setup.json',{version:'AA-R15C',first,n,seconds,options:v,teams})
+ const enemy=teams.enemy,opponentId=enemy.label?{id:enemy.id,name:enemy.label,signature:enemy.signature}:{id:enemy.id,name:code}
+ save('setup.json',{version:'AA-R15C',first,n,seconds,options:v,opponent:opponentId,teams:{...teams,enemy:enemy.label?opponentId:enemy}})
  const workers=[],rows=[]
  let next=0
  try{
@@ -163,15 +182,21 @@ async function main(){
  const summary=[]
  for(const map of list)for(const name of names){
    const g=rows.filter(r=>r.map===map&&r.name===name)
-   summary.push({map,name,games:g.length,points:g.reduce((n,r)=>n+r.score,0),avgDamage:Math.round(g.reduce((n,r)=>n+r.damage,0)/g.length),timeout:g.filter(r=>r.seconds===seconds).length})
+   const mean=f=>Math.round(g.reduce((n,r)=>n+f(r),0)/g.length*10)/10
+   const wins=g.filter(r=>r.score===1).length,draws=g.filter(r=>r.score===.5).length
+   summary.push({map,name,games:g.length,wins,draws,losses:g.length-wins-draws,points:wins+draws/2,
+     avgDamage:mean(r=>r.damage),avgHealth:mean(r=>r.ours.reduce((n,i)=>n+r.planes[i].life,0)/r.ours.length),
+     noHit:g.filter(r=>!r.damage).length,timeout:g.filter(r=>r.seconds===seconds).length})
  }
  const changed=[]
  if(teams.old)for(let i=0;i<rows.length;i+=2){
    const a=rows[i],b=rows[i+1]
    if(a.score!==b.score)changed.push({map:a.map,side:a.side,seed:a.seed,from:a.score,to:b.score})
  }
- save('report.json',{summary,changed,rows})
- console.table(summary)
+ save('report.json',{opponent:opponentId,summary,changed,rows})
+ console.log('本批对手　'+opponentId.name)
+ if(action==='check')console.log('基础检查通过　'+rows.length+' 局')
+ else console.table(summary)
  if(teams.old)console.log('改善',changed.filter(r=>r.from<r.to).length,'退步',changed.filter(r=>r.from>r.to).length)
  console.log(out)
 }

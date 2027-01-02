@@ -70,6 +70,10 @@ export function observe(detail=false){
     b.duration=dir&&dir===b.dir?b.duration+.25:0
     b.yaw=p.yaw;b.dir=dir
     if(t)m.circle=Math.max(m.circle,b.duration)
+    if(b.duration>=15){
+      m.turnStart=Math.min(m.turnStart??Infinity,snap(n-b.duration))
+      if(n-b.duration>=10)m.lateOrbit=true
+    }
     if(b.duration>=10)flat=true
    }
    if(flat)m.stall+=.25
@@ -83,7 +87,10 @@ export function observe(detail=false){
    if(type==='launch'){
      weaponAt.set(i*4+j+':'+weapon,n)
      m.shoot??=snap(n);f.launch++
-     if(n<=10)m.shot10++
+     if(n<=10){
+       m.shot10++;f.opening=true
+       if(looks(p,b)>.8660254&&looks(b,p)>.8660254)f.headOnLaunch=true
+     }
    }
    if(type==='kill'||type==='crash'){
      m.firstOut??=snap(n);a[blue(j)].killed??=snap(n)

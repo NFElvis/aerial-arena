@@ -14,14 +14,20 @@ const maps=['coast','canyon','fjord','city','caldera','pillars']
 const store='.cache/study/',hash=s=>createHash('sha256').update(s).digest('hex')
 const read=p=>JSON.parse(readFileSync(p,'utf8'))
 const parse=a=>Object.fromEntries(a.map(p=>p.split('=')))
-function teams(root){
+async function teams(root){
  const book=read(join(root,'benchmarks.json'))
  for(const id of 'ABCD'){
   const f=read(join(root,'seats',id,'control/sealed.json'))
   if(hash(JSON.stringify(f.team)+'\n')!==f.tag)throw Error('封卷校验失败 '+id)
   book[id]=f.team
  }
- if(current)for(const id of Object.keys(lineup))book[id]=formation(id)
+ if(current){
+   for(const id of Object.keys(lineup))book[id]=formation(id)
+   Object.assign(book,await (await import('../raid/c15/opponents.mjs')).candidates())
+   for(const [id,kit] of [['Q','falcon:classic:MMMMSSLB'],['U','wisp:classic:MMMMSSLB']]){
+     book[id]={maps:{},default:{entry:'cruise',kits:[kit,kit],pilots:['basic','basic']},sources:{basic:readFileSync('tools/tactics/basic-probe.js','utf8')}}
+   }
+ }
  return book
 }
 function plan(book,id,map,tactic='stock'){
@@ -88,7 +94,7 @@ async function match(engine,book,job){
 }
 if(parentPort){
  const engine=current?await api.loadEngine(await api.buildEngine()):await import('../../.cache/study/sim.mjs')
- const book=teams(workerData.root)
+ const book=await teams(workerData.root)
  parentPort.on('message',async j=>{
    try{parentPort.postMessage(await match(engine,book,j))}
    catch(e){parentPort.postMessage({error:e.message,job:j})}

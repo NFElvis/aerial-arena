@@ -1,3 +1,5 @@
+declare const PRACTICE15_EDITION:boolean
+const noTake=typeof PRACTICE15_EDITION!=='undefined'&&PRACTICE15_EDITION
 declare const R14_EDITION:boolean
 const teams14=typeof R14_EDITION!=='undefined'&&R14_EDITION
 export const groups=['飞行操控','战斗与视角','通用功能','观战与回放'] as const
@@ -29,7 +31,7 @@ export const actions={
 
 export type Binding=keyof typeof actions
 export type Keymap=Record<Binding,string>
-export const ids=Object.keys(actions) as Binding[]
+export const ids=(Object.keys(actions) as Binding[]).filter(id=>!noTake||id!=='take')
 export const defaults=()=>Object.fromEntries(ids.map(id=>[id,actions[id][1]])) as Keymap
 const names:Record<string,string>={
   '':'未绑定',

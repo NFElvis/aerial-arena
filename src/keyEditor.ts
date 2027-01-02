@@ -1,4 +1,4 @@
-import {flight131} from './missionHost.ts'
+import {practice15,flight131} from './missionHost.ts'
 import {actions,bindingFor,defaults,groups,ids,isPower,keyName,rebind,type Binding,type Keymap} from './bindings.ts'
 import {padFlareChord} from './gamepad.ts'
 
@@ -164,7 +164,7 @@ export function updateGuide(map:Keymap,k:Keymap){
   byId('hideUI').title='隐藏界面 ('+k.hide+') · 再按一次或点画面恢复'
   byId('hideUI').setAttribute('aria-keyshortcuts',k.hide)
   byId('full').title='全屏 ('+k.full+')'
-  byId('previewKit').title='直接观看这套配置的对战，随时按 '+k.take+' 接管'
+  byId('previewKit').title=practice15?'观看这套配置的对战':'直接观看这套配置的对战，随时按 '+k.take+' 接管'
   for(const el of document.querySelectorAll<HTMLElement>('.sound'))el.title='切换声音 ('+k.audio+')'
   const items=[
     ['俯冲 / 拉起',k.dive+' / '+k.pull],['左右滚转',k.bankLeft+' / '+k.bankRight],
@@ -179,7 +179,7 @@ export function updateGuide(map:Keymap,k:Keymap){
     ['专家操控 / 锁鼠',k.expert+' / '+k.lock],['暂停菜单','Esc / '+k.pause],
     ['拍照',k.photo],['全屏 / 隐藏界面',k.full+' / '+k.hide],
     ['切换声音',k.audio],['回看 10 秒',k.recent],
-    ['观战换机 / 接管',k.focus+' / '+k.take],['视角选单 / 双机全局',k.watchCamera+' / '+k.map],
+    practice15?['观战换机',k.focus]:['观战换机 / 接管',k.focus+' / '+k.take],['视角选单 / 双机全局',k.watchCamera+' / '+k.map],
     ['回放播放 / 暂停',k.play],['回放逐帧',k.back+' / '+k.next]
   ]
   for(const [title,value] of items){

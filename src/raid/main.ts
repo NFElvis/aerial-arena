@@ -71,7 +71,7 @@ import {connectPaintShelf} from '../localPaint.ts'
 import {FinishClock141} from './clock141.ts'
 import {unit14} from './tactics14.ts'
 import {captain14} from './team14.ts'
-import {diversity15,balance15,wargame15,review141,teams14,flight131,unifiedBattle,missions,flightDocument,united,type FlightPrefs} from '../missionHost.ts'
+import {practice15,diversity15,balance15,wargame15,review141,teams14,flight131,unifiedBattle,missions,flightDocument,united,type FlightPrefs} from '../missionHost.ts'
 const port=missions(),root=flightDocument()
 if(port)connectPaintShelf(port.shelf)
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>root.getElementById(id) as T
@@ -86,7 +86,7 @@ const automated=navigator.webdriver||silent||params.has('test')
 const stepped=navigator.webdriver&&params.has('test')&&params.has('stepped')
 const canvas=$<HTMLCanvasElement>('scene'),seek=$<HTMLInputElement>('seek'),seed=$<HTMLInputElement>('seed')
 const panel=$('panel'),base=$('base')
-const reels:Tape[]=JSON.parse($('reels').textContent||'[]')
+const reels:Tape[]=practice15?[]:JSON.parse($('reels').textContent||'[]')
 const sound=new RaidSound(),human=new Human(orbit),hud=new Instruments($('hud'))
 const hub=orbit&&!united?new FlightHub(human):undefined
 const trace=orbit?new SkyTrace():undefined
@@ -255,10 +255,10 @@ function hangar(){
       text('group',tag(s,preview)+'　 /　 '+fleet[b.jet].code)
     }
     text('profile',enemy?'可变翼双发截击机':fleet[b.jet].role+'　/　'+fleet[b.jet].design)
-   $('dossier').hidden=battle||boss==='spar'
+   if(!practice15)$('dossier').hidden=battle||boss==='spar'
    $('mix').hidden=battle
    if(flight131)show('fieldMusic',battle)
-   $('previewCuts').hidden=battle||boss==='spar'
+   if(!practice15)$('previewCuts').hidden=battle||boss==='spar'
    $('auto').textContent='观战'
    $('stamp').hidden=true
  }
@@ -272,9 +272,9 @@ function roster(){
  if(eleventh){
    base.classList.toggle('battle-mode',battle)
    root.querySelector('.brand i')!.textContent=battle?'自由对战':'王牌挑战'
-   text('library','战斗录像')
+   text('library',practice15?'导入录像':'战斗录像')
    if(!unifiedBattle){press($('modeBattle'),battle);press($('modeRaid'),!battle)}
-   show('redGroup',battle);show('difficulties',!battle);show('previewCuts',!battle)
+   show('redGroup',battle);show('difficulties',!battle);if(!practice15)show('previewCuts',!battle)
    $('raidPrep').querySelector('h1')!.textContent=battle?(free?'自由对战':'编队对战'):'最后一课'
    text('blueTeamTitle',battle?(free?'蓝队':'蓝队 · 我方'):'出击编队')
    text('stamp',diversity15?'R15C　/　战术分化':balance15?'R15B　/　双机战术':wargame15?'R15　/　空战兵棋':review141?'R14.1　/　战术复盘':teams14?'R14　/　并肩作战':(twelfth?'R12':'R11')+'　/　'+(battle?'编队对战':twelfth?'回锋':'最后一课'))
@@ -454,7 +454,7 @@ async function autoEnding(){
 function interfaceState(){
  syncMusic()
  const manual=flying(),review=phase==='film'
- if(twelfth){
+ if(twelfth&&!practice15){
    show('exercise12',!!drill&&(review&&cinema||staged))
    $('exercise12').classList.toggle('staged',staged)
    text('fly12',staged?'开始飞行':'起手接管')
@@ -484,7 +484,7 @@ function interfaceState(){
  text('exit',review?'返回':'结束观战')
  text('play',paused?(desk?.finishedStory||review&&film&&s.tick===film.tape.ticks&&(!finale||finale.complete)?'重播':'继续'):'暂停')
  text('cam',autoView?'导播':names[cam.mode])
- $<HTMLButtonElement>('take').disabled=!!s.winner||!s.p.some((p,i)=>(unifiedBattle&&s.network||i>0&&i<=s.config.team.length)&&p.life>0)
+ if(!practice15)$<HTMLButtonElement>('take').disabled=!!s.winner||!s.p.some((p,i)=>(unifiedBattle&&s.network||i>0&&i<=s.config.team.length)&&p.life>0)
  buttons('#commands [data-order]').forEach(b=>press(b,b.dataset.order===(s.network&&control>=0?s.network.orders[s.sides![control]]:s.order)))
  screenDirty=true
 }
@@ -581,7 +581,7 @@ function step(){
      humanCmd.radio=pendingRadio;pendingRadio=undefined
    }
    const overrides=pilotBench&&benchActive?pilotBench.stepOverrides(s,control,humanCmd,rec=>
-     announce(`第 ${rec.seat} 席「${rec.name}」第 ${rec.tick} 步异常（${rec.message}），已切由初训接管`,4500)):
+     announce(`第 ${rec.seat} 席「${rec.name}」第 ${rec.tick} 步异常（${rec.message}），已切换至初训驾驶`,4500)):
      control>=0?[...Array(control),humanCmd]:[]
    stepRaid(s,overrides);rec.append(s);journal?.sample(s,true)
    const x=drill?.attempt
@@ -630,7 +630,7 @@ function step(){
    }
    collectResult()
    resetTarget();human.clear();unlock();interfaceState()
-   void archive(lastTape).catch(()=>announce('浏览器未能保存录像，可用导出按钮保存到文件'))
+   if(!practice15)void archive(lastTape).catch(()=>announce('浏览器未能保存录像，可用导出按钮保存到文件'))
  }else if(control>=0&&!s.p[control].life){
    const mate=members(control).find(i=>s.p[i].life>0)??0
    resetTarget();control=-1;human.clear();unlock();cam={mode:'chase',focus:mate,cut:true}
@@ -676,6 +676,7 @@ function direct(){
  autoCut=s.tick+(close?152:cam.mode==='missile'?120:320)
 }
 function take(hold=false){
+ if(practice15)return
  if(!playing()||s.winner||opening>=0||desk?.automatic)return
  const seats=free&&s.network?s.p.map((_,i)=>i):members(1)
  const i=seats.includes(cam.focus)&&s.p[cam.focus].life?cam.focus:seats.find(j=>s.p[j].life)??-1
@@ -815,7 +816,7 @@ function pause(){
  }
  if(dialog==='pause'){resume();return}
  paused=true
- const canRetry3=tenth&&stage3Tick>0
+ const canRetry3=!practice15&&tenth&&stage3Tick>0
  if(dialog!=='help'&&dialog!=='mix')pausedAim=human.sky?.active?human.sky.savePoint():undefined
  const previous=dialog
  modal('pause',flight131?pause131(!!s.network,clock(s.tick),drillResults(),!!drill,canRetry3):'<div class="small yellow">'+arenas[s.p[0].map].name+'　/　开局 '+s.config.seed+'</div><h2>飞行暂停</h2>'+
@@ -940,7 +941,7 @@ function help(back=false){
        section(k.swapPod+' 双岚联动　·　'+k.reload+' 装填　·　'+k.lock+' 锁定鼠标'+(battle?'　·　U 自动选敌':'')):
        section('1 / 2 / 3 编队指令　·　5 求援　·　6 集火'+(battle?flight131?'　·　U 自动选敌':'　·　Y 换目标　·　U 选敌':'')))+
      section((flight131?(battle?'短按 '+k.targetView+' 更换目标　·　':'')+'长按 '+k.targetView+' 开关镜头跟随':k.targetView+' 跟踪目标'))+
-     section(k.take+' 观战接管　·　'+k.pause+' 暂停　·　'+k.audio+' 声音　·　'+k.full+' 全屏')+
+     section((practice15?'':k.take+' 观战接管　·　')+k.pause+' 暂停　·　'+k.audio+' 声音　·　'+k.full+' 全屏')+
      bar(action('done','返回',true)))
    click('done',()=>{if(back)pause();else modal()})
    return
@@ -982,7 +983,7 @@ function result(){
  const order=s.p.map((_,i)=>i)
  if(s.network)order.sort((i,j)=>benchIndex(s.config,i)-benchIndex(s.config,j))
  const live=(side:number)=>s.p.filter((p,i)=>s.sides?.[i]===side&&p.life).length
- const canRetry3=tenth&&stage3Tick>0&&!!(stage3Source||lastTape)
+ const canRetry3=!practice15&&tenth&&stage3Tick>0&&!!(stage3Source||lastTape)
  const loss=twelfth?reviewLoss(s,rec.highlights,lastFlownSeat):undefined
  modal('result','<div class="small yellow">战斗报告　/　'+(s.network?'蓝 '+s.config.team.length+' 对 红 '+s.config.rivals!.length:difficulty[s.config.boss])+'　　 '+(s.tick/60).toFixed(1)+' 秒</div><h2>'+s.reason+'</h2>'+
  (awardText?'<p class="yellow">'+safeText(awardText)+'</p>':'')+closing({...s,events:rec.highlights})+drillResults()+
@@ -1563,7 +1564,8 @@ if(unifiedBattle&&port){
     challengeRun=id
     go(true,free!.configure(config(),true,id))
   }
-  port.records=library;port.challengeFromLobby=launch
+  if(!practice15)port.records=library
+  port.challengeFromLobby=launch
   hud.layers=readLayers13()
   $('save').insertAdjacentHTML('beforebegin','<button id="layersButton13">界面</button><button id="analysis13" hidden>战报</button>')
   click('layersButton13',()=>{
@@ -1587,7 +1589,7 @@ else click('size',()=>{count=count===2?3:2;roster()})
 click('shuffle',()=>{seed.value=String(randomSeed());hangar()})
 seed.onchange=hangar
 buttons('#difficulties button').forEach((b,j)=>b.onclick=()=>{preview=0;boss=bosses[j];hangar()})
-if(lastClass)click('dossier',()=>{
+if(lastClass&&!practice15)click('dossier',()=>{
   const brief='<div class="archive returnCard"><div class="code">XF-01　 /　 云岬群岛</div><h2>最后一课</h2>'+
     '<p>第一代无人机跟着余烬的飞行记录学会了空战。今天，退役教官驾驶改装截击机，闯进了苍穹杯决赛。</p>'+
     '<blockquote>“今天换你来教我。你会怎么接下一招？”</blockquote>'+
@@ -1601,11 +1603,11 @@ if(lastClass)click('dossier',()=>{
 })
 if(eclipse)click('mix',()=>mix())
 click('sound',toggleAudio);click('mute',toggleAudio);click('fullscreen',fullscreen)
-click('library',library);click('help',()=>help());click('pause',pause)
-click('view',()=>tenth&&flying()?cyclePilotView():cycle());click('cam',cycle);click('focus',nextFocus);click('take',take)
+click('library',practice15?()=>$('open').click():library);click('help',()=>help());click('pause',pause)
+click('view',()=>tenth&&flying()?cyclePilotView():cycle());click('cam',cycle);click('focus',nextFocus);if(!practice15)click('take',take)
 if(seventh){
   click('cinema',toggleCinema)
-  if(tenth){
+  if(!practice15&&tenth){
     if(twelfth){
       const box=document.createElement('aside')
       box.id='exercise12';box.hidden=true
@@ -1642,7 +1644,7 @@ if(seventh){
     click('trialCobra',()=>previewCut('cobra'))
     click('trialShoulder',()=>previewCut('shoulder'))
     click('trialLance',()=>previewCut('pass'))
-  }else if(eighth){
+  }else if(!practice15&&eighth){
     const strip=document.createElement('div'),counter=document.createElement('button')
     strip.id='previewCuts';counter.id='counter'
     counter.textContent='▶　尾追反杀';counter.title='眼镜蛇反咬或越肩霜刃，按 T 接管追击机'
@@ -1651,7 +1653,7 @@ if(seventh){
     feature.replaceWith(strip);strip.append(feature,counter)
     click('counter',()=>previewCut('counter'))
     click('feature',()=>previewCut('pass'))
-  }else click('feature',()=>review(reels[1],true))
+  }else if(!practice15)click('feature',()=>review(reels[1],true))
 }
 click('play',pause);click('exit',()=>fromBattle&&post?returnReport():home());click('save',()=>{if(film)download(film.tape)})
 click('back',()=>jump(s.tick-300));click('forward',()=>jump(s.tick+300))
@@ -1749,7 +1751,7 @@ window.addEventListener('keydown',e=>{
    if(k==='KeyX')announce(human.expert?'专家操控':'鼠标指向')
  }else{
    if(k==='Space')pause()
-   if(k==='KeyT')take()
+   if(!practice15&&k==='KeyT')take()
    if(k==='KeyC')cycle()
    if(k==='Tab')nextFocus()
    if(film&&(k==='ArrowLeft'||k==='ArrowRight'))jump(s.tick+(k==='ArrowRight'?1:-1))

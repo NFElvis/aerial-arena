@@ -29,7 +29,7 @@ import {interpolate,replayBetween} from './interpolate.ts'
 import {exampleFor} from './legacy.ts'
 import {FlightControls} from './controls.ts'
 import {SkyDirection,windowAxis} from './skyDirection.ts'
-import {diversity15,balance15,wargame15,review141,teams14,flight131,unifiedBattle,united,mountMissions,missions,type FlightPrefs} from './missionHost.ts'
+import {practice15,diversity15,balance15,wargame15,review141,teams14,flight131,unifiedBattle,united,mountMissions,missions,type FlightPrefs} from './missionHost.ts'
 import {paintShelf} from './localPaint.ts'
 import {updateLobby} from './lobby122.ts'
 import {mountSchemes,type Launch} from './raid/hangar9.ts'
@@ -775,7 +775,7 @@ refreshSetup(equipment.active())
 void loadPaints().then(()=>{
   if(!game&&!loading&&!missions()?.active&&$('prep').hidden&&!currentBay())parking.show(equipment.active().blue)
 })
-write('flightEdition',diversity15?'R15C':balance15?'R15B':wargame15?'R15':review141?'R14.1':teams14?'R14':flight131?'R13.1':unifiedBattle?'R13':united?'R12.2':liveSky?'R12.1 · 经典 '+energyRevision:'试飞 '+energyRevision)
+write('flightEdition',practice15?'R15C.1':diversity15?'R15C':balance15?'R15B':wargame15?'R15':review141?'R14.1':teams14?'R14':flight131?'R13.1':unifiedBattle?'R13':united?'R12.2':liveSky?'R12.1 · 经典 '+energyRevision:'试飞 '+energyRevision)
 const records=scorebook(read,save,diversity15?'R15C':balance15?'R15B':wargame15?'R15':teams14?'R14':unifiedBattle?'R13':energyRevision)
 let choosingOpponent:((id?:Opponent)=>void)|undefined,choosingMap:(()=>void)|undefined
 function pilotCardDone(id?:Opponent){
@@ -1077,7 +1077,7 @@ btn('swapFlight',()=>{
   accumulator=0;sound.mute();buildChapters();syncBar()
 })
 if(!unifiedBattle)btn('duelBtn',()=>dialog('difficulty'))
-else btn('archive13',()=>{dialog();missionMenu!.open(true,$('watchBtn'));missions()?.records?.()})
+else if(!practice15)btn('archive13',()=>{dialog();missionMenu!.open(true,$('watchBtn'));missions()?.records?.()})
 if(unifiedBattle)$('difficulty').remove()
 else btn('launchDuel',()=>start(['user',players[level]],false))
 if(missionMenu){
@@ -1775,10 +1775,10 @@ function syncBar(){
   if(tour?.route==='handling')write('swapFlight',run.frames[0].p[0].realistic?'切至经典':'切至拟真')
   write('escortBtn',camera===7?'切到追尾':'切到伴飞')
   show('backLive',replay);show('focus',!run.free);show('touch',!watch&&touch&&!clean)
-  show('take',!run.official)
+  if(!practice15)show('take',!run.official)
   show('cupPin',!!run.reel)
-  write('take',run.free?'接管战机':focus?'接管红方':'接管蓝方')
-  $('take').title=labels.take+' · '+$('take').textContent
+  if(!practice15)write('take',run.free?'接管战机':focus?'接管红方':'接管蓝方')
+  if(!practice15)$('take').title=labels.take+' · '+$('take').textContent
   if(touch&&!watch){
     const p=state.p[focus]
     show('tflaps',p.realistic)
@@ -1841,6 +1841,7 @@ function pauseWatch(){
   paused=!paused;sound.mute();syncBar()
 }
 function take(){
+  if(practice15)return
   if(!watching())return
   if(run.official){say('裁判记录只供回看，不能直接接管');return}
   const branch=replay?at:state.tick
@@ -1910,7 +1911,7 @@ function backLive(){
   }
 }
 btn('backLive',backLive)
-btn('focus',switchFocus);btn('toggle',pauseWatch);btn('cam',nextCam);btn('take',take)
+btn('focus',switchFocus);btn('toggle',pauseWatch);btn('cam',nextCam);if(!practice15)btn('take',take)
 for(const [name,step] of [['rateDown',-1],['rateNormal',0],['rateUp',1]] as const){
   btn(name,()=>{speed=stepRate(speed,step);syncBar()})
 }
@@ -2320,8 +2321,8 @@ function draw(){
       slider.style.setProperty('--played',100*(at-run.from)/Math.max(1,run.frames.length-1-run.from)+'%')
     }
     if($('elapsed').textContent!==clock(at))write('elapsed',clock(at))
-    ;($('take') as HTMLButtonElement).disabled=s.winner!==null
-  }else ($('take') as HTMLButtonElement).disabled=false
+    if(!practice15)($('take') as HTMLButtonElement).disabled=s.winner!==null
+  }else if(!practice15)($('take') as HTMLButtonElement).disabled=false
   const orbit=keyset.has('rear')?Math.PI:0
   const startFrame=performance.now()
   const {post,rendered,renderTick}=displayFrame(s)
@@ -2691,7 +2692,7 @@ function press(code:string,id:Binding){
   if(watching()){
     if(id==='focus')switchFocus()
     if(id==='play')pauseWatch()
-    if(id==='take')take()
+    if(!practice15&&id==='take')take()
     if(replay&&(id==='back'||id==='next')){
       resetPhase();at=clamp(at+(id==='next'?1:-1),run.from,run.frames.length-1);paused=true;sound.mute();syncBar()
     }

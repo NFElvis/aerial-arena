@@ -36,6 +36,24 @@ for(const row of read('target/report.json').rows){
 }
 run('test','--lanes','--seconds','3','--out','lanes',...common)
 assert.deepEqual(read('lanes/report.json').rows.map(r=>r.lane),[1,1,2,2,3,3,4,4])
+const seen=new Set()
+for(const id of ['regular','ridge','pass']){
+ run('test','--map','caldera','--seed','41216','--seconds','45','--out',id,'--detail','--save',...common,...(id==='regular'?[]:['--vs',id]))
+ const a=read(id+'/report.json'),setup=read(id+'/setup.json')
+ assert.equal(a.opponent.id,id)
+ seen.add(a.opponent.signature)
+ assert.equal(a.rows.length,2)
+ assert(!setup.teams.enemy.sources)
+ for(const r of a.rows){
+   assert.equal(r.planes.length,4)
+   const enemy=r.planes.filter((_,i)=>!r.ours.includes(i))
+   assert(enemy.some(m=>m.damage>0||m.shots>0)||r.log.events.some(v=>v[2]==='launch'&&!r.ours.includes(v[1])))
+   const replay=new e.Projection(read(id+'/'+r.replay))
+   assert(replay.index());assert.equal(replay.state.winner,r.winner)
+ }
+}
+assert.equal(seen.size,3)
+assert.throws(()=>run('test','--seat','1','--vs','pass'))
 const args=['test','--team','new/team.json','--before','old/team.json','--vs','opponent/team.json','--map','pillars','--seed','5173001','--save',...common]
 run(...args,'--detail','--out','paired')
 run(...args,'--out','plain')

@@ -1,4 +1,5 @@
 import {build} from 'esbuild'
+import {practiceOpponents} from './c15/opponents.mjs'
 import {fleet} from '../../src/fleet.ts'
 import {arenas,guns,missiles} from '../../src/catalog.ts'
 import {glyph,rows} from '../../src/payload.ts'
@@ -15,6 +16,7 @@ export async function kit({save,read,id,notices,guide}){
  const starter={default:{entry:'cruise',pilots:['entry.js','entry.js'],kits:['falcon:classic:MMMMSSLB','falcon:classic:MMMMSSLB']},maps:{}}
  const atlas=(await bundle('atlas.mjs','browser')).replaceAll('</script','<\\/script')
  await Promise.all([
+   save('tools/raid/opponents.json',JSON.stringify(await practiceOpponents())),
    save('给 AI 的驾驶指南.txt',guide),save('LICENSES.txt',notices.join('\n\n')),
    save('引擎版本.txt','AA-R15C '+id),save('catalog.json',JSON.stringify(catalog,null,2)),
    save('team.json',JSON.stringify(starter,null,2),true),save('entry.js',await load('entry.js'),true),

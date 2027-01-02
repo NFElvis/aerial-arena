@@ -11,7 +11,8 @@ import {radioAssets} from './voice.mjs'
 import {buildEngine,loadEngine,play,settings} from './train.mjs'
 process.chdir(fileURLToPath(new URL('../../',import.meta.url)))
 const text=file=>readFile(file,'utf8')
-const r15c=process.argv.includes('--r15c')
+const practice=process.argv.includes('--r15c1')
+const r15c=practice||process.argv.includes('--r15c')
 const r15b=r15c||process.argv.includes('--r15b')
 const r15=r15b||process.argv.includes('--r15')
 const r141=r15||process.argv.includes('--r141')
@@ -49,13 +50,13 @@ if(r2&&!r5)for(const key of Object.keys(tracks)){
 const lance15=r15?await text('examples/raid/lance15.js'):''
 const [defs,air,template,style,license,samplePilot]=await Promise.all([raidDefines(),flightAssets(),text('src/raid/index.html'),text('src/raid/style.css'),text('node_modules/three/LICENSE'),r14?text('examples/raid/wing14.js'):r11?text('examples/raid/flight.js'):r10?text('examples/raid/coop-pair.js'):Promise.resolve('')])
 const js=(await build({entryPoints:['src/raid/main.ts'],plugins:[raidSandbox,raidPhysics,raidWorld],bundle:true,write:false,format:'iife',target:'es2022',minify:true,
-  define:{...defs,R15C_EDITION:String(r15c),R15C_PASS:JSON.stringify(r15c?await text('examples/raid/pass15c.js'):''),R15B_EDITION:String(r15b),R15B_HOOK:JSON.stringify(r15b?await text('examples/raid/hook15b.js'):''),R15B_RIDGE:JSON.stringify(r15b?await text('examples/raid/ridge15b.js'):''),R15_LANCE:JSON.stringify(lance15),R15_EDITION:String(r15),R141_EDITION:String(r141),R14_EDITION:String(r14),R131_EDITION:String(r131),R13_EDITION:String(r13),R122_EDITION:String(single),R121_EDITION:String(orbit),R12_EDITION:String(r12),R11_EDITION:String(r11),R10_EDITION:String(r10),R10_SAMPLE_PILOT:JSON.stringify(samplePilot),R9_EDITION:String(r9),R8_EDITION:String(r8),R8_FX:JSON.stringify(fx),R7_EDITION:String(r7),R6_EDITION:String(r6),EMBER_TRACKS:JSON.stringify(ember),R5_EDITION:String(r5),R4_EDITION:String(r4),R3_EDITION:String(r3),R2_EDITION:String(r2),RADIO_TRACKS:JSON.stringify(tracks),JET_BEDS:JSON.stringify(air),RAVEN_SHEETS:'{}',SKY_CUP:'null',...(single?{RAID_HANGAR:'""',RAID_HANGAR_CSS:'""'}:r9?await (await import('./hangar9.mjs')).raidHangarDefines():{}),...(r10?await (await import('../cabinBake.mjs')).packedCabin():{})}})).outputFiles[0].text
+  define:{...defs,PRACTICE15_EDITION:String(practice),R15C_EDITION:String(r15c),R15C_PASS:JSON.stringify(r15c?await text('examples/raid/pass15c.js'):''),R15B_EDITION:String(r15b),R15B_HOOK:JSON.stringify(r15b?await text('examples/raid/hook15b.js'):''),R15B_RIDGE:JSON.stringify(r15b?await text('examples/raid/ridge15b.js'):''),R15_LANCE:JSON.stringify(lance15),R15_EDITION:String(r15),R141_EDITION:String(r141),R14_EDITION:String(r14),R131_EDITION:String(r131),R13_EDITION:String(r13),R122_EDITION:String(single),R121_EDITION:String(orbit),R12_EDITION:String(r12),R11_EDITION:String(r11),R10_EDITION:String(r10),R10_SAMPLE_PILOT:JSON.stringify(samplePilot),R9_EDITION:String(r9),R8_EDITION:String(r8),R8_FX:JSON.stringify(fx),R7_EDITION:String(r7),R6_EDITION:String(r6),EMBER_TRACKS:JSON.stringify(ember),R5_EDITION:String(r5),R4_EDITION:String(r4),R3_EDITION:String(r3),R2_EDITION:String(r2),RADIO_TRACKS:JSON.stringify(tracks),JET_BEDS:JSON.stringify(air),RAVEN_SHEETS:'{}',SKY_CUP:'null',...(single?{RAID_HANGAR:'""',RAID_HANGAR_CSS:'""'}:r9?await (await import('./hangar9.mjs')).raidHangarDefines():{}),...(r10?await (await import('../cabinBake.mjs')).packedCabin():{})}})).outputFiles[0].text
 // Build the three spectator selections with the exact same module graph as
 // the trainers. No private footage or local recordings are read at build time.
 const cacheFile='.cache/raid122-reels.json'
-const quick=single&&process.argv.includes('--reuse-reels')
+const quick=!practice&&single&&process.argv.includes('--reuse-reels')
 const reels=quick?JSON.parse(await text(cacheFile)):[]
-if(!quick){
+if(!practice&&!quick){
 const engine=await loadEngine(await buildEngine())
 const picks=r12?[[64534,1,'ace'],[64526,2,'ace'],[64522,3,'ace']]:r11?[[64549,1,'ace'],[64532,2,'ace'],[64521,3,'ace']]:r10?[[64542,1,'ace'],[64549,2,'ace'],[64542,3,'ace']]:r9?[[64542,1,'ace'],[64549,2,'ace'],[64521,3,'ace']]:r8?[[7157,1,'ace'],[52915,2,'ace'],[52917,3,'ace']]:r7?[[7116,1,'ace'],[46343,2,'ace'],[46330,3,'ace']]:r6?[[7116,1,'ace'],[7109,2,'ace'],[7112,3,'ace']]:r5?[[7111,1,'ace'],[7125,2,'ace'],[7108,3,'ace']]:r4?[[7125,1,'ace'],[7120,2,'ace'],[7141,1,'elite']]:r3?[[7120,2,'ace'],[7147,1,'ace'],[7125,3,'elite']]:r2?[[4613,2,'ace'],[4636,3,'ace'],[4652,2,'elite']]:[[4608,2,'ace'],[4631,3,'ace'],[4672,2,'elite']]
 for(const [seed,n,boss] of picks){
@@ -122,7 +123,7 @@ if(r11){
 }
 if(single){await mkdir('.cache',{recursive:true});await writeFile(cacheFile,JSON.stringify(reels))}
 }
-if(r13){
+if(r13&&!practice){
   // Always rebuild this selection, even when reusing the old immutable ace clips.
   const e=await loadEngine(await buildEngine())
   const lineup=[['coast',41085,3,3],['city',41090,2,3],['fjord',41103,1,1]]
@@ -167,7 +168,7 @@ if(r13){
     else if(r15b)await (await import('./r15b-film.mjs')).tacticalFilms(e,reels)
   }
 }
-const demo='<script type="application/json" id="reels">'+JSON.stringify(reels).replaceAll('<','\\u003c')+'</script>'
+const demo=practice?'':'<script type="application/json" id="reels">'+JSON.stringify(reels).replaceAll('<','\\u003c')+'</script>'
 const themed=r2?template.replaceAll('围猎折锋','日蚀行动').replace('联合作战　/　01','特别行动　/　02').replace('R1　/　试飞版','R2　/　日蚀行动')
   .replace('<button id="sound">','<button id="mix">音轨</button><button id="sound">'):template
 const r3Page=r3?themed.replaceAll('日蚀行动','黑日决战').replace('R2　/','R3　/').replace('特别行动　/　02','特别行动　/　03')
@@ -185,10 +186,15 @@ const layout=r7?shell.replace('<select id="chapters"', '<button id="cinema" titl
   .replace('<button id="auto">观战编队</button></div>',m=>m+'<button id="feature">▶　迎头交锋　<small>双机实战回放</small></button>'):shell
 const orbitalShell=orbit?layout.replace('<title>苍穹竞技场 · 最后一课</title>','<title>苍穹竞技场 · R12.1 环视</title>').replace('R12　/　最后一课','R12.1　/　环视'):layout
 const orbitalStyle=orbit?await text('src/raid/orbit.css'):''
+const playable=practice?layout
+  .replace('<button id="take">接管</button>','')
+  .replace('<button id="dossier">作战简报</button>','')
+  .replace(/<button id="feature">.*?<\/button>/,'')
+  .replace('<button id="library">战斗录像</button>','<button id="library">导入录像</button>'):layout
 // The unified build exports just the combat instruments, roster and runtime.
 export const mission=single?{
   code:js,style:(css+broadcast+loadout+pilotCss).replaceAll(':root',':host').replace(/\bbody(?=\s*[{,])/g,':host'),
-  panel:layout.split('<body>')[1].split('<!--SCRIPT-->')[0]+demo
+  panel:playable.split('<body>')[1].split('<!--SCRIPT-->')[0]+demo
 }:null
 if(!single){
 const html=orbitalShell.replace('/*STYLE*/',()=>css+broadcast+loadout+pilotCss+orbitalStyle).replace('<!--SCRIPT-->',()=>demo+'<script>'+js.replaceAll(/<\/script/gi,'<\\/script')+'</script>\n<!-- Three.js\n'+license+'\n-->')

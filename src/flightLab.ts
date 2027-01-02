@@ -51,7 +51,7 @@ document.body.innerHTML=`
   </section>
 </div>
 <section class="faults">
-  <div><h2>隼影部件试飞</h2><p>同一架飞机、同一组动作，每次只改变一个部件。打开后按 T 接管。</p></div>
+  <div><h2>隼影部件试飞</h2><p>同一架飞机、同一组动作，每次只改变一个部件。</p></div>
   <div class="faultlinks">${[['intact','完好对照'],['leftWing','左翼'],['rightWing','右翼'],['powerLoss','动力'],['tailLoss','尾翼'],['hullLoss','机身']].map(([id,name])=>`<a href="?tour=coast&route=${id}&physics=realistic">${name} ↗</a>`).join('')}</div>
 </section>
 <details><summary>试验条件和数据来源</summary>
