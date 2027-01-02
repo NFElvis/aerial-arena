@@ -1,0 +1,8 @@
+{
+  "default": {
+    "entry": "cruise",
+    "kits": ["falcon:classic:MMMMSSLB", "falcon:classic:MMMMSSLB"],
+    "pilots": ["main.js", "main.js"]
+  },
+  "maps": {}
+}
