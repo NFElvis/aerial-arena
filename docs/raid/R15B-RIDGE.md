@@ -47,7 +47,7 @@
 $folder = '.cache/ridge-' + [guid]::NewGuid()
 New-Item -ItemType Directory -Path $folder | Out-Null
 $source = 'examples/raid/ridge15b.js'
-$baseline = "$folder/direct.js"
+$baseline = Join-Path (Resolve-Path $folder) 'direct.js'
 $js = [IO.File]::ReadAllText((Resolve-Path $source))
 [IO.File]::WriteAllText($baseline, $js.Replace('const layered=true','const layered=false'), [Text.UTF8Encoding]::new($false))
 $rounds = @('tools/raid/r15-pilot-lab.mjs','--rules','R15','--size','22','--workers','3','--seconds','240','--seed','751040','--count','6','--a','guest@wisp:classic:PPDDSSFF:twin','--b','brace@wisp:classic:PPDDSSFF:twin,brace@wasp,press@twin')
