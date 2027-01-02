@@ -63,7 +63,7 @@ export async function renderTimeline(root){
    let e
    try{e=JSON.parse(line)}catch{incomplete++;continue}
    if(!kinds.has(e?.kind))continue
-   const row={id,at:finite(e.at),sec:Math.max(0,finite(e.sec)??0),kind:e.kind,title:clean(e.title,256),text:['write','call','usage'].includes(e.kind)?'':clean(e.text,32768),
+   const row={id,at:finite(e.at),sec:Math.max(0,finite(e.sec)??0),kind:e.kind==='practice'&&!e.games?'call':e.kind,title:clean(e.title,256),text:['write','call','usage'].includes(e.kind)?'':clean(e.text,32768),
     tag:clean(e.tag,96),file:clean(e.file,120),ok:typeof e.ok==='boolean'?e.ok:undefined,
     points:finite(e.points),games:finite(e.games),ms:finite(e.ms),details:detail(e.args?{...e.details,args:e.args}:e.details)}
    if(e.kind==='write'||e.kind==='submit'||e.kind==='finish'){
