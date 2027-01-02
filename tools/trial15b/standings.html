@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>双机邀请测试 · 本场战报</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#07111d;--card:#0d1c2c;--line:#23394e;--muted:#9db1c6;--text:#e4f0fb;--sea:#79dfcc;--blue:#7bc4ff;--red:#ff927d;--gold:#ffd085}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 "Microsoft YaHei UI","PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1460px;width:94vw;margin:auto;padding:28px 0}
+header,nav,.row,.between,.tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,.between{justify-content:space-between}
+header{margin-bottom:18px}h1,h2,h3,p{margin:0}h1{font-size:27px;letter-spacing:.06em}h2{font-size:17px}h3{font-size:15px}
+.kicker{font-weight:700;letter-spacing:.18em;font-size:12px;color:var(--sea)}
+.dim,small,.note,footer{color:var(--muted);font-size:13px}.note{margin-top:8px}
+a,button,select,input{font:inherit;color:inherit}a{text-decoration:none;color:var(--sea)}
+a:hover{text-decoration:underline}button,select,input,.act{padding:5px 10px;border:1px solid #37546e;background:#122638;border-radius:6px;max-width:100%}
+button,.act{cursor:pointer}button:hover,.act:hover,button.chosen,.teal{color:#adffee;background:#174041;border-color:#438c88}
+:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+#demo{background:#57341f;color:var(--gold);text-align:center;font-weight:700;padding:7px;border-radius:7px;margin-bottom:16px;border:1px solid #9f6037}
+section,.shelf{margin-bottom:16px;scroll-margin-top:12px}
+.shelf{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 20px;min-width:0}
+.scroll{overflow:auto;margin-top:10px}table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:center}
+th,td{padding:9px 7px}th{color:var(--muted);font-size:12px;font-weight:500}
+td{border-top:1px solid var(--line)}.left{text-align:left}.right{text-align:right}
+.table-name{font-weight:700;text-align:left}.seat{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;background:#20364b;border:1px solid #334b61;border-radius:6px;color:#d2e5fb;font:bold 14px Consolas;margin-right:8px}
+.rank{font:bold 17px Consolas;color:var(--muted)}.gold,.first .rank{color:var(--gold)}
+.sea,.points{color:var(--sea)}.points{font:bold 20px Consolas}.danger,.red{color:var(--red)}.blue{color:var(--blue)}
+.bar{display:flex;gap:2px;height:6px;margin-top:4px;border-radius:3px;overflow:hidden;background:#253c51}.bar i{display:block}
+#standings td{padding:12px 7px}.pill{border-radius:20px;font-size:12px;padding:3px 10px;background:#143335;color:#9ce7d8}
+.matrix button{padding:4px 1px;width:100%;min-width:37px;font-weight:bold}
+.matrix .good{color:var(--sea);background:#123437;border-color:#24484a}.matrix .bad{color:#ffb19c;background:#372a2e;border-color:#533941}
+.matrix td{padding:7px 3px}.matrix button:hover{border-color:var(--sea)}.matrix .divide{border-left:1px solid #426079;padding-left:10px}
+.stats,.pick-grid{display:grid;gap:12px;grid-template-columns:repeat(4,minmax(0,1fr))}.stats{margin-top:12px;grid-template-columns:repeat(8,minmax(0,1fr))}
+.stats button,.pick-grid button{text-align:left;background:#0a1726;border:1px solid var(--line);padding:10px 12px}
+.stats button:hover,.pick-grid button:hover{background:#123034;border-color:#38766f}
+.stats strong{display:block;font-size:23px}.stats button small{white-space:nowrap}
+.pick-grid{margin-top:14px}.pick-grid .line{margin-top:0}.pick-grid[hidden]{display:none}.pick-grid b{font-size:16px}.pick-grid small{display:block;margin-top:7px}
+.mono{font:14px/1.45 Consolas,monospace}.kit{min-width:240px}.kit b{margin-right:10px}.kit small{display:block}.kit .mono{color:var(--sea)}
+.tools{margin:12px 0}#search{max-width:170px;min-width:95px}
+#records{display:grid;grid-template-columns:minmax(450px,1fr) minmax(380px,.96fr);gap:16px;align-items:start}
+#list{position:relative;overflow:auto;max-height:535px;scrollbar-gutter:stable}#list table{font-size:13px}#list thead{position:sticky;top:0;z-index:1;background:var(--card)}
+#list tbody tr{cursor:pointer}#list tr.current{background:#173b40}#list tbody tr:hover{background:#152f42}
+#list button{font:14px Consolas;color:var(--blue);background:none;border:0;padding:0}
+#film{padding:14px;background:#081623;border:1px solid var(--line);border-radius:9px;min-width:0;scroll-margin-top:12px}
+#film h3{font-size:16px}.tag{font-size:12px;border-radius:4px;background:#1c344b;padding:2px 6px;display:inline-block;margin:2px 4px 2px 0}
+.line{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:5px 0}
+#film .moments{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0;padding:9px 0;border-block:1px solid var(--line);justify-content:space-between}
+#film .moments b{display:block;font:bold 17px Consolas;margin-top:4px}
+#film table{font-size:13px}#film td,#film th{padding:6px 4px}#film .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#film .actions>*{font-size:13px}#film .reason{overflow-wrap:anywhere}
+#film .caption{background:#12263a;padding:8px 10px;font-size:13px;overflow-wrap:anywhere;border-radius:5px}
+#film .fault{padding:12px;color:#ffc4b6;margin-top:12px;background:#351f22;border-radius:6px;overflow-wrap:anywhere}
+footer{padding:6px 0 18px}.mutelink{color:var(--muted)}
+@media(max-width:1140px){.shelf{grid-template-columns:1fr}#records{grid-template-columns:minmax(380px,1fr) minmax(350px,1fr)}.stats{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:930px){#records{grid-template-columns:1fr}#list{max-height:330px}.pick-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:610px){main{padding-top:14px}.shelf{gap:10px}.card{padding:12px}nav,.tools{gap:6px}h1{font-size:21px}h2{font-size:16px}nav a,button,select,input,.act{font-size:13px}th,td{padding:8px 5px}.stats{grid-template-columns:repeat(2,1fr);gap:6px}.stats strong{font-size:20px}.pick-grid{grid-template-columns:1fr;gap:7px}.table-name{white-space:nowrap}.note{font-size:12px}.matrix td{padding:6px 2px}.matrix button{min-width:31px}.matrix .seat{margin:0}#list td{padding:7px 4px}#search{max-width:100%}}
+</style>
+<main>
+<div id="demo" hidden>离线演练　·　仅含模拟数据，不计入比赛成绩</div>
+<header>
+<div><div class="kicker">苍穹竞技场　 /　 AA-R15B</div><h1>双机邀请测试　<span class="dim">本场战报　·　252 场</span></h1></div>
+<nav><a href="#stats">交战观察</a><a href="#squads">六图配装</a><a href="#archive">对局索引</a><a class="act" href="开发复盘.html">开发复盘 ↗</a></nav>
+</header>
+<div class="shelf">
+<div class="card"><div class="between"><h2>参赛队主榜</h2><span class="pill">四队互赛　72 场</span></div>
+<div class="scroll" id="standings"></div><p class="note">胜 1 分，平 0.5 分，同分并列。判负计入负场，同帧双方违规各取 0 分。</p></div>
+<div class="card"><div class="between"><h2>对阵积分</h2><small>每格 12 场　·　点分数看录像</small></div>
+<div class="scroll" id="matrix"></div>
+<p class="note" id="legend"></p>
+<p class="note">最右列合计对 E、F、G 的 36 场得分，陪测不进主榜。</p></div>
+</div>
+<section class="card" id="stats">
+<div class="between"><h2>交战观察</h2><div class="row"><span id="total" class="dim"></span><select id="range" aria-label="战术统计范围"></select></div></div>
+<div class="stats" id="numbers"></div>
+<p class="note" id="context"></p>
+<div class="pick-grid" id="picks"></div>
+<p class="note">候选片段只依据对局数据。交叉与掩护按命中方位、间隔和目标估计，无法据此确认选手意图。判罚局不参与战术统计。</p>
+</section>
+<section class="card" id="squads">
+<div class="between"><h2>六图配装</h2><div class="row" id="maps"></div></div>
+<div class="scroll" id="plans"></div>
+<p class="note">地图战绩只计主榜，每队每图 6 场。每图仅一个开局，互换红蓝双方，样本不足以判断普遍强弱。</p>
+</section>
+<section class="card" id="archive">
+<div class="between"><h2>对局索引</h2><div class="row"><span class="dim" id="found"></span><button id="connect">关联录像目录</button><input type="file" hidden webkitdirectory multiple id="files"></div></div>
+<p id="feedback" class="note" role="status"></p>
+<div class="tools">
+<select id="scope" aria-label="赛程"></select><select id="left" aria-label="一方"></select><select id="right" aria-label="对手"></select>
+<select id="map" aria-label="地图"></select><select id="feature" aria-label="片段"></select><input type="search" id="search" placeholder="场号或开局号" aria-label="场号或开局号"><button id="reset">重置</button>
+</div>
+<div id="records"><div id="list"></div><div id="film"></div></div>
+<p class="note">游戏导入录像时可粘贴文件路径。选取本目录下的 results/games 文件夹后可下载带场号的录像副本。关联仅在本页有效。</p>
+</section>
+<footer class="between"><span>本地战报　·　计分与判罚以原始裁判记录为准</span><a href="results/results.json" class="mutelink" download>裁判记录 ↗</a></footer>
+</main>
+<script>
+'use strict'
+const data=/*REPORT*/null
+const $=id=>document.getElementById(id)
+const names=Object.fromEntries(Object.entries(data.players).map(([id,p])=>[id,p.name]))
+Object.assign(names,data.demo?{E:'演练陪测 E',F:'演练陪测 F',G:'演练陪测 G'}:{E:'均衡独飞',F:'流光吊舱',G:'越岭追射'})
+const participants=Object.keys(names),refs=participants.slice(4),scores=data.rows
+const scopes={all:'全部对局',main:'参赛队互赛',benchmark:'参赛队对陪测',reference:'陪测互赛'}
+const features={
+ comeback:['先减员逆转',g=>g.comeback],crossfire:['交叉命中',g=>g.crossfire>0],cover:['掩护命中',g=>g.cover>0],dive:['俯冲命中',g=>g.dive>0],
+ head:['迎头首伤',g=>g.firstHeadOn],turn:['盘旋 ≥15 秒',g=>g.longestTurn>=15],crash:['发生坠机',g=>g.crashes>0],limit:['打满时限',g=>g.timedOut],
+ penalty:['程序判负',g=>!!g.faults],retry:['主机重试',g=>g.retry]
+}
+const tagNames=g=>Object.values(features).filter(([,fn])=>fn(g)).map(([name])=>name)
+function element(name,text,cls=''){
+ const e=document.createElement(name)
+ if(text!=null)e.textContent=text
+ if(cls)e.className=cls
+ return e
+}
+function action(text,fn,cls=''){
+ const e=element('button',text,cls);e.onclick=fn
+ return e
+}
+function options(id,values){
+ for(const [k,v] of Object.entries(values))$(id).add(new Option(v,k))
+}
+function line(...values){
+ const el=element('div',null,'line')
+ el.append(...values)
+ return el
+}
+function table(id,headers,cls=''){
+ const host=typeof id==='string'?$(id):id
+ const el=element('table',null,cls)
+ const h=el.createTHead().insertRow()
+ for(const label of headers)h.append(element('th',label))
+ host.replaceChildren(el)
+ return el.createTBody()
+}
+function cell(row,child,cls=''){
+ const td=row.insertCell()
+ if(child!=null)td.append(child)
+ td.className=cls
+ return td
+}
+const total=(rows,fn)=>rows.reduce((sum,r)=>sum+fn(r),0)
+const code=g=>'#'+String(g.id).padStart(3,'0')
+const num=v=>String(Math.round(v*10)/10)
+const sec=v=>v==null?'—':num(v)+' 秒'
+const pct=(v,sum)=>sum?num(v*100/sum)+'%':'—'
+const score=(g,k)=>g.score[+(g.red===k)]
+const involves=(g,id)=>g.blue===id||g.red===id
+const result=g=>g.winner?g.winner+' 胜':g.faults?'双方判负':'平局'
+const match=g=>g.blue+' 对 '+g.red
+const group=key=>scores.filter(g=>key==='all'||g.scope===key)
+function name(id){
+ const e=element('div')
+ e.append(element('b',id,'seat'),names[id])
+ return e
+}
+function boards(){
+ const root=table('standings',['名次','席位 · 选手','胜','平','负','判负','得分'])
+ const grid=table('matrix',['席位',...participants,'陪测'],'matrix')
+ for(const t of data.main){
+   const id=t.team,row=root.insertRow()
+   if(t.rank===1)row.className='first'
+   cell(row,t.rank,'rank')
+   const title=cell(row,name(id),'left table-name')
+   const bar=element('div',null,'bar')
+   for(const [v,c] of [[t.wins,'#58c9b5'],[t.draws,'#b8c7d8'],[t.losses,'#965d5e']]){
+     if(!v)continue
+     const strip=element('i');strip.style.flex=v;strip.style.background=c;bar.append(strip)
+   }
+   title.append(bar)
+   for(const v of [t.wins,t.draws,t.losses])cell(row,v)
+   cell(row,t.faults,t.faults?'danger':'dim')
+   cell(row,t.points,'points')
+   const r=grid.insertRow()
+   cell(r,element('b',id,'seat')).title=names[id]
+   for(const k of participants){
+     if(k===id){cell(r,'—','dim');continue}
+     const pair=scores.filter(g=>involves(g,id)&&involves(g,k)),points=total(pair,g=>score(g,id))
+     const b=action(points,()=>goto({scope:refs.includes(k)?'benchmark':'main',left:id,right:k}),points>6?'good':points<6?'bad':'')
+     b.title=names[id]+' 对 '+names[k]+'　'+points+' 分 / 12 场'
+     cell(r,b,k==='E'?'divide':'')
+   }
+   const bench=data.benchmark.find(q=>q.team===id)
+   cell(r,action(bench.points,()=>goto({scope:'benchmark',left:id}))).title=bench.wins+' 胜 '+bench.draws+' 平 '+bench.losses+' 负'
+ }
+ $('legend').textContent=refs.map(id=>id+' '+names[id]).join('　 /　 ')
+}
+function observations(){
+ const scope=$('range').value,groupRows=group(scope),ok=groupRows.filter(g=>!g.faults)
+ $('total').textContent=ok.length+' 场实战　/　'+(groupRows.length-ok.length)+' 场判罚'
+ $('numbers').replaceChildren()
+ for(const [key,[title,fn]] of Object.entries(features).slice(0,8)){
+   const count=ok.filter(fn).length
+   const b=action('',()=>goto({scope,feature:key}))
+   b.append(element('small',title),element('strong',count))
+   b.title='筛选 '+title+' 的录像'
+   $('numbers').append(b)
+ }
+ const damage=total(ok,g=>g.damage)
+ $('context').textContent='按场计数，各项可重叠。平均时长 '+sec(ok.length?total(ok,g=>g.seconds)/ok.length:null)+'　·　迎头伤害占比 '+pct(total(ok,g=>g.headOn),damage)+'　·　导弹伤害占比 '+pct(total(ok,g=>g.missileDamage),damage)
+ const choices=[
+   ['逆转',g=>g.comeback?g.seconds-g.down:-1,g=>'首架出局 '+sec(g.down)+'　·　'+result(g)],
+   ['交叉火力',g=>g.crossfire,g=>'交叉命中 '+num(g.crossfire)+' 点'],
+   ['僚机掩护',g=>g.cover,g=>'掩护命中 '+num(g.cover)+' 点'],
+   ['迎头交火',g=>g.headOn,g=>'迎头命中 '+num(g.headOn)+' 点']
+ ]
+ const picks=$('picks'),used=new Set()
+ picks.replaceChildren()
+ for(const [title,value,text] of choices){
+   const eligible=ok.filter(g=>value(g)>0).sort((a,b)=>value(b)-value(a))
+   const g=eligible.find(g=>!used.has(g.id))??eligible[0]
+   if(!g)continue
+   used.add(g.id)
+   const b=action('',()=>goto({scope},g.id))
+   b.append(line(element('b',title,'sea'),element('span',code(g),'mono')),
+     element('div',data.maps[g.map]+'　'+match(g)),element('small',text(g)))
+   picks.append(b)
+ }
+ picks.hidden=!picks.children.length
+}
+function plans(map){
+ for(const b of $('maps').children){b.classList.toggle('chosen',b.dataset.map===map);b.setAttribute('aria-pressed',b.dataset.map===map)}
+ const body=table('plans',['选手','进场队形','长机 · 机炮 / 挂载','僚机 · 机炮 / 挂载','本图主榜','得分'])
+ for(const {team:id} of data.main){
+   const {tag,maps}=data.players[id],p=maps[map],row=body.insertRow(),games=scores.filter(g=>g.map===map&&g.scope==='main'&&involves(g,id))
+   const seat=cell(row,name(id),'left table-name')
+   seat.append(element('small',tag,'mono dim'))
+   cell(row,p.entry)
+   for(const kit of p.kits){
+     const td=cell(row,null,'left kit')
+     td.append(element('b',kit.jet+' · '+kit.gun),element('span',kit.pack,'mono'),element('small',kit.stores+'　首选 '+kit.first))
+   }
+   cell(row,[1,.5,0].map((v,i)=>games.filter(g=>score(g,id)===v).length+['胜','平','负'][i]).join(' '))
+   cell(row,action(total(games,g=>score(g,id)),()=>goto({scope:'main',left:id,map}),'teal')).title='查看该队本图全部主榜对局'
+ }
+}
+const filters=['scope','left','right','map','feature','search']
+function setFilters(values){
+ for(const k of filters)$(k).value=values[k]??(k==='scope'?'all':'')
+}
+function goto(values,id){
+ setFilters(values);renderList(id)
+ $('archive').scrollIntoView()
+}
+function reveal(g){
+ const list=$('list'),tr=$('row'+g.id)
+ list.querySelector('.current')?.classList.remove('current')
+ tr.classList.add('current')
+ if(tr.offsetTop-list.scrollTop<36||tr.offsetTop+tr.offsetHeight-list.scrollTop>list.clientHeight)
+   list.scrollTop=tr.offsetTop-list.clientHeight/2
+ details(g)
+}
+function renderList(id){
+ const [scope,left,right,map,feature,search]=filters.map(k=>$(k).value.trim())
+ const rows=group(scope).filter(g=>(!left||involves(g,left))&&(!right||involves(g,right))&&(!right||left!==right)
+  &&(!map||g.map===map)&&(!feature||features[feature][1](g))&&(!search||code(g).includes(search)||String(g.seed).includes(search.replace(/^#/,''))))
+ $('found').textContent=rows.length+' / '+scores.length+' 场　·　'+rows.filter(g=>!!g.faults).length+' 场判罚'
+ if(!rows.length){
+   $('list').replaceChildren(element('p',left===right&&left?'两个席位相同，请更换其中一方。':'当前筛选下没有对局。','dim'))
+   $('film').replaceChildren(element('p','暂无详情','dim'));return
+ }
+ const body=table('list',['场号','战区','蓝','红','赛果','秒','观察'])
+ for(const g of rows){
+   const r=body.insertRow()
+   r.id='row'+g.id
+   const choose=()=>{reveal(g);if(innerWidth<=930)$('film').scrollIntoView()}
+   const select=action(code(g),e=>{e.stopPropagation();choose()})
+   select.title=code(g)+'　'+names[g.blue]+' 对 '+names[g.red]
+   r.onclick=choose
+   cell(r,select);cell(r,data.maps[g.map]);cell(r,g.blue,'blue');cell(r,g.red,'red')
+   cell(r,result(g),g.faults?'danger':g.winner===g.blue?'blue':g.winner?'red':'dim')
+   cell(r,g.faults?'—':num(g.seconds))
+   const tags=tagNames(g)
+   cell(r,g.faults?'程序判负':tags[0]??'—',g.faults?'danger':'dim').title=tags.join(' / ')
+ }
+ $('list').scrollTop=0
+ reveal(rows.find(g=>g.id===id)??rows[0])
+}
+let chosen=null,activeUrl=null
+const files=new Map()
+$('connect').onclick=()=>$('files').click()
+$('files').onchange=()=>{
+ files.clear()
+ const valid=new Set(scores.filter(g=>g.sha256).map(g=>'games/'+g.dir+'/full.raid.json'))
+ for(const file of $('files').files)if(valid.has(file.webkitRelativePath))files.set(file.webkitRelativePath,file)
+ $('feedback').textContent=files.size?'已关联 '+files.size+' 份录像，下载时核对文件指纹。':'没有对应录像，请选取本战报 results 下的 games 文件夹。'
+ if(chosen)details(chosen)
+}
+async function copyText(pane,b,text){
+ try{await navigator.clipboard.writeText(text);b.textContent='已复制'}
+ catch{
+   pane.querySelector('.caption')?.remove()
+   const el=element('p',text,'caption');pane.append(el);getSelection().selectAllChildren(el)
+ }
+}
+async function download(g,file,button){
+ button.disabled=true
+ try{
+   const bytes=await file.arrayBuffer()
+   const digest=await crypto.subtle.digest('SHA-256',bytes)
+   const hash=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('')
+   if(hash!==g.sha256){$('feedback').textContent=code(g)+' 录像与裁判记录不符，已取消下载。';return}
+   if(activeUrl)URL.revokeObjectURL(activeUrl)
+   activeUrl=URL.createObjectURL(file)
+   const a=element('a')
+   a.download=g.dir+'.raid.json'
+   a.href=activeUrl
+   a.click()
+   $('feedback').textContent=code(g)+' 录像指纹一致，已请求保存副本。'
+ }catch{$('feedback').textContent='无法读取录像，请检查文件后重新关联。'}
+ finally{button.disabled=false}
+}
+function details(g){
+ chosen=g
+ const pane=$('film'),other=scores.find(r=>r.map===g.map&&r.blue===g.red&&r.red===g.blue)
+ const dir='results/games/'+g.dir+'/'
+ const headline=code(g)+'　'+data.maps[g.map]+'　'+result(g)
+ pane.replaceChildren(line(element('h3',headline),element('small',scopes[g.scope]+' · 开局 '+g.seed)))
+ pane.append(line(element('b','蓝　'+g.blue+' '+names[g.blue],'blue'),element('b','红　'+g.red+' '+names[g.red],'red')))
+ const tags=element('div')
+ for(const k of tagNames(g))tags.append(element('span',k,'tag'))
+ pane.append(tags)
+ if(g.faults){
+   for(const f of g.faults){
+     const text=f.side+' 席 '+(f.plane===1?'长机':'僚机')+'　'+(f.at==null?'初始化':sec(f.at))+'　'+f.message
+     pane.append(element('p',text,'fault'))
+   }
+   pane.append(element('p','程序异常中止。本场只有判罚记录，无战斗录像。','note'))
+ }else{
+   const events=element('div',null,'moments')
+   for(const [k,t] of [['首次对敌伤害',g.first],['首次减员',g.down],['最后对敌伤害',g.last],['终局',g.seconds]]){
+     const e=element('div')
+     e.append(element('small',k),element('b',t==null?'—':t.toFixed(2)+' s'))
+     events.append(e)
+   }
+   pane.append(events,element('p',g.reason,'reason'))
+   const scroller=element('div',null,'scroll'),body=table(scroller,['机位','出局','剩余机况','对敌伤害','误伤'])
+   for(const [i,p] of g.planes.entries()){
+     const r=body.insertRow()
+     cell(r,(i<2?'蓝 ':'红 ')+(i%2+1)+'　'+p.jet,i<2?'left blue':'left red')
+     cell(r,p.out==null?'—':p.out.toFixed(2)+' s');cell(r,num(p.life));cell(r,num(p.damage))
+     cell(r,num(p.friendly),p.friendly?'danger':'dim')
+   }
+   pane.append(scroller)
+   for(const [i,p] of g.planes.entries())if(p.weapons.length){
+     pane.append(element('p',(i<2?'蓝 ':'红 ')+(i%2+1)+'　'+p.weapons.map(([w,v])=>w+' '+num(v)).join('　'),'dim'))
+   }
+   pane.append(element('p','交叉 '+num(g.crossfire)+'　掩护 '+num(g.cover)+'　迎头 '+num(g.headOn)+'　俯冲 '+num(g.dive)+'　导弹 '+num(g.missileDamage)+' 点','note'))
+   pane.append(element('p','最长近距盘旋 '+sec(g.longestTurn)+'　电文 '+g.radio+'　请求 '+g.requests+'　导弹发射 '+g.launches,'dim'))
+ }
+ const actions=element('div',null,'actions'),link=element('a',g.faults?'打开判罚':'打开录像','act teal')
+ link.href=dir+(g.faults?'result.json':'full.raid.json')
+ link.target='_blank';link.rel='noopener'
+ actions.append(link)
+ const full=new URL(link.href)
+ const local=decodeURIComponent(full.pathname)
+ const nativePath=full.protocol==='file:'?(/^\/[A-Z]:\//i.test(local)?local.slice(1).replaceAll('/','\\'):local):full.href
+ actions.append(action(g.faults?'复制判罚路径':'复制录像路径',e=>copyText(pane,e.currentTarget,nativePath)))
+ const file=files.get('games/'+g.dir+'/full.raid.json')
+ if(file&&g.sha256)actions.append(action('下载录像',e=>download(g,file,e.currentTarget),'teal'))
+ if(other)actions.append(action('换边 '+code(other),()=>{
+   if(!$('row'+other.id))goto({left:g.blue,right:g.red,map:g.map},other.id)
+   else reveal(other)
+   if(innerWidth<=930)pane.scrollIntoView()
+ }))
+ const marker=headline+'　蓝 '+names[g.blue]+' 对 红 '+names[g.red]+'　开局 '+g.seed+(g.faults?'　判罚':'　首伤 '+sec(g.first)+' / 减员 '+sec(g.down)+' / 终局 '+sec(g.seconds))+'　'+link.getAttribute('href')
+ const copy=action('复制剪辑标记',e=>copyText(pane,e.currentTarget,marker))
+ actions.append(copy);pane.append(actions)
+}
+$('demo').hidden=!data.demo
+options('range',{main:scopes.main,benchmark:scopes.benchmark,reference:scopes.reference,all:scopes.all})
+options('scope',scopes)
+const allNames=Object.fromEntries(participants.map(id=>[id,id+'　'+names[id]]))
+options('left',{'':'所有席位',...allNames});options('right',{'':'任意对手',...allNames})
+options('map',{'':'全部地图',...data.maps})
+options('feature',{'':'所有片段',...Object.fromEntries(Object.entries(features).map(([k,v])=>[k,v[0]]))})
+$('range').onchange=observations
+for(const [map,name] of Object.entries(data.maps)){
+ const button=action(name,()=>plans(map));button.dataset.map=map;$('maps').append(button)
+}
+for(const k of filters)$(k).addEventListener('input',()=>renderList())
+$('reset').onclick=()=>{setFilters({});renderList()}
+boards();observations();plans('coast');renderList()
+</script>
+</html>
