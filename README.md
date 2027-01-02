@@ -1,6 +1,22 @@
 # 苍穹竞技场 · Aerial Arena
 
-## R15B 双机战术 · 本机试飞候选
+## R15C.1 实战练习
+
+[玩法和操作](docs/PLAYING.md) · [交接入口](docs/raid/CURRENT.md) · [双机比赛与 Opus 补测](docs/raid/R15C1-CLOSE.md) · [首届比赛分支](https://github.com/NFElvis/aerial-arena/tree/archive/cup-01)
+
+六张地图自由对战，双方各 1–3 架，可真人和程序混编。王牌挑战《最后一课》与普通对战共用入口。当前对战规则为 AA-R15C，保留现场终局、战报和手动导入导出。练习包提供一个规避靶、直追、越岭组和掠阵组。第二届赛规尚未冻结。
+
+在仓库根目录使用 Node.js 24 执行以下命令。
+
+```powershell
+npm ci
+node tools/build.mjs --r15c1 --with-cup
+node tools/raid/kit.mjs --r15c1
+```
+
+直接打开 `dist/arena-r15c1/index.html` 即可离线试玩。独立练习包见 `dist/raid-practice-r15c1/先读我.md`。仅构建游戏可省略最后一行。旧版本的构建参数、入口和精选录像说明仅适用于相应版本。
+
+## R15B 双机战术（历史）
 
 [当前交接](docs/raid/CURRENT.md) · [双机试验](docs/raid/R15B.md) · [首届迎头对照](docs/raid/R15B-CUP.md) · [试飞入口说明](docs/raid/R15B-PLAY.txt)
 
@@ -8,7 +24,7 @@
 
 本轮优先验证普通编队的战术空间，其他开发路线暂停。新录像标记 AA-R15B，按旧录像接管仍使用原规则。以下内容保留作为上个公开版本的复现说明。
 
-## R15 空战兵棋
+## R15 空战兵棋（历史）
 
 [当前进展、已知问题与后续计划](docs/raid/R15-CLOSE.md) · [操作说明](docs/PLAYING.md) · [实测结果](docs/raid/R15-BALANCE.md)
 

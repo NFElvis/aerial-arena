@@ -1,8 +1,12 @@
 # 苍穹竞技场 · 开发指南
 
-**[当前版本与接手入口](docs/raid/CURRENT.md)** · [本轮开发计划](docs/raid/R11-PLAN.md) · [会话约定](AGENTS.md)。
+**[当前版本与接手入口](docs/raid/CURRENT.md)** · [会话约定](AGENTS.md) · [新会话提示词](docs/raid/NEXT-SESSION.md)
 
-## R11 破阵 · 当前主线
+## R15C.1 实战练习
+
+先读[收工记录与下一轮建议](docs/raid/R15C1-CLOSE.md)，按 [README](README.md) 的 R15C.1 命令重建。双机邀请测试已完成，Opus 已独立补测。下一版对战机制待讨论。下方均为旧版说明。
+
+## R11 破阵（历史）
 
 [试玩与接口](docs/raid/R11.md) · [验收记录](docs/raid/R11-RESULTS.md) · [并行登记](docs/raid/SESSION.md)。在主开发树运行 `node tools/raid/build.mjs --r11`，打开 `dist/raid-r11/index.html`。两种模式共用 [通用程序](examples/raid/flight.js)。练习包使用 `node tools/raid/kit.mjs --r11`，命令行显式指定 `--rules R11`。
 
