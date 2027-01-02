@@ -12,7 +12,7 @@ function look(a,x,y,z){
 const bearing=(a,b)=>look(a,b.x-a.x,b.y-a.y,b.z-a.z)
 const offset=p=>len(p.right,p.up)
 const memory={}
-let entry,flank=0,passed=false,dragUntil=0,dragRest=0,dragId=-1,sent=-10,turn=1
+let entry,flank=0,passed=false,dragUntil=0,dragRest=0,dragId=-1,sent=-10
 // 仅从最近两次目视或队友报告估算加速度。短暂断视时沿末次航向搜索。
 function contact(v,e){
   const p=e.visible?e:e.shared, old=memory[e.id]
@@ -115,8 +115,8 @@ function pilot(v){
     if(d<1900){
       speed=d<600||ang>1.1?157:d<1150?178:192
       if(abs(los.right)>2.9){
-        if(abs(los.right)<2.85)turn=Math.sign(los.right)||turn
-        p={right:turn,up:cap(los.up*.45,-.17,.29)}
+        // 正后方接缝固定向右，避免 -π 和 +π 之间来回翻转。
+        p={right:1,up:cap(los.up*.45,-.17,.29)}
       }
     }
     let role='engage'
