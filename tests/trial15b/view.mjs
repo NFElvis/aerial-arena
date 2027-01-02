@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict'
+import {createRequire} from 'node:module'
+import {pathToFileURL} from 'node:url'
+import {resolve} from 'node:path'
+const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT??'playwright')
+const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true,args:['--mute-audio','--disable-background-networking']})
+try{
+ const p=await browser.newPage({viewport:{width:1440,height:900}})
+ const errors=[]
+ p.on('pageerror',e=>errors.push(e.message))
+ p.on('request',req=>{if(req.url().startsWith('http'))errors.push('network')})
+ await p.context().setOffline(true)
+ await p.goto(pathToFileURL(resolve(process.argv[2],'开发复盘.html')).href)
+ assert.equal(await p.locator('#demo').isVisible(),false)
+ assert.match(await p.locator('body').innerText(),/等待/)
+ await p.goto(pathToFileURL(resolve(process.argv[2],'离线演示-开发复盘.html')).href)
+ assert.equal(await p.locator('#demo').isVisible(),true)
+ await p.selectOption('#seat','A')
+ await p.fill('#find','main.js')
+ await p.locator('#list button').filter({hasText:'修改'}).first().click({timeout:3000})
+ await p.getByText('展开源码对照',{exact:true}).click()
+ assert.match(await p.locator('#detail').innerText(),/0\.85/)
+ await p.screenshot({path:'.cache/edition.jpg'})
+ await p.fill('#find','保存版本失败')
+ assert.match(await p.locator('#detail').innerText(),/初始化失败/)
+ await p.fill('#find','换边练习')
+ assert.equal(await p.locator('#detail tr').count(),13)
+ await p.setViewportSize({width:390,height:844})
+ assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2))
+ await p.setViewportSize({width:1440,height:960})
+ await p.goto(pathToFileURL(resolve(process.argv[2],'离线演示-双屏复飞.html')).href)
+ await p.waitForFunction(()=>document.querySelectorAll('article').length===2&&document.querySelector('output').textContent.length>0,null,{timeout:6000})
+ assert.equal(await p.locator('#demo').isVisible(),true)
+ assert.equal(await p.locator('#pair option').count(),12)
+ await p.click('#kill')
+ await p.click('#play')
+ await p.waitForTimeout(320)
+ await p.click('#play')
+ await p.screenshot({path:'.cache/pairs.jpg'})
+ for(let i=0;i<12;i++){
+  await p.selectOption('#pair',String(i))
+  await p.click('#end')
+  assert.equal(await p.locator('.status span').count(),2)
+  for(const label of await p.locator('.status span').allTextContents())assert.match(label,/胜|平局/)
+ }
+ await p.setViewportSize({width:390,height:844})
+ assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2))
+ assert.deepEqual(errors,[])
+ console.log('PASS 离线空场、演示、编辑差异、错误定位、逐局明细、12 对双屏终局和窄屏')
+}finally{await browser.close()}

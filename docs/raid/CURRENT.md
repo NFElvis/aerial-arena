@@ -1,4 +1,10 @@
-# 当前交接 · R15B 双机战术 · 本机试飞候选
+# 当前交接 · R15B 双机邀请测试 · 准备完成，等用户确认开赛
+
+2027-01-02　[主办交接与节目采集](TRIAL15B.md) · [准备计划](TRIAL15B-PLAN.md)。用户要求准备小规模双机测试，确认后开赛。材料完成时四席未启动、未计时、无真实赛果。后续依用户最新指令、实际状态和登记核对，未明确发令前仅检查，不调用选手。未获上传授权。
+
+专用工作树 `D:\AI-Projects\Codex work\aerial-arena-trial` 保留在 feat/trial15b，赛区 `D:\AI-Projects\Codex work\苍穹竞技场-R15B-双机邀请测试-20270102`。按主办交接在原位查验和调度。每席一小时，先 Gemini 4 Neon（google-vertex）与 GPT-6.2 Sol，再 GPT-6.3 Astra 与 DSH DeepSeek Flash。四席收卷后共 252 局，主榜 72 局。离线演示来自脚本假人。R15B 引擎和旧赛档不变。
+
+## R15B 双机战术 · 本机试飞候选
 
 2027-01-02，用户要求先把普通空战的团队配合与观赏性打磨好，再推进后续版本。未受指示时只读检查汇报。先看 [工程约定](../../AGENTS.md)、[计划](R15B-PLAN.md)、[结果与验收](R15B.md)、[首届报告](R15B-CUP.md)、[开发路线](ROADMAP.md)。主开发树 aerial-arena-raid，集成分支 lead/raid-core。起点 acf6dcb，计划 213d370，主程序 b3ab6b4，后续提交补充对照页和实测记录。本轮未推送。旧的未跟踪 docs/raid/R10-THEATER-DESIGN.md 保持原状。
 

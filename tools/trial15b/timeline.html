@@ -70,7 +70,7 @@ th{color:var(--muted)}td:first-child,th:first-child{text-align:left}
 <section id="time" class="card">
 <div class="between"><h3>四席开发时间轴　<small>各席独立计时</small></h3><div class="row" id="legend"></div></div>
 <div id="lanes"></div>
-<div class="between"><small>按席位展开，色柱每格 30 秒，点击跳转至该段记录。</small><small id="warning"></small></div>
+<div class="between"><small id="trackNote">按席位展开，色柱每格 30 秒，点击跳转至该段记录。</small><small id="warning"></small></div>
 </section>
 <section class="toolbar">
 <select id="seat" aria-label="席位"><option value="">全部席位</option></select>
@@ -103,7 +103,10 @@ const colors={write:'#76bcfe',study:'#5bdbbd',fault:'#ff927c',submit:'#fed279',t
 const displayMap={coast:'云岬群岛',canyon:'赤砂峡谷',fjord:'霜脊峡湾',city:'维港',caldera:'熔火环礁',pillars:'天柱峰林'}
 const group=e=>e.ok===false||e.kind==='error'?'fault':({write:'write',practice:'study',check:'study',submit:'submit',finish:'submit',note:'talk',message:'talk'})[e.kind]||'other'
 const pad=n=>String(n).padStart(2,'0'),stamp=n=>pad(Math.floor(n/60))+':'+pad(Math.floor(n%60))
-const period=s=>Math.min(5,Math.floor(s/600)),bin=s=>Math.min(119,Math.floor(s/30))
+const lastSec=events.reduce((n,e)=>Math.max(n,e.sec),0)
+const unit=demo&&lastSec<60?1:30,slots=unit===1?Math.max(12,Math.ceil((lastSec+1)/6)*6):120
+const period=s=>Math.min(5,Math.floor(s/600)),bin=s=>Math.min(slots-1,Math.floor(s/unit))
+if(unit===1){$('period').hidden=true;$('trackNote').textContent='短时演练，每格 1 秒。点色柱查看对应事件。'}
 const mark=e=>stamp(e.sec)+'　'+e.id+' 席　'+(e.title||labels[e.kind])
 const row=(cls='row')=>tag('div','',cls)
 let active=null,category='',page=0,descending=false,filtered=[],timeout
@@ -123,14 +126,14 @@ function download(text,name){
 }
 $('demo').hidden=!demo
 if(incomplete)$('warning').textContent=incomplete+' 条记录或片段无法读取'
-const closed=new Set(events.filter(e=>e.kind==='finish'&&e.ok!==false).map(e=>e.id))
+const closed=new Set(events.filter(e=>(e.kind==='finish'||e.kind==='stop')&&e.ok!==false).map(e=>e.id))
 $('status').textContent=!events.length?'等待发令':closed.size===4?'四席已封卷':'已封卷 '+closed.size+' / 4'
 $('counts').textContent=events.length+' 条记录　'+events.filter(e=>e.kind==='practice').length+' 次练习'
 for(const [key,title] of Object.entries(legend)){
  const text=tag('span'),dot=tag('i','','swatch');dot.style.background=colors[key];text.append(dot,title);$('legend').append(text)
 }
 const axis=row('track axis'),scale=row('scale')
-for(let n=0;n<=60;n+=10)scale.append(tag('span',pad(n)+':00'))
+for(let n=0;n<=6;n++)scale.append(tag('span',stamp(n*slots*unit/6)))
 axis.append(tag('span','席位 / 模型'),scale,tag('span','练习局数','count'));$('lanes').append(axis)
 for(let n=0;n<6;n++)$('period').add(new Option(n*10+'–'+(n+1)*10+' 分钟',n))
 const lanes=[]
@@ -148,10 +151,11 @@ for(const [id,player] of Object.entries(players)){
  for(const [k,bucket] of bins){
   const pick=['fault','submit','study','write','talk','other'].map(g=>bucket.find(e=>group(e)===g)).find(Boolean)
   const bar=button('',()=>{clearWindow();$('seat').value=id;$('period').value=String(period(pick.sec));refresh(pick)},'bar')
-  bar.title=id+' 席　'+stamp(k*30)+'　'+bucket.length+' 条 · '+(pick.title||labels[pick.kind])
+  bar.title=id+' 席　'+stamp(k*unit)+'　'+bucket.length+' 条 · '+(pick.title||labels[pick.kind])
   bar.setAttribute('aria-label',bar.title)
-  bar.style.left=(k/120*100)+'%';bar.style.width=(100/120)+'%'
-  const i=tag('i');i.style.background=colors[group(pick)];i.style.height=Math.min(100,23+Math.log2(bucket.length)*17)+'%'
+  bar.style.left=(k/slots*100)+'%';bar.style.width=(100/slots)+'%'
+  const i=tag('i');const shades=Array.from(new Set(bucket.map(e=>colors[group(e)])))
+  i.style.background=shades.length===1?shades[0]:'linear-gradient(to top,'+shades.map((c,n)=>c+' '+100*n/shades.length+'% '+100*(n+1)/shades.length+'%').join(',')+')';i.style.height=Math.min(100,23+Math.log2(bucket.length)*17)+'%'
   bar.append(i);lane.append(bar);lanes.push([id,k,bar])
  }
 }

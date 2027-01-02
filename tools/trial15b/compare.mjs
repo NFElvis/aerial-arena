@@ -147,6 +147,7 @@ function summarize(rows){
 function render(r){
   const lines=['# '+r.seat+' 席自然版本对照 · '+(r.demo?'离线演练':'赛后分析'),'',
     '独立复飞，不计分、不改交卷或正式排名。只用两份历史快照及固定陪测 '+r.rival+'。每图同一开局交换红蓝，两版各 12 场，每场上限 150 秒。','',
+    '[左右同步播放两版航迹](双屏复飞.html)','',
     '早版 `'+r.early.tag+'`，'+new Date(r.early.at).toISOString()+'。',
     '晚版 `'+r.late.tag+'`，'+new Date(r.late.at).toISOString()+'。','',
     '| 版本 | 胜 | 平 | 负 | 分 | 到时 | 总对敌伤害 | 总误伤 | 平均用时（秒） |',
@@ -212,6 +213,8 @@ export async function compare(directory,seat,earlyPrefix,latePrefix,rival,seed='
     summary:{early:summarize(before),late:summarize(after)},pairs,
     improved:pairs.filter(p=>p.delta>0).length,worse:pairs.filter(p=>p.delta<0).length,equal:pairs.filter(p=>p.delta===0).length,
     rescued:pairs.filter(p=>p.delta===1).length,lost:pairs.filter(p=>p.delta===-1).length}
+  const {pairedScreen}=await import('./screen.mjs')
+  await pairedScreen(await import(pathToFileURL(trainerFile(root))),out,report)
   writeFileSync(join(out,'report.md'),render(report),{flag:'wx'})
   writeFileSync(join(out,'report.json'),JSON.stringify(report,null,2)+'\n',{flag:'wx'})
   return {out,report}
