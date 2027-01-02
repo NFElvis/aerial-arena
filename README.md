@@ -1,5 +1,13 @@
 # 苍穹竞技场 · Aerial Arena
 
+## R15B 双机战术 · 本机试飞候选
+
+[当前交接](docs/raid/CURRENT.md) · [双机试验](docs/raid/R15B.md) · [首届迎头对照](docs/raid/R15B-CUP.md) · [试飞入口说明](docs/raid/R15B-PLAY.txt)
+
+使用 Node.js 24 和 `npm ci` 准备环境。运行 `node tools/build.mjs --r15b --with-cup`，打开 `dist/arena-r15b/index.html`。同次构建会生成 `dist/双机战术复盘.html` 和 `dist/raid-examples-r15b`。运行 `node tools/raid/r15b-compare.mjs` 生成同步双画面。运行 `node tools/raid/kit.mjs --r15b` 生成 `dist/raid-practice-r15b`。
+
+本轮优先验证普通编队的战术空间，其他开发路线暂停。新录像标记 AA-R15B，按旧录像接管仍使用原规则。以下内容保留作为上个公开版本的复现说明。
+
 ## R15 空战兵棋
 
 [当前进展、已知问题与后续计划](docs/raid/R15-CLOSE.md) · [操作说明](docs/PLAYING.md) · [实测结果](docs/raid/R15-BALANCE.md)

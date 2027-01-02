@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>同场对照 · 苍穹竞技场</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#ddeaf8;background:#07121f;font:15px/1.55 "Microsoft YaHei UI",sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1200px,97vw,calc(200vh - 420px));min-width:min(760px,97vw);margin:0 auto;padding:14px 0}header,nav,.controls,.top,.status,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{margin:0;font-size:21px}small,footer,summary{color:#91adc1;font-size:13px}
+button,select{color:#cfe0ef;background:#122a3d;border:1px solid #32516a;border-radius:5px;cursor:pointer;font:inherit;padding:5px 10px}button:hover,.on,#play{background:#1b5553;color:#c2fff0;border-color:#50b5a8}
+#info{color:#aac2d6;margin:8px 0}.top,.status,.controls{padding:8px 12px;background:#10243a}.top span{color:#81dbc5;font-size:14px}
+section{display:grid;grid-template-columns:1fr 1fr;gap:10px}article{overflow:hidden;border:1px solid #27445e;border-radius:8px}
+iframe{display:block;border:0;width:100%;aspect-ratio:1}
+.status{font-size:13px;background:#0b1d2e}.hp{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;background:#0c2235}
+.hp i{display:block;height:5px}
+.controls{border-radius:8px;margin:10px 0 7px;flex-wrap:wrap}input{width:30%;flex:auto;accent-color:#74d6b9}output{font:15px Consolas}
+#play{min-width:62px}footer{flex-wrap:wrap}footer button{padding:3px 8px;font-size:13px}
+@media(max-width:760px){header{flex-wrap:wrap}main{width:96vw}section{gap:4px}.top,.status{flex-wrap:wrap;gap:0;font-size:12px;padding:4px 6px}.top span{font-size:11px}small{font-size:11px}.controls{padding:6px;gap:4px;font-size:12px}#info{font-size:12px}footer{font-size:11px}button,select{padding:4px 6px}}
+</style>
+<main>
+<header><h1>同场对照　<small>AA-R15B</small></h1><nav><button id="plans">天柱 · 换队形</button><button id="roles">云岬 · 换机位</button></nav></header>
+<p id="info"></p>
+<section></section>
+<div class="controls"><button id="play">播放</button><button id="restart">从头</button><input id="t" type="range" min="0" step=".01" aria-label="两局同步时间"><output></output>
+<select id="rate" aria-label="速度"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></div>
+<footer><nav><button id="start">接敌前</button><button id="kill">首次击落</button><button id="end">终局</button></nav><span>共用时钟与比例尺　·　亮线为命中，虚线为导弹方向</span></footer>
+</main>
+<script>
+const films=/*DATA*/[],panel=/*PANEL*/null
+const $=id=>document.getElementById(id), colors=['#ff846e','#63d7ff','#63f5c8','#ffd16e']
+let offset=2,t=0,stop=0,running=false,last=0,loaded=0
+const shells=[]
+for(let j=0;j<2;j++){
+ const a=document.createElement('article')
+ a.innerHTML='<div class="top"><b></b><span></span></div><iframe title="同步航迹"></iframe><div class="hp"></div><div class="status"><span></span><small></small></div>'
+ document.querySelector('section').append(a)
+ a.querySelector('.hp').innerHTML=[1,2,0,3].map(i=>'<div><i style="background:'+colors[i]+'"></i></div>').join('')
+ const frame=a.querySelector('iframe')
+ frame.onload=()=>{if(++loaded===2)show(2)}
+ frame.srcdoc=panel.replace('/*FILMS*/[]',()=>JSON.stringify(films))
+ shells.push(a)
+}
+function show(n){
+ if(loaded<2)return
+ offset=n;running=false
+ $('plans').className=n?'on':'';$('roles').className=n?'':'on'
+ $('info').textContent=n?'#287011　蓝队越岭长机、追射僚机，对红队双独飞。只改变蓝队的进场队形。':'#287006　蓝队双独飞，对红队越岭与追射。只交换红队两名驾驶员的机位。'
+ shells.forEach((a,j)=>{
+  a.querySelector('b').textContent=(n?'蓝队　':'红队　')+['越岭长机','追射长机','并列进场','前后梯次'][n+j]
+  a.querySelector('iframe').contentWindow.choose(n+j)
+ })
+ stop=Math.max(films[n].end,films[n+1].end)
+ $('t').max=stop
+ seek(0)
+}
+function seek(s){
+ if(loaded<2)return
+ t=Math.min(stop,Math.max(0,s))
+ if(t>=stop)running=false
+ $('play').textContent=running?'暂停':t===stop?'重播':'播放'
+ $('t').value=t;document.querySelector('output').textContent=t.toFixed(1)+' / '+stop.toFixed(1)+' s'
+ shells.forEach((a,j)=>{
+  const f=films[offset+j],time=Math.min(t,f.end)
+  a.querySelector('iframe').contentWindow.jump(time)
+  const fr=f.frames.findLast(r=>r[0]<=time)||f.frames[0],p=fr[1]
+  const down=f.events.filter(e=>e[0]<=time&&['kill','crash'].includes(e[1]))
+  const [blue,red]=[1,0].map(team=>2-down.filter(e=>Number(e[3]===1||e[3]===2)===team).length)
+  a.querySelector('.top span').textContent='蓝 '+blue+'　/　红 '+red
+  const e=f.events.findLast(e=>e[0]<=time&&['kill','crash','launch','request','flare'].includes(e[1]))
+  const label=i=>f.seats[i][2]
+  a.querySelector('.status span').textContent=time>=f.end?(f.winner==='draw'?'平局':f.winner==='team'?'蓝队胜':'红队胜')+'　'+time.toFixed(2)+' 秒':!e?'进入战区':e[0].toFixed(1)+'s　'+label(e[2])+' '+({kill:'击落 '+label(e[3]),crash:e[4],launch:'发射 '+e[4],request:e[4]==='help'?'求援':'集火',flare:'释放诱饵'})[e[1]]
+  a.querySelector('small').textContent='每格 1 km'
+  a.querySelectorAll('.hp i').forEach((m,k)=>m.style.width=p[[1,2,0,3][k]][3]+'%')
+ })
+}
+$('plans').onclick=()=>show(2);$('roles').onclick=()=>show(0)
+$('t').oninput=e=>seek(Number(e.target.value));$('restart').onclick=()=>seek(0)
+$('play').onclick=()=>{if(t===stop)t=0;running=!running;seek(t)}
+$('start').onclick=()=>seek(8)
+$('kill').onclick=()=>seek(Math.min(...films.slice(offset,offset+2).map(f=>f.events.find(e=>e[1]==='kill')[0]))-1.5)
+$('end').onclick=()=>seek(stop)
+function tick(now){if(running)seek(t+Math.min(.1,(now-last)/1000)*Number($('rate').value));last=now;requestAnimationFrame(tick)}
+requestAnimationFrame(tick)
+</script></html>

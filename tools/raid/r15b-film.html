@@ -135,6 +135,7 @@ function draw(){
  const a=log.findLastIndex(e=>e[0]<=t)
  if(a!==active){$('log').children[active]?.classList.remove('on');active=a;const el=$('log').children[a]
    if(el){el.classList.add('on');$('log').scrollTop=el.offsetTop-$('log').children[0].offsetTop-46}else $('log').scrollTop=0}
+ $('range').textContent=t===f.end?(f.winner==='team'?'蓝队胜':f.winner==='boss'?'红队胜':'平局'):'每格 1 km'
  $('time').textContent=t.toFixed(1)+' / '+f.end.toFixed(1)+' s'
  $('seek').value=t
  $('play').textContent=running?'暂停':t===f.end?'重播':'播放'

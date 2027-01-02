@@ -14,7 +14,7 @@ const picks=[
  ['火山交会','stock','wing',159704,'caldera',0],
  ['云岬重赛','hook','stock',865301,'coast',0,240]
 ]
-function plot(film,label){
+export function plot(film,label){
  const {tape:{config:c},frames,events,result}=film
  const seats=[c.rivals[0],...c.team,c.rivals[1]]
  const names=[c.redRoster[0],...c.roster,c.redRoster[1]].map(a=>a.name)
@@ -30,7 +30,7 @@ function plot(film,label){
    heights.push(Math.round(Math.max(ground(u,v,c.map),c.map==='city'?roof(u,v,12):0)/10))
  }
  return {label,n,x,z,span,heights,frames,events,names,seed:c.seed,arena:arenas[c.map].name,
-   team:formations[c.entry??'cruise'],red:formations[c.redEntry??'cruise'],end:result.duration,
+   team:formations[c.entry??'cruise'],red:formations[c.redEntry??'cruise'],end:frames.at(-1)[0],winner:result.win,
    seats:seats.map((a,i)=>[fleet[a.jet].name,a.pack,['红 1','蓝 1','蓝 2','红 2'][i]])}
 }
 export async function tacticalFilms(e,reels){
