@@ -1,8 +1,7 @@
 import {createInterface} from 'node:readline'
-import {toolsFor} from './seat.mjs'
+import {call} from './pipe.mjs'
 
 const [root,id]=process.argv.slice(2)
-const seat=toolsFor(root,id)
 const txt={type:'string'},uint={type:'integer',minimum:0}
 const schema=(name,description,properties={},required=[])=>({name,description,inputSchema:{type:'object',properties,required,additionalProperties:false}})
 const tools=[
@@ -10,7 +9,7 @@ const tools=[
  schema('read','读取本席文本，offset 按字符从 0 开始，一次最多 48000 字符。',{path:txt,offset:uint,limit:uint},['path']),
  schema('write','写入本席文件，例如 main.js、team.json 或自用文本，覆盖原内容。',{path:txt,text:txt},['path','text']),
  schema('replace','将文件中唯一出现的一段 old 替换为 text。',{path:txt,old:txt,text:txt},['path','old','text']),
- schema('arena','传字符串数组，如 ["status"]、["note","公开进展"]、["check"]、["practice","all","1001","1","60"]、["trace","city"]、["submit"]、["finish"]。见 RULES.md。',{args:{type:'array',items:txt,minItems:1,maxItems:7}},['args'])
+ schema('arena','传字符串数组，如 ["status"]、["note","公开进展"]、["check"]、["practice","all","1001","1","60"]、["start","all"],["jobs"],["run","test.py"],["batch","plan.json"],["sweep","auto.js"],["trace","city"]、["submit"]、["finish"]。见 RULES.md。',{args:{type:'array',items:txt,minItems:1,maxItems:7}},['args'])
 ]
 function send(msg){process.stdout.write(JSON.stringify({jsonrpc:'2.0',...msg})+'\n')}
 for await(const line of createInterface({input:process.stdin,crlfDelay:Infinity})){
@@ -25,7 +24,7 @@ for await(const line of createInterface({input:process.stdin,crlfDelay:Infinity}
   else if(method==='tools/list')reply({tools})
   else if(method==='tools/call'){
     try{
-      const res=await seat.act(params.name,params.arguments??{})
+      const res=await call(root,id,params.name,params.arguments??{})
       reply({content:[{type:'text',text:typeof res==='string'?res:JSON.stringify(res)}]})
     }catch(e){
       const message=e.code?'未找到本席普通文件或访问失败':String(e.message).split('\n')[0].slice(0,400).replaceAll(root,'[赛区]')

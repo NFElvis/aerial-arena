@@ -4,7 +4,7 @@ import {atom} from '../duet/files.mjs'
 
 const ids=['A','B','C','D']
 const kinds=new Set(['start','resume','pause','call','write','practice','check','submit','note','message','finish','error','usage','stop'])
-const fields=new Set('map seed side score points games wins losses draws first end hp damage rows task tag entry kits pilots file duration input output cost ok ms team model provider tool reason count seconds config default maps coast canyon fjord city caldera pillars elapsed tokens inputTokens outputTokens requests cached read write readTokens writeTokens total peak calls chars bytes summary practice trial name action status code error result from to version label opponent mode remaining finish'.split(' '))
+const fields=new Set('job plan round args map seed side score points games wins losses draws first end hp damage rows task tag entry kits pilots file duration input output cost ok ms team model provider tool reason count seconds config default maps coast canyon fjord city caldera pillars elapsed tokens inputTokens outputTokens requests cached read write readTokens writeTokens total peak calls chars bytes summary practice trial name action status code error result from to version label opponent mode remaining finish'.split(' '))
 const danger=/(?:<\/?(?:think|thinking|reasoning|analysis|redacted_thinking)\b|\b(?:reasoning_content|thinking_content|chain.of.thought|private.reasoning|hidden.reasoning)\b|内部推理|思维链|-----BEGIN [^\n]*PRIVATE KEY|(?:authorization|api[-_ ]?key|auth[-_ ]?token|access[-_ ]?token|refresh[-_ ]?token|private[-_ ]?key|password|secret|cookie|credential|密钥|口令|密码)["']?\s*[:=]|\bBearer\s+\S+|\b(?:sk-|github_pat_|gh[pousr]_|AIza|ya29\.|ses_|session-)[A-Za-z0-9_.-]{6,}|\beyJ\w+\.eyJ\w+\.[\w-]+)/i
 function clean(x,max=8000){
  if(typeof x!=='string')return ''
@@ -65,10 +65,12 @@ export async function renderTimeline(root){
    if(!kinds.has(e?.kind))continue
    const row={id,at:finite(e.at),sec:Math.max(0,finite(e.sec)??0),kind:e.kind,title:clean(e.title,256),text:['write','call','usage'].includes(e.kind)?'':clean(e.text,32768),
     tag:clean(e.tag,96),file:clean(e.file,120),ok:typeof e.ok==='boolean'?e.ok:undefined,
-    points:finite(e.points),games:finite(e.games),ms:finite(e.ms),details:detail(e.details)}
+    points:finite(e.points),games:finite(e.games),ms:finite(e.ms),details:detail(e.args?{...e.details,args:e.args}:e.details)}
    if(e.kind==='write'||e.kind==='submit'||e.kind==='finish'){
+    if(!e.file||/\.(js|py|md|txt)$/i.test(e.file)||e.file==='team.json'){
     row.before=await blob(e.before)
     row.after=await blob(e.after)
+    }
    }
    events.push(row)
   }

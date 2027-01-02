@@ -15,11 +15,11 @@ assert.equal(verify(root).mode,'demo')
 assert.ok(state(root).every(r=>r.phase==='ready'&&r.starts===0))
 await assert.rejects(coordinate(root,{confirmed:true}))
 await assert.rejects(toolsFor(root,'A').act('arena',{args:['submit']}))
-await verifyCapacity(3500)
+await verifyCapacity(0)
 const runs=[]
 const test={limitMs:180000,command(id,resume,home,input){
  runs.push(id+(resume?'2':'1'))
- return {exe:process.execPath,args:[resolve(here,'../../tests/trial15b/mock.mjs'),root,id,join(here,'broker.mjs'),resume??''],input,cwd:join(home,'Gate'),env:basicEnv(),cpuRate:3500}
+ return {exe:process.execPath,args:[resolve(here,'../../tests/trial15b/mock.mjs'),root,id,join(here,'broker.mjs'),resume??''],input,cwd:join(home,'Gate'),env:basicEnv(),cpuRate:0}
 }}
 const report=await coordinate(root,{test})
 assert.equal(report.games,252)

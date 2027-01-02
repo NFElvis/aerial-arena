@@ -102,6 +102,8 @@ export function inspect(root,paths){
      mkdirSync(tmp,{recursive:true})
      spec.env.DSH_HOME=tmp
      const dump=query(spec,['--dump-config'])
+     const agent=dump.replaceAll('\r\n','\n').split('- id: agent-default-model\n')[1]?.split('\n- ')[0]
+     need(agent&&agent.includes(provider)&&agent.includes(model),'DSH 渠道或模型不符')
      for(const k of ['trial-arena',provider,model,'dsh-mcp-client','toolCallTimeoutMs'])need(dump.includes(k),'DSH 配置未加载 '+k)
      for(const k of ['tool-bash','tool-pwsh','tool-fs','tool-web','tool-subagent']){
        const block=dump.replaceAll('\r\n','\n').split('- id: '+k+'\n')[1]?.split('\n- ')[0]
@@ -118,8 +120,9 @@ export function invocation(root,id,paths,input,session){
  need(!session||/^[a-zA-Z0-9_-]{6,128}$/.test(session),'会话编号异常')
  if(tool==='opencode'){
    if(session){
-     const all=JSON.parse(query(spec,['session','list','--format','json','--standalone']))
-     need(all.some(s=>(s.id??s.sessionID??s.session_id)===session),'原会话不存在，不新建替代会话')
+     const output=JSON.parse(query(spec,['session','list','--format','json','--max-count','300','--standalone']))
+     const all=Array.isArray(output)?output:output.sessions??[]
+     need(all.some(s=>(s.id??s.sessionID??s.sessionId??s.session_id)===session),'原会话不存在，不新建替代会话')
    }
    spec.args.push('run','--standalone','--format','json','--model',provider+'/'+model,'--agent',codeAgent)
    if(session)spec.args.push('--session',session)
@@ -128,5 +131,5 @@ export function invocation(root,id,paths,input,session){
    if(session)spec.args.push('--session-id',session)
    spec.args.push('-')
  }
- return {...spec,input,cpuRate:3500}
+ return {...spec,input,cpuRate:0}
 }

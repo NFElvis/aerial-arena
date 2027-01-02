@@ -17,7 +17,7 @@ export async function renderDesk(root){
  const parts=['# '+(demo?'离线假人演练 · ':'')+'双机邀请测试 · 剪辑索引','',
  '[打开开发复盘](开发复盘.html)　｜　[逐条调用与实验](开发事件.csv)','',
  '时间按每席实际开发进度计。原话、主办记录和正式赛果分开使用。练习分数受种子、图、程序与限时影响。相邻两次分数不可直接作为改动原因。','']
- const csv=[['席号','模型','开发秒数','时间标记','事件','名称','文件','版本','成功','耗时毫秒','练习场数','练习分','公开摘要','旧快照','新快照','练习记录']]
+ const csv=[['席号','模型','开发秒数','时间标记','事件','名称','文件','版本','成功','耗时毫秒','练习场数','练习分','公开摘要','旧快照','新快照','练习记录','任务','参数','脚本','试验方案']]
  for(const id of seats){
    const dir=join(folder(root,id),'control'),log=join(dir,'events.jsonl')
    const events=existsSync(log)?readFileSync(log,'utf8').split('\n').filter(Boolean).flatMap(line=>{try{return [JSON.parse(line)]}catch{return []}}):[]
@@ -34,7 +34,7 @@ export async function renderDesk(root){
    for(const e of events){
      const key=e.tag?.slice(0,12),time=id+' '+stamp(e.sec),s=prose(e.text??'')
      const rel=name=>name?'seats/'+id+'/control/'+name:''
-     csv.push([id,players[id].model,e.sec,time,e.kind,e.title,e.file,key,e.ok,e.ms,e.games,e.points,s,rel(e.before),rel(e.after),rel(e.details?.record)])
+     csv.push([id,players[id].model,e.sec,time,e.kind,e.title,e.file,key,e.ok,e.ms,e.games,e.points,s,rel(e.before),rel(e.after),rel(e.details?.record),e.details?.job,e.args?.join(' '),rel(e.details?.script),rel(e.details?.plan)])
      if(['note','submit','finish','pause','error','stop'].includes(e.kind)){
        parts.push('- **'+time+'**　'+prose(e.title)+(key?'　`'+key+'`':'')+(s?'　'+s:''))
      }

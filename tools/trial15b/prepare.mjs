@@ -4,6 +4,7 @@ import {randomInt} from 'node:crypto'
 import {pathToFileURL} from 'node:url'
 import {script} from '../raid/r15b-lab.mjs'
 import {need,readJSON,rootOnly} from '../duet/files.mjs'
+import {verifyScripts} from './script.mjs'
 import {verifyCapacity} from '../director/process.mjs'
 import {book,waves,here,devices,writeGate,inspect} from './routes.mjs'
 import {seats,folder,save,encode,digest,collect} from './seat.mjs'
@@ -25,7 +26,7 @@ export async function reference(){
 }
 const deskFiles=['lineup.json','benchmarks.json','referee/train.mjs','referee/engine.mjs','host/openings.json','host/paths.json']
 function hostCode(){
- return Object.fromEntries(['seat.mjs','archive.mjs','routes.mjs','broker.mjs','judge.mjs','control.mjs','prepare.mjs',
+ return Object.fromEntries(['seat.mjs','script.mjs','script-runtime.mjs','script-setup.mjs','lab.mjs','farm.mjs','pipe.mjs','archive.mjs','routes.mjs','broker.mjs','judge.mjs','control.mjs','prepare.mjs',
  '../director/process.mjs','../director/SeatJob.cs','../director/events.mjs','../director/adapters.mjs','../duet/files.mjs'].map(file=>[file,digest(clean(join(here,file)))]))
 }
 export function verify(root){
@@ -41,7 +42,7 @@ export function verify(root){
  }
  return lock
 }
-export async function prepare(root,{demo=false,paths=devices()}={}){
+export async function prepare(root,{demo=false,paths=devices(),previous=null}={}){
  root=resolve(root)
  need(!existsSync(root),'目录已存在，不覆盖既有比赛或席位')
  need(digestFile(join(kit,'train.mjs'))===kitId&&digestFile(join(kit,'engine.mjs'))===engineId,'请先用 R15B 原版练习包构建')
@@ -52,7 +53,7 @@ export async function prepare(root,{demo=false,paths=devices()}={}){
  for(const name of ['train.mjs','engine.mjs'])copyFileSync(join(kit,name),join(root,'referee',name))
  copyFileSync(join(kit,'../../第三方许可.txt'),join(root,'referee','第三方许可.txt'))
  for(const file of copies)writeFileSync(join(root,'neutral',file),clean(join(here,['RULES.md','PROMPT.md'].includes(file)?'':'public',file)))
- const seeds=demo?[431,432,433,434,435,436]:Array.from({length:6},()=>randomInt(1,2147483646))
+ const seeds=demo?[431,432,433,434,435,436]:previous?readJSON(join(previous,'host/openings.json')):Array.from({length:6},()=>randomInt(1,2147483646))
  need(schedule(seeds).length===252,'排程异常')
  save(join(root,'host/openings.json'),seeds)
  save(join(root,'host/paths.json'),paths)
@@ -79,8 +80,9 @@ export async function prepare(root,{demo=false,paths=devices()}={}){
 }
 export async function doctor(root){
  const lock=verify(root)
+ verifyScripts()
  const routes=inspect(root,readJSON(join(root,'host/paths.json')))
- await verifyCapacity(3500)
+ await verifyCapacity(0)
  const record={mode:lock.mode,at:new Date().toISOString(),engine:lock.engine,routes,operation:'metadata-only'}
  save(join(root,'host/local-check.json'),record)
  return record
@@ -89,7 +91,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const [, ,cmd,dir]=process.argv
  need(dir&&['prepare','doctor','verify'].includes(cmd),'用法 prepare.mjs prepare|doctor|verify 赛区')
  const root=resolve(dir)
- if(cmd==='prepare')await prepare(root)
+ if(cmd==='prepare')await prepare(root,{previous:process.argv[4]})
  if(cmd==='doctor')console.log(await doctor(root))
  else console.log(verify(root).mode,root)
 }
