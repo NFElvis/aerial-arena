@@ -71,7 +71,7 @@ import {connectPaintShelf} from '../localPaint.ts'
 import {FinishClock141} from './clock141.ts'
 import {unit14} from './tactics14.ts'
 import {captain14} from './team14.ts'
-import {balance15,wargame15,review141,teams14,flight131,unifiedBattle,missions,flightDocument,united,type FlightPrefs} from '../missionHost.ts'
+import {diversity15,balance15,wargame15,review141,teams14,flight131,unifiedBattle,missions,flightDocument,united,type FlightPrefs} from '../missionHost.ts'
 const port=missions(),root=flightDocument()
 if(port)connectPaintShelf(port.shelf)
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>root.getElementById(id) as T
@@ -117,7 +117,7 @@ const cockpitNames:Record<'chase'|'hud'|'cockpit',string>={chase:'追尾',hud:'�
 const overlay=$<HTMLCanvasElement>('hud').getContext('2d')!
 let optical=!flyby,wingChoice=0,cockpitView:'chase'|'hud'|'cockpit'='chase'
 let opening=-1,showIntro=true,followTarget=false,filmEnd=-1
-const plans=[...recipes,{name:'纯炮',pack:'FFBB----',first:'standard'}] as const
+const plans=[...recipes,...(diversity15?[{name:'掠阵',pack:'PPRRRRSL',first:'horizon' as const}]:[]),{name:'纯炮',pack:'FFBB----',first:'standard'}] as const
 let count=equipment?.count??(seventh?2:blackSun?1:2),boss:RaidConfig['boss']='ace',preview=0,enabled=!silent,hidden=false
 let cinema=false,rideUntil=-1,stage3Tick=-1,stage3Source:Tape|undefined
 const randomSeed=()=>1+Math.floor(Math.random()*999999)
@@ -135,7 +135,7 @@ function config(manualSortie=true):RaidConfig{
   let n=Number(seed.value)
   if(!Number.isSafeInteger(n)||n<1||n>2147483647)seed.value=String(n=randomSeed())
   const roster=tenth?Array.from({length:count},(_,i)=>({name:pilotBench!.rosterName(i,manualSortie),role:role(i+1)})):undefined
-  const c:RaidConfig={...(tenth?{rules:balance15?'R15B' as const:wargame15?'R15' as const:teams14?'R14' as const:twelfth?'R12' as const:eleventh?'R11' as const:'R10' as const,paints:equipment!.paints(),roster}:ninth?{rules:'R9' as const,paints:equipment!.paints()}:eighth?{rules:'R8' as const}:seventh?{rules:'R7' as const}:ember?{rules:'R6' as const}:flyby?{rules:'R5' as const}:lastClass?{rules:'R4' as const}:blackSun?{rules:'R3' as const}:eclipse?{rules:'R2' as const}:{}),seed:n,team:kits.slice(0,count).map(x=>({...x})),boss:battle?'spar':boss,...(battle?{
+  const c:RaidConfig={...(tenth?{rules:diversity15?'R15C' as const:balance15?'R15B' as const:wargame15?'R15' as const:teams14?'R14' as const:twelfth?'R12' as const:eleventh?'R11' as const:'R10' as const,paints:equipment!.paints(),roster}:ninth?{rules:'R9' as const,paints:equipment!.paints()}:eighth?{rules:'R8' as const}:seventh?{rules:'R7' as const}:ember?{rules:'R6' as const}:flyby?{rules:'R5' as const}:lastClass?{rules:'R4' as const}:blackSun?{rules:'R3' as const}:eclipse?{rules:'R2' as const}:{}),seed:n,team:kits.slice(0,count).map(x=>({...x})),boss:battle?'spar':boss,...(battle?{
     rivals:redEquipment!.kits.slice(0,redCount).map(k=>({...k})),
     redRoster:Array.from({length:redCount},(_,i)=>({name:pilotBench!.rosterName(i+3,false)}))
   }:{}),limit:eighth?14400:9000}
@@ -277,7 +277,7 @@ function roster(){
    show('redGroup',battle);show('difficulties',!battle);show('previewCuts',!battle)
    $('raidPrep').querySelector('h1')!.textContent=battle?(free?'自由对战':'编队对战'):'最后一课'
    text('blueTeamTitle',battle?(free?'蓝队':'蓝队 · 我方'):'出击编队')
-   text('stamp',balance15?'R15B　/　双机战术':wargame15?'R15　/　空战兵棋':review141?'R14.1　/　战术复盘':teams14?'R14　/　并肩作战':(twelfth?'R12':'R11')+'　/　'+(battle?'编队对战':twelfth?'回锋':'最后一课'))
+   text('stamp',diversity15?'R15C　/　战术分化':balance15?'R15B　/　双机战术':wargame15?'R15　/　空战兵棋':review141?'R14.1　/　战术复盘':teams14?'R14　/　并肩作战':(twelfth?'R12':'R11')+'　/　'+(battle?'编队对战':twelfth?'回锋':'最后一课'))
    buttons('#redTeam button').forEach((b,i)=>press(b,i+1===redCount))
    if(battle)redEquipment!.show($('redLoadouts'),redCount,plans,(seat,saved)=>{
      preview=worldIndex(config(),seat+2);hangar()
@@ -1035,8 +1035,8 @@ async function library(){
    const source=saved.map(({date,record:r},i)=>'<div class="row archive13" data-film="'+(r.config.rivals?'1':'2')+'"><b>'+meta(r)+'<br><small>'+new Date(date).toLocaleString()+'　#'+r.config.seed+'</small></b>'+action('read'+i,'回放')+recap('summary'+i,r)+action('write'+i,'导出')+'</div>').join('')
    const featured:Record<number,string>=review141?{51008:'接连交锋',51007:'指挥交接',52009:'交叉火力'}:{}
    const clips=reels.map((r,i)=>({r,i}))
-   if(balance15)clips.sort((a,b)=>Number(b.r.config.rules==='R15B')-Number(a.r.config.rules==='R15B'))
-   const demos=clips.flatMap(({r,i})=>r.config.rivals&&since(r.config.rules,13)?['<div class="row archive13" data-film="3"><b>'+meta(r)+'<br><small>'+r.config.rules+'　/　#'+r.config.seed+(balance15&&r.config.rules==='R15B'?'　·　'+(r.config.roster?.[0].name??'蓝队')+' 对 '+(r.config.redRoster?.[0].name??'红队'):wargame15&&r.config.seed===730155?'　·　飞萤'+(r.config.team[0].jet==='wisp'?'蓝方':'红方'):featured[r.config.seed]?'　·　'+featured[r.config.seed]:'')+'</small></b>'+action('demo'+i,'回放')+recap('example'+i,r)+action('last'+i,'终局')+'</div>']:[]).join('')
+   if(balance15)clips.sort((a,b)=>Number(b.r.config.rules===(diversity15?'R15C':'R15B'))-Number(a.r.config.rules===(diversity15?'R15C':'R15B')))
+   const demos=clips.flatMap(({r,i})=>r.config.rivals&&since(r.config.rules,13)?['<div class="row archive13" data-film="3"><b>'+meta(r)+'<br><small>'+r.config.rules+'　/　#'+r.config.seed+(balance15&&(r.config.rules==='R15B'||r.config.rules==='R15C')?'　·　'+(r.config.roster?.[0].name??'蓝队')+' 对 '+(r.config.redRoster?.[0].name??'红队'):wargame15&&r.config.seed===730155?'　·　飞萤'+(r.config.team[0].jet==='wisp'?'蓝方':'红方'):featured[r.config.seed]?'　·　'+featured[r.config.seed]:'')+'</small></b>'+action('demo'+i,'回放')+recap('example'+i,r)+action('last'+i,'终局')+'</div>']:[]).join('')
    const names=['单机迎击','双机合围','三机截击','R8 · 双机极限','R9 · 双机极限','双机协同','极限 · 反咬','R12 · 3 对 3','极限 · 回锋']
    modal('library','<h2>战斗录像</h2>'+bar(action('import','导入 .raid.json',true)+action('done','返回'))+tabs+source+
      '<div data-film="3"><h3>精选实战</h3>'+demos+

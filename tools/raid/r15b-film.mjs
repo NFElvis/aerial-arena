@@ -3,7 +3,7 @@ import {ground} from '../../src/terrain.ts'
 import {roof} from '../../src/regions.ts'
 import {arenas} from '../../src/catalog.ts'
 import {fleet} from '../../src/fleet.ts'
-import {formations} from '../../src/raid/rules.ts'
+import {deployments as formations} from '../../src/raid/rules.ts'
 import {example15b} from './r15b-lab.mjs'
 
 // Deliberately chosen game film, separate from the aggregate experiment.

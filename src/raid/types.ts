@@ -8,12 +8,13 @@ export type RadioFocus='boss'|'radar'|'vector'|'control'|'engine'|'escort'|'turr
 export type RadioMessage={intent:RadioIntent,focus?:RadioFocus,data?:number[],tag?:string}
 export type RadioLog=RadioMessage&{tick:number,sentAt?:number}
 export type RosterEntry={name:string,role?:string}
-export type EntryPlan='cruise'|'cover'|'pincer'|'trail'
+export type Formation15='cruise'|'cover'|'pincer'|'trail'
+export type EntryPlan=Formation15|'left'|'right'|'mask'
 export type RaidConfig={
   entry?:EntryPlan,redEntry?:EntryPlan,
   seed:number,team:Kit[],rivals?:Kit[],redRoster?:RosterEntry[],boss:'spar'|'ace'|'elite',limit:number, // ticks @60Hz
   paints?:number[],roster?:RosterEntry[],map?:Arena,redPaints?:number[],
-  rules?:'R1'|'R2'|'R3'|'R4'|'R5'|'R6'|'R7'|'R8'|'R9'|'R10'|'R11'|'R12'|'R13'|'R14'|'R15'|'R15B'
+  rules?:'R1'|'R2'|'R3'|'R4'|'R5'|'R6'|'R7'|'R8'|'R9'|'R10'|'R11'|'R12'|'R13'|'R14'|'R15'|'R15B'|'R15C'
 }
 export type RaidRound=Omit<Piece,'owner'>&{owner:number,target:number,special?:'frost'|'talon'|'salvo'|'lance'|'sun'|'fence',rail?:number,burst?:Aim,pop?:number,radius?:number,overShoulder?:boolean,ignite?:number,divertAxis?:Aim,engineOn?:boolean}
 export type Aim=[number,number,number]
@@ -36,7 +37,7 @@ export type RaidSense=Observation&{sharedTrack?:number,leaderId?:number,ownRadio
  bursts?:{x:number,y:number,z:number,radius:number,ticks:number}[],
  ventTicks?:number,warning?:{kind:Arsenal['kind']|'frost'|'talon',ticks:number},
  allyStates?:AllyTelemetry[],allySight?:AllySight,enemies?:EnemyView[],boss?:BossStatus,subsystems?:SubsystemView[]}
-export type RaidPlane=Plane&{boostWait?:number,drive?:import('./counterFlight.ts').CounterDrive,inertial?:boolean,battle15?:boolean,tactical15?:boolean,vectorTime?:number,vectorSide?:number,vectorRest?:number,vectorBurn?:number,vectorMode?:number,zf?:boolean,
+export type RaidPlane=Plane&{secondPass?:import('./secondPass15c.ts').SecondPass,boostWait?:number,drive?:import('./counterFlight.ts').CounterDrive,inertial?:boolean,battle15?:boolean,tactical15?:boolean,vectorTime?:number,vectorSide?:number,vectorRest?:number,vectorBurn?:number,vectorMode?:number,zf?:boolean,
  talon?:import('./talon.ts').TalonLine,nextTalon?:number,
  hotPanels?:Record<string,{tick:number,dose:number}>,
  shoulder?:import('./shoulder.ts').Shoulder,
@@ -55,4 +56,4 @@ export type Raid={
 }
 export type CameraMode='chase'|'track'|'wide'|'missile'|'portrait'
 export type RaidCamera={focus:number,partner?:number,projectile?:number,renderedProjectile?:number,impact15?:number,mode:CameraMode,look?:[number,number],zoom?:boolean,hangar?:boolean,wingPreview?:number,optic?:boolean,cut?:boolean,outro?:number,shotTime?:number,cockpitView?:'chase'|'hud'|'cockpit'}
-export type Tape={format:'AA-R1'|'AA-R2'|'AA-R3'|'AA-R4'|'AA-R5'|'AA-R6'|'AA-R7'|'AA-R8'|'AA-R9'|'AA-R10'|'AA-R11'|'AA-R12'|'AA-R13'|'AA-R14'|'AA-R15'|'AA-R15B',config:RaidConfig,inputs:[number,number,RaidInput][],ticks:number,signature:string,rounding?:number[]}
+export type Tape={format:'AA-R1'|'AA-R2'|'AA-R3'|'AA-R4'|'AA-R5'|'AA-R6'|'AA-R7'|'AA-R8'|'AA-R9'|'AA-R10'|'AA-R11'|'AA-R12'|'AA-R13'|'AA-R14'|'AA-R15'|'AA-R15B'|'AA-R15C',config:RaidConfig,inputs:[number,number,RaidInput][],ticks:number,signature:string,rounding?:number[]}

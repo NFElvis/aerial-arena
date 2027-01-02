@@ -1,7 +1,7 @@
 import {pilotPicker,preset,practiceCommand,practiceKit,withTeam} from './pilots13.ts'
 import {isOpponent,type Opponent} from '../challengers.ts'
 import type {Kit} from '../catalog.ts'
-import {balance15,wargame15,review141,teams14,unifiedBattle,missions,flightLayer} from '../missionHost.ts'
+import {diversity15,balance15,wargame15,review141,teams14,unifiedBattle,missions,flightLayer} from '../missionHost.ts'
 import {validatePilotSource,openBrowserPilot,sandboxSupported,type SandboxPilot} from 'arena:raid-sandbox'
 import {benchIndex,worldIndex} from './formation.ts'
 import {recommendation141,training141,type Weapons141} from './armament141.ts'
@@ -15,8 +15,10 @@ import type {Raid,RaidConfig,RaidInput} from './types.ts'
 
 declare const R10_SAMPLE_PILOT:string
 declare const R15_LANCE:string
+declare const R15C_PASS:string
 declare const R15B_HOOK:string,R15B_RIDGE:string
 function teamPilot(id?:string){
+  if(diversity15&&id==='pass15c')return R15C_PASS
   if(balance15&&id==='hook15b')return R15B_HOOK
   if(balance15&&id==='ridge15b')return R15B_RIDGE
   if(wargame15&&id==='brace15')return R15_LANCE.replace("const tactic='press'","const tactic='brace'")
@@ -230,7 +232,7 @@ export class PilotBench{
         if(entry){
           try{
             const v=senseRaid(s,id),cmd=entry.vm.tick(v)
-            const adapt=assign.mode==='preset'&&assign.scriptId!=='wing14'&&!['hook15b','ridge15b','brace15','press15'].includes(assign.scriptId??'')||id===0&&this.challenger
+            const adapt=assign.mode==='preset'&&assign.scriptId!=='wing14'&&!['pass15c','hook15b','ridge15b','brace15','press15'].includes(assign.scriptId??'')||id===0&&this.challenger
             this.cached.set(id,adapt?withTeam(v,cmd):cmd)
           }catch(e){
             const msg=e instanceof Error?e.message:String(e)
@@ -455,7 +457,7 @@ export class PilotBench{
       a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
     }
     el('pbPrompt').onclick=async()=>{
-      const ok=await copyText(modern?flightGuide(seatRole,typeof R12_EDITION!=='undefined'&&R12_EDITION,unifiedBattle,teams14,wargame15,balance15):buildAiPromptTemplate(seatRole))
+      const ok=await copyText(modern?flightGuide(seatRole,typeof R12_EDITION!=='undefined'&&R12_EDITION,unifiedBattle,teams14,wargame15,balance15,diversity15):buildAiPromptTemplate(seatRole))
       setStatus(ok?'ok':'err',ok?'开发指南已复制':'复制失败，请检查浏览器剪贴板权限')
     }
     el('pbSample').onclick=()=>{

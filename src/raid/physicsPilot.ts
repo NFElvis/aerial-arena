@@ -1,3 +1,4 @@
+import {secondPass} from './secondPass15c.ts'
 import {wingman14} from './wingman14.ts'
 import {teamView14} from './team14.ts'
 import {refreshLinks,formationSense} from './formation.ts'
@@ -367,7 +368,10 @@ export function automatic(s:World,i:number):RaidInput{
   // Give the built-in pilots half a second to react. The player's HUD
   // and contest observations still receive the full three seconds.
   if(i&&since(s.config.rules,6)&&view.bursts)view.bursts=view.bursts.filter(q=>q.ticks<=150)
-  if(s.network)return wing(view,practicePilot(view,'ace',s.config.limit))
+  if(s.network){
+    const input=wing(view,practicePilot(view,'ace',s.config.limit))
+    return s.config.rules==='R15C'?secondPass(view,input,s.p[i].secondPass??={until:0,ready:0,heading:0}):input
+  }
   const solo=s.p[0].duel&&s.p.length===2
   const base=practicePilot(view,i&&!solo?'hunter':'ace',since(s.config.rules,8)?s.config.limit:undefined)
   if(i)return wing(view,s.p[0].duel?duelResponse(view,base):base)

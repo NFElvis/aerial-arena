@@ -1,7 +1,8 @@
 import {enterFlight} from './approach15b.ts'
 import {captain14,transmit14,transfer14} from './team14.ts'
 import {linkTeam,switchContact,formationOrder,teamResult} from './formation.ts'
-import {battleMap,since} from './rules.ts'
+import {arrival,splitEntry} from './approach15c.ts'
+import {battleMap,since,tactical} from './rules.ts'
 import {ahead} from '../core.ts'
 import {checkGround,deploy,finishBreak,fly} from 'arena:e8'
 import {BRAIN,HZ} from '../contestRules.ts'
@@ -53,7 +54,13 @@ export function createRaid(config:RaidConfig):Raid{
   }
   function formWing(captain:typeof lead,wing:typeof lead[]){
     const plan=captain===lead?config.entry:config.redEntry
-    if(config.rules==='R15B'&&wing.length&&plan&&plan!=='cruise'){
+    if(config.rules==='R15C'){
+      arrival(captain,wing,config.seed,captain===lead)
+      if(plan==='left'||plan==='right'||plan==='mask'){
+        splitEntry(captain,wing,plan,clearLane);p.push(...wing);return
+      }
+    }
+    if(tactical(config.rules)&&plan!=='left'&&plan!=='right'&&plan!=='mask'&&wing.length&&plan&&plan!=='cruise'){
       enterFlight(captain,wing,config.seed,clearLane,plan)
       p.push(...wing)
       return
@@ -116,7 +123,7 @@ export function createRaid(config:RaidConfig):Raid{
     switchAfter:0,tracks:p.map(()=>({sight:null,clarity:1,clouded:false}))}
   if(since(settings.rules,11))for(const a of s.p)a.inertial=true
   if(rivals&&since(settings.rules,15))for(const a of s.p)a.battle15=true
-  if(rivals&&settings.rules==='R15B')for(const a of s.p)a.tactical15=true
+  if(rivals&&tactical(settings.rules))for(const a of s.p)a.tactical15=true
   if(rivals)linkTeam(s)
   else{initMission(s);fitAce(s)}
   updateTracks(s)

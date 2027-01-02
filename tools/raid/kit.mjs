@@ -13,10 +13,10 @@ import {buildEngine} from './train.mjs'
 
 const root=await realpath(fileURLToPath(new URL('../../',import.meta.url)))
 const dist=join(root,'dist')
-const {values:{out:requested,r2,r3,r4,r5,r6,r7,r8:only8,r9:only9,r10:only10,r11:only11,r12:only12,r13:only13,r14:only14,r15:only15,r15b}}=parseArgs({options:{out:{type:'string'},r2:{type:'boolean'},r3:{type:'boolean'},r4:{type:'boolean'},r5:{type:'boolean'},r6:{type:'boolean'},r7:{type:'boolean'},r8:{type:'boolean'},r9:{type:'boolean'},r10:{type:'boolean'},r11:{type:'boolean'},r12:{type:'boolean'},r13:{type:'boolean'},r14:{type:'boolean'},r15:{type:'boolean'},r15b:{type:'boolean'}}})
-const r15=r15b||only15,r14=r15||only14,r13=r14||only13,r12=r13||only12,r11=r12||only11,r10=r11||only10,r9=r10||only9,r8=r9||only8
+const {values:{out:requested,r2,r3,r4,r5,r6,r7,r8:only8,r9:only9,r10:only10,r11:only11,r12:only12,r13:only13,r14:only14,r15:only15,r15b:only15b,r15c}}=parseArgs({options:{out:{type:'string'},r2:{type:'boolean'},r3:{type:'boolean'},r4:{type:'boolean'},r5:{type:'boolean'},r6:{type:'boolean'},r7:{type:'boolean'},r8:{type:'boolean'},r9:{type:'boolean'},r10:{type:'boolean'},r11:{type:'boolean'},r12:{type:'boolean'},r13:{type:'boolean'},r14:{type:'boolean'},r15:{type:'boolean'},r15b:{type:'boolean'},r15c:{type:'boolean'}}})
+const r15b=r15c||only15b,r15=r15b||only15,r14=r15||only14,r13=r14||only13,r12=r13||only12,r11=r12||only11,r10=r11||only10,r9=r10||only9,r8=r9||only8
 const edition=s=>r8||r7||r6?s.replace(/\bR1\b/g,r15b?'R15B':r15?'R15':r14?'R14':r12?'R12':r11?'R11':r10?'R10':r9?'R9':r8?'R8':r7?'R7':'R6').replaceAll('折锋','余烬'):r5?s.replaceAll('R1','R5'):r4?s.replaceAll('R1','R4'):r3?s.replaceAll('R1','R3'):r2?s.replaceAll('R1','R2'):s
-const out=resolve(root,requested??(r15b?'dist/raid-practice-r15b':r15?'dist/raid-practice-r15':r14?'dist/raid-practice-r14':r13?'dist/raid-practice-r13':r12?'dist/raid-practice-r12':r11?'dist/raid-practice-r11':r10?'dist/raid-practice-r10':r9?'dist/raid-practice-r9':r8?'dist/raid-practice-r8':r7?'dist/raid-practice-r7':r6?'dist/raid-practice-r6':r5?'dist/raid-practice-r5':r4?'dist/raid-practice-r4':r3?'dist/raid-practice-r3':r2?'dist/raid-practice-r2':'dist/raid-practice'))
+const out=resolve(root,requested??(r15c?'dist/raid-practice-r15c':r15b?'dist/raid-practice-r15b':r15?'dist/raid-practice-r15':r14?'dist/raid-practice-r14':r13?'dist/raid-practice-r13':r12?'dist/raid-practice-r12':r11?'dist/raid-practice-r11':r10?'dist/raid-practice-r10':r9?'dist/raid-practice-r9':r8?'dist/raid-practice-r8':r7?'dist/raid-practice-r7':r6?'dist/raid-practice-r6':r5?'dist/raid-practice-r5':r4?'dist/raid-practice-r4':r3?'dist/raid-practice-r3':r2?'dist/raid-practice-r2':'dist/raid-practice'))
 const name=basename(out)
 if(relative(dist,dirname(out))!==''||name.toLowerCase()==='raid'||
    !/^[\p{L}\p{N}][\p{L}\p{N} _-]*(?:\.[\p{L}\p{N}_-]+)*$/u.test(name)||name.endsWith(' ')||
@@ -71,7 +71,10 @@ function replace(s,needle,value){
 }
 async function portableTrainer(){
   let source=await read('tools/raid/train.mjs')
-  if(r15b)source=replace(source,"v.rules??'R1'","v.rules??'R15B'")
+  if(r15c)source=replace(source,"v.rules??'R1'","v.rules??'R15C'")
+    .replace('.cache/r1.json','.cache/r15c.json')
+    .replace('R1 编队练习','R15C 战术分化 · 自由对战与余烬').replace('（源码默认）','').replace('R15C 战术分化。','R15C 战术分化（本包默认）。')
+  else if(r15b)source=replace(source,"v.rules??'R1'","v.rules??'R15B'")
     .replace('.cache/r1.json','.cache/r15b.json')
     .replace('R1 编队练习','R15B 双机战术 · 自由对战与余烬').replace('（源码默认）','').replace('R15B 双机战术。','R15B 双机战术（本包默认）。')
   else if(r15)source=replace(source,"v.rules??'R1'","v.rules??'R15'")
@@ -200,7 +203,10 @@ ${guide.slice(guide.indexOf('机型有 '),guide.indexOf('## 选手接口'))}
 ${r15b?'普通战默认 150 秒，余烬默认 240 秒。':'默认 240 秒。'}普通对战全歼对手获胜，超时比较两队剩余总机况占开局总机况的比例。挑战余烬需要时限内击落目标且至少一架队友存活。回放不含可执行驾驶程序。指定同名 --out 或 --save 文件会覆盖旧报告，双击练习每批另建目录。
 `
 
-await Promise.all([
+if(r15c){
+  await Promise.all([save('tools/raid/train.mjs',trainer),save('tools/raid/engine.mjs',engine)])
+  await (await import('./r15c-kit.mjs')).kit({save,read,id,notices,guide:flightGuide(undefined,true,true,true,true,true,true)})
+}else await Promise.all([
   save('tools/raid/train.mjs',trainer),save('tools/raid/engine.mjs',engine),
   save('先读我.txt',text(r11?forFormation(formation):edition(quickStart)+(r9?'\n双击「双机极限100局.cmd」可以复测双逆翎方案。此项使用 examples/raid/pair.js 的两份独立实例，从 87161 开始。长机下令，僚机侧切。它不读取「选手」里的程序。\n':'')+(r10?'\nR10 额外提供 examples/raid/coop-pair.js 双向协同示范（支持 radio 双向战术电台、allySight 数据链共享视野与 subsystems 子系统跟瞄）。也可直接贴进网页版「AI 僚机工坊」实时试飞。\n':''))),save('第三方许可.txt',text(notices.join('\n\n\n'))),
   save('docs/raid/选手练习.md',r11?forFormation(formationGuide):edition(portableGuide)+(r8?'\n\n本版时限默认 240 秒。越肩霜刃在起射前约 0.9 秒出现 frost 预警。断层爆点从预警时固定，布局会改变。以 view.bursts[].ticks 的剩余步数判断起爆时间，每秒 60 步。view.warning.ticks 仅表示发射前剩余步数。\n':r7||r6?'\n\n余烬的断层空爆在预警第一步固定爆点。view.warning.ticks 表示距发射的步数，view.bursts 在预警时即提供各爆点的 x、y、z、radius 和距爆炸的 ticks。每秒 60 步，约 3 秒内横切或拉起。预警还包括 lance、salvo 和 frost。\n':r5||r4?'\n\n最后一课中，view.warning 是本人收到的预警。kind 为 lance（贯星）、salvo（赤潮）、fence（断层）或 frost（霜刃）。ticks 为预计发射前剩余步数。view.bursts 是已布设且威胁自己的定时空爆区列表，包含 x、y、z、radius 和 ticks。每秒 60 步。\n':r3?'\n\n黑日决战中，当你的飞机被专武锁定时，view.warning 可读。kind 为 lance（贯星）、salvo（赤潮）、sun（日冕）或 frost（霜刃）。ticks 表示距离预计释放的模拟步数，每秒 60 步。攻击可能中断，目标位置与敌方未来动作不会随预警提供。\n':'')+(r10&&!r11?'\n\n### R10 双向协同与数据链接口\n\n- **双向电台**：任意友机可返回 `radio: { intent, focus, data, tag }`（限 160 字节），见 `接口参考/coop.ts.txt`。队友发送的电台在 `view.allies[].radio` 读取。\n- **队友实时态势**：`view.allies[]` 补充 `flares, boost, locked, visible, underThreat, incomingTime, radio`。\n- **数据链共享视野**：当 `!view.visible` 而队友可见 Boss 时，`view.allySight` 提供 `{ x, y, z, vx, vy, vz, age, from }`。\n- **Boss 公开态与子系统**：`view.boss` 给出 `{ stage, aimingAt, ventTicks, modules }`；可见时 `view.subsystems` 给出雷达/喷口/尾舵/发动机的坐标、相对角度与是否完好/暴露。\n':'')),
@@ -233,4 +239,4 @@ await Promise.all([
     await save(file,source);await save('选手/'+(i?'僚机':'长机')+'.js',source,true)
   })
 ])
-console.log((r15b?'R15B · ':r15?'R15 · ':r14?'R14 · ':r13?'R13 · ':edition('R1 · '))+relative(root,out)+'/ · 引擎与练习工具 '+((engine.length+trainer.length)/1048576).toFixed(2)+' MiB · '+id)
+console.log((r15c?'R15C · ':r15b?'R15B · ':r15?'R15 · ':r14?'R14 · ':r13?'R13 · ':edition('R1 · '))+relative(root,out)+'/ · 引擎与练习工具 '+((engine.length+trainer.length)/1048576).toFixed(2)+' MiB · '+id)

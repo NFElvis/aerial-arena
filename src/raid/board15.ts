@@ -1,3 +1,4 @@
+import {Moments15c} from './moments15c.ts'
 import type {Raid} from './types.ts'
 import {seat13,pilot13,aircraft13,blue13,rowOrder13,stamp13,weapon13} from './show13Plan.ts'
 
@@ -17,7 +18,9 @@ export class Board15{
   private used:number[]
   private burst:number[]
   private previous=0
+  private moments?:Moments15c
   constructor(s:Raid){
+    if(s.config.rules==='R15C'&&s.network)this.moments=new Moments15c(s.p.length)
     this.rows=s.p.map(a=>new Map([[String(a.gun),empty()]]))
     this.samples=s.p.map(a=>[{tick:s.tick,speed:a.speed,height:a.y}])
     this.used=s.p.map(a=>a.flares)
@@ -27,6 +30,7 @@ export class Board15{
   record(s:Raid){
     if(!s.network||s.tick<=this.previous)return
     this.previous=s.tick
+    this.moments?.record(s)
     const row=(i:number,k:string)=>{
       const m=this.rows[i]
       if(!m.has(k))m.set(k,empty())
@@ -84,10 +88,14 @@ export class Board15{
           stamp13(at)+' '+(r.first?'首中':'首发')+'</button>':'—')+'</span></div>'
       }).join('')
       const times=[0,.25,.5,.75,1].map(f=>'<span>'+stamp13(s.tick*f)+'</span>').join('')
+      const seen=new Set<string>()
+      const cuts=this.moments?.bySeat[i].filter(m=>!seen.has(m.kind)&&seen.add(m.kind)).map(m=>
+        '<button data-jump="'+m.tick+'" title="'+unit(m.target)+'">'+stamp13(m.tick)+' '+m.kind+'</button>').join('')
       root.innerHTML='<header><b>兵棋分析</b><small>'+s.config.rules+'　/　#'+s.config.seed+'</small></header>'+
         '<nav>'+rowOrder13(s).map(k=>'<button data-slot="'+k+'" aria-pressed="'+(i===k)+'" style="--team:'+color(s,k)+'">'+unit(k)+'</button>').join('')+'</nav>'+
         '<div class="info15"><b style="color:'+color(s,i)+'">'+unit(i)+(pilot?'　'+txt(pilot):'')+'</b>'+
         '<span>'+(me.pack??'')+'</span><span>加力 '+seconds(this.burst[i])+'</span><span>诱饵 '+(this.used[i]-me.flares)+' / '+this.used[i]+'</span></div>'+
+        (cuts?'<div class="cuts15c">'+cuts+'</div>':'')+
         '<div class="weapon15 labels15"><span>武器</span><span>发射</span><span>命中敌机</span><span>伤害</span><span>误伤</span><span>回看</span></div>'+lines+
         '<div class="info15 compare15"><span>实线　'+unit(i)+'</span><label>虚线对照　<select aria-label="对照机位">'+
         other.map(k=>'<option value="'+k+'" '+(k===j?'selected':'')+'>'+unit(k)+'</option>').join('')+'</select></label></div>'+

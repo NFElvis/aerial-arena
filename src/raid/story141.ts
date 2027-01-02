@@ -132,7 +132,7 @@ export function story141(s:Raid,events:readonly RaidEvent[],bearings?:Bearings14
         }
       }
     }
-    if(complete&&(s.config.rules==='R14'||s.config.rules==='R15'||s.config.rules==='R15B')){
+    if(complete&&(s.config.rules==='R14'||s.config.rules==='R15'||s.config.rules==='R15B'||s.config.rules==='R15C')){
       for(const x of sorted)if(x.tick===g.tick&&x.type==='command'&&blue(x.actor)===blue(x.target)&&
         team(g.before,blue(x.target))[0]===x.target&&team(g.after,blue(x.actor))[0]===x.actor){
         note('command','指挥交接',name(x.target)+'出局，'+name(x.actor)+'接任长机',x,95)

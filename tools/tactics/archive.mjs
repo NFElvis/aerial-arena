@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 if(parentPort){
  const {rows,root,late}=workerData
- const api=await import(pathToFileURL(resolve('dist/raid-practice-r15b/tools/raid/train.mjs')))
+ const api=await import(pathToFileURL(resolve(process.env.PRACTICE_KIT??'dist/raid-practice-r15b','tools/raid/train.mjs')))
  const sim=await api.loadEngine(await api.buildEngine())
  for(const r of rows){
    const bytes=readFileSync(join(root,'results',r.replay.path))
@@ -40,7 +40,7 @@ if(parentPort){
  const r=JSON.parse(readFileSync(join(root,'results/results.json'),'utf8'))
  const late=process.argv[3]==='late'
  if(late)r.rows=r.rows.filter(g=>'ABCD'.includes(g.blue)&&'ABCD'.includes(g.red))
- const rows=[],workers=late?5:12
+ const rows=[],workers=process.env.PRACTICE_KIT?4:late?5:12
  await Promise.all(Array.from({length:workers},(_,i)=>new Promise((res,rej)=>{
    const w=new Worker(new URL(import.meta.url),{workerData:{root,late,rows:r.rows.filter((g,j)=>j%workers===i)}})
    w.on('message',g=>rows.push(g));w.on('error',rej);w.on('exit',c=>c?rej(Error('worker')):res())

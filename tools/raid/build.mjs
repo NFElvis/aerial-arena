@@ -11,7 +11,8 @@ import {radioAssets} from './voice.mjs'
 import {buildEngine,loadEngine,play,settings} from './train.mjs'
 process.chdir(fileURLToPath(new URL('../../',import.meta.url)))
 const text=file=>readFile(file,'utf8')
-const r15b=process.argv.includes('--r15b')
+const r15c=process.argv.includes('--r15c')
+const r15b=r15c||process.argv.includes('--r15b')
 const r15=r15b||process.argv.includes('--r15')
 const r141=r15||process.argv.includes('--r141')
 const r14=r141||process.argv.includes('--r14')
@@ -48,7 +49,7 @@ if(r2&&!r5)for(const key of Object.keys(tracks)){
 const lance15=r15?await text('examples/raid/lance15.js'):''
 const [defs,air,template,style,license,samplePilot]=await Promise.all([raidDefines(),flightAssets(),text('src/raid/index.html'),text('src/raid/style.css'),text('node_modules/three/LICENSE'),r14?text('examples/raid/wing14.js'):r11?text('examples/raid/flight.js'):r10?text('examples/raid/coop-pair.js'):Promise.resolve('')])
 const js=(await build({entryPoints:['src/raid/main.ts'],plugins:[raidSandbox,raidPhysics,raidWorld],bundle:true,write:false,format:'iife',target:'es2022',minify:true,
-  define:{...defs,R15B_EDITION:String(r15b),R15B_HOOK:JSON.stringify(r15b?await text('examples/raid/hook15b.js'):''),R15B_RIDGE:JSON.stringify(r15b?await text('examples/raid/ridge15b.js'):''),R15_LANCE:JSON.stringify(lance15),R15_EDITION:String(r15),R141_EDITION:String(r141),R14_EDITION:String(r14),R131_EDITION:String(r131),R13_EDITION:String(r13),R122_EDITION:String(single),R121_EDITION:String(orbit),R12_EDITION:String(r12),R11_EDITION:String(r11),R10_EDITION:String(r10),R10_SAMPLE_PILOT:JSON.stringify(samplePilot),R9_EDITION:String(r9),R8_EDITION:String(r8),R8_FX:JSON.stringify(fx),R7_EDITION:String(r7),R6_EDITION:String(r6),EMBER_TRACKS:JSON.stringify(ember),R5_EDITION:String(r5),R4_EDITION:String(r4),R3_EDITION:String(r3),R2_EDITION:String(r2),RADIO_TRACKS:JSON.stringify(tracks),JET_BEDS:JSON.stringify(air),RAVEN_SHEETS:'{}',SKY_CUP:'null',...(single?{RAID_HANGAR:'""',RAID_HANGAR_CSS:'""'}:r9?await (await import('./hangar9.mjs')).raidHangarDefines():{}),...(r10?await (await import('../cabinBake.mjs')).packedCabin():{})}})).outputFiles[0].text
+  define:{...defs,R15C_EDITION:String(r15c),R15C_PASS:JSON.stringify(r15c?await text('examples/raid/pass15c.js'):''),R15B_EDITION:String(r15b),R15B_HOOK:JSON.stringify(r15b?await text('examples/raid/hook15b.js'):''),R15B_RIDGE:JSON.stringify(r15b?await text('examples/raid/ridge15b.js'):''),R15_LANCE:JSON.stringify(lance15),R15_EDITION:String(r15),R141_EDITION:String(r141),R14_EDITION:String(r14),R131_EDITION:String(r131),R13_EDITION:String(r13),R122_EDITION:String(single),R121_EDITION:String(orbit),R12_EDITION:String(r12),R11_EDITION:String(r11),R10_EDITION:String(r10),R10_SAMPLE_PILOT:JSON.stringify(samplePilot),R9_EDITION:String(r9),R8_EDITION:String(r8),R8_FX:JSON.stringify(fx),R7_EDITION:String(r7),R6_EDITION:String(r6),EMBER_TRACKS:JSON.stringify(ember),R5_EDITION:String(r5),R4_EDITION:String(r4),R3_EDITION:String(r3),R2_EDITION:String(r2),RADIO_TRACKS:JSON.stringify(tracks),JET_BEDS:JSON.stringify(air),RAVEN_SHEETS:'{}',SKY_CUP:'null',...(single?{RAID_HANGAR:'""',RAID_HANGAR_CSS:'""'}:r9?await (await import('./hangar9.mjs')).raidHangarDefines():{}),...(r10?await (await import('../cabinBake.mjs')).packedCabin():{})}})).outputFiles[0].text
 // Build the three spectator selections with the exact same module graph as
 // the trainers. No private footage or local recordings are read at build time.
 const cacheFile='.cache/raid122-reels.json'
@@ -136,7 +137,7 @@ if(r13){
     if(!projection.index()||projection.state.winner!==s.winner)throw Error('R13 录像校验失败')
     if(signature&&t.signature!==signature)throw Error('战术录像与历史结果不一致 '+map+' '+t.signature)
     if(signature){
-      const folder=r15b?'dist/raid-examples-r15b':r15?'dist/raid-examples-r15':'dist/raid-examples-r141'
+      const folder=r15c?'dist/raid-examples-r15c':r15b?'dist/raid-examples-r15b':r15?'dist/raid-examples-r15':'dist/raid-examples-r141'
       await mkdir(folder,{recursive:true})
       const label={51008:'01-熔火环礁-孤机逆转',51007:'02-赤砂峡谷-指挥交接',52009:'03-熔火环礁-出局后命中'}[seed]
       await writeFile(folder+'/'+label+'.raid.json',JSON.stringify(t))
@@ -159,10 +160,11 @@ if(r13){
       if(!verified.index()||!verified.state.winner)throw Error('疾矢对照校验失败')
       const label=left==='wisp'?'04-疾矢-飞萤蓝方':'05-疾矢-飞萤红方'
       console.log(label,tape.signature,tape.ticks,verified.state.winner)
-      await writeFile((r15b?'dist/raid-examples-r15b/':'dist/raid-examples-r15/')+label+'.raid.json',JSON.stringify(tape))
+      await writeFile((r15c?'dist/raid-examples-r15c/':r15b?'dist/raid-examples-r15b/':'dist/raid-examples-r15/')+label+'.raid.json',JSON.stringify(tape))
       reels.push(tape)
     }
-    if(r15b)await (await import('./r15b-film.mjs')).tacticalFilms(e,reels)
+    if(r15c)await (await import('./r15c-film.mjs')).gallery(e,reels)
+    else if(r15b)await (await import('./r15b-film.mjs')).tacticalFilms(e,reels)
   }
 }
 const demo='<script type="application/json" id="reels">'+JSON.stringify(reels).replaceAll('<','\\u003c')+'</script>'

@@ -1,4 +1,4 @@
-import {united,flight131,teams14,balance15,wargame15,review141} from './missionHost.ts'
+import {united,flight131,teams14,diversity15,balance15,wargame15,review141} from './missionHost.ts'
 import {motion13} from './skyEdition.ts'
 import {ground} from './terrain.ts'
 import type {Plane} from './core.ts'
@@ -53,7 +53,7 @@ export class SkyTrace{
     button.onclick=()=>{
       const file=new Blob([JSON.stringify(this.snapshot())],{type:'application/json'})
       const url=URL.createObjectURL(file),a=document.createElement('a')
-      a.href=url;a.download=(balance15?'苍穹竞技场-R15B-白圈记录-':wargame15?'苍穹竞技场-R15-白圈记录-':review141?'苍穹竞技场-R14.1-白圈记录-':teams14?'苍穹竞技场-R14-白圈记录-':flight131?'苍穹竞技场-R13.1-白圈记录-':motion13?'苍穹竞技场-R13-白圈记录-':united?'苍穹竞技场-R12.2-白圈记录-':'苍穹竞技场-R12.1-白圈记录-')+this.clock+'.json'
+      a.href=url;a.download=(diversity15?'苍穹竞技场-R15C-白圈记录-':balance15?'苍穹竞技场-R15B-白圈记录-':wargame15?'苍穹竞技场-R15-白圈记录-':review141?'苍穹竞技场-R14.1-白圈记录-':teams14?'苍穹竞技场-R14-白圈记录-':flight131?'苍穹竞技场-R13.1-白圈记录-':motion13?'苍穹竞技场-R13-白圈记录-':united?'苍穹竞技场-R12.2-白圈记录-':'苍穹竞技场-R12.1-白圈记录-')+this.clock+'.json'
       a.click()
       setTimeout(()=>URL.revokeObjectURL(url),30000)
     }

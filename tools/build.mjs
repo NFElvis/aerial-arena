@@ -24,7 +24,8 @@ import {soundtrackBlocks} from './soundtrack.mjs'
 import {safePublicationAssets,siteShell} from './public-site-assets.mjs'
 const refereeBuild=await ruleBuild()
 const publicSite=process.argv.includes('--public-sites')
-const r15b=process.argv.includes('--r15b')&&!publicSite
+const r15c=process.argv.includes('--r15c')&&!publicSite
+const r15b=r15c||process.argv.includes('--r15b')&&!publicSite
 const r15=r15b||process.argv.includes('--r15')&&!publicSite
 const r141=r15||process.argv.includes('--r141')&&!publicSite
 const r14=r141||process.argv.includes('--r14')&&!publicSite
@@ -33,7 +34,7 @@ const r13=r131||process.argv.includes('--r13')&&!publicSite
 const single=r13||process.argv.includes('--r122')&&!publicSite
 const mission=single?(await import('./raid/build.mjs')).mission:null
 const orbit=single||process.argv.includes('--r121')&&!publicSite
-const output=r15b?'dist/arena-r15b':r15?'dist/arena-r15':r141?'dist/arena-r141':r14?'dist/arena-r14':r131?'dist/arena-r131':r13?'dist/arena-r13':single?'dist/arena-r122':publicSite?'dist-public':orbit?'dist/classic-r121':'dist'
+const output=r15c?'dist/arena-r15c':r15b?'dist/arena-r15b':r15?'dist/arena-r15':r141?'dist/arena-r141':r14?'dist/arena-r14':r131?'dist/arena-r131':r13?'dist/arena-r13':single?'dist/arena-r122':publicSite?'dist-public':orbit?'dist/classic-r121':'dist'
 const text=path=>readFile(path,'utf8')
 // The cup is assembled exclusively from the checked-in, published archive.
 const wantCup=process.argv.includes('--with-cup')
@@ -114,7 +115,7 @@ const [cockpitVoice,air,music]=await Promise.all([
 const ravenSheets=publicSite?{}:Object.fromEntries(await Promise.all(ravenArt.map(async({id,name},i)=>
   [id,await image('assets/liveries/X-09/0'+(i+1)+' · '+name+'.png',96)])))
 const js=await bundle('src/browserEntry.ts',{
-  ...await packedCabin(),R15B_EDITION:String(r15b),R15_EDITION:String(r15),R141_EDITION:String(r141),R14_EDITION:String(r14),R131_EDITION:String(r131),R13_EDITION:String(r13),R122_EDITION:String(single),R121_EDITION:String(orbit),
+  ...await packedCabin(),R15C_EDITION:String(r15c),R15B_EDITION:String(r15b),R15_EDITION:String(r15),R141_EDITION:String(r141),R14_EDITION:String(r14),R131_EDITION:String(r131),R13_EDITION:String(r13),R122_EDITION:String(single),R121_EDITION:String(orbit),
   RAVEN_SHEETS:JSON.stringify(ravenSheets),
   SKY_CUP:JSON.stringify(skyCup),
   PUBLIC_SITE:JSON.stringify(publicSite),
@@ -135,7 +136,7 @@ if(mission){
   const ui='<template id="missionTemplate"><style>'+mission.style+'\n'+await text('src/raid/mission.css')+(r13?'\n'+await text('src/raid/free13.css'):'')+(r131?'\n'+await text('src/inspection.css')+'\n'+await text('src/raid/pause131.css'):'')+(r14?'\n'+await text('src/raid/command14.css'):'')+(r141?'\n'+await text('src/raid/review141.css'):'')+(r15?'\n'+await text('src/raid/board15.css'):'')+'</style>'+mission.panel+'</template>'
   publishedShell=publishedShell.replace('/*SCRIPT*/',()=> 'function startArenaMissions(){'+mission.code.replace(/<\/script/gi,'<\\/script')+'}\n/*SCRIPT*/')
   publishedShell=publishedShell.replace('<div id="arenaSurface">',()=>ui+'<div id="arenaSurface">')
-    .replace(/<title>.*?<\/title>/,r15b?'<title>苍穹竞技场 · R15B 双机战术</title>':r15?'<title>苍穹竞技场 · R15 空战兵棋</title>':r141?'<title>苍穹竞技场 · R14.1 战术复盘</title>':r14?'<title>苍穹竞技场 · R14 并肩作战</title>':r131?'<title>苍穹竞技场 · R13.1 全域空战</title>':r13?'<title>苍穹竞技场 · R13 全域空战</title>':'<title>苍穹竞技场 · R12.2</title>')
+    .replace(/<title>.*?<\/title>/,r15c?'<title>苍穹竞技场 · R15C 战术分化</title>':r15b?'<title>苍穹竞技场 · R15B 双机战术</title>':r15?'<title>苍穹竞技场 · R15 空战兵棋</title>':r141?'<title>苍穹竞技场 · R14.1 战术复盘</title>':r14?'<title>苍穹竞技场 · R14 并肩作战</title>':r131?'<title>苍穹竞技场 · R13.1 全域空战</title>':r13?'<title>苍穹竞技场 · R13 全域空战</title>':'<title>苍穹竞技场 · R12.2</title>')
 }
 const page=stampShell(publishedShell,JSON.parse(pkg).version,webRevision(refereeBuild.commit),[css,launch,music])
 const html=page.replace('/*STYLES*/',()=>css).replace('<!--SOUNDTRACK-->',()=>music)

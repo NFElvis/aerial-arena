@@ -38,3 +38,6 @@
  .curve15 div{width:43px}
  .curve15{gap:7px}
 }
+#panel .cuts15c{display:flex;flex-wrap:wrap;gap:6px;margin:7px 0}
+#panel .cuts15c button{font-size:12px;border:1px solid #479c936e;background:#12343d;color:#a2e8d8;padding:4px 9px}
+#panel .cuts15c button:hover{background:#165468;color:#fff}

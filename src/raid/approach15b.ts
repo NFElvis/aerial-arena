@@ -1,11 +1,11 @@
 import {playDraw} from '../approaches.ts'
 import {practiceStep} from '../e8/session.ts'
-import type {EntryPlan} from './types.ts'
+import type {Formation15} from './types.ts'
 import type {Plane} from '../core.ts'
 
 // Lane offsets are relative to each side's own starting course. No opponent
 // positions or loadout choices enter the search for a clear route.
-export function enterFlight(lead:Plane,wing:Plane[],seed:number,clear:(a:Plane)=>void,plan:Exclude<EntryPlan,'cruise'>){
+export function enterFlight(lead:Plane,wing:Plane[],seed:number,clear:(a:Plane)=>void,plan:Exclude<Formation15,'cruise'>){
   const code=playDraw(seed)[0]>>>27,hand=(code&1)?1:-1
   const water=lead.map==='coast'||lead.map==='city'
   const base=water?770:lead.map==='caldera'?690:550

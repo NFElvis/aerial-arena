@@ -1,3 +1,5 @@
+import {playDraw} from '../../src/approaches.ts'
+import {lineup,formation} from '../raid/c15/lineup.mjs'
 // Sandbox player snapshots only through the pinned R15B practice interpreter.
 import {transformSync} from 'esbuild'
 import {Worker,parentPort,workerData} from 'node:worker_threads'
@@ -6,7 +8,8 @@ import {readFileSync,writeFileSync,existsSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import {observe} from './observe.mjs'
 import {summary,groups} from './numbers.mjs'
-import * as api from '../../dist/raid-practice-r15b/tools/raid/train.mjs'
+const current=process.env.STUDY_15C==='1'
+const api=await import(current?'../../dist/raid-practice-r15c/tools/raid/train.mjs':'../../dist/raid-practice-r15b/tools/raid/train.mjs')
 const maps=['coast','canyon','fjord','city','caldera','pillars']
 const store='.cache/study/',hash=s=>createHash('sha256').update(s).digest('hex')
 const read=p=>JSON.parse(readFileSync(p,'utf8'))
@@ -18,11 +21,13 @@ function teams(root){
   if(hash(JSON.stringify(f.team)+'\n')!==f.tag)throw Error('封卷校验失败 '+id)
   book[id]=f.team
  }
+ if(current)for(const id of Object.keys(lineup))book[id]=formation(id)
  return book
 }
 function plan(book,id,map,tactic='stock'){
  const team=book[id],p=team.maps[map]??team.default
  const opt=tactic.split('+')
+ const lane=opt.find(k=>k.startsWith('lane-'))?.slice(5)
  const airframe=opt.find(v=>v.startsWith('jet-'))?.slice(4)
  const kits=p.kits.map(k=>{
    if(airframe)return airframe+k.slice(k.indexOf(':'))
@@ -30,10 +35,13 @@ function plan(book,id,map,tactic='stock'){
    if(opt.includes('short'))return k.replace('PPLRRRRS:horizon','PPRRRRSS:comet')
    return k
  })
- const enabled=opt.filter(k=>!k.startsWith('jet-')&&!['silent','alone','nopod','short','nopred'].includes(k)&&!['stock','cruise','trail','pincer','cover','pocket'].includes(k))
- const entry=opt.find(k=>['cruise','trail','pincer','cover'].includes(k))??p.entry
+ const enabled=opt.filter(k=>!k.startsWith('jet-')&&!k.startsWith('lane-')&&!['solo','press','straight','silent','alone','nopod','short','nopred'].includes(k)&&!['stock','cruise','trail','pincer','cover','pocket'].includes(k))
+ const entry=lane??opt.find(k=>['cruise','trail','pincer','cover'].includes(k))??p.entry
  const pilots=p.pilots.map(n=>{
    let raw=team.sources[n]
+   if(opt.includes('straight'))raw=raw.replace('const weave=true','const weave=false')
+   if(opt.includes('solo'))raw=raw.replace('const separatePass=true','const separatePass=false').replace('const help=true','const help=false')
+   if(opt.includes('press'))raw=raw.replace('const separatePass=true','const separatePass=false')
    if(opt.includes('nopred')){const prev=raw;raw=raw.replace('"pred": 0.238','"pred": 0');if(raw===prev)throw Error('未消除提前量')}
    if(opt.includes('silent')||opt.includes('alone')){
      const change=opt.includes('alone')?'v={...v,allies:[],allyStates:[],allySight:null,requests:[],enemies:v.enemies.map(e=>({...e,shared:undefined}))}':'v={...v,allies:v.allies.map(o=>({...o,radio:undefined}))}'
@@ -53,7 +61,7 @@ function plan(book,id,map,tactic='stock'){
 async function match(engine,book,job){
  const {map,seed,blue,red,mode,bot,flip,seconds,detail,vs}=job
  const left=plan(book,blue,map,flip?vs:bot),right=plan(book,red,map,flip?bot:vs)
- const flags=['--rules','R15B','--team','2','--red','2','--map',map,'--seed',String(seed),'--seconds',String(seconds),'--entry',left.entry,'--redEntry',right.entry]
+ const flags=['--rules',mode==='C'?'R15C':'R15B','--team','2','--red','2','--map',map,'--seed',String(seed),'--seconds',String(seconds),'--entry',left.entry,'--redEntry',right.entry]
  const pilots=[]
  for(const [side,p] of [left,right].entries())for(let k=0;k<2;k++){
    flags.push((side?'--redKit':'--kit')+(k+1),p.kits[k])
@@ -62,7 +70,7 @@ async function match(engine,book,job){
  const {config}=await api.settings(flags)
  config.roster=[1,2].map(n=>({name:blue+'-'+n}))
  config.redRoster=[1,2].map(n=>({name:red+'-'+n}))
- if(mode!=='base')config.study=mode
+ if(mode!=='base'&&mode!=='C')config.study=mode
  if((flip?bot:vs).includes('pocket'))config.studyRed=true
  if((flip?vs:bot).includes('pocket'))config.studyBlue=true
  const {row,obs}=await api.practiceRound(config,async()=>{
@@ -79,7 +87,7 @@ async function match(engine,book,job){
  return r
 }
 if(parentPort){
- const engine=await import('../../.cache/study/sim.mjs')
+ const engine=current?await api.loadEngine(await api.buildEngine()):await import('../../.cache/study/sim.mjs')
  const book=teams(workerData.root)
  parentPort.on('message',async j=>{
    try{parentPort.postMessage(await match(engine,book,j))}
@@ -93,7 +101,11 @@ if(parentPort){
  const jobs=pick?read(pick).map(r=>({...r,detail:true})):[]
  if(!pick)for(const mode of modes.split(','))for(const bot of bots.split(','))for(const [a,b] of pairs.split(','))for(let k=0;k<Number(blocks);k++)for(const [i,map] of maps.entries()){
    if(only&&!only.split(',').includes(map))continue
-   const n=seed==='cup'?official.find(g=>g.map===map).seed:Number(seed)+6*k+i
+   let n=seed==='cup'?official.find(g=>g.map===map).seed:Number(seed)+6*k+i
+   if(current&&process.env.STRATIFIED==='1'){
+     n=Number(seed)+k*6000+i*1000
+     while((playDraw(n)[0]>>>25&3)!==(k%4))n++
+   }
    for(const flip of [false,true])jobs.push({mode,bot,vs,blue:flip?b:a,red:flip?a:b,flip,map,seed:n,seconds:+seconds,detail:detail==='1',pair:a+b})
  }
  const results=[],started=Date.now()
