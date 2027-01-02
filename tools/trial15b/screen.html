@@ -24,7 +24,7 @@ button:disabled{opacity:.5;cursor:default}select{max-width:100%}
 <section></section>
 <div class="controls"><button id="play">播放</button><button id="restart">从头</button><input id="t" type="range" min="0" step=".01" aria-label="两局同步时间"><output></output>
 <select id="rate" aria-label="速度"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></div>
-<footer><nav><button id="hit">首次命中</button><button id="kill">首次减员</button><button id="end">终局</button></nav><span>共用时钟与比例尺　·　亮线为命中，虚线为导弹方向</span></footer>
+<footer><nav><button id="hit">首次命中</button><button id="weapon" hidden>雷鸣命中</button><button id="kill">首次减员</button><button id="end">终局</button></nav><span>共用时钟与比例尺　·　亮线为命中，虚线为导弹方向</span></footer>
 </main>
 <script>
 const {info,pairs,panel}=/*PAIRS*/null
@@ -32,10 +32,15 @@ const $=id=>document.getElementById(id), colors=['#ff846e','#63d7ff','#63f5c8','
 let t=0,stop=0,running=false,last=0,loaded=0,films=[]
 const shells=[],outcome=x=>x===1?'胜':x===.5?'平':'负',side=p=>p.side==='blue'?'蓝':'红'
 $('demo').hidden=!info.demo
+if(info.experiment){
+ document.querySelector('h1').textContent=info.experiment.title
+ document.title=info.experiment.title+' · 选手练习复飞'
+ $('weapon').hidden=false
+}
 for(const [i,p] of pairs.entries()){
  $('pair').add(new Option(p.plates[0].arena+'　#'+p.seed+'　'+side(p)+'方　'+p.score.map(outcome).join(' → '),i))
 }
-$('pair').selectedIndex=pairs.reduce((k,p,i)=>Math.abs(p.delta)>Math.abs(pairs[k].delta)?i:k,0)
+$('pair').selectedIndex=pairs.reduce((k,p,i)=>(p.bonus??Math.abs(p.delta))>(pairs[k].bonus??Math.abs(pairs[k].delta))?i:k,0)
 for(let j=0;j<2;j++){
  const a=document.createElement('article')
  a.innerHTML='<div class="top"><b></b><span></span></div><iframe title="同步航迹"></iframe><div class="hp"></div><div class="status"><span></span><small></small></div>'
@@ -51,8 +56,14 @@ function show(){
  const n=$('pair').selectedIndex,p=pairs[n]
  films=p.plates;running=false
  $('info').textContent=info.seat+' 席 · '+side(p)+'队　对　陪测 '+info.rival+'　｜　同图、同开局、同阵营　｜　两版各 12 场，独立复飞不计分'
+ if(info.experiment){
+   $('info').textContent=info.seat+' 席 · '+side(p)+'队　｜　'+info.experiment.caption
+   const at=Math.min(...films.map(f=>f.events.find(e=>weapon(e,p.side))?.[0]??Infinity))
+   $('weapon').disabled=!isFinite(at)
+   $('weapon').onclick=()=>{running=false;seek(at-1.8)}
+ }
  shells.forEach((a,j)=>{
-  a.querySelector('b').textContent=(j?'晚版　':'早版　')+info.versions[j]
+  a.querySelector('b').textContent=info.experiment?info.experiment.labels[j]:(j?'晚版　':'早版　')+info.versions[j]
   a.querySelector('iframe').contentWindow.choose(n)
  })
  stop=Math.max(...films.map(f=>f.end))
@@ -64,6 +75,10 @@ function show(){
    $(id).onclick=()=>{running=false;seek(at-1.5)}
  }
  seek(0)
+}
+function weapon(e,side){
+ const own=i=>[1,2].includes(i)===(side==='blue')
+ return e[1]==='hit'&&e[4]==='heavy'&&own(e[2])&&!own(e[3])
 }
 function seek(s){
  if(loaded<2)return
@@ -80,7 +95,7 @@ function seek(s){
   const e=f.events.findLast(e=>e[0]<=time&&['kill','crash','launch','request','flare'].includes(e[1]))
   const label=i=>f.seats[i]?.[2]??''
   a.querySelector('.status span').textContent=time>=f.end?(f.winner==='draw'?'平局':f.winner==='team'?'蓝队胜':'红队胜')+'　'+time.toFixed(2)+' 秒':!e?'进入战区':e[0].toFixed(1)+'s　'+label(e[2])+' '+({kill:'击落 '+label(e[3]),crash:e[4],launch:'发射 '+e[4],request:e[4]==='help'?'求援':'集火',flare:'释放诱饵'})[e[1]]
-  a.querySelector('small').textContent='每格 1 km'
+  a.querySelector('small').textContent=info.experiment?'雷鸣伤害 '+Math.round(f.events.filter(e=>e[0]<=time&&weapon(e,pairs[$('pair').selectedIndex].side)).reduce((n,e)=>n+e[5],0)):'每格 1 km'
   a.querySelectorAll('.hp i').forEach((m,k)=>m.style.width=p[[1,2,0,3][k]][3]+'%')
  })
 }

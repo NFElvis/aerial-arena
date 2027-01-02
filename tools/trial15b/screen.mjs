@@ -24,6 +24,8 @@ function readFlight(sim,out,row){
   for(const e of s.events)if(['launch','hit','kill','crash','flare','request'].includes(e.type))
    events.push([snap(i/60),e.type,e.actor,e.target,e.weapon||e.detail||'',snap(e.value||0)])
  }
+ const c=tape.config
+ c.roster??=[{name:'蓝 1'},{name:'蓝 2'}];c.redRoster??=[{name:'红 1'},{name:'红 2'}]
  return {tape,frames,events,result:{win:replay.state.winner}}
 }
 
@@ -35,11 +37,11 @@ export async function pairedScreen(api,out,r){
      const plate=plot({...f,frames:a.frames.concat(b.frames)},j?'晚版':'早版')
      return {...plate,frames:f.frames,end:f.frames.at(-1)[0]}
    })
-   return {plates,seed:p.seed,side:p.side,delta:p.delta,score:[p.early.score,p.late.score]}
+   return {plates,seed:p.seed,side:p.side,bonus:p.bonus,delta:p.delta,score:[p.early.score,p.late.score]}
  })
  const panel=template('../raid/r15b-film.html').replace('</style>',
    'html,body,main{background:none;margin:0;padding:0;width:100%;overflow:hidden}header,.bar,.plate,.note,aside{display:none}.grid{display:block}.map{border:0;border-radius:0}#field{max-height:none;width:100%}</style>')
- const info={seat:r.seat,rival:r.rival,versions:[r.early.tag.slice(0,12),r.late.tag.slice(0,12)],demo:r.demo}
+ const info={seat:r.seat,rival:r.rival,versions:[r.early.tag.slice(0,12),r.late.tag.slice(0,12)],demo:r.demo,experiment:r.experiment}
  const page=template('screen.html').replace('/*PAIRS*/null',()=>data({info,pairs,panel}))
  writeFileSync(join(out,'双屏复飞.html'),page,{flag:'wx'})
 }
