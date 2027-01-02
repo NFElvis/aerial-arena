@@ -7,7 +7,8 @@ export type Weapons141=Pick<Kit,'gun'|'missile'>&{pack:string}
 // Take exactly the invitation's weapons. Airframe and paint belong to the
 // player's seat. The two Wing14 setups are documented in R14-WING.md.
 export function recommendation141(id:string,battle:boolean):Weapons141|undefined{
-  if(battle&&(id==='brace15'||id==='press15'))return {gun:'classic',pack:'PPDDSSFF',missile:'twin'}
+  if(battle&&id==='hook15b')return {gun:'classic',pack:'MMMMSSLB',missile:'standard'}
+  if(battle&&(id==='brace15'||id==='press15'||id==='ridge15b'))return {gun:'classic',pack:'PPDDSSFF',missile:'twin'}
   if(id==='wing14')return battle
     ?{gun:'classic',pack:'MMMMSSLB',missile:'standard'}
     :{gun:'classic',pack:'PPDDRRBB',missile:'comet'}

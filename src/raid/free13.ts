@@ -1,15 +1,16 @@
 import {arenaIds,type Kit,type Arena} from '../catalog.ts'
 import {arenas} from '../venues.ts'
 import {crew,assigned,type Opponent} from '../challengers.ts'
-import {review141,type MissionPort} from '../missionHost.ts'
+import {formations,isEntry} from './rules.ts'
+import {balance15,review141,type MissionPort} from '../missionHost.ts'
 import {training141} from './armament141.ts'
 import {worldIndex} from './formation.ts'
 import type {PilotBench,SeatAssignment} from './pilotBench.ts'
 import type {raidLoadouts} from './loadout.ts'
-import type {RaidConfig} from './types.ts'
+import type {EntryPlan,RaidConfig} from './types.ts'
 
 type Side=ReturnType<typeof raidLoadouts>
-type Preferences={blue:number,red:number,seat:number,seconds:number}
+type Preferences={blue:number,red:number,seat:number,seconds:number,entry:EntryPlan,redEntry:EntryPlan}
 type Setup=Preferences&{map:Arena,seed:number,kits:Kit[][],paints:number[][],seats:SeatAssignment[]}
 type Actions={refresh:()=>void,launch:(id:Opponent)=>void,notice:(msg:string)=>void}
 const key='aa1.r13.match',slots=key+'.presets'
@@ -21,8 +22,9 @@ function store(k:string,data:unknown){
 }
 function size(n:number){return [1,2,3].includes(n)?n:1}
 function prefs(p:Preferences):Preferences{
-  const blue=size(p.blue),red=size(p.red)
-  return {blue,red,seconds:[150,240,360].includes(p.seconds)?p.seconds:240,
+  const blue=size(p.blue??(balance15?2:1)),red=size(p.red??(balance15?2:1))
+  return {blue,red,seconds:[150,240,360].includes(p.seconds)?p.seconds:balance15?150:240,
+    entry:isEntry(p.entry)?p.entry:'cruise',redEntry:isEntry(p.redEntry)?p.redEntry:'cruise',
     seat:Number.isInteger(p.seat)&&p.seat>=0&&(p.seat<blue||p.seat>=3&&p.seat<red+3)?p.seat:0}
 }
 export class FreeRoom{
@@ -50,6 +52,15 @@ export class FreeRoom{
       this.act.refresh()
       if(id)act.launch(id)
     })
+    if(balance15)for(const field of ['entry','redEntry'] as const){
+      const red=field==='redEntry'
+      const pick=document.createElement('select')
+      pick.id=field+'15b';pick.className='entry15b'
+      pick.setAttribute('aria-label',(red?'红队':'蓝队')+'进场队形')
+      for(const [key,text] of Object.entries(formations))pick.add(new Option(text,key))
+      pick.onchange=()=>{if(isEntry(pick.value)){this.options[field]=pick.value;this.act.refresh()}}
+      this.get(red?'redTeam':'team').before(pick)
+    }
     this.get('duration13').onchange=e=>{
       this.options.seconds=Number((e.target as HTMLSelectElement).value)
       this.act.refresh()
@@ -96,6 +107,11 @@ export class FreeRoom{
     for(const name of ['freeSettings','seat13','schemes13'])this.get(name).hidden=!active
     if(active)this.options=prefs({...this.options,blue,red})
     const p=this.options
+    if(balance15)for(const field of ['entry','redEntry'] as const){
+      const pick=this.get<HTMLSelectElement>(field+'15b')
+      pick.hidden=!active||(field==='entry'?blue:red)<2
+      pick.value=p[field]
+    }
     if(review141){
       const human=active?p.seat:0
       for(const [index,side] of [this.blue,this.red].entries()){
@@ -134,7 +150,10 @@ export class FreeRoom{
     const human=manual?(challenge?0:p.seat):-1
     const name=(i:number)=>human===i?'玩家':this.pilots.rosterName(i,false)
     const fit=(k:Kit,i:number)=>human===i?k:this.pilots.fit(i,k)
-    return {...c,rules:c.rules==='R15'?'R15':c.rules==='R14'?'R14':'R13',map:this.port.area(),limit:60*(challenge?240:p.seconds),
+    const {entry,redEntry,...base}=c
+    return {...base,rules:c.rules==='R15B'?'R15B':c.rules==='R15'?'R15':c.rules==='R14'?'R14':'R13',map:this.port.area(),limit:60*(challenge?240:p.seconds),
+      ...(c.rules==='R15B'&&team.length>1?{entry:p.entry}:{}),
+      ...(c.rules==='R15B'&&red.length>1?{redEntry:p.redEntry}:{}),
       team:team.map(fit),roster:team.map((_,i)=>({name:name(i),role:['长机','僚机','三号机'][i]})),
       paints:this.blue.paints(team.length),
       rivals:challenge?red:red.map((k,i)=>fit(k,i+3)),

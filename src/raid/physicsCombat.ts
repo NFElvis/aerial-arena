@@ -1,3 +1,4 @@
+import {sharedTrack} from './sharedTrack15b.ts'
 import {inherit,coast} from './departure.ts'
 import {since} from './rules.ts'
 import {Vector3} from 'three'
@@ -172,7 +173,10 @@ function shoot(s:World,i:number){
   const wasClouded=b.clouded
   b.clouded=s.network?.lines[i][target].clouded??s.tracks[i||target].clouded
   if(!b.life){a.lock=0;v.free=true}
+  const oldLock=a.lock
   fire(v,0,s.actions[i])
+  if(a.tactical15&&a.lock>oldLock&&a.lock<missiles[a.missile].lock)
+    a.lock=Math.min(missiles[a.missile].lock,a.lock+sharedTrack(s,i))
   b.clouded=wasClouded
   for(const piece of v.projectiles){
     const q:RaidRound={...piece,id:s.tick*(s.network?128:64)+i*16+piece.id%16,owner:i,target}

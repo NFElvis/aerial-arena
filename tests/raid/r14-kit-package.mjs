@@ -9,17 +9,17 @@ import {pathToFileURL} from 'node:url'
 import {buildEngine,loadEngine} from '../../tools/raid/train.mjs'
 import {flightGuide} from '../../src/raid/flightGuide.ts'
 
-const next=process.argv.includes('--r15'),edition=next?'R15':'R14'
-const root=resolve(process.argv.slice(2).find(s=>s!=='--r15')??'dist/raid-practice-'+edition.toLowerCase())
+const b=process.argv.includes('--r15b'),next=b||process.argv.includes('--r15'),edition=b?'R15B':next?'R15':'R14'
+const root=resolve(process.argv.slice(2).find(s=>s!=='--r15'&&s!=='--r15b')??'dist/raid-practice-'+edition.toLowerCase())
 const text=f=>readFileSync(join(root,f),'utf8').replace(/^\uFEFF/,'').replaceAll('\r\n','\n')
 const digest=buf=>createHash('sha256').update(buf).digest('hex')
 const exe=await import(pathToFileURL(join(root,'tools/raid/train.mjs')))
 const snapshot=await buildEngine(),hash=digest(snapshot)
 assert.equal(digest(await exe.buildEngine()),hash)
-assert.equal(text('给 AI 的驾驶指南.txt'),flightGuide(undefined,true,true,true,next))
+assert.equal(text('给 AI 的驾驶指南.txt'),flightGuide(undefined,true,true,true,next,b))
 for(const path of ['先读我.txt','docs/raid/选手练习.md']){
   const doc=text(path)
-  assert.match(doc,next?/R15 空战兵棋/:/R14 并肩作战/)
+  assert.match(doc,b?/R15B 双机战术/:next?/R15 空战兵棋/:/R14 并肩作战/)
   assert.match(doc,/54 种普通战/)
   assert.match(doc,/4 求援、5 集火/)
   assert.doesNotMatch(doc,/余烬按 R12/)

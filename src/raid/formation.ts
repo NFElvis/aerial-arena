@@ -1,6 +1,7 @@
 // Physical slots are stable for an entire recording. Blue is [1..N].
 // Red is [0,N+1,N+2]. A pilot on either side sees its own seat as
 // 1..3, and enemy contacts as 0,4,5. A destroyed seat is never recycled.
+import {sharedTrack} from './sharedTrack15b.ts'
 import {relative,type Match} from '../core.ts'
 import {recordSight,type Sighting} from '../sight.ts'
 import {inbound} from '../e6/inbound.ts'
@@ -115,6 +116,7 @@ export function formationSense(s:Raid,i:number):RaidSense{
   }
   return {...base,id:wingSlot(c,i),targetId:contactId(c,j),order:net.orders[side],allies,allyStates:states,enemies,allySight,
     ...(s.requests?teamView14(s,i):c.rules==='R13'?{timeLimit:c.limit/60,remainingTime:Math.max(0,c.limit-s.tick)/60}:{}),
+    ...(self.tactical15?{sharedTrack:sharedTrack(s,i)}:{}),
     mode:'battle',side:side?'blue':'red',teamSize:side?c.team.length:c.rivals!.length}
 }
 

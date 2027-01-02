@@ -1,4 +1,4 @@
-import {teams14,wargame15} from '../missionHost.ts'
+import {teams14,balance15,wargame15} from '../missionHost.ts'
 import {wingman14} from './wingman14.ts'
 import {crew,isOpponent,opponents} from '../challengers.ts'
 import {trainingPilot,trainingKit} from '../training.ts'
@@ -13,6 +13,8 @@ const academy={
   armed:['夜枭','全装对抗']
 }
 export function preset(id?:string){
+  if(balance15&&id==='hook15b')return {name:'回钩',description:'双机分工 · 诱敌与接应'}
+  if(balance15&&id==='ridge15b')return {name:'越岭',description:'高低分进 · 借地形切入'}
   if(wargame15&&id==='brace15')return {name:'疾矢·侧切',description:'侧向切入，低速抢内圈 · 推荐飞萤'}
   if(wargame15&&id==='press15')return {name:'疾矢·追射',description:'近距追射，压迫尾后 · 推荐逆翎'}
   if(teams14&&id==='wing14')return {name:'雁阵',description:'编队范例 · 交叉接应、集火与诱敌'}
@@ -24,7 +26,7 @@ export function preset(id?:string){
 }
 export function pilotPicker(){
   return '<div class="pilot13"><button data-mode="preset"><b>飞行员</b></button><select id="pilotList13" aria-label="选择飞行员">'+
-    (teams14?'<optgroup label="编队范例"><option value="wing14">雁阵</option>'+(wargame15?'<option value="brace15">疾矢·侧切</option><option value="press15">疾矢·追射</option>':'')+'</optgroup>':'')+
+    (teams14?'<optgroup label="编队范例"><option value="wing14">雁阵</option>'+(balance15?'<option value="hook15b">回钩</option><option value="ridge15b">越岭</option>':'')+(wargame15?'<option value="brace15">疾矢·侧切</option><option value="press15">疾矢·追射</option>':'')+'</optgroup>':'')+
     '<optgroup label="训练对手">'+Object.entries(academy).map(([id,[name,info]])=>'<option value="'+id+'">'+name+'　'+info+'</option>').join('')+
     '</optgroup><optgroup label="特邀飞行员">'+opponents.map(id=>'<option value="'+id+'">'+crew[id].callsign+'　'+crew[id].signature+'</option>').join('')+
     '</optgroup></select><span id="pilotInfo13"></span></div>'

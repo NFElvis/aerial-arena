@@ -1,9 +1,9 @@
 // The workshop and portable practice kit share a single pilot contract.
-export function flightGuide(seat='编队任一机位',r12=false,r13=false,current14=false,current15=false){
+export function flightGuide(seat='编队任一机位',r12=false,r13=false,current14=false,current15=false,current15b=false){
   if(current15)current14=true
   if(current14)r13=true
   if(r13)r12=true
-  return `请为《苍穹竞技场 · ${current15?'R15 空战兵棋':current14?'R14 并肩作战':r13?'R13 全域空战':r12?'R12 回锋':'R11 破阵'}》编写一份通用战斗机驾驶程序。当前试用席位为${seat}。只需提交一个 JavaScript 文件，定义同步函数 function pilot(v)，返回普通对象。
+  return `请为《苍穹竞技场 · ${current15b?'R15B 双机战术':current15?'R15 空战兵棋':current14?'R14 并肩作战':r13?'R13 全域空战':r12?'R12 回锋':'R11 破阵'}》编写一份通用战斗机驾驶程序。当前试用席位为${seat}。只需提交一个 JavaScript 文件，定义同步函数 function pilot(v)，返回普通对象。
 
 目标
 同一份程序必须在蓝队或红队任一席位、1 至 3 架己方对 1 至 3 架敌机、1 至 3 架挑战余烬时都能安全飞行。自主选敌、掩护队友、闪避与开火。允许保留本机每局状态。无僚机、长机阵亡、目标被击落、失去目视和没有导弹都应妥善处理。不要把人数、编队编号、固定开局或某个部件写死。
@@ -12,8 +12,8 @@ export function flightGuide(seat='编队任一机位',r12=false,r13=false,curren
 每架飞机各有一份隔离的 QuickJS 运行环境，同一份代码也不会共享变量。每秒决策 10 次，动作保持 6 个模拟步，60 步为 1 秒。v.time 单位是秒。只使用内置数学和普通语言功能。随机数 Math.random 已按局和座位确定。无网络、文件、Date、performance、import、require、异步和页面接口。代码至多 32768 个字符，返回值序列化后最多 1024 个字符。避免无界循环和昂贵搜索。请直接给完整代码，不要包裹 Markdown。
 
 看懂战场${r13?`
-· 普通战为 ${current15?'R15':current14?'R14':'R13'}，v.map 和 v.self.map 为 coast 云岬、canyon 赤砂、fjord 霜脊、city 维港、caldera 熔火或 pillars 天柱。v.timeLimit 与 v.remainingTime 为总秒数和剩余秒数，默认总时长 240 秒，超时按两队剩余机况占各队开局总机况的比例判定。${current14?'普通战可设 1 至 360 秒。余烬也用 R14，固定在云岬，时限 1 至 240 秒，同样提供倒计时与地形预估。':'余烬沿用 R12 云岬，不依赖这两个新字段。'}
-· v.terrainFan 若存在，left、center、right 分别预估左转、沿当前趋势和右转，near、crest 是前 2.5 秒和 5 秒预估路径最高海拔，eta 是接近危险地形的预估秒数或 null。配合垂直速度、当前净空和 v.obstacleAhead 判断，注意楼顶、桥塔、山脊。不要假设开局可见敌人。`:''}
+· 普通战为 ${current15b?'R15B':current15?'R15':current14?'R14':'R13'}，v.map 和 v.self.map 为 coast 云岬、canyon 赤砂、fjord 霜脊、city 维港、caldera 熔火或 pillars 天柱。v.timeLimit 与 v.remainingTime 为总秒数和剩余秒数，默认总时长 ${current15b?150:240} 秒，超时按两队剩余机况占各队开局总机况的比例判定。${current14?'普通战可设 1 至 360 秒。余烬固定在云岬，时限 1 至 240 秒，同样提供倒计时与地形预估。':'余烬沿用 R12 云岬，不依赖这两个新字段。'}
+${current15b?'· 多机可预选并列进场、高低掩护、两翼展开或前后梯次。用 v.allies 的初始位置判断相对队形。普通战 v.sharedTrack 为 0 到 1，两架都目视并选定同一敌人时，视线交角接近直角可让本机每步锁定进度最多多走一步。同线跟飞、失去目视或只有队友共享坐标都不能代替本机锁定。v.self.lock 可能有小数，发射看 v.locked。导弹在山体和建筑遮挡时暂时停止修正。除长空外，尾追的修正能力高于迎头。诱饵优先干扰最迫近的来弹，侧向交叉来弹会更快恢复跟踪。v.inRange 表示主炮射界，导弹看 v.locked。\n':''}· v.terrainFan 若存在，left、center、right 分别预估左转、沿当前趋势和右转，near、crest 是前 2.5 秒和 5 秒预估路径最高海拔，eta 是接近危险地形的预估秒数或 null。配合垂直速度、当前净空和 v.obstacleAhead 判断，注意楼顶、桥塔、山脊。不要假设开局可见敌人。`:''}
 · v.mode 为 'battle'（普通编队）或 'raid'（王牌挑战）。v.side 为 'blue' 或 'red'。v.teamSize 是开局本队人数。v.id 与 v.seat 相同，1 是本队${current14?'开局':''}长机，2 和 3 是僚机，阵亡后不重编号。${current14?`
 · v.leaderId 是本队存活者中最小的队内编号。1 号出局后由 2 号或 3 号接任，接任者仍使用自己的 v.id。判断指挥权用 v.id===v.leaderId。
 · v.ownRadio 记录自己近期发出的电文，未发送或过期时可能没有此字段。v.requests 是队友的短时战术请求数组，可能为空。每名发送者只保留最新一条，最多保留 6 秒。每项含 from（本队发送者编号）、kind（'help' 求援或 'focus' 集火）、targetId（敌机 0、4 或 5，余烬为 0）和 age（秒）。0 是有效目标。先核对 v.enemies 中该目标是否仍存活、是否可见，再决定是否响应。请求不提供敌机位置，也不会自动锁定。`:''}

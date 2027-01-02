@@ -17,6 +17,11 @@ const ahead=(a,b)=>looks(a,b)>.8660254&&looks(b,a)>.8660254
 const score=(r,blue)=>r.win==='draw'?.5:+((r.win==='team')===blue)
 const archive=['classic','heavy','stream','laser','pod']
 const teams={
+ hookGun:['回钩·流光','wisp:stream:PPDDSSFF:twin','hook15b'],hookClose:['回钩·近战','wisp:classic:PPDDSSFF:twin','hook15b'],
+ hookBeam:['回钩·星弦','orca:laser:MMMMSSLB','hook15b'],hookRush:['回钩·轻装','raven:classic:PPMMSSFF:standard','hook15b'],
+ ridgeM:['越岭·均衡','wisp:classic:MMMMSSLB','ridge15b'],ridgeP:['越岭·吊舱','wisp:classic:PPMMSSFF:standard','ridge15b'],
+ ridgeL:['越岭·苍鲸','orca:laser:MMMMSSLB','ridge15b'],ridgeS:['越岭·流光','wisp:stream:PPDDSSFF:twin','ridge15b'],
+ attack:['追射·均衡','wisp:classic:MMMMSSLB','press'],
  ridge:['越岭','wisp:classic:PPDDSSFF:twin','ridge15b'],flat:['平层','wisp:classic:PPDDSSFF:twin','ridge15b'],
  hook:['回钩','wisp:classic:MMMMSSLB','hook15b'],solo:['单飞','wisp:classic:MMMMSSLB','hook15b'],
  auto:['标杆','falcon:classic:MMMMSSLB'],wing:['雁阵','falcon:classic:MMMMSSLB','wing14'],
@@ -26,9 +31,17 @@ const teams={
  energy:['远击','volt:heavy:LLMMSSBB:horizon','long'],run:['拖延','volt:laser:PPSSFFBB:swift','kite'],
  orca:['苍鲸','orca:laser:MMMMSSLB','press'],tracer:['逐电','volt:laser:PPDDSSFF:twin','brace'],
 }
-const suites={formation:'ridge:frontal,flat:frontal,hook:stock,solo:stock,brace:frontal,stock:straight',duos:'frontal:frontal,brace:brace,ridge:ridge,hook:hook,straight:frontal,ridge:straight,brace:straight,hook:straight,press:straight,press:frontal',blind:'frontal:brace,frontal:burst,stock:wing,straight:stock,brace:press,energy:stock,orca:tracer,run:press,hook:stock,solo:stock,hook:frontal,solo:frontal,ridge:brace,flat:brace,ridge:frontal,flat:frontal',teams:'hook:stock,solo:stock,hook:frontal,solo:frontal,ridge:brace,flat:brace,ridge:frontal,flat:frontal,hook:solo,ridge:flat',base:'frontal:brace,frontal:wing,frontal:burst,brace:press,stock:wing,energy:stock,orca:tracer,auto:wing,straight:stock,run:press'}
-async function script(id){
+for(const [name,plane,cover] of [['relay','hook','ridge'],['escort','ridge','hook'],['screen','ridgeM','orca'],
+ ['high','ridgeM','ridge'],['joint','attack','ridgeM'],['scout','ridgeM','attack'],['mix','orca','press'],['reserve','straight','hookBeam']]){
+ teams[name]=[name,[teams[plane][1],teams[cover][1]],[plane,cover]]
+}
+const passes=['hold','salvo','sweep','late','peel','push','drag','timer','stack','bait']
+for(const id of passes)teams[id]=[id,teams.straight[1],id]
+for(const id of ['peelSolo','baitSolo'])teams[id]=[id,teams.straight[1],id]
+const suites={answer:'joint:straight,scout:straight,bait:straight,baitSolo:straight,peel:straight,peelSolo:straight,peel:frontal,bait:frontal,peel:ridge,bait:ridge',pass:passes.map(id=>id+':straight').join(','),mix:'relay:straight,escort:straight,screen:straight,high:straight,joint:straight,scout:straight,mix:straight,reserve:straight',counter:'hookGun:straight,hookClose:straight,hookBeam:straight,hookRush:straight,ridgeM:straight,ridgeP:straight,ridgeL:straight,ridgeS:straight,attack:straight,ridge:straight',formation:'ridge:frontal,flat:frontal,hook:stock,solo:stock,brace:frontal,stock:straight',duos:'frontal:frontal,brace:brace,ridge:ridge,hook:hook,straight:frontal,ridge:straight,brace:straight,hook:straight,press:straight,press:frontal',blind:'frontal:brace,frontal:burst,stock:wing,straight:stock,brace:press,energy:stock,orca:tracer,run:press,hook:stock,solo:stock,hook:frontal,solo:frontal,ridge:brace,flat:brace,ridge:frontal,flat:frontal',teams:'hook:stock,solo:stock,hook:frontal,solo:frontal,ridge:brace,flat:brace,ridge:frontal,flat:frontal,hook:solo,ridge:flat',base:'frontal:brace,frontal:wing,frontal:burst,brace:press,stock:wing,energy:stock,orca:tracer,auto:wing,straight:stock,run:press'}
+export async function script(id){
  const key=teams[id][2]
+ if(Array.isArray(key))return Promise.all(key.map(script))
  if(!key)return null
  if(key==='ridge15b'||key==='hook15b'){
    const text=await readFile('examples/raid/'+key+'.js','utf8')
@@ -36,6 +49,23 @@ async function script(id){
  }
  if(key==='wing14')return readFile('examples/raid/wing14.js','utf8')
  const lance=await readFile('examples/raid/lance15.js','utf8')
+ if(key==='peelSolo'||key==='baitSolo'){
+   const source=await script('straight')
+   return source.replace("tactic==='brace'?1.36:1.05",key==='peelSolo'?'lead?1.52:1.52':'lead?2.04:1.23')
+ }
+ if(passes.includes(key)){
+   // Same lead solution and equipment as the single-seat reference.
+   // Keep team messages, cover calls, target selection and deconfliction.
+   let src=lance.replace("t<formUntil&&e.range>1950","false").replace("if(captain&&!support","if(false&&captain&&!support")
+   if(key!=='hold')src=src.replace("(!since||d<1020||v.boss)","true")
+   if(['peel','late','sweep','push','drag','bait'].includes(key)){
+     const profile={peel:[1.52,1.52],late:[.8,.8],sweep:[1.64,1.05],push:[.83,1.46],drag:[1.72,.8],bait:[2.04,1.23]}[key]
+     src=src.replace("tactic==='brace'?1.36:1.05","lead?"+profile[0]+":"+profile[1])
+   }
+   if(key==='stack')src=src.replace('q+=max(cover,call)','q+=max(cover,call)+(others&&d>1250?3:0)')
+   if(key==='timer')src=src.replace('lead?187:163','lead?228:139')
+   return src
+ }
  if(key==='front')return lance.replace('function pilot(v){',`function pilot(v){
   // No deliberate split, radio or pre-merge turn. Keep missile warning, lead, separation & terrain avoidance.
   v={...v,allies:[],requests:[],order:'attack'}`)
@@ -123,14 +153,18 @@ async function run(engine,job,sources,save){
    const kit=teams[name][1]
    for(let i=0;i<(side?red:blue);i++){
      args.push('--'+(side?'redKit':'kit')+(i+1),Array.isArray(kit)?kit[i%kit.length]:kit)
-     if(sources[name])pilots.push({id:side?i?blue+i:0:i+1,source:sources[name]})
+     const source=Array.isArray(sources[name])?sources[name][i%sources[name].length]:sources[name]
+     if(source)pilots.push({id:side?i?blue+i:0:i+1,source})
    }
  }
  const {config}=await settings(args)
  if(job.plan)for(const [i,name] of job.plan.split(':').entries()){
    if(name!=='default')config[i===Number(flip)?'entry':'redEntry']=name
  }
- const roster=(n,i)=>Array.from({length:n},()=>({name:teams[ids[i]][0]}))
+ const roster=(n,i)=>Array.from({length:n},(_,j)=>{
+   const [,kit,seats]=teams[ids[i]]
+   return {name:teams[Array.isArray(kit)?seats[j%seats.length]:ids[i]][0]}
+ })
  config.roster=roster(blue,0);config.redRoster=roster(red,1)
  const {row,tape,log,frames,events}=await practiceRound(config,async()=>{
    const {wrapped,log,frames,events}=instrument(engine,config,save)
@@ -160,8 +194,8 @@ function report(rows){
  }
  console.table(out)
 }
-export async function example15b(engine,a,b,seed,flip,plan){
- const job={a,b,seed,map:arenaIds[(seed-159700)%6],flip:!!flip,size:'22',seconds:150,rules:'R15B',plan}
+export async function example15b(engine,a,b,seed,map,flip,seconds=150,plan){
+ const job={a,b,seed,map,flip:!!flip,size:'22',seconds,rules:'R15B',plan}
  return run(engine,job,{[a]:await script(a),[b]:await script(b)},true)
 }
 if(!isMainThread&&workerData?.lab){
@@ -195,6 +229,6 @@ if(!isMainThread&&workerData?.lab){
   })))
  }finally{await Promise.all(workers.map(w=>w.terminate()))}
  rows.sort((p,q)=>p.a.localeCompare(q.a)||p.b.localeCompare(q.b)||p.seed-q.seed||p.flip-q.flip)
- if(v.out)await writeFile(v.out,JSON.stringify({engine:hash(lab),scripts:Object.fromEntries(Object.entries(sources).map(([k,s])=>[k,s?hash(s):null])),rows})+'\n')
+ if(v.out)await writeFile(v.out,JSON.stringify({engine:hash(lab),scripts:Object.fromEntries(Object.entries(sources).map(([k,s])=>[k,Array.isArray(s)?s.map(hash):s?hash(s):null])),rows})+'\n')
  report(rows)
 }

@@ -6,6 +6,7 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises'
 import {resolve,dirname,basename} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
 import {createHash} from 'node:crypto'
+import {isEntry} from '../../src/raid/rules.ts'
 import {HZ,BRAIN,LIMIT} from '../../src/contestRules.ts'
 import {arenaIds,arenas} from '../../src/catalog.ts'
 import {fleet,jetIds} from '../../src/fleet.ts'
@@ -19,10 +20,11 @@ node tools/raid/train.mjs --games 100 --workers 6 --seed 2401 --out .cache/r1.js
 node tools/raid/train.mjs --games 5 --pilot1 examples/raid/leader.js --pilot2 examples/raid/wing.js --replay 2401 --save .cache/2401.raid.json
 --games  1 至 10000，默认 12 局。--seed 为第一局编号，逐局加一。
 --workers  并行数 1 至 16，默认最多 6。--team 为挑战方机数，默认 2，支持 1 至 3。
---map  R13 至 R15 自由对战可选 coast（云岬，默认）、canyon、fjord、city、caldera、pillars，默认 240 秒，最长 360 秒。
+--map  R13 至 R15B 自由对战可选 coast（云岬，默认）、canyon、fjord、city、caldera、pillars，R15B 默认 150 秒，旧版默认 240 秒，最长 360 秒。
 --red 1..3  R11 起支持普通编队对战。--team 为蓝队，--red 为红队。--redKit1、--redPilot1 等指定红方各机。\n--boss  spar 普通逆翎、ace 王牌（默认）、elite 强化王牌。
---rules  R1 历史规则（源码默认），R2 日蚀行动，R3 黑日决战，R4 最后一课，R5 迎头决战，R6 余烬，R7 余烬迎击，R8 逆转，R9 破局，R10 协同纪元，R11 破阵，R12 回锋，R13 全域空战，R14 并肩作战，R15 空战兵棋。
-  R14 或 R15 指定 --red 进入自由对战，省略时默认挑战云岬余烬，时限 1 至 240 秒，默认 240 秒。
+--rules  R1 历史规则（源码默认），R2 日蚀行动，R3 黑日决战，R4 最后一课，R5 迎头决战，R6 余烬，R7 余烬迎击，R8 逆转，R9 破局，R10 协同纪元，R11 破阵，R12 回锋，R13 全域空战，R14 并肩作战，R15 空战兵棋，R15B 双机战术。
+  R14 至 R15B 指定 --red 进入自由对战，省略时默认挑战云岬余烬，时限 1 至 240 秒，默认 240 秒。
+--entry / --redEntry  R15B 普通战多机一侧的进场队形，cruise 并列进场（默认）、cover 高低掩护、pincer 两翼展开、trail 前后梯次。
 --kit1 falcon:classic:MMMMSSLB  指定第 1 席机型、主炮和挂载，也可用 --kit2、--kit3。
   可在挂载后加首选导弹，例如 --kit1 falcon:classic:MMSSLLBB:horizon，指定已挂载的长空。
 --all 文件.js  R11 起一份程序启用整个蓝队，--redAll 文件.js 启用红队。单席参数优先。\n--pilot1 文件.js  指定长机程序，僚机用 --pilot2、--pilot3。省略的席位使用内置驾驶。
@@ -48,7 +50,7 @@ function kit(spec){
 }
 export async function settings(args){
   const strings=['games','workers','seed','team','seconds','boss','out','save','replay','rules','map',
-    'kit1','kit2','kit3','pilot1','pilot2','pilot3','all','redAll','red','redKit1','redKit2','redKit3','redPilot1','redPilot2','redPilot3']
+    'kit1','kit2','kit3','pilot1','pilot2','pilot3','all','redAll','red','redKit1','redKit2','redKit3','redPilot1','redPilot2','redPilot3','entry','redEntry']
   const options=Object.fromEntries(strings.map(k=>[k,{type:'string'}]))
   const {values:v}=parseArgs({args,options})
   const games=number('games',v.games??12,1,10000)
@@ -58,24 +60,26 @@ export async function settings(args){
   const red=v.red===undefined?0:number('red',v.red,1,3)
   const boss=v.boss??(red?'spar':'ace')
   const rules=v.rules??'R1'
-  if(!['R1','R2','R3','R4','R5','R6','R7','R8','R9','R10','R11','R12','R13','R14','R15'].includes(rules))throw Error('--rules 仅支持 R1 至 R15')
+  if(!['R1','R2','R3','R4','R5','R6','R7','R8','R9','R10','R11','R12','R13','R14','R15','R15B'].includes(rules))throw Error('--rules 仅支持 R1 至 R15B')
   if(!['ace','elite','spar'].includes(boss))throw Error('--boss 仅支持 spar、ace 和 elite')
-  const maps=(rules==='R13'||rules==='R14'||rules==='R15')&&red>0
-  const formation=['R11','R12','R13','R14','R15'].includes(rules)
+  const maps=(rules==='R13'||rules==='R14'||rules==='R15'||rules==='R15B')&&red>0
+  const formation=['R11','R12','R13','R14','R15','R15B'].includes(rules)
   if(rules==='R13'&&!red)throw Error('R13 自由对战须指定 --red 1..3，挑战余烬请选择 --rules R12')
-  if((rules==='R14'||rules==='R15')&&!red){
+  if((rules==='R14'||rules==='R15'||rules==='R15B')&&!red){
     if(v.map!==undefined&&v.map!=='coast')throw Error(rules+' 无红队时 --map 只可使用 coast（云岬）')
-  }else if(v.map!==undefined&&(!maps||!arenaIds.includes(v.map)))throw Error('--map 需 R13 至 R15 普通对战，战区可选 '+arenaIds.join('、'))
-  if(red&&(!formation||boss!=='spar'))throw Error('普通编队战请使用 --rules R11 至 R15 --red 1..3，不设王牌难度')
+  }else if(v.map!==undefined&&(!maps||!arenaIds.includes(v.map)))throw Error('--map 需 R13 至 R15B 普通对战，战区可选 '+arenaIds.join('、'))
+  if(red&&(!formation||boss!=='spar'))throw Error('普通编队战请使用 --rules R11 至 R15B --red 1..3，不设王牌难度')
   const rivals=Array.from({length:red},(_,i)=>kit(v['redKit'+(i+1)]??defaults[i]))
   const extended=rules==='R8'||rules==='R9'||rules==='R10'||formation
-  const limit=number('seconds',v.seconds??(extended?240:LIMIT/HZ),1,maps?360:extended?240:180)*HZ
+  for(const [field,n] of [['entry',count],['redEntry',red]])
+    if(v[field]!==undefined&&(rules!=='R15B'||!red||n<2||!isEntry(v[field])))throw Error('--'+field+' 仅用于 R15B 普通战多机编队，可选 cruise、cover、pincer、trail')
+  const limit=number('seconds',v.seconds??(rules==='R15B'&&red?150:extended?240:LIMIT/HZ),1,maps?360:extended?240:180)*HZ
   const team=Array.from({length:count},(_,i)=>kit(v['kit'+(i+1)]??defaults[i]))
   if(v.replay!==undefined&&!v.save)throw Error('--replay 需一同指定 --save 录像.raid.json')
   const replay=v.save?number('replay',v.replay??seed,seed,seed+games-1):null
   for(const key of ['out','save'])if(v[key]!==undefined&&!/\.json$/i.test(v[key]))throw Error('--'+key+' 的文件名请以 .json 结尾')
   if(v.save&&v.out&&resolve(v.save).toLowerCase()===resolve(v.out).toLowerCase())throw Error('逐局数据和录像请分开保存')
-  if((v.all||v.redAll)&&!formation)throw Error('整队配置需要 R11 至 R15')
+  if((v.all||v.redAll)&&!formation)throw Error('整队配置需要 R11 至 R15B')
   if(v.redAll&&!red)throw Error('--redAll 需要 --red 1..3')
   const pilots=[],sources=new Map()
   for(const opponent of [false,true])for(let seat=1;seat<=3;seat++){
@@ -89,7 +93,7 @@ export async function settings(args){
     if(!source.trim()||source.length>32768)throw Error('第 '+id+' 席程序长度须为 1 至 32768 个字符')
     pilots.push({id,source,name:basename(file),sha256:digest(source)})
   }
-  return {config:{seed,team,boss,limit,...(maps?{map:v.map??'coast'}:{}),...(red?{rivals}:{}),...(rules!=='R1'?{rules}:{})},pilots,replay,games,workers,out:v.out,save:v.save}
+  return {config:{seed,team,boss,limit,...(v.entry?{entry:v.entry}:{}),...(v.redEntry?{redEntry:v.redEntry}:{}),...(maps?{map:v.map??'coast'}:{}),...(red?{rivals}:{}),...(rules!=='R1'?{rules}:{})},pilots,replay,games,workers,out:v.out,save:v.save}
 }
 
 // Build once. All threads use the same in-memory engine snapshot even if a
@@ -228,7 +232,7 @@ async function main(){
   console.log('时长中位数 '+s.medianSeconds+' 秒，打到时限 '+s.atLimit+' 局，发生友伤 '+s.friendlyFireGames+' 局')
   console.table(s.planes.map(p=>({
     席位:opts.config.rivals?(p.id&&p.id<=opts.config.team.length?'蓝 '+p.id:'红 '+(p.id?p.id-opts.config.team.length+1:1)):['目标','长机','僚机一','僚机二'][p.id],
-    机体:p.id||opts.config.boss==='spar'?fleet[p.jet].name:['R6','R7','R8','R9','R10','R11','R12','R14','R15'].includes(opts.config.rules)?'余烬':'折锋',
+    机体:p.id||opts.config.boss==='spar'?fleet[p.jet].name:['R6','R7','R8','R9','R10','R11','R12','R14','R15','R15B'].includes(opts.config.rules)?'余烬':'折锋',
     生还局数:p.survived,场均对敌伤害:p.meanDamage,场均友伤:p.meanFriendly,平均剩余机况:p.meanLife
   })))
   console.log('含引擎构建 '+t.elapsedSeconds+' 秒，每分钟 '+t.gamesPerMinute+' 局，累计模拟速度为实时的 '+t.timesRealtime+' 倍')
@@ -242,7 +246,7 @@ async function main(){
 // The per-decision, cumulative and memory budgets remain unchanged.
 export async function practiceRound(config,run){
   try{return await run()}catch(e){
-    if(!['R8','R9','R10','R11','R12','R13','R14','R15'].includes(config.rules)||!/^第 [0-5] 席(?: [0-9]+ 帧|初始化失败)，主机超时$/.test(e.message))throw e
+    if(!['R8','R9','R10','R11','R12','R13','R14','R15','R15B'].includes(config.rules)||!/^第 [0-5] 席(?: [0-9]+ 帧|初始化失败)，主机超时$/.test(e.message))throw e
     const result=await run()
     result.row.hostRetry=e.message
     return result

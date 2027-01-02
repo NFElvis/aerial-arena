@@ -12,7 +12,7 @@ for(const file of process.argv.slice(3)){
 function summarize(g){
  const n=g.length,sum=f=>g.reduce((v,r)=>v+Number(f(r)),0)
  const pct=k=>+(sum(r=>r[k])*100/sum(r=>r.damage)).toFixed(1)
- const median=k=>{const a=g.map(r=>r[k]).filter(v=>v!=null).sort((a,b)=>a-b);return (a[(a.length-1)>>1]+a[a.length>>1])/2}
+ const median=k=>{const a=g.map(r=>r[k]).filter(v=>v!=null).sort((a,b)=>a-b);return +((a[(a.length-1)>>1]+a[a.length>>1])/2).toFixed(3)}
  return {n,points:sum(r=>r.score),wins:sum(r=>r.score===1),draws:sum(r=>r.score===.5),limitsWon:sum(r=>r.timeout&&r.score===1),
     front:sum(r=>r.front),withDamage:sum(r=>r.damage>0),headPct:pct('head'),missilePct:pct('missile'),
     first:median('first'),end:median('duration'),earlyPct:pct('early'),cross:sum(r=>r.cross>0),cover:sum(r=>r.cover>0),

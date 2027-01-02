@@ -111,7 +111,7 @@ class Live141{
     if(lost.length){
       const rapid=t-this.lastLoss<=60
       this.lastLoss=t
-      const cmd=events.find(e=>(s.config.rules==='R14'||s.config.rules==='R15')&&e.type==='command'&&alive13(s,e.actor)&&
+      const cmd=events.find(e=>(s.config.rules==='R14'||s.config.rules==='R15'||s.config.rules==='R15B')&&e.type==='command'&&alive13(s,e.actor)&&
         blue13(s,e.actor)===blue13(s,e.target)&&lost.some(x=>x.target===e.target))
       if(cmd)return cue(t,95,'局势',seat(cmd.target)+'出局，'+seat(cmd.actor)+'接任长机。'+
         (lost.length>1?tally:''),202)

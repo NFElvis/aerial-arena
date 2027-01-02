@@ -1,3 +1,4 @@
+import {sharedTrack} from './sharedTrack15b.ts'
 import {drawWing14,unit14} from './tactics14.ts'
 import {drawContacts14} from './contacts14.ts'
 import {conciseHud} from '../hudCanvas.ts'
@@ -310,7 +311,8 @@ export class Instruments{
       text(Math.round(a.speed*3.6)+' km/h   '+Math.round(a.y)+' m   '+a.normalG.toFixed(1)+' G',20,y0-25,white,small?12:16,'left',true)
       text('油门 '+Math.round((a.throttle+1)*50)+'%   '+(a.boosting?'加力中':cool?'回充 '+(cool/60).toFixed(1)+'s':'加力 '+Math.round(a.boost)+'%')+(a.flaps?'   襟翼':'')+(ctrl.expert?'   专家':''),20,y0,blue,12,'left')
       const qty=activeCount(a.stock??'',a.missile)
-      const missile=a.rockets?missiles[a.missile].name+' ×'+qty+(a.missile==='twin'?'组':'')+'  '+(a.recycle?'恢复 '+(a.recycle/60).toFixed(1)+'s':a.lock>=36?'锁定':'锁定 '+Math.floor(100*a.lock/36)+'%'):'导弹耗尽'
+      const lockLabel=a.lock>0&&sharedTrack(s,id)>0?'协同锁定':'锁定'
+      const missile=a.rockets?missiles[a.missile].name+' ×'+qty+(a.missile==='twin'?'组':'')+'  '+(a.recycle?'恢复 '+(a.recycle/60).toFixed(1)+'s':a.lock>=36?lockLabel:lockLabel+' '+Math.floor(100*a.lock/36)+'%'):'导弹耗尽'
       text(missile,w-20,y0-25,a.lock>=36?gold:white,14,'right',true)
       const status=a.overheat?'过热':a.reload?'装填':a.gun==='laser'?'热量 '+Math.round(a.heat):String(a.ammo)
       text(guns[a.gun].name+' '+status+(a.podLinked?' · 双岚':'')+'   诱饵 '+a.flares+(a.flareCD?'  '+(a.flareCD/60).toFixed(1)+'s':''),w-20,y0,white,13,'right')

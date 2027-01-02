@@ -1,5 +1,5 @@
 import {Vector3} from 'three'
-import type {Match,Plane} from '../core.ts'
+import {openView,type Match,type Plane} from '../core.ts'
 import type {Piece} from '../projectiles.ts'
 import {isSpecial,type Special} from '../payload.ts'
 import {blend} from '../inbound.ts'
@@ -11,7 +11,7 @@ import {isE8,runs as live,secondTwin} from '../e8/weapons.ts'
 // corrections earlier. Motor and defensive flare response are unchanged.
 const horizon15={...live.horizon,guide:33,full:65,turn:.0045,lead:.65}
 export type Round=Piece & {
-  engineOn?:boolean, arc?:number,
+  engineOn?:boolean, arc?:number, flareHold?:number,
   pairMask?:number, pairMiss?:number
 }
 
@@ -39,9 +39,21 @@ export function pursue(s:Match,p:Round,from:Vector3,dir:Vector3){
   const active=blend((age-r.guide+1)/(r.full-r.guide+1))
   let effort=0
   p.arc=0
-  if(!p.passed&&active>0){
+  // Only ordinary R15B seekers. Behind a ridge the motor keeps burning,
+  // but the seeker cannot update its heading or sample a hidden flare.
+  const tactical='tactical15' in b&&b.tactical15===true
+  if(!p.passed&&active>0&&(!tactical||openView(
+      {x:p.x,y:p.y,z:p.z,map:b.map,clouded:false} as Plane,b.clouded?{...b,clouded:false}:b))){
     if(!p.lured&&b.flareAge<.25){
       p.echo=Object.freeze({tick:s.tick,x:b.x,y:b.y,z:b.z,vx:b.vx,vy:b.vy,vz:b.vz})
+      // Dispensers cover the most immediate threat. A simultaneous round
+      // from another bearing sees the decoy for a shorter time, not zero.
+      const axis=tactical&&(b as Plane&{flareDir?:number[]}).flareDir
+      if(axis){
+        const x=p.x-b.x,y=p.y-b.y,z=p.z-b.z
+        const dot=(axis[0]*x+axis[1]*y+axis[2]*z)/Math.max(1,Math.hypot(x,y,z))
+        p.flareHold=r.hold*(1-.65*blend((.82-dot)/1.15))
+      }
       p.lured=true
     }
     // A flare continues along the OLD path. Turning away after releasing
@@ -49,7 +61,7 @@ export function pursue(s:Match,p:Round,from:Vector3,dir:Vector3){
     const aim=new Vector3(b.x,b.y,b.z)
     let grip=1
     if(p.echo){
-      const f=p.echo,k=s.tick-f.tick,fade=blend((k-r.hold+7)/15)
+      const f=p.echo,k=s.tick-f.tick,fade=blend((k-(p.flareHold??r.hold)+7)/15)
       const drift=k/60*(.76-.49*blend(k/36))
       const ghost=new Vector3(f.x+f.vx*drift,f.y+f.vy*drift-.4*blend(k/24),f.z+f.vz*drift)
       aim.lerp(ghost,1-fade)
@@ -59,7 +71,10 @@ export function pursue(s:Match,p:Round,from:Vector3,dir:Vector3){
     // Let the chase point drift partway along the visible motion. Keep
     // the look-ahead short; it never consults a future frame or input.
     const look=r.lead*Math.min(.9,aim.distanceTo(from)/(r.pace*60))*grip
-    aim.x+=look*b.vx;aim.y+=look*b.vy;aim.z+=look*b.vz
+    const bearing=(b.vx*dir.x+b.vy*dir.y+b.vz*dir.z)/Math.max(1,b.speed)
+    const pursuit=tactical&&id!=='horizon'?blend((bearing+.35)/.98):0
+    const ahead=look*(1+pursuit*(id==='standard'||id==='swift'?.32:.14))
+    aim.x+=ahead*b.vx;aim.y+=ahead*b.vy;aim.z+=ahead*b.vz
     aim.sub(from).normalize()
     const bank=new Vector3().crossVectors(dir,aim)
     // At slow speed the fins lose authority. At high speed, the same
@@ -70,7 +85,10 @@ export function pursue(s:Match,p:Round,from:Vector3,dir:Vector3){
     // minimum distance gate. A dead-straight shot can still hit.
     const nose=isE8(b)?Math.max(0,-(b.vx*dir.x+b.vy*dir.y+b.vz*dir.z)/Math.max(1,b.speed)):0
     const penalty=id==='horizon'?.16:id==='comet'?.62:id==='swift'?.46:.54
-    const aspect=1-penalty*blend((nose-.33)/.65)
+    // The fin budget grows towards the rear hemisphere. A target flying
+    // straight at the launcher still needs little or no correction.
+    const aspect=(1-penalty*blend((nose-.33)/.65))*(tactical&&id!=='horizon'?
+      1+.42*pursuit-.18*blend((nose-.42)/.5):1)
     const budget=r.turn*active*grip*authority*aspect
     if(bank.lengthSq()>1e-12&&budget>0){
       const arc=Math.min(dir.angleTo(aim),budget)

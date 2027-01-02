@@ -1,3 +1,4 @@
+import {enterFlight} from './approach15b.ts'
 import {captain14,transmit14,transfer14} from './team14.ts'
 import {linkTeam,switchContact,formationOrder,teamResult} from './formation.ts'
 import {battleMap,since} from './rules.ts'
@@ -51,6 +52,12 @@ export function createRaid(config:RaidConfig):Raid{
     }
   }
   function formWing(captain:typeof lead,wing:typeof lead[]){
+    const plan=captain===lead?config.entry:config.redEntry
+    if(config.rules==='R15B'&&wing.length&&plan&&plan!=='cruise'){
+      enterFlight(captain,wing,config.seed,clearLane,plan)
+      p.push(...wing)
+      return
+    }
     clearLane(captain)
     if(!wing.length)return
     // Test whole formations, never splice independently chosen lanes.
@@ -108,7 +115,8 @@ export function createRaid(config:RaidConfig):Raid{
     ...(since(settings.rules,10)?{comms:p.map(()=>undefined)}:{}),
     switchAfter:0,tracks:p.map(()=>({sight:null,clarity:1,clouded:false}))}
   if(since(settings.rules,11))for(const a of s.p)a.inertial=true
-  if(rivals&&settings.rules==='R15')for(const a of s.p)a.battle15=true
+  if(rivals&&since(settings.rules,15))for(const a of s.p)a.battle15=true
+  if(rivals&&settings.rules==='R15B')for(const a of s.p)a.tactical15=true
   if(rivals)linkTeam(s)
   else{initMission(s);fitAce(s)}
   updateTracks(s)
@@ -209,10 +217,10 @@ function movement(s:World,active:number[]){
     deploy(a,s.actions[i])
     if(a.flares<stock){
       s.events.push({type:'flare',tick:s.tick,actor:i,target:i})
-      if(since(s.config.rules,10)&&i===0&&a.relic){
+      if(a.tactical15||since(s.config.rules,10)&&i===0&&a.relic){
         let bestTime=Infinity,dir:[number,number,number]|undefined
         for(const q of s.projectiles){
-          if(q.kind!=='chaser'||q.target!==0||q.passed)continue
+          if(q.kind!=='chaser'||q.target!==i||q.passed)continue
           const dx=q.x-a.x,dy=q.y-a.y,dz=q.z-a.z,dist=Math.hypot(dx,dy,dz)
           const eta=dist/Math.max(1,q.pace)
           if(dist>1&&eta<bestTime){bestTime=eta;dir=[dx/dist,dy/dist,dz/dist]}

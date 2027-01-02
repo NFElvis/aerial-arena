@@ -164,6 +164,10 @@ function flySection(v){
   const fan=v.terrainFan,near=fan?(p.right<-.14?fan.left:p.right>.14?fan.right:fan.center):null
   const h=max(v.terrainAhead,near?.near??0,fan?.center.near??0,a.y-v.clearance)
   const margin=a.y-h+min(0,a.vy*1.8)
+  if(v.mode==='battle'&&(margin<165||v.obstacleAhead||fan?.center.eta&&fan.center.eta<2.9||a.stalled)){
+    // Keep the wing level and command positive load before the ridge.
+    return {up:a.stalled&&margin>130?0:1,right:0,thrust:1,boost:a.boost>5,flare:cmd.flare}
+  }
   if(margin<121||v.obstacleAhead||a.stalled){
     p={right:cap(p.right,-.16,.16),up:(a.stalled?.01:.48)-a.pitch}
     speed=211
@@ -190,15 +194,15 @@ function pilot(v){
   const unsafe=v.obstacleAhead||v.edge<1750||a.stalled||v.clearance<190||
     a.y-Math.max(v.terrainAhead,v.terrainFan?.center.crest??0)<205||a.y>3700||(v.incomingTime??20)<1.75
   if(unsafe){extendUntil=0;return c}
-  if(Math.abs(a.bank)<.6||Math.abs(a.vy)>45||a.speed>172)arcStart=t
+  if(Math.abs(a.vy)>60||a.speed>194||v.target.range>910)arcStart=t
   const losing=a.life<=e.life||(cooperate&&v.allies.length>0)
-  if(t>nextPass&&t-arcStart>(losing?7:17)&&e.hitAge>7&&a.hitAge>3&&Math.abs(v.target.right)>.51&&!c.fire&&!c.missile){
-    extendUntil=t+(cooperate&&v.allies.length?2.4:1.9)
+  if(t>nextPass&&t-arcStart>(losing?7:14)&&e.hitAge>7&&a.hitAge>3&&!c.missile){
+    extendUntil=t+(cooperate&&v.allies.length?3.3:2.8)
     nextPass=t+10
   }
   if(t<extendUntil){
     const low=v.clearance<390||a.y-v.terrainAhead<360
-    return {right:-.27*Math.sign(a.bank),up:(low?.32:-.34)-a.pitch*1.65,thrust:1,boost:a.boost>5,
+    return {right:-.12*Math.sign(a.bank),up:(low?.32:-.34)-a.pitch*1.65,thrust:1,boost:a.boost>5,
      flaps:false,targetId:v.targetId,flare:c.flare,
      ...(cooperate&&v.allies.length?{request:'help',radio:{intent:'bait',tag:'脱圈接应'}}:{})}
   }

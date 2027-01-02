@@ -13,10 +13,10 @@ import {buildEngine} from './train.mjs'
 
 const root=await realpath(fileURLToPath(new URL('../../',import.meta.url)))
 const dist=join(root,'dist')
-const {values:{out:requested,r2,r3,r4,r5,r6,r7,r8:only8,r9:only9,r10:only10,r11:only11,r12:only12,r13:only13,r14:only14,r15}}=parseArgs({options:{out:{type:'string'},r2:{type:'boolean'},r3:{type:'boolean'},r4:{type:'boolean'},r5:{type:'boolean'},r6:{type:'boolean'},r7:{type:'boolean'},r8:{type:'boolean'},r9:{type:'boolean'},r10:{type:'boolean'},r11:{type:'boolean'},r12:{type:'boolean'},r13:{type:'boolean'},r14:{type:'boolean'},r15:{type:'boolean'}}})
-const r14=r15||only14,r13=r14||only13,r12=r13||only12,r11=r12||only11,r10=r11||only10,r9=r10||only9,r8=r9||only8
-const edition=s=>r8||r7||r6?s.replace(/\bR1\b/g,r15?'R15':r14?'R14':r12?'R12':r11?'R11':r10?'R10':r9?'R9':r8?'R8':r7?'R7':'R6').replaceAll('折锋','余烬'):r5?s.replaceAll('R1','R5'):r4?s.replaceAll('R1','R4'):r3?s.replaceAll('R1','R3'):r2?s.replaceAll('R1','R2'):s
-const out=resolve(root,requested??(r15?'dist/raid-practice-r15':r14?'dist/raid-practice-r14':r13?'dist/raid-practice-r13':r12?'dist/raid-practice-r12':r11?'dist/raid-practice-r11':r10?'dist/raid-practice-r10':r9?'dist/raid-practice-r9':r8?'dist/raid-practice-r8':r7?'dist/raid-practice-r7':r6?'dist/raid-practice-r6':r5?'dist/raid-practice-r5':r4?'dist/raid-practice-r4':r3?'dist/raid-practice-r3':r2?'dist/raid-practice-r2':'dist/raid-practice'))
+const {values:{out:requested,r2,r3,r4,r5,r6,r7,r8:only8,r9:only9,r10:only10,r11:only11,r12:only12,r13:only13,r14:only14,r15:only15,r15b}}=parseArgs({options:{out:{type:'string'},r2:{type:'boolean'},r3:{type:'boolean'},r4:{type:'boolean'},r5:{type:'boolean'},r6:{type:'boolean'},r7:{type:'boolean'},r8:{type:'boolean'},r9:{type:'boolean'},r10:{type:'boolean'},r11:{type:'boolean'},r12:{type:'boolean'},r13:{type:'boolean'},r14:{type:'boolean'},r15:{type:'boolean'},r15b:{type:'boolean'}}})
+const r15=r15b||only15,r14=r15||only14,r13=r14||only13,r12=r13||only12,r11=r12||only11,r10=r11||only10,r9=r10||only9,r8=r9||only8
+const edition=s=>r8||r7||r6?s.replace(/\bR1\b/g,r15b?'R15B':r15?'R15':r14?'R14':r12?'R12':r11?'R11':r10?'R10':r9?'R9':r8?'R8':r7?'R7':'R6').replaceAll('折锋','余烬'):r5?s.replaceAll('R1','R5'):r4?s.replaceAll('R1','R4'):r3?s.replaceAll('R1','R3'):r2?s.replaceAll('R1','R2'):s
+const out=resolve(root,requested??(r15b?'dist/raid-practice-r15b':r15?'dist/raid-practice-r15':r14?'dist/raid-practice-r14':r13?'dist/raid-practice-r13':r12?'dist/raid-practice-r12':r11?'dist/raid-practice-r11':r10?'dist/raid-practice-r10':r9?'dist/raid-practice-r9':r8?'dist/raid-practice-r8':r7?'dist/raid-practice-r7':r6?'dist/raid-practice-r6':r5?'dist/raid-practice-r5':r4?'dist/raid-practice-r4':r3?'dist/raid-practice-r3':r2?'dist/raid-practice-r2':'dist/raid-practice'))
 const name=basename(out)
 if(relative(dist,dirname(out))!==''||name.toLowerCase()==='raid'||
    !/^[\p{L}\p{N}][\p{L}\p{N} _-]*(?:\.[\p{L}\p{N}_-]+)*$/u.test(name)||name.endsWith(' ')||
@@ -71,7 +71,10 @@ function replace(s,needle,value){
 }
 async function portableTrainer(){
   let source=await read('tools/raid/train.mjs')
-  if(r15)source=replace(source,"v.rules??'R1'","v.rules??'R15'")
+  if(r15b)source=replace(source,"v.rules??'R1'","v.rules??'R15B'")
+    .replace('.cache/r1.json','.cache/r15b.json')
+    .replace('R1 编队练习','R15B 双机战术 · 自由对战与余烬').replace('（源码默认）','').replace('R15B 双机战术。','R15B 双机战术（本包默认）。')
+  else if(r15)source=replace(source,"v.rules??'R1'","v.rules??'R15'")
     .replace('.cache/r1.json','.cache/r15.json')
     .replace('R1 编队练习','R15 空战兵棋 · 自由对战与余烬').replace('（源码默认）','').replace('R15 空战兵棋。','R15 空战兵棋（本包默认）。')
   else if(r14)source=replace(source,"v.rules??'R1'","v.rules??'R14'")
@@ -141,10 +144,10 @@ const portableGuide=replace(timedGuide,
  (r8||r7?'\n\n### 散热反击\n\n余烬在视线内且散热舱打开时，`view.ventTicks` 给出剩余步数，每秒 60 步。散热时机身部分失去防护，直击发动机可穿透护甲。横切避开贯星后先检查地形和来弹，再决定回头或交给僚机。\n':'')+
  (r8?'\n### 咬尾练习\n\n运行 `node tools/raid/train.mjs --team 1 --pilot1 examples/raid/pursuit.js --games 5 --save .cache/pursuit.raid.json`，试试[追击示例](../../examples/raid/pursuit.js)。将 `--team 1` 改成 `--team 2`，就能带一架内置僚机。\n':'')
 
-const forFormation=s=>r13?s.replaceAll('R11 破阵',r15?'R15 空战兵棋':r14?'R14 并肩作战':'R13 全域空战').replaceAll('R11',r15?'R15':r14?'R14':'R13')
+const forFormation=s=>r13?s.replaceAll('R11 破阵',r15b?'R15B 双机战术':r15?'R15 空战兵棋':r14?'R14 并肩作战':'R13 全域空战').replaceAll('R11',r15b?'R15B':r15?'R15':r14?'R14':'R13')
   .replace('跑 9 种普通战','跑六个战区 54 种普通战')
   .replace('所有练习都按 R13 规则','自由对战按 R13，余烬按 R12')
-  .replace('红队人数或余烬难度。','红队人数或余烬难度。普通战还可以在最后追加战区代号和时限秒数，默认 coast 和 240 秒。')
+  .replace('红队人数或余烬难度。','红队人数或余烬难度。普通战还可以在最后追加战区代号和时限秒数，默认 coast 和 '+(r15b?150:240)+' 秒。')
   .replace('node tools/raid/formation-launch.mjs 10 41077 1 3','node tools/raid/formation-launch.mjs 10 41077 1 3 city 150')
   .replace('node tools/raid/train.mjs --team 2 --red 3','可选战区为 coast 云岬、canyon 赤砂、fjord 霜脊、city 维港、caldera 熔火、pillars 天柱。普通战时限 1 至 360 秒，余烬固定云岬且最长 240 秒。通用体检只测一个战区时，可把代号加在文件名和开局编号之后。\n\nnode tools/raid/train.mjs --map pillars --team 2 --red 3')
   :r12?s.replaceAll('R11 破阵','R12 回锋').replaceAll('R11','R12'):s
@@ -157,7 +160,7 @@ const coopReference=r14?coopSource.split('export function buildAiPromptTemplate(
 const formation=`苍穹竞技场　R11 破阵　/　编队练习
 
 使用本机 Node.js 24 直接运行，选手无需联网或安装其他依赖。游戏本身无需 Node.js。
-① 把「给 AI 的驾驶指南.txt」发给参加挑战的 AI。示范程序在 examples/raid/flight.js。${r15?'另附疾矢 examples/raid/lance15.js。将顶部 tactic 改为 brace，可试飞萤、猎隼、PPDDSSFF、叠羽的侧切打法。':''}${wing14?'另附 examples/raid/wing14.js，演示 R14 编队协同。':''}${r14?'\n真人 1 自由攻击、2 掩护、3 分进、4 求援、5 集火，O 切换双岚联动。程序读取 v.leaderId、v.order 和 v.requests。':''}
+① 把「给 AI 的驾驶指南.txt」发给参加挑战的 AI。示范程序在 examples/raid/flight.js。${r15b?'另附回钩 examples/raid/hook15b.js 和越岭 examples/raid/ridge15b.js。多人侧可选 --entry 与 --redEntry，分别是蓝、红队进场队形，可用 cruise 并列、cover 掩护、pincer 展开、trail 梯次。普通双机示例见「双机对练.cmd」。':''}${r15?'另附疾矢 examples/raid/lance15.js。将顶部 tactic 改为 brace，可试飞萤、猎隼、PPDDSSFF、叠羽的侧切打法。':''}${wing14?'另附 examples/raid/wing14.js，演示 R14 编队协同。':''}${r14?'\n真人 1 自由攻击、2 掩护、3 分进、4 求援、5 集火，O 切换双岚联动。程序读取 v.leaderId、v.order 和 v.requests。':''}
 ② 将生成的程序保存到「选手/蓝队.js」。普通对战的另一队使用「选手/红队.js」。
 ③ 先双击「通用程序体检.cmd」。它把蓝队.js 放到所有可编程席位，跑 9 种普通战和 6 种王牌战。报告列出未通过的阵容及报错。输赢不影响通过。也可以手动指定其他文件和开局。
 node tools/raid/flight-check.mjs 选手/红队.js 41078
@@ -186,7 +189,7 @@ const formationGuide=`# R11 破阵 · 通用程序练习
 ${formation.slice(formation.indexOf('使用本机'),formation.indexOf('引擎 SHA-256'))}
 ## 统一驾驶接口
 
-${flightGuide(undefined,r12,r13,r14,r15)}
+${flightGuide(undefined,r12,r13,r14,r15,r15b)}
 
 ## 配装和复盘
 
@@ -194,7 +197,7 @@ ${flightGuide(undefined,r12,r13,r14,r15)}
 ${guide.slice(guide.indexOf('机型有 '),guide.indexOf('## 选手接口'))}
 训练报告中 winner 为 team 表示蓝队胜，boss 表示红队或余烬获胜，draw 表示平局。每席的 side 和 id 记录物理机位，0 为红方长机或余烬，1 至蓝方人数为蓝队，剩下是红方僚机。驾驶程序内仍使用上文的队内编号。
 
-默认 240 秒。普通对战全歼对手获胜，超时比较两队剩余总机况占开局总机况的比例。挑战余烬需要时限内击落目标且至少一架队友存活。回放不含可执行驾驶程序。指定同名 --out 或 --save 文件会覆盖旧报告，双击练习每批另建目录。
+${r15b?'普通战默认 150 秒，余烬默认 240 秒。':'默认 240 秒。'}普通对战全歼对手获胜，超时比较两队剩余总机况占开局总机况的比例。挑战余烬需要时限内击落目标且至少一架队友存活。回放不含可执行驾驶程序。指定同名 --out 或 --save 文件会覆盖旧报告，双击练习每批另建目录。
 `
 
 await Promise.all([
@@ -205,8 +208,9 @@ await Promise.all([
   save('tools/raid/train-compare.mjs',await read('tools/raid/train-compare.mjs')),
   save('tools/raid/kit-launch.mjs',edition(await read('tools/raid/kit-launch.mjs'))),
   ...(r11?[
-    save('给 AI 的驾驶指南.txt',text(flightGuide(undefined,r12,r13,r14,r15))),
+    save('给 AI 的驾驶指南.txt',text(flightGuide(undefined,r12,r13,r14,r15,r15b))),
     save('examples/raid/flight.js',await read('examples/raid/flight.js')),
+    ...(r15b?await Promise.all(['hook15b','ridge15b'].map(async name=>save('examples/raid/'+name+'.js',await read('examples/raid/'+name+'.js')))):[]),
     ...(r15?[save('examples/raid/lance15.js',await read('examples/raid/lance15.js'))]:[]),
     ...(wing14?[save('examples/raid/wing14.js',wing14)]:[]),
     save('选手/蓝队.js',await read('examples/raid/flight.js'),true),
@@ -214,6 +218,7 @@ await Promise.all([
     save('tools/raid/formation-launch.mjs',forFormation(await read('tools/raid/formation-launch.mjs'))),
     save('tools/raid/flight-check.mjs',forFormation(await read('tools/raid/flight-check.mjs'))),
     save('通用程序体检.cmd',batch('','flight-check')),
+    ...(r15b?[save('双机对练.cmd',batch('10 41077 2 2','formation-launch'))]:[]),
     save('编队 2 对 3 练习.cmd',batch('10 41077 2 3','formation-launch')),
     save('编队 3 对 3 练习.cmd',batch('10 41077 3 3','formation-launch')),
     save('通用双机挑战余烬.cmd',batch('10 2401 2 ace','formation-launch'))
@@ -228,4 +233,4 @@ await Promise.all([
     await save(file,source);await save('选手/'+(i?'僚机':'长机')+'.js',source,true)
   })
 ])
-console.log((r15?'R15 · ':r14?'R14 · ':r13?'R13 · ':edition('R1 · '))+relative(root,out)+'/ · 引擎与练习工具 '+((engine.length+trainer.length)/1048576).toFixed(2)+' MiB · '+id)
+console.log((r15b?'R15B · ':r15?'R15 · ':r14?'R14 · ':r13?'R13 · ':edition('R1 · '))+relative(root,out)+'/ · 引擎与练习工具 '+((engine.length+trainer.length)/1048576).toFixed(2)+' MiB · '+id)

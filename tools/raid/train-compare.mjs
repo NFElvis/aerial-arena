@@ -21,7 +21,7 @@ export function compare(a,b){
   if(a.engineSha256!==b.engineSha256||(a.config.rules??'R1')!==(b.config.rules??'R1')||a.config.boss!==b.config.boss||a.config.team.length!==b.config.team.length||
      a.config.limit!==b.config.limit)throw Error('两组的引擎、对手、队伍规模和时限必须相同')
   if((a.config.map??'coast')!==(b.config.map??'coast'))throw Error('两组战区不同')
-  const enemy=r=>r.config.rivals?JSON.stringify([r.config.rivals,(r.pilots??[])
+  const enemy=r=>r.config.rivals?JSON.stringify([r.config.rivals,r.config.redEntry??'cruise',(r.pilots??[])
     .filter(p=>p.id===0||p.id>r.config.team.length).map(p=>[p.id,p.sha256])]):''
   if(enemy(a)!==enemy(b))throw Error('两组红队配置或程序不同')
   if(old.size!==now.size||[...old.keys()].some(seed=>!now.has(seed)))

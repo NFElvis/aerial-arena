@@ -1,7 +1,7 @@
 import {pilotPicker,preset,practiceCommand,practiceKit,withTeam} from './pilots13.ts'
 import {isOpponent,type Opponent} from '../challengers.ts'
 import type {Kit} from '../catalog.ts'
-import {wargame15,review141,teams14,unifiedBattle,missions,flightLayer} from '../missionHost.ts'
+import {balance15,wargame15,review141,teams14,unifiedBattle,missions,flightLayer} from '../missionHost.ts'
 import {validatePilotSource,openBrowserPilot,sandboxSupported,type SandboxPilot} from 'arena:raid-sandbox'
 import {benchIndex,worldIndex} from './formation.ts'
 import {recommendation141,training141,type Weapons141} from './armament141.ts'
@@ -15,7 +15,13 @@ import type {Raid,RaidConfig,RaidInput} from './types.ts'
 
 declare const R10_SAMPLE_PILOT:string
 declare const R15_LANCE:string
-const lance15=(id?:string)=>wargame15&&(id==='brace15'||id==='press15')
+declare const R15B_HOOK:string,R15B_RIDGE:string
+function teamPilot(id?:string){
+  if(balance15&&id==='hook15b')return R15B_HOOK
+  if(balance15&&id==='ridge15b')return R15B_RIDGE
+  if(wargame15&&id==='brace15')return R15_LANCE.replace("const tactic='press'","const tactic='brace'")
+  if(wargame15&&id==='press15')return R15_LANCE
+}
 
 export type DriverMode='preset'|'rookie'|'benchmark'|'custom'
 export type CustomScript={id:string,name:string,source:string,updatedAt:number}
@@ -196,9 +202,9 @@ export class PilotBench{
       const a=this.assignment(seatIndex)
       const featured=id===0&&this.challenger?this.challenger:a.mode==='preset'&&isOpponent(a.scriptId)?a.scriptId:null
       const wing=teams14&&a.mode==='preset'&&a.scriptId==='wing14'&&!featured
-      const lance=a.mode==='preset'&&!featured&&lance15(a.scriptId)
+      const lance=a.mode==='preset'&&!featured&&teamPilot(a.scriptId)
       if(a.mode!=='custom'&&!featured&&!wing&&!lance)continue
-      const script=lance?{name:preset(a.scriptId)!.name,source:a.scriptId==='brace15'?R15_LANCE.replace("const tactic='press'","const tactic='brace'"):R15_LANCE}:wing?{name:'雁阵',source:sampleSource()}:featured?{name:preset(featured)!.name,source:missions()!.opponent(featured).source}:this.scriptOf(a.scriptId)
+      const script=lance?{name:preset(a.scriptId)!.name,source:lance}:wing?{name:'雁阵',source:sampleSource()}:featured?{name:preset(featured)!.name,source:missions()!.opponent(featured).source}:this.scriptOf(a.scriptId)
       if(!script)continue
       try{
         const vm=await openBrowserPilot(script.source,config.seed,id,config.rules??'R10')
@@ -224,7 +230,7 @@ export class PilotBench{
         if(entry){
           try{
             const v=senseRaid(s,id),cmd=entry.vm.tick(v)
-            const adapt=assign.mode==='preset'&&assign.scriptId!=='wing14'&&!lance15(assign.scriptId)||id===0&&this.challenger
+            const adapt=assign.mode==='preset'&&assign.scriptId!=='wing14'&&!['hook15b','ridge15b','brace15','press15'].includes(assign.scriptId??'')||id===0&&this.challenger
             this.cached.set(id,adapt?withTeam(v,cmd):cmd)
           }catch(e){
             const msg=e instanceof Error?e.message:String(e)
@@ -449,7 +455,7 @@ export class PilotBench{
       a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
     }
     el('pbPrompt').onclick=async()=>{
-      const ok=await copyText(modern?flightGuide(seatRole,typeof R12_EDITION!=='undefined'&&R12_EDITION,unifiedBattle,teams14,wargame15):buildAiPromptTemplate(seatRole))
+      const ok=await copyText(modern?flightGuide(seatRole,typeof R12_EDITION!=='undefined'&&R12_EDITION,unifiedBattle,teams14,wargame15,balance15):buildAiPromptTemplate(seatRole))
       setStatus(ok?'ok':'err',ok?'开发指南已复制':'复制失败，请检查浏览器剪贴板权限')
     }
     el('pbSample').onclick=()=>{
